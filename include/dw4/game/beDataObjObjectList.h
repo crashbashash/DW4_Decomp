@@ -7,7 +7,6 @@ struct beDataObjObjectList;
 extern "C" {
 #endif
 
-struct beDataObjObjectList *beDataObjObjectList_Create(int allocator);
 
 #ifdef __cplusplus
 }

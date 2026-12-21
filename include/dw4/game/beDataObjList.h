@@ -8,11 +8,7 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beDataObjList *beDataObjList_Create(int allocator);
-void beDataObjList_EnsureRegistered(void);
-struct igMetaObject *beDataObjList_GetOrCreateMetaObject(void);
 
-extern struct igMetaObject *g_beDataObjList_metaObject;
 
 #ifdef __cplusplus
 }

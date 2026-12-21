@@ -7,7 +7,6 @@ struct beCriHandle;
 extern "C" {
 #endif
 
-struct beCriHandle *beCriHandle_Create(int allocator);
 
 #ifdef __cplusplus
 }

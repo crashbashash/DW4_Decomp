@@ -20,7 +20,7 @@
   "beActionStarterInfo": 2,
   "beActionStarterInfoRam": 1,
   "beBaseInfo": 47,
-  "beBaseInfoData": 5,
+  "beBaseInfoData": 7,
   "beBaseInfoDataList": 16,
   "beBaseInfoList": 13,
   "beBaseInfoManager": 50,
@@ -595,7 +595,7 @@
   "igMetaEnum": 13,
   "igMetaField": 301,
   "igMetaFieldList": 54,
-  "igMetaObject": 1308,
+  "igMetaObject": 1322,
   "igMetaObjectList": 5,
   "igModel": 13,
   "igModelViewMatrixAttr": 14,
@@ -615,13 +615,13 @@
   "igNonRefCountedAttrList": 18,
   "igNonRefCountedAttrStackManagerList": 5,
   "igNormalizeNormalsStateAttr": 3,
-  "igObject": 336,
+  "igObject": 332,
   "igObjectDirEntry": 47,
   "igObjectList": 928,
   "igObjectListList": 4,
   "igObjectPool": 27,
   "igObjectRefArrayMetaField": 48,
-  "igObjectRefMetaField": 1962,
+  "igObjectRefMetaField": 1987,
   "igObjectStringMap": 16,
   "igOnOffModel": 2,
   "igOnOffValueObserver": 4,
@@ -684,7 +684,7 @@
   "igRawRefMetaField": 26,
   "igRay": 51,
   "igRayList": 2,
-  "igRefMetaField": 291,
+  "igRefMetaField": 266,
   "igRegistry": 30,
   "igRegistryValue": 16,
   "igRenderDestinationAttr": 59,
@@ -794,10 +794,10 @@
    "files": 0,
    "offset_casts": 0,
    "other_members": 0,
-   "recovered": 517,
+   "recovered": 522,
    "recovered_pct": 100.0,
    "synthetic": 0,
-   "total": 517
+   "total": 522
   },
   "audio": {
    "files": 3,
@@ -829,11 +829,11 @@
   "game": {
    "files": 85,
    "offset_casts": 668,
-   "other_members": 2719,
-   "recovered": 18905,
-   "recovered_pct": 84.22,
+   "other_members": 2782,
+   "recovered": 18912,
+   "recovered_pct": 83.99,
    "synthetic": 154,
-   "total": 22446
+   "total": 22516
   },
   "libgcc": {
    "files": 7,
@@ -901,8 +901,8 @@
  },
  "note": "Baseline for tools/typed_coverage.py --check. The gate is on the *count* of recovered accesses, never on the percentage: the m2c loop keeps adding matched (and so untyped) C, so the ratio can fall while the count only grows. Update it deliberately with --update-baseline and commit, so every change in coverage is a reviewed diff.",
  "offset_casts": 2385,
- "recovered": 34985,
+ "recovered": 34997,
  "synthetic": 3838,
- "total": 71680,
+ "total": 71755,
  "typeable": 0
 }

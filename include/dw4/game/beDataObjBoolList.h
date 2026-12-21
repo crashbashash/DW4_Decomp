@@ -7,7 +7,6 @@ struct beDataObjBoolList;
 extern "C" {
 #endif
 
-struct beDataObjBoolList *beDataObjBoolList_Create(int allocator);
 
 #ifdef __cplusplus
 }

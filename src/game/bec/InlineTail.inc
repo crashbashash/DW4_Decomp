@@ -13,41 +13,6 @@ void ParticleInfo_resetFields(ParticleInfo *self, int clearControls) {
     }
 }
 
-igMetaObject *beAction2Data_GetMeta(void)
-{
-    return g_beAction2Data_metaObject;
-}
-
-igMetaObject *beAction2DataList_GetMeta(void)
-{
-    return g_beAction2DataList_metaObject;
-}
-
-igMetaObject *beAction2MOTIONSET_GetMeta(void)
-{
-    return g_beAction2MOTIONSET_metaObject;
-}
-
-igMetaObject *beAction2JOINTSET_GetMeta(void)
-{
-    return g_beAction2JOINTSET_metaObject;
-}
-
-igMetaObject *beAction2FADESET_GetMeta(void)
-{
-    return g_beAction2FADESET_metaObject;
-}
-
-igMetaObject *beAction2WAITCHECK_GetMeta(void)
-{
-    return g_beAction2WAITCHECK_metaObject;
-}
-
-igMetaObject *beAction2FLASHSET_GetMeta(void)
-{
-    return g_beAction2FLASHSET_metaObject;
-}
-
 igMetaObject *beAction2Info_GetMeta(void)
 {
     return g_beAction2Info_metaObject;
@@ -61,21 +26,6 @@ igMetaObject *beAction2InfoList_GetMeta(void)
 igMetaObject *beAction2InfoRam_GetMeta(void)
 {
     return g_beAction2InfoRam_metaObject;
-}
-
-igMetaObject *beActionStarterData2_GetMeta(void)
-{
-    return g_beActionStarterData2_metaObject;
-}
-
-igMetaObject *beAsTargetModelData_GetMeta(void)
-{
-    return g_beAsTargetModelData_metaObject;
-}
-
-igMetaObject *beAsTargetModelDataList_GetMeta(void)
-{
-    return g_beAsTargetModelDataList_metaObject;
 }
 
 igMetaObject *beActionStarterInfo_GetMeta(void)
@@ -113,11 +63,6 @@ igMetaObject *beBkColorInfo_GetMeta(void)
     return g_beBkColorInfo_metaObject;
 }
 
-igMetaObject *beCameraCtrlInfoRamShake_GetMeta(void)
-{
-    return g_beCameraCtrlInfoRamShake_metaObject;
-}
-
 igMetaObject *beCameraCtrlInfo_GetMeta(void)
 {
     return g_beCameraCtrlInfo_metaObject;
@@ -143,17 +88,17 @@ igMetaObject *beCopyTransform_GetMeta(void)
     return g_beCopyTransform_metaObject;
 }
 
-igMetaObject *beCriAcxData_GetMeta(void)
-{
-    return g_beCriAcxData_metaObject;
-}
+namespace Gap {
+namespace Bec {
 
-void beBinDataObject_userDestruct(beBinDataObject *self) {
-    if (self->_dataBuffer != 0) {
-        Memory_FreeBuffer((void *)self->_dataBuffer);
-        self->_dataBuffer = 0;
+void beBinDataObject::userDestruct() {
+    if (_dataBuffer != 0) {
+        Memory_FreeBuffer((void *)_dataBuffer);
+        _dataBuffer = 0;
     }
-    Gap__Core__igObject__userDestruct(self);
+    Gap__Core__igObject__userDestruct((::beBinDataObject *)this);
+}
+}
 }
 
 igMetaObject *beCriAudio_GetMeta(void)
@@ -166,59 +111,9 @@ igMetaObject *beCriFxInfo_GetMeta(void)
     return g_beCriFxInfo_metaObject;
 }
 
-igMetaObject *beCriHandle_GetMeta(void)
-{
-    return g_beCriHandle_metaObject;
-}
-
-igMetaObject *beCriHandleList_GetMeta(void)
-{
-    return g_beCriHandleList_metaObject;
-}
-
-igMetaObject *beCriSfpData_GetMeta(void)
-{
-    return g_beCriSfpData_metaObject;
-}
-
 igMetaObject *beDBManagerInfo_GetMeta(void)
 {
     return g_beDBManagerInfo_metaObject;
-}
-
-igMetaObject *beDataObjIntList_GetMeta(void)
-{
-    return g_beDataObjIntList_metaObject;
-}
-
-igMetaObject *beDataObjBoolList_GetMeta(void)
-{
-    return g_beDataObjBoolList_metaObject;
-}
-
-igMetaObject *beDataObjStringList_GetMeta(void)
-{
-    return g_beDataObjStringList_metaObject;
-}
-
-igMetaObject *beDataObjObjectList_GetMeta(void)
-{
-    return g_beDataObjObjectList_metaObject;
-}
-
-igMetaObject *beDataObjFloatList_GetMeta(void)
-{
-    return g_beDataObjFloatList_metaObject;
-}
-
-igMetaObject *beDataObjList_GetMeta(void)
-{
-    return g_beDataObjList_metaObject;
-}
-
-igMetaObject *beDataObjListList_GetMeta(void)
-{
-    return g_beDataObjListList_metaObject;
 }
 
 igMetaObject *beFileListInfo_GetMeta(void)
@@ -241,34 +136,9 @@ igMetaObject *beFontImageList_GetMeta(void)
     return g_beFontImageList_metaObject;
 }
 
-igMetaObject *beFontInfoData_GetMeta(void)
-{
-    return g_beFontInfoData_metaObject;
-}
-
 igMetaObject *beFontInfo_GetMeta(void)
 {
     return g_beFontInfo_metaObject;
-}
-
-igMetaObject *beGeneraterItemData_GetMeta(void)
-{
-    return g_beGeneraterItemData_metaObject;
-}
-
-igMetaObject *beGeneraterItemDataList_GetMeta(void)
-{
-    return g_beGeneraterItemDataList_metaObject;
-}
-
-igMetaObject *beGeneraterData_GetMeta(void)
-{
-    return g_beGeneraterData_metaObject;
-}
-
-igMetaObject *beGeneraterDataList_GetMeta(void)
-{
-    return g_beGeneraterDataList_metaObject;
 }
 
 igMetaObject *beGeneraterInfo_GetMeta(void)
@@ -357,29 +227,9 @@ igMetaObject *beLuaDataObjectist_GetMeta(void)
     return g_beLuaDataObjectist_metaObject;
 }
 
-igMetaObject *beLuaData_GetMeta(void)
-{
-    return g_beLuaData_metaObject;
-}
-
-igMetaObject *beLuaDataList_GetMeta(void)
-{
-    return g_beLuaDataList_metaObject;
-}
-
 igMetaObject *beLuaInfo_GetMeta(void)
 {
     return g_beLuaInfo_metaObject;
-}
-
-igMetaObject *beMatCtrlData_GetMeta(void)
-{
-    return g_beMatCtrlData_metaObject;
-}
-
-igMetaObject *beMatCtrlDataList_GetMeta(void)
-{
-    return g_beMatCtrlDataList_metaObject;
 }
 
 igMetaObject *beMatCtrlInfo_GetMeta(void)
@@ -390,21 +240,6 @@ igMetaObject *beMatCtrlInfo_GetMeta(void)
 igMetaObject *beMatCtrlInfoRam_GetMeta(void)
 {
     return g_beMatCtrlInfoRam_metaObject;
-}
-
-igMetaObject *beMessengerGroup_GetMeta(void)
-{
-    return g_beMessengerGroup_metaObject;
-}
-
-igMetaObject *beMessengerGroupList_GetMeta(void)
-{
-    return g_beMessengerGroupList_metaObject;
-}
-
-igMetaObject *beMeterCtrlOneData_GetMeta(void)
-{
-    return g_beMeterCtrlOneData_metaObject;
 }
 
 igMetaObject *beMeterCtrlInfo_GetMeta(void)
@@ -422,59 +257,9 @@ igMetaObject *beMeterCtrlNode_GetMeta(void)
     return g_beMeterCtrlNode_metaObject;
 }
 
-igMetaObject *beModelCtrlData_GetMeta(void)
-{
-    return g_beModelCtrlData_metaObject;
-}
-
-igMetaObject *beModelCtrlDataList_GetMeta(void)
-{
-    return g_beModelCtrlDataList_metaObject;
-}
-
 igMetaObject *beModelCtrlAIMAP_GetMeta(void)
 {
     return g_beModelCtrlAIMAP_metaObject;
-}
-
-igMetaObject *beModelCtrlAIMap_GetMeta(void)
-{
-    return g_beModelCtrlAIMap_metaObject;
-}
-
-igMetaObject *beModelCtrlAIMapList_GetMeta(void)
-{
-    return g_beModelCtrlAIMapList_metaObject;
-}
-
-igMetaObject *beModelCtrlInfoDataAIM_GetMeta(void)
-{
-    return g_beModelCtrlInfoDataAIM_metaObject;
-}
-
-igMetaObject *beModelCtrlInfoDataAIH_GetMeta(void)
-{
-    return g_beModelCtrlInfoDataAIH_metaObject;
-}
-
-igMetaObject *beModelCtrlInfoDataHit_GetMeta(void)
-{
-    return g_beModelCtrlInfoDataHit_metaObject;
-}
-
-igMetaObject *beModelCtrlInfoDataSeq_GetMeta(void)
-{
-    return g_beModelCtrlInfoDataSeq_metaObject;
-}
-
-igMetaObject *beModelCtrlInfoDataTrc_GetMeta(void)
-{
-    return g_beModelCtrlInfoDataTrc_metaObject;
-}
-
-igMetaObject *beModelCtrlInfoRamData_GetMeta(void)
-{
-    return g_beModelCtrlInfoRamData_metaObject;
 }
 
 igMetaObject *beModelCtrlInfo_GetMeta(void)
@@ -513,11 +298,6 @@ int beModelCtrlSubComBase_Update(void)
 
 void beModelCtrlSCHitBox_Stop(void)
 {
-}
-
-igMetaObject *beMovieInfoData_GetMeta(void)
-{
-    return g_beMovieInfoData_metaObject;
 }
 
 igMetaObject *beMovieInfo_GetMeta(void)
@@ -693,11 +473,6 @@ void beXboxImage24k::userDestruct() {
 }
 }
 
-igMetaObject *beSvPlatDataXbox_GetMeta(void)
-{
-    return g_beSvPlatDataXbox_metaObject;
-}
-
 igMetaObject *beSaveUtilInfo_GetMeta(void)
 {
     return g_beSaveUtilInfo_metaObject;
@@ -711,11 +486,6 @@ igMetaObject *beSaveUtilInfoRam_GetMeta(void)
 igMetaObject *beSeInfo_GetMeta(void)
 {
     return g_beSeInfo_metaObject;
-}
-
-igMetaObject *beSelectCtrlInfoRamData_GetMeta(void)
-{
-    return g_beSelectCtrlInfoRamData_metaObject;
 }
 
 igMetaObject *beSelectCtrlInfo_GetMeta(void)
@@ -733,11 +503,6 @@ igMetaObject *beShadow01InfoList_GetMeta(void)
     return g_beShadow01InfoList_metaObject;
 }
 
-igMetaObject *beSoundData_GetMeta(void)
-{
-    return g_beSoundData_metaObject;
-}
-
 igMetaObject *beSoundInfo_GetMeta(void)
 {
     return g_beSoundInfo_metaObject;
@@ -751,21 +516,6 @@ igMetaObject *beStaticInfo_GetMeta(void)
 igMetaObject *beSwitchCtrlInfo_GetMeta(void)
 {
     return g_beSwitchCtrlInfo_metaObject;
-}
-
-igMetaObject *beTextureCtrlWork_GetMeta(void)
-{
-    return g_beTextureCtrlWork_metaObject;
-}
-
-igMetaObject *beTextureCtrlData_GetMeta(void)
-{
-    return g_beTextureCtrlData_metaObject;
-}
-
-igMetaObject *beTextureCtrlAttr_GetMeta(void)
-{
-    return g_beTextureCtrlAttr_metaObject;
 }
 
 igMetaObject *beTextureCtrlInfo_GetMeta(void)
@@ -852,39 +602,9 @@ igMetaObject *beAction2InfoList_GetElementMeta(void)
     return g_beAction2Info_metaObject;
 }
 
-igMetaObject *beAction2DataList_GetElementMeta(void)
-{
-    return g_beAction2Data_metaObject;
-}
-
-igMetaObject *beAsTargetModelDataList_GetElementMeta(void)
-{
-    return g_beAsTargetModelData_metaObject;
-}
-
-igMetaObject *beCriHandleList_GetElementMeta(void)
-{
-    return g_beCriHandle_metaObject;
-}
-
-igMetaObject *beDataObjListList_GetElementMeta(void)
-{
-    return g_beDataObjList_metaObject;
-}
-
 igMetaObject *beFontImageList_GetElementMeta(void)
 {
     return g_beFontImage_metaObject;
-}
-
-igMetaObject *beGeneraterDataList_GetElementMeta(void)
-{
-    return g_beGeneraterData_metaObject;
-}
-
-igMetaObject *beGeneraterItemDataList_GetElementMeta(void)
-{
-    return g_beGeneraterItemData_metaObject;
 }
 
 igMetaObject *beGroupKeepList_GetElementMeta(void)
@@ -892,19 +612,9 @@ igMetaObject *beGroupKeepList_GetElementMeta(void)
     return g_beGroupKeep_metaObject;
 }
 
-igMetaObject *beLuaDataList_GetElementMeta(void)
-{
-    return g_beLuaData_metaObject;
-}
-
 igMetaObject *beLuaDataObjectist_GetElementMeta(void)
 {
     return Gap::Bec::beLuaDataObject::getClassMeta();
-}
-
-igMetaObject *beMatCtrlDataList_GetElementMeta(void)
-{
-    return g_beMatCtrlData_metaObject;
 }
 
 igMetaObject *beMeterCtrlInfoList_GetElementMeta(void)
@@ -915,16 +625,6 @@ igMetaObject *beMeterCtrlInfoList_GetElementMeta(void)
 igMetaObject *beModelCtrlInfoList_GetElementMeta(void)
 {
     return g_beModelCtrlInfo_metaObject;
-}
-
-igMetaObject *beModelCtrlAIMapList_GetElementMeta(void)
-{
-    return g_beModelCtrlAIMap_metaObject;
-}
-
-igMetaObject *beModelCtrlDataList_GetElementMeta(void)
-{
-    return g_beModelCtrlData_metaObject;
 }
 
 igMetaObject *beNumberCtrlInfoList_GetElementMeta(void)
@@ -950,11 +650,6 @@ igMetaObject *beWeaponAttachDataList_GetElementMeta(void)
 igMetaObject *beBaseInfoManagerList_GetElementMeta(void)
 {
     return g_beBaseInfoManager_metaObject;
-}
-
-igMetaObject *beMessengerGroupList_GetElementMeta(void)
-{
-    return g_beMessengerGroup_metaObject;
 }
 
 igMetaObject *beBaseInfoRamList_GetElementMeta(void)

@@ -1,54 +1,52 @@
-igMetaObject *g_beLuaDataList_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beLuaDataList_GetOrCreateMetaObject(void) {
-    if (g_beLuaDataList_metaObject == 0) {
-        g_beLuaDataList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beLuaDataList_metaObject;
-}
+igMetaObject *beLuaDataList::_Meta;
 
-igMetaObject *beLuaDataList_GetMetaObject(void) {
-    igMetaObject *g = g_beLuaDataList_metaObject;
-    int t;
-    if (!g || !(t = (g->_validity & 4) != 0))
-        beLuaDataList_EnsureRegistered();
-    return g_beLuaDataList_metaObject;
-}
-
-int beLuaDataList_GetVTable(void) {
-    beLuaDataList obj;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beLuaDataList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beLuaDataList_EnsureRegistered(void)
+igMetaObject *beLuaDataList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beLuaDataList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beLuaDataList_callbackList[] = { beLuaData_EnsureRegistered, 0 };
+igMetaObject *beLuaDataList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beLuaDataList_Register(void) {
+void *beLuaDataList::retrieveVTablePointer()
+{
+    beLuaDataList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beLuaDataList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beLuaDataList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beLuaData::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beLuaDataList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beLuaDataList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beLuaDataList",
-        0x14, /* instance size */
-        beLuaDataList_GetVTable,
+        sizeof(beLuaDataList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beLuaDataList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beLuaDataList_GetMetaObjectFunction(void)
-{
-    beLuaDataList_GetMetaObject();
+}
 }
 

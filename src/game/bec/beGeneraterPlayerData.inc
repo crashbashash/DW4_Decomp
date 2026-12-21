@@ -27,7 +27,7 @@ void beGeneraterPlayerData::arkRegister()
 
 CallbackArray *beGeneraterPlayerData::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { beGeneraterItemDataList_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beGeneraterItemDataList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -57,12 +57,12 @@ void beGeneraterPlayerData::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 4);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)beGeneraterItemDataList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beGeneraterItemDataList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)beGeneraterItemDataList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beGeneraterItemDataList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

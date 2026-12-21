@@ -7,7 +7,6 @@ struct beTextureCtrlWork;
 extern "C" {
 #endif
 
-struct beTextureCtrlWork *beTextureCtrlWork_Create(int allocator);
 
 #ifdef __cplusplus
 }

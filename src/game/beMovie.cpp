@@ -714,7 +714,7 @@ void beMovie_UpdateRam(beMovie *self, beBaseInfoRam *ram) {
             list = (beBaseInfoDataList *)((beMovieInfo *)ram->_parentInfo)->_dataList;
             for (i = 0; i < list->_count; i++) {
                 entry = ((igObject **)list->_data)[i];
-                if (entry != 0 && ((Gap::Core::igObject *)entry)->isOfType(g_beMovieInfoData_metaObject) != 0) data = (beMovieInfoData *)entry;
+                if (entry != 0 && ((Gap::Core::igObject *)entry)->isOfType(Gap::Bec::beMovieInfoData::getClassMeta()) != 0) data = (beMovieInfoData *)entry;
                 else data = 0;
                 if (data == 0) return;
                 name = nameOf(data);
@@ -741,7 +741,7 @@ int beMovie_OnMessage(beMovie *self, beBaseInfoRam *ram, beMessengerWork *work) 
         for (int i = 0; i < list->_count; i++) {
             igObject *entry = ((igObject **)list->_data)[i];
             beMovieInfoData *data;
-            if (entry != 0 && ((Gap::Core::igObject *)entry)->isOfType(g_beMovieInfoData_metaObject) != 0) data = (beMovieInfoData *)entry;
+            if (entry != 0 && ((Gap::Core::igObject *)entry)->isOfType(Gap::Bec::beMovieInfoData::getClassMeta()) != 0) data = (beMovieInfoData *)entry;
             else data = 0;
             if (data == 0) return 1;
             if (strcmp((const char *)movieName, nameOf(data)) != 0) continue;

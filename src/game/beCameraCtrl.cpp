@@ -228,7 +228,7 @@ void beCameraCtrl_UpdateBoxCamera(beCameraCtrl *self, beBaseInfoRam *ram) {
         if (ram->_dataList != 0) {
             ENSURE_DATA_LIST(ram)
             {
-                beCameraCtrlInfoRamShake *shake = (beCameraCtrlInfoRamShake *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "SHK");
+                Gap::Bec::beCameraCtrlInfoRamShake *shake = (Gap::Bec::beCameraCtrlInfoRamShake *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "SHK");
                 if (shake != 0) {
                     if (shake->_isFirst != 0) {
                         shake->_isFirst = 0;
@@ -351,12 +351,12 @@ void beCameraCtrl_UpdateBoxCamera(beCameraCtrl *self, beBaseInfoRam *ram) {
         if (ram->_dataList != 0) {
             ENSURE_DATA_LIST(ram)
             {
-                beCameraCtrlInfoRamShake *shake = (beCameraCtrlInfoRamShake *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "SHK");
+                Gap::Bec::beCameraCtrlInfoRamShake *shake = (Gap::Bec::beCameraCtrlInfoRamShake *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "SHK");
                 if (shake != 0) {
                     float *matrix44;
                     int k = 0;
-                    float *offsetX = &g_cameraShakeOffsetX[((char *)shake->_moveCode)[(int)shake->_movePoint] - '0'];
-                    float *offsetY = &g_cameraShakeOffsetY[((char *)shake->_moveCode)[(int)shake->_movePoint] - '0'];
+                    float *offsetX = &g_cameraShakeOffsetX[shake->_moveCode.p[(int)shake->_movePoint] - '0'];
+                    float *offsetY = &g_cameraShakeOffsetY[shake->_moveCode.p[(int)shake->_movePoint] - '0'];
                     do {
                         if (k == 0) {
                             matrix44 = TRANSFORM_AT(box->_eyePosList, 0)->_m;
@@ -374,7 +374,7 @@ void beCameraCtrl_UpdateBoxCamera(beCameraCtrl *self, beBaseInfoRam *ram) {
                     } while (k < 2);
                     if (beBaseInfoRam_IsTimerExpired(ram, "SHAKEONE")) {
                         int next = shake->_movePoint + 1;
-                        if (((char *)(next + shake->_moveCode))[0] == 0) next = 0;
+                        if (((char *)(next + (int)shake->_moveCode.p))[0] == 0) next = 0;
                         shake->_movePoint = next;
                         beBaseInfoRam_StartTimer(ram, "SHAKEONE", FramesToTime(shake->_oneTime));
                     }
@@ -572,7 +572,7 @@ int beCameraCtrl_OnMessageText(beCameraCtrl *self, beBaseInfoRam *ram, int messa
             if (shake == 0) {
                 int alloc;
                 SELECT_ALLOCATOR(alloc, self)
-                ShakeRef created(beCameraCtrlInfoRamShake_Create(alloc));
+                ShakeRef created(Gap::Bec::beCameraCtrlInfoRamShake::_instantiateFromPool((igMemoryPoolView *)alloc));
                 ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)created.p);
                 shake = (beCameraCtrlInfoRamShake *)created.p;
             }

@@ -1,116 +1,81 @@
-igMetaObject *g_beSvPlatDataXbox_metaObject;
-int g_beSvPlatDataXbox_connectMaxStorage;
-igMetaField *g_beSvPlatDataXbox_imageSizeMetaField;
-igMetaField *g_beSvPlatDataXbox_imageMetaField;
-igMetaField *g_beSvPlatDataXbox_saveDataSizeMetaField;
-igMetaField *g_beSvPlatDataXbox_dataOffSetMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beSvPlatDataXbox_GetMetaObject(void) {
-    igMetaObject *g = g_beSvPlatDataXbox_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beSvPlatDataXbox_EnsureRegistered();
-    }
-    return g_beSvPlatDataXbox_metaObject;
-}
+igMetaObject *beSvPlatDataXbox::_Meta;
+igMetaField *beSvPlatDataXbox::k_connectMax;
+igMetaField *beSvPlatDataXbox::k_imageSize;
+igMetaField *beSvPlatDataXbox::k_image;
+igMetaField *beSvPlatDataXbox::k_saveDataSize;
+igMetaField *beSvPlatDataXbox::k_dataOffSet;
 
-int beSvPlatDataXbox_GetVTable(void) {
-    beSvPlatDataXbox obj;
-    int vtable;
-    igObject **imageSlot;
-    igObject **slotListSlot;
-
-    igObject_InitHeader(&obj);
-    slotListSlot = (igObject **)&obj._slotList;
-    *slotListSlot = 0;
-    obj._vtable = (int)&g_beSvPlatDataXbox_vtable[0];
-    imageSlot = (igObject **)&obj._image;
-    *imageSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beSvPlatDataXbox_vtable[0];
-    igObjectRef_Release(imageSlot);
-    obj._vtable = (int)&g_beSvPlatBaseData_vtable[0];
-    igObjectRef_Release(slotListSlot);
-    return vtable;
-}
-
-void beSvPlatDataXbox_EnsureRegistered(void)
+igMetaObject *beSvPlatDataXbox::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beSvPlatDataXbox_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beSvPlatDataXbox_callbackList[] = { Gap::Bec::beXboxImage24k::arkRegister, 0 };
+void *beSvPlatDataXbox::retrieveVTablePointer()
+{
+    beSvPlatDataXbox temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beSvPlatDataXbox_Register(void) {
+void beSvPlatDataXbox::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beSvPlatDataXbox::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beXboxImage24k::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSvPlatDataXbox_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beSvPlatBaseData::arkRegisterInternal,
         Gap::Bec::beSvPlatBaseData::getClassMeta,
-        beSvPlatDataXbox_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSvPlatDataXbox",
-        0x2c, /* instance size */
-        beSvPlatDataXbox_GetVTable,
-        beSvPlatDataXbox_InitFields,
-        0, /* extra callback item */
-        g_beSvPlatDataXbox_callbackList /* callback list */
+        sizeof(beSvPlatDataXbox),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beSvPlatDataXbox_GetMetaObjectFunction(void)
+void beSvPlatDataXbox::arkRegisterInitialize()
 {
-    beSvPlatDataXbox_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igUnsignedIntMetaField_Create, (FieldFactory)Gap::Core::igIntArrayMetaField::_instantiateFromPool };
+    static const char *names[] = { "_imageSize", "_image", "_saveDataSize", "_dataOffSet" };
+    static igMetaField **enumStorage[] = { &k_imageSize, &k_image, &k_saveDataSize, &k_dataOffSet };
+    static int offsets[] = { 32, 36, 40, 24 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_FindFieldByName(metaObject, "_connectMax");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igIntMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->setDefault(9);
+        metaField->_externalEnumStorage = (int)&k_connectMax;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beXboxImage24k::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igIntArrayMetaField *metaField = (igIntArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_num = 2;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beSvPlatDataXbox_ctorTable[] = {
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-    igUnsignedIntMetaField_Create,
-    igIntArrayMetaField_Create,
-};
-static const char *g_beSvPlatDataXbox_fieldTable[] = {
-    "_imageSize",
-    "_image",
-    "_saveDataSize",
-    "_dataOffSet",
-};
-static igMetaField **g_beSvPlatDataXbox_fieldHandles[] = {
-    &g_beSvPlatDataXbox_imageSizeMetaField,
-    &g_beSvPlatDataXbox_imageMetaField,
-    &g_beSvPlatDataXbox_saveDataSizeMetaField,
-    &g_beSvPlatDataXbox_dataOffSetMetaField,
-};
-static int g_beSvPlatDataXbox_fieldOffsets[] = {
-    32,
-    36,
-    40,
-    24,
-};
-
-void beSvPlatDataXbox_InitFields(void) {
-    int base;
-    int index;
-    void **found;
-    void *image;
-    void *dataOffSet;
-    void *meta;
-    igIntMetaField *clone;
-
-    meta = (void *)g_beSvPlatDataXbox_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beSvPlatDataXbox_ctorTable, 4);
-    found = (void **)(igMetaObject_FindFieldByName((igMetaObject *)meta, "_connectMax"));
-    index = ((Gap::Core::__internalNonRefCountedObjectList *)(((igMetaObject *)meta)->_metaFields))->find((Gap::Core::igObject *)found);
-    clone = (igIntMetaField *)(((igObjectDispatchView *)found)->CloneViaMetadata(1));
-    ((Gap::Core::igIntMetaField *)clone)->setDefault(9);
-    clone->_externalEnumStorage = (int)(&g_beSvPlatDataXbox_connectMaxStorage);
-    igMetaObject_FinalizeAndReplaceField((igMetaObject *)meta, index, (igMetaField *)clone);
-    clone->release();
-    image = (igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1));
-    ((igObjectRefMetaField *)image)->_metaObject = (int)Gap::Bec::beXboxImage24k::getClassTypeLazy();
-    ((igRefMetaField *)image)->_construct = 1;
-    dataOffSet = igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3);
-    ((igIntArrayMetaField *)dataOffSet)->_num = 2;
-    igMetaObject_NameFields((igMetaObject *)meta, g_beSvPlatDataXbox_fieldTable, g_beSvPlatDataXbox_fieldHandles, g_beSvPlatDataXbox_fieldOffsets, base);
+}
 }
 

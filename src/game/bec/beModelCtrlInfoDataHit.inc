@@ -1,112 +1,76 @@
-igMetaObject *g_beModelCtrlInfoDataHit_metaObject;
-int g_beModelCtrlInfoDataHit_nameStorage;
-igMetaField *g_beModelCtrlInfoDataHit_isHitPlayerBulletMetaField;
-igMetaField *g_beModelCtrlInfoDataHit_isHitEnemyBulletMetaField;
-igMetaField *g_beModelCtrlInfoDataHit_hitBulletAABoxListMetaField;
-igMetaField *g_beModelCtrlInfoDataHit_isHitPlayerTalkMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beModelCtrlInfoDataHit_GetMetaObject(void) {
-    igMetaObject *g = g_beModelCtrlInfoDataHit_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beModelCtrlInfoDataHit_EnsureRegistered();
-    }
-    return g_beModelCtrlInfoDataHit_metaObject;
-}
+igMetaObject *beModelCtrlInfoDataHit::_Meta;
+igMetaField *beModelCtrlInfoDataHit::k_name;
+igMetaField *beModelCtrlInfoDataHit::k_isHitPlayerBullet;
+igMetaField *beModelCtrlInfoDataHit::k_isHitEnemyBullet;
+igMetaField *beModelCtrlInfoDataHit::k_hitBulletAABoxList;
+igMetaField *beModelCtrlInfoDataHit::k_isHitPlayerTalk;
 
-int beModelCtrlInfoDataHit_GetVTable(void) {
-    beModelCtrlInfoDataHit obj;
-    int vtable;
-    igObject **hitBulletAABoxListSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beModelCtrlInfoDataHit_vtable[0];
-    hitBulletAABoxListSlot = (igObject **)&obj._hitBulletAABoxList;
-    *hitBulletAABoxListSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beModelCtrlInfoDataHit_vtable[0];
-    igObjectRef_Release(hitBulletAABoxListSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beModelCtrlInfoDataHit_EnsureRegistered(void)
+igMetaObject *beModelCtrlInfoDataHit::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beModelCtrlInfoDataHit_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beModelCtrlInfoDataHit_callbackList[] = { igAABoxList_EnsureRegistered, 0 };
+void *beModelCtrlInfoDataHit::retrieveVTablePointer()
+{
+    beModelCtrlInfoDataHit temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beModelCtrlInfoDataHit_Register(void) {
+void beModelCtrlInfoDataHit::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beModelCtrlInfoDataHit::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { igAABoxList_EnsureRegistered, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beModelCtrlInfoDataHit_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beModelCtrlInfoDataHit_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beModelCtrlInfoDataHit",
-        0x1c, /* instance size */
-        beModelCtrlInfoDataHit_GetVTable,
-        beModelCtrlInfoDataHit_InitFields,
-        0, /* extra callback item */
-        g_beModelCtrlInfoDataHit_callbackList /* callback list */
+        sizeof(beModelCtrlInfoDataHit),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beModelCtrlInfoDataHit_GetMetaObjectFunction(void)
+void beModelCtrlInfoDataHit::arkRegisterInitialize()
 {
-    beModelCtrlInfoDataHit_GetMetaObject();
+    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create };
+    static const char *names[] = { "_isHitPlayerBullet", "_isHitEnemyBullet", "_hitBulletAABoxList", "_isHitPlayerTalk" };
+    static igMetaField **enumStorage[] = { &k_isHitPlayerBullet, &k_isHitEnemyBullet, &k_hitBulletAABoxList, &k_isHitPlayerTalk };
+    static int offsets[] = { 16, 17, 20, 24 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->setDefault("HIT");
+        metaField->_externalEnumStorage = (int)&k_name;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)igAABoxList_GetOrCreateMetaObject();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beModelCtrlInfoDataHit_ctorTable[] = {
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igObjectRefMetaField_Create,
-    igBoolMetaField_Create,
-};
-static const char *g_beModelCtrlInfoDataHit_fieldTable[] = {
-    "_isHitPlayerBullet",
-    "_isHitEnemyBullet",
-    "_hitBulletAABoxList",
-    "_isHitPlayerTalk",
-};
-static igMetaField **g_beModelCtrlInfoDataHit_fieldHandles[] = {
-    &g_beModelCtrlInfoDataHit_isHitPlayerBulletMetaField,
-    &g_beModelCtrlInfoDataHit_isHitEnemyBulletMetaField,
-    &g_beModelCtrlInfoDataHit_hitBulletAABoxListMetaField,
-    &g_beModelCtrlInfoDataHit_isHitPlayerTalkMetaField,
-};
-static int g_beModelCtrlInfoDataHit_fieldOffsets[] = {
-    16,
-    17,
-    20,
-    24,
-};
-
-void beModelCtrlInfoDataHit_InitFields(void) {
-    int base;
-    int index;
-    void **found;
-    void *hitBulletAABoxList;
-    void *meta;
-    igStringMetaField *clone;
-
-    meta = (void *)g_beModelCtrlInfoDataHit_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beModelCtrlInfoDataHit_ctorTable, 4);
-    found = (void **)(igMetaObject_FindFieldByName((igMetaObject *)meta, "_name"));
-    index = ((Gap::Core::__internalNonRefCountedObjectList *)(((igMetaObject *)meta)->_metaFields))->find((Gap::Core::igObject *)found);
-    clone = (igStringMetaField *)(((igObjectDispatchView *)found)->CloneViaMetadata(1));
-    ((Gap::Core::igStringMetaField *)clone)->setDefault("HIT");
-    clone->_externalEnumStorage = (int)(&g_beModelCtrlInfoDataHit_nameStorage);
-    igMetaObject_FinalizeAndReplaceField((igMetaObject *)meta, index, (igMetaField *)clone);
-    clone->release();
-    hitBulletAABoxList = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 2));
-    ((igObjectRefMetaField *)hitBulletAABoxList)->_metaObject = (int)igAABoxList_GetOrCreateMetaObject();
-    igMetaObject_NameFields((igMetaObject *)meta, g_beModelCtrlInfoDataHit_fieldTable, g_beModelCtrlInfoDataHit_fieldHandles, g_beModelCtrlInfoDataHit_fieldOffsets, base);
+}
 }
 

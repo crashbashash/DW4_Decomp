@@ -1,126 +1,74 @@
-igMetaObject *g_beModelCtrlInfoDataAIH_metaObject;
-int g_beModelCtrlInfoDataAIH_nameStorage;
-igMetaField *g_beModelCtrlInfoDataAIH_isXHomingMetaField;
-igMetaField *g_beModelCtrlInfoDataAIH_isYHomingMetaField;
-igMetaField *g_beModelCtrlInfoDataAIH_firstFrameMetaField;
-igMetaField *g_beModelCtrlInfoDataAIH_secondFrameMetaField;
-igMetaField *g_beModelCtrlInfoDataAIH_areaSquareMetaField;
-igMetaField *g_beModelCtrlInfoDataAIH_limitRotXMetaField;
-igMetaField *g_beModelCtrlInfoDataAIH_limitRotYMetaField;
-igMetaField *g_beModelCtrlInfoDataAIH_limitCountMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beModelCtrlInfoDataAIH_GetMetaObject(void) {
-    unsigned char b;
-    if (g_beModelCtrlInfoDataAIH_metaObject != 0) {
-        b = (g_beModelCtrlInfoDataAIH_metaObject->_validity & 4) != 0;
-        if (b != 0) goto done;
-    }
-    beModelCtrlInfoDataAIH_EnsureRegistered();
-done:
-    return g_beModelCtrlInfoDataAIH_metaObject;
-}
+igMetaObject *beModelCtrlInfoDataAIH::_Meta;
+igMetaField *beModelCtrlInfoDataAIH::k_name;
+igMetaField *beModelCtrlInfoDataAIH::k_isXHoming;
+igMetaField *beModelCtrlInfoDataAIH::k_isYHoming;
+igMetaField *beModelCtrlInfoDataAIH::k_firstFrame;
+igMetaField *beModelCtrlInfoDataAIH::k_secondFrame;
+igMetaField *beModelCtrlInfoDataAIH::k_areaSquare;
+igMetaField *beModelCtrlInfoDataAIH::k_limitRotX;
+igMetaField *beModelCtrlInfoDataAIH::k_limitRotY;
+igMetaField *beModelCtrlInfoDataAIH::k_limitCount;
 
-int beModelCtrlInfoDataAIH_GetVTable(void) {
-    beModelCtrlInfoDataAIH obj;
-    int vtable;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    obj._vtable = (int)&g_beModelCtrlInfoDataAIH_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beModelCtrlInfoDataAIH_EnsureRegistered(void)
+igMetaObject *beModelCtrlInfoDataAIH::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beModelCtrlInfoDataAIH_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beModelCtrlInfoDataAIH_Register(void) {
+void *beModelCtrlInfoDataAIH::retrieveVTablePointer()
+{
+    beModelCtrlInfoDataAIH temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beModelCtrlInfoDataAIH::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beModelCtrlInfoDataAIH::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beModelCtrlInfoDataAIH_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beModelCtrlInfoDataAIH_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beModelCtrlInfoDataAIH",
-        0x2c, /* instance size */
-        beModelCtrlInfoDataAIH_GetVTable,
-        beModelCtrlInfoDataAIH_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beModelCtrlInfoDataAIH),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beModelCtrlInfoDataAIH_GetMetaObjectFunction(void)
+void beModelCtrlInfoDataAIH::arkRegisterInitialize()
 {
-    beModelCtrlInfoDataAIH_GetMetaObject();
+    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_isXHoming", "_isYHoming", "_firstFrame", "_secondFrame", "_areaSquare", "_limitRotX", "_limitRotY", "_limitCount" };
+    static igMetaField **enumStorage[] = { &k_isXHoming, &k_isYHoming, &k_firstFrame, &k_secondFrame, &k_areaSquare, &k_limitRotX, &k_limitRotY, &k_limitCount };
+    static int offsets[] = { 16, 17, 20, 24, 28, 32, 36, 40 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 8);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->setDefault("AIH");
+        metaField->_externalEnumStorage = (int)&k_name;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beModelCtrlInfoDataAIH_ctorTable[] = {
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igFloatMetaField_Create,
-    igFloatMetaField_Create,
-    igFloatMetaField_Create,
-    igFloatMetaField_Create,
-    igFloatMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beModelCtrlInfoDataAIH_fieldTable[] = {
-    "_isXHoming",
-    "_isYHoming",
-    "_firstFrame",
-    "_secondFrame",
-    "_areaSquare",
-    "_limitRotX",
-    "_limitRotY",
-    "_limitCount",
-};
-static igMetaField **g_beModelCtrlInfoDataAIH_fieldHandles[] = {
-    &g_beModelCtrlInfoDataAIH_isXHomingMetaField,
-    &g_beModelCtrlInfoDataAIH_isYHomingMetaField,
-    &g_beModelCtrlInfoDataAIH_firstFrameMetaField,
-    &g_beModelCtrlInfoDataAIH_secondFrameMetaField,
-    &g_beModelCtrlInfoDataAIH_areaSquareMetaField,
-    &g_beModelCtrlInfoDataAIH_limitRotXMetaField,
-    &g_beModelCtrlInfoDataAIH_limitRotYMetaField,
-    &g_beModelCtrlInfoDataAIH_limitCountMetaField,
-};
-static int g_beModelCtrlInfoDataAIH_fieldOffsets[] = {
-    16,
-    17,
-    20,
-    24,
-    28,
-    32,
-    36,
-    40,
-};
-
-void beModelCtrlInfoDataAIH_InitFields(void) {
-    int base;
-    int index;
-    void **found;
-    void *meta;
-    igStringMetaField *clone;
-
-    meta = (void *)g_beModelCtrlInfoDataAIH_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beModelCtrlInfoDataAIH_ctorTable, 8);
-    found = (void **)(igMetaObject_FindFieldByName((igMetaObject *)meta, "_name"));
-    index = ((Gap::Core::__internalNonRefCountedObjectList *)(((igMetaObject *)meta)->_metaFields))->find((Gap::Core::igObject *)found);
-    clone = (igStringMetaField *)(((igObjectDispatchView *)found)->CloneViaMetadata(1));
-    ((Gap::Core::igStringMetaField *)clone)->setDefault("AIH");
-    clone->_externalEnumStorage = (int)(&g_beModelCtrlInfoDataAIH_nameStorage);
-    igMetaObject_FinalizeAndReplaceField((igMetaObject *)meta, index, (igMetaField *)clone);
-    clone->release();
-    igMetaObject_NameFields((igMetaObject *)meta, g_beModelCtrlInfoDataAIH_fieldTable, g_beModelCtrlInfoDataAIH_fieldHandles, g_beModelCtrlInfoDataAIH_fieldOffsets, base);
+}
 }
 

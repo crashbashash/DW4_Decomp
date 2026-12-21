@@ -196,7 +196,7 @@ void beNDMWGameRam_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWGameRam_Register);
 }
 
-static igMetaObjectCallback g_beNDMWGameRam_callbackList[] = { Gap::Bec::beDataBase::arkRegister, beDataObjList_EnsureRegistered, beDataObjListList_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWGameRam_callbackList[] = { Gap::Bec::beDataBase::arkRegister, Gap::Bec::beDataObjList::arkRegister, Gap::Bec::beDataObjListList::arkRegister, 0 };
 
 CallbackArray *beNDMWGameRam_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -309,9 +309,9 @@ void beNDMWGameRam_InitFields(void) {
     dBEneatk = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 7));
     ((igObjectRefMetaField *)dBEneatk)->_metaObject = (int)Gap::Bec::beDataBase::getClassTypeLazy();
     commonDataList = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 8));
-    ((igObjectRefMetaField *)commonDataList)->_metaObject = (int)beDataObjList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)commonDataList)->_metaObject = (int)Gap::Bec::beDataObjList::getClassTypeLazy();
     playerDataListList = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 9));
-    ((igObjectRefMetaField *)playerDataListList)->_metaObject = (int)beDataObjListList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)playerDataListList)->_metaObject = (int)Gap::Bec::beDataObjListList::getClassTypeLazy();
     igMetaObject_NameFields((igMetaObject *)meta, g_beNDMWGameRam_fieldTable, g_beNDMWGameRam_fieldHandles, g_beNDMWGameRam_fieldOffsets, base);
 }
 

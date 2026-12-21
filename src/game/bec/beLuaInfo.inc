@@ -41,7 +41,7 @@ void beLuaInfo_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beLuaInfo_Register);
 }
 
-static igMetaObjectCallback g_beLuaInfo_callbackList[] = { beLuaDataList_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beLuaInfo_callbackList[] = { Gap::Bec::beLuaDataList::arkRegister, 0 };
 
 CallbackArray *beLuaInfo_Register(void) {
     BecLibrary_MarkRegistered();
@@ -87,7 +87,7 @@ void beLuaInfo_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beLuaInfo_ctorTable, 1);
     dataList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)dataList)->_metaObject = (int)beLuaDataList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)dataList)->_metaObject = (int)Gap::Bec::beLuaDataList::getClassTypeLazy();
     ((igRefMetaField *)dataList)->_construct = 1;
     igMetaObject_NameFields(meta, g_beLuaInfo_fieldTable, g_beLuaInfo_fieldHandles, g_beLuaInfo_fieldOffsets, base);
 }

@@ -1,92 +1,70 @@
-igMetaObject *g_beDataObjFloatList_metaObject;
-igMetaField *g_beDataObjFloatList_dataMetaField;
+namespace Gap {
+namespace Bec {
 
-beDataObjFloatList *beDataObjFloatList_Create(int allocator) {
-    beDataObjFloatList_EnsureRegistered();
-    return (beDataObjFloatList *)igMetaObject_CreateInstance(g_beDataObjFloatList_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beDataObjFloatList::_Meta;
+igMetaField *beDataObjFloatList::k_data;
 
-void *beDataObjFloatList_GetMetaObject(void) {
-    igMetaObject *g = g_beDataObjFloatList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beDataObjFloatList_EnsureRegistered();
-    }
-    return g_beDataObjFloatList_metaObject;
-}
-
-int beDataObjFloatList_GetVTable(void) {
-    beDataObjFloatList obj;
-    int vtable;
-    igObject **dataSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beDataObjFloatList_vtable[0];
-    dataSlot = (igObject **)&obj._data;
-    *dataSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beDataObjFloatList_vtable[0];
-    igObjectRef_Release(dataSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beDataObjFloatList_EnsureRegistered(void)
+beDataObjFloatList *beDataObjFloatList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beDataObjFloatList_Register);
+    arkRegister();
+    return (beDataObjFloatList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beDataObjFloatList_callbackList[] = { Gap::Core::igFloatList::arkRegister, 0 };
+igMetaObject *beDataObjFloatList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beDataObjFloatList_Register(void) {
+void *beDataObjFloatList::retrieveVTablePointer()
+{
+    beDataObjFloatList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beDataObjFloatList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beDataObjFloatList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igFloatList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beDataObjFloatList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igNamedObject::arkRegisterInternal,
-        igNamedObject_GetPublishedMetaObject,
-        beDataObjFloatList_GetMetaObjectFunction,
+        Gap::Core::igNamedObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beDataObjFloatList",
-        0x10, /* instance size */
-        beDataObjFloatList_GetVTable,
-        beDataObjFloatList_InitFields,
-        0, /* extra callback item */
-        g_beDataObjFloatList_callbackList /* callback list */
+        sizeof(beDataObjFloatList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beDataObjFloatList_GetMetaObjectFunction(void)
+void beDataObjFloatList::arkRegisterInitialize()
 {
-    beDataObjFloatList_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_data" };
+    static igMetaField **enumStorage[] = { &k_data };
+    static int offsets[] = { 12 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Core::igFloatList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beDataObjFloatList_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beDataObjFloatList_fieldTable[] = {
-    "_data",
-};
-static igMetaField **g_beDataObjFloatList_fieldHandles[] = {
-    &g_beDataObjFloatList_dataMetaField,
-};
-static int g_beDataObjFloatList_fieldOffsets[] = {
-    12,
-};
-
-void beDataObjFloatList_InitFields(void) {
-    int base;
-    void *data;
-    igMetaObject *meta;
-
-    meta = g_beDataObjFloatList_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beDataObjFloatList_ctorTable, 1);
-    data = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)data)->_metaObject = (int)Gap::Core::igFloatList::getClassTypeLazy();
-    ((igRefMetaField *)data)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beDataObjFloatList_fieldTable, g_beDataObjFloatList_fieldHandles, g_beDataObjFloatList_fieldOffsets, base);
+}
 }
 

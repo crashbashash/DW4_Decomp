@@ -47,7 +47,7 @@ void beAction2Info_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beAction2Info_Register);
 }
 
-static igMetaObjectCallback g_beAction2Info_callbackList[] = { Gap::Sg::igSwitch::arkRegister, Gap::Sg::igAnimationDatabase::arkRegister, beAction2DataList_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beAction2Info_callbackList[] = { Gap::Sg::igSwitch::arkRegister, Gap::Sg::igAnimationDatabase::arkRegister, Gap::Bec::beAction2DataList::arkRegister, 0 };
 
 CallbackArray *beAction2Info_Register(void) {
     BecLibrary_MarkRegistered();
@@ -107,7 +107,7 @@ void beAction2Info_InitFields(void) {
     animationDatabase = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
     ((igObjectRefMetaField *)animationDatabase)->_metaObject = (int)Gap::Sg::igAnimationDatabase::getClassTypeLazy();
     dataList = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)dataList)->_metaObject = (int)beAction2DataList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)dataList)->_metaObject = (int)Gap::Bec::beAction2DataList::getClassTypeLazy();
     ((igRefMetaField *)dataList)->_construct = 1;
     igMetaObject_NameFields(meta, g_beAction2Info_fieldTable, g_beAction2Info_fieldHandles, g_beAction2Info_fieldOffsets, base);
 }

@@ -1,168 +1,98 @@
-igMetaObject *g_beMeterCtrlOneData_metaObject;
-igMetaField *g_beMeterCtrlOneData_nodeMetaField;
-igMetaField *g_beMeterCtrlOneData_maxValueFMetaField;
-igMetaField *g_beMeterCtrlOneData_ratioTimeValueFMetaField;
-igMetaField *g_beMeterCtrlOneData_addMaxValueFMetaField;
-igMetaField *g_beMeterCtrlOneData_nowValueFMetaField;
-igMetaField *g_beMeterCtrlOneData_dspValueFMetaField;
-igMetaField *g_beMeterCtrlOneData_nonZeroTimeLMetaField;
-igMetaField *g_beMeterCtrlOneData_nonMaxTimeLMetaField;
-igMetaField *g_beMeterCtrlOneData_ketaKazuMetaField;
-igMetaField *g_beMeterCtrlOneData_isChangeMetaField;
-igMetaField *g_beMeterCtrlOneData_isZeroSuppMetaField;
-igMetaField *g_beMeterCtrlOneData_isNotchModeMetaField;
-igMetaField *g_beMeterCtrlOneData_hpMetaField;
-igMetaField *g_beMeterCtrlOneData_mHpMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beMeterCtrlOneData_GetMetaObject(void) {
-    igMetaObject *g = g_beMeterCtrlOneData_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beMeterCtrlOneData_EnsureRegistered();
-    }
-    return g_beMeterCtrlOneData_metaObject;
-}
+igMetaObject *beMeterCtrlOneData::_Meta;
+igMetaField *beMeterCtrlOneData::k_node;
+igMetaField *beMeterCtrlOneData::k_maxValueF;
+igMetaField *beMeterCtrlOneData::k_ratioTimeValueF;
+igMetaField *beMeterCtrlOneData::k_addMaxValueF;
+igMetaField *beMeterCtrlOneData::k_nowValueF;
+igMetaField *beMeterCtrlOneData::k_dspValueF;
+igMetaField *beMeterCtrlOneData::k_nonZeroTimeL;
+igMetaField *beMeterCtrlOneData::k_nonMaxTimeL;
+igMetaField *beMeterCtrlOneData::k_ketaKazu;
+igMetaField *beMeterCtrlOneData::k_isChange;
+igMetaField *beMeterCtrlOneData::k_isZeroSupp;
+igMetaField *beMeterCtrlOneData::k_isNotchMode;
+igMetaField *beMeterCtrlOneData::k_hp;
+igMetaField *beMeterCtrlOneData::k_mHp;
 
-int beMeterCtrlOneData_GetVTable(void) {
-    beMeterCtrlOneData obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._vtable = (int)&g_beMeterCtrlOneData_vtable[0];
-    obj._node = 0;
-    obj._hp = 0;
-    obj._mHp = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beMeterCtrlOneData_vtable[0];
-    igSmartPointer_beDataObjInt_Destruct((igSmartPointer<igObject> *)&obj._mHp, (short)(-1));
-    igSmartPointer_beDataObjInt_Destruct((igSmartPointer<igObject> *)&obj._hp, (short)(-1));
-    igSmartPointer_beMeterCtrlNode_Destruct((igSmartPointer<igObject> *)&obj._node, (long long)(-1));
-    igNamedObject_Destroy((igNamedObject *)&obj, 0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beMeterCtrlNode_Destruct(igSmartPointer<igObject> *self, long long delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beMeterCtrlOneData_EnsureRegistered(void)
+igMetaObject *beMeterCtrlOneData::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beMeterCtrlOneData_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beMeterCtrlOneData_callbackList[] = { beMeterCtrlNode_EnsureRegistered, Gap::Bec::beDataObjInt::arkRegister, 0 };
+void *beMeterCtrlOneData::retrieveVTablePointer()
+{
+    beMeterCtrlOneData temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
 
-CallbackArray *beMeterCtrlOneData_Register(void) {
+namespace Gap {
+namespace Bec {
+
+void beMeterCtrlOneData::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beMeterCtrlOneData::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { beMeterCtrlNode_EnsureRegistered, Gap::Bec::beDataObjInt::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beMeterCtrlOneData_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igNamedObject::arkRegisterInternal,
-        igNamedObject_GetPublishedMetaObject,
-        beMeterCtrlOneData_GetMetaObjectFunction,
+        Gap::Core::igNamedObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beMeterCtrlOneData",
-        0x48, /* instance size */
-        beMeterCtrlOneData_GetVTable,
-        beMeterCtrlOneData_InitFields,
-        0, /* extra callback item */
-        g_beMeterCtrlOneData_callbackList /* callback list */
+        sizeof(beMeterCtrlOneData),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beMeterCtrlOneData_GetMetaObjectFunction(void)
+void beMeterCtrlOneData::arkRegisterInitialize()
 {
-    beMeterCtrlOneData_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_node", "_maxValueF", "_ratioTimeValueF", "_addMaxValueF", "_nowValueF", "_dspValueF", "_nonZeroTimeL", "_nonMaxTimeL", "_ketaKazu", "_isChange", "_isZeroSupp", "_isNotchMode", "_hp", "_mHp" };
+    static igMetaField **enumStorage[] = { &k_node, &k_maxValueF, &k_ratioTimeValueF, &k_addMaxValueF, &k_nowValueF, &k_dspValueF, &k_nonZeroTimeL, &k_nonMaxTimeL, &k_ketaKazu, &k_isChange, &k_isZeroSupp, &k_isNotchMode, &k_hp, &k_mHp };
+    static int offsets[] = { 12, 16, 20, 24, 28, 32, 40, 48, 56, 60, 61, 62, 64, 68 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 14);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)beMeterCtrlNode_GetOrCreateMetaObject();
+    }
+    {
+        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->setDefault(0.0f);
+    }
+    {
+        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->setDefault(0.0f);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 12);
+        metaField->_metaObject = (int)Gap::Bec::beDataObjInt::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 13);
+        metaField->_metaObject = (int)Gap::Bec::beDataObjInt::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beMeterCtrlOneData_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igFloatMetaField_Create,
-    igFloatMetaField_Create,
-    igFloatMetaField_Create,
-    igFloatMetaField_Create,
-    igFloatMetaField_Create,
-    igLongMetaField_Create,
-    igLongMetaField_Create,
-    igIntMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beMeterCtrlOneData_fieldTable[] = {
-    "_node",
-    "_maxValueF",
-    "_ratioTimeValueF",
-    "_addMaxValueF",
-    "_nowValueF",
-    "_dspValueF",
-    "_nonZeroTimeL",
-    "_nonMaxTimeL",
-    "_ketaKazu",
-    "_isChange",
-    "_isZeroSupp",
-    "_isNotchMode",
-    "_hp",
-    "_mHp",
-};
-static igMetaField **g_beMeterCtrlOneData_fieldHandles[] = {
-    &g_beMeterCtrlOneData_nodeMetaField,
-    &g_beMeterCtrlOneData_maxValueFMetaField,
-    &g_beMeterCtrlOneData_ratioTimeValueFMetaField,
-    &g_beMeterCtrlOneData_addMaxValueFMetaField,
-    &g_beMeterCtrlOneData_nowValueFMetaField,
-    &g_beMeterCtrlOneData_dspValueFMetaField,
-    &g_beMeterCtrlOneData_nonZeroTimeLMetaField,
-    &g_beMeterCtrlOneData_nonMaxTimeLMetaField,
-    &g_beMeterCtrlOneData_ketaKazuMetaField,
-    &g_beMeterCtrlOneData_isChangeMetaField,
-    &g_beMeterCtrlOneData_isZeroSuppMetaField,
-    &g_beMeterCtrlOneData_isNotchModeMetaField,
-    &g_beMeterCtrlOneData_hpMetaField,
-    &g_beMeterCtrlOneData_mHpMetaField,
-};
-static int g_beMeterCtrlOneData_fieldOffsets[] = {
-    12,
-    16,
-    20,
-    24,
-    28,
-    32,
-    40,
-    48,
-    56,
-    60,
-    61,
-    62,
-    64,
-    68,
-};
-
-void beMeterCtrlOneData_InitFields(void) {
-    int base;
-    void *node;
-    void *hp;
-    void *mHp;
-    igMetaObject *meta;
-
-    meta = g_beMeterCtrlOneData_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beMeterCtrlOneData_ctorTable, 0xE);
-    node = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)node)->_metaObject = (int)beMeterCtrlNode_GetOrCreateMetaObject();
-    ((Gap::Core::igFloatMetaField *)(igMetaObject_GetFieldAt(meta, base + 4)))->setDefault(0.0f);
-    ((Gap::Core::igFloatMetaField *)(igMetaObject_GetFieldAt(meta, base + 5)))->setDefault(0.0f);
-    hp = (void *)(igMetaObject_GetFieldAt(meta, base + 0xC));
-    ((igObjectRefMetaField *)hp)->_metaObject = (int)Gap::Bec::beDataObjInt::getClassTypeLazy();
-    mHp = (void *)(igMetaObject_GetFieldAt(meta, base + 0xD));
-    ((igObjectRefMetaField *)mHp)->_metaObject = (int)Gap::Bec::beDataObjInt::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beMeterCtrlOneData_fieldTable, g_beMeterCtrlOneData_fieldHandles, g_beMeterCtrlOneData_fieldOffsets, base);
+}
 }
 
 igMetaEnum *g_beMeterCtrlOneData_msgActionMetaEnum;

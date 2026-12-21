@@ -1,113 +1,69 @@
-igMetaObject *g_beFontInfoData_metaObject;
-igMetaField *g_beFontInfoData_attrSetMetaField;
-igMetaField *g_beFontInfoData_cbitNoMetaField;
-igMetaField *g_beFontInfoData_tbitNoMetaField;
-igMetaField *g_beFontInfoData_widthMetaField;
-igMetaField *g_beFontInfoData_heightMetaField;
-igMetaField *g_beFontInfoData_alignMetaField;
-igMetaField *g_beFontInfoData_kindMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beFontInfoData_GetMetaObject(void) {
-    igMetaObject *g = g_beFontInfoData_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beFontInfoData_EnsureRegistered();
-    }
-    return g_beFontInfoData_metaObject;
-}
+igMetaObject *beFontInfoData::_Meta;
+igMetaField *beFontInfoData::k_attrSet;
+igMetaField *beFontInfoData::k_cbitNo;
+igMetaField *beFontInfoData::k_tbitNo;
+igMetaField *beFontInfoData::k_width;
+igMetaField *beFontInfoData::k_height;
+igMetaField *beFontInfoData::k_align;
+igMetaField *beFontInfoData::k_kind;
 
-int beFontInfoData_GetVTable(void) {
-    beFontInfoData obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._vtable = (int)&g_beFontInfoData_vtable[0];
-    obj._attrSet = 0;
-    obj._kind = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beFontInfoData_vtable[0];
-    igStringRef_Destruct((igStringRef *)&obj._kind, -1);
-    igSmartPointer_igAttrSet_Destruct((igSmartPointer<igObject> *)&obj._attrSet, -1);
-    beBaseInfoData_Destroy((beBaseInfoData *)&obj, (short)0);
-    return vtable;
-}
-
-void beFontInfoData_EnsureRegistered(void)
+igMetaObject *beFontInfoData::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beFontInfoData_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beFontInfoData_callbackList[] = { Gap::Sg::igAttrSet::arkRegister, 0 };
+void *beFontInfoData::retrieveVTablePointer()
+{
+    beFontInfoData temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beFontInfoData_Register(void) {
+void beFontInfoData::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beFontInfoData::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igAttrSet::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beFontInfoData_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beFontInfoData_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beFontInfoData",
-        0x2c, /* instance size */
-        beFontInfoData_GetVTable,
-        beFontInfoData_InitFields,
-        0, /* extra callback item */
-        g_beFontInfoData_callbackList /* callback list */
+        sizeof(beFontInfoData),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beFontInfoData_GetMetaObjectFunction(void)
+void beFontInfoData::arkRegisterInitialize()
 {
-    beFontInfoData_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igStringMetaField_Create };
+    static const char *names[] = { "_attrSet", "_cbitNo", "_tbitNo", "_width", "_height", "_align", "_kind" };
+    static igMetaField **enumStorage[] = { &k_attrSet, &k_cbitNo, &k_tbitNo, &k_width, &k_height, &k_align, &k_kind };
+    static int offsets[] = { 16, 20, 24, 28, 32, 36, 40 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 7);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Sg::igAttrSet::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beFontInfoData_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igFloatMetaField_Create,
-    igFloatMetaField_Create,
-    igIntMetaField_Create,
-    igStringMetaField_Create,
-};
-static const char *g_beFontInfoData_fieldTable[] = {
-    "_attrSet",
-    "_cbitNo",
-    "_tbitNo",
-    "_width",
-    "_height",
-    "_align",
-    "_kind",
-};
-static igMetaField **g_beFontInfoData_fieldHandles[] = {
-    &g_beFontInfoData_attrSetMetaField,
-    &g_beFontInfoData_cbitNoMetaField,
-    &g_beFontInfoData_tbitNoMetaField,
-    &g_beFontInfoData_widthMetaField,
-    &g_beFontInfoData_heightMetaField,
-    &g_beFontInfoData_alignMetaField,
-    &g_beFontInfoData_kindMetaField,
-};
-static int g_beFontInfoData_fieldOffsets[] = {
-    16,
-    20,
-    24,
-    28,
-    32,
-    36,
-    40,
-};
-
-void beFontInfoData_InitFields(void) {
-    int base;
-    void *attrSet;
-    igMetaObject *meta;
-
-    meta = g_beFontInfoData_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beFontInfoData_ctorTable, 7);
-    attrSet = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)attrSet)->_metaObject = (int)Gap::Sg::igAttrSet::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beFontInfoData_fieldTable, g_beFontInfoData_fieldHandles, g_beFontInfoData_fieldOffsets, base);
+}
 }
 

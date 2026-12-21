@@ -1,53 +1,43 @@
-igMetaObject *g_beCriAcxData_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beCriAcxData_GetMetaObject(void) {
-    igMetaObject *g = g_beCriAcxData_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beCriAcxData_EnsureRegistered();
-    }
-    return g_beCriAcxData_metaObject;
-}
+igMetaObject *beCriAcxData::_Meta;
 
-int beCriAcxData_GetVTable(void) {
-    beCriAcxData obj;
-    int vtable;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beCriAcxData_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beCriAcxData_EnsureRegistered(void)
+igMetaObject *beCriAcxData::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beCriAcxData_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beCriAcxData_Register(void) {
+void *beCriAcxData::retrieveVTablePointer()
+{
+    beCriAcxData temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beCriAcxData::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beCriAcxData::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beCriAcxData_metaObject,
-        beBinDataObject_Register,
-        beBinDataObject_GetPublishedMetaObject,
-        beCriAcxData_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beBinDataObject::arkRegisterInternal,
+        Gap::Bec::beBinDataObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beCriAcxData",
-        0x18, /* instance size */
-        beCriAcxData_GetVTable,
+        sizeof(beCriAcxData),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beCriAcxData_GetMetaObjectFunction(void)
-{
-    beCriAcxData_GetMetaObject();
+}
 }
 

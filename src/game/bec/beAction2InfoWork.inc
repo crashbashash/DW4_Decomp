@@ -62,7 +62,7 @@ void beAction2InfoWork::arkRegister()
 
 CallbackArray *beAction2InfoWork::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { beAction2Data_EnsureRegistered, Gap::Attrs::igColorAttr::arkRegister, Gap::Attrs::igBlendStateAttr::arkRegister, Gap::Attrs::igTextureStateAttr::arkRegister, Gap::Attrs::igLightingStateAttr::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beAction2Data::arkRegister, Gap::Attrs::igColorAttr::arkRegister, Gap::Attrs::igBlendStateAttr::arkRegister, Gap::Attrs::igTextureStateAttr::arkRegister, Gap::Attrs::igLightingStateAttr::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -92,7 +92,7 @@ void beAction2InfoWork::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 21);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)beAction2Data_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beAction2Data::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 17);

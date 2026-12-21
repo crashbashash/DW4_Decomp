@@ -113,15 +113,6 @@ void *beModelCtrlInfoWork_Destroy(beModelCtrlInfoWork *self, long long delete_st
     return self;
 }
 
-igSmartPointer<igObject> *igSmartPointer_beDataObjInt_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
 igSmartPointer<igObject> *igSmartPointer_beModelCtrlData_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
     if (self) {
         igObject *object = self->p;
@@ -250,7 +241,7 @@ void beModelCtrlInfoWork_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beModelCtrlInfoWork_Register);
 }
 
-static igMetaObjectCallback g_beModelCtrlInfoWork_callbackList[] = { Gap::Bec::beDataObjInt::arkRegister, beModelCtrlData_EnsureRegistered, igStringRefList_EnsureRegistered, Gap::Core::igIntList::arkRegister, Gap::Core::igFloatList::arkRegister, Gap::Bec::beModelCtrlInfoAI::arkRegister, beModelCtrlNode2_EnsureRegistered, beModelCtrlInfoDataTrc_EnsureRegistered, Gap::Bec::beModelCtrlMoveObjectList::arkRegister, beModelCtrlInfoRideOn_EnsureRegistered, Gap::Sg::igGroup::arkRegister, Gap::Bec::beModelCtrlInfoHitBody::arkRegister, Gap::Bec::beModelCtrlSubCom::arkRegister, igAABox_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beModelCtrlInfoWork_callbackList[] = { Gap::Bec::beDataObjInt::arkRegister, Gap::Bec::beModelCtrlData::arkRegister, igStringRefList_EnsureRegistered, Gap::Core::igIntList::arkRegister, Gap::Core::igFloatList::arkRegister, Gap::Bec::beModelCtrlInfoAI::arkRegister, beModelCtrlNode2_EnsureRegistered, Gap::Bec::beModelCtrlInfoDataTrc::arkRegister, Gap::Bec::beModelCtrlMoveObjectList::arkRegister, beModelCtrlInfoRideOn_EnsureRegistered, Gap::Sg::igGroup::arkRegister, Gap::Bec::beModelCtrlInfoHitBody::arkRegister, Gap::Bec::beModelCtrlSubCom::arkRegister, igAABox_EnsureRegistered, 0 };
 
 CallbackArray *beModelCtrlInfoWork_Register(void) {
     BecLibrary_MarkRegistered();
@@ -514,7 +505,7 @@ void beModelCtrlInfoWork_InitFields(void) {
     ((igRefMetaField *)hp)->_construct = 1;
     ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 2)))->setDefault(-1);
     comData = (void *)(igMetaObject_GetFieldAt(meta, base + 4));
-    ((igObjectRefMetaField *)comData)->_metaObject = (int)beModelCtrlData_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)comData)->_metaObject = (int)Gap::Bec::beModelCtrlData::getClassTypeLazy();
     labelSeqList = (void *)(igMetaObject_GetFieldAt(meta, base + 7));
     ((igObjectRefMetaField *)labelSeqList)->_metaObject = (int)igStringRefList_GetOrCreateMetaObject();
     labelNameList = (void *)(igMetaObject_GetFieldAt(meta, base + 8));
@@ -539,7 +530,7 @@ void beModelCtrlInfoWork_InitFields(void) {
     posLockNode = (void *)(igMetaObject_GetFieldAt(meta, base + 0x22));
     ((igObjectRefMetaField *)posLockNode)->_metaObject = (int)beModelCtrlNode2_GetOrCreateMetaObject();
     posLockTrc = (void *)(igMetaObject_GetFieldAt(meta, base + 0x23));
-    ((igObjectRefMetaField *)posLockTrc)->_metaObject = (int)beModelCtrlInfoDataTrc_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)posLockTrc)->_metaObject = (int)Gap::Bec::beModelCtrlInfoDataTrc::getClassTypeLazy();
     moveObjectList = (void *)(igMetaObject_GetFieldAt(meta, base + 0x27));
     ((igObjectRefMetaField *)moveObjectList)->_metaObject = (int)Gap::Bec::beModelCtrlMoveObjectList::getClassTypeLazy();
     ((igRefMetaField *)moveObjectList)->_construct = 1;

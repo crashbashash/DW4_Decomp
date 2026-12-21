@@ -1,69 +1,56 @@
-igMetaObject *g_beBinDataObject_metaObject;
-igMetaField *g_beBinDataObject_dataBufferMetaField;
-igMetaField *g_beBinDataObject_dataSizeMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beBinDataObject_GetMetaObject(void) {
-    igMetaObject *g = g_beBinDataObject_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beBinDataObject_EnsureRegistered();
-    }
-    return g_beBinDataObject_metaObject;
-}
+igMetaObject *beBinDataObject::_Meta;
+igMetaField *beBinDataObject::k_dataBuffer;
+igMetaField *beBinDataObject::k_dataSize;
 
-void beBinDataObject_EnsureRegistered(void)
+igMetaObject *beBinDataObject::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beBinDataObject_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beBinDataObject_Register(void) {
+void beBinDataObject::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beBinDataObject::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_beBinDataObject_metaObject,
+        true,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beBinDataObject_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beBinDataObject",
-        0x18, /* instance size */
+        sizeof(beBinDataObject),
         0,
-        beBinDataObject_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beBinDataObject_GetMetaObjectFunction(void)
+void beBinDataObject::arkRegisterInitialize()
 {
-    beBinDataObject_GetMetaObject();
+    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_dataBuffer", "_dataSize" };
+    static igMetaField **enumStorage[] = { &k_dataBuffer, &k_dataSize };
+    static int offsets[] = { 16, 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_memType = (int)Gap::Core::igCharMetaField::getMetaField();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beBinDataObject_ctorTable[] = {
-    igMemoryRefMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beBinDataObject_fieldTable[] = {
-    "_dataBuffer",
-    "_dataSize",
-};
-static igMetaField **g_beBinDataObject_fieldHandles[] = {
-    &g_beBinDataObject_dataBufferMetaField,
-    &g_beBinDataObject_dataSizeMetaField,
-};
-static int g_beBinDataObject_fieldOffsets[] = {
-    16,
-    20,
-};
-
-void beBinDataObject_InitFields(void) {
-    int base;
-    void *dataBuffer;
-    igMetaObject *meta;
-
-    meta = g_beBinDataObject_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beBinDataObject_ctorTable, 2);
-    dataBuffer = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igMemoryRefMetaField *)dataBuffer)->_memType = (int)Gap::Core::igCharMetaField::getMetaField();
-    igMetaObject_NameFields(meta, g_beBinDataObject_fieldTable, g_beBinDataObject_fieldHandles, g_beBinDataObject_fieldOffsets, base);
+}
 }
 

@@ -1,104 +1,80 @@
-igMetaObject *g_beModelCtrlInfoDataTrc_metaObject;
-int g_beModelCtrlInfoDataTrc_nameStorage;
-igMetaField *g_beModelCtrlInfoDataTrc_recorderNodeMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beModelCtrlInfoDataTrc_GetOrCreateMetaObject(void) {
-    if (g_beModelCtrlInfoDataTrc_metaObject == 0) {
-        g_beModelCtrlInfoDataTrc_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beModelCtrlInfoDataTrc_metaObject;
-}
+igMetaObject *beModelCtrlInfoDataTrc::_Meta;
+igMetaField *beModelCtrlInfoDataTrc::k_name;
+igMetaField *beModelCtrlInfoDataTrc::k_recorderNode;
 
-void *beModelCtrlInfoDataTrc_GetMetaObject(void) {
-    igMetaObject *g = g_beModelCtrlInfoDataTrc_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beModelCtrlInfoDataTrc_EnsureRegistered();
-    }
-    return g_beModelCtrlInfoDataTrc_metaObject;
-}
-
-int beModelCtrlInfoDataTrc_GetVTable(void) {
-    beModelCtrlInfoDataTrc obj;
-    int vtable;
-    igObject **recorderNodeSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beModelCtrlInfoDataTrc_vtable[0];
-    recorderNodeSlot = (igObject **)&obj._recorderNode;
-    *recorderNodeSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beModelCtrlInfoDataTrc_vtable[0];
-    igObjectRef_Release(recorderNodeSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beModelCtrlInfoDataTrc_EnsureRegistered(void)
+igMetaObject *beModelCtrlInfoDataTrc::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beModelCtrlInfoDataTrc_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beModelCtrlInfoDataTrc_callbackList[] = { Gap::Sg::igTransformRecorder::arkRegister, 0 };
+igMetaObject *beModelCtrlInfoDataTrc::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beModelCtrlInfoDataTrc_Register(void) {
+void *beModelCtrlInfoDataTrc::retrieveVTablePointer()
+{
+    beModelCtrlInfoDataTrc temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beModelCtrlInfoDataTrc::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beModelCtrlInfoDataTrc::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igTransformRecorder::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beModelCtrlInfoDataTrc_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beModelCtrlInfoDataTrc_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beModelCtrlInfoDataTrc",
-        0x14, /* instance size */
-        beModelCtrlInfoDataTrc_GetVTable,
-        beModelCtrlInfoDataTrc_InitFields,
-        0, /* extra callback item */
-        g_beModelCtrlInfoDataTrc_callbackList /* callback list */
+        sizeof(beModelCtrlInfoDataTrc),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beModelCtrlInfoDataTrc_GetMetaObjectFunction(void)
+void beModelCtrlInfoDataTrc::arkRegisterInitialize()
 {
-    beModelCtrlInfoDataTrc_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_recorderNode" };
+    static igMetaField **enumStorage[] = { &k_recorderNode };
+    static int offsets[] = { 16 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->setDefault("TRC");
+        metaField->_externalEnumStorage = (int)&k_name;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Sg::igTransformRecorder::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beModelCtrlInfoDataTrc_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beModelCtrlInfoDataTrc_fieldTable[] = {
-    "_recorderNode",
-};
-static igMetaField **g_beModelCtrlInfoDataTrc_fieldHandles[] = {
-    &g_beModelCtrlInfoDataTrc_recorderNodeMetaField,
-};
-static int g_beModelCtrlInfoDataTrc_fieldOffsets[] = {
-    16,
-};
-
-void beModelCtrlInfoDataTrc_InitFields(void) {
-    int base;
-    int index;
-    void **found;
-    void *recorderNode;
-    igMetaObject *meta;
-    igStringMetaField *clone;
-
-    meta = (igMetaObject *)(((void * *)&g_beModelCtrlInfoDataTrc_metaObject)[0]);
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beModelCtrlInfoDataTrc_ctorTable, 1);
-    found = (void **)(igMetaObject_FindFieldByName(meta, "_name"));
-    index = ((Gap::Core::__internalNonRefCountedObjectList *)(((igMetaObject *)meta)->_metaFields))->find((Gap::Core::igObject *)found);
-    clone = (igStringMetaField *)(((igObjectDispatchView *)found)->CloneViaMetadata(1));
-    ((Gap::Core::igStringMetaField *)clone)->setDefault("TRC");
-    clone->_externalEnumStorage = (int)(&g_beModelCtrlInfoDataTrc_nameStorage);
-    igMetaObject_FinalizeAndReplaceField(meta, index, (igMetaField *)clone);
-    clone->release();
-    recorderNode = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)recorderNode)->_metaObject = (int)Gap::Sg::igTransformRecorder::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beModelCtrlInfoDataTrc_fieldTable, g_beModelCtrlInfoDataTrc_fieldHandles, g_beModelCtrlInfoDataTrc_fieldOffsets, base);
+}
 }
 

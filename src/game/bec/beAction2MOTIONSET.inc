@@ -1,98 +1,59 @@
-igMetaObject *g_beAction2MOTIONSET_metaObject;
-igMetaField *g_beAction2MOTIONSET_hokanModeMetaField;
-igMetaField *g_beAction2MOTIONSET_hokanTimeMetaField;
-igMetaField *g_beAction2MOTIONSET_loopModeMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beAction2MOTIONSET_GetMetaObject(void) {
-    unsigned char b;
-    if (g_beAction2MOTIONSET_metaObject != 0) {
-        b = (g_beAction2MOTIONSET_metaObject->_validity & 4) != 0;
-        if (b != 0) goto done;
-    }
-    beAction2MOTIONSET_EnsureRegistered();
-done:
-    return g_beAction2MOTIONSET_metaObject;
-}
+igMetaObject *beAction2MOTIONSET::_Meta;
+igMetaField *beAction2MOTIONSET::k_hokanMode;
+igMetaField *beAction2MOTIONSET::k_hokanTime;
+igMetaField *beAction2MOTIONSET::k_loopMode;
 
-int beAction2MOTIONSET_GetVTable(void) {
-    beAction2MOTIONSET obj;
-    int vtable;
-    char **loopModeSlot;
-    char **hokanModeSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beAction2MOTIONSET_vtable[0];
-    hokanModeSlot = (char **)&obj._hokanMode;
-    *hokanModeSlot = 0;
-    loopModeSlot = (char **)&obj._loopMode;
-    *loopModeSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beAction2MOTIONSET_vtable[0];
-    igStringRef_Release(loopModeSlot);
-    igStringRef_Release(hokanModeSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beAction2MOTIONSET_EnsureRegistered(void)
+igMetaObject *beAction2MOTIONSET::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beAction2MOTIONSET_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beAction2MOTIONSET_Register(void) {
+void *beAction2MOTIONSET::retrieveVTablePointer()
+{
+    beAction2MOTIONSET temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beAction2MOTIONSET::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beAction2MOTIONSET::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beAction2MOTIONSET_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igNamedObject::arkRegisterInternal,
-        igNamedObject_GetPublishedMetaObject,
-        beAction2MOTIONSET_GetMetaObjectFunction,
+        Gap::Core::igNamedObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beAction2MOTIONSET",
-        0x18, /* instance size */
-        beAction2MOTIONSET_GetVTable,
-        beAction2MOTIONSET_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beAction2MOTIONSET),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beAction2MOTIONSET_GetMetaObjectFunction(void)
+void beAction2MOTIONSET::arkRegisterInitialize()
 {
-    beAction2MOTIONSET_GetMetaObject();
+    static FieldFactory instFuncs[] = { igStringMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, igStringMetaField_Create };
+    static const char *names[] = { "_hokanMode", "_hokanTime", "_loopMode" };
+    static igMetaField **enumStorage[] = { &k_hokanMode, &k_hokanTime, &k_loopMode };
+    static int offsets[] = { 12, 16, 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beAction2MOTIONSET_ctorTable[] = {
-    igStringMetaField_Create,
-    igFloatMetaField_Create,
-    igStringMetaField_Create,
-};
-static const char *g_beAction2MOTIONSET_fieldTable[] = {
-    "_hokanMode",
-    "_hokanTime",
-    "_loopMode",
-};
-static igMetaField **g_beAction2MOTIONSET_fieldHandles[] = {
-    &g_beAction2MOTIONSET_hokanModeMetaField,
-    &g_beAction2MOTIONSET_hokanTimeMetaField,
-    &g_beAction2MOTIONSET_loopModeMetaField,
-};
-static int g_beAction2MOTIONSET_fieldOffsets[] = {
-    12,
-    16,
-    20,
-};
-
-void beAction2MOTIONSET_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beAction2MOTIONSET_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beAction2MOTIONSET_ctorTable, 3);
-    igMetaObject_NameFields(meta, g_beAction2MOTIONSET_fieldTable, g_beAction2MOTIONSET_fieldHandles, g_beAction2MOTIONSET_fieldOffsets, base);
+}
 }
 

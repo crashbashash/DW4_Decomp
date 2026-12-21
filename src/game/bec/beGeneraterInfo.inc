@@ -43,7 +43,7 @@ void beGeneraterInfo_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beGeneraterInfo_Register);
 }
 
-static igMetaObjectCallback g_beGeneraterInfo_callbackList[] = { beGeneraterDataList_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beGeneraterInfo_callbackList[] = { Gap::Bec::beGeneraterDataList::arkRegister, 0 };
 
 CallbackArray *beGeneraterInfo_Register(void) {
     BecLibrary_MarkRegistered();
@@ -89,7 +89,7 @@ void beGeneraterInfo_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beGeneraterInfo_ctorTable, 1);
     dataList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)dataList)->_metaObject = (int)beGeneraterDataList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)dataList)->_metaObject = (int)Gap::Bec::beGeneraterDataList::getClassTypeLazy();
     ((igRefMetaField *)dataList)->_construct = 1;
     igMetaObject_NameFields(meta, g_beGeneraterInfo_fieldTable, g_beGeneraterInfo_fieldHandles, g_beGeneraterInfo_fieldOffsets, base);
 }

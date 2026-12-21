@@ -1,90 +1,64 @@
-igMetaObject *g_beGeneraterItemData_metaObject;
-igMetaField *g_beGeneraterItemData_dataListMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beGeneraterItemData_GetMetaObject(void) {
-    unsigned char b;
-    if (g_beGeneraterItemData_metaObject != 0) {
-        b = (g_beGeneraterItemData_metaObject->_validity & 4) != 0;
-        if (b != 0) goto done;
-    }
-    beGeneraterItemData_EnsureRegistered();
-done:
-    return g_beGeneraterItemData_metaObject;
-}
+igMetaObject *beGeneraterItemData::_Meta;
+igMetaField *beGeneraterItemData::k_dataList;
 
-int beGeneraterItemData_GetVTable(void) {
-    beGeneraterItemData obj;
-    int vtable;
-    igObject **dataListSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beGeneraterItemData_vtable[0];
-    dataListSlot = (igObject **)&obj._dataList;
-    *dataListSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beGeneraterItemData_vtable[0];
-    igObjectRef_Release(dataListSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beGeneraterItemData_EnsureRegistered(void)
+igMetaObject *beGeneraterItemData::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beGeneraterItemData_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beGeneraterItemData_callbackList[] = { Gap::Bec::beGeneraterItemDataOneList::arkRegister, 0 };
+void *beGeneraterItemData::retrieveVTablePointer()
+{
+    beGeneraterItemData temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beGeneraterItemData_Register(void) {
+void beGeneraterItemData::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beGeneraterItemData::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beGeneraterItemDataOneList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beGeneraterItemData_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igNamedObject::arkRegisterInternal,
-        igNamedObject_GetPublishedMetaObject,
-        beGeneraterItemData_GetMetaObjectFunction,
+        Gap::Core::igNamedObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beGeneraterItemData",
-        0x10, /* instance size */
-        beGeneraterItemData_GetVTable,
-        beGeneraterItemData_InitFields,
-        0, /* extra callback item */
-        g_beGeneraterItemData_callbackList /* callback list */
+        sizeof(beGeneraterItemData),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beGeneraterItemData_GetMetaObjectFunction(void)
+void beGeneraterItemData::arkRegisterInitialize()
 {
-    beGeneraterItemData_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_dataList" };
+    static igMetaField **enumStorage[] = { &k_dataList };
+    static int offsets[] = { 12 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beGeneraterItemDataOneList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beGeneraterItemData_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beGeneraterItemData_fieldTable[] = {
-    "_dataList",
-};
-static igMetaField **g_beGeneraterItemData_fieldHandles[] = {
-    &g_beGeneraterItemData_dataListMetaField,
-};
-static int g_beGeneraterItemData_fieldOffsets[] = {
-    12,
-};
-
-void beGeneraterItemData_InitFields(void) {
-    int base;
-    void *dataList;
-    igMetaObject *meta;
-
-    meta = g_beGeneraterItemData_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beGeneraterItemData_ctorTable, 1);
-    dataList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)dataList)->_metaObject = (int)Gap::Bec::beGeneraterItemDataOneList::getClassTypeLazy();
-    ((igRefMetaField *)dataList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beGeneraterItemData_fieldTable, g_beGeneraterItemData_fieldHandles, g_beGeneraterItemData_fieldOffsets, base);
+}
 }
 

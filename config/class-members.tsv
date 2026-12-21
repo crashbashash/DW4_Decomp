@@ -5700,3 +5700,189 @@ beUnicodeObj	IG_OBJECT_DEFINE(beUnicodeObj)
 beUnicodeObj	virtual void userDestruct();
 beUnicodeObj	private: static igMetaField *k_buffer;
 beUnicodeObjList	IG_OBJECT_DEFINE(beUnicodeObjList)
+beBinDataObject	IG_ABSTRACT_OBJECT_DEFINE(beBinDataObject)
+beBinDataObject	private: static igMetaField *k_dataBuffer;
+beBinDataObject	static igMetaField *k_dataSize;
+beBinDataObject	virtual void userDestruct();
+beAction2Data	IG_OBJECT_DEFINE(beAction2Data)
+beAction2Data	private: static igMetaField *k_comList;
+beAction2FADESET	IG_OBJECT_DEFINE(beAction2FADESET)
+beAction2FADESET	private: static igMetaField *k_fadeTime;
+beAction2FADESET	static igMetaField *k_fadeValue;
+beAction2FLASHSET	IG_OBJECT_DEFINE(beAction2FLASHSET)
+beAction2JOINTSET	IG_OBJECT_DEFINE(beAction2JOINTSET)
+beAction2JOINTSET	private: static igMetaField *k_startTime;
+beAction2JOINTSET	static igMetaField *k_endTime;
+beAction2JOINTSET	static igMetaField *k_loopMode;
+beAction2MOTIONSET	IG_OBJECT_DEFINE(beAction2MOTIONSET)
+beAction2MOTIONSET	private: static igMetaField *k_hokanMode;
+beAction2MOTIONSET	static igMetaField *k_hokanTime;
+beAction2MOTIONSET	static igMetaField *k_loopMode;
+beAction2WAITCHECK	IG_OBJECT_DEFINE(beAction2WAITCHECK)
+beAction2WAITCHECK	private: static igMetaField *k_waitTime;
+beAction2DataList	IG_OBJECT_DEFINE(beAction2DataList)
+beAsTargetModelData	IG_OBJECT_DEFINE(beAsTargetModelData)
+beAsTargetModelData	private: static igMetaField *k_dataList;
+beDataObjBoolList	IG_OBJECT_DEFINE(beDataObjBoolList)
+beDataObjBoolList	private: static igMetaField *k_data;
+beDataObjFloatList	IG_OBJECT_DEFINE(beDataObjFloatList)
+beDataObjFloatList	private: static igMetaField *k_data;
+beDataObjIntList	IG_OBJECT_DEFINE(beDataObjIntList)
+beDataObjIntList	private: static igMetaField *k_data;
+beDataObjObjectList	IG_OBJECT_DEFINE(beDataObjObjectList)
+beDataObjObjectList	private: static igMetaField *k_data;
+beDataObjStringList	IG_OBJECT_DEFINE(beDataObjStringList)
+beDataObjStringList	private: static igMetaField *k_data;
+beGeneraterData	IG_OBJECT_DEFINE(beGeneraterData)
+beGeneraterData	private: static igMetaField *k_pos;
+beGeneraterData	static igMetaField *k_genePosIsGlobal;
+beGeneraterData	static igMetaField *k_genePosList;
+beGeneraterData	static igMetaField *k_geneRotYRadianList;
+beGeneraterData	static igMetaField *k_geneEnemyId;
+beGeneraterData	static igMetaField *k_geneEnemySeq;
+beGeneraterData	static igMetaField *k_startModeStr;
+beGeneraterData	static igMetaField *k_startData;
+beGeneraterData	static igMetaField *k_fillModeStr;
+beGeneraterData	static igMetaField *k_fillData;
+beGeneraterData	static igMetaField *k_callLua;
+beGeneraterData	static igMetaField *k_playerDataList;
+beGeneraterItemData	IG_OBJECT_DEFINE(beGeneraterItemData)
+beGeneraterItemData	private: static igMetaField *k_dataList;
+beLuaData	IG_OBJECT_DEFINE(beLuaData)
+beLuaData	private: static igMetaField *k_dataObject;
+beMatCtrlData	IG_OBJECT_DEFINE(beMatCtrlData)
+beMatCtrlData	private: static igMetaField *k_chkBox;
+beMessengerGroup	IG_OBJECT_DEFINE(beMessengerGroup)
+beMessengerGroup	private: static igMetaField *k_infoNameList;
+beMessengerGroup	static igMetaField *k_ramNoList;
+beMessengerGroup	static igMetaField *k_ramList;
+beModelCtrlAIMap	IG_OBJECT_DEFINE(beModelCtrlAIMap)
+beModelCtrlAIMap	private: static igMetaField *k_x1Square;
+beModelCtrlAIMap	static igMetaField *k_x2Square;
+beModelCtrlAIMap	static igMetaField *k_x3Square;
+beModelCtrlAIMap	static igMetaField *k_rotLimiter;
+beModelCtrlAIMap	static igMetaField *k_zoneA;
+beModelCtrlAIMap	static igMetaField *k_zoneB;
+beModelCtrlAIMap	static igMetaField *k_zoneC;
+beModelCtrlAIMap	static igMetaField *k_zoneD;
+beModelCtrlAIMap	static igMetaField *k_targetType;
+beModelCtrlAIMap	static igMetaField *k_targetMode;
+beModelCtrlData	IG_OBJECT_DEFINE(beModelCtrlData)
+beModelCtrlData	private: static igMetaField *k_comList;
+beTextureCtrlAttr	IG_OBJECT_DEFINE(beTextureCtrlAttr)
+beTextureCtrlAttr	private: static igMetaField *k_attrSet;
+beTextureCtrlData	IG_OBJECT_DEFINE(beTextureCtrlData)
+beTextureCtrlData	private: static igMetaField *k_tex;
+beCriHandle	IG_OBJECT_DEFINE(beCriHandle)
+beCriHandle	private: static igMetaField *k_audio;
+beCriHandle	static igMetaField *k_volume;
+beCriHandle	static igMetaField *k_playID;
+beCriHandle	static igMetaField *k_type;
+beCriHandle	static igMetaField *k_priority;
+beAsTargetModelDataList	IG_OBJECT_DEFINE(beAsTargetModelDataList)
+beDataObjList	IG_OBJECT_DEFINE(beDataObjList)
+beDataObjListList	IG_OBJECT_DEFINE(beDataObjListList)
+beGeneraterDataList	IG_OBJECT_DEFINE(beGeneraterDataList)
+beGeneraterItemDataList	IG_OBJECT_DEFINE(beGeneraterItemDataList)
+beLuaDataList	IG_OBJECT_DEFINE(beLuaDataList)
+beMatCtrlDataList	IG_OBJECT_DEFINE(beMatCtrlDataList)
+beMessengerGroupList	IG_OBJECT_DEFINE(beMessengerGroupList)
+beModelCtrlAIMapList	IG_OBJECT_DEFINE(beModelCtrlAIMapList)
+beModelCtrlDataList	IG_OBJECT_DEFINE(beModelCtrlDataList)
+beCriHandleList	IG_OBJECT_DEFINE(beCriHandleList)
+beCameraCtrlInfoRamShake	IG_OBJECT_DEFINE(beCameraCtrlInfoRamShake)
+beCameraCtrlInfoRamShake	private: static igMetaField *k_name;
+beCameraCtrlInfoRamShake	static igMetaField *k_isFirst;
+beCameraCtrlInfoRamShake	static igMetaField *k_svEyePos;
+beCameraCtrlInfoRamShake	static igMetaField *k_svIntPos;
+beCameraCtrlInfoRamShake	static igMetaField *k_moveCode;
+beCameraCtrlInfoRamShake	static igMetaField *k_value;
+beCameraCtrlInfoRamShake	static igMetaField *k_oneTime;
+beCameraCtrlInfoRamShake	static igMetaField *k_endTime;
+beCameraCtrlInfoRamShake	static igMetaField *k_movePoint;
+beFontInfoData	IG_OBJECT_DEFINE(beFontInfoData)
+beFontInfoData	private: static igMetaField *k_attrSet;
+beFontInfoData	static igMetaField *k_cbitNo;
+beFontInfoData	static igMetaField *k_tbitNo;
+beFontInfoData	static igMetaField *k_width;
+beFontInfoData	static igMetaField *k_height;
+beFontInfoData	static igMetaField *k_align;
+beFontInfoData	static igMetaField *k_kind;
+beModelCtrlInfoDataAIH	IG_OBJECT_DEFINE(beModelCtrlInfoDataAIH)
+beModelCtrlInfoDataAIH	private: static igMetaField *k_name;
+beModelCtrlInfoDataAIH	static igMetaField *k_isXHoming;
+beModelCtrlInfoDataAIH	static igMetaField *k_isYHoming;
+beModelCtrlInfoDataAIH	static igMetaField *k_firstFrame;
+beModelCtrlInfoDataAIH	static igMetaField *k_secondFrame;
+beModelCtrlInfoDataAIH	static igMetaField *k_areaSquare;
+beModelCtrlInfoDataAIH	static igMetaField *k_limitRotX;
+beModelCtrlInfoDataAIH	static igMetaField *k_limitRotY;
+beModelCtrlInfoDataAIH	static igMetaField *k_limitCount;
+beModelCtrlInfoDataAIM	IG_OBJECT_DEFINE(beModelCtrlInfoDataAIM)
+beModelCtrlInfoDataAIM	private: static igMetaField *k_name;
+beModelCtrlInfoDataAIM	static igMetaField *k_aIMapList;
+beModelCtrlInfoDataHit	IG_OBJECT_DEFINE(beModelCtrlInfoDataHit)
+beModelCtrlInfoDataHit	private: static igMetaField *k_name;
+beModelCtrlInfoDataHit	static igMetaField *k_isHitPlayerBullet;
+beModelCtrlInfoDataHit	static igMetaField *k_isHitEnemyBullet;
+beModelCtrlInfoDataHit	static igMetaField *k_hitBulletAABoxList;
+beModelCtrlInfoDataHit	static igMetaField *k_isHitPlayerTalk;
+beModelCtrlInfoDataSeq	IG_OBJECT_DEFINE(beModelCtrlInfoDataSeq)
+beModelCtrlInfoDataSeq	private: static igMetaField *k_name;
+beModelCtrlInfoDataSeq	static igMetaField *k_dataList;
+beModelCtrlInfoDataTrc	IG_OBJECT_DEFINE(beModelCtrlInfoDataTrc)
+beModelCtrlInfoDataTrc	private: static igMetaField *k_name;
+beModelCtrlInfoDataTrc	static igMetaField *k_recorderNode;
+beModelCtrlInfoRamData	IG_OBJECT_DEFINE(beModelCtrlInfoRamData)
+beModelCtrlInfoRamData	private: static igMetaField *k_name;
+beModelCtrlInfoRamData	static igMetaField *k_node;
+beModelCtrlInfoRamData	static igMetaField *k_work;
+beMovieInfoData	IG_OBJECT_DEFINE(beMovieInfoData)
+beMovieInfoData	private: static igMetaField *k_parentLayer;
+beMovieInfoData	static igMetaField *k_callLuaName;
+beMovieInfoData	static igMetaField *k_sceneInfo;
+beSelectCtrlInfoRamData	IG_OBJECT_DEFINE(beSelectCtrlInfoRamData)
+beSelectCtrlInfoRamData	private: static igMetaField *k_name;
+beSelectCtrlInfoRamData	static igMetaField *k_isTateSelect;
+beSelectCtrlInfoRamData	static igMetaField *k_maxSelect;
+beSelectCtrlInfoRamData	static igMetaField *k_selectNo;
+beSelectCtrlInfoRamData	static igMetaField *k_work;
+beSoundData	IG_OBJECT_DEFINE(beSoundData)
+beSoundData	private: static igMetaField *k_type;
+beSoundData	static igMetaField *k_fnameIdx;
+beSoundData	static igMetaField *k_memoryIdx;
+beSoundData	static igMetaField *k_channel;
+beSoundData	static igMetaField *k_volume;
+beSoundData	static igMetaField *k_priority;
+beActionStarterData2	IG_OBJECT_DEFINE(beActionStarterData2)
+beActionStarterData2	private: static igMetaField *k_rotation;
+beCriAcxData	IG_OBJECT_DEFINE(beCriAcxData)
+beCriSfpData	IG_OBJECT_DEFINE(beCriSfpData)
+beCriSfpData	private: static igMetaField *k_portNo;
+beCriSfpData	static igMetaField *k_tblSize;
+beCriSfpData	static igMetaField *k_pcmSize;
+beCriSfpData	static igMetaField *k_isTransfer;
+beTextureCtrlWork	IG_OBJECT_DEFINE(beTextureCtrlWork)
+beTextureCtrlWork	private: static igMetaField *k_textureList;
+beTextureCtrlWork	static igMetaField *k_attributeList;
+beMeterCtrlOneData	IG_OBJECT_DEFINE(beMeterCtrlOneData)
+beMeterCtrlOneData	private: static igMetaField *k_node;
+beMeterCtrlOneData	static igMetaField *k_maxValueF;
+beMeterCtrlOneData	static igMetaField *k_ratioTimeValueF;
+beMeterCtrlOneData	static igMetaField *k_addMaxValueF;
+beMeterCtrlOneData	static igMetaField *k_nowValueF;
+beMeterCtrlOneData	static igMetaField *k_dspValueF;
+beMeterCtrlOneData	static igMetaField *k_nonZeroTimeL;
+beMeterCtrlOneData	static igMetaField *k_nonMaxTimeL;
+beMeterCtrlOneData	static igMetaField *k_ketaKazu;
+beMeterCtrlOneData	static igMetaField *k_isChange;
+beMeterCtrlOneData	static igMetaField *k_isZeroSupp;
+beMeterCtrlOneData	static igMetaField *k_isNotchMode;
+beMeterCtrlOneData	static igMetaField *k_hp;
+beMeterCtrlOneData	static igMetaField *k_mHp;
+beSvPlatDataXbox	IG_OBJECT_DEFINE(beSvPlatDataXbox)
+beSvPlatDataXbox	private: static igMetaField *k_connectMax;
+beSvPlatDataXbox	static igMetaField *k_imageSize;
+beSvPlatDataXbox	static igMetaField *k_image;
+beSvPlatDataXbox	static igMetaField *k_saveDataSize;
+beSvPlatDataXbox	static igMetaField *k_dataOffSet;

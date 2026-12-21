@@ -1,82 +1,57 @@
-igMetaObject *g_beActionStarterData2_metaObject;
-igMetaField *g_beActionStarterData2_rotationMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beActionStarterData2_GetMetaObject(void) {
-    igMetaObject *g = g_beActionStarterData2_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beActionStarterData2_EnsureRegistered();
-    }
-    return g_beActionStarterData2_metaObject;
-}
+igMetaObject *beActionStarterData2::_Meta;
+igMetaField *beActionStarterData2::k_rotation;
 
-int beActionStarterData2_GetVTable(void) {
-    beActionStarterData2 obj;
-    int vtable;
-    char **messageSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beActionStarterData_vtable[0];
-    messageSlot = (char **)&obj._message;
-    *messageSlot = 0;
-    obj._vtable = (int)&g_beActionStarterData2_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beActionStarterData_vtable[0];
-    igStringRef_Release(messageSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beActionStarterData2_EnsureRegistered(void)
+igMetaObject *beActionStarterData2::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beActionStarterData2_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beActionStarterData2_Register(void) {
+void *beActionStarterData2::retrieveVTablePointer()
+{
+    beActionStarterData2 temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beActionStarterData2::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beActionStarterData2::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beActionStarterData2_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beActionStarterData::arkRegisterInternal,
         Gap::Bec::beActionStarterData::getClassMeta,
-        beActionStarterData2_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beActionStarterData2",
-        0x30, /* instance size */
-        beActionStarterData2_GetVTable,
-        beActionStarterData2_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beActionStarterData2),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beActionStarterData2_GetMetaObjectFunction(void)
+void beActionStarterData2::arkRegisterInitialize()
 {
-    beActionStarterData2_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static const char *names[] = { "_rotation" };
+    static igMetaField **enumStorage[] = { &k_rotation };
+    static int offsets[] = { 36 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beActionStarterData2_ctorTable[] = {
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-};
-static const char *g_beActionStarterData2_fieldTable[] = {
-    "_rotation",
-};
-static igMetaField **g_beActionStarterData2_fieldHandles[] = {
-    &g_beActionStarterData2_rotationMetaField,
-};
-static int g_beActionStarterData2_fieldOffsets[] = {
-    36,
-};
-
-void beActionStarterData2_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beActionStarterData2_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beActionStarterData2_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_beActionStarterData2_fieldTable, g_beActionStarterData2_fieldHandles, g_beActionStarterData2_fieldOffsets, base);
+}
 }
 

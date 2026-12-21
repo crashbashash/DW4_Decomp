@@ -1,101 +1,74 @@
-igMetaObject *g_beModelCtrlInfoDataSeq_metaObject;
-int g_beModelCtrlInfoDataSeq_nameStorage;
-igMetaField *g_beModelCtrlInfoDataSeq_dataListMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beModelCtrlInfoDataSeq_GetMetaObject(void) {
-    bool ok;
-    if (g_beModelCtrlInfoDataSeq_metaObject == 0) goto make;
-    ok = !!(g_beModelCtrlInfoDataSeq_metaObject->_validity & 4);
-    if (ok != false) goto done;
-make:
-    beModelCtrlInfoDataSeq_EnsureRegistered();
-done:;
-    return g_beModelCtrlInfoDataSeq_metaObject;
-}
+igMetaObject *beModelCtrlInfoDataSeq::_Meta;
+igMetaField *beModelCtrlInfoDataSeq::k_name;
+igMetaField *beModelCtrlInfoDataSeq::k_dataList;
 
-int beModelCtrlInfoDataSeq_GetVTable(void) {
-    beModelCtrlInfoDataSeq obj;
-    int vtable;
-    igObject **dataListSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beModelCtrlInfoDataSeq_vtable[0];
-    dataListSlot = (igObject **)&obj._dataList;
-    *dataListSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beModelCtrlInfoDataSeq_vtable[0];
-    igObjectRef_Release(dataListSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beModelCtrlInfoDataSeq_EnsureRegistered(void)
+igMetaObject *beModelCtrlInfoDataSeq::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beModelCtrlInfoDataSeq_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beModelCtrlInfoDataSeq_callbackList[] = { igNamedObjectList_EnsureRegistered, 0 };
+void *beModelCtrlInfoDataSeq::retrieveVTablePointer()
+{
+    beModelCtrlInfoDataSeq temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beModelCtrlInfoDataSeq_Register(void) {
+void beModelCtrlInfoDataSeq::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beModelCtrlInfoDataSeq::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { igNamedObjectList_EnsureRegistered, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beModelCtrlInfoDataSeq_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beModelCtrlInfoDataSeq_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beModelCtrlInfoDataSeq",
-        0x14, /* instance size */
-        beModelCtrlInfoDataSeq_GetVTable,
-        beModelCtrlInfoDataSeq_InitFields,
-        0, /* extra callback item */
-        g_beModelCtrlInfoDataSeq_callbackList /* callback list */
+        sizeof(beModelCtrlInfoDataSeq),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beModelCtrlInfoDataSeq_GetMetaObjectFunction(void)
+void beModelCtrlInfoDataSeq::arkRegisterInitialize()
 {
-    beModelCtrlInfoDataSeq_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_dataList" };
+    static igMetaField **enumStorage[] = { &k_dataList };
+    static int offsets[] = { 16 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->setDefault("SEQ");
+        metaField->_externalEnumStorage = (int)&k_name;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)igNamedObjectList_GetOrCreateMetaObject();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beModelCtrlInfoDataSeq_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beModelCtrlInfoDataSeq_fieldTable[] = {
-    "_dataList",
-};
-static igMetaField **g_beModelCtrlInfoDataSeq_fieldHandles[] = {
-    &g_beModelCtrlInfoDataSeq_dataListMetaField,
-};
-static int g_beModelCtrlInfoDataSeq_fieldOffsets[] = {
-    16,
-};
-
-void beModelCtrlInfoDataSeq_InitFields(void) {
-    int base;
-    int index;
-    void **found;
-    void *dataList;
-    void *meta;
-    igStringMetaField *clone;
-
-    meta = (void *)g_beModelCtrlInfoDataSeq_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beModelCtrlInfoDataSeq_ctorTable, 1);
-    found = (void **)(igMetaObject_FindFieldByName((igMetaObject *)meta, "_name"));
-    index = ((Gap::Core::__internalNonRefCountedObjectList *)(((igMetaObject *)meta)->_metaFields))->find((Gap::Core::igObject *)found);
-    clone = (igStringMetaField *)(((igObjectDispatchView *)found)->CloneViaMetadata(1));
-    ((Gap::Core::igStringMetaField *)clone)->setDefault("SEQ");
-    clone->_externalEnumStorage = (int)(&g_beModelCtrlInfoDataSeq_nameStorage);
-    igMetaObject_FinalizeAndReplaceField((igMetaObject *)meta, index, (igMetaField *)clone);
-    clone->release();
-    dataList = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base));
-    ((igObjectRefMetaField *)dataList)->_metaObject = (int)igNamedObjectList_GetOrCreateMetaObject();
-    ((igRefMetaField *)dataList)->_construct = 1;
-    igMetaObject_NameFields((igMetaObject *)meta, g_beModelCtrlInfoDataSeq_fieldTable, g_beModelCtrlInfoDataSeq_fieldHandles, g_beModelCtrlInfoDataSeq_fieldOffsets, base);
+}
 }
 

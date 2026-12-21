@@ -1,122 +1,84 @@
-igMetaObject *g_beSoundData_metaObject;
-igMetaField *g_beSoundData_typeMetaField;
-igMetaField *g_beSoundData_fnameIdxMetaField;
-igMetaField *g_beSoundData_memoryIdxMetaField;
-igMetaField *g_beSoundData_channelMetaField;
-igMetaField *g_beSoundData_volumeMetaField;
-igMetaField *g_beSoundData_priorityMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beSoundData_GetMetaObject(void) {
-    igMetaObject *g = g_beSoundData_metaObject;
-    int t;
-    if (!g || !(t = (g->_validity & 4) != 0))
-        beSoundData_EnsureRegistered();
-    return g_beSoundData_metaObject;
-}
+igMetaObject *beSoundData::_Meta;
+igMetaField *beSoundData::k_type;
+igMetaField *beSoundData::k_fnameIdx;
+igMetaField *beSoundData::k_memoryIdx;
+igMetaField *beSoundData::k_channel;
+igMetaField *beSoundData::k_volume;
+igMetaField *beSoundData::k_priority;
 
-int beSoundData_GetVTable(void) {
-    beSoundData obj;
-    int vtable;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beSoundData_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-beBaseInfoData *beBaseInfoData_Destroy(beBaseInfoData *self, short delete_storage) {
-    if (self != 0) {
-        self->_vtable = (int)&g_beBaseInfoData_vtable[0];
-        /* ~igNamedObject is inlined here with its own null check on `this` */
-        if (self != 0) {
-            self->_vtable = (int)&g_igNamedObject_vtable[0];
-            igStringRef_Release((char **)&self->_name);
-        }
-        if (delete_storage > 0) {
-            Memory_FreeBufferAliasC(self);
-        }
-    }
-    return self;
-}
-
-void beSoundData_EnsureRegistered(void)
+igMetaObject *beSoundData::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beSoundData_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beSoundData_Register(void) {
+void *beSoundData::retrieveVTablePointer()
+{
+    beSoundData temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
+
+namespace Gap {
+namespace Bec {
+
+void beSoundData::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beSoundData::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSoundData_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beSoundData_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSoundData",
-        0x20, /* instance size */
-        beSoundData_GetVTable,
-        beSoundData_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beSoundData),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beSoundData_GetMetaObjectFunction(void)
+void beSoundData::arkRegisterInitialize()
 {
-    beSoundData_GetMetaObject();
+    static FieldFactory instFuncs[] = { igShortMetaField_Create, igShortMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igShortMetaField_Create, igShortMetaField_Create, igShortMetaField_Create };
+    static const char *names[] = { "_type", "_fnameIdx", "_memoryIdx", "_channel", "_volume", "_priority" };
+    static igMetaField **enumStorage[] = { &k_type, &k_fnameIdx, &k_memoryIdx, &k_channel, &k_volume, &k_priority };
+    static int offsets[] = { 16, 18, 20, 24, 26, 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 6);
+    {
+        igShortMetaField *metaField = (igShortMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(-1);
+    }
+    {
+        igShortMetaField *metaField = (igShortMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->setDefault(-1);
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->setDefault(-1);
+    }
+    {
+        igShortMetaField *metaField = (igShortMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->setDefault(1);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beSoundData_ctorTable[] = {
-    igShortMetaField_Create,
-    igShortMetaField_Create,
-    igIntMetaField_Create,
-    igShortMetaField_Create,
-    igShortMetaField_Create,
-    igShortMetaField_Create,
-};
-static const char *g_beSoundData_fieldTable[] = {
-    "_type",
-    "_fnameIdx",
-    "_memoryIdx",
-    "_channel",
-    "_volume",
-    "_priority",
-};
-static igMetaField **g_beSoundData_fieldHandles[] = {
-    &g_beSoundData_typeMetaField,
-    &g_beSoundData_fnameIdxMetaField,
-    &g_beSoundData_memoryIdxMetaField,
-    &g_beSoundData_channelMetaField,
-    &g_beSoundData_volumeMetaField,
-    &g_beSoundData_priorityMetaField,
-};
-static int g_beSoundData_fieldOffsets[] = {
-    16,
-    18,
-    20,
-    24,
-    26,
-    28,
-};
-
-void beSoundData_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beSoundData_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beSoundData_ctorTable, 6);
-    ((Gap::Core::igShortMetaField *)(igMetaObject_GetFieldAt(meta, base)))->setDefault(-1);
-    ((Gap::Core::igShortMetaField *)(igMetaObject_GetFieldAt(meta, base + 1)))->setDefault(-1);
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 2)))->setDefault(-1);
-    ((Gap::Core::igShortMetaField *)(igMetaObject_GetFieldAt(meta, base + 3)))->setDefault(1);
-    igMetaObject_NameFields(meta, g_beSoundData_fieldTable, g_beSoundData_fieldHandles, g_beSoundData_fieldOffsets, base);
+}
 }
 
 igMetaEnum *g_beSoundData_messageMetaEnum;

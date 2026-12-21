@@ -1,36 +1,26 @@
-igMetaObject *g_beSelectCtrlInfoRamData_metaObject;
-int g_beSelectCtrlInfoRamData_nameStorage;
-igMetaField *g_beSelectCtrlInfoRamData_isTateSelectMetaField;
-igMetaField *g_beSelectCtrlInfoRamData_maxSelectMetaField;
-igMetaField *g_beSelectCtrlInfoRamData_selectNoMetaField;
-igMetaField *g_beSelectCtrlInfoRamData_workMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beSelectCtrlInfoRamData_GetMetaObject(void) {
-    igMetaObject *g = g_beSelectCtrlInfoRamData_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beSelectCtrlInfoRamData_EnsureRegistered();
-    }
-    return g_beSelectCtrlInfoRamData_metaObject;
+igMetaObject *beSelectCtrlInfoRamData::_Meta;
+igMetaField *beSelectCtrlInfoRamData::k_name;
+igMetaField *beSelectCtrlInfoRamData::k_isTateSelect;
+igMetaField *beSelectCtrlInfoRamData::k_maxSelect;
+igMetaField *beSelectCtrlInfoRamData::k_selectNo;
+igMetaField *beSelectCtrlInfoRamData::k_work;
+
+igMetaObject *beSelectCtrlInfoRamData::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beSelectCtrlInfoRamData_GetVTable(void) {
-    beSelectCtrlInfoRamData obj;
-    int vtable;
-    igObject **workSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beSelectCtrlInfoRamData_vtable[0];
-    workSlot = (igObject **)&obj._work;
-    *workSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beSelectCtrlInfoRamData_vtable[0];
-    igObjectRef_Release(workSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
+void *beSelectCtrlInfoRamData::retrieveVTablePointer()
+{
+    beSelectCtrlInfoRamData temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
 }
 
 igSmartPointer<igObject> *igSmartPointer_beSelectCtrlInfoWork_Destruct(igSmartPointer<igObject> *self, int delete_storage) {
@@ -42,80 +32,59 @@ igSmartPointer<igObject> *igSmartPointer_beSelectCtrlInfoWork_Destruct(igSmartPo
     return self;
 }
 
-void beSelectCtrlInfoRamData_EnsureRegistered(void)
+namespace Gap {
+namespace Bec {
+
+void beSelectCtrlInfoRamData::arkRegister()
 {
-    igMetaObject_RunStaticInit(beSelectCtrlInfoRamData_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-static igMetaObjectCallback g_beSelectCtrlInfoRamData_callbackList[] = { Gap::Bec::beSelectCtrlInfoWork::arkRegister, 0 };
+CallbackArray *beSelectCtrlInfoRamData::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beSelectCtrlInfoWork::arkRegister, 0 };
 
-CallbackArray *beSelectCtrlInfoRamData_Register(void) {
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSelectCtrlInfoRamData_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beSelectCtrlInfoRamData_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSelectCtrlInfoRamData",
-        0x20, /* instance size */
-        beSelectCtrlInfoRamData_GetVTable,
-        beSelectCtrlInfoRamData_InitFields,
-        0, /* extra callback item */
-        g_beSelectCtrlInfoRamData_callbackList /* callback list */
+        sizeof(beSelectCtrlInfoRamData),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beSelectCtrlInfoRamData_GetMetaObjectFunction(void)
+void beSelectCtrlInfoRamData::arkRegisterInitialize()
 {
-    beSelectCtrlInfoRamData_GetMetaObject();
+    static FieldFactory instFuncs[] = { igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static const char *names[] = { "_isTateSelect", "_maxSelect", "_selectNo", "_work" };
+    static igMetaField **enumStorage[] = { &k_isTateSelect, &k_maxSelect, &k_selectNo, &k_work };
+    static int offsets[] = { 16, 20, 24, 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->setDefault("ONE");
+        metaField->_externalEnumStorage = (int)&k_name;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Bec::beSelectCtrlInfoWork::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beSelectCtrlInfoRamData_ctorTable[] = {
-    igBoolMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beSelectCtrlInfoRamData_fieldTable[] = {
-    "_isTateSelect",
-    "_maxSelect",
-    "_selectNo",
-    "_work",
-};
-static igMetaField **g_beSelectCtrlInfoRamData_fieldHandles[] = {
-    &g_beSelectCtrlInfoRamData_isTateSelectMetaField,
-    &g_beSelectCtrlInfoRamData_maxSelectMetaField,
-    &g_beSelectCtrlInfoRamData_selectNoMetaField,
-    &g_beSelectCtrlInfoRamData_workMetaField,
-};
-static int g_beSelectCtrlInfoRamData_fieldOffsets[] = {
-    16,
-    20,
-    24,
-    28,
-};
-
-void beSelectCtrlInfoRamData_InitFields(void) {
-    int base;
-    int index;
-    void **found;
-    void *work;
-    void *meta;
-    igStringMetaField *clone;
-
-    meta = (void *)g_beSelectCtrlInfoRamData_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beSelectCtrlInfoRamData_ctorTable, 4);
-    found = (void **)(igMetaObject_FindFieldByName((igMetaObject *)meta, "_name"));
-    index = ((Gap::Core::__internalNonRefCountedObjectList *)(((igMetaObject *)meta)->_metaFields))->find((Gap::Core::igObject *)found);
-    clone = (igStringMetaField *)(((igObjectDispatchView *)found)->CloneViaMetadata(1));
-    ((Gap::Core::igStringMetaField *)clone)->setDefault("ONE");
-    clone->_externalEnumStorage = (int)(&g_beSelectCtrlInfoRamData_nameStorage);
-    igMetaObject_FinalizeAndReplaceField((igMetaObject *)meta, index, (igMetaField *)clone);
-    clone->release();
-    work = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3));
-    ((igObjectRefMetaField *)work)->_metaObject = (int)Gap::Bec::beSelectCtrlInfoWork::getClassTypeLazy();
-    igMetaObject_NameFields((igMetaObject *)meta, g_beSelectCtrlInfoRamData_fieldTable, g_beSelectCtrlInfoRamData_fieldHandles, g_beSelectCtrlInfoRamData_fieldOffsets, base);
+}
 }
 

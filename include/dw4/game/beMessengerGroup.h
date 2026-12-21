@@ -7,7 +7,6 @@ struct beMessengerGroup;
 extern "C" {
 #endif
 
-struct beMessengerGroup *beMessengerGroup_Create(int allocator);
 
 #ifdef __cplusplus
 }

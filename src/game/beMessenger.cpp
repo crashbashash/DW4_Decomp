@@ -26,7 +26,6 @@ void beMessenger_ResetMemory(beMessenger *);
 void beMessengerArgData_Clear(beMessengerArgData *);
 void beMessengerDelay_Clear(beMessengerDelay *);
 
-
 extern int g_resolveEnumLastMetaEnum[4];
 extern int g_resolveEnumLastName[4];
 extern int g_resolveEnumLastValue[4];
@@ -501,7 +500,7 @@ void beMessenger_RegisterReceiver(beMessenger *self, beBaseInfoRam *recv, const 
         allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
         allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
         RELEASE_REF(grp.p)
-        grp.p = beMessengerGroup_Create(allocator);
+        grp.p = (beMessengerGroup *)Gap::Bec::beMessengerGroup::_instantiateFromPool((igMemoryPoolView *)allocator);
         ((Gap::Core::igNamedObject *)grp.p)->setName(name);
         ((Gap::Core::igObjectList *)self->_groupList)->append((Gap::Core::igObject *)grp.p);
     }

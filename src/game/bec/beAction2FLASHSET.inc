@@ -1,53 +1,43 @@
-igMetaObject *g_beAction2FLASHSET_metaObject;
+namespace Gap {
+namespace Bec {
 
-void *beAction2FLASHSET_GetMetaObject(void) {
-    igMetaObject *g = g_beAction2FLASHSET_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beAction2FLASHSET_EnsureRegistered();
-    }
-    return g_beAction2FLASHSET_metaObject;
-}
+igMetaObject *beAction2FLASHSET::_Meta;
 
-int beAction2FLASHSET_GetVTable(void) {
-    beAction2FLASHSET obj;
-    int vtable;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    obj._vtable = (int)&g_beAction2FLASHSET_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beAction2FLASHSET_EnsureRegistered(void)
+igMetaObject *beAction2FLASHSET::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beAction2FLASHSET_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beAction2FLASHSET_Register(void) {
+void *beAction2FLASHSET::retrieveVTablePointer()
+{
+    beAction2FLASHSET temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beAction2FLASHSET::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beAction2FLASHSET::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beAction2FLASHSET_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igNamedObject::arkRegisterInternal,
-        igNamedObject_GetPublishedMetaObject,
-        beAction2FLASHSET_GetMetaObjectFunction,
+        Gap::Core::igNamedObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beAction2FLASHSET",
-        0xc, /* instance size */
-        beAction2FLASHSET_GetVTable,
+        sizeof(beAction2FLASHSET),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beAction2FLASHSET_GetMetaObjectFunction(void)
-{
-    beAction2FLASHSET_GetMetaObject();
+}
 }
 

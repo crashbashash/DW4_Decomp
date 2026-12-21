@@ -522,7 +522,7 @@ void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const D
         }
         case DATA_INT_LIST: {
             ALLOC(self, alloc)
-            igSmartPointer<beDataObjIntList> s1((beDataObjIntList *)beDataObjIntList_Create((int)alloc));
+            igSmartPointer<beDataObjIntList> s1((beDataObjIntList *)Gap::Bec::beDataObjIntList::_instantiateFromPool((igMemoryPoolView *)alloc));
             ((Gap::Core::igNamedObject *)s1.p)->setName((const char *)entry->name);
             RESERVE(igIntList, s1.p, 4)
             RESIZE(igIntList, s1.p, 4)
@@ -544,7 +544,7 @@ void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const D
         }
         case DATA_BOOL_LIST: {
             ALLOC(self, alloc)
-            igSmartPointer<beDataObjBoolList> s3((beDataObjBoolList *)beDataObjBoolList_Create((int)alloc));
+            igSmartPointer<beDataObjBoolList> s3((beDataObjBoolList *)Gap::Bec::beDataObjBoolList::_instantiateFromPool((igMemoryPoolView *)alloc));
             ((Gap::Core::igNamedObject *)s3.p)->setName((const char *)entry->name);
             RESERVE(igBoolList, s3.p, 1)
             RESIZE(igBoolList, s3.p, 1)
@@ -566,7 +566,7 @@ void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const D
         }
         case DATA_STRING_LIST: {
             ALLOC(self, alloc)
-            igSmartPointer<beDataObjStringList> s5((beDataObjStringList *)beDataObjStringList_Create((int)alloc));
+            igSmartPointer<beDataObjStringList> s5((beDataObjStringList *)Gap::Bec::beDataObjStringList::_instantiateFromPool((igMemoryPoolView *)alloc));
             ((Gap::Core::igNamedObject *)s5.p)->setName((const char *)entry->name);
             RESERVE(igStringRefList, s5.p, 4)
             StringList_Resize((igTDataList<char *> *)(void *)s5.p->_data, entry->count);
@@ -576,7 +576,7 @@ void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const D
         }
         case DATA_OBJECT_LIST: {
             ALLOC(self, alloc)
-            igSmartPointer<beDataObjObjectList> s6((beDataObjObjectList *)beDataObjObjectList_Create((int)alloc));
+            igSmartPointer<beDataObjObjectList> s6((beDataObjObjectList *)Gap::Bec::beDataObjObjectList::_instantiateFromPool((igMemoryPoolView *)alloc));
             ((Gap::Core::igNamedObject *)s6.p)->setName((const char *)entry->name);
             RESERVE(igObjectList, s6.p, 4)
             ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)(void *)s6.p->_data))->setCount(entry->count);
@@ -586,7 +586,7 @@ void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const D
         }
         case DATA_FLOAT_LIST: {
             ALLOC(self, alloc)
-            igSmartPointer<beDataObjFloatList> s7((beDataObjFloatList *)beDataObjFloatList_Create((int)alloc));
+            igSmartPointer<beDataObjFloatList> s7((beDataObjFloatList *)Gap::Bec::beDataObjFloatList::_instantiateFromPool((igMemoryPoolView *)alloc));
             ((Gap::Core::igNamedObject *)s7.p)->setName((const char *)entry->name);
             RESERVE(igFloatList, s7.p, 4)
             RESIZE(igFloatList, s7.p, 4)
@@ -657,7 +657,7 @@ void beNDMWGameRam_ResetPlayer(beNDMWGameRam *self, int player) {
     } else {
         allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
     }
-    igSmartPointer<igObject> data(beDataObjList_Create(allocator));
+    igSmartPointer<igObject> data((igObject *)Gap::Bec::beDataObjList::_instantiateFromPool((igMemoryPoolView *)allocator));
     beNDMWGameRam_BuildDataList(self, (igObjectList *)data.p, g_playerDataLayout);
     for (species = 0; species < 16; species++) {
         levels = (igObjectList *)((igObject **)((void *)igProperty_GetRecordIntList(data.p, "BASE_LEVEL")))[3];
@@ -709,7 +709,7 @@ void beNDMWGameRam_Start(beNDMWGameRam *self) {
     {
         /* The new list is owned by the stack reference while it is retained into the field and the old
          * list is released; the reference's own release runs at the block end. */
-        igSmartPointer<igObject> common(beDataObjList_Create(allocator));
+        igSmartPointer<igObject> common((igObject *)Gap::Bec::beDataObjList::_instantiateFromPool((igMemoryPoolView *)allocator));
         (igSmartPointer<igObject> &)self->_commonDataList = common;
     }
     playersAllocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
@@ -719,7 +719,7 @@ void beNDMWGameRam_Start(beNDMWGameRam *self) {
         playersAllocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
     }
     {
-        PlayerDataListListRef players(beDataObjListList_Create(playersAllocator));
+        PlayerDataListListRef players((igObject *)Gap::Bec::beDataObjListList::_instantiateFromPool((igMemoryPoolView *)playersAllocator));
         (igSmartPointer<igObject> &)self->_playerDataListList = players.p;
     }
     player = 0;
@@ -4857,9 +4857,7 @@ loop_449:
     return 1;
 }
 
-
 /* igDataList, the base of every typed list, holds the igMemoryRef _data at +16. */
-
 
 int beNDMWGameRam_igStringRefList_GetData(igDataList *p)
 {

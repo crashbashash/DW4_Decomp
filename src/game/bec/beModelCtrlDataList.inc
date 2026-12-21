@@ -1,49 +1,45 @@
-igMetaObject *g_beModelCtrlDataList_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beModelCtrlDataList_GetMetaObject(void) {
-    igMetaObject *g = g_beModelCtrlDataList_metaObject;
-    int t;
-    if (!g || !(t = (g->_validity & 4) != 0))
-        beModelCtrlDataList_EnsureRegistered();
-    return g_beModelCtrlDataList_metaObject;
-}
+igMetaObject *beModelCtrlDataList::_Meta;
 
-int beModelCtrlDataList_GetVTable(void) {
-    beModelCtrlDataList obj;
-    int off;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beModelCtrlDataList_vtable[0];
-    off = g_objectSystem->vtableProbeOffset;
-    return *(int *)((char *)&obj + off);
-}
-
-void beModelCtrlDataList_EnsureRegistered(void)
+igMetaObject *beModelCtrlDataList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beModelCtrlDataList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beModelCtrlDataList_callbackList[] = { beModelCtrlData_EnsureRegistered, 0 };
+void *beModelCtrlDataList::retrieveVTablePointer()
+{
+    beModelCtrlDataList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beModelCtrlDataList_Register(void) {
+void beModelCtrlDataList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beModelCtrlDataList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beModelCtrlData::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beModelCtrlDataList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beModelCtrlDataList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beModelCtrlDataList",
-        0x14, /* instance size */
-        beModelCtrlDataList_GetVTable,
+        sizeof(beModelCtrlDataList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beModelCtrlDataList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beModelCtrlDataList_GetMetaObjectFunction(void)
-{
-    beModelCtrlDataList_GetMetaObject();
+}
 }
 

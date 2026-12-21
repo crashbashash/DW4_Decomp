@@ -1,87 +1,64 @@
-igMetaObject *g_beMatCtrlData_metaObject;
-igMetaField *g_beMatCtrlData_chkBoxMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beMatCtrlData_GetMetaObject(void) {
-    igMetaObject *g = g_beMatCtrlData_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beMatCtrlData_EnsureRegistered();
-    }
-    return g_beMatCtrlData_metaObject;
-}
+igMetaObject *beMatCtrlData::_Meta;
+igMetaField *beMatCtrlData::k_chkBox;
 
-int beMatCtrlData_GetVTable(void) {
-    beMatCtrlData obj;
-    int vtable;
-    igObject **chkBoxSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beMatCtrlData_vtable[0];
-    chkBoxSlot = (igObject **)&obj._chkBox;
-    *chkBoxSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beMatCtrlData_vtable[0];
-    igObjectRef_Release(chkBoxSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beMatCtrlData_EnsureRegistered(void)
+igMetaObject *beMatCtrlData::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beMatCtrlData_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beMatCtrlData_callbackList[] = { igAABox_EnsureRegistered, 0 };
+void *beMatCtrlData::retrieveVTablePointer()
+{
+    beMatCtrlData temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beMatCtrlData_Register(void) {
+void beMatCtrlData::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beMatCtrlData::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { igAABox_EnsureRegistered, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beMatCtrlData_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igNamedObject::arkRegisterInternal,
-        igNamedObject_GetPublishedMetaObject,
-        beMatCtrlData_GetMetaObjectFunction,
+        Gap::Core::igNamedObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beMatCtrlData",
-        0x10, /* instance size */
-        beMatCtrlData_GetVTable,
-        beMatCtrlData_InitFields,
-        0, /* extra callback item */
-        g_beMatCtrlData_callbackList /* callback list */
+        sizeof(beMatCtrlData),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beMatCtrlData_GetMetaObjectFunction(void)
+void beMatCtrlData::arkRegisterInitialize()
 {
-    beMatCtrlData_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_chkBox" };
+    static igMetaField **enumStorage[] = { &k_chkBox };
+    static int offsets[] = { 12 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)igAABox_GetOrCreateMetaObject();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beMatCtrlData_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beMatCtrlData_fieldTable[] = {
-    "_chkBox",
-};
-static igMetaField **g_beMatCtrlData_fieldHandles[] = {
-    &g_beMatCtrlData_chkBoxMetaField,
-};
-static int g_beMatCtrlData_fieldOffsets[] = {
-    12,
-};
-
-void beMatCtrlData_InitFields(void) {
-    int base;
-    void *chkBox;
-    igMetaObject *meta;
-
-    meta = g_beMatCtrlData_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beMatCtrlData_ctorTable, 1);
-    chkBox = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)chkBox)->_metaObject = (int)igAABox_GetOrCreateMetaObject();
-    igMetaObject_NameFields(meta, g_beMatCtrlData_fieldTable, g_beMatCtrlData_fieldHandles, g_beMatCtrlData_fieldOffsets, base);
+}
 }
 
 igMetaEnum *g_beMatCtrlData_messageMetaEnum;

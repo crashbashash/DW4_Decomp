@@ -701,19 +701,19 @@ void beAction2_StartComponents(beAction2 *manager, beAction2InfoRam *ram)
         do {
             keepGoing = true;
             component = (((Action2ComponentList *)data->_comList)->_data)[index];
-            if (g_beAction2MOTIONSET_metaObject == component->GetMeta()) {
+            if (Gap::Bec::beAction2MOTIONSET::getClassMeta() == component->GetMeta()) {
                 keepGoing = beAction2MOTIONSET_Start(manager, ram, (beAction2MOTIONSET *)component);
                 index += 1;
-            } else if (g_beAction2JOINTSET_metaObject == component->GetMeta()) {
+            } else if (Gap::Bec::beAction2JOINTSET::getClassMeta() == component->GetMeta()) {
                 keepGoing = beAction2JOINTSET_Start(manager, ram, (beAction2JOINTSET *)component);
                 index += 1;
-            } else if (g_beAction2FADESET_metaObject == component->GetMeta()) {
+            } else if (Gap::Bec::beAction2FADESET::getClassMeta() == component->GetMeta()) {
                 keepGoing = beAction2FADESET_Start(manager, ram, (beAction2FADESET *)component);
                 index += 1;
-            } else if (g_beAction2WAITCHECK_metaObject == component->GetMeta()) {
+            } else if (Gap::Bec::beAction2WAITCHECK::getClassMeta() == component->GetMeta()) {
                 keepGoing = beAction2WAITCHECK_Start(manager, ram, (beAction2WAITCHECK *)component);
                 index += 1;
-            } else if (g_beAction2FLASHSET_metaObject == component->GetMeta()) {
+            } else if (Gap::Bec::beAction2FLASHSET::getClassMeta() == component->GetMeta()) {
                 keepGoing = beAction2FLASHSET_Start(manager, ram, (beAction2FLASHSET *)component);
                 index += 1;
             }

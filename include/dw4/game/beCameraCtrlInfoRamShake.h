@@ -7,7 +7,6 @@ struct beCameraCtrlInfoRamShake;
 extern "C" {
 #endif
 
-struct beCameraCtrlInfoRamShake *beCameraCtrlInfoRamShake_Create(int allocator);
 
 #ifdef __cplusplus
 }

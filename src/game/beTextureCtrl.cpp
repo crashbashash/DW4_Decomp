@@ -51,7 +51,7 @@ void beTextureCtrl_OnAddRam(beTextureCtrl *self, beBaseInfoRam *ram) {
         }
         old = (igObject *)self->_work;
         igObject::release(old);
-        self->_work = (int)beTextureCtrlWork_Create(allocator);
+        self->_work = (int)Gap::Bec::beTextureCtrlWork::_instantiateFromPool((igMemoryPoolView *)allocator);
     }
     info = (beTextureCtrlInfo *)ram->_parentInfo;
     if (info->_isTexture != 0) {

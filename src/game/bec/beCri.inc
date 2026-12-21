@@ -78,7 +78,7 @@ void beCri_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beCri_Register);
 }
 
-static igMetaObjectCallback g_beCri_callbackList[] = { beSystem_EnsureRegistered, beCriHandle_EnsureRegistered, beCriHandleList_EnsureRegistered, Gap::Core::igInfoList::arkRegister, Gap::Core::igObjectList::arkRegister, 0 };
+static igMetaObjectCallback g_beCri_callbackList[] = { beSystem_EnsureRegistered, Gap::Bec::beCriHandle::arkRegister, Gap::Bec::beCriHandleList::arkRegister, Gap::Core::igInfoList::arkRegister, Gap::Core::igObjectList::arkRegister, 0 };
 
 CallbackArray *beCri_Register(void) {
     BecLibrary_MarkRegistered();
@@ -176,11 +176,11 @@ void beCri_InitFields(void) {
     ((igObjectRefMetaField *)system)->_metaObject = (int)beSystem_GetOrCreateMetaObject();
     ((igObjectRefMetaField *)system)->_refCounted = 0;
     hdBGM = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3));
-    ((igObjectRefMetaField *)hdBGM)->_metaObject = (int)beCriHandle_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)hdBGM)->_metaObject = (int)Gap::Bec::beCriHandle::getClassTypeLazy();
     hdENV = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 4));
-    ((igObjectRefMetaField *)hdENV)->_metaObject = (int)beCriHandle_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)hdENV)->_metaObject = (int)Gap::Bec::beCriHandle::getClassTypeLazy();
     hdSEs = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 5));
-    ((igObjectRefMetaField *)hdSEs)->_metaObject = (int)beCriHandleList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)hdSEs)->_metaObject = (int)Gap::Bec::beCriHandleList::getClassTypeLazy();
     ((igRefMetaField *)hdSEs)->_construct = 1;
     infoList = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 6));
     ((igObjectRefMetaField *)infoList)->_metaObject = (int)Gap::Core::igInfoList::getClassTypeLazy();

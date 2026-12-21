@@ -1,136 +1,81 @@
-igMetaObject *g_beCameraCtrlInfoRamShake_metaObject;
-int g_beCameraCtrlInfoRamShake_nameStorage;
-igMetaField *g_beCameraCtrlInfoRamShake_isFirstMetaField;
-igMetaField *g_beCameraCtrlInfoRamShake_svEyePosMetaField;
-igMetaField *g_beCameraCtrlInfoRamShake_svIntPosMetaField;
-igMetaField *g_beCameraCtrlInfoRamShake_moveCodeMetaField;
-igMetaField *g_beCameraCtrlInfoRamShake_valueMetaField;
-igMetaField *g_beCameraCtrlInfoRamShake_oneTimeMetaField;
-igMetaField *g_beCameraCtrlInfoRamShake_endTimeMetaField;
-igMetaField *g_beCameraCtrlInfoRamShake_movePointMetaField;
+namespace Gap {
+namespace Bec {
 
-beCameraCtrlInfoRamShake *beCameraCtrlInfoRamShake_Create(int allocator) {
-    beCameraCtrlInfoRamShake_EnsureRegistered();
-    return (beCameraCtrlInfoRamShake *)igMetaObject_CreateInstance(g_beCameraCtrlInfoRamShake_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beCameraCtrlInfoRamShake::_Meta;
+igMetaField *beCameraCtrlInfoRamShake::k_name;
+igMetaField *beCameraCtrlInfoRamShake::k_isFirst;
+igMetaField *beCameraCtrlInfoRamShake::k_svEyePos;
+igMetaField *beCameraCtrlInfoRamShake::k_svIntPos;
+igMetaField *beCameraCtrlInfoRamShake::k_moveCode;
+igMetaField *beCameraCtrlInfoRamShake::k_value;
+igMetaField *beCameraCtrlInfoRamShake::k_oneTime;
+igMetaField *beCameraCtrlInfoRamShake::k_endTime;
+igMetaField *beCameraCtrlInfoRamShake::k_movePoint;
 
-void *beCameraCtrlInfoRamShake_GetMetaObject(void) {
-    unsigned char b;
-    if (g_beCameraCtrlInfoRamShake_metaObject != 0) {
-        b = (g_beCameraCtrlInfoRamShake_metaObject->_validity & 4) != 0;
-        if (b != 0) goto done;
-    }
-    beCameraCtrlInfoRamShake_EnsureRegistered();
-done:
-    return g_beCameraCtrlInfoRamShake_metaObject;
-}
-
-int beCameraCtrlInfoRamShake_GetVTable(void) {
-    beCameraCtrlInfoRamShake obj;
-    int vtable;
-    char **moveCodeSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beCameraCtrlInfoRamShake_vtable[0];
-    moveCodeSlot = (char **)&obj._moveCode;
-    *moveCodeSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beCameraCtrlInfoRamShake_vtable[0];
-    igStringRef_Release(moveCodeSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beCameraCtrlInfoRamShake_EnsureRegistered(void)
+beCameraCtrlInfoRamShake *beCameraCtrlInfoRamShake::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beCameraCtrlInfoRamShake_Register);
+    arkRegister();
+    return (beCameraCtrlInfoRamShake *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beCameraCtrlInfoRamShake_Register(void) {
+igMetaObject *beCameraCtrlInfoRamShake::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beCameraCtrlInfoRamShake::retrieveVTablePointer()
+{
+    beCameraCtrlInfoRamShake temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beCameraCtrlInfoRamShake::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beCameraCtrlInfoRamShake::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beCameraCtrlInfoRamShake_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beCameraCtrlInfoRamShake_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beCameraCtrlInfoRamShake",
-        0x40, /* instance size */
-        beCameraCtrlInfoRamShake_GetVTable,
-        beCameraCtrlInfoRamShake_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beCameraCtrlInfoRamShake),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beCameraCtrlInfoRamShake_GetMetaObjectFunction(void)
+void beCameraCtrlInfoRamShake::arkRegisterInitialize()
 {
-    beCameraCtrlInfoRamShake_GetMetaObject();
+    static FieldFactory instFuncs[] = { igBoolMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, igStringMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_isFirst", "_svEyePos", "_svIntPos", "_moveCode", "_value", "_oneTime", "_endTime", "_movePoint" };
+    static igMetaField **enumStorage[] = { &k_isFirst, &k_svEyePos, &k_svIntPos, &k_moveCode, &k_value, &k_oneTime, &k_endTime, &k_movePoint };
+    static int offsets[] = { 16, 20, 32, 44, 48, 52, 56, 60 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 8);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->setDefault("SHK");
+        metaField->_externalEnumStorage = (int)&k_name;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beCameraCtrlInfoRamShake_ctorTable[] = {
-    igBoolMetaField_Create,
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-    igStringMetaField_Create,
-    igFloatMetaField_Create,
-    igFloatMetaField_Create,
-    igFloatMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beCameraCtrlInfoRamShake_fieldTable[] = {
-    "_isFirst",
-    "_svEyePos",
-    "_svIntPos",
-    "_moveCode",
-    "_value",
-    "_oneTime",
-    "_endTime",
-    "_movePoint",
-};
-static igMetaField **g_beCameraCtrlInfoRamShake_fieldHandles[] = {
-    &g_beCameraCtrlInfoRamShake_isFirstMetaField,
-    &g_beCameraCtrlInfoRamShake_svEyePosMetaField,
-    &g_beCameraCtrlInfoRamShake_svIntPosMetaField,
-    &g_beCameraCtrlInfoRamShake_moveCodeMetaField,
-    &g_beCameraCtrlInfoRamShake_valueMetaField,
-    &g_beCameraCtrlInfoRamShake_oneTimeMetaField,
-    &g_beCameraCtrlInfoRamShake_endTimeMetaField,
-    &g_beCameraCtrlInfoRamShake_movePointMetaField,
-};
-static int g_beCameraCtrlInfoRamShake_fieldOffsets[] = {
-    16,
-    20,
-    32,
-    44,
-    48,
-    52,
-    56,
-    60,
-};
-
-void beCameraCtrlInfoRamShake_InitFields(void) {
-    int base;
-    int index;
-    void **found;
-    void *meta;
-    igStringMetaField *clone;
-
-    meta = (void *)g_beCameraCtrlInfoRamShake_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beCameraCtrlInfoRamShake_ctorTable, 8);
-    found = (void **)(igMetaObject_FindFieldByName((igMetaObject *)meta, "_name"));
-    index = ((Gap::Core::__internalNonRefCountedObjectList *)(((igMetaObject *)meta)->_metaFields))->find((Gap::Core::igObject *)found);
-    clone = (igStringMetaField *)(((igObjectDispatchView *)found)->CloneViaMetadata(1));
-    ((Gap::Core::igStringMetaField *)clone)->setDefault("SHK");
-    clone->_externalEnumStorage = (int)(&g_beCameraCtrlInfoRamShake_nameStorage);
-    igMetaObject_FinalizeAndReplaceField((igMetaObject *)meta, index, (igMetaField *)clone);
-    clone->release();
-    igMetaObject_NameFields((igMetaObject *)meta, g_beCameraCtrlInfoRamShake_fieldTable, g_beCameraCtrlInfoRamShake_fieldHandles, g_beCameraCtrlInfoRamShake_fieldOffsets, base);
+}
 }
 
 igMetaEnum *g_beCameraCtrlInfoRamShake_msgActionMetaEnum;

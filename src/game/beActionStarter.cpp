@@ -88,7 +88,7 @@ int beActionStarter_OnMessage(beActionStarter *self, beActionStarterInfoRam *ram
                     beMessenger_AppendBool((beMessenger *)self->_messenger, command->_isSeqDead);
                     beMessenger_AppendBool((beMessenger *)self->_messenger, command->_isPositionLock);
                     {
-                        igMetaObject *rotatedMeta = g_beActionStarterData2_metaObject;
+                        igMetaObject *rotatedMeta = Gap::Bec::beActionStarterData2::getClassMeta();
                         if (rotatedMeta == ((igObjectDispatchView *)command)->GetMeta()) {
                             rotation[0] = ((float *)&command->_rotation)[0];
                             rotation[1] = ((float *)&command->_rotation)[1];

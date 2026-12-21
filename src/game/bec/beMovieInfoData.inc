@@ -1,96 +1,66 @@
-igMetaObject *g_beMovieInfoData_metaObject;
-igMetaField *g_beMovieInfoData_parentLayerMetaField;
-igMetaField *g_beMovieInfoData_callLuaNameMetaField;
-igMetaField *g_beMovieInfoData_sceneInfoMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beMovieInfoData_GetMetaObject(void) {
-    igMetaObject *g = g_beMovieInfoData_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beMovieInfoData_EnsureRegistered();
-    }
-    return g_beMovieInfoData_metaObject;
-}
+igMetaObject *beMovieInfoData::_Meta;
+igMetaField *beMovieInfoData::k_parentLayer;
+igMetaField *beMovieInfoData::k_callLuaName;
+igMetaField *beMovieInfoData::k_sceneInfo;
 
-int beMovieInfoData_GetVTable(void) {
-    beMovieInfoData obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._vtable = (int)&g_beMovieInfoData_vtable[0];
-    obj._parentLayer = 0;
-    obj._callLuaName = 0;
-    obj._sceneInfo = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beMovieInfoData_vtable[0];
-    igSmartPointer_igSceneInfo_Destruct((igSmartPointer<igObject> *)&obj._sceneInfo, -1);
-    igStringRef_Destruct((igStringRef *)&obj._callLuaName, -1);
-    igStringRef_Destruct((igStringRef *)&obj._parentLayer, -1);
-    beBaseInfoData_Destroy((beBaseInfoData *)&obj, (short)0);
-    return vtable;
-}
-
-void beMovieInfoData_EnsureRegistered(void)
+igMetaObject *beMovieInfoData::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beMovieInfoData_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beMovieInfoData_callbackList[] = { Gap::Sg::igSceneInfo::arkRegister, 0 };
+void *beMovieInfoData::retrieveVTablePointer()
+{
+    beMovieInfoData temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beMovieInfoData_Register(void) {
+void beMovieInfoData::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beMovieInfoData::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igSceneInfo::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beMovieInfoData_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beMovieInfoData_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beMovieInfoData",
-        0x1c, /* instance size */
-        beMovieInfoData_GetVTable,
-        beMovieInfoData_InitFields,
-        0, /* extra callback item */
-        g_beMovieInfoData_callbackList /* callback list */
+        sizeof(beMovieInfoData),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beMovieInfoData_GetMetaObjectFunction(void)
+void beMovieInfoData::arkRegisterInitialize()
 {
-    beMovieInfoData_GetMetaObject();
+    static FieldFactory instFuncs[] = { igStringMetaField_Create, igStringMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_parentLayer", "_callLuaName", "_sceneInfo" };
+    static igMetaField **enumStorage[] = { &k_parentLayer, &k_callLuaName, &k_sceneInfo };
+    static int offsets[] = { 16, 20, 24 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Sg::igSceneInfo::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beMovieInfoData_ctorTable[] = {
-    igStringMetaField_Create,
-    igStringMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beMovieInfoData_fieldTable[] = {
-    "_parentLayer",
-    "_callLuaName",
-    "_sceneInfo",
-};
-static igMetaField **g_beMovieInfoData_fieldHandles[] = {
-    &g_beMovieInfoData_parentLayerMetaField,
-    &g_beMovieInfoData_callLuaNameMetaField,
-    &g_beMovieInfoData_sceneInfoMetaField,
-};
-static int g_beMovieInfoData_fieldOffsets[] = {
-    16,
-    20,
-    24,
-};
-
-void beMovieInfoData_InitFields(void) {
-    int base;
-    void *sceneInfo;
-    igMetaObject *meta;
-
-    meta = g_beMovieInfoData_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beMovieInfoData_ctorTable, 3);
-    sceneInfo = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)sceneInfo)->_metaObject = (int)Gap::Sg::igSceneInfo::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beMovieInfoData_fieldTable, g_beMovieInfoData_fieldHandles, g_beMovieInfoData_fieldOffsets, base);
+}
 }
 
 igMetaEnum *g_beMovieInfoData_messageMetaEnum;

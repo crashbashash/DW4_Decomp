@@ -31,7 +31,7 @@ void beNDMWPanelObject_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWPanelObject_Register);
 }
 
-static igMetaObjectCallback g_beNDMWPanelObject_callbackList[] = { beBaseInfoManager_EnsureRegistered, beMessenger_EnsureRegistered, beDataObjList_EnsureRegistered, igStringRefList_EnsureRegistered, Gap::Core::igIntList::arkRegister, 0 };
+static igMetaObjectCallback g_beNDMWPanelObject_callbackList[] = { beBaseInfoManager_EnsureRegistered, beMessenger_EnsureRegistered, Gap::Bec::beDataObjList::arkRegister, igStringRefList_EnsureRegistered, Gap::Core::igIntList::arkRegister, 0 };
 
 CallbackArray *beNDMWPanelObject_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -148,7 +148,7 @@ void beNDMWPanelObject_InitFields(void) {
     ((igObjectRefMetaField *)messenger)->_refCounted = 0;
     ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 6)))->setDefault(2);
     playerDataList = (void *)(igMetaObject_GetFieldAt(meta, base + 7));
-    ((igObjectRefMetaField *)playerDataList)->_metaObject = (int)beDataObjList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)playerDataList)->_metaObject = (int)Gap::Bec::beDataObjList::getClassTypeLazy();
     textSetList = (void *)(igMetaObject_GetFieldAt(meta, base + 0xC));
     ((igObjectRefMetaField *)textSetList)->_metaObject = (int)igStringRefList_GetOrCreateMetaObject();
     textColorList = (void *)(igMetaObject_GetFieldAt(meta, base + 0xD));

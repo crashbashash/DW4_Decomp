@@ -55,7 +55,7 @@ void beMatCtrlInfo_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beMatCtrlInfo_Register);
 }
 
-static igMetaObjectCallback g_beMatCtrlInfo_callbackList[] = { Gap::Sg::igSwitch::arkRegister, beMatCtrlDataList_EnsureRegistered, Gap::Bec::beMatCtrlSearchList::arkRegister, 0 };
+static igMetaObjectCallback g_beMatCtrlInfo_callbackList[] = { Gap::Sg::igSwitch::arkRegister, Gap::Bec::beMatCtrlDataList::arkRegister, Gap::Bec::beMatCtrlSearchList::arkRegister, 0 };
 
 CallbackArray *beMatCtrlInfo_Register(void) {
     BecLibrary_MarkRegistered();
@@ -113,7 +113,7 @@ void beMatCtrlInfo_InitFields(void) {
     switchgraph = (void *)(igMetaObject_GetFieldAt(meta, base));
     ((igObjectRefMetaField *)switchgraph)->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
     dataList = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)dataList)->_metaObject = (int)beMatCtrlDataList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)dataList)->_metaObject = (int)Gap::Bec::beMatCtrlDataList::getClassTypeLazy();
     ((igRefMetaField *)dataList)->_construct = 1;
     search = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
     ((igObjectRefMetaField *)search)->_metaObject = (int)Gap::Bec::beMatCtrlSearchList::getClassTypeLazy();

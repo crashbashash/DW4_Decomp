@@ -1,54 +1,52 @@
-igMetaObject *g_beCriHandleList_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beCriHandleList_GetOrCreateMetaObject(void) {
-    if (g_beCriHandleList_metaObject == 0) {
-        g_beCriHandleList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beCriHandleList_metaObject;
-}
+igMetaObject *beCriHandleList::_Meta;
 
-void *beCriHandleList_GetMetaObject(void) {
-    igMetaObject *g = g_beCriHandleList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beCriHandleList_EnsureRegistered();
-    }
-    return g_beCriHandleList_metaObject;
-}
-
-int beCriHandleList_GetVTable(void) {
-    beCriHandleList obj;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beCriHandleList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beCriHandleList_EnsureRegistered(void)
+igMetaObject *beCriHandleList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beCriHandleList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beCriHandleList_callbackList[] = { beCriHandle_EnsureRegistered, 0 };
+igMetaObject *beCriHandleList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beCriHandleList_Register(void) {
+void *beCriHandleList::retrieveVTablePointer()
+{
+    beCriHandleList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beCriHandleList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beCriHandleList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beCriHandle::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beCriHandleList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beCriHandleList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beCriHandleList",
-        0x14, /* instance size */
-        beCriHandleList_GetVTable,
+        sizeof(beCriHandleList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beCriHandleList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beCriHandleList_GetMetaObjectFunction(void)
-{
-    beCriHandleList_GetMetaObject();
+}
 }
 

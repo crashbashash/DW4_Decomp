@@ -1,111 +1,83 @@
-igMetaObject *g_beModelCtrlInfoRamData_metaObject;
-int g_beModelCtrlInfoRamData_nameStorage;
-igMetaField *g_beModelCtrlInfoRamData_nodeMetaField;
-igMetaField *g_beModelCtrlInfoRamData_workMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beModelCtrlInfoRamData_GetMetaObject(void) {
-    igMetaObject *g = g_beModelCtrlInfoRamData_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beModelCtrlInfoRamData_EnsureRegistered();
-    }
-    return g_beModelCtrlInfoRamData_metaObject;
-}
+igMetaObject *beModelCtrlInfoRamData::_Meta;
+igMetaField *beModelCtrlInfoRamData::k_name;
+igMetaField *beModelCtrlInfoRamData::k_node;
+igMetaField *beModelCtrlInfoRamData::k_work;
 
-int beModelCtrlInfoRamData_GetVTable(void) {
-    beModelCtrlInfoRamData obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._vtable = (int)&g_beModelCtrlInfoRamData_vtable[0];
-    obj._node = 0;
-    obj._work = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beModelCtrlInfoRamData_vtable[0];
-    igSmartPointer_beModelCtrlInfoWork_Destruct((igSmartPointer<igObject> *)&obj._work, -1);
-    igSmartPointer_beModelCtrlNode2_Destruct((igSmartPointer<igObject> *)&obj._node, -1);
-    beBaseInfoData_Destroy((beBaseInfoData *)&obj, (short)0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beModelCtrlInfoWork_Destruct(igSmartPointer<igObject> *self, int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beModelCtrlInfoRamData_EnsureRegistered(void)
+igMetaObject *beModelCtrlInfoRamData::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beModelCtrlInfoRamData_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beModelCtrlInfoRamData_callbackList[] = { beModelCtrlNode2_EnsureRegistered, beModelCtrlInfoWork_EnsureRegistered, 0 };
+void *beModelCtrlInfoRamData::retrieveVTablePointer()
+{
+    beModelCtrlInfoRamData temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
 
-CallbackArray *beModelCtrlInfoRamData_Register(void) {
+namespace Gap {
+namespace Bec {
+
+void beModelCtrlInfoRamData::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beModelCtrlInfoRamData::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { beModelCtrlNode2_EnsureRegistered, beModelCtrlInfoWork_EnsureRegistered, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beModelCtrlInfoRamData_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoData::arkRegisterInternal,
         Gap::Bec::beBaseInfoData::getClassMeta,
-        beModelCtrlInfoRamData_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beModelCtrlInfoRamData",
-        0x18, /* instance size */
-        beModelCtrlInfoRamData_GetVTable,
-        beModelCtrlInfoRamData_InitFields,
-        0, /* extra callback item */
-        g_beModelCtrlInfoRamData_callbackList /* callback list */
+        sizeof(beModelCtrlInfoRamData),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beModelCtrlInfoRamData_GetMetaObjectFunction(void)
+void beModelCtrlInfoRamData::arkRegisterInitialize()
 {
-    beModelCtrlInfoRamData_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_node", "_work" };
+    static igMetaField **enumStorage[] = { &k_node, &k_work };
+    static int offsets[] = { 16, 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->setDefault("ONE");
+        metaField->_externalEnumStorage = (int)&k_name;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)beModelCtrlNode2_GetOrCreateMetaObject();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)beModelCtrlInfoWork_GetOrCreateMetaObject();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beModelCtrlInfoRamData_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beModelCtrlInfoRamData_fieldTable[] = {
-    "_node",
-    "_work",
-};
-static igMetaField **g_beModelCtrlInfoRamData_fieldHandles[] = {
-    &g_beModelCtrlInfoRamData_nodeMetaField,
-    &g_beModelCtrlInfoRamData_workMetaField,
-};
-static int g_beModelCtrlInfoRamData_fieldOffsets[] = {
-    16,
-    20,
-};
-
-void beModelCtrlInfoRamData_InitFields(void) {
-    int base;
-    int index;
-    void **found;
-    void *node;
-    void *work;
-    void *meta;
-    igStringMetaField *clone;
-
-    meta = (void *)g_beModelCtrlInfoRamData_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beModelCtrlInfoRamData_ctorTable, 2);
-    found = (void **)(igMetaObject_FindFieldByName((igMetaObject *)meta, "_name"));
-    index = ((Gap::Core::__internalNonRefCountedObjectList *)(((igMetaObject *)meta)->_metaFields))->find((Gap::Core::igObject *)found);
-    clone = (igStringMetaField *)(((igObjectDispatchView *)found)->CloneViaMetadata(1));
-    ((Gap::Core::igStringMetaField *)clone)->setDefault("ONE");
-    clone->_externalEnumStorage = (int)(&g_beModelCtrlInfoRamData_nameStorage);
-    igMetaObject_FinalizeAndReplaceField((igMetaObject *)meta, index, (igMetaField *)clone);
-    clone->release();
-    node = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base));
-    ((igObjectRefMetaField *)node)->_metaObject = (int)beModelCtrlNode2_GetOrCreateMetaObject();
-    work = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1));
-    ((igObjectRefMetaField *)work)->_metaObject = (int)beModelCtrlInfoWork_GetOrCreateMetaObject();
-    igMetaObject_NameFields((igMetaObject *)meta, g_beModelCtrlInfoRamData_fieldTable, g_beModelCtrlInfoRamData_fieldHandles, g_beModelCtrlInfoRamData_fieldOffsets, base);
+}
 }
 

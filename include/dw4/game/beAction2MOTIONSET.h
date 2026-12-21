@@ -7,7 +7,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-extern struct igMetaObject *g_beAction2MOTIONSET_metaObject;
 
 #ifdef __cplusplus
 }

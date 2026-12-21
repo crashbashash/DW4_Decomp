@@ -92,7 +92,7 @@ void beMessenger_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beMessenger_Register);
 }
 
-static igMetaObjectCallback g_beMessenger_callbackList[] = { Gap::Bec::beMessengerArgData::arkRegister, beMessengerGroupList_EnsureRegistered, Gap::Bec::beMessengerWorkList::arkRegister, Gap::Bec::beMessengerDelayList::arkRegister, Gap::Bec::beMessengerArgDataList::arkRegister, 0 };
+static igMetaObjectCallback g_beMessenger_callbackList[] = { Gap::Bec::beMessengerArgData::arkRegister, Gap::Bec::beMessengerGroupList::arkRegister, Gap::Bec::beMessengerWorkList::arkRegister, Gap::Bec::beMessengerDelayList::arkRegister, Gap::Bec::beMessengerArgDataList::arkRegister, 0 };
 
 CallbackArray *beMessenger_Register(void) {
     BecLibrary_MarkRegistered();
@@ -172,7 +172,7 @@ void beMessenger_InitFields(void) {
     argData = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base));
     ((igObjectRefMetaField *)argData)->_metaObject = (int)Gap::Bec::beMessengerArgData::getClassTypeLazy();
     groupList = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1));
-    ((igObjectRefMetaField *)groupList)->_metaObject = (int)beMessengerGroupList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)groupList)->_metaObject = (int)Gap::Bec::beMessengerGroupList::getClassTypeLazy();
     ((igRefMetaField *)groupList)->_construct = 1;
     workStack = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 2));
     ((igObjectRefMetaField *)workStack)->_metaObject = (int)Gap::Bec::beMessengerWorkList::getClassTypeLazy();

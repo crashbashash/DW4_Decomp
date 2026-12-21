@@ -1,62 +1,58 @@
-igMetaObject *g_beDataObjListList_metaObject;
+namespace Gap {
+namespace Bec {
 
-beDataObjListList *beDataObjListList_Create(int allocator) {
-    beDataObjListList_EnsureRegistered();
-    return (beDataObjListList *)igMetaObject_CreateInstance(g_beDataObjListList_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beDataObjListList::_Meta;
 
-igMetaObject *beDataObjListList_GetOrCreateMetaObject(void) {
-    if (g_beDataObjListList_metaObject == 0) {
-        g_beDataObjListList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beDataObjListList_metaObject;
-}
-
-igMetaObject *beDataObjListList_GetMetaObject(void) {
-    igMetaObject *g = g_beDataObjListList_metaObject;
-    if (g != 0) {
-        int b = !!(g->_validity & 4);
-        if (b) goto done;
-    }
-    beDataObjListList_EnsureRegistered();
-done:
-    return g_beDataObjListList_metaObject;
-}
-
-int beDataObjListList_GetVTable(void) {
-    beDataObjListList obj;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beDataObjListList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beDataObjListList_EnsureRegistered(void)
+beDataObjListList *beDataObjListList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beDataObjListList_Register);
+    arkRegister();
+    return (beDataObjListList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beDataObjListList_callbackList[] = { beDataObjList_EnsureRegistered, 0 };
+igMetaObject *beDataObjListList::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beDataObjListList_Register(void) {
+igMetaObject *beDataObjListList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beDataObjListList::retrieveVTablePointer()
+{
+    beDataObjListList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beDataObjListList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beDataObjListList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beDataObjList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beDataObjListList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beDataObjListList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beDataObjListList",
-        0x14, /* instance size */
-        beDataObjListList_GetVTable,
+        sizeof(beDataObjListList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beDataObjListList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beDataObjListList_GetMetaObjectFunction(void)
-{
-    beDataObjListList_GetMetaObject();
+}
 }
 

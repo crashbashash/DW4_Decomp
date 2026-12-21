@@ -55,7 +55,7 @@ void beNDMWShinkaCtrl_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWShinkaCtrl_Register);
 }
 
-static igMetaObjectCallback g_beNDMWShinkaCtrl_callbackList[] = { beMessenger_EnsureRegistered, beNDMWGameRam_EnsureRegistered, beDataObjList_EnsureRegistered, Gap::Bec::beDataBase::arkRegister, beNDMWShinkaObjectList_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWShinkaCtrl_callbackList[] = { beMessenger_EnsureRegistered, beNDMWGameRam_EnsureRegistered, Gap::Bec::beDataObjList::arkRegister, Gap::Bec::beDataBase::arkRegister, beNDMWShinkaObjectList_EnsureRegistered, 0 };
 
 CallbackArray *beNDMWShinkaCtrl_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -131,7 +131,7 @@ void beNDMWShinkaCtrl_InitFields(void) {
     ((igObjectRefMetaField *)gameRam)->_metaObject = (int)beNDMWGameRam_GetOrCreateMetaObject();
     ((igObjectRefMetaField *)gameRam)->_refCounted = 0;
     playerParameter = (void *)(igMetaObject_GetFieldAt(meta, base + 3));
-    ((igObjectRefMetaField *)playerParameter)->_metaObject = (int)beDataObjList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)playerParameter)->_metaObject = (int)Gap::Bec::beDataObjList::getClassTypeLazy();
     dBShinka = (void *)(igMetaObject_GetFieldAt(meta, base + 4));
     ((igObjectRefMetaField *)dBShinka)->_metaObject = (int)Gap::Bec::beDataBase::getClassTypeLazy();
     list = (void *)(igMetaObject_GetFieldAt(meta, base + 5));

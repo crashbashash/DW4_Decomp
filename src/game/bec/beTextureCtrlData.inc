@@ -1,86 +1,63 @@
-igMetaObject *g_beTextureCtrlData_metaObject;
-igMetaField *g_beTextureCtrlData_texMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beTextureCtrlData_GetMetaObject(void) {
-    igMetaObject *g = g_beTextureCtrlData_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beTextureCtrlData_EnsureRegistered();
-    }
-    return g_beTextureCtrlData_metaObject;
-}
+igMetaObject *beTextureCtrlData::_Meta;
+igMetaField *beTextureCtrlData::k_tex;
 
-int beTextureCtrlData_GetVTable(void) {
-    beTextureCtrlData obj;
-    int vtable;
-    igObject **texSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beTextureCtrlData_vtable[0];
-    texSlot = (igObject **)&obj._tex;
-    *texSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beTextureCtrlData_vtable[0];
-    igObjectRef_Release(texSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beTextureCtrlData_EnsureRegistered(void)
+igMetaObject *beTextureCtrlData::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beTextureCtrlData_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beTextureCtrlData_callbackList[] = { Gap::Attrs::igTextureAttr::arkRegister, 0 };
+void *beTextureCtrlData::retrieveVTablePointer()
+{
+    beTextureCtrlData temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beTextureCtrlData_Register(void) {
+void beTextureCtrlData::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beTextureCtrlData::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igTextureAttr::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beTextureCtrlData_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igNamedObject::arkRegisterInternal,
-        igNamedObject_GetPublishedMetaObject,
-        beTextureCtrlData_GetMetaObjectFunction,
+        Gap::Core::igNamedObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beTextureCtrlData",
-        0x10, /* instance size */
-        beTextureCtrlData_GetVTable,
-        beTextureCtrlData_InitFields,
-        0, /* extra callback item */
-        g_beTextureCtrlData_callbackList /* callback list */
+        sizeof(beTextureCtrlData),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beTextureCtrlData_GetMetaObjectFunction(void)
+void beTextureCtrlData::arkRegisterInitialize()
 {
-    beTextureCtrlData_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_tex" };
+    static igMetaField **enumStorage[] = { &k_tex };
+    static int offsets[] = { 12 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Attrs::igTextureAttr::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beTextureCtrlData_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beTextureCtrlData_fieldTable[] = {
-    "_tex",
-};
-static igMetaField **g_beTextureCtrlData_fieldHandles[] = {
-    &g_beTextureCtrlData_texMetaField,
-};
-static int g_beTextureCtrlData_fieldOffsets[] = {
-    12,
-};
-
-void beTextureCtrlData_InitFields(void) {
-    int base;
-    void *tex;
-    igMetaObject *meta;
-
-    meta = g_beTextureCtrlData_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beTextureCtrlData_ctorTable, 1);
-    tex = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)tex)->_metaObject = (int)Gap::Attrs::igTextureAttr::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beTextureCtrlData_fieldTable, g_beTextureCtrlData_fieldHandles, g_beTextureCtrlData_fieldOffsets, base);
+}
 }
 

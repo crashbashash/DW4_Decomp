@@ -1,77 +1,57 @@
-igMetaObject *g_beAction2WAITCHECK_metaObject;
-igMetaField *g_beAction2WAITCHECK_waitTimeMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beAction2WAITCHECK_GetMetaObject(void) {
-    igMetaObject *g = g_beAction2WAITCHECK_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beAction2WAITCHECK_EnsureRegistered();
-    }
-    return g_beAction2WAITCHECK_metaObject;
-}
+igMetaObject *beAction2WAITCHECK::_Meta;
+igMetaField *beAction2WAITCHECK::k_waitTime;
 
-int beAction2WAITCHECK_GetVTable(void) {
-    beAction2WAITCHECK obj;
-    int vtable;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    obj._vtable = (int)&g_beAction2WAITCHECK_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beAction2WAITCHECK_EnsureRegistered(void)
+igMetaObject *beAction2WAITCHECK::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beAction2WAITCHECK_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beAction2WAITCHECK_Register(void) {
+void *beAction2WAITCHECK::retrieveVTablePointer()
+{
+    beAction2WAITCHECK temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beAction2WAITCHECK::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beAction2WAITCHECK::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beAction2WAITCHECK_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igNamedObject::arkRegisterInternal,
-        igNamedObject_GetPublishedMetaObject,
-        beAction2WAITCHECK_GetMetaObjectFunction,
+        Gap::Core::igNamedObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beAction2WAITCHECK",
-        0x10, /* instance size */
-        beAction2WAITCHECK_GetVTable,
-        beAction2WAITCHECK_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beAction2WAITCHECK),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beAction2WAITCHECK_GetMetaObjectFunction(void)
+void beAction2WAITCHECK::arkRegisterInitialize()
 {
-    beAction2WAITCHECK_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static const char *names[] = { "_waitTime" };
+    static igMetaField **enumStorage[] = { &k_waitTime };
+    static int offsets[] = { 12 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beAction2WAITCHECK_ctorTable[] = {
-    igFloatMetaField_Create,
-};
-static const char *g_beAction2WAITCHECK_fieldTable[] = {
-    "_waitTime",
-};
-static igMetaField **g_beAction2WAITCHECK_fieldHandles[] = {
-    &g_beAction2WAITCHECK_waitTimeMetaField,
-};
-static int g_beAction2WAITCHECK_fieldOffsets[] = {
-    12,
-};
-
-void beAction2WAITCHECK_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beAction2WAITCHECK_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beAction2WAITCHECK_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_beAction2WAITCHECK_fieldTable, g_beAction2WAITCHECK_fieldHandles, g_beAction2WAITCHECK_fieldOffsets, base);
+}
 }
 

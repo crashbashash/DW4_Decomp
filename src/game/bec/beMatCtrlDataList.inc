@@ -1,54 +1,52 @@
-igMetaObject *g_beMatCtrlDataList_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beMatCtrlDataList_GetOrCreateMetaObject(void) {
-    if (g_beMatCtrlDataList_metaObject == 0) {
-        g_beMatCtrlDataList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beMatCtrlDataList_metaObject;
-}
+igMetaObject *beMatCtrlDataList::_Meta;
 
-void *beMatCtrlDataList_GetMetaObject(void) {
-    igMetaObject *g = g_beMatCtrlDataList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beMatCtrlDataList_EnsureRegistered();
-    }
-    return g_beMatCtrlDataList_metaObject;
-}
-
-int beMatCtrlDataList_GetVTable(void) {
-    beMatCtrlDataList obj;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beMatCtrlDataList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beMatCtrlDataList_EnsureRegistered(void)
+igMetaObject *beMatCtrlDataList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beMatCtrlDataList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beMatCtrlDataList_callbackList[] = { beMatCtrlData_EnsureRegistered, 0 };
+igMetaObject *beMatCtrlDataList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beMatCtrlDataList_Register(void) {
+void *beMatCtrlDataList::retrieveVTablePointer()
+{
+    beMatCtrlDataList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beMatCtrlDataList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beMatCtrlDataList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beMatCtrlData::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beMatCtrlDataList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beMatCtrlDataList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beMatCtrlDataList",
-        0x14, /* instance size */
-        beMatCtrlDataList_GetVTable,
+        sizeof(beMatCtrlDataList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beMatCtrlDataList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beMatCtrlDataList_GetMetaObjectFunction(void)
-{
-    beMatCtrlDataList_GetMetaObject();
+}
 }
 

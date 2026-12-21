@@ -9,7 +9,6 @@ extern "C" {
 
 void beCriSfpData_SetupBufferAlignment(void);
 
-extern struct igMetaObject *g_beCriSfpData_metaObject;
 
 #ifdef __cplusplus
 }

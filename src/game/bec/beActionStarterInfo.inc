@@ -40,7 +40,7 @@ void beActionStarterInfo_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beActionStarterInfo_Register);
 }
 
-static igMetaObjectCallback g_beActionStarterInfo_callbackList[] = { beAsTargetModelDataList_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beActionStarterInfo_callbackList[] = { Gap::Bec::beAsTargetModelDataList::arkRegister, 0 };
 
 CallbackArray *beActionStarterInfo_Register(void) {
     BecLibrary_MarkRegistered();
@@ -86,7 +86,7 @@ void beActionStarterInfo_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beActionStarterInfo_ctorTable, 1);
     modelList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)modelList)->_metaObject = (int)beAsTargetModelDataList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)modelList)->_metaObject = (int)Gap::Bec::beAsTargetModelDataList::getClassTypeLazy();
     igMetaObject_NameFields(meta, g_beActionStarterInfo_fieldTable, g_beActionStarterInfo_fieldHandles, g_beActionStarterInfo_fieldOffsets, base);
 }
 

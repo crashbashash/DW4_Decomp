@@ -26,7 +26,7 @@ void beNDMWStatusCtrlBaseEquip_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWStatusCtrlBaseEquip_Register);
 }
 
-static igMetaObjectCallback g_beNDMWStatusCtrlBaseEquip_callbackList[] = { beDataObjList_EnsureRegistered, beNDMWItemBaseList_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWStatusCtrlBaseEquip_callbackList[] = { Gap::Bec::beDataObjList::arkRegister, beNDMWItemBaseList_EnsureRegistered, 0 };
 
 CallbackArray *beNDMWStatusCtrlBaseEquip_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -115,7 +115,7 @@ void beNDMWStatusCtrlBaseEquip_InitFields(void) {
     igMetaObject_CreateFields(meta, g_beNDMWStatusCtrlBaseEquip_ctorTable, 0xA);
     ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 1)))->setDefault(1);
     playerList = (void *)(igMetaObject_GetFieldAt(meta, base + 3));
-    ((igObjectRefMetaField *)playerList)->_metaObject = (int)beDataObjList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)playerList)->_metaObject = (int)Gap::Bec::beDataObjList::getClassTypeLazy();
     powerSocket = (void *)(igMetaObject_GetFieldAt(meta, base + 4));
     ((igObjectRefMetaField *)powerSocket)->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
     mainSlot = (void *)(igMetaObject_GetFieldAt(meta, base + 5));

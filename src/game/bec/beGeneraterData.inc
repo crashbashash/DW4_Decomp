@@ -1,168 +1,98 @@
-igMetaObject *g_beGeneraterData_metaObject;
-igMetaField *g_beGeneraterData_posMetaField;
-igMetaField *g_beGeneraterData_genePosIsGlobalMetaField;
-igMetaField *g_beGeneraterData_genePosListMetaField;
-igMetaField *g_beGeneraterData_geneRotYRadianListMetaField;
-igMetaField *g_beGeneraterData_geneEnemyIdMetaField;
-igMetaField *g_beGeneraterData_geneEnemySeqMetaField;
-igMetaField *g_beGeneraterData_startModeStrMetaField;
-igMetaField *g_beGeneraterData_startDataMetaField;
-igMetaField *g_beGeneraterData_fillModeStrMetaField;
-igMetaField *g_beGeneraterData_fillDataMetaField;
-igMetaField *g_beGeneraterData_callLuaMetaField;
-igMetaField *g_beGeneraterData_playerDataListMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beGeneraterData_GetMetaObject(void) {
-    igMetaObject *g = g_beGeneraterData_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beGeneraterData_EnsureRegistered();
-    }
-    return g_beGeneraterData_metaObject;
-}
+igMetaObject *beGeneraterData::_Meta;
+igMetaField *beGeneraterData::k_pos;
+igMetaField *beGeneraterData::k_genePosIsGlobal;
+igMetaField *beGeneraterData::k_genePosList;
+igMetaField *beGeneraterData::k_geneRotYRadianList;
+igMetaField *beGeneraterData::k_geneEnemyId;
+igMetaField *beGeneraterData::k_geneEnemySeq;
+igMetaField *beGeneraterData::k_startModeStr;
+igMetaField *beGeneraterData::k_startData;
+igMetaField *beGeneraterData::k_fillModeStr;
+igMetaField *beGeneraterData::k_fillData;
+igMetaField *beGeneraterData::k_callLua;
+igMetaField *beGeneraterData::k_playerDataList;
 
-int beGeneraterData_GetVTable(void) {
-    beGeneraterData obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._vtable = (int)&g_beGeneraterData_vtable[0];
-    obj._genePosList = 0;
-    obj._geneRotYRadianList = 0;
-    obj._geneEnemySeq = 0;
-    obj._startModeStr = 0;
-    obj._fillModeStr = 0;
-    obj._callLua = 0;
-    obj._playerDataList = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beGeneraterData_vtable[0];
-    igSmartPointer_beGeneraterPlayerDataList_Destruct((igSmartPointer<igObject> *)&obj._playerDataList, (short)(-1));
-    igStringRef_Destruct((igStringRef *)&obj._callLua, -1);
-    igStringRef_Destruct((igStringRef *)&obj._fillModeStr, -1);
-    igStringRef_Destruct((igStringRef *)&obj._startModeStr, -1);
-    igStringRef_Destruct((igStringRef *)&obj._geneEnemySeq, -1);
-    igSmartPointer_igFloatList_Destruct((igSmartPointer<igObject> *)&obj._geneRotYRadianList, -1);
-    igSmartPointer_igVec3fList_Destruct((igSmartPointer<igObject> *)&obj._genePosList, -1);
-    igNamedObject_Destroy((igNamedObject *)&obj, 0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beGeneraterPlayerDataList_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beGeneraterData_EnsureRegistered(void)
+igMetaObject *beGeneraterData::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beGeneraterData_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beGeneraterData_callbackList[] = { igVec3fList_EnsureRegistered, Gap::Core::igFloatList::arkRegister, Gap::Bec::beGeneraterPlayerDataList::arkRegister, 0 };
+void *beGeneraterData::retrieveVTablePointer()
+{
+    beGeneraterData temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
 
-CallbackArray *beGeneraterData_Register(void) {
+namespace Gap {
+namespace Bec {
+
+void beGeneraterData::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beGeneraterData::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { igVec3fList_EnsureRegistered, Gap::Core::igFloatList::arkRegister, Gap::Bec::beGeneraterPlayerDataList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beGeneraterData_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igNamedObject::arkRegisterInternal,
-        igNamedObject_GetPublishedMetaObject,
-        beGeneraterData_GetMetaObjectFunction,
+        Gap::Core::igNamedObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beGeneraterData",
-        0x44, /* instance size */
-        beGeneraterData_GetVTable,
-        beGeneraterData_InitFields,
-        0, /* extra callback item */
-        g_beGeneraterData_callbackList /* callback list */
+        sizeof(beGeneraterData),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beGeneraterData_GetMetaObjectFunction(void)
+void beGeneraterData::arkRegisterInitialize()
 {
-    beGeneraterData_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, igBoolMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igStringMetaField_Create, igStringMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, igStringMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, igStringMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_pos", "_genePosIsGlobal", "_genePosList", "_geneRotYRadianList", "_geneEnemyId", "_geneEnemySeq", "_startModeStr", "_startData", "_fillModeStr", "_fillData", "_callLua", "_playerDataList" };
+    static igMetaField **enumStorage[] = { &k_pos, &k_genePosIsGlobal, &k_genePosList, &k_geneRotYRadianList, &k_geneEnemyId, &k_geneEnemySeq, &k_startModeStr, &k_startData, &k_fillModeStr, &k_fillData, &k_callLua, &k_playerDataList };
+    static int offsets[] = { 12, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 12);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)igVec3fList_GetOrCreateMetaObject();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Core::igFloatList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->setDefault(0);
+    }
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 10);
+        metaField->setDefault(0);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 11);
+        metaField->_metaObject = (int)Gap::Bec::beGeneraterPlayerDataList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beGeneraterData_ctorTable[] = {
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-    igBoolMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-    igStringMetaField_Create,
-    igStringMetaField_Create,
-    igFloatMetaField_Create,
-    igStringMetaField_Create,
-    igFloatMetaField_Create,
-    igStringMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beGeneraterData_fieldTable[] = {
-    "_pos",
-    "_genePosIsGlobal",
-    "_genePosList",
-    "_geneRotYRadianList",
-    "_geneEnemyId",
-    "_geneEnemySeq",
-    "_startModeStr",
-    "_startData",
-    "_fillModeStr",
-    "_fillData",
-    "_callLua",
-    "_playerDataList",
-};
-static igMetaField **g_beGeneraterData_fieldHandles[] = {
-    &g_beGeneraterData_posMetaField,
-    &g_beGeneraterData_genePosIsGlobalMetaField,
-    &g_beGeneraterData_genePosListMetaField,
-    &g_beGeneraterData_geneRotYRadianListMetaField,
-    &g_beGeneraterData_geneEnemyIdMetaField,
-    &g_beGeneraterData_geneEnemySeqMetaField,
-    &g_beGeneraterData_startModeStrMetaField,
-    &g_beGeneraterData_startDataMetaField,
-    &g_beGeneraterData_fillModeStrMetaField,
-    &g_beGeneraterData_fillDataMetaField,
-    &g_beGeneraterData_callLuaMetaField,
-    &g_beGeneraterData_playerDataListMetaField,
-};
-static int g_beGeneraterData_fieldOffsets[] = {
-    12,
-    24,
-    28,
-    32,
-    36,
-    40,
-    44,
-    48,
-    52,
-    56,
-    60,
-    64,
-};
-
-void beGeneraterData_InitFields(void) {
-    int base;
-    void *genePosList;
-    void *geneRotYRadianList;
-    void *playerDataList;
-    igMetaObject *meta;
-
-    meta = g_beGeneraterData_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beGeneraterData_ctorTable, 0xC);
-    genePosList = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)genePosList)->_metaObject = (int)igVec3fList_GetOrCreateMetaObject();
-    ((igRefMetaField *)genePosList)->_construct = 1;
-    geneRotYRadianList = (void *)(igMetaObject_GetFieldAt(meta, base + 3));
-    ((igObjectRefMetaField *)geneRotYRadianList)->_metaObject = (int)Gap::Core::igFloatList::getClassTypeLazy();
-    ((igRefMetaField *)geneRotYRadianList)->_construct = 1;
-    ((Gap::Core::igStringMetaField *)(igMetaObject_GetFieldAt(meta, base + 5)))->setDefault(0);
-    ((Gap::Core::igStringMetaField *)(igMetaObject_GetFieldAt(meta, base + 0xA)))->setDefault(0);
-    playerDataList = (void *)(igMetaObject_GetFieldAt(meta, base + 0xB));
-    ((igObjectRefMetaField *)playerDataList)->_metaObject = (int)Gap::Bec::beGeneraterPlayerDataList::getClassTypeLazy();
-    ((igRefMetaField *)playerDataList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beGeneraterData_fieldTable, g_beGeneraterData_fieldHandles, g_beGeneraterData_fieldOffsets, base);
+}
 }
 

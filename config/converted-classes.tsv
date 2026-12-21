@@ -483,3 +483,55 @@ beDataObjInt	Bec
 beDataObjString	Bec
 beUnicodeObj	Bec
 beUnicodeObjList	Bec	igTObjectList<beUnicodeObj>
+beBinDataObject	Bec
+beAction2Data	Bec
+beAction2FADESET	Bec
+beAction2FLASHSET	Bec
+beAction2JOINTSET	Bec
+beAction2MOTIONSET	Bec
+beAction2WAITCHECK	Bec
+beAction2DataList	Bec	igTObjectList<beAction2Data>
+beAsTargetModelData	Bec
+beDataObjBoolList	Bec
+beDataObjFloatList	Bec
+beDataObjIntList	Bec
+beDataObjObjectList	Bec
+beDataObjStringList	Bec
+beGeneraterData	Bec
+beGeneraterItemData	Bec
+beLuaData	Bec
+beMatCtrlData	Bec
+beMessengerGroup	Bec
+beModelCtrlAIMap	Bec
+beModelCtrlData	Bec
+beTextureCtrlAttr	Bec
+beTextureCtrlData	Bec
+beCriHandle	Bec
+beAsTargetModelDataList	Bec	igTObjectList<beAsTargetModelData>
+beDataObjList	Bec	igTObjectList<igNamedObject>
+beDataObjListList	Bec	igTObjectList<beDataObjList>
+beGeneraterDataList	Bec	igTObjectList<beGeneraterData>
+beGeneraterItemDataList	Bec	igTObjectList<beGeneraterItemData>
+beLuaDataList	Bec	igTObjectList<beLuaData>
+beMatCtrlDataList	Bec	igTObjectList<beMatCtrlData>
+beMessengerGroupList	Bec	igTObjectList<beMessengerGroup>
+beModelCtrlAIMapList	Bec	igTObjectList<beModelCtrlAIMap>
+beModelCtrlDataList	Bec	igTObjectList<beModelCtrlData>
+beCriHandleList	Bec	igTObjectList<beCriHandle>
+beCameraCtrlInfoRamShake	Bec
+beFontInfoData	Bec
+beModelCtrlInfoDataAIH	Bec
+beModelCtrlInfoDataAIM	Bec
+beModelCtrlInfoDataHit	Bec
+beModelCtrlInfoDataSeq	Bec
+beModelCtrlInfoDataTrc	Bec
+beModelCtrlInfoRamData	Bec
+beMovieInfoData	Bec
+beSelectCtrlInfoRamData	Bec
+beSoundData	Bec
+beActionStarterData2	Bec
+beCriAcxData	Bec
+beCriSfpData	Bec
+beTextureCtrlWork	Bec
+beMeterCtrlOneData	Bec
+beSvPlatDataXbox	Bec

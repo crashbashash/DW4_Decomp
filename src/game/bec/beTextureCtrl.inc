@@ -52,7 +52,7 @@ void beTextureCtrl_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beTextureCtrl_Register);
 }
 
-static igMetaObjectCallback g_beTextureCtrl_callbackList[] = { beTextureCtrlWork_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beTextureCtrl_callbackList[] = { Gap::Bec::beTextureCtrlWork::arkRegister, 0 };
 
 CallbackArray *beTextureCtrl_Register(void) {
     BecLibrary_MarkRegistered();
@@ -102,7 +102,7 @@ void beTextureCtrl_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beTextureCtrl_ctorTable, 2);
     work = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)work)->_metaObject = (int)beTextureCtrlWork_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)work)->_metaObject = (int)Gap::Bec::beTextureCtrlWork::getClassTypeLazy();
     igMetaObject_NameFields(meta, g_beTextureCtrl_fieldTable, g_beTextureCtrl_fieldHandles, g_beTextureCtrl_fieldOffsets, base);
 }
 

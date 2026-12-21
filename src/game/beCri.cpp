@@ -298,13 +298,13 @@ void beCri_Start(beCri *self) {
     allocator = HandleAllocator(self);
     old = Bgm(self);
     igObject::release(old);
-    self->_hdBGM = (int)beCriHandle_Create(allocator);
+    self->_hdBGM = (int)Gap::Bec::beCriHandle::_instantiateFromPool((igMemoryPoolView *)allocator);
     beCriAudio_Setup((beCriAudio *)Bgm(self)->_audio, 2);
     ((Gap::Core::igNamedObject *)self->_hdBGM)->setName(0);
     ambienceAllocator = (void *)HandleAllocator(self);
     old = Env(self);
     igObject::release(old);
-    self->_hdENV = (int)beCriHandle_Create((int)ambienceAllocator);
+    self->_hdENV = (int)Gap::Bec::beCriHandle::_instantiateFromPool((igMemoryPoolView *)ambienceAllocator);
     beCriAudio_Setup((beCriAudio *)Env(self)->_audio, 2);
     ((Gap::Core::igNamedObject *)self->_hdENV)->setName(0);
     beCri_CreateEffectVoices(self);
@@ -786,7 +786,7 @@ void beCri_ReleasePartitions(beCri *self)
 
 /* Appends an effect handle whose voice has `channels` (-1: a sound-bank voice). */
 static inline void AppendVoice(beCri *self, int channels) {
-    igSmartPointer<beCriHandle> handle(beCriHandle_Create(HandleAllocator(self)));
+    igSmartPointer<beCriHandle> handle((beCriHandle *)Gap::Bec::beCriHandle::_instantiateFromPool((igMemoryPoolView *)HandleAllocator(self)));
     beCriAudio_Setup((beCriAudio *)handle->_audio, channels);
     ((Gap::Core::igNamedObject *)handle.p)->setName(0);
     ((Gap::Core::igObjectList *)self->_hdSEs)->append((Gap::Core::igObject *)handle.get());
@@ -900,10 +900,10 @@ int beCri_FreeSfpData(beCri *self, int includeFirst) {
     if (lowest < i) {
         offset = i * 4;
         do {
-            acx = g_beCriAcxData_metaObject;
+            acx = Gap::Bec::beCriAcxData::getClassMeta();
             bank = *(beCriSfpData **)((char *)Banks(self)->_data + offset);
             if (acx != ((igObjectDispatchView *)bank)->GetMeta()) {
-                sfp = g_beCriSfpData_metaObject;
+                sfp = Gap::Bec::beCriSfpData::getClassMeta();
                 if (sfp == ((igObjectDispatchView *)bank)->GetMeta() && bank->_isTransfer != 0) {
                     int port = bank->_portNo;
                     if (g_sfpPortSizes.tblSize[port] != 0 || g_sfpPortSizes.pcmSize[port] != 0) {
@@ -1059,7 +1059,7 @@ void beCriSfpData_SetupBufferAlignment(void) {
     int field;
 
     g_globalContext->addAlignmentPair("sndfBuffer", 0x20);
-    field = (int)igMetaObject_FindFieldByName(g_beCriSfpData_metaObject, "_dataBuffer");
+    field = (int)igMetaObject_FindFieldByName(Gap::Bec::beCriSfpData::getClassMeta(), "_dataBuffer");
     field = AsMemoryRefField(field);
     ((Gap::Core::igMemoryRefMetaField *)field)->setAlignmentType("sndfBuffer");
 }
