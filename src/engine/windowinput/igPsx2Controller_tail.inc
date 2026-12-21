@@ -242,16 +242,15 @@ void igPsx2Controller_InitFields(void) {
     igMetaObject_NameFields((igMetaObject *)temp_s0, g_igPsx2Controller_fieldTable, g_igPsx2Controller_fieldHandles, g_igPsx2Controller_fieldOffsets, temp_s1);
 }
 
-int FUN_00147430(void *arg0, int arg1) {
-    return *(int *)(*(int *)((char *)arg0 + 8) + (arg1 * 4));
+int igController_MapButton(igPsx2Controller *pad, int button) {
+    return ((int *)pad->_buttonMap)[button];
 }
 
-int FUN_00147450(void *arg0, int arg1) {
+int igController_UnmapButton(igPsx2Controller *pad, int button) {
     int i;
-    int *list;
 
     for (i = 0; i < 0x20; i++) {
-        if (arg1 == *(int *)(*(int *)((char *)(arg0) + 8) + (i * 4))) {
+        if (button == ((int *)pad->_buttonMap)[i]) {
             return i;
         }
     }

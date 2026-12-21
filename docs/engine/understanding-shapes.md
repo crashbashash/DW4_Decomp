@@ -798,6 +798,29 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Spelling:* `size = size - sizeof(int); int count = size / sizeof(int); data++; for (int i = 0; i < count; i++)
     sum += *data++;` with `size` an `int`, as the reflected `_dataSize` field is.
   - *Unit:* `src/game/beSaveApi.cpp` (0x3a9a50).
+- **Packet cursor increments are merged in pairs, so a run of entries steps once per two entries.**
+  - *Symptom:* a GIF A+D list where retail steps the cursor once per register (`sw lo,0(s1); sw hi,4(s1); sd
+    reg,8(s1); addiu s1,s1,16`), and the candidate writes every second entry at `16(s1)` or off the packet base
+    and steps by 32; `v += c` statements give one step for the whole run.
+  - *Cause:* `IRO_PropagateSelfAssignments` (IR dump) moves a `v++` forward into the next `v++` of the same flow
+    node, rewriting the stores between as offsets, and does not look at the merged statement again: `q++` after
+    each entry merges entries 1+2 and 3+4. `v += constant` statements chain through the whole block. A
+    post-increment inside the store (`*d++ = reg`) counts the same way, so two increments per entry pair up within
+    the entry and the entries stay apart. The first entry's stores still fold into the packet base (the cursor's
+    initial value is the base plus a constant), as retail has.
+  - *Spelling:* a doubleword cursor stepped twice per entry: the data written as its two words, `write++`, then
+    `*write++ = address`. The packet header written four words at a time with `p.q++` after each quadword merges
+    into one `+32` in place, which retail also has.
+  - *Unit:* `src/engine/p2readback.c` (0x203580, 0x203c50).
+- **A handle parameter cast to a record in a local numbers the record after the other locals.**
+  - *Symptom:* saved registers exchanged between a pointer parameter and two locals (`s4`/`s2`/`s3` for the texture,
+    the destination and the size where retail has `s2`/`s4`/`s3`), instructions identical.
+  - *Cause:* a parameter takes one of the first ids; retail's order needs the record after the size local. With
+    the parameter an `int` handle and `texture = (P2Texture *)target;` in a local declared after the size, the
+    record takes the local's id (register tracer).
+  - *Spelling:* the handle as the caller holds it (the visual context passes `colorTarget`, an `int`), cast into
+    a `P2Texture *` local.
+  - *Unit:* `src/engine/p2readback.c` (0x203c50).
 - **A second reaching assignment blocks the first constant-propagation pass.**
   - *Symptom:* a traversal loop that sets `result = 0` in one branch and tests `result == 1` and `result == 2` in
     the same pass: retail keeps both tests and the loop test inline at the top; every plain spelling loses the tests

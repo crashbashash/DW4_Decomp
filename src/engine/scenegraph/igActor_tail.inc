@@ -343,6 +343,86 @@ int igCommonTraversal_TraverseAttrSet(igCommonTraversal *self, igAttrSet *set) {
     return 0;
 }
 
+/* A vertex-blend matrix list attribute's list of matrix objects. */
+static inline Gap::Core::igObjectList *matrixList(igVertexBlendMatrixListAttr *attr) {
+    return (Gap::Core::igObjectList *)attr->_matrixList;
+}
+
+static inline AttrObjectStack *attrStackFor(Gap::Sg::igAttrStackManager *manager, const igMetaObject *meta) {
+    return (AttrObjectStack *)manager->getStack(manager->getAttrHandle(meta));
+}
+static inline igObject *currentAttr(AttrObjectStack *stack) {
+    if (stack->_cachedOverride >= 0) {
+        return stack->get(stack->_cachedOverride);
+    }
+    if (stack->_count != 0) {
+        return stack->get(stack->_count - 1);
+    }
+    return (igObject *)stack->_default;
+}
+
+int igCommonTraversal_TraverseGeometry(igCommonTraversal *self, igGeometry *geometry) {
+    bool blended;
+    bool pushedModelView;
+    igVertexBlendMatrixListAttr *blendList;
+    int count;
+    igObject *modelView;
+    if (!geometry->_trigger) {
+        return 0;
+    }
+    if (geometry->_flags & 0x20) {
+        return 0;
+    }
+    igMetaObject *listMeta = g_igVertexBlendMatrixListAttr_metaObject;
+    blendList = 0;
+    blended = !(attrStackFor((Gap::Sg::igAttrStackManager *)self->_attrStack, listMeta)->_count == 0);
+    pushedModelView = false;
+    modelView = 0;
+    if (blended) {
+        modelView = (igObject *)Gap::Attrs::igModelViewMatrixAttr::getIdentityAttr();
+        ((Gap::Sg::igAttrStackManager *)self->_attrStack)->pushAttr((Gap::Attrs::igAttr *)modelView);
+        igObjectPool *listPool = (igObjectPool *)self->_vertexBlendMatListPool;
+        igObjectPool *matrixPool = (igObjectPool *)self->_matrixObjectPool;
+        igVertexBlendMatrixListAttr *source = (igVertexBlendMatrixListAttr *)topAttr(attrStackFor((Gap::Sg::igAttrStackManager *)self->_attrStack, listMeta));
+        blendList = (igVertexBlendMatrixListAttr *)takePooled(listPool, (void *)igVertexBlendMatrixListAttr_Create);
+        count = matrixList(source)->getCount();
+        matrixList(blendList)->setCount(count);
+        matrixList(blendList)->setCapacityToCount();
+        if (blendList->_currentMatrixCount < count) {
+            blendList->_matrixCache = (int)Memory_ReallocateAligned((void *)blendList->_matrixCache, count << 6, 16);
+            blendList->_currentMatrixCount = count;
+        }
+        FUN_001419f0(blendList, (const float *)((char *)source + g_igVertexBlendMatrixListAttr_skeletonTransformMetaField->_offset),
+                     (const float *)((char *)source + g_igVertexBlendMatrixListAttr_skeletonInverseTransformMetaField->_offset));
+        for (int i = 0; i < count; i++) {
+            igMatrixObject *matrix = (igMatrixObject *)takePooled(matrixPool, (void *)igMatrixObject_Create);
+            igMatrix44f_Copy(matrix->_m, (float *)((char *)matrixList(source)->get(i) + g_igMatrixObject_mMetaField->_offset));
+            matrixList(blendList)->set(i, (Gap::Core::igObject *)matrix);
+        }
+        ((Gap::Sg::igAttrStackManager *)self->_attrStack)->pushAttr((Gap::Attrs::igAttr *)blendList);
+    } else if (((Gap::Attrs::igVertexBlendStateAttr *)currentAttr(attrStackFor((Gap::Sg::igAttrStackManager *)self->_attrStack, Gap::Attrs::igVertexBlendStateAttr::getClassMeta())))->_enabled) {
+        igTDataList<void *> *palette = (igTDataList<void *> *)self->_boneMatrixPaletteList;
+        void *matrix = 0;
+        if (palette->_count > 0) {
+            matrix = palette->get(palette->_count - 1);
+        }
+        if (matrix != 0) {
+            modelView = takePooled((igObjectPool *)self->_matrixPool, (void *)Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool);
+            ((MatrixAttrView *)modelView)->setMatrix((float *)matrix);
+            ((Gap::Sg::igAttrStackManager *)self->_attrStack)->pushAttr((Gap::Attrs::igAttr *)modelView);
+            pushedModelView = true;
+        }
+    }
+    FUN_001db720((igSorter *)self->_sorter, geometry, (igAttrStackManager *)self->_attrStack);
+    if (blended) {
+        ((Gap::Sg::igAttrStackManager *)self->_attrStack)->popAttr((Gap::Attrs::igAttr *)blendList);
+        ((Gap::Sg::igAttrStackManager *)self->_attrStack)->popAttr((Gap::Attrs::igAttr *)modelView);
+    } else if (pushedModelView) {
+        ((Gap::Sg::igAttrStackManager *)self->_attrStack)->popAttr((Gap::Attrs::igAttr *)modelView);
+    }
+    return 0;
+}
+
 int FUN_001b99d0(DrawTraversalView *o, SwitchGroupView *g) {
     char m[64];
     RefList *set;

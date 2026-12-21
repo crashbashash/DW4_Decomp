@@ -1,9 +1,9 @@
 igMetaObject *g_igDataPumpInfo_metaObject;
 igMetaField *g_igDataPumpInfo_dataPumpListMetaField;
 
-void igDataPumpInfo_Create(int arg0) {
+igDataPumpInfo *igDataPumpInfo_Create(igMemoryPoolView *pool) {
     igDataPumpInfo_EnsureRegistered();
-    igMetaObject_CreateInstance(g_igDataPumpInfo_metaObject, (igMemoryPoolView *)arg0);
+    return (igDataPumpInfo *)igMetaObject_CreateInstance(g_igDataPumpInfo_metaObject, pool);
 }
 
 igMetaObject *igDataPumpInfo_GetOrCreateMetaObject(void) {

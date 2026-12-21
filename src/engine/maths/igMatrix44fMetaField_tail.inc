@@ -9,7 +9,7 @@ void igMatrix44fMetaField::endianSwapMemory(void *rawMem, int num) const
 
 int igMatrix44fMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    return FUN_0018be80(strVal, dstMem, 16, 4, 1);
+    return ParseNumberList(strVal, dstMem, 16, 4, 1);
 }
 
 igStringRef igMatrix44fMetaField::getStringFromMemory(const void *srcMem, igDirectory *dir)

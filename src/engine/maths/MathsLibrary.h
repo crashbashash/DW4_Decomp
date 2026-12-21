@@ -15,6 +15,7 @@
 #include "dw4/core/igObjectList.h"
 #include "dw4/core/igDataLists.h"
 #include <stdio.h>
+#include <ctype.h>
 #include <math.h>
 
 extern "C" {
@@ -29,7 +30,6 @@ struct P;
 struct Box;
 struct Plane;
 struct S2;
-struct P2;
 struct V4;
 struct S18d110;
 struct A;
@@ -42,7 +42,8 @@ struct IndexedSlotKey;
 struct IndexedWordKey;
 typedef enum Intersection {
     kDisjoint,
-    kIntersecting
+    kIntersecting,
+    kContained
 } Intersection;
 
 typedef void (*igMetaObjectCallback)();
@@ -402,7 +403,7 @@ void FUN_0018ff10(int *arg0, int arg1);
 
 typedef struct S { int pad[2]; float f[6]; } S;
 
-int FUN_0018d060(struct P2 *p, float *v);
+int igPlane_ContainsPoint(igPlane *plane, const float *point);
 
 enum { kOutside, kInside };
 
@@ -445,7 +446,7 @@ static inline float dot3(float ax, float ay, float az, float bx, float by, float
 static inline float lerp(float o, float t, float d) { float m = t * d; return o + m; }
 
 
-void FUN_0018cc10(void);
+int igPlane_ContainsBox(igPlane *plane, igAABox *box);
 
 void FUN_0018d110(int arg0, struct S18d110 *arg1);
 void FUN_0018d160(struct A *arg0, struct B5 *arg1);
@@ -482,8 +483,6 @@ static inline float fabs_(float x) { ((FB *)&x)->sign = 0; return x; }
 typedef struct { float x, y, z; } V32;
 
 struct S2 { char p[8]; float a[3]; float b[3]; };
-
-typedef struct P2 { char pad[8]; float a; float b; float c; float d; } P2;
 
 typedef struct V4 { float p0, p4, f8, f12, f16, f20; } V4;
 

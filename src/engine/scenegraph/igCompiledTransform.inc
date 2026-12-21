@@ -1,6 +1,6 @@
-int FUN_001a3590(int arg0) {
+Gap::Sg::igCompiledTransform *igCompiledTransform_Create(igMemoryPoolView *pool) {
     igCompiledTransform_EnsureRegistered();
-    return (int)igMetaObject_CreateInstance((igMetaObject *)g_igCompiledTransform_metaObject, (igMemoryPoolView *)arg0);
+    return (Gap::Sg::igCompiledTransform *)igMetaObject_CreateInstance((igMetaObject *)g_igCompiledTransform_metaObject, pool);
 }
 
 igMetaObject *g_igCompiledTransform_metaObject;

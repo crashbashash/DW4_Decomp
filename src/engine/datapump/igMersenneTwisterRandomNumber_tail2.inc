@@ -37,14 +37,14 @@ int igConvertString_Vec3f(const char *text, float *vector, const char *format) {
     if (format != 0) {
         return sscanf(text, format, vector, vector + 1, vector + 2) == 3;
     }
-    return FUN_0018be80(text, vector, 3, 4, 1) != 0;
+    return ParseNumberList(text, vector, 3, 4, 1) != 0;
 }
 
 int igConvertString_Vec4f(const char *text, float *vector, const char *format) {
     if (format != 0) {
         return sscanf(text, format, vector, vector + 1, vector + 2, vector + 3) == 4;
     }
-    return FUN_0018be80(text, vector, 4, 4, 1) != 0;
+    return ParseNumberList(text, vector, 4, 4, 1) != 0;
 }
 
 int igConvertToString_Vec3f(char **result, const float *vector, const char *format) {

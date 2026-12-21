@@ -372,6 +372,11 @@ igCompileTraversal	_bound	igSmartPointer<igAABox>
 igCompileTraversal	_transformList	igSmartPointer<igNonRefCountedTransformList>
 igCompileTraversal	_environmentShader2List	igSmartPointer< ::igEnvironmentMapShader2List>
 igCompileTraversal	_bmpaList	igSmartPointer<igBlendMatrixPaletteAttrList>
+igCompiledTransform	_source	igSmartPointer<igTransformSource>
+igCompiledTransform	_invJoint	igMatrix44f *
+igCompiledTransform	_name	igSmartPointer<igStringObj>
+igCompiledTransform	_isNode	bool
+igCompiledTransform	_isJointChainStart	bool
 igFrustCullTraversal	_compMat	igMatrix44f
 igFrustCullTraversal	_boundingBox	igSmartPointer<igAABox>
 igFrustCullTraversal	_cd	igSmartPointer<igClippingStateAttr>

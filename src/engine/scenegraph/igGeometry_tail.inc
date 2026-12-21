@@ -136,13 +136,8 @@ int igIntersectTraversal::intersect(igNode *traversedNode) {
 }
 }
 
-void FUN_001cf950(int **arg0, int *arg1) {
-    int *a;
-    *arg0 = (int *)arg1[4];
-    a = *arg0;
-    if (a != 0) {
-        a[1] = a[1] + 1;
-    }
+igSmartPointer<Gap::Gfx::igIndexArray> igGeometryAttr2_GetIndexArray(igGeometryAttr2 *attr) {
+    return attr->_indexArray;
 }
 
 int igIntersectTraversal_TraverseNode(void) {

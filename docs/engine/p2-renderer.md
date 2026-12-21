@@ -68,8 +68,9 @@ registered per channel (`p2Vif0DmaHandler`, `p2Vif1DmaHandler`, `p2GifDmaHandler
 
 ### Reading a GS buffer back
 
-`igPsx2VisualContext_CopyRenderDestinationToMemory` copies a VRAM buffer into an image through `FUN_00203c50` (a
-palettised buffer) or `FUN_00203580`. Both write a GS local-to-host transfer into the current VIF1
+`igPsx2VisualContext_CopyRenderDestinationToMemory` copies a VRAM buffer into an image through `p2ReadTexture` (a
+render target texture, in its own format) or `p2ReadBuffer` (the frame buffer on display, the one being drawn, or
+the depth buffer). Both write a GS local-to-host transfer into the current VIF1
 packet (`BITBLTBUF`, `TRXPOS`, `TRXREG`, then `TRXDIR = 1`), store the destination and its size in
 quadwords in the packet's `storeImageTarget` and set its `storeImage` flag. Without a
 completion handle they flush and call `p2StoreImage` at once; with one they queue `p2StoreImage` as the

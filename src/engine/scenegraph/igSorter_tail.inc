@@ -162,7 +162,7 @@ void igSorter::reset() {
 }
 
 extern "C" void FUN_00190200(void *bound, float *center);
-extern "C" void FUN_001dc160(igRenderPackage *package, igGeometry *geometry, igAttrStackManager *manager);
+extern "C" void igSorter_FillRenderPackage(igRenderPackage *package, igGeometry *geometry, igAttrStackManager *manager);
 typedef igTDataList<igAttr *> AttrPointerList;
 typedef igTDataList<igRenderPackage *> RenderPackagePointerList;
 static inline igAttrStack *attrStackOf(igAttrStackManager *manager, igMetaObject *meta) {
@@ -450,7 +450,7 @@ void FUN_001db720(igSorter *sorter, igGeometry *geometry, igAttrStackManager *ma
     if (package == 0) {
         package = nextPackage((igRenderPackagePool *)sorter->_renderPackagePool);
         package->_cachedStateAttrs = package->_stateAttrs;
-        FUN_001dc160(package, geometry, manager);
+        igSorter_FillRenderPackage(package, geometry, manager);
     }
     sorter->_cachedPackage = (int)package;
     if (sortByDistance) {
@@ -509,6 +509,85 @@ void FUN_001db720(igSorter *sorter, igGeometry *geometry, igAttrStackManager *ma
             ((Gap::Core::igDataList *)packages)->resizeAndSetCount(count + 1, sizeof(igRenderPackage *));
         }
         packages->_data[count] = item;
+    }
+}
+
+/* Fills a fresh render package for {geometry}: the current texture bind as its sorting key, the current state
+ * attributes, then the geometry's attributes, written as FUN_001db720 writes them for a reused package (the same
+ * appends, with `attributes`, `firstCount` and `retained` declared ahead of `list`). */
+void igSorter_FillRenderPackage(igRenderPackage *package, igGeometry *geometry, igAttrStackManager *manager) {
+    static igMetaObject *textureBindMeta = Gap::Attrs::igTextureBindAttr::getClassTypeSafe();
+    package->_sortingCache = (int)lastAttr(attrStackOf(manager, textureBindMeta));
+    FUN_001b0450(manager, (igNonRefCountedAttrList *)package->_stateAttrs);
+    ((AttrPointerList *)package->_geomAttrs)->_count = 0;
+    AttrPointerList *attributes;
+    int firstCount;
+    igObject *retained;
+    AttrPointerList *list = (AttrPointerList *)package->_geomAttrs;
+    if (geometry->_flags & 0xC) {
+        igGeometrySetAttr *set = *(igGeometrySetAttr **)((char *)geometry + ((igMetaField *)DAT_00562768[0])->_offset);
+        if (set->_geometryAttrList == 0) {
+            retained = (igObject *)geometry->_attributes;
+            if (retained != 0) {
+                retained->_refCount = retained->_refCount + 1;
+            }
+            igObject::release((igObject *)set->_geometryAttrList);
+            set->_geometryAttrList = (int)retained;
+        }
+        {
+            int count;
+            igAttr *item = (igAttr *)set;
+            count = list->getCount();
+            if (count < list->_capacity) {
+                list->_count++;
+            } else {
+                ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igAttr *));
+            }
+            list->_data[count] = item;
+        }
+    } else {
+        attributes = (AttrPointerList *)geometry->_attributes;
+        switch (attributes->_count) {
+        case 1:
+            {
+                int count;
+                igAttr *item = attributes->_data[0];
+                count = list->getCount();
+                if (count < list->_capacity) {
+                    list->_count++;
+                } else {
+                    ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igAttr *));
+                }
+                list->_data[count] = item;
+            }
+            break;
+        case 2:
+            {
+                igAttr *item = attributes->_data[0];
+                firstCount = list->getCount();
+                if (firstCount < list->_capacity) {
+                    list->_count++;
+                } else {
+                    ((Gap::Core::igDataList *)list)->resizeAndSetCount(firstCount + 1, sizeof(igAttr *));
+                }
+                list->_data[firstCount] = item;
+            }
+            {
+                int count;
+                igAttr *item = attributes->_data[1];
+                count = list->getCount();
+                if (count < list->_capacity) {
+                    list->_count++;
+                } else {
+                    ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igAttr *));
+                }
+                list->_data[count] = item;
+            }
+            break;
+        default:
+            List_AppendWords((igDataList *)list, attributes->_count, (const int *)attributes->_data);
+            break;
+        }
     }
 }
 

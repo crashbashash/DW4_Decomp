@@ -28,6 +28,15 @@ void p2SetPolygonMode(int mode);
 void p2SetMaterialSpecularState(int enable);
 void p2CopyFramebufferToTexture(P2Texture *texture, int sourceX, int sourceY, int destinationX, int destinationY,
                                 int width, int height, int fromDepth);
+void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int y, int width, int height, int depth);
+/* The buffers p2ReadBuffer reads. */
+enum {
+    P2_READ_FRONT_BUFFER, /* the frame buffer on display */
+    P2_READ_BACK_BUFFER,  /* the frame buffer being drawn */
+    P2_READ_DEPTH_BUFFER
+};
+int p2ReadBuffer(int x, int y, int width, int height, int buffer, void *pixels, int *finish);
+int p2ReadTexture(int x, int y, int width, int height, int target, void *pixels, int *finish);
 long long p2GetTextureUploadSequence(P2Texture *texture);
 void p2MarkTextureStage(int stage);
 void p2FenceUsedTexture(P2Texture *texture);

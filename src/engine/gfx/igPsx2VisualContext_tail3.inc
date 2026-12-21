@@ -219,7 +219,7 @@ void igPsx2VisualContext::drawMultiple(IG_GFX_DRAW_MULTIPLE stripType, int numSt
                 if (streams[2] != 0) {
                     colors = (int *)((int)streams[2] + vertexOffset * 4);
                 }
-                FUN_0016db20((::igPsx2VisualContext *)this, vertexOffset);
+                igPsx2VisualContext_SetMultiPassTexCoordArrays((::igPsx2VisualContext *)this, vertexOffset);
                 t = vertexOffset * 12;
                 p2SetVertexArrays((float *)(positions + t), (float *)(normals + t), (unsigned int *)colors, (float *)texCoords);
                 p2DrawTriangleStrips(numStrips, lengths);
@@ -265,7 +265,7 @@ void FUN_0016d910(igPsx2VisualContext *vc, unsigned int count, int first, const 
     float *coords = (float *)TexCoordArray(vc, 0, first);
     const float *normalArray;
 
-    FUN_0016db20(vc, first);
+    igPsx2VisualContext_SetMultiPassTexCoordArrays(vc, first);
     if (vc->_pIndexArray != 0) {
         unsigned short *indices = (unsigned short *)((igPsx2IndexArray *)vc->_pIndexArray)->_indexData;
         p2SetVertexArrays(positions, normals, colours, coords);
@@ -285,6 +285,24 @@ void FUN_0016d910(igPsx2VisualContext *vc, unsigned int count, int first, const 
     }
     p2SetVertexArrays(positions + first * 3, normalArray, colours, coords);
     draw(count);
+}
+
+/* One stream of the context's vertex array. matching construct: the component reaches it by reference from a
+ * read-only context, so the texture-coordinate offset is added to the index before the array is read. */
+static inline void *vertexStream(const igPsx2VisualContext *vc, const int &component) {
+    return ((Gap::Gfx::igVertexArray *)vc->_pVertexArray)->getRawVertexData()[component];
+}
+
+/* Points each further multipass unit at the texture coordinates its pass reads. */
+void igPsx2VisualContext_SetMultiPassTexCoordArrays(igPsx2VisualContext *vc, int first) {
+    int pass;
+    if (vc->_bMultiPassNum > 1 && vc->_pixelPipelineMode == 3) {
+        for (pass = 1; pass < vc->_bMultiPassNum; pass++) {
+            int start = vc->_pIndexArray != 0 ? 0 : first;
+            igVec2f *texCoords = (igVec2f *)vertexStream(vc, vc->_texCoordIndex[pass] + 11);
+            p2SetTexCoordArray(pass, texCoords != 0 ? texCoords[start].vec : 0);
+        }
+    }
 }
 
 namespace Gap {

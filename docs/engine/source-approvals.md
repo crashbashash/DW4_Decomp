@@ -896,7 +896,9 @@ keyword of both.
   qualifier as a `*(volatile int *)` cast on the read it passes to `WaitSema`, where the other two waits use the
   declaration; one cast is enough, and either one alone keeps the load. `p2DmaWaitSema` is declared plain in
   its file; a `volatile` declaration there matches as well.
-* The handler's two uses are the same flag words, declared `volatile` in its file.
+* Each DMAC handler (`p2Vif0DmaHandler`, `p2Vif1DmaHandler`, `p2GifDmaHandler`) clears its channel's bit in
+  the same flag words, declared `volatile` in its file. The keyword is inert there (the handlers match with the
+  words read through a plain cast) and counts because each names the declaration.
 * The frame-wait function that sets and clears another bit in the flag words also waits on a semaphore at
   `0x56bf90`, read twice as above (without the keyword it loses a load), and polls a 64-bit count at
   `0x56bf70` until it passes a target. A GS interrupt handler, registered with `AddIntcHandler`, advances that

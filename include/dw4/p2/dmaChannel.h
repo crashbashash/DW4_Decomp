@@ -44,6 +44,8 @@ int textureLoadedPredicate(long long sequence);
 
 /* Closes the current packet of `channel` and makes the next packet of its ring current. */
 void p2SubmitDmaPacket(int channel);
+/* Reads the GS transfer a VIF1 packet queued into its storeImageTarget; also a packet completion. */
+void p2StoreImage(p2DmaPacket *packet);
 
 #ifdef __cplusplus
 }

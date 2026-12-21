@@ -135,8 +135,8 @@ extern "C" CallbackArray *igPsx2Controller_Register(void);
 extern "C" igMetaObject *igController_GetPublishedMetaObject(void);
 struct Fld { char p0[52]; int f52; int f56; };
 extern "C" void igPsx2Controller_InitFields(void);
-extern "C" int FUN_00147430(void *arg0, int arg1);
-extern "C" int FUN_00147450(void *arg0, int arg1);
+extern "C" int igController_MapButton(igPsx2Controller *pad, int button);
+extern "C" int igController_UnmapButton(igPsx2Controller *pad, int button);
 class V { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void vX(int); };
 struct L { char p0[8]; int count; char pc[4]; V **items; };
 struct O { char p0[8]; L *list; };
@@ -168,29 +168,20 @@ class VC { public: virtual void d0(); virtual void d1(); virtual void d2(); virt
 struct L_147930 { char pad[8]; int count; char pad2[4]; VC **data; };
 class S { public: char pad[8]; L_147930 *list; };
 extern "C" void igInterfaceManager_HandleEvents(S *arg0);
-extern "C" void FUN_001479b0(igPsx2Controller *arg0);
+extern "C" void igPsx2Controller_ResetState(igPsx2Controller *arg0);
 extern "C" void igPsx2Controller_InitDefaults(igPsx2Controller *self);
 #include "dw4/core/igMemory.h"
 extern "C" void igPsx2Controller_ReleaseDefaults(igPsx2Controller *self);
 extern "C" void Gap__igPsx2Controller__vfunc_31(igPsx2Controller *self, int arg1, float *arg2, float *arg3);
-class ControllerListener {
-public:
-    virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7();
-    virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15();
-    virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23();
-    virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31();
-    virtual void d32(); virtual void d33(); virtual void onConnect(int window, igPsx2Controller *pad); virtual void onReset(int window, igPsx2Controller *pad);
-};
+#include "dw4/windowinput/igInterfaceManagerDispatchView.h"
 struct PadActAlign {
     unsigned char data[6];
 };
-extern "C" void FUN_00148160(igPsx2Controller *pad, ControllerListener *listener);
-extern "C" void Gap__igPsx2Controller__vfunc_23(igPsx2Controller *self, ControllerListener *listener);
-typedef struct C { char pad[60]; int f60; int f64; char pad68[23]; unsigned char b91[6]; } C;
-extern "C" void Gap__igPsx2Controller__vfunc_37(C *arg0, int arg1, float fparg0);
-extern "C" int FUN_00147ff0(void *arg0, unsigned int arg1);
-struct O_1480a0 { char pad[12]; unsigned char f12; };
-extern "C" int FUN_001480a0(struct O_1480a0 *o, int a);
+extern "C" void igPsx2Controller_ReadPad(igPsx2Controller *pad, igInterfaceManagerDispatchView *manager);
+extern "C" void Gap__igPsx2Controller__vfunc_23(igPsx2Controller *self, igInterfaceManagerDispatchView *manager);
+extern "C" void Gap__igPsx2Controller__vfunc_37(igPsx2Controller *arg0, int arg1, float fparg0);
+extern "C" int igPsx2Controller_PressureIndexToButton(igPsx2Controller *pad, unsigned int pressureIndex);
+extern "C" int igPsx2Controller_ButtonToPressureIndex(igPsx2Controller *pad, int button);
 class Al { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual void d51(); virtual void d52(); virtual int vX(int, int); };
 class Pd { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void vX(int); };
 class Pe { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void vX(int); };

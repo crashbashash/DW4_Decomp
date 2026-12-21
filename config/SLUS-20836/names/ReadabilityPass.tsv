@@ -1009,3 +1009,8 @@
 0x0018e9e0	igVectorMorphing_Morph	engine
 0x0018ea90	igVectorMorphing_MorphVu0	engine
 0x0018ec10	igVectorMorphing_InstallFunctions	engine
+0x001fae80	p2LightingBlockQuadwords	engine	high	Returns the quadword count p2AppendLightingPacket writes as the VIF UNPACK num of the same selection (local lights x 2 or 4 + 4, +7 and +1 for the ambient and colour-material extras).
+0x00209cf0	p2DrawFramebufferToTexture	engine	high	Binds the frame or depth buffer as TEX0 and draws two flipped sprites into the target texture (sibling of the transfer-based p2CopyFramebufferToTexture).
+0x00208830	p2SetTextureMipmapLevels	engine	high	Writes the base pointer and width of mipmap levels 1-6 into the current program context's MIPTBP1/MIPTBP2 and the level count into TEX1.MXL; its one caller (p2SetTexture) passes the levels after the first of the binding (see the prototype comment: selects the mipmap levels).
+0x00203580	p2ReadBuffer	engine	medium	Queues a GS local-to-host transfer (BITBLTBUF, TRXPOS, TRXREG, TRXDIR) of a rectangle of the displayed frame buffer, the frame buffer being drawn or the depth buffer, and has p2StoreImage read it into memory; returns the byte count. Alternative p2ReadFramebuffer.
+0x00203c50	p2ReadTexture	engine	medium	The same local-to-host read of a rectangle of a texture's VRAM (BITBLTBUF from the P2Texture's address, width and format); prints "Buffer not aligned" for an unaligned destination. Alternative p2ReadTextureBuffer.

@@ -458,6 +458,97 @@ void igTransformSequence1_5_FindUniformKeys(SequenceKeyTimes *arg0, long long ar
 namespace Gap {
 namespace Sg {
 
+/* Evaluates the whole transform at {time}: wraps the time by the play mode like evaluateRotation, finds the
+ * bracketing keys and builds the interpolated matrix; a key-less or clamped time takes the key's own matrix. */
+bool igTransformSequence1_5::getMatrix(igMatrix44f &matrix, long long time) {
+    long long first;
+    long long end;
+    long long last;
+    ::igLongList *times;
+    long long duration;
+    long long rem;
+    float t;
+    int key1;
+    int key0;
+    float span;
+
+    long long now = time - _keyframeTimeOffset;
+    if (!_uniformTimeEnabled) {
+        times = (::igLongList *)_timeListLong.p;
+        first = ((long long *)times->_data)[0];
+        last = keyTime(times, times->_count - 1);
+        duration = _animationDuration;
+        end = first + duration;
+    } else {
+        times = (::igLongList *)_timeListLong.p;
+        first = 0;
+        last = ((long long *)times->_data)[0] * (long long)(((igQuaternionfList *)_quatList)->_count - 1);
+        end = _animationDuration;
+        duration = end;
+    }
+    if (duration == 0) {
+        getMatrix(0, &matrix);
+        return 1;
+    }
+    if (end < now) {
+        switch (_playMode) {
+        case 1:
+            getMatrix(times->_count - 1, &matrix);
+            return 1;
+        case 3:
+        case 0:
+            UnsignedDivMod64_Cached(now - first, duration, &rem);
+            now = first + rem;
+            if (_lastTime != 1 && now < keyTime((::igLongList *)_timeListLong.p, _lastTime - 1)) {
+                _lastTime = 1;
+            }
+            break;
+        case 2: {
+            unsigned long long cycle = (unsigned long long)(unsigned int)UnsignedDivMod64_Cached(now - first, duration, &rem);
+            if ((int)cycle & 1) {
+                now = end - rem;
+            } else {
+                now = first + rem;
+            }
+        } break;
+        default:
+            getMatrix(0, &matrix);
+            return 1;
+        }
+    } else if (now < first) {
+        getMatrix(0, &matrix);
+        return 1;
+    }
+    if (last < now) {
+        if (_playMode == 3) {
+            float elapsed;
+            key0 = ((::igLongList *)_timeListLong.p)->_count - 1;
+            key1 = 0;
+            if (!_uniformTimeEnabled) {
+                elapsed = (float)(unsigned int)(int)((now - last) >> 18);
+                span = (float)(unsigned int)(int)((end - last) >> 18);
+            } else {
+                span = (float)(unsigned int)(int)(((long long *)((::igLongList *)_timeListLong.p)->_data)[0] >> 18);
+                elapsed = fmodf((float)(unsigned int)(int)(now >> 18), span);
+            }
+            if (span < 9.99999997e-07f) {
+                t = 0.0f;
+            } else {
+                t = elapsed / span;
+            }
+        } else {
+            getMatrix(getKeyFrameCount() - 1, &matrix);
+            return 1;
+        }
+    } else if (!_uniformTimeEnabled) {
+        igTransformSequence1_5_FindKeys((::igTransformSequence1_5 *)this, now, &key0, &key1, &t, &_lastTime);
+    } else {
+        igTransformSequence1_5_FindUniformKeys((SequenceKeyTimes *)this, now, &key0, &key1, &t);
+    }
+    igTransformSequence1_5_InterpolateMatrix((::igTransformSequence1_5 *)this, &matrix, key0, key1, t);
+    return 1;
+}
+
 long long igTransformSequence1_5::getFirstFrameTime() {
     int r = ((O_1df6e0 *)this)->a();
     long long v = 0;

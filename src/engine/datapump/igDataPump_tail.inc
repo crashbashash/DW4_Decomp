@@ -1,4 +1,4 @@
-void igDataPump_SetDestByFieldName(igDataPump *self, igObjectDispatchView **destObj, const char *destName) {
+void igDataPump_SetDestByFieldName(igDataPump *self, const igSmartPointer<Gap::Core::igObject> &destObj, const char *destName) {
     igObject *object;
     igObject *old;
     igMetaField *fld;
@@ -6,12 +6,12 @@ void igDataPump_SetDestByFieldName(igDataPump *self, igObjectDispatchView **dest
     int v;
     int newv;
     int oldv;
-    object = (igObject *)*destObj;
+    object = (igObject *)destObj.p;
     igObject::ref(object);
     old = (igObject *)self->_destObj;
     igObject::release(old);
     self->_destObj = (int)object;
-    fld = (igMetaField *)igMetaObject_FindFieldByName((*destObj)->GetMeta(), destName);
+    fld = (igMetaField *)igMetaObject_FindFieldByName(destObj->getMeta(), destName);
     igObject::ref(fld);
     old = (igObject *)self->_destMeta;
     igObject::release(old);
@@ -56,10 +56,10 @@ void igDataPump_SetDestByFieldName(igDataPump *self, igObjectDispatchView **dest
     self->_destMetaFieldName = newv;
 }
 
-void igDataPump_SetDataPumpInterface(igDataPump *self, igObject **dpi) {
+void igDataPump_SetDataPumpInterface(igDataPump *self, const igSmartPointer<igDataPumpInterface> &dpi) {
     igObject *old;
     igObject *interface;
-    interface = *dpi;
+    interface = (igObject *)dpi.p;
     igObject::ref(interface);
     old = (igObject *)self->_dpi;
     igObject::release(old);

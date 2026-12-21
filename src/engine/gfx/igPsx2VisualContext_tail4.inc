@@ -86,6 +86,10 @@ void igPsx2VisualContext::uninitializeLighting(int keepStorage) {
  * reads the pool again at every use, and an inline call's result is held in a temporary instead. */
 #define lightAt(vc, handle) (((igPsx2LightPool *)(vc)->_pLightList)->elements + (handle))
 
+static inline bool vectorEqual(const float *a, const float *b) {
+    return a[0] == b[0] && a[1] == b[1] && a[2] == b[2];
+}
+
 static inline bool colorEqual(const float *a, const float *b) {
     return a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3];
 }
@@ -253,15 +257,48 @@ void igPsx2VisualContext::setLightAmbient(int handle, const igVec4f &a) {
     }
 }
 
+void igPsx2VisualContext::setLightDirection(int handle, const igVec3f &d) {
+    p2Light *light = lightAt(this, handle);
+    if (light != 0) {
+        if (vectorEqual(light->localDirection, d.vec)) {
+            g_redundantLightDirectionCount += 1;
+        }
+        light->localDirection[0] = d[0];
+        light->localDirection[1] = d[1];
+        light->localDirection[2] = d[2];
+        if (light->lightType == IG_GFX_LIGHT_TYPE_DIRECTIONAL) {
+            float modelView[16]; /* raw storage: igMatrix44f's constructor would write the identity first */
+            /* matching construct: the y and z components are named through pointers, which retail holds across
+             * the matrix call into the normalisation */
+            float *y = &light->direction[1];
+            float *z = &light->direction[2];
+            light->direction[0] = -d[0];
+            *y = -d[1];
+            *z = -d[2];
+            getMatrix(IG_GFX_MATRIX_STACK_MODELVIEW, *(igMatrix44f *)modelView);
+            Vec3f_TransformDirection(light->direction, light->direction, modelView);
+            const float length = ((igVec3f *)light->direction)->length();
+            const float inv = 1.0f / length;
+            light->direction[0] *= inv;
+            *y *= inv;
+            *z *= inv;
+        } else if (light->lightType == IG_GFX_LIGHT_TYPE_SPOT) {
+            float modelView[16];
+            getMatrix(IG_GFX_MATRIX_STACK_MODELVIEW, *(igMatrix44f *)modelView);
+            Vec3f_TransformDirection(light->direction, d.vec, modelView);
+            ((igVec3f *)light->direction)->normalize();
+        }
+        commitLight(light);
+    }
+}
+
 void igPsx2VisualContext::setLightPosition(int handle, const igVec3f &p) {
     float modelView[16];
     p2Light *light = lightAt(this, handle);
     if (light != 0) {
-        int same = 1;
-        if (light->position[0] != p[0]) same = 0;
-        if (same != 0) { same = 1; if (light->position[1] != p[1]) same = 0; }
-        if (same != 0) { same = 1; if (light->position[2] != p[2]) same = 0; }
-        if (same != 0) DAT_005608dc[0] += 1;
+        if (vectorEqual(light->position, p.vec)) {
+            DAT_005608dc[0] += 1;
+        }
         light->position[0] = p[0];
         light->position[1] = p[1];
         light->position[2] = p[2];
@@ -307,6 +344,40 @@ void igPsx2VisualContext::setLightFalloffRate(int handle, float e) {
             DAT_005608e8[0] += 1;
         }
         light->falloff = scaled;
+        commitLight(light);
+    }
+}
+
+void igPsx2VisualContext::setLightAttenuation(int handle, const igVec3f &a) {
+    p2Light *light = lightAt(this, handle);
+    unsigned int oldFlags;
+    if (light != 0) {
+        if (light->attenuation[0] == a[0]) {
+            g_redundantLightConstantAttenuationCount += 1;
+        }
+        if (light->attenuation[1] == a[1]) {
+            g_redundantLightLinearAttenuationCount += 1;
+        }
+        if (light->attenuation[2] == a[2]) {
+            g_redundantLightQuadraticAttenuationCount += 1;
+        }
+        light->attenuation[0] = a[0];
+        light->attenuation[1] = a[1];
+        light->attenuation[2] = a[2];
+        oldFlags = light->flags;
+        if (a[0] != 1.0f || a[1] != 0.0f || a[2] != 0.0f) {
+            light->flags = light->flags | P2_LIGHT_ATTENUATED;
+            if (a[0] == 0.0f && a[1] != 0.0f && a[2] == 0.0f) {
+                light->flags = light->flags | P2_LIGHT_LINEAR_ATTENUATION;
+            } else {
+                light->flags = light->flags & ~P2_LIGHT_LINEAR_ATTENUATION;
+            }
+        } else {
+            light->flags = oldFlags & ~(P2_LIGHT_ATTENUATED | P2_LIGHT_LINEAR_ATTENUATION);
+        }
+        if (oldFlags != light->flags) {
+            light->flags = light->flags | P2_LIGHT_CHANGED;
+        }
         commitLight(light);
     }
 }
@@ -688,9 +759,6 @@ int igPsx2VisualContext::getStackSize(IG_GFX_MATRIX_STACK which) const {
 }
 }
 }
-
-/* A matrix stack read as the list of matrices it is (kit igUtils/igMatrixStack.h: an igTDataStack<igMatrix44f>). */
-typedef igTDataList<igMatrix44f> MatrixList;
 
 static inline const float *topMatrix(const MatrixList *stack) {
     return stack->_data[stack->_count - 1].m;

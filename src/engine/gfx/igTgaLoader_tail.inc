@@ -144,7 +144,7 @@ IG_GFX_TEXTURE_FORMAT igTgaLoader::estimateImageFormat(int ftype, int w, IG_GFX_
 
 /* Builds the render-destination pool, sized by the registry value IG_GFX_VC_RD_ARRAY_SIZE, with no destination
  * current. */
-void FUN_001690d0(Gap::Gfx::igPsx2VisualContext *vc) {
+void igPsx2VisualContext_InitializeRenderDestinations(Gap::Gfx::igPsx2VisualContext *vc) {
     int destinationCount;
     igPsx2RenderDestinationPool *pool;
     destinationCount = 4;

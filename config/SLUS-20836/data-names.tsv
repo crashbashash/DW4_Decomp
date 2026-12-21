@@ -2492,6 +2492,16 @@
 0x00491478	p2DirtyFlags	recovered-global
 0x00491480	p2CurrentPrimitive	recovered-global
 0x00491490	p2VuBuffers	recovered-global
+0x004915b0	p2BufferReadTag	recovered-global
+0x004915c0	p2BufferReadGifTag	recovered-global
+0x004915d0	p2BufferReadDirect	recovered-global
+0x004915d8	p2BufferReadFlush	recovered-global
+0x004915e0	p2BufferReadMskpath3	recovered-global
+0x004915f0	p2TextureReadTag	recovered-global
+0x00491600	p2TextureReadGifTag	recovered-global
+0x00491610	p2TextureReadDirect	recovered-global
+0x00491618	p2TextureReadFlush	recovered-global
+0x00491620	p2TextureReadMskpath3	recovered-global
 0x00491628	p2ImageBlockSize	recovered-global
 0x00491630	p2TextureBlockSize	recovered-global
 0x00491638	p2FinishBlockSize	recovered-global
@@ -7795,6 +7805,10 @@
 0x0055ec70	g_igVertexBlendMatrixAttr_mField	overlay
 0x0055ece0	g_igTextureMatrixAttr_mField	overlay
 0x005607d0	g_gsEventCount	recovered-global
+0x005608e0	g_redundantLightDirectionCount	recovered-global
+0x005608ec	g_redundantLightConstantAttenuationCount	recovered-global
+0x005608f0	g_redundantLightLinearAttenuationCount	recovered-global
+0x005608f4	g_redundantLightQuadraticAttenuationCount	recovered-global
 0x00560b50	g_gsStatPrevious	recovered-global
 0x00560d20	g_gsStatCurrent	recovered-global
 0x00560ef8	g_gsRawCounter	recovered-global
@@ -7946,6 +7960,8 @@
 0x0056b058	p2ExtraPassCount	recovered-global
 0x0056b768	p2PassFrameMask	recovered-global
 0x0056b778	p2PassZbufMask	recovered-global
+0x0056ba38	p2BufferReadNop	recovered-global
+0x0056ba40	p2TextureReadNop	recovered-global
 0x0056ba48	p2ImageRecords	recovered-global
 0x0056ba50	p2TextureRecords	recovered-global
 0x0056ba58	p2FinishRecords	recovered-global
@@ -8015,6 +8031,8 @@
 0x00491800	p2UploadImageRef	recovered-global
 0x00491810	p2UploadGifTag	recovered-global
 0x00491820	p2UploadRegisters	recovered-global
+0x00491830	p2CopySetupRegisters	recovered-global
+0x00491858	p2CopySpriteRegisters	recovered-global
 0x00491860	p2ScreenCopyRegisters	recovered-global
 0x00491870	p2TextureCopyRegisters	recovered-global
 0x00491880	p2RenderTargetRegisterList	recovered-global

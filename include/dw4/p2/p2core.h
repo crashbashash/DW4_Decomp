@@ -269,12 +269,48 @@ typedef union p2GsAlpha {
     unsigned int half[2];
 } p2GsAlpha;
 
+/* TEX1: the level count and the filters. */
+typedef union p2GsTex1 {
+    unsigned long long word;
+    struct {
+        unsigned long long lcm : 1;
+        unsigned long long : 1;
+        unsigned long long mxl : 3;
+        unsigned long long mmag : 1;
+        unsigned long long mmin : 3;
+        unsigned long long mtba : 1;
+    } field;
+} p2GsTex1;
+
+/* MIPTBP1 and MIPTBP2: the base pointer and width of three mipmap levels each (1-3 and 4-6). */
+typedef union p2GsMiptbp {
+    unsigned long long word;
+    struct {
+        unsigned long long tbp1 : 14;
+        unsigned long long tbw1 : 6;
+        unsigned long long tbp2 : 14;
+        unsigned long long tbw2 : 6;
+        unsigned long long tbp3 : 14;
+        unsigned long long tbw3 : 6;
+    } field;
+} p2GsMiptbp;
+
+/* UV: the texture coordinates of a vertex, in 12.4 fixed point. */
+typedef union p2GsUv {
+    unsigned long long word;
+    struct {
+        short u : 14;
+        short : 2;
+        short v : 14;
+    } field;
+} p2GsUv;
+
 /* The images of the GS drawing registers a render program uses, in GS register order. */
 typedef struct p2GsRegisterSet {
     p2GsPrim prim;
     p2GsRgbaq rgbaq;
     unsigned long long st;
-    unsigned long long uv;
+    p2GsUv uv;
     unsigned long long xyzf2;
     p2GsXyz xyz2;
     p2GsTex0 tex0[2];
@@ -282,15 +318,15 @@ typedef struct p2GsRegisterSet {
     unsigned long long fog;
     unsigned long long xyzf3;
     p2GsXyz xyz3;
-    unsigned long long tex1[2];
+    p2GsTex1 tex1[2];
     unsigned long long tex2[2];
     p2GsXyoffset xyoffset[2];
     p2GsBit prmodecont;
     p2GsPrmode prmode;
     p2GsTexClut texclut;
     p2GsScanmsk scanmsk;
-    unsigned long long miptbp1[2];
-    unsigned long long miptbp2[2];
+    p2GsMiptbp miptbp1[2];
+    p2GsMiptbp miptbp2[2];
     unsigned long long texa;
     p2GsFogCol fogcol;
     unsigned long long f264[3];

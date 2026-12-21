@@ -293,6 +293,8 @@ asm	p2AddDmaCompletion	1	#dma-channel-cop0
 asm	p2WaitDmaCondition	1	#dma-channel-cop0
 volatile	p2WaitDmaSequence	2	#dma-channel-shared-words
 volatile	p2Vif0DmaHandler	1	#dma-channel-shared-words
+volatile	p2Vif1DmaHandler	1	#dma-channel-shared-words
+volatile	p2GifDmaHandler	1	#dma-channel-shared-words
 volatile	p2InitSwap	5	#dma-channel-shared-words
 volatile	swapbuffersPredicate	1	#dma-channel-shared-words
 volatile	p2SwapBuffers	4	#dma-channel-shared-words

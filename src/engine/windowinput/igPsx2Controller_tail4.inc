@@ -35,7 +35,7 @@ float Gap__igPsx2Controller__vfunc_29(O_149230 *arg0, int arg1) {
     double d;
     unsigned char *p;
     float r;
-    i = FUN_001480a0((O_1480a0 *)arg0, arg1);
+    i = igPsx2Controller_ButtonToPressureIndex((igPsx2Controller *)arg0, arg1);
     if (i >= 0) {
         p = (unsigned char *)(i + (int)arg0);
         v = p[97];

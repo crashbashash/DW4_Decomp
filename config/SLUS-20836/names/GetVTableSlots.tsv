@@ -264,7 +264,6 @@
 0x001de4e0	Gap::Sg::igTransformSequence1_5::vfunc_58	engine
 0x001de9c0	Gap::Sg::igTransformSequence1_5::vfunc_61	engine
 0x001deb20	Gap::Sg::igTransformSequence1_5::vfunc_48	engine
-0x001df2b0	Gap::Sg::igTransformSequence1_5::vfunc_23	engine
 0x001df6e0	Gap::Sg::igTransformSequence1_5::vfunc_31	engine
 0x001df740	Gap::Sg::igTransformSequence1_5::vfunc_32	engine
 0x001df7a0	Gap::Sg::igTransformSequence1_5::vfunc_27	engine

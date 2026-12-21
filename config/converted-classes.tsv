@@ -253,6 +253,7 @@ igTransform	Sg
 igProbe	Sg
 igIntersectTraversal	Sg
 igCompileTraversal	Sg
+igCompiledTransform	Sg
 igFrustCullTraversal	Sg
 igProjectiveShadowShader	Sg
 igPlanarShadowShader	Sg
@@ -276,6 +277,7 @@ igAttrStack	Sg
 igAttrStackList	Sg	igTObjectList<igAttrStack>
 igTransformList	Sg	igTObjectList<igTransform>
 igNonRefCountedTransformList	Sg	igTNonRefCountedObjectList<igTransform>
+igCompiledTransformList	Sg	igTObjectList<igCompiledTransform>
 igTransformSequence	Sg
 igTransformSequence1_5	Sg
 igPsx2EnvironmentMapShader	Sg

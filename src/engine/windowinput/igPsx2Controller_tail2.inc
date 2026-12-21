@@ -1,17 +1,16 @@
-void FUN_001479b0(igPsx2Controller *arg0) {
+void igPsx2Controller_ResetState(igPsx2Controller *arg0) {
     int i;
-    char *p = (char *)arg0;
     for (i = 0; i < 6; i++) {
-        *(p + i + 91) = 0;
+        arg0->_actuatorData[i] = 0;
     }
     for (i = 0; i < 12; i++) {
-        *(p + i + 97) = 0;
+        arg0->_lastPressure[i] = 0;
     }
     for (i = 0; i < 2; i++) {
         arg0->_x[i] = 0;
         arg0->_y[i] = 0;
-        *(p + i + 76) = 0;
-        *(p + i + 78) = 0;
+        arg0->_oldJoyX[i] = 0;
+        arg0->_oldJoyY[i] = 0;
     }
     arg0->_connected = 0;
     arg0->_buttonState = 0xFFFF;
@@ -24,7 +23,7 @@ void FUN_001479b0(igPsx2Controller *arg0) {
 
 void igPsx2Controller_InitDefaults(igPsx2Controller *self) {
     igObject_InitDefaults((igObject *)self);
-    FUN_001479b0(self);
+    igPsx2Controller_ResetState(self);
 }
 
 void igPsx2Controller_ReleaseDefaults(igPsx2Controller *self) {
@@ -52,7 +51,7 @@ void Gap__igPsx2Controller__vfunc_31(igPsx2Controller *self, int arg1, float *ar
 }
 
 /* matching construct: a small sweep of spellings */
-extern "C" void Gap__igPsx2Controller__vfunc_23(igPsx2Controller *self, ControllerListener *listener) {
+extern "C" void Gap__igPsx2Controller__vfunc_23(igPsx2Controller *self, igInterfaceManagerDispatchView *manager) {
     int state;
     unsigned char analog;
     unsigned char lock;
@@ -64,11 +63,11 @@ extern "C" void Gap__igPsx2Controller__vfunc_23(igPsx2Controller *self, Controll
         if (self->_connected || self->_userReset) {
             analog = self->_analogState;
             lock = self->_lockState;
-            FUN_001479b0(self);
+            igPsx2Controller_ResetState(self);
             self->_analogState = analog;
             self->_lockState = lock;
-            if (listener) {
-                listener->onReset(self->_attachedWindow, self);
+            if (manager) {
+                manager->ControllerDisconnection(self->_attachedWindow, self);
             }
             self->_userReset = 0;
         }
@@ -85,8 +84,8 @@ extern "C" void Gap__igPsx2Controller__vfunc_23(igPsx2Controller *self, Controll
                 }
                 firstConnect = !self->_connected;
                 self->_connected = 1;
-                if (firstConnect && listener) {
-                    listener->onConnect(self->_attachedWindow, self);
+                if (firstConnect && manager) {
+                    manager->ControllerConnection(self->_attachedWindow, self);
                     self->_reseting = 1;
                 }
                 if (self->_curr_id == 4 || self->_curr_id == 7) {
@@ -169,7 +168,7 @@ extern "C" void Gap__igPsx2Controller__vfunc_23(igPsx2Controller *self, Controll
         break;
     default:
         if (state == 6 || state == 2) {
-            FUN_00148160(self, listener);
+            igPsx2Controller_ReadPad(self, manager);
             if (self->_term_id != self->_curr_id) {
                 if (self->_term_id == 7) {
                     self->_analogState = 1;
@@ -185,17 +184,17 @@ extern "C" void Gap__igPsx2Controller__vfunc_23(igPsx2Controller *self, Controll
     }
 }
 
-void Gap__igPsx2Controller__vfunc_37(C *arg0, int arg1, float fparg0) {
+void Gap__igPsx2Controller__vfunc_37(igPsx2Controller *arg0, int arg1, float fparg0) {
     if ((arg1 >= 0) && (arg1 < 6)) {
-        arg0->b91[arg1] = (unsigned char)(255.0f * fparg0);
-        scePadSetActDirect(arg0->f64, arg0->f60, &arg0->b91[0]);
+        arg0->_actuatorData[arg1] = (unsigned char)(255.0f * fparg0);
+        scePadSetActDirect(arg0->_port, arg0->_slot, &arg0->_actuatorData[0]);
     }
 }
 
-int FUN_00147ff0(void *arg0, unsigned int arg1) {
+int igPsx2Controller_PressureIndexToButton(igPsx2Controller *pad, unsigned int pressureIndex) {
     int var_a1;
 
-    switch (arg1) {
+    switch (pressureIndex) {
     case 0:
         var_a1 = 5;
         break;
@@ -233,14 +232,14 @@ int FUN_00147ff0(void *arg0, unsigned int arg1) {
         var_a1 = 9;
         break;
     }
-    if (*(unsigned char *)((char *)(arg0) + 12) != 0) {
-        return FUN_00147430(arg0, var_a1);
+    if (pad->_isMapped) {
+        return igController_MapButton(pad, var_a1);
     }
     return var_a1;
 }
 
-int FUN_001480a0(struct O_1480a0 *o, int a) {
-    int v = o->f12 != 0 ? FUN_00147450(o, a) : a;
+int igPsx2Controller_ButtonToPressureIndex(igPsx2Controller *pad, int button) {
+    int v = pad->_isMapped != 0 ? igController_UnmapButton(pad, button) : button;
     unsigned t = v - 4;
     switch (t) {
     case 1: return 0;
@@ -258,4 +257,91 @@ int FUN_001480a0(struct O_1480a0 *o, int a) {
     default: return -1;
     }
 }
+static inline int mapButton(igPsx2Controller *pad, int button) {
+    return pad->_isMapped ? igController_MapButton(pad, button) : button;
+}
 
+/* Reads the pad and reports what changed since the last read to `manager`: stick motion, button
+   presses and releases (a set bit in the reply is a released button) and pressure changes. */
+/* matching construct: declaration-order search — the function-level order of the locals sets their registers */
+void igPsx2Controller_ReadPad(igPsx2Controller *pad, igInterfaceManagerDispatchView *manager) {
+    unsigned char reply[32];
+    const scePadData *data;
+    int button;
+    unsigned short changed;
+    int window;
+    const unsigned char *reading;
+    unsigned char *last;
+    unsigned int pressure;
+    int i;
+    if (scePadRead(pad->_port, pad->_slot, reply) != 0 && reply[0] == 0) {
+        pad->_term_id = reply[1] >> 4;
+        switch (pad->_type) {
+        case 2:
+        case 4:
+        case 6:
+            /* matching construct: the fields read through a pointer to the buffer, which keeps one base register */
+            data = (const scePadData *)reply;
+            pad->_x[0] = (data->leftX - 128) / 128.0f;
+            pad->_y[0] = -((data->leftY - 128) / 128.0f);
+            if (data->leftX != pad->_oldJoyX[0] || data->leftY != pad->_oldJoyY[0]) {
+                pad->_oldJoyX[0] = data->leftX;
+                pad->_oldJoyY[0] = data->leftY;
+                if (manager != 0) manager->ControllerJoystickMotion(pad->_attachedWindow, pad, 0, pad->_x[0], pad->_y[0]);
+            }
+            pad->_x[1] = (data->rightX - 128) / 128.0f;
+            pad->_y[1] = -((data->rightY - 128) / 128.0f);
+            if (data->rightX != pad->_oldJoyX[1] || data->rightY != pad->_oldJoyY[1]) {
+                pad->_oldJoyX[1] = data->rightX;
+                pad->_oldJoyY[1] = data->rightY;
+                if (manager != 0) manager->ControllerJoystickMotion(pad->_attachedWindow, pad, 1, pad->_x[1], pad->_y[1]);
+            }
+            changed = data->buttons ^ pad->_buttonState;
+            if (manager != 0) {
+                for (button = 0; changed; button++, changed >>= 1) {
+                    if (changed & 1) {
+                        if ((data->buttons >> button) & 1) {
+                            manager->ControllerButtonUp(pad->_attachedWindow, pad, mapButton(pad, button));
+                        } else {
+                            manager->ControllerButtonDown(pad->_attachedWindow, pad, mapButton(pad, button));
+                        }
+                    }
+                }
+            }
+            pad->_buttonState = data->buttons;
+            if (pad->_hasPressure && pad->_usePressure) {
+                for (i = 0; i < 12; i++) {
+                    reading = &data->pressure[i];
+                    pressure = *reading;
+                    last = &pad->_lastPressure[i];
+                    if (pressure != *last) {
+                        if (manager != 0) {
+                            window = pad->_attachedWindow;
+                            manager->ControllerButtonPressure(window, pad, igPsx2Controller_PressureIndexToButton(pad, i), pressure / 255.0f);
+                        }
+                        *last = *reading;
+                    }
+                }
+            }
+            break;
+        case 3:
+            break;
+        case 1:
+            data = (const scePadData *)reply;
+            if (manager != 0) {
+                changed = data->buttons ^ pad->_buttonState;
+                for (button = 0; changed; button++, changed >>= 1) {
+                    if (changed & 1) {
+                        if ((data->buttons >> button) & 1) {
+                            manager->ControllerButtonUp(pad->_attachedWindow, pad, mapButton(pad, button));
+                        } else {
+                            manager->ControllerButtonDown(pad->_attachedWindow, pad, mapButton(pad, button));
+                        }
+                    }
+                }
+            }
+            pad->_buttonState = data->buttons;
+            break;
+        }
+    }
+}

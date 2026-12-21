@@ -222,6 +222,7 @@ extern const void *p2BlendWeightArray;
 extern int p2ClearWidth;
 extern int p2ClearPass;
 extern int p2ClearRegisters[8];
+extern int p2ClearDrawBufferRegisters[10];
 
 extern int p2ImagePoolSize;
 extern int p2VuMemoryUsed[2];
@@ -1219,6 +1220,71 @@ void p2Clear(int mask, unsigned int colour, int depth) {
         p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_PRMODE) | P2_GS_BIT(P2_GS_SCISSOR_1) | P2_GS_BIT(P2_GS_TEST_1)
             | P2_GS_BIT(P2_GS_FRAME_1) | P2_GS_BIT(P2_GS_ZBUF_1);
     }
+}
+
+/* Whether drawing goes to the antialiasing buffer: the display has one and the frame is at
+ * its base page. */
+static inline unsigned char p2DrawingToAntialiasBuffer(void) {
+    int antialias = (p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) != 0;
+    if (antialias) {
+        antialias = p2CurrentGsRegisters->frame[0].field.fbp == 0;
+    }
+    return antialias;
+}
+
+/* The size of the buffer drawn into. */
+static inline short p2DrawWidth(unsigned char antialias) {
+    return antialias ? p2Display.antialiasWidth : p2Display.width;
+}
+
+static inline short p2DrawHeight(unsigned char antialias) {
+    return antialias ? p2Display.antialiasHeight : p2Display.height;
+}
+
+/* Clears the buffer drawn into with one sprite sent straight through the GIF, centred in the GS
+ * drawing space, then restores the registers it borrowed. */
+void p2ClearDrawBuffer(int colour, int depth) {
+    unsigned char antialias = p2DrawingToAntialiasBuffer();
+    int offset[2] = {
+        (2048 - (p2DrawWidth(antialias) >> 1)) << 4,
+        (2048 - (p2DrawHeight(antialias) >> 1)) << 4
+    };
+    long long prmode;
+    long long zbuf;
+    long long test;
+
+    prmode = p2CurrentGsRegisters->prmode.word;
+    test = p2CurrentGsRegisters->test[0].word;
+    zbuf = p2CurrentGsRegisters->zbuf[0].word;
+    p2CurrentGsRegisters->scissor[0].field.scax0 = 0;
+    p2CurrentGsRegisters->scissor[0].field.scay0 = 0;
+    p2CurrentGsRegisters->scissor[0].field.scax1 = p2DrawWidth(antialias) - 1;
+    p2CurrentGsRegisters->scissor[0].field.scay1 = p2DrawHeight(antialias) - 1;
+    p2CurrentGsRegisters->xyoffset[0].field.ofx = offset[0];
+    p2CurrentGsRegisters->xyoffset[0].field.ofy = offset[1];
+    p2CurrentGsRegisters->frame[0].field.fbmsk = 0;
+    p2CurrentGsRegisters->frame[0].field.fbw = p2DrawWidth(antialias) / 64;
+    p2CurrentGsRegisters->zbuf[0].field.zmsk = 0;
+    p2CurrentGsRegisters->prmode.word = 0;
+    p2CurrentGsRegisters->prim.field.type = P2_PRIM_SPRITE;
+    p2CurrentGsRegisters->test[0].word = 0;
+    p2CurrentGsRegisters->test[0].field.zte = 1;
+    p2CurrentGsRegisters->test[0].field.ztst = P2_ZTST_ALWAYS;
+    p2CurrentGsRegisters->rgbaq.field.r = colour;
+    p2CurrentGsRegisters->rgbaq.field.g = colour >> 8;
+    p2CurrentGsRegisters->rgbaq.field.b = colour >> 16;
+    p2CurrentGsRegisters->rgbaq.field.a = colour >> 24;
+    p2CurrentGsRegisters->xyz3.field.x = offset[0];
+    p2CurrentGsRegisters->xyz3.field.y = offset[1] + (p2DrawHeight(antialias) << 4);
+    p2CurrentGsRegisters->xyz3.field.z = depth;
+    p2CurrentGsRegisters->xyz2.field.x = offset[0] + (p2DrawWidth(antialias) << 4);
+    p2CurrentGsRegisters->xyz2.field.y = offset[1];
+    p2CurrentGsRegisters->xyz2.field.z = depth;
+    p2UploadGsRegistersGif(10, p2ClearDrawBufferRegisters, 0);
+    p2SubmitDmaPacket(P2_DMA_GIF);
+    p2CurrentGsRegisters->prmode.word = prmode;
+    p2CurrentGsRegisters->test[0].word = test;
+    p2CurrentGsRegisters->zbuf[0].word = zbuf;
 }
 
 void p2InitImagePool(void) {

@@ -22,6 +22,69 @@ igVertexArrayLock *igVertexArrayLock_Init(igVertexArrayLock *lock) {
     return lock;
 }
 
+/* Copies vertex `srcIndex` of `src` to vertex `dstIndex` of `dst`, for the arrays `format` names. */
+void igVertexArray1_1_CopyVertex(Gap::Gfx::igVertexArray *dst, unsigned int dstIndex, const Gap::Gfx::igVertexArray *src, unsigned int srcIndex, const igVertexFormat &format) {
+    igVec3f position;
+    igVec3f normal;
+    igVec2f coord;
+    igVec2f size;
+    igVec3f binormal;
+    igVec3f tangent;
+    unsigned int i;
+    int count;
+    float total;
+    if (format.hasPositions()) {
+        src->getPosition(srcIndex, position);
+        dst->setPosition(dstIndex, position);
+    }
+    if (format.hasNormals()) {
+        src->getNormal(srcIndex, normal);
+        dst->setNormal(dstIndex, normal);
+    }
+    if (format.hasVertexColors()) {
+        dst->setColor(dstIndex, src->getColor(srcIndex));
+    }
+    total = 0.0f;
+    count = format.getBlendWeightCount();
+    for (i = 0; (int)i < count - 1; i++) {
+        float weight = src->getWeight(i, srcIndex);
+        total += weight;
+        dst->setWeight(i, dstIndex, weight);
+    }
+    if (count > 0) {
+        float last = 1.0f - total;
+        if (last < 0.0f) {
+            last = 0.0f;
+        }
+        dst->setWeight(count - 1, dstIndex, last);
+    }
+    count = format.getBlendIndexCount();
+    for (i = 0; i < count; i++) {
+        unsigned char matrixIndex = src->getBlendMatrixIndex(i, srcIndex);
+        dst->setBlendMatrixIndex(i, dstIndex, matrixIndex);
+    }
+    count = format.getTextureCoordCount();
+    for (i = 0; i < count; i++) {
+        src->getTextureCoord(i, srcIndex, coord);
+        dst->setTextureCoord(i, dstIndex, coord);
+    }
+    if (format.getPointSpriteCoordCount() == 1) {
+        dst->setPointSpriteSize(dstIndex, src->getPointSpriteSize(srcIndex));
+    }
+    if (format.getPointSpriteCoordCount() == 2) {
+        src->getPointSpriteSize(srcIndex, size);
+        dst->setPointSpriteSize(dstIndex, size);
+    }
+    if (format.hasBinormals()) {
+        src->getBinormal(srcIndex, binormal);
+        dst->setBinormal(dstIndex, binormal);
+    }
+    if (format.hasTangents()) {
+        src->getTangent(srcIndex, tangent);
+        dst->setTangent(dstIndex, tangent);
+    }
+}
+
 namespace Gap {
 namespace Gfx {
 
@@ -405,7 +468,7 @@ unsigned int igVertexArray1_1::reconfigure(const igVertexFormat &vertexFormat, u
     count = (count < vertexCount) ? count : vertexCount;
     igVertexFormat common = vertexFormat & getVertexFormat();
     for (i = 0; i < count; i++) {
-        FUN_0015dbc0((igVertexArrayAccess *)resized.p, i, (igVertexArrayAccess *)this, i, &common);
+        igVertexArray1_1_CopyVertex(resized, i, this, i, common);
     }
     resized->validateBlendWeights();
     resized->userApplyWriteProxy((int)_Meta);

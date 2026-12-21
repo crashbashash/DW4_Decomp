@@ -120,7 +120,7 @@ void igCompileTraversal::begin(igNode *arg1) {
     }
     {
     igSmartPointer<T_1bb880> matrix((T_1bb880 *)((void *)Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool(((Gap::Core::igObject *)this)->getMemoryPool())));
-    igSmartPointer<T_1bb880> info((T_1bb880 *)((void *)FUN_001a3590((int)((Gap::Core::igObject *)this)->getMemoryPool())));
+    igSmartPointer<T_1bb880> info((T_1bb880 *)((void *)igCompiledTransform_Create(((Gap::Core::igObject *)this)->getMemoryPool())));
     T_1bb880 **slot = &info->f12;
     T_1bb880 *old = *slot;
     if (old != 0) {
@@ -160,7 +160,84 @@ void igCompileTraversal::end(igNode *arg1) {
 }
 
 int igCompileTraversal_TraverseTransform(int arg0, int arg1) {
-    return igTransform_CompileChildrenAndPopMatrix((float *)FUN_001bbb30(arg1, arg0), (igTransform *)arg1, (igCompileTraversal *)arg0);
+    return igTransform_CompileChildrenAndPopMatrix(igTransform_CompilePushMatrix((Gap::Sg::igTransform *)arg1, (Gap::Sg::igCompileTraversal *)arg0), (igTransform *)arg1, (igCompileTraversal *)arg0);
+}
+
+/* A joint: a transform whose class this build does not register (its meta object stays empty), with an
+ * inverse joint matrix and a matrix object the compiled graph lists. */
+struct UnlinkedTransformView : Gap::Sg::igTransform {
+    char _pad108[64];
+    ::igMatrixObject *_matrixObject;
+};
+
+/* Compiles one transform: its matrix attribute (model-view for the plain target, vertex-blend for a blend
+ * unit) is made, pushed on the attribute stack and kept on the transform; returns the compiled matrix. */
+float *igTransform_CompilePushMatrix(Gap::Sg::igTransform *self, Gap::Sg::igCompileTraversal *traversal) {
+    /* matching construct: regalloc.py — top, mvm, info and the matrix-object list's append index declared ahead
+     * of manager and base (allocator ids); that append is written out over the flat list */
+    igObject *top;
+    Gap::Attrs::igModelViewMatrixAttr *mvm;
+    Gap::Sg::igCompiledTransform *info;
+    int index;
+    self->update(traversal->getTime());
+    int target = self->_target;
+    Gap::Sg::igAttrStackManager *manager = traversal->_attrStack;
+    float *base = 0;
+    if (target == 0) {
+        top = topAttr(((AttrObjectStackList *)manager->_attrStacks.p)->_data[manager->getAttrHandle(Gap::Attrs::igModelViewMatrixAttr::getClassMeta())]);
+        mvm = Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool(traversal->getMemoryPool());
+        info = igCompiledTransform_Create(traversal->getMemoryPool());
+        traversal->_transformList->append(self);
+        const char *name = self->getName();
+        if (name != 0) {
+            igStringObj_Set(info->_name, name);
+        }
+        info->_source = self->_transformInput;
+        if (info->_source == 0) {
+            mvm->setMatrix(self->_m);
+        }
+        info->_parentIdx = traversal->_mvmList->find((Gap::Attrs::igModelViewMatrixAttr *)top, 0);
+        info->_boneIndex = traversal->_currentBoneIndex;
+        traversal->_currentBoneIndex = traversal->_currentBoneIndex + 1;
+        if (self->isOfType(g_unlinkedTransformClass_metaObject)) {
+            if (traversal->_jointChainCount_ == 1) {
+                info->_isJointChainStart = true;
+            }
+            info->_invJoint = (igMatrix44f *)((char *)self + g_unlinkedTransformClass_sourceField[0]->_offset);
+            info->_moIdx = traversal->_moList->_count;
+            igObject *matrixObject = ((UnlinkedTransformView *)self)->_matrixObject;
+            igTDataList<igObject *> *objects = (igTDataList<igObject *> *)traversal->_moList.p;
+            index = objects->getCount();
+            if (index < objects->_capacity) {
+                objects->_count = objects->_count + 1;
+            } else {
+                ((Gap::Core::igDataList *)objects)->resizeAndSetCount(index + 1, 4);
+            }
+            objects->_data[index] = matrixObject;
+        }
+        traversal->_mvmList->append(mvm);
+        traversal->_xformInfoList->append(info);
+        mvm->release();
+        info->release();
+        manager->pushAttr(mvm);
+        self->_mvm = mvm;
+        return (float *)&mvm->_m;
+    }
+    int unit = target - 1;
+    top = topAttr(((AttrObjectStackList *)manager->_attrStacks.p)->_data[manager->getAttrHandle(Gap::Attrs::igVertexBlendMatrixAttr::getClassMeta(), unit)]);
+    if (top != 0) {
+        base = (float *)((char *)top + g_igVertexBlendMatrixAttr_mField[0]->_offset);
+    }
+    Gap::Attrs::igVertexBlendMatrixAttr *attr = (Gap::Attrs::igVertexBlendMatrixAttr *)takePooled((igObjectPool *)traversal->_blendMatrixPool.p, (void *)Gap::Attrs::igVertexBlendMatrixAttr::_instantiateFromPool);
+    attr->setUnitID((short)unit);
+    if (base != 0) {
+        igMatrix44f_Multiply((float *)((char *)attr + g_igVertexBlendMatrixAttr_mField[0]->_offset), (float *)&self->_m, base);
+    } else {
+        attr->setMatrix(self->_m);
+    }
+    manager->pushAttr(attr);
+    self->_mvm = attr;
+    return (float *)((char *)attr + g_igVertexBlendMatrixAttr_mField[0]->_offset);
 }
 
 int igTransform_CompileChildrenAndPopMatrix(float *matrix, igTransform *self, igCompileTraversal *traversal) {
@@ -193,7 +270,7 @@ int igCompileTraversal_TraverseJointTransform(igTraversal *traversal, igTransfor
     return result;
 }
 
-/* A geometry's compiled transform record (FUN_001a3590 creates it). */
+/* A geometry's compiled transform record (igCompiledTransform_Create creates it). */
 struct XformInfo_1bc1e0 : igObject {
     int _matrixIndex;
     igSmartPointer<igObject> _transform;
@@ -294,7 +371,7 @@ int igCompileTraversal_TraverseGeometry(igCompileTraversal *self, igGeometry *ge
         igObject *restore = 0;
         bool pushed = false;
         if (hasList) {
-            igSmartPointer<XformInfo_1bc1e0> info((XformInfo_1bc1e0 *)FUN_001a3590((int)((Gap::Core::igObject *)self)->getMemoryPool()));
+            igSmartPointer<XformInfo_1bc1e0> info((XformInfo_1bc1e0 *)igCompiledTransform_Create(((Gap::Core::igObject *)self)->getMemoryPool()));
             info->_transform = 0;
             info->_matrixIndex = -2;
             info->_blendIndex = -1;
@@ -310,7 +387,7 @@ int igCompileTraversal_TraverseGeometry(igCompileTraversal *self, igGeometry *ge
             igObject *palette = palettes->_count > 0 ? palettes->get(palettes->_count - 1) : 0;
             if (palette != 0) {
                 igSmartPointer<MatrixAttrView_1bc1e0> mvm((MatrixAttrView_1bc1e0 *)Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool(((Gap::Core::igObject *)self)->getMemoryPool()));
-                igSmartPointer<XformInfo_1bc1e0> info((XformInfo_1bc1e0 *)FUN_001a3590((int)((Gap::Core::igObject *)self)->getMemoryPool()));
+                igSmartPointer<XformInfo_1bc1e0> info((XformInfo_1bc1e0 *)igCompiledTransform_Create(((Gap::Core::igObject *)self)->getMemoryPool()));
                 info->_transform = 0;
                 info->_matrixIndex = 0;
                 info->_blendIndex = -1;
@@ -390,7 +467,7 @@ int igCompileTraversal_TraverseModelViewMatrixBoneSelect(igCompileTraversal *sel
     temp_s0 = self->_attrStack;
     self->_isSkin = 1;
     temp_s2 = ((X_1bce40 *)Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool(((Gap::Core::igObject *)self)->getMemoryPool()));
-    temp_v0 = ((X_1bce40 *)FUN_001a3590((int)((Gap::Core::igObject *)self)->getMemoryPool()));
+    temp_v0 = ((X_1bce40 *)igCompiledTransform_Create(((Gap::Core::igObject *)self)->getMemoryPool()));
     temp_v0->f8 = arg1[8];
     ((Gap::Core::igObjectList *)self->_mvmList)->append((Gap::Core::igObject *)temp_s2);
     ((Gap::Core::igObjectList *)self->_xformInfoList)->append((Gap::Core::igObject *)temp_v0);

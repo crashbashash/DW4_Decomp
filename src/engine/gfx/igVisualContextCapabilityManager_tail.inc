@@ -567,8 +567,8 @@ int igVisualContext::getLastError()
 }
 }
 
-igSmartPointer<igObject> FUN_00167130(SlotObject_166fe0 *object) {
-    return object->f12;
+igSmartPointer<igObject> igVertexArray2_GetInternalBuffer(Gap::Gfx::igVertexArray2 *array) {
+    return array->_internalBuffer;
 }
 
 namespace Gap {

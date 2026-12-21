@@ -6,7 +6,21 @@
 extern "C" {
 #endif
 
+/* scePadRead's reply: status, terminal id, buttons (a set bit is released), right and left stick, pressures. */
+struct scePadData {
+    unsigned char status;
+    unsigned char mode;
+    short buttons;
+    unsigned char rightX;
+    unsigned char rightY;
+    unsigned char leftX;
+    unsigned char leftY;
+    unsigned char pressure[12];
+    unsigned char reserved[12];
+};
+
 int scePadInit(int mode);
+int scePadRead(int port, int slot, unsigned char *reply);
 int scePadPortOpen(int port, int slot, void *area);
 int scePadPortClose(int port, int slot);
 int scePadGetState(int port, int slot);

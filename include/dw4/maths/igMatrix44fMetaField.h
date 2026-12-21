@@ -13,7 +13,7 @@ extern "C" {
 extern struct igMetaObject *g_igMatrix44fMetaField_metaObject;
 /* Parses `count` numbers, optionally bracketed, from `text` into `values`, each `size` bytes wide and
  * read as floats when `isFloat` is set; returns the characters consumed, 0 on failure. */
-int FUN_0018be80(const char *text, void *values, int count, int size, int isFloat);
+int ParseNumberList(const char *text, void *values, int count, int size, int isFloat);
 
 #ifdef __cplusplus
 }

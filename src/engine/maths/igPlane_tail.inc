@@ -2,7 +2,7 @@ void FUN_0018c660(void) {
     FUN_0018fbc0((void *)g_igPlane_metaObject, igAABox_GetMetaObject(), (int)&FUN_0018c920);
     FUN_0018fbc0((void *)g_igPlane_metaObject, (void *)g_igPlane_metaObject, (int)FUN_0018ca00);
     FUN_0018fbc0((void *)g_igPlane_metaObject, igSphere_GetMetaObject(), (int)FUN_0018c990);
-    FUN_0018fca0((PairKeyedItem *)g_igPlane_metaObject, (PairKeyedItem *)g_igAABox_metaObject, (int)FUN_0018cc10);
+    FUN_0018fca0((PairKeyedItem *)g_igPlane_metaObject, (PairKeyedItem *)g_igAABox_metaObject, (int)igPlane_ContainsBox);
     FUN_0018fca0((PairKeyedItem *)g_igPlane_metaObject, (PairKeyedItem *)g_igPlane_metaObject, (int)&FUN_0018cb10);
     FUN_0018fca0((PairKeyedItem *)g_igPlane_metaObject, (PairKeyedItem *)g_igSphere_metaObject, (int)FUN_0018cf20);
     FUN_0018fc30((IndexedWordPairKey *)g_igPlane_metaObject, (IndexedWordPairKey *)g_igPlane_metaObject, (int)FUN_0018d100);
@@ -11,7 +11,7 @@ void FUN_0018c660(void) {
     FUN_0018fd10((int *)g_igPlane_metaObject, (int)FUN_0018ca80);
     FUN_0018fd90((IndexedWordKey *)g_igPlane_metaObject, (int)&FUN_0018cfb0);
     FUN_0018fd50((IndexedSlotKey *)g_igPlane_metaObject, (int)&FUN_0018d1d0);
-    FUN_0018fe10((int *)g_igPlane_metaObject, (int)&FUN_0018d060);
+    FUN_0018fe10((int *)g_igPlane_metaObject, (int)&igPlane_ContainsPoint);
     FUN_0018fdd0(g_igPlane_metaObject, (int)&FUN_0018d0b0);
     FUN_0018fe50((IndexedSlotKey *)g_igPlane_metaObject, (int)thunk_FUN_0018c820);
     FUN_0018fe90((IndexedWordKey *)g_igPlane_metaObject, (int)FUN_0018d260);
@@ -37,7 +37,7 @@ int FUN_0018c920(void *arg0, void *arg1) {
         return 0;
     }
     igAABox_GetCorner((igAABox *)arg1, ~*(int *)((char *)(arg0) + 24) & 7, corner);
-    return FUN_0018d060((P2 *)arg0, corner) == 2;
+    return igPlane_ContainsPoint((igPlane *)arg0, corner) == kContained;
 }
 
 int FUN_0018c990(void *arg0, void *arg1) {
@@ -97,7 +97,111 @@ int FUN_0018cb10(Plane *a, Plane *b) {
     int r;
     float dot = a->x * b->x + a->y * b->y + a->z * b->z;
     if (fabs_(dot - 1.0f) < 5e-7f) { return (b->d > a->d) ? 2 : 0; }
- if (fabs_(1.0f + dot) < 5e-7f) { d = b->d; p.x = d * b->x; p.y = d * b->y; p.z = d * b->z; return FUN_0018d060((P2 *)a, (float *)&p) ? 2 : 0;} else return 1;
+ if (fabs_(1.0f + dot) < 5e-7f) { d = b->d; p.x = d * b->x; p.y = d * b->y; p.z = d * b->z; return igPlane_ContainsPoint((igPlane *)a, (float *)&p) ? 2 : 0;} else return 1;
+}
+
+/* matching construct: hand enumeration — each corner is read z, y, x into locals and then built from them */
+int igPlane_ContainsBox(igPlane *plane, igAABox *box) {
+    if (!(box->_min[0] <= box->_max[0])) {
+        return kDisjoint;
+    }
+    switch (plane->_octant) {
+    case 7:
+        if (igPlane_ContainsPoint(plane, box->_min.vec)) {
+            return kContained;
+        }
+        return igPlane_ContainsPoint(plane, box->_max.vec) ? kIntersecting : kDisjoint;
+    case 6: {
+        float outerZ = box->_max[2];
+        float outerY = box->_min[1];
+        float outerX = box->_min[0];
+        igVec3f outer(outerX, outerY, outerZ);
+        if (igPlane_ContainsPoint(plane, outer.vec)) {
+            return kContained;
+        }
+        float innerZ = box->_min[2];
+        float innerY = box->_max[1];
+        float innerX = box->_max[0];
+        igVec3f inner(innerX, innerY, innerZ);
+        return igPlane_ContainsPoint(plane, inner.vec) ? kIntersecting : kDisjoint;
+    }
+    case 5: {
+        float outerZ = box->_min[2];
+        float outerY = box->_max[1];
+        float outerX = box->_min[0];
+        igVec3f outer(outerX, outerY, outerZ);
+        if (igPlane_ContainsPoint(plane, outer.vec)) {
+            return kContained;
+        }
+        float innerZ = box->_max[2];
+        float innerY = box->_min[1];
+        float innerX = box->_max[0];
+        igVec3f inner(innerX, innerY, innerZ);
+        return igPlane_ContainsPoint(plane, inner.vec) ? kIntersecting : kDisjoint;
+    }
+    case 4: {
+        float outerZ = box->_max[2];
+        float outerY = box->_max[1];
+        float outerX = box->_min[0];
+        igVec3f outer(outerX, outerY, outerZ);
+        if (igPlane_ContainsPoint(plane, outer.vec)) {
+            return kContained;
+        }
+        float innerZ = box->_min[2];
+        float innerY = box->_min[1];
+        float innerX = box->_max[0];
+        igVec3f inner(innerX, innerY, innerZ);
+        return igPlane_ContainsPoint(plane, inner.vec) ? kIntersecting : kDisjoint;
+    }
+    case 3: {
+        float outerZ = box->_min[2];
+        float outerY = box->_min[1];
+        float outerX = box->_max[0];
+        igVec3f outer(outerX, outerY, outerZ);
+        if (igPlane_ContainsPoint(plane, outer.vec)) {
+            return kContained;
+        }
+        float innerZ = box->_max[2];
+        float innerY = box->_max[1];
+        float innerX = box->_min[0];
+        igVec3f inner(innerX, innerY, innerZ);
+        return igPlane_ContainsPoint(plane, inner.vec) ? kIntersecting : kDisjoint;
+    }
+    case 2: {
+        float outerZ = box->_max[2];
+        float outerY = box->_min[1];
+        float outerX = box->_max[0];
+        igVec3f outer(outerX, outerY, outerZ);
+        if (igPlane_ContainsPoint(plane, outer.vec)) {
+            return kContained;
+        }
+        float innerZ = box->_min[2];
+        float innerY = box->_max[1];
+        float innerX = box->_min[0];
+        igVec3f inner(innerX, innerY, innerZ);
+        return igPlane_ContainsPoint(plane, inner.vec) ? kIntersecting : kDisjoint;
+    }
+    case 1: {
+        float outerZ = box->_min[2];
+        float outerY = box->_max[1];
+        float outerX = box->_max[0];
+        igVec3f outer(outerX, outerY, outerZ);
+        if (igPlane_ContainsPoint(plane, outer.vec)) {
+            return kContained;
+        }
+        float innerZ = box->_max[2];
+        float innerY = box->_min[1];
+        float innerX = box->_min[0];
+        igVec3f inner(innerX, innerY, innerZ);
+        return igPlane_ContainsPoint(plane, inner.vec) ? kIntersecting : kDisjoint;
+    }
+    case 0:
+        if (igPlane_ContainsPoint(plane, box->_max.vec)) {
+            return kContained;
+        }
+        return igPlane_ContainsPoint(plane, box->_min.vec) ? kIntersecting : kDisjoint;
+    }
+    return kDisjoint;
 }
 
 int FUN_0018cf20(igPlane *plane, igSphere *sphere) {
@@ -110,8 +214,8 @@ int FUN_0018cfb0(void *arg0, struct S2 *arg1) {
     v[0] = arg1->a[0] + arg1->b[0];
     v[1] = arg1->a[1] + arg1->b[1];
     v[2] = arg1->a[2] + arg1->b[2];
-    s0 = FUN_0018d060((P2 *)arg0, arg1->a) == 2;
-    v0 = FUN_0018d060((P2 *)arg0, v) == 2;
+    s0 = igPlane_ContainsPoint((igPlane *)arg0, arg1->a) == kContained;
+    v0 = igPlane_ContainsPoint((igPlane *)arg0, v) == kContained;
     if (s0 != 0 && v0 != 0) {
         return 2;
     }
@@ -121,12 +225,12 @@ int FUN_0018cfb0(void *arg0, struct S2 *arg1) {
     return 0;
 }
 
-int FUN_0018d060(P2 *p, float *v) {
+int igPlane_ContainsPoint(igPlane *plane, const float *point) {
     int r;
     float d;
-    d = p->a * v[0] + p->b * v[1] + p->c * v[2] - p->d;
-    r = 0;
-    if (d <= 0.0f) r = 2;
+    d = plane->_norm.vec[0] * point[0] + plane->_norm.vec[1] * point[1] + plane->_norm.vec[2] * point[2] - plane->_offset;
+    r = kDisjoint;
+    if (d <= 0.0f) r = kContained;
     return r;
 }
 

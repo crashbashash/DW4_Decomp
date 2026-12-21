@@ -59,6 +59,10 @@ extern const char text_p2PreviousFinishFuncDonePredicat[];
 
 extern unsigned int p2DmaEndTag[4];
 extern long long p2DmaOverlapStartTime;
+extern long long p2Vif1DmaStartTime;
+extern long long p2GifDmaStartTime;
+extern long long p2Vif1DmaEndTime;
+extern long long p2GifDmaEndTime;
 
 typedef struct DmaTagHead {
     unsigned int qwc : 16;
@@ -204,6 +208,65 @@ int p2Vif0DmaHandler(int channel) {
         p2DmaWatchFlags.busy &= ~0x20;
         p2DmaWatchFlags.seen &= ~0x20;
         p2CompleteDmaPacket(channel, packet);
+    }
+    asm { sync }
+    asm { ei }
+    return 0;
+}
+
+/* Adds the clock ticks from start to end to total; the clock counts to 0x10000 and wraps. */
+static inline void p2AddDmaTime(long long *total, unsigned long long *start, unsigned long long *end) {
+    if (*end < *start) {
+        *total += *end + 0x10000 - *start;
+    }
+    if (*end > *start) {
+        *total += *end - *start;
+    }
+}
+
+/* The same from when both channels became busy, while they are. */
+static inline void p2AddDmaOverlapTime(long long *total, unsigned long long *start, unsigned long long *end) {
+    if (*start != 0 && *end < *start) {
+        *total += *end + 0x10000 - *start;
+    }
+    if (*start != 0 && *end > *start) {
+        *total += *end - *start;
+    }
+}
+
+/* The DMAC handler of channel 1 (VIF1): adds the transfer's time to the statistics, ends the
+ * packet and lets a waiting GIF packet start. */
+int p2Vif1DmaHandler(int channel) {
+    p2DmaPacket *packet = p2DmaActivePacket[P2_DMA_VIF1];
+    if (packet != 0) {
+        p2DmaWatchFlags.busy &= ~0x40;
+        p2DmaWatchFlags.seen &= ~0x40;
+        p2ReadClock(&p2Vif1DmaEndTime);
+        p2AddDmaTime(&p2StatVif1DmaTime, (unsigned long long *)&p2Vif1DmaStartTime,
+                     (unsigned long long *)&p2Vif1DmaEndTime);
+        p2AddDmaOverlapTime(&p2StatDmaOverlapTime, (unsigned long long *)&p2DmaOverlapStartTime,
+                            (unsigned long long *)&p2Vif1DmaEndTime);
+        p2CompleteDmaPacket(channel, packet);
+        p2TryStartDmaPacket(P2_DMA_GIF);
+    }
+    asm { sync }
+    asm { ei }
+    return 0;
+}
+
+/* The DMAC handler of channel 2 (GIF), the same for the GIF side. */
+int p2GifDmaHandler(int channel) {
+    p2DmaPacket *packet = p2DmaActivePacket[P2_DMA_GIF];
+    if (packet != 0) {
+        p2DmaWatchFlags.busy &= ~0x80;
+        p2DmaWatchFlags.seen &= ~0x80;
+        p2ReadClock(&p2GifDmaEndTime);
+        p2AddDmaTime(&p2StatGifDmaTime, (unsigned long long *)&p2GifDmaStartTime,
+                     (unsigned long long *)&p2GifDmaEndTime);
+        p2AddDmaOverlapTime(&p2StatDmaOverlapTime, (unsigned long long *)&p2DmaOverlapStartTime,
+                            (unsigned long long *)&p2GifDmaEndTime);
+        p2CompleteDmaPacket(channel, packet);
+        p2TryStartDmaPacket(P2_DMA_VIF1);
     }
     asm { sync }
     asm { ei }
@@ -422,9 +485,6 @@ void p2FreeDmaCompletions(int channel) {
     }
     packet->completions = 0;
 }
-
-extern long long p2Vif1DmaStartTime;
-extern long long p2GifDmaStartTime;
 
 void p2StartDmaPacket(int channel) {
     p2DmaPacket *packet = p2DmaActivePacket[channel];

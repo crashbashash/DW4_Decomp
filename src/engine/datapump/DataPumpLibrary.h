@@ -134,7 +134,6 @@ extern "C" igMetaObject *igDataPumpInterface_GetMetaObject(void);
 extern "C" void igDataPumpInterface_EnsureRegistered(void);
 extern "C" CallbackArray *igDataPumpInterface_Register(void);
 extern "C" void igDataPumpInterface_GetMetaObjectFunction(void);
-extern "C" void igDataPumpInfo_Create(int arg0);
 extern "C" igMetaObject *igDataPumpInfo_GetOrCreateMetaObject(void);
 extern "C" igMetaObject *igDataPumpInfo_GetMetaObject(void);
 #include "dw4/core/StringPool.h"
@@ -173,7 +172,6 @@ extern "C" void igDataPumpInfo_EnsureRegistered(void);
 extern "C" CallbackArray *igDataPumpInfo_Register(void);
 extern "C" void igDataPumpInfo_GetMetaObjectFunction(void);
 extern "C" void igDataPumpInfo_InitFields(void);
-extern "C" void igDataPump_Create(int arg0);
 extern "C" igMetaObject *igDataPump_GetMetaObject(void);
 struct Obj_1e59e0 { int *vt; int w1; int w2; int w3; int w4; int w5; int w6; int w7; };
 extern "C" int g_igDataPump_vtable[4];
@@ -192,8 +190,7 @@ extern "C" void igBoolObject_InitFields(void);
 typedef struct Vec3fList { int _vtable; unsigned int _refCount; int _count; int _capacity; float (*_data)[3]; } Vec3fList;
 extern "C" void igCompressVec3fListRange(Vec3fList *list, unsigned short *out, float base, float range);
 
-extern "C" void igDataPump_SetDestByFieldName(igDataPump *self, igObjectDispatchView **destObj, const char *destName);
-extern "C" void igDataPump_SetDataPumpInterface(igDataPump *self, igObject **dpi);
+#include "dw4/datapump/igDataPump.h"
 struct Value : public igVirtualObject { virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual int type(); int offset; };
 struct Source { virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual Value *value(); virtual void select(long long time); };
 struct Sink { virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual int type(); virtual void d21(); virtual void write(int, int); };

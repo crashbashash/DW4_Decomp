@@ -28,20 +28,14 @@ void FUN_001b1fa0(igGeometryAttr *geometry, igVec3f *min, igVec3f *max) {
     ((igVertexArrayView *)geometry->_vertexArray)->unlock(&lock, 0);
 }
 
-/* matching construct: the receiver class is not established (the +12 vertex array and +32 index base are accessed through FUN_001b23b0 / f32 below), so it keeps a local layout; _objList data, _data and the vertex array reference are 4-byte handles, so the handle and the array stay ONE variable */
+/* matching construct: the receiver class is not established (the +12 vertex array and +32 index base are accessed through igGeometryAttr2_GetVertexArray / f32 below), so it keeps a local layout; _objList data, _data and the vertex array reference are 4-byte handles, so the handle and the array stay ONE variable */
 void FUN_001b21d0(A_1b21d0 *arg0, igVec3f *arg1, igVec3f *arg2) {
-    igVertexArray2 *sp7C;
     igVec3fList *s3;
     unsigned s4, s5;
     igVec3f *v;
     arg1->vec[0] = arg1->vec[1] = arg1->vec[2] = 1.00000002e+20f;
     arg2->vec[0] = arg2->vec[1] = arg2->vec[2] = -1.00000002e+20f;
-    FUN_001b23b0((int *)&sp7C, (int *)arg0);
-    s3 = (igVec3fList *)((Gap::Gfx::igVertexArray2 *)sp7C)->findVertexData(1, 0);
-    if (sp7C != 0) {
-        sp7C->_refCount = sp7C->_refCount - 1;
-        if (((unsigned long long)(long long)(int)sp7C->_refCount & 0x7fffffULL) == 0) igObject_Destroy((igObject *)sp7C);
-    }
+    s3 = (igVec3fList *)igGeometryAttr2_GetVertexArray((igGeometryAttr2 *)arg0)->findVertexData(1, 0);
     if (s3 != 0) {
         s3 = (igVec3fList *)((igVertexData *)s3)->_data;
         if (s3 != 0 && ((Gap::Core::igObject *)s3)->isOfType(g_igVec3fList_metaObject) != 0) {
@@ -64,13 +58,8 @@ void FUN_001b21d0(A_1b21d0 *arg0, igVec3f *arg1, igVec3f *arg2) {
     }
 }
 
-void FUN_001b23b0(int *arg0, int *arg1) {
-    int *p;
-    *arg0 = arg1[3];
-    p = (int *)*arg0;
-    if (p != 0) {
-        p[1] = p[1] + 1;
-    }
+igSmartPointer<Gap::Gfx::igVertexArray2> igGeometryAttr2_GetVertexArray(igGeometryAttr2 *attr) {
+    return attr->_vertexArray;
 }
 
 int FUN_001b23e0(int arg0, Y *arg1) {
@@ -86,21 +75,13 @@ int FUN_001b23e0(int arg0, Y *arg1) {
 
 int FUN_001b24d0(int arg0, int arg1) {
     igSmartPointer<BoundsObject> bounds(((BoundsObject *)igAABox_CreateInstance((int)((Gap::Core::igObject *)arg0)->getMemoryPool())));
-    BoundsObject *array;
     igVec3f min;
     igVec3f max;
     FUN_001b21d0((A_1b21d0 *)arg1, (igVec3f *)&min, (igVec3f *)&max);
     bounds.get()->min = min;
     bounds.get()->max = max;
     igVolume_ExtendBy((void **)arg0, (void **)(bounds.get()));
-    FUN_001b23b0((int *)&array, (int *)arg1);
-    int missing = (int)((Gap::Gfx::igVertexArray2 *)array)->findVertexData(5, 0);
-    if (array != 0) {
-        array->_refCount = array->_refCount - 1;
-        if ((array->_refCount & 0x7FFFFF) == 0) {
-            igObject_Destroy(array);
-        }
-    }
+    int missing = (int)igGeometryAttr2_GetVertexArray((igGeometryAttr2 *)arg1)->findVertexData(5, 0);
     return !missing;
 }
 

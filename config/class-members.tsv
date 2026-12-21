@@ -3940,6 +3940,8 @@ igIntersectTraversal	public: void reset();
 igIntersectTraversal	int intersect(igNode *node);
 igIntersectTraversal	protected: virtual void begin(igNode *root);
 igIntersectTraversal	virtual void end(igNode *root);
+igCompiledTransform	IG_OBJECT_DEFINE(igCompiledTransform)
+igCompiledTransformList	IG_OBJECT_DEFINE(igCompiledTransformList)
 igCompileTraversal	IG_OBJECT_DEFINE(igCompileTraversal)
 igCompileTraversal	static igMetaField *k_mvmList;
 igCompileTraversal	static igMetaField *k_xformInfoList;

@@ -200,7 +200,9 @@ extern "C" void FUN_0019fdd0(void);
 #include "dw4/attrs/igTextureCubeAttr.h"
 #include "dw4/attrs/igTextureUnloadAttr.h"
 #include "dw4/attrs/igViewportAttr.h"
+#include "dw4/datapump/igDataPump.h"
 #include "dw4/datapump/igDataPumpInfo.h"
+#include "dw4/datapump/igDataPumpManager.h"
 #include "dw4/datapump/igLongStack.h"
 #include "dw4/datapump/igBoolObject.h"
 #include "dw4/datapump/igFloatObject.h"
@@ -1246,7 +1248,7 @@ struct G_1bb880 { char p[8]; int f8; };
 class VC104 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual int vX(int, int); };
 class VC128L { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual int vX(long long); };
 class DW4VC_132_0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual int vX(); };
-extern "C" int FUN_001bbb30(int, int);
+extern "C" float *igTransform_CompilePushMatrix(Gap::Sg::igTransform *self, Gap::Sg::igCompileTraversal *traversal);
 extern "C" igMetaField *g_igVertexBlendMatrixAttr_mField[4];
 extern "C" igMetaField *g_unlinkedTransformClass_sourceField[4];
 typedef struct X_1bce40 { char pad[4]; int f4; int f8; } X_1bce40;
@@ -1888,9 +1890,10 @@ struct Factory { char pad32[32]; int f32; int f36; int f40; };
 struct ShaderObject_1ca6c0 : public igObject {};
 struct ShaderNameList : public igObject { int count; int capacity; char **data; };
 struct ShaderMetaView;
-struct DataPumpInfo : public igObject {};
-struct ShaderProcessorTypes { char pad0[16]; igSmartPointer<DataPumpInfo> dataPumpInfo; char pad20[8]; void *types; };
+struct ShaderProcessorTypes { char pad0[16]; igSmartPointer<igDataPumpInfo> dataPumpInfo; char pad20[8]; void *types; };
 struct ShaderProcessorView { char pad0[24]; int kind; int ini; char pad1[12]; int allocatorKey; ShaderProcessorTypes *info; };
+extern "C" int igIniShaderFactory_SetFieldValue(Gap::Sg::igIniShaderFactory *self, Gap::Core::igObject *target, Gap::Core::igMetaField *field,
+                            Gap::Core::igObject *value, igDataPumpInterface *source);
 struct ShaderCacheView;
 
 extern "C" int FUN_001c7680(ShaderProcessorView *, int, char *, ShaderObject_1ca6c0 *, void *, unsigned char *);
@@ -2073,6 +2076,17 @@ struct HitTraversal {
 extern "C" int FUN_0018ffa0(void**, void**);
 extern "C" int FUN_00190010(void**, int);
 extern "C" void FUN_001901b0(HitBound *, HitMatrix *);
+/* The geometry attribute that keeps its vertices in an igVertexArray2 (meta-object DAT_0055f158); this build
+ * has no reflected record for it, and nothing reads the word at +20. */
+class igGeometryAttr2 : public Gap::Attrs::igVisualAttribute {
+public:
+    igSmartPointer<Gap::Gfx::igVertexArray2> _vertexArray;  /* +12 */
+    igSmartPointer<Gap::Gfx::igIndexArray> _indexArray;     /* +16 */
+    char _pad20[4];
+    int _primType;                                /* +24 */
+    unsigned int _numPrims;                       /* +28 */
+    unsigned int _offset;                         /* +32 */
+};
 extern "C" int FUN_001cef70(HitTraversal *, HitAttr *, HitBound *, igVec3f *, igVec3f *, int *, int *, void *, long long);
 typedef struct S_1cf990 { char pad4[4]; int f4; } S_1cf990;
 typedef struct Ls_1cf990 { char pad8[8]; int n; char pad12[4]; S_1cf990 **data; } Ls_1cf990;
@@ -3084,7 +3098,7 @@ extern "C" int igCompiledTransformList_GetVTable(void);
 extern "C" void igCompiledTransformList_EnsureRegistered(void);
 extern "C" CallbackArray *igCompiledTransformList_Register(void);
 extern "C" void igCompiledTransformList_GetMetaObjectFunction(void);
-extern "C" int FUN_001a3590(int arg0);
+extern "C" Gap::Sg::igCompiledTransform *igCompiledTransform_Create(igMemoryPoolView *pool);
 extern "C" igMetaObject *igCompiledTransform_GetMetaObject(void);
 extern "C" int igCompiledTransform_GetVTable(void);
 extern "C" void igCompiledTransform_EnsureRegistered(void);
@@ -3165,8 +3179,9 @@ extern "C" int igAnimationCombiner_Configured(igAnimationCombiner *self);
 extern "C" int FUN_001aedd0(void *self, igTDataList<AnimDbRecord *> *list, Gap::Core::igDirectory *file, AnimDbRecord *object);
 extern "C" int FUN_001af620(igAppearanceView *a, void *t);
 extern "C" void FUN_001af860(igAttrStack *arg0);
+extern "C" void FUN_001b0450(igAttrStackManager *manager, igNonRefCountedAttrList *attrs);
 extern "C" void FUN_001b21d0(A_1b21d0 *arg0, igVec3f *arg1, igVec3f *arg2);
-extern "C" void FUN_001b23b0(int *arg0, int *arg1);
+extern "C" igSmartPointer<Gap::Gfx::igVertexArray2> igGeometryAttr2_GetVertexArray(igGeometryAttr2 *attr);
 extern "C" int FUN_001b23e0(int arg0, Y *arg1);
 extern "C" int FUN_001b24d0(int arg0, int arg1);
 extern "C" bool igGeometry_ExtendBound(int arg0, void *arg1);
@@ -3338,7 +3353,7 @@ struct IniFactoryBinding { char pad[44]; IniHeldObject *r44; IniHeldObject *r48;
 extern "C" void igFolder_ListDirectories(void **arg0);
 extern "C" int FUN_001ce400(IniStringObject **out, char *path);
 extern "C" int FUN_001ce640(void *arg0, int arg1);
-extern "C" void FUN_001cf950(int **arg0, int *arg1);
+extern "C" igSmartPointer<Gap::Gfx::igIndexArray> igGeometryAttr2_GetIndexArray(igGeometryAttr2 *attr);
 extern "C" int igIntersectTraversal_TraverseGroup(A_1cf990 *arg0, B_1cf990 *arg1);
 extern "C" int igIntersectTraversal_TraverseTransform(ModelTraversal *self, TraversalNode *node);
 extern "C" int igIntersectTraversal_TraverseGeometry(ModelTraversal *self, TraversalNode *node);
@@ -3347,6 +3362,7 @@ extern "C" RangeRefObject *FUN_001d0520(RangeLookup *self, float t);
 extern "C" bool FUN_001d08d0(Self *arg0, int arg1);
 extern "C" void FUN_001d1550(void *arg0, long long arg1);
 extern "C" void FUN_001d15a0(KeyReducer *self);
+extern "C" void igTransformSequence1_5_InterpolateMatrix(igTransformSequence1_5 *self, igMatrix44f *matrix, int from, int to, float t);
 extern "C" void FUN_001d1760(void *arg0, long long arg1);
 extern "C" void FUN_001d17a0(KeyTrackOwner *self, igFloatListView *out, int last);
 extern "C" void FUN_001d18a0(S_1d18a0 *arg0, int *arg1, int *arg2, float *arg3, K_1d18a0 *arg4, int arg5, unsigned arg6);

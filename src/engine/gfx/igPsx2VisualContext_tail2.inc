@@ -242,7 +242,8 @@ bool igPsx2VisualContext::copyRenderDestinationToTexture(int srcHandle, int hTex
                 p2SetTextureFilter(DAT_0048acd0[_textureMagFilter], DAT_0048acd0[_textureMinFilter]);
             }
         }
-        FUN_00209cf0(source->colorTarget, *texture->buffers, srcX, srcY, width, height, 0);
+        p2DrawFramebufferToTexture((P2Texture *)source->colorTarget, (P2Texture *)*texture->buffers, srcX, srcY, width,
+                                   height, 0);
     } else if (source->type == 2) {
         p2CopyTexture((void *)source->colorTarget, srcX, srcY, (void *)*texture->buffers, destX, destY, width, height);
     } else {
@@ -271,10 +272,10 @@ bool igPsx2VisualContext::readRenderDestination(int handle, igImage *image, int 
         allocated = true;
     }
     if (destination->type == 2) {
-        FUN_00203c50(x, y, width, height, destination->colorTarget, pixels, flags);
+        p2ReadTexture(x, y, width, height, destination->colorTarget, pixels, (int *)flags);
         format = ((igPsx2TexturePool *)_pTexList)->elements[destination->textureHandle].format;
     } else {
-        FUN_00203580(x, y, width, height, 1, pixels, flags);
+        p2ReadBuffer(x, y, width, height, P2_READ_BACK_BUFFER, pixels, (int *)flags);
         if (destination->colorBitsPerPixel == 32) {
             format = 7;
         } else if (destination->colorBitsPerPixel == 24) {
@@ -672,6 +673,67 @@ namespace Gfx {
 
 void igPsx2VisualContext::constructFields(int flags) {
     igVisualContext::constructFields(flags);
+}
+
+/* Appends a copy of a matrix to a matrix stack, the kit's igTDataList::append. matching construct: a macro, since
+ * an inline function gives its list the other callee-saved register in all twelve expansions. */
+#define appendMatrix(stackExpr, matrix) do { \
+        int count; \
+        MatrixList *list; \
+        list = (stackExpr); \
+        count = list->getCount(); \
+        if (count < list->_capacity) { \
+            list->_count = list->_count + 1; \
+        } else { \
+            ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, 64); \
+        } \
+        igMatrix44f_Copy(list->_data[count].m, (matrix).m); \
+    } while (0)
+
+void igPsx2VisualContext::userConstruct(int flag) {
+    int renderListCount;
+    igVisualContext::userConstruct(flag);
+    _iContextOpen = 0;
+    igPsx2VisualContext_InitializeRenderDestinations(this);
+    initializeTextures();
+    initializeCluts();
+    resetTextureStages();
+    resetStatisticCaptures();
+    initializeLighting();
+    _pVertexArray = 0;
+    _pIndexArray = 0;
+    _vMask = -1;
+    _currentColor = -1;
+    _iCLUT_I8 = -1;
+    _iCLUT_IA16 = -1;
+    _iCLUT_IA8 = -1;
+    igMatrix44f identity;
+    igMatrix44f_SetIdentity(identity.m);
+    appendMatrix((MatrixList *)_projMat.p, identity);
+    appendMatrix((MatrixList *)_mvMat.p, identity);
+    appendMatrix((MatrixList *)_texMat.p, identity);
+    appendMatrix((MatrixList *)_texgenMat.p, identity);
+    appendMatrix((MatrixList *)_blendMat0.p, identity);
+    appendMatrix((MatrixList *)_blendMat1.p, identity);
+    appendMatrix((MatrixList *)_blendMat2.p, identity);
+    appendMatrix((MatrixList *)_blendMat3.p, identity);
+    appendMatrix((MatrixList *)_invTransBlendMat0.p, identity);
+    appendMatrix((MatrixList *)_invTransBlendMat1.p, identity);
+    appendMatrix((MatrixList *)_invTransBlendMat2.p, identity);
+    appendMatrix((MatrixList *)_invTransBlendMat3.p, identity);
+    _videoMode._bInterlaced = true;
+    _videoMode._iFieldCount = 2;
+    _videoMode._iFieldSize = 1;
+    _videoMode._fRefreshRate = 59.94f;
+    _videoMode._iVideoType = 0;
+    if (_showFrameRate) {
+        _commandLineFrameRate = true;
+    }
+    renderListCount = 10;
+    igGetRegistryValue_Int(g_objectSystem->configRegistry, 4, "IG_GFX_VC_RENDERLIST_ARRAY_SIZE", &renderListCount, 10, 0);
+    _pDLists = (int)new ((igMemoryPoolView *)getListMemoryPool()) igPsx2RenderListPool(renderListCount, "IG_GFX_VC_RENDERLIST_ARRAY_SIZE");
+    _currentDListHandle = -1;
+    _scissoringExt = (int)getExt("igPsx2ScissorExt");
 }
 
 void igPsx2VisualContext::userDestruct() {

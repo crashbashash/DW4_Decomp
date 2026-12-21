@@ -5,9 +5,9 @@ igMetaField *g_igDataPump_destMetaClassNameMetaField;
 igMetaField *g_igDataPump_destMetaFieldNameMetaField;
 igMetaField *g_igDataPump_dpiMetaField;
 
-void igDataPump_Create(int arg0) {
+igDataPump *igDataPump_Create(igMemoryPoolView *pool) {
     igDataPump_EnsureRegistered();
-    igMetaObject_CreateInstance(g_igDataPump_metaObject, (igMemoryPoolView *)arg0);
+    return (igDataPump *)igMetaObject_CreateInstance(g_igDataPump_metaObject, pool);
 }
 
 igMetaObject *igDataPump_GetMetaObject(void)

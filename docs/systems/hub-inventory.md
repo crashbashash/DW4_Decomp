@@ -34,6 +34,6 @@ Exact script call-site references, message arguments, API roots and native edges
 
 | Address | Symbol | Bytes | Indirect sites |
 | --- | --- | ---: | ---: |
-| `0x0018be80` | `FUN_0018be80` | 1340 | 0 |
+| `0x0018be80` | `ParseNumberList` | 1340 | 0 |
 | `0x001908f0` | `igMatrix44f_Copy` | 188 | 0 |
 | `0x0022e440` | `__muldi3` | 116 | 0 |

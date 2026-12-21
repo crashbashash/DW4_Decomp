@@ -91,3 +91,4 @@
 0x0020c880	p2MarkTextureStage	engine	medium	sets the stage's bit in the stage mask p2FenceUsedTexture walks
 0x0020c8b0	p2FenceUsedTexture	engine	medium	when a resident record was drawn with, clears the flag and fences it and every texture of the marked stages (p2FenceTexture)
 0x0020c9e0	p2SetTextureWaitMode	engine	medium	stores the mode p2AllocTextureMemory tests to wait for VRAM through the GS finish (1) or the DMA predicate
+0x001e9d90	p2ClearDrawBuffer	engine	medium	draws one sprite over the whole draw size (antialias size when drawing to the antialias buffer) with ZTST always, FBMSK and ZMSK 0 and the given colour and depth, through the GIF with the ten-register list p2ClearDrawBufferRegisters, then restores PRMODE/TEST/ZBUF; p2OpenDisplay calls it with (0, 0) after pointing FRAME_1 at each display buffer. Alternative: p2FillDrawBuffer
