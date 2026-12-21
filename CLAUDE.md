@@ -61,13 +61,13 @@ readable, evidence-named source that rebuilds to a byte-identical retail ELF.
   quoted from runs on the final tree.
 - **Every landing includes the readability pass** on what it touches ([Readable](#matched-and-readable)).
 - **Sub-agent models are set by the kind of work** ([Delegated work](#delegated-work)): byte matching and
-  mechanical work start on Sonnet 5.5, and the integrator (which runs on Opus 5.5) reviews every Sonnet result
+  mechanical work start on Sonnet 5.6, and the integrator (which runs on Opus 5.6) reviews every Sonnet result
   and fixes what it could not match or explain (and does the readability pass). The integrator does no bulk
   mechanical work itself, and names each sub-agent's model to the owner.
 - **Owner decisions are presented one at a time, as a question** the owner answers (the options with a
   recommendation, and the evidence), and an approval row is written only on the owner's instruction for it or
   under one of the standing rules in [Hard rules](#hard-rules).
-- **Everything a Sonnet sub-agent hands back as needing the owner's approval gets an Opus 5.5 check first.**
+- **Everything a Sonnet sub-agent hands back as needing the owner's approval gets an Opus 5.6 check first.**
   That covers an `asm`, a `volatile`, a hand-written assembly source, an owner-counted pragma, or any other
   approval row. The integrator starts the check as soon as the item comes back, without being asked, and
   never puts Sonnet's evidence to the owner directly. The Opus check looks for plain C first, strips each
@@ -273,15 +273,15 @@ A matching agent works each function the same way:
 The sub-agent's model is set by the kind of work. This is a requirement, not a preference:
 
 - **Mechanical work** (renames, applying names or data names, regenerating or rewriting tables and config
-  rows, landing agents' files, collecting data): Sonnet 5.5.
+  rows, landing agents' files, collecting data): Sonnet 5.6.
 - **Byte matching, first pass** (drafting functions, folding a range into whole files, matching them under the
-  unit profile): Sonnet 5.5. Its report lists what matched and, separately, what it could not match or explain.
-- **Review and fix:** the integrator, which runs on Opus 5.5, reviews every Sonnet 5.5 matching result before it
+  unit profile): Sonnet 5.6. Its report lists what matched and, separately, what it could not match or explain.
+- **Review and fix:** the integrator, which runs on Opus 5.6, reviews every Sonnet 5.6 matching result before it
   lands: real types and names, no byte-only spellings or stray `asm`/`volatile`, extents and rows right, the
-  readability pass done. It fixes what Sonnet left unmatched or unexplained. Opus 5.5 sub-agents take the review,
+  readability pass done. It fixes what Sonnet left unmatched or unexplained. Opus 5.6 sub-agents take the review,
   one per slice, when it is too large for the integrator alone or when several Sonnet results are waiting at once,
   so the reviews run in parallel. Understanding work with no Sonnet pass (a resisting shape, a tool change) starts
-  at Opus 5.5, and the hardest cases stay on Opus 5.5. Fable 5.2 runs only when the owner asks for it.
+  at Opus 5.6, and the hardest cases stay on Opus 5.6. Fable 5.2 runs only when the owner asks for it.
 
 How it is enforced:
 
@@ -289,12 +289,12 @@ How it is enforced:
   sub-agents, the integrator gives the owner the list of sub-agent and model. A slice that mixes kinds is
   split, or runs on the model of its hardest part.
 - **The integrator does no bulk mechanical work itself.** It plans, briefs, re-verifies, promotes and fixes
-  what verification finds. A mechanical pass over many files or rows goes to a Sonnet 5.5 sub-agent, with the
+  what verification finds. A mechanical pass over many files or rows goes to a Sonnet 5.6 sub-agent, with the
   exact mapping or table to apply and the check that proves it was applied.
 - **Every leftover is handed on, in order.** A leftover is a function that still differs, a shape whose
-  mechanism is unexplained, an extent or boundary nothing proves, or an approval item. Sonnet 5.5's go to the
-  integrator's Opus 5.5 review, and every approval item goes through an Opus 5.5 check before it reaches the
-  owner. Work does not count as done before that. What Opus 5.5 still cannot land goes under the topic's open
+  mechanism is unexplained, an extent or boundary nothing proves, or an approval item. Sonnet 5.6's go to the
+  integrator's Opus 5.6 review, and every approval item goes through an Opus 5.6 check before it reaches the
+  owner. Work does not count as done before that. What Opus 5.6 still cannot land goes under the topic's open
   questions with the reports.
 - **Reports carry the model.** A sub-agent's report states its model in its first line. A progress or
   final report that credits a sub-agent's result names the model that produced it.
