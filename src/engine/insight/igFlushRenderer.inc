@@ -353,11 +353,18 @@ int igCommandLine_GetDefaultValueVec4f(igStringRefList *args, int *index, const 
     return 0;
 }
 
+/* The allocator new objects come from: the current pool when the owner allocator is in use, the temporary one
+ * otherwise. Each branch names the pool it got before converting it: the compiler then keeps a store of the
+ * result in each branch (igCommandLine_ParseLine holds it in a saved register across a release, set once per
+ * branch), where converting the call's result directly leaves one copy after the two branches join. */
 static inline int renderAllocator(void) {
-    if (g_useOwnerAllocator) {
-        return (int)(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent));
+    if (g_useOwnerAllocator != 0) {
+        igMemoryPoolView *pool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent);
+        return (int)pool;
+    } else {
+        igMemoryPoolView *pool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
+        return (int)pool;
     }
-    return (int)(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary));
 }
 
 struct FlushSettings *igCommandLine_Construct(struct FlushSettings *s) {
@@ -553,6 +560,86 @@ void igCommandLine_ParseArgs(App *self, int count, char **names) {
         StringList_AppendRetained((igStringRefList *)(list.get()), (char *const *)&name);
     }
     igCommandLine_Setup((ViewerOptions *)self, (igStringRefList *)list.get());
+}
+
+/* Appends `text` to the argument list as an interned string. */
+static inline void appendString(const igSmartPointer<InternedStringList> &list, const char *text) {
+    igStringRef ref(text);
+    StringList_AppendRetained((igStringRefList *)list.get(), ref.ref());
+}
+
+static inline const char *tokenText(const igStringObj *token) {
+    const char *s = (const char *)token->_buffer;
+    s = (s == 0) ? g_stringObjEmptyText : s;
+    return s;
+}
+
+/* igCommandLine::parse: splits `line` into blank-separated tokens (a double quote groups blanks, a
+ * backslash escapes a following quote and stays literal otherwise), puts an empty program name first
+ * and runs the option parser over the list. */
+void igCommandLine_ParseLine(struct FlushSettings *settings, const char *line) {
+    bool inToken;
+    bool escaped;
+    bool quoted;
+    if (line == 0) {
+        return;
+    }
+    igSmartPointer<InternedStringList> list((InternedStringList *)igStringRefList_Create(renderAllocator()));
+    appendString(list, "");
+    igSmartPointer<igStringObj> token((igStringObj *)igStringObj_Create(renderAllocator()));
+    inToken = false;
+    escaped = false;
+    quoted = false;
+    for (; *line != 0; line++) {
+        char c = *line;
+        switch (c) {
+        case ' ':
+        case '\t':
+            if (!quoted) {
+                if (inToken) {
+                    appendString(list, tokenText(token.get()));
+                    token.clear();
+                    inToken = false;
+                }
+                continue;
+            }
+            break;
+        case '\\':
+            if (!escaped) {
+                escaped = true;
+                continue;
+            }
+            break;
+        case '"':
+            if (!escaped) {
+                quoted = !quoted;
+                continue;
+            }
+            break;
+        }
+        if (!inToken) {
+            inToken = true;
+            /* The allocator is chosen before the finished string is let go. */
+            int allocator = renderAllocator();
+            token.release();
+            token.p = (igStringObj *)igStringObj_Create(allocator);
+        }
+        if (escaped) {
+            escaped = false;
+            if (*line != '"') {
+                char backslash = '\\';
+                igStringObj_Insert(token.get(), &backslash, token->_length, 1);
+            }
+        }
+        {
+            char ch = *line;
+            igStringObj_Insert(token.get(), &ch, token->_length, 1);
+        }
+    }
+    if (inToken) {
+        appendString(list, tokenText(token.get()));
+    }
+    igCommandLine_Setup((ViewerOptions *)settings, (igStringRefList *)list.get());
 }
 
 /* Command-line parser of an Alchemy model-viewer style application. Each recognised '--option

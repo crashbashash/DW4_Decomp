@@ -4,12 +4,12 @@ A snapshot of how much of `game.elf` has been rebuilt as matching source. Regene
 
 ```
 fully matched (C/C++ and approved assembly)
-  functions  ████████████████████████  99.5 %   20,478 / 20,576
-  code bytes ███████████████████████░  95.8 %   3,325,932 / 3,472,700   (make check `match` and `assembly`: code bytes, exception metadata and symbol rules)
+  functions  ████████████████████████  99.5 %   20,479 / 20,576
+  code bytes ███████████████████████░  95.8 %   3,327,100 / 3,472,700   (make check `match` and `assembly`: code bytes, exception metadata and symbol rules)
 code bytes identical (verification debt included; see below)
-  functions  ████████████████████████  99.5 %   20,478 / 20,576
-  code bytes ███████████████████████░  95.8 %   3,325,932 / 3,472,700
-fully linked ████████████████████░░░░  83.1 %   3,772,399 / 4,541,184 bytes of the section linked from C/C++
+  functions  ████████████████████████  99.5 %   20,479 / 20,576
+  code bytes ███████████████████████░  95.8 %   3,327,100 / 3,472,700
+fully linked ████████████████████░░░░  83.1 %   3,773,567 / 4,541,184 bytes of the section linked from C/C++
 data bytes ██████████░░░░░░░░░░░░░░  43.1 %   560,132 / 1,299,780   (data the source defines, compared with retail by make check)
 data identified ████████████████████████  99.6 %   1,294,869 / 1,299,780   (matched, or classified; 14.2 % of the data only by where a datum starts)
 kernel patches built from source: 4/4   (their bytes match retail in their owner files' .data; 0 of them await owner approval of an asm, volatile or assembly source)
@@ -17,7 +17,7 @@ not counted: 0 asm bodies, 0 code bytes (0.0 %): retail instructions kept as sou
 assembly   : 165 assembly sources, 8,288 code bytes (0.2 %), in the matched figures above: owner-approved `.S` routines (config/assembly-sources.tsv) and MWCC `asm` or EE GCC file-scope `__asm__` functions (`asm-function` rows, config/source-approvals.tsv)
 ```
 
-The function count is flattered by small functions: the ones done have a median size of **72 bytes** against **1062** for the rest, so byte coverage is the honest headline.
+The function count is flattered by small functions: the ones done have a median size of **72 bytes** against **1060** for the rest, so byte coverage is the honest headline.
 
 ## Verified and debt
 
@@ -25,16 +25,16 @@ The function count is flattered by small functions: the ones done have a median 
 
 | category | functions | code bytes | % of code bytes | meaning |
 | --- | ---: | ---: | ---: | --- |
-| **`match`** | 20,313 | 3,317,644 | 95.5 | code bytes, exception metadata and symbol rules all pass; fully verified |
+| **`match`** | 20,314 | 3,318,812 | 95.6 | code bytes, exception metadata and symbol rules all pass; fully verified |
 | `assembly` | 165 | 8,288 | 0.2 | owner-approved assembly, byte-identical: a hand-written `.S` source (config/assembly-sources.tsv), or an MWCC `asm` function or EE GCC file-scope `__asm__` function with an `asm-function` row (config/source-approvals.tsv); matched, though not C (docs/engine/assembly-sources.md) |
 
-**Fully linked** is the sibling number a WIP decomp is read on, and the bar above measures bytes built from recovered C/C++ over the **4,541,184-byte section** that `make link` emits and `tools/linkcheck.py` compares (`0x100000..0x554b00`, code + data). The loader also maps a zero-initialised `.bss` tail to `0x58d280`, but the link never emits it, so it is not in the denominator. The **asm bodies** are not counted: they link from `src/`, but an `asm` body is the retail instructions wrapped in a function (docs/engine/asm-body-matches.md), not recovered C, so counting it would overstate the decompilation. Elsewhere the two headlines differ (Twilight Princess: 12.07 % decompiled, 8.12 % fully linked) since a translation-unit build can only drop a unit's asm stub once the *whole* unit is decompiled. Counting **code alone**, this repo's two numbers are identical, **95.5 %** C/C++, because of how the pipeline works: `tools/layout.py` tiles the section per function, so `tools/linkgen.py` replaces retail one function at a time and a match is linked from source immediately. The data a unit verifies is placed from its object at the same time (`tools/verify.py` `isolate_unit_data`). The bar counts **20,313 units / 3,772,399 bytes from C/C++**, of them **454,755 bytes of data** (the units' verified data sections and the compiler-generated jump tables), beside **0 units / 0 bytes of asm bodies** and **146,768 code bytes from `asm/`**; `make link` prints the same accounting from the link itself, and the section then compares byte-identical, so nothing decompiled is waiting to be linked.
+**Fully linked** is the sibling number a WIP decomp is read on, and the bar above measures bytes built from recovered C/C++ over the **4,541,184-byte section** that `make link` emits and `tools/linkcheck.py` compares (`0x100000..0x554b00`, code + data). The loader also maps a zero-initialised `.bss` tail to `0x58d280`, but the link never emits it, so it is not in the denominator. The **asm bodies** are not counted: they link from `src/`, but an `asm` body is the retail instructions wrapped in a function (docs/engine/asm-body-matches.md), not recovered C, so counting it would overstate the decompilation. Elsewhere the two headlines differ (Twilight Princess: 12.07 % decompiled, 8.12 % fully linked) since a translation-unit build can only drop a unit's asm stub once the *whole* unit is decompiled. Counting **code alone**, this repo's two numbers are identical, **95.6 %** C/C++, because of how the pipeline works: `tools/layout.py` tiles the section per function, so `tools/linkgen.py` replaces retail one function at a time and a match is linked from source immediately. The data a unit verifies is placed from its object at the same time (`tools/verify.py` `isolate_unit_data`). The bar counts **20,314 units / 3,773,567 bytes from C/C++**, of them **454,755 bytes of data** (the units' verified data sections and the compiler-generated jump tables), beside **0 units / 0 bytes of asm bodies** and **145,600 code bytes from `asm/`**; `make link` prints the same accounting from the link itself, and the section then compares byte-identical, so nothing decompiled is waiting to be linked.
 
 ## Readable
 
 Matching proves the bytes; it does not make the source readable. A matched function counts as **readable** when it also passes every test below. The tests are mechanical, so this is a floor: a function can pass them all and still be hard to follow. An owner-approved assembly source counts as readable when it has a recovered name, because its approval records that no C reproduces it. A static initialiser (`__sinit_<file>`) has no source text of its own, so the tests read its file's global definitions: the file without its function definitions.
 
-**17,890** of the 20,478 matched functions are readable: **2,831,852** code bytes, **81.5 %** of the code.
+**17,891** of the 20,479 matched functions are readable: **2,833,020** code bytes, **81.6 %** of the code.
 
 | A matched function is readable when | matched functions failing it | code bytes |
 | --- | ---: | ---: |
@@ -75,8 +75,8 @@ The debt ratchet ([`docs/engine/debt-ratchet.md`](docs/engine/debt-ratchet.md)):
 | `asm_body.functions` | 0 | 0 | 0 | functions kept as an `asm` body (content classification) |
 | `asm_body.bytes` | 0 | 0 | 0 | bytes of those |
 | `inline_asm.other` | 0 | 0 | 0 | `asm` statements other than `sync` and `ei` without an owner's approval row for each function they reach (tools/inline_asm.py) |
-| `unmatched.functions` | 98 | 98 | 0 | functions in the layout with no definition in src/ |
-| `unmatched.bytes` | 146,768 | 146,768 | 0 | bytes of those |
+| `unmatched.functions` | 97 | 97 | 0 | functions in the layout with no definition in src/ |
+| `unmatched.bytes` | 145,600 | 145,600 | 0 | bytes of those |
 | `struct.a` | 0 | 0 | 0 | struct-report groups: same view name, clashing layouts across units (scripts/check_struct_conflicts.py) |
 | `struct.b` | 0 | 0 | 0 | struct-report groups: receiver view disagrees with the reflected class |
 | `struct.c` | 0 | 0 | 0 | struct-report groups: offset-named member whose number is not its offset |
@@ -155,7 +155,7 @@ A datum compiled into another section kind than the one retail's region holds (a
 | 129–256 | 2,928 | 2,920 | 530,340 | 528,552 | 99.7 |
 | 257–512 | 1,487 | 1,477 | 526,792 | 522,756 | 99.3 |
 | 513–1,024 | 676 | 650 | 482,360 | 463,332 | 96.2 |
-| 1,025–4,096 | 407 | 362 | 731,244 | 649,308 | 88.9 |
+| 1,025–4,096 | 407 | 363 | 731,244 | 650,476 | 89.2 |
 | 4,097–∞ | 59 | 52 | 426,580 | 386,776 | 88.1 |
 
 ## Where in the binary
@@ -168,7 +168,7 @@ The section in 16 equal parts. `0x00100000` is the start of everything.
 | `0x1454b0`–`0x18a960` | `█████████████████████░░░` | 88.2 |
 | `0x18a960`–`0x1cfe10` | `█████████████████████░░░` | 87.0 |
 | `0x1cfe10`–`0x2152c0` | `██████████████████░░░░░░` | 73.9 |
-| `0x2152c0`–`0x25a770` | `████████████████████████` | 99.2 |
+| `0x2152c0`–`0x25a770` | `████████████████████████` | 99.7 |
 | `0x25a770`–`0x29fc20` | `████████████████████████` | 100.0 |
 | `0x29fc20`–`0x2e50d0` | `████████████████████████` | 99.0 |
 | `0x2e50d0`–`0x32a580` | `████████████████████████` | 100.0 |
@@ -201,13 +201,13 @@ The section in 16 equal parts. `0x00100000` is the start of everything.
 | | |
 | --- | --- |
 | functions with a recovered name (any: role names included) | 19,358 of 20,576 |
-| functions with a **semantic** name (not `FUN_`/`thunk_`, not `::vfunc_NN`, not `*_GetMetaObject`/`_GetVTable`/`_Register`/`_InitFields`) | 15,127 of 20,576 (14,928 of them matched) |
+| functions with a **semantic** name (not `FUN_`/`thunk_`, not `::vfunc_NN`, not `*_GetMetaObject`/`_GetVTable`/`_Register`/`_InitFields`) | 15,127 of 20,576 (14,929 of them matched) |
 | RTTI records / vtables / vfunc names | 579 / 478 / 1,286 |
 | reflection MetaObjects (with fields) | 1,075 (659) |
 | reflection fields with offset and type | 3,680 |
 | switch jump tables recovered | 209 tables, 4,147 entries, in 172 functions |
 | Lua chunks decompiled | 5,291 |
-| field accesses using a **recovered** type (not an offset cast) | 34,756 of 71,130 (48.86 %) |
+| field accesses using a **recovered** type (not an offset cast) | 34,757 of 71,133 (48.86 %) |
 | functions in the retail split (`asm/`, generated) | 20,576 |
 
 ## How these numbers are produced

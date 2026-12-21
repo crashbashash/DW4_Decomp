@@ -1002,6 +1002,26 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     the call and its temporary are one expression; with an out-parameter the then-branch is a call and an
     assignment. The unit's vector class needs a copy constructor so the result is built in place.
   - *Unit:* `src/game/beModelCtrl.cpp` (0x396340).
+- **A value set from a call in both branches is one copy after the join, unless each branch names the result first.**
+  - *Symptom:* registers only, plus one word: a value chosen by `if`/`else` from two calls and held across a later
+    call sits in the highest saved register of its group where retail gives it `s0`, and every other value of the
+    group is one register too low. Ours has `b; <next load>` in the first branch and `move sN,v0` after the join
+    (in the delay slot of the branch that follows); retail has `b; move s0,v0` and a second `move s0,v0` ending the
+    other branch, with a `nop` in that later delay slot. No declaration order, type or block scope of the variable
+    changes it, and no graph edit in `regalloc.py` reaches retail.
+  - *Cause:* `if (c) v = f(a); else v = f(b);` is one assignment per branch, the form the entry above says is
+    rebuilt (the rebuild itself was not traced here; the result was): both results stay in `v0` and one copy to
+    the variable follows the join. That copy is one definition and
+    one use, cost 2, the cost of a parameter that is used once. When the group is the last clique of values live
+    across a call, all at degree 25, the pick takes the lowest cost over degree and a tie goes to the higher id:
+    the copy is picked, pushed first and coloured last. A variable stored in each branch has two definitions and
+    one use, cost 3; the parameter is picked instead and the rest are pushed in id order, so the variable, created
+    last, gets `s0`. The traced graph shows it: node cost 2 at the join against cost 3 with a `move` per branch.
+  - *Spelling:* each branch holds the call's result in a local of its own and then assigns it
+    (`igMemoryPoolView *pool = f(a); return (int)pool;` in both branches of an inline, or `T *r = f(a); v = r;`
+    written out). The two statements keep the `if`/`else` from being rebuilt. Where the value goes straight into
+    an argument register the two forms give the same bytes, so the helper serves both uses.
+  - *Unit:* `src/engine/insight/InsightLibrary.cpp` (0x234ee0).
 
 ### Types and values
 

@@ -714,7 +714,7 @@
   "igStencilStateAttr": 2,
   "igStringArrayMetaField": 8,
   "igStringMetaField": 60,
-  "igStringObj": 97,
+  "igStringObj": 98,
   "igStringObjList": 13,
   "igStringRefList": 103,
   "igStringTable": 43,
@@ -818,11 +818,11 @@
   "engine": {
    "files": 50,
    "offset_casts": 1685,
-   "other_members": 12622,
-   "recovered": 14850,
+   "other_members": 12624,
+   "recovered": 14851,
    "recovered_pct": 46.34,
    "synthetic": 2891,
-   "total": 32048
+   "total": 32051
   },
   "game": {
    "files": 85,
@@ -899,8 +899,8 @@
  },
  "note": "Baseline for tools/typed_coverage.py --check. The gate is on the *count* of recovered accesses, never on the percentage: the m2c loop keeps adding matched (and so untyped) C, so the ratio can fall while the count only grows. Update it deliberately with --update-baseline and commit, so every change in coverage is a reviewed diff.",
  "offset_casts": 2387,
- "recovered": 34756,
+ "recovered": 34757,
  "synthetic": 3839,
- "total": 71130,
+ "total": 71133,
  "typeable": 0
 }

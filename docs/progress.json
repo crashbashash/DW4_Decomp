@@ -51,8 +51,8 @@
   {
    "hi": 4096,
    "lo": 1025,
-   "matched": 362,
-   "matched_bytes": 649308,
+   "matched": 363,
+   "matched_bytes": 650476,
    "total": 407,
    "total_bytes": 731244
   },
@@ -92,8 +92,8 @@
     "functions": 0
    },
    "match": {
-    "bytes": 3317644,
-    "functions": 20313
+    "bytes": 3318812,
+    "functions": 20314
    },
    "mismatch": {
     "bytes": 0,
@@ -128,12 +128,12 @@
   },
   "foreign_orphan_bytes": 0,
   "fully_matched": {
-   "bytes": 3325932,
-   "functions": 20478
+   "bytes": 3327100,
+   "functions": 20479
   },
   "fully_verified": {
-   "bytes": 3317644,
-   "functions": 20313
+   "bytes": 3318812,
+   "functions": 20314
   },
   "recorded": true,
   "source": "data/check-categories.tsv",
@@ -142,11 +142,11 @@
  "code_bytes": {
   "asm_body": 0,
   "assembly": 8288,
-  "fully_matched": 3325932,
-  "fully_verified": 3317644,
+  "fully_matched": 3327100,
+  "fully_verified": 3318812,
   "functions_asm_body": 0,
   "functions_assembly": 165,
-  "matched": 3317644,
+  "matched": 3318812,
   "total": 3472700
  },
  "data_bytes": {
@@ -380,11 +380,11 @@
    },
    "unmatched.bytes": {
     "reason": null,
-    "value": 146768
+    "value": 145600
    },
    "unmatched.functions": {
     "reason": null,
-    "value": 98
+    "value": 97
    },
    "vfunc_slots.functions": {
     "reason": null,
@@ -454,8 +454,8 @@
    "struct.c": 0,
    "unapproved.bytes": 0,
    "unapproved.functions": 0,
-   "unmatched.bytes": 146768,
-   "unmatched.functions": 98,
+   "unmatched.bytes": 145600,
+   "unmatched.functions": 97,
    "vfunc_slots.functions": 403,
    "views.local": 228,
    "virtual_views.slots": 15037,
@@ -463,12 +463,12 @@
   }
  },
  "functions": {
-  "fully_matched": 20478,
-  "fully_verified": 20313,
-  "matched": 20313,
+  "fully_matched": 20479,
+  "fully_verified": 20314,
+  "matched": 20314,
   "named": 19358,
   "named_semantic": 15127,
-  "named_semantic_matched": 14928,
+  "named_semantic_matched": 14929,
   "total": 20576
  },
  "kernel_patches": {
@@ -529,16 +529,16 @@
   }
  ],
  "link": {
-  "asm_bytes": 146768,
+  "asm_bytes": 145600,
   "data_bytes": 454755,
   "from_asm_body_bytes": 0,
   "from_asm_body_pct": 0.0,
   "from_asm_body_units": 0,
   "from_assembly_bytes": 8288,
   "from_assembly_units": 165,
-  "from_c_bytes": 3772399,
-  "from_c_pct": 83.07,
-  "from_c_units": 20313,
+  "from_c_bytes": 3773567,
+  "from_c_pct": 83.1,
+  "from_c_units": 20314,
   "image_bytes": 4772480,
   "jtbl_asm_body_bytes": 0,
   "jtbl_bytes": 16472,
@@ -546,7 +546,7 @@
  },
  "median_size": {
   "matched": 72,
-  "unmatched": 1062
+  "unmatched": 1060
  },
  "metadata": {
   "asm_units": 20576,
@@ -562,7 +562,7 @@
   "vtables": 478
  },
  "readable": {
-  "bytes": 2831852,
+  "bytes": 2833020,
   "failing": {
    "addresses": {
     "bytes": 398616,
@@ -601,8 +601,8 @@
     "functions": 349
    }
   },
-  "functions": 17890,
-  "matched_functions": 20478
+  "functions": 17891,
+  "matched_functions": 20479
  },
  "regions": [
   {
@@ -640,8 +640,8 @@
   {
    "hi": 2467696,
    "lo": 2183872,
-   "matched": 1428,
-   "matched_bytes": 271072,
+   "matched": 1429,
+   "matched_bytes": 272240,
    "total": 1430,
    "total_bytes": 273164
   },
@@ -738,9 +738,9 @@
   "error": null,
   "offset_casts": 2387,
   "pct": 48.86,
-  "recovered": 34756,
+  "recovered": 34757,
   "synthetic": 3839,
-  "total": 71130,
+  "total": 71133,
   "typeable": 0,
   "typeable_pct": 0.0
  }

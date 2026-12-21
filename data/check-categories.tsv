@@ -6785,6 +6785,7 @@
 00234b90	igCommandLine_Destruct	match	DEFERRED duplicate 0x14aa70 __dt__41igSmartPointer<Q33Gap4Core12igObjectList>Fv 128B (compared under the profile of its retail unit)
 00234ca0	igViewerDefaults_ReleaseInstance	match	DEFERRED duplicate 0x14aa70 __dt__41igSmartPointer<Q33Gap4Core12igObjectList>Fv 128B (compared under the profile of its retail unit)
 00234d70	igCommandLine_ParseArgs	match	DEFERRED duplicate 0x14aa70 __dt__41igSmartPointer<Q33Gap4Core12igObjectList>Fv 128B (compared under the profile of its retail unit)
+00234ee0	igCommandLine_ParseLine	match	DEFERRED duplicate 0x14aa70 __dt__41igSmartPointer<Q33Gap4Core12igObjectList>Fv 128B (compared under the profile of its retail unit)
 00235370	igCommandLine_Setup	match	DEFERRED duplicate 0x14aa70 __dt__41igSmartPointer<Q33Gap4Core12igObjectList>Fv 128B (compared under the profile of its retail unit)
 00236120	igFlushRenderer_Render	match	DEFERRED duplicate 0x14aa70 __dt__41igSmartPointer<Q33Gap4Core12igObjectList>Fv 128B (compared under the profile of its retail unit)
 00236140	igInsightCore_UserRegister	match	DEFERRED duplicate 0x14aa70 __dt__41igSmartPointer<Q33Gap4Core12igObjectList>Fv 128B (compared under the profile of its retail unit)
