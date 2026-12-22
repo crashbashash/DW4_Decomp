@@ -1,53 +1,52 @@
-igMetaObject *g_igNonRefCountedMatrixObjectList_metaObject;
+namespace Gap {
+namespace Utils {
 
-igMetaObject *igNonRefCountedMatrixObjectList_GetOrCreateMetaObject(void) {
-    if (g_igNonRefCountedMatrixObjectList_metaObject == 0) {
-        g_igNonRefCountedMatrixObjectList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igNonRefCountedMatrixObjectList_metaObject;
-}
+igMetaObject *igNonRefCountedMatrixObjectList::_Meta;
 
-igMetaObject *igNonRefCountedMatrixObjectList_GetMetaObject(void)
+igMetaObject *igNonRefCountedMatrixObjectList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igNonRefCountedMatrixObjectList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igNonRefCountedMatrixObjectList_EnsureRegistered();
-    return g_igNonRefCountedMatrixObjectList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igNonRefCountedMatrixObjectList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igNonRefCountedMatrixObjectList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igNonRefCountedMatrixObjectList_EnsureRegistered(void)
+igMetaObject *igNonRefCountedMatrixObjectList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igNonRefCountedMatrixObjectList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igNonRefCountedMatrixObjectList_callbackList[] = { igMatrixObject_EnsureRegistered, 0 };
+void *igNonRefCountedMatrixObjectList::retrieveVTablePointer()
+{
+    igNonRefCountedMatrixObjectList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igNonRefCountedMatrixObjectList_Register(void) {
+void igNonRefCountedMatrixObjectList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igNonRefCountedMatrixObjectList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Utils::igMatrixObject::arkRegister, 0 };
+
     DataPumpLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igNonRefCountedMatrixObjectList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igNonRefCountedObjectList::arkRegisterInternal,
         Gap::Core::igNonRefCountedObjectList::getClassMeta,
-        igNonRefCountedMatrixObjectList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igNonRefCountedMatrixObjectList",
-        0x14, /* instance size */
-        igNonRefCountedMatrixObjectList_GetVTable,
+        sizeof(igNonRefCountedMatrixObjectList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igNonRefCountedMatrixObjectList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void igNonRefCountedMatrixObjectList_GetMetaObjectFunction(void) {
-    igNonRefCountedMatrixObjectList_GetMetaObject();
+}
 }
 

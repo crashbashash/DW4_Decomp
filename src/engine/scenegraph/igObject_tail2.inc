@@ -1,44 +1,204 @@
-bool FUN_001d08d0(Self *arg0, int arg1) {
-    bool r = false;
-    int n;
-    int i;
-    int j;
-    if (arg0->f48 == 0) {
-        n = arg0->f44->f20;
-        setFloats(arg0->f48, igSmartPointer<igFloatList>((igFloatList *)igFloatList_Create((int)((Gap::Core::igObject *)arg0)->getMemoryPool())));
-        setFloats(arg0->f52, igSmartPointer<igFloatList>((igFloatList *)igFloatList_Create((int)((Gap::Core::igObject *)arg0)->getMemoryPool())));
-        setBytes(arg0->f56, igSmartPointer<igUnsignedCharList>((igUnsignedCharList *)igUnsignedCharList_Create((int)((Gap::Core::igObject *)arg0)->getMemoryPool())));
-        { igFloatList *l = arg0->f48; if (n >= 0) { if (n <= l->_capacity) l->_count = n; else ((Gap::Core::igDataList *)l)->resizeAndSetCount(n, 4); } }
-        { igFloatList *l = arg0->f52; if (n >= 0) { if (n <= l->_capacity) l->_count = n; else ((Gap::Core::igDataList *)l)->resizeAndSetCount(n, 4); } }
-        { igUnsignedCharList *l = arg0->f56; if (n >= 0) { if (n <= l->_capacity) l->_count = n; else ((Gap::Core::igDataList *)l)->resizeAndSetCount(n, 1); } }
-        for (i = 0; i < n; i++) {
-            igFloatList *a = arg0->f48;
-            int c = a->_count;
-            if (c != 0 && i >= 0 && i < c) ((float *)a->_data)[i] = DAT_0048da38[0];
-            igFloatList *b = arg0->f52;
-            c = b->_count;
-            if (c != 0 && i >= 0 && i < c) ((float *)b->_data)[i] = DAT_0048da40[0];
-            igUnsignedCharList *d = arg0->f56;
-            c = d->_count;
-            if (c != 0 && i >= 0 && i < c) ((unsigned char *)d->_data)[i] = GPR_00554988;
+namespace Gap {
+namespace Sg {
+
+/* Makes the weight lists on first use. True when a weight differs from the one the vertices were last built with. */
+bool igMorphInstance::updateCoef(int coefCount) {
+    bool changed = false;
+    if (_coef == 0) {
+        int count = _base->_coefCount;
+        _coef = igSmartPointer<igFloatList>(igFloatList::_instantiateFromPool(getMemoryPool()));
+        _oldCoef = igSmartPointer<igFloatList>(igFloatList::_instantiateFromPool(getMemoryPool()));
+        _coefSource = igSmartPointer<igUnsignedCharList>(igUnsignedCharList::_instantiateFromPool(getMemoryPool()));
+        _coef->setCount(count);
+        _oldCoef->setCount(count);
+        _coefSource->setCount(count);
+        for (int i = 0; i < count; i++) {
+            _coef->set(i, 0.0f);
+            _oldCoef->set(i, 0.0f);
+            _coefSource->set(i, 0);
         }
     }
-    for (j = 0; j < arg1; j++) {
-        if (((float *)arg0->f52->_data)[j] != ((float *)arg0->f48->_data)[j]) { r = true; break; }
+    for (int i = 0; i < coefCount; i++) {
+        if (_oldCoef->get(i) != _coef->get(i)) {
+            changed = true;
+            break;
+        }
     }
-    return r;
+    return changed;
 }
 
-void FUN_001d1550(void *arg0, long long arg1) {
-    int temp_a0;
+/* Writes into the instance's vertex array every vertex that a target with a current or previous weight moves: the base
+ * vertex plus the weighted displacements. The moved normals are renormalized. An index list ends with one extra entry;
+ * an empty one gets it here. */
+void igMorphInstance::rebuildVA() {
+    enum { MORPH_POSITIONS = 2, MORPH_NORMALS = 4 };
+    unsigned int targetCount = _base->_coefCount;
+    if (!updateCoef(targetCount)) {
+        return;
+    }
+    igVertexArray *baseVa = _base->_vertexArray;
+    igVertexArray *morphVa = _morphVa;
+    igVertexFormat baseFormat = baseVa->getVertexFormat();
+    igVertexFormat morphFormat = morphVa->getVertexFormat();
+    unsigned int i;
+    int work = 0;
+    if (baseFormat.hasPositions() && morphFormat.hasPositions()) {
+        work |= MORPH_POSITIONS;
+    }
+    if (baseFormat.hasNormals() && morphFormat.hasNormals()) {
+        work |= MORPH_NORMALS;
+    }
+    if (work & MORPH_POSITIONS) {
+        work ^= MORPH_POSITIONS;
+        for (i = 0; i < targetCount; i++) {
+            if (_base->_posIndexList->get(i) != 0 && _base->_posDispList->get(i)->getCount() > 0) {
+                work |= MORPH_POSITIONS;
+                break;
+            }
+        }
+    }
+    if (work & MORPH_NORMALS) {
+        work ^= MORPH_NORMALS;
+        for (i = 0; i < targetCount; i++) {
+            if (_base->_normIndexList->get(i) != 0 && _base->_normDispList->get(i)->getCount() > 0) {
+                work |= MORPH_NORMALS;
+                break;
+            }
+        }
+    }
+    igVertexArrayLock morphPositions;
+    igVertexArrayLock basePositions;
+    igVertexArrayLock morphNormals;
+    igVertexArrayLock baseNormals;
+    igVertexArrayLock_Init(&morphPositions);
+    igVertexArrayLock_Init(&basePositions);
+    igVertexArrayLock_Init(&morphNormals);
+    igVertexArrayLock_Init(&baseNormals);
+    char *morphPositionData = 0;
+    char *morphNormalData = 0;
+    char *basePositionData = 0;
+    char *baseNormalData = 0;
+    int morphPositionStride = 0;
+    int basePositionStride = 0;
+    int morphNormalStride = 0;
+    int baseNormalStride = 0;
+    unsigned int vertexCount = 0;
+    int doPositions = work & MORPH_POSITIONS;
+    if (doPositions) {
+        morphPositions.count = 0;
+        morphPositions.componentIndex = 0;
+        morphPositions.setType(IG_GFX_POSITION);
+        morphVa->getEditableComponent(&morphPositions, 0);
+        morphPositionData = morphPositions.getData();
+        morphPositionStride = morphPositions.getStride();
+        basePositions.count = 0;
+        basePositions.componentIndex = 0;
+        basePositions.setType(IG_GFX_POSITION);
+        baseVa->getEditableComponent(&basePositions, 0);
+        vertexCount = morphPositions.count;
+        basePositionData = basePositions.getData();
+        basePositionStride = basePositions.getStride();
+    }
+    int doNormals = work & MORPH_NORMALS;
+    if (doNormals) {
+        morphNormals.count = 0;
+        morphNormals.componentIndex = 0;
+        morphNormals.setType(IG_GFX_NORMAL);
+        morphVa->getEditableComponent(&morphNormals, 0);
+        morphNormalData = morphNormals.getData();
+        morphNormalStride = morphNormals.getStride();
+        baseNormals.count = 0;
+        baseNormals.componentIndex = 0;
+        baseNormals.setType(IG_GFX_NORMAL);
+        baseVa->getEditableComponent(&baseNormals, 0);
+        baseNormalData = baseNormals.getData();
+        baseNormalStride = baseNormals.getStride();
+    }
+    _dirty->setBitCount(_morphVa->_numVerts);
+    _dirty->clearAll();
+    _dirtyNormal->setBitCount(_morphVa->_numVerts);
+    _dirtyNormal->clearAll();
+    unsigned int vertex;
+    for (i = 0; i < targetCount; i++) {
+        float coefficient = _coef->get(i);
+        if (coefficient != 0.0f || _oldCoef->get(i) != 0.0f) {
+            if (doPositions) {
+                igIntList *indices = _base->_posIndexList->get(i);
+                if (indices != 0) {
+                    if (indices->_count <= 0) {
+                        indices->append(0x40000000);
+                    } else {
+                        unsigned int lastIndex = _base->_posIndexList->get(i)->getCount() - 1;
+                        for (unsigned int k = 0; k < lastIndex; k++) {
+                            vertex = _base->_posIndexList->get(i)->get(k);
+                            igVec3f position;
+                            if (!_dirty->getBit(vertex)) {
+                                position = *(igVec3f *)(basePositionData + vertex * basePositionStride);
+                            } else {
+                                position = *(igVec3f *)(morphPositionData + vertex * morphPositionStride);
+                            }
+                            if (coefficient != 0.0f) {
+                                position += _base->_posDispList->get(i)->get(k) * coefficient;
+                            }
+                            _dirty->setBit(vertex);
+                            *(igVec3f *)(morphPositionData + vertex * morphPositionStride) = position;
+                        }
+                    }
+                }
+            }
+            if (doNormals) {
+                igIntList *indices = _base->_normIndexList->get(i);
+                if (indices != 0) {
+                    if (indices->_count <= 0) {
+                        indices->append(0x40000000);
+                    } else {
+                        unsigned int lastIndex = _base->_normIndexList->get(i)->getCount() - 1;
+                        for (unsigned int k = 0; k < lastIndex; k++) {
+                            vertex = _base->_normIndexList->get(i)->get(k);
+                            igVec3f normal;
+                            if (!_dirtyNormal->getBit(vertex)) {
+                                normal = *(igVec3f *)(baseNormalData + vertex * baseNormalStride);
+                            } else {
+                                normal = *(igVec3f *)(morphNormalData + vertex * morphNormalStride);
+                            }
+                            if (coefficient != 0.0f) {
+                                normal += _base->_normDispList->get(i)->get(k) * coefficient;
+                            }
+                            _dirtyNormal->setBit(vertex);
+                            *(igVec3f *)(morphNormalData + vertex * morphNormalStride) = normal;
+                        }
+                    }
+                }
+            }
+        }
+        _oldCoef->set(i, _coef->get(i));
+    }
+    if (doNormals) {
+        for (unsigned int v = 0; v < vertexCount; v++) {
+            if (_dirtyNormal->getBit(v)) {
+                ((igVec3f *)(morphNormalData + v * morphNormalStride))->normalize();
+            }
+        }
+    }
+    if (doPositions) {
+        baseVa->commitComponentEdits(basePositions, 1);
+        morphVa->commitComponentEdits(morphPositions, 0);
+    }
+    if (doNormals) {
+        baseVa->commitComponentEdits(baseNormals, 1);
+        morphVa->commitComponentEdits(morphNormals, 0);
+    }
+}
 
-    temp_a0 = *(int *)((char *)arg0 + 68);
-    if (temp_a0 != 0) {
-        FUN_001d1a80(temp_a0, (int)(arg0), arg1);
+void igMorphInstance::update(long long time) {
+    if (_morphSeq != 0) {
+        FUN_001d1a80((int)_morphSeq, (int)this, time);
     }
-    if (*(int *)((char *)arg0 + 64) != 0) {
-        FUN_001d0c90(arg0);
+    if (_morphVa != 0) {
+        rebuildVA();
     }
+}
+}
 }
 
 void FUN_001d15a0(KeyReducer *self) {

@@ -44,6 +44,12 @@ _QUALIFIED = re.compile(r"\bGap\s*::\s*([A-Za-z_]\w*)\s*::\s*([A-Za-z_]\w*)\s*::
 _BLOCK_HEAD = re.compile(r"(?m)^namespace Gap \{\nnamespace ([A-Za-z_]\w*) \{\n")
 
 
+def gap_namespace(lib):
+    """The C++ scope of a converted class of library `lib` (config/converted-classes.tsv): `Gap::<lib>`, or `Gap`
+    itself where the column says `Gap` (the kit declares the class directly in it)."""
+    return "Gap" if lib == "Gap" else "Gap::%s" % lib
+
+
 def _member_name(name):
     """A member's name as a head spells it: `~igRenderer`, `operator new`, `operator delete[]`."""
     if name.startswith("operator"):
@@ -177,7 +183,7 @@ def respell(text):
         start = _lead_comments(text, clean, group[0][0])
         end = text.find("\n", group[-1][1])
         end = len(text) if end < 0 else end + 1
-        namespace = "Gap::" + group[0][2]
+        namespace = gap_namespace(group[0][2])
         out.append(text[at:start])
         joins.add(sum(len(piece) for piece in out))
         out.append("\n".join(open_lines(namespace)) + "\n\n")

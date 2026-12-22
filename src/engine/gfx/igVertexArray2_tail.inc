@@ -117,7 +117,7 @@ unsigned int igVertexArray2::getCount(unsigned int index) const
 {
     igVertexData *data = findVertexData(1, index);
     if (data != 0) {
-        igMetaObject *meta = (igMetaObject *)g_igVec3fList_metaObject;
+        igMetaObject *meta = (igMetaObject *)Gap::Math::igVec3fList::getClassMeta();
         if (meta == ((igDataList *)data->_data)->getMeta()) {
             return ((igDataList *)data->_data)->getCount();
         }

@@ -99,6 +99,21 @@ class ScanThroughUnits(unittest.TestCase):
             self.assertEqual(table.get("malloc"), stock)
             self.assertNotEqual(member, stock)
 
+    def test_a_c_function_keeps_its_name_over_members_of_two_files(self):
+        with tempfile.TemporaryDirectory() as root:
+            for library, cls in (("base", "igInterfaced"), ("core", "igLog")):
+                write(root, "src/engine/%s/Lib.cpp" % library,
+                      "namespace Gap {\nint %s::fflush(void *stream) {\n    return 0;\n}\n}\n" % cls)
+            stock = write(root, "src/newlib/fflush.c", "int fflush(void *stream) {\n    return 0;\n}\n")
+            empty = write(root, "unit-objects.json", "{}")
+            old = srctext.ROOT
+            srctext.ROOT = root
+            try:
+                table = units.scan(os.path.join(root, "src"), symbols=os.devnull, unit_objects=empty)
+            finally:
+                srctext.ROOT = old
+            self.assertEqual(table.get("fflush"), stock)
+
 
 if __name__ == "__main__":
     unittest.main()

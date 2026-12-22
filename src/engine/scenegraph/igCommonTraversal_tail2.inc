@@ -137,7 +137,7 @@ void FUN_001b3030(igBumpMapShader *self, igCommonTraversal *traversal) {
         igMatrix44f_SetIdentity(normalMatrix);
         igMatrix44f_Multiply(model, self->_mats->_data[g]->_m, viewInverse);
         igMatrix44f_Invert(normalMatrix, model);
-        FUN_001903d0(normalMatrix);
+        igMatrix44f_Transpose(normalMatrix);
         for (at = 0; at < attrCount; at++) {
             igGeometryAttr *attr = (igGeometryAttr *)((igTDataList<igObject *> *)geometry->_attributes)->_data[at];
             if (((Gap::Core::igObject *)attr)->isOfType(Gap::Attrs::igGeometryAttr::getClassMeta()) == 0) {
@@ -577,7 +577,7 @@ void igCartoonShader_GenerateTexCoords(igCartoonShader *self, igCommonTraversal 
         igMatrix44f_SetIdentity(normalMatrix);
         igMatrix44f_Multiply(model, self->_mats->_data[g]->_m, viewInverse);
         igMatrix44f_Invert(normalMatrix, model);
-        FUN_001903d0(normalMatrix);
+        igMatrix44f_Transpose(normalMatrix);
         for (a = 0; a < attrCount; a++) {
             igGeometryAttr *attr = (igGeometryAttr *)((igTDataList<igObject *> *)geometry->_attributes)->_data[a];
             if (((Gap::Core::igObject *)attr)->isOfType(Gap::Attrs::igGeometryAttr::getClassMeta()) == 0) {

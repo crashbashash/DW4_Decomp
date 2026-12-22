@@ -36,6 +36,6 @@ void igEventProducer_GetMetaObjectFunction(void) {
 
 /* Retail's copy of igNonRefCountedObjectStack::getClassMeta, kept in this unit. */
 igMetaObject *igNonRefCountedObjectStack_GetPublishedMetaObject(void) {
-    return Gap::Core::igNonRefCountedObjectStack::getClassMeta();
+    return Gap::Utils::igNonRefCountedObjectStack::getClassMeta();
 }
 

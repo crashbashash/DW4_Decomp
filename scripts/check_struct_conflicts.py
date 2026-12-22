@@ -182,8 +182,10 @@ def parse_view(kind, name, base, body, local, reflected, path, line):
         bf = re.match(r"^(.+?)\s*:\s*(\d+)$", s)
         if bf:
             s = bf.group(1)
+            if type_size(s, local, reflected)[0]:
+                s += " <unnamed>"       # `unsigned int : 7`: bits that only take their place
         parts = [x.strip() for x in s.split(",")]
-        dm = re.match(r"^(.+?)\s*(\**)\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)\s*(?:=.*)?$", parts[0], re.S)
+        dm = re.match(r"^(.+?)\s*(\**)\s*([A-Za-z_]\w*|<unnamed>)\s*((?:\[[^\]]*\])*)\s*(?:=.*)?$", parts[0], re.S)
         if not dm:
             unknown = True
             continue
@@ -216,7 +218,9 @@ def parse_view(kind, name, base, body, local, reflected, path, line):
                     bf_off, bf_size, bits_used = off, esize, 0
                     offset = off + esize
                 bits_used += width
-                members.append(Member(mname, t + ":" + bf.group(2), esize, off, count))
+                maxalign = max(maxalign, al)
+                if mname != "<unnamed>":
+                    members.append(Member(mname, t + ":" + bf.group(2), esize, off, count))
                 continue
             bf_off = None
             off = (offset + al - 1) // al * al if al else offset
@@ -224,7 +228,8 @@ def parse_view(kind, name, base, body, local, reflected, path, line):
             offset = off + esize * count
             maxalign = max(maxalign, al)
     if kind == "union":
-        size = max([m.offset + m.size for m in members] or [0])
+        size = max([m.size for m in members] or [0])
+        size = (size + maxalign - 1) // maxalign * maxalign
         members = [m._replace(offset=0) for m in members]
         unknown = True
     else:

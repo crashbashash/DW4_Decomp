@@ -20,7 +20,7 @@ int igControllerList_GetMeta(void) {
 
 /* Retail's copy of igNonRefCountedObjectStack::getMeta, kept in this unit. */
 igMetaObject *igNonRefCountedObjectStack_GetMeta(void) {
-    return Gap::Core::igNonRefCountedObjectStack::getClassMeta();
+    return Gap::Utils::igNonRefCountedObjectStack::getClassMeta();
 }
 
 igMetaObject *igEventProducerList_GetMeta(void) {

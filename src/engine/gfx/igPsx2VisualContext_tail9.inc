@@ -8,39 +8,34 @@ void igPsx2VisualContext::setBlendingMatrices(const unsigned int matrixCount, co
     _blendIndex = _blendIndex + 1;
     p2SetBlendMatrices((int)_blendMatrices, _blendMatricesCount);
 }
-}
-}
 
 /* Rebuilds the inverse-transpose of every blend matrix (the inverse with its translation cleared, then
  * transposed), growing the driver-data array first when the matrix count outgrew it. */
-void igPsx2VisualContext_ComputeBlendingInverseTranspose(igPsx2VisualContext *vc) {
+void igPsx2VisualContext::computeBlendingInverseTranspose() {
     int zeroTranslation[3];
     float *inverse;
     unsigned int i;
-    if (vc->_blendMatrices != 0) {
-        if (vc->_inverseTransposeCount_ < (int)vc->_blendMatricesCount) {
-            if (vc->_inverseTranspose != 0) {
-                ((igMemoryPoolView *)((Gap::Gfx::igVisualContext *)vc)->getDriverDataMemoryPool())->Free((void *)vc->_inverseTranspose);
-                vc->_inverseTranspose = 0;
+    if (_blendMatrices != 0) {
+        if (_inverseTransposeCount_ < (int)_blendMatricesCount) {
+            if (_inverseTranspose != 0) {
+                ((igMemoryPoolView *)getDriverDataMemoryPool())->Free(_inverseTranspose);
+                _inverseTranspose = 0;
             }
-            vc->_inverseTranspose = (int)((igMemoryPoolView *)((Gap::Gfx::igVisualContext *)vc)->getDriverDataMemoryPool())->AllocateAligned(vc->_blendMatricesCount << 6, 0x10);
-            vc->_inverseTransposeCount_ = vc->_blendMatricesCount;
+            _inverseTranspose = (igMatrix44f *)((igMemoryPoolView *)getDriverDataMemoryPool())->AllocateAligned(_blendMatricesCount << 6, 0x10);
+            _inverseTransposeCount_ = _blendMatricesCount;
         }
-        for (i = 0; i < (unsigned int)vc->_blendMatricesCount; i++) {
-            inverse = (float *)(vc->_inverseTranspose + (i << 6));
-            igMatrix44f_Invert(inverse, (const float *)(vc->_blendMatrices + (i << 6)));
+        for (i = 0; i < (unsigned int)_blendMatricesCount; i++) {
+            inverse = _inverseTranspose[i].m;
+            igMatrix44f_Invert(inverse, _blendMatrices[i].m);
             zeroTranslation[0] = 0;
             zeroTranslation[1] = 0;
             zeroTranslation[2] = 0;
             igMatrix44f_SetTranslation(inverse, (float *)zeroTranslation);
-            FUN_001903d0(inverse);
+            igMatrix44f_Transpose(inverse);
         }
     }
-    vc->_inverseTransposeNeedValidation = 0;
+    _inverseTransposeNeedValidation = 0;
 }
-
-namespace Gap {
-namespace Gfx {
 
 /* The DMA sequence each pair of blended arrays was last drawn with. */
 static inline Gap::Core::igTDataList<long long> *waitSequences(igPsx2VertexArray1_1 *vertexArray)
@@ -126,21 +121,24 @@ static inline void createOwned(igSmartPointer<igVertexData> &holder, AdoptRefere
 }
 
 /* Makes `list` the component list of `owner`, taking a counted reference to it. */
-static inline void setComponentList(const igSmartPointer<igVertexData> &owner, const igSmartPointer<igVec3fList> &list) {
-    igVec3fList *held = list.p;
+static inline void setComponentList(const igSmartPointer<igVertexData> &owner, const igSmartPointer<Gap::Math::igVec3fList> &list) {
+    Gap::Math::igVec3fList *held = list.p;
     igVertexData *target = owner.p;
     igObject *old;
-    if (held != 0) held->_refCount = held->_refCount + 1;
+    Gap::Core::igObject::ref(held);
     old = (igObject *)target->_data;
     igObject::release(old);
     target->_data = (int)held;
 }
 
+namespace Gap {
+namespace Gfx {
+
 /* Blends the stream's vertices on the CPU. The blend writes into position (and, with lighting or texture
- * generation, normal) components carrying the user ID 0x7734; the stream gets a vertex data for each when it
+ * generation, normal) components carrying the user ID SOFTWARE_BLEND_DATA; the stream gets a vertex data for each when it
  * has none, the inverse-transpose matrices are refreshed for the normals, and the weights and indices go to the
  * blend routine. */
-void igPsx2VisualContext_BlendVertexStream(igPsx2VisualContext *vc, Gap::Gfx::igPsx2VertexStream *stream, int count) {
+void igPsx2VisualContext::blendVertexStream(igPsx2VertexStream *stream, int count) {
     igVertexData *srcNormals;
     igVertexData *indices;
     igVertexData *srcPositions;
@@ -150,49 +148,54 @@ void igPsx2VisualContext_BlendVertexStream(igPsx2VisualContext *vc, Gap::Gfx::ig
     srcNormals = 0;
     igSmartPointer<igVertexData> outPositions((igVertexData *)0, kRetainReference);
     igSmartPointer<igVertexData> outNormals((igVertexData *)0, kRetainReference);
-    weights = FUN_0015f4a0(list, IG_VERTEX_COMPONENT_WEIGHT, 0);
-    indices = FUN_0015f4a0(list, IG_VERTEX_COMPONENT_INDEX, 0);
-    if (vc->_bLightingEnabled != 0 || vc->_texCoordSource[0] == 2) {
-        if (vc->_inverseTransposeNeedValidation != 0) igPsx2VisualContext_ComputeBlendingInverseTranspose(vc);
-        outNormals = FUN_0015f510(list, IG_VERTEX_COMPONENT_NORMAL, 0, 0x7734);
+    weights = igVertexDataList_FindVertexData(list, IG_VERTEX_COMPONENT_WEIGHT, 0);
+    indices = igVertexDataList_FindVertexData(list, IG_VERTEX_COMPONENT_INDEX, 0);
+    if (_bLightingEnabled != 0 || _texCoordSource[0] == 2) {
+        if (_inverseTransposeNeedValidation != 0) computeBlendingInverseTranspose();
+        outNormals = igVertexDataList_FindVertexDataByUserID(list, IG_VERTEX_COMPONENT_NORMAL, IG_VERTEX_COMPONENT_NONE, SOFTWARE_BLEND_DATA);
         if (outNormals.p == 0) {
-            igSmartPointer<igVec3fList> values(igVec3fList_Create(0), AdoptReference());
-            ((Gap::Core::igTDataList<igVec3f> *)values.p)->setCount(count);
+            igSmartPointer<igVec3fList> values(Gap::Math::igVec3fList::_instantiateFromPool(0), AdoptReference());
+            values->setCount(count);
             createOwned(outNormals, AdoptReference());
             setComponentList(outNormals, values);
             outNormals.p->_componentType = IG_VERTEX_COMPONENT_NORMAL;
-            outNormals.p->_userID = 0x7734;
+            outNormals.p->_userID = SOFTWARE_BLEND_DATA;
             ((Gap::Core::igObjectList *)list)->append((Gap::Core::igObject *)outNormals.p);
-            srcNormals = FUN_0015f4a0(list, IG_VERTEX_COMPONENT_NORMAL, 0);
-            srcNormals->_componentIndex = 0x7734;
+            srcNormals = igVertexDataList_FindVertexData(list, IG_VERTEX_COMPONENT_NORMAL, 0);
+            srcNormals->_componentIndex = SOFTWARE_BLEND_DATA;
         } else {
-            srcNormals = FUN_0015f4a0(list, IG_VERTEX_COMPONENT_NORMAL, 0x7734);
+            srcNormals = igVertexDataList_FindVertexData(list, IG_VERTEX_COMPONENT_NORMAL, SOFTWARE_BLEND_DATA);
         }
     }
-    outPositions = FUN_0015f510(list, IG_VERTEX_COMPONENT_POSITION, 0, 0x7734);
+    outPositions = igVertexDataList_FindVertexDataByUserID(list, IG_VERTEX_COMPONENT_POSITION, IG_VERTEX_COMPONENT_NONE, SOFTWARE_BLEND_DATA);
     if (outPositions.p == 0) {
-        igSmartPointer<igVec3fList> values(igVec3fList_Create(0), AdoptReference());
-        ((Gap::Core::igTDataList<igVec3f> *)values.p)->setCount(count);
+        igSmartPointer<igVec3fList> values(Gap::Math::igVec3fList::_instantiateFromPool(0), AdoptReference());
+        values->setCount(count);
         createOwned(outPositions, AdoptReference());
         setComponentList(outPositions, values);
         outPositions.p->_componentType = IG_VERTEX_COMPONENT_POSITION;
-        outPositions.p->_userID = 0x7734;
+        outPositions.p->_userID = SOFTWARE_BLEND_DATA;
         ((Gap::Core::igObjectList *)list)->append((Gap::Core::igObject *)outPositions.p);
-        srcPositions = FUN_0015f4a0(list, IG_VERTEX_COMPONENT_POSITION, 0);
-        srcPositions->_componentIndex = 0x7734;
+        srcPositions = igVertexDataList_FindVertexData(list, IG_VERTEX_COMPONENT_POSITION, 0);
+        srcPositions->_componentIndex = SOFTWARE_BLEND_DATA;
     } else {
-        srcPositions = FUN_0015f4a0(list, IG_VERTEX_COMPONENT_POSITION, 0x7734);
+        srcPositions = igVertexDataList_FindVertexData(list, IG_VERTEX_COMPONENT_POSITION, SOFTWARE_BLEND_DATA);
     }
     stream->waitForSync();
-    igPsx2VisualContext_BlendVertexData(vc, srcPositions, outPositions.p, srcNormals, outNormals.p, weights, indices, Gap::Gfx::igVertexArray2Helper::getIndexCount(indices));
+    blendVertexData(srcPositions, outPositions.p, srcNormals, outNormals.p, weights, indices, igVertexArray2Helper::getIndexCount(indices));
+}
+}
 }
 
 /* The elements of the list a vertex data component holds. */
 static inline Gap::Core::igDataList *componentElements(igVertexData *data) { return (Gap::Core::igDataList *)data->_data; }
 
+namespace Gap {
+namespace Gfx {
+
 /* Blends the positions, and the normals when there are any, of a stream's components into the lists of the output
  * components, with `weightCount` matrices to a vertex. */
-void igPsx2VisualContext_BlendVertexData(igPsx2VisualContext *vc, igVertexData *srcPositions, igVertexData *outPositions, igVertexData *srcNormals, igVertexData *outNormals, igVertexData *weights, igVertexData *indices, unsigned int weightCount) {
+void igPsx2VisualContext::blendVertexData(igVertexData *srcPositions, igVertexData *outPositions, igVertexData *srcNormals, igVertexData *outNormals, igVertexData *weights, igVertexData *indices, unsigned int weightCount) {
     const float *positions = (const float *)componentElements(srcPositions)->_data;
     float *blendedPositions = (float *)componentElements(outPositions)->_data;
     int count;
@@ -204,12 +207,14 @@ void igPsx2VisualContext_BlendVertexData(igPsx2VisualContext *vc, igVertexData *
     }
     const unsigned char *indexData = (const unsigned char *)componentElements(indices)->_data;
     count = componentElements(srcPositions)->_count;
-    p2SetSoftwareBlendSource(positions, (const float *)vc->_blendMatrices, weightData, indexData, weightCount);
-    p2SoftwareBlend(count, weightCount, blendedPositions, vc->_blendMatricesCount);
+    p2SetSoftwareBlendSource(positions, (const float *)_blendMatrices, weightData, indexData, weightCount);
+    p2SoftwareBlend(count, weightCount, blendedPositions, _blendMatricesCount);
     if (srcNormals != 0) {
         const float *normals = (const float *)componentElements(srcNormals)->_data;
         float *blendedNormals = (float *)componentElements(outNormals)->_data;
-        p2SetSoftwareBlendSource(normals, (const float *)vc->_inverseTranspose, weightData, indexData, weightCount);
-        p2SoftwareBlend(count, 1, blendedNormals, vc->_blendMatricesCount);
+        p2SetSoftwareBlendSource(normals, (const float *)_inverseTranspose, weightData, indexData, weightCount);
+        p2SoftwareBlend(count, 1, blendedNormals, _blendMatricesCount);
     }
+}
+}
 }

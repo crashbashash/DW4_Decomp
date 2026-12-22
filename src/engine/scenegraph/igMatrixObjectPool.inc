@@ -30,7 +30,7 @@ void igMatrixObjectPool::arkRegister()
 
 CallbackArray *igMatrixObjectPool::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igMatrixObject_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Utils::igMatrixObject::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(

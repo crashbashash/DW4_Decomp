@@ -220,21 +220,21 @@ igStencilFunctionAttr	_stenPassZFailOp	IG_GFX_STENCIL_OPERATION
 igPixelPipelineModeAttr	_pipelineMode	IG_GFX_PIXEL_PIPELINE_MODE
 igPsx2VisualContext	_pTexLoadedList	igSmartPointer<igIntList>
 igPsx2VisualContext	_texGenMat	igMatrix44f
-igPsx2VisualContext	_pVertexArray	igSmartPointer<igVertexArray>
+igPsx2VisualContext	_pVertexArray	igSmartPointer<igPsx2VertexArray1_1>
 igPsx2VisualContext	_pIndexArray	igSmartPointer<igIndexArray>
 igPsx2VisualContext	_pStripLengthArray	igSmartPointer<igPrimLengthArray>
-igPsx2VisualContext	_projMat	igSmartPointer< ::igMatrixStack>
-igPsx2VisualContext	_mvMat	igSmartPointer< ::igMatrixStack>
-igPsx2VisualContext	_texMat	igSmartPointer< ::igMatrixStack>
-igPsx2VisualContext	_texgenMat	igSmartPointer< ::igMatrixStack>
-igPsx2VisualContext	_blendMat0	igSmartPointer< ::igMatrixStack>
-igPsx2VisualContext	_blendMat1	igSmartPointer< ::igMatrixStack>
-igPsx2VisualContext	_blendMat2	igSmartPointer< ::igMatrixStack>
-igPsx2VisualContext	_blendMat3	igSmartPointer< ::igMatrixStack>
-igPsx2VisualContext	_invTransBlendMat0	igSmartPointer< ::igMatrixStack>
-igPsx2VisualContext	_invTransBlendMat1	igSmartPointer< ::igMatrixStack>
-igPsx2VisualContext	_invTransBlendMat2	igSmartPointer< ::igMatrixStack>
-igPsx2VisualContext	_invTransBlendMat3	igSmartPointer< ::igMatrixStack>
+igPsx2VisualContext	_projMat	igSmartPointer<igMatrixStack>
+igPsx2VisualContext	_mvMat	igSmartPointer<igMatrixStack>
+igPsx2VisualContext	_texMat	igSmartPointer<igMatrixStack>
+igPsx2VisualContext	_texgenMat	igSmartPointer<igMatrixStack>
+igPsx2VisualContext	_blendMat0	igSmartPointer<igMatrixStack>
+igPsx2VisualContext	_blendMat1	igSmartPointer<igMatrixStack>
+igPsx2VisualContext	_blendMat2	igSmartPointer<igMatrixStack>
+igPsx2VisualContext	_blendMat3	igSmartPointer<igMatrixStack>
+igPsx2VisualContext	_invTransBlendMat0	igSmartPointer<igMatrixStack>
+igPsx2VisualContext	_invTransBlendMat1	igSmartPointer<igMatrixStack>
+igPsx2VisualContext	_invTransBlendMat2	igSmartPointer<igMatrixStack>
+igPsx2VisualContext	_invTransBlendMat3	igSmartPointer<igMatrixStack>
 igPsx2VisualContext	_videoMode	igVideoFormat
 igPsx2VisualContext	_texEnable	bool
 igPsx2VisualContext	_bVertexBlendingEnabled	bool
@@ -812,3 +812,47 @@ beMeterCtrlOneData	_node	igSmartPointer<beMeterCtrlNode>
 beMeterCtrlOneData	_hp	igSmartPointer<beDataObjInt>
 beMeterCtrlOneData	_mHp	igSmartPointer<beDataObjInt>
 beSvPlatDataXbox	_image	igSmartPointer<beXboxImage24k>
+igInterfaced	_optInterface	igOptInterface *
+igInterfaced	_itemInterface	igItemInterface *
+igInterfaced	_listenerInterface	igListenerInterface *
+igInterfaced	_messageInterface	igMessageInterface *
+igInterfaced	_lockInterface	igLockInterface *
+igInterfaced	_logInterface	igLogInterface *
+igOptBase	_registry	igSmartPointer<igRegistry>
+igOptBase	_configuration	igSmartPointer<igOptConfiguration>
+igOptInterface	_optimizationList	igSmartPointer< ::igMetaObjectList>
+igOptInterface	_filePath	igStringRef
+igOptInterface	_file	igSmartPointer<igFileInfo>
+igOptInterface	_disabledInfos	igSmartPointer<igInfoList>
+igMessageInterface	_messages	igSmartPointer<igMessageList>
+igLockInterface	_objectCacheNames	igSmartPointer< ::igStringRefList>
+igLockInterface	_objectCacheValids	igSmartPointer<igBoolList>
+igLockInterface	_objectCacheLists	igSmartPointer< ::igObjectListList>
+igListenerInterface	_instances	igSmartPointer<igObjectList>
+igListenerInterface	_instancesListener	igSmartPointer<igListenerListList>
+igListenerInterface	_types	igSmartPointer< ::igMetaObjectList>
+igListenerInterface	_typesListener	igSmartPointer<igListenerListList>
+igIterateGraph	_currentPath	igSmartPointer<igNonRefCountedNodeList>
+igIterateGraph	_currentIndices	igSmartPointer<igIntList>
+igIterateField	_iterated	igSmartPointer< ::igMetaObject>
+igIterateDerived	_iterated	igSmartPointer< ::igMetaObject>
+igCompoundList	_data	unsigned char *
+igItemInterface	_itemDataBaseList	igSmartPointer<igItemDataBaseList>
+igItemInterface	_metaList	igSmartPointer< ::igMetaObjectList>
+igItemInterface	_itemList	igSmartPointer< ::igMetaObjectListList>
+igItemInterface	_itemNameList	igSmartPointer< ::igStringRefListList>
+igFileInfo	_externalEntryList	igSmartPointer<igDirectory>
+igFileInfo	_infoList	igSmartPointer<igInfoList>
+igFileInfo	_fileInfoList	igSmartPointer<igFileInfoList>
+igFileInfo	_cachedFile	igSmartPointer<igIGBFile>
+igDataPump	_destObj	igSmartPointer<igObject>
+igDataPump	_destMeta	igSmartPointer<igMetaField>
+igDataPump	_destMetaClassName	igStringRef
+igDataPump	_destMetaFieldName	igStringRef
+igDataPump	_dpi	igSmartPointer<igDataPumpInterface>
+igDataPumpInfo	_dataPumpList	igSmartPointer<igDataPumpList>
+igDataPumpManager	_dataPumpList	igSmartPointer<igDataPumpList>
+igMatrixObject	_m	igMatrix44f
+igSearchSceneGraph	_iterateGraph	igSmartPointer<igIterateGraph>
+igSearchSceneGraph	_searchString	igStringRef
+igSearchSceneGraph	_searchMeta	igSmartPointer< ::igMetaObject>

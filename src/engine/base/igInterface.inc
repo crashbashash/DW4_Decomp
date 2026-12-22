@@ -1,44 +1,43 @@
-igMetaObject *g_igInterface_metaObject;
+namespace Gap {
+namespace Opt {
 
-igMetaObject *igInterface_GetMetaObject(void)
+igMetaObject *igInterface::_Meta;
+
+igMetaObject *igInterface::getClassTypeSafe()
 {
-    igMetaObject *g = g_igInterface_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        FUN_00228c60();
-    return g_igInterface_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igInterface_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igInterface_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void FUN_00228c60(void)
+void *igInterface::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit((igMetaObjectRegisterFunction)igInterface_Register);
+    igInterface temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igInterface_Register(void) {
+void igInterface::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igInterface::arkRegisterInternal()
+{
     BaseLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igInterface_metaObject,
-        (igMetaObjectRegisterFunction)igInterfaced_Register,
-        (igMetaObjectGetFunction)igInterfaced_GetPublishedMetaObject,
-        igInterface_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Opt::igInterfaced::arkRegisterInternal,
+        Gap::Opt::igInterfaced::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igInterface",
-        0x20, /* instance size */
-        igInterface_GetVTable,
+        sizeof(igInterface),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igInterface_GetMetaObjectFunction(void) {
-    igInterface_GetMetaObject();
+}
 }
 

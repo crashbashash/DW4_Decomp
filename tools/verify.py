@@ -419,6 +419,7 @@ def object_text(obj):
 _READELF_CACHE = {}
 _HEADER_CACHE = {}
 _TABLE_CACHE = {}
+_RELOCATION_LINES_CACHE = {}
 
 
 def _file_key(path):
@@ -430,7 +431,7 @@ def _forget(path):
     """Drop every cached answer about `path`: the tools rewrite an object in place, and a rewrite
     that keeps the size can land inside one tick of the file system's clock."""
     real = os.path.realpath(path)
-    for cache in (_READELF_CACHE, _HEADER_CACHE, _TABLE_CACHE):
+    for cache in (_READELF_CACHE, _HEADER_CACHE, _TABLE_CACHE, _RELOCATION_LINES_CACHE):
         for key in [k for k in list(cache) if real in k[:2]]:
             cache.pop(key, None)
 
@@ -523,6 +524,8 @@ class _ElfTables:
         if any(row[1] in (11, 18, 19) for row in self.rows):    # DYNSYM, SYMTAB_SHNDX, RELR
             raise _AskReadelf("dynamic or extended tables")
         self._symbols = {}
+        self._relocations = {}
+        self._kept = {}
 
     @staticmethod
     def _string(table, offset):
@@ -609,8 +612,9 @@ class _ElfTables:
         """[(section name, sh_offset, [(offset, type, symbol name, addend) or (offset, None, ...)])] for
         every relocation section readelf lists, in its order; an entry whose type is not in TYPES has
         type None, so the caller can let readelf name it."""
-        if hasattr(self, "_sections"):
-            return self._sections
+        return self._once("sections", self._relocation_sections)
+
+    def _relocation_sections(self):
         out = []
         for index, row in enumerate(self.rows):
             if row[1] not in (4, 9) or not row[5]:
@@ -641,26 +645,39 @@ class _ElfTables:
                 kind = _RELOCATION_NAMES.get(info & 0xff)
                 entries.append((offset, TYPES[kind] if kind in TYPES else None, name, addend))
             out.append((_printed(self.names[index]), row[4], entries))
-        self._sections = out
         return out
 
+    def _once(self, name, read):
+        """`read()`, answered once: the callers ask per section, and a refusal costs as much to find as an answer."""
+        if name not in self._kept:
+            try:
+                self._kept[name] = read(), None
+            except (_AskReadelf, struct.error) as refused:
+                self._kept[name] = None, refused
+        answer, refused = self._kept[name]
+        if refused is not None:
+            raise refused.with_traceback(None)
+        return answer
+
     def object_syms(self):
-        if not hasattr(self, "_object_syms"):
-            self._object_syms = (self.symbol_table(), self.section_names())
-        return self._object_syms
+        return self._once("object_syms", lambda: (self.symbol_table(), self.section_names()))
+
+    def _sections_by_target(self):
+        """{section index: the `relocation_sections` that patch it, in their order}."""
+        targets = {row[4]: row[7] for row in self.rows if row[1] in (4, 9)}
+        out = {}
+        for section in self.relocation_sections():
+            out.setdefault(targets.get(section[1]), []).append(section)
+        return out
 
     def relocations(self, target_section=None):
         """`object_relocs(obj, target_section)`, answered from the tables; _AskReadelf when an
         entry's type is outside TYPES, so readelf's own name for it reaches the refusal."""
-        if not hasattr(self, "_relocations"):
-            self._relocations = {}
         if target_section not in self._relocations:
-            targets = ({row[4]: row[7] for row in self.rows if row[1] in (4, 9)}
-                       if target_section is not None else None)
+            sections = (self.relocation_sections() if target_section is None
+                        else self._once("by target", self._sections_by_target).get(target_section, ()))
             rows = []
-            for name, offset, entries in self.relocation_sections():
-                if targets is not None and targets.get(offset) != target_section:
-                    continue
+            for name, _offset, entries in sections:
                 m = re.match(r"\.rel(?:a)?(.*)$", name)
                 if m is None:
                     continue
@@ -850,38 +867,55 @@ def object_relocs(obj, target_section=None):
     return _object_relocs_readelf(obj, target_section, targets)
 
 
+def _readelf_relocation_lines(obj):
+    """[(name after `.rel`, whether RELA, sh_offset, its lines)] of the relocation sections `readelf -rW` prints, in its
+    order; kept like the text: an object with thousands of sections is asked for each of them in turn."""
+    try:
+        key = _file_key(obj)
+    except OSError:
+        key = None
+    sections = _RELOCATION_LINES_CACHE.get(key) if key else None
+    if sections is None:
+        sections = []
+        for ln in _readelf("-rW", obj).splitlines():
+            if ln.startswith("Relocation section"):
+                m = re.search(r"'\.rel(a?)([^']*)'", ln)
+                at = re.search(r"at offset 0x([0-9a-fA-F]+)", ln)
+                sections.append((m.group(2) if m else None, bool(m and m.group(1)), int(at[1], 16) if at else None, []))
+            elif sections:
+                sections[-1][3].append(ln)
+        if key:
+            if len(_RELOCATION_LINES_CACHE) > 64:
+                _RELOCATION_LINES_CACHE.clear()
+            _RELOCATION_LINES_CACHE[key] = sections
+    return sections
+
+
 def _object_relocs_readelf(obj, target_section, targets):
     """`object_relocs` from readelf's own output; `targets` maps a relocation section's file offset
     to the section it patches (None when `target_section` is None)."""
-    out = _readelf("-rW", obj)
-    rows, cur, rela = [], None, False
-    for ln in out.splitlines():
-        if ln.startswith("Relocation section"):
-            m = re.search(r"'\.rel(a?)([^']*)'", ln)
-            cur = m.group(2) if m else None
-            rela = bool(m and m.group(1))
-            if targets is not None:
-                at = re.search(r"at offset 0x([0-9a-fA-F]+)", ln)
-                if at is None or targets.get(int(at[1], 16)) != target_section:
-                    cur = None
+    rows = []
+    for cur, rela, at, lines in _readelf_relocation_lines(obj):
+        if cur is None or targets is not None and (at is None or targets.get(at) != target_section):
             continue
-        f = ln.split()
-        if cur is None or len(f) < 4 or not re.match(r"^[0-9a-f]+$", f[0]):
-            continue
-        tname = f[2]
-        name = f[7] if len(f) > 7 else f[4]
-        if tname not in TYPES:
-            # Dropping it silently would compare bytes the relocation never patched
-            # and could call an unpatched word a match. Every type MWCC and ee-gcc
-            # emit for this target is in TYPES; anything else is an error.
-            raise ValueError(f"unsupported relocation type {tname} against {name!r} "
-                             f"at +0x{int(f[0], 16):x} in .rel{cur}")
-        addend = 0
-        m = re.search(r"\s([+-])\s+([0-9a-f]+)$", ln.rstrip()) if rela else None
-        if m:
-            # a RELA entry ends in its signed addend, printed in hex: `x + 1c`, `x - 8`
-            addend = int(m.group(2), 16) * (-1 if m.group(1) == "-" else 1)
-        rows.append((cur, int(f[0], 16), TYPES[tname], name, addend))
+        for ln in lines:
+            f = ln.split()
+            if len(f) < 4 or not re.match(r"^[0-9a-f]+$", f[0]):
+                continue
+            tname = f[2]
+            name = f[7] if len(f) > 7 else f[4]
+            if tname not in TYPES:
+                # Dropping it silently would compare bytes the relocation never patched
+                # and could call an unpatched word a match. Every type MWCC and ee-gcc
+                # emit for this target is in TYPES; anything else is an error.
+                raise ValueError(f"unsupported relocation type {tname} against {name!r} "
+                                 f"at +0x{int(f[0], 16):x} in .rel{cur}")
+            addend = 0
+            m = re.search(r"\s([+-])\s+([0-9a-f]+)$", ln.rstrip()) if rela else None
+            if m:
+                # a RELA entry ends in its signed addend, printed in hex: `x + 1c`, `x - 8`
+                addend = int(m.group(2), 16) * (-1 if m.group(1) == "-" else 1)
+            rows.append((cur, int(f[0], 16), TYPES[tname], name, addend))
     # Preserve ELF relocation order. MWCC can place a loop's HI16 at a higher
     # address than its paired LO16; sorting by offset destroys that pairing.
     return rows

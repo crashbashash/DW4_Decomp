@@ -38,6 +38,19 @@ class DerivedThunk(unittest.TestCase):
             self.assertIn("void thunk_igWidget_GetMetaObject(void) { igWidget_GetMetaObject(); }", source)
 
 
+class UnitRows(unittest.TestCase):
+    def test_a_free_cxx_function_keeps_its_parameter_types(self):
+        rows = {"0x0015f430": {"symbol": "FUN_0015f430",
+                               "emitted": {"FUN_0015f430__FPviii": "0x0015f430", "FUN_0015f4300__Fv": "0x0015f460"},
+                               "externals": {"FUN_0015f430": "0x0015f430", "FUN_0015f430__7igThingFv": "0x0015f430"}}}
+        count, errors = apply_names.rename_unit_objects(rows, {0x15f430: ("FUN_0015f430", "igVertexData_Matches")})
+        self.assertEqual((count, errors), (3, []))
+        row = rows["0x0015f430"]
+        self.assertEqual(row["symbol"], "igVertexData_Matches")
+        self.assertEqual(list(row["emitted"]), ["igVertexData_Matches__FPviii", "FUN_0015f4300__Fv"])
+        self.assertEqual(list(row["externals"]), ["igVertexData_Matches", "FUN_0015f430__7igThingFv"])
+
+
 class Documents(unittest.TestCase):
     def test_subject_documents_follow_the_rename_and_method_documents_are_left(self):
         # FUN_00163770 became igVertexArray2Helper_FloatToFixedPoint: docs/engine/igvertexarray2helper.md (a subject

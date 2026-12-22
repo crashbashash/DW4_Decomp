@@ -572,7 +572,7 @@ class NameScope:
             if word in qualifier:
                 parts = qualifier[word].split("::")
                 if gap and parts[0] in converted:
-                    parts = ["Gap", converted[parts[0]]] + parts
+                    parts = cxxscope.gap_namespace(converted[parts[0]]).split("::") + parts
                 return "::".join(parts + [word])
             hit = self.nested_owner(cls, word) if depth < 8 else None
             if hit:
@@ -580,10 +580,10 @@ class NameScope:
                 if kind == "typedef":
                     return self.spelled(self.types.norm(target) if self.types else target, target, owner, converted,
                                         gap, depth + 1)
-                return "%s::%s" % ("Gap::%s::%s" % (converted[owner], owner) if gap and owner in converted
+                return "%s::%s" % ("%s::%s" % (cxxscope.gap_namespace(converted[owner]), owner) if gap and owner in converted
                                    else owner, word)
             if gap and word in converted:
-                return "Gap::%s::%s" % (converted[word], word)
+                return "%s::%s" % (cxxscope.gap_namespace(converted[word]), word)
             return word
         return re.sub(r"(?<![\w:])([A-Za-z_]\w*)\b", name, t)
 
@@ -1110,7 +1110,7 @@ class Planner:
 
     def spell(self, cls, gap):
         """How code at a place names converted class `cls` (bare): bare in Gap's scope, else qualified."""
-        return cls if gap or cls not in self.converted else "Gap::%s::%s" % (self.converted[cls], cls)
+        return cls if gap or cls not in self.converted else "%s::%s" % (cxxscope.gap_namespace(self.converted[cls]), cls)
 
     def unqualified(self, t, cls):
         """Parameter type `t` (normalised) as a member of class `cls` names it, so that a C form's spelling and
@@ -2205,7 +2205,7 @@ def _gap_template_form(mangled, converted):
     (`__dt__42igSmartPointer<Q33Gap3Gfx14igVertexStream>Fv`)."""
     def gap(scope, depth):
         if depth and scope[0][1] is None and scope[0][0] in converted:
-            return (("Gap", None), (converted[scope[0][0]], None)) + scope
+            return tuple((n, None) for n in cxxscope.gap_namespace(converted[scope[0][0]]).split("::")) + scope
         return scope
     return map_scopes(mangled, gap) or mangled
 
@@ -2240,7 +2240,7 @@ def stale_keys(rows, members, macros, types, converted, scope):
         for m in declared[cls]:
             if m.kind != "func" or m.name != d.name or len(m.params or ()) != len(d.params) or bool(m.const) != d.const:
                 continue
-            conv = Conversion(key, "Gap::%s::%s" % (converted[cls], cls), m.name, "func", bool(m.static),
+            conv = Conversion(key, "%s::%s" % (cxxscope.gap_namespace(converted[cls]), cls), m.name, "func", bool(m.static),
                               bool(m.const), bool(m.inline), m.ret, tuple(m.params or ()), None)
             conv.raw_params = declared_raw_params((members or {}).get(cls, []), m.name, conv.params, m.const, macros,
                                                   types, cls)
@@ -2518,7 +2518,7 @@ def plan(root, table):
     scope = planner.scope = NameScope(members, classes.bases, index.texts.values(), index.types)
     for conv in convs:
         if "::" not in conv.cls and conv.cls in converted:
-            conv.cls = "Gap::%s::%s" % (converted[conv.cls], conv.cls)   # a converted class lives in Gap::<Lib>
+            conv.cls = "%s::%s" % (cxxscope.gap_namespace(converted[conv.cls]), conv.cls)   # a converted class lives in Gap::<Lib>
         conv.mangled = compiler_name(conv, converted, scope)
         conv.va = addresses.get(conv.cname)
         if conv.va is None:

@@ -21,7 +21,7 @@ void igShaderData::arkRegister()
 
 CallbackArray *igShaderData::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igAttrListList::arkRegister, igDataPumpInfo_EnsureRegistered, Gap::Sg::igNodeListList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igAttrListList::arkRegister, Gap::Utils::igDataPumpInfo::arkRegister, Gap::Sg::igNodeListList::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -61,7 +61,7 @@ void igShaderData::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)igDataPumpInfo_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igDataPumpInfo::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);

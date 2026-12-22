@@ -1,53 +1,52 @@
-igMetaObject *g_igListenerListList_metaObject;
+namespace Gap {
+namespace Opt {
 
-igMetaObject *igListenerListList_GetOrCreateMetaObject(void) {
-    if (g_igListenerListList_metaObject == 0) {
-        g_igListenerListList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igListenerListList_metaObject;
-}
+igMetaObject *igListenerListList::_Meta;
 
-igMetaObject *igListenerListList_GetMetaObject(void)
+igMetaObject *igListenerListList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igListenerListList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        FUN_002270b0();
-    return g_igListenerListList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igListenerListList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igListenerListList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void FUN_002270b0(void)
+igMetaObject *igListenerListList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit((igMetaObjectRegisterFunction)igListenerListList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igListenerListList_callbackList[] = { FUN_002271d0, 0 };
+void *igListenerListList::retrieveVTablePointer()
+{
+    igListenerListList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igListenerListList_Register(void) {
+void igListenerListList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igListenerListList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Opt::igListenerList::arkRegister, 0 };
+
     BaseLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igListenerListList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igListenerListList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igListenerListList",
-        0x14, /* instance size */
-        igListenerListList_GetVTable,
+        sizeof(igListenerListList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igListenerListList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void igListenerListList_GetMetaObjectFunction(void) {
-    igListenerListList_GetMetaObject();
+}
 }
 

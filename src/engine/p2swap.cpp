@@ -9,6 +9,7 @@
  * the packets submitted after it wait for the GS FINISH handler, which calls the functions queued
  * before them. A finish sequence is a GS SIGNAL id written behind the submitted work: the signal
  * handler records each id the GS reaches, so a thread can wait for everything up to one. */
+#include "dw4/core/igMemory.h"
 #include "dw4/support/eekernel.h"
 #include "dw4/sony/libkernl.h"
 #include "dw4/p2/p2core.h"
@@ -22,6 +23,7 @@
 #include "dw4/p2/p2pool.h"
 #include "dw4/p2/p2semaphore.h"
 #include "dw4/p2/p2swap.h"
+#include "dw4/p2/p2texture.h"
 #include "dw4/p2/p2timer.h"
 #include "dw4/p2/p2viewport.h"
 #include "dw4/p2/p2watchdog.h"
@@ -35,6 +37,27 @@ enum {
 enum {
     P2_WATCH_SWAPBUFFERS = 0x4,
     P2_WATCH_FINISH_SEQUENCE = 0x8
+};
+
+enum {
+    P2_HEAP_DISPLAY_PACKET = 20,
+    P2_DISPLAY_PACKET_SIZE = 0x360
+};
+
+/* What the display packet holds, a doubleword at a time: VIF codes, the data of a GS register or the address of the
+ * register the data before it goes to. */
+union p2DisplayPacketData {
+    unsigned long long word;
+    p2GsBitField dthe;
+    p2GsTestField test;
+    p2GsZbufField zbuf;
+    p2GsPrmodeField prmode;
+    p2GsFrameField frame;
+    p2GsScissorField scissor;
+    p2GsXyoffsetField xyoffset;
+    p2GsTex1Field tex1;
+    p2GsUvField uv;
+    p2GsXyz xyz;
 };
 
 extern "C" {
@@ -52,7 +75,7 @@ extern int p2LastDrawBuffer;
 extern long long p2FramesSwapped;
 extern int p2FinishFuncSema;
 extern long long p2VsyncsWaited;
-extern unsigned int p2DisplayPacket;
+extern p2DisplayPacketData *p2DisplayPacket;
 extern int p2DisplayPacketQwc;
 extern int p2FinishSequence;
 extern unsigned int p2FinishSequenceDone;
@@ -88,6 +111,193 @@ void p2RecordFrameTime(p2FinishFunc *finish, int arg) {
     if (p2FrameTimeMax < elapsed) {
         p2FrameTimeMax = elapsed;
     }
+}
+
+/* The four VIF codes of the quadword at n. */
+static inline p2VifCode *p2DisplayPacketCodes(int n) {
+    return (p2VifCode *)&p2DisplayPacket[n];
+}
+
+/* The size of the buffer drawn into. */
+static inline short p2DrawBufferWidth(bool antialias) {
+    return antialias ? p2Display.antialiasWidth : p2Display.width;
+}
+
+static inline short p2DrawBufferHeight(bool antialias) {
+    return antialias ? p2Display.antialiasHeight : p2Display.height;
+}
+
+static inline void p2SetXyz(p2GsXyz &xyz, short x, short y) {
+    xyz.field.x = x;
+    xyz.field.y = y;
+    xyz.field.z = 0;
+}
+
+/* Builds the packet that shows a drawn frame: the frame buffer just drawn becomes the texture of sprites that cover the
+ * display buffer, filtered down when antialiasing draws into a larger buffer. The buffer is copied whole or in strips
+ * as wide as it is cleared in. The packet is built once and sent at every swap. */
+void p2BuildDisplayPacket(void) {
+    int registers[11] = { P2_GS_REG_DTHE,   P2_GS_REG_TEX0_1,  P2_GS_REG_TEST_1,    P2_GS_REG_ZBUF_1,
+                          P2_GS_REG_PRMODE, P2_GS_REG_FRAME_1, P2_GS_REG_SCISSOR_1, P2_GS_REG_XYOFFSET_1,
+                          P2_GS_REG_TEX1_1, P2_GS_REG_CLAMP_1, P2_GS_REG_TEXFLUSH };
+    int spriteRegisters[4] = { P2_GS_REG_UV, P2_GS_REG_XYZ3, P2_GS_REG_UV, P2_GS_REG_XYZ2 };
+    p2GifTag tag = { 1, 1, 0, 0, 1, P2_PRIM_SPRITE, 0, 0, 0xEEEEEEEEEEEEEEEEULL };
+    p2VifCode unpack = { P2_VIF_UNPACK_RELATIVE, 0, P2_VIF_UNPACK_V4 };
+    p2VifCode nop = { P2_VIF_NOP };
+    p2VifCode programCall = { 0, 0, P2_VIF_MSCAL };
+    p2VifCode flusha = { 0, 0, P2_VIF_FLUSHA };
+    int strips;
+    int n;
+    bool antialias;
+    int width;
+    int height;
+    int size;
+
+    antialias = (p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) != 0;
+    strips = p2ClearWidth != 0 && !antialias ? p2Display.width / p2ClearWidth : 1;
+
+    /* the display buffer is centred in the drawing space, in 12.4 fixed point */
+    const int origin[2] = { (2048 - (p2Display.width >> 1)) << 4, (2048 - (p2Display.height >> 1)) << 4 };
+    p2GsBitField dthe = p2CurrentGsRegisters->dthe.field;
+    p2GsTex0 tex0 = p2CurrentGsRegisters->tex0[0];
+    p2GsTex1Field tex1 = p2CurrentGsRegisters->tex1[0].field;
+    p2GsTestField test = p2CurrentGsRegisters->test[0].field;
+    p2GsZbufField zbuf = p2CurrentGsRegisters->zbuf[0].field;
+    p2GsPrmodeField prmode = p2CurrentGsRegisters->prmode.field;
+    p2GsFrameField frame = p2CurrentGsRegisters->frame[0].field;
+    p2GsScissorField scissor = p2CurrentGsRegisters->scissor[0].field;
+    p2GsXyoffsetField xyoffset = p2CurrentGsRegisters->xyoffset[0].field;
+    p2GsClamp clamp = p2CurrentGsRegisters->clamp[0];
+
+    n = 0;
+    if (p2DisplayPacket == 0) {
+        p2DisplayPacket =
+            (p2DisplayPacketData *)Memory_AllocateAligned16(P2_DISPLAY_PACKET_SIZE, P2_HEAP_DISPLAY_PACKET);
+    }
+    for (size = 1; size < p2DrawBufferWidth(antialias); size <<= 1) {
+    }
+    width = size;
+    for (size = 1; size < p2DrawBufferHeight(antialias); size <<= 1) {
+    }
+    height = size;
+
+    unpack.num = strips * 4 + 12;
+    p2DisplayPacketCodes(0)[0] = nop;
+    p2DisplayPacketCodes(0)[1] = nop;
+    p2DisplayPacketCodes(0)[2] = nop;
+    p2DisplayPacketCodes(0)[3] = unpack;
+    tag.nreg = 1;
+    tag.nloop = strips * 4 + 11;
+    *(p2GifTag *)&p2DisplayPacket[2] = tag;
+
+    dthe.on = 1;
+    p2DisplayPacket[4].dthe = dthe;
+    p2DisplayPacket[5].word = registers[0];
+
+    tex0.field.tbp0 = 0;
+    tex0.field.tbw = p2CurrentGsRegisters->frame[0].field.fbw;
+    tex0.field.psm = p2CurrentGsRegisters->frame[0].field.psm;
+    tex0.field.tw = p2Log2(width);
+    tex0.field.th = p2Log2(height);
+    tex0.field.tfx = 1;
+    p2DisplayPacket[6].word = tex0.word;
+    p2DisplayPacket[7].word = registers[1];
+
+    test.zte = 1;
+    test.ztst = 1;
+    p2DisplayPacket[8].test = test;
+    p2DisplayPacket[9].word = registers[2];
+
+    zbuf.zmsk = 1;
+    p2DisplayPacket[10].zbuf = zbuf;
+    p2DisplayPacket[11].word = registers[3];
+
+    prmode.iip = 1;
+    prmode.tme = 1;
+    prmode.fge = 0;
+    prmode.fst = 1;
+    p2DisplayPacket[12].prmode = prmode;
+    p2DisplayPacket[13].word = registers[4];
+
+    frame.fbp = p2Display.secondBufferPage;
+    frame.fbw = p2Display.width / 64;
+    if (p2GetDisplayFlags() & P2_DISPLAY_32_BACK_16_FRONT) {
+        frame.psm = P2_PSM_CT16S;
+    }
+    p2DisplayPacket[14].frame = frame;
+    p2DisplayPacket[15].word = registers[5];
+
+    scissor.scax0 = 0;
+    scissor.scay0 = 0;
+    scissor.scax1 = p2Display.width - 1;
+    scissor.scay1 = p2Display.height - 1;
+    p2DisplayPacket[16].scissor = scissor;
+    p2DisplayPacket[17].word = registers[6];
+
+    xyoffset.ofx = origin[0];
+    xyoffset.ofy = origin[1];
+    p2DisplayPacket[18].xyoffset = xyoffset;
+    p2DisplayPacket[19].word = registers[7];
+
+    tex1.mmag = 1;
+    tex1.mmin = 1;
+    p2DisplayPacket[20].tex1 = tex1;
+    p2DisplayPacket[21].word = registers[8];
+
+    clamp.field.wms = 1;
+    clamp.field.wmt = 1;
+    p2DisplayPacket[22].word = clamp.word;
+    p2DisplayPacket[23].word = registers[9];
+    p2DisplayPacket[24].word = 0;
+    p2DisplayPacket[25].word = registers[10];
+    n += 26;
+
+    p2GsUvField uv;
+    if (strips > 1) {
+        for (int i = 0; i < strips; i++) {
+            uv.u = (p2ClearWidth * i) << 4;
+            uv.v = p2Display.height << 4;
+            p2DisplayPacket[n].uv = uv;
+            p2DisplayPacket[n + 1].word = spriteRegisters[0];
+            n += 2;
+            p2SetXyz(p2DisplayPacket[n].xyz, origin[0] + ((p2ClearWidth * i) << 4),
+                     (p2Display.height << 4) + origin[1]);
+            p2DisplayPacket[n + 1].word = spriteRegisters[1];
+            n += 2;
+            uv.u = (p2ClearWidth + p2ClearWidth * i) << 4;
+            uv.v = 0;
+            p2DisplayPacket[n].uv = uv;
+            p2DisplayPacket[n + 1].word = spriteRegisters[2];
+            n += 2;
+            p2SetXyz(p2DisplayPacket[n].xyz, origin[0] + ((p2ClearWidth + p2ClearWidth * i) << 4), origin[1]);
+            p2DisplayPacket[n + 1].word = spriteRegisters[3];
+            n += 2;
+        }
+    } else {
+        uv.u = 0;
+        uv.v = (p2DrawBufferHeight(antialias) - 1) << 4;
+        p2DisplayPacket[n].uv = uv;
+        p2DisplayPacket[n + 1].word = spriteRegisters[0];
+        n += 2;
+        p2SetXyz(p2DisplayPacket[n].xyz, origin[0], (p2Display.height << 4) + origin[1]);
+        p2DisplayPacket[n + 1].word = spriteRegisters[1];
+        n += 2;
+        uv.u = (p2DrawBufferWidth(antialias) - 1) << 4;
+        uv.v = 0;
+        p2DisplayPacket[n].uv = uv;
+        p2DisplayPacket[n + 1].word = spriteRegisters[2];
+        n += 2;
+        p2SetXyz(p2DisplayPacket[n].xyz, (p2Display.width << 4) + origin[0], origin[1]);
+        p2DisplayPacket[n + 1].word = spriteRegisters[3];
+        n += 2;
+    }
+
+    programCall.immediate = p2GetVuProgramAddress(p2GsRegisterProgram);
+    p2DisplayPacketCodes(n)[0] = nop;
+    p2DisplayPacketCodes(n)[1] = flusha;
+    p2DisplayPacketCodes(n)[2] = programCall;
+    p2DisplayPacketCodes(n)[3] = flusha;
+    p2DisplayPacketQwc = (unsigned int)(n + 2) >> 1;
 }
 
 void p2InitSwap(void) {
@@ -165,7 +375,7 @@ void p2QueueDisplayPacket(void) {
 
     p2FlushVif1Packet();
     p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-    p2DisplayPacketTag.addr = p2DisplayPacket & ~0xF;
+    p2DisplayPacketTag.addr = (unsigned int)p2DisplayPacket & ~0xF;
     p2DisplayPacketTag.qwc = p2DisplayPacketQwc;
     *(p2DmaTag *)p = p2DisplayPacketTag;
     p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)(p + 4);

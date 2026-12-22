@@ -35,7 +35,7 @@ int igPsx2ParticleArray_Update(igPsx2ParticleArrayDispatchView *self, float time
         *status = 2;
         return 1;
     }
-    DAT_00560668[0]++;
+    g_particleUpdateCount++;
     self->_particleNum = num;
     self->_particleOffset = offset;
     if (self->_context == 0) {
@@ -64,7 +64,7 @@ void igPsx2ParticleArray_Draw(igPsx2ParticleArrayDispatchView *self) {
     }
     float time = self->_currentTime;
     if (!(time <= self->_particleLifeEnd + self->_particleLifetimeEndOffset) || time < self->_particleLifeStart) return;
-    DAT_00560660[0] += self->_particleNum;
+    g_particleCount += self->_particleNum;
     if (p2IsCapabilityEnabled(0x17) != 0) {
         p2DisableCapability(0x17);
     }

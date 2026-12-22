@@ -22,7 +22,7 @@ int igParticleArray_Update(igParticleArrayDispatchView *self, unsigned int num, 
         *status = 2;
         return 1;
     }
-    DAT_00560668[0]++;
+    g_particleUpdateCount++;
     if (self->_context == 0) {
         createContext(self);
         if (self->_context != 0) {
@@ -67,7 +67,7 @@ void igParticleArray_Draw(igParticleArrayDispatchView *self) {
         return;
     }
     self->_context->setVertexArray(self->_internalVertexArray);
-    DAT_00560660[0] += self->_aliveParticleNum;
+    g_particleCount += self->_aliveParticleNum;
     if (self->_pointSpriteInterface != 0) {
         self->_pointSpriteInterface->beginSprites();
         self->_pointSpriteInterface->draw(self->_aliveParticleNum, self->_particleOffset);

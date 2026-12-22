@@ -1,44 +1,43 @@
-igMetaObject *g_igListenerBase_metaObject;
+namespace Gap {
+namespace Opt {
 
-igMetaObject *igListenerBase_GetMetaObject(void)
+igMetaObject *igListenerBase::_Meta;
+
+igMetaObject *igListenerBase::getClassTypeSafe()
 {
-    igMetaObject *g = g_igListenerBase_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        FUN_002272f0();
-    return g_igListenerBase_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igListenerBase_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igListenerBase_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void FUN_002272f0(void)
+void *igListenerBase::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit((igMetaObjectRegisterFunction)igListenerBase_Register);
+    igListenerBase temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igListenerBase_Register(void) {
+void igListenerBase::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igListenerBase::arkRegisterInternal()
+{
     BaseLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igListenerBase_metaObject,
-        (igMetaObjectRegisterFunction)igBase_Register,
-        (igMetaObjectGetFunction)igBase_GetPublishedMetaObject,
-        igListenerBase_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Opt::igBase::arkRegisterInternal,
+        Gap::Opt::igBase::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igListenerBase",
-        0x20, /* instance size */
-        igListenerBase_GetVTable,
+        sizeof(igListenerBase),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igListenerBase_GetMetaObjectFunction(void) {
-    igListenerBase_GetMetaObject();
+}
 }
 

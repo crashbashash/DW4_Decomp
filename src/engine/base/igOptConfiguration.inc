@@ -1,50 +1,50 @@
-igMetaObject *g_igOptConfiguration_metaObject;
+namespace Gap {
+namespace Opt {
 
-igMetaObject *igOptConfiguration_GetOrCreateMetaObject(void) {
-    if (g_igOptConfiguration_metaObject == 0) {
-        g_igOptConfiguration_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igOptConfiguration_metaObject;
-}
+igMetaObject *igOptConfiguration::_Meta;
 
-igMetaObject *igOptConfiguration_GetMetaObject(void)
+igMetaObject *igOptConfiguration::getClassTypeLazy()
 {
-    igMetaObject *g = g_igOptConfiguration_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        FUN_00225ea0();
-    return g_igOptConfiguration_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igOptConfiguration_GetVTable(void) {
-    struct Obj_3 obj;
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igOptConfiguration_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void FUN_00225ea0(void)
+igMetaObject *igOptConfiguration::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit((igMetaObjectRegisterFunction)igOptConfiguration_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igOptConfiguration_Register(void) {
+void *igOptConfiguration::retrieveVTablePointer()
+{
+    igOptConfiguration temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igOptConfiguration::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igOptConfiguration::arkRegisterInternal()
+{
     BaseLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igOptConfiguration_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igOptConfiguration_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igOptConfiguration",
-        8, /* instance size */
-        igOptConfiguration_GetVTable,
+        sizeof(igOptConfiguration),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igOptConfiguration_GetMetaObjectFunction(void) {
-    igOptConfiguration_GetMetaObject();
+}
 }
 

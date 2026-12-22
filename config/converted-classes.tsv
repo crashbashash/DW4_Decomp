@@ -272,7 +272,7 @@ igTextureMatrixAttrPool	Sg
 igTimeAttrPool	Sg
 igVertexBlendMatrixAttrPool	Sg
 igVertexBlendMatrixListAttrPool	Sg
-igNonRefCountedObjectStack	Core
+igNonRefCountedObjectStack	Utils
 igAttrStack	Sg
 igAttrStackList	Sg	igTObjectList<igAttrStack>
 igTransformList	Sg	igTObjectList<igTransform>
@@ -535,3 +535,49 @@ beCriSfpData	Bec
 beTextureCtrlWork	Bec
 beMeterCtrlOneData	Bec
 beSvPlatDataXbox	Bec
+igGenericCapabilityManager	Gfx
+igInterfaced	Opt
+igInterface	Opt
+igBase	Opt
+igOptBase	Opt
+igOptConfiguration	Opt
+igOptInterface	Opt
+igMessageInterface	Opt
+igLogInterface	Opt
+igLockInterface	Opt
+igLockBase	Opt
+igListenerInterface	Opt
+igListenerBase	Opt
+igListenerList	Opt	igTObjectList<igListenerBase>
+igListenerListList	Opt	igTObjectList<igListenerList>
+igMessageBase	Opt
+igMessageList	Opt	igTObjectList<igMessageBase>
+igIterator	Opt
+igIterateGraph	Opt
+igIterateField	Opt
+igIterateDerived	Opt
+igItemBase	Opt
+igCompoundList	Opt
+igItemDataBaseList	Opt
+igItemDataBaseField	Opt
+igItemInterface	Opt
+igFileInfo	Opt
+igFileInfoList	Opt	igTObjectList<igFileInfo>
+igLongStack	Utils
+igMatrixStack	Utils
+igRandomNumber	Utils
+igMersenneTwisterRandomNumber	Utils
+igMatrixObject	Utils
+igMatrixObjectList	Utils	igTObjectList<igMatrixObject>
+igNonRefCountedMatrixObjectList	Utils	igTNonRefCountedObjectList<igMatrixObject>
+igIntObject	Utils
+igFloatObject	Utils
+igBoolObject	Utils
+igDataPumpInterface	Utils
+igDataPump	Utils
+igDataPumpList	Utils	igTObjectList<igDataPump>
+igDataPumpInfo	Utils
+igDataPumpManager	Utils
+igSearchSceneGraph	Gap
+igVec3fList	Math	igTDataList<igVec3f>
+igQuaternionfList	Math	igTDataList<igVec4f>

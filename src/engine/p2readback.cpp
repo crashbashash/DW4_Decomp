@@ -54,23 +54,6 @@ extern p2VifCode p2TextureReadFlush;
 extern p2VifCode p2TextureReadMskpath3;
 extern p2VifCode p2TextureReadNop;
 
-/* GS pixel storage modes. */
-enum {
-    P2_PSM_CT32 = 0x00,
-    P2_PSM_CT24 = 0x01,
-    P2_PSM_CT16 = 0x02,
-    P2_PSM_CT16S = 0x0A,
-    P2_PSM_T8 = 0x13,
-    P2_PSM_T4 = 0x14,
-    P2_PSM_T8H = 0x1B,
-    P2_PSM_T4HL = 0x24,
-    P2_PSM_T4HH = 0x2C,
-    P2_PSM_Z32 = 0x30,
-    P2_PSM_Z24 = 0x31,
-    P2_PSM_Z16 = 0x32,
-    P2_PSM_Z16S = 0x3A
-};
-
 /* The quadwords of `pixels` pixels of a frame buffer format. */
 static inline int p2BufferQwc(int pixels, int psm) {
     switch (psm) {

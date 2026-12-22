@@ -12,7 +12,6 @@ typedef void (*igMetaObjectCallback)();
 typedef igMetaField *(*FieldFactory)(struct igMemoryPoolView *pool);
 
 /* Library front: the register list, its one registrar and the registration latch. */
-extern "C" void igSearchSceneGraph_EnsureRegistered(void);
 extern "C" void SceneSearchLibrary_MarkRegistered(void);
 
 /* The igSearchSceneGraph enum field's metaenum (3 values), created on first use. */
@@ -23,20 +22,12 @@ extern "C" void SceneSearchLibrary_MarkRegistered(void);
 extern "C" int FUN_00238d70(void);
 
 /* igSearchSceneGraph: an igNamedObject, 0x1C bytes. */
-extern "C" igMetaObject *igSearchSceneGraph_GetMetaObject(void);
-extern "C" int igSearchSceneGraph_GetVTable(void);
-extern "C" CallbackArray *igSearchSceneGraph_Register(void);
-extern "C" void igSearchSceneGraph_GetMetaObjectFunction(void);
-extern "C" void igSearchSceneGraph_InitFields(void);
-extern "C" igMetaObject *igSearchSceneGraph_GetMeta(void);
 
 /* GetVTable's stack instance and its member destructors. */
-struct SearchSceneGraphFrame { int *vt; int f4; int f8; int fC; int f10; int f14; int f18; int f1C; };
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMetaField.h"
-extern "C" int g_igSearchSceneGraph_vtable[4];
 
 struct RefCounted { int w0; int refs; };
 /* An animation combiner's hierarchy: slots 22 and 23 count its bones and its blend matrices. */

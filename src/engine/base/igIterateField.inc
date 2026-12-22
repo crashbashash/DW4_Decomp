@@ -1,101 +1,70 @@
-igMetaObject *g_igIterateField_metaObject;
-igMetaField *g_igIterateField_iteratedMetaField;
-igMetaField *g_igIterateField_currentMetaField;
+namespace Gap {
+namespace Opt {
 
-void *igIterateField_Create(int arg0) {
-    FUN_002278a0();
-    return igMetaObject_CreateInstance(g_igIterateField_metaObject, (igMemoryPoolView *)arg0);
-}
+igMetaObject *igIterateField::_Meta;
+igMetaField *igIterateField::k_iterated;
+igMetaField *igIterateField::k_current;
 
-igMetaObject *igIterateField_GetMetaObject(void)
+igIterateField *igIterateField::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igIterateField_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        FUN_002278a0();
-    return g_igIterateField_metaObject;
+    arkRegister();
+    return (igIterateField *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igIterateField_GetVTable(void) {
-    union U_4 u;
-    int t;
-    char *ps;
-    int *p;
-    int *q;
-    int v;
-    igObject_InitHeader((igObject *)u.b);
-    u.vt = (int)&g_igIterateField_vtable[0];
-    ps = &u.b[8];
-    *(int *)ps = 0;
-    t = *(int *)&u.b[g_objectSystem->vtableProbeOffset];
-    u.vt = (int)&g_igIterateField_vtable[0];
-    if (ps != 0) {
-        p = *(int **)ps;
-        if (p != 0) {
-            v = p[1] - 1;
-            p[1] = v;
-            if ((p[1] & 0x7fffff) == 0) {
-                igObject_Destroy((igObject *)p);
-            }
-        }
-    }
-    return t;
-}
-
-void FUN_002278a0(void)
+igMetaObject *igIterateField::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit((igMetaObjectRegisterFunction)igIterateField_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igIterateField_callbackList[] = { igMetaObject_EnsureRegistered, 0 };
+void *igIterateField::retrieveVTablePointer()
+{
+    igIterateField temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igIterateField_Register(void) {
+void igIterateField::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igIterateField::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { igMetaObject_EnsureRegistered, 0 };
+
     BaseLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igIterateField_metaObject,
-        (igMetaObjectRegisterFunction)igIterator_Register,
-        (igMetaObjectGetFunction)igIterator_GetPublishedMetaObject,
-        igIterateField_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Opt::igIterator::arkRegisterInternal,
+        Gap::Opt::igIterator::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igIterateField",
-        0x10, /* instance size */
-        igIterateField_GetVTable,
-        &igIterateField_InitFields,
-        0, /* extra callback item */
-        (igMetaObjectCallback *)g_igIterateField_callbackList /* callback list */
+        sizeof(igIterateField),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void igIterateField_GetMetaObjectFunction(void) {
-    igIterateField_GetMetaObject();
+void igIterateField::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_iterated", "_current" };
+    static igMetaField **enumStorage[] = { &k_iterated, &k_current };
+    static int offsets[] = { 8, 12 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)igMetaObject_GetOrCreateMetaObject();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igIterateField_ctorTable[] = {
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-};
-static const char *g_igIterateField_fieldTable[] = {
-    "_iterated",
-    "_current",
-};
-static igMetaField **g_igIterateField_fieldHandles[] = {
-    &g_igIterateField_iteratedMetaField,
-    &g_igIterateField_currentMetaField,
-};
-static int g_igIterateField_fieldOffsets[] = {
-    8,
-    12,
-};
-
-void igIterateField_InitFields(void) {
-    int base;
-    void *field;
-    igMetaObject *meta;
-
-    meta = g_igIterateField_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_igIterateField_ctorTable, 2);
-    field = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)field)->_metaObject = (int)igMetaObject_GetOrCreateMetaObject();
-    igMetaObject_NameFields(meta, g_igIterateField_fieldTable, g_igIterateField_fieldHandles, g_igIterateField_fieldOffsets, base);
+}
 }
 

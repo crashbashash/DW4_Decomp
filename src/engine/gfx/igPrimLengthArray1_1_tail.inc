@@ -121,7 +121,7 @@ void igVertexArray1_1::checkVDataSize()
 }
 
 /* Population count. */
-int FUN_0015e130(unsigned int v)
+int igVertexArray1_1_CountBits(unsigned int v)
 {
     int n = 0;
     while (v) {
@@ -134,7 +134,7 @@ int FUN_0015e130(unsigned int v)
 
 /* The vertex format a pre-1.1 vertex array's `_vtype` word describes: two bits each for positions and normals,
  * four for colours, and one bit per texture coordinate set, blend weight and blend index. */
-igVertexFormat FUN_0015e160(unsigned int vtype) {
+igVertexFormat igVertexArray1_1_GetFormatFromType(unsigned int vtype) {
     unsigned int flags;
     unsigned int count;
     flags = 0;
@@ -153,17 +153,17 @@ igVertexFormat FUN_0015e160(unsigned int vtype) {
     } else {
         flags &= ~4;
     }
-    count = FUN_0015e130(vtype & 0xF0000);
+    count = igVertexArray1_1_CountBits(vtype & 0xF0000);
     count &= 0xFF;
     count <<= 16;
     flags &= 0xFFF0FFFF;
     flags |= count;
-    count = FUN_0015e130(vtype & 0xF00);
+    count = igVertexArray1_1_CountBits(vtype & 0xF00);
     count &= 0xFF;
     count <<= 4;
     flags &= ~0xF0;
     flags |= count;
-    count = FUN_0015e130(vtype & 0xF000);
+    count = igVertexArray1_1_CountBits(vtype & 0xF000);
     count &= 0xFF;
     count <<= 8;
     flags &= ~0xF00;
@@ -176,7 +176,7 @@ namespace Gfx {
 
 unsigned int igVertexArray1_1::configure(unsigned int vertexFormatFlags, unsigned int vertexCount, unsigned int usageFlags, igVisualContext *context)
 {
-    igVertexFormat vertexFormat = FUN_0015e160(vertexFormatFlags);
+    igVertexFormat vertexFormat = igVertexArray1_1_GetFormatFromType(vertexFormatFlags);
     return configure(vertexFormat, vertexCount, usageFlags, context);
 }
 
@@ -191,7 +191,7 @@ void igVertexArray1_1::userMakeConcrete(igMetaObject *meta)
     void *source;
     unsigned int vertexCount;
     void ***streams;
-    igVertexFormat vertexFormat = FUN_0015e160(_vtype);
+    igVertexFormat vertexFormat = igVertexArray1_1_GetFormatFromType(_vtype);
     unsigned int j;
     int offset;
 
@@ -625,7 +625,7 @@ unsigned int igVertexArray1_1::allocateAbstractBiNormalsAndTangentsMemory()
 }
 
 /* Whether `data` holds component `type` number `index`; the last parameter is unused. */
-static int FUN_0015f430(void *object, int type, int index, int unused) {
+static int igVertexData_MatchesComponent(void *object, int type, int index, int unused) {
     igVertexData *data = (igVertexData *)object;
     if (type == data->_componentType) {
         if ((unsigned int)index == data->_componentIndex) {
@@ -636,7 +636,7 @@ static int FUN_0015f430(void *object, int type, int index, int unused) {
 }
 
 /* Whether `data` holds component `type` number `index` with `userID`. */
-static int FUN_0015f460(void *object, int type, int index, int userID)
+static int igVertexData_MatchesUserID(void *object, int type, int index, int userID)
 {
     igVertexData *data = (igVertexData *)object;
     if (type == data->_componentType)
@@ -651,23 +651,23 @@ static int FUN_0015f460(void *object, int type, int index, int userID)
 }
 
 /* The first vertex data of the list holding component `type` number `index`, or 0. */
-igVertexData *FUN_0015f4a0(igVertexDataList *list, int type, unsigned int index) {
+igVertexData *igVertexDataList_FindVertexData(igVertexDataList *list, int type, unsigned int index) {
     igVertexData *found = 0;
     int i;
     for (i = 0; i < list->_count; i++) {
         igVertexData *item = ((igVertexData **)list->_data)[i];
-        if (FUN_0015f430(item, type, index, 0) != 0) { found = item; break; }
+        if (igVertexData_MatchesComponent(item, type, index, 0) != 0) { found = item; break; }
     }
     return found;
 }
 
 /* The first vertex data of the list holding component `type` number `index` with `userID`, or 0. */
-igVertexData *FUN_0015f510(igVertexDataList *list, int type, int userID, int index) {
+igVertexData *igVertexDataList_FindVertexDataByUserID(igVertexDataList *list, int type, int userID, int index) {
     igVertexData *found = 0;
     int i;
     for (i = 0; i < list->_count; i++) {
         igVertexData *data = ((igVertexData **)list->_data)[i];
-        if (FUN_0015f460(data, type, index, userID)) { found = data; break; }
+        if (igVertexData_MatchesUserID(data, type, index, userID)) { found = data; break; }
     }
     return found;
 }

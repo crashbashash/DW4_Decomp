@@ -1851,6 +1851,7 @@ igPsx2VertexArray1_1	virtual void reset();
 igPsx2VertexArray1_1	protected: void allocateBlendedVertexLists();
 igPsx2VertexArray1_1	protected: void freeBlendedVertexLists();
 igPsx2VertexArray1_1	public: void blendVertices(unsigned int blendIndex, const igMatrix44f *blendMatrices, const igMatrix44f *inverseTranspose, void **blendedPositions, void **blendedNormals, unsigned int matrixCount);
+igPsx2VertexArray1_1	void setWaitSequence(int sequence);
 igRegistryValue	IG_OBJECT_DEFINE(igRegistryValue)
 igRegistryValue	static igMetaField *k_section;
 igRegistryValue	static igMetaField *k_value;
@@ -2401,7 +2402,10 @@ igPsx2ImageConvert	static void la_88_To_la_44(unsigned char *dest, const unsigne
 igPsx2ImageConvert	static void la_88_To_rgba_8888(unsigned char *dest, const unsigned char *source, int nSample, void *misc);
 igPsx2ImageConvert	static void la_88_To_pal_8(unsigned char *dest, const unsigned char *source, int nSample, void *misc);
 igPsx2ImageConvert	static void la_88_To_pal_4(unsigned char *dest, const unsigned char *source, int nSample, void *misc);
+igPsx2ImageConvert	static void la_44_To_pal_8(unsigned char *dest, const unsigned char *source, int nSample, void *misc);
 igPsx2ImageConvert	static void la_44_To_pal_4(unsigned char *dest, const unsigned char *source, int nSample, void *misc);
+igPsx2ImageConvert	static void luminance_8_To_pal_8(unsigned char *dest, const unsigned char *source, int nSample, void *misc);
+igPsx2ImageConvert	static void alpha_8_To_pal_8(unsigned char *dest, const unsigned char *source, int nSample, void *misc);
 igPsx2ImageConvert	static void alpha_8_To_pal_4(unsigned char *dest, const unsigned char *source, int nSample, void *misc);
 igImageLoader	IG_ABSTRACT_OBJECT_DEFINE(igImageLoader)
 igImageLoader	public: virtual bool load(igStringObj *fileName, igImage *image) = 0;
@@ -3442,6 +3446,32 @@ igPsx2VisualContext	void resetStatisticCaptures();
 igPsx2VisualContext	void releaseStatisticCaptures(int keepStorage);
 igPsx2VisualContext	void printStatisticCapture(StatisticsCapture *capture);
 igPsx2VisualContext	void loadStatisticCaptures();
+igPsx2VisualContext	void initializeRenderDestinations();
+igPsx2VisualContext	void uninitializeRenderDestinations(int keepPool);
+igPsx2VisualContext	void setClearType(int type);
+igPsx2VisualContext	void updateScissor();
+igPsx2VisualContext	void uninitializeRenderLists(int keepPool);
+igPsx2VisualContext	void setRenderListMode(int mode);
+igPsx2VisualContext	void beginDisplayList();
+igPsx2VisualContext	void endDisplayList();
+igPsx2VisualContext	void drawVertices(unsigned int count, int first, const float *positions, const float *normals, int (*draw)(...), int (*drawIndexed)(...));
+igPsx2VisualContext	void setMultiPassTexCoordArrays(int first);
+igPsx2VisualContext	void initializeState();
+igPsx2VisualContext	void setBlendingStageFunc(IG_GFX_BLENDING_FUNCTION source, IG_GFX_BLENDING_FUNCTION destination, unsigned char blendConstant, int stage);
+igPsx2VisualContext	void updateAlphaTest();
+igPsx2VisualContext	void setClippingType(int type);
+igPsx2VisualContext	void updateDepthFunction();
+igPsx2VisualContext	void setMultiPassCount(int passCount);
+igPsx2VisualContext	int prepareVertexArray(int *positions, int *normals, int displayList, int renderList);
+igPsx2VisualContext	int prepareVertexStream(igPsx2VertexStream *stream, bool *fixedPointWeights);
+igPsx2VisualContext	bool bindVertexData(igVertexDataList *vertexData, int firstVertex, int *positions, int *normals, int *colors, int *texCoords);
+igPsx2VisualContext	bool bindSpriteData(igVertexDataList *vertexData, int firstVertex, int *spriteSizes, int *texCoords);
+igPsx2VisualContext	void bindMultiPassTexCoords(igVertexDataList *vertexData, int firstVertex);
+igPsx2VisualContext	void drawVertexData(igVertexDataList *vertexData, int primitive, int count, int firstVertex, int stripOffset, bool fixedPointWeights);
+igPsx2VisualContext	void drawVertexArray2(int primitive, unsigned int count, int vertexOffset, int primitiveOffset);
+igPsx2VisualContext	void computeBlendingInverseTranspose();
+igPsx2VisualContext	void blendVertexStream(igPsx2VertexStream *stream, int count);
+igPsx2VisualContext	void blendVertexData(igVertexData *srcPositions, igVertexData *outPositions, igVertexData *srcNormals, igVertexData *outNormals, igVertexData *weights, igVertexData *indices, unsigned int weightCount);
 igView	IG_ABSTRACT_OBJECT_DEFINE(igView)
 igView	protected: static igMetaField *k_model;
 igView	public: inline igModel *getModel() const { return _model; }
@@ -4166,6 +4196,7 @@ igRenderPackage	static igMetaField *k_geomAttrs;
 igRenderPackage	static igMetaField *k_sortingCache;
 igRenderPackage	static igMetaField *k_distance;
 igRenderPackage	static igMetaField *k_theMass;
+igRenderPackage	void build(igGeometry *geom, igAttrStackManager *amgr);
 igRenderPackageList	IG_OBJECT_DEFINE(igRenderPackageList)
 igRenderPackagePool	IG_OBJECT_DEFINE(igRenderPackagePool)
 igMatrixObjectPool	IG_OBJECT_DEFINE(igMatrixObjectPool)
@@ -4391,6 +4422,7 @@ igSorter	static igMetaField *k_printOutputState;
 igSorter	virtual void userConstruct(int flag);
 igSorter	virtual igDisplayListAttr *getOutput(igAttrStackManager *amgr);
 igSorter	virtual void reset();
+igSorter	void addGeometry(igGeometry *geom, igAttrStackManager *amgr);
 igSorter	void sequentialStateReduce(igRenderPackageList *plist, igIntList *plistIndices, igDisplayListAttr *result, igAttrStackManager *amgr);
 igSorter	void endCompoundRenderPackage();
 igAttrStackManager	IG_OBJECT_DEFINE(igAttrStackManager)
@@ -5968,3 +6000,178 @@ beSvPlatDataXbox	static igMetaField *k_imageSize;
 beSvPlatDataXbox	static igMetaField *k_image;
 beSvPlatDataXbox	static igMetaField *k_saveDataSize;
 beSvPlatDataXbox	static igMetaField *k_dataOffSet;
+igGenericCapabilityManager	IG_OBJECT_DEFINE(igGenericCapabilityManager)
+igGenericCapabilityManager	virtual int getCapability(IG_GFX_CAPABILITY which) const;
+igInterfaced	IG_ABSTRACT_OBJECT_DEFINE(igInterfaced)
+igInterfaced	private: static igMetaField *k_optInterface;
+igInterfaced	static igMetaField *k_itemInterface;
+igInterfaced	static igMetaField *k_listenerInterface;
+igInterfaced	static igMetaField *k_messageInterface;
+igInterfaced	static igMetaField *k_lockInterface;
+igInterfaced	static igMetaField *k_logInterface;
+igInterfaced	public: virtual void printf(const char *format, ...);
+igInterfaced	virtual int fflush(void *stream);
+igInterfaced	virtual void setVerbose();
+igInterfaced	virtual void setSilent();
+igInterfaced	protected: void setupInterfaced(igInterfaced *interfaced);
+igInterface	IG_OBJECT_DEFINE(igInterface)
+igBase	IG_ABSTRACT_OBJECT_DEFINE(igBase)
+igOptBase	IG_ABSTRACT_OBJECT_DEFINE(igOptBase)
+igOptBase	private: static igMetaField *k_registry;
+igOptBase	static igMetaField *k_configuration;
+igOptConfiguration	IG_OBJECT_DEFINE(igOptConfiguration)
+igOptConfiguration	public: virtual igMemoryPoolView *getCreationMemoryPool(const igOptBase *opt) const;
+igOptInterface	IG_OBJECT_DEFINE(igOptInterface)
+igOptInterface	private: static igMetaField *k_optimizationList;
+igOptInterface	static igMetaField *k_filePath;
+igOptInterface	static igMetaField *k_file;
+igOptInterface	static igMetaField *k_disabledInfos;
+igOptInterface	public: virtual void setOptStatus(int current, int total);
+igOptInterface	virtual void getOptStatus(int &current, int &total);
+igOptInterface	virtual bool getOptCancelState();
+igOptInterface	virtual void setOptCancelState(bool cancel);
+igOptInterface	virtual void setOptStatusTitle(const char *title);
+igOptInterface	virtual igStringRef getOptStatusTitle();
+igOptInterface	protected: virtual void initDefaults();
+igOptInterface	virtual void resetFields(int flag);
+igOptInterface	virtual void releaseDefaults();
+igMessageInterface	IG_OBJECT_DEFINE(igMessageInterface)
+igMessageInterface	private: static igMetaField *k_messages;
+igMessageInterface	public: virtual void resetFields(int flag);
+igLogInterface	IG_OBJECT_DEFINE(igLogInterface)
+igLogInterface	private: static igMetaField *k_verbose;
+igLogInterface	public: virtual int fflush(void *stream);
+igLogInterface	virtual int vprintf(const char *format, va_list args);
+igLockInterface	IG_OBJECT_DEFINE(igLockInterface)
+igLockInterface	private: static igMetaField *k_objectCacheNames;
+igLockInterface	static igMetaField *k_objectCacheValids;
+igLockInterface	static igMetaField *k_objectCacheLists;
+igLockInterface	public: virtual int isLocked(igObject *instance);
+igLockBase	IG_ABSTRACT_OBJECT_DEFINE(igLockBase)
+igListenerInterface	IG_OBJECT_DEFINE(igListenerInterface)
+igListenerInterface	private: static igMetaField *k_instances;
+igListenerInterface	static igMetaField *k_instancesListener;
+igListenerInterface	static igMetaField *k_types;
+igListenerInterface	static igMetaField *k_typesListener;
+igListenerInterface	public: virtual void resetFields(int flag);
+igListenerBase	IG_OBJECT_DEFINE(igListenerBase)
+igListenerBase	public: virtual igObject *getListenedInstance();
+igListenerBase	virtual igMetaObject *getListenedType();
+igListenerBase	virtual void dispatch(igMessageBase *message);
+igListenerList	IG_OBJECT_DEFINE(igListenerList)
+igListenerListList	IG_OBJECT_DEFINE(igListenerListList)
+igMessageBase	IG_OBJECT_DEFINE(igMessageBase)
+igMessageList	IG_OBJECT_DEFINE(igMessageList)
+igIterator	IG_ABSTRACT_OBJECT_DEFINE(igIterator)
+igIterateGraph	IG_OBJECT_DEFINE(igIterateGraph)
+igIterateGraph	private: static igMetaField *k_currentPath;
+igIterateGraph	static igMetaField *k_currentIndices;
+igIterateGraph	static igMetaField *k_actorSkinIterationState;
+igIterateGraph	public: Gap::Sg::igNode *begin(Gap::Sg::igNode *node);
+igIterateGraph	Gap::Sg::igNode *beginOfType(Gap::Sg::igNode *node, igMetaObject *meta);
+igIterateGraph	Gap::Sg::igNode *getCurrent();
+igIterateGraph	int next();
+igIterateGraph	int isNotLast();
+igIterateGraph	Gap::Sg::igNode *getNextOfType(igMetaObject *meta);
+igIterateGraph	Gap::Sg::igNode *getNext();
+igIterateField	IG_OBJECT_DEFINE(igIterateField)
+igIterateField	private: static igMetaField *k_iterated;
+igIterateField	static igMetaField *k_current;
+igIterateDerived	IG_OBJECT_DEFINE(igIterateDerived)
+igIterateDerived	private: static igMetaField *k_iterated;
+igIterateDerived	static igMetaField *k_current;
+igItemBase	IG_ABSTRACT_OBJECT_DEFINE(igItemBase)
+igCompoundList	IG_OBJECT_DEFINE(igCompoundList)
+igCompoundList	private: static igMetaField *k_count;
+igCompoundList	static igMetaField *k_capacity;
+igCompoundList	static igMetaField *k_data;
+igItemDataBaseList	IG_OBJECT_DEFINE(igItemDataBaseList)
+igItemDataBaseList	private: static igMetaField *k_data;
+igItemDataBaseList	public: virtual void destructFields();
+igItemDataBaseList	virtual void trimCapacity();
+igItemDataBaseField	IG_OBJECT_DEFINE(igItemDataBaseField)
+igItemDataBaseField	IG_METAFIELD_SETUP(igItemDataBaseField)
+igItemDataBaseField	public: virtual void initDefaults();
+igItemDataBaseField	virtual unsigned short computeSize();
+igItemDataBaseField	static void arkRegisterCompoundFields(igMetaFieldList *fieldList);
+igItemInterface	IG_OBJECT_DEFINE(igItemInterface)
+igItemInterface	private: static igMetaField *k_itemDataBaseList;
+igItemInterface	static igMetaField *k_metaList;
+igItemInterface	static igMetaField *k_itemList;
+igItemInterface	static igMetaField *k_itemNameList;
+igItemInterface	static igMetaField *k_currentKnownItem;
+igItemInterface	public: virtual void resetFields(int flag);
+igItemInterface	virtual igSmartPointer<igItemBase> createItemBase(const igStringRef &itemName, igMetaObject *meta);
+igItemInterface	virtual igSmartPointer<igItemBase> createItemBase(igMetaObject *itemType, igMetaObject *meta);
+igItemInterface	virtual void appendInterfaceForType(const igStringRef &interfaceName, igMetaObject *interfaced, igMetaObject *item);
+igItemInterface	virtual void appendInterfaceForTypes(const igStringRef &interfaceName, igMetaObject *interfaced, igMetaObject *item);
+igItemInterface	void updateItemList();
+igFileInfo	IG_OBJECT_DEFINE(igFileInfo)
+igFileInfo	private: static igMetaField *k_externalEntryList;
+igFileInfo	static igMetaField *k_infoList;
+igFileInfo	static igMetaField *k_fileInfoList;
+igFileInfo	static igMetaField *k_cachedFile;
+igFileInfoList	IG_OBJECT_DEFINE(igFileInfoList)
+igLongStack	IG_OBJECT_DEFINE(igLongStack)
+igLongStack	private: static igMetaField *k_data;
+igLongStack	public: virtual void trimCapacity();
+igMatrixStack	IG_OBJECT_DEFINE(igMatrixStack)
+igMatrixStack	private: static igMetaField *k_data;
+igMatrixStack	public: virtual void trimCapacity();
+igMatrixStack	int pushPreMultiply(const float *matrix);
+igMatrixStack	int pushPostMultiply(const float *matrix);
+igMatrixStack	void preMultiply(const float *matrix);
+igMatrixStack	void postMultiply(const float *matrix);
+igRandomNumber	IG_ABSTRACT_OBJECT_DEFINE(igRandomNumber)
+igRandomNumber	public: virtual void seed(unsigned int seed) = 0;
+igRandomNumber	virtual unsigned int getNumber() = 0;
+igMersenneTwisterRandomNumber	IG_OBJECT_DEFINE(igMersenneTwisterRandomNumber)
+igMersenneTwisterRandomNumber	private: static igMetaField *k_mti;
+igMersenneTwisterRandomNumber	static igMetaField *k_mt;
+igMersenneTwisterRandomNumber	public: virtual void resetFields(int flag);
+igMersenneTwisterRandomNumber	virtual void seed(unsigned int seed);
+igMersenneTwisterRandomNumber	virtual unsigned int getNumber();
+igMersenneTwisterRandomNumber	unsigned int getNumberNonVirtual();
+igMatrixObject	IG_OBJECT_DEFINE(igMatrixObject)
+igMatrixObject	private: static igMetaField *k_m;
+igMatrixObjectList	IG_OBJECT_DEFINE(igMatrixObjectList)
+igNonRefCountedMatrixObjectList	IG_OBJECT_DEFINE(igNonRefCountedMatrixObjectList)
+igIntObject	IG_OBJECT_DEFINE(igIntObject)
+igIntObject	private: static igMetaField *k_value;
+igFloatObject	IG_OBJECT_DEFINE(igFloatObject)
+igFloatObject	private: static igMetaField *k_value;
+igBoolObject	IG_OBJECT_DEFINE(igBoolObject)
+igBoolObject	private: static igMetaField *k_value;
+igDataPumpInterface	IG_ABSTRACT_OBJECT_DEFINE(igDataPumpInterface)
+igDataPumpInterface	public: virtual igMetaField *getOutputField() = 0;
+igDataPumpInterface	virtual void update(long long time) = 0;
+igDataPump	IG_OBJECT_DEFINE(igDataPump)
+igDataPump	private: static igMetaField *k_destObj;
+igDataPump	static igMetaField *k_destMeta;
+igDataPump	static igMetaField *k_destMetaClassName;
+igDataPump	static igMetaField *k_destMetaFieldName;
+igDataPump	static igMetaField *k_dpi;
+igDataPump	public: virtual void userPreWrite();
+igDataPump	virtual void userPostLoad();
+igDataPump	void setDestByFieldName(const igSmartPointer<Gap::Core::igObject> &destObj, const char *destName);
+igDataPump	void setDataPumpInterface(const igSmartPointer<igDataPumpInterface> &dpi);
+igDataPump	int update(long long time);
+igDataPumpList	IG_OBJECT_DEFINE(igDataPumpList)
+igDataPumpInfo	IG_OBJECT_DEFINE(igDataPumpInfo)
+igDataPumpInfo	private: static igMetaField *k_dataPumpList;
+igDataPumpInfo	public: igDataPumpList *getList();
+igDataPumpInfo	int append(igDataPump *pump);
+igDataPumpManager	IG_OBJECT_DEFINE(igDataPumpManager)
+igDataPumpManager	private: static igMetaField *k_dataPumpList;
+igDataPumpManager	public: int update(long long time);
+igDataPumpManager	int appendList(igDataPumpList *list);
+igDataPumpManager	int appendInfo(igDataPumpInfo *info);
+igSearchSceneGraph	IG_OBJECT_DEFINE(igSearchSceneGraph)
+igSearchSceneGraph	private: static igMetaField *k_iterateGraph;
+igSearchSceneGraph	static igMetaField *k_searchString;
+igSearchSceneGraph	static igMetaField *k_searchMeta;
+igSearchSceneGraph	static igMetaField *k_nextOfTypeCode;
+igVec3fList	IG_OBJECT_DEFINE(igVec3fList)
+igVec3fList	private: static igMetaField *k_data;
+igQuaternionfList	IG_OBJECT_DEFINE(igQuaternionfList)
+igQuaternionfList	private: static igMetaField *k_data;

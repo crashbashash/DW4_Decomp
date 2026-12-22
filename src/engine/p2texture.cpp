@@ -25,7 +25,6 @@ void p2SetTextureAlpha(char alpha0, unsigned char alpha1, int expandAlpha);
 /* Selects the mipmap levels (the textures after the first of a binding) for the draws. */
 void p2SetTextureMipmapLevels(P2Texture **levels, int palettedStages);
 void p2UploadTextures(P2Texture **list, int count);
-int p2Log2(int value);
 void p2PlaceTextureBlock(P2Texture *texture, P2Texture *block, int address);
 P2Texture *p2FindTextureSpace(P2Texture *texture, int *address, int fenced, long long *drawSequence);
 int p2AllocTextureMemory(P2Texture *texture);
@@ -292,7 +291,7 @@ void p2SetTextureMipmapLevels(P2Texture **levels, int palettedStages) {
         p2CurrentGsRegisters->tex1[1].field.mxl = last + 1;
         p2CurrentGsRegisters->tex1[1].field.mtba = 0;
     }
-    p2CurrentGsRegisters->f264[1] = 0;
+    p2CurrentGsRegisters->texflush = 0;
     if (p2CurrentProgram == 0) {
         p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
         p2GsDirtyRegisters |= 0x42802000;
@@ -1271,7 +1270,7 @@ static inline void p2ClearPalettedStage(int program) {
  * rest of its chain) to program `program`: fences what the program had bound, uploads the levels
  * that are not in VRAM, selects the texture and makes the draws wait for the uploads. Returns 0
  * when a level found no VRAM. */
-int FUN_0020bb20(void *list, int program, int deferred) {
+int p2BindTexture(void *list, int program, int deferred) {
     P2Texture **textures = (P2Texture **)list;
     int stage;
     int uploadCount;

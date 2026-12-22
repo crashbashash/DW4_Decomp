@@ -400,16 +400,19 @@ void igSorter::reset() {
 }
 
 extern "C" void FUN_00190200(void *bound, float *center);
-extern "C" void igSorter_FillRenderPackage(igRenderPackage *package, igGeometry *geometry, igAttrStackManager *manager);
-typedef igTDataList<igAttr *> AttrPointerList;
+
+namespace Gap {
+namespace Sg {
+
+/* The stack of an attribute class; its override or top attribute, else its default; its top attribute, else none. */
 static inline igAttrStack *attrStackOf(igAttrStackManager *manager, igMetaObject *meta) {
-    return ((igAttrStack **)((igAttrStackList *)manager->_attrStacks)->_data)[((int *)manager->_attrStackIndexTable)[meta->_id]];
+    return ((igAttrStack **)manager->_attrStacks->_data)[manager->_attrStackIndexTable[meta->_id]];
 }
 
 static inline igAttr *currentAttr(igAttrStack *stack) {
     if (stack->_cachedOverride >= 0) return ((igAttr **)stack->_data)[stack->_cachedOverride];
     if (stack->_count != 0) return ((igAttr **)stack->_data)[(unsigned int)(stack->_count - 1)];
-    return (igAttr *)stack->_default;
+    return stack->_default;
 }
 
 static inline igAttr *lastAttr(igAttrStack *stack) {
@@ -421,7 +424,7 @@ static inline igAttr *lastAttr(igAttrStack *stack) {
 static inline igRenderPackage *nextPackage(igRenderPackagePool *pool) {
     int index;
     if (pool->_freeIndex >= pool->_count) {
-        igObjectPool_Grow((igObjectPool *)pool, (igObject *(*)(int))&Gap::Sg::igRenderPackage::_instantiateFromPool);
+        igObjectPool_Grow((::igObjectPool *)pool, (::igObject *(*)(int))&igRenderPackage::_instantiateFromPool);
     }
     index = pool->_freeIndex;
     pool->_freeIndex = index + 1;
@@ -430,402 +433,177 @@ static inline igRenderPackage *nextPackage(igRenderPackagePool *pool) {
 
 /* Sorts a geometry into the render packages: straight into the display list when nothing needs sorting, else into
  * the cached package or a new one, with its view distance when packages are sorted by depth.
- * A geometry flagged 0xC appends its set attribute (which takes the geometry's attribute list on first use), any
- * other its attributes: one or two singly, more through append4.
- * matching construct: saved-register colours of the appends (simplify order follows the allocator ids, K = 25).
- * Each append is the kit's igTDataList<T>::append(const T &) written out. In the three
- * geometry appends `attributes`, `firstCount` (the count of the first of the two-attribute appends, the one count
- * that is live beside `attributes`) and `retained` are declared ahead of `list`, which is declared at its
- * assignment: their ids fall below the list's, they are pushed before it and it before the appended values, so
- * the values colour s0, the list s1 and the counts s2 as in retail. With the list declared first, one count
- * variable for all four appends, or the list as an inline's parameter, the list is pushed last and takes s0. */
-void FUN_001db720(igSorter *sorter, igGeometry *geometry, igAttrStackManager *manager) {
-    bool transparent;
-    bool sortByDistance;
-    igRenderPackage *package;
-    if (geometry == 0) {
-        igSorter_CloseDisplayList(sorter, (int)manager);
+ * A geometry drawn through a render list appends its set attribute (which takes the geometry's attribute list on first
+ * use), any other its attributes. */
+void igSorter::addGeometry(igGeometry *geom, igAttrStackManager *amgr) {
+    if (geom == 0) {
+        igSorter_CloseDisplayList(this, (int)amgr);
         return;
     }
-    if (manager == 0) {
+    if (amgr == 0) {
         return;
     }
-    transparent = false;
-    if (sorter->_mode & 0xD) {
+    bool transparent = false;
+    if (_mode & (SORT_TRANSPARENT | SORT_TRANSPARENT_DISTANCE | SORT_TRANSPARENT_TEXTURE)) {
         static igMetaObject *blendMeta = Gap::Attrs::igBlendStateAttr::getClassTypeSafe();
-        if (((igBlendStateAttr *)currentAttr(attrStackOf(manager, blendMeta)))->_enabled == 1) {
+        if (((igBlendStateAttr *)currentAttr(attrStackOf(amgr, blendMeta)))->_enabled == 1) {
             transparent = true;
         }
     }
-    if (sorter->_forceNoSeparate) {
+    if (_forceNoSeparate) {
         transparent = true;
     }
-    if (!(sorter->_mode & 0x72) && !sorter->_isCompoundPackageOpen && !transparent) {
-        AttrPointerList *attributes;
-        int firstCount;
-        igObject *retained;
-        ((Gap::Sg::igAttrStackManager *)manager)->flushUpdateAttrsNoReset((Gap::Attrs::igNonRefCountedAttrList *)((igDisplayListAttr *)sorter->_dlist)->_contents);
-        AttrPointerList *list = (AttrPointerList *)((igDisplayListAttr *)sorter->_dlist)->_contents;
-        if (geometry->_flags & 0xC) {
-            igGeometrySetAttr *set = *(igGeometrySetAttr **)((char *)geometry + ((igMetaField *)DAT_00562768[0])->_offset);
-            if (set->_geometryAttrList == 0) {
-                retained = (igObject *)geometry->_attributes;
-                if (retained != 0) {
-                    retained->_refCount = retained->_refCount + 1;
-                }
-                igObject::release((igObject *)set->_geometryAttrList);
-                set->_geometryAttrList = (int)retained;
+    if (!(_mode & (PACKAGE_OPAQUE | SORT_OPAQUE)) && !_isCompoundPackageOpen && !transparent) {
+        amgr->flushUpdateAttrsNoReset(_dlist->_contents);
+        igNonRefCountedAttrList *list = _dlist->_contents;
+        if (geom->_flags & (igNode::USE_RENDER_LIST | igNode::USE_RENDER_LIST_DELETE_ORIGINAL)) {
+            igGeometrySetAttr *geoSet = geometrySetOf(geom);
+            if (geoSet->_geometryAttrList == 0) {
+                geoSet->_geometryAttrList = (igGeometryAttrList *)geom->getAttrs();
             }
-            {
-                int count;
-                igAttr *item = (igAttr *)set;
-                count = list->getCount();
-                if (count < list->_capacity) {
-                    list->_count++;
-                } else {
-                    ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igAttr *));
-                }
-                list->_data[count] = item;
-            }
+            list->append(geoSet);
         } else {
-            attributes = (AttrPointerList *)geometry->_attributes;
-            switch (attributes->_count) {
+            igAttrList *const attributes = geom->getAttrs();
+            switch (attributes->getCount()) {
             case 1:
-                {
-                    int count;
-                    igAttr *item = attributes->_data[0];
-                    count = list->getCount();
-                    if (count < list->_capacity) {
-                        list->_count++;
-                    } else {
-                        ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igAttr *));
-                    }
-                    list->_data[count] = item;
-                }
+                list->append(attributes->get(0));
                 break;
             case 2:
-                {
-                    igAttr *item = attributes->_data[0];
-                    firstCount = list->getCount();
-                    if (firstCount < list->_capacity) {
-                        list->_count++;
-                    } else {
-                        ((Gap::Core::igDataList *)list)->resizeAndSetCount(firstCount + 1, sizeof(igAttr *));
-                    }
-                    list->_data[firstCount] = item;
-                }
-                {
-                    int count;
-                    igAttr *item = attributes->_data[1];
-                    count = list->getCount();
-                    if (count < list->_capacity) {
-                        list->_count++;
-                    } else {
-                        ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igAttr *));
-                    }
-                    list->_data[count] = item;
-                }
+                list->append(attributes->get(0));
+                list->append(attributes->get(1));
                 break;
             default:
-                List_AppendWords((igDataList *)list, attributes->_count, (const int *)attributes->_data);
+                list->append(attributes->getCount(), attributes->getArray());
                 break;
             }
         }
         return;
     }
-    sortByDistance = (sorter->_mode & 0x50) > 0 || ((sorter->_mode & 4) > 0 && transparent);
-    package = 0;
-    if (!manager->_stackChanged && sorter->_cachedPackage != 0) {
-        igRenderPackage *cached = (igRenderPackage *)sorter->_cachedPackage;
+    bool sortByDistance = (_mode & (SORT_OPAQUE_DISTANCE_FTB | SORT_OPAQUE_TEXTURE_DISTANCE_FTB)) > 0 || ((_mode & SORT_TRANSPARENT_DISTANCE) > 0 && transparent);
+    igRenderPackage *package = 0;
+    if (!amgr->_stackChanged && _cachedPackage != 0) {
+        igRenderPackage *cached = (igRenderPackage *)_cachedPackage;
         if (!sortByDistance) {
-            AttrPointerList *attributes;
-            int firstCount;
-            igObject *retained;
-            AttrPointerList *list = (AttrPointerList *)cached->_geomAttrs;
-            if (geometry->_flags & 0xC) {
-                igGeometrySetAttr *set = *(igGeometrySetAttr **)((char *)geometry + ((igMetaField *)DAT_00562768[0])->_offset);
-                if (set->_geometryAttrList == 0) {
-                    retained = (igObject *)geometry->_attributes;
-                    if (retained != 0) {
-                        retained->_refCount = retained->_refCount + 1;
-                    }
-                    igObject::release((igObject *)set->_geometryAttrList);
-                    set->_geometryAttrList = (int)retained;
+            igNonRefCountedAttrList *list = cached->_geomAttrs;
+            if (geom->_flags & (igNode::USE_RENDER_LIST | igNode::USE_RENDER_LIST_DELETE_ORIGINAL)) {
+                igGeometrySetAttr *geoSet = geometrySetOf(geom);
+                if (geoSet->_geometryAttrList == 0) {
+                    geoSet->_geometryAttrList = (igGeometryAttrList *)geom->getAttrs();
                 }
-                {
-                    int count;
-                    igAttr *item = (igAttr *)set;
-                    count = list->getCount();
-                    if (count < list->_capacity) {
-                        list->_count++;
-                    } else {
-                        ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igAttr *));
-                    }
-                    list->_data[count] = item;
-                }
+                list->append(geoSet);
             } else {
-                attributes = (AttrPointerList *)geometry->_attributes;
-                switch (attributes->_count) {
+                igAttrList *const attributes = geom->getAttrs();
+                switch (attributes->getCount()) {
                 case 1:
-                    {
-                        int count;
-                        igAttr *item = attributes->_data[0];
-                        count = list->getCount();
-                        if (count < list->_capacity) {
-                            list->_count++;
-                        } else {
-                            ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igAttr *));
-                        }
-                        list->_data[count] = item;
-                    }
+                    list->append(attributes->get(0));
                     break;
                 case 2:
-                    {
-                        igAttr *item = attributes->_data[0];
-                        firstCount = list->getCount();
-                        if (firstCount < list->_capacity) {
-                            list->_count++;
-                        } else {
-                            ((Gap::Core::igDataList *)list)->resizeAndSetCount(firstCount + 1, sizeof(igAttr *));
-                        }
-                        list->_data[firstCount] = item;
-                    }
-                    {
-                        int count;
-                        igAttr *item = attributes->_data[1];
-                        count = list->getCount();
-                        if (count < list->_capacity) {
-                            list->_count++;
-                        } else {
-                            ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igAttr *));
-                        }
-                        list->_data[count] = item;
-                    }
+                    list->append(attributes->get(0));
+                    list->append(attributes->get(1));
                     break;
                 default:
-                    List_AppendWords((igDataList *)list, attributes->_count, (const int *)attributes->_data);
+                    list->append(attributes->getCount(), attributes->getArray());
                     break;
                 }
             }
             return;
         }
-        package = nextPackage((igRenderPackagePool *)sorter->_renderPackagePool);
-        package->_cachedStateAttrs = package->_stateAttrs;
-        ((AttrPointerList *)package->_geomAttrs)->_count = 0;
-        AttrPointerList *attributes;
-        int firstCount;
-        igObject *retained;
-        AttrPointerList *list = (AttrPointerList *)package->_geomAttrs;
-        if (geometry->_flags & 0xC) {
-            igGeometrySetAttr *set = *(igGeometrySetAttr **)((char *)geometry + ((igMetaField *)DAT_00562768[0])->_offset);
-            if (set->_geometryAttrList == 0) {
-                retained = (igObject *)geometry->_attributes;
-                if (retained != 0) {
-                    retained->_refCount = retained->_refCount + 1;
-                }
-                igObject::release((igObject *)set->_geometryAttrList);
-                set->_geometryAttrList = (int)retained;
+        package = nextPackage(_renderPackagePool);
+        package->_cachedStateAttrs = (int)package->_stateAttrs.get();
+        package->_geomAttrs->removeAll();
+        igNonRefCountedAttrList *list = package->_geomAttrs;
+        if (geom->_flags & (igNode::USE_RENDER_LIST | igNode::USE_RENDER_LIST_DELETE_ORIGINAL)) {
+            igGeometrySetAttr *geoSet = geometrySetOf(geom);
+            if (geoSet->_geometryAttrList == 0) {
+                geoSet->_geometryAttrList = (igGeometryAttrList *)geom->getAttrs();
             }
-            {
-                int count;
-                igAttr *item = (igAttr *)set;
-                count = list->getCount();
-                if (count < list->_capacity) {
-                    list->_count++;
-                } else {
-                    ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igAttr *));
-                }
-                list->_data[count] = item;
-            }
+            list->append(geoSet);
         } else {
-            attributes = (AttrPointerList *)geometry->_attributes;
-            switch (attributes->_count) {
+            igAttrList *const attributes = geom->getAttrs();
+            switch (attributes->getCount()) {
             case 1:
-                {
-                    int count;
-                    igAttr *item = attributes->_data[0];
-                    count = list->getCount();
-                    if (count < list->_capacity) {
-                        list->_count++;
-                    } else {
-                        ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igAttr *));
-                    }
-                    list->_data[count] = item;
-                }
+                list->append(attributes->get(0));
                 break;
             case 2:
-                {
-                    igAttr *item = attributes->_data[0];
-                    firstCount = list->getCount();
-                    if (firstCount < list->_capacity) {
-                        list->_count++;
-                    } else {
-                        ((Gap::Core::igDataList *)list)->resizeAndSetCount(firstCount + 1, sizeof(igAttr *));
-                    }
-                    list->_data[firstCount] = item;
-                }
-                {
-                    int count;
-                    igAttr *item = attributes->_data[1];
-                    count = list->getCount();
-                    if (count < list->_capacity) {
-                        list->_count++;
-                    } else {
-                        ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igAttr *));
-                    }
-                    list->_data[count] = item;
-                }
+                list->append(attributes->get(0));
+                list->append(attributes->get(1));
                 break;
             default:
-                List_AppendWords((igDataList *)list, attributes->_count, (const int *)attributes->_data);
+                list->append(attributes->getCount(), attributes->getArray());
                 break;
             }
         }
-        package->_cachedStateAttrs = ((igRenderPackage *)sorter->_cachedPackage)->_cachedStateAttrs;
-        package->_sortingCache = ((igRenderPackage *)sorter->_cachedPackage)->_sortingCache;
+        package->_cachedStateAttrs = ((igRenderPackage *)_cachedPackage)->_cachedStateAttrs;
+        package->_sortingCache = ((igRenderPackage *)_cachedPackage)->_sortingCache;
     }
     if (package == 0) {
-        package = nextPackage((igRenderPackagePool *)sorter->_renderPackagePool);
-        package->_cachedStateAttrs = package->_stateAttrs;
-        igSorter_FillRenderPackage(package, geometry, manager);
+        package = nextPackage(_renderPackagePool);
+        package->_cachedStateAttrs = (int)package->_stateAttrs.get();
+        package->build(geom, amgr);
     }
-    sorter->_cachedPackage = (int)package;
+    _cachedPackage = (int)package;
     if (sortByDistance) {
-        void *bound = (void *)geometry->_bound;
-        igModelViewMatrixAttr *modelView;
+        igVolume *bound = geom->_bound;
         igVec3f center;
         igVec3f view;
         static igMetaObject *modelViewMeta = Gap::Attrs::igModelViewMatrixAttr::getClassTypeSafe();
-        modelView = (igModelViewMatrixAttr *)lastAttr(attrStackOf(manager, modelViewMeta));
+        igModelViewMatrixAttr *modelView = (igModelViewMatrixAttr *)lastAttr(attrStackOf(amgr, modelViewMeta));
         if (bound != 0) {
             FUN_00190200(bound, center.vec);
         } else {
             center = g_vec3Zero;
         }
         if (modelView != 0) {
-            Vec3f_TransformProjective(view.vec, center.vec, modelView->_m);
+            Vec3f_TransformProjective(view.vec, center.vec, (const float *)&modelView->_m);
         } else {
             view = center;
         }
-        if (sorter->_useZSort) {
+        if (_useZSort) {
             package->_distance = view[2] * view[2];
         } else {
             package->_distance = view.length2();
         }
     }
-    if (sorter->_isCompoundPackageOpen) {
-        int count;
-        RenderPackagePointerList *packages = (RenderPackagePointerList *)((igRenderPackage *)sorter->_compoundPackage)->_theMass;
-        igRenderPackage *item = package;
-        count = packages->getCount();
-        if (count < packages->_capacity) {
-            packages->_count++;
-        } else {
-            ((Gap::Core::igDataList *)packages)->resizeAndSetCount(count + 1, sizeof(igRenderPackage *));
-        }
-        packages->_data[count] = item;
+    if (_isCompoundPackageOpen) {
+        _compoundPackage->_theMass->append(package);
     } else if (transparent) {
-        int count;
-        RenderPackagePointerList *packages = (RenderPackagePointerList *)sorter->_transpPackages;
-        igRenderPackage *item = package;
-        count = packages->getCount();
-        if (count < packages->_capacity) {
-            packages->_count++;
-        } else {
-            ((Gap::Core::igDataList *)packages)->resizeAndSetCount(count + 1, sizeof(igRenderPackage *));
-        }
-        packages->_data[count] = item;
+        _transpPackages->append(package);
     } else {
-        int count;
-        RenderPackagePointerList *packages = (RenderPackagePointerList *)sorter->_opaquePackages;
-        igRenderPackage *item = package;
-        count = packages->getCount();
-        if (count < packages->_capacity) {
-            packages->_count++;
-        } else {
-            ((Gap::Core::igDataList *)packages)->resizeAndSetCount(count + 1, sizeof(igRenderPackage *));
-        }
-        packages->_data[count] = item;
+        _opaquePackages->append(package);
     }
 }
 
-/* Fills a fresh render package for {geometry}: the current texture bind as its sorting key, the current state
- * attributes, then the geometry's attributes, written as FUN_001db720 writes them for a reused package (the same
- * appends, with `attributes`, `firstCount` and `retained` declared ahead of `list`). */
-void igSorter_FillRenderPackage(igRenderPackage *package, igGeometry *geometry, igAttrStackManager *manager) {
+/* Fills a fresh render package for a geometry: the current texture bind as its sorting key, the current state
+ * attributes, then the geometry's attributes. */
+void igRenderPackage::build(igGeometry *geom, igAttrStackManager *amgr) {
     static igMetaObject *textureBindMeta = Gap::Attrs::igTextureBindAttr::getClassTypeSafe();
-    package->_sortingCache = (int)lastAttr(attrStackOf(manager, textureBindMeta));
-    FUN_001b0450(manager, (igNonRefCountedAttrList *)package->_stateAttrs);
-    ((AttrPointerList *)package->_geomAttrs)->_count = 0;
-    AttrPointerList *attributes;
-    int firstCount;
-    igObject *retained;
-    AttrPointerList *list = (AttrPointerList *)package->_geomAttrs;
-    if (geometry->_flags & 0xC) {
-        igGeometrySetAttr *set = *(igGeometrySetAttr **)((char *)geometry + ((igMetaField *)DAT_00562768[0])->_offset);
-        if (set->_geometryAttrList == 0) {
-            retained = (igObject *)geometry->_attributes;
-            if (retained != 0) {
-                retained->_refCount = retained->_refCount + 1;
-            }
-            igObject::release((igObject *)set->_geometryAttrList);
-            set->_geometryAttrList = (int)retained;
+    _sortingCache = (int)lastAttr(attrStackOf(amgr, textureBindMeta));
+    FUN_001b0450((::igAttrStackManager *)amgr, (::igNonRefCountedAttrList *)_stateAttrs.get());
+    _geomAttrs->removeAll();
+    igNonRefCountedAttrList *list = _geomAttrs;
+    if (geom->_flags & (igNode::USE_RENDER_LIST | igNode::USE_RENDER_LIST_DELETE_ORIGINAL)) {
+        igGeometrySetAttr *geoSet = geometrySetOf(geom);
+        if (geoSet->_geometryAttrList == 0) {
+            geoSet->_geometryAttrList = (igGeometryAttrList *)geom->getAttrs();
         }
-        {
-            int count;
-            igAttr *item = (igAttr *)set;
-            count = list->getCount();
-            if (count < list->_capacity) {
-                list->_count++;
-            } else {
-                ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igAttr *));
-            }
-            list->_data[count] = item;
-        }
+        list->append(geoSet);
     } else {
-        attributes = (AttrPointerList *)geometry->_attributes;
-        switch (attributes->_count) {
+        igAttrList *const attributes = geom->getAttrs();
+        switch (attributes->getCount()) {
         case 1:
-            {
-                int count;
-                igAttr *item = attributes->_data[0];
-                count = list->getCount();
-                if (count < list->_capacity) {
-                    list->_count++;
-                } else {
-                    ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igAttr *));
-                }
-                list->_data[count] = item;
-            }
+            list->append(attributes->get(0));
             break;
         case 2:
-            {
-                igAttr *item = attributes->_data[0];
-                firstCount = list->getCount();
-                if (firstCount < list->_capacity) {
-                    list->_count++;
-                } else {
-                    ((Gap::Core::igDataList *)list)->resizeAndSetCount(firstCount + 1, sizeof(igAttr *));
-                }
-                list->_data[firstCount] = item;
-            }
-            {
-                int count;
-                igAttr *item = attributes->_data[1];
-                count = list->getCount();
-                if (count < list->_capacity) {
-                    list->_count++;
-                } else {
-                    ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, sizeof(igAttr *));
-                }
-                list->_data[count] = item;
-            }
+            list->append(attributes->get(0));
+            list->append(attributes->get(1));
             break;
         default:
-            List_AppendWords((igDataList *)list, attributes->_count, (const int *)attributes->_data);
+            list->append(attributes->getCount(), attributes->getArray());
             break;
         }
     }
+}
+}
 }
 
 void FUN_001dc400(igSorter *arg0, igGroup *arg1, igAttrStackManager *arg2) {

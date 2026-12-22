@@ -47,7 +47,7 @@ bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataLi
     _renderListHandle = 0;
     vc->setIndexArray(indexArray);
     vc->setPrimLengthArray(primLengthArray);
-    igVertexData *colorData = FUN_0015f4a0(vertexDataList, IG_VERTEX_COMPONENT_COLOR, 0);
+    igVertexData *colorData = igVertexDataList_FindVertexData(vertexDataList, IG_VERTEX_COMPONENT_COLOR, 0);
     if (colorData != 0 && _scaleAlphaState) {
         int index = ((Gap::Core::igTObjectList<Gap::Core::igObject> *)vertexDataList.p)->find((Gap::Core::igObject *)colorData, 0);
         Gap::Core::igUnsignedIntList *colors = 0;
@@ -59,7 +59,7 @@ bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataLi
         int colorCount = colors->_count;
         igSmartPointer<Gap::Core::igUnsignedIntList> scaled(Gap::Core::igUnsignedIntList::_instantiateFromPool(getMemoryPool()));
         scaled->setCount(colorCount);
-        FUN_0017fd80(igSmartPointer<Gap::Core::igUnsignedIntList>(colors, kRetainReference), scaled, 128);
+        igPsx2VertexStream_ScaleAlpha(igSmartPointer<Gap::Core::igUnsignedIntList>(colors, kRetainReference), scaled, 128);
         igSmartPointer<igVertexData> replacement((igVertexData *)igVertexData_Create((int)getMemoryPool()));
         ::setVertexDataList(replacement, scaled);
         replacement->_componentType = IG_VERTEX_COMPONENT_COLOR;
@@ -69,16 +69,16 @@ bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataLi
     if (_accessMode == IG_VERTEX_ACCESS_READ || vc == 0 || (indexArray != 0 && _streamMode == IG_VERTEX_STREAM_COMPILE_ALL)) {
         return true;
     }
-    bool useTexture = false;
-    int blendState = FUN_001774c0((::igPsx2VisualContext *)vc, this, &useTexture);
-    if (blendState == 3 || blendState == 1) {
+    bool fixedPointWeights = false;
+    int blendState = ((igPsx2VisualContext *)vc)->prepareVertexStream(this, &fixedPointWeights);
+    if (blendState == BLEND_STATE_RECOMPILE || blendState == BLEND_STATE_SOFTWARE) {
         return false;
     }
     int mode = _accessMode == IG_VERTEX_ACCESS_READ_WRITE ? 2 : 1;
-    igVertexData *positions = FUN_0015f4a0(vertexDataList, IG_VERTEX_COMPONENT_POSITION, 0);
+    igVertexData *positions = igVertexDataList_FindVertexData(vertexDataList, IG_VERTEX_COMPONENT_POSITION, 0);
     unsigned int vertexCount = ((_primitive & IG_GFX_DRAW_DRAWMULTIPLE) && primLengthArray != 0) ? primLengthArray->_numStrips : ((Gap::Core::igDataList *)componentList(positions))->_count / positions->_componentSize;
     unsigned int blendIndexSize = 0;
-    igVertexData *blendIndices = FUN_0015f4a0(vertexDataList, IG_VERTEX_COMPONENT_INDEX, 0);
+    igVertexData *blendIndices = igVertexDataList_FindVertexData(vertexDataList, IG_VERTEX_COMPONENT_INDEX, 0);
     if (blendIndices != 0) {
         if (isListOf(componentList(blendIndices), Gap::Core::igUnsignedCharList::getClassMeta())) {
             blendIndexSize = blendIndices->_componentSize;
@@ -94,7 +94,7 @@ bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataLi
         _blendIndexCount = 0;
     }
     _renderListHandle = (int)p2BeginDisplayList(mode);
-    FUN_0017eb90((::igPsx2VisualContext *)vc, _vertexDataList, _primitive, vertexCount, 0, 0, useTexture);
+    ((igPsx2VisualContext *)vc)->drawVertexData(_vertexDataList, _primitive, vertexCount, 0, 0, fixedPointWeights);
     p2EndDisplayList();
     _vertexCountCompiled = vertexCount;
     IG_GFX_TEXTURE_COORD_SOURCE coordSource;

@@ -8,7 +8,7 @@ unsigned char g_SceneSearchLibrary_registered;
 
 /* SceneSearch's register list: the library has one registrar. */
 void SceneSearchLibrary_RegisterClasses(void) {
-    igSearchSceneGraph_EnsureRegistered();
+    Gap::igSearchSceneGraph::arkRegister();
 }
 
 void SceneSearchLibrary_MarkRegistered(void) {
@@ -24,12 +24,6 @@ static int g_igSearchSceneGraph_applicationFindTypeValues[] = {
     0, 1, 2,
 };
 igMetaEnum *g_igSearchSceneGraph_applicationFindTypeMetaEnum;
-igMetaObject *g_igSearchSceneGraph_metaObject;
-igMetaField *g_igSearchSceneGraph_iterateGraphMetaField;
-igMetaField *g_igSearchSceneGraph_searchStringMetaField;
-igMetaField *g_igSearchSceneGraph_searchMetaMetaField;
-igMetaField *g_igSearchSceneGraph_nextOfTypeCodeMetaField;
-
 int FUN_00238d70(void) {
     if (g_igSearchSceneGraph_applicationFindTypeMetaEnum == 0) {
         g_igSearchSceneGraph_applicationFindTypeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_APPLICATION_FIND_TYPE", g_igSearchSceneGraph_applicationFindTypeNames, g_igSearchSceneGraph_applicationFindTypeValues, 3);
@@ -37,106 +31,82 @@ int FUN_00238d70(void) {
     return (int)g_igSearchSceneGraph_applicationFindTypeMetaEnum;
 }
 
-igMetaObject *igSearchSceneGraph_GetMetaObject(void) {
-    igMetaObject *meta = g_igSearchSceneGraph_metaObject;
-    if (!meta || ((meta->_validity & 4) != 0) == false)
-        igSearchSceneGraph_EnsureRegistered();
-    return g_igSearchSceneGraph_metaObject;
+namespace Gap {
+
+igMetaObject *igSearchSceneGraph::_Meta;
+igMetaField *igSearchSceneGraph::k_iterateGraph;
+igMetaField *igSearchSceneGraph::k_searchString;
+igMetaField *igSearchSceneGraph::k_searchMeta;
+igMetaField *igSearchSceneGraph::k_nextOfTypeCode;
+
+igMetaObject *igSearchSceneGraph::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-/* Builds an instance on the stack and reads its vtable back through the class's vtable offset. */
-int igSearchSceneGraph_GetVTable(void) {
-    SearchSceneGraphFrame obj;
-    int vtable;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.f8 = 0;
-    obj.vt = &g_igSearchSceneGraph_vtable[0];
-    obj.fC = 0;
-    obj.f10 = 0;
-    obj.f14 = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj.vt = &g_igSearchSceneGraph_vtable[0];
-    igSmartPointer_igMetaObject_Destruct((igSmartPointer<igObject> *)&obj.f14, -1);
-    igStringRef_Destruct((igStringRef *)&obj.f10, -1);
-    igSmartPointer_igIterateGraph_Destruct((igSmartPointer<igObject> *)&obj.fC, -1);
-    igNamedObject_Destroy((igNamedObject *)&obj, 0);
-    return vtable;
+void *igSearchSceneGraph::retrieveVTablePointer()
+{
+    igSearchSceneGraph temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-void igSearchSceneGraph_EnsureRegistered(void) {
-    igMetaObject_RunStaticInit(igSearchSceneGraph_Register);
+void igSearchSceneGraph::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-static igMetaObjectCallback g_igSearchSceneGraph_callbackList[] = { igIterateGraph_EnsureRegistered, igMetaObject_EnsureRegistered, 0 };
+CallbackArray *igSearchSceneGraph::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Opt::igIterateGraph::arkRegister, igMetaObject_EnsureRegistered, 0 };
 
-CallbackArray *igSearchSceneGraph_Register(void) {
     SceneSearchLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igSearchSceneGraph_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igNamedObject::arkRegisterInternal,
-        igNamedObject_GetPublishedMetaObject,
-        igSearchSceneGraph_GetMetaObjectFunction,
+        Gap::Core::igNamedObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igSearchSceneGraph",
-        0x1C, /* instance size */
-        igSearchSceneGraph_GetVTable,
-        &igSearchSceneGraph_InitFields,
-        0, /* extra callback item */
-        g_igSearchSceneGraph_callbackList /* callback list */
+        sizeof(igSearchSceneGraph),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void igSearchSceneGraph_GetMetaObjectFunction(void) {
-    igSearchSceneGraph_GetMetaObject();
+void igSearchSceneGraph::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igStringMetaField_Create, igObjectRefMetaField_Create, igEnumMetaField_Create };
+    static const char *names[] = { "_iterateGraph", "_searchString", "_searchMeta", "_nextOfTypeCode" };
+    static igMetaField **enumStorage[] = { &k_iterateGraph, &k_searchString, &k_searchMeta, &k_nextOfTypeCode };
+    static int offsets[] = { 12, 16, 20, 24 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Opt::igIterateGraph::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->setDefault("");
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)igMetaObject_GetOrCreateMetaObject();
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->setDefault(0);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())FUN_00238d70;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igSearchSceneGraph_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igStringMetaField_Create,
-    igObjectRefMetaField_Create,
-    igEnumMetaField_Create,
-};
-static const char *g_igSearchSceneGraph_fieldTable[] = {
-    "_iterateGraph",
-    "_searchString",
-    "_searchMeta",
-    "_nextOfTypeCode",
-};
-static igMetaField **g_igSearchSceneGraph_fieldHandles[] = {
-    &g_igSearchSceneGraph_iterateGraphMetaField,
-    &g_igSearchSceneGraph_searchStringMetaField,
-    &g_igSearchSceneGraph_searchMetaMetaField,
-    &g_igSearchSceneGraph_nextOfTypeCodeMetaField,
-};
-static int g_igSearchSceneGraph_fieldOffsets[] = {
-    12,
-    16,
-    20,
-    24,
-};
-
-/* Four fields after igNamedObject's: an object reference, a string, a second reference and an enum. */
-void igSearchSceneGraph_InitFields(void) {
-    int first;
-    void *enumField;
-    void *secondRef;
-    void *firstRef;
-    igMetaObject *meta;
-
-    meta = g_igSearchSceneGraph_metaObject;
-    first = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_igSearchSceneGraph_ctorTable, 4);
-    firstRef = igMetaObject_GetFieldAt(meta, first);
-    *(int *)((char *)firstRef + 56) = (int)igIterateGraph_GetOrCreateMetaObject();
-    *(unsigned char *)((char *)firstRef + 52) = 1;
-    ((Gap::Core::igStringMetaField *)(igMetaObject_GetFieldAt(meta, first + 1)))->setDefault("");
-    secondRef = igMetaObject_GetFieldAt(meta, first + 2);
-    *(int *)((char *)secondRef + 56) = (int)igMetaObject_GetOrCreateMetaObject();
-    enumField = igMetaObject_GetFieldAt(meta, first + 3);
-    ((Gap::Core::igEnumMetaField *)enumField)->setDefault(0);
-    *(int *)((char *)enumField + 52) = (int)&FUN_00238d70;
-    igMetaObject_NameFields(meta, g_igSearchSceneGraph_fieldTable, g_igSearchSceneGraph_fieldHandles, g_igSearchSceneGraph_fieldOffsets, first);
 }
 
 /* Sets the actor's animation combiner (reference-counted) and reallocates both identity-filled matrix
@@ -226,10 +196,6 @@ void **igSmartPointer_igCamera_Destruct(void **ref, short flags) {
         }
     }
     return ref;
-}
-
-igMetaObject *igSearchSceneGraph_GetMeta(void) {
-    return g_igSearchSceneGraph_metaObject;
 }
 
 /* A sixteen-colour palette: black, grey, the six half-intensity colours, white, silver, the six full ones. */

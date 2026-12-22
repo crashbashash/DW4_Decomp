@@ -51,7 +51,7 @@ void igMatrix44f_TransformVectors(const float *matrix, const float *vectors, flo
 /* Transforms count packed three-float points by the matrix and divides by w. */
 void igMatrix44f_TransformPoints(const float *matrix, const float *points, float *results, unsigned int count);
 /* Transposes the matrix in place. */
-void FUN_001903d0(float *matrix);
+void igMatrix44f_Transpose(float *matrix);
 /* The identity with `scale` on the diagonal. */
 void FUN_00190c60(float *matrix, const float *scale);
 /* Scales the first three rows by the three components of `scale`. */

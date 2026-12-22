@@ -82,7 +82,7 @@ void igCommonTraversal::setVisualContext(igVisualContext *vc) {
         arg0->f36 = (R_1b7010 *)Gap::Attrs::igGenericAttrDefaultManager::_instantiateFromPool((igMemoryPoolView *)a);
         a = ((void *)((Gap::Core::igObject *)arg0)->getMemoryPool());
         ::release(arg0->f32);
-        arg0->f32 = (R_1b7010 *)igGenericCapabilityManager_Create((igMemoryPoolView *)a);
+        arg0->f32 = (R_1b7010 *)Gap::Gfx::igGenericCapabilityManager::_instantiateFromPool((igMemoryPoolView *)a);
         var_s1 = 1;
     } else {
         if (arg0->f36 == 0) {
@@ -318,7 +318,7 @@ int FUN_001b7c70(void **arg0, void *arg1) {
     if (*(int *)((char *)(arg1) + 20) & 0x20) {
         return 0;
     }
-    FUN_001d1550((void *)arg1, ((C_1b7ce0 *)(arg0))->vX());
+    ((Gap::Sg::igMorphInstance *)arg1)->update(((C_1b7ce0 *)(arg0))->vX());
     return igCommonTraversal_TraverseGeometry((igCommonTraversal *)arg0, (igGeometry *)arg1);
 }
 

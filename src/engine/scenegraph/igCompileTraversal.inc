@@ -45,7 +45,7 @@ void igCompileTraversal::arkRegister()
 
 CallbackArray *igCompileTraversal::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igModelViewMatrixAttrList::arkRegister, igCompiledTransformList_EnsureRegistered, igNonRefCountedMatrixObjectList_EnsureRegistered, igAABox_EnsureRegistered, Gap::Sg::igNonRefCountedTransformList::arkRegister, Gap::Sg::igEnvironmentMapShader2List::arkRegister, Gap::Attrs::igBlendMatrixPaletteAttrList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igModelViewMatrixAttrList::arkRegister, igCompiledTransformList_EnsureRegistered, Gap::Utils::igNonRefCountedMatrixObjectList::arkRegister, igAABox_EnsureRegistered, Gap::Sg::igNonRefCountedTransformList::arkRegister, Gap::Sg::igEnvironmentMapShader2List::arkRegister, Gap::Attrs::igBlendMatrixPaletteAttrList::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -87,7 +87,7 @@ void igCompileTraversal::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)igNonRefCountedMatrixObjectList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igNonRefCountedMatrixObjectList::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
     }

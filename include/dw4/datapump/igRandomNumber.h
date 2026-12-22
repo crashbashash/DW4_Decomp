@@ -7,8 +7,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct igMetaObject *igRandomNumber_GetOrCreateMetaObject(void);
-void igRandomNumber_EnsureRegistered(void);
 
 #ifdef __cplusplus
 }

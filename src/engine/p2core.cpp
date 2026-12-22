@@ -60,13 +60,8 @@ enum {
 
 enum {
     P2_ZTST_ALWAYS = 1,
-    P2_GS_REG_TEX0_2 = 0x07,
     P2_HEAP_VU = 6,
     P2_HEAP_DISPLAY_LIST = 0xB,
-    P2_PSM_CT32 = 0,
-    P2_PSM_CT24 = 1,
-    P2_PSM_CT16 = 2,
-    P2_PSM_CT16S = 10,
     P2_DISPLAY_LIST_PATCH_KEY = 0x1234
 };
 
@@ -140,7 +135,6 @@ extern int p2BlendIndexStride;
 extern int p2BlendWeightLimit;
 extern int p2BlendMatrixBase;
 
-extern int p2ClearWidth;
 extern int p2ClearPass;
 extern int p2ClearRegisters[8];
 extern int p2ClearDrawBufferRegisters[10];

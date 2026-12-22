@@ -47,7 +47,7 @@ void beTargetObj_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beTargetObj_Register);
 }
 
-static igMetaObjectCallback g_beTargetObj_callbackList[] = { igVec3fList_EnsureRegistered, Gap::Core::igIntList::arkRegister, 0 };
+static igMetaObjectCallback g_beTargetObj_callbackList[] = { Gap::Math::igVec3fList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
 
 CallbackArray *beTargetObj_Register(void) {
     BecLibrary_MarkRegistered();
@@ -103,13 +103,13 @@ void beTargetObj_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beTargetObj_ctorTable, 3);
     playerPosList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)playerPosList)->_metaObject = (int)igVec3fList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)playerPosList)->_metaObject = (int)Gap::Math::igVec3fList::getClassTypeLazy();
     ((igRefMetaField *)playerPosList)->_construct = 1;
     playerRamNoList = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
     ((igObjectRefMetaField *)playerRamNoList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
     ((igRefMetaField *)playerRamNoList)->_construct = 1;
     enemyPosList = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)enemyPosList)->_metaObject = (int)igVec3fList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)enemyPosList)->_metaObject = (int)Gap::Math::igVec3fList::getClassTypeLazy();
     ((igRefMetaField *)enemyPosList)->_construct = 1;
     igMetaObject_NameFields(meta, g_beTargetObj_fieldTable, g_beTargetObj_fieldHandles, g_beTargetObj_fieldOffsets, base);
 }

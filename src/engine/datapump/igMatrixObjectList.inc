@@ -1,52 +1,52 @@
-igMetaObject *g_igMatrixObjectList_metaObject;
+namespace Gap {
+namespace Utils {
 
-igMetaObject *igMatrixObjectList_GetOrCreateMetaObject(void) {
-    if (g_igMatrixObjectList_metaObject == 0) {
-        g_igMatrixObjectList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igMatrixObjectList_metaObject;
-}
+igMetaObject *igMatrixObjectList::_Meta;
 
-igMetaObject *igMatrixObjectList_GetMetaObject(void)
+igMetaObject *igMatrixObjectList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igMatrixObjectList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igMatrixObjectList_EnsureRegistered();
-    return g_igMatrixObjectList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igMatrixObjectList_GetVTable(void) {
-    int obj[8];
-    igObject_InitHeader((igObject *)obj);
-    obj[0] = (int)&g_igMatrixObjectList_vtable[0];
-    return *(int *)((char *)obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igMatrixObjectList_EnsureRegistered(void)
+igMetaObject *igMatrixObjectList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igMatrixObjectList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igMatrixObjectList_callbackList[] = { igMatrixObject_EnsureRegistered, 0 };
+void *igMatrixObjectList::retrieveVTablePointer()
+{
+    igMatrixObjectList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igMatrixObjectList_Register(void) {
+void igMatrixObjectList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igMatrixObjectList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Utils::igMatrixObject::arkRegister, 0 };
+
     DataPumpLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igMatrixObjectList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igMatrixObjectList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igMatrixObjectList",
-        0x14, /* instance size */
-        igMatrixObjectList_GetVTable,
+        sizeof(igMatrixObjectList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igMatrixObjectList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void igMatrixObjectList_GetMetaObjectFunction(void) {
-    igMatrixObjectList_GetMetaObject();
+}
 }
 

@@ -1,67 +1,57 @@
-igMetaObject *g_igFloatObject_metaObject;
-igMetaField *g_igFloatObject_valueMetaField;
+namespace Gap {
+namespace Utils {
 
-igMetaObject *igFloatObject_GetMetaObject(void)
+igMetaObject *igFloatObject::_Meta;
+igMetaField *igFloatObject::k_value;
+
+igMetaObject *igFloatObject::getClassTypeSafe()
 {
-    igMetaObject *g = g_igFloatObject_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igFloatObject_EnsureRegistered();
-    return g_igFloatObject_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igFloatObject_GetVTable(void) {
-    struct Obj_1e5010 obj;
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igFloatObject_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igFloatObject_EnsureRegistered(void)
+void *igFloatObject::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igFloatObject_Register);
+    igFloatObject temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igFloatObject_Register(void) {
+void igFloatObject::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igFloatObject::arkRegisterInternal()
+{
     DataPumpLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igFloatObject_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igFloatObject_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igFloatObject",
-        0xC, /* instance size */
-        igFloatObject_GetVTable,
-        &igFloatObject_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(igFloatObject),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void igFloatObject_GetMetaObjectFunction(void) {
-    igFloatObject_GetMetaObject();
+void igFloatObject::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static const char *names[] = { "_value" };
+    static igMetaField **enumStorage[] = { &k_value };
+    static int offsets[] = { 8 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igFloatObject_ctorTable[] = {
-    igFloatMetaField_Create,
-};
-static const char *g_igFloatObject_fieldTable[] = {
-    text_value,
-};
-static igMetaField **g_igFloatObject_fieldHandles[] = {
-    &g_igFloatObject_valueMetaField,
-};
-static int g_igFloatObject_fieldOffsets[] = {
-    8,
-};
-
-void igFloatObject_InitFields(void) {
-    int firstField;
-    igMetaObject *meta;
-
-    meta = g_igFloatObject_metaObject;
-    firstField = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igFloatObject_ctorTable, 1);
-    igMetaObject_NameFields((igMetaObject *)meta, g_igFloatObject_fieldTable, g_igFloatObject_fieldHandles, g_igFloatObject_fieldOffsets, firstField);
+}
 }
 

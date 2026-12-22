@@ -17,7 +17,7 @@ void igMatrix44f_SetIdentity(float matrix[16]) {
     matrix[15] = 1.0f;
 }
 
-void FUN_001903d0(float *a) {
+void igMatrix44f_Transpose(float *a) {
     float m[16];
     m[0] = a[0];
     m[1] = a[4];

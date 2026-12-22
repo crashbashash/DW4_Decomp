@@ -102,5 +102,24 @@ class MemberBearingClasses(unittest.TestCase):
         self.assertEqual(csc.receivers(path), {"igRenderer"})
 
 
+class Sizes(unittest.TestCase):
+    def views(self, text):
+        path = os.path.join(tempfile.mkdtemp(), "p2core.h")
+        open(path, "w").write(text)
+        return {v.name: v for v in csc.collect([path], {})}
+
+    def test_unnamed_bits_pack_like_named_ones(self):
+        v = self.views("typedef struct Frame { unsigned int fbp : 9; unsigned int : 7; unsigned int fbw : 6; unsigned int : 10;\n"
+                       "unsigned int fbmsk; } Frame;\n")["Frame"]
+        self.assertEqual((v.size, [(m.name, m.offset) for m in v.members]), (8, [("fbp", 0), ("fbw", 0), ("fbmsk", 4)]))
+
+    def test_a_union_is_as_large_as_its_largest_member(self):
+        v = self.views("typedef struct Bits { unsigned int on : 1; unsigned int high; } Bits;\n"
+                       "typedef union Bit { unsigned long long word; Bits field; unsigned int half[2]; } Bit;\n"
+                       "typedef struct Set { Bit a; Bit b[2]; unsigned long long f24; } Set;\n")
+        self.assertEqual(v["Bit"].size, 8)
+        self.assertEqual(v["Set"].members[-1].offset, 24)
+
+
 if __name__ == "__main__":
     unittest.main()

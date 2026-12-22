@@ -30,7 +30,8 @@
 #include "dw4/p2/p2lighting.h"
 #include "dw4/core/igMemoryPoolView.h"
 #include "dw4/gfx/igDecalExtDispatchView.h"
-#include "dw4/gfx/Psx2BlendEquation.h"
+#include "dw4/gfx/igPsx2StateTables.h"
+#include "dw4/gfx/igPsx2Statistics.h"
 #include "dw4/gfx/igPsx2HandlePool.h"
 #include "dw4/gfx/igPsx2RenderDestination.h"
 #include "dw4/gfx/igPsx2RenderList.h"
@@ -69,8 +70,6 @@ typedef igPsx2HandlePool<p2Light> igPsx2LightPool;
 #include "dw4/core/igContext.h"
 #include "dw4/core/igCompoundMetaField.h"
 #include "dw4/maths/igVec3f.h"
-
-struct Rc_17f2b0;
 
 typedef void (*igMetaObjectCallback)();
 #include "dw4/core/igBoolArrayMetaField.h"
@@ -122,7 +121,6 @@ typedef void (*igMetaObjectCallback)();
 #include "dw4/runtime/New.h"
 #include "dw4/datapump/igMatrixStack.h"
 #include "dw4/p2/p2textureCalls.h"
-#include "dw4/gfx/igGenericCapabilityManager.h"
 #include "dw4/gfx/igVisualContextCapabilityManager.h"
 #include "dw4/gfx/igPrimLengthArray.h"
 #include "dw4/support/eekernel.h"
@@ -296,8 +294,7 @@ extern "C" void thunk_igLineWidthExt_GetMetaObject_0014d750(void);
 extern "C" CallbackArray *igLineWidthExt_Register(void);
 extern "C" void igLineWidthExt_GetMetaObjectFunction(void);
 extern "C" void igLineWidthExt_InitFields(void);
-extern "C" igSmartPointer<igObject> *FUN_0014dd40(igSmartPointer<igObject> *self, short deleteFlag);
-extern "C" igMetaObject *igImage_GetPublishedMetaObject(void);
+extern "C" igSmartPointer<igObject> *igSmartPointer_igObjectStringMap_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 extern "C" int CONTEXT_TRACKABLE_GetMetaEnum(void);
 extern "C" igMetaObject *igTrackedElementMetaField_GetMetaObject(void);
 
@@ -357,13 +354,6 @@ extern "C" igMetaObject *igCustomState_GetMetaObject(void);
 extern "C" void igCustomState_EnsureRegistered(void);
 extern "C" CallbackArray *igCustomState_Register(void);
 extern "C" void igCustomState_GetMetaObjectFunction(void);
-extern "C" igMetaObject *igGenericCapabilityManager_GetMetaObject(void);
-struct Obj_14f350 { int *vt; char pad[4]; };
-extern "C" int g_igGenericCapabilityManager_vtable[4];
-extern "C" int igGenericCapabilityManager_GetVTable(void);
-extern "C" void igGenericCapabilityManager_EnsureRegistered(void);
-extern "C" CallbackArray *igGenericCapabilityManager_Register(void);
-extern "C" void igGenericCapabilityManager_GetMetaObjectFunction(void);
 extern "C" igMetaObject *igDisableExt_GetOrCreateMetaObject(void);
 extern "C" igMetaObject *igDisableExt_GetMetaObject(void);
 extern "C" void igDisableExt_EnsureRegistered(void);
@@ -385,25 +375,9 @@ extern "C" CallbackArray *igBlendEquationExt_Register(void);
 extern "C" void igBlendEquationExt_GetMetaObjectFunction(void);
 extern "C" void igBlendEquationExt_InitFields(void);
 extern "C" void igPsx2BlendEquationExt_GetMetaObjectFunction(void);
-struct S_temp_a0_1506b0 { char pad4[4]; int f4; };
-struct O_1506b0 { S_temp_a0_1506b0 *m; };
-extern "C" void** FUN_001372e0(igObject**, short);
-extern "C" void** FUN_00137360(void**, long long);
 
 extern "C" int IG_GFX_CLEARRENDERDESTINATION_TYPE_PSX2_GetMetaEnum(void);
 extern "C" int IG_GFX_CLIPPING_TYPE_PSX2_GetMetaEnum(void);
-extern "C" O_1506b0 *FUN_00150f30(O_1506b0 *arg0, short arg1);
-extern "C" ObjectRefWord *FUN_00150fb0(ObjectRefWord *self,int delete_storage);
-extern "C" void *FUN_00151030(void *arg0);
-extern "C" int *FUN_00151050(int *p);
-extern "C" int *FUN_00151060(int *p);
-extern "C" int *FUN_00151070(int *p);
-extern "C" int *FUN_00151080(int *p);
-extern "C" int FUN_00151090(int a);
-extern "C" int FUN_001510a0(int arg0);
-extern "C" int *FUN_00151190(int *arg0);
-extern "C" void thunk_igPsx2VertexArray2_GetMetaObject_0014acf0(void);
-extern "C" void igPsx2VertexArray2_InitFields_00152350(void);
 extern "C" int igPsx2LongList_Create(int arg0);
 extern "C" int igPsx2LongList_GetOrCreateMetaObject(void);
 extern "C" igMetaObject *igPsx2LongList_GetMetaObject(void);
@@ -515,47 +489,13 @@ extern "C" CallbackArray *igPsx2BlendEquationExt_Register(void);
 extern "C" igMetaObject *igBlendEquationExt_GetPublishedMetaObject(void);
 extern "C" void igPsx2BlendEquationExt_InitFields(void);
 
-class V { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual int vX(int); };
-
-/* matching construct: dummy virtual slots so the vX() call dispatches through the retail vtable slot */
-class A { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void vX(igObject *); };
-
 extern "C" int text_igImageDirectory[4];
-extern "C" int Gap__Gfx__igGenericCapabilityManager__vfunc_23(void);
-class FieldTypeSource {
-public:
-    virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7();
-    virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15();
-    virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual int getMetaObject();
-};
-struct FieldTypeEntry : igObject {
-    char pad8[8];
-    FieldTypeSource *source;
-};
-struct FieldTypeList {
-    int _pad0[2];
-    int _count;
-    int _capacity;
-    FieldTypeEntry **_data;
-};
 
-extern "C" int FUN_00155490(void);
+extern "C" int igMetaField_GetMeta(void);
 
 /* `name` in lower case without its underscores, as the custom states are looked up. */
-extern "C" igStringRef FUN_001554a0(const char *name);
+extern "C" igStringRef igVisualContext_NormalizeStateName(const char *name);
 extern "C" void *igObject_GetMetaObject_Virtual(void);
-/* An object whose vtable slot 20 answers its igMetaObject (igMetaField and every igObject). */
-class igMetaObjectSource : public igVirtualObject {
-public:
-    virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
-    virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12();
-    virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
-    virtual void s19(); virtual int getMetaObject();
-};
-struct igMetaFieldView : public igMetaObjectSource {
-    int _offset;
-    int _fieldName;
-};
 struct igCustomStateCollectionView : public Gap::Core::igObjectList {
     igStringRef _name;
     unsigned int _flags;
@@ -567,19 +507,8 @@ struct igCustomStateFieldView : public Gap::Core::igNamedObject {
 };
 typedef struct Obj_155c00 { int vt; int refs; int pad; int id; } Obj_155c00;
 typedef struct List { int vt; int r; int count; int cap; Obj_155c00 **data; } List;
-
-#define REL(o) if(o){ --(o)->refs; if((((unsigned long long)(long long)(o)->refs)&0x7fffffULL)==0) igObject_Destroy((::igObject *)o);}
-typedef struct Rc { int w0; int refs; } Rc;
-typedef struct Ls { char p0[8]; int cnt; char p1[4]; Rc **data; } Ls;
-struct Entry : public igObject { char pad[12]; char *name; };
-struct EntryList { int w0; int w4; int count; int capacity; Entry **data; };
-
-struct KeyedEntry : public igObject { char *name; };
-struct KeyedEntryList { int w0; int w4; int count; int capacity; KeyedEntry **data; };
 struct NamedValue { const char *name; int value; };
-struct C { int f0; int f4; int f8; int fc; };
-struct B { char pad[16]; struct C **tab; };
-extern "C" int FUN_00156ae0(int arg0, int arg1, float fparg0);
+extern "C" int igImage_ScaleCoordinate(int arg0, int arg1, float fparg0);
 static inline igMemoryPoolView *poolOf(igObject *object, const igMemoryPoolHandle &handle) {
     igMemoryPoolView *pool = ((Gap::Core::igObject *)object)->getMemoryPool();
     return (g_useOwnerAllocator != 0) ? pool : Memory_GetAllocatorBySelector(handle);
@@ -589,7 +518,7 @@ static inline igMemoryPoolView *poolOf(const Gap::Core::igObject *object, const 
     return (g_useOwnerAllocator != 0) ? pool : Memory_GetAllocatorBySelector(handle);
 }
 
-struct ImageBlock16 { long long a; long long b; };
+struct ImageBlock16 { long long low; long long high; };
 /* Copies a compressed image's 16-byte blocks into tile order (2x2 groups of blocks, the lower row's halves
  * swapped), for igImage::makeTiledFormat. */
 extern "C" void igImage_MakeTiledCompressedFormat(const Gap::Gfx::igImage *self, ImageBlock16 *out);
@@ -605,7 +534,6 @@ extern "C" igVec3f *FUN_0015b820(igVec3f *self, const igVec3f *vector);
 extern "C" igParticleRecord *igParticleArray_GetParticle(igParticleArrayDispatchView *self, unsigned int index);
 extern "C" void igParticleArray_CommitParticle(igParticleArrayDispatchView *self);
 extern "C" bool igParticleArray_ComputeParticleTime(igParticleArrayDispatchView *self, const igVec2f &lifetime, float *time);
-extern "C" long long DAT_00560668[4];
 
 extern "C" void igParticleArray_SetPrimLengthArray(igParticleArrayDispatchView *self, Gap::Gfx::igPrimLengthArray *lengthArray, int num, int offset);
 
@@ -706,8 +634,8 @@ extern "C" void igPointSpriteExt_GetTextureCoord(igPointSpriteExt *self, int arg
 extern "C" void igPointSpriteExt_GetTextureCoordPointer(igPointSpriteExt *self, int arg1, int arg2);
 extern "C" void igPointSpriteExt_SetRadian(igPointSpriteExtView *self);
 extern "C" void igPointSpriteExt_GetRadian(igPointSpriteExtView *self);
-extern "C" int FUN_0015e130(unsigned int v);
-extern "C" igVertexFormat FUN_0015e160(unsigned int vtype);
+extern "C" int igVertexArray1_1_CountBits(unsigned int v);
+extern "C" igVertexFormat igVertexArray1_1_GetFormatFromType(unsigned int vtype);
 /* Copies vertex `srcIndex` of `src` to vertex `dstIndex` of `dst`, for the arrays `format` names. */
 extern "C" void igVertexArray1_1_CopyVertex(Gap::Gfx::igVertexArray *dst, unsigned int dstIndex, const Gap::Gfx::igVertexArray *src, unsigned int srcIndex, const igVertexFormat &format);
 extern "C" int igParticleArray_Configure(igParticleArrayDispatchView *self, igParticleFormat *format, unsigned int maxNum, Gap::Gfx::igVisualContext *context, float lifeStart, float lifeEnd);
@@ -718,24 +646,25 @@ extern "C" void igParticleArray_WriteParticles(igParticleArrayDispatchView *self
 extern "C" void igParticleArray_SelectUpdateFunction(igParticleArrayDispatchView *self, const igVertexFormat &format);
 typedef struct L { int p0,p4; int n; int p12; int *data; } L;
 /* Vertex-data lookups: by component type and index, and with a user ID. */
-extern "C" igVertexData *FUN_0015f4a0(igVertexDataList *list, int type, unsigned int index);
-extern "C" igVertexData *FUN_0015f510(igVertexDataList *list, int type, int userID, int index);
+extern "C" igVertexData *igVertexDataList_FindVertexData(igVertexDataList *list, int type, unsigned int index);
+extern "C" igVertexData *igVertexDataList_FindVertexDataByUserID(igVertexDataList *list, int type, int userID, int index);
 
 /* compressVertexData's fixed-point conversions: `value` with `fractionBits` fraction bits, and back (integer part). */
 extern "C" int igVertexArray2Helper_FloatToFixedPoint(float value, unsigned int fractionBits);
 extern "C" float igVertexArray2Helper_FixedPointToFloat(int value, int fractionBits);
-extern "C" ObjectRefWord *FUN_00164870(ObjectRefWord *self,int delete_storage);
-extern "C" int *FUN_001649f0(void);
-extern "C" int *FUN_00164a60(void);
-extern "C" int *FUN_00164aa0(void);
-extern "C" int *FUN_00164b10(void);
-extern "C" int *FUN_00164b80(void);
-extern "C" int *FUN_00164c20(void);
-extern "C" int *FUN_00164c70(void);
-extern "C" int *FUN_00164ca0(void);
-extern "C" int *FUN_00164cd0(void);
-extern "C" int DAT_00560750[4];
-extern "C" int *FUN_00164d50(void);
+extern "C" ObjectRefWord *igSmartPointer_igUnsignedShortList_Destruct(ObjectRefWord *self,int delete_storage);
+extern "C" int *igVertexArray2_GetPositionListMetas(void);
+extern "C" int *igVertexArray2_GetColorListMetas(void);
+extern "C" int *igVertexArray2_GetNormalListMetas(void);
+extern "C" int *igVertexArray2_GetTexCoordListMetas(void);
+extern "C" int *igVertexArray2_GetWeightListMetas(void);
+extern "C" int *igVertexArray2_GetIndexListMetas(void);
+extern "C" int *igVertexArray2_GetBinormalListMetas(void);
+extern "C" int *igVertexArray2_GetTangentListMetas(void);
+extern "C" int *igVertexArray2_GetSizeListMetas(void);
+extern "C" int *igVertexArray2_GetCustomListMetas(void);
+/* The metaobjects custom vertex data may hold: none. */
+extern "C" int g_customListMetaObjects[4];
 /* The shared-pool globals are declared as 4-element arrays so they stay out of small data (lui/lw
  * addressing). Each arm of the pool fill stores the slot itself (the store is duplicated). */
 
@@ -754,99 +683,19 @@ public:
     static inline void ref(igObjectSlotView *obj) { if (obj != 0) ((const Gap::Core::igObject *)obj)->ref(); }
 };
 static inline void igObject_Destroy(igObjectSlotView *object) { igObject_Destroy((igObject *)object); }
-struct PropertyRoot {
-    char pad0[56];
-    void *properties;
-};
 typedef igTDataList<Gap::Gfx::igVisualContext *> LiveContextList;
+/* The visual contexts alive, whose index in the list is their _contextIndex. */
+extern "C" LiveContextList *g_visualContexts;
 
-struct Mat;
-struct Self;
-struct V_165e50;
-struct Fl { int b; };
-struct Obj_165e50 {
- virtual void v8();
- virtual void v12();
- virtual void v16();
- virtual void v20();
- virtual void v24();
- virtual void v28();
- virtual void v32();
- virtual void v36();
- virtual void v40();
- virtual void v44();
- virtual void v48();
- virtual void v52();
- virtual void v56();
- virtual void v60();
- virtual void v64();
- virtual void v68();
- virtual void v72();
- virtual void v76();
- virtual void v80();
- virtual void v84();
- virtual void v88();
- virtual void v92();
- virtual void v96(int *, int, int, Self *);
- virtual struct Fl *v100();
- virtual void v104();
- virtual void v108();
- virtual void v112();
- virtual void v116(int, V_165e50 *);
- virtual void v120();
- virtual V_165e50 *v124(int);
- virtual void v128(int, V_165e50 *);
- virtual void v132();
- virtual V_165e50 *v136(int);
- virtual void v140();
- virtual void v144();
- virtual void v148();
- virtual void v152();
- virtual void v156();
- virtual void v160();
- virtual void v164(int, int);
- virtual void v168();
- virtual int v172(int);
- virtual void v176();
- virtual void v180();
- virtual float v184(int, int);
- virtual void v188();
- virtual void v192();
- virtual unsigned char v196(int, int);
- virtual void v200(int, int, int);
- virtual void v204();
- virtual int v208(int, int);
- virtual void v212();
- virtual Mat *v216(int);
- virtual void v220();
- int pad[2]; int count; int pad2; int count2;
-};
-struct V_165e50 { float x, y, z;
- void operator=(const V_165e50 &o) { (&x)[0] = (&o.x)[0]; (&x)[1] = (&o.x)[1]; (&x)[2] = (&o.x)[2]; }
- void operator-=(const V_165e50 &o) { (&x)[0] -= (&o.x)[0]; (&x)[1] -= (&o.x)[1]; (&x)[2] -= (&o.x)[2]; }
- void operator+=(const V_165e50 &o) { (&x)[0] += (&o.x)[0]; (&x)[1] += (&o.x)[1]; (&x)[2] += (&o.x)[2]; }
- void operator*=(float s) { (&x)[0] *= s; (&x)[1] *= s; (&x)[2] *= s; }
- float dot(V_165e50 &o) { return (&x)[0] * (&o.x)[0] + (&x)[1] * (&o.x)[1] + (&x)[2] * (&o.x)[2]; }
- void normalize() { float inv = 1.0f / sqrtf(dot(*this)); *this *= inv; }
-};
-struct Mat { float m[16]; };
-struct Self { char pad[72]; int matCount; char pad2[8]; Mat *mats; };
-
-/* "fillMode" */
-struct SystemConfig { char pad[56]; void *settings; };
-
-extern "C" float DAT_0048a470[4];
-extern "C" float DAT_005607a0[4];
-extern "C" float DAT_005607a8[4];
-extern "C" int DAT_005607b0[4];
-extern "C" float DAT_005607b8[4];
-extern "C" float DAT_005607c0[4];
-extern "C" float DAT_00560838[4];
-struct ShaderSetup {
-    char pad[56];
-    void *registry;
-    void *builder;
-};
+/* updateFrameRateDisplay's running figures, restarted each time it prints them. */
+extern "C" float g_minFrameTime;
+extern "C" float g_maxFrameTime;
+extern "C" float g_frameRateTime;
+extern "C" float g_frameRateDrawTime;
+extern "C" int g_frameRateFrameCount;
+extern "C" float g_framesPerSecond;
+extern "C" float g_averageDrawMilliseconds;
+extern "C" char g_frameRateText[];
 
 extern "C" igSmartPointer<igObject> igVertexArray2_GetInternalBuffer(Gap::Gfx::igVertexArray2 *array);
 /* Dummy class: igVisualContext virtual at vtable byte offset 148. */
@@ -871,61 +720,19 @@ extern "C" void pngError(png_structp png, png_const_charp message);
 extern "C" void pngWarning(png_structp png, png_const_charp message);
 extern "C" void pngRowTransform(png_structp png_ptr, png_row_infop row_info, png_bytep data);
 
-
-
-
 /* igTgaLoader's classification of a file: its kind (0 unsupported) by the header's image type and the bytes per
  * pixel, and by kind the flags 1 (colour-mapped), 2 (run-length encoded) and 4 (grey). */
 extern "C" unsigned char g_tgaImageKinds[12][4];
 extern "C" unsigned char g_tgaKindFlags[13];
 /* A five-bit colour component scaled to eight bits. */
 extern "C" unsigned char g_tgaExpand5To8[32];
-extern "C" int DAT_0048a4e0[4];
-extern "C" int DAT_0048a4ec[4];
-extern "C" int DAT_0048a4f0[4];
-extern "C" int DAT_0048acd0[];
-extern "C" void igPsx2VisualContext_InitializeRenderDestinations(Gap::Gfx::igPsx2VisualContext *vc);
-extern "C" void FUN_00169260(Gap::Gfx::igPsx2VisualContext *vc, int keepPool);
-class DW4VC_524 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual void d51(); virtual void d52(); virtual void d53(); virtual void d54(); virtual void d55(); virtual void d56(); virtual void d57(); virtual void d58(); virtual void d59(); virtual void d60(); virtual void d61(); virtual void d62(); virtual void d63(); virtual void d64(); virtual void d65(); virtual void d66(); virtual void d67(); virtual void d68(); virtual void d69(); virtual void d70(); virtual void d71(); virtual void d72(); virtual void d73(); virtual void d74(); virtual void d75(); virtual void d76(); virtual void d77(); virtual void d78(); virtual void d79(); virtual void d80(); virtual void d81(); virtual void d82(); virtual void d83(); virtual void d84(); virtual void d85(); virtual void d86(); virtual void d87(); virtual void d88(); virtual void d89(); virtual void d90(); virtual void d91(); virtual void d92(); virtual void d93(); virtual void d94(); virtual void d95(); virtual void d96(); virtual void d97(); virtual void d98(); virtual void d99(); virtual void d100(); virtual void d101(); virtual void d102(); virtual void d103(); virtual void d104(); virtual void d105(); virtual void d106(); virtual void d107(); virtual void d108(); virtual void d109(); virtual void d110(); virtual void d111(); virtual void d112(); virtual void d113(); virtual void d114(); virtual void d115(); virtual void d116(); virtual void d117(); virtual void d118(); virtual void d119(); virtual void d120(); virtual void d121(); virtual void d122(); virtual void d123(); virtual void d124(); virtual void d125(); virtual void d126(); virtual void d127(); virtual void d128(); virtual void vX(int, void *); };
-extern "C" void FUN_00169be0(Gap::Gfx::igPsx2VisualContext *vc, int mode);
-#define VRAM_BUFFER_RECORD_SIZE 0x30
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
-extern "C" void FUN_0016a520(Gap::Gfx::igPsx2VisualContext *vc);
 extern "C" void igPsx2ClutRecord_Reset(igPsx2ClutRecord *record);
-extern "C" void FUN_0016c650(Gap::Gfx::igPsx2VisualContext *vc, int keepPool);
-extern "C" void FUN_0016cc50(Gap::Gfx::igPsx2VisualContext *vc, int mode);
-extern "C" void FUN_0016cc60(Gap::Gfx::igPsx2VisualContext *vc);
-extern "C" void FUN_0016cd10(Gap::Gfx::igPsx2VisualContext *vc);
 
 extern "C" void Gap__Gfx__igPsx2DisableExt__vfunc_29(igPsx2DisableExt *self, int arg1);
 extern "C" int Gap__Gfx__igPsx2DisableExt__vfunc_30(void *self, unsigned int ext);
 extern "C" void Gap__Gfx__igPsx2DisableExt__vfunc_31(int arg0, unsigned int arg1, char arg2);
 
-extern "C" long long DAT_005608a0[4];
-extern "C" int DAT_005608c0[4];
-extern "C" int DAT_005608c4[4];
-extern "C" int DAT_005608c8[4];
-extern "C" void FUN_0016d910(igPsx2VisualContext *vc, unsigned int count, int first, const float *positions, const float *normals, int (*draw)(...), int (*drawIndexed)(...));
-extern "C" void igPsx2VisualContext_SetMultiPassTexCoordArrays(igPsx2VisualContext *vc, int first);
-extern "C" void FUN_0017f080(igPsx2VisualContext *vc, int primitive, unsigned int count, int vertexOffset, int primitiveOffset);
-
-/* A statistics capture the registry's STATISTICS_CAPTURE_<n> sections configure (numCapture, startCapture,
- * stringCapture); the visual context keeps them in a list and prints each one's report when it completes. */
-struct StatisticsCapture {
-    int index;                    /* the n of STATISTICS_CAPTURE_<n> */
-    int frameCount;               /* numCapture */
-    int startCapture;             /* frames left before the capture starts, counted down past -frameCount */
-    igStringObj *name;            /* stringCapture */
-    unsigned char active;
-    p2Statistics start;           /* +24: the counters when the capture started */
-    p2Statistics end;             /* +480: the counters when it completed */
-    long long f936;
-    char pad944[8];
-    StatisticsCapture *next;      /* +952 */
-};
-/* Prints a completed capture's report. */
-
-extern "C" void FUN_0016e140(Gap::Gfx::igPsx2VertexArray1_1 *array, int sequence);
 typedef struct Obj_16e180 { char pad[24]; int f24; } Obj_16e180;
 extern "C" void Gap__Gfx__igPsx2BlendEquationExt__vfunc_29(Obj_16e180 *arg0, int arg1);
 
@@ -964,9 +771,6 @@ typedef struct ImagePalette {
     char pad18[4];
     unsigned char used;
 } ImagePalette;
-extern "C" void *thunk_memcpy(void *d, const void *s, unsigned int n);
-extern "C" void FUN_0016fe00(void *dst, const void *src, unsigned int size);
-extern "C" void FUN_0016fe20(void *dst, const void *src, unsigned int size);
 extern "C" void Gap__Gfx__igPsx2MultiTextureExt__vfunc_29(igPsx2MultiTextureExt *self, int context);
 extern "C" int DAT_004df5e0[];
 extern "C" void Gap__Gfx__igPsx2MultiTextureExt__vfunc_30(igPsx2MultiTextureExt *self, int unit, int, int mode);
@@ -983,151 +787,19 @@ extern "C" void Gap__Gfx__igPsx2ScissorExt__vfunc_32(igPsx2ScissorExt *arg0, int
 extern "C" void Gap__Gfx__igPsx2ScissorExt__vfunc_33(igPsx2ScissorExt *self, int *originX, int *originY, int *width, int *height);
 extern "C" void igPsx2VisualContext_ResetLight(p2Light *light);
 /* The lights enabled in each of the p2 light slots, as the entry's address, or -1 for a free slot. */
-extern "C" int *DAT_00560858[4];
 extern igMatrix44f g_gfxIdentityMatrix;
 
 /* A matrix stack read as the list of matrices it is (kit igUtils/igMatrixStack.h: an igTDataStack<igMatrix44f>). */
 typedef igTDataList<igMatrix44f> MatrixList;
-#define STR_RELEASE(s) if (s) { int *h_ = (int *)((char *)(s) - 8); if (--h_[1] == 0) StringChunk_ReleaseHeader((StringChunk *)h_[0], (StringTokenHeader *)h_); }
-#define POOL() if (!g_stringPool) { StringPool *p_ = (StringPool *)StringPool_Allocate(16); if (p_) p_ = StringPool_Construct(p_); g_stringPool = p_; }
-
-extern "C" long long DAT_00560848[4];
-
-extern "C" int DAT_00560850[4];
-extern "C" int DAT_005608cc[4];
-extern "C" int DAT_005608d0[4];
-extern "C" int DAT_005608d4[4];
-extern "C" int DAT_005609c8[4];
-extern "C" int DAT_005608dc[4];
-/* How often a light setter was handed the value the light already had. */
-extern "C" int g_redundantLightDirectionCount;
-extern "C" int DAT_005608e4[4];
-extern "C" int DAT_005608e8[4];
-extern "C" int g_redundantLightConstantAttenuationCount;
-extern "C" int g_redundantLightLinearAttenuationCount;
-extern "C" int g_redundantLightQuadraticAttenuationCount;
-
 
 extern "C" void igPsx2VisualContext_ResetMaterial(p2Material *material);
-extern "C" int DAT_005608f8[4];
-extern "C" int DAT_005608fc[4];
-extern "C" int DAT_00560900[4];
-extern "C" int DAT_00560904[4];
-extern "C" int DAT_00560908[4];
-typedef struct V4_171cd0 { float x, y, z, w; } V4_171cd0;
-typedef struct St { V4_171cd0 a; V4_171cd0 b; V4_171cd0 c; V4_171cd0 d; float e; unsigned f; } St;
-#define EQ4(S, FLD, Q, CTR) do { V4_171cd0 *a5; St *v1 = (S); int v0; \
-    a5 = &v1->FLD; v0 = 1; if (v1->FLD.x != (Q)->x) v0 = 0; \
-    if (v0 != 0) { v0 = 1; if (a5->y != (Q)->y) v0 = 0; } \
-    if (v0 != 0) { v0 = 1; if (a5->z != (Q)->z) v0 = 0; } \
-    if (v0 != 0) { v0 = 1; if (a5->w != (Q)->w) v0 = 0; } \
-    if (v0 != 0) CTR[0] += 1; } while (0)
-extern "C" int DAT_0056090c[4];
-extern "C" int DAT_00560910;
-
-extern "C" int DAT_00560914[4];
-
-extern "C" int DAT_00560918[4];
-
-
-typedef struct L_172600 { int p0; int p4; int count; int cap; char *data; } L_172600;
-#define PUSH(f) do { int n; L_172600 *l; int v; l = arg0->f; v = count_of_172600(l); if (v != 0) { n = l->count; if (n < l->cap) { l->count = v + 1; } else { ((Gap::Core::igDataList *)l)->resizeAndSetCount(n + 1, 64); } igMatrix44f_Copy((float *)(l->data + (n << 6)), (const float *)(l->data + ((n - 1) << 6))); } } while (0)
-typedef struct St_172b00 { char pad0[8]; int n; int cap; char *data; } St_172b00;
-#define SET(l, m) { \
-    St_172b00 *s = (l); \
-    int n = s->n; \
-    int n1; \
-    if (n == 0) { \
-        n1 = n + 1; \
-        if (n < s->cap) s->n = n_of(s) + 1; \
-        else ((Gap::Core::igDataList *)s)->resizeAndSetCount(n1, 0x40); \
-        igMatrix44f_Copy((float *)(s->data + (n << 6)), (const float *)(m)); \
-    } else { \
-        igMatrix44f_Copy((float *)(s->data + ((n_of(s) - 1) << 6)), (const float *)(m)); \
-    } }
-#define SETB(l, m) { \
-    int n; \
-    St_172b00 *s = (l); \
-    int n1; \
-    n = s->n; \
-    if (n == 0) { \
-        n1 = n + 1; \
-        if (n < s->cap) s->n = n_of(s) + 1; \
-        else ((Gap::Core::igDataList *)s)->resizeAndSetCount(n1, 0x40); \
-        igMatrix44f_Copy((float *)(s->data + (n << 6)), (const float *)(m)); \
-    } else { \
-        igMatrix44f_Copy((float *)(s->data + ((n_of(s) - 1) << 6)), (const float *)(m)); \
-    } }
-extern "C" int DAT_0056091c[4];
-extern "C" void FUN_00174090(Gap::Gfx::igPsx2VisualContext *vc);
 struct Obj;
-extern "C" int DAT_00560920[4];
-extern "C" long long DAT_005608a8[4];
-extern "C" int DAT_00560924[4];
-extern "C" int DAT_00560928[4];
-extern "C" int DAT_00560968[4];
-extern "C" int DAT_00560948[8];
-/* The blend-equation tables: for each source blend function, the rows of its destination blend functions. */
-extern "C" Psx2BlendEquation *DAT_0048ac00[4];
-extern "C" int DAT_0056098c;
-extern "C" int DAT_00560998[4];
-extern "C" int DAT_0056099c[4];
 
-extern "C" int DAT_0048a500[4];
-extern "C" void FUN_001747f0(Gap::Gfx::igPsx2VisualContext *vc);
-extern "C" int DAT_005609a0[4];
-extern "C" long long DAT_005608b8[4];
-extern "C" void FUN_00174950(Gap::Gfx::igPsx2VisualContext *vc, int enable);
-
-extern "C" long long DAT_005608b0[2];
-extern "C" int DAT_0048a530[4];
-extern "C" int DAT_0048a538[4];
-extern "C" int DAT_005609a4[4];
-extern "C" int DAT_005609a8[4];
-extern "C" int DAT_005609ac[4];
-extern "C" int DAT_005609b0[4];
-extern "C" int DAT_005609b4[4];
-
-extern "C" int DAT_0048a540[4];
-extern "C" void FUN_00174db0(Gap::Gfx::igPsx2VisualContext *vc);
-extern "C" int DAT_005609b8[4];
-
-extern "C" int DAT_005609bc[4];
-
-extern "C" int DAT_005609c0[4];
-extern "C" int DAT_005609c4[4];
-extern "C" int DAT_005609cc[4];
-
-extern "C" int DAT_0048a560[4];
-extern "C" int DAT_005609d0[4];
-extern "C" int DAT_005609d4[4];
-
-extern "C" int DAT_005609d8[4];
-extern "C" int DAT_005609dc[4];
-extern "C" int DAT_005609e0[4];
-
-extern "C" int DAT_0048a520[4];
-extern "C" int DAT_005609e4[4];
-extern "C" int DAT_005609e8[4];
-
-extern "C" int DAT_005609ec[4];
-
-extern "C" int DAT_005609f0[4];
-extern "C" int DAT_005609f4[4];
-
-extern "C" int DAT_005609f8;
-extern "C" int DAT_005609fc[4];
-
-extern "C" int DAT_00560a00[4];
-
-extern "C" int DAT_00560a04[4];
-extern "C" void FUN_001757c0(igPsx2VisualContext *vc, int passCount);
 extern "C" int igPsx2ParticleArray_Configure(igPsx2ParticleArrayDispatchView *self, igParticleFormat *format, unsigned int maxNum, Gap::Gfx::igVisualContext *context, float lifeStart, float lifeEnd);
 extern "C" void igPsx2ParticleArray_SetParticle(igPsx2ParticleArrayDispatchView *self, const igParticleRecord *particle, unsigned int index);
 extern "C" int igPsx2ParticleArray_CreateParticleBlock(igPsx2ParticleArrayDispatchView *self);
 extern "C" int igPsx2ParticleArray_Update(igPsx2ParticleArrayDispatchView *self, float time, unsigned int num, unsigned int offset, int *status);
 extern "C" void igParticleArray_Draw(igParticleArrayDispatchView *self);
-extern "C" long long DAT_00560660[4];
 extern "C" void igPsx2ParticleArray_Draw(igPsx2ParticleArrayDispatchView *self);
 extern "C" int igPsx2ParticleArray_AppendParticle(igPsx2ParticleArrayDispatchView *self, const igParticleRecord *particle);
 #include "dw4/p2/psx2ParticleFormat.h"
@@ -1250,178 +922,17 @@ extern "C" void igPsx2PointSpriteExt_GetTextureCoord(igPsx2PointSpriteExt *self,
 extern "C" void igPsx2PointSpriteExt_GetTextureCoordPointer(igPsx2PointSpriteExt *self, int arg1, int arg2);
 extern "C" void igPsx2PointSpriteExt_SetRadian(igPsx2PointSpriteExt *self);
 extern "C" void igPsx2PointSpriteExt_GetRadian(igPsx2PointSpriteExt *self);
-extern "C" int FUN_00177010(igPsx2VisualContext *vc, int *arg1, int *arg2, int arg3, int arg4);
-extern "C" int FUN_001774c0(igPsx2VisualContext *vc, Gap::Gfx::igPsx2VertexStream *stream, bool *useTexture);
 
-extern "C" int DAT_0048ac30[4];
-extern "C" long long DAT_00560b58[4];
-extern "C" long long DAT_00560b60[4];
-extern "C" long long DAT_00560b68[4];
-extern "C" long long DAT_00560b70[4];
-extern "C" long long DAT_00560b78[4];
-extern "C" long long DAT_00560b80[4];
-extern "C" long long DAT_00560b88[4];
-extern "C" long long DAT_00560b90[4];
-extern "C" long long DAT_00560b98[4];
-extern "C" long long DAT_00560ba0[4];
-extern "C" long long DAT_00560ba8[4];
-extern "C" long long DAT_00560bb0[4];
-extern "C" long long DAT_00560bb8[4];
-extern "C" long long DAT_00560bc0[4];
-extern "C" long long DAT_00560bc8[4];
-extern "C" long long DAT_00560bd0[4];
-extern "C" long long DAT_00560bd8[4];
-extern "C" long long DAT_00560be0[4];
-extern "C" long long DAT_00560be8[4];
-extern "C" long long DAT_00560bf0[4];
-extern "C" long long DAT_00560bf8[4];
-extern "C" long long DAT_00560c00[4];
-extern "C" long long DAT_00560c08[4];
-extern "C" long long DAT_00560c10[4];
-extern "C" long long DAT_00560c18[4];
-extern "C" long long DAT_00560c20[4];
-extern "C" long long DAT_00560c28[4];
-extern "C" long long DAT_00560c30[4];
-extern "C" long long DAT_00560c38[4];
-extern "C" long long DAT_00560c40[4];
-extern "C" long long DAT_00560c48[4];
-extern "C" long long DAT_00560c50[4];
-extern "C" long long DAT_00560c58[4];
-extern "C" long long DAT_00560c60[4];
-extern "C" long long DAT_00560c68[4];
-extern "C" long long DAT_00560c70[4];
-extern "C" long long DAT_00560c78[4];
-extern "C" long long DAT_00560c80[4];
-extern "C" long long DAT_00560c88[4];
-extern "C" long long DAT_00560c90[4];
-extern "C" long long DAT_00560c98[4];
-extern "C" long long DAT_00560ca0[4];
-extern "C" long long DAT_00560ca8[4];
-extern "C" long long DAT_00560cb0[4];
-extern "C" long long DAT_00560cb8[4];
-extern "C" long long DAT_00560cc0[4];
-extern "C" long long DAT_00560cc8[4];
-extern "C" long long DAT_00560cd0[4];
-extern "C" long long DAT_00560cd8[4];
-extern "C" long long DAT_00560ce0[4];
-extern "C" long long DAT_00560ce8[4];
-extern "C" long long DAT_00560cf0[4];
-extern "C" long long DAT_00560cf8[4];
-extern "C" long long DAT_00560d00[4];
-extern "C" long long DAT_00560d08[4];
-extern "C" long long DAT_00560d10[4];
-extern "C" long long DAT_00560d28[4];
-extern "C" long long DAT_00560d30[4];
-extern "C" long long DAT_00560d38[4];
-extern "C" long long DAT_00560d40[4];
-extern "C" long long DAT_00560d48[4];
-extern "C" long long DAT_00560d50[4];
-extern "C" long long DAT_00560d58[4];
-extern "C" long long DAT_00560d60[4];
-extern "C" long long DAT_00560d68[4];
-extern "C" long long DAT_00560d70[4];
-extern "C" long long DAT_00560d78[4];
-extern "C" long long DAT_00560d80[4];
-extern "C" long long DAT_00560d88[4];
-extern "C" long long DAT_00560d90[4];
-extern "C" long long DAT_00560d98[4];
-extern "C" long long DAT_00560da0[4];
-extern "C" long long DAT_00560da8[4];
-extern "C" long long DAT_00560db0[4];
-extern "C" long long DAT_00560db8[4];
-extern "C" long long DAT_00560dc0[4];
-extern "C" long long DAT_00560dc8[4];
-extern "C" long long DAT_00560dd0[4];
-extern "C" long long DAT_00560dd8[4];
-extern "C" long long DAT_00560de0[4];
-extern "C" long long DAT_00560de8[4];
-extern "C" long long DAT_00560df0[4];
-extern "C" long long DAT_00560df8[4];
-extern "C" long long DAT_00560e00[4];
-extern "C" long long DAT_00560e08[4];
-extern "C" long long DAT_00560e10[4];
-extern "C" long long DAT_00560e18[4];
-extern "C" long long DAT_00560e20[4];
-extern "C" long long DAT_00560e28[4];
-extern "C" long long DAT_00560e30[4];
-extern "C" long long DAT_00560e38[4];
-extern "C" long long DAT_00560e40[4];
-extern "C" long long DAT_00560e48[4];
-extern "C" long long DAT_00560e50[4];
-extern "C" long long DAT_00560e58[4];
-extern "C" long long DAT_00560e60[4];
-extern "C" long long DAT_00560e68[4];
-extern "C" long long DAT_00560e70[4];
-extern "C" long long DAT_00560e78[4];
-extern "C" long long DAT_00560e80[4];
-extern "C" long long DAT_00560e88[4];
-extern "C" long long DAT_00560e90[4];
-extern "C" long long DAT_00560e98[4];
-extern "C" long long DAT_00560ea0[4];
-extern "C" long long DAT_00560ea8[4];
-extern "C" long long DAT_00560eb0[4];
-extern "C" long long DAT_00560eb8[4];
-extern "C" long long DAT_00560ec0[4];
-extern "C" long long DAT_00560ec8[4];
-extern "C" long long DAT_00560ed0[4];
-extern "C" long long DAT_00560ed8[4];
-extern "C" long long DAT_00560ee0[4];
-extern "C" long long DAT_00560ee8[4];
-extern "C" long long DAT_00560ef0[4];
-/* Reads one GS/frame statistic as a per-frame rate. The game keeps the current statistics block
- * (58 long long, 0x1d0 bytes) and the block taken at the last reset. `id` selects the number:
- * elapsed = current[5] - previous[5] (frame-length counter), nothing is computed when it is not
- * positive; most ids return (current[k] - previous[k]) / elapsed, some scaled to milliseconds (x
- * 1000 / 9216000 ticks per second) or by 16; ids 44..56 return a small-integer query
- * p2GetPoolAllocated(n); ids 58, 59, 16, 17, 20, 24 consume a free-running accumulator and clear it; ids
- * 60..186 consume the per-id event counters (unsigned) and clear them; ids 42 and 43 take a fresh
- * snapshot and return one raw field of it. The result is -1.0f for an unknown id. */
-typedef struct GsStatBlock { long long c[58]; } GsStatBlock;
-extern "C" GsStatBlock g_gsStatCurrent;
-extern "C" GsStatBlock g_gsStatPrevious;
-extern "C" unsigned int g_gsEventCount[];
-extern "C" long long g_gsAccumulator_005608a0[4];
-extern "C" long long g_gsAccumulator_00560660[4];
-extern "C" long long g_gsAccumulator_00560668[4];
-extern "C" long long g_gsRawCounter[4];
-#define CUR g_gsStatCurrent.c
-#define PREV g_gsStatPrevious.c
-#define DELTA(k) ((float)(CUR[k] - PREV[k]))
 #define TICKS_PER_SECOND 9216000
 
-extern "C" int DAT_0048ac40[];
-extern "C" int DAT_0048acb0[];
-extern "C" int DAT_0048ac70[4];
-extern "C" int DAT_0048acf0[];
-extern "C" int DAT_00560a5c[8];
 extern "C" void igPsx2TextureRecord_Reset(igPsx2TextureRecord *record);
 extern "C" void igPsx2TextureRecord_ReleaseImages(igPsx2TextureRecord *record);
 extern "C" int igPsx2TextureFormat_GetP2Format(int format);
-extern "C" int DAT_00560a08[8];
-extern "C" unsigned int DAT_0048aca0[];
-extern "C" int DAT_0048acc0[];
-class TextureImageView260 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual int vX(int, int, int, int); };
-extern "C" int DAT_00560a28[4];
-extern "C" int DAT_00560a2c[4];
-extern "C" int DAT_00560a34[4];
-extern "C" int DAT_00560a38[4];
-extern "C" int DAT_00560a3c[4];
-extern "C" int DAT_00560a7c[8];
-extern "C" int DAT_00560a9c[8];
 struct R_17cef0 { int w0; int refs; };
 class M_17cef0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void *meta(); };
 struct O_17cef0 { char pad[20]; M_17cef0 *m; R_17cef0 *b; R_17cef0 *a; };
 extern "C" void Gap__Gfx__igPsx2UserUCodeExt__vfunc_29(O_17cef0 *arg0, M_17cef0 *arg1);
-extern "C" bool FUN_0017e590(igPsx2VisualContext *vc, igVertexDataList *vertexData, int firstVertex, int *spriteSizes, int *texCoords);
-
-extern "C" void FUN_0017e980(igPsx2VisualContext *h, igVertexDataList *vertexData, int firstVertex);
-extern "C" bool FUN_0017df40(igPsx2VisualContext *vc, igVertexDataList *vertexData, int firstVertex, int *positions, int *normals, int *colors, int *texCoords);
-extern "C" void FUN_0017eb90(igPsx2VisualContext *vc, igVertexDataList *vertexData, int primitive, int count, int firstVertex, int stripOffset, bool useTexture);
-struct Rc_17f2b0 : public igObject { };
-extern "C" void FUN_0017fd80(igSmartPointer<Gap::Core::igUnsignedIntList> colors, igSmartPointer<Gap::Core::igUnsignedIntList> converted, int alphaRange);
-extern "C" void igPsx2VisualContext_ComputeBlendingInverseTranspose(igPsx2VisualContext *vc);
-extern "C" void igPsx2VisualContext_BlendVertexData(igPsx2VisualContext *vc, igVertexData *srcPositions, igVertexData *outPositions, igVertexData *srcNormals, igVertexData *outNormals, igVertexData *weights, igVertexData *indices, unsigned int weightCount);
-extern "C" void igPsx2VisualContext_BlendVertexStream(igPsx2VisualContext *vc, Gap::Gfx::igPsx2VertexStream *stream, int count);
+extern "C" void igPsx2VertexStream_ScaleAlpha(igSmartPointer<Gap::Core::igUnsignedIntList> colors, igSmartPointer<Gap::Core::igUnsignedIntList> converted, int alphaRange);
 extern "C" int igPsx2UserUCodeExt_GetMeta(void);
 extern "C" int igContextExt_UpdateFrameRateDisplay(void);
 extern "C" int igPsx2PointSpriteExt_GetMeta(void);
@@ -1439,7 +950,6 @@ extern "C" int FUN_00180f10(void);
 extern "C" int igParticleArray_GetMeta(void);
 extern "C" void igParticleArray_SetLifeStart(igParticleArrayDispatchView *self, float time);
 extern "C" void igParticleArray_SetLifeEnd(igParticleArrayDispatchView *self, float time);
-extern "C" int igGenericCapabilityManager_GetMeta(void);
 extern "C" void FUN_00180fa0(igParticleFormat *self);
 extern "C" igMetaObject *FUN_00180fd0(void);
 extern "C" int igPsx2LongList_GetMeta(void);
@@ -1461,6 +971,5 @@ extern "C" igMetaObject *igCustomStateCollectionList_GetElementMeta(void);
 extern "C" int igCustomStateCollection_GetElementMeta(void);
 extern "C" igMetaObject *igVertexDataList_GetElementMeta(void);
 extern "C" void igDataList_TrimCapacity(igDataList *arg0);
-extern "C" LiveContextList *DAT_00560758;
 
 #endif

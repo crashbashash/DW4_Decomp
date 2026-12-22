@@ -170,40 +170,31 @@ bool igClut::load(const char *fileName)
 
 bool igClut::loadAct(const char *fileName)
 {
-    int pool;
-    int allocator;
     int i;
-    int *p;
+    unsigned char *entry;
 
-    pool = (int)getMemoryPool();
-    if (g_useOwnerAllocator != 0) {
-        allocator = pool;
-    } else {
-        allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
-    }
-    pool = allocator;
-    igSmartPointer<igFile> h(igFile::_instantiateFromPool((igMemoryPoolView *)pool), kRetainReference);
-    h.p->release();
+    igSmartPointer<igFile> file(igFile::_instantiateFromPool(poolOf(this, kIGMemoryPoolHandleTemporary)), kRetainReference);
+    file->release();
     if (_pData != 0) free(_pData);
     _pData = 0;
-    if (h.p->fopen(fileName, "rb") == 0) {
+    if (file->fopen(fileName, "rb") == 0) {
         return false;
     }
     _pData = (unsigned char *)mallocAligned(0x400, 0x80);
-    p = (int *)_pData;
+    entry = _pData;
     i = 0;
     do {
-        h.p->fread(p, 1, 3);
+        file->fread(entry, 1, 3);
         i++;
-        *((unsigned char *)p + 3) = 0xff;
-        p++;
+        entry[3] = 0xff;
+        entry += 4;
     } while ((unsigned)i < 0x100);
-    if ((unsigned)i < 0x100) memset(p, 0, (0x100 - i) * 4);
+    if ((unsigned)i < 0x100) memset(entry, 0, (0x100 - i) * 4);
     _clutSize = 0x400;
     _stride = 4;
     _numEntries = 0x100;
     _fmt = IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
-    h.p->fclose();
+    file->fclose();
     return true;
 }
 }

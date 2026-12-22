@@ -60,9 +60,9 @@ int Gap__igCreateCollisionDatabase__vfunc_28(igCreateCollisionDatabase *self, ig
     igVolume_ExtendBy((void **)grid->box, (void **)bound);
     FUN_0023b430((igCollisionGrid *)self->_grid);
     igMetaObject *geometryMeta = Gap::Sg::igGeometry::getClassMeta();
-    igSmartPointer<igObject> iterator(igIterateGraph_Create(((Gap::Core::igObject *)self)->getMemoryPool()));
-    for (igIterateGraph_BeginOfType((igIterateGraph *)iterator.get(), *root, geometryMeta); igIterateGraph_GetCurrent((igIterateGraph *)iterator.get()) != 0; igIterateGraph_GetNextOfType((igIterateGraph *)iterator.get(), geometryMeta)) {
-        igNode *geometry = igIterateGraph_GetCurrent((igIterateGraph *)iterator.get());
+    igSmartPointer<igObject> iterator((igObject *)Gap::Opt::igIterateGraph::_instantiateFromPool(((Gap::Core::igObject *)self)->getMemoryPool()));
+    for (((Gap::Opt::igIterateGraph *)iterator.get())->beginOfType((Gap::Sg::igNode *)*root, geometryMeta); ((Gap::Opt::igIterateGraph *)iterator.get())->getCurrent() != 0; ((Gap::Opt::igIterateGraph *)iterator.get())->getNextOfType(geometryMeta)) {
+        igNode *geometry = (igNode *)((Gap::Opt::igIterateGraph *)iterator.get())->getCurrent();
         if ((geometry->_flags & 0x10) == 0) continue;
         igSmartPointer<igObject> sphere;
         {
@@ -71,7 +71,7 @@ int Gap__igCreateCollisionDatabase__vfunc_28(igCreateCollisionDatabase *self, ig
         }
         if (sphere.get() != 0) {
             float world[16];
-            igIterateGraph_EvaluateModelViewMatrix(world, (igIterateGraph *)iterator.get());
+            igIterateGraph_EvaluateModelViewMatrix(world, (Gap::Opt::igIterateGraph *)iterator.get());
             FUN_0018d630((igSphere *)(sphere.get()), (const float *)world);
             igSmartPointer<igCollisionGroup> group = igMetaObject_CreateInstanceDefaultRef((igMetaObject *)self->_staticGroupType);
             const char *name = (const char *)geometry->_name;

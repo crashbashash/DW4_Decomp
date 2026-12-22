@@ -38,7 +38,7 @@ void FUN_001b21d0(A_1b21d0 *arg0, igVec3f *arg1, igVec3f *arg2) {
     s3 = (igVec3fList *)igGeometryAttr2_GetVertexArray((igGeometryAttr2 *)arg0)->findVertexData(1, 0);
     if (s3 != 0) {
         s3 = (igVec3fList *)((igVertexData *)s3)->_data;
-        if (s3 != 0 && ((Gap::Core::igObject *)s3)->isOfType(g_igVec3fList_metaObject) != 0) {
+        if (s3 != 0 && ((Gap::Core::igObject *)s3)->isOfType(Gap::Math::igVec3fList::getClassMeta()) != 0) {
             s3 = (igVec3fList *)s3;
         } else {
             s3 = 0;

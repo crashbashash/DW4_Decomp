@@ -63,7 +63,7 @@ CallbackArray *igCreateCollisionDatabase_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_igCreateCollisionDatabase_metaObject,
-        igOptBase_Register,
+        Gap::Opt::igOptBase::arkRegisterInternal,
         igOptBase_GetPublishedMetaObject,
         igCreateCollisionDatabase_GetMetaObjectFunction,
         "igCreateCollisionDatabase",

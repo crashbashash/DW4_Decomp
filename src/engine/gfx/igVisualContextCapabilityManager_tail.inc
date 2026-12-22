@@ -1,8 +1,3 @@
-static inline void releaseObjectRef(igObjectSlotView *o)
-{
-    IG_OBJECT_RELEASE(o);
-}
-
 namespace Gap {
 namespace Gfx {
 
@@ -133,16 +128,16 @@ void igVisualContext::userConstruct(int flag)
 {
     bool showFrameRate;
     bool commandLineFrame;
-    void *properties;
-    igTDataList<igVisualContext *> *list;
+    ::igRegistry *registry;
+    LiveContextList *list;
     int count;
 
     igObject::userConstruct(flag);
-    if (DAT_00560758 == 0) {
-        DAT_00560758 = (igTDataList<igVisualContext *> *)igVisualContextList_Create((int)(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
+    if (g_visualContexts == 0) {
+        g_visualContexts = (LiveContextList *)igVisualContextList_Create((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
     }
-    _contextIndex = DAT_00560758->_count;
-    list = DAT_00560758;
+    _contextIndex = g_visualContexts->_count;
+    list = g_visualContexts;
     count = list->count();
     if (count < list->_capacity) {
         list->_count = list->_count + 1;
@@ -150,11 +145,11 @@ void igVisualContext::userConstruct(int flag)
         ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, 4);
     }
     list->_data[count] = this;
-    properties = ((PropertyRoot *)g_objectSystem)->properties;
+    registry = g_objectSystem->configRegistry;
     showFrameRate = _showFrameRate;
     commandLineFrame = _commandLineFrameRate;
-    igGetRegistryValue_Bool((::igRegistry *)properties, 4, "showFrameRate", (unsigned char *)&showFrameRate, showFrameRate, 1);
-    igGetRegistryValue_Bool((::igRegistry *)properties, 4, "commandLineFrameRate", (unsigned char *)&commandLineFrame, commandLineFrame, 1);
+    igGetRegistryValue_Bool(registry, 4, "showFrameRate", (unsigned char *)&showFrameRate, showFrameRate, 1);
+    igGetRegistryValue_Bool(registry, 4, "commandLineFrameRate", (unsigned char *)&commandLineFrame, commandLineFrame, 1);
     _showFrameRate = showFrameRate;
     _commandLineFrameRate = commandLineFrame;
 }
@@ -162,17 +157,17 @@ void igVisualContext::userConstruct(int flag)
 void igVisualContext::userDestruct()
 {
     int i;
-    igTDataList<igVisualContext *> *list;
+    LiveContextList *list;
 
     _timer->release();
-    i = DAT_00560758->find(this);
+    i = g_visualContexts->find(this);
     if (i >= 0) {
-        List_RemoveWordAt((::igDataList *)DAT_00560758, i);
+        List_RemoveWordAt((::igDataList *)g_visualContexts, i);
     }
-    list = DAT_00560758;
+    list = g_visualContexts;
     if (list->_count == 0) {
         list->release();
-        DAT_00560758 = 0;
+        g_visualContexts = 0;
     }
     igObject::releaseDefaults();
 }
@@ -240,7 +235,7 @@ void igVisualContext::setBlendingMatrices(const unsigned int matrixCount, const 
         zero[1] = 0;
         zero[2] = 0;
         igMatrix44f_SetTranslation((float *)inverse, (float *)zero);
-        FUN_001903d0((float *)inverse);
+        igMatrix44f_Transpose((float *)inverse);
         inverse += 1;
     }
     _blendIndex = _blendIndex + 1;
@@ -253,83 +248,87 @@ int igVisualContext::getBlendingMatricesCount()
 }
 }
 
-static inline Obj_165e50 *getAlloc(void *o) {
-    Obj_165e50 *a = (Obj_165e50 *)((Gap::Core::igObject *)o)->getMemoryPool();
-    if (g_useOwnerAllocator != 0) return a;
-    return (Obj_165e50 *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
-}
-
 namespace Gap {
 namespace Gfx {
 
 igVertexArray *igVisualContext::softwareBlendVertex(const igVertexArray *vertexArray)
 {
     /* matching construct: random sweep — the order of the local declarations */
-    int k; int nb; igVertexArray *dst; igMatrix44f *buf; const igVec3f *q; int m; int i; int n; int j; igVec3f acc, t, nacc, nt;
+    int k;
+    int weightCount;
+    igVertexArray *blendedArray;
+    igMatrix44f *normalMatrices;
+    const igVec3f *normal;
+    int m;
+    int i;
+    int count;
+    int j;
+    igVec3f blended, offset, blendedNormal, normalOffset;
+
     if (vertexArray != 0) {
-        dst = igVertexArray::_instantiateFromPool((igMemoryPoolView *)getVertexMemoryPool());
-        igVertexFormat flags(vertexArray->getVertexFormat());
-        flags.setBlendWeightCount(0);
-        flags.setBlendIndexCount(0);
-        n = vertexArray->getCount();
-        dst->configure(flags, n, vertexArray->getUsageFlags(), this);
-        if (flags.hasVertexColors()) {
-            for (i = 0; i < n; i++) {
-                dst->setColor(i, vertexArray->getColor(i));
+        blendedArray = igVertexArray::_instantiateFromPool((igMemoryPoolView *)getVertexMemoryPool());
+        igVertexFormat format(vertexArray->getVertexFormat());
+        format.setBlendWeightCount(0);
+        format.setBlendIndexCount(0);
+        count = vertexArray->getCount();
+        blendedArray->configure(format, count, vertexArray->getUsageFlags(), this);
+        if (format.hasVertexColors()) {
+            for (i = 0; i < count; i++) {
+                blendedArray->setColor(i, vertexArray->getColor(i));
             }
         }
-        for (j = 0; j < flags.getTextureCoordCount(); j++) {
-            for (i = 0; i < n; i++) {
-                dst->setTextureCoord(j, i, *vertexArray->getTextureCoord(j, i));
+        for (j = 0; j < format.getTextureCoordCount(); j++) {
+            for (i = 0; i < count; i++) {
+                blendedArray->setTextureCoord(j, i, *vertexArray->getTextureCoord(j, i));
             }
         }
-        nb = vertexArray->getVertexFormat().getBlendWeightCount();
-        for (i = 0; i < n; i++) {
-            const igVec3f *p = vertexArray->getPosition(i);
-            acc = *p;
-            for (j = 0; j < nb; j++) {
-                float w = vertexArray->getWeight(j, i);
-                if (!(w <= 0.0f)) {
-                    Vec3f_TransformProjective((float *)&t, (const float *)p, (const float *)(_blendMatrices + vertexArray->getBlendMatrixIndex(j, i)));
-                    t -= *p;
-                    t *= w;
-                    acc += t;
+        weightCount = vertexArray->getVertexFormat().getBlendWeightCount();
+        for (i = 0; i < count; i++) {
+            const igVec3f *position = vertexArray->getPosition(i);
+            blended = *position;
+            for (j = 0; j < weightCount; j++) {
+                float weight = vertexArray->getWeight(j, i);
+                if (!(weight <= 0.0f)) {
+                    Vec3f_TransformProjective((float *)&offset, (const float *)position, (const float *)(_blendMatrices + vertexArray->getBlendMatrixIndex(j, i)));
+                    offset -= *position;
+                    offset *= weight;
+                    blended += offset;
                 }
             }
-            dst->setPosition(i, acc);
+            blendedArray->setPosition(i, blended);
         }
-        if (flags.hasNormals()) {
-            buf = (igMatrix44f *)poolOf(this, kIGMemoryPoolHandleTemporary)->Allocate(_blendMatricesCount << 6);
+        if (format.hasNormals()) {
+            normalMatrices = (igMatrix44f *)poolOf(this, kIGMemoryPoolHandleTemporary)->Allocate(_blendMatricesCount << 6);
             for (i = 0; i < _blendMatricesCount; i++) {
-                igMatrix44f *b = buf + i;
-                igMatrix44f_Invert((float *)b, (const float *)(_blendMatrices + i));
-                FUN_001903d0((float *)b);
+                igMatrix44f *matrix = normalMatrices + i;
+                igMatrix44f_Invert((float *)matrix, (const float *)(_blendMatrices + i));
+                igMatrix44f_Transpose((float *)matrix);
             }
-            for (k = 0; k < n; k++) {
-                q = vertexArray->getNormal(k);
-                nacc = *q;
-                for (m = 0; m < nb; m++) {
-                    float w = vertexArray->getWeight(m, k);
-                    if (!(w <= 0.0f)) {
-                        Vec3f_TransformDirection((float *)&nt, (const float *)q, (const float *)(buf + vertexArray->getBlendMatrixIndex(m, k)));
-                        nt -= *q;
-                        nt *= w;
-                        nacc += nt;
+            for (k = 0; k < count; k++) {
+                normal = vertexArray->getNormal(k);
+                blendedNormal = *normal;
+                for (m = 0; m < weightCount; m++) {
+                    float weight = vertexArray->getWeight(m, k);
+                    if (!(weight <= 0.0f)) {
+                        Vec3f_TransformDirection((float *)&normalOffset, (const float *)normal, (const float *)(normalMatrices + vertexArray->getBlendMatrixIndex(m, k)));
+                        normalOffset -= *normal;
+                        normalOffset *= weight;
+                        blendedNormal += normalOffset;
                     }
                 }
-                nacc.normalize();
-                dst->setNormal(k, nacc);
+                blendedNormal.normalize();
+                blendedArray->setNormal(k, blendedNormal);
             }
-            Memory_FreeBuffer(buf);
+            Memory_FreeBuffer(normalMatrices);
         }
-        return dst;
+        return blendedArray;
     }
     return 0;
 }
 
 void igVisualContext::resetToDefault(int which)
 {
-    void *settings = ((SystemConfig *)g_objectSystem)->settings;
+    ::igRegistry *registry = g_objectSystem->configRegistry;
     int shadingMode;
     int cullMode;
     int fillMode;
@@ -394,7 +393,7 @@ void igVisualContext::resetToDefault(int which)
         setFogFar(1000.0f);
     }
     if (which & 0x20) {
-        igGetRegistryValue_Int((::igRegistry *)settings, 4, "shadingMode", &shadingMode, 1, 1);
+        igGetRegistryValue_Int(registry, 4, "shadingMode", &shadingMode, 1, 1);
         setVertexMask(igVertexComponentFilter());
         clearColor.set(0.0f, 0.0f, 0.0f, 1.0f);
         setClearColor(clearColor);
@@ -406,9 +405,9 @@ void igVisualContext::resetToDefault(int which)
         setShadingMode((IG_GFX_SHADING_MODE)shadingMode);
     }
     if (which & 0x40) {
-        igGetRegistryValue_Bool((::igRegistry *)settings, 4, "cullEnable", (unsigned char *)&cullEnable, 0, 1);
-        igGetRegistryValue_Int((::igRegistry *)settings, 4, "cullMode", &cullMode, 0, 1);
-        igGetRegistryValue_Int((::igRegistry *)settings, 4, "fillMode", &fillMode, 0, 1);
+        igGetRegistryValue_Bool(registry, 4, "cullEnable", (unsigned char *)&cullEnable, 0, 1);
+        igGetRegistryValue_Int(registry, 4, "cullMode", &cullMode, 0, 1);
+        igGetRegistryValue_Int(registry, 4, "fillMode", &fillMode, 0, 1);
         setAlphaTestState(false);
         setAlphaFunc(IG_GFX_ALPHA_FUNCTION_GEQUAL);
         setAlphaRefValue(0.0f);
@@ -433,39 +432,39 @@ void igVisualContext::setDitherState(bool enable)
 
 void igVisualContext::updateFrameRateDisplay(float frameTime, float drawTime)
 {
-    float temp_f4;
-    double temp_s2;
-    double temp_s1;
+    float frameCount;
+    double lowestRate;
+    double highestRate;
 
-    DAT_005607a0[0] += frameTime;
-    DAT_005607a8[0] += drawTime;
-    DAT_005607b0[0] += 1;
-    if (frameTime < DAT_0048a470[0]) {
-        DAT_0048a470[0] = frameTime;
+    g_frameRateTime += frameTime;
+    g_frameRateDrawTime += drawTime;
+    g_frameRateFrameCount += 1;
+    if (frameTime < g_minFrameTime) {
+        g_minFrameTime = frameTime;
     }
-    if (!(frameTime <= DAT_00560838[0])) {
-        DAT_00560838[0] = frameTime;
+    if (!(frameTime <= g_maxFrameTime)) {
+        g_maxFrameTime = frameTime;
     }
-    if (!(DAT_005607a0[0] < 1.5f)) {
-        temp_f4 = (float) DAT_005607b0[0];
-        DAT_005607b8[0] = temp_f4 / DAT_005607a0[0];
-        DAT_005607c0[0] = (1000.0f * DAT_005607a8[0]) / temp_f4;
-        temp_s2 = fptodp(1.0f / DAT_00560838[0]);
-        temp_s1 = fptodp(1.0f / DAT_0048a470[0]);
-        sprintf((char *)g_gsEventCount, "[%2.0f:%2.0f] %3.0f fps/f", temp_s2, temp_s1, fptodp(DAT_005607b8[0]));
-        DAT_005607a0[0] = 0.0f;
-        DAT_005607a8[0] = 0.0f;
-        DAT_005607b0[0] = 0;
-        DAT_00560838[0] = 0.0f;
-        DAT_0048a470[0] = (float) 0xF4240;
+    if (!(g_frameRateTime < 1.5f)) {
+        frameCount = (float) g_frameRateFrameCount;
+        g_framesPerSecond = frameCount / g_frameRateTime;
+        g_averageDrawMilliseconds = (1000.0f * g_frameRateDrawTime) / frameCount;
+        lowestRate = fptodp(1.0f / g_maxFrameTime);
+        highestRate = fptodp(1.0f / g_minFrameTime);
+        sprintf(g_frameRateText, "[%2.0f:%2.0f] %3.0f fps/f", lowestRate, highestRate, fptodp(g_framesPerSecond));
+        g_frameRateTime = 0.0f;
+        g_frameRateDrawTime = 0.0f;
+        g_frameRateFrameCount = 0;
+        g_maxFrameTime = 0.0f;
+        g_minFrameTime = 1000000.0f;
     }
     if (_commandLineFrameRate) {
-        if (DAT_005607b0[0] == 0) {
-            igReport_Printf("FRAME RATE:       %s\n", (char *)g_gsEventCount);
+        if (g_frameRateFrameCount == 0) {
+            igReport_Printf("FRAME RATE:       %s\n", g_frameRateText);
             igReport_Flush();
         }
     } else {
-        outputText(0, 0, (const char *)g_gsEventCount);
+        outputText(0, 0, g_frameRateText);
     }
 }
 
@@ -500,10 +499,10 @@ igVisualContext *igVisualContext_FindFirst(void) {
     int i;
 
     found = 0;
-    if (DAT_00560758 != 0) {
-        for (i = 0; i < DAT_00560758->_count; i++) {
-            if (DAT_00560758->_data[i]->isOfType(Gap::Gfx::igVisualContext::getClassMeta()) != 0) {
-                found = DAT_00560758->_data[i];
+    if (g_visualContexts != 0) {
+        for (i = 0; i < g_visualContexts->_count; i++) {
+            if (g_visualContexts->_data[i]->isOfType(Gap::Gfx::igVisualContext::getClassMeta()) != 0) {
+                found = g_visualContexts->_data[i];
                 break;
             }
         }
@@ -517,8 +516,8 @@ namespace Gfx {
 void igVisualContext::loadDefaultDriverDatabase()
 {
     int count;
-    void *registry = ((ShaderSetup *)g_objectSystem)->registry;
-    void *builder = ((ShaderSetup *)g_objectSystem)->builder;
+    ::igRegistry *registry = g_objectSystem->configRegistry;
+    igDriverDatabase *driverDatabase = g_objectSystem->driverDatabase;
     igSmartPointer<igIntList> list((igIntList *)igContextList_Create((int)getInternalMemoryPool()));
     bool found = false;
 
@@ -532,11 +531,11 @@ void igVisualContext::loadDefaultDriverDatabase()
         ((Gap::Core::igDataList *)l)->resizeAndSetCount(count + 1, 4);
     }
     ((int *)l->_data)[count] = (int)this;
-    igDriverDatabase_GatherProperties(builder, (igTDataList<Gap::Gfx::igVisualContext *> *)(igIntList *)list);
+    igDriverDatabase_GatherProperties(driverDatabase, (igTDataList<Gap::Gfx::igVisualContext *> *)(igIntList *)list);
     if (igRegistry_IsLoadingEnabled() != 0) {
-        if (igDriverDatabase_Load((igDriverDatabase *)builder, (const char *)"", (const char *)"") != 0) igDriverDatabase_ApplyToRegistry((igDriverDatabase *)builder, (int)registry, 4, 0);
+        if (igDriverDatabase_Load(driverDatabase, (const char *)"", (const char *)"") != 0) igDriverDatabase_ApplyToRegistry(driverDatabase, (int)registry, 4, 0);
     }
-    FUN_002daab0((igDriverDatabase *)builder, (int)registry, 4, 0);
+    FUN_002daab0(driverDatabase, (int)registry, 4, 0);
 }
 
 void igVisualContext::setVertexPipelineMode(int mode)

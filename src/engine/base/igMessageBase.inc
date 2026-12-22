@@ -1,48 +1,43 @@
-igMetaObject *g_igMessageBase_metaObject;
+namespace Gap {
+namespace Opt {
 
-igMetaObject *igMessageBase_GetMetaObject(void)
+igMetaObject *igMessageBase::_Meta;
+
+igMetaObject *igMessageBase::getClassTypeSafe()
 {
-    igMetaObject *g = g_igMessageBase_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        FUN_00226540();
-    return g_igMessageBase_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igMessageBase_GetVTable(void) {
-    Obj_4 o;
-
-    igObject_InitHeader((igObject *)&o);
-    o.vt = &g_igMessageBase_vtable[0];
-    return *(int *)((char *)&o + g_objectSystem->vtableProbeOffset);
-}
-
-void FUN_00226540(void)
+void *igMessageBase::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit((igMetaObjectRegisterFunction)igMessageBase_Register);
+    igMessageBase temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igMessageBase_Register(void) {
+void igMessageBase::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igMessageBase::arkRegisterInternal()
+{
     BaseLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igMessageBase_metaObject,
-        (igMetaObjectRegisterFunction)igBase_Register,
-        (igMetaObjectGetFunction)igBase_GetPublishedMetaObject,
-        igMessageBase_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Opt::igBase::arkRegisterInternal,
+        Gap::Opt::igBase::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igMessageBase",
-        0x20, /* instance size */
-        igMessageBase_GetVTable,
+        sizeof(igMessageBase),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igMessageBase_GetMetaObjectFunction(void) {
-    igMessageBase_GetMetaObject();
 }
-
-igMetaObject *igInterfaced_GetPublishedMetaObject(void) {
-    return g_igInterfaced_metaObject;
 }
 

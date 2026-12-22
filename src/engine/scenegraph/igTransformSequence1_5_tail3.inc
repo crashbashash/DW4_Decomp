@@ -222,7 +222,7 @@ void igTransformSequence1_5::setInterpolationMethod(int channel, unsigned int mo
         if (mode < 3) {
             s->translationMode = mode;
             if (mode == 2) {
-                assignRef(s->translations, SeqTempRef((SeqData *)igVec3fList_Create(((Gap::Core::igObject *)this)->getMemoryPool())));
+                assignRef(s->translations, SeqTempRef((SeqData *)Gap::Math::igVec3fList::_instantiateFromPool(((Gap::Core::igObject *)this)->getMemoryPool())));
                 setCount_1de040(s->translations, s->keys->count * 2, 12);
             } else {
                 releaseRef_1de040(s->translations);
@@ -241,7 +241,7 @@ void igTransformSequence1_5::setInterpolationMethod(int channel, unsigned int mo
         if (mode < 3) {
             s->rotationMode = mode;
             if (mode == 2) {
-                assignRef(s->rotations, SeqTempRef((SeqData *)igVec3fList_Create(((Gap::Core::igObject *)this)->getMemoryPool())));
+                assignRef(s->rotations, SeqTempRef((SeqData *)Gap::Math::igVec3fList::_instantiateFromPool(((Gap::Core::igObject *)this)->getMemoryPool())));
                 setCount_1de040(s->rotations, s->keys->count * 2, 12);
             } else {
                 releaseRef_1de040(s->rotations);
@@ -253,7 +253,7 @@ void igTransformSequence1_5::setInterpolationMethod(int channel, unsigned int mo
         if (mode < 3) {
             s->scaleMode = mode;
             if (mode == 2) {
-                assignRef(s->scales, SeqTempRef((SeqData *)igVec3fList_Create(((Gap::Core::igObject *)this)->getMemoryPool())));
+                assignRef(s->scales, SeqTempRef((SeqData *)Gap::Math::igVec3fList::_instantiateFromPool(((Gap::Core::igObject *)this)->getMemoryPool())));
                 setCount_1de040(s->scales, s->keys->count * 2, 12);
             } else {
                 releaseRef_1de040(s->scales);
@@ -290,7 +290,7 @@ void igTransformSequence1_5::setComponentChannels(unsigned char channels) {
     if ((channels & 1) != 0) {
         s->translationMode = 1;
         if ((old & 1) == 0) {
-            assignRef_1de4e0(s->translationKeys, SeqTempRef((SeqData *)igVec3fList_Create(((Gap::Core::igObject *)this)->getMemoryPool())));
+            assignRef_1de4e0(s->translationKeys, SeqTempRef((SeqData *)Gap::Math::igVec3fList::_instantiateFromPool(((Gap::Core::igObject *)this)->getMemoryPool())));
             setCount_1de4e0(s->translationKeys, s->keys->count, 12);
             releaseRef_1de4e0(s->translations);
             s->translations = 0;
@@ -303,7 +303,7 @@ void igTransformSequence1_5::setComponentChannels(unsigned char channels) {
     s->translations = 0;
     if ((channels & 2) != 0 || (channels & 4) != 0) {
         if ((old & 2) == 0 && (old & 4) == 0) {
-            assignRef_1de4e0(s->rotationKeys, SeqTempRef((SeqData *)igQuaternionfList_Create(((Gap::Core::igObject *)this)->getMemoryPool())));
+            assignRef_1de4e0(s->rotationKeys, SeqTempRef((SeqData *)Gap::Math::igQuaternionfList::_instantiateFromPool(((Gap::Core::igObject *)this)->getMemoryPool())));
             setCount_1de4e0(s->rotationKeys, s->keys->count, 16);
         }
         if ((channels & 2) != 0) {
@@ -319,7 +319,7 @@ void igTransformSequence1_5::setComponentChannels(unsigned char channels) {
     s->rotations = 0;
     if ((channels & 8) != 0) {
         if ((old & 8) == 0) {
-            assignRef_1de4e0(s->scaleKeys, SeqTempRef((SeqData *)igVec3fList_Create(((Gap::Core::igObject *)this)->getMemoryPool())));
+            assignRef_1de4e0(s->scaleKeys, SeqTempRef((SeqData *)Gap::Math::igVec3fList::_instantiateFromPool(((Gap::Core::igObject *)this)->getMemoryPool())));
             setCount_1de4e0(s->scaleKeys, s->keys->count, 12);
         }
         s->scaleMode = 1;

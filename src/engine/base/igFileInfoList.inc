@@ -1,53 +1,52 @@
-igMetaObject *g_igFileInfoList_metaObject;
+namespace Gap {
+namespace Opt {
 
-igMetaObject *igFileInfoList_GetOrCreateMetaObject(void) {
-    if (g_igFileInfoList_metaObject == 0) {
-        g_igFileInfoList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igFileInfoList_metaObject;
-}
+igMetaObject *igFileInfoList::_Meta;
 
-igMetaObject *igFileInfoList_GetMetaObject(void)
+igMetaObject *igFileInfoList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igFileInfoList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        FUN_00228dd0();
-    return g_igFileInfoList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igFileInfoList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igFileInfoList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void FUN_00228dd0(void)
+igMetaObject *igFileInfoList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit((igMetaObjectRegisterFunction)igFileInfoList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igFileInfoList_callbackList[] = { FUN_002290c0, 0 };
+void *igFileInfoList::retrieveVTablePointer()
+{
+    igFileInfoList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igFileInfoList_Register(void) {
+void igFileInfoList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igFileInfoList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Opt::igFileInfo::arkRegister, 0 };
+
     BaseLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igFileInfoList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igFileInfoList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igFileInfoList",
-        0x14, /* instance size */
-        igFileInfoList_GetVTable,
+        sizeof(igFileInfoList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igFileInfoList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void igFileInfoList_GetMetaObjectFunction(void) {
-    igFileInfoList_GetMetaObject();
+}
 }
 

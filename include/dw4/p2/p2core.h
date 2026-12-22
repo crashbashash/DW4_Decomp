@@ -43,6 +43,46 @@ enum p2GsRegister {
     P2_GS_LABEL = 55
 };
 
+/* The addresses of GS registers, as a packet names them beside their data. */
+enum {
+    P2_GS_REG_UV = 0x03,
+    P2_GS_REG_XYZ2 = 0x05,
+    P2_GS_REG_TEX0_1 = 0x06,
+    P2_GS_REG_TEX0_2 = 0x07,
+    P2_GS_REG_CLAMP_1 = 0x08,
+    P2_GS_REG_XYZ3 = 0x0D,              /* a vertex that draws nothing */
+    P2_GS_REG_TEX1_1 = 0x14,
+    P2_GS_REG_TEX1_2 = 0x15,
+    P2_GS_REG_XYOFFSET_1 = 0x18,
+    P2_GS_REG_PRMODE = 0x1B,
+    P2_GS_REG_MIPTBP1_1 = 0x34,
+    P2_GS_REG_TEXFLUSH = 0x3F,
+    P2_GS_REG_SCISSOR_1 = 0x40,
+    P2_GS_REG_ALPHA_1 = 0x42,
+    P2_GS_REG_ALPHA_2 = 0x43,
+    P2_GS_REG_DTHE = 0x45,
+    P2_GS_REG_TEST_1 = 0x47,
+    P2_GS_REG_FRAME_1 = 0x4C,
+    P2_GS_REG_ZBUF_1 = 0x4E
+};
+
+/* GS pixel storage modes. */
+enum {
+    P2_PSM_CT32 = 0x00,
+    P2_PSM_CT24 = 0x01,
+    P2_PSM_CT16 = 0x02,
+    P2_PSM_CT16S = 0x0A,
+    P2_PSM_T8 = 0x13,
+    P2_PSM_T4 = 0x14,
+    P2_PSM_T8H = 0x1B,
+    P2_PSM_T4HL = 0x24,
+    P2_PSM_T4HH = 0x2C,
+    P2_PSM_Z32 = 0x30,
+    P2_PSM_Z24 = 0x31,
+    P2_PSM_Z16 = 0x32,
+    P2_PSM_Z16S = 0x3A
+};
+
 #define P2_GS_BIT(reg) (1LL << (reg))
 
 /* p2DirtyFlags: the renderer state the next draw must send again. */
@@ -151,56 +191,65 @@ typedef union p2GsFogCol {
     } field;
 } p2GsFogCol;
 
+typedef struct p2GsScissorField {
+    unsigned int scax0 : 11;
+    unsigned int : 5;
+    unsigned int scax1 : 11;
+    unsigned int : 5;
+    unsigned int scay0 : 11;
+    unsigned int : 5;
+    unsigned int scay1 : 11;
+} p2GsScissorField;
+
 typedef union p2GsScissor {
     unsigned long long word;
-    struct {
-        unsigned long long scax0 : 11;
-        unsigned long long : 5;
-        unsigned long long scax1 : 11;
-        unsigned long long : 5;
-        unsigned long long scay0 : 11;
-        unsigned long long : 5;
-        unsigned long long scay1 : 11;
-    } field;
+    p2GsScissorField field;
     unsigned int half[2];
 } p2GsScissor;
 
+typedef struct p2GsXyoffsetField {
+    short ofx;
+    short f2;
+    short ofy;
+    short f6;
+} p2GsXyoffsetField;
+
 typedef union p2GsXyoffset {
     unsigned long long word;
-    struct {
-        short ofx;
-        short f2;
-        short ofy;
-        short f6;
-    } field;
+    p2GsXyoffsetField field;
 } p2GsXyoffset;
+
+typedef struct p2GsTestField {
+    unsigned int ate : 1;
+    unsigned int atst : 3;
+    unsigned int aref : 8;
+    unsigned int afail : 2;
+    unsigned int date : 1;
+    unsigned int datm : 1;
+    unsigned int zte : 1;
+    unsigned int ztst : 2;
+    unsigned int high;
+} p2GsTestField;
 
 typedef union p2GsTest {
     unsigned long long word;
-    struct {
-        unsigned long long ate : 1;
-        unsigned long long atst : 3;
-        unsigned long long aref : 8;
-        unsigned long long afail : 2;
-        unsigned long long date : 1;
-        unsigned long long datm : 1;
-        unsigned long long zte : 1;
-        unsigned long long ztst : 2;
-    } field;
+    p2GsTestField field;
     unsigned int half[2];
 } p2GsTest;
 
+typedef struct p2GsFrameField {
+    unsigned int fbp : 9;
+    unsigned int : 7;
+    unsigned int fbw : 6;
+    unsigned int : 2;
+    unsigned int psm : 6;
+    unsigned int : 2;
+    unsigned int fbmsk;
+} p2GsFrameField;
+
 typedef union p2GsFrame {
     unsigned long long word;
-    struct {
-        unsigned int fbp : 9;
-        unsigned int : 7;
-        unsigned int fbw : 6;
-        unsigned int : 2;
-        unsigned int psm : 6;
-        unsigned int : 2;
-        unsigned int fbmsk;
-    } field;
+    p2GsFrameField field;
     unsigned int half[2];
 } p2GsFrame;
 
@@ -211,23 +260,28 @@ typedef union p2GsScanmsk {
     } field;
 } p2GsScanmsk;
 
+typedef struct p2GsZbufField {
+    unsigned int zbp : 9;
+    unsigned int : 15;
+    unsigned int psm : 4;
+    unsigned int : 4;
+    unsigned int zmsk : 1;
+} p2GsZbufField;
+
 typedef union p2GsZbuf {
     unsigned long long word;
-    struct {
-        unsigned long long zbp : 9;
-        unsigned long long : 15;
-        unsigned long long psm : 4;
-        unsigned long long : 4;
-        unsigned long long zmsk : 1;
-    } field;
+    p2GsZbufField field;
     unsigned int half[2];
 } p2GsZbuf;
 
+typedef struct p2GsBitField {
+    unsigned int on : 1;
+    unsigned int high;
+} p2GsBitField;
+
 typedef union p2GsBit {
     unsigned long long word;
-    struct {
-        unsigned long long on : 1;
-    } field;
+    p2GsBitField field;
     unsigned int half[2];
 } p2GsBit;
 
@@ -249,19 +303,22 @@ typedef union p2GsXyz {
     } field;
 } p2GsXyz;
 
+typedef struct p2GsPrmodeField {
+    unsigned int : 3;
+    unsigned int iip : 1;     /* Gouraud shading */
+    unsigned int tme : 1;     /* texture mapping */
+    unsigned int fge : 1;     /* fogging */
+    unsigned int abe : 1;     /* alpha blending */
+    unsigned int aa1 : 1;     /* antialiasing */
+    unsigned int fst : 1;
+    unsigned int ctxt : 1;
+    unsigned int fix : 1;
+    unsigned int high;
+} p2GsPrmodeField;
+
 typedef union p2GsPrmode {
     unsigned long long word;
-    struct {
-        unsigned long long : 3;
-        unsigned long long iip : 1;     /* Gouraud shading */
-        unsigned long long tme : 1;     /* texture mapping */
-        unsigned long long fge : 1;     /* fogging */
-        unsigned long long abe : 1;     /* alpha blending */
-        unsigned long long aa1 : 1;     /* antialiasing */
-        unsigned long long fst : 1;
-        unsigned long long ctxt : 1;
-        unsigned long long fix : 1;
-    } field;
+    p2GsPrmodeField field;
     unsigned int half[2];
 } p2GsPrmode;
 
@@ -280,16 +337,19 @@ typedef union p2GsAlpha {
 } p2GsAlpha;
 
 /* TEX1: the level count and the filters. */
+typedef struct p2GsTex1Field {
+    unsigned int lcm : 1;
+    unsigned int : 1;
+    unsigned int mxl : 3;
+    unsigned int mmag : 1;
+    unsigned int mmin : 3;
+    unsigned int mtba : 1;
+    unsigned int high;
+} p2GsTex1Field;
+
 typedef union p2GsTex1 {
     unsigned long long word;
-    struct {
-        unsigned long long lcm : 1;
-        unsigned long long : 1;
-        unsigned long long mxl : 3;
-        unsigned long long mmag : 1;
-        unsigned long long mmin : 3;
-        unsigned long long mtba : 1;
-    } field;
+    p2GsTex1Field field;
 } p2GsTex1;
 
 /* MIPTBP1 and MIPTBP2: the base pointer and width of three mipmap levels each (1-3 and 4-6). */
@@ -305,14 +365,31 @@ typedef union p2GsMiptbp {
     } field;
 } p2GsMiptbp;
 
-/* UV: the texture coordinates of a vertex, in 12.4 fixed point. */
-typedef union p2GsUv {
+/* CLAMP: the wrap modes and the clamp window. */
+typedef union p2GsClamp {
     unsigned long long word;
     struct {
-        short u : 14;
-        short : 2;
-        short v : 14;
+        unsigned long long wms : 2;
+        unsigned long long wmt : 2;
+        unsigned long long minu : 10;
+        unsigned long long maxu : 10;
+        unsigned long long minv : 10;
+        unsigned long long maxv : 10;
     } field;
+} p2GsClamp;
+
+/* UV: the texture coordinates of a vertex, in 12.4 fixed point. */
+typedef struct p2GsUvField {
+    short u : 14;
+    short : 2;
+    short v : 14;
+    short : 2;
+    unsigned int high;
+} p2GsUvField;
+
+typedef union p2GsUv {
+    unsigned long long word;
+    p2GsUvField field;
 } p2GsUv;
 
 /* The images of the GS drawing registers a render program uses, in GS register order. */
@@ -324,7 +401,7 @@ typedef struct p2GsRegisterSet {
     unsigned long long xyzf2;
     p2GsXyz xyz2;
     p2GsTex0 tex0[2];
-    unsigned long long clamp[2];
+    p2GsClamp clamp[2];
     unsigned long long fog;
     unsigned long long xyzf3;
     p2GsXyz xyz3;
@@ -339,7 +416,9 @@ typedef struct p2GsRegisterSet {
     p2GsMiptbp miptbp2[2];
     unsigned long long texa;
     p2GsFogCol fogcol;
-    unsigned long long f264[3];
+    unsigned long long unused29;
+    unsigned long long texflush;
+    unsigned long long unused31;
     p2GsScissor scissor[2];
     p2GsAlpha alpha[2];
     unsigned long long dimx;
@@ -599,6 +678,8 @@ void p2SetSoftwareBlendSource(const float *positions, const float *matrices, con
 int p2SoftwareBlend(int count, int weights, float *out, int matrixCount);
 void p2UploadComponentScales(void);
 extern int p2ClearPasses;
+/* The width of the strips the buffer is cleared in; 0 clears it whole. */
+extern int p2ClearWidth;
 extern int p2ColorScalerState;
 extern int p2BlendWeightCount;
 extern const void *p2BlendIndexArray;

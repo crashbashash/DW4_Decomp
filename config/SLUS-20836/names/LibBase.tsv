@@ -1,0 +1,88 @@
+0x00225900	igCompoundList_EnsureRegistered	engine	high	member igCompoundList::arkRegister of the converted class (retail registration or vtable slot)
+0x00225b90	igSmartPointer_igFileInfo_Destruct	engine	high	destructor of igSmartPointer<igFileInfo>, the compiler's template instance
+0x00225c10	igOptInterface_EnsureRegistered	engine	high	member igOptInterface::arkRegister of the converted class (retail registration or vtable slot)
+0x00225ea0	igOptConfiguration_EnsureRegistered	engine	high	member igOptConfiguration::arkRegister of the converted class (retail registration or vtable slot)
+0x00225f80	igOptBase_EnsureRegistered	engine	high	member igOptBase::arkRegister of the converted class (retail registration or vtable slot)
+0x00226200	igMessageInterface_EnsureRegistered	engine	high	member igMessageInterface::arkRegister of the converted class (retail registration or vtable slot)
+0x00226420	igMessageList_EnsureRegistered	engine	high	member igMessageList::arkRegister of the converted class (retail registration or vtable slot)
+0x00226540	igMessageBase_EnsureRegistered	engine	high	member igMessageBase::arkRegister of the converted class (retail registration or vtable slot)
+0x002266c0	igLogInterface_EnsureRegistered	engine	high	member igLogInterface::arkRegister of the converted class (retail registration or vtable slot)
+0x00226a10	igLockInterface_EnsureRegistered	engine	high	member igLockInterface::arkRegister of the converted class (retail registration or vtable slot)
+0x00226be0	igLockBase_EnsureRegistered	engine	high	member igLockBase::arkRegister of the converted class (retail registration or vtable slot)
+0x00226db0	igSmartPointer_igListenerListList_Destruct	engine	high	destructor of igSmartPointer<igListenerListList>, the compiler's template instance
+0x00226e30	igListenerInterface_EnsureRegistered	engine	high	member igListenerInterface::arkRegister of the converted class (retail registration or vtable slot)
+0x002270b0	igListenerListList_EnsureRegistered	engine	high	member igListenerListList::arkRegister of the converted class (retail registration or vtable slot)
+0x002271d0	igListenerList_EnsureRegistered	engine	high	member igListenerList::arkRegister of the converted class (retail registration or vtable slot)
+0x002272f0	igListenerBase_EnsureRegistered	engine	high	member igListenerBase::arkRegister of the converted class (retail registration or vtable slot)
+0x002273d0	igIterator_EnsureRegistered	engine	high	member igIterator::arkRegister of the converted class (retail registration or vtable slot)
+0x002278a0	igIterate_EnsureRegistered	engine	high	member igIterate::arkRegister of the converted class (retail registration or vtable slot)
+0x00227af0	igIterateDerived_EnsureRegistered	engine	high	member igIterateDerived::arkRegister of the converted class (retail registration or vtable slot)
+0x00227d70	igSmartPointer_igItemDataBaseList_Destruct	engine	high	destructor of igSmartPointer<igItemDataBaseList>, the compiler's template instance
+0x00227df0	igSmartPointer_igMetaObjectListList_Destruct	engine	high	destructor of igSmartPointer<igMetaObjectListList>, the compiler's template instance
+0x00227ef0	igItemInterface_EnsureRegistered	engine	high	member igItemInterface::arkRegister of the converted class (retail registration or vtable slot)
+0x00228190	igItemDataBaseList_EnsureRegistered	engine	high	member igItemDataBaseList::arkRegister of the converted class (retail registration or vtable slot)
+0x00228410	igItemDataBase_EnsureRegistered	engine	high	member igItemDataBase::arkRegister of the converted class (retail registration or vtable slot)
+0x002284a0	igItemDataBase_CreateDefaultDescriptor	engine	high	member igItemDataBase::arkRegisterMetaValidate of the converted class (retail registration or vtable slot)
+0x00228570	igItemDataBase_GetDefaultDescriptor	engine	high	member igItemDataBase::getMetaField of the converted class (retail registration or vtable slot)
+0x002285b0	igItemDataBase_ComputeSize	engine	high	member igItemDataBase::computeSize of the converted class (retail registration or vtable slot)
+0x002285d0	igItemDataBase_ArkRegisterCompoundFields	engine	high	member igItemDataBase::arkRegisterCompoundFields of the converted class (retail registration or vtable slot)
+0x00228950	igItemBase_EnsureRegistered	engine	high	member igItemBase::arkRegister of the converted class (retail registration or vtable slot)
+0x00228a20	igInterfaced_EnsureRegistered	engine	high	member igInterfaced::arkRegister of the converted class (retail registration or vtable slot)
+0x00228c60	igInterface_EnsureRegistered	engine	high	member igInterface::arkRegister of the converted class (retail registration or vtable slot)
+0x00228dd0	igFileInfoList_EnsureRegistered	engine	high	member igFileInfoList::arkRegister of the converted class (retail registration or vtable slot)
+0x00228fc0	igSmartPointer_igFileInfoList_Destruct	engine	high	destructor of igSmartPointer<igFileInfoList>, the compiler's template instance
+0x00229040	igSmartPointer_igIGBFile_Destruct	engine	high	destructor of igSmartPointer<igIGBFile>, the compiler's template instance
+0x002290c0	igFileInfo_EnsureRegistered	engine	high	member igFileInfo::arkRegister of the converted class (retail registration or vtable slot)
+0x002292d0	igBase_EnsureRegistered	engine	high	member igBase::arkRegister of the converted class (retail registration or vtable slot)
+0x00229450	igOptInterface_GetOptCancelState	engine	high	member igOptInterface::getOptCancelState of the converted class (retail registration or vtable slot)
+0x002294e0	igOptConfiguration_GetCreationMemoryPool	engine	high	member igOptConfiguration::getCreationMemoryPool of the converted class (retail registration or vtable slot)
+0x00229500	igInterfaced_Printf	engine	high	member igInterfaced::printf of the converted class (retail registration or vtable slot)
+0x00229570	igInterfaced_SetVerbose	engine	high	member igInterfaced::setVerbose of the converted class (retail registration or vtable slot)
+0x00229580	igInterfaced_Fflush	engine	high	member igInterfaced::fflush of the converted class (retail registration or vtable slot)
+0x002295a0	igInterfaced_SetSilent	engine	high	member igInterfaced::setSilent of the converted class (retail registration or vtable slot)
+0x002299c0	igItemInterface_UpdateItemList	engine	high	member igItemInterface::updateItemList of the converted class (retail registration or vtable slot)
+0x00229d40	igItemInterface_CreateItemBaseForType	engine	high	member igItemInterface::createItemBase of the converted class (retail registration or vtable slot)
+0x0022a1e0	igItemInterface_CreateItemBase	engine	high	member igItemInterface::createItemBase of the converted class (retail registration or vtable slot)
+0x0022a370	igItemInterface_AppendInterfaceForType	engine	high	member igItemInterface::appendInterfaceForType of the converted class (retail registration or vtable slot)
+0x0022a7b0	igItemInterface_AppendInterfaceForTypes	engine	high	member igItemInterface::appendInterfaceForTypes of the converted class (retail registration or vtable slot)
+0x0022b180	igListenerBase_GetListenedType	engine	high	member igListenerBase::getListenedType of the converted class (retail registration or vtable slot)
+0x0022b190	igListenerBase_GetListenedInstance	engine	high	member igListenerBase::getListenedInstance of the converted class (retail registration or vtable slot)
+0x0022b1a0	igLockInterface_IsLocked	engine	high	member igLockInterface::isLocked of the converted class (retail registration or vtable slot)
+0x0022b3d0	igLogInterface_Fflush	engine	high	member igLogInterface::fflush of the converted class (retail registration or vtable slot)
+0x0022b400	igLogInterface_Vprintf	engine	high	member igLogInterface::vprintf of the converted class (retail registration or vtable slot)
+0x0022bbc0	igOptInterface_InitDefaults	engine	high	member igOptInterface::initDefaults of the converted class (retail registration or vtable slot)
+0x0022bc10	igInterfaced_CopyField	engine	medium	tries each metafield type copier in turn on one field of two interfaced objects; setupInterfaced calls it
+0x0022c150	igOptBase_ConfigureField	engine	medium	reads one field of an object from the registry by the field metafield type and logs it
+0x0022c7f0	igOptBase_ConfigureFields	engine	medium	calls the field reader for every field of the object, retrying without the leading underscore
+0x0022c9b0	igOptInterface_SetOptStatus	engine	high	member igOptInterface::setOptStatus of the converted class (retail registration or vtable slot)
+0x0022c9c0	igOptInterface_GetOptStatus	engine	high	member igOptInterface::getOptStatus of the converted class (retail registration or vtable slot)
+0x0022c9d0	igOptInterface_SetOptCancelState	engine	high	member igOptInterface::setOptCancelState of the converted class (retail registration or vtable slot)
+0x0022c9e0	igOptInterface_SetOptStatusTitle	engine	high	member igOptInterface::setOptStatusTitle of the converted class (retail registration or vtable slot)
+0x0022c9f0	igOptInterface_GetOptStatusTitle	engine	high	member igOptInterface::getOptStatusTitle of the converted class (retail registration or vtable slot)
+0x0022ca90	igListenerBase_Dispatch	engine	high	member igListenerBase::dispatch of the converted class (retail registration or vtable slot)
+0x0022cdb0	igInterfaced_CopyVec4ucField	engine	medium	copies the value when both fields are of the metafield class: igVec4ucMetaField
+0x0022ce90	igInterfaced_CopyVec4fField	engine	medium	copies the value when both fields are of the metafield class: igVec4fMetaField
+0x0022cf70	igInterfaced_CopyVec4dField	engine	medium	copies the value when both fields are of the metafield class: a 32-byte value: four doubles
+0x0022d050	igInterfaced_CopyVec3ucField	engine	medium	copies the value when both fields are of the metafield class: a 3-byte value
+0x0022d120	igInterfaced_CopyVec3fField	engine	medium	copies the value when both fields are of the metafield class: igVec3fMetaField
+0x0022d1f0	igInterfaced_CopyVec3dField	engine	medium	copies the value when both fields are of the metafield class: a 24-byte value: three doubles
+0x0022d2c0	igInterfaced_CopyVec2fField	engine	medium	copies the value when both fields are of the metafield class: igVec2fMetaField
+0x0022d390	igInterfaced_CopyVec2dField	engine	medium	copies the value when both fields are of the metafield class: a 16-byte value: two doubles
+0x0022d460	igInterfaced_CopyMatrix44fField	engine	medium	copies the value when both fields are of the metafield class: igMatrix44fMetaField
+0x0022d520	igInterfaced_CopyMatrix44dField	engine	medium	copies the value when both fields are of the metafield class: copies with the double matrix copy
+0x0022d5e0	igInterfaced_CopyUnsignedShortField	engine	medium	copies the value when both fields are of the metafield class: igUnsignedShortMetaField
+0x0022d6a0	igInterfaced_CopyUnsignedLongField	engine	medium	copies the value when both fields are of the metafield class: igUnsignedLongMetaField
+0x0022d760	igInterfaced_CopyUnsignedIntField	engine	medium	copies the value when both fields are of the metafield class: igUnsignedIntMetaField
+0x0022d820	igInterfaced_CopyUnsignedCharField	engine	medium	copies the value when both fields are of the metafield class: igUnsignedCharMetaField
+0x0022d8e0	igInterfaced_CopyStringField	engine	medium	copies the value when both fields are of the metafield class: igStringMetaField
+0x0022d9e0	igInterfaced_CopyShortField	engine	medium	copies the value when both fields are of the metafield class: igShortMetaField
+0x0022daa0	igInterfaced_CopyRawRefField	engine	medium	copies the value when both fields are of the metafield class: igRawRefMetaField
+0x0022db60	igInterfaced_CopyObjectRefField	engine	medium	copies the value when both fields are of the metafield class: igObjectRefMetaField
+0x0022dc20	igInterfaced_CopyMemoryRefField	engine	medium	copies the value when both fields are of the metafield class: igMemoryRefMetaField
+0x0022dce0	igInterfaced_CopyLongField	engine	medium	copies the value when both fields are of the metafield class: igLongMetaField
+0x0022dda0	igInterfaced_CopyIntField	engine	medium	copies the value when both fields are of the metafield class: igIntMetaField
+0x0022de60	igInterfaced_CopyFloatField	engine	medium	copies the value when both fields are of the metafield class: igFloatMetaField
+0x0022df20	igInterfaced_CopyEnumField	engine	medium	copies the value when both fields are of the metafield class: igEnumMetaField
+0x0022dfe0	igInterfaced_CopyDoubleField	engine	medium	copies the value when both fields are of the metafield class: igDoubleMetaField
+0x0022e0a0	igInterfaced_CopyCharField	engine	medium	copies the value when both fields are of the metafield class: igCharMetaField
+0x0022e160	igInterfaced_CopyBoolField	engine	medium	copies the value when both fields are of the metafield class: igBoolMetaField

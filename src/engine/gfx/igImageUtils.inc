@@ -35,7 +35,7 @@ CallbackArray *igImageUtils::arkRegisterInternal()
 }
 }
 
-igSmartPointer<igObject> *FUN_0014dd40(igSmartPointer<igObject> *self, short deleteFlag) {
+igSmartPointer<igObject> *igSmartPointer_igObjectStringMap_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
     if (self) {
         igObject *object = self->p;
         igObject::release(object);

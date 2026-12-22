@@ -39,15 +39,15 @@ void igTransformSequence1_5::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)igVec3fList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igVec3fList::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)igVec3fList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igVec3fList::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)igVec3fList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igVec3fList::getClassTypeLazy();
     }
     {
         igUnsignedCharMetaField *metaField = (igUnsignedCharMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
@@ -91,7 +91,7 @@ void igTransformSequence::arkRegister()
 
 CallbackArray *igTransformSequence::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igVec3fList_EnsureRegistered, igQuaternionfList_EnsureRegistered, Gap::Core::igDoubleList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Math::igVec3fList::arkRegister, Gap::Math::igQuaternionfList::arkRegister, Gap::Core::igDoubleList::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -121,17 +121,17 @@ void igTransformSequence::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 9);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)igVec3fList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igVec3fList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)igQuaternionfList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igQuaternionfList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)igVec3fList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igVec3fList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {

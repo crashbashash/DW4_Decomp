@@ -51,7 +51,7 @@ typedef struct p2Statistics {
     long long finishWaitTime;
     long long unusedWaitTime3;
     long long sleepTime;
-    long long f376;
+    long long unused;                   /* p2GetStatistics leaves it */
     long long displayListVertices;
     long long displayListPrimitives;
     long long fastPathVertices;

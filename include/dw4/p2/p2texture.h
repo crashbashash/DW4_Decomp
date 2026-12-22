@@ -91,6 +91,8 @@ void p2SetTextureLod(int lcm, int l, int k);
 
 P2Texture *p2LoadTexture(void *image, int width, int height, int format, int deferred);
 int p2GetTextureHeight(P2Texture *texture);
+/* The base-2 logarithm of value, rounded down. */
+int p2Log2(int value);
 void p2InitTextures(void);
 
 #ifdef __cplusplus

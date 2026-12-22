@@ -43,7 +43,7 @@ void igGeometryAttr::arkRegister()
 
 CallbackArray *igGeometryAttr::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igVertexArray::arkRegister, Gap::Gfx::igIndexArray::arkRegister, Gap::Core::igUnsignedIntList::arkRegister, igVec3fList_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igVertexArray::arkRegister, Gap::Gfx::igIndexArray::arkRegister, Gap::Core::igUnsignedIntList::arkRegister, Gap::Math::igVec3fList::arkRegister, 0 };
 
     AttrsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -90,11 +90,11 @@ void igGeometryAttr::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        metaField->_metaObject = (int)igVec3fList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igVec3fList::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
-        metaField->_metaObject = (int)igVec3fList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igVec3fList::getClassTypeLazy();
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
     *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Attrs::igGeometryAttr1_5::getClassMetaSafe;

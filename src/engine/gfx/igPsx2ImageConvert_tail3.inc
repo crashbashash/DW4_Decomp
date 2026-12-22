@@ -61,14 +61,14 @@ igImageConvert::conversionFn *igPsx2ImageConvert::getConversionFn(IG_GFX_IMAGE_O
     case IG_GFX_TEXTURE_FORMAT_L_8:
         switch (tFmt) {
         case IG_GFX_TEXTURE_FORMAT_A_8: return luminance_8_To_alpha_8;
-        case IG_GFX_TEXTURE_FORMAT_X_8: return (conversionFn *)FUN_0016fe00;
+        case IG_GFX_TEXTURE_FORMAT_X_8: return luminance_8_To_pal_8;
         case IG_GFX_TEXTURE_FORMAT_L_8: break;
         }
         break;
     case IG_GFX_TEXTURE_FORMAT_A_8:
         switch (tFmt) {
         case IG_GFX_TEXTURE_FORMAT_L_8: return alpha_8_To_luminance_8;
-        case IG_GFX_TEXTURE_FORMAT_X_8: return (conversionFn *)FUN_0016fe20;
+        case IG_GFX_TEXTURE_FORMAT_X_8: return alpha_8_To_pal_8;
         case IG_GFX_TEXTURE_FORMAT_X_4: return alpha_8_To_pal_4;
         case IG_GFX_TEXTURE_FORMAT_A_8: break;
         }
@@ -85,7 +85,7 @@ igImageConvert::conversionFn *igPsx2ImageConvert::getConversionFn(IG_GFX_IMAGE_O
     case IG_GFX_TEXTURE_FORMAT_LA_44_8:
         switch (tFmt) {
         case IG_GFX_TEXTURE_FORMAT_LA_88_16: return la_44_To_la_88;
-        case IG_GFX_TEXTURE_FORMAT_X_8: return (conversionFn *)thunk_memcpy;
+        case IG_GFX_TEXTURE_FORMAT_X_8: return la_44_To_pal_8;
         case IG_GFX_TEXTURE_FORMAT_X_4: return la_44_To_pal_4;
         case IG_GFX_TEXTURE_FORMAT_LA_44_8: break;
         }
@@ -350,15 +350,11 @@ void igPsx2ImageConvert::la_88_To_pal_4(unsigned char *dest, const unsigned char
         src += 2;
     }
 }
-}
-}
 
-void *thunk_memcpy(void *d, const void *s, unsigned int n) {
-    return (void *)memcpy(d, s, n);
+void igPsx2ImageConvert::la_44_To_pal_8(unsigned char *dest, const unsigned char *source, int nSample, void *misc)
+{
+    memcpy(dest, source, nSample);
 }
-
-namespace Gap {
-namespace Gfx {
 
 void igPsx2ImageConvert::la_44_To_pal_4(unsigned char *dest, const unsigned char *source, int nSample, void *misc) {
     unsigned char *dst = dest;
@@ -375,18 +371,19 @@ void igPsx2ImageConvert::alpha_8_To_pal_4(unsigned char *dest, const unsigned ch
     const unsigned char *src = source;
     int i; for (i = 0; i < nSample; i += 2) { *dst++ = (src[0] & 0xF0) | ((src[1] & 0xF0u) >> 4); src += 2; }
 }
-}
-}
 
-void FUN_0016fe00(void *dst, const void *src, unsigned int size) {
-    if (dst != src) {
-        memmove(dst, src, size);
+void igPsx2ImageConvert::luminance_8_To_pal_8(unsigned char *dest, const unsigned char *source, int nSample, void *misc)
+{
+    if (dest != source) {
+        memmove(dest, source, nSample);
     }
 }
 
-void FUN_0016fe20(void *dst, const void *src, unsigned int size) {
-    if (dst != src) {
-        memmove(dst, src, size);
+void igPsx2ImageConvert::alpha_8_To_pal_8(unsigned char *dest, const unsigned char *source, int nSample, void *misc)
+{
+    if (dest != source) {
+        memmove(dest, source, nSample);
     }
 }
-
+}
+}

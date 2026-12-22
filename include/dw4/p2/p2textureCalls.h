@@ -39,8 +39,11 @@ int p2ReadBuffer(int x, int y, int width, int height, int buffer, void *pixels, 
 int p2ReadTexture(int x, int y, int width, int height, int target, void *pixels, int *finish);
 /* Binds the textures `list` points to (a texture, its palette and the rest of its chain) to render program `program`;
  * 0 when a level found no VRAM. */
-int FUN_0020bb20(void *list, int program, int deferred);
+int p2BindTexture(void *list, int program, int deferred);
 long long p2GetTextureUploadSequence(P2Texture *texture);
+/* Binds a texture, with its palette and the textures of its chain in `list`, to a render program; 0 when one of them
+ * found no VRAM. */
+int p2BindTexture(void *list, int program, int deferred);
 void p2MarkTextureStage(int stage);
 void p2FenceUsedTexture(P2Texture *texture);
 void p2SetTextureWaitMode(int mode);

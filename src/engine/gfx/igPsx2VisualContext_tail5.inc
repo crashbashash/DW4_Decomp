@@ -9,109 +9,116 @@ static inline Gap::Core::igObject *componentList(igVertexData *data) { return (G
 static inline int listData(Gap::Core::igObject *list) { return (int)((Gap::Core::igDataList *)list)->_data; }
 static inline bool isListOf(Gap::Core::igObject *list, igMetaObject *meta) { return meta == list->getMeta(); }
 
-int FUN_00177010(igPsx2VisualContext *vc, int *arg1, int *arg2, int arg3, int arg4) {
-    int i;
-    Gap::Gfx::igPsx2VertexArray1_1 *prev;
-    int j; /* matching construct: declaration-order sweep — second loop counter gets a1, count a0 */
-    int limit;
-    int count;
-    bool enabled = false;
-    int result = 0;
-    int levels = 0;
-    Gap::Gfx::igPsx2VertexArray1_1 *va;
+namespace Gap {
+namespace Gfx {
 
-    if (vc->_bVertexBlendingEnabled) {
-        if (arg3 > -1) {
-            levels = p2GetDisplayListBlendWeightCount((p2DisplayList *)arg3);
-            limit = p2GetDisplayListBlendMatrixCount((p2DisplayList *)arg3);
-            if (levels != 0) {
-                enabled = true;
-                if (levels > 0 && levels < 5 && vc->_blendMatricesCount < 121 && !g_igPsx2DisableExt_ext10Enabled
-                    && limit >= vc->_blendMatricesCount) {
-                    result = 2;
+/* Sets the p2 renderer up to blend the current vertex array's vertices, and returns how they are blended. Drawing the
+ * arrays (renderList -1), `positions` and `normals` receive the streams to draw, the blended ones when the CPU blends.
+ * While a render list is recorded, what the array is compiled for is noted in it; with a display list and the render
+ * list it belongs to, that is compared with the state now. */
+int igPsx2VisualContext::prepareVertexArray(int *positions, int *normals, int displayList, int renderList) {
+    int pass;
+    igPsx2VertexArray1_1 *compiled;
+    int pass2; /* matching construct: declaration-order sweep — second loop counter gets a1, passCount a0 */
+    int matrixCount;
+    int passCount;
+    bool blended = false;
+    int result = BLEND_STATE_NONE;
+    int weightCount = 0;
+    igPsx2VertexArray1_1 *array;
+
+    if (_bVertexBlendingEnabled) {
+        if (displayList > -1) {
+            weightCount = p2GetDisplayListBlendWeightCount((p2DisplayList *)displayList);
+            matrixCount = p2GetDisplayListBlendMatrixCount((p2DisplayList *)displayList);
+            if (weightCount != 0) {
+                blended = true;
+                if (weightCount > 0 && weightCount <= VU1_BLEND_WEIGHTS && _blendMatricesCount <= VU1_BLEND_MATRICES && !g_igPsx2DisableExt_ext10Enabled
+                    && matrixCount >= _blendMatricesCount) {
+                    result = BLEND_STATE_VU1;
                 } else {
-                    result = 3;
+                    result = BLEND_STATE_RECOMPILE;
                 }
             }
         } else {
-            va = (Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray;
-            levels = va->getVertexFormat().getBlendWeightCount();
-            if (levels > 0) {
-                enabled = true;
-                if (levels > 0 && levels < 5 && vc->_blendMatricesCount < 121 && !g_igPsx2DisableExt_ext10Enabled) {
-                    result = 2;
-                    p2SetBlendIndexArray((void *)va->_blendIndices);
-                    p2SetBlendWeightArray((void *)va->_blendWeights);
+            array = _pVertexArray;
+            weightCount = array->getVertexFormat().getBlendWeightCount();
+            if (weightCount > 0) {
+                blended = true;
+                if (weightCount > 0 && weightCount <= VU1_BLEND_WEIGHTS && _blendMatricesCount <= VU1_BLEND_MATRICES && !g_igPsx2DisableExt_ext10Enabled) {
+                    result = BLEND_STATE_VU1;
+                    p2SetBlendIndexArray((void *)array->_blendIndices);
+                    p2SetBlendWeightArray((void *)array->_blendWeights);
                 } else {
-                    result = 1;
-                    if (vc->_currentDListHandle >= 0) {
-                        vc->_dlistErrors = 1;
+                    result = BLEND_STATE_SOFTWARE;
+                    if (_currentDListHandle >= 0) {
+                        _dlistErrors = 1;
                     }
                 }
             }
         }
     }
-    if ((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray != 0 && vc->_currentDListHandle != -1) {
-        ((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->_textureCoordCompiled[0] = vc->_texCoordIndex[0];
-        if (vc->_pixelPipelineMode == 3) {
-            for (i = 1; i < vc->_bMultiPassNum; i++) {
-                ((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->_textureCoordCompiled[i] = vc->_texCoordIndex[i];
+    if (_pVertexArray != 0 && _currentDListHandle != -1) {
+        _pVertexArray->_textureCoordCompiled[0] = _texCoordIndex[0];
+        if (_pixelPipelineMode == IG_GFX_PIXEL_PIPELINE_MODE_PSX2_MULTISTAGE) {
+            for (pass = 1; pass < _bMultiPassNum; pass++) {
+                _pVertexArray->_textureCoordCompiled[pass] = _texCoordIndex[pass];
             }
-            ((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->_multipassCompiled = vc->_bMultiPassNum;
+            _pVertexArray->_multipassCompiled = _bMultiPassNum;
         } else {
-            ((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->_multipassCompiled = 0;
+            _pVertexArray->_multipassCompiled = 0;
         }
-        ((igPsx2RenderListPool *)vc->_pDLists)->elements[vc->_currentDListHandle]->vertexArray = (Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray;
+        ((igPsx2RenderListPool *)_pDLists)->elements[_currentDListHandle]->vertexArray = _pVertexArray;
     }
-    if (arg4 == -1) {
-        *arg1 = (int)((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->_vdata[0] ? (int)((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->_vdata[0] : 0;
-        *arg2 = (int)((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->_vdata[1] ? (int)((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->_vdata[1] : 0;
+    if (renderList == -1) {
+        *positions = (int)_pVertexArray->_vdata[0] ? (int)_pVertexArray->_vdata[0] : 0;
+        *normals = (int)_pVertexArray->_vdata[1] ? (int)_pVertexArray->_vdata[1] : 0;
     } else {
-        prev = ((igPsx2RenderListPool *)vc->_pDLists)->elements[arg4]->vertexArray;
-        if (prev != 0) {
-            if (vc->_texEnable[0] && vc->_texCoordIndex[0] != prev->_textureCoordCompiled[0]) {
-                result = 3;
+        compiled = ((igPsx2RenderListPool *)_pDLists)->elements[renderList]->vertexArray;
+        if (compiled != 0) {
+            if (_texEnable[0] && _texCoordIndex[0] != compiled->_textureCoordCompiled[0]) {
+                result = BLEND_STATE_RECOMPILE;
             }
-            if (vc->_pixelPipelineMode == 3) {
-                count = vc->_bMultiPassNum;
-                if (count != prev->_multipassCompiled) {
-                    result = 3;
+            if (_pixelPipelineMode == IG_GFX_PIXEL_PIPELINE_MODE_PSX2_MULTISTAGE) {
+                passCount = _bMultiPassNum;
+                if (passCount != compiled->_multipassCompiled) {
+                    result = BLEND_STATE_RECOMPILE;
                 } else {
-                    for (j = 1; j < count; j++) {
-                        if (vc->_texEnable[j] && vc->_texCoordIndex[j] != prev->_textureCoordCompiled[j]) {
-                            result = 3;
+                    for (pass2 = 1; pass2 < passCount; pass2++) {
+                        if (_texEnable[pass2] && _texCoordIndex[pass2] != compiled->_textureCoordCompiled[pass2]) {
+                            result = BLEND_STATE_RECOMPILE;
                         }
                     }
                 }
-            } else if (prev->_multipassCompiled != 0) {
-                result = 3;
+            } else if (compiled->_multipassCompiled != 0) {
+                result = BLEND_STATE_RECOMPILE;
             }
         }
     }
-    if (enabled) {
-        if (result == 2) {
-            p2SetBlendWeightCount(levels, levels);
-            if (!p2IsCapabilityEnabled(9)) {
-                p2EnableCapability(9);
+    if (blended) {
+        if (result == BLEND_STATE_VU1) {
+            p2SetBlendWeightCount(weightCount, weightCount);
+            if (!p2IsCapabilityEnabled(P2_CAP_VERTEX_BLEND)) {
+                p2EnableCapability(P2_CAP_VERTEX_BLEND);
             }
-        } else if (result == 1) {
-            if (p2IsCapabilityEnabled(9)) {
-                p2DisableCapability(9);
+        } else if (result == BLEND_STATE_SOFTWARE) {
+            if (p2IsCapabilityEnabled(P2_CAP_VERTEX_BLEND)) {
+                p2DisableCapability(P2_CAP_VERTEX_BLEND);
             }
-            if (vc->_bLightingEnabled || vc->_texCoordSource[0] == 2) {
-                if (vc->_inverseTransposeNeedValidation) {
-                    igPsx2VisualContext_ComputeBlendingInverseTranspose(vc);
+            if (_bLightingEnabled || _texCoordSource[0] == 2) {
+                if (_inverseTransposeNeedValidation) {
+                    computeBlendingInverseTranspose();
                 }
-                ((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->blendVertices(vc->_blendIndex, (const igMatrix44f *)vc->_blendMatrices, (const igMatrix44f *)vc->_inverseTranspose, (void **)arg1, (void **)arg2, vc->_blendMatricesCount);
+                _pVertexArray->blendVertices(_blendIndex, _blendMatrices, _inverseTranspose, (void **)positions, (void **)normals, _blendMatricesCount);
             } else {
-                ((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->blendVertices(vc->_blendIndex, (const igMatrix44f *)vc->_blendMatrices, 0, (void **)arg1, (void **)arg2, vc->_blendMatricesCount);
+                _pVertexArray->blendVertices(_blendIndex, _blendMatrices, 0, (void **)positions, (void **)normals, _blendMatricesCount);
             }
         }
-    } else if (p2IsCapabilityEnabled(9)) {
-        p2DisableCapability(9);
+    } else if (p2IsCapabilityEnabled(P2_CAP_VERTEX_BLEND)) {
+        p2DisableCapability(P2_CAP_VERTEX_BLEND);
     }
-    if (p2IsCapabilityEnabled(27)) {
-        p2DisableCapability(27);
+    if (p2IsCapabilityEnabled(P2_CAP_FIXED_POINT)) {
+        p2DisableCapability(P2_CAP_FIXED_POINT);
         p2SetComponentLayout(0, 0, 0, 0);
         p2SetComponentLayout(1, 0, 0, 0);
         p2SetComponentLayout(2, 0, 0, 0);
@@ -121,120 +128,119 @@ int FUN_00177010(igPsx2VisualContext *vc, int *arg1, int *arg2, int arg3, int ar
     return result;
 }
 
-int FUN_001774c0(igPsx2VisualContext *vc, Gap::Gfx::igPsx2VertexStream *stream, bool *useTexture) {
-    int j;
-    int limit;
-    igVertexData *node;
-    Gap::Core::igObject *value;
+/* The same for a vertex stream: its own blend weights and indices, and what its display list was compiled for.
+ * `fixedPointWeights` receives whether the weights are fixed-point. */
+int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *fixedPointWeights) {
+    int pass;
+    int matrixCount;
+    igVertexData *component;
+    Gap::Core::igObject *list;
     igVertexDataList *vertexData;
-    int levels = 0; /* matching construct: declaration-order sweep — levels in s4, texture in s3 */
-    int matrices;
-    int texture;
-    int prebuilt;
-    int result = 0;
+    int weightCount = 0; /* matching construct: declaration-order sweep — weightCount in s4, weights in s3 */
+    int indices;
+    int weights;
+    int compiled;
+    int result = BLEND_STATE_NONE;
 
-    prebuilt = stream->_renderListHandle;
-    *useTexture = false;
-    if (vc->_bVertexBlendingEnabled) {
-        matrices = 0;
-        texture = 0;
-        if (prebuilt) {
-            levels = stream->_blendIndexCount;
-            limit = stream->_blendMatrixCount;
+    compiled = stream->_renderListHandle;
+    *fixedPointWeights = false;
+    if (_bVertexBlendingEnabled) {
+        indices = 0;
+        weights = 0;
+        if (compiled) {
+            weightCount = stream->_blendIndexCount;
+            matrixCount = stream->_blendMatrixCount;
         } else {
             vertexData = (igVertexDataList *)stream->_vertexDataList.p;
-            node = FUN_0015f4a0(vertexData, 6, 0);
-            int m1 = (int)Gap::Core::igUnsignedCharList::getClassMeta(); /* matching construct: spelling sweep — the compared metas are locals, spilled with sw */
-            if (m1 == (int)componentList(node)->getMeta()) {
-                matrices = listData(componentList(node));
-                levels = node->_componentSize;
+            component = igVertexDataList_FindVertexData(vertexData, IG_VERTEX_COMPONENT_INDEX, 0);
+            int charMeta = (int)Gap::Core::igUnsignedCharList::getClassMeta(); /* matching construct: spelling sweep — the compared metas are locals, spilled with sw */
+            if (charMeta == (int)componentList(component)->getMeta()) {
+                indices = listData(componentList(component));
+                weightCount = component->_componentSize;
             } else {
-                int m2 = (int)g_igVec3ucList_metaObject;
-                if (m2 == (int)componentList(node)->getMeta()) {
-                    matrices = listData(componentList(node));
-                    levels = 3;
+                int threeMeta = (int)g_igVec3ucList_metaObject;
+                if (threeMeta == (int)componentList(component)->getMeta()) {
+                    indices = listData(componentList(component));
+                    weightCount = 3;
                 } else {
-                    int m3 = (int)g_igVec4ucList_metaObject;
-                    if (m3 == (int)componentList(node)->getMeta()) {
-                        levels = 3;
-                        matrices = listData(componentList(node));
+                    int fourMeta = (int)g_igVec4ucList_metaObject;
+                    if (fourMeta == (int)componentList(component)->getMeta()) {
+                        weightCount = 3;
+                        indices = listData(componentList(component));
                     }
                 }
             }
-            node = FUN_0015f4a0(vertexData, 5, 0);
-            if (node != 0) {
-                value = componentList(node);
-                if (Gap::Core::igCharList::getClassMeta() == value->getMeta()) {
-                    int a = node->_componentFraction;
-                    p2SetComponentLayout(3, 1, 7 - a, a);
-                    texture = listData(value);
-                    *useTexture = true;
-                } else if (Gap::Core::igUnsignedCharList::getClassMeta() == componentList(node)->getMeta()) {
-                    int a = node->_componentFraction;
-                    p2SetComponentLayout(3, 0, 8 - a, a);
-                    texture = listData(value);
-                    *useTexture = true;
-                } else if (Gap::Core::igShortList::getClassMeta() == componentList(node)->getMeta()) {
-                    int a = node->_componentFraction;
-                    p2SetComponentLayout(3, 1, 0xF - a, a);
-                    texture = listData(value);
-                    *useTexture = true;
-                } else if (Gap::Core::igUnsignedShortList::getClassMeta() == componentList(node)->getMeta()) {
-                    int a = node->_componentFraction;
-                    p2SetComponentLayout(3, 0, 0x10 - a, a);
-                    texture = listData(value);
-                    *useTexture = true;
+            component = igVertexDataList_FindVertexData(vertexData, IG_VERTEX_COMPONENT_WEIGHT, 0);
+            if (component != 0) {
+                list = componentList(component);
+                if (Gap::Core::igCharList::getClassMeta() == list->getMeta()) {
+                    int fraction = component->_componentFraction;
+                    p2SetComponentLayout(3, 1, 7 - fraction, fraction);
+                    weights = listData(list);
+                    *fixedPointWeights = true;
+                } else if (Gap::Core::igUnsignedCharList::getClassMeta() == componentList(component)->getMeta()) {
+                    int fraction = component->_componentFraction;
+                    p2SetComponentLayout(3, 0, 8 - fraction, fraction);
+                    weights = listData(list);
+                    *fixedPointWeights = true;
+                } else if (Gap::Core::igShortList::getClassMeta() == componentList(component)->getMeta()) {
+                    int fraction = component->_componentFraction;
+                    p2SetComponentLayout(3, 1, 15 - fraction, fraction);
+                    weights = listData(list);
+                    *fixedPointWeights = true;
+                } else if (Gap::Core::igUnsignedShortList::getClassMeta() == componentList(component)->getMeta()) {
+                    int fraction = component->_componentFraction;
+                    p2SetComponentLayout(3, 0, 16 - fraction, fraction);
+                    weights = listData(list);
+                    *fixedPointWeights = true;
                 } else {
-                    texture = listData(componentList(node));
+                    weights = listData(componentList(component));
                 }
             }
-            limit = vc->_blendMatricesCount;
+            matrixCount = _blendMatricesCount;
         }
-        if (levels > 0 && levels < 5 && vc->_blendMatricesCount < 121 && !g_igPsx2DisableExt_ext10Enabled && limit >= vc->_blendMatricesCount) {
-            result = 2;
-            if (!prebuilt) {
-                p2SetBlendIndexArray((void *)matrices);
-                p2SetBlendWeightArray((void *)texture);
+        if (weightCount > 0 && weightCount <= VU1_BLEND_WEIGHTS && _blendMatricesCount <= VU1_BLEND_MATRICES && !g_igPsx2DisableExt_ext10Enabled && matrixCount >= _blendMatricesCount) {
+            result = BLEND_STATE_VU1;
+            if (!compiled) {
+                p2SetBlendIndexArray((void *)indices);
+                p2SetBlendWeightArray((void *)weights);
             }
         } else {
-            result = 1;
+            result = BLEND_STATE_SOFTWARE;
         }
-        if (result == 2) {
-            p2SetBlendWeightCount(levels, levels);
-            if (!p2IsCapabilityEnabled(9)) {
-                p2EnableCapability(9);
+        if (result == BLEND_STATE_VU1) {
+            p2SetBlendWeightCount(weightCount, weightCount);
+            if (!p2IsCapabilityEnabled(P2_CAP_VERTEX_BLEND)) {
+                p2EnableCapability(P2_CAP_VERTEX_BLEND);
             }
-        } else if (result == 1) {
-            if (p2IsCapabilityEnabled(9)) {
-                p2DisableCapability(9);
+        } else if (result == BLEND_STATE_SOFTWARE) {
+            if (p2IsCapabilityEnabled(P2_CAP_VERTEX_BLEND)) {
+                p2DisableCapability(P2_CAP_VERTEX_BLEND);
             }
         }
-    } else if (p2IsCapabilityEnabled(9)) {
-        p2DisableCapability(9);
+    } else if (p2IsCapabilityEnabled(P2_CAP_VERTEX_BLEND)) {
+        p2DisableCapability(P2_CAP_VERTEX_BLEND);
     }
-    if (prebuilt) {
-        if (vc->_texEnable[0] && vc->_texCoordIndex[0] != stream->_textureCoordCompiled[0]) {
-            result = 3;
+    if (compiled) {
+        if (_texEnable[0] && _texCoordIndex[0] != stream->_textureCoordCompiled[0]) {
+            result = BLEND_STATE_RECOMPILE;
         }
-        if (vc->_pixelPipelineMode == 3) {
-            if (vc->_bMultiPassNum != stream->_multipassCompiled) {
-                result = 3;
+        if (_pixelPipelineMode == IG_GFX_PIXEL_PIPELINE_MODE_PSX2_MULTISTAGE) {
+            if (_bMultiPassNum != stream->_multipassCompiled) {
+                result = BLEND_STATE_RECOMPILE;
             } else {
-                for (j = 1; j < vc->_bMultiPassNum; j++) {
-                    if (vc->_texEnable[j] && vc->_texCoordIndex[j] != stream->_textureCoordCompiled[j]) {
-                        result = 3;
+                for (pass = 1; pass < _bMultiPassNum; pass++) {
+                    if (_texEnable[pass] && _texCoordIndex[pass] != stream->_textureCoordCompiled[pass]) {
+                        result = BLEND_STATE_RECOMPILE;
                     }
                 }
             }
         } else if (stream->_multipassCompiled != 0) {
-            result = 3;
+            result = BLEND_STATE_RECOMPILE;
         }
     }
     return result;
 }
-
-namespace Gap {
-namespace Gfx {
 
 bool igPsx2VisualContext::getStatistic(unsigned int stat)
 {
@@ -244,180 +250,180 @@ bool igPsx2VisualContext::getStatistic(unsigned int stat)
 bool igPsx2VisualContext::getStatisticCapability(unsigned int stat) {
     bool supported = false;
     switch (stat) {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 16:
-    case 17:
-    case 20:
-    case 23:
-    case 24:
-    case 30:
-    case 31:
-    case 32:
-    case 33:
-    case 34:
-    case 35:
-    case 36:
-    case 37:
-    case 38:
-    case 39:
-    case 40:
-    case 41:
-    case 42:
-    case 43:
-    case 44:
-    case 45:
-    case 46:
-    case 47:
-    case 48:
-    case 49:
-    case 50:
-    case 51:
-    case 52:
-    case 53:
-    case 54:
-    case 55:
-    case 56:
-    case 57:
-    case 58:
-    case 59:
-    case 60:
-    case 61:
-    case 62:
-    case 63:
-    case 64:
-    case 65:
-    case 66:
-    case 67:
-    case 68:
-    case 69:
-    case 70:
-    case 71:
-    case 72:
-    case 73:
-    case 74:
-    case 75:
-    case 76:
-    case 77:
-    case 78:
-    case 79:
-    case 80:
-    case 81:
-    case 82:
-    case 83:
-    case 84:
-    case 85:
-    case 86:
-    case 87:
-    case 88:
-    case 89:
-    case 90:
-    case 91:
-    case 92:
-    case 93:
-    case 94:
-    case 95:
-    case 96:
-    case 97:
-    case 98:
-    case 99:
-    case 100:
-    case 101:
-    case 102:
-    case 103:
-    case 104:
-    case 105:
-    case 106:
-    case 107:
-    case 108:
-    case 109:
-    case 110:
-    case 111:
-    case 112:
-    case 113:
-    case 114:
-    case 115:
-    case 116:
-    case 117:
-    case 118:
-    case 119:
-    case 120:
-    case 121:
-    case 122:
-    case 123:
-    case 124:
-    case 125:
-    case 126:
-    case 127:
-    case 128:
-    case 129:
-    case 130:
-    case 131:
-    case 132:
-    case 133:
-    case 134:
-    case 135:
-    case 136:
-    case 137:
-    case 138:
-    case 139:
-    case 140:
-    case 141:
-    case 142:
-    case 143:
-    case 144:
-    case 145:
-    case 146:
-    case 147:
-    case 148:
-    case 149:
-    case 150:
-    case 151:
-    case 152:
-    case 153:
-    case 154:
-    case 155:
-    case 156:
-    case 157:
-    case 158:
-    case 159:
-    case 160:
-    case 161:
-    case 162:
-    case 163:
-    case 164:
-    case 165:
-    case 166:
-    case 167:
-    case 168:
-    case 169:
-    case 170:
-    case 171:
-    case 172:
-    case 173:
-    case 174:
-    case 175:
-    case 176:
-    case 177:
-    case 178:
-    case 179:
-    case 180:
-    case 181:
-    case 182:
-    case 183:
-    case 184:
-    case 185:
-    case 186:
-    case 187:
-    case 188:
-    case 190:
+    case IG_GFX_STATISTIC_VERTEX_COUNT:
+    case IG_GFX_STATISTIC_TRIANGLE_COUNT:
+    case IG_GFX_STATISTIC_TEXTURE_COUNT:
+    case IG_GFX_STATISTIC_TEXTURE_ALLOCATED:
+    case IG_GFX_STATISTIC_FRAME_COUNT:
+    case IG_GFX_STATISTIC_VSYNC_COUNT:
+    case IG_GFX_STATISTIC_DRAWING_TIME:
+    case IG_GFX_STATISTIC_BEST_TIME:
+    case IG_GFX_STATISTIC_WORST_TIME:
+    case IG_GFX_STATISTIC_REDUNDANT_COLOR:
+    case IG_GFX_STATISTIC_REDUNDANT_LIGHTING:
+    case IG_GFX_STATISTIC_REDUNDANT_VERTEXBLENDING:
+    case IG_GFX_STATISTIC_REDUNDANT_CLIPPING:
+    case IG_GFX_STATISTIC_REDUNDANT_SHADEMODE:
+    case IG_GFX_STATISTIC_DMA_VU1_TIME:
+    case IG_GFX_STATISTIC_DMA_VU1_SIZE:
+    case IG_GFX_STATISTIC_DMA_VU1_COUNT:
+    case IG_GFX_STATISTIC_DMA_GIF_TIME:
+    case IG_GFX_STATISTIC_DMA_GIF_SIZE:
+    case IG_GFX_STATISTIC_DMA_GIF_COUNT:
+    case IG_GFX_STATISTIC_GIF_INT_COUNT:
+    case IG_GFX_STATISTIC_VIF1_INT_COUNT:
+    case IG_GFX_STATISTIC_WAIT_TIME:
+    case IG_GFX_STATISTIC_REMAIN_TIME:
+    case IG_GFX_STATISTIC_STATE_CHANGE_COUNT:
+    case IG_GFX_STATISTIC_STATE_VALIDATE_COUNT:
+    case IG_GFX_STATISTIC_TEXMEM_SIZE:
+    case IG_GFX_STATISTIC_TEXMEMFREE_SIZE:
+    case IG_GFX_STATISTIC_RESIZE_CLUT:
+    case IG_GFX_STATISTIC_RESIZE_DMAPREDICATE:
+    case IG_GFX_STATISTIC_RESIZE_DMACOMPLETION:
+    case IG_GFX_STATISTIC_RESIZE_FINISH:
+    case IG_GFX_STATISTIC_RESIZE_TEXTURE:
+    case IG_GFX_STATISTIC_RESIZE_VIF0:
+    case IG_GFX_STATISTIC_RESIZE_VIF1:
+    case IG_GFX_STATISTIC_RESIZE_GIF:
+    case IG_GFX_STATISTIC_RESIZE_VIF0_SIZE:
+    case IG_GFX_STATISTIC_RESIZE_VIF1_SIZE:
+    case IG_GFX_STATISTIC_RESIZE_GIF_SIZE:
+    case IG_GFX_STATISTIC_RESIZE_STATE_CACHE:
+    case IG_GFX_STATISTIC_RESIZE_MULTIPASS:
+    case IG_GFX_STATISTIC_CAPTURE_TRIGGER:
+    case IG_GFX_STATISTIC_PARTICLE_UPDATE_COUNT:
+    case IG_GFX_STATISTIC_PARTICLE_COUNT:
+    case IG_GFX_STATISTIC_REDUNDANT_VERTEX_ARRAY:
+    case IG_GFX_STATISTIC_REDUNDANT_STRIP_LENGTH:
+    case IG_GFX_STATISTIC_REDUNDANT_INDEX_ARRAY:
+    case IG_GFX_STATISTIC_REDUNDANT_LIGHT:
+    case IG_GFX_STATISTIC_REDUNDANT_LIGHT_DIFFUSE:
+    case IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPECULAR:
+    case IG_GFX_STATISTIC_REDUNDANT_LIGHT_AMBIENT:
+    case IG_GFX_STATISTIC_REDUNDANT_LIGHT_POSITION:
+    case IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPOT_DIRECTION:
+    case IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPOT_CUTOFF:
+    case IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPOT_EXPONENT:
+    case IG_GFX_STATISTIC_REDUNDANT_LIGHT_CONSTANT_ATTENUATION:
+    case IG_GFX_STATISTIC_REDUNDANT_LIGHT_LINEAR_ATTENUATION:
+    case IG_GFX_STATISTIC_REDUNDANT_LIGHT_QUADRATIC_ATTENUATION:
+    case IG_GFX_STATISTIC_REDUNDANT_MATERIAL_DIFFUSE:
+    case IG_GFX_STATISTIC_REDUNDANT_MATERIAL_AMBIENT:
+    case IG_GFX_STATISTIC_REDUNDANT_MATERIAL_EMMISIVE:
+    case IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SPECULAR:
+    case IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SHININESS:
+    case IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SIDE:
+    case IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SPECULAR_STATE:
+    case IG_GFX_STATISTIC_REDUNDANT_MATERIAL_COLOR_MODE:
+    case IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SCENE_AMBIENT:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_MATRIX_STATE:
+    case IG_GFX_STATISTIC_REDUNDANT_NORMALIZE_NORMALS_STATE:
+    case IG_GFX_STATISTIC_REDUNDANT_BLENDING_ENABLE:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_SOURCE_MODE_0:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_SOURCE_MODE_1:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_SOURCE_MODE_2:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_SOURCE_MODE_3:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_SOURCE_MODE_4:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_SOURCE_MODE_5:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_SOURCE_MODE_6:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_SOURCE_MODE_7:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_CONSTANT_0:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_CONSTANT_1:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_CONSTANT_2:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_CONSTANT_3:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_CONSTANT_4:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_CONSTANT_5:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_CONSTANT_6:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_CONSTANT_7:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_DESTINATION_MODE_0:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_DESTINATION_MODE_1:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_DESTINATION_MODE_2:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_DESTINATION_MODE_3:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_DESTINATION_MODE_4:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_DESTINATION_MODE_5:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_DESTINATION_MODE_6:
+    case IG_GFX_STATISTIC_REDUNDANT_BLEND_DESTINATION_MODE_7:
+    case IG_GFX_STATISTIC_REDUNDANT_EDGE_ANTI_ALIAS_ENABLE:
+    case IG_GFX_STATISTIC_REDUNDANT_ALPHA_ENABLE:
+    case IG_GFX_STATISTIC_REDUNDANT_DEST_ALPHA_TEST_STATE:
+    case IG_GFX_STATISTIC_REDUNDANT_DEST_ALPHA_TEST_FUNCTION:
+    case IG_GFX_STATISTIC_REDUNDANT_ALPHA_FUNCTION:
+    case IG_GFX_STATISTIC_REDUNDANT_ALPHA_VALUE:
+    case IG_GFX_STATISTIC_REDUNDANT_MATRIX_OPTIMIZATION_ENABLE:
+    case IG_GFX_STATISTIC_REDUNDANT_CULL_FACE_ENABLE:
+    case IG_GFX_STATISTIC_REDUNDANT_CULL_FACE_MODE:
+    case IG_GFX_STATISTIC_REDUNDANT_DEPTH_TEST_ENABLE:
+    case IG_GFX_STATISTIC_REDUNDANT_DEPTH_TEST_FUNCTION:
+    case IG_GFX_STATISTIC_REDUNDANT_DEPTH_WRITE:
+    case IG_GFX_STATISTIC_REDUNDANT_STENCIL_STATE:
+    case IG_GFX_STATISTIC_REDUNDANT_STENCIL_REFERENCE_VALUE:
+    case IG_GFX_STATISTIC_REDUNDANT_STENCIL_FUNCTION:
+    case IG_GFX_STATISTIC_REDUNDANT_RENDER_MODE:
+    case IG_GFX_STATISTIC_REDUNDANT_RENDER_SIDES:
+    case IG_GFX_STATISTIC_REDUNDANT_FOG_ENABLE:
+    case IG_GFX_STATISTIC_REDUNDANT_FOG_DENSITY:
+    case IG_GFX_STATISTIC_REDUNDANT_FOG_MODE:
+    case IG_GFX_STATISTIC_REDUNDANT_FOG_COLOR:
+    case IG_GFX_STATISTIC_REDUNDANT_FOG_NEAR:
+    case IG_GFX_STATISTIC_REDUNDANT_FOG_FAR:
+    case IG_GFX_STATISTIC_REDUNDANT_COLOR_SCALER_STATE:
+    case IG_GFX_STATISTIC_REDUNDANT_COLOR_SCALER_VALUE:
+    case IG_GFX_STATISTIC_REDUNDANT_COLOR_CLAMP_STATE:
+    case IG_GFX_STATISTIC_REDUNDANT_ALPHA_BLENDING_CONTROL:
+    case IG_GFX_STATISTIC_REDUNDANT_ALPHA_BLENDING_CORRECTION:
+    case IG_GFX_STATISTIC_REDUNDANT_PIXEL_PIPELINE_MODE:
+    case IG_GFX_STATISTIC_REDUNDANT_DITHER_STATE:
+    case IG_GFX_STATISTIC_REDUNDANT_DITHER_MATRIX:
+    case IG_GFX_STATISTIC_REDUNDANT_MULTI_PASS_COUNT:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_ENABLE_0:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_ENABLE_1:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_ENABLE_2:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_ENABLE_3:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_ENABLE_4:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_ENABLE_5:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_ENABLE_6:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_ENABLE_7:
+    case IG_GFX_STATISTIC_REDUNDANT_MINIFICATION_FILTER:
+    case IG_GFX_STATISTIC_REDUNDANT_MAGNIFICATION_FILTER:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_STATE_FILTER:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_CLAMP_U:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_CLAMP_V:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_PROJECTIVE_STATE_0:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_PROJECTIVE_STATE_1:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_PROJECTIVE_STATE_2:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_PROJECTIVE_STATE_3:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_PROJECTIVE_STATE_4:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_PROJECTIVE_STATE_5:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_PROJECTIVE_STATE_6:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_PROJECTIVE_STATE_7:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_STAGE_FUNCTION_0:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_STAGE_FUNCTION_1:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_STAGE_FUNCTION_2:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_STAGE_FUNCTION_3:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_STAGE_FUNCTION_4:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_STAGE_FUNCTION_5:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_STAGE_FUNCTION_6:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_STAGE_FUNCTION_7:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_SOURCE_0:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_SOURCE_1:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_SOURCE_2:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_SOURCE_3:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_SOURCE_4:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_SOURCE_5:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_SOURCE_6:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_SOURCE_7:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_INDEX_0:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_INDEX_1:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_INDEX_2:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_INDEX_3:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_INDEX_4:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_INDEX_5:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_INDEX_6:
+    case IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_INDEX_7:
+    case IG_GFX_STATISTIC_RENDERLISTED_VERTEX_COUNT:
+    case IG_GFX_STATISTIC_RENDERLISTED_TRIANGLE_COUNT:
+    case IG_GFX_STATISTIC_INDEXED_VERTEX_COUNT:
         supported = true;
         break;
     }
@@ -426,9 +432,9 @@ bool igPsx2VisualContext::getStatisticCapability(unsigned int stat) {
 }
 }
 
-unsigned char g_igPsx2VisualContext_capability31Enabled;
+unsigned char g_dmaVu1SizeStatisticEnabled;
 
-unsigned char g_igPsx2VisualContext_capability34Enabled;
+unsigned char g_dmaGifSizeStatisticEnabled;
 
 namespace Gap {
 namespace Gfx {
@@ -437,17 +443,17 @@ bool igPsx2VisualContext::setStatistic(unsigned int stat, bool enb)
 {
     StatisticsCapture *node;
 
-    bool supported = ((Gap::Gfx::igVisualContext *)this)->getStatisticCapability(stat);
+    bool supported = getStatisticCapability(stat);
     if (supported) {
-        if (stat == 31) {
-            g_igPsx2VisualContext_capability31Enabled = enb;
+        if (stat == IG_GFX_STATISTIC_DMA_VU1_SIZE) {
+            g_dmaVu1SizeStatisticEnabled = enb;
         }
-        if (stat == 34) {
-            g_igPsx2VisualContext_capability34Enabled = enb;
+        if (stat == IG_GFX_STATISTIC_DMA_GIF_SIZE) {
+            g_dmaGifSizeStatisticEnabled = enb;
         }
-        if (stat == 31) {
-        } else if (stat == 34) {
-        } else if (stat == 57) {
+        if (stat == IG_GFX_STATISTIC_DMA_VU1_SIZE) {
+        } else if (stat == IG_GFX_STATISTIC_DMA_GIF_SIZE) {
+        } else if (stat == IG_GFX_STATISTIC_CAPTURE_TRIGGER) {
             for (node = (StatisticsCapture *)_statisticCaptures; node != 0; node = node->next) {
                 node->active = 1;
                 node->startCapture = 0;
@@ -457,159 +463,166 @@ bool igPsx2VisualContext::setStatistic(unsigned int stat, bool enb)
     return supported;
 }
 
+/* Keeps the counters of the last call and takes new ones; the first call after a reset compares with zero. */
 void igPsx2VisualContext::getStatistic() {
-    if (DAT_0048ac30[0] != 0) {
-        memset(&g_gsStatCurrent, 0, 0x1C8);
-        DAT_00560ee8[0] = 0;
-        DAT_0048ac30[0] = 0;
+    if (g_statisticsNeedReset != 0) {
+        memset(&g_statistics, 0, sizeof(g_statistics));
+        g_statisticsTime = 0;
+        g_statisticsNeedReset = 0;
     }
-    DAT_00560ef0[0] = DAT_00560ee8[0];
-    g_gsStatPrevious.c[0] = g_gsStatCurrent.c[0];
-    DAT_00560b58[0] = DAT_00560d28[0];
-    DAT_00560b60[0] = DAT_00560d30[0];
-    DAT_00560b68[0] = DAT_00560d38[0];
-    DAT_00560b70[0] = DAT_00560d40[0];
-    DAT_00560b78[0] = DAT_00560d48[0];
-    DAT_00560b80[0] = DAT_00560d50[0];
-    DAT_00560b88[0] = DAT_00560d58[0];
-    DAT_00560b90[0] = DAT_00560d60[0];
-    DAT_00560b98[0] = DAT_00560d68[0];
-    DAT_00560ba0[0] = DAT_00560d70[0];
-    DAT_00560ba8[0] = DAT_00560d78[0];
-    DAT_00560bb0[0] = DAT_00560d80[0];
-    DAT_00560bb8[0] = DAT_00560d88[0];
-    DAT_00560bc0[0] = DAT_00560d90[0];
-    DAT_00560bc8[0] = DAT_00560d98[0];
-    DAT_00560bd0[0] = DAT_00560da0[0];
-    DAT_00560bd8[0] = DAT_00560da8[0];
-    DAT_00560be0[0] = DAT_00560db0[0];
-    DAT_00560be8[0] = DAT_00560db8[0];
-    DAT_00560bf0[0] = DAT_00560dc0[0];
-    DAT_00560bf8[0] = DAT_00560dc8[0];
-    DAT_00560c00[0] = DAT_00560dd0[0];
-    DAT_00560c08[0] = DAT_00560dd8[0];
-    DAT_00560c10[0] = DAT_00560de0[0];
-    DAT_00560c18[0] = DAT_00560de8[0];
-    DAT_00560c20[0] = DAT_00560df0[0];
-    DAT_00560c28[0] = DAT_00560df8[0];
-    DAT_00560c30[0] = DAT_00560e00[0];
-    DAT_00560c38[0] = DAT_00560e08[0];
-    DAT_00560c40[0] = DAT_00560e10[0];
-    DAT_00560c48[0] = DAT_00560e18[0];
-    DAT_00560c50[0] = DAT_00560e20[0];
-    DAT_00560c58[0] = DAT_00560e28[0];
-    DAT_00560c60[0] = DAT_00560e30[0];
-    DAT_00560c68[0] = DAT_00560e38[0];
-    DAT_00560c70[0] = DAT_00560e40[0];
-    DAT_00560c78[0] = DAT_00560e48[0];
-    DAT_00560c80[0] = DAT_00560e50[0];
-    DAT_00560c88[0] = DAT_00560e58[0];
-    DAT_00560c90[0] = DAT_00560e60[0];
-    DAT_00560c98[0] = DAT_00560e68[0];
-    DAT_00560ca0[0] = DAT_00560e70[0];
-    DAT_00560ca8[0] = DAT_00560e78[0];
-    DAT_00560cb0[0] = DAT_00560e80[0];
-    DAT_00560cb8[0] = DAT_00560e88[0];
-    DAT_00560cc0[0] = DAT_00560e90[0];
-    DAT_00560cc8[0] = DAT_00560e98[0];
-    DAT_00560cd0[0] = DAT_00560ea0[0];
-    DAT_00560cd8[0] = DAT_00560ea8[0];
-    DAT_00560ce0[0] = DAT_00560eb0[0];
-    DAT_00560ce8[0] = DAT_00560eb8[0];
-    DAT_00560cf0[0] = DAT_00560ec0[0];
-    DAT_00560cf8[0] = DAT_00560ec8[0];
-    DAT_00560d00[0] = DAT_00560ed0[0];
-    DAT_00560d08[0] = DAT_00560ed8[0];
-    DAT_00560d10[0] = DAT_00560ee0[0];
-    p2GetStatistics(&g_gsStatCurrent);
+    g_previousStatisticsTime = g_statisticsTime;
+    g_previousStatistics.vertices = g_statistics.vertices;
+    g_previousStatistics.primitives = g_statistics.primitives;
+    g_previousStatistics.textureBinds = g_statistics.textureBinds;
+    g_previousStatistics.textureMemoryUsed = g_statistics.textureMemoryUsed;
+    g_previousStatistics.textureMemoryFree = g_statistics.textureMemoryFree;
+    g_previousStatistics.framesTimed = g_statistics.framesTimed;
+    g_previousStatistics.vsyncs = g_statistics.vsyncs;
+    g_previousStatistics.stateSends = g_statistics.stateSends;
+    g_previousStatistics.functionTablesSent = g_statistics.functionTablesSent;
+    g_previousStatistics.lightingFunctionsSent = g_statistics.lightingFunctionsSent;
+    g_previousStatistics.lightsSent = g_statistics.lightsSent;
+    g_previousStatistics.gifTagsSent = g_statistics.gifTagsSent;
+    g_previousStatistics.vertexFormatsSent = g_statistics.vertexFormatsSent;
+    g_previousStatistics.blendMatricesSent = g_statistics.blendMatricesSent;
+    g_previousStatistics.gsRegistersSent = g_statistics.gsRegistersSent;
+    g_previousStatistics.vuBufferLayoutsSent = g_statistics.vuBufferLayoutsSent;
+    g_previousStatistics.passSetupsSent = g_statistics.passSetupsSent;
+    g_previousStatistics.lightingSwitches = g_statistics.lightingSwitches;
+    g_previousStatistics.materialSets = g_statistics.materialSets;
+    g_previousStatistics.lightingModeSets = g_statistics.lightingModeSets;
+    g_previousStatistics.lightSets = g_statistics.lightSets;
+    g_previousStatistics.lightSwitches = g_statistics.lightSwitches;
+    g_previousStatistics.colourModeChanges = g_statistics.colourModeChanges;
+    g_previousStatistics.primitiveChanges = g_statistics.primitiveChanges;
+    g_previousStatistics.capabilityChanges = g_statistics.capabilityChanges;
+    g_previousStatistics.vif1InterruptCount = g_statistics.vif1InterruptCount;
+    g_previousStatistics.gifInterruptCount = g_statistics.gifInterruptCount;
+    g_previousStatistics.vif1DmaCount = g_statistics.vif1DmaCount;
+    g_previousStatistics.vif1PartialPackets = g_statistics.vif1PartialPackets;
+    g_previousStatistics.vif1DmaQuadwords = g_statistics.vif1DmaQuadwords;
+    g_previousStatistics.vif1DmaTime = g_statistics.vif1DmaTime;
+    g_previousStatistics.gifDmaCount = g_statistics.gifDmaCount;
+    g_previousStatistics.gifPartialPackets = g_statistics.gifPartialPackets;
+    g_previousStatistics.gifDmaQuadwords = g_statistics.gifDmaQuadwords;
+    g_previousStatistics.gifDmaTime = g_statistics.gifDmaTime;
+    g_previousStatistics.dmaOverlapTime = g_statistics.dmaOverlapTime;
+    g_previousStatistics.frameTimeTotal = g_statistics.frameTimeTotal;
+    g_previousStatistics.frameTimeMin = g_statistics.frameTimeMin;
+    g_previousStatistics.frameTimeMax = g_statistics.frameTimeMax;
+    g_previousStatistics.unusedWaitTime0 = g_statistics.unusedWaitTime0;
+    g_previousStatistics.unusedWaitTime1 = g_statistics.unusedWaitTime1;
+    g_previousStatistics.unusedWaitTime2 = g_statistics.unusedWaitTime2;
+    g_previousStatistics.dmaWaitTime = g_statistics.dmaWaitTime;
+    g_previousStatistics.swapWaitTime = g_statistics.swapWaitTime;
+    g_previousStatistics.finishWaitTime = g_statistics.finishWaitTime;
+    g_previousStatistics.unusedWaitTime3 = g_statistics.unusedWaitTime3;
+    g_previousStatistics.sleepTime = g_statistics.sleepTime;
+    g_previousStatistics.unused = g_statistics.unused;
+    g_previousStatistics.displayListVertices = g_statistics.displayListVertices;
+    g_previousStatistics.displayListPrimitives = g_statistics.displayListPrimitives;
+    g_previousStatistics.fastPathVertices = g_statistics.fastPathVertices;
+    g_previousStatistics.fastLitPathVertices = g_statistics.fastLitPathVertices;
+    g_previousStatistics.litPathVertices = g_statistics.litPathVertices;
+    g_previousStatistics.vu1BlendVertices = g_statistics.vu1BlendVertices;
+    g_previousStatistics.vu0BlendVertices = g_statistics.vu0BlendVertices;
+    g_previousStatistics.vu1MultiPassVertices = g_statistics.vu1MultiPassVertices;
+    g_previousStatistics.indexedVertices = g_statistics.indexedVertices;
+    p2GetStatistics(&g_statistics);
 }
 
+#define DELTA(field) ((float)(g_statistics.field - g_previousStatistics.field))
+
+/* One statistic of the frames between the last two getStatistic calls, most as an average for a frame, times in
+ * milliseconds and DMA sizes in bytes; -1 for one the context does not keep or when no frame passed. The counts the
+ * context keeps itself start again when they are read. */
 float igPsx2VisualContext::getStatisticValue(int stat) {
     float result = -1.0f;
-    float elapsed = DELTA(5);
+    float elapsed = DELTA(framesTimed);
     if (!(elapsed <= 0.0f)) {
         switch (stat) {
-        case 4: result = elapsed; break;
-        case 5: result = DELTA(6); break;
-        case 0: result = DELTA(0) / elapsed; break;
-        case 1: result = DELTA(1) / elapsed; break;
-        case 6: result = (1000.0f * (DELTA(36) / (float)TICKS_PER_SECOND)) / elapsed; break;
-        case 7: result = 1000.0f * ((float)CUR[37] / (float)TICKS_PER_SECOND); break;
-        case 8: result = 1000.0f * ((float)CUR[38] / (float)TICKS_PER_SECOND); break;
-        case 2: result = DELTA(2) / elapsed; break;
-        case 36: result = DELTA(26) / elapsed; break;
-        case 37: result = DELTA(25) / elapsed; break;
-        case 3: result = (float)g_gsRawCounter[0]; break;
-        case 30: result = (1000.0f * (DELTA(30) / (float)TICKS_PER_SECOND)) / elapsed; break;
-        case 31: result = (16.0f * DELTA(29)) / elapsed; break;
-        case 32: result = DELTA(27) / elapsed; break;
-        case 33: result = (1000.0f * (DELTA(34) / (float)TICKS_PER_SECOND)) / elapsed; break;
-        case 34: result = (16.0f * DELTA(33)) / elapsed; break;
-        case 35: result = DELTA(31) / elapsed; break;
-        case 39: result = 1000.0f * ((DELTA(43) / elapsed) / (float)TICKS_PER_SECOND); break;
-        case 38: {
-            float sum = DELTA(39) / elapsed;
-            sum = sum + DELTA(40) / elapsed;
-            sum = sum + DELTA(41) / elapsed;
-            sum = sum + DELTA(42) / elapsed;
-            sum = sum + DELTA(44) / elapsed;
-            sum = sum + DELTA(45) / elapsed;
-            sum = sum + DELTA(46) / elapsed;
+        case IG_GFX_STATISTIC_FRAME_COUNT: result = elapsed; break;
+        case IG_GFX_STATISTIC_VSYNC_COUNT: result = DELTA(vsyncs); break;
+        case IG_GFX_STATISTIC_VERTEX_COUNT: result = DELTA(vertices) / elapsed; break;
+        case IG_GFX_STATISTIC_TRIANGLE_COUNT: result = DELTA(primitives) / elapsed; break;
+        case IG_GFX_STATISTIC_DRAWING_TIME: result = (1000.0f * (DELTA(frameTimeTotal) / (float)TICKS_PER_SECOND)) / elapsed; break;
+        case IG_GFX_STATISTIC_BEST_TIME: result = 1000.0f * ((float)g_statistics.frameTimeMin / (float)TICKS_PER_SECOND); break;
+        case IG_GFX_STATISTIC_WORST_TIME: result = 1000.0f * ((float)g_statistics.frameTimeMax / (float)TICKS_PER_SECOND); break;
+        case IG_GFX_STATISTIC_TEXTURE_COUNT: result = DELTA(textureBinds) / elapsed; break;
+        case IG_GFX_STATISTIC_GIF_INT_COUNT: result = DELTA(gifInterruptCount) / elapsed; break;
+        case IG_GFX_STATISTIC_VIF1_INT_COUNT: result = DELTA(vif1InterruptCount) / elapsed; break;
+        case IG_GFX_STATISTIC_TEXTURE_ALLOCATED: result = (float)g_textureBytesAllocated; break;
+        case IG_GFX_STATISTIC_DMA_VU1_TIME: result = (1000.0f * (DELTA(vif1DmaTime) / (float)TICKS_PER_SECOND)) / elapsed; break;
+        case IG_GFX_STATISTIC_DMA_VU1_SIZE: result = (16.0f * DELTA(vif1DmaQuadwords)) / elapsed; break;
+        case IG_GFX_STATISTIC_DMA_VU1_COUNT: result = DELTA(vif1DmaCount) / elapsed; break;
+        case IG_GFX_STATISTIC_DMA_GIF_TIME: result = (1000.0f * (DELTA(gifDmaTime) / (float)TICKS_PER_SECOND)) / elapsed; break;
+        case IG_GFX_STATISTIC_DMA_GIF_SIZE: result = (16.0f * DELTA(gifDmaQuadwords)) / elapsed; break;
+        case IG_GFX_STATISTIC_DMA_GIF_COUNT: result = DELTA(gifDmaCount) / elapsed; break;
+        case IG_GFX_STATISTIC_REMAIN_TIME: result = 1000.0f * ((DELTA(swapWaitTime) / elapsed) / (float)TICKS_PER_SECOND); break;
+        case IG_GFX_STATISTIC_WAIT_TIME: {
+            float sum = DELTA(unusedWaitTime0) / elapsed;
+            sum = sum + DELTA(unusedWaitTime1) / elapsed;
+            sum = sum + DELTA(unusedWaitTime2) / elapsed;
+            sum = sum + DELTA(dmaWaitTime) / elapsed;
+            sum = sum + DELTA(finishWaitTime) / elapsed;
+            sum = sum + DELTA(unusedWaitTime3) / elapsed;
+            sum = sum + DELTA(sleepTime) / elapsed;
             result = 1000.0f * (sum / (float)TICKS_PER_SECOND);
             break;
         }
-        case 40: result = DELTA(24) / elapsed; break;
-        case 41: result = DELTA(7) / elapsed; break;
-        case 44: result = (float)p2GetPoolAllocated(3); break;
-        case 45: result = (float)p2GetPoolAllocated(7); break;
-        case 46: result = (float)p2GetPoolAllocated(8); break;
-        case 47: result = (float)p2GetPoolAllocated(9); break;
-        case 48: result = (float)p2GetPoolAllocated(10); break;
-        case 49: result = (float)p2GetPoolAllocated(0); break;
-        case 50: result = (float)p2GetPoolAllocated(1); break;
-        case 51: result = (float)p2GetPoolAllocated(2); break;
-        case 52: result = (float)p2GetPoolAllocated(4); break;
-        case 53: result = (float)p2GetPoolAllocated(5); break;
-        case 54: result = (float)p2GetPoolAllocated(6); break;
-        case 55: result = (float)p2GetPoolAllocated(11); break;
-        case 56: result = (float)p2GetPoolAllocated(12); break;
-        case 58: result = (float)g_gsAccumulator_00560668[0] / elapsed; g_gsAccumulator_00560668[0] = 0; break;
-        case 59: result = (float)g_gsAccumulator_00560660[0] / elapsed; g_gsAccumulator_00560660[0] = 0; break;
-        case 16: result = (float)g_gsAccumulator_005608a0[0] / elapsed; g_gsAccumulator_005608a0[0] = 0; break;
-        case 17: result = (float)g_gsAccumulator_005608a0[0] / elapsed; g_gsAccumulator_005608a0[0] = 0; break;
-        case 20: result = (float)g_gsAccumulator_005608a0[0] / elapsed; g_gsAccumulator_005608a0[0] = 0; break;
-        case 24: result = (float)g_gsAccumulator_005608a0[0] / elapsed; g_gsAccumulator_005608a0[0] = 0; break;
-        case 187: result = DELTA(48) / elapsed; break;
-        case 188: result = DELTA(49) / elapsed; break;
-        case 190: result = DELTA(56) / elapsed; break;
+        case IG_GFX_STATISTIC_STATE_CHANGE_COUNT: result = DELTA(capabilityChanges) / elapsed; break;
+        case IG_GFX_STATISTIC_STATE_VALIDATE_COUNT: result = DELTA(stateSends) / elapsed; break;
+        case IG_GFX_STATISTIC_RESIZE_CLUT: result = (float)p2GetPoolAllocated(P2_POOL_IMAGE); break;
+        case IG_GFX_STATISTIC_RESIZE_DMAPREDICATE: result = (float)p2GetPoolAllocated(P2_POOL_DMA_PREDICATE); break;
+        case IG_GFX_STATISTIC_RESIZE_DMACOMPLETION: result = (float)p2GetPoolAllocated(P2_POOL_DMA_COMPLETION); break;
+        case IG_GFX_STATISTIC_RESIZE_FINISH: result = (float)p2GetPoolAllocated(P2_POOL_FINISH); break;
+        case IG_GFX_STATISTIC_RESIZE_TEXTURE: result = (float)p2GetPoolAllocated(P2_POOL_TEXTURE); break;
+        case IG_GFX_STATISTIC_RESIZE_VIF0: result = (float)p2GetPoolAllocated(P2_POOL_DMA_BUFFER_VIF0); break;
+        case IG_GFX_STATISTIC_RESIZE_VIF1: result = (float)p2GetPoolAllocated(P2_POOL_DMA_BUFFER_VIF1); break;
+        case IG_GFX_STATISTIC_RESIZE_GIF: result = (float)p2GetPoolAllocated(P2_POOL_DMA_BUFFER_GIF); break;
+        case IG_GFX_STATISTIC_RESIZE_VIF0_SIZE: result = (float)p2GetPoolAllocated(P2_POOL_DMA_BUFFER_VIF0_SIZE); break;
+        case IG_GFX_STATISTIC_RESIZE_VIF1_SIZE: result = (float)p2GetPoolAllocated(P2_POOL_DMA_BUFFER_VIF1_SIZE); break;
+        case IG_GFX_STATISTIC_RESIZE_GIF_SIZE: result = (float)p2GetPoolAllocated(P2_POOL_DMA_BUFFER_GIF_SIZE); break;
+        case IG_GFX_STATISTIC_RESIZE_STATE_CACHE: result = (float)p2GetPoolAllocated(P2_POOL_STATE_CACHE); break;
+        case IG_GFX_STATISTIC_RESIZE_MULTIPASS: result = (float)p2GetPoolAllocated(P2_POOL_MULTIPASS); break;
+        case IG_GFX_STATISTIC_PARTICLE_UPDATE_COUNT: result = (float)g_particleUpdateCount / elapsed; g_particleUpdateCount = 0; break;
+        case IG_GFX_STATISTIC_PARTICLE_COUNT: result = (float)g_particleCount / elapsed; g_particleCount = 0; break;
+        case IG_GFX_STATISTIC_REDUNDANT_COLOR: result = (float)g_redundantColorCount / elapsed; g_redundantColorCount = 0; break;
+        case IG_GFX_STATISTIC_REDUNDANT_LIGHTING: result = (float)g_redundantColorCount / elapsed; g_redundantColorCount = 0; break;
+        case IG_GFX_STATISTIC_REDUNDANT_VERTEXBLENDING: result = (float)g_redundantColorCount / elapsed; g_redundantColorCount = 0; break;
+        case IG_GFX_STATISTIC_REDUNDANT_SHADEMODE: result = (float)g_redundantColorCount / elapsed; g_redundantColorCount = 0; break;
+        case IG_GFX_STATISTIC_RENDERLISTED_VERTEX_COUNT: result = DELTA(displayListVertices) / elapsed; break;
+        case IG_GFX_STATISTIC_RENDERLISTED_TRIANGLE_COUNT: result = DELTA(displayListPrimitives) / elapsed; break;
+        case IG_GFX_STATISTIC_INDEXED_VERTEX_COUNT: result = DELTA(indexedVertices) / elapsed; break;
         }
-        if (stat >= 60 && stat < 187) {
-            result = (float)g_gsEventCount[stat] / elapsed;
-            g_gsEventCount[stat] = 0;
+        if (stat >= IG_GFX_STATISTIC_REDUNDANT_START && stat <= IG_GFX_STATISTIC_REDUNDANT_END) {
+            result = (float)redundantCount(stat) / elapsed;
+            redundantCount(stat) = 0;
         }
     }
     if (result == -1.0f) {
-        if (stat == 42) {
-            GsStatBlock snapshot;
+        if (stat == IG_GFX_STATISTIC_TEXMEM_SIZE) {
+            p2Statistics snapshot;
             p2GetStatistics(&snapshot);
-            result = (float)snapshot.c[3];
-        } else if (stat == 43) {
-            GsStatBlock snapshot;
+            result = (float)snapshot.textureMemoryUsed;
+        } else if (stat == IG_GFX_STATISTIC_TEXMEMFREE_SIZE) {
+            p2Statistics snapshot;
             p2GetStatistics(&snapshot);
-            result = (float)snapshot.c[4];
+            result = (float)snapshot.textureMemoryFree;
         }
     }
     return result;
 }
+#undef DELTA
 
-/* Clears the capture list and the per-id event counters. */
+/* Forgets the captures and clears the redundant-state counters, all but the last (a bug of the original). */
 void igPsx2VisualContext::resetStatisticCaptures() {
     int i;
     _statisticCaptures = 0;
     i = 0;
     do {
-        DAT_005608c0[i] = 0;
-    } while (++i < 0x7E);
+        g_redundantCounts[i] = 0;
+    } while (++i < IG_GFX_STATISTIC_REDUNDANT_END - IG_GFX_STATISTIC_REDUNDANT_START);
 }
 
 /* Releases every capture of the context's list and forgets it. */
@@ -841,20 +854,20 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
     }
     REPORT(("\n"))
     REPORT(("7. Internal struct size\n"))
-    REPORT(("   IG_GFX_INTERNAL_STRUCT_CLUT_PSX2 %d\n", p2GetPoolAllocated(3)))
-    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMAPREDICATE_PSX2 %d\n", p2GetPoolAllocated(7)))
-    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMACOMPLETION_PSX2 %d\n", p2GetPoolAllocated(8)))
-    REPORT(("   IG_GFX_INTERNAL_STRUCT_FINISH_PSX2 %d\n", p2GetPoolAllocated(9)))
-    REPORT(("   IG_GFX_INTERNAL_STRUCT_TEXTURE_PSX2 %d\n", p2GetPoolAllocated(10)))
-    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF0_PSX2 %d\n", p2GetPoolAllocated(0)))
-    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF1_PSX2 %d\n", p2GetPoolAllocated(1)))
-    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMABUFFER_GIF_PSX2 %d\n", p2GetPoolAllocated(2)))
-    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF0_SIZE_PSX2 %d\n", p2GetPoolAllocated(4)))
-    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF1_SIZE_PSX2 %d\n", p2GetPoolAllocated(5)))
-    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMABUFFER_GIF_SIZE_PSX2 %d\n", p2GetPoolAllocated(6)))
-    REPORT(("   IG_GFX_INTERNAL_STRUCT_STATE_CACHE_PSX2 %d\n", p2GetPoolAllocated(11)))
-    REPORT(("   IG_GFX_INTERNAL_STRUCT_MULTIPASS_PSX2 %d\n", p2GetPoolAllocated(12)))
-    REPORT(("   IG_GFX_INTERNAL_STRUCT_RENDERLIST_PSX2 %d\n", p2GetPoolAllocated(13)))
+    REPORT(("   IG_GFX_INTERNAL_STRUCT_CLUT_PSX2 %d\n", p2GetPoolAllocated(P2_POOL_IMAGE)))
+    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMAPREDICATE_PSX2 %d\n", p2GetPoolAllocated(P2_POOL_DMA_PREDICATE)))
+    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMACOMPLETION_PSX2 %d\n", p2GetPoolAllocated(P2_POOL_DMA_COMPLETION)))
+    REPORT(("   IG_GFX_INTERNAL_STRUCT_FINISH_PSX2 %d\n", p2GetPoolAllocated(P2_POOL_FINISH)))
+    REPORT(("   IG_GFX_INTERNAL_STRUCT_TEXTURE_PSX2 %d\n", p2GetPoolAllocated(P2_POOL_TEXTURE)))
+    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF0_PSX2 %d\n", p2GetPoolAllocated(P2_POOL_DMA_BUFFER_VIF0)))
+    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF1_PSX2 %d\n", p2GetPoolAllocated(P2_POOL_DMA_BUFFER_VIF1)))
+    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMABUFFER_GIF_PSX2 %d\n", p2GetPoolAllocated(P2_POOL_DMA_BUFFER_GIF)))
+    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF0_SIZE_PSX2 %d\n", p2GetPoolAllocated(P2_POOL_DMA_BUFFER_VIF0_SIZE)))
+    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF1_SIZE_PSX2 %d\n", p2GetPoolAllocated(P2_POOL_DMA_BUFFER_VIF1_SIZE)))
+    REPORT(("   IG_GFX_INTERNAL_STRUCT_DMABUFFER_GIF_SIZE_PSX2 %d\n", p2GetPoolAllocated(P2_POOL_DMA_BUFFER_GIF_SIZE)))
+    REPORT(("   IG_GFX_INTERNAL_STRUCT_STATE_CACHE_PSX2 %d\n", p2GetPoolAllocated(P2_POOL_STATE_CACHE)))
+    REPORT(("   IG_GFX_INTERNAL_STRUCT_MULTIPASS_PSX2 %d\n", p2GetPoolAllocated(P2_POOL_MULTIPASS)))
+    REPORT(("   IG_GFX_INTERNAL_STRUCT_RENDERLIST_PSX2 %d\n", p2GetPoolAllocated(P2_POOL_DISPLAY_LIST)))
     REPORT(("\n"))
 }
 }
@@ -958,11 +971,11 @@ void igPsx2TextureRecord_ReleaseImages(igPsx2TextureRecord *record) {
     record->mipCount = 0;
 }
 
-int igPsx2TextureFormat_GetP2Format(int arg0) {
-    if (arg0 & 0x10000) {
-        return DAT_0048acb0[arg0 & 0xFFFF];
+int igPsx2TextureFormat_GetP2Format(int format) {
+    if (format & IG_GFX_TEXTURE_FORMAT_X_8) {
+        return g_p2IndexedTextureFormats[format & 0xFFFF];
     }
-    return DAT_0048ac40[arg0];
+    return g_p2TextureFormats[format];
 }
 
 namespace Gap {
@@ -1079,7 +1092,7 @@ void igPsx2VisualContext::setTextureStageState(int stage, bool enable) {
     }
     if (n < 8) {
         if (_texEnable[n] == enable) {
-            DAT_00560a08[n] += 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_ENABLE_0 + n) += 1;
         }
     }
     _texEnable[n] = enable;
@@ -1091,9 +1104,9 @@ void igPsx2VisualContext::setTextureStageState(int stage, bool enable) {
     p2CurrentProgram = n;
     p2CurrentGsRegisters = &p2GsRegisterSets[j];
     if (enable) {
-        p2EnableCapability(1);
+        p2EnableCapability(P2_CAP_TEXTURE);
     } else {
-        p2DisableCapability(1);
+        p2DisableCapability(P2_CAP_TEXTURE);
     }
     p2CurrentProgram = 0;
     p2CurrentGsRegisters = p2GsRegisterSets;
@@ -1150,15 +1163,15 @@ int igPsx2VisualContext::allocateTexture(int width, int height, int format, int 
     entry->depth = -1;
     entry->mipCount = mipLevels > 6 ? 6 : mipLevels;
     entry->mipImages = 0;
-    entry->buffers = (int *)((igMemoryPoolView *)((Gap::Gfx::igVisualContext *)this)->getInternalMemoryPool())->Allocate(32);
+    entry->buffers = (int *)((igMemoryPoolView *)getInternalMemoryPool())->Allocate(32);
     for (i = 0; i < 8; i++) {
         entry->buffers[i] = 0;
     }
     if (format < 0x10000) {
-        g_gsRawCounter[0] += (unsigned int)(DAT_0048ac70[format] * (width * height));
+        g_textureBytesAllocated += (unsigned int)(g_textureFormatBytesPerPixel[format] * (width * height));
     }
     if (format >= 0x10000) {
-        g_gsRawCounter[0] += (DAT_0048aca0[format - 0x10000] * (width * height)) >> 1;
+        g_textureBytesAllocated += (g_indexedTextureFormatNibblesPerPixel[format - 0x10000] * (width * height)) >> 1;
     }
     if (entry->source == 2) {
         adoptNewImage(entry->image, AdoptReference());
@@ -1179,7 +1192,7 @@ int igPsx2VisualContext::allocateTexture(int width, int height, int format, int 
     if (entry->mipCount != 0) {
         unsigned int mip;
 
-        entry->mipImages = (igSmartPointer<Gap::Gfx::igImage> *)((igMemoryPoolView *)((Gap::Gfx::igVisualContext *)this)->getInternalMemoryPool())->Callocate(4, 6);
+        entry->mipImages = (igSmartPointer<Gap::Gfx::igImage> *)((igMemoryPoolView *)getInternalMemoryPool())->Callocate(4, 6);
         for (mip = 0; mip < 6; mip++) {
             entry->mipImages[mip].clear();
         }
@@ -1360,7 +1373,7 @@ bool igPsx2VisualContext::setTexture(int texHandle, int stage)
         applyTextureState(entry, stage, clut, clutIndex);
         entry->stage = stage;
         _currentTex = texHandle;
-        result = FUN_0020bb20((P2Texture **)entry->buffers, stage, (unsigned char)!_texPageEnable) != 0;
+        result = p2BindTexture((P2Texture **)entry->buffers, stage, (unsigned char)!_texPageEnable) != 0;
     }
     return result;
 }
@@ -1380,14 +1393,14 @@ bool igPsx2VisualContext::applyTextureState(void *texture, int stage, void *pale
         _currentTextureClampU[stage] = record->wrapU;
         _currentTextureClampV[stage] = record->wrapV;
         if (!_globalWrapState) {
-            p2SetTextureClamp(DAT_0048acc0[record->wrapU], DAT_0048acc0[record->wrapV], record->clampRegion[0], record->clampRegion[1], record->clampRegion[2], record->clampRegion[3], _bTextureColorComponent);
+            p2SetTextureClamp(g_p2TextureWraps[record->wrapU], g_p2TextureWraps[record->wrapV], record->clampRegion[0], record->clampRegion[1], record->clampRegion[2], record->clampRegion[3], _bTextureColorComponent);
         }
     }
     if (!_textureStateFilter) {
         int filter = (record->magFilter << 16) | record->minFilter;
         if (_currentTextureFilter[stage] != filter) {
             _currentTextureFilter[stage] = filter;
-            p2SetTextureFilter(DAT_0048acd0[record->magFilter], DAT_0048acd0[record->minFilter]);
+            p2SetTextureFilter(g_p2TextureFilters[record->magFilter], g_p2TextureFilters[record->minFilter]);
         }
     }
     if (clut != 0) {
@@ -1412,9 +1425,9 @@ void igPsx2VisualContext::loadTextureBuffers(igPsx2TextureRecord *entry)
     int count;
 
     if (Gap::Gfx::igImage::isIndexed((IG_GFX_TEXTURE_FORMAT)entry->format)) {
-        format = DAT_0048acb0[entry->format - 0x10000];
+        format = g_p2IndexedTextureFormats[entry->format - 0x10000];
     } else {
-        format = DAT_0048ac40[entry->format];
+        format = g_p2TextureFormats[entry->format];
     }
     entry->buffers[0] = (int)p2LoadTexture((void *)(entry->image != 0 ? entry->image->_pImage : 0), entry->width, entry->height, format, 0);
     level++;
@@ -1433,9 +1446,9 @@ void igPsx2VisualContext::loadTextureBuffers(igPsx2TextureRecord *entry)
                 mip->reduce(previous);
                 entry->mipImages[i] = mip;
                 if (Gap::Gfx::igImage::isIndexed((IG_GFX_TEXTURE_FORMAT)entry->format)) {
-                    mipFormat = DAT_0048acb0[entry->format - 0x10000];
+                    mipFormat = g_p2IndexedTextureFormats[entry->format - 0x10000];
                 } else {
-                    mipFormat = DAT_0048ac40[entry->format];
+                    mipFormat = g_p2TextureFormats[entry->format];
                 }
                 entry->buffers[level] = (int)p2LoadTexture((void *)mip->_pImage, mip->_px, mip->_py, mipFormat, 0);
                 p2ChainTexture((P2Texture *)entry->buffers[0], (P2Texture *)entry->buffers[level]);
@@ -1459,9 +1472,9 @@ void igPsx2VisualContext::loadTextureBuffers(igPsx2TextureRecord *entry)
                 Gap::Gfx::igImage *mip;
 
                 if (Gap::Gfx::igImage::isIndexed((IG_GFX_TEXTURE_FORMAT)entry->format)) {
-                    mipFormat = DAT_0048acb0[entry->format - 0x10000];
+                    mipFormat = g_p2IndexedTextureFormats[entry->format - 0x10000];
                 } else {
-                    mipFormat = DAT_0048ac40[entry->format];
+                    mipFormat = g_p2TextureFormats[entry->format];
                 }
                 mip = entry->mipImages[i];
                 entry->buffers[level] = (int)p2LoadTexture((void *)mip->_pImage, mip->_px, mip->_py, mipFormat, 0);
@@ -1516,7 +1529,7 @@ void igPsx2VisualContext::deleteTexture(int texHandle)
     igPsx2TextureRecord *entry = &((igPsx2TexturePool *)_pTexList)->elements[texHandle];
     igPsx2TexturePool *pool;
 
-    ((Gap::Gfx::igVisualContext *)this)->unloadTexture(texHandle);
+    unloadTexture(texHandle);
     if (entry->clut >= 0) {
         igPsx2Clut *clut = (igPsx2Clut *)entry->image->_pClut.p;
         if (clut != 0 && clut->_refCount_ == 0) {
@@ -1531,10 +1544,10 @@ void igPsx2VisualContext::deleteTexture(int texHandle)
         }
     }
     if (entry->format < 0x10000) {
-        g_gsRawCounter[0] += -(DAT_0048ac70[entry->format] * (entry->width * entry->height));
+        g_textureBytesAllocated += -(g_textureFormatBytesPerPixel[entry->format] * (entry->width * entry->height));
     }
     if (entry->format >= 0x10000) {
-        g_gsRawCounter[0] += (int)-((DAT_0048aca0[entry->format - 0x10000] * (entry->width * entry->height)) >> 1);
+        g_textureBytesAllocated += (int)-((g_indexedTextureFormatNibblesPerPixel[entry->format - 0x10000] * (entry->width * entry->height)) >> 1);
     }
     igPsx2TextureRecord_ReleaseImages(entry);
     pool = (igPsx2TexturePool *)_pTexList;
@@ -1548,8 +1561,8 @@ bool igPsx2VisualContext::setTextureSource(int handle, igImage *image)
 
 bool igPsx2VisualContext::setTextureSource(int handle, void *buffer) {
     int format;
-    int var_a3;
-    int var_a4;
+    int bytesPerPixel;
+    int pixelsPerByte;
     igPsx2TextureRecord *record;
 
     record = &((igPsx2TexturePool *)_pTexList)->elements[handle];
@@ -1557,15 +1570,14 @@ bool igPsx2VisualContext::setTextureSource(int handle, void *buffer) {
         return 0;
     }
     format = record->format;
-    var_a4 = 1;
-    var_a3 = 1;
-    if (format < 0x10000) {
-        var_a4 = DAT_0048ac70[format];
-    } else if (format == 0x10001) {
-        var_a3 = 2;
+    bytesPerPixel = 1;
+    pixelsPerByte = 1;
+    if (format < IG_GFX_TEXTURE_FORMAT_X_8) {
+        bytesPerPixel = g_textureFormatBytesPerPixel[format];
+    } else if (format == IG_GFX_TEXTURE_FORMAT_X_4) {
+        pixelsPerByte = 2;
     }
-    TextureImageView260 *c = (TextureImageView260 *)record->image.p;
-    c->vX((int)buffer, (var_a4 * (record->width * record->height)) / var_a3, var_a3, var_a4);
+    record->image->setData(buffer, (bytesPerPixel * (record->width * record->height)) / pixelsPerByte);
     record->reload = 1;
     return 1;
 }
@@ -1582,7 +1594,7 @@ bool igPsx2VisualContext::setTextureSource(int handle, igImage *image, unsigned 
         return false;
     }
     if (entry->buffers[0] != 0) {
-        ((Gap::Gfx::igVisualContext *)this)->unloadTexture(handle);
+        unloadTexture(handle);
     }
     if (level == 0) {
         entry->image = image;
@@ -1674,7 +1686,7 @@ bool igPsx2VisualContext::setTextureSource(int handle, int srcHandle) {
 
 void igPsx2VisualContext::setTextureMinificationFilter(int handle, IG_GFX_TEXTURE_FILTER filter) {
     if (filter == textureAt((igPsx2TexturePool *)_pTexList, handle)->minFilter) {
-        DAT_00560a28[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_MINIFICATION_FILTER) += 1;
     }
     textureAt((igPsx2TexturePool *)_pTexList, handle)->minFilter = filter;
     textureAt((igPsx2TexturePool *)_pTexList, handle)->stateChanged = 1;
@@ -1682,7 +1694,7 @@ void igPsx2VisualContext::setTextureMinificationFilter(int handle, IG_GFX_TEXTUR
 
 void igPsx2VisualContext::setTextureMagnificationFilter(int handle, IG_GFX_TEXTURE_FILTER filter) {
     if (filter == textureAt((igPsx2TexturePool *)_pTexList, handle)->magFilter) {
-        DAT_00560a2c[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_MAGNIFICATION_FILTER) += 1;
     }
     textureAt((igPsx2TexturePool *)_pTexList, handle)->magFilter = filter;
     textureAt((igPsx2TexturePool *)_pTexList, handle)->stateChanged = 1;
@@ -1698,10 +1710,10 @@ IG_GFX_TEXTURE_FILTER igPsx2VisualContext::getTextureMagnificationFilter(int han
 
 void igPsx2VisualContext::setTextureAddressingMode(int handle, IG_GFX_TEXTURE_WRAP wrapU, IG_GFX_TEXTURE_WRAP wrapV) {
     if (wrapU == textureAt((igPsx2TexturePool *)_pTexList, handle)->wrapU) {
-        DAT_00560a34[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_CLAMP_U) += 1;
     }
     if (wrapV == textureAt((igPsx2TexturePool *)_pTexList, handle)->wrapV) {
-        DAT_00560a38[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_CLAMP_V) += 1;
     }
     textureAt((igPsx2TexturePool *)_pTexList, handle)->wrapU = wrapU;
     textureAt((igPsx2TexturePool *)_pTexList, handle)->wrapV = wrapV;
@@ -1729,7 +1741,7 @@ void igPsx2VisualContext::resetTextureStages() {
 void igPsx2VisualContext::setTextureMatrixProjectiveState(int stage, unsigned char enable) {
     if (stage < 8) {
         if (_currentTextureProjectiveState[stage] == enable) {
-            DAT_00560a3c[stage] = DAT_00560a3c[stage] + 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_PROJECTIVE_STATE_0 + stage) = redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_PROJECTIVE_STATE_0 + stage) + 1;
         }
     }
     _currentTextureProjectiveState[stage] = enable;
@@ -1747,22 +1759,24 @@ unsigned char igPsx2VisualContext::getTextureMatrixProjectiveState(int stage) {
 }
 
 void igPsx2VisualContext::setTextureStageFunc(int stage, int func) {
-    int a3;
+    int registers;
     stage = stage < 15 ? stage : 15;
     if (stage < 8) {
         if (_texStageFunc[stage] == func) {
-            DAT_00560a5c[stage] += 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_STAGE_FUNCTION_0 + stage) += 1;
         }
     }
     _texStageFunc[stage] = func;
-    a3 = stage > 1 ? stage - 1 : 0;
-p2CurrentProgram = stage; p2CurrentGsRegisters = &p2GsRegisterSets[a3]; p2SetTextureFunction(DAT_0048acf0[func]);
+    registers = stage > 1 ? stage - 1 : 0;
+    p2CurrentProgram = stage;
+    p2CurrentGsRegisters = &p2GsRegisterSets[registers];
+    p2SetTextureFunction(g_p2TextureFunctions[func]);
     p2CurrentProgram = 0;
     p2CurrentGsRegisters = p2GsRegisterSets;
 }
 
-void igPsx2VisualContext::setTextureFuncAndColorComponent(int arg1, unsigned char arg2) {
-    setTextureStageFuncAndColorComponent(0, arg1, arg2);
+void igPsx2VisualContext::setTextureFuncAndColorComponent(int function, unsigned char colorComponent) {
+    setTextureStageFuncAndColorComponent(0, function, colorComponent);
 }
 
 void igPsx2VisualContext::setTextureStageFuncAndColorComponent(int stage, int function, unsigned char colorComponent) {
@@ -1776,7 +1790,7 @@ void igPsx2VisualContext::setTextureStageFuncAndColorComponent(int stage, int fu
     }
     if (n < 8) {
         if (_texStageFunc[n] == function) {
-            DAT_00560a5c[n] += 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_STAGE_FUNCTION_0 + n) += 1;
         }
     }
     _texStageFunc[n] = function;
@@ -1788,7 +1802,7 @@ void igPsx2VisualContext::setTextureStageFuncAndColorComponent(int stage, int fu
     p2CurrentProgram = n;
     p2CurrentGsRegisters = &p2GsRegisterSets[j];
     _bTextureColorComponent = colorComponent;
-    p2SetTextureFunctionAndAlpha(DAT_0048acf0[function], colorComponent);
+    p2SetTextureFunctionAndAlpha(g_p2TextureFunctions[function], colorComponent);
     p2CurrentProgram = 0;
     p2CurrentGsRegisters = p2GsRegisterSets;
 }
@@ -1802,10 +1816,10 @@ void igPsx2VisualContext::setTextureStageCoordSource(int stage, IG_GFX_TEXTURE_C
     stage = stage < 15 ? stage : 15;
     if (stage < 8) {
         if (_texCoordSource[stage] == source) {
-            DAT_00560a7c[stage] += 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_SOURCE_0 + stage) += 1;
         }
         if (_texCoordIndex[stage] == coordIndex) {
-            DAT_00560a9c[stage] += 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_COORD_INDEX_0 + stage) += 1;
         }
     }
     _texCoordSource[stage] = source;
@@ -1819,22 +1833,22 @@ void igPsx2VisualContext::setTextureStageCoordSource(int stage, IG_GFX_TEXTURE_C
     p2CurrentGsRegisters = &p2GsRegisterSets[i];
     switch (source) {
     case 0:
-        p2DisableCapability(10);
+        p2DisableCapability(P2_CAP_TEXTURE_COMBINE);
         break;
     case 2:
-        p2EnableCapability(10);
+        p2EnableCapability(P2_CAP_TEXTURE_COMBINE);
         p2SetTextureCombineMode(1);
         break;
     case 1:
-        p2EnableCapability(10);
+        p2EnableCapability(P2_CAP_TEXTURE_COMBINE);
         p2SetTextureCombineMode(0);
         break;
     case 3:
-        p2EnableCapability(10);
+        p2EnableCapability(P2_CAP_TEXTURE_COMBINE);
         p2SetTextureCombineMode(3);
         break;
     case 5:
-        p2EnableCapability(10);
+        p2EnableCapability(P2_CAP_TEXTURE_COMBINE);
         p2SetTextureCombineMode(2);
         break;
     }

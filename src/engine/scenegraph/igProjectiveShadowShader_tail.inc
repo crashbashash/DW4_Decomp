@@ -99,12 +99,14 @@ void igProjectiveShadowShader_ConfigureSharedAttrs(void) {
     ((ShadowSetupObj *)DAT_005628d0[0])->s30(0);
 }
 
+/* One ring of blur taps: how opaque its quads are, how many it has and how far out they lie. */
 struct BlurRing {
     float alpha;
     int samples;
     float radius;
 };
 
+/* A quad corner's texture coordinate and the direction the tap offset moves it in. */
 struct BlurTexCoord {
     int u;
     int v;
@@ -112,7 +114,9 @@ struct BlurTexCoord {
     int dv;
 };
 
-int igProjectiveShadowShader_BuildBlurQuads(Gap::Attrs::igGeometryAttr **out, int width, int height, int *textureSize) {
+/* Builds the shadow blur: one quad per tap, four rings of taps with their own alpha, each quad's texture coordinates
+ * shifted by a jitter offset. Grows `border` to the largest offset in texels. */
+int igProjectiveShadowShader_BuildBlurQuads(Gap::Attrs::igGeometryAttr **out, int width, int height, int *border) {
     BlurRing rings[4];
     int total;
     unsigned int r;
@@ -157,14 +161,14 @@ int igProjectiveShadowShader_BuildBlurQuads(Gap::Attrs::igGeometryAttr **out, in
             float invWidth = 1.0f / (float)width;
             float invHeight = 1.0f / (float)height;
             int base = (s + samples * r) * 6;
-            float x = 8.0f * DAT_004e47e0[s].vec[0] * rings[r].radius;
-            float y = 8.0f * DAT_004e47e0[s].vec[1] * rings[r].radius;
+            float x = 8.0f * g_blurTapOffsets[s].vec[0] * rings[r].radius;
+            float y = 8.0f * g_blurTapOffsets[s].vec[1] * rings[r].radius;
             int v;
-            if (x > (float)*textureSize) {
-                *textureSize = (int)ceil(x) + 1;
+            if (x > (float)*border) {
+                *border = (int)ceil(x) + 1;
             }
-            if (y > (float)*textureSize) {
-                *textureSize = (int)ceil(y) + 1;
+            if (y > (float)*border) {
+                *border = (int)ceil(y) + 1;
             }
             x *= invWidth;
             y *= invHeight;

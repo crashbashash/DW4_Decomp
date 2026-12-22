@@ -78,7 +78,7 @@ void igIntersectTraversal::arkRegister()
 
 CallbackArray *igIntersectTraversal::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igMatrixStack_EnsureRegistered, Gap::Sg::igNodeList::arkRegister, Gap::Sg::igProbe::arkRegister, igVolumeList_EnsureRegistered, igRay_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Utils::igMatrixStack::arkRegister, Gap::Sg::igNodeList::arkRegister, Gap::Sg::igProbe::arkRegister, igVolumeList_EnsureRegistered, igRay_EnsureRegistered, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -108,7 +108,7 @@ void igIntersectTraversal::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 7);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)igMatrixStack_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igMatrixStack::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {

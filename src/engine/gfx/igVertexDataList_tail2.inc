@@ -2,11 +2,11 @@ igMetaObject *igVertexDataList_GetElementMeta(void) {
     return g_igVertexData_metaObject;
 }
 
-void igDataList_TrimCapacity(igDataList *arg0) {
-    int temp_a1;
+void igDataList_TrimCapacity(igDataList *list) {
+    int count;
 
-    temp_a1 = arg0->_count;
-    if (temp_a1 < arg0->_capacity) {
-        ((Gap::Core::igDataList *)arg0)->setCapacity(temp_a1, 8);
+    count = list->_count;
+    if (count < list->_capacity) {
+        ((Gap::Core::igDataList *)list)->setCapacity(count, 8);
     }
 }

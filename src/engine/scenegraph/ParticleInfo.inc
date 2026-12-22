@@ -501,7 +501,7 @@ void FUN_001d7b70(S0_1d7b70 *arg0, S1_1d7b70 *arg1) {
     ((Gap::Sg::igAttrStackManager *)temp_s2_2)->pushOverride((Gap::Attrs::igAttr *)((int *)DAT_005629b0)[0]);
     ((Gap::Sg::igAttrStackManager *)temp_s2_2)->pushOverride((Gap::Attrs::igAttr *)((int *)DAT_005629b8)[0]);
     ((Gap::Sg::igAttrStackManager *)temp_s2_2)->pushOverride((Gap::Attrs::igAttr *)((int *)DAT_00562910)[0]);
-    FUN_001db720((igSorter *)arg1->f68, ((igGeometry **)DAT_005629a0)[0], (igAttrStackManager *)temp_s2_2);
+    ((Gap::Sg::igSorter *)arg1->f68)->addGeometry((Gap::Sg::igGeometry *)((igGeometry **)DAT_005629a0)[0], (Gap::Sg::igAttrStackManager *)temp_s2_2);
     ((Gap::Sg::igAttrStackManager *)temp_s2_2)->popOverride((Gap::Attrs::igAttr *)((int *)DAT_00562910)[0]);
     ((Gap::Sg::igAttrStackManager *)temp_s2_2)->popOverride((Gap::Attrs::igAttr *)((int *)DAT_005629b8)[0]);
     ((Gap::Sg::igAttrStackManager *)temp_s2_2)->popOverride((Gap::Attrs::igAttr *)((int *)DAT_005629b0)[0]);
@@ -543,7 +543,7 @@ void FUN_001d7b70(S0_1d7b70 *arg0, S1_1d7b70 *arg1) {
     ((Gap::Sg::igAttrStackManager *)temp_s5_2)->pushOverride((Gap::Attrs::igAttr *)((int *)DAT_005629b0)[0]);
     ((Gap::Sg::igAttrStackManager *)temp_s5_2)->pushOverride((Gap::Attrs::igAttr *)((int *)DAT_005629b8)[0]);
     ((Gap::Sg::igAttrStackManager *)temp_s5_2)->pushOverride((Gap::Attrs::igAttr *)((int *)DAT_00562910)[0]);
-    FUN_001db720((igSorter *)arg1->f68, ((igGeometry **)DAT_005629a0)[0], (igAttrStackManager *)temp_s5_2);
+    ((Gap::Sg::igSorter *)arg1->f68)->addGeometry((Gap::Sg::igGeometry *)((igGeometry **)DAT_005629a0)[0], (Gap::Sg::igAttrStackManager *)temp_s5_2);
     ((Gap::Sg::igAttrStackManager *)temp_s5_2)->popOverride((Gap::Attrs::igAttr *)((int *)DAT_00562910)[0]);
     ((Gap::Sg::igAttrStackManager *)temp_s5_2)->popOverride((Gap::Attrs::igAttr *)((int *)DAT_005629b8)[0]);
     ((Gap::Sg::igAttrStackManager *)temp_s5_2)->popOverride((Gap::Attrs::igAttr *)((int *)DAT_005629b0)[0]);

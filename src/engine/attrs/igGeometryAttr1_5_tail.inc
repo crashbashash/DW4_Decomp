@@ -283,7 +283,7 @@ void igGeometryAttr1_5::transform(const igMatrix44f &m)
     {
         igMatrix44f normalMatrix;
         igMatrix44f_Invert(normalMatrix.m, m.m);
-        FUN_001903d0(normalMatrix.m);
+        igMatrix44f_Transpose(normalMatrix.m);
         if (format.hasNormals()) {
             transformVectors(IG_GFX_NORMAL, _vertexArray, normalMatrix.m);
         }

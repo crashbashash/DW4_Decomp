@@ -1,53 +1,52 @@
-igMetaObject *g_igMessageList_metaObject;
+namespace Gap {
+namespace Opt {
 
-igMetaObject *igMessageList_GetOrCreateMetaObject(void) {
-    if (g_igMessageList_metaObject == 0) {
-        g_igMessageList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igMessageList_metaObject;
-}
+igMetaObject *igMessageList::_Meta;
 
-igMetaObject *igMessageList_GetMetaObject(void)
+igMetaObject *igMessageList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igMessageList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        FUN_00226420();
-    return g_igMessageList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igMessageList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igMessageList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void FUN_00226420(void)
+igMetaObject *igMessageList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit((igMetaObjectRegisterFunction)igMessageList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igMessageList_callbackList[] = { FUN_00226540, 0 };
+void *igMessageList::retrieveVTablePointer()
+{
+    igMessageList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igMessageList_Register(void) {
+void igMessageList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igMessageList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Opt::igMessageBase::arkRegister, 0 };
+
     BaseLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igMessageList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igMessageList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igMessageList",
-        0x14, /* instance size */
-        igMessageList_GetVTable,
+        sizeof(igMessageList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igMessageList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void igMessageList_GetMetaObjectFunction(void) {
-    igMessageList_GetMetaObject();
+}
 }
 

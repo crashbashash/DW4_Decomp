@@ -78,8 +78,8 @@ public:
         }
         T *data = getArrayInternal();
         const T tmp = data[index1];
-        /* matching construct: variant sweep — the second element read through a const reference; the kit's own
-         * `data[index1] = data[index2]` lets both reads reuse a compare's loads where retail reads one of them again */
+        /* matching construct: variant sweep — the second element is read as const, the type a caller's compare through a
+         * const reference reads it in, so it reuses the compare's load; the plain read of the first does not */
         const T &other = data[index2];
         data[index1] = other;
         data[index2] = tmp;

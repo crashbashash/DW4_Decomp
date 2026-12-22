@@ -1,4 +1,3 @@
-int igVec3fList_GetMeta(void) {
-    return (int)g_igVec3fList_metaObject;
+igMetaObject *igVec3fList_GetMeta(void) {
+    return Gap::Math::igVec3fList::getClassMeta();
 }
-

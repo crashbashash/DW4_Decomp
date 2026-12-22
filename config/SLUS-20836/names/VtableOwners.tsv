@@ -4,14 +4,7 @@
 0x0013b900	Gap::Attrs::igAttrDefaultManager::vfunc_23	engine
 0x00140610	Gap::Attrs::igTextureAttr::vfunc_37	engine
 0x00140740	Gap::Attrs::igTextureAttr::vfunc_38	engine
-0x00154860	Gap::Gfx::igCapabilityManager::vfunc_24	engine
-0x00154980	Gap::Gfx::igClut::vfunc_25	engine
-0x00154a80	Gap::Gfx::igClut::vfunc_24	engine
-0x00154ea0	Gap::Gfx::igClut::vfunc_23	engine
 0x0015c8f0	Gap::Gfx::igParticleArray::resetFields	engine
-0x0015f730	Gap::Gfx::igVertexArray2::vfunc_25	engine
-0x00180010	Gap::Gfx::igVertexStream::vfunc_23	engine
-0x00180bc0	Gap::Gfx::igVertexStream::vfunc_25	engine
 0x001ab990	Gap::Sg::igTransformSequence1_5::vfunc_68	engine
 0x001aba30	Gap::Sg::igTransformSequence1_5::vfunc_67	engine
 0x001abaa0	Gap::Sg::igTransformSequence1_5::vfunc_65	engine

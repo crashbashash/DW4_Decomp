@@ -33,6 +33,7 @@
 #include "dw4/scenegraph/igLightSet.h"
 #include "dw4/scenegraph/igLightStateSet.h"
 #include "dw4/scenegraph/igLod.h"
+#include "dw4/scenegraph/igMorphInstance.h"
 #include "dw4/scenegraph/igNode.h"
 #include "dw4/scenegraph/igNodeList.h"
 #include "dw4/scenegraph/igPlanarShadowShader.h"
@@ -163,11 +164,6 @@ class ForwardTarget { public: virtual void d0(); virtual void d1(); virtual void
 struct TraversalNodeView { char pad[24]; int _id; };
 typedef void (*igMetaObjectCallback)();
 
-extern "C" void FUN_0019fdd0(void);
-
-
-
-
 #include "dw4/maths/igMatrix44fMetaField.h"
 #include "dw4/maths/igMathOperatorTables.h"
 #include "dw4/core/igMemoryRefMetaField.h"
@@ -219,8 +215,6 @@ extern "C" void FUN_0019fdd0(void);
 #include "dw4/datapump/igNonRefCountedMatrixObjectList.h"
 #include "dw4/gfx/igCapabilityManager.h"
 #include "dw4/maths/igVolumeList.h"
-#include "dw4/scenegraph/igQuaternionfList.h"
-#include "dw4/gfx/igGenericCapabilityManager.h"
 #include "dw4/gfx/igVisualContextCapabilityManager.h"
 #include "dw4/datapump/igCompressVec.h"
 extern igMetaObject *g_igAnimationTrackList_metaObject;
@@ -232,183 +226,23 @@ extern igMetaObject *g_igTransformSource_metaObject;
 
 extern "C" int g_igTraversal_vtable[4];
 
-struct R { int vt; unsigned int rc; };
-struct Obj { int *vt; char pad[24]; struct R *p; char pad2[0]; };
-
-struct S {
-    void *f0;
-    char pad[24];
-    void *f1c;
-};
-
-
-extern "C" void** FUN_0013a800(void**, short);
 struct Ref { int pad; union { int w; struct { unsigned cnt:23; unsigned f:9; } b; } u; };
 
 struct T { int word0; int references; };
-struct M { char pad[40]; int f40; };
-struct T_194b40 { int word0; int references; char pad8[20]; int f28; char pad32[6]; char f38; char pad39[13]; char f52; char pad53[3]; int f56; };
-class DW4VC_84_1 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual int vX(int); };
-
-struct S_temp_a0 { char pad4[4]; int f4; };
-struct O { S_temp_a0 *m; };
-/* Deleting destructor; the deletion flag is a signed short. */
-typedef struct ObjectRefTarget { int word0; int references; } ObjectRefTarget;
-typedef struct ObjectRefWord { ObjectRefTarget *value; } ObjectRefWord;
-extern "C" igMetaObject *igTransformSequence_GetPublishedMetaObject(void);
-struct Fld { char p0[38]; char f38; char p39[13]; char f52; char p53[3]; int f56; int f60; };
-struct Obj_195860 { int *vt; int f4; int f8; int f12; int f16; int f20; int f24; int f28; char sub1[64]; char sub2[64]; };
-
-typedef struct S_temp_a0_1958f0 { char pad4[4]; int f4; } S_temp_a0_1958f0;
 
 struct Rc { int vt; int rc; };
-union U { int vt; char b[32]; };
 
-struct Obj_196080 { int *vt; char pad[28]; };
-
-struct V { int x; int y; int z; int w; };
-
-union U_1969d0 { int vt; char b[48]; };
-union U_196c10 { int vt; char b[144]; };
-
-extern int DAT_00528620[8];
-
-extern "C" void** FUN_001380e0(void**, short);
-
-struct Obj_197860 { int *vt; char pad[28]; };
-struct Obj_1979d0 { int *vt; char pad[28]; };
 typedef struct S_ref { char pad4[4]; int f4; } S_ref;
-union U_198070 { int vt; int w[8]; char b[32]; };
 
-struct Obj_198480 { int *vt; char pad[28]; };
-struct Obj_198890 { int *vt; char pad[28]; };
-extern "C" void thunk_igSkeletonBoneInfo_GetMetaObject_00198ac0(void);
-struct Obj_198bf0 { int *vt; char pad[4]; };
-union U_198d50 { int vt; int w[8]; void *p[8]; char b[32]; };
-
-struct Obj_199040 { int *vt; char pad[28]; };
-struct Obj_199a90 { int *vt; char pad[28]; };
-struct Obj_199c00 { int *vt; char pad[28]; };
-struct Obj_19a050 { int *vt; char pad[28]; };
-struct Obj_19a1c0 { int *vt; char pad[28]; };
-struct Obj_19a610 { int *vt; char pad[28]; };
-
-struct Obj_19ada0 { int *vt; int w1; int w2; int w3; int w4; int w5; int w6; int w7; };
-
-struct V3 { int x; int y; int z; };
-
-struct S_19b4e0 { int *vt; char pad[236]; };
-extern "C" void** FUN_001321b0(void**, long long);
-extern "C" int* FUN_00132410(int*);
-extern "C" ObjectRefWord* FUN_00133ca0(ObjectRefWord*, int);
-extern "C" ObjectRefWord* FUN_00136370(ObjectRefWord*, int);
-
-struct S_19c0e0 {
-    void *f0;
-    char pad[28];
-    void *f20;
-};
-
-typedef struct { float x, y, z, w; } V4;
-struct Obj_19c960 { int *vt; char pad[28]; };
-typedef struct { int *vt; int pad[7]; } Obj_19cad0;
-struct Obj_19cc80 { int *vt; char pad[28]; };
-union U_19d480 { int vt; int w[12]; void *p[12]; char b[48]; };
-struct W_19d660 { int *vt; int f[19]; };
-struct Obj_19e070 { int *vt; int w[15]; };
-extern "C" ObjectRefWord* FUN_00150fb0(ObjectRefWord*, int);
-extern "C" int FUN_0018fa00(int *, int);
 extern "C" int g_igIntersectTraversal_vtable[4];
 struct S1 { char pad4[4]; int f4; };
-struct Obj_19eaa0 { int *vt; int w1; int w2; int w3; int w4; int w5; int w6; int w7; };
-extern "C" igSmartPointer<igObject> *FUN_0014dd40(igSmartPointer<igObject> *self, short deleteFlag);
-extern "C" igMetaObject *igTransientShaderData_GetPublishedMetaObject(void);
 
-struct Obj_19f2b0 { int *vt; int f4; int f8; int fC; int f10; int f14; int f18; int f1C; };
-typedef struct { int *vt; int p1[1]; int *ref; int pad[5]; } Obj_19f710;
-struct Obj_19fb80 { int *vt; int w1; int w2; int w3; int w4; int w5; int w6; int w7; int w8; int w9; int w10; int w11; };
-struct S_19fde0 { int *vt; char pad[468]; int a; char b[72]; int c; };
-struct T_19fde0 { int w0; int refs; };
-struct T1a0910 { int word0; int references; };
-struct Obj_19fde0;
-extern "C" int FUN_001510a0(int);
-struct Obj_19fde0 {
-    int *vt;
-    char p4[24];
-    T1a0910 *m28;
-    T1a0910 *m32;
-    T1a0910 *m36;
-    char p40[12];
-    T1a0910 *m52;
-    T1a0910 *m56;
-    T1a0910 *m60;
-    T1a0910 *m64;
-    T1a0910 *m68;
-    T1a0910 *m72;
-    T1a0910 *m76;
-    T1a0910 *m80;
-    T1a0910 *m84;
-    T1a0910 *m88;
-    T1a0910 *m92;
-    T1a0910 *m96;
-    char p100[132];
-    T1a0910 *m232;
-    T1a0910 *m236;
-    T1a0910 *m240;
-    T1a0910 *m244;
-    T1a0910 *m248;
-    T1a0910 *m252;
-    T1a0910 *m256;
-    T1a0910 *m260;
-    T1a0910 *m264;
-    T1a0910 *m268;
-    char p272[64];
-    T1a0910 *m336;
-    inline void rel(T1a0910 **self) {
-        if (self) {
-            T1a0910 *object = *self;
-            if (object) {
-                --object->references;
-                if (((unsigned long long)(long long)object->references & 0x7fffffULL) == 0)
-                    igObject_Destroy((igObject *)object);
-            }
-        }
-    }
-};
-
-typedef struct { int *vt; int p1[2]; int *ref; int pad[0]; } Obj_1a1900;
-union U_1a1e80 { int vt; char b[176]; };
-union U_1a22b0 { int vt; int w[12]; void *p[12]; char b[48]; };
-struct Obj_1a2590 { int *vt; int w1; int w2; int w3; int w4; int w5; int w6; int w7; int w8; int w9; int w10; int w11; };
-extern "C" ObjectRefWord* FUN_00164870(ObjectRefWord*, int);
-union U_1a2810 { int vt; char b[64]; };
-struct Fld_1a29e0 { char p0[38]; char f38; char p39[13]; int f52; int f56; };
-union U_1a2d00 { int vt; int w[4]; void *p[4]; char b[16]; };
-extern "C" int DAT_00529320[8];
-union U_1a2f80 { int vt; char b[528]; };
 struct Obj_1a34c0 { int *vt; char pad[28]; };
 extern "C" int g_igCompiledTransformList_vtable[4];
 union U_1a3620 { int vt; int w[12]; void *p[12]; char b[48]; };
 extern "C" int g_igCompiledTransform_vtable[4];
 struct Fld_1a37a0 { char p0[38]; char f38; char p39[13]; char f52; char p53[3]; int f56; };
-struct O_1a38e0 { int vt; char b[468]; };
 
-extern "C" int D_005293c0[4];
-typedef struct { int *vt; int w[15]; } Obj_1a4600;
-struct Obj_1a48c0 { int *vt; int w[11]; };
-
-struct Obj_1a4ba0 { int *vt; int f4; int f8; int f12; int f16; int f20; int f24; int f28; int f32; int f36; int f40; char sub1[64]; char sub2[64]; char pad[4]; };
-struct Obj_1a4e30 { int *vt; char pad[28]; };
-
-union U_1a4fd0 { int vt; int w[16]; void *p[16]; char b[64]; };
-struct Obj_1a59a0 { int *vt; char pad[28]; };
-union U_1a5b00 { int vt; int w[16]; void *p[16]; char b[64]; };
-typedef struct { int *vt; int w[7]; int s; } Obj_1a5e10;
-union U_1a6c90 { int vt; int w[37]; char b[148]; };
-struct Obj_1a7370 { int *vt; char pad[28]; };
-struct Obj_1a74f0 { int *vt; char pad[8]; char *m; char pad2[16]; };
-struct W_1a7820 { int *vt; int f[11]; };
-typedef struct S_temp_a0_1a7980 { char pad4[4]; int f4; } S_temp_a0_1a7980;
 typedef struct Q { char pad4[4]; int f4; } Q;
 struct igMatrix44fView { float m[16]; igMatrix44fView(); };
 struct E { char pad[8]; int *f8; };
@@ -421,17 +255,11 @@ class DW4VC_104_1 { public: virtual void d0(); virtual void d1(); virtual void d
 typedef struct { int p[2]; int cnt; int p2; void **arr; } I;
 typedef struct { int p[4]; I * list; } H;
 typedef struct { int p[2]; int id; int p2[3]; unsigned busy; } T_1ab920;
-typedef struct S_temp_a0_1ab990 { char pad4[4]; int f4; } S_temp_a0_1ab990;
-typedef struct S0 { char pad16[16]; S_temp_a0_1ab990 *f10; char pad20[52]; unsigned char f48; } S0;
-typedef struct R_1aba30 { char pad4[4]; int f4; } R_1aba30;
-typedef struct S_1aba30 { char pad8[8]; R_1aba30 *ref; char pad12[60]; unsigned char flags; } S_1aba30;
+
 struct Rc_1abb50 { int w0; int refs; };
 class A { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual int vX(); int f4; };
 struct S_1abb50 { char p0[8]; Rc_1abb50 *f8; void *f12; };
 
-typedef struct AnimationPoolObject { int w0; int references; char pad[20]; char f28; } AnimationPoolObject;
-
-struct R_1abdf0 { char pad[4]; int f4; };
 class VC { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual int v96(); };
 class igSceneMgrView {
 public:
@@ -445,16 +273,6 @@ public:
 struct igTimeView { char pad[16]; long long t; };
 struct CombinerStateList { char pad[8]; int _count; int _capacity; igAnimationState **_data; };
 
-class DW4VC_96_4 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual int vX(int, int, int, int); };
-class igCompressedSeqView {
-public:
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20();
-    virtual int slot21();
-};
 /* matching construct: dummy-virtual class supplies the retail vtable slot offsets for the virtual calls */
 struct TimeSourceVirtual { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();  virtual long long v24(); };
 extern TimeSourceVirtual *DAT_005871d8[4];
@@ -516,7 +334,7 @@ struct CombinerBoneRows { char pad[16]; CombinerBoneRow **_data; };
 struct CombinerIntList { char pad[8]; int _count; int _capacity; int *_data; };
 struct CombinerStateList_1ad990 { char pad[8]; int _count; int _capacity; igPoolObject **_data; };
 struct CombinerStateRec { int _vtable; unsigned int _refCount; int pad8; int _combineMode; char pad16[108]; unsigned char _isCycleMatchTarget; };
-struct CombinerHierarchyRec;
+
 struct CombinerBlendView {
     char pad0[12];
     igPoolObject *_animHierarchy;
@@ -535,7 +353,7 @@ struct CombinerTrack { igPoolObject _base; int _name; igPoolObject *_source; flo
 struct CombinerTrackList { char pad[16]; CombinerTrack **_data; };
 struct CombinerAnimation { igPoolObject _base; int _name; int _priority; int _bindingList; CombinerTrackList *_trackList; char pad24[32]; CombinerBitMask *_useTrans; };
 struct CombinerBinding { char pad[12]; int *_boneMap; };
-struct CombinerHierarchyTrans { char pad[12]; float *_translations; };
+
 class igPoolObject_1adf70 {
 public:
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
@@ -614,9 +432,9 @@ struct RecordRef {
 };
 struct AnimDbObject : public igObject { int _name; int _source; int _f16; int _f20; };
 struct AnimDbList { char pad[8]; int _count; int _capacity; AnimDbObject **_data; };
-struct AnimDbDirectory { char pad[8]; int _count; };
+
 struct AnimDbField { char pad[8]; int _offset; };
-struct AnimDbRec { char pad[8]; int _name; AnimDbDirectory *_directory; char pad16[4]; AnimDbList *_skeletonList; AnimDbList *_animationList; AnimDbList *_skinList; AnimDbList *_appearanceList; AnimDbList *_combinerList; };
+
 extern int DAT_00586730;
 extern AnimDbField *DAT_00562568;
 
@@ -635,12 +453,7 @@ struct igAppearanceView {
     AppearanceNameList *_segmentOverrideNameList;
     AppearanceWordList *_segmentOverrideGraphList;
 };
-class V112 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void vX(); };
-struct L_1af7e0 { char pad8[8]; unsigned int cnt; char pad12[4]; V112 **arr; };
-struct S_1af7e0 { char pad32[32]; L_1af7e0 *l; };
-struct A_1af890 { int p0; int p1; int p2; int p3; int *arr; };
-struct B { int p0; int p1; int f8; int p3; int p4; int f20; };
-struct O_1af890 { int p0; int p1; int p2; int n; struct A_1af890 *l16; int p5; struct B *b24; struct B *b28; char pad[12]; struct B *b44; char pad2[16]; struct B *b64; };
+
 /* The live attribute stack managers, and the registered attribute types each new manager builds stacks for. */
 extern "C" Gap::Sg::igNonRefCountedAttrStackManagerList *DAT_00562580[4];
 
@@ -676,91 +489,8 @@ struct Finder_1afb60 {
     }
 };
 struct AttrObj : igObject { int _id; };
-struct AttrStackRec;
-class AttrDefaultManager {
-public:
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20();
-    virtual igSmartPointer<AttrObj> getDefault(void *meta, int unit);
-};
-class AttrCaps {
-public:
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
-    virtual int unitCount(void *capabilities);
-    virtual void s30();
-    virtual void onDefault(int v);
-};
-struct AttrStackRec : igObject { int _count; int _capacity; int _data; AttrObj *_default; int _cachedOverride; int _popProc; int pad32; AttrObj *_lastIncrementalFlushedAttr; };
-struct AttrList { char pad[8]; int _count; int _capacity; igObject **_data; };
-struct AttrManagerRec : public igObject {
-     int pad8;
-    int _numAttrStacks;
-    AttrList *_attrStacks;
-    AttrList *_attrDefaults;
-    char pad24[28];
-    int _capabilityManager;
-    AttrDefaultManager *_defaultManager;
-    char pad60[8];
-    int *_attrStackIndexTable;
-    int _attrStackIndexTableSize;
-};
 
-struct AttrStackRefView { int w0; int references; };
-struct List { int pad0[2]; int count; int pad1; AttrStackRefView **data; };
-struct AttrStackManagerView {
-    virtual void d0();
-    virtual void d1();
-    virtual void d2();
-    virtual void d3();
-    virtual void d4();
-    virtual void d5();
-    virtual void d6();
-    virtual void d7();
-    virtual void d8();
-    virtual void d9();
-    virtual void d10();
-    virtual void d11();
-    virtual void d12();
-    virtual void d13();
-    virtual void d14();
-    virtual void d15();
-    virtual void d16();
-    virtual void d17();
-    virtual void d18();
-    virtual void d19();
-    virtual void d20();
-    virtual void v21();
-    int pad4[2];
-    int f12;
-    List *f16;
-    List *f20;
-    char pad2[28];
-    AttrStackRefView *f52;
-    AttrStackRefView *f56;
-};
-typedef struct PendingIntList { char p0[8]; int cnt; int cap; int *data; } PendingIntList;
-typedef struct TrackedIntStack { char p0[8]; int cnt; int cap; int *data; int f20; int f24; int f28; char f32; char q[3]; int f36; } TrackedIntStack;
-typedef struct TrackedIntTable { char p0[16]; TrackedIntStack **data; } TrackedIntTable;
-typedef struct PendingValueCollector { char p0[16]; TrackedIntTable *f16; char q0[4]; PendingIntList *f24; char p1[16]; PendingIntList *f44; char p2[12]; unsigned char f60; } PendingValueCollector;
-struct Rc_1b0450 : public igObject { int n; int cap; int *data; };
-struct E_1b0450 { int p0; int p4; int n; int p12; int *data; int def; int idx; int p28; int p32; int p36; char flag; };
-struct B_1b0450 { int p0; int p4; int p8; int p12; struct E_1b0450 **data; };
-struct A_1b0450 { int p0; int p4; char f8; int p12; struct B_1b0450 *f16; int p20; int p24; igSmartPointer<Rc_1b0450> f28; igSmartPointer<Rc_1b0450> f32; };
-typedef struct R_1b0dc0 { char pad4[4]; int f4; } R_1b0dc0;
-typedef struct E2 { char pad16[16]; R_1b0dc0 *f10; } E2;
-typedef struct E1 { char pad20[20]; E2 *f14; } E1;
-typedef struct L_1b0dc0 { char pad16[16]; E1 **arr; } L_1b0dc0;
-typedef struct C { char pad8[8]; int n; } C;
-typedef struct G { char pad8[8]; int idx; } G;
-typedef struct O_1b0dc0 { char pad16[16]; L_1b0dc0 *l; char pad20[16]; C *c24; C *c28; char pad2c[24]; int *base; } O_1b0dc0;
+struct AttrList { char pad[8]; int _count; int _capacity; igObject **_data; };
 
 /* An igAttrStack seen as its object stack. The pushes follow the stack classes' layering: the
  * override push marks where the overrides start, the object stack's push hands the object to the
@@ -787,22 +517,9 @@ struct AttrObjectStack : igTDataList<igObject *> {
         push(override);
     }
 };
-struct Q_1b1100 { char p[8]; int n; char r[4]; int *a; char s[8]; int (*cb)(int, int); };
-struct X_1b1100 { char p[16]; struct Q_1b1100 **q; };
-struct A_1b1100 { char p[16]; struct X_1b1100 *f16; char q[28]; int f48; char r[16]; int *f68; };
-struct B_1b1100 { char p[8]; short idx; short off; };
-struct Q_1b11b0 { char p[8]; int n; char r[4]; int *a; char s[8]; int (*cb)(int, int); };
-struct X_1b11b0 { char p[16]; struct Q_1b11b0 **q; };
-struct A_1b11b0 { char p[16]; struct X_1b11b0 *f16; char q[28]; int f48; char r[16]; int *f68; };
+
 struct B_1b11b0 { char p[8]; int idx; };
-struct Q_1b1250 { char p[8]; int n; char r[4]; int *a; char s[8]; int (*cb)(int, int); };
-struct X_1b1250 { char p[16]; struct Q_1b1250 **q; };
-struct A_1b1250 { char p[16]; struct X_1b1250 *f16; char q[28]; int f48; char r[16]; int *f68; };
-struct B_1b1250 { char p[8]; int idx; };
-struct Q_1b13d0 { char p[8]; int n; char r[4]; int *a; char s[4]; int f24; int (*cb)(int, int); };
-struct X_1b13d0 { char p[16]; struct Q_1b13d0 **q; };
-struct A_1b13d0 { char p[16]; struct X_1b13d0 *f16; char q[28]; int f48; char r[16]; int *f68; };
-struct B_1b13d0 { char p[8]; short idx; short off; };
+
 struct L_1b1490 { char pad[8]; int n; int cap; int *arr; };
 
 extern unsigned int DAT_0048d8d0;
@@ -818,7 +535,7 @@ class Elem { public: virtual void d0(); virtual void d1(); virtual void d2(); vi
 struct List_1b2600 { int pad0[2]; int count; int pad1; Elem **data; };
 struct Owner { char pad[32]; List_1b2600 *list; };
 class DW4VC_156_1 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual int vX(int); };
-class V_1b2750 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void vX(void *, long long); };
+
 /* An igAABox seen as its header and the min/max corners as six floats. */
 struct AABoxFields { int vt; int rc; float f8, f12, f16, f20, f24, f28; };
 /* Its destructor is compiled out of line as `__dt__10Ref_1b2750Fv` (a stripped row of the unit), so the name stays. */
@@ -862,7 +579,7 @@ public:
 class H_1b2fa0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual void vX(int, int); char p0[180]; igBitMask *f184; };
 class DW4VC_132_1 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual int vX(int); };
 class VC_1b2fa0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual int vX(int, int); };
-class C_1b2fa0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void vX(int); };
+
 typedef struct A0 { char p0[32]; int f32; char p1[124]; int f160; char p2[12]; int f176; int f180; } A0;
 typedef struct A1 { char p0[52]; int f52; char p1[12]; int f68; } A1;
 typedef struct { char pad[64]; unsigned char flags; } T_1b2fa0;
@@ -929,8 +646,6 @@ struct S20 { char p[20]; int f20; };
 struct S8 { char p[8]; int f8; };
 struct A_1b6e20 { char p[48]; char f48; char p1[3]; C_1b6e20 *f52; char p2[12]; C_1b6e20 *f68; S20 *f72; S20 *f76; S20 *f80; S20 *f84; S20 *f88; S20 *f92; S20 *f96; char p3[148]; S8 *f248; S8 *f252; char p4[12]; S20 *f268; };
 
-typedef struct R_1b6f30 { int w0; int refs; } R_1b6f30;
-typedef struct A_1b6f30 { char pad[32]; R_1b6f30 *f32; R_1b6f30 *f36; char pad40[12]; int f52; } A_1b6f30;
 typedef struct R_1b7010 : public igObject { struct R_1b7010 *f8; } R_1b7010;
 typedef struct O_1b7010 { char pad[32]; R_1b7010 *f32; R_1b7010 *f36; char pad2[20]; R_1b7010 *f60; } O_1b7010;
 
@@ -974,8 +689,6 @@ public:
 };
 
 struct L_1b75b0 { int p0; int p1; int size; int cap; long long *data; };
-/* matching construct: dummy-virtual view so ->f31() dispatches through vtable slot 31 of the traversal */
-struct TravView { virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void f31(); };
 
 struct SegmentOverrideRef { igObject *p; inline void retain() { if (p != 0) p->_refCount = p->_refCount + 1; } inline void set(igObject *o) { p = o; retain(); } };
 struct SegmentStackList { char pad8[8]; int _count; int _capacity; igObject **_data; int count() const { return _count; } };
@@ -1269,16 +982,15 @@ typedef struct CompileTraversalHead { char _pad0[52]; int _state; char _pad38[19
 
 struct S_1bafb0 { char pad[8]; int *f8; };
 extern "C" Q *DAT_00562648[4];
-typedef struct C_1bb280 { char pad[28]; Q *f28; } C_1bb280;
+
 typedef struct RefCountedEntry { int w0; int ref; } RefCountedEntry;
 typedef struct RefCountedEntryList { char pad0[8]; int cnt; int pad12; RefCountedEntry **data; } RefCountedEntryList;
-class igCompileTraversalVSlots { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual int slot31(); };
+
 extern "C" int igCompileTraversal_TraverseGeometry(igCompileTraversal *self, igGeometry *geometry);
 struct T_1bb880 : public igVirtualObject { virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual int setMatrix(int); int f8; T_1bb880 *f12; char p[16]; int f32; };
 struct E_1bb880 { char p[20]; void *f20; };
 struct L1 { char p[16]; E_1bb880 **f16; };
 struct L0 { char p[16]; L1 *f16; char q[48]; int *f68; };
-struct G_1bb880 { char p[8]; int f8; };
 
 class VC104 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual int vX(int, int); };
 class VC128L { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual int vX(long long); };
@@ -1292,7 +1004,6 @@ struct SL { char p[8]; int count; char p2[4]; int *data; };
 struct B_1bcf70 { char p[40]; SL *f40; };
 struct A_1bcf70 { char p[52]; int f52; char q[440]; char f496; char r[7]; int f504; };
 class DW4VC_124_0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual int vX(); };
-
 
 typedef struct QSUShortList { int _pad0[4]; unsigned short *_data; } QSUShortList;
 typedef struct QSView {
@@ -1331,22 +1042,13 @@ struct QSSequenceView : QSSequenceSlots {
     unsigned char _interpolationMethod[7];
 };
 struct QSSourceSequence { virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual int v156(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void *v172(); virtual void d42(); virtual void d43(); virtual void *v184(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual void d51(); virtual void d52(); virtual void d53(); virtual long long v224(int); virtual void d55(); virtual void d56(); virtual int v236(int); virtual int v240(); virtual void d59(); virtual void d60(); virtual void d61(); virtual void d62(); virtual long long v260(); char pad[32]; int f36; };
-struct M_1bfa60 { int pad[2]; int count; };
-struct O_1bfa60 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual int v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(int,int*); virtual void v45(int*,int,int,float); virtual void v46(int*,int,int,float);
- int p0[3]; M_1bfa60 *m; int p1[8]; int idx; unsigned char flags; };
+
 extern "C" void FUN_001bf7d0(QSSequenceView *o, unsigned char *before, unsigned char *after, int *key0, int *key1, float *t0, float *t1, long long time);
 
 struct M_1bfc70 { int pad[2]; int count; };
 struct O_1bfc70 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual long long v40(int);
  int p0[3]; M_1bfc70 *m; int p1[8]; int cur; };
-struct S_1bfe90 { char pad[58]; unsigned char f58; };
-class DW4VC_184_2 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual int vX(int, int *); };
-class V192 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual int vX(int, int, int, float); };
-struct L_1c0010 { char pad8[8]; int cnt; };
-struct S_1c0010 { V192 *vt; char pad4[12]; L_1c0010 *f16; };
-struct L_1c00e0 { char pad8[8]; int n; };
-class VC_1c00e0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual int v140(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual int v184(int, int); virtual void v188(int, int, int, float); virtual void v192(int, int, int, float); };
-struct O_1c00e0 : VC_1c00e0 { char pad4[12]; L_1c00e0 *f16; };
+
 struct Obj_1c03a0 { char p0[16]; float a[4]; char p1[16]; double f48; char p2[4]; int f60; float f64; };
 struct Cls { virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual int v148(int); virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual void d51(); virtual void d52(); virtual void d53(); virtual void d54(); virtual void d55(); virtual void d56(); virtual void d57(); virtual void d58(); virtual void d59(); virtual void d60(); virtual void d61(); virtual void d62(); virtual void d63(); virtual void d64(); virtual void d65(); virtual void d66(); virtual void d67(); virtual void d68(); virtual void d69(); virtual void d70(); virtual void d71(); virtual void d72(); virtual void d73(); virtual void d74(); virtual void d75(); virtual void d76(); virtual void d77(); virtual void d78(); virtual void d79(); virtual void d80(); virtual void d81(); virtual void d82(); virtual void d83(); virtual void d84(); virtual void d85(); virtual void d86(); virtual void d87(); virtual void d88(); virtual void d89(); virtual void d90(); virtual void d91(); virtual void d92(); virtual void d93(); virtual void d94(); virtual void d95(); virtual void d96(); virtual void d97(); virtual void d98(); virtual void d99(); virtual void d100(); virtual void d101(); virtual void d102(); virtual void d103(); virtual void d104(); virtual void d105(); virtual void d106(); virtual void d107(); virtual void d108(); virtual void d109(); virtual void d110(); virtual void d111(); virtual void d112(); virtual void d113(); virtual void d114(); virtual void d115(); virtual void d116(); virtual void d117(); virtual void d118(); virtual void d119(); virtual void d120(); virtual void d121(); virtual void d122(); virtual void d123(); virtual void d124(); virtual void d125(); virtual void d126(); virtual void d127(); virtual void d128(); virtual void d129(); virtual void d130(); virtual void d131(); virtual void d132(); virtual void d133(); virtual void d134(); virtual void d135(); virtual void d136(); virtual void d137(); virtual void d138(); virtual void d139(); virtual void d140(); virtual void d141(); virtual void d142(); virtual void d143(); virtual void d144(); virtual void d145(); virtual void d146(); virtual void d147(); virtual void d148(); virtual void d149(); virtual void d150(); virtual void d151(); virtual void d152(); virtual void d153(); virtual void d154(); virtual void d155(); virtual void d156(); virtual void d157(); virtual void d158(); virtual void d159(); virtual void d160(); virtual void d161(); virtual void d162(); virtual void d163(); virtual void d164(); virtual void d165(); virtual void d166(); virtual void d167(); virtual void d168(); virtual void d169(); virtual void d170(); virtual void d171(); virtual void d172(); virtual void d173(); virtual void d174(); virtual void d175(); virtual void d176(); virtual void v716(float *); virtual void d178(); virtual void d179(); virtual float v728(); };
 struct A1_1c03a0 { char p0[32]; int f32; char p1[16]; int f52; char p2[4]; Cls *f60; char p3[4]; int f68; };
@@ -1367,7 +1069,6 @@ struct DepthOfFieldNode {
     unsigned char _projectionDirty;
 };
 extern "C" void DepthOfField_UpdateProjections(DepthOfFieldNode *);
-extern "C" void FUN_001db720(igSorter *sorter, igGeometry *geometry, igAttrStackManager *attrStack);
 
 extern "C" Obj_1c03a0 *DAT_00562660[4];
 extern "C" void *DAT_00562668[4];
@@ -1385,88 +1086,7 @@ extern "C" void *DAT_005626d8[4];
 extern "C" int DAT_00562678[4];
 extern "C" unsigned char GPR_00554984;
 extern "C" unsigned char GPR_00554b8c;
-class DW4VC_108_4 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual int vX(int, int, int, int); };
-class EnbayaSourceSlots24 {
-public:
-    virtual void pad0();
-    virtual void pad1();
-    virtual void pad2();
-    virtual void pad3();
-    virtual void pad4();
-    virtual void pad5();
-    virtual void pad6();
-    virtual void pad7();
-    virtual void pad8();
-    virtual void pad9();
-    virtual void pad10();
-    virtual void pad11();
-    virtual void pad12();
-    virtual void pad13();
-    virtual void pad14();
-    virtual void pad15();
-    virtual void pad16();
-    virtual void pad17();
-    virtual void pad18();
-    virtual void pad19();
-    virtual void pad20();
-    virtual int f(int a, int b, int e);
-};
-class EnbayaSourceSlots26 {
-public:
-    virtual void pad0();
-    virtual void pad1();
-    virtual void pad2();
-    virtual void pad3();
-    virtual void pad4();
-    virtual void pad5();
-    virtual void pad6();
-    virtual void pad7();
-    virtual void pad8();
-    virtual void pad9();
-    virtual void pad10();
-    virtual void pad11();
-    virtual void pad12();
-    virtual void pad13();
-    virtual void pad14();
-    virtual void pad15();
-    virtual void pad16();
-    virtual void pad17();
-    virtual void pad18();
-    virtual void pad19();
-    virtual void pad20();
-    virtual void pad21();
-    virtual void pad22();
-    virtual int f(int a, int b, int e);
-};
-class EnbayaSourceSlots28 {
-public:
-    virtual void pad0();
-    virtual void pad1();
-    virtual void pad2();
-    virtual void pad3();
-    virtual void pad4();
-    virtual void pad5();
-    virtual void pad6();
-    virtual void pad7();
-    virtual void pad8();
-    virtual void pad9();
-    virtual void pad10();
-    virtual void pad11();
-    virtual void pad12();
-    virtual void pad13();
-    virtual void pad14();
-    virtual void pad15();
-    virtual void pad16();
-    virtual void pad17();
-    virtual void pad18();
-    virtual void pad19();
-    virtual void pad20();
-    virtual void pad21();
-    virtual void pad22();
-    virtual void pad23();
-    virtual void pad24();
-    virtual int f(int a, int b, int c, int g);
-};
+
 class EnbayaStreamSlots {
 public:
     virtual void slot0();
@@ -1475,10 +1095,7 @@ public:
     virtual void slot3();
     virtual float duration();
 };
-struct EnbayaSourceView {
-    int _vtable; int _refCount; unsigned char _interpolationMethod[3]; unsigned char _drivenChannels; int _playMode;
-    float _lastUpdateTimef; int _pad14; long long _lastUpdateTime; EnbayaStreamSlots *_enbayaAnimationStream;
-};
+
 struct EnbayaDecoderView { char _pad0[36]; float _interval; };
 struct EnbayaKeyView { float _quaternion[4]; float _translation[4]; };
 extern int DAT_00562720[4];
@@ -1487,7 +1104,7 @@ extern "C" float DAT_005626f0[4];
 extern "C" int DAT_005626f8[4];
 extern "C" float DAT_00562700[4];
 extern "C" int FUN_002808f0(int);
-typedef struct Obj_1c0e70 { char pad[32]; int f32; } Obj_1c0e70;
+
 struct List_1c0f00 {
     char p0[8]; int count; char p12[4]; Ref **data;
     int getCount() const { return count; }
@@ -1525,149 +1142,6 @@ struct PoolListHolder { PoolObject *p; ~PoolListHolder() {} };
 typedef struct L_1c1a80 { char p0[8]; int n; int p1; int *d; } L_1c1a80;
 typedef struct T_1c1a80 { char p0[8]; L_1c1a80 *f8; L_1c1a80 *f12; } T_1c1a80;
 extern "C" int FUN_0027ede0(int boneCount);
-class DW4VC_92_0_1c1b50 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual int vX(int, int, int); };
-struct S_1c1b50 { char pad[8]; int f8; DW4VC_92_0_1c1b50 *obj; };
-struct EB;
-class VA { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual int vX(int, int, int, int, int); };
-struct EB { int pad[2]; int f8; VA *obj; };
-class EnbayaSourceSlots {
-public:
-    virtual void pad0();
-    virtual void pad1();
-    virtual void pad2();
-    virtual void pad3();
-    virtual void pad4();
-    virtual void pad5();
-    virtual void pad6();
-    virtual void pad7();
-    virtual void pad8();
-    virtual void pad9();
-    virtual void pad10();
-    virtual void pad11();
-    virtual void pad12();
-    virtual void pad13();
-    virtual void pad14();
-    virtual void pad15();
-    virtual void pad16();
-    virtual void pad17();
-    virtual void pad18();
-    virtual void pad19();
-    virtual void pad20();
-    virtual void pad21();
-    virtual void pad22();
-    virtual int f(int a, int b, int t);
-};
-struct EnbayaTransformSourceView {
-    void *vtable;
-    int _pad4;
-    int _trackId;
-    EnbayaSourceSlots *_enbayaAnimationSource;
-};
-class EnbayaSourceSlots_1c1bd0 {
-public:
-    virtual void pad0();
-    virtual void pad1();
-    virtual void pad2();
-    virtual void pad3();
-    virtual void pad4();
-    virtual void pad5();
-    virtual void pad6();
-    virtual void pad7();
-    virtual void pad8();
-    virtual void pad9();
-    virtual void pad10();
-    virtual void pad11();
-    virtual void pad12();
-    virtual void pad13();
-    virtual void pad14();
-    virtual void pad15();
-    virtual void pad16();
-    virtual void pad17();
-    virtual void pad18();
-    virtual void pad19();
-    virtual void pad20();
-    virtual void pad21();
-    virtual void pad22();
-    virtual void pad23();
-    virtual int f(int a, int b, int c, int d, int t);
-};
-struct EnbayaTransformSourceView_1c1bd0 {
-    void *vtable;
-    int _pad4;
-    int _trackId;
-    EnbayaSourceSlots_1c1bd0 *_enbayaAnimationSource;
-};
-class EnbayaSourceSlots_1c1bf0 {
-public:
-    virtual void pad0();
-    virtual void pad1();
-    virtual void pad2();
-    virtual void pad3();
-    virtual void pad4();
-    virtual void pad5();
-    virtual void pad6();
-    virtual void pad7();
-    virtual void pad8();
-    virtual void pad9();
-    virtual void pad10();
-    virtual void pad11();
-    virtual void pad12();
-    virtual void pad13();
-    virtual void pad14();
-    virtual void pad15();
-    virtual void pad16();
-    virtual void pad17();
-    virtual void pad18();
-    virtual void pad19();
-    virtual void pad20();
-    virtual void pad21();
-    virtual void pad22();
-    virtual void pad23();
-    virtual void pad24();
-    virtual int f(int a, int b, int c, int t);
-};
-struct EnbayaTransformSourceView_1c1bf0 {
-    void *vtable;
-    int _pad4;
-    int _trackId;
-    EnbayaSourceSlots_1c1bf0 *_enbayaAnimationSource;
-};
-class EnbayaSourceSlots_1c1c10 {
-public:
-    virtual void pad0();
-    virtual void pad1();
-    virtual void pad2();
-    virtual void pad3();
-    virtual void pad4();
-    virtual void pad5();
-    virtual void pad6();
-    virtual void pad7();
-    virtual void pad8();
-    virtual void pad9();
-    virtual void pad10();
-    virtual void pad11();
-    virtual void pad12();
-    virtual void pad13();
-    virtual void pad14();
-    virtual void pad15();
-    virtual void pad16();
-    virtual void pad17();
-    virtual void pad18();
-    virtual void pad19();
-    virtual void pad20();
-    virtual void pad21();
-    virtual void pad22();
-    virtual void pad23();
-    virtual void pad24();
-    virtual void pad25();
-    virtual int f(int a, int b, int c, int d, int e, int t);
-};
-struct EnbayaTransformSourceView_1c1c10 {
-    void *vtable;
-    int _pad4;
-    int _trackId;
-    EnbayaSourceSlots_1c1c10 *_enbayaAnimationSource;
-};
 
 struct Ref_1c1c60 { int w0; int rc; };
 struct List_1c1c60 { int w0; int w4; int count; int cap; Ref_1c1c60 **data; };
@@ -1675,12 +1149,11 @@ class T_1c1c60 { public: virtual void d0(); virtual void d1(); virtual void d2()
     char pad[60]; List_1c1c60 *f64; List_1c1c60 *f68; };
 
 extern "C" void * *DAT_00562740[4];
-struct T_1c1e10 { int w0; int refs; };
+
 class DW4VC_100_1 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual int vX(int); };
 class DW4VC_128_1 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual int vX(int); };
 class Obj_1c20b0;
 struct PropertySet { char pad[56]; int props; };
-
 
 class Obj_1c20b0 : public igVirtualObject {
 public:
@@ -1784,7 +1257,7 @@ struct O_1c4650 { char p0[28]; R_1c4650 *ref; char p1[196]; unsigned int flags; 
 /* matching construct: dummy virtual slots so the type-test call dispatches through the retail vtable offset 88 */
 struct BoundVolume { virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual int ty(); };
 extern "C" int FUN_001c4c20(igFrustCullTraversal *self, igNode *node, int result);
-typedef int (*CullTravProc)(igFrustCullTraversal *, igNode *);
+
 extern "C" void igFrustCullTraversal_TraverseNode(igFrustCullTraversal *arg0, igNode *arg1);
 typedef struct CullFrustumView { char _pad0[52]; CullAttrState *_state; char _pad38[420]; float _frustum[16]; float *_lastWorld; float *_lastView; } CullFrustumView;
 typedef struct CullBoundsView { char _pad0[8]; float _min[3]; float _max[3]; } CullBoundsView;
@@ -1793,17 +1266,10 @@ extern "C" int FUN_001c47f0(const float *matrix, const float *boxMin, const floa
 extern "C" float DAT_0048da28[4];
 typedef struct ObjectRefFieldView { int _vtable; int _refCount; char _pad8[30]; unsigned char _flag38; char _pad27[13]; unsigned char _flag52; char _pad35[3]; int _metaObject; } ObjectRefFieldView;
 
-
 extern "C" void *DAT_00562768[4];
 
 struct FieldHolder { ObjectRefFieldView *p; ~FieldHolder() {} };
-/* matching construct: dummy-virtual class so ->v100() / ->v132() dispatch through the attribute object's vtable */
-class AttributeVtable { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual int *v100(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void v132(int); };
-struct AttributeObjView { int vt; int p4; int p8; AttributeVtable *f12; };
-class ParticleAttributeObj;
-struct FieldOffsetHolder { char pad[8]; int f8; };
-/* matching construct: dummy-virtual class so ->vX() dispatches through the attribute object's vtable */
-class ParticleAttributeObj { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void vX(); };
+
 class V_1c5660;
 class V_1c5660 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void vX(int); char pad4[16]; int f20; };
 struct Item_1c5660 { char pad[12]; V_1c5660 *f12; };
@@ -1813,9 +1279,9 @@ struct T_1c5740 { char p[8]; void **f; };
 struct U_1c5740 { char p[8]; int f; };
 class DW4VC_72_0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual int vX(); };
 struct List_1c5790 { char p[8]; int n; char q[4]; T **arr; };
-typedef struct { char pad[4]; int f4; } R_1c58c0;
+
 typedef struct { char pad[8]; int f8; char pad2[4]; int *f10; } L_1c58c0;
-typedef struct { char pad[8]; L_1c58c0 *f8; } T_1c58c0;
+
 struct OO;
 class DW4VC_88_0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual int vX(); };
 class DW4VC_156_2 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void vX(long long); };
@@ -1823,46 +1289,13 @@ class DW4VC_164_1 { public: virtual void d0(); virtual void d1(); virtual void d
 struct LL_1c59f0 { char pad[16]; char **items; };
 struct OO { char pad[8]; LL_1c59f0 *list; };
 struct EE { char pad[96]; int f96; };
-typedef struct SgChildList { int _pad0[2]; int _count; int _pad0c; struct SgLinkNode **_data; } SgChildList;
-struct SgLinkNode {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
-    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30();
-    virtual void attach(SgLinkNode *); virtual void detach(SgLinkNode *);
-    char _pad4[12];
-    SgChildList *_parents;
-    char _pad14[8];
-    SgChildList *_children;
-};
-class DW4VC_140_2 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual int vX(int, int); };
-class O_1c5d70 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual int vX(void *); int f4; char pad[12]; int f20; };
-struct T_1c5d70 { char pad[28]; int f28; };
-struct R_1c5d70 { O_1c5d70 *p; };
+
 class X_1c5e20 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void vX(void *); };
 struct L_1c5e20 { char pad8[8]; unsigned int f8; char pad12[4]; X_1c5e20 **f16; };
 struct T_1c5e20 { char pad28[28]; L_1c5e20 *f28; };
-struct S_1c5eb0;
-struct Obj_1c5eb0 {
-    virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31();
-    virtual void vX(S_1c5eb0 *);
-    int refs; int p8; int p12; int p16; int f20;
-};
-struct List_1c5eb0 { int p0, p4; int n; int p12; Obj_1c5eb0 **data; };
-struct S_1c5eb0 { char pad[28]; List_1c5eb0 * list; List_1c5eb0 *getList() const { return list; } };
-class VO { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual int v92(); virtual void * v96(int); virtual void d23(); virtual void d24(); virtual void d25(); virtual void v112(int, int); virtual void d27(); virtual int v120(); };
-struct It_1c6110 { int w[5]; int f20; };
-struct Lst_1c6110 { int w[2]; int cnt; int pad; It_1c6110 **arr; };
-struct O_1c6110 : VO { int f4[6]; Lst_1c6110 *f28; };
-struct S_1c6230 { char pad[20]; int f; };
-class Elem_1c6260 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual int vX(); };
-struct List_1c6260 { int pad0[2]; unsigned int count; int pad1; Elem_1c6260 **data; };
-class Obj_1c6260 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual int vX(); char pad[24]; List_1c6260 *list; };
-class Obj_1c6340 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void vX(int); };
-struct Q_1c6340 { int p0; int p1; unsigned int count; int p3; Obj_1c6340 **data; };
 
 extern "C" int igIniShaderFactory_SetFieldValue(Gap::Sg::igIniShaderFactory *self, Gap::Core::igObject *target, Gap::Core::igMetaField *field,
-                            Gap::Core::igObject *value, igDataPumpInterface *source);
+                            Gap::Core::igObject *value, Gap::Utils::igDataPumpInterface *source);
 
 /* A driver database's parsed tokens as the shader factory walks them: a node is a section of further nodes (type 0) or a
  * list of settings (type 1). */
@@ -1988,7 +1421,7 @@ public:
     SceneMatrix bind;
     char *block;
 };
-class DW4VC_112_2 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual int vX(int, int); };
+
 struct RangeRefObject { int pad0; int _refCount; };
 struct RangeFloatList { char pad0[8]; int count; char pad1[4]; float *data; };
 struct RangeRefList { char pad0[8]; int count; char pad1[4]; RangeRefObject **data; };
@@ -2003,22 +1436,6 @@ struct RangeLookup {
     char pad1[12];
     RangeFloatList *blends;
 };
-extern "C" float DAT_0048da38[4];
-extern "C" float DAT_0048da40[4];
-extern "C" unsigned char GPR_00554988;
-struct Src_1d08d0 { char pad[20]; int f20; };
-struct Self { char pad[44]; Src_1d08d0 *f44; igFloatList *f48; igFloatList *f52; igUnsignedCharList *f56; };
-struct ByteListRef {
-    igUnsignedCharList *p;
-    ByteListRef(igUnsignedCharList *object) : p(object) {}
-    ~ByteListRef() {
-        if (p != 0) {
-            p->_refCount = p->_refCount - 1;
-            if ((p->_refCount & 0x7FFFFF) == 0) igObject_Destroy(p);
-        }
-    }
-};
-extern "C" int FUN_001d0c90(void *);
 struct KeyFloatList { char pad0[8]; unsigned int count; char pad1[4]; float *data; };
 struct KeyIndexList { char pad0[8]; int count; int capacity; int *data; int getCount() const { return count; } };
 typedef union KeyFloatBits { float f; struct { unsigned char p0, p1, p2; unsigned char lo : 7; unsigned char sign : 1; } b; } KeyFloatBits;
@@ -2111,11 +1528,6 @@ class O_1d2230 { public: virtual void d0(); virtual void d1(); virtual void d2()
   int p[4]; int f20; };
 struct L1d { int a; int b; int count; int cap; int *data; };
 
-struct ObjectListOwner { char pad[16]; igTDataList<igObject *> *_list; };
-struct S_1d32f0;
-class V_1d32f0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual int c(); virtual S_1d32f0 *g(int); };
-struct S_1d32f0 : V_1d32f0 { char p[16]; int f20; };
-class DW4VC_120_0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual int vX(); };
 struct NodeParentListView { int _vtable; unsigned int _refCount; int _count; int _capacity; void **_data; };
 class NodeSlots {
 public:
@@ -2243,10 +1655,6 @@ class V_1d6060 { public: virtual void d0(); virtual void d1(); virtual void d2()
 struct O_1d6060 { char p0[32]; float f32, f36, f40, f44, f48, f52, f56; char p60[28]; V_1d6060 *f88; V_1d6060 *f92; char p96[28]; float f124, f128; char p132[12]; V_1d6060 *f144; char p148[60]; unsigned char f208; char p209[3]; float f212, f216, f220, f224; };
 struct Src_1d6190 { char p[96]; float f96; char p1[16]; float f116; float f120; float f124; float f128; float f132; float f136; };
 struct S_1d6190 { char p0[32]; float f32; float f36; float f40; float f44; float f48; float f52; float f56; char p1[44]; int f104; char p2[92]; struct Src_1d6190 *src; };
-struct R_1d6240 { int w0; int rc; };
-struct L_1d6240 { char pad[8]; int cnt; int cap; int *data; };
-struct S_1d6240 { char pad[64]; struct L_1d6240 *f64; };
-
 
 typedef struct NodeList { char p0[8]; unsigned count; char p1[4]; int *data; } NodeList;
 typedef struct TraversedNode { char p0[28]; NodeList *children; } TraversedNode;
@@ -2461,21 +1869,6 @@ typedef struct S0_1d7b70 {
 typedef struct S1_1d7b70 { char p[52]; int f52; char p1[12]; int f68; } S1_1d7b70;
 extern "C" int DAT_0048dae0[4];
 
-typedef struct ShaderDataEntry { int _vtable; int references; } ShaderDataEntry;
-typedef struct ShaderDataList { int pad0[2]; int count; int pad1; ShaderDataEntry **data; } ShaderDataList;
-/* igShaderData with its lists typed. */
-struct ShaderDataView { char pad[8]; ShaderDataList *_attrPushLists; ShaderDataList *_attrPopLists; ShaderDataEntry *_dataPumps; ShaderDataList *_childLists; };
-struct S_1d86f0 { char pad0[8]; igObjectList *f8; };
-struct A_1d8870 { char pad[20]; igObjectList *f20; };
-struct Attr : public igObject { };
-class VO_1d8980 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void v96(Attr *, Attr *, int); virtual void v100(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual void d51(); virtual void d52(); virtual void d53(); virtual void d54(); virtual void d55(); virtual void d56(); virtual void d57(); virtual void d58(); virtual void d59(); virtual void d60(); virtual void d61(); virtual void d62(); virtual void d63(); virtual void d64(); virtual void d65(); virtual void d66(); virtual void d67(); virtual void d68(); virtual void d69(); virtual void d70(); virtual void d71(); virtual void d72(); virtual void d73(); virtual void d74(); virtual void d75(); virtual void d76(); virtual void d77(); virtual void d78(); virtual void d79(); virtual void d80(); virtual void d81(); virtual void d82(); virtual void d83(); virtual void d84(); virtual void d85(); virtual void d86(); virtual void d87(); virtual void d88(); virtual void d89(); virtual void d90(); virtual void d91(); virtual void d92(); virtual void d93(); virtual void d94(); virtual void d95(); virtual void d96(); virtual void d97(); virtual void d98(); virtual void d99(); virtual void d100(); };
-struct P_1d8980 { char pad[36]; VO_1d8980 *f36; };
-class V_1d8a60 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual int vX(); };
-struct T_1d8a60 { char pad[20]; int f20; };
-
-struct ShaderFieldRecord { char pad[8]; int *name; char pad2[8]; int kind; };
-struct ShaderFieldTable { char pad[20]; igTDataList<ShaderFieldRecord *> *list; };
-struct S1d { int w[5]; int f20; };
 typedef struct SkeletonBitListView { int _vtable; unsigned int _refCount; int _count; int _capacity; unsigned int *_data; int _bitCount; } SkeletonBitListView;
 typedef struct SkeletonBitOwnerView { char pad[44]; SkeletonBitListView *_bits; } SkeletonBitOwnerView;
 /* igTransform's slot 37 evaluates its source at a time and stores the result in its matrix. ABI view only: never instantiated. */
@@ -2485,8 +1878,7 @@ public:
     virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36();
     virtual void update(long long time);                                    /* slot 37 */
 };
-/* igObject header: the reference count at +4 is not a reflected field */
-typedef struct RefCountedHeader { char pad4[4]; int references; } RefCountedHeader;
+
 typedef igTDataList<igRenderPackage *> RenderPackagePointerList;
 extern "C" void *DAT_005629f8[4]; /* the packages whose indices are being sorted */
 typedef struct R_1d9ac0 { int w0; int refs; } R_1d9ac0;
@@ -2508,8 +1900,7 @@ typedef struct L2 { char pad[8]; int f8; int f12; } L2;
 typedef struct X_1dc500 { char pad[4]; int f4; int f8; int f12; char pad2[12]; L2 *f28; } X_1dc500;
 typedef struct L_1dc500 { char pad[8]; int f8; char pad2[4]; X_1dc500 **f16; int f20; } L_1dc500;
 typedef struct A_1dc500 { char pad[16]; L_1dc500 *f16; char pad2[92]; unsigned char f112; char f113; char f114; char pad3; X_1dc500 *f116; int f120; } A_1dc500;
-typedef struct P_1dc940 { char pad8[8]; int f8; } P_1dc940;
-typedef struct S_1dc940 { char pad28[28]; P_1dc940 *f28; int f32; } S_1dc940;
+
 typedef struct Obj_1dca40 Obj_1dca40;
 struct Obj_1dca40 { int w0; int references; };
 typedef struct List_1dca40 List_1dca40;
@@ -2524,25 +1915,20 @@ typedef struct KeyTimeListView { int _vtable; unsigned int _refCount; int _count
 typedef struct KeyValueListView { int _vtable; unsigned int _refCount; int _count; int _capacity; int *_data; } KeyValueListView;
 typedef struct KeyTrackView { char pad[28]; KeyValueListView *_values; KeyTimeListView *_times; double _startTime; int _mode; } KeyTrackView;
 struct S_1dce70 { char pad[8]; int f8; char pad2[4]; double *f16; };
-class DW4VC_116_0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual bool vX(); };
-class VC_1dd010 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void vX(int); };
+
 extern "C" float FUN_00192290(float const*);
 typedef struct TransformSampleVec3ListView { int _vtable; unsigned int _refCount; int _count; int _capacity; float (*_data)[3]; } TransformSampleVec3ListView;
 typedef struct TransformSampleQuatListView { int _vtable; unsigned int _refCount; int _count; int _capacity; float (*_data)[4]; } TransformSampleQuatListView;
 typedef struct TransformSampleView { int _vtable; unsigned int _refCount; TransformSampleVec3ListView *_xlateList; TransformSampleQuatListView *_quatList; TransformSampleVec3ListView *_scaleList; } TransformSampleView;
-typedef struct B_1dd250 { char pad[16]; char *data; } B_1dd250;
-typedef struct A_1dd250 { char pad[8]; B_1dd250 *b8; B_1dd250 *b12; B_1dd250 *b16; char pad2[24]; float f44; float f48; float f52; } A_1dd250;
 
 extern "C" float DAT_004e105c[4];
 extern "C" float DAT_004e1060[4];
-class V_1dd3e0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void vSet(int, int *); virtual void vGet(int, int *); virtual void e0(); virtual void e1(); virtual void e2(); virtual int vCount(); };
-struct F_1dd3e0 { char p[44]; float a; float b; float c; };
 
 extern "C" long long DAT_00562a18[4];
 extern "C" long long DAT_00562a20[4];
 extern "C" int DAT_00562a28[4];
 extern "C" long long DAT_00562a30[4];
-class VC_1dd570 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual int v156(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual float *v180(int); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48(); virtual void d49(); virtual void d50(); virtual void d51(); virtual void d52(); virtual void d53(); virtual void d54(); virtual void d55(); virtual void d56(); virtual void d57(); virtual unsigned char v240(); };
+
 extern "C" void FUN_00192990(void *, float *, float *, float *);
 typedef struct KeyVec3ListView { int _vtable; unsigned int _refCount; int _count; int _capacity; igVec3f *_data; } KeyVec3ListView;
 typedef struct KeyQuatView { float x, y, z, w; } KeyQuatView;
@@ -2657,88 +2043,24 @@ struct O_1df6e0 {
 };
 class V_1df740 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual long long vB(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual int vA();
   char pad[72]; long long f80; long long f88; };
-struct IgForwardTarget {
-virtual void slot0();
-virtual void slot1();
-virtual void slot2();
-virtual void slot3();
-virtual void slot4();
-virtual void slot5();
-virtual void slot6();
-virtual void slot7();
-virtual void slot8();
-virtual void slot9();
-virtual void slot10();
-virtual void slot11();
-virtual void slot12();
-virtual void slot13();
-virtual void slot14();
-virtual void slot15();
-virtual void slot16();
-virtual void slot17();
-virtual void slot18();
-virtual void slot19();
-virtual void slot20();
-virtual void slot21();
-virtual void slot22();
-virtual void slot23();
-virtual void slot24();
-virtual void slot25();
-virtual void slot26(int a, int b, int c, void *d, int e);
-};
-struct IgForwardTarget_1dfd60 {
-virtual void slot0();
-virtual void slot1();
-virtual void slot2();
-virtual void slot3();
-virtual void slot4();
-virtual void slot5();
-virtual void slot6();
-virtual void slot7();
-virtual void slot8();
-virtual void slot9();
-virtual void slot10();
-virtual void slot11();
-virtual void slot12();
-virtual void slot13();
-virtual void slot14();
-virtual void slot15();
-virtual void slot16();
-virtual void slot17();
-virtual void slot18();
-virtual void slot19();
-virtual void slot20();
-virtual void slot21();
-virtual void slot22();
-virtual void slot23();
-virtual void slot24(int a, int b, void *d, int e);
-};
-typedef struct T_1e0380 { int w0; int refs; } T_1e0380;
-typedef struct A_1e0380 { char pad[28]; T_1e0380 *f1c; } A_1e0380;
+
 struct S_1e04c0;
 struct V_1e04c0;
 class V_1e04c0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual int vX(); };
 struct L_1e04c0 { char p[16]; int (**tab)(S_1e04c0 *, V_1e04c0 *); };
 struct S_1e04c0 { char p[8]; unsigned char f8; char q[3]; int (*f12)(...); char r[12]; L_1e04c0 *f28; };
-struct W_1e04c0 : V_1e04c0 { char p[20]; int f24; };
+
 struct L_1e07a0 { char p[8]; int n; char q[4]; int *arr; };
 struct S_1e07a0 { char p[28]; L_1e07a0 *f28; };
-class DW4VC_200_0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40(); virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47(); virtual int vX(); };
+
 struct T_1e08b0 { int word0; int references; int f8; int f12; };
-struct Rel { static inline void go(T_1e08b0 *object) {
-    if (object) {
-        --object->references;
-        if (((unsigned long long)(long long)object->references & 0x7fffffULL) == 0)
-            igObject_Destroy((igObject *)object);
-    }
-} };
+
 class DW4VC_128_4 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual int vX(int, int, int, int); };
 typedef struct Rc_1e1210 { int w0; int refs; } Rc_1e1210;
 class A_1e1210 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void v28(int); virtual void d29(); char p[40]; int f44; };
 class B_1e1210 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void v30(int); virtual void v31(int); };
 typedef struct S_1e1210 { char p0[32]; int f32; char p1[16]; int f52; char p2[17]; unsigned char f73; char p3[6]; B_1e1210 *f80; char p4[28]; B_1e1210 *f112; Rc_1e1210 *f116; Rc_1e1210 *f120; } S_1e1210;
-typedef struct R_1e1400 { int w0; int refs; } R_1e1400;
-typedef struct S_1e1400 { char pad[112]; R_1e1400 *a; R_1e1400 *b; R_1e1400 *c; } S_1e1400;
+
 struct EnvMapSource { char pad[0xA4]; float matrix[16]; };
 extern "C" float DAT_004e48a0[4];
 extern "C" float DAT_004e48a4[4];
@@ -2806,138 +2128,32 @@ struct EnvMapTempRef {
         }
     }
 };
-struct IgForwardTarget_1e28b0 {
-virtual void slot0();
-virtual void slot1();
-virtual void slot2();
-virtual void slot3();
-virtual void slot4();
-virtual void slot5();
-virtual void slot6();
-virtual void slot7();
-virtual void slot8();
-virtual void slot9();
-virtual void slot10();
-virtual void slot11();
-virtual void slot12();
-virtual void slot13();
-virtual void slot14();
-virtual void slot15();
-virtual void slot16();
-virtual void slot17();
-virtual void slot18();
-virtual void slot19();
-virtual void slot20();
-virtual void slot21();
-virtual void slot22();
-virtual void slot23();
-};
-struct IgForwardTarget_1e28c0 {
-virtual void slot0();
-virtual void slot1();
-virtual void slot2();
-virtual void slot3();
-virtual void slot4();
-virtual void slot5();
-virtual void slot6();
-virtual void slot7();
-virtual void slot8();
-virtual void slot9();
-virtual void slot10();
-virtual void slot11();
-virtual void slot12();
-virtual void slot13();
-virtual void slot14();
-virtual void slot15();
-virtual void slot16();
-virtual void slot17();
-virtual void slot18();
-virtual void slot19();
-virtual void slot20();
-virtual void slot21();
-virtual void slot22();
-virtual void slot23();
-virtual void slot24();
-virtual void slot25();
-};
-typedef struct TransformSequenceChannelView { char pad[8]; int _xlateList; int _quatList; int _scaleList; char pad2[36]; int _timeListLong; char pad3[12]; unsigned char _drivenChannels; } TransformSequenceChannelView;
-struct L_1e2970 { int pad[2]; int count; int cap; };
-struct T_1e2970 { char pad[8]; struct L_1e2970 *a; struct L_1e2970 *b; struct L_1e2970 *c; char pad2[36]; struct L_1e2970 *d; char pad3[12]; unsigned char flags; };
 
-struct S_1e3300 { char pad0[8]; struct R *p8; char pad1[44]; unsigned char f56; };
+typedef struct TransformSequenceChannelView { char pad[8]; int _xlateList; int _quatList; int _scaleList; char pad2[36]; int _timeListLong; char pad3[12]; unsigned char _drivenChannels; } TransformSequenceChannelView;
 
 extern "C" void SceneGraphLibrary_MarkRegistered(void);
 extern "C" void thunk_FUN_001e0470(void);
-extern "C" void **igSmartPointer_igNodeListList_Destruct(struct Ref **self, short flag);
+
 extern "C" void thunk_FUN_001ddfd0(void);
-extern "C" igSmartPointer<igObject> *igSmartPointer_igTextureMatrixAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
+
 extern "C" void thunk_FUN_001d8ab0(void);
-extern "C" struct R **igSmartPointer_igModelViewMatrixAttrList_Destruct(struct R **arg0, short arg1);
-extern "C" igSmartPointer<igObject> *igSmartPointer_igProjectionMatrixAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
-extern "C" igSmartPointer<igObject> *igSmartPointer_igSetRenderDestinationAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
-extern "C" igSmartPointer<igObject> *igSmartPointer_igCopyRenderDestinationAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
-extern "C" int *igSmartPointer_igColorAttr_Construct(int *p);
-extern "C" int *igSmartPointer_igViewportAttr_Construct(int *p);
-extern "C" int *igSmartPointer_igCopyRenderDestinationAttr_Construct(int *p);
-extern "C" int *igSmartPointer_igTextureBindAttr_Construct(int *p);
-extern "C" int *igSmartPointer_igTextureAttr_Construct(int *p);
-extern "C" int *igSmartPointer_igSetRenderDestinationAttr_Construct(int *p);
-extern "C" int *igSmartPointer_igRenderDestinationAttr_Construct(int *p);
-extern "C" int *igSmartPointer_igTextureMatrixAttr_Construct(int *p);
-extern "C" int *igSmartPointer_igProjectionMatrixAttr_Construct(int *p);
-extern "C" int *igSmartPointer_igModelViewMatrixAttr_Construct(int *p);
-extern "C" int *igSmartPointer_igNodeList_Construct(int *p);
-extern "C" int FUN_0019ace0(int a0);
-extern "C" int *igSmartPointer_igTextureUnloadAttr_Construct(int *p);
-extern "C" int *igSmartPointer_igGeometryAttr_Construct(int *p);
-extern "C" ObjectRefWord *igSmartPointer_igStencilStateAttr_Destruct(ObjectRefWord *self,int delete_storage);
-extern "C" int *igSmartPointer_igStencilStateAttr_Construct(int *p);
-extern "C" int *igSmartPointer_igVolume_Construct(int *p);
-extern "C" int *igSmartPointer_igAttrList_Construct(int *p);
-extern "C" int *igSmartPointer_igGeometryList_Construct(int *p);
-extern "C" int *igSmartPointer_igModelViewMatrixAttrList_Construct(int *p);
+
 extern "C" igMetaObject *igOverrideAttrSet_GetOrCreateMetaObject(void);
-extern "C" void **igSmartPointer_igRenderListAttr_Destruct(void **arg0, long long arg1);
+
 extern "C" int *igSmartPointer_igFloatList_Construct(int *p);
 extern "C" void thunk_igIntersectTraversal_UserUnregister(void);
-extern "C" ObjectRefWord *igSmartPointer_igInterpretedShaderData_Destruct(ObjectRefWord *self,int delete_storage);
 
 extern "C" void thunk_FUN_001c51d0(void);
-extern "C" struct R **igSmartPointer_igCapabilityManager_Destruct(struct R **arg0, short arg1);
-extern "C" struct T_19fde0 **igSmartPointer_igAttrDefaultManager_Destruct(struct T_19fde0 **arg0, short arg1);
-extern "C" void **igSmartPointer_igAttrStackManager_Destruct(void **arg0, int arg1);
-extern "C" void **igSmartPointer_igTransformStack_Destruct(void **arg0, short arg1);
-extern "C" void **igSmartPointer_igSorter_Destruct(struct Ref **self, short flag);
-extern "C" void **igSmartPointer_igModelViewMatrixAttrPool_Destruct(void **arg0, long long arg1);
-extern "C" O *igSmartPointer_igTimeAttrPool_Destruct(O *arg0, short arg1);
-extern "C" void **igSmartPointer_igVertexBlendMatrixAttrPool_Destruct(void **arg0, short arg1);
-extern "C" void **igSmartPointer_igTextureMatrixAttrPool_Destruct(void **arg0, short arg1);
-extern "C" ObjectRefWord *igSmartPointer_igVertexBlendMatrixListAttrPool_Destruct(ObjectRefWord *self,int delete_storage);
-extern "C" void **igSmartPointer_igMatrixObjectPool_Destruct(void **arg0, short arg1);
-extern "C" ObjectRefWord *igSmartPointer_igProjectionMatrixAttrPool_Destruct(ObjectRefWord *self,int delete_storage);
-extern "C" struct R **igSmartPointer_igMatrixOptStateAttr_Destruct(struct R **arg0, short arg1);
-extern "C" ObjectRefWord *igSmartPointer_igNormalizeNormalsStateAttr_Destruct(ObjectRefWord *self,int delete_storage);
-extern "C" void **igSmartPointer_igLongStack_Destruct(void **arg0, int arg1);
-extern "C" void **igSmartPointer_igNonRefCountedMatrixObjectList_Destruct(void **arg0, short arg1);
-extern "C" void **igSmartPointer_igNonRefCountedTransformList_Destruct(struct Ref **self, short flag);
-extern "C" O *igSmartPointer_igBlendMatricesAttrPool_Destruct(O *arg0, short arg1);
-extern "C" ObjectRefWord *igSmartPointer_igTimeAttr_Destruct(ObjectRefWord *self,int delete_storage);
-extern "C" int *igSmartPointer_igAABox_Construct(int *p);
+
 extern "C" void thunk_FUN_001c45d0(void);
 extern "C" void FUN_001a2190(void);
 extern "C" void FUN_001a21a0(void);
 extern "C" igMetaEnum *FUN_001a21b0(void);
 extern "C" void FUN_001a24d0(void);
 extern "C" void FUN_001a24e0(void);
-extern "C" void **igSmartPointer_igCompiledTransformList_Destruct(void **arg0, short arg1);
-extern "C" ObjectRefWord *igSmartPointer_igEnvironmentMapShader2List_Destruct(ObjectRefWord *self,int delete_storage);
-extern "C" int *igSmartPointer_igEnvironmentMapShader2List_Construct(int *p);
-extern "C" int *igSmartPointer_igCompiledTransformList_Construct(int *p);
+
 extern "C" void *FUN_001a2ef0(int allocator);
-extern "C" struct R **igSmartPointer_igBlendMatrixPaletteAttrList_Destruct(struct R **arg0, short arg1);
-extern "C" int *igSmartPointer_igBlendMatrixPaletteAttrList_Construct(int *p);
-extern "C" int *igSmartPointer_igNonRefCountedTransformList_Construct(int *p);
-extern "C" int *igSmartPointer_igNonRefCountedMatrixObjectList_Construct(int *p);
+
 extern "C" void thunk_FUN_001bb230(void);
 extern "C" igMetaObject *igCompiledTransformList_GetOrCreateMetaObject(void);
 extern "C" igMetaObject *igCompiledTransformList_GetMetaObject(void);
@@ -2952,30 +2168,11 @@ extern "C" void igCompiledTransform_EnsureRegistered(void);
 extern "C" CallbackArray *igCompiledTransform_Register(void);
 extern "C" void igCompiledTransform_GetMetaObjectFunction(void);
 extern "C" void igCompiledTransform_InitFields(void);
-extern "C" int *FUN_001a3c60(void *p);
-extern "C" int *FUN_001a3c70(void *p);
-extern "C" int *FUN_001a3c80(void *p);
-extern "C" int *FUN_001a3c90(void *p);
-extern "C" int *FUN_001a3ca0(void *p);
-extern "C" int *FUN_001a3cb0(void *p);
-extern "C" int *igSmartPointer_igProjectionMatrixAttrPool_Construct(void *p);
-extern "C" int *igSmartPointer_igMatrixObjectPool_Construct(void *p);
-extern "C" int *igSmartPointer_igVertexBlendMatrixListAttrPool_Construct(void *p);
-extern "C" int *igSmartPointer_igTextureMatrixAttrPool_Construct(void *p);
-extern "C" int *igSmartPointer_igVertexBlendMatrixAttrPool_Construct(void *p);
-extern "C" int *igSmartPointer_igTimeAttrPool_Construct(void *p);
-extern "C" int *igSmartPointer_igModelViewMatrixAttrPool_Construct(void *p);
-extern "C" int *igSmartPointer_igSorter_Construct(void *p);
-extern "C" int *igSmartPointer_igVisualContext_Construct(void *p);
-extern "C" int *igSmartPointer_igTransformStack_Construct(void *p);
-extern "C" int *igSmartPointer_igAttrStackManager_Construct(void *p);
-extern "C" int *igSmartPointer_igAttrDefaultManager_Construct(void *p);
-extern "C" int *igSmartPointer_igCapabilityManager_Construct(void *p);
+
 extern "C" void thunk_igCommonTraversal_UserUnregister(void);
-extern "C" void **igSmartPointer_igSkin_Destruct(void **arg0, short arg1);
-extern "C" void **igSmartPointer_igSkinList_Destruct(struct Ref **self, short flag);
+
 extern "C" void FUN_001a6bb0(int arg0);
-extern "C" void **igSmartPointer_igAnimationCombinerList_Destruct(void **arg0, short arg1);
+
 extern "C" void thunk_FUN_001abca0(void);
 extern "C" void thunk_FUN_001abdf0(void);
 extern "C" int FUN_001ab6c0(S_1ab6c0 *arg0, int arg1);
@@ -3144,8 +2341,6 @@ extern "C" int igIntersectTraversal_TraverseTransform(ModelTraversal *self, Trav
 extern "C" int igIntersectTraversal_TraverseGeometry(Gap::Sg::igIntersectTraversal *self, Gap::Sg::igGeometry *geometry);
 extern "C" void FUN_001d0130(SceneTransformNode *self, SceneRenderer *renderer, SceneMatrix *parent, int context);
 extern "C" RangeRefObject *FUN_001d0520(RangeLookup *self, float t);
-extern "C" bool FUN_001d08d0(Self *arg0, int arg1);
-extern "C" void FUN_001d1550(void *arg0, long long arg1);
 extern "C" void FUN_001d15a0(KeyReducer *self);
 extern "C" void igTransformSequence1_5_InterpolateMatrix(igTransformSequence1_5 *self, igMatrix44f *matrix, int from, int to, float t);
 extern "C" void FUN_001d1760(void *arg0, long long arg1);
@@ -3192,8 +2387,9 @@ extern "C" void FUN_001db500(A_1db500 *arg0);
 extern "C" void FUN_001dc400(igSorter *arg0, igGroup *arg1, igAttrStackManager *arg2);
 extern "C" void FUN_001dc500(A_1dc500 *arg0, unsigned char arg1, int arg2);
 extern "C" void FUN_001d23a0(void *shader);
-extern "C" igVec2f DAT_004e47e0[8];
-extern "C" int igProjectiveShadowShader_BuildBlurQuads(Gap::Attrs::igGeometryAttr **out, int width, int height, int *textureSize);
+/* Eight-sample jitter offsets, in unit coordinates. */
+extern "C" igVec2f g_blurTapOffsets[8];
+extern "C" int igProjectiveShadowShader_BuildBlurQuads(Gap::Attrs::igGeometryAttr **out, int width, int height, int *border);
 struct MultiPassShaderView;
 extern "C" int FUN_001ba260(igCommonTraversal *self, MultiPassShaderView *shader);
 /* Slot 23 of the capability manager answers a capability query. */
@@ -3227,11 +2423,9 @@ extern "C" igMetaObject *igCompiledTransformList_GetMeta(void);
 extern "C" int igDoubleList_GetMeta(void);
 extern "C" int igDoubleList_GetElementSize(void);
 extern "C" int FUN_001e3ab0(igIntList *list, int *value);
-extern "C" igMetaObject *igAppearanceList_GetElementMeta(void);
-extern "C" igMetaObject *igGraphPathList_GetElementMeta(void);
-extern "C" igMetaObject *igSkeletonBoneInfoList_GetElementMeta(void);
+
 extern "C" int igCompiledTransformList_GetElementMeta(void);
-extern "C" igMetaObject *igGeometryList_GetElementMeta(void);
+
 extern "C" void igDoubleList_TrimCapacity(igDataList *arg0);
 extern "C" int igCommonTraversal_TraverseActor(void *arg0, ForwardTarget *arg1);
 extern "C" int igCommonTraversal_TraverseProjectiveShadowShader(char *arg0, struct S_1d6190 *arg1);
@@ -3568,28 +2762,6 @@ static inline void dropCurrent(RangeLookup *self) {
         }
     }
 }
-static inline void setFloats(igFloatList *&field, const igSmartPointer<igFloatList> &value) {
-    igFloatList *held = value.p;
-    igFloatList *old;
-    if (held) held->_refCount = held->_refCount + 1;
-    old = field;
-    if (old) {
-        old->_refCount = old->_refCount - 1;
-        if ((old->_refCount & 0x7FFFFF) == 0) igObject_Destroy(old);
-    }
-    field = held;
-}
-static inline void setBytes(igUnsignedCharList *&field, const igSmartPointer<igUnsignedCharList> &value) {
-    igUnsignedCharList *held = value.p;
-    igUnsignedCharList *old;
-    if (held) held->_refCount = held->_refCount + 1;
-    old = field;
-    if (old) {
-        old->_refCount = old->_refCount - 1;
-        if ((old->_refCount & 0x7FFFFF) == 0) igObject_Destroy(old);
-    }
-    field = held;
-}
 static inline void appendIndex(KeyIndexList *l, int v) {
     int n = l->count;
     if (l->capacity > n) {
@@ -3726,23 +2898,7 @@ static inline igObject *takePooled(igObjectPool *pool, void *create) {
     pool->_freeIndex = i + 1;
     return ((igObject **)pool->_data)[i];
 }
-class LightStateAttrView {
-public:
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
-    virtual void setEnabled(bool enabled);
-    unsigned int _refCount;
-    short _cachedAttrIndex;
-    short _cachedUnitID;
-    igObject *_internal;
-    igLightAttr *_light;
-    bool _enabled;
-    igLightAttr *getLight() const { return _light; }
-};
+
 class MatrixAttrView {
 public:
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
@@ -3774,7 +2930,7 @@ public:
     virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
     virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
     virtual void s35(); virtual void s36();
-    virtual void update(int time);
+    virtual void update(long long time);
     unsigned int _refCount;
     char _pad8[24];
     float _m[16];
@@ -3788,7 +2944,7 @@ public:
     virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
     virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
     virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
-    virtual int getTime();
+    virtual long long getTime();
     unsigned int _refCount;
     char _pad8[44];
     igAttrStackManager *_attrStack;

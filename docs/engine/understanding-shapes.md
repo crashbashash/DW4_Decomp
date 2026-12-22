@@ -426,6 +426,32 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     word matched only because it is an array; the real array with a constant index does the same.
   - *Spelling:* declare the real array and index it, `p2DmaCurrentPacket[P2_DMA_GIF]->head = 0;`.
   - *Unit:* `src/engine/p2texture.cpp` (0x2097f0).
+  - *Unit:* `src/engine/p2texture.c` (0x2097f0).
+- **One element of a list swap reloads and the other is shared: only one of the two reads is `const`.**
+  - *Symptom:* after a compare that loaded both elements, the swap loads one of them again through the address the
+    compare used (`lw a3,0(v1); sw t4,0(v1); sw a3,0(t5)`), where the candidate stores both of the compare's loads.
+  - *Cause:* the element loads are shared by the code generator, and a `const int` load is not merged with an `int`
+    one. With the compare's index bound to a `const int &` parameter, the read of the swap that is `const` shares
+    the compare's load and the plain one is a second load.
+  - *Spelling:* the key accessor takes the index by `const int &`, and the list's `swap` reads its second element
+    through a `const T &`. That one line of `swap` was found by a sweep; the kit's later header has a plain read.
+  - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1da220, 0x1da6e0).
+- **An accessor returning a reference delays the load of the value it names.**
+  - *Symptom:* registers only: the temporaries of a compare's left side sit one group too high, and the allocator
+    tracer asks for the last load of the left operand to be numbered after the right operand's index load.
+  - *Cause:* an accessor returning the value loads it before the right operand is evaluated. One returning a reference
+    hands over the address, both sides' addresses are computed first, and the loads take later ids.
+  - *Spelling:* `static inline const unsigned int &packageSortKey(const int &index)`, compared directly.
+  - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1da220).
+- **Values computed from fields before a run of stores are locals; the loads are shared only that far.**
+  - *Symptom:* a matrix filled from object fields: each field is loaded once and every load precedes the first store,
+    with the integer and float registers in an order no declaration of integer locals gives.
+  - *Cause:* a store through a pointer or to a global ends the sharing of field loads. Written straight into the
+    stores the fields are loaded again after the first one. Computed into one local per result, the reads share their
+    loads, and the shared values are numbered in the order the expressions first use them.
+  - *Spelling:* one `float` per result (`scaleX`, `scaleY`, `offsetX`, `offsetY`), then the stores. The GameCube build
+    computes the same four values in that order ahead of its stores.
+  - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1d4e60).
 - **A scalar passed by `const float &` is reloaded for every use.**
   - *Symptom:* a vector scaled by one value: retail loads the value again (`lwc1`) before each component's `mul.s`,
     where a by-value parameter keeps it in one FP register.
@@ -774,6 +800,36 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     field reads in the condition, pointer arithmetic and an `unsigned` index each leave the 3 words; a `const int &`
     accessor is far worse.
   - *Unit:* `src/game/beGenerater.cpp` (0x384800).
+- **A `const` array with values worked out at run time is cleared, stored to directly and read through its address.**
+  - *Symptom:* eight bytes of the stack are zeroed by a byte loop behind a null check, both words are stored at once
+    (`sw v1,268(sp)`), and every later read of the second goes through an address formed after the last call
+    (`addiu a3,sp,268; lw v1,0(a3)`). A candidate keeps that address in a saved register from the store on.
+  - *Cause:* an aggregate initialised with values that are not constant is cleared, then stored to member by member. The
+    reads of a `const` object carry the `const` mark and the initialising stores do not, so the address is shared
+    among the reads only.
+  - *Spelling:* `const int origin[2] = { left, top };`. A `const` struct with the same initialiser does not give it.
+  - *Unit:* `src/engine/p2swap.cpp` (0x206610).
+- **A class the reflection data does not list still holds its references as smart pointers.**
+  - *Symptom:* a loop reads a list and a bit mask through their owner on every pass. With the owner's fields declared as
+    plain pointers the candidate is two words short: it keeps the mask's `_data` from the test for the set that follows
+    where retail loads it again, one list reuses the outer loop's `i * 4` where retail has its own, and the temporaries
+    shift with them (121 lines). Casts and `getArray()` in place of `get()` move single reads and settle nothing.
+  - *Cause (IR dump, for the reload):* with plain fields the only thing the last `IRO_CommonSubs` round merges is the two
+    `_data` reads. With the fields as holders every use goes through `operator->() const`, the two reads stay apart, and
+    the list index falls into place with them; how the holder keeps them apart was not traced further.
+  - *Spelling:* the kit's field types, `igSmartPointer<igBitMask> _dirty`, in the hand-declared class, and plain
+    `_base->_posIndexList->get(i)->get(k)` in the code. What was left was one index variable shared by two loops
+    (the first keeps the declared id, the second is numbered late) and two pointers in the order they are read.
+  - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1d0c90).
+- **An append behind a test of the same count: the test's read decides, not the append.**
+  - *Symptom:* `if (count <= 0) list->append(x)`: retail loads the count once for the test and the append's own test,
+    and again for the increment; with `getCount()` in the caller's test the frame grows by 16 bytes and the saved
+    registers move.
+  - *Cause:* `append` reads `_count` plainly for its index and through the `const` getter for the increment. A plain read
+    in the caller's test shares with the first; a `const` one does not. Changing `append` to read its index through the
+    getter gives the same bytes in this caller, but the kit's text is `const igInt count = _count;`.
+  - *Spelling:* `if (indices->_count <= 0) { indices->append(value); }`.
+  - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1d0c90).
 
 ### Propagation (b52)
 
@@ -1071,6 +1127,18 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Spelling:* `inline void evaluate(T &out, const T &value, const T &velocity, const float time) { out = value +
     velocity * time; }`, called in `for (unsigned int i = first; i < first + count; i++)`.
   - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x181140, 0x181350).
+
+- **An invariant local is hoisted only when its assignment survives propagation.**
+  - *Symptom:* retail computes a reciprocal once, in a block placed at the end of the function and guarded by the loop
+    test (`slt at,zero,n`, then the `div.s` into a saved FP register), and jumps into the loop from there; the
+    candidate divides on every pass, or the frame lacks the slots the longer live values need.
+  - *Cause (IR dump):* `IRO_PullOutInvariantAssignments` moves assignments, not expressions. Propagation runs before it
+    and substitutes a local with a single use in the same flow node, which leaves no assignment to move, and
+    `IRO_MoveInvariantExpressions` then leaves the division in the loop. A local whose use lies in a later flow node
+    (behind an `if`), or that is used twice, keeps its assignment and is moved. The block it is declared in does not
+    matter: declared in the middle of the body, with an `if` between it and its use, it is moved as well.
+  - *Spelling:* a named local declared ahead of the tests and used after them, `float invWidth = 1.0f / (float)width;`.
+  - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1d49b0).
 
 - **An early return of a variable holding zero gets its own return block.** `list = 0; if (inProgress) return
   list;` is propagated to `return 0` and compiled as `b; move v0,zero` in the middle of the function; retail's
@@ -2766,22 +2834,30 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Also:* two identity calls in a row on one local matrix are the matrix class's constructor and the source's own
     call: declare the class where the first stands.
   - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1bdc80).
-- **One list shared by several appends: the values that are live beside it are declared ahead of it.** igSorter's
-  geometry append puts a geometry's set attribute, or its one or two attributes, on one list in four written-out
-  appends, three times in the function. With the list declared first (or as an inline's parameter) every
-  instruction matches but the list sits in `s0` and the appended values in `s1`, retail the reverse, counts in
-  `s2`. The list interferes with the geometry, the attribute-list pointer, the set attribute, the retained
-  attribute list of the set branch and three appended values: 7 values and 18 call-clobbered registers, degree 25
-  (K), so it stays until one of them is pushed, and the appended values, pushed first, are coloured last. Retail
-  follows when the values that outlive an append are numbered below the list: the attribute-list pointer, the
-  count of the first of the two-attribute appends (the only count live beside that pointer, degree 25; the other
-  three have 23 and are pushed in the first scan wherever they are declared) and the retained list. Spelling:
-  `attributes`, `firstCount`, `retained` declared in that order ahead of the list, which is declared at its
-  assignment (`AttrPointerList *list = ...;`); the other three counts stay block-local `int count;`. A declaration
-  without an initializer ahead of a list that is itself declared bare and assigned later moves nothing (twelve
-  orders of the four gave two outputs); one `count` variable for all four appends leaves 90 words, the count
-  ahead of the pointer 28. Found by single compiles compared word by word, the graph read from an earlier trace.
-  *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1db720).
+- **One list shared by several plain appends: the pointer the items come from is a `const` local.**
+  - *Symptom:* registers only: a list held in a local takes three or four `append` calls of items read from a second
+    list; the list, the owners and the counts rotate among the saved registers (56 lines). Written-out appends with
+    their counts and pointers declared ahead of the list in a searched order match, and look like the source.
+  - *Cause:* only the second list's pointer is in the wrong place. As a plain local, read directly or through a getter,
+    it leaves the 56 lines; read again from its owner at each use it is a word too long (12 lines); declared
+    `T *const` it matches, with the appends plain calls and nothing else ordered. A `const` count passed on is a
+    value of its own (the entry on `const int` arguments); the pointer's own numbering was not traced.
+  - *Spelling:* `igAttrList *const attributes = geom->getAttrs();` and `list->append(attributes->get(0));`. The same
+    block written behind an inline helper taking the list runs out of the bottom-up budget and leaves the appends
+    as calls, so it stands in each place.
+  - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1db720, 0x1dc160).
+- **Two readers of one element, one `const`: which load a swap shares with the compare in front of it.**
+  - *Symptom:* `if (a[i] > a[j]) swap(i, j)` through list accessors: retail reuses the compare's load for the second
+    element and loads the first again (`lw a3,0(v1); sw t4,0(v1); sw a3,0(t5)`); the candidate loads both again or
+    neither.
+  - *Cause:* reads merge only when their types agree. The compare reads the items through a `const` reference; the swap's
+    read of the second element is `const` too and shares the load, its read of the first is plain and does not. With
+    plain reads in the compare and the `const` read on the first element the compare's function matches as well,
+    but another caller of the same `swap`, whose first index is an expression, then computes that address twice; so the
+    second element's is the `const` one.
+  - *Spelling:* in `swap`, `const T tmp = data[index1]; const T &other = data[index2]; data[index1] = other;`. Why the
+    source reads that one so is open: `getArray()[index2]` gives it with four lines left.
+  - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1da220, and 0x1c16a0 for the other caller).
 - **How a call's arguments are lowered (probed under `#pragma schedule off`).** Three steps, in this order:
   - An argument that contains a call, an inline with a statement body included, is evaluated first:
     `f3(p->x, q->y, g())` calls `g` before it loads either field.
@@ -2984,6 +3060,24 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     a member store through the stepped pointer. A plain pointer in place of the union merges two steps as well.
   - *Spelling:* `cursor.batchEnd->counts = n; cursor.batchEnd++->programCall = *programCall;`.
   - *Unit:* `src/engine/p2draw.cpp` (0x1f64a0).
+- **`x << 4` keeps its place in a sum; `x * 16` lets a loaded variable go first.**
+  - *Symptom:* `addu a2,t0,a2` with the shifted value first, where the candidate adds the loaded word first whichever
+    way the sum is written.
+  - *Spelling:* write the shift, `(height << 4) + origin[1]`; fixed-point coordinates usually are.
+  - *Unit:* `src/engine/p2swap.cpp` (0x206610).
+- **A global pointer kept as an integer is added first.**
+  - *Symptom:* `addu a1,t0,t2` with the base first, where retail has the scaled index first.
+  - *Cause:* the cast to a pointer is a conversion node, which puts its operand ahead.
+  - *Spelling:* declare the global with its pointer type.
+  - *Unit:* `src/engine/p2swap.cpp` (0x206610).
+- **A saved register is free for a loop once something coloured earlier has opened it.**
+  - *Symptom:* in a loop without calls retail uses `s3`, then `t8` and `t9`; the candidate has the same values in `t8`,
+    `t9` and `s3` in another order, and no declaration order of the loop's variables gives retail's.
+  - *Cause:* the allocator takes `t8` and `t9` before a saved register no node has yet. Here `s3` belongs to a value
+    that lives across calls elsewhere in the function, and that value has to colour before the loop's.
+  - *Spelling:* give that value a late id: a second use of one variable is a web of its own with a late id, as in
+    `for (size = 1; ...); width = size; for (size = 1; ...); height = size;`.
+  - *Unit:* `src/engine/p2swap.cpp` (0x206610).
 
 ### Compile session (b52)
 

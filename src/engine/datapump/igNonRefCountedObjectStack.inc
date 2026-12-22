@@ -1,5 +1,5 @@
 namespace Gap {
-namespace Core {
+namespace Utils {
 
 igMetaObject *igNonRefCountedObjectStack::_Meta;
 igMetaField *igNonRefCountedObjectStack::k_data;

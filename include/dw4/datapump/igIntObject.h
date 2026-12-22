@@ -7,7 +7,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct igMetaObject *igIntObject_GetMetaObject(void);
 
 #ifdef __cplusplus
 }

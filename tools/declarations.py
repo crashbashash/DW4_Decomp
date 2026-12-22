@@ -1196,7 +1196,7 @@ class Index:
         body in the tree is not judged."""
         if self._member_conflicts is not None:
             return self._member_conflicts
-        macros = function_macros(self.texts.values())
+        macros = function_macros(text for rel, text in self.texts.items() if not self.stock(rel))
         declared, defined, bodies = [], [], collections.defaultdict(list)
         scanned = set()
 

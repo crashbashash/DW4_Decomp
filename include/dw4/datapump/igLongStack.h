@@ -7,8 +7,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-void igLongStack_EnsureRegistered(void);
-struct igMetaObject *igLongStack_GetOrCreateMetaObject(void);
 
 #ifdef __cplusplus
 }

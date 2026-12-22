@@ -1,73 +1,63 @@
-igMetaObject *g_igBoolObject_metaObject;
-igMetaField *g_igBoolObject_valueMetaField;
+namespace Gap {
+namespace Utils {
 
-igMetaObject *igBoolObject_GetMetaObject(void)
+igMetaObject *igBoolObject::_Meta;
+igMetaField *igBoolObject::k_value;
+
+igMetaObject *igBoolObject::getClassTypeSafe()
 {
-    igMetaObject *g = g_igBoolObject_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igBoolObject_EnsureRegistered();
-    return g_igBoolObject_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igBoolObject_GetVTable(void) {
-    struct O o;
-    igObject_InitHeader((igObject *)&o.vt);
-    o.vt = g_igBoolObject_vtable;
-    return *(int *)((char *)&o.vt + g_objectSystem->vtableProbeOffset);
-}
-
-void igBoolObject_EnsureRegistered(void)
+void *igBoolObject::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igBoolObject_Register);
+    igBoolObject temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igBoolObject_Register(void) {
+void igBoolObject::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igBoolObject::arkRegisterInternal()
+{
     DataPumpLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igBoolObject_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igBoolObject_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igBoolObject",
-        0xC, /* instance size */
-        igBoolObject_GetVTable,
-        &igBoolObject_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(igBoolObject),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void igBoolObject_GetMetaObjectFunction(void) {
-    igBoolObject_GetMetaObject();
+void igBoolObject::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igBoolMetaField_Create };
+    static const char *names[] = { "_value" };
+    static igMetaField **enumStorage[] = { &k_value };
+    static int offsets[] = { 8 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igBoolObject_ctorTable[] = {
-    igBoolMetaField_Create,
-};
-static const char *g_igBoolObject_fieldTable[] = {
-    text_value,
-};
-static igMetaField **g_igBoolObject_fieldHandles[] = {
-    &g_igBoolObject_valueMetaField,
-};
-static int g_igBoolObject_fieldOffsets[] = {
-    8,
-};
-
-void igBoolObject_InitFields(void) {
-    int firstField;
-    igMetaObject *meta;
-
-    meta = g_igBoolObject_metaObject;
-    firstField = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igBoolObject_ctorTable, 1);
-    igMetaObject_NameFields((igMetaObject *)meta, g_igBoolObject_fieldTable, g_igBoolObject_fieldHandles, g_igBoolObject_fieldOffsets, firstField);
+}
 }
 
 /* matching construct: declaration-order sweep — v, scale, count, i order */
-void igCompressVec3fListRange(Vec3fList *list, unsigned short *out, float base, float range) {
-    float *v;
+void igCompressVec3fListRange(Gap::Math::igVec3fList *list, unsigned short *quantized, float minimum, float range) {
+    const igVec3f *v;
     float scale;
     int count;
     int i;
@@ -75,16 +65,16 @@ void igCompressVec3fListRange(Vec3fList *list, unsigned short *out, float base, 
     float y;
     float z;
 
-    count = list->_count;
+    count = list->getCount();
     scale = 65535 / range;
     for (i = 0; i < count; i++) {
-        v = list->_data[i];
-        x = v[0];
-        y = v[1];
-        z = v[2];
-        *out++ = (unsigned int)(scale * (x - base));
-        *out++ = (unsigned int)(scale * (y - base));
-        *out++ = (unsigned int)(scale * (z - base));
+        v = &list->get(i);
+        x = v->vec[0];
+        y = v->vec[1];
+        z = v->vec[2];
+        *quantized++ = (unsigned int)(scale * (x - minimum));
+        *quantized++ = (unsigned int)(scale * (y - minimum));
+        *quantized++ = (unsigned int)(scale * (z - minimum));
     }
 }
 
@@ -96,23 +86,22 @@ static inline void extend(float value, float *minimum, float *maximum) {
     }
 }
 
-void igCompressVec3fList(igVec3fList *vecList, unsigned short *quantized, float *minimum, float *range) {
-    Vec3fList *list = (Vec3fList *)vecList;
+void igCompressVec3fList(Gap::Math::igVec3fList *list, unsigned short *quantized, float *minimum, float *range) {
     int i;
     int count;
     float maximum;
-    const float *v;
+    const igVec3f *v;
     float y;
     float z;
     float x;
 
-    count = list->_count;
-    maximum = *minimum = list->_data[0][0];
+    count = list->getCount();
+    maximum = *minimum = list->get(0).vec[0];
     for (i = 0; i < count; i++) {
-        v = list->_data[i];
-        x = v[0];
-        y = v[1];
-        z = v[2];
+        v = &list->get(i);
+        x = v->vec[0];
+        y = v->vec[1];
+        z = v->vec[2];
         extend(x, minimum, &maximum);
         extend(y, minimum, &maximum);
         extend(z, minimum, &maximum);
@@ -121,8 +110,8 @@ void igCompressVec3fList(igVec3fList *vecList, unsigned short *quantized, float 
     igCompressVec3fListRange(list, quantized, *minimum, *range);
 }
 
-void igCompressVec4fListRange(igQuaternionfList *list, short *quantized, float minimum, float range) {
-    const float *q;
+void igCompressVec4fListRange(Gap::Math::igQuaternionfList *list, short *quantized, float minimum, float range) {
+    const igVec4f *q;
     float scale;
     int count;
     int i;
@@ -131,14 +120,14 @@ void igCompressVec4fListRange(igQuaternionfList *list, short *quantized, float m
     float z;
     float w;
 
-    count = list->_count;
+    count = list->getCount();
     scale = 65535 / range;
     for (i = 0; i < count; i++) {
-        q = (float *)list->_data + i * 4;
-        x = q[0];
-        y = q[1];
-        z = q[2];
-        w = q[3];
+        q = &list->get(i);
+        x = q->vec[0];
+        y = q->vec[1];
+        z = q->vec[2];
+        w = q->vec[3];
         *quantized++ = (unsigned int)(scale * (x - minimum));
         *quantized++ = (unsigned int)(scale * (y - minimum));
         *quantized++ = (unsigned int)(scale * (z - minimum));
@@ -146,24 +135,24 @@ void igCompressVec4fListRange(igQuaternionfList *list, short *quantized, float m
     }
 }
 
-void igCompressVec4fList(igQuaternionfList *list, short *quantized, float *minimum, float *range) {
+void igCompressVec4fList(Gap::Math::igQuaternionfList *list, short *quantized, float *minimum, float *range) {
     int i;
     int count;
     float maximum;
-    const float *q;
+    const igVec4f *q;
     float y;
     float z;
     float w;
     float x;
 
-    count = list->_count;
-    maximum = *minimum = *(float *)list->_data;
+    count = list->getCount();
+    maximum = *minimum = list->get(0).vec[0];
     for (i = 0; i < count; i++) {
-        q = (float *)list->_data + i * 4;
-        x = q[0];
-        y = q[1];
-        z = q[2];
-        w = q[3];
+        q = &list->get(i);
+        x = q->vec[0];
+        y = q->vec[1];
+        z = q->vec[2];
+        w = q->vec[3];
         extend(x, minimum, &maximum);
         extend(y, minimum, &maximum);
         extend(z, minimum, &maximum);

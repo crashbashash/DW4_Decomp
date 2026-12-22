@@ -1,16 +1,27 @@
-/* igGenericCapabilityManager vtable slot 23: always answers 1. The
- * igVisualContextCapabilityManager override forwards the same slot to its igVisualContext, so this
- * is a yes/no capability query where the generic manager says "yes". The receiver is not read. */
-int Gap__Gfx__igGenericCapabilityManager__vfunc_23(void) {
-    return 1;
-}
-
 namespace Gap {
 namespace Gfx {
 
+int igGenericCapabilityManager::getCapability(IG_GFX_CAPABILITY which) const
+{
+    return 1;
+}
+
+typedef Gap::Core::igTObjectList<igCustomStateCollectionView> CollectionList;
+typedef Gap::Core::igTObjectList<igCustomStateFieldView> FieldList;
+
+static inline igSmartPointer<CollectionList> &customStates(igVisualContext *context)
+{
+    return (igSmartPointer<CollectionList> &)context->_customStates;
+}
+
+static inline igSmartPointer<FieldList> &customFields(igVisualContext *context)
+{
+    return (igSmartPointer<FieldList> &)context->_customFields;
+}
+
 igMetaObject *igVisualContext::getShaderConstantMeta(unsigned int constant)
 {
-    FieldTypeList *list;
+    FieldList *list;
 
     if (constant < 47) {
         switch (constant) {
@@ -25,21 +36,21 @@ igMetaObject *igVisualContext::getShaderConstantMeta(unsigned int constant)
             return 0;
         }
     }
-    list = (FieldTypeList *)_customFields.p;
-    if ((int)constant < list->_count + 47) {
+    list = customFields(this);
+    if ((int)constant < list->getCount() + 47) {
         int index = constant - 47;
-        igSmartPointer<FieldTypeEntry> entry(list->_data[index], kRetainReference);
-        if (entry == 0) {
+        igSmartPointer<igCustomStateFieldView> field(list->get(index), kRetainReference);
+        if (field == 0) {
             return 0;
         }
-        return (igMetaObject *)entry->source->getMetaObject();
+        return field->_stateField->getMeta();
     }
     return 0;
 }
 }
 }
 
-int FUN_00155490(void) {
+int igMetaField_GetMeta(void) {
     return (int)Gap::Core::igMetaField::getClassMeta();
 }
 
@@ -56,7 +67,7 @@ static inline char &charAt(igStringObj *string, int index) {
     return ((char *)string->_buffer)[index];
 }
 
-igStringRef FUN_001554a0(const char *name) {
+igStringRef igVisualContext_NormalizeStateName(const char *name) {
     igSmartPointer<igStringObj> text((igStringObj *)igStringObj_Create((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)));
     igStringObj_Set(text, (char *)name);
     igStringObj_ToLower(text);
@@ -77,26 +88,13 @@ static inline void appendText(igStringObj *string, const char *text)
     igStringObj_Insert(string, (char *)text, at, strlen(text));
 }
 
-typedef Gap::Core::igTObjectList<igCustomStateCollectionView> CollectionList;
-typedef Gap::Core::igTObjectList<igCustomStateFieldView> FieldList;
-
-static inline igSmartPointer<CollectionList> &customStates(igVisualContext *context)
-{
-    return (igSmartPointer<CollectionList> &)context->_customStates;
-}
-
-static inline igSmartPointer<FieldList> &customFields(igVisualContext *context)
-{
-    return (igSmartPointer<FieldList> &)context->_customFields;
-}
-
 /* Registers a custom state collection named `name` holding `count` state objects, then one custom
  * state field per vector or matrix field of the first object's class, named "<state>.<field>".
  * Both records go into the first free slot of their list, or are appended. Returns the
  * collection's handle. */
 int igVisualContext::createCustomStateCollection(igCustomState **states, unsigned int count, const char *name)
 {
-    igStringRef stateName = FUN_001554a0(name);
+    igStringRef stateName = igVisualContext_NormalizeStateName(name);
     igSmartPointer<igCustomStateCollectionView> collection(igCustomStateCollection_Create((int)getMemoryPool()));
     unsigned int i;
     int handle;
@@ -128,7 +126,7 @@ int igVisualContext::createCustomStateCollection(igCustomState **states, unsigne
             char dot = '.';
             igStringObj_Insert(fullName, &dot, fullName->_length, 1);
             {
-                igStringRef fieldName = FUN_001554a0(field->_fieldName.p);
+                igStringRef fieldName = igVisualContext_NormalizeStateName(field->_fieldName.p);
                 appendText(fullName, fieldName);
             }
             stateField->setName(textOf(fullName));
@@ -168,81 +166,36 @@ igCustomState *igVisualContext::getCustomState(int collection, unsigned int inde
 igResult igVisualContext::deleteCustomStateCollection(int collection)
 {
     int i;
-    List *states = (List *)_customStates.p;
-    if (collection >= states->count || states->data[collection] == 0) {
+    if (collection >= customStates(this)->getCount() || customStates(this)->get(collection) == 0) {
         return g_resultFailure;
     }
-    for (i = 0; i < ((List *)_customFields.p)->count; i++) {
-        List *fields = (List *)_customFields.p;
-        Obj_155c00 *field = fields->data[i];
-        if (field && collection == field->id) {
-            REL(field);
-            if (fields->count && i >= 0 && i < fields->count) fields->data[i] = 0;
+    for (i = 0; i < customFields(this)->getCount(); i++) {
+        igCustomStateFieldView *field = customFields(this)->get(i);
+        if (field && collection == field->_stateCollectionHandle) {
+            customFields(this)->set(i, 0);
         }
     }
-    {
-        List *list = (List *)_customStates.p;
-        Obj_155c00 *state = list->data[collection];
-        REL(state);
-        if (list->count && collection >= 0 && collection < list->count) list->data[collection] = 0;
-    }
+    customStates(this)->set(collection, 0);
     return g_resultSuccess;
 }
 
 void igVisualContext::clearCustomStates()
 {
-    Ls *list;
-    int count;
-    int i;
-    int zeroCount;
-    int j;
-    Rc *o;
-
-    list = (Ls *)_customFields.p;
-    count = list->cnt;
-    for (i = 0; i < count; i++) {
-        o = list->data[i];
-        if (o != 0) {
-            o->refs = o->refs - 1;
-            if (((unsigned long long)(long long)o->refs & 0x7fffffULL) == 0) {
-                igObject_Destroy((::igObject *)o);
-            }
-        }
-    }
-    zeroCount = list->cnt;
-    for (j = 0; j < zeroCount; j++) {
-        list->data[j] = 0;
-    }
-    list->cnt = 0;
-    list = (Ls *)_customStates.p;
-    count = list->cnt;
-    for (i = 0; i < count; i++) {
-        o = list->data[i];
-        if (o != 0) {
-            o->refs = o->refs - 1;
-            if (((unsigned long long)(long long)o->refs & 0x7fffffULL) == 0) {
-                igObject_Destroy((::igObject *)o);
-            }
-        }
-    }
-    zeroCount = list->cnt;
-    for (j = 0; j < zeroCount; j++) {
-        list->data[j] = 0;
-    }
-    list->cnt = 0;
+    customFields(this)->removeAll();
+    customStates(this)->removeAll();
 }
 
 int igVisualContext::findCustomStateCollection(const char *name)
 {
-    igStringRef interned = FUN_001554a0(name);
+    igStringRef interned = igVisualContext_NormalizeStateName(name);
     int i = 0;
-    if (((EntryList *)_customStates.p)->count > 0) {
-        for (; i < ((EntryList *)_customStates.p)->count; i++) {
-            igSmartPointer<Entry> entry(((EntryList *)_customStates.p)->data[i], kRetainReference);
-            if (entry.p == 0) {
+    if (customStates(this)->getCount() > 0) {
+        for (; i < customStates(this)->getCount(); i++) {
+            igSmartPointer<igCustomStateCollectionView> collection(customStates(this)->get(i), kRetainReference);
+            if (collection == 0) {
                 continue;
             }
-            if (entry.p->name == interned.p) {
+            if (collection->_name.p == interned.p) {
                 return i;
             }
         }
@@ -252,8 +205,8 @@ int igVisualContext::findCustomStateCollection(const char *name)
 }
 }
 
-static inline const char *nameOf(const KeyedEntry *entry) {
-    return entry->name ? entry->name : emptyString;
+static inline const char *nameOf(const igCustomStateFieldView *field) {
+    return field->_name.p ? field->_name.p : emptyString;
 }
 
 static NamedValue g_gfxShaderConstantNames[47] = {
@@ -311,12 +264,12 @@ namespace Gfx {
 
 int igVisualContext::getShaderConstantIndex(const char *name)
 {
-    igStringRef interned = FUN_001554a0(name);
+    igStringRef interned = igVisualContext_NormalizeStateName(name);
     int i = 0;
-    if (((KeyedEntryList *)_customFields.p)->count > 0) {
-        for (i = 0; i < ((KeyedEntryList *)_customFields.p)->count; i++) {
-            igSmartPointer<KeyedEntry> entry(((KeyedEntryList *)_customFields.p)->data[i], kRetainReference);
-            if (entry.p && nameOf(entry.p) == interned.p) {
+    if (customFields(this)->getCount() > 0) {
+        for (i = 0; i < customFields(this)->getCount(); i++) {
+            igSmartPointer<igCustomStateFieldView> field(customFields(this)->get(i), kRetainReference);
+            if (field.p && nameOf(field.p) == interned.p) {
                 return i + 47;
             }
         }
@@ -467,14 +420,15 @@ void igImage::copySubImage(const igImage *src, int offX, int offY, int width, in
 }
 }
 
-int FUN_00156ae0(int arg0, int arg1, float fparg0) {
-    int var_v0;
+/* The row or column of a source `sourceSize` large that row or column `index` of a scaled image is taken from. */
+int igImage_ScaleCoordinate(int index, int sourceSize, float scale) {
+    int sourceIndex;
 
-    var_v0 = (int)((int) (0.5f + ((float) arg0 * fparg0)));
-    if (var_v0 >= arg1) {
-        var_v0 = arg1 - 1;
+    sourceIndex = (int)(0.5f + (float)index * scale);
+    if (sourceIndex >= sourceSize) {
+        sourceIndex = sourceSize - 1;
     }
-    return var_v0;
+    return sourceIndex;
 }
 
 namespace Gap {
@@ -551,7 +505,7 @@ void igImage::scale(int width, int height, igImage *source)
     pixels = (unsigned char *)poolOf(this, kIGMemoryPoolHandleImage)->AllocateAligned(_imageSize, 0x80);
     row = pixels;
     for (y = 0; y < height; y++) {
-        int sourceY = FUN_00156ae0(y, sourceHeight, yScale);
+        int sourceY = igImage_ScaleCoordinate(y, sourceHeight, yScale);
         /* Without a conversion the rows are read and written in place, through the same two pointers. */
         if (toPlain != 0) {
             toPlain(sourceRow, sourcePixels + sourceY * sourceBytesPerRow, sourceWidth, 0);
@@ -560,7 +514,7 @@ void igImage::scale(int width, int height, igImage *source)
             sourceRow = sourcePixels + sourceY * sourceBytesPerRow;
         }
         for (x = 0; x < width; x++) {
-            int sourceX = FUN_00156ae0(x, sourceWidth, xScale);
+            int sourceX = igImage_ScaleCoordinate(x, sourceWidth, xScale);
             memcpy(destRow + x * pixelSize, sourceRow + sourceX * pixelSize, pixelSize);
         }
         if (fromPlain != 0) {
@@ -1907,31 +1861,31 @@ int igImage::scaleAlpha()
 }
 
 void igImage_MakeTiledCompressedFormat(const Gap::Gfx::igImage *self, ImageBlock16 *out) {
-    int w;
-    int h;
-    ImageBlock16 *r0;
-    ImageBlock16 *r1;
-    int x;
-    int y;
-    long long t;
-    long long u;
-    w = self->getWidth() >> 2;
-    h = self->getHeight() >> 2;
-    r0 = (ImageBlock16 *)self->getData();
-    r1 = r0 + w;
-    for (y = 0; y < h; y += 2) {
-        for (x = 0; x < w; x += 2) {
+    int blocksAcross;
+    int blocksDown;
+    ImageBlock16 *row;
+    ImageBlock16 *nextRow;
+    int blockX;
+    int blockY;
+    long long first;
+    long long second;
+    blocksAcross = self->getWidth() >> 2;
+    blocksDown = self->getHeight() >> 2;
+    row = (ImageBlock16 *)self->getData();
+    nextRow = row + blocksAcross;
+    for (blockY = 0; blockY < blocksDown; blockY += 2) {
+        for (blockX = 0; blockX < blocksAcross; blockX += 2) {
             /* matching construct: spelling grid — field-wise copies through two shared temporaries keep the ld/ld/sd/sd pairs */
-            t = r0[0].a; u = r0[0].b; out[0].a = t; out[0].b = u;
-            t = r0[1].a; u = r0[1].b; out[1].a = t; out[1].b = u;
-            t = r1[0].b; u = r1[0].a; out[2].a = u; out[2].b = t;
-            t = r1[1].b; u = r1[1].a; out[3].a = u; out[3].b = t;
-            r0 += 2;
-            r1 += 2;
+            first = row[0].low; second = row[0].high; out[0].low = first; out[0].high = second;
+            first = row[1].low; second = row[1].high; out[1].low = first; out[1].high = second;
+            first = nextRow[0].high; second = nextRow[0].low; out[2].low = second; out[2].high = first;
+            first = nextRow[1].high; second = nextRow[1].low; out[3].low = second; out[3].high = first;
+            row += 2;
+            nextRow += 2;
             out += 4;
         }
-        r0 += w;
-        r1 += w;
+        row += blocksAcross;
+        nextRow += blocksAcross;
     }
 }
 
@@ -2029,11 +1983,6 @@ void igImage::makeTiledFormat(const igImage *image, void *newdata)
         }
     }
 }
-}
-}
-
-namespace Gap {
-namespace Gfx {
 
 void igImageConvert::pal_8_To_pal_4(unsigned char *dest, const unsigned char *source, int nSample, void *misc)
 {

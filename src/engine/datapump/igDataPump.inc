@@ -1,120 +1,91 @@
-igMetaObject *g_igDataPump_metaObject;
-igMetaField *g_igDataPump_destObjMetaField;
-igMetaField *g_igDataPump_destMetaMetaField;
-igMetaField *g_igDataPump_destMetaClassNameMetaField;
-igMetaField *g_igDataPump_destMetaFieldNameMetaField;
-igMetaField *g_igDataPump_dpiMetaField;
+namespace Gap {
+namespace Utils {
 
-igDataPump *igDataPump_Create(igMemoryPoolView *pool) {
-    igDataPump_EnsureRegistered();
-    return (igDataPump *)igMetaObject_CreateInstance(g_igDataPump_metaObject, pool);
-}
+igMetaObject *igDataPump::_Meta;
+igMetaField *igDataPump::k_destObj;
+igMetaField *igDataPump::k_destMeta;
+igMetaField *igDataPump::k_destMetaClassName;
+igMetaField *igDataPump::k_destMetaFieldName;
+igMetaField *igDataPump::k_dpi;
 
-igMetaObject *igDataPump_GetMetaObject(void)
+igDataPump *igDataPump::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igDataPump_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igDataPump_EnsureRegistered();
-    return g_igDataPump_metaObject;
+    arkRegister();
+    return (igDataPump *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igDataPump_GetVTable(void) {
-    struct Obj_1e59e0 obj;
-    int t;
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igDataPump_vtable[0];
-    obj.w2 = 0;
-    obj.w3 = 0;
-    obj.w4 = 0;
-    obj.w5 = 0;
-    obj.w6 = 0;
-    t = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj.vt = &g_igDataPump_vtable[0];
-    igSmartPointer_igDataPumpInterface_Destruct((igSmartPointer<igObject> *)&obj.w6, -1);
-    igStringRef_Destruct((igStringRef *)&obj.w5, -1);
-    igStringRef_Destruct((igStringRef *)&obj.w4, -1);
-    igSmartPointer_igMetaField_Destruct((igSmartPointer<igObject> *)&obj.w3, -1);
-    igSmartPointer_igObject_Destruct((igSmartPointer<igObject> *)&obj.w2, -1);
-    return t;
-}
-
-void igDataPump_EnsureRegistered(void)
+igMetaObject *igDataPump::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igDataPump_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igDataPump_callbackList[] = { Gap::Core::igObject::arkRegister, Gap::Core::igMetaField::arkRegister, igDataPumpInterface_EnsureRegistered, 0 };
+void *igDataPump::retrieveVTablePointer()
+{
+    igDataPump temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igDataPump_Register(void) {
+void igDataPump::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igDataPump::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igObject::arkRegister, Gap::Core::igMetaField::arkRegister, Gap::Utils::igDataPumpInterface::arkRegister, 0 };
+
     DataPumpLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igDataPump_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igDataPump_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igDataPump",
-        0x1C, /* instance size */
-        igDataPump_GetVTable,
-        &igDataPump_InitFields,
-        0, /* extra callback item */
-        g_igDataPump_callbackList /* callback list */
+        sizeof(igDataPump),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void igDataPump_GetMetaObjectFunction(void) {
-    igDataPump_GetMetaObject();
+void igDataPump::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igStringMetaField_Create, igStringMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_destObj", "_destMeta", "_destMetaClassName", "_destMetaFieldName", "_dpi" };
+    static igMetaField **enumStorage[] = { &k_destObj, &k_destMeta, &k_destMetaClassName, &k_destMetaFieldName, &k_dpi };
+    static int offsets[] = { 8, 12, 16, 20, 24 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 5);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Core::igObject::getClassMeta();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Core::igMetaField::getClassTypeLazy();
+        metaField->_persistent = 0;
+    }
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->setDefault(0);
+    }
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->setDefault(0);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->_metaObject = (int)Gap::Utils::igDataPumpInterface::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igDataPump_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igStringMetaField_Create,
-    igStringMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_igDataPump_fieldTable[] = {
-    "_destObj",
-    "_destMeta",
-    "_destMetaClassName",
-    "_destMetaFieldName",
-    "_dpi",
-};
-static igMetaField **g_igDataPump_fieldHandles[] = {
-    &g_igDataPump_destObjMetaField,
-    &g_igDataPump_destMetaMetaField,
-    &g_igDataPump_destMetaClassNameMetaField,
-    &g_igDataPump_destMetaFieldNameMetaField,
-    &g_igDataPump_dpiMetaField,
-};
-static int g_igDataPump_fieldOffsets[] = {
-    8,
-    12,
-    16,
-    20,
-    24,
-};
-
-void igDataPump_InitFields(void) {
-    int firstField;
-    void *destObjField;
-    void *dpiField;
-    void *destMetaField;
-    igMetaObject *meta;
-
-    meta = g_igDataPump_metaObject;
-    firstField = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igDataPump_ctorTable, 5);
-    destObjField = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, firstField));
-    *(int *)((char *)(destObjField) + 56) = (int)Gap::Core::igObject::getClassMeta();
-    *(char *)((char *)(destObjField) + 52) = 1;
-    destMetaField = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, firstField + 1));
-    *(int *)((char *)(destMetaField) + 56) = (int)Gap::Core::igMetaField::getClassTypeLazy();
-    *(char *)((char *)(destMetaField) + 38) = 0;
-    ((Gap::Core::igStringMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, firstField + 2)))->setDefault(0);
-    ((Gap::Core::igStringMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, firstField + 3)))->setDefault(0);
-    dpiField = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, firstField + 4));
-    *(int *)((char *)(dpiField) + 56) = (int)igDataPumpInterface_GetOrCreateMetaObject();
-    igMetaObject_NameFields((igMetaObject *)meta, g_igDataPump_fieldTable, g_igDataPump_fieldHandles, g_igDataPump_fieldOffsets, firstField);
+}
 }
 

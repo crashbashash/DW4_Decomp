@@ -397,18 +397,18 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
     image->scaleAlpha();
     return cleanup(true);
 }
-}
-}
 
 /* Builds the render-destination pool, sized by the registry value IG_GFX_VC_RD_ARRAY_SIZE, with no destination
  * current. */
-void igPsx2VisualContext_InitializeRenderDestinations(Gap::Gfx::igPsx2VisualContext *vc) {
+void igPsx2VisualContext::initializeRenderDestinations() {
     int destinationCount;
     igPsx2RenderDestinationPool *pool;
     destinationCount = 4;
     igGetRegistryValue_Int(g_objectSystem->configRegistry, 4, "IG_GFX_VC_RD_ARRAY_SIZE", &destinationCount, 4, 0);
-    pool = new ((igMemoryPoolView *)vc->getListMemoryPool()) igPsx2RenderDestinationPool(destinationCount, "IG_GFX_VC_RD_ARRAY_SIZE");
-    vc->_pBufList = (int)pool;
-    vc->_currentBuf = -1;
+    pool = new ((igMemoryPoolView *)getListMemoryPool()) igPsx2RenderDestinationPool(destinationCount, "IG_GFX_VC_RD_ARRAY_SIZE");
+    _pBufList = (int)pool;
+    _currentBuf = -1;
+}
+}
 }
 

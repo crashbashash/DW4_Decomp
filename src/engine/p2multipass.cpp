@@ -18,18 +18,6 @@ enum {
     P2_TFX_HIGHLIGHT2
 };
 
-/* GS register numbers written into the pass packet (A+D data). */
-enum {
-    P2_GS_REG_TEX0_1 = 0x06,
-    P2_GS_REG_TEX0_2 = 0x07,
-    P2_GS_REG_TEX1_1 = 0x14,
-    P2_GS_REG_TEX1_2 = 0x15,
-    P2_GS_REG_MIPTBP1_1 = 0x34,
-    P2_GS_REG_ALPHA_1 = 0x42,
-    P2_GS_REG_ALPHA_2 = 0x43,
-    P2_GS_REG_TEXFLUSH = 0x3F
-};
-
 #define P2_PASS_COUNT_UNSET 0x1234
 
 #define P2_STAGE_FLAG(stage, cap) ((p2ProgramFlags[stage] >> (cap)) & 1)

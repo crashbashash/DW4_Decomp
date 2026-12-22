@@ -50,7 +50,7 @@ void igVertexBlendMatrixListAttr_EnsureRegistered(void)
     igMetaObject_RunStaticInit(igVertexBlendMatrixListAttr_Register);
 }
 
-static igMetaObjectCallback g_igVertexBlendMatrixListAttr_callbackList[] = { igMatrixObjectList_EnsureRegistered, 0 };
+static igMetaObjectCallback g_igVertexBlendMatrixListAttr_callbackList[] = { Gap::Utils::igMatrixObjectList::arkRegister, 0 };
 
 CallbackArray *igVertexBlendMatrixListAttr_Register(void) {
     AttrsLibrary_MarkRegistered();
@@ -121,7 +121,7 @@ void igVertexBlendMatrixListAttr_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_igVertexBlendMatrixListAttr_ctorTable, 7);
     field3 = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)field3)->_metaObject = (int)igMatrixObjectList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)field3)->_metaObject = (int)Gap::Utils::igMatrixObjectList::getClassTypeLazy();
     ((igObjectRefMetaField *)field3)->_construct = 1;
     field2 = (void *)(igMetaObject_GetFieldAt(meta, base + 3));
     ((igMetaField *)field2)->_persistent = 0;

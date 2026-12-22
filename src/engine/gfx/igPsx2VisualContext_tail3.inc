@@ -10,7 +10,7 @@ void igPsx2VisualContext::setColor(const igVec4f &rgba) {
     lo = value & 0xFFFFFF;
     c = (_currentColor == lo);
     if ((c | hi) != 0) {
-        DAT_005608a0[0] += 1;
+        g_redundantColorCount += 1;
     }
     _currentColor = lo | hi;
     p2SetColour(_currentColor);
@@ -24,7 +24,7 @@ void igPsx2VisualContext::setColor(unsigned int abgr) {
     lo = abgr & 0xFFFFFF;
     c = (_currentColor == lo);
     if ((c | hi) != 0) {
-        DAT_005608a0[0] += 1;
+        g_redundantColorCount += 1;
     }
     _currentColor = lo | hi;
     p2SetColour(_currentColor);
@@ -67,9 +67,9 @@ igVertexComponentFilter igPsx2VisualContext::getVertexMask() const {
 
 void igPsx2VisualContext::setVertexArray(igVertexArray *vertexArray) {
     if (_pVertexArray == vertexArray) {
-        DAT_005608c0[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_VERTEX_ARRAY) += 1;
     }
-    _pVertexArray = vertexArray;
+    _pVertexArray = (igPsx2VertexArray1_1 *)vertexArray;
     if (vertexArray != 0) {
         setVertexArray((igVertexArray2 *)0, 0);
     }
@@ -84,7 +84,7 @@ igVertexArray *igPsx2VisualContext::getVertexArray() const {
 
 void igPsx2VisualContext::setPrimLengthArray(igPrimLengthArray *lengthArray) {
     if (_pStripLengthArray == lengthArray) {
-        DAT_005608c4[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_STRIP_LENGTH) += 1;
     }
     _pStripLengthArray = lengthArray;
 }
@@ -95,7 +95,7 @@ igPrimLengthArray *igPsx2VisualContext::getPrimLengthArray() const {
 
 void igPsx2VisualContext::setIndexArray(igIndexArray *indexArray) {
     if (_pIndexArray == indexArray) {
-        DAT_005608c8[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_INDEX_ARRAY) += 1;
     }
     _pIndexArray = indexArray;
 }
@@ -107,7 +107,7 @@ igIndexArray *igPsx2VisualContext::getIndexArray() const {
 }
 
 /* The second texture-coordinate stream, which sprites read; an indexed draw addresses it from the start. */
-static inline int SpriteTexCoordArray(igPsx2VisualContext *vc, void **streams, int first) {
+static inline int SpriteTexCoordArray(Gap::Gfx::igPsx2VisualContext *vc, void **streams, int first) {
     int start = vc->_pIndexArray != 0 ? 0 : first;
     return streams[12] != 0 ? (int)streams[12] + start * 8 : 0;
 }
@@ -123,50 +123,50 @@ void igPsx2VisualContext::draw(IG_GFX_DRAW primType, int numPrimitives, int offs
     if (_pVertexArray != 0) {
         positions = 0;
         normals = 0;
-        blendState = FUN_00177010((::igPsx2VisualContext *)this, &positions, &normals, -1, -1);
-        FUN_0016cc60(this);
+        blendState = prepareVertexArray(&positions, &normals, -1, -1);
+        beginDisplayList();
         switch (primType) {
-        case 0:
-            FUN_0016d910((::igPsx2VisualContext *)this, numPrimitives, offset, (float *)positions, (float *)normals, (int (*)(...))p2DrawPoints, 0);
+        case IG_GFX_DRAW_POINTS:
+            drawVertices(numPrimitives, offset, (float *)positions, (float *)normals, (int (*)(...))p2DrawPoints, 0);
             break;
-        case 1:
-            FUN_0016d910((::igPsx2VisualContext *)this, numPrimitives * 2, offset, (float *)positions, (float *)normals, (int (*)(...))p2DrawLines, 0);
+        case IG_GFX_DRAW_LINES:
+            drawVertices(numPrimitives * 2, offset, (float *)positions, (float *)normals, (int (*)(...))p2DrawLines, 0);
             break;
-        case 2:
-            FUN_0016d910((::igPsx2VisualContext *)this, numPrimitives + 1, offset, (float *)positions, (float *)normals, (int (*)(...))p2DrawLineStrip, 0);
+        case IG_GFX_DRAW_LINE_STRIP:
+            drawVertices(numPrimitives + 1, offset, (float *)positions, (float *)normals, (int (*)(...))p2DrawLineStrip, 0);
             break;
-        case 3:
-            FUN_0016d910((::igPsx2VisualContext *)this, numPrimitives * 3, offset, (float *)positions, (float *)normals, (int (*)(...))p2DrawTriangles, (int (*)(...))p2DrawIndexedTriangles);
+        case IG_GFX_DRAW_TRIANGLES:
+            drawVertices(numPrimitives * 3, offset, (float *)positions, (float *)normals, (int (*)(...))p2DrawTriangles, (int (*)(...))p2DrawIndexedTriangles);
             break;
-        case 4:
-            FUN_0016d910((::igPsx2VisualContext *)this, numPrimitives + 2, offset, (float *)positions, (float *)normals, (int (*)(...))p2DrawTriangleStrip, (int (*)(...))p2DrawIndexedTriangleStrip);
+        case IG_GFX_DRAW_TRIANGLE_STRIP:
+            drawVertices(numPrimitives + 2, offset, (float *)positions, (float *)normals, (int (*)(...))p2DrawTriangleStrip, (int (*)(...))p2DrawIndexedTriangleStrip);
             break;
-        case 5:
-            FUN_0016d910((::igPsx2VisualContext *)this, numPrimitives + 2, offset, (float *)positions, (float *)normals, (int (*)(...))p2DrawTriangleFan, (int (*)(...))p2DrawIndexedTriangleFan);
+        case IG_GFX_DRAW_TRIANGLE_FAN:
+            drawVertices(numPrimitives + 2, offset, (float *)positions, (float *)normals, (int (*)(...))p2DrawTriangleFan, (int (*)(...))p2DrawIndexedTriangleFan);
             break;
         default: {
-            void **streams = ((Gap::Gfx::igPsx2VertexArray1_1 *)_pVertexArray.p)->_vdata;
+            void **streams = _pVertexArray->_vdata;
             int sizes = streams[15] != 0 ? (int)streams[15] : 0;
             int bytes = streams[19] != 0 ? (int)streams[19] : 0;
-            p2SetTexCoordArray(1, (const float *)SpriteTexCoordArray((::igPsx2VisualContext *)this, streams, offset));
+            p2SetTexCoordArray(1, (const float *)SpriteTexCoordArray(this, streams, offset));
             p2SetSpriteByteArray((const unsigned char *)bytes);
-            FUN_0016d910((::igPsx2VisualContext *)this, numPrimitives, offset, (float *)positions, (float *)sizes, (int (*)(...))p2DrawSprites, (int (*)(...))p2DrawIndexedSprites);
+            drawVertices(numPrimitives, offset, (float *)positions, (float *)sizes, (int (*)(...))p2DrawSprites, (int (*)(...))p2DrawIndexedSprites);
             break;
         }
         }
-        if (blendState == 1) {
-            Gap::Gfx::igPsx2VertexArray1_1 *array = (Gap::Gfx::igPsx2VertexArray1_1 *)_pVertexArray.p;
-            FUN_0016e140(array, (int)p2GetVif1WaitSequence());
+        if (blendState == BLEND_STATE_SOFTWARE) {
+            igPsx2VertexArray1_1 *array = _pVertexArray;
+            array->setWaitSequence((int)p2GetVif1WaitSequence());
         }
-        FUN_0016cd10(this);
+        endDisplayList();
         {
-            Gap::Gfx::igPsx2VertexArray1_1 *array = (Gap::Gfx::igPsx2VertexArray1_1 *)_pVertexArray.p;
-            if (array->_usageFlags & 4) {
+            igPsx2VertexArray1_1 *array = _pVertexArray;
+            if (array->_usageFlags & IG_GFX_USAGE_UPDATE_AFTER_DRAW) {
                 array->_lSequence = p2GetVif1WaitSequence();
             }
         }
     } else {
-        FUN_0017f080((::igPsx2VisualContext *)this, primType, numPrimitives, offset, 0);
+        drawVertexArray2(primType, numPrimitives, offset, 0);
     }
 }
 
@@ -177,39 +177,39 @@ void igPsx2VisualContext::drawMultiple(IG_GFX_DRAW_MULTIPLE stripType, int numSt
     int blendState, i, *texCoords, *colors;
     int *texCoordStream;
     void **streams;
-    Gap::Gfx::igPsx2VertexArray1_1 *array;
+    igPsx2VertexArray1_1 *array;
     int t;
     if (_pVertexArray != 0) {
         positions = 0;
         normals = 0;
-        blendState = FUN_00177010((::igPsx2VisualContext *)this, &positions, &normals, -1, -1);
-        FUN_0016cc60(this);
-        lengths = (int *)(((igPrimLengthArray *)_pStripLengthArray.p)->_lengthData + primitiveOffset * 4);
+        blendState = prepareVertexArray(&positions, &normals, -1, -1);
+        beginDisplayList();
+        lengths = (int *)(_pStripLengthArray->_lengthData + primitiveOffset * 4);
         switch (stripType) {
-        case 0:
+        case IG_GFX_DRAW_MULTIPLE_LINE_STRIPS:
             for (i = 0; i < numStrips; i++) {
-                FUN_0016d910((::igPsx2VisualContext *)this, *lengths, vertexOffset, (float *)positions, (float *)normals, (int (*)(...))p2DrawLineStrip, 0);
+                drawVertices(*lengths, vertexOffset, (float *)positions, (float *)normals, (int (*)(...))p2DrawLineStrip, 0);
                 vertexOffset += *lengths;
                 lengths++;
             }
             break;
-        case 2:
+        case IG_GFX_DRAW_MULTIPLE_TRIANGLE_FANS:
             for (i = 0; i < numStrips; i++) {
-                FUN_0016d910((::igPsx2VisualContext *)this, *lengths, vertexOffset, (float *)positions, (float *)normals, (int (*)(...))p2DrawTriangleFan, (int (*)(...))p2DrawIndexedTriangleFan);
+                drawVertices(*lengths, vertexOffset, (float *)positions, (float *)normals, (int (*)(...))p2DrawTriangleFan, (int (*)(...))p2DrawIndexedTriangleFan);
                 vertexOffset += *lengths;
                 lengths++;
             }
             break;
-        case 1:
+        case IG_GFX_DRAW_MULTIPLE_TRIANGLE_STRIPS:
             i = 0;
             if (_pIndexArray != 0) {
                 for (; i < numStrips; i++) {
-                    FUN_0016d910((::igPsx2VisualContext *)this, *lengths, vertexOffset, (float *)positions, (float *)normals, (int (*)(...))p2DrawTriangleStrip, (int (*)(...))p2DrawIndexedTriangleStrip);
+                    drawVertices(*lengths, vertexOffset, (float *)positions, (float *)normals, (int (*)(...))p2DrawTriangleStrip, (int (*)(...))p2DrawIndexedTriangleStrip);
                     vertexOffset += *lengths;
                     lengths++;
                 }
             } else {
-                streams = ((Gap::Gfx::igPsx2VertexArray1_1 *)_pVertexArray.p)->_vdata;
+                streams = _pVertexArray->_vdata;
                 t = _texCoordIndex[0] + 11; texCoordStream = (int *)streams[t];
                 texCoords = 0;
                 if (texCoordStream != 0) {
@@ -219,24 +219,24 @@ void igPsx2VisualContext::drawMultiple(IG_GFX_DRAW_MULTIPLE stripType, int numSt
                 if (streams[2] != 0) {
                     colors = (int *)((int)streams[2] + vertexOffset * 4);
                 }
-                igPsx2VisualContext_SetMultiPassTexCoordArrays((::igPsx2VisualContext *)this, vertexOffset);
+                setMultiPassTexCoordArrays(vertexOffset);
                 t = vertexOffset * 12;
                 p2SetVertexArrays((float *)(positions + t), (float *)(normals + t), (unsigned int *)colors, (float *)texCoords);
                 p2DrawTriangleStrips(numStrips, lengths);
             }
             break;
         }
-        FUN_0016cd10(this);
-        if (blendState == 1) {
-            array = (Gap::Gfx::igPsx2VertexArray1_1 *)_pVertexArray.p;
-            FUN_0016e140(array, (int)p2GetVif1WaitSequence());
+        endDisplayList();
+        if (blendState == BLEND_STATE_SOFTWARE) {
+            array = _pVertexArray;
+            array->setWaitSequence((int)p2GetVif1WaitSequence());
         }
-        array = (Gap::Gfx::igPsx2VertexArray1_1 *)_pVertexArray.p;
-        if (array->_usageFlags & 4) {
+        array = _pVertexArray;
+        if (array->_usageFlags & IG_GFX_USAGE_UPDATE_AFTER_DRAW) {
             array->_lSequence = p2GetVif1WaitSequence();
         }
     } else {
-        FUN_0017f080((::igPsx2VisualContext *)this, stripType + 0x2000, numStrips, vertexOffset, primitiveOffset);
+        drawVertexArray2(stripType + IG_GFX_DRAW_DRAWMULTIPLE, numStrips, vertexOffset, primitiveOffset);
     }
 }
 }
@@ -244,41 +244,43 @@ void igPsx2VisualContext::drawMultiple(IG_GFX_DRAW_MULTIPLE stripType, int numSt
 
 /* The vertex array's colour and texture-coordinate streams for a draw starting at `first`; an indexed
  * draw addresses them from the start. */
-static inline int ColourArray(igPsx2VisualContext *vc, int first) {
+static inline int ColourArray(Gap::Gfx::igPsx2VisualContext *vc, int first) {
     int start = first;
     int colours;
     if (vc->_pIndexArray != 0) start = 0;
-    colours = (int)((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->_vdata[2];
+    colours = (int)vc->_pVertexArray->_vdata[2];
     return colours != 0 ? colours + start * 4 : 0;
 }
 
-static inline int TexCoordArray(igPsx2VisualContext *vc, int unit, int first) {
+static inline int TexCoordArray(Gap::Gfx::igPsx2VisualContext *vc, int unit, int first) {
     int start = vc->_pIndexArray != 0 ? 0 : first;
     int component = vc->_texCoordIndex[unit] + 11;
-    int texCoords = (int)((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->_vdata[component];
+    int texCoords = (int)vc->_pVertexArray->_vdata[component];
     return texCoords != 0 ? texCoords + start * 8 : 0;
 }
 
-void FUN_0016d910(igPsx2VisualContext *vc, unsigned int count, int first, const float *positions, const float *normals,
-                  int (*draw)(...), int (*drawIndexed)(...)) {
-    unsigned int *colours = (unsigned int *)ColourArray(vc, first);
-    float *coords = (float *)TexCoordArray(vc, 0, first);
+namespace Gap {
+namespace Gfx {
+
+void igPsx2VisualContext::drawVertices(unsigned int count, int first, const float *positions, const float *normals, int (*draw)(...), int (*drawIndexed)(...)) {
+    unsigned int *colours = (unsigned int *)ColourArray(this, first);
+    float *coords = (float *)TexCoordArray(this, 0, first);
     const float *normalArray;
 
-    igPsx2VisualContext_SetMultiPassTexCoordArrays(vc, first);
-    if (vc->_pIndexArray != 0) {
-        unsigned short *indices = (unsigned short *)((igPsx2IndexArray *)vc->_pIndexArray)->_indexData;
+    setMultiPassTexCoordArrays(first);
+    if (_pIndexArray != 0) {
+        unsigned short *indices = (unsigned short *)_pIndexArray->_indexData;
         p2SetVertexArrays(positions, normals, colours, coords);
         drawIndexed(count, indices + first);
         return;
     }
     if (normals == 0) {
         normalArray = 0;
-    } else if (((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->getVertexFormat().hasNormals()) {
+    } else if (_pVertexArray->getVertexFormat().hasNormals()) {
         normalArray = normals + first * 3;
-    } else if (((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->getVertexFormat().getPointSpriteCoordCount() == 1) {
+    } else if (_pVertexArray->getVertexFormat().getPointSpriteCoordCount() == 1) {
         normalArray = normals + first;
-    } else if (((Gap::Gfx::igPsx2VertexArray1_1 *)vc->_pVertexArray)->getVertexFormat().getPointSpriteCoordCount() == 2) {
+    } else if (_pVertexArray->getVertexFormat().getPointSpriteCoordCount() == 2) {
         normalArray = normals + first * 2;
     } else {
         normalArray = 0;
@@ -286,27 +288,29 @@ void FUN_0016d910(igPsx2VisualContext *vc, unsigned int count, int first, const 
     p2SetVertexArrays(positions + first * 3, normalArray, colours, coords);
     draw(count);
 }
+}
+}
 
 /* One stream of the context's vertex array. matching construct: the component reaches it by reference from a
  * read-only context, so the texture-coordinate offset is added to the index before the array is read. */
-static inline void *vertexStream(const igPsx2VisualContext *vc, const int &component) {
-    return ((Gap::Gfx::igVertexArray *)vc->_pVertexArray)->getRawVertexData()[component];
-}
-
-/* Points each further multipass unit at the texture coordinates its pass reads. */
-void igPsx2VisualContext_SetMultiPassTexCoordArrays(igPsx2VisualContext *vc, int first) {
-    int pass;
-    if (vc->_bMultiPassNum > 1 && vc->_pixelPipelineMode == 3) {
-        for (pass = 1; pass < vc->_bMultiPassNum; pass++) {
-            int start = vc->_pIndexArray != 0 ? 0 : first;
-            igVec2f *texCoords = (igVec2f *)vertexStream(vc, vc->_texCoordIndex[pass] + 11);
-            p2SetTexCoordArray(pass, texCoords != 0 ? texCoords[start].vec : 0);
-        }
-    }
+static inline void *vertexStream(const Gap::Gfx::igPsx2VisualContext *vc, const int &component) {
+    return ((Gap::Gfx::igVertexArray *)vc->_pVertexArray.p)->getRawVertexData()[component];
 }
 
 namespace Gap {
 namespace Gfx {
+
+/* Points each further multipass unit at the texture coordinates its pass reads. */
+void igPsx2VisualContext::setMultiPassTexCoordArrays(int first) {
+    int pass;
+    if (_bMultiPassNum > 1 && _pixelPipelineMode == IG_GFX_PIXEL_PIPELINE_MODE_PSX2_MULTISTAGE) {
+        for (pass = 1; pass < _bMultiPassNum; pass++) {
+            int start = _pIndexArray != 0 ? 0 : first;
+            igVec2f *texCoords = (igVec2f *)vertexStream(this, _texCoordIndex[pass] + 11);
+            p2SetTexCoordArray(pass, texCoords != 0 ? texCoords[start].vec : 0);
+        }
+    }
+}
 
 bool igPsx2VisualContext::beginDraw() {
     StatisticsCapture *capture;
@@ -320,7 +324,7 @@ bool igPsx2VisualContext::beginDraw() {
             if (capture->active != 0) {
                 if (capture->startCapture == 0) {
                     p2GetStatistics(&capture->start);
-                    capture->f936 = _timer->getTimeAsLong();
+                    capture->time = _timer->getTimeAsLong();
                 }
                 capture->startCapture = capture->startCapture - 1;
             }
@@ -340,8 +344,8 @@ void igPsx2VisualContext::endDraw() {
     p2EndFrame();
     p2SwapBuffers();
     if (_showFrameRate != 0) {
-        ((Gap::Gfx::igVisualContext *)this)->updateFrameRateDisplay(frameTime, frameTime - _frameStartTime);
-        ((Gap::Gfx::igVisualContext *)this)->updatePrimitiveCountDisplay(frameTime);
+        updateFrameRateDisplay(frameTime, frameTime - _frameStartTime);
+        updatePrimitiveCountDisplay(frameTime);
         _primitiveCount = 0;
     }
     n = (StatisticsCapture *)_statisticCaptures;
@@ -349,7 +353,7 @@ void igPsx2VisualContext::endDraw() {
       while (n != 0) {
         if (n->active != 0 && n->startCapture == -n->frameCount) {
             p2GetStatistics(&n->end);
-            n->f936 = _timer->getTimeAsLong();
+            n->time = _timer->getTimeAsLong();
             printStatisticCapture(n);
             n->active = 0;
         }
@@ -445,15 +449,15 @@ igVertexArray *igPsx2VisualContext::softwareBlendVertex(const igVertexArray *ver
     }
     return 0;
 }
-}
-}
 
-/* Records the VIF1 wait sequence of a draw in the vertex array's wait-sequence list, at the slot of the array just used. */
-void FUN_0016e140(Gap::Gfx::igPsx2VertexArray1_1 *array, int sequence) {
+/* Records the VIF1 wait sequence of a draw in the wait-sequence list, for the pair of blended arrays just used. */
+void igPsx2VertexArray1_1::setWaitSequence(int sequence) {
     long long wait = sequence;
-    int index = array->_lastArrayUsed;
-    ::igPsx2LongList *list = array->_pWaitSeqList.p;
+    int index = _lastArrayUsed;
+    ::igPsx2LongList *list = _pWaitSeqList.p;
     if ((list->_count != 0) && (index >= 0) && (index < list->_count)) {
         ((long long *)list->_data)[index] = (long long)wait;
     }
+}
+}
 }

@@ -249,7 +249,7 @@ finished. Watched live, frame by frame (a no-input boot):
 | --- | --- |
 | ~2.4 s | on **black**, thick glowing **blue circuit-trace lines are drawn progressively**: segments appear and extend into a ring decorated with runes, with traces radiating out to the screen edges |
 | then | the pattern turns white with a bright flare in the centre |
-| when `SQ_OPEN` ends | a **full-screen white flash**: the stage's Lua runs `MODELCTRL i_fadewn01 GENERATE SQ_WTIN60`, which is `beAction2FADESET OUT _fadeTime=60 _fadeValue=1.0` on the fade model's joint 45 (white at alpha 1.0 fading to 0 over 60 frames) |
+| when `SQ_OPEN` ends | a **full-screen white flash**, which belongs to the `j_startback` layer itself |
 | then | a solid 3D **tunnel of concentric rings** with a bright white core, seen head-on |
 | at the same tick | the **title UI** (logo + "Press START button" + copyright) over the tunnel |
 
@@ -260,9 +260,10 @@ nodes stay degenerate (sequence scale 0, not drawn) until it elapses.
 
 **The traces are `j_startback` geometry** (see the title layer
 below): the ring and trace strips of that graph, not a separate graph or loader screen. Its animated parent
-groups carry **no scale keys and no keyframe before t≈2.0 s**, so the layer is static for the opening's first two seconds. The flash is
-`i_fadewn01`'s `SQ_WTIN60`,
-*not* the layer's one-frame node 895 `group9`, which is a different thing in a different model.
+groups carry **no scale keys and no keyframe before t≈2.0 s**, so the layer is static for the opening's first two seconds. The flash
+is the layer's own. The stage's Lua has a second one, `MODELCTRL i_fadewn01 GENERATE SQ_WTIN60`
+(`beAction2FADESET OUT _fadeTime=60 _fadeValue=1.0` on the fade model's joint 45: white at alpha 1.0 fading to 0 over
+60 frames), but runs it only where `SYSgetArea()` is 0; the USA build returns 1 and skips it.
 
 `i_fadewn01` is a family of full-screen fade actions: joint 45 is the white node and joint 5 the black
 node. `SQ_BLIN30` is `beAction2FADESET OUT` on joint 5 over 30 frames, the mirror of `SQ_WTIN60`. The
@@ -272,7 +273,7 @@ rest are the same pair at 0/30/60 frames (`BLOUT00/30/60`, `BLIN60`, `WTOUT00/60
 The title stage's own Lua (`lua/00-title-menus/04-title-screen_e806/`) is the driver and should be
 read before the controller: `004-layer-setup-sq-open.lua` runs `SQ_BLIN30` (the fade the title
 fades in from), `SETDEMOCAMERA "entry"`, `j_startback GENERATE SQ_OPEN`, waits on
-`ISSEQNAME SQ_OPEN ==0`, then `SQ_WTIN60` and `TITLE2 RUN`; `003-camera.lua` names the graphs the
+`ISSEQNAME SQ_OPEN ==0`, then `SQ_WTIN60` (area 0 only) and `TITLE2 RUN`; `003-camera.lua` names the graphs the
 stage loads (`FontTree DBBase mainstatuswin savecheckwin startback startlogo startmenu01
 startmenu02`).
 

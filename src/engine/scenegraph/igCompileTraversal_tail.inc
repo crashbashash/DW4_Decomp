@@ -399,7 +399,7 @@ int igCompileTraversal_TraverseGeometry(igCompileTraversal *self, igGeometry *ge
                 pushed = true;
             }
         }
-        FUN_001db720((igSorter *)self->_sorter, (igGeometry *)geometry, (igAttrStackManager *)self->_attrStack);
+        ((Gap::Sg::igSorter *)self->_sorter)->addGeometry((Gap::Sg::igGeometry *)geometry, (Gap::Sg::igAttrStackManager *)self->_attrStack);
         if (hasList) {
             ((Gap::Sg::igAttrStackManager *)self->_attrStack)->popAttr((Gap::Attrs::igAttr *)restore);
             ((Gap::Sg::igAttrStackManager *)self->_attrStack)->popAttr((igMetaObject *)((struct B_1b11b0 *)Gap::Attrs::igModelViewMatrixAttr::getClassMeta()));
@@ -972,7 +972,7 @@ int igCompiledGraph_Update(Gap::Sg::igCompiledGraph *graph, Gap::Sg::igCompileTr
         igObjectPool *objectPool = (igObjectPool *)traversal->_matrixObjectPool.p;
         int objectCount = graph->_moCount;
         for (i = 0; i < objectCount; i++) {
-            Gap::Core::igObject *object = (Gap::Core::igObject *)nextPooled(objectPool, (void *)igMatrixObject_Create);
+            Gap::Core::igObject *object = (Gap::Core::igObject *)nextPooled(objectPool, (void *)Gap::Utils::igMatrixObject::_instantiateFromPool);
             objects->append(object);
         }
         Gap::Attrs::igModelViewMatrixAttr *mvm = (Gap::Attrs::igModelViewMatrixAttr *)nextPooled((igObjectPool *)traversal->_matrixPool.p, (void *)Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool);

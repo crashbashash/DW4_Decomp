@@ -1,48 +1,49 @@
-igMetaObject *g_igGenericCapabilityManager_metaObject;
+namespace Gap {
+namespace Gfx {
 
-igObject *igGenericCapabilityManager_Create(igMemoryPoolView *pool) {
-    igGenericCapabilityManager_EnsureRegistered();
-    return igMetaObject_CreateInstance(g_igGenericCapabilityManager_metaObject, pool);
-}
+igMetaObject *igGenericCapabilityManager::_Meta;
 
-igMetaObject *igGenericCapabilityManager_GetMetaObject(void)
+igGenericCapabilityManager *igGenericCapabilityManager::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igGenericCapabilityManager_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igGenericCapabilityManager_EnsureRegistered();
-    return g_igGenericCapabilityManager_metaObject;
+    arkRegister();
+    return (igGenericCapabilityManager *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igGenericCapabilityManager_GetVTable(void) {
-    struct Obj_14f350 obj;
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igGenericCapabilityManager_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igGenericCapabilityManager_EnsureRegistered(void)
+igMetaObject *igGenericCapabilityManager::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igGenericCapabilityManager_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igGenericCapabilityManager_Register(void) {
+void *igGenericCapabilityManager::retrieveVTablePointer()
+{
+    igGenericCapabilityManager temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igGenericCapabilityManager::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igGenericCapabilityManager::arkRegisterInternal()
+{
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igGenericCapabilityManager_metaObject,
+        false,
+        &_Meta,
         Gap::Gfx::igCapabilityManager::arkRegisterInternal,
         Gap::Gfx::igCapabilityManager::getClassMeta,
-        igGenericCapabilityManager_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igGenericCapabilityManager",
-        8, /* instance size */
-        igGenericCapabilityManager_GetVTable,
+        sizeof(igGenericCapabilityManager),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igGenericCapabilityManager_GetMetaObjectFunction(void) {
-    igGenericCapabilityManager_GetMetaObject();
+}
 }
 

@@ -43,8 +43,8 @@ CallbackArray *igAttrStack::arkRegisterInternal()
     return igMetaObject_RegisterClass(
         false,
         &_Meta,
-        Gap::Core::igNonRefCountedObjectStack::arkRegisterInternal,
-        Gap::Core::igNonRefCountedObjectStack::getClassMeta,
+        Gap::Utils::igNonRefCountedObjectStack::arkRegisterInternal,
+        Gap::Utils::igNonRefCountedObjectStack::getClassMeta,
         (igMetaObjectCallback)getClassMetaSafe,
         "igAttrStack",
         sizeof(igAttrStack),

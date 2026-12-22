@@ -771,7 +771,7 @@ class Writer:
 
     def qualified(self, cls):
         lib = self.converted.get(cls)
-        return "Gap::%s::%s" % (lib, cls) if lib else cls
+        return "%s::%s" % (cxxscope.gap_namespace(lib), cls) if lib else cls
 
     def function(self, va, here=None):
         """The source spelling of a reference to the function at `va` from class `here`'s code."""
@@ -1533,7 +1533,7 @@ def render_fragment(written, converted, library):
            " */"]
     current = None
     for cls, lines in written:
-        ns = "Gap::%s" % converted[cls] if converted.get(cls) else None
+        ns = cxxscope.gap_namespace(converted[cls]) if converted.get(cls) else None
         if ns != current:
             if current:
                 out.extend(cxxscope.close_lines(current))

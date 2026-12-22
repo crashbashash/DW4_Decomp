@@ -1,72 +1,67 @@
-igMetaObject *g_igMatrixStack_metaObject;
-igMetaField *g_igMatrixStack_dataMetaField;
+namespace Gap {
+namespace Utils {
 
-igMetaObject *igMatrixStack_GetOrCreateMetaObject(void) {
-    if (g_igMatrixStack_metaObject == 0) {
-        g_igMatrixStack_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igMatrixStack_metaObject;
-}
+igMetaObject *igMatrixStack::_Meta;
+igMetaField *igMatrixStack::k_data;
 
-igMetaObject *igMatrixStack_GetMetaObject(void)
+igMetaObject *igMatrixStack::getClassTypeLazy()
 {
-    igMetaObject *g = g_igMatrixStack_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igMatrixStack_EnsureRegistered();
-    return g_igMatrixStack_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igMatrixStack_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igMatrixStack_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igMatrixStack_EnsureRegistered(void)
+igMetaObject *igMatrixStack::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igMatrixStack_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igMatrixStack_Register(void) {
+void *igMatrixStack::retrieveVTablePointer()
+{
+    igMatrixStack temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igMatrixStack::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igMatrixStack::arkRegisterInternal()
+{
     DataPumpLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igMatrixStack_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igDataList::arkRegisterInternal,
         Gap::Core::igDataList::getClassMeta,
-        igMatrixStack_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igMatrixStack",
-        0x14, /* instance size */
-        igMatrixStack_GetVTable,
-        igMatrixStack_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(igMatrixStack),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void igMatrixStack_GetMetaObjectFunction(void) {
-    igMatrixStack_GetMetaObject();
-}
+void igMatrixStack::arkRegisterInitialize()
+{
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
 
-void igMatrixStack_InitFields(void) {
-    int index;
-    void **found;
-    igMemoryRefMetaField *field;
-    igMetaObject *meta;
-
-    meta = g_igMatrixStack_metaObject;
-    found = (void **)igMetaObject_FindFieldByName(meta, "_data");
-    index = ((Gap::Core::__internalNonRefCountedObjectList *)meta->_metaFields)->find((Gap::Core::igObject *)found);
-    field = (igMemoryRefMetaField *)((igObjectDispatchView *)found)->CloneViaMetadata(1);
-    field->_memType = (int)Gap::Math::igMatrix44fMetaField::getMetaField();
-    field->_memSize = 0;
-    field->_externalEnumStorage = (int)&g_igMatrixStack_dataMetaField;
-    igMetaObject_FinalizeAndReplaceField(meta, index, (igMetaField *)field);
-    field->_refCount = (int)((int) (field->_refCount - 1));
-    if (((unsigned long long) ((long long) (int) field->_refCount << 0x29) >> 0x29) == 0) {
-        igObject_Destroy(field);
+    {
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_data");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igMemoryRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->_memType = (int)Gap::Math::igMatrix44fMetaField::getMetaField();
+        metaField->_memSize = 0;
+        metaField->_externalEnumStorage = (int)&k_data;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
     }
+}
+}
 }
 

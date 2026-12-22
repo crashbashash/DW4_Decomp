@@ -37,6 +37,7 @@ import re
 import sys
 
 sys.path.insert(0, "tools")
+from cxxscope import gap_namespace  # noqa: E402
 from typed_coverage import META_TO_C  # noqa: E402  (one source of truth for the mapping)
 
 # Natural size of each C type we emit, for the last field of a class (where no next
@@ -453,6 +454,8 @@ def converted_classes(converted, parent, layouts, members, bases=None):
     if any("igCompareFunction" in decl for cls in order for decl in members.get(cls, [])):
         # a list's comparison callback is the core library's typedef
         out.append("#include \"dw4/core/igCore.h\"")
+    if any(re.search(r"\bva_list\b", decl) for cls in order for decl in members.get(cls, [])):
+        out.append("#include <stdarg.h>")
     if any(re.search(r"\bigResult\b", decl) for cls in order for decl in members.get(cls, [])):
         # a member returning a status returns the core library's result class
         out.append("#include \"dw4/core/igResult.h\"")
@@ -472,16 +475,17 @@ def converted_classes(converted, parent, layouts, members, bases=None):
         out.append("#include \"dw4/core/igStringRef.h\"")
     out.append("namespace Gap {")
     for lib in sorted(set(converted.values())):
-        out.append("namespace %s { %s }" % (lib, " ".join("class %s;" % c for c in sorted(converted)
-                                                        if converted[c] == lib)))
-    out.extend("using %s::%s;" % (converted[c], c) for c in sorted(converted))
+        declared = " ".join("class %s;" % c for c in sorted(converted) if converted[c] == lib)
+        out.append(declared if lib == "Gap" else "namespace %s { %s }" % (lib, declared))
+    out.extend("using %s::%s;" % (converted[c], c) for c in sorted(converted) if converted[c] != "Gap")
     out.append("}")
     for cls in order:
         handle, nfields, size_note, size, placed = layouts[cls]
         lib = converted[cls]
         out.append("")
         out.append("namespace Gap {")
-        out.append("namespace %s {" % lib)
+        if lib != "Gap":
+            out.append("namespace %s {" % lib)
         out.append("/* handle 0x%06x, %d field(s), %s */" % (handle, nfields, size_note))
         if cls == "igObject":
             if not any(split_access(decl)[1].startswith(("virtual ", "inline virtual "))
@@ -512,9 +516,9 @@ def converted_classes(converted, parent, layouts, members, bases=None):
                 if include not in out:
                     # the kit's template over the parent, which reads the parent above
                     out[-3:-3] = [include, ""]
-                out.append("class %s : public Gap::%s::%s {" % (cls, converted[base], spelled))
+                out.append("class %s : public %s::%s {" % (cls, gap_namespace(converted[base]), spelled))
             else:
-                out.append("class %s : public Gap::%s::%s {" % (cls, converted[base], base))
+                out.append("class %s : public %s::%s {" % (cls, gap_namespace(converted[base]), base))
             out.append("public:")
             cursor = layouts[base][3]
             enums, class_rows = split_enum_rows(members.get(cls, []))
@@ -531,7 +535,8 @@ def converted_classes(converted, parent, layouts, members, bases=None):
         if cls != "igObject":
             out.extend(member_lines(class_rows, "public")[0])
         out.append("};")
-        out.append("}")
+        if lib != "Gap":
+            out.append("}")
         out.append("}")
         if cls == "igObject" and smart:
             out.append("#include \"dw4/core/igSmartPointer.h\"")

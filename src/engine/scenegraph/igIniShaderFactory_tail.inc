@@ -90,7 +90,7 @@ igStringRef igIniShaderFactory::getConfigurationFileName()
  * field copies the object's `_value` field. With a data-pump interface, a pump from the interface's
  * output into the same field joins the shader data's pumps, so the field keeps following it. */
 int igIniShaderFactory_SetFieldValue(Gap::Sg::igIniShaderFactory *self, Gap::Core::igObject *target, Gap::Core::igMetaField *field,
-                 Gap::Core::igObject *value, igDataPumpInterface *source) {
+                 Gap::Core::igObject *value, Gap::Utils::igDataPumpInterface *source) {
     if (field->isOfType(Gap::Core::igObjectRefMetaField::getClassMeta())) {
         if (value != 0 && !value->isOfType((igMetaObject *)((Gap::Core::igObjectRefMetaField *)field)->_metaObject)) {
             return 0;
@@ -109,19 +109,19 @@ int igIniShaderFactory_SetFieldValue(Gap::Sg::igIniShaderFactory *self, Gap::Cor
     }
     if (source != 0) {
         Gap::Core::igMetaField *output = source->getOutputField();
-        igSmartPointer<igDataPump> pump(igDataPump_Create(self->getMemoryPool()));
+        igSmartPointer<Gap::Utils::igDataPump> pump(Gap::Utils::igDataPump::_instantiateFromPool(self->getMemoryPool()));
         igMetaObject *fieldType = field->getMeta();
         /* as above, the answer is made a truth value before it is negated */
         if (((igMetaObject_IsOfType(output->getMeta(), fieldType) != 0) ^ 1) != 0) {
             return 0;
         }
-        igDataPump_SetDataPumpInterface(pump, igSmartPointer<igDataPumpInterface>(source, kRetainReference));
-        igDataPump_SetDestByFieldName(pump, igSmartPointer<Gap::Core::igObject>(target, kRetainReference), field->getFieldName());
+        pump->setDataPumpInterface(igSmartPointer<Gap::Utils::igDataPumpInterface>(source, kRetainReference));
+        pump->setDestByFieldName(igSmartPointer<Gap::Core::igObject>(target, kRetainReference), field->getFieldName());
         if (self->_data->getDataPumps() == 0) {
-            igSmartPointer<igDataPumpInfo> pumps(igDataPumpInfo_Create(self->getMemoryPool()));
+            igSmartPointer<Gap::Utils::igDataPumpInfo> pumps(Gap::Utils::igDataPumpInfo::_instantiateFromPool(self->getMemoryPool()));
             self->_data->setDataPumps(pumps);
         }
-        igDataPumpInfo_Append(self->_data->getDataPumps(), pump);
+        self->_data->getDataPumps()->append(pump);
     }
     return 1;
 }
@@ -176,7 +176,7 @@ bool igIniShaderFactory::readFieldValue(int objectSection, const char *fieldName
         igStringObj_Set(pumpName, value.p);
         appendText(pumpName, "_dataPump");
         igDataPumpInterface *pump = (igDataPumpInterface *)igObjectStringMap_GetObject(_data->_objectMappings, stringText(pumpName));
-        if (pump != 0 && isNotOfType(pump, g_igDataPumpInterface_metaObject)) {
+        if (pump != 0 && isNotOfType(pump, Gap::Utils::igDataPumpInterface::getClassMeta())) {
             pump = 0;
         }
         if (!igIniShaderFactory_SetFieldValue(this, instance, field, object, pump)) {

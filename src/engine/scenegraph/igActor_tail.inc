@@ -395,7 +395,7 @@ int igCommonTraversal_TraverseGeometry(igCommonTraversal *self, igGeometry *geom
         FUN_001419f0(blendList, (const float *)((char *)source + g_igVertexBlendMatrixListAttr_skeletonTransformMetaField->_offset),
                      (const float *)((char *)source + g_igVertexBlendMatrixListAttr_skeletonInverseTransformMetaField->_offset));
         for (int i = 0; i < count; i++) {
-            igMatrixObject *matrix = (igMatrixObject *)takePooled(matrixPool, (void *)igMatrixObject_Create);
+            igMatrixObject *matrix = (igMatrixObject *)takePooled(matrixPool, (void *)Gap::Utils::igMatrixObject::_instantiateFromPool);
             igMatrix44f_Copy(matrix->_m, (float *)((char *)matrixList(source)->get(i) + g_igMatrixObject_mMetaField->_offset));
             matrixList(blendList)->set(i, (Gap::Core::igObject *)matrix);
         }
@@ -413,7 +413,7 @@ int igCommonTraversal_TraverseGeometry(igCommonTraversal *self, igGeometry *geom
             pushedModelView = true;
         }
     }
-    FUN_001db720((igSorter *)self->_sorter, geometry, (igAttrStackManager *)self->_attrStack);
+    ((Gap::Sg::igSorter *)self->_sorter)->addGeometry((Gap::Sg::igGeometry *)geometry, (Gap::Sg::igAttrStackManager *)self->_attrStack);
     if (blended) {
         ((Gap::Sg::igAttrStackManager *)self->_attrStack)->popAttr((Gap::Attrs::igAttr *)blendList);
         ((Gap::Sg::igAttrStackManager *)self->_attrStack)->popAttr((Gap::Attrs::igAttr *)modelView);

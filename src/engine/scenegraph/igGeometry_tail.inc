@@ -197,7 +197,7 @@ int igIntersectTraversal_TraverseTransform(ModelTraversal *self, TraversalNode *
     ((Gap::Core::igObjectList *)self->nodes)->append((Gap::Core::igObject *)node);
     result = ((Gap::Sg::igIntersectTraversal *)self)->intersect((Gap::Sg::igNode *)node);
     if (result == 0) {
-        igMatrixStack_PushPreMultiply((igMatrixStack *)self->matrices, node->transform);
+        ((Gap::Utils::igMatrixStack *)self->matrices)->pushPreMultiply(node->transform);
         result = igTraversal_TraverseChildren((igTraversal *)(self), (igNode *)node);
         {
             MatrixStack *s = self->matrices;

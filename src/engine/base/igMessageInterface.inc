@@ -1,86 +1,71 @@
-igMetaObject *g_igMessageInterface_metaObject;
-igMetaField *g_igMessageInterface_messagesMetaField;
+namespace Gap {
+namespace Opt {
 
-igMetaObject *igMessageInterface_GetOrCreateMetaObject(void) {
-    if (g_igMessageInterface_metaObject == 0) {
-        g_igMessageInterface_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igMessageInterface_metaObject;
-}
+igMetaObject *igMessageInterface::_Meta;
+igMetaField *igMessageInterface::k_messages;
 
-igMetaObject *igMessageInterface_GetMetaObject(void)
+igMetaObject *igMessageInterface::getClassTypeLazy()
 {
-    igMetaObject *g = g_igMessageInterface_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        FUN_00226200();
-    return g_igMessageInterface_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igMessageInterface_GetVTable(void) {
-    struct W o;
-    int r;
-    struct Ref *p;
-    igObject_InitHeader((igObject *)&o);
-    o.vt = g_igMessageInterface_vtable;
-    *(int *)((char *)&o + 32) = 0;
-    r = *(int *)((char *)&o + g_objectSystem->vtableProbeOffset);
-    o.vt = g_igMessageInterface_vtable;
-    if (&*(int *)((char *)&o + 32) != 0) { p = *(struct Ref **)((char *)&o + 32); if (p != 0) { p->u.w = p->u.w - 1; if (p->u.b.cnt == 0) igObject_Destroy((igObject *)p); } }
-    return r;
-}
-
-void FUN_00226200(void)
+igMetaObject *igMessageInterface::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit((igMetaObjectRegisterFunction)igMessageInterface_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igMessageInterface_callbackList[] = { FUN_00226420, 0 };
+void *igMessageInterface::retrieveVTablePointer()
+{
+    igMessageInterface temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igMessageInterface_Register(void) {
+void igMessageInterface::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igMessageInterface::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Opt::igMessageList::arkRegister, 0 };
+
     BaseLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igMessageInterface_metaObject,
-        (igMetaObjectRegisterFunction)igInterface_Register,
-        (igMetaObjectGetFunction)igInterface_GetPublishedMetaObject,
-        igMessageInterface_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Opt::igInterface::arkRegisterInternal,
+        Gap::Opt::igInterface::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igMessageInterface",
-        0x24, /* instance size */
-        igMessageInterface_GetVTable,
-        &igMessageInterface_InitFields,
-        0, /* extra callback item */
-        (igMetaObjectCallback *)g_igMessageInterface_callbackList /* callback list */
+        sizeof(igMessageInterface),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void igMessageInterface_GetMetaObjectFunction(void) {
-    igMessageInterface_GetMetaObject();
+void igMessageInterface::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_messages" };
+    static igMetaField **enumStorage[] = { &k_messages };
+    static int offsets[] = { 32 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Opt::igMessageList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igMessageInterface_ctorTable[] = {
-    (FieldFactory)igObjectRefMetaField_Create,
-};
-static const char *g_igMessageInterface_fieldTable[] = {
-    "_messages",
-};
-static igMetaField **g_igMessageInterface_fieldHandles[] = {
-    &g_igMessageInterface_messagesMetaField,
-};
-static int g_igMessageInterface_fieldOffsets[] = {
-    32,
-};
-
-void igMessageInterface_InitFields(void) {
-    int base;
-    void *field;
-    igMetaObject *meta;
-
-    meta = g_igMessageInterface_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_igMessageInterface_ctorTable, 1);
-    field = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)field)->_metaObject = (int)igMessageList_GetOrCreateMetaObject();
-    ((igRefMetaField *)field)->_construct = 1;
-    igMetaObject_NameFields(meta, g_igMessageInterface_fieldTable, g_igMessageInterface_fieldHandles, g_igMessageInterface_fieldOffsets, base);
+}
 }
 

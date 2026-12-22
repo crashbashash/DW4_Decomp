@@ -328,7 +328,7 @@ void FUN_001c03a0(DepthOfFieldNode *arg0, A1_1c03a0 *arg1) {
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562690[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005626c0[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005626d8[0]);
-                FUN_001db720((igSorter *)arg1->f68, (igGeometry *)DAT_00562678[0], (igAttrStackManager *)s0);
+                ((Gap::Sg::igSorter *)arg1->f68)->addGeometry((Gap::Sg::igGeometry *)DAT_00562678[0], (Gap::Sg::igAttrStackManager *)s0);
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_005626d8[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_005626c0[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562690[0]);

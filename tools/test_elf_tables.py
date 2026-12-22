@@ -192,6 +192,27 @@ class Tables(unittest.TestCase):
         self.assertEqual(run.call_count, 2)
         self.same_as_readelf(path)
 
+    def test_an_object_left_to_readelf_costs_one_run(self):
+        """MWCC pads the name of a static initializer with blanks: readelf prints it, and every section's question about
+        the object is answered from that one text."""
+        path = self.write(build_object([TEXT, TEXT], [NULL_SYMBOL, ("x", 0, 0, 0x10, 0, 0), (".p__sinit_a.cpp  ", 0, 0, 0x10, 0, 1)],
+                                       {1: [(4, verify.R_26, 1, 0), (8, verify.R_32, 2, 0)], 2: [(12, verify.R_26, 1, 0)]}))
+        at = [header[4] for name, header in verify.elf_section_headers(path) if name == ".rel.text"]
+        text = "".join("Relocation section '.rel.text' at offset 0x%x contains 1 entry:\n"
+                       " Offset     Info    Type                Sym. Value  Symbol's Name\n%s\n" % row for row in zip(at, [
+                           "00000004  00000104 R_MIPS_26             00000000   x\n"
+                           "00000008  00000202 R_MIPS_32             00000000   .p__sinit_a.cpp  \n",
+                           "0000000c  00000104 R_MIPS_26             00000000   x\n"]))
+        with mock.patch.object(verify.subprocess, "run") as run:
+            run.return_value.stdout = text
+            rows = [verify.object_relocs(path, target) for target in (1, 2, 3, None)]
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(rows[0], [(".text", 4, verify.R_26, "x", 0), (".text", 8, verify.R_32, ".p__sinit_a.cpp", 0)])
+        self.assertEqual(rows[1], [(".text", 12, verify.R_26, "x", 0)])
+        self.assertEqual(rows[2], [])
+        self.assertEqual(rows[3], rows[0] + rows[1])
+        self.same_as_readelf(path)
+
     def test_an_object_rewritten_in_place_is_read_again(self):
         path = self.write(build_object([TEXT], [NULL_SYMBOL, ("x", 0, 0, 0x10, 0, 0)],
                                        {1: [(0, verify.R_LITERAL, 1, 0)]}))

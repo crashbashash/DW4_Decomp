@@ -3,7 +3,6 @@
 
 #include "dw4/p2/p2core.h"
 #include "dw4/p2/p2dma.h"
-#include "dw4/p2/psx2ParticleFormat.h"
 
 #ifdef __cplusplus
 extern "C" {

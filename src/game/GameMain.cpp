@@ -321,10 +321,10 @@ extern "C" void GameMain_RegisterEngineClasses(void) {
     Gap::Attrs::igFogStateAttr::arkRegister();
     Gap::Attrs::igDepthStateAttr::arkRegister();
     Gap::Core::igLongList::arkRegister();
-    igVec3fList_EnsureRegistered();
+    Gap::Math::igVec3fList::arkRegister();
     Gap::Sg::igGroup::arkRegister();
     Gap::Sg::igTransformSequence1_5::arkRegister();
-    igQuaternionfList_EnsureRegistered();
+    Gap::Math::igQuaternionfList::arkRegister();
     Gap::Attrs::igAlphaFunctionAttr::arkRegister();
     Gap::Sg::igBillboard::arkRegister();
     Gap::Attrs::igNormalizeNormalsStateAttr::arkRegister();

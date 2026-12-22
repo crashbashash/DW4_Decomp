@@ -26,7 +26,7 @@ void beWaterMoveData::arkRegister()
 
 CallbackArray *beWaterMoveData::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igVec3fList_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Math::igVec3fList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -56,7 +56,7 @@ void beWaterMoveData::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 3);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)igVec3fList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igVec3fList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

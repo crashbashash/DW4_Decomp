@@ -1,43 +1,44 @@
-igMetaObject *g_igDataPumpInterface_metaObject;
+namespace Gap {
+namespace Utils {
 
-igMetaObject *igDataPumpInterface_GetOrCreateMetaObject(void) {
-    if (g_igDataPumpInterface_metaObject == 0) {
-        g_igDataPumpInterface_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igDataPumpInterface_metaObject;
-}
+igMetaObject *igDataPumpInterface::_Meta;
 
-igMetaObject *igDataPumpInterface_GetMetaObject(void)
+igMetaObject *igDataPumpInterface::getClassTypeLazy()
 {
-    igMetaObject *g = g_igDataPumpInterface_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igDataPumpInterface_EnsureRegistered();
-    return g_igDataPumpInterface_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-void igDataPumpInterface_EnsureRegistered(void)
+igMetaObject *igDataPumpInterface::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igDataPumpInterface_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igDataPumpInterface_Register(void) {
+void igDataPumpInterface::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igDataPumpInterface::arkRegisterInternal()
+{
     DataPumpLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igDataPumpInterface_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igDataPumpInterface_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igDataPumpInterface",
-        8, /* instance size */
+        sizeof(igDataPumpInterface),
         0,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igDataPumpInterface_GetMetaObjectFunction(void) {
-    igDataPumpInterface_GetMetaObject();
+}
 }
 

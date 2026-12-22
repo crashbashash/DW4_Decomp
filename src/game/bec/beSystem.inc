@@ -92,7 +92,7 @@ void beSystem_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beSystem_Register);
 }
 
-static igMetaObjectCallback g_beSystem_callbackList[] = { igRandomNumber_EnsureRegistered, igStringRefList_EnsureRegistered, Gap::Core::igDirectory::arkRegister, igStringObj_EnsureRegistered, Gap::Core::igInfoList::arkRegister, Gap::Sg::igGroup::arkRegister, 0 };
+static igMetaObjectCallback g_beSystem_callbackList[] = { Gap::Utils::igRandomNumber::arkRegister, igStringRefList_EnsureRegistered, Gap::Core::igDirectory::arkRegister, igStringObj_EnsureRegistered, Gap::Core::igInfoList::arkRegister, Gap::Sg::igGroup::arkRegister, 0 };
 
 CallbackArray *beSystem_Register(void) {
     BecLibrary_MarkRegistered();
@@ -244,7 +244,7 @@ void beSystem_InitFields(void) {
     igMetaObject_CreateFields(meta, g_beSystem_ctorTable, 0x1A);
     ((Gap::Core::igFloatMetaField *)(igMetaObject_GetFieldAt(meta, base + 3)))->setDefault(1.0f);
     random = (void *)(igMetaObject_GetFieldAt(meta, base + 7));
-    ((igObjectRefMetaField *)random)->_metaObject = (int)igRandomNumber_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)random)->_metaObject = (int)Gap::Utils::igRandomNumber::getClassTypeLazy();
     ((igRefMetaField *)random)->_construct = 1;
     readFileList = (void *)(igMetaObject_GetFieldAt(meta, base + 8));
     ((igObjectRefMetaField *)readFileList)->_metaObject = (int)igStringRefList_GetOrCreateMetaObject();

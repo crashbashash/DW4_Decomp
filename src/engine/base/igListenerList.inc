@@ -1,46 +1,45 @@
-igMetaObject *g_igListenerList_metaObject;
+namespace Gap {
+namespace Opt {
 
-igMetaObject *igListenerList_GetMetaObject(void)
+igMetaObject *igListenerList::_Meta;
+
+igMetaObject *igListenerList::getClassTypeSafe()
 {
-    igMetaObject *g = g_igListenerList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        FUN_002271d0();
-    return g_igListenerList_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igListenerList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igListenerList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void FUN_002271d0(void)
+void *igListenerList::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit((igMetaObjectRegisterFunction)igListenerList_Register);
+    igListenerList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_igListenerList_callbackList[] = { FUN_002272f0, 0 };
+void igListenerList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *igListenerList_Register(void) {
+CallbackArray *igListenerList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Opt::igListenerBase::arkRegister, 0 };
+
     BaseLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igListenerList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igListenerList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igListenerList",
-        0x14, /* instance size */
-        igListenerList_GetVTable,
+        sizeof(igListenerList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igListenerList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void igListenerList_GetMetaObjectFunction(void) {
-    igListenerList_GetMetaObject();
+}
 }
 

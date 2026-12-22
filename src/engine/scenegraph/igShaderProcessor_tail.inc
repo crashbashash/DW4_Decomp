@@ -24,13 +24,13 @@ void igIniShaderFactory::addUserParameters(igDriverDatabase *driverDB, igObjectS
     igSmartPointer< ::igStringObj> text((::igStringObj *)igStringObj_Create((int)getMemoryPool()));
     for (int i = 0; i < igObjectStringMap_GetCount(userParameters); i++) {
         igObject *value = (igObject *)igObjectStringMap_GetObjectAt(userParameters, i);
-        if (value->isOfType(igIntObject_GetMetaObject())) {
+        if (value->isOfType(Gap::Utils::igIntObject::getClassTypeSafe())) {
             igStringObj_SetInt((int)text.p, ((igIntObject *)(void *)value)->_value, "%d");
             igDriverDatabase_SetSubProperty(driverDB, DRIVER_PROPERTY_USER_INT, (const char *)igObjectStringMap_GetNameAt(userParameters, i), stringText(text));
-        } else if (value->isOfType(igFloatObject_GetMetaObject())) {
+        } else if (value->isOfType(Gap::Utils::igFloatObject::getClassTypeSafe())) {
             igStringObj_SetFloat((int)text.p, "%f", ((igFloatObject *)(void *)value)->_value);
             igDriverDatabase_SetSubProperty(driverDB, DRIVER_PROPERTY_USER_FLOAT, (const char *)igObjectStringMap_GetNameAt(userParameters, i), stringText(text));
-        } else if (value->isOfType(igBoolObject_GetMetaObject())) {
+        } else if (value->isOfType(Gap::Utils::igBoolObject::getClassTypeSafe())) {
             igStringObj_SetBool((int)text.p, ((igBoolObject *)(void *)value)->_value, 0);
             igDriverDatabase_SetSubProperty(driverDB, DRIVER_PROPERTY_USER_BOOL, (const char *)igObjectStringMap_GetNameAt(userParameters, i), stringText(text));
         }

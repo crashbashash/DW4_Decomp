@@ -1,53 +1,52 @@
-igMetaObject *g_igDataPumpList_metaObject;
+namespace Gap {
+namespace Utils {
 
-igMetaObject *igDataPumpList_GetOrCreateMetaObject(void) {
-    if (g_igDataPumpList_metaObject == 0) {
-        g_igDataPumpList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igDataPumpList_metaObject;
-}
+igMetaObject *igDataPumpList::_Meta;
 
-igMetaObject *igDataPumpList_GetMetaObject(void)
+igMetaObject *igDataPumpList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igDataPumpList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igDataPumpList_EnsureRegistered();
-    return g_igDataPumpList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igDataPumpList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igDataPumpList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igDataPumpList_EnsureRegistered(void)
+igMetaObject *igDataPumpList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igDataPumpList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igDataPumpList_callbackList[] = { igDataPump_EnsureRegistered, 0 };
+void *igDataPumpList::retrieveVTablePointer()
+{
+    igDataPumpList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igDataPumpList_Register(void) {
+void igDataPumpList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igDataPumpList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Utils::igDataPump::arkRegister, 0 };
+
     DataPumpLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igDataPumpList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igDataPumpList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igDataPumpList",
-        0x14, /* instance size */
-        igDataPumpList_GetVTable,
+        sizeof(igDataPumpList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igDataPumpList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void igDataPumpList_GetMetaObjectFunction(void) {
-    igDataPumpList_GetMetaObject();
+}
 }
 

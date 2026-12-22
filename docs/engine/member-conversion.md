@@ -703,10 +703,10 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    (its `igImageConvert` statics are the generic ones), so the names are DW4's own, spelled `<source>_To_<target>`
    after the format pair of the `getConversionFn`/`getPackConversionFn` case that returns each (`pal_8_To_rgba_8888`
    reads the palette `misc` points at; `rgb_888_To_rgba_8888` and `rgb_888_To_rgba_5551` read an optional alpha byte
-   from `misc`; X_8 and X_4 targets are the kit's `pal_8` and `pal_4`). Three entries stay free and cast:
-   `thunk_memcpy` (0x16fd40, LA_44_8 to X_8, the libc thunk itself), and the functions at 0x16fe00 and 0x16fe20 (L_8
-   to X_8 and A_8 to X_8), two identical `if (dest != source) memmove(dest, source, n)` bodies the kit's names do not
-   settle. The kit's `copy_8_to_8` and `copy_4_to_4` (igImageUtils.h, under
+   from `misc`; X_8 and X_4 targets are the kit's `pal_8` and `pal_4`). `la_44_To_pal_8`,
+   `luminance_8_To_pal_8` and `alpha_8_To_pal_8` follow the same rule, though their bodies only copy: the first is a
+   jump to `memcpy`, the other two share one `if (dest != source) memmove(dest, source, nSample)` body and are told
+   apart by the pair that returns them. The kit's `copy_8_to_8` and `copy_4_to_4` (igImageUtils.h, under
    `IG_GFX_IMAGECONVERT_PAL_TO_TILED_SUPPORT`) are not told apart by the tables: both bodies copy `nSample` bytes and
    both are returned for 8-bit pairs, while no table returns a function for X_4 to X_4. Open: which of the two, if
    either, is `copy_8_to_8`.
@@ -795,11 +795,13 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    (an `igTNonRefCountedObjectList`: retail's slot 12 is the non-counted list's `userPreWrite`) and pool are converted.
    `igAttrStack` derives from `igNonRefCountedObjectStack` (retail's DataPump library, an igDataList whose `_data` is
    a non-counted object reference and whose `trimCapacity` trims to the count in four-byte elements; spec
-   scratch/SgPools/specs/stack.py), which is converted in `Gap::Core`: the kit declares its stacks under igCore
-   (igCore/igObjectStack.h) and no retail string names the namespace of the DataPump classes, so this is medium
-   confidence. Open: whether the rest of the DataPump library (`igLongStack`, `igMatrixStack`, `igDataPump`) is igCore's
-   too. Retail's copies of the stack's `getClassMeta` and `getMeta` (0x1462f0, 0x149370) are linked in the window-input
-   unit, so that unit keeps them as C definitions reading `getClassMeta()`, as attrs does for igNamedObject.
+   scratch/SgPools/specs/stack.py). The kit declares its stacks and the data pump classes under igUtils
+   (igUtils/igObjectStack.h, igDataPump.h), so the whole DataPump library is `Gap::Utils`: `igNonRefCountedObjectStack`,
+   `igLongStack`, `igMatrixStack`, the random numbers, the value objects, `igDataPump` and its manager, info and lists.
+   The Base library is `Gap::Opt` (kit igOpt/), `igIterateGraph` included: the kit has it under igSg, but retail
+   registers it here. Retail's copies of the stack's `getClassMeta` and `getMeta` (0x1462f0, 0x149370) are linked in
+   the window-input unit, so that unit keeps them as C definitions reading `getClassMeta()`, as attrs does for
+   igNamedObject.
    `igSorter` is converted (spec scratch/SgSorter/specs/sorter.py: twenty-five typed smart-pointer fields; slots 21-22
    are the kit's `getOutput(igAttrStackManager *)`, which returns `_dlist`, and `reset`, which empties the lists). The igSmartPointer<T> constructors and
    destructors its `retrieveVTablePointer` temporary needs are the compiler's template copies; the C-named stand-ins
@@ -955,6 +957,12 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
   (`sony_libkernl_exit`) without `--source`; its row stays as it was and still verifies. A start the present row
   places (`0x37a600`, which three duplicate smart-pointer destructors fit) is its name's alone: the other
   byte-identical destructors stay duplicates, and those rows regenerate unchanged.
+
+### Maths lists
+
+`igVec3fList` and `igQuaternionfList` are converted in `Gap::Math` over the kit's `igTDataList<T>` (alchemy-kit_202309
+igMath/igVec3fList.h); the quaternion list's elements are `igVec4f`, the type its `_data` registers. igVec3fList's
+vtable and inline copies (`getMeta`, `getElementSize`, `trimCapacity`) are the attrs unit's in retail and stay C there.
 
 ### Scenegraph leaf classes (SgRest)
 

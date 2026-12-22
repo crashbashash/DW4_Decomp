@@ -32,7 +32,7 @@ void igTransientShaderData::arkRegister()
 
 CallbackArray *igTransientShaderData::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igAttrListList::arkRegister, igDataPumpInfo_EnsureRegistered, Gap::Sg::igNodeListList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igAttrListList::arkRegister, Gap::Utils::igDataPumpInfo::arkRegister, Gap::Sg::igNodeListList::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -86,7 +86,7 @@ void igTransientShaderData::arkRegisterInitialize()
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_dataPumps");
         int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
         metaField = (igObjectRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
-        metaField->_metaObject = (int)igDataPumpInfo_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igDataPumpInfo::getClassTypeLazy();
         metaField->setDefault(0);
         metaField->_persistent = 0;
         metaField->_externalEnumStorage = (int)&k_dataPumps;

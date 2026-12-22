@@ -301,17 +301,12 @@ void FUN_00189b10(void);
 
 class DW4VC_84_1 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual int vX(int); };
 
-igMetaObject *igQuaternionfList_GetMetaObject(void);
 
-extern int g_igQuaternionfList_vtable[4];
 
-CallbackArray *igQuaternionfList_Register(void);
-void igQuaternionfList_GetMetaObjectFunction(void);
 
 extern int igQuaternionfList_InitFields_00189d80[4];
 
 
-void FUN_00189d80(void);
 void igVec4ucList_EnsureRegistered(void);
 igMetaObject *igVec4ucList_GetMetaObject(void);
 
@@ -325,17 +320,12 @@ extern int igVec4ucList_InitFields_00189fa0[4];
 
 
 void FUN_00189fa0(void);
-igMetaObject *igVec3fList_GetMetaObject(void);
 
-extern int g_igVec3fList_vtable[4];
 
-CallbackArray *igVec3fList_Register(void);
-void igVec3fList_GetMetaObjectFunction(void);
 
 extern int igVec3fList_InitFields_0018a210[4];
 
 
-void FUN_0018a210(void);
 void igVec2fList_EnsureRegistered(void);
 igMetaObject *igVec2fList_GetMetaObject(void);
 
@@ -631,7 +621,6 @@ void FUN_00190f50(float *arg0, const float *arg1, float fparg0);
 #include "dw4/maths/igVec3fMetaField.h"
 #include "dw4/maths/igVec4f.h"
 #include "dw4/maths/igVec4fMetaField.h"
-#include "dw4/scenegraph/igQuaternionfList.h"
 #include "dw4/maths/igVolume.h"
 
 extern "C" {

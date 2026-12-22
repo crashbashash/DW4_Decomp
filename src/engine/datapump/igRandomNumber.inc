@@ -1,47 +1,51 @@
-igMetaObject *g_igRandomNumber_metaObject;
+namespace Gap {
+namespace Utils {
 
-igMetaObject *igRandomNumber_GetOrCreateMetaObject(void) {
-    if (g_igRandomNumber_metaObject == 0) {
-        g_igRandomNumber_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igRandomNumber_metaObject;
-}
+igMetaObject *igRandomNumber::_Meta;
 
-igMetaObject *igRandomNumber_GetMetaObject(void)
+igMetaObject *igRandomNumber::getClassTypeLazy()
 {
-    igMetaObject *g = g_igRandomNumber_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igRandomNumber_EnsureRegistered();
-    return g_igRandomNumber_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-void igRandomNumber_EnsureRegistered(void)
+igMetaObject *igRandomNumber::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igRandomNumber_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igRandomNumber_Register(void) {
+void igRandomNumber::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igRandomNumber::arkRegisterInternal()
+{
     DataPumpLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igRandomNumber_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igRandomNumber_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igRandomNumber",
-        8, /* instance size */
+        sizeof(igRandomNumber),
         0,
-        igRandomNumber_SetAbstractProxy,
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void igRandomNumber_GetMetaObjectFunction(void) {
-    igRandomNumber_GetMetaObject();
-}
+void igRandomNumber::arkRegisterInitialize()
+{
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
 
-void igRandomNumber_SetAbstractProxy(void) {
-    g_igRandomNumber_metaObject->_abstractProxy = (int)&igMersenneTwisterRandomNumber_GetMetaObjectFunction;
+    *(void (**)())&metaObject->_abstractProxy = (void (*)())Gap::Utils::igMersenneTwisterRandomNumber::getClassMetaSafe;
+}
+}
 }
 

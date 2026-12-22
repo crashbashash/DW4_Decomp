@@ -291,7 +291,7 @@ def scan(src_dir="src", symbols="config/SLUS-20836/symbols.txt", unit_objects=No
                 # A stock file can hold a definition its build compiles out (pngrutil.c's WinCE
                 # strtod). Its unit row names what it really defines, so such a name stays with
                 # the source that owns it.
-                if os.sep + "third_party" + os.sep in path and name in out:
+                if os.sep + "third_party" + os.sep in path and name in out and name not in members:
                     continue
                 # a member is read under its bare name (`void *igObject::malloc(int) const`); the C
                 # function of that name (newlib's malloc) is the symbol, so it keeps the name
@@ -304,13 +304,17 @@ def scan(src_dir="src", symbols="config/SLUS-20836/symbols.txt", unit_objects=No
                     if member:
                         continue
                     members.discard(name)
+                    shared.discard(name)    # shared by members only: the C function has it to itself
                     out[name] = path
                     continue
                 # within one file these are `#ifdef` alternatives; a real clash fails to compile
                 if out.get(name, path) != path:
                     # two stock files may each keep a `static` of one name: the unit row says
                     # which is the retail function, and a name retail lacks belongs to neither
-                    if not unitobjects.is_shared_static(name, symbols, unit_objects):
+                    # nor are two members that share a retail C name (libc's fflush): each is found
+                    # by its `Class::method` key
+                    if not (member and name in members) and \
+                            not unitobjects.is_shared_static(name, symbols, unit_objects):
                         raise ValueError("%s defines %s, already defined in %s"
                                          % (path, name, out[name]))
                     shared.add(name)

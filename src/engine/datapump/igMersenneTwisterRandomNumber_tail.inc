@@ -1,79 +1,62 @@
-igMetaObject *g_igMersenneTwisterRandomNumber_metaObject;
-igMetaField *g_igMersenneTwisterRandomNumber_mtiMetaField;
-igMetaField *g_igMersenneTwisterRandomNumber_mtMetaField;
+namespace Gap {
+namespace Utils {
 
-igMetaObject *igMersenneTwisterRandomNumber_GetMetaObject(void)
+igMetaObject *igMersenneTwisterRandomNumber::_Meta;
+igMetaField *igMersenneTwisterRandomNumber::k_mti;
+igMetaField *igMersenneTwisterRandomNumber::k_mt;
+
+igMetaObject *igMersenneTwisterRandomNumber::getClassTypeSafe()
 {
-    unsigned char ready;
-    if (g_igMersenneTwisterRandomNumber_metaObject != 0) {
-        ready = (g_igMersenneTwisterRandomNumber_metaObject->_validity & 4) != 0;
-        if (ready != 0) goto done;
-    }
-    igMersenneTwisterRandomNumber_EnsureRegistered();
-done:
-    return g_igMersenneTwisterRandomNumber_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igMersenneTwisterRandomNumber_GetVTable(void) {
-    struct Obj_1e45e0 obj;
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igMersenneTwisterRandomNumber_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igMersenneTwisterRandomNumber_EnsureRegistered(void)
+void *igMersenneTwisterRandomNumber::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igMersenneTwisterRandomNumber_Register);
+    igMersenneTwisterRandomNumber temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igMersenneTwisterRandomNumber_Register(void) {
+void igMersenneTwisterRandomNumber::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igMersenneTwisterRandomNumber::arkRegisterInternal()
+{
     DataPumpLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igMersenneTwisterRandomNumber_metaObject,
-        igRandomNumber_Register,
-        igRandomNumber_GetPublishedMetaObject,
-        igMersenneTwisterRandomNumber_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Utils::igRandomNumber::arkRegisterInternal,
+        Gap::Utils::igRandomNumber::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igMersenneTwisterRandomNumber",
-        0x9CC, /* instance size */
-        igMersenneTwisterRandomNumber_GetVTable,
-        &igMersenneTwisterRandomNumber_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(igMersenneTwisterRandomNumber),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-igMetaObject *igRandomNumber_GetPublishedMetaObject(void) {
-    return g_igRandomNumber_metaObject;
+void igMersenneTwisterRandomNumber::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntArrayMetaField::_instantiateFromPool };
+    static const char *names[] = { "_mti", "_mt" };
+    static igMetaField **enumStorage[] = { &k_mti, &k_mt };
+    static int offsets[] = { 8, 12 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igUnsignedIntArrayMetaField *metaField = (igUnsignedIntArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_num = 624;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igMersenneTwisterRandomNumber_ctorTable[] = {
-    igIntMetaField_Create,
-    igUnsignedIntArrayMetaField_Create,
-};
-static const char *g_igMersenneTwisterRandomNumber_fieldTable[] = {
-    "_mti",
-    "_mt",
-};
-static igMetaField **g_igMersenneTwisterRandomNumber_fieldHandles[] = {
-    &g_igMersenneTwisterRandomNumber_mtiMetaField,
-    &g_igMersenneTwisterRandomNumber_mtMetaField,
-};
-static int g_igMersenneTwisterRandomNumber_fieldOffsets[] = {
-    8,
-    12,
-};
-
-void igMersenneTwisterRandomNumber_InitFields(void) {
-    igMetaObject *meta;
-    int firstField;
-    struct F *f;
-
-    meta = g_igMersenneTwisterRandomNumber_metaObject;
-    firstField = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igMersenneTwisterRandomNumber_ctorTable, 2);
-    f = (struct F *)igMetaObject_GetFieldAt((igMetaObject *)meta, firstField + 1);
-    f->f52 = 0x270;
-    igMetaObject_NameFields((igMetaObject *)meta, g_igMersenneTwisterRandomNumber_fieldTable, g_igMersenneTwisterRandomNumber_fieldHandles, g_igMersenneTwisterRandomNumber_fieldOffsets, firstField);
+}
 }
 

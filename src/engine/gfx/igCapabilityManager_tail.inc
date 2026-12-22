@@ -1,7 +1,7 @@
 namespace Gap {
 namespace Gfx {
 
-void igCapabilityManager::detectDriverDatabaseProperties(igDriverDatabase *arg1) {
+void igCapabilityManager::detectDriverDatabaseProperties(igDriverDatabase *driverDB) {
     int capabilityIds[27] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27 };
     const char *capabilityNames[27] = {
         "IG_GFX_CAPABILITY_MAX_SIZE_X",
@@ -32,11 +32,11 @@ void igCapabilityManager::detectDriverDatabaseProperties(igDriverDatabase *arg1)
         "IG_GFX_CAPABILITY_HARDWARE_PIXEL_SHADER_SUPPORT_MAX_MAJOR_VERSION",
         "IG_GFX_CAPABILITY_HARDWARE_PIXEL_SHADER_SUPPORT_MAX_MINOR_VERSION",
     };
-    char sp50[128];
+    char value[128];
     int i;
     for (i = 0; i < 27; i++) {
-        sprintf(sp50, "%d", ((V *)this)->vX(capabilityIds[i]));
-        igDriverDatabase_SetSubProperty((igDriverDatabase *)arg1, DRIVER_PROPERTY_GFX_CAPABILITY, capabilityNames[i], sp50);
+        sprintf(value, "%d", getCapability((IG_GFX_CAPABILITY)capabilityIds[i]));
+        igDriverDatabase_SetSubProperty(driverDB, DRIVER_PROPERTY_GFX_CAPABILITY, capabilityNames[i], value);
     }
 }
 }

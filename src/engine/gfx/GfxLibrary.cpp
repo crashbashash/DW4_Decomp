@@ -127,7 +127,6 @@
 #include "src/engine/gfx/igPrimLengthArray1_1_tail3.inc"
 #include "src/engine/gfx/igParticleArray_tail3.inc"
 #include "src/engine/gfx/ParticleArray_tail4.inc"
-#include "src/engine/gfx/igGenericCapabilityManager_tail2.inc"
 #include "src/engine/gfx/igClut_tail2.inc"
 #include "src/engine/gfx/igPsx2IndexArray_tail2.inc"
 #include "src/engine/gfx/igPsx2LongList_tail.inc"

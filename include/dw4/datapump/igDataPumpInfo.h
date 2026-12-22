@@ -11,9 +11,6 @@ extern "C" {
 
 extern struct igMetaObject *g_igDataPumpInfo_metaObject;
 
-void igDataPumpInfo_EnsureRegistered(void);
-struct igDataPumpInfo *igDataPumpInfo_Create(struct igMemoryPoolView *pool);
-struct igMetaObject *igDataPumpInfo_GetOrCreateMetaObject(void);
 
 #ifdef __cplusplus
 }

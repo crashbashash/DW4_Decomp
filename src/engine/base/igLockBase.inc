@@ -1,36 +1,37 @@
-igMetaObject *g_igLockBase_metaObject;
+namespace Gap {
+namespace Opt {
 
-igMetaObject *igLockBase_GetMetaObject(void)
+igMetaObject *igLockBase::_Meta;
+
+igMetaObject *igLockBase::getClassTypeSafe()
 {
-    igMetaObject *g = g_igLockBase_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        FUN_00226be0();
-    return g_igLockBase_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-void FUN_00226be0(void)
+void igLockBase::arkRegister()
 {
-    igMetaObject_RunStaticInit((igMetaObjectRegisterFunction)igLockBase_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *igLockBase_Register(void) {
+CallbackArray *igLockBase::arkRegisterInternal()
+{
     BaseLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igLockBase_metaObject,
-        (igMetaObjectRegisterFunction)igInterfaced_Register,
-        (igMetaObjectGetFunction)igInterfaced_GetPublishedMetaObject,
-        igLockBase_GetMetaObjectFunction,
+        true,
+        &_Meta,
+        Gap::Opt::igInterfaced::arkRegisterInternal,
+        Gap::Opt::igInterfaced::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igLockBase",
-        0x20, /* instance size */
+        sizeof(igLockBase),
         0,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igLockBase_GetMetaObjectFunction(void) {
-    igLockBase_GetMetaObject();
+}
 }
 

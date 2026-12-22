@@ -51,10 +51,10 @@ void igPsx2VisualContext::initializeLighting() {
     if (material != 0) igPsx2VisualContext_ResetMaterial(material);
     _currentMaterial = (int)material;
     igPsx2VisualContext_ResetMaterial((p2Material *)_currentMaterial);
-    DAT_00560850[0] = getCapability(IG_GFX_CAPABILITY_MAX_LIGHTS);
-    DAT_00560858[0] = (int *)((igMemoryPoolView *)this->getInternalMemoryPool())->Allocate(DAT_00560850[0] * 4);
-    for (i = 0; i < DAT_00560850[0]; i++) {
-        DAT_00560858[0][i] = -1;
+    g_maxLights = getCapability(IG_GFX_CAPABILITY_MAX_LIGHTS);
+    g_activeLights = (int *)((igMemoryPoolView *)this->getInternalMemoryPool())->Allocate(g_maxLights * 4);
+    for (i = 0; i < g_maxLights; i++) {
+        g_activeLights[i] = -1;
     }
     igMatrix44f_SetIdentity(g_gfxIdentityMatrix.m);
 }
@@ -73,7 +73,7 @@ void igPsx2VisualContext::uninitializeLighting(int keepStorage) {
         pool = (igPsx2LightPool *)_pLightList;
         delete pool;
         _pLightList = 0;
-        Memory_FreeBuffer(DAT_00560858[0]);
+        Memory_FreeBuffer(g_activeLights);
         if (_currentMaterial != 0) {
             Memory_FreeBufferAliasB((void *)_currentMaterial);
         }
@@ -99,17 +99,17 @@ namespace Gfx {
 
 void igPsx2VisualContext::setLightingState(bool enb) {
     if (_bLightingEnabled == (enb & 0xFF)) {
-        DAT_00560848[0] += 1;
+        g_redundantLightingCount += 1;
     }
     if (g_igPsx2DisableExt_ext1Enabled != 0) {
         enb = 0;
     }
     _bLightingEnabled = enb;
     if (_bLightingEnabled == 1) {
-        p2EnableCapability(8);
+        p2EnableCapability(P2_CAP_LIGHTING);
         return;
     }
-    p2DisableCapability(8);
+    p2DisableCapability(P2_CAP_LIGHTING);
 }
 
 bool igPsx2VisualContext::getLightingState() const {
@@ -159,16 +159,16 @@ bool igPsx2VisualContext::setLightState(int lightHandle, bool enable) {
         return 0;
     }
     if (light->enabled == enable) {
-        DAT_005608cc[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT) += 1;
     }
     if (light->enabled == enable) {
         return 1;
     }
     if (enable) {
-        for (i = 0; i < DAT_00560850[0]; i++) {
-            if (DAT_00560858[0][i] < 0) {
+        for (i = 0; i < g_maxLights; i++) {
+            if (g_activeLights[i] < 0) {
                 light->slot = i;
-                DAT_00560858[0][i] = (int)light;
+                g_activeLights[i] = (int)light;
                 light->enabled = 1;
                 commitLight(light);
                 p2EnableLight(i);
@@ -179,7 +179,7 @@ bool igPsx2VisualContext::setLightState(int lightHandle, bool enable) {
     }
     p2DisableLight(light->slot);
     light->enabled = 0;
-    DAT_00560858[0][light->slot] = -1;
+    g_activeLights[light->slot] = -1;
     return 1;
 }
 
@@ -197,7 +197,7 @@ void igPsx2VisualContext::setLightDiffuse(int handle, const igVec4f &d) {
     p2Light *light = lightAt(this, handle);
     if (light != 0) {
         if (colorEqual(light->diffuse, d.vec)) {
-            DAT_005608d0[0] += 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_DIFFUSE) += 1;
         }
         light->diffuse[0] = d[0];
         light->diffuse[1] = d[1];
@@ -213,7 +213,7 @@ void igPsx2VisualContext::setLightSpecular(int handle, const igVec4f &s) {
     unsigned int newFlags;
     if (light != 0) {
         if (colorEqual(light->specular, s.vec)) {
-            DAT_005608d4[0] += 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPECULAR) += 1;
         }
         light->specular[0] = s[0];
         light->specular[1] = s[1];
@@ -238,7 +238,8 @@ void igPsx2VisualContext::setLightAmbient(int handle, const igVec4f &a) {
     unsigned int oldFlags;
     if (light != 0) {
         if (colorEqual(light->ambient, a.vec)) {
-            DAT_005609c8[0] = DAT_005609c8[0] + 1;
+            /* a bug of the original: the count is the render sides', not the ambient colour's */
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_RENDER_SIDES) += 1;
         }
         light->ambient[0] = a[0];
         light->ambient[1] = a[1];
@@ -261,7 +262,7 @@ void igPsx2VisualContext::setLightDirection(int handle, const igVec3f &d) {
     p2Light *light = lightAt(this, handle);
     if (light != 0) {
         if (vectorEqual(light->localDirection, d.vec)) {
-            g_redundantLightDirectionCount += 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPOT_DIRECTION) += 1;
         }
         light->localDirection[0] = d[0];
         light->localDirection[1] = d[1];
@@ -297,7 +298,7 @@ void igPsx2VisualContext::setLightPosition(int handle, const igVec3f &p) {
     p2Light *light = lightAt(this, handle);
     if (light != 0) {
         if (vectorEqual(light->position, p.vec)) {
-            DAT_005608dc[0] += 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_POSITION) += 1;
         }
         light->position[0] = p[0];
         light->position[1] = p[1];
@@ -318,7 +319,7 @@ void igPsx2VisualContext::setLightCutoffAngle(int handle, float c) {
     if (light != 0) {
         oldFlags = light->flags;
         if (light->cutoffAngle == c) {
-            DAT_005608e4[0] += 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPOT_CUTOFF) += 1;
         }
         light->cutoffAngle = c;
         if (light->lightType == IG_GFX_LIGHT_TYPE_SPOT && c != 180.0f) {
@@ -341,7 +342,7 @@ void igPsx2VisualContext::setLightFalloffRate(int handle, float e) {
     if (light != 0) {
         scaled = 128.0f * e;
         if (light->falloff == scaled) {
-            DAT_005608e8[0] += 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPOT_EXPONENT) += 1;
         }
         light->falloff = scaled;
         commitLight(light);
@@ -353,13 +354,13 @@ void igPsx2VisualContext::setLightAttenuation(int handle, const igVec3f &a) {
     unsigned int oldFlags;
     if (light != 0) {
         if (light->attenuation[0] == a[0]) {
-            g_redundantLightConstantAttenuationCount += 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_CONSTANT_ATTENUATION) += 1;
         }
         if (light->attenuation[1] == a[1]) {
-            g_redundantLightLinearAttenuationCount += 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_LINEAR_ATTENUATION) += 1;
         }
         if (light->attenuation[2] == a[2]) {
-            g_redundantLightQuadraticAttenuationCount += 1;
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_QUADRATIC_ATTENUATION) += 1;
         }
         light->attenuation[0] = a[0];
         light->attenuation[1] = a[1];
@@ -482,7 +483,7 @@ void igPsx2VisualContext::setMaterialDiffuse(const igVec4f &d) {
     float *cur = currentMaterial(this)->diffuse;
     p2Material *material;
     if (colorEqual(cur, d.vec)) {
-        DAT_005608f8[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_DIFFUSE) += 1;
     }
     material = currentMaterial(this);
     material->diffuse[0] = d[0];
@@ -507,7 +508,7 @@ void igPsx2VisualContext::setMaterialAmbient(const igVec4f &a) {
     material = currentMaterial(this);
     /* matching construct: C++ conversion trial — the four equality tests are one bool && chain */
     eq = material->ambient[0] == a.vec[0] && material->ambient[1] == a.vec[1] && material->ambient[2] == a.vec[2] && material->ambient[3] == a.vec[3];
-    if (eq) DAT_005608fc[0]++;
+    if (eq) redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_AMBIENT)++;
     material = currentMaterial(this);
     material->ambient[0] = a.vec[0]; material->ambient[1] = a.vec[1]; material->ambient[2] = a.vec[2]; material->ambient[3] = a.vec[3];
     material = currentMaterial(this);
@@ -533,7 +534,7 @@ void igPsx2VisualContext::setMaterialEmissive(const igVec4f &e) {
     p2Material *material;
 
     if (colorEqual(currentMaterial(this)->emission, e.vec)) {
-        DAT_00560900[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_EMMISIVE) += 1;
     }
     material = currentMaterial(this);
     material->emission[0] = e[0];
@@ -562,7 +563,7 @@ void igPsx2VisualContext::setMaterialSpecular(const igVec4f &s) {
     current = material->specular;
     same = current[0] == s.vec[0] && current[1] == s.vec[1] && current[2] == s.vec[2] && current[3] == s.vec[3];
     if (same) {
-        DAT_00560904[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SPECULAR) += 1;
     }
     material = currentMaterial(this);
     material->specular[0] = s.vec[0];
@@ -595,7 +596,7 @@ void igPsx2VisualContext::getMaterialSpecular(igVec4f &s) const {
 
 void igPsx2VisualContext::setMaterialShininess(float sh) {
     if (currentMaterial(this)->shininess == sh) {
-        DAT_00560908[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SHININESS) += 1;
     }
     currentMaterial(this)->shininess = sh;
     commitMaterial(currentMaterial(this));
@@ -606,12 +607,12 @@ float igPsx2VisualContext::getMaterialShininess() const {
 }
 
 void igPsx2VisualContext::setMaterial(const igVec4f &ambient, const igVec4f &diffuse, const igVec4f &specular, const igVec4f &emission, const float shininess) {
-    if (colorEqual(currentMaterial(this)->diffuse, diffuse.vec)) DAT_005608f8[0] += 1;
-    if (colorEqual(currentMaterial(this)->ambient, ambient.vec)) DAT_005608fc[0] += 1;
-    if (colorEqual(currentMaterial(this)->emission, emission.vec)) DAT_00560900[0] += 1;
-    if (colorEqual(currentMaterial(this)->specular, specular.vec)) DAT_00560904[0] += 1;
+    if (colorEqual(currentMaterial(this)->diffuse, diffuse.vec)) redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_DIFFUSE) += 1;
+    if (colorEqual(currentMaterial(this)->ambient, ambient.vec)) redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_AMBIENT) += 1;
+    if (colorEqual(currentMaterial(this)->emission, emission.vec)) redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_EMMISIVE) += 1;
+    if (colorEqual(currentMaterial(this)->specular, specular.vec)) redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SPECULAR) += 1;
     if (currentMaterial(this)->shininess == shininess) {
-        DAT_00560908[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SHININESS) += 1;
     }
     { p2Material *m = currentMaterial(this); m->diffuse[0] = diffuse[0]; m->diffuse[1] = diffuse[1]; m->diffuse[2] = diffuse[2]; m->diffuse[3] = diffuse[3]; }
     { p2Material *m = currentMaterial(this); m->ambient[0] = ambient[0]; m->ambient[1] = ambient[1]; m->ambient[2] = ambient[2]; m->ambient[3] = ambient[3]; }
@@ -639,7 +640,7 @@ void igPsx2VisualContext::setMaterial(const igVec4f &ambient, const igVec4f &dif
 
 void igPsx2VisualContext::setMaterialSlot(int slot) {
     if (currentMaterial(this)->slot == slot) {
-        DAT_0056090c[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SIDE) += 1;
     }
     currentMaterial(this)->slot = slot;
 }
@@ -647,39 +648,39 @@ void igPsx2VisualContext::setMaterialSlot(int slot) {
 void igPsx2VisualContext::setMaterialSpecularState(bool enable)
 {
     if (_materialSpecularState == (enable & 0xFF))
-        DAT_00560910 += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SPECULAR_STATE) += 1;
     _materialSpecularState = enable;
     p2SetMaterialSpecularState((unsigned char)enable);
 }
 
 void igPsx2VisualContext::setMaterialColorMode(int mode) {
     if (currentMaterial(this)->colorMode == mode) {
-        DAT_00560914[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_COLOR_MODE) += 1;
     }
     currentMaterial(this)->colorMode = mode;
     switch (mode) {
     case 0:
-        p2DisableCapability(12);
+        p2DisableCapability(P2_CAP_COLOUR_MATERIAL);
         p2SetLightingMode(0);
         return;
     case 1:
-        p2EnableCapability(12);
+        p2EnableCapability(P2_CAP_COLOUR_MATERIAL);
         p2SetLightingMode(1);
         break;
     case 2:
-        p2EnableCapability(12);
+        p2EnableCapability(P2_CAP_COLOUR_MATERIAL);
         p2SetLightingMode(4);
         break;
     case 3:
-        p2EnableCapability(12);
+        p2EnableCapability(P2_CAP_COLOUR_MATERIAL);
         p2SetLightingMode(5);
         break;
     case 4:
-        p2EnableCapability(12);
+        p2EnableCapability(P2_CAP_COLOUR_MATERIAL);
         p2SetLightingMode(3);
         break;
     case 5:
-        p2EnableCapability(12);
+        p2EnableCapability(P2_CAP_COLOUR_MATERIAL);
         p2SetLightingMode(2);
         break;
     }
@@ -692,7 +693,7 @@ int igPsx2VisualContext::getMaterialColorMode() const {
 void igPsx2VisualContext::setSceneAmbient(const igVec4f &sceneAmbient) {
     p2Material *material;
     if (colorEqual(currentMaterial(this)->color, sceneAmbient.vec)) {
-        DAT_00560918[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATERIAL_SCENE_AMBIENT) += 1;
     }
     material = currentMaterial(this);
     material->color[0] = sceneAmbient[0];
@@ -913,28 +914,28 @@ void igPsx2VisualContext::setMatrix(IG_GFX_MATRIX_STACK which, const igMatrix44f
         igMatrix44f_SetIdentity(inverse0);
         setTopB((MatrixList *)_blendMat0.p, mat.m)
         igMatrix44f_Invert(inverse0, mat.m);
-        FUN_001903d0(inverse0);
+        igMatrix44f_Transpose(inverse0);
         setTop((MatrixList *)_invTransBlendMat0.p, inverse0)
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_1:
         igMatrix44f_SetIdentity(inverse1);
         setTopB((MatrixList *)_blendMat1.p, mat.m)
         igMatrix44f_Invert(inverse1, mat.m);
-        FUN_001903d0(inverse1);
+        igMatrix44f_Transpose(inverse1);
         setTop((MatrixList *)_invTransBlendMat1.p, inverse1)
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_2:
         igMatrix44f_SetIdentity(inverse2);
         setTopB((MatrixList *)_blendMat2.p, mat.m)
         igMatrix44f_Invert(inverse2, mat.m);
-        FUN_001903d0(inverse2);
+        igMatrix44f_Transpose(inverse2);
         setTop((MatrixList *)_invTransBlendMat2.p, inverse2)
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_3:
         igMatrix44f_SetIdentity(inverse3);
         setTopB((MatrixList *)_blendMat3.p, mat.m)
         igMatrix44f_Invert(inverse3, mat.m);
-        FUN_001903d0(inverse3);
+        igMatrix44f_Transpose(inverse3);
         setTop((MatrixList *)_invTransBlendMat3.p, inverse3)
         break;
     }
@@ -948,46 +949,46 @@ void igPsx2VisualContext::pushPreMultiply(IG_GFX_MATRIX_STACK which, const igMat
     MatrixList *t;
     switch (which) {
     case IG_GFX_MATRIX_STACK_PROJECTION:
-        igMatrixStack_PushPreMultiply((igMatrixStack *)_projMat, mat.m);
+        _projMat->pushPreMultiply(mat.m);
         t = (MatrixList *)_projMat.p;
         p2SetMatrix(3, topMatrix(t));
         break;
     case IG_GFX_MATRIX_STACK_MODELVIEW:
-        igMatrixStack_PushPreMultiply((igMatrixStack *)_mvMat, mat.m);
+        _mvMat->pushPreMultiply(mat.m);
         t = (MatrixList *)_mvMat.p;
         p2SetMatrix(0, topMatrix(t));
         break;
     case IG_GFX_MATRIX_STACK_TEXTURE_0:
-        igMatrixStack_PushPreMultiply((igMatrixStack *)_texMat, mat.m);
+        _texMat->pushPreMultiply(mat.m);
         t = (MatrixList *)_texMat.p;
         p2SetMatrix(4, topMatrix(t));
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_0:
         igMatrix44f_SetIdentity(inverse0);
-        igMatrixStack_PushPreMultiply((igMatrixStack *)_blendMat0, mat.m);
+        _blendMat0->pushPreMultiply(mat.m);
         igMatrix44f_Invert(inverse0, mat.m);
-        FUN_001903d0(inverse0);
+        igMatrix44f_Transpose(inverse0);
         setTop((MatrixList *)_invTransBlendMat0.p, inverse0)
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_1:
         igMatrix44f_SetIdentity(inverse1);
-        igMatrixStack_PushPreMultiply((igMatrixStack *)_blendMat1, mat.m);
+        _blendMat1->pushPreMultiply(mat.m);
         igMatrix44f_Invert(inverse1, mat.m);
-        FUN_001903d0(inverse1);
+        igMatrix44f_Transpose(inverse1);
         setTop((MatrixList *)_invTransBlendMat1.p, inverse1)
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_2:
         igMatrix44f_SetIdentity(inverse2);
-        igMatrixStack_PushPreMultiply((igMatrixStack *)_blendMat2, mat.m);
+        _blendMat2->pushPreMultiply(mat.m);
         igMatrix44f_Invert(inverse2, mat.m);
-        FUN_001903d0(inverse2);
+        igMatrix44f_Transpose(inverse2);
         setTop((MatrixList *)_invTransBlendMat2.p, inverse2)
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_3:
         igMatrix44f_SetIdentity(inverse3);
-        igMatrixStack_PushPreMultiply((igMatrixStack *)_blendMat3, mat.m);
+        _blendMat3->pushPreMultiply(mat.m);
         igMatrix44f_Invert(inverse3, mat.m);
-        FUN_001903d0(inverse3);
+        igMatrix44f_Transpose(inverse3);
         setTop((MatrixList *)_invTransBlendMat3.p, inverse3)
         break;
     }
@@ -1001,46 +1002,46 @@ void igPsx2VisualContext::pushPostMultiply(IG_GFX_MATRIX_STACK which, const igMa
     MatrixList *t;
     switch (which) {
     case IG_GFX_MATRIX_STACK_PROJECTION:
-        igMatrixStack_PushPostMultiply((igMatrixStack *)_projMat, mat.m);
+        _projMat->pushPostMultiply(mat.m);
         t = (MatrixList *)_projMat.p;
         p2SetMatrix(3, topMatrix(t));
         break;
     case IG_GFX_MATRIX_STACK_MODELVIEW:
-        igMatrixStack_PushPostMultiply((igMatrixStack *)_mvMat, mat.m);
+        _mvMat->pushPostMultiply(mat.m);
         t = (MatrixList *)_mvMat.p;
         p2SetMatrix(0, topMatrix(t));
         break;
     case IG_GFX_MATRIX_STACK_TEXTURE_0:
-        igMatrixStack_PushPostMultiply((igMatrixStack *)_texMat, mat.m);
+        _texMat->pushPostMultiply(mat.m);
         t = (MatrixList *)_texMat.p;
         p2SetMatrix(4, topMatrix(t));
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_0:
         igMatrix44f_SetIdentity(inverse0);
-        igMatrixStack_PushPostMultiply((igMatrixStack *)_blendMat0, mat.m);
+        _blendMat0->pushPostMultiply(mat.m);
         igMatrix44f_Invert(inverse0, mat.m);
-        FUN_001903d0(inverse0);
+        igMatrix44f_Transpose(inverse0);
         setTop((MatrixList *)_invTransBlendMat0.p, inverse0)
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_1:
         igMatrix44f_SetIdentity(inverse1);
-        igMatrixStack_PushPostMultiply((igMatrixStack *)_blendMat1, mat.m);
+        _blendMat1->pushPostMultiply(mat.m);
         igMatrix44f_Invert(inverse1, mat.m);
-        FUN_001903d0(inverse1);
+        igMatrix44f_Transpose(inverse1);
         setTop((MatrixList *)_invTransBlendMat1.p, inverse1)
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_2:
         igMatrix44f_SetIdentity(inverse2);
-        igMatrixStack_PushPostMultiply((igMatrixStack *)_blendMat2, mat.m);
+        _blendMat2->pushPostMultiply(mat.m);
         igMatrix44f_Invert(inverse2, mat.m);
-        FUN_001903d0(inverse2);
+        igMatrix44f_Transpose(inverse2);
         setTop((MatrixList *)_invTransBlendMat2.p, inverse2)
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_3:
         igMatrix44f_SetIdentity(inverse3);
-        igMatrixStack_PushPostMultiply((igMatrixStack *)_blendMat3, mat.m);
+        _blendMat3->pushPostMultiply(mat.m);
         igMatrix44f_Invert(inverse3, mat.m);
-        FUN_001903d0(inverse3);
+        igMatrix44f_Transpose(inverse3);
         setTop((MatrixList *)_invTransBlendMat3.p, inverse3)
         break;
     }
@@ -1049,7 +1050,7 @@ void igPsx2VisualContext::pushPostMultiply(IG_GFX_MATRIX_STACK which, const igMa
 }
 
 /* The matrix on top of a matrix stack, which a multiply hands back to the context's setMatrix. */
-static inline igMatrix44f &stackTop(igMatrixStack *stack) {
+static inline igMatrix44f &stackTop(Gap::Utils::igMatrixStack *stack) {
     return ((MatrixList *)stack)->_data[stack->_count - 1];
 }
 
@@ -1059,32 +1060,32 @@ namespace Gfx {
 void igPsx2VisualContext::preMultiply(IG_GFX_MATRIX_STACK which, const igMatrix44f &mat) {
     switch (which) {
     case 0:
-        igMatrixStack_PreMultiply((igMatrixStack *)_projMat, mat.m);
-        ((Gap::Gfx::igVisualContext *)this)->setMatrix(which, stackTop((igMatrixStack *)_projMat));
+        _projMat->preMultiply(mat.m);
+        setMatrix(which, stackTop(_projMat));
         break;
     case 1:
-        igMatrixStack_PreMultiply((igMatrixStack *)_mvMat, mat.m);
-        ((Gap::Gfx::igVisualContext *)this)->setMatrix(which, stackTop((igMatrixStack *)_mvMat));
+        _mvMat->preMultiply(mat.m);
+        setMatrix(which, stackTop(_mvMat));
         break;
     case 2:
-        igMatrixStack_PreMultiply((igMatrixStack *)_texMat, mat.m);
-        ((Gap::Gfx::igVisualContext *)this)->setMatrix(which, stackTop((igMatrixStack *)_texMat));
+        _texMat->preMultiply(mat.m);
+        setMatrix(which, stackTop(_texMat));
         break;
     case 10:
-        igMatrixStack_PreMultiply((igMatrixStack *)_blendMat0, mat.m);
-        ((Gap::Gfx::igVisualContext *)this)->setMatrix(which, stackTop((igMatrixStack *)_blendMat0));
+        _blendMat0->preMultiply(mat.m);
+        setMatrix(which, stackTop(_blendMat0));
         break;
     case 11:
-        igMatrixStack_PreMultiply((igMatrixStack *)_blendMat1, mat.m);
-        ((Gap::Gfx::igVisualContext *)this)->setMatrix(which, stackTop((igMatrixStack *)_blendMat1));
+        _blendMat1->preMultiply(mat.m);
+        setMatrix(which, stackTop(_blendMat1));
         break;
     case 12:
-        igMatrixStack_PreMultiply((igMatrixStack *)_blendMat2, mat.m);
-        ((Gap::Gfx::igVisualContext *)this)->setMatrix(which, stackTop((igMatrixStack *)_blendMat2));
+        _blendMat2->preMultiply(mat.m);
+        setMatrix(which, stackTop(_blendMat2));
         break;
     case 13:
-        igMatrixStack_PreMultiply((igMatrixStack *)_blendMat3, mat.m);
-        ((Gap::Gfx::igVisualContext *)this)->setMatrix(which, stackTop((igMatrixStack *)_blendMat3));
+        _blendMat3->preMultiply(mat.m);
+        setMatrix(which, stackTop(_blendMat3));
         break;
     }
 }
@@ -1092,32 +1093,32 @@ void igPsx2VisualContext::preMultiply(IG_GFX_MATRIX_STACK which, const igMatrix4
 void igPsx2VisualContext::postMultiply(IG_GFX_MATRIX_STACK which, const igMatrix44f &mat) {
     switch (which) {
     case 0:
-        igMatrixStack_PostMultiply((igMatrixStack *)_projMat, mat.m);
-        ((Gap::Gfx::igVisualContext *)this)->setMatrix(which, stackTop((igMatrixStack *)_projMat));
+        _projMat->postMultiply(mat.m);
+        setMatrix(which, stackTop(_projMat));
         break;
     case 1:
-        igMatrixStack_PostMultiply((igMatrixStack *)_mvMat, mat.m);
-        ((Gap::Gfx::igVisualContext *)this)->setMatrix(which, stackTop((igMatrixStack *)_mvMat));
+        _mvMat->postMultiply(mat.m);
+        setMatrix(which, stackTop(_mvMat));
         break;
     case 2:
-        igMatrixStack_PostMultiply((igMatrixStack *)_texMat, mat.m);
-        ((Gap::Gfx::igVisualContext *)this)->setMatrix(which, stackTop((igMatrixStack *)_texMat));
+        _texMat->postMultiply(mat.m);
+        setMatrix(which, stackTop(_texMat));
         break;
     case 10:
-        igMatrixStack_PostMultiply((igMatrixStack *)_blendMat0, mat.m);
-        ((Gap::Gfx::igVisualContext *)this)->setMatrix(which, stackTop((igMatrixStack *)_blendMat0));
+        _blendMat0->postMultiply(mat.m);
+        setMatrix(which, stackTop(_blendMat0));
         break;
     case 11:
-        igMatrixStack_PostMultiply((igMatrixStack *)_blendMat1, mat.m);
-        ((Gap::Gfx::igVisualContext *)this)->setMatrix(which, stackTop((igMatrixStack *)_blendMat1));
+        _blendMat1->postMultiply(mat.m);
+        setMatrix(which, stackTop(_blendMat1));
         break;
     case 12:
-        igMatrixStack_PostMultiply((igMatrixStack *)_blendMat2, mat.m);
-        ((Gap::Gfx::igVisualContext *)this)->setMatrix(which, stackTop((igMatrixStack *)_blendMat2));
+        _blendMat2->postMultiply(mat.m);
+        setMatrix(which, stackTop(_blendMat2));
         break;
     case 13:
-        igMatrixStack_PostMultiply((igMatrixStack *)_blendMat3, mat.m);
-        ((Gap::Gfx::igVisualContext *)this)->setMatrix(which, stackTop((igMatrixStack *)_blendMat3));
+        _blendMat3->postMultiply(mat.m);
+        setMatrix(which, stackTop(_blendMat3));
         break;
     }
 }
@@ -1173,29 +1174,24 @@ void igPsx2VisualContext::getMatrixPsx2(int stack, float *matrix) {
 
 void igPsx2VisualContext::setTextureMatrixState(int stage, bool enable) {
     if (_textureMatrixState == enable) {
-        DAT_0056091c[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_TEXTURE_MATRIX_STATE) += 1;
     }
     _textureMatrixState = enable;
     if (enable) {
-        p2EnableCapability(0xD);
+        p2EnableCapability(P2_CAP_TEXTURE_MATRIX);
         return;
     }
-    p2DisableCapability(0xD);
-}
-}
+    p2DisableCapability(P2_CAP_TEXTURE_MATRIX);
 }
 
-void FUN_00174090(Gap::Gfx::igPsx2VisualContext *vc) {
-    vc->setStackSize(IG_GFX_MATRIX_STACK_PROJECTION, 4);
-    vc->setStackSize(IG_GFX_MATRIX_STACK_MODELVIEW, 4);
-    vc->setStackSize(IG_GFX_MATRIX_STACK_TEXTURE_0, 4);
-    vc->setViewport(0, 0, vc->_iDisplayWidth, vc->_iDisplayHeight, 0.0f, 1.0f);
-    vc->resetToDefault(-1);
-    vc->setMatrixOptimizationState(1);
+void igPsx2VisualContext::initializeState() {
+    setStackSize(IG_GFX_MATRIX_STACK_PROJECTION, 4);
+    setStackSize(IG_GFX_MATRIX_STACK_MODELVIEW, 4);
+    setStackSize(IG_GFX_MATRIX_STACK_TEXTURE_0, 4);
+    setViewport(0, 0, _iDisplayWidth, _iDisplayHeight, 0.0f, 1.0f);
+    resetToDefault(-1);
+    setMatrixOptimizationState(1);
 }
-
-namespace Gap {
-namespace Gfx {
 
 void igPsx2VisualContext::resetToDefault(int which) {
     float m[16];
@@ -1220,7 +1216,7 @@ void igPsx2VisualContext::resetToDefault(int which) {
     igMatrix44f_SetIdentity(m);
     igMatrix44f_SetIdentity(m);
     setMatrixPsx2(14, m);
-    FUN_0016cc50(this, 0);
+    setRenderListMode(0);
     colorScale[3] = 1.0f;
     colorScale[0] = 0.501960754f;
     colorScale[1] = 0.501960754f;
@@ -1228,14 +1224,14 @@ void igPsx2VisualContext::resetToDefault(int which) {
     setColorScalerValue(colorScale);
     setColorScalerState(1);
     setColorClampState(1);
-    FUN_001757c0((::igPsx2VisualContext *)this, 0);
-    p2DisableCapability(23);
+    setMultiPassCount(0);
+    p2DisableCapability(P2_CAP_MULTIPASS);
     setAlphaBlendingControl(0);
     setAlphaBlendingCorrection(0);
     setTextureMatrixProjectiveState(0, 0);
     setDitherMatrix(0x71603524 | (0x40712635LL << 32));
-    FUN_00174950(this, 0);
-    FUN_00169be0(this, 1);
+    setClippingType(IG_GFX_CLIPPING_TYPE_FULL_PSX2);
+    setClearType(IG_GFX_CLEARRENDERDESTINATION_MULTIPLE_PSX2);
     endDraw();
 }
 
@@ -1244,14 +1240,14 @@ void igPsx2VisualContext::setNormalizeNormalsState(bool bEnable) {
 
     state = bEnable & 0xFF;
     if (_bNormalizeNormalsState == state) {
-        DAT_00560920[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_NORMALIZE_NORMALS_STATE) += 1;
     }
     _bNormalizeNormalsState = bEnable;
     if (state == 1) {
-        p2EnableCapability(0x12);
+        p2EnableCapability(P2_CAP_NORMALIZE_NORMALS);
         return;
     }
-    p2DisableCapability(0x12);
+    p2DisableCapability(P2_CAP_NORMALIZE_NORMALS);
 }
 
 bool igPsx2VisualContext::getNormalizeNormalsState() const {
@@ -1263,7 +1259,7 @@ void igPsx2VisualContext::setVertexBlendingState(bool enable) {
         enable = false;
     }
     if (_bVertexBlendingEnabled == enable) {
-        DAT_005608a8[0] += 1;
+        g_redundantVertexBlendingCount += 1;
     }
     _bVertexBlendingEnabled = enable;
 }
@@ -1277,7 +1273,7 @@ void igPsx2VisualContext::setBlendingState(bool enable) {
         enable = 0;
     }
     if (_bBlendingEnabled == (enable & 0xFF)) {
-        DAT_00560924[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_BLENDING_ENABLE) += 1;
     }
     _bBlendingEnabled = enable;
     if (_bBlendingEnabled != 0) {
@@ -1293,7 +1289,7 @@ bool igPsx2VisualContext::getBlendingState() const {
 
 void igPsx2VisualContext::setBlendingSource(IG_GFX_BLENDING_FUNCTION srcMode) {
     if (_blendSrcMode[0] == srcMode) {
-        DAT_00560928[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_BLEND_SOURCE_MODE_0) += 1;
     }
     _blendSrcMode[0] = srcMode;
     applyBlendEquation(0);
@@ -1301,7 +1297,7 @@ void igPsx2VisualContext::setBlendingSource(IG_GFX_BLENDING_FUNCTION srcMode) {
 
 void igPsx2VisualContext::setBlendingDestination(IG_GFX_BLENDING_FUNCTION destMode) {
     if (_blendDestMode[0] == destMode) {
-        DAT_00560968[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_BLEND_DESTINATION_MODE_0) += 1;
     }
     _blendDestMode[0] = destMode;
     applyBlendEquation(0);
@@ -1317,19 +1313,17 @@ IG_GFX_BLENDING_FUNCTION igPsx2VisualContext::getBlendingDestination() const {
 
 void igPsx2VisualContext::setBlendingSourceDestination(IG_GFX_BLENDING_FUNCTION srcMode, IG_GFX_BLENDING_FUNCTION destMode) {
     if (_blendSrcMode[0] == srcMode) {
-        DAT_00560928[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_BLEND_SOURCE_MODE_0) += 1;
     }
     if (_blendDestMode[0] == destMode) {
-        DAT_00560968[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_BLEND_DESTINATION_MODE_0) += 1;
     }
     _blendSrcMode[0] = srcMode;
     _blendDestMode[0] = destMode;
     applyBlendEquation(0);
 }
-}
-}
 
-void FUN_00174510(igPsx2VisualContext *self, IG_GFX_BLENDING_FUNCTION source, IG_GFX_BLENDING_FUNCTION destination, unsigned char blendConstant, int stage) {
+void igPsx2VisualContext::setBlendingStageFunc(IG_GFX_BLENDING_FUNCTION source, IG_GFX_BLENDING_FUNCTION destination, unsigned char blendConstant, int stage) {
     int n;
     int j;
     if (stage < 15) {
@@ -1338,19 +1332,19 @@ void FUN_00174510(igPsx2VisualContext *self, IG_GFX_BLENDING_FUNCTION source, IG
         n = 15;
     }
     if (n < 8) {
-        if (self->_blendSrcMode[n] == source) {
-            DAT_00560928[n] += 1;
+        if (_blendSrcMode[n] == source) {
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_BLEND_SOURCE_MODE_0 + n) += 1;
         }
-        if (self->_blendDestMode[n] == destination) {
-            DAT_00560968[n] += 1;
+        if (_blendDestMode[n] == destination) {
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_BLEND_DESTINATION_MODE_0 + n) += 1;
         }
-        if (self->_blendConst[n] == (blendConstant & 0xFF)) {
-            DAT_00560948[n] += 1;
+        if (_blendConst[n] == (blendConstant & 0xFF)) {
+            redundantCount(IG_GFX_STATISTIC_REDUNDANT_BLEND_CONSTANT_0 + n) += 1;
         }
     }
-    self->_blendSrcMode[n] = source;
-    self->_blendDestMode[n] = destination;
-    self->_blendConst[n] = blendConstant & 0xFF;
+    _blendSrcMode[n] = source;
+    _blendDestMode[n] = destination;
+    _blendConst[n] = blendConstant & 0xFF;
     if (n > 1) {
         j = n - 1;
     } else {
@@ -1358,13 +1352,10 @@ void FUN_00174510(igPsx2VisualContext *self, IG_GFX_BLENDING_FUNCTION source, IG
     }
     p2CurrentProgram = n;
     p2CurrentGsRegisters = p2GsRegisterSets + j;
-    ((Gap::Gfx::igPsx2VisualContext *)self)->applyBlendEquation(n);
+    applyBlendEquation(n);
     p2CurrentProgram = 0;
     p2CurrentGsRegisters = p2GsRegisterSets;
 }
-
-namespace Gap {
-namespace Gfx {
 
 /* Sets the GS blend equation of a stage from the stage's blend functions and constant. */
 void igPsx2VisualContext::applyBlendEquation(int stage) {
@@ -1372,7 +1363,7 @@ void igPsx2VisualContext::applyBlendEquation(int stage) {
     int a = 2, b = 2, c = 2, d = 0, fix = -1;
     Psx2BlendEquation *equation;
 
-    table = DAT_0048ac00[_blendSrcMode[stage]];
+    table = g_blendEquationTables[_blendSrcMode[stage]];
     if (table != 0) {
         equation = table + _blendDestMode[stage];
         fix = equation->fix;
@@ -1399,11 +1390,11 @@ void igPsx2VisualContext::setAlphaTestState(bool enb)
     if (g_igPsx2DisableExt_ext7Enabled != 0)
         enb = 0;
     if (_alphaEnable == enb)
-        DAT_0056098c += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_ALPHA_ENABLE) += 1;
     _alphaEnable = enb;
     if (enb) {
         p2EnableCapability(3);
-        FUN_001747f0(this);
+        updateAlphaTest();
     } else {
         p2DisableCapability(3);
     }
@@ -1415,10 +1406,10 @@ bool igPsx2VisualContext::getAlphaTestState() const {
 
 void igPsx2VisualContext::setAlphaFunc(IG_GFX_ALPHA_FUNCTION afunc) {
     if (_alphaFunc == afunc) {
-        DAT_00560998[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_ALPHA_FUNCTION) += 1;
     }
     _alphaFunc = afunc;
-    FUN_001747f0(this);
+    updateAlphaTest();
 }
 
 IG_GFX_ALPHA_FUNCTION igPsx2VisualContext::getAlphaFunc() const {
@@ -1427,27 +1418,22 @@ IG_GFX_ALPHA_FUNCTION igPsx2VisualContext::getAlphaFunc() const {
 
 void igPsx2VisualContext::setAlphaRefValue(float val) {
     if (_alphaVal == val) {
-        DAT_0056099c[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_ALPHA_VALUE) += 1;
     }
     _alphaVal = val;
-    FUN_001747f0(this);
+    updateAlphaTest();
 }
 
 float igPsx2VisualContext::getAlphaRefValue() const {
     return _alphaVal;
 }
-}
-}
 
-void FUN_001747f0(Gap::Gfx::igPsx2VisualContext *vc) {
-    if (vc->_alphaEnable == 1) {
-        int reference = (int)(128.0f * (float)vc->_alphaVal);
-        p2SetAlphaTest(DAT_0048a500[vc->_alphaFunc], reference, 0);
+void igPsx2VisualContext::updateAlphaTest() {
+    if (_alphaEnable == 1) {
+        int reference = (int)(128.0f * (float)_alphaVal);
+        p2SetAlphaTest(g_p2AlphaTests[_alphaFunc], reference, 0);
     }
 }
-
-namespace Gap {
-namespace Gfx {
 
 void igPsx2VisualContext::setMatrixOptimizationState(bool enable) {
     int state;
@@ -1456,14 +1442,14 @@ void igPsx2VisualContext::setMatrixOptimizationState(bool enable) {
     }
     state = enable & 0xFF;
     if (_matrixOptimizationEnable == state) {
-        DAT_005609a0[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_MATRIX_OPTIMIZATION_ENABLE) += 1;
     }
     _matrixOptimizationEnable = enable;
     if (state == 1) {
-        p2DisableCapability(0x13);
+        p2DisableCapability(P2_CAP_SEPARATE_PROGRAMS);
         return;
     }
-    p2EnableCapability(0x13);
+    p2EnableCapability(P2_CAP_SEPARATE_PROGRAMS);
 }
 
 bool igPsx2VisualContext::getMatrixOptimizationState()
@@ -1473,28 +1459,23 @@ bool igPsx2VisualContext::getMatrixOptimizationState()
 
 void igPsx2VisualContext::setViewportClippingState(bool enable) {
     if (g_igPsx2DisableExt_ext8Enabled != 0) enable = 0;
-    if (_clippingEnable == enable) DAT_005608b8[0] += 1;
+    if (_clippingEnable == enable) g_redundantClippingCount += 1;
     _clippingEnable = enable;
-    if (enable == 1) p2EnableCapability(6);
-    else p2DisableCapability(6);
+    if (enable == 1) p2EnableCapability(P2_CAP_VIEWPORT_CLIPPING);
+    else p2DisableCapability(P2_CAP_VIEWPORT_CLIPPING);
 }
 
 bool igPsx2VisualContext::getViewportClippingState() const {
     return _clippingEnable;
 }
-}
-}
 
-void FUN_00174950(Gap::Gfx::igPsx2VisualContext *vc, int enable) {
-    if (enable == 1) {
-        p2EnableCapability(0x19);
+void igPsx2VisualContext::setClippingType(int type) {
+    if (type == IG_GFX_CLIPPING_TYPE_GUARDBAND_PSX2) {
+        p2EnableCapability(P2_CAP_25);
         return;
     }
-    p2DisableCapability(0x19);
+    p2DisableCapability(P2_CAP_25);
 }
-
-namespace Gap {
-namespace Gfx {
 
 void igPsx2VisualContext::setColorMask(bool r, bool g, bool b, bool a) {
     _colorMaskR = r;
@@ -1513,10 +1494,10 @@ void igPsx2VisualContext::getColorMask(bool &r, bool &g, bool &b, bool &a) const
 
 void igPsx2VisualContext::setShadingMode(IG_GFX_SHADING_MODE mode) {
     if (_shadingMode == mode) {
-        DAT_005608b0[0] += 1;
+        g_redundantShadeModeCount += 1;
     }
     _shadingMode = mode;
-    if (DAT_0048a530[mode] == 1) {
+    if (g_p2ShadingModes[mode] == 1) {
         p2DisableCapability(0x11);
         return;
     }
@@ -1533,14 +1514,14 @@ void igPsx2VisualContext::setCullFaceState(bool enable) {
         enable = false;
     }
     if (_cullFaceEnable == enable) {
-        DAT_005609a4[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_CULL_FACE_ENABLE) += 1;
     }
     _cullFaceEnable = enable;
     if (enable) {
-        p2EnableCapability(DAT_0048a538[_cullFaceMode]);
+        p2EnableCapability(g_p2CullFaceCapabilities[_cullFaceMode]);
         return;
     }
-    p2DisableCapability(DAT_0048a538[_cullFaceMode]);
+    p2DisableCapability(g_p2CullFaceCapabilities[_cullFaceMode]);
 }
 
 bool igPsx2VisualContext::getCullFaceState() const {
@@ -1552,11 +1533,11 @@ void igPsx2VisualContext::setCullFaceMode(IG_GFX_CULL_FACE_MODE m) {
 
     previousMode = _cullFaceMode;
     if ((previousMode != m) && (_cullFaceEnable != 0)) {
-        p2DisableCapability(DAT_0048a538[previousMode]);
-        p2EnableCapability(DAT_0048a538[m]);
+        p2DisableCapability(g_p2CullFaceCapabilities[previousMode]);
+        p2EnableCapability(g_p2CullFaceCapabilities[m]);
     }
     if (_cullFaceMode == m) {
-        DAT_005609a8[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_CULL_FACE_MODE) += 1;
     }
     _cullFaceMode = m;
 }
@@ -1570,13 +1551,13 @@ void igPsx2VisualContext::setDepthTestState(bool enable) {
         enable = false;
     }
     if (_depthTestEnable == enable) {
-        DAT_005609ac[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_DEPTH_TEST_ENABLE) += 1;
     }
     if (_depthTestEnable != enable) {
         _depthTestEnable = enable;
         if (enable) {
             p2EnableCapability(0);
-            FUN_00174db0(this);
+            updateDepthFunction();
             return;
         }
         p2DisableCapability(0);
@@ -1589,10 +1570,10 @@ bool igPsx2VisualContext::getDepthTestState() const {
 
 void igPsx2VisualContext::setDepthTestFunction(int func) {
     if (_depthTestFunc == func) {
-        DAT_005609b0[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_DEPTH_TEST_FUNCTION) += 1;
     }
     _depthTestFunc = func;
-    FUN_00174db0(this);
+    updateDepthFunction();
     if (_depthTestFunc & 4) {
         _uiClearDepth = (unsigned)(2147483648.0f * _clearDepth);
     } else {
@@ -1606,32 +1587,27 @@ int igPsx2VisualContext::getDepthTestFunction() const {
 
 void igPsx2VisualContext::setDepthWriteState(bool enable) {
     if (_bDepthWrite == (enable & 0xFF)) {
-        DAT_005609b4[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_DEPTH_WRITE) += 1;
     }
     _bDepthWrite = enable;
-    FUN_00174db0(this);
+    updateDepthFunction();
 }
 
 bool igPsx2VisualContext::getDepthWriteState() const {
     return _bDepthWrite;
 }
-}
-}
 
-void FUN_00174db0(Gap::Gfx::igPsx2VisualContext *vc) {
-    if (vc->_bDepthWrite == 1) {
-        p2SetDepthFunction(DAT_0048a540[vc->_depthTestFunc], 0);
+void igPsx2VisualContext::updateDepthFunction() {
+    if (_bDepthWrite == 1) {
+        p2SetDepthFunction(g_p2DepthFunctions[_depthTestFunc], 0);
         return;
     }
-    p2SetDepthFunction(DAT_0048a540[vc->_depthTestFunc], 1);
+    p2SetDepthFunction(g_p2DepthFunctions[_depthTestFunc], 1);
 }
-
-namespace Gap {
-namespace Gfx {
 
 void igPsx2VisualContext::setStencilState(bool enable) {
     if (_stencilState == enable) {
-        DAT_005609b8[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_STENCIL_STATE) += 1;
     }
     _stencilState = enable;
     if (enable && (_stencilFunc != 7)) {
@@ -1647,7 +1623,7 @@ bool igPsx2VisualContext::getStencilState() const {
 
 void igPsx2VisualContext::setStencilRefVal(unsigned int stenRef) {
     if (_stencilRefVal == stenRef) {
-        DAT_005609bc[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_STENCIL_REFERENCE_VALUE) += 1;
     }
     _stencilRefVal = stenRef;
     p2SetDestinationAlphaMode(_stencilRefVal & 1);
@@ -1675,7 +1651,7 @@ void igPsx2VisualContext::setStencilFunc(IG_GFX_STENCIL_FUNCTION stenFunc) {
         break;
     }
     if (_stencilFunc == stenFunc) {
-        DAT_005609c0[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_STENCIL_FUNCTION) += 1;
     }
     _stencilFunc = stenFunc;
 }
@@ -1707,7 +1683,7 @@ unsigned igPsx2VisualContext::getStencilWriteMask() const {
 
 void igPsx2VisualContext::setRenderMode(IG_GFX_RENDER_MODE mode) {
     if (_renderMode == mode) {
-        DAT_005609c4[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_RENDER_MODE) += 1;
     }
     _renderMode = mode;
     if (mode == 0) {
@@ -1725,7 +1701,7 @@ IG_GFX_RENDER_MODE igPsx2VisualContext::getRenderMode() const {
 
 void igPsx2VisualContext::setRenderSides(int renderSides) {
     if (_renderSides == renderSides) {
-        DAT_005609c8[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_RENDER_SIDES) += 1;
     }
     _renderSides = renderSides;
 }
@@ -1735,14 +1711,14 @@ void igPsx2VisualContext::setFogState(bool enable) {
         enable = false;
     }
     if (_fogEnable == enable) {
-        DAT_005609cc[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_FOG_ENABLE) += 1;
     }
     _fogEnable = enable;
     if (enable) {
-        p2EnableCapability(7);
+        p2EnableCapability(P2_CAP_FOG);
         return;
     }
-    p2DisableCapability(7);
+    p2DisableCapability(P2_CAP_FOG);
 }
 
 bool igPsx2VisualContext::getFogState() const {
@@ -1752,11 +1728,11 @@ bool igPsx2VisualContext::getFogState() const {
 void igPsx2VisualContext::setFogDensity(float density) {
     int mode;
     if (_fogDensity == density) {
-        DAT_005609d0[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_FOG_DENSITY) += 1;
     }
     _fogDensity = density;
     mode = _fogMode;
-    p2SetFog(DAT_0048a560[mode], mode, _fogNear, _fogFar, _fogDensity, 1.0f, 0.0f, 0.0f);
+    p2SetFog(g_p2FogModes[mode], mode, _fogNear, _fogFar, _fogDensity, 1.0f, 0.0f, 0.0f);
 }
 
 float igPsx2VisualContext::getFogDensity() const {
@@ -1765,10 +1741,10 @@ float igPsx2VisualContext::getFogDensity() const {
 
 void igPsx2VisualContext::setFogMode(IG_GFX_FOG_MODE mode) {
     if (_fogMode == mode) {
-        DAT_005609d4[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_FOG_MODE) += 1;
     }
     _fogMode = mode;
-    p2SetFog(DAT_0048a560[_fogMode], _fogMode, _fogNear, _fogFar, _fogDensity, 1.0f, 0.0f, 0.0f);
+    p2SetFog(g_p2FogModes[_fogMode], _fogMode, _fogNear, _fogFar, _fogDensity, 1.0f, 0.0f, 0.0f);
 }
 
 IG_GFX_FOG_MODE igPsx2VisualContext::getFogMode() const {
@@ -1777,7 +1753,7 @@ IG_GFX_FOG_MODE igPsx2VisualContext::getFogMode() const {
 
 void igPsx2VisualContext::setFogColor(const igVec4f &color) {
     if (_fogColor == color) {
-        DAT_005609d8[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_FOG_COLOR) += 1;
     }
     _fogColor = color;
     p2SetFogColour((color)[0], (color)[1], (color)[2]);
@@ -1794,11 +1770,11 @@ void igPsx2VisualContext::setFogNear(float fogNear) {
     int mode;
 
     if (_fogNear == fogNear) {
-        DAT_005609dc[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_FOG_NEAR) += 1;
     }
     _fogNear = fogNear;
     mode = _fogMode;
-    p2SetFog(DAT_0048a560[mode], mode, _fogNear, _fogFar, _fogDensity, 1.0f, 0.0f, 0.0f);
+    p2SetFog(g_p2FogModes[mode], mode, _fogNear, _fogFar, _fogDensity, 1.0f, 0.0f, 0.0f);
 }
 
 float igPsx2VisualContext::getFogNear() const {
@@ -1809,11 +1785,11 @@ void igPsx2VisualContext::setFogFar(float fogFar) {
     int mode;
 
     if (_fogFar == fogFar) {
-        DAT_005609e0[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_FOG_FAR) += 1;
     }
     _fogFar = fogFar;
     mode = _fogMode;
-    p2SetFog(DAT_0048a560[mode], mode, _fogNear, _fogFar, _fogDensity, 1.0f, 0.0f, 0.0f);
+    p2SetFog(g_p2FogModes[mode], mode, _fogNear, _fogFar, _fogDensity, 1.0f, 0.0f, 0.0f);
 }
 
 float igPsx2VisualContext::getFogFar() const {
@@ -1850,26 +1826,26 @@ void igPsx2VisualContext::getVideoMode(igVideoFormat &pMode) {
 
 int igPsx2VisualContext::setColorScalerState(int state) {
     if (_colorScalerState == state) {
-        DAT_005609e4[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_COLOR_SCALER_STATE) += 1;
     }
     _colorScalerState = state;
-    return p2SetColorScaler(DAT_0048a520[state], _colorScalerValue.vec) != 0;
+    return p2SetColorScaler(g_p2ColorScalerStates[state], _colorScalerValue.vec) != 0;
 }
 
 void igPsx2VisualContext::setColorScalerValue(const float *value) {
     if (colorEqual(_colorScalerValue.vec, value)) {
-        DAT_005609e8[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_COLOR_SCALER_VALUE) += 1;
     }
     _colorScalerValue.vec[0] = value[0];
     _colorScalerValue.vec[1] = value[1];
     _colorScalerValue.vec[2] = value[2];
     _colorScalerValue.vec[3] = value[3];
-    p2SetColorScaler(DAT_0048a520[_colorScalerState], _colorScalerValue.vec);
+    p2SetColorScaler(g_p2ColorScalerStates[_colorScalerState], _colorScalerValue.vec);
 }
 
 void igPsx2VisualContext::setColorClampState(int state) {
     if (_colorClampState == (state & 0xFF)) {
-        DAT_005609ec[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_COLOR_CLAMP_STATE) += 1;
     }
     _colorClampState = state;
     if (state != 0) {
@@ -1881,7 +1857,7 @@ void igPsx2VisualContext::setColorClampState(int state) {
 
 void igPsx2VisualContext::setAlphaBlendingControl(int state) {
     if (_alphaBlendingControl == (unsigned char)state) {
-        DAT_005609f0[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_ALPHA_BLENDING_CONTROL) += 1;
     }
     _alphaBlendingControl = state;
     p2SetPixelAlphaBlend(state);
@@ -1889,7 +1865,7 @@ void igPsx2VisualContext::setAlphaBlendingControl(int state) {
 
 void igPsx2VisualContext::setAlphaBlendingCorrection(int state) {
     if (_alphaBlendingCorrection == (unsigned char)state) {
-        DAT_005609f4[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_ALPHA_BLENDING_CORRECTION) += 1;
     }
     _alphaBlendingCorrection = state;
     p2SetFrameBufferAlpha(state);
@@ -1897,23 +1873,23 @@ void igPsx2VisualContext::setAlphaBlendingCorrection(int state) {
 
 void igPsx2VisualContext::setPixelPipelineMode(IG_GFX_PIXEL_PIPELINE_MODE mode) {
     if (_pixelPipelineMode == mode) {
-        DAT_005609f8++;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_PIXEL_PIPELINE_MODE)++;
     }
     _pixelPipelineMode = mode;
-    if (_bMultiPassNum > 1 && _pixelPipelineMode == 3) {
-        if (p2IsCapabilityEnabled(23) == 0) {
-            p2EnableCapability(23);
+    if (_bMultiPassNum > 1 && _pixelPipelineMode == IG_GFX_PIXEL_PIPELINE_MODE_PSX2_MULTISTAGE) {
+        if (p2IsCapabilityEnabled(P2_CAP_MULTIPASS) == 0) {
+            p2EnableCapability(P2_CAP_MULTIPASS);
         }
     } else {
-        if (p2IsCapabilityEnabled(23) != 0) {
-            p2DisableCapability(23);
+        if (p2IsCapabilityEnabled(P2_CAP_MULTIPASS) != 0) {
+            p2DisableCapability(P2_CAP_MULTIPASS);
         }
     }
 }
 
 void igPsx2VisualContext::setDitherState(bool enable) {
     if (_ditherState == enable) {
-        DAT_005609fc[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_DITHER_STATE) += 1;
     }
     _ditherState = enable;
     if (enable) {
@@ -1925,26 +1901,26 @@ void igPsx2VisualContext::setDitherState(bool enable) {
 
 void igPsx2VisualContext::setDitherMatrix(long long matrix) {
     if (_ditherMatrix == matrix) {
-        DAT_00560a00[0] += 1;
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_DITHER_MATRIX) += 1;
     }
     _ditherMatrix = matrix;
     p2SetDitherMatrix(matrix);
 }
-}
-}
 
-void FUN_001757c0(igPsx2VisualContext *vc, int passCount) {
-    if (vc->_bMultiPassNum == passCount) {
-        DAT_00560a04[0] += 1;
+void igPsx2VisualContext::setMultiPassCount(int passCount) {
+    if (_bMultiPassNum == passCount) {
+        redundantCount(IG_GFX_STATISTIC_REDUNDANT_MULTI_PASS_COUNT) += 1;
     }
-    vc->_bMultiPassNum = passCount;
-    p2SetPassCount(vc->_bMultiPassNum);
-    if (vc->_bMultiPassNum > 1 && vc->_pixelPipelineMode == 3) {
-        if (p2IsCapabilityEnabled(0x17) == 0) {
-            p2EnableCapability(0x17);
+    _bMultiPassNum = passCount;
+    p2SetPassCount(_bMultiPassNum);
+    if (_bMultiPassNum > 1 && _pixelPipelineMode == IG_GFX_PIXEL_PIPELINE_MODE_PSX2_MULTISTAGE) {
+        if (p2IsCapabilityEnabled(P2_CAP_MULTIPASS) == 0) {
+            p2EnableCapability(P2_CAP_MULTIPASS);
         }
-    } else if (p2IsCapabilityEnabled(0x17) != 0) {
-        p2DisableCapability(0x17);
+    } else if (p2IsCapabilityEnabled(P2_CAP_MULTIPASS) != 0) {
+        p2DisableCapability(P2_CAP_MULTIPASS);
     }
+}
+}
 }
 

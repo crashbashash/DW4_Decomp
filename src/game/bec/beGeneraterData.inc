@@ -40,7 +40,7 @@ void beGeneraterData::arkRegister()
 
 CallbackArray *beGeneraterData::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igVec3fList_EnsureRegistered, Gap::Core::igFloatList::arkRegister, Gap::Bec::beGeneraterPlayerDataList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Math::igVec3fList::arkRegister, Gap::Core::igFloatList::arkRegister, Gap::Bec::beGeneraterPlayerDataList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -70,7 +70,7 @@ void beGeneraterData::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 12);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)igVec3fList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igVec3fList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {

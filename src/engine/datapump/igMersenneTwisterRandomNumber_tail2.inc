@@ -1,36 +1,41 @@
-void igMersenneTwisterRandomNumber_Seed(igMersenneTwisterRandomNumber *self, unsigned int seed) {
-    int i; for (i = 0; i < 624; i++) { self->_mt[i] = seed & 0xFFFF0000; seed = 69069 * seed + 1; self->_mt[i] |= (seed & 0xFFFF0000) >> 16; seed = 69069 * seed + 1; } self->_mti = 624;
+namespace Gap {
+namespace Utils {
+
+void igMersenneTwisterRandomNumber::seed(unsigned int seed) {
+    int i; for (i = 0; i < 624; i++) { _mt[i] = seed & 0xFFFF0000; seed = 69069 * seed + 1; _mt[i] |= (seed & 0xFFFF0000) >> 16; seed = 69069 * seed + 1; } _mti = 624;
 }
 
-void igMersenneTwisterRandomNumber_resetFields(igMersenneTwisterRandomNumber *self, int flags) {
-    Gap__Core__igObject__resetFields((igObject *)self, flags);
-    ((igRandomNumberDispatchView *)self)->sgenrand(5150);
+void igMersenneTwisterRandomNumber::resetFields(int flags) {
+    Gap__Core__igObject__resetFields((::igObject *)this, flags);
+    ((igRandomNumberDispatchView *)this)->sgenrand(5150);
 }
 
-unsigned int igMersenneTwisterRandomNumber_GetNumberNonVirtual(igMersenneTwisterRandomNumber *self) {
+unsigned int igMersenneTwisterRandomNumber::getNumberNonVirtual() {
     static const unsigned int mag01[2] = {0x0, 0x9908b0df};
     unsigned int y;
     int kk;
 
-    if (self->_mti >= 624) {
+    if (_mti >= 624) {
         for (kk = 0; kk < 624 - 397; kk++) {
-            y = (self->_mt[kk] & 0x80000000) | (self->_mt[kk + 1] & 0x7fffffff);
-            self->_mt[kk] = self->_mt[kk + 397] ^ (y >> 1) ^ mag01[y & 0x1];
+            y = (_mt[kk] & 0x80000000) | (_mt[kk + 1] & 0x7fffffff);
+            _mt[kk] = _mt[kk + 397] ^ (y >> 1) ^ mag01[y & 0x1];
         }
         for (; kk < 624 - 1; kk++) {
-            y = (self->_mt[kk] & 0x80000000) | (self->_mt[kk + 1] & 0x7fffffff);
-            self->_mt[kk] = self->_mt[kk + (397 - 624)] ^ (y >> 1) ^ mag01[y & 0x1];
+            y = (_mt[kk] & 0x80000000) | (_mt[kk + 1] & 0x7fffffff);
+            _mt[kk] = _mt[kk + (397 - 624)] ^ (y >> 1) ^ mag01[y & 0x1];
         }
-        y = (self->_mt[624 - 1] & 0x80000000) | (self->_mt[0] & 0x7fffffff);
-        self->_mt[624 - 1] = self->_mt[397 - 1] ^ (y >> 1) ^ mag01[y & 0x1];
-        self->_mti = 0;
+        y = (_mt[624 - 1] & 0x80000000) | (_mt[0] & 0x7fffffff);
+        _mt[624 - 1] = _mt[397 - 1] ^ (y >> 1) ^ mag01[y & 0x1];
+        _mti = 0;
     }
-    y = self->_mt[self->_mti++];
+    y = _mt[_mti++];
     y ^= (y >> 11);
     y ^= (y << 7) & 0x9d2c5680;
     y ^= (y << 15) & 0xefc60000;
     y ^= (y >> 18);
     return y;
+}
+}
 }
 
 int igConvertString_Vec3f(const char *text, float *vector, const char *format) {

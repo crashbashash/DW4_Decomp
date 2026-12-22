@@ -7,8 +7,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-void igMatrixObjectList_EnsureRegistered(void);
-struct igMetaObject *igMatrixObjectList_GetOrCreateMetaObject(void);
 
 #ifdef __cplusplus
 }

@@ -43,12 +43,12 @@ the shared `igVertexArray2` stream accessor, not a static of the helper class.
 Two sibling helpers dispatch on the *class of the data object* and return its
 component count/stride:
 
-* `FUN_00162b50(vd)`: called only by slot 24. It calls
+* `igVertexArray2Helper_GetVertexDataWeightCount(vd)`: called only by slot 24. It calls
   `vd->_data->GetMetaObject()` (slot 22 of the list class) and compares it against
   `igFloatList`, `igLongList`, `igUnsignedCharList`, `igShortList`,
   `igUnsignedShortList` (each → returns `vd->_componentSize`, `vd + 0x18`) then
   `igVec2fList` → 2, `igVec3fList` → 3, `igVec4ucList` → 4, else 0.
-* `FUN_00162ca0(vd)`: called by slots 25 and `igPsx2VisualContext_BlendVertexStream`; same shape, fewer
+* `igVertexArray2Helper_GetVertexDataIndexCount(vd)`: called by slots 25 and `igPsx2VisualContext_BlendVertexStream`; same shape, fewer
   classes.
 
 `igVertexArray2Helper_FloatToFixedPoint` / `igVertexArray2Helper_FixedPointToFloat` are private helpers called only from slot 61.
@@ -63,8 +63,8 @@ stride `arg*4` or `arg*8` into the list's `+0x10` array).
 |---|---|---|---|---|---|
 | 22 | `0x00180e30` | 8 | - | - | `GetMetaObject` (`return metafield[0]`) |
 | 23 | `0x0015ff10` | 3484 | - | - | builds the stream records of a new `igVertexArray2` (see [Open questions](#open-questions)) |
-| 24 | `0x001624b0` | 44 | 5 | - | `FUN_00162b50(igVertexArray2__FindVertexData(va,5,0))` |
-| 25 | `0x001624e0` | 44 | 6 | - | `FUN_00162ca0(igVertexArray2__FindVertexData(va,6,0))` |
+| 24 | `0x001624b0` | 44 | 5 | - | `igVertexArray2Helper_GetVertexDataWeightCount(igVertexArray2__FindVertexData(va,5,0))` |
+| 25 | `0x001624e0` | 44 | 6 | - | `igVertexArray2Helper_GetVertexDataIndexCount(igVertexArray2__FindVertexData(va,6,0))` |
 | 26 | `0x00160cb0` | 260 | - | - | ctor/`igObject`-swap (refcount) |
 | 27 | `0x00160dc0` | 52 | - | - | `_vertexArray->_vertexStream->_accessMode (+0x18) == 2` predicate |
 | 28/29/30 | `0x160e00`/`0x160ec0`/`0x160f60` | 184/156/120 | 1 | `igVec3fList` | set / get / pointer |
@@ -110,7 +110,7 @@ off. No per-function profile applies to this range.
 The helper and `igVertexArray2__FindVertexData` define how a model's vertex streams are addressed by
 `(componentType, componentIndex)`, that is, how the engine turns the `igVertexArray2`
 object graph into typed position/normal/UV/colour buffers
-(`docs/engine/model-format.md`). `FUN_00162b50`/`FUN_00162ca0` return the element
+(`docs/engine/model-format.md`). `igVertexArray2Helper_GetVertexDataWeightCount`/`igVertexArray2Helper_GetVertexDataIndexCount` return the element
 stride/component count.
 
 ## Open questions

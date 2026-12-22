@@ -81,7 +81,7 @@ void igPsx2VisualContext::arkRegister()
 
 CallbackArray *igPsx2VisualContext::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igIntList::arkRegister, Gap::Gfx::igPsx2VertexArray1_1::arkRegister, Gap::Gfx::igIndexArray::arkRegister, Gap::Gfx::igPrimLengthArray::arkRegister, igMatrixStack_EnsureRegistered, igPsx2ScissorExt_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igIntList::arkRegister, Gap::Gfx::igPsx2VertexArray1_1::arkRegister, Gap::Gfx::igIndexArray::arkRegister, Gap::Gfx::igPrimLengthArray::arkRegister, Gap::Utils::igMatrixStack::arkRegister, igPsx2ScissorExt_EnsureRegistered, 0 };
 
     GfxLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -256,62 +256,62 @@ void igPsx2VisualContext::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 50);
-        metaField->_metaObject = (int)igMatrixStack_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igMatrixStack::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 51);
-        metaField->_metaObject = (int)igMatrixStack_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igMatrixStack::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 52);
-        metaField->_metaObject = (int)igMatrixStack_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igMatrixStack::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 53);
-        metaField->_metaObject = (int)igMatrixStack_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igMatrixStack::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 54);
-        metaField->_metaObject = (int)igMatrixStack_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igMatrixStack::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 55);
-        metaField->_metaObject = (int)igMatrixStack_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igMatrixStack::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 56);
-        metaField->_metaObject = (int)igMatrixStack_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igMatrixStack::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 57);
-        metaField->_metaObject = (int)igMatrixStack_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igMatrixStack::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 58);
-        metaField->_metaObject = (int)igMatrixStack_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igMatrixStack::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 59);
-        metaField->_metaObject = (int)igMatrixStack_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igMatrixStack::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 60);
-        metaField->_metaObject = (int)igMatrixStack_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igMatrixStack::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 61);
-        metaField->_metaObject = (int)igMatrixStack_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Utils::igMatrixStack::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {

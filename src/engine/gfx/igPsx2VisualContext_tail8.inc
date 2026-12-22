@@ -22,7 +22,7 @@ static inline unsigned int rescaleColorAlpha(unsigned int color, int alphaRange)
 }
 
 /* Stores each colour of `colors` into `converted` with its alpha rescaled to `alphaRange`. */
-void FUN_0017fd80(igSmartPointer<Gap::Core::igUnsignedIntList> colors, igSmartPointer<Gap::Core::igUnsignedIntList> converted, int alphaRange) {
+void igPsx2VertexStream_ScaleAlpha(igSmartPointer<Gap::Core::igUnsignedIntList> colors, igSmartPointer<Gap::Core::igUnsignedIntList> converted, int alphaRange) {
     for (unsigned int i = 0; i < (unsigned int)colors->_count; i++) {
         converted->set(i, rescaleColorAlpha(colors->get(i), alphaRange));
     }

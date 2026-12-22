@@ -1,40 +1,37 @@
-igMetaObject *g_igIterator_metaObject;
+namespace Gap {
+namespace Opt {
 
-igMetaObject *igIterator_GetMetaObject(void)
+igMetaObject *igIterator::_Meta;
+
+igMetaObject *igIterator::getClassTypeSafe()
 {
-    igMetaObject *g = g_igIterator_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        FUN_002273d0();
-    return g_igIterator_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-void FUN_002273d0(void)
+void igIterator::arkRegister()
 {
-    igMetaObject_RunStaticInit((igMetaObjectRegisterFunction)igIterator_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *igIterator_Register(void) {
+CallbackArray *igIterator::arkRegisterInternal()
+{
     BaseLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igIterator_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igIterator_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igIterator",
-        8, /* instance size */
+        sizeof(igIterator),
         0,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igIterator_GetMetaObjectFunction(void) {
-    igIterator_GetMetaObject();
 }
-
-igMetaObject *igIterator_GetPublishedMetaObject(void) {
-    return g_igIterator_metaObject;
 }
 

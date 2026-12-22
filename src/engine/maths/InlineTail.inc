@@ -29,10 +29,6 @@ igMetaObject *igVec4ucList_GetMeta(void) {
     return g_igVec4ucList_metaObject;
 }
 
-igMetaObject *igQuaternionfList_GetMeta(void) {
-    return g_igQuaternionfList_metaObject;
-}
-
 igMetaObject *igMatrix44fList_GetMeta(void) {
     return g_igMatrix44fList_metaObject;
 }
@@ -115,10 +111,6 @@ igMetaObject *igVolumeList_GetMeta(void) {
 
 int igMatrix44fList_GetElementSize(void) {
     return 0x40;
-}
-
-int igQuaternionfList_GetElementSize(void) {
-    return 0x10;
 }
 
 int igVec4ucList_GetElementSize(void) {
@@ -312,15 +304,6 @@ void igVec4ucList_TrimCapacity(igDataList *arg0) {
     temp_a1 = arg0->_count;
     if (temp_a1 < arg0->_capacity) {
         ((Gap::Core::igDataList *)arg0)->setCapacity(temp_a1, 4);
-    }
-}
-
-void igQuaternionfList_TrimCapacity(igDataList *arg0) {
-    int temp_a1;
-
-    temp_a1 = arg0->_count;
-    if (temp_a1 < arg0->_capacity) {
-        ((Gap::Core::igDataList *)arg0)->setCapacity(temp_a1, 0x10);
     }
 }
 

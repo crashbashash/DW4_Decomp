@@ -579,8 +579,8 @@ def rename_unit_objects(data, renamed):
     """Rename `unit-objects.json` keys in place by address -> (count, errors).
 
     `renamed` is {va: (old, new)}.  An `emitted`/`duplicates`/`externals` key is renamed only
-    when the address it holds is a renamed function's and the key is that function's old name;
-    a row's `symbol` likewise against the row's own address.  A `data` row that already spelled the
+    when the address it holds is a renamed function's and the key is that function's old name, as C or
+    as a free C++ function; a row's `symbol` likewise against the row's own address.  A `data` row that already spelled the
     function's new name at its address (a data-names.tsv row for a function passed by address) goes:
     the function's own entry now carries that name, and one unit declares a symbol once."""
     count, errors = 0, []
@@ -593,8 +593,8 @@ def rename_unit_objects(data, renamed):
             out, changed = {}, False
             for name, addr in entries.items():
                 hit = renamed.get(int(addr, 16))
-                if hit and hit[0] == name:
-                    name, changed = hit[1], True
+                if hit and (hit[0] == name or name.startswith(hit[0] + "__F")):     # a free C++ function: `name__F<types>`
+                    name, changed = hit[1] + name[len(hit[0]):], True
                     count += 1
                 if name in out:
                     errors.append("unit-objects.json %s %s: two entries would be named %s"

@@ -29,10 +29,8 @@ void igExtendByVecFunctionList_EnsureRegistered(void);
 void igGetCenterFunctionList_EnsureRegistered(void);
 void igIntersectionFunctionList_EnsureRegistered(void);
 void igIsEmptyFunctionList_EnsureRegistered(void);
-void igQuaternionfList_EnsureRegistered(void);
 void igRayIntersectionFunctionList_EnsureRegistered(void);
 void igTransformFunctionList_EnsureRegistered(void);
-void igVec3fList_EnsureRegistered(void);
 
 /* Gfx */
 void igParticleFormat_EnsureRegistered(void);

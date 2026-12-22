@@ -1,73 +1,63 @@
-igMetaObject *g_igMatrixObject_metaObject;
-igMetaField *g_igMatrixObject_mMetaField;
+namespace Gap {
+namespace Utils {
 
-igObject *igMatrixObject_Create(igMemoryPoolView *pool) {
-    igMatrixObject_EnsureRegistered();
-    return igMetaObject_CreateInstance(g_igMatrixObject_metaObject, pool);
-}
+igMetaObject *igMatrixObject::_Meta;
+igMetaField *igMatrixObject::k_m;
 
-igMetaObject *igMatrixObject_GetMetaObject(void)
+igMatrixObject *igMatrixObject::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igMatrixObject_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igMatrixObject_EnsureRegistered();
-    return g_igMatrixObject_metaObject;
+    arkRegister();
+    return (igMatrixObject *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igMatrixObject_GetVTable(void) {
-    struct Obj_1e4ce0 obj;
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igMatrixObject_vtable[0];
-    igMatrix44f_SetIdentity((float *)(obj.pad + 4));
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igMatrixObject_EnsureRegistered(void)
+igMetaObject *igMatrixObject::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igMatrixObject_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igMatrixObject_Register(void) {
+void *igMatrixObject::retrieveVTablePointer()
+{
+    igMatrixObject temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igMatrixObject::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igMatrixObject::arkRegisterInternal()
+{
     DataPumpLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igMatrixObject_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igMatrixObject_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igMatrixObject",
-        0x48, /* instance size */
-        igMatrixObject_GetVTable,
-        &igMatrixObject_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(igMatrixObject),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void igMatrixObject_GetMetaObjectFunction(void) {
-    igMatrixObject_GetMetaObject();
+void igMatrixObject::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool };
+    static const char *names[] = { "_m" };
+    static igMetaField **enumStorage[] = { &k_m };
+    static int offsets[] = { 8 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igMatrixObject_ctorTable[] = {
-    (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool,
-};
-static const char *g_igMatrixObject_fieldTable[] = {
-    "_m",
-};
-static igMetaField **g_igMatrixObject_fieldHandles[] = {
-    &g_igMatrixObject_mMetaField,
-};
-static int g_igMatrixObject_fieldOffsets[] = {
-    8,
-};
-
-void igMatrixObject_InitFields(void) {
-    int firstField;
-    igMetaObject *meta;
-
-    meta = g_igMatrixObject_metaObject;
-    firstField = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igMatrixObject_ctorTable, 1);
-    igMetaObject_NameFields((igMetaObject *)meta, g_igMatrixObject_fieldTable, g_igMatrixObject_fieldHandles, g_igMatrixObject_fieldOffsets, firstField);
+}
 }
 
