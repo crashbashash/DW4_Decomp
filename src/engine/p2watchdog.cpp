@@ -25,7 +25,6 @@ char p2WatchdogStack[0x1000];
 /* other threads and the DMA handlers write these words while the thread runs */
 volatile p2DmaWatch p2DmaWatchFlags;
 volatile int p2WatchdogTicks;
-extern char newline[];
 
 void p2StartWatchdog(void) {
     struct ThreadParam param = { 0, p2RunWatchdog, p2WatchdogStack, sizeof(p2WatchdogStack), _gp, 1 };
@@ -87,7 +86,7 @@ void p2PrintWatchdogReport(void) {
         }
         bit++;
     } while (bit <= 9);
-    printf(newline);
+    printf("\n");
 }
 
 void p2RunWatchdog(void *arg) {

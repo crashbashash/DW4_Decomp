@@ -9,10 +9,8 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beSelectCtrl *beSelectCtrl_CreateInstance(int allocator);
 struct igMetaEnum *beSelectCtrl_GetMessageEnum(void);
 
-extern struct igMetaObject *g_beSelectCtrl_metaObject;
 
 #ifdef __cplusplus
 }

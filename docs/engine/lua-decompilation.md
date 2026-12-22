@@ -24,8 +24,7 @@ Tree builder: `scripts/build_lua_tree.py` (index: [lua-tree-layout](lua-tree-lay
 - `OP_CALL`: **A = stack position of the function**, B = nresults;
   `nargs = top - A - 1` (args are everything above the function).
 - `OP_PUSHSELF`: pops the receiver, pushes `[method, receiver]`.
-- **Jump target = `pc + 1 + s`**, stock Lua 4.0.1, with no extra increment: the old
-  decoder's bias was one too large. Original bytecode executes on the stock VM.
+- **Jump target = `pc + 1 + s`**, stock Lua 4.0.1, with no extra increment. Original bytecode executes on the stock VM.
 - Opcodes 38/39 are the **stock pop variants** (`JMPT` = jump-if-truthy-pop,
   `JMPF` = jump-if-falsy-pop), used for `if x` / `if not x` conditions.
   `JMPONT`/`JMPONF` (40/41) are **never emitted**, so the scripts contain **no
@@ -116,15 +115,13 @@ triggers); a few are large level-init scripts (the `funcStartLayerSet`,
 
 ## Notes / known quirks
 
-- Dump/decompiler signed operands and branches are corrected and all 5,291
-  chunks, their index, cleaned tree and flag tables are regenerated.
-  `python3 scripts/verify_lua_decode.py --afs <NDMW.AFS>` checks fixtures,
+- `python3 scripts/verify_lua_decode.py --afs <NDMW.AFS>` checks the 5,291 chunks' fixtures,
   all 81,856 branch targets and 2,805 numeric loops, and generated-source agreement.
   Numeric loops pair by their back edge, including nested loops and threaded
   empty-loop branches. Source reconstruction remains best-effort; execute
   original bytecode. See the [numeric documentation audit](lua-numeric-audit.md).
 - Inferred local names are readability aids, not the original names; `local_N`
   is a local no naming rule covers.
-- The enemy/item stats are not in these scripts. They live in the
-  igBinary `beBaseInfoData`/`beNDMWStatusInfo` objects (see `docs/systems/enemy-data.md`).
+- The enemy/item stats are not in these scripts. See
+  [enemy data](../systems/enemy-data.md).
   The Lua only references them by name (`MDLgetHp`, `BLTgetDamageValue`, …).

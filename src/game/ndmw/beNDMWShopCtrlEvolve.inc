@@ -61,8 +61,8 @@ CallbackArray *beNDMWShopCtrlEvolve_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWShopCtrlEvolve_metaObject,
-        beNDMWListCtrl_Register,
-        beNDMWListCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWListCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWListCtrl::getClassMeta,
         beNDMWShopCtrlEvolve_GetMetaObjectFunction,
         "beNDMWShopCtrlEvolve",
         0x64, /* instance size */

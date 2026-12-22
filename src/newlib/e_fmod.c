@@ -1,7 +1,7 @@
 #include "dw4/newlib/ieee_words.h"
 #include "dw4/newlib/newlib_math.h"
 
-extern const double Zero_fmod[];
+static const double one = 1.0, Zero[] = { 0.0, -0.0 };
 
 double __ieee754_fmod(double x, double y)
 {
@@ -20,7 +20,7 @@ double __ieee754_fmod(double x, double y)
         if ((hx < hy) || (lx < ly))
             return x;
         if (lx == ly)
-            return Zero_fmod[(unsigned)sx >> 31];
+            return Zero[(unsigned)sx >> 31];
     }
 
     if (hx < 0x00100000) {
@@ -81,7 +81,7 @@ double __ieee754_fmod(double x, double y)
             lx = lx + lx;
         } else {
             if ((hz | lz) == 0)
-                return Zero_fmod[(unsigned)sx >> 31];
+                return Zero[(unsigned)sx >> 31];
             hx = hz + hz + (lz >> 31);
             lx = lz + lz;
         }
@@ -96,7 +96,7 @@ double __ieee754_fmod(double x, double y)
     }
 
     if ((hx | lx) == 0)
-        return Zero_fmod[(unsigned)sx >> 31];
+        return Zero[(unsigned)sx >> 31];
     while (hx < 0x00100000) {
         hx = hx + hx + (lx >> 31);
         lx = lx + lx;

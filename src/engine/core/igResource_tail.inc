@@ -4,25 +4,22 @@ namespace Core {
 int igResource::_asynchronousLoadingThreadStackSize = 0x100000;
 
 void igResource::enableAsynchronousLoading() {
-    _loadQueue = igSmartPointer< ::igQueue>((::igQueue *)igQueue_Create((int)getMemoryPool()));
-    ((igStandardQueueView *)_loadQueue.p)->Create();
-    _loadThread = (::igThread *)igQueue_StartServiceThread(_loadQueue.p, (int)&igResource_AsyncLoadThreadProc, _asynchronousLoadingThreadStackSize);
-    ((igPsx2ThreadView *)_loadThread.p)->SetPriority(255);
+    _loadQueue = igSmartPointer<igQueue>(igQueue::_instantiateFromPool(getMemoryPool()));
+    _loadQueue->activate();
+    _loadThread = _loadQueue->addServiceFunction((igQueue::igQueueFunction *)(&igResource_AsyncLoadThreadProc), _asynchronousLoadingThreadStackSize);
+    _loadThread->setPriority(igThread::kLast);
     _asyncLoadState = 1;
-    ((igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleDefault))->EnableAllocationLock(1);
+    ((igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleDefault))->setAutoLockAllocationState(1);
 }
 
 void igResource::disableAsynchronousLoading() {
-    igResult joined;
-    igPsx2ThreadView *thread;
-    igPsx2ThreadView *current;
     if (_asyncLoadState != 0) {
         _asyncLoadState = 0;
-        ((igStandardQueueView *)_loadQueue.p)->Insert(0, 1);
-        thread = (igPsx2ThreadView *)_loadThread.p;
-        current = ((igPsx2ThreadManagerView **)&g_threadManager)[0]->GetCurrentThread();
-        joined = current->Join(thread);
-        igStandardQueue_StopServiceThreads((igStandardQueueView *)_loadQueue.p);
+        igResult inserted = _loadQueue->insert(0, true);
+        igThread *thread = _loadThread.p;
+        igThread *current = igThreadManager::getThreadManager()->getCallingThread();
+        igResult joined = current->join(thread);
+        _loadQueue->removeAllServiceFunctions();
         _loadQueue.clear();
         _loadThread.clear();
     }
@@ -106,7 +103,7 @@ igDirectory *igResource::load(const char *path) {
         return doLoad(file);
     }
     file->loadRef();
-    queued = ((igStandardQueueView *)_loadQueue.p)->Insert((int)file.p, 1);
+    queued = _loadQueue->insert(file.p, true);
     return file;
 }
 

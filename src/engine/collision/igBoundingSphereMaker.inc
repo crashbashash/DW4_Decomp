@@ -32,7 +32,8 @@ igSmartPointer<igSphere> igBoundingSphereMaker::createBoundingSphere(igGeometry 
             }
         }
     }
-    /* matching construct: manual search — x's difference vector summed after y's and z's sums, spanX declared first */
+    /* matching construct: x's difference vector is summed after y's and z's sums, with spanX declared first; three
+     * distance2 calls, or three difference vectors, give 4 bytes less */
     float spanX;
     igVec3f diameter = maxX - minX;
     float spanY = (maxY[0] - minY[0]) * (maxY[0] - minY[0]) + (maxY[1] - minY[1]) * (maxY[1] - minY[1]) + (maxY[2] - minY[2]) * (maxY[2] - minY[2]);
@@ -61,20 +62,14 @@ igSmartPointer<igSphere> igBoundingSphereMaker::createBoundingSphere(igGeometry 
             for (unsigned int v = 0; v < vertexCount; v++) {
                 igVec3f p;
                 attr->_vertexArray->getPosition(v, p);
-                float dx = center[0] - p[0];
-                float dy = center[1] - p[1];
-                float dz = center[2] - p[2];
-                float distanceSquared = dx * dx + dy * dy + dz * dz;
+                float distanceSquared = center.distance2(p);
                 if (radiusSquared < distanceSquared) {
                     float distance = sqrtf(distanceSquared);
                     radius = (radius + distance) / 2.0f;
                     float keep = radius / distance;
                     radiusSquared = radius * radius;
                     float move = 1.0f - keep;
-                    /* matching construct: manual search — x read through the const operator[] is reloaded, y and z are reused */
-                    center[0] = keep * center[0] + move * ((const igVec3f &)p)[0];
-                    center[1] = keep * center[1] + move * p[1];
-                    center[2] = keep * center[2] + move * p[2];
+                    center.combine(keep, center, move, p);
                 }
             }
         }

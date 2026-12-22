@@ -20,14 +20,8 @@
 #pragma readonly_strings on
 
 
-extern "C" void beNDMWLogo_Prepare(beNDMWLogo *self);
-extern "C" void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam);
-extern "C" void beNDMWLogo_RunMessageScript(beNDMWLogo *self, int callNo);
-extern "C" void beNDMWLogo_ClearMessageText(beNDMWLogo *self);
-extern "C" int beNDMWLogo_GetInfoMeta(void);
-extern "C" void beNDMWLogo_OnAddRam(beNDMWLogo *self, int info);
-extern "C" int beNDMWLogo_OnMessage(beNDMWLogo *self, beBaseInfoRam *infoRam, beMessengerWork *message);
-extern "C" int beNDMWLogo_GetMeta(void);
+namespace Gap {
+namespace Bec {
 
 /* CTRL._st0: the boot-time memory-card check, the dialogue about a card it cannot use, the logo. */
 enum LogoState { LogoStateCardCheck = 0, LogoStateCardError = 1, LogoStateRunLogo = 2, LogoStateDone = 3 };
@@ -62,7 +56,7 @@ enum CardFlag { CardUnusable = 0x04, CardFull = 0x08, CardPresent = 0x80 };
 
 /* The owner's allocator, or the default selector's when owner allocation is off. */
 #define PICK_ALLOCATOR(allocator, owner) { \
-    allocator = ((Gap::Core::igObject *)(owner))->getMemoryPool(); \
+    allocator = ((igObject *)(owner))->getMemoryPool(); \
     allocator = g_useOwnerAllocator ? allocator : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1); }
 
 /* The step read afresh: `_st1 = CurrentStep(ctrl) + 1` reloads the value the switch tested. */
@@ -71,7 +65,7 @@ static inline int CurrentStep(const beNDMWLogoCtrlData *ctrl) {
 }
 
 static inline beNDMWMcUtilCtrl *mcUtil(beNDMWLogo *self) {
-    return (beNDMWMcUtilCtrl *)self->_mcUtilCtrl;
+    return self->_mcUtilCtrl.p;
 }
 
 /* The five words at +72 (not reflected fields) are the card results of slots 0..4. */
@@ -84,13 +78,6 @@ static inline int &cardResult(beNDMWLogo *self, int slot) {
  * address `addu`; cardResult's byte offset keeps the loops' pointer at `self`. */
 static inline int &connectResult(beNDMWLogo *self) {
     return ((int *)self->_pad72)[self->_connect];
-}
-
-/* Stores `list` as the ram's data list, retaining it and releasing the old one. */
-static inline void setDataList(beBaseInfoRam *ram, igObject *list) {
-    if (list != 0) list->_refCount = list->_refCount + 1;
-    igObject::release((igObject *)ram->_dataList);
-    ram->_dataList = (int)list;
 }
 
 /* Moves on to the next slot: back to phase 1, or to `doneStep` after the last one. */
@@ -139,19 +126,19 @@ static inline void findCardError(beNDMWLogo *self) {
 /* Names slot `slot` of a multitap (five slots). */
 static inline void showMultitapSlot(beNDMWLogo *self, int slot) {
     switch (slot) {
-    case 0: beNDMWLogo_RunMessageScript(self, 91302); break;
-    case 1: beNDMWLogo_RunMessageScript(self, 91306); break;
-    case 2: beNDMWLogo_RunMessageScript(self, 91303); break;
-    case 3: beNDMWLogo_RunMessageScript(self, 91304); break;
-    case 4: beNDMWLogo_RunMessageScript(self, 91305); break;
+    case 0: self->runMessageScript(91302); break;
+    case 1: self->runMessageScript(91306); break;
+    case 2: self->runMessageScript(91303); break;
+    case 3: self->runMessageScript(91304); break;
+    case 4: self->runMessageScript(91305); break;
     }
 }
 
 /* Names slot `slot` without a multitap (two slots). */
 static inline void showSlot(beNDMWLogo *self, int slot) {
     switch (slot) {
-    case 0: beNDMWLogo_RunMessageScript(self, 91300); break;
-    case 1: beNDMWLogo_RunMessageScript(self, 91301); break;
+    case 0: self->runMessageScript(91300); break;
+    case 1: self->runMessageScript(91301); break;
     }
 }
 
@@ -185,12 +172,12 @@ static inline void showAllSlots(beNDMWLogo *self) {
     }
 }
 
-void beNDMWLogo_Prepare(beNDMWLogo *self) {
-    if (self->_padManager == 0) {
-        self->_padManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
+void beNDMWLogo::prepare() {
+    if (_padManager == 0) {
+        _padManager = (bePadManager *)_insight->getManagerByType(Gap::Bec::bePadManager::getClassMeta());
     }
-    if (self->_system_ == 0) {
-        self->_system_ = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject);
+    if (_system_ == 0) {
+        _system_ = (beSystem *)_insight->getManagerByType(Gap::Bec::beSystem::getClassMeta());
     }
 }
 
@@ -199,26 +186,26 @@ void beNDMWLogo_Prepare(beNDMWLogo *self) {
  * to logo.lua; otherwise the first full or unusable card is reported and the player chooses to go
  * on without saving or to check again. The numbers given to beNDMWLogo_RunMessageScript are
  * txt_Tar.lua call numbers. */
-void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
+void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
     igMemoryPoolView *allocator;
     beNDMWLogoCtrlData *ctrl;
     beNDMWMcUtilCtrl *util;
 
     if (infoRam->_dataList == 0) {
-        PICK_ALLOCATOR(allocator, self);
-        igSmartPointer<igObject> createdList(beBaseInfoDataList_Create((int)allocator));
-        setDataList(infoRam, createdList.p);
-        PICK_ALLOCATOR(allocator, self);
-        igSmartPointer<beNDMWLogoCtrlData> createdCtrl((beNDMWLogoCtrlData *)Gap::Bec::beNDMWLogoCtrlData::_instantiateFromPool(allocator));
-        ((Gap::Core::igObjectList *)infoRam->_dataList)->append((Gap::Core::igObject *)createdCtrl.p);
+        PICK_ALLOCATOR(allocator, this);
+        igSmartPointer<beBaseInfoDataList> createdList(beBaseInfoDataList::_instantiateFromPool((igMemoryPoolView *)allocator));
+        infoRam->_dataList = createdList;
+        PICK_ALLOCATOR(allocator, this);
+        igSmartPointer<beNDMWLogoCtrlData> createdCtrl(beNDMWLogoCtrlData::_instantiateFromPool(allocator));
+        infoRam->_dataList->append(createdCtrl);
     }
     if (infoRam->_dataList == 0) {
         PICK_ALLOCATOR(allocator, infoRam);
-        igSmartPointer<igObject> createdList(beBaseInfoDataList_Create((int)allocator));
-        setDataList(infoRam, createdList.p);
+        igSmartPointer<beBaseInfoDataList> createdList(beBaseInfoDataList::_instantiateFromPool((igMemoryPoolView *)allocator));
+        infoRam->_dataList = createdList;
     }
-    ctrl = (beNDMWLogoCtrlData *)((Gap::Core::igObjectList *)infoRam->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "CTRL");
-    bePadManager_GetPadForPlayer((bePadManager *)self->_padManager, 0);
+    ctrl = (beNDMWLogoCtrlData *)infoRam->_dataList->search((igStringMetaField *)igNamedObject::k_name, "CTRL");
+    bePadManager_GetPadForPlayer((::bePadManager *)_padManager, 0);
     switch (ctrl->_st0) {
     case LogoStateCardCheck:
         switch (ctrl->_st1) {
@@ -227,73 +214,72 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
             case 0:
                 switch (ctrl->_st3) {
                 case 0:
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_messwn", 0, "GENERATE");
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_messwn", 0, "SQ_OPEN");
+                    beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "GENERATE");
+                    beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "SQ_OPEN");
                     ctrl->_st3 = ctrl->_st3 + 1;
                     break;
                 case 1:
-                    beMessenger_SelectReceivers((beMessenger *)self->_messenger, "MODELCTRL", "i_messwn", 0);
-                    beMessenger_AppendString((beMessenger *)self->_messenger, "SQ_OPEN");
-                    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "ISSEQNAME");
-                    if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == false) {
-                        beNDMWLogo_RunMessageScript(self, 91200);
+                    beMessenger_SelectReceivers((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0);
+                    beMessenger_AppendString((::beMessenger *)_messenger, "SQ_OPEN");
+                    beMessenger_DispatchSelected((::beMessenger *)_messenger, "ISSEQNAME");
+                    if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == false) {
+                        runMessageScript(91200);
                         NEXT_PHASE(ctrl);
                     }
                     break;
                 }
                 break;
             case 1:
-                PICK_ALLOCATOR(allocator, self);
-                igObject::release((igObject *)self->_mcUtilCtrl);
-                self->_mcUtilCtrl = (int)Gap::Bec::beNDMWMcUtilCtrl::_instantiateFromPool(allocator);
-                beNDMWMcUtilCtrl__Init(mcUtil(self), self->_messenger, 0);
+                PICK_ALLOCATOR(allocator, this);
+                _mcUtilCtrl = beNDMWMcUtilCtrl::_instantiateRefFromPool(allocator);
+                beNDMWMcUtilCtrl__Init((::beNDMWMcUtilCtrl *)_mcUtilCtrl.p, *(int *)&_messenger, 0);
                 NEXT_PHASE(ctrl);
                 break;
             case 2:
-                beNDMWMcUtilCtrl__Generate(mcUtil(self));
+                beNDMWMcUtilCtrl__Generate((::beNDMWMcUtilCtrl *)mcUtil(this));
                 NEXT_PHASE(ctrl);
                 break;
             case 3:
-                if (beNDMWMcUtilCtrl__CheckReady(mcUtil(self)) == 1) {
+                if (beNDMWMcUtilCtrl__CheckReady((::beNDMWMcUtilCtrl *)mcUtil(this)) == 1) {
                     ENTER_STEP(ctrl, CardCheckUse);
                 }
                 break;
             }
             break;
         case CardCheckUse:
-            beNDMWMcUtilCtrl__Update(mcUtil(self));
+            beNDMWMcUtilCtrl__Update((::beNDMWMcUtilCtrl *)mcUtil(this));
             switch (ctrl->_st2) {
             case 0:
-                self->_errTarget = -1;
-                self->_errType = 2;
-                self->_connect = 0;
-                self->_isUseSave = 0;
-                cardResult(self, 0) = 0;
-                cardResult(self, 1) = 0;
-                cardResult(self, 2) = 0;
-                cardResult(self, 3) = 0;
-                cardResult(self, 4) = 0;
-                self->_isMtap = mcUtil(self)->_isMtap;
+                _errTarget = -1;
+                _errType = 2;
+                _connect = 0;
+                _isUseSave = 0;
+                cardResult(this, 0) = 0;
+                cardResult(this, 1) = 0;
+                cardResult(this, 2) = 0;
+                cardResult(this, 3) = 0;
+                cardResult(this, 4) = 0;
+                _isMtap = mcUtil(this)->_isMtap;
                 NEXT_PHASE(ctrl);
                 break;
             case 1:
                 switch (ctrl->_st3) {
                 case 0:
-                    beNDMWMcUtilCtrl__Request(mcUtil(self), McRequestUseCheck, self->_connect);
-                    self->_isMtap = mcUtil(self)->_isMtap;
-                    if (self->_isMtap == 0) {
-                        cardResult(self, 2) = 0;
-                        cardResult(self, 3) = 0;
-                        cardResult(self, 4) = 0;
+                    beNDMWMcUtilCtrl__Request((::beNDMWMcUtilCtrl *)mcUtil(this), McRequestUseCheck, _connect);
+                    _isMtap = mcUtil(this)->_isMtap;
+                    if (_isMtap == 0) {
+                        cardResult(this, 2) = 0;
+                        cardResult(this, 3) = 0;
+                        cardResult(this, 4) = 0;
                     }
                     ctrl->_st3 = ctrl->_st3 + 1;
                     break;
                 case 1:
-                    util = mcUtil(self);
+                    util = mcUtil(this);
                     if (util->_isResult == 1) {
                         switch (util->_result) {
                         case McResultOk:
-                            connectResult(self) |= CardPresent;
+                            connectResult(this) |= CardPresent;
                             NEXT_PHASE(ctrl);
                             break;
                         case 5:
@@ -301,11 +287,11 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
                             ENTER_PHASE(ctrl, 3);
                             break;
                         case 7:
-                            self->_isUseSave = 1;
+                            _isUseSave = 1;
                             ENTER_STEP(ctrl, CardCheckClose);
                             break;
                         default:
-                            connectResult(self) |= CardUnusable;
+                            connectResult(this) |= CardUnusable;
                             ENTER_PHASE(ctrl, 3);
                             break;
                         }
@@ -316,15 +302,15 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
             case 2:
                 switch (ctrl->_st3) {
                 case 0:
-                    beNDMWMcUtilCtrl__Request(mcUtil(self), McRequestFileFind, self->_connect);
+                    beNDMWMcUtilCtrl__Request((::beNDMWMcUtilCtrl *)mcUtil(this), McRequestFileFind, _connect);
                     ctrl->_st3 = ctrl->_st3 + 1;
                     break;
                 case 1:
-                    util = mcUtil(self);
+                    util = mcUtil(this);
                     if (util->_isResult == 1) {
                         switch (util->_result) {
                         case McResultOk:
-                            self->_isUseSave = 1;
+                            _isUseSave = 1;
                             ENTER_STEP(ctrl, CardCheckClose);
                             break;
                         default:
@@ -338,35 +324,35 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
                 }
                 break;
             case 3:
-                nextSlot(self, ctrl, CardCheckFreeSize);
+                nextSlot(this, ctrl, CardCheckFreeSize);
                 break;
             }
             break;
         case CardCheckFreeSize:
-            beNDMWMcUtilCtrl__Update(mcUtil(self));
+            beNDMWMcUtilCtrl__Update((::beNDMWMcUtilCtrl *)mcUtil(this));
             switch (ctrl->_st2) {
             case 0:
-                self->_connect = 0;
+                _connect = 0;
                 NEXT_PHASE(ctrl);
-                if (self->_isMtap == 0) {
-                    cardResult(self, 2) = 0;
-                    cardResult(self, 3) = 0;
-                    cardResult(self, 4) = 0;
+                if (_isMtap == 0) {
+                    cardResult(this, 2) = 0;
+                    cardResult(this, 3) = 0;
+                    cardResult(this, 4) = 0;
                 }
                 break;
             case 1:
-                if (connectResult(self) & CardPresent) {
+                if (connectResult(this) & CardPresent) {
                     switch (ctrl->_st3) {
                     case 0:
-                        beNDMWMcUtilCtrl__Request(mcUtil(self), McRequestGetFreeSize, self->_connect);
+                        beNDMWMcUtilCtrl__Request((::beNDMWMcUtilCtrl *)mcUtil(this), McRequestGetFreeSize, _connect);
                         ctrl->_st3 = ctrl->_st3 + 1;
                         break;
                     case 1:
-                        util = mcUtil(self);
+                        util = mcUtil(this);
                         if (util->_isResult == 1) {
                             switch (util->_result) {
                             case McResultOk:
-                                self->_isUseSave = 1;
+                                _isUseSave = 1;
                                 ENTER_STEP(ctrl, CardCheckClose);
                                 break;
                             case 5:
@@ -374,7 +360,7 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
                                 ENTER_PHASE(ctrl, 2);
                                 break;
                             default:
-                                connectResult(self) |= CardFull;
+                                connectResult(this) |= CardFull;
                                 NEXT_PHASE(ctrl);
                                 break;
                             }
@@ -386,35 +372,34 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
                 }
                 break;
             case 2:
-                nextSlot(self, ctrl, CardCheckClose);
+                nextSlot(this, ctrl, CardCheckClose);
                 break;
             }
             break;
         case CardCheckClose:
             switch (ctrl->_st2) {
             case 0:
-                self->_isMtap = mcUtil(self)->_isMtap;
-                beNDMWMcUtilCtrl__Remove(mcUtil(self));
+                _isMtap = mcUtil(this)->_isMtap;
+                beNDMWMcUtilCtrl__Remove((::beNDMWMcUtilCtrl *)mcUtil(this));
                 NEXT_PHASE(ctrl);
                 break;
             case 1:
-                if (beNDMWMcUtilCtrl__IsRemoved(mcUtil(self)) == true) {
-                    igObject::release((igObject *)self->_mcUtilCtrl);
-                    self->_mcUtilCtrl = 0;
+                if (beNDMWMcUtilCtrl__IsRemoved((::beNDMWMcUtilCtrl *)mcUtil(this)) == true) {
+                    _mcUtilCtrl = 0;
                     NEXT_PHASE(ctrl);
                 }
                 break;
             case 2:
                 switch (ctrl->_st3) {
                 case 0:
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_messwn", 0, "SQ_CLOSE");
-                    beNDMWLogo_ClearMessageText(self);
+                    beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "SQ_CLOSE");
+                    clearMessageText();
                     ctrl->_st3 = ctrl->_st3 + 1;
                     break;
                 case 1:
-                    beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_messwn", 0, "ISRUN");
-                    if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == false) {
-                        if (self->_isUseSave == 1) {
+                    beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "ISRUN");
+                    if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == false) {
+                        if (_isUseSave == 1) {
                             ENTER_STATE(ctrl, LogoStateRunLogo);
                         } else {
                             ENTER_STATE(ctrl, LogoStateCardError);
@@ -430,30 +415,30 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
     case LogoStateCardError:
         switch (ctrl->_st1) {
         case CardErrorOpen:
-            beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_messwn", 0, "GENERATE");
-            beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_messwn", 0, "SQ_OPEN");
-            beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_memchkwn", 0, "GENERATE");
-            beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_memchkwn", 0, "SQ_OPEN");
-            findCardError(self);
+            beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "GENERATE");
+            beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "SQ_OPEN");
+            beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_memchkwn", 0, "GENERATE");
+            beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_memchkwn", 0, "SQ_OPEN");
+            findCardError(this);
             NEXT_STEP(ctrl);
             break;
         case CardErrorExplain:
-            beMessenger_SelectReceivers((beMessenger *)self->_messenger, "MODELCTRL", "i_messwn", 0);
-            beMessenger_AppendString((beMessenger *)self->_messenger, "SQ_OPEN");
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "ISSEQNAME");
-            if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == false) {
-                switch (self->_errType) {
+            beMessenger_SelectReceivers((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0);
+            beMessenger_AppendString((::beMessenger *)_messenger, "SQ_OPEN");
+            beMessenger_DispatchSelected((::beMessenger *)_messenger, "ISSEQNAME");
+            if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == false) {
+                switch (_errType) {
                 case CardUnusable:
-                    showFlaggedSlots(self, CardUnusable);
-                    beNDMWLogo_RunMessageScript(self, 91020);
+                    showFlaggedSlots(this, CardUnusable);
+                    runMessageScript(91020);
                     break;
                 case CardFull:
-                    showFlaggedSlots(self, CardFull);
-                    beNDMWLogo_RunMessageScript(self, 91010);
+                    showFlaggedSlots(this, CardFull);
+                    runMessageScript(91010);
                     break;
                 default:
-                    showAllSlots(self);
-                    beNDMWLogo_RunMessageScript(self, 91000);
+                    showAllSlots(this);
+                    runMessageScript(91000);
                     break;
                 }
                 NEXT_STEP(ctrl);
@@ -462,24 +447,24 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
         case CardErrorAcknowledge:
             switch (ctrl->_st2) {
             case 0:
-                beMessenger_SendNamed((beMessenger *)self->_messenger, "SELECTCTRL", "i_messky", 0, "GENERATE");
+                beMessenger_SendNamed((::beMessenger *)_messenger, "SELECTCTRL", "i_messky", 0, "GENERATE");
                 NEXT_PHASE(ctrl);
                 break;
             case 1:
-                beMessenger_SendNamed((beMessenger *)self->_messenger, "SELECTCTRL", "i_messky", 0, "ISEND");
-                if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == true) {
-                    beNDMWLogo_ClearMessageText(self);
+                beMessenger_SendNamed((::beMessenger *)_messenger, "SELECTCTRL", "i_messky", 0, "ISEND");
+                if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == true) {
+                    clearMessageText();
                     NEXT_PHASE(ctrl);
                 }
                 break;
             case 2:
-                beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_memchkwn", 0, "SQ_CLOSE");
-                beNDMWLogo_ClearMessageText(self);
+                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_memchkwn", 0, "SQ_CLOSE");
+                clearMessageText();
                 NEXT_PHASE(ctrl);
                 break;
             case 3:
-                beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_memchkwn", 0, "ISRUN");
-                if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == false) {
+                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_memchkwn", 0, "ISRUN");
+                if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == false) {
                     NEXT_STEP(ctrl);
                 }
                 break;
@@ -488,28 +473,28 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
         case CardErrorAsk:
             switch (ctrl->_st2) {
             case 0:
-                beMessenger_SelectReceivers((beMessenger *)self->_messenger, "SELECTCTRL", "i_messcr", 0);
-                beMessenger_AppendInt((beMessenger *)self->_messenger, 2);
-                beMessenger_AppendString((beMessenger *)self->_messenger, "NOCANCEL");
-                beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GENERATE");
-                if (self->_errType == CardUnusable) {
-                    beNDMWLogo_RunMessageScript(self, 91021);
-                } else if (self->_errType == CardFull) {
-                    beNDMWLogo_RunMessageScript(self, 91011);
+                beMessenger_SelectReceivers((::beMessenger *)_messenger, "SELECTCTRL", "i_messcr", 0);
+                beMessenger_AppendInt((::beMessenger *)_messenger, 2);
+                beMessenger_AppendString((::beMessenger *)_messenger, "NOCANCEL");
+                beMessenger_DispatchSelected((::beMessenger *)_messenger, "GENERATE");
+                if (_errType == CardUnusable) {
+                    runMessageScript(91021);
+                } else if (_errType == CardFull) {
+                    runMessageScript(91011);
                 } else {
-                    beNDMWLogo_RunMessageScript(self, 91001);
+                    runMessageScript(91001);
                 }
                 NEXT_PHASE(ctrl);
                 break;
             case 1:
-                beMessenger_SendNamed((beMessenger *)self->_messenger, "SELECTCTRL", "i_messcr", 0, "ISEND");
-                if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == true) {
+                beMessenger_SendNamed((::beMessenger *)_messenger, "SELECTCTRL", "i_messcr", 0, "ISEND");
+                if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == true) {
                     NEXT_PHASE(ctrl);
                 }
                 break;
             case 2:
-                beMessenger_SendNamed((beMessenger *)self->_messenger, "SELECTCTRL", "i_messcr", 0, "GETSELECT");
-                self->_select = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
+                beMessenger_SendNamed((::beMessenger *)_messenger, "SELECTCTRL", "i_messcr", 0, "GETSELECT");
+                _select = beMessenger_GetInt((::beMessenger *)_messenger, 0);
                 NEXT_STEP(ctrl);
                 break;
             }
@@ -517,20 +502,20 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
         case CardErrorCloseAsk:
             switch (ctrl->_st2) {
             case 0:
-                beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_messwn", 0, "SQ_CLOSE");
-                beNDMWLogo_ClearMessageText(self);
+                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "SQ_CLOSE");
+                clearMessageText();
                 NEXT_PHASE(ctrl);
                 break;
             case 1:
-                beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_messwn", 0, "ISRUN");
-                if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == false) {
+                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "ISRUN");
+                if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == false) {
                     NEXT_STEP(ctrl);
                 }
                 break;
             }
             break;
         case CardErrorDecide:
-            if (self->_select == 0) {
+            if (_select == 0) {
                 ENTER_STEP(ctrl, CardErrorSkip);
             } else {
                 ctrl->_st1 = CurrentStep(ctrl) + 1;
@@ -539,30 +524,30 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
             }
             break;
         case CardErrorRetryOpen:
-            beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_messwn", 0, "GENERATE");
-            beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_messwn", 0, "SQ_OPEN");
+            beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "GENERATE");
+            beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "SQ_OPEN");
             NEXT_STEP(ctrl);
             break;
         case CardErrorRetryExplain:
-            beMessenger_SelectReceivers((beMessenger *)self->_messenger, "MODELCTRL", "i_messwn", 0);
-            beMessenger_AppendString((beMessenger *)self->_messenger, "SQ_OPEN");
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "ISSEQNAME");
-            if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == false) {
-                beNDMWLogo_RunMessageScript(self, 91100);
+            beMessenger_SelectReceivers((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0);
+            beMessenger_AppendString((::beMessenger *)_messenger, "SQ_OPEN");
+            beMessenger_DispatchSelected((::beMessenger *)_messenger, "ISSEQNAME");
+            if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == false) {
+                runMessageScript(91100);
                 NEXT_STEP(ctrl);
             }
             break;
         case CardErrorRetryAcknowledge:
             switch (ctrl->_st2) {
             case 0:
-                beMessenger_SelectReceivers((beMessenger *)self->_messenger, "SELECTCTRL", "i_messky", 0);
-                beMessenger_AppendString((beMessenger *)self->_messenger, "NOCANCEL");
-                beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GENERATE");
+                beMessenger_SelectReceivers((::beMessenger *)_messenger, "SELECTCTRL", "i_messky", 0);
+                beMessenger_AppendString((::beMessenger *)_messenger, "NOCANCEL");
+                beMessenger_DispatchSelected((::beMessenger *)_messenger, "GENERATE");
                 NEXT_PHASE(ctrl);
                 break;
             case 1:
-                beMessenger_SendNamed((beMessenger *)self->_messenger, "SELECTCTRL", "i_messky", 0, "ISEND");
-                if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == true) {
+                beMessenger_SendNamed((::beMessenger *)_messenger, "SELECTCTRL", "i_messky", 0, "ISEND");
+                if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == true) {
                     NEXT_STEP(ctrl);
                 }
                 break;
@@ -571,13 +556,13 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
         case CardErrorRetryClose:
             switch (ctrl->_st2) {
             case 0:
-                beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_messwn", 0, "SQ_CLOSE");
-                beNDMWLogo_ClearMessageText(self);
+                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "SQ_CLOSE");
+                clearMessageText();
                 NEXT_PHASE(ctrl);
                 break;
             case 1:
-                beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", "i_messwn", 0, "ISRUN");
-                if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == false) {
+                beMessenger_SendNamed((::beMessenger *)_messenger, "MODELCTRL", "i_messwn", 0, "ISRUN");
+                if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == false) {
                     ENTER_STATE(ctrl, LogoStateCardCheck);
                 }
                 break;
@@ -590,7 +575,7 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
         break;
     case LogoStateRunLogo:
         g_mdlEntity = 0;
-        beLua__RunNamedChunk((beLua *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject), "logo.lua", 0);
+        beLua__RunNamedChunk((beLua *)_insight->getManagerByType(g_beLua_metaObject), "logo.lua", 0);
         ENTER_STATE(ctrl, LogoStateDone);
         break;
     case LogoStateDone:
@@ -599,52 +584,50 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
 }
 
 /* Shows message `callNo` through txt_Tar.lua. */
-void beNDMWLogo_RunMessageScript(beNDMWLogo *self, int callNo) {
-    igObject *lua = (::igObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
+void beNDMWLogo::runMessageScript(int callNo) {
+    igObject *lua = (igObject *)_insight->getManagerByType(g_beLua_metaObject);
     g_txtCallNo = callNo;
     g_mdlEntity = 0;
     beLua__RunNamedChunk((beLua *)lua, "txt_Tar.lua", 0);
 }
 
 static inline void clearTextElement(beNDMWLogo *self, const char *textType, const char *textName) {
-    beMessenger_SelectReceivers((beMessenger *)self->_messenger, "TEXTCTL", 0, -1);
-    beMessenger_AppendString((beMessenger *)self->_messenger, textType);
-    beMessenger_AppendString((beMessenger *)self->_messenger, textName);
-    beMessenger_AppendString((beMessenger *)self->_messenger, "CLR");
-    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SWITCH");
+    beMessenger_SelectReceivers((::beMessenger *)self->_messenger, "TEXTCTL", 0, -1);
+    beMessenger_AppendString((::beMessenger *)self->_messenger, textType);
+    beMessenger_AppendString((::beMessenger *)self->_messenger, textName);
+    beMessenger_AppendString((::beMessenger *)self->_messenger, "CLR");
+    beMessenger_DispatchSelected((::beMessenger *)self->_messenger, "SWITCH");
 }
 
 /* Clears every text element the message scripts write. */
-void beNDMWLogo_ClearMessageText(beNDMWLogo *self) {
-    clearTextElement(self, "TALKFONT01", "font00");
-    clearTextElement(self, "TALKFONT01", "font01");
-    clearTextElement(self, "TALKFONT01", "font02");
-    clearTextElement(self, "TALKFONT06", "font01");
-    clearTextElement(self, "TALKFONT06", "font02");
-    clearTextElement(self, "TALKFONT06", "font03");
-    clearTextElement(self, "TALKFONT06", "font04");
-    clearTextElement(self, "TALKFONT06", "font05");
+void beNDMWLogo::clearMessageText() {
+    clearTextElement(this, "TALKFONT01", "font00");
+    clearTextElement(this, "TALKFONT01", "font01");
+    clearTextElement(this, "TALKFONT01", "font02");
+    clearTextElement(this, "TALKFONT06", "font01");
+    clearTextElement(this, "TALKFONT06", "font02");
+    clearTextElement(this, "TALKFONT06", "font03");
+    clearTextElement(this, "TALKFONT06", "font04");
+    clearTextElement(this, "TALKFONT06", "font05");
 }
 
-int beNDMWLogo_GetInfoMeta(void) {
-    return (int)Gap::Bec::beNDMWLogoInfo::getClassMeta();
+igMetaObject *beNDMWLogo::getInfoMeta() {
+    return beNDMWLogoInfo::getClassMeta();
 }
 
-void beNDMWLogo_OnAddRam(beNDMWLogo *self, int info) {
-    beMessenger_RegisterReceiverFromInfo((beMessenger *)self->_messenger, (beBaseInfoRam *)info, "LOGO");
+void beNDMWLogo::onAddRam(beBaseInfoRam *info) {
+    beMessenger_RegisterReceiverFromInfo((::beMessenger *)_messenger, (::beBaseInfoRam *)info, "LOGO");
 }
 
 /* The controller's one message is resolved and ignored. */
-int beNDMWLogo_OnMessage(beNDMWLogo *self, beBaseInfoRam *infoRam, beMessengerWork *message) {
+int beNDMWLogo::onMessage(beBaseInfoRam *infoRam, beMessengerWork *message) {
     if (infoRam->_dataList == 0) {
         return 1;
     }
-    beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beNDMWLogoCtrlData_GetMessageEnum(), (const char *)message->_message);
+    beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beNDMWLogoCtrlData_GetMessageEnum(), (const char *)message->_message);
     return 1;
 }
-
-int beNDMWLogo_GetMeta(void) {
-    return (int)g_beNDMWLogo_metaObject;
+}
 }
 
 #pragma pop

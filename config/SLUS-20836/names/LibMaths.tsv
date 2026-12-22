@@ -1,5 +1,6 @@
 # Maths library: the classes' registration, the volumes' functions, and the vector, quaternion and matrix members.
 # Columns: <va>	<name>	<module>	<confidence>	<evidence>.
+0x00130e90	igMatrix44f_Set	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h set(row1, row2, row3, row4)
 0x001869e0	IG_MATH_SPATIAL_REGION_GetMetaEnum	engine	high	creates the IG_MATH_SPATIAL_REGION enum descriptor from its name strings on first use; form of IG_GFX_STENCIL_FUNCTION_GetMetaEnum
 0x00186a40	MathsLibrary_MarkRegistered	engine	high	the library's one-shot registration latch (g_MathsLibrary_registered), called first by every maths class registrar, as <X>Library_MarkRegistered in every other library
 0x00186bb0	igVolume_ArkRegisterInitialize	engine	high	igVolume's field adder slot: adds the exit callback that runs userUnregister
@@ -153,7 +154,12 @@
 0x001902a0	igMatrix44d_CopyMatrix	engine	high	alchemy-kit_202309 igMath/igMatrix44d.h private static copyMatrix: copies the sixteen doubles
 0x00190330	igMatrix44d_Assign	engine	high	alchemy-kit_202309 igMath/igMatrix44d.h operator=: copies unless it is the same matrix, returns the destination
 0x00190370	registerMultiplyAlignedFunction	engine	medium	alchemy-kit_202309 igMath/igMatrix44f.h registerMultiplyAlignedFunction, called once by the library's registration latch; picks the SSE or 3DNow product elsewhere and is empty here, first function of the igMatrix44f code
+0x00190380	igMatrix44f_MakeIdentity	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h makeIdentity
+0x00190470	igMatrix44f_MultiplyAlignedPs2	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h multiplyAlignedPs2(matrix1, matrix2), its PlayStation 2 member
+0x001908f0	igMatrix44f_CopyMatrix	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h private copyMatrix(dest, source), behind set and operator=
 0x001909b0	igMatrix44f_MakeTranslation	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h makeTranslation: the identity with the translation in the last row
+0x00190a10	igMatrix44f_SetTranslation	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h setTranslation(translation): elements 12 to 14
+0x00190a30	igMatrix44f_GetTranslation	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h getTranslation(translation): elements 12 to 14
 0x00190a50	igMatrix44f_PreTranslation	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h preTranslation: the translation multiplied before the matrix
 0x00190b30	igMatrix44f_PostTranslation	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h postTranslation: the translation multiplied after the matrix
 0x00190c60	igMatrix44f_MakeScale	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h makeScale: the identity with the scale on the diagonal
@@ -183,6 +189,8 @@
 0x00192e10	igVec3f_CrossInPlace	engine	high	alchemy-kit_202309 igMath/igVec3f.h cross(vector): this x vector, the overload
 0x00192e50	igVec3f_GetOctant	engine	high	alchemy-kit_202309 igMath/igVec3f.h getOctant: the IG_MATH_SPATIAL_REGION of the signs
 0x00192f00	igVec3f_Lerp	engine	high	alchemy-kit_202309 igMath/igVec3f.h lerp(scalar, vector1, vector2)
+0x00192f50	igVec3f_TransformVector	engine	high	alchemy-kit_202309 igMath/igVec3f.h transformVector(vector, matrix)
+0x00192fc0	igVec3f_TransformPoint	engine	high	alchemy-kit_202309 igMath/igVec3f.h transformPoint(point, matrix)
 0x001930f0	igVec3f_BezierInterpolate	engine	high	alchemy-kit_202309 igMath/igVec3f.h bezierInterpolate(ratio, p1, p2, p3, p4): six lerps
 0x001931b0	igVec4f_PackColor	engine	high	alchemy-kit_202309 igMath/igVec4f.h packColor(colorSpaceFormat): one case per IG_MATH_COLORSPACE_FORMAT
 0x00193540	igVec4f_UnpackColor	engine	high	alchemy-kit_202309 igMath/igVec4f.h unpackColor(colorSpaceFormat, color): one case per IG_MATH_COLORSPACE_FORMAT

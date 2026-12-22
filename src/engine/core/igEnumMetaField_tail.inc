@@ -50,32 +50,32 @@ int igEnumMetaField::computeRequiredAlignment()
 {
     return 4;
 }
-}
-}
 
-int igErrorHandler_GetInstanceAlias()
+void igErrorHandler::userRegister()
 {
-    return igErrorHandler_GetInstance();
+    getErrorHandler();
 }
 
-unsigned char g_igErrorHandler_released;
-void *g_igErrorHandler_instance;
+bool igErrorHandler::_Unregistered;
+igErrorHandler *igErrorHandler::_Handler;
 
-void igErrorHandler_ReleaseInstance(void) {
-    if (g_igErrorHandler_instance != 0) {
-        {
-            igObject *held = (igObject *)g_igErrorHandler_instance;
-            held->release();
-        }
+void igErrorHandler::userUnregister()
+{
+    if (_Handler != 0) {
+        _Handler->release();
     }
-    g_igErrorHandler_instance = (void *)(0);
-    g_igErrorHandler_released = 1;
+    _Handler = 0;
+    _Unregistered = true;
 }
 
-int igErrorHandler_GetInstance(void) {
-    if (((*(int *)&g_igErrorHandler_instance) == 0) && (g_igErrorHandler_metaObject != 0) && (g_igErrorHandler_released == 0)) {
-        (*(int *)&g_igErrorHandler_instance) = igErrorHandler_Create(((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
+/* The engine's handler, made on first use while the class is registered. */
+igErrorHandler *igErrorHandler::getErrorHandler()
+{
+    if (_Handler == 0 && _Meta != 0 && !_Unregistered) {
+        _Handler = _instantiateFromPool((igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
     }
-    return (*(int *)&g_igErrorHandler_instance);
+    return _Handler;
+}
+}
 }
 

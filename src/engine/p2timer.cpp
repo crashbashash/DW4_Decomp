@@ -4,6 +4,7 @@
 extern "C" {
 #include "dw4/newlib/newlib_reent.h"
 }
+#include "dw4/p2/p2core.h"
 #include "dw4/p2/p2timer.h"
 
 #pragma push
@@ -69,6 +70,7 @@ void p2InsertAlarm(p2Alarm *alarm, int milliseconds);
 void p2AddAlarm(int sema, int milliseconds);
 }
 
+int p2WaitTimes[P2_WAIT_KINDS];
 int p2AlarmWraps;
 p2TimerMode p2Timer0Mode;
 long long p2ClockOverflows;
@@ -78,8 +80,6 @@ p2Alarm p2Alarms[P2_ALARM_COUNT];
 p2Alarm *p2PendingAlarms;
 int p2AlarmSema;
 int p2TimerUsers;
-int p2Timer0HandlerId = -1;
-int p2Timer1HandlerId = -1;
 p2Alarm *p2FreeAlarms = p2Alarms;
 
 void p2InitTimer(void) {
@@ -90,10 +90,10 @@ void p2InitTimer(void) {
 
 /* Stops both timer interrupts and wakes every thread still asleep. */
 void p2StopTimers(void) {
-    DisableIntc(INTC_TIM0);
-    DisableIntc(INTC_TIM1);
-    RemoveIntcHandler(INTC_TIM0, p2Timer0HandlerId);
-    RemoveIntcHandler(INTC_TIM1, p2Timer1HandlerId);
+    DisableIntc(P2_INTC_TIMER0);
+    DisableIntc(P2_INTC_TIMER1);
+    RemoveIntcHandler(P2_INTC_TIMER0, p2IntcHandlerIds[P2_INTC_TIMER0]);
+    RemoveIntcHandler(P2_INTC_TIMER1, p2IntcHandlerIds[P2_INTC_TIMER1]);
     while (p2PendingAlarms != 0) {
         SignalSema(p2PendingAlarms->sema);
         p2PendingAlarms = p2PendingAlarms->next;
@@ -119,11 +119,11 @@ void p2StartTimers(void) {
         p2Alarms[i].next = &p2Alarms[i + 1];
     }
     p2Alarms[P2_ALARM_COUNT - 1].next = 0;
-    p2Timer0HandlerId = AddIntcHandler(INTC_TIM0, p2Timer0Handler, 0);
+    p2IntcHandlerIds[P2_INTC_TIMER0] = AddIntcHandler(P2_INTC_TIMER0, p2Timer0Handler, 0);
     p2AlarmSema = CreateSema(&param);
-    EnableIntc(INTC_TIM0);
-    p2Timer1HandlerId = AddIntcHandler(INTC_TIM1, p2Timer1Handler, 0);
-    EnableIntc(INTC_TIM1);
+    EnableIntc(P2_INTC_TIMER0);
+    p2IntcHandlerIds[P2_INTC_TIMER1] = AddIntcHandler(P2_INTC_TIMER1, p2Timer1Handler, 0);
+    EnableIntc(P2_INTC_TIMER1);
     p2Timer1Mode.bits.clock = 1;
     p2Timer1Mode.bits.gate = 0;
     p2Timer1Mode.bits.gateSource = 0;
@@ -229,7 +229,7 @@ void p2SleepMilliseconds(int milliseconds) {
     p2ReadClock(&start);
     WaitSema(sema);
     p2ReadClock(&end);
-    p2SleepTime += (int)(end - start);
+    p2WaitTimes[P2_WAIT_SLEEP] += (int)(end - start);
     DeleteSema(sema);
 }
 

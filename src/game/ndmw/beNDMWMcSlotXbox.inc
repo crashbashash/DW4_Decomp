@@ -1,86 +1,68 @@
-igMetaObject *g_beNDMWMcSlotXbox_metaObject;
-igMetaField *g_beNDMWMcSlotXbox_mNameMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWMcSlotXbox *beNDMWMcSlotXbox_Create(int allocator) {
-    beNDMWMcSlotXbox_EnsureRegistered();
-    return (beNDMWMcSlotXbox *)igMetaObject_CreateInstance(g_beNDMWMcSlotXbox_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWMcSlotXbox::_Meta;
+igMetaField *beNDMWMcSlotXbox::k_mName;
 
-igMetaObject *beNDMWMcSlotXbox_GetReadyMetaObject(void)
+beNDMWMcSlotXbox *beNDMWMcSlotXbox::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_beNDMWMcSlotXbox_metaObject;
-    bool t;
-    if (!g || (t = g->_validity & 4) == 0)
-        beNDMWMcSlotXbox_EnsureRegistered();
-    return g_beNDMWMcSlotXbox_metaObject;
+    arkRegister();
+    return (beNDMWMcSlotXbox *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int beNDMWMcSlotXbox_GetVTable(void) {
-    beNDMWMcSlotXbox obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    *(int **)&obj._vtable = &g_beNDMWMcSlotXbox_vtable[0];
-    obj._mName = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWMcSlotXbox_vtable[0];
-    if (&obj._mName != 0) {
-        releaseString((const char *)obj._mName);
-    }
-    return vtable;
-}
-
-void beNDMWMcSlotXbox_EnsureRegistered(void)
+igMetaObject *beNDMWMcSlotXbox::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNDMWMcSlotXbox_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beNDMWMcSlotXbox_Register(void) {
+void *beNDMWMcSlotXbox::retrieveVTablePointer()
+{
+    beNDMWMcSlotXbox temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWMcSlotXbox::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWMcSlotXbox::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWMcSlotXbox_metaObject,
-        beNDMWMcSlot_Register,
-        beNDMWMcSlot_GetPublishedMetaObject,
-        beNDMWMcSlotXbox_GetMetaObject,
+        false,
+        &_Meta,
+        Gap::Bec::beNDMWMcSlot::arkRegisterInternal,
+        Gap::Bec::beNDMWMcSlot::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWMcSlotXbox",
-        0x1c, /* instance size */
-        beNDMWMcSlotXbox_GetVTable,
-        beNDMWMcSlotXbox_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beNDMWMcSlotXbox),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
+}
+}
 
-void beNDMWMcSlotXbox_GetMetaObject(void)
+namespace Gap {
+namespace Bec {
+
+void beNDMWMcSlotXbox::arkRegisterInitialize()
 {
-    beNDMWMcSlotXbox_GetReadyMetaObject();
+    static FieldFactory instFuncs[] = { igStringMetaField_Create };
+    static const char *names[] = { "_mName" };
+    static igMetaField **enumStorage[] = { &k_mName };
+    static int offsets[] = { 24 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-igMetaObject *beNDMWMcSlot_GetPublishedMetaObject(void) {
-    return g_beNDMWMcSlot_metaObject;
 }
-
-static FieldFactory g_beNDMWMcSlotXbox_ctorTable[] = {
-    igStringMetaField_Create,
-};
-static const char *g_beNDMWMcSlotXbox_fieldTable[] = {
-    "_mName",
-};
-static igMetaField **g_beNDMWMcSlotXbox_fieldHandles[] = {
-    &g_beNDMWMcSlotXbox_mNameMetaField,
-};
-static int g_beNDMWMcSlotXbox_fieldOffsets[] = {
-    24,
-};
-
-void beNDMWMcSlotXbox_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beNDMWMcSlotXbox_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWMcSlotXbox_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_beNDMWMcSlotXbox_fieldTable, g_beNDMWMcSlotXbox_fieldHandles, g_beNDMWMcSlotXbox_fieldOffsets, base);
 }
 

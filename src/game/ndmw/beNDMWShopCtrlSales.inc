@@ -43,15 +43,15 @@ void beNDMWShopCtrlSales_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWShopCtrlSales_Register);
 }
 
-static igMetaObjectCallback g_beNDMWShopCtrlSales_callbackList[] = { beNDMWItemBaseList_EnsureRegistered, Gap::Core::igBoolList::arkRegister, 0 };
+static igMetaObjectCallback g_beNDMWShopCtrlSales_callbackList[] = { Gap::Bec::beNDMWItemBaseList::arkRegister, Gap::Core::igBoolList::arkRegister, 0 };
 
 CallbackArray *beNDMWShopCtrlSales_Register(void) {
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWShopCtrlSales_metaObject,
-        beNDMWListCtrl_Register,
-        beNDMWListCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWListCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWListCtrl::getClassMeta,
         beNDMWShopCtrlSales_GetMetaObjectFunction,
         "beNDMWShopCtrlSales",
         0x68, /* instance size */
@@ -94,7 +94,7 @@ void beNDMWShopCtrlSales_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beNDMWShopCtrlSales_ctorTable, 2);
     salesItemList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)salesItemList)->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)salesItemList)->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
     decideList = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
     ((igObjectRefMetaField *)decideList)->_metaObject = (int)Gap::Core::igBoolList::getClassTypeLazy();
     ((igRefMetaField *)decideList)->_construct = 1;

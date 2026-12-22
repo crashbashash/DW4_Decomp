@@ -26,7 +26,7 @@ igObject::igObject(bool bootstrap) {
     if (g_objectSystem->active != 0) {
         owner = (void **)(Memory_FindOwningAllocator((int)(getClassStorage())));
         if (owner != 0) {
-            ((igRefCountWord *)&_refAndMemPool)->bytes.poolIndex = ((igMemoryPoolView *)(owner))->GetPoolIndex();
+            ((igRefCountWord *)&_refAndMemPool)->bytes.poolIndex = ((igMemoryPoolView *)(owner))->getMemoryPoolIndex();
         } else {
             ((igRefCountWord *)&_refAndMemPool)->bytes.poolIndex = 0;
         }
@@ -142,7 +142,7 @@ void igObject::constructDerived(igMetaObject *meta) {
     ((igRefCountWord *)&_refAndMemPool)->bytes.flag = 0;
     a = (igMemoryPoolView *)Memory_FindOwningAllocator((int)(getClassStorage()));
     if (a != 0) {
-        ((igRefCountWord *)&_refAndMemPool)->bytes.poolIndex = a->GetPoolIndex();
+        ((igRefCountWord *)&_refAndMemPool)->bytes.poolIndex = a->getMemoryPoolIndex();
     } else {
         ((igRefCountWord *)&_refAndMemPool)->bytes.poolIndex = 0;
     }
@@ -168,7 +168,7 @@ void igObject::constructDerivedFromFile(igMetaObject *meta) {
     ((igRefCountWord *)&_refAndMemPool)->pooled.flag = 0 & 1;
     g = (igMemoryPoolView *)Memory_FindOwningAllocator((int)(getClassStorage()));
     if (g != 0) {
-        ((igRefCountWord *)&_refAndMemPool)->pooled.poolIndex = g->GetPoolIndex();
+        ((igRefCountWord *)&_refAndMemPool)->pooled.poolIndex = g->getMemoryPoolIndex();
     } else {
         ((igRefCountWord *)&_refAndMemPool)->pooled.poolIndex = 0;
     }
@@ -328,7 +328,7 @@ void *igObject::operator new(unsigned int cSize, unsigned int allocSize, igMemor
         /* no pool at all: the prefix is not added on this path (retail behaviour) */
         return ::malloc(total_size);
     }
-    return (char *)pool->Allocate(total_size) + allocSize;
+    return (char *)pool->malloc(total_size) + allocSize;
 }
 
 void *igObject::operator new(unsigned int cSize, unsigned int allocSize) {
@@ -784,27 +784,27 @@ void *igObject::getClassStorage() const {
  * unchanged. */
 void *igObject::malloc(int size) const {
     igMemoryPoolView *allocator = getMemoryPool();
-    return allocator->Allocate(size);
+    return allocator->malloc(size);
 }
 
 void *igObject::mallocAligned(int size, unsigned short alignment) const {
     igMemoryPoolView *allocator = getMemoryPool();
-    return allocator->AllocateAligned(size, alignment);
+    return allocator->mallocAligned(size, alignment);
 }
 
 void *igObject::calloc(int count, int size) const {
     igMemoryPoolView *allocator = getMemoryPool();
-    return allocator->Callocate(count, size);
+    return allocator->calloc(count, size);
 }
 
 void *igObject::realloc(void *storage, int size) const {
     igMemoryPoolView *allocator = getMemoryPool();
-    return allocator->Reallocate(storage, size);
+    return allocator->realloc(storage, size);
 }
 
 void *igObject::reallocAligned(void *storage, int size, unsigned short alignment) const {
     igMemoryPoolView *allocator = getMemoryPool();
-    return allocator->ReallocateAligned(storage, size, alignment);
+    return allocator->reallocAligned(storage, size, alignment);
 }
 }
 }
@@ -813,7 +813,7 @@ void *igObject::reallocAligned(void *storage, int size, unsigned short alignment
 void igObject_FreeStorage(int object, int storage) {
     if (storage != 0) {
         igMemoryPoolView *allocator = ((Gap::Core::igObject *)object)->getMemoryPool();
-        allocator->Free((void *)storage);
+        allocator->free((void *)storage);
     }
 }
 
@@ -824,7 +824,7 @@ namespace Core {
 void igObject::free(void *storage) const {
     if (storage != 0) {
         igMemoryPoolView *allocator = getMemoryPool();
-        allocator->Free(storage);
+        allocator->free(storage);
     }
 }
 

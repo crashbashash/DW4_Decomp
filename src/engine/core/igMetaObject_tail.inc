@@ -126,7 +126,7 @@ use_fallback:
         }
     }
     headerSize = self->_runTimeSize;
-    instance = (char *)allocator->Allocate(headerSize + self->_sizeofSize);
+    instance = (char *)allocator->malloc(headerSize + self->_sizeofSize);
     instance = instance + headerSize;
     if (instance != 0) {
         igObject_Construct((igObjectDispatchView *)instance, (char *)self);
@@ -168,7 +168,7 @@ use_fallback:
         }
     }
     headerSize = self->_runTimeSize;
-    instance = (int)allocator->Allocate(headerSize + self->_sizeofSize);
+    instance = (int)allocator->malloc(headerSize + self->_sizeofSize);
     instance = instance + headerSize;
     if (instance != 0) {
         igObject_ConstructPooled((igObject *)instance, (char *)self);
@@ -497,7 +497,7 @@ igResult igMetaObject_CopyVTable(igMetaObject *s, igMemoryPoolView *a) {
     while (!*p) p++;
     while (*p != 0) p++;
     unsigned int n = (char *)p - (char *)base;
-    int *nb = (int *)a->Allocate(n);
+    int *nb = (int *)a->malloc(n);
     if (nb == 0) return g_resultFailure;
     memcpy(nb, (int *)s->_vTablePointer, n);
     s->_vTablePointer = (int)nb;

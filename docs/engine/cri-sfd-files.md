@@ -86,8 +86,7 @@ the 2002 one. Names from what a function does are in the medium list below.
 - The frame-buffer check keeps an empty loop over the frame count when no buffer block is given, as retail runs it.
 - The frame-information copy at `0x2a7e30` (SDK `sfmpv_SetFrmInf`) uses a register copy of the destination for its first
   fields. After the picture-structure branch it reloads the destination pointer before every store and keeps each source
-  load behind the previous store, as it would if those stores could alias the pointer. No field typing found so far does
-  this.
+  load behind the previous store, as it would if those stores could alias the pointer.
 - `sfmpv_ReadPtsQue` (`0x2a4fb8`) is the SDK's `sfd_mpv.o` member at that position before `sfmpv_InitComplementPts`; the SDK body is an older 32-bit form, so the name is medium.
 - `sfmpv_IsEmptySkip` (`0x2a6510`) is named from the Resident Evil 4 CRI source `sfd_mpv.c` in the Persona 4 decompilation (`src/cri/re4/`), where the same-signature test follows `sfmpv_IsPtypeSkip` in the chunk-accept chain.
 - `SFTIM_GetTime` (`0x2ae968`) is the time-and-unit read that the Resident Evil 4 `sfmpv_IsLateSkip` calls (`sfd_mpv.c` in the Persona 4 decompilation), at the SDK `sfd_tim.o` position before `SFD_GetNowTime`.
@@ -109,8 +108,6 @@ the 2002 one. Names from what a function does are in the medium list below.
   it keeps the error callback, the timer's clock callbacks, speed and PTS-manager entry, and the seek work across
   a re-create. It matches with those `SfdTim` fields and the error block typed as the callbacks and pointers
   they are.
-- `mwsfcre_CreateSfd` differs in the registers holding two of the buffer-size globals. It needs names for the size
-  globals and the three SFD create-parameter templates.
 - `sfmpv_NextTc` (`0x2a5a50`, the RE4 time-code advance) keeps the repeat-plus-field sum in one variable through
   `fields %= 2` to the field store, and `SFMPVP_Create` (`0x2a97a0`) sets the second work area through a local in each
   branch, stored in each branch, so both branches end in the one shared store
@@ -175,9 +172,11 @@ the 2002 one. Names from what a function does are in the medium list below.
   ADX handler's work has `pause` (RE4) at 44; the RE4 sources leave the words at 64 and 76 unnamed, so they are named
   from use, medium: `noHdr` (positive, `sfadxt_GetHd` reports no header) and `rsv`, like the parameter word at 16
   (copied, never read). `SfdPlyInf`'s words at 8 and 12 are `rsv` (cleared, read nowhere). The default condition table
-  is the SDK `sfd_ply.o` `SFPLY_cond_dfl`; `sfply_ChkCondDfl` reads its 0x5A5A5A5A guard word (index 96, as in the
-  RE4 `sfd_ply.c`) through `SFPLY_cond_dfl_guard`, a symbol of its own because the word is listed in the play unit's
-  data while the table is the library unit's. The PTS manager's words (`SfdPtsm`) are named with `sftim.c`.
+  is the SDK `sfd_ply.o` `SFPLY_cond_dfl`. The PTS manager's words (`SfdPtsm`) are named with `sftim.c`.
+- Quirk of the original: `sfply_ChkCondDfl` looks for the table's end mark 0x5A5A5A5A at condition 96 (as the RE4
+  `sfd_ply.c` does), but the table has it at 97, so every `SFD_Init` records the error 0xFF000201. No callback is set yet,
+  so nothing is reported; but the record keeps only its first code, so the library's own error (`SFD_GetErrInf` without a
+  handle, which nothing calls) never shows a later one.
 - Data, medium: `sfmpv_fps_round`, `sfmpv_conv_29_97` and `sfmpv_conv_59_94` (the rounded frame rates and the two
   drop-frame divisor tables `sfmpv_Pts2Tc` reads) and the PTS-manager reset callback `SFPLY_ResetPtsm` take the
   names of the same tables and pointer in the RE4 `sfd_mpv.c` and `sfd_ply.c` of the Persona 4 decompilation. So do
@@ -189,9 +188,6 @@ the 2002 one. Names from what a function does are in the medium list below.
   `SFTIM_Get*StartSample` record), `sftst_debout_write` and `sftst_debout_round` (the debug-output write and wrap
   pointers), `sfadxt_adxterr` (the last ADXT error code) and `sfbuf_sjrbf_uuid`/`sfbuf_sjmem_uuid` (the interface
   UUIDs `sfbuf_InitSjUuid` records), each in the RE4 sources or symbol table with the same use.
-- The SDK's relocations name both `0x4bead4` and `0x4bead8` `SFLIB_libwork`: they are members of the library work at
-  `sfd_lib` (its `+0x1fc` and `+0x200`, the RE4 `sfd_ply.c` and `sfd_adxt.c` `SFLIB_libwork.x1fc`/`.x200`), which DW4
-  declares as separate words. They are named by role: the reset flag `SFPLY_SetResetFlg` stores (`sfply_reset_flg`) and
-  the ADXT handle `sfadxt_SaveAdxtHn` keeps across a reset (`sfadxt_save_hn`). Whether `sfd_lib` should take the
-  RE4 name `SFLIB_libwork`, with these words as its members, is open; so is the time-file view of the same work at
-  `0x4bea88`.
+- The library's work `sfd_lib` (`SfdLibInf`) ends in what a reset keeps (`SfdResetInf`: the flag `SFPLY_SetResetFlg`
+  stores and the ADXT handle `sfadxt_SaveAdxtHn` puts by) and the handle table; the SDK's relocations name them
+  `SFLIB_libwork`. Whether `sfd_lib` should take that name is open.

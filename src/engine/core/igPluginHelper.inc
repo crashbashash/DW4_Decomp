@@ -1,153 +1,92 @@
-igMetaObject *g_igPluginHelper_metaObject;
-igMetaField *g_igPluginHelper_pluginExtensionMetaField;
-igMetaField *g_igPluginHelper_repositoryListMetaField;
-igMetaField *g_igPluginHelper_libraryLoaderMetaField;
-igMetaField *g_igPluginHelper_loadedPluginsMetaField;
+namespace Gap {
+namespace Core {
 
-void *igPluginHelper_Create(int pool) {
-    igPluginHelper_EnsureRegistered();
-    return (void *)igMetaObject_CreateInstance(g_igPluginHelper_metaObject, (igMemoryPoolView *)pool);
-}
+igMetaObject *igPluginHelper::_Meta;
+igMetaField *igPluginHelper::k_pluginExtension;
+igMetaField *igPluginHelper::k_repositoryList;
+igMetaField *igPluginHelper::k_libraryLoader;
+igMetaField *igPluginHelper::k_loadedPlugins;
 
-igMetaObject *igPluginHelper_GetMetaObject(void)
+igPluginHelper *igPluginHelper::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igPluginHelper_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igPluginHelper_EnsureRegistered();
-    return g_igPluginHelper_metaObject;
+    arkRegister();
+    return (igPluginHelper *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igPluginHelper_GetVTable(void) {
-    igPluginHelper helper;
-    int vtable;
-    igObject_InitHeader((igObject *)&helper);
-    helper._vtable = (int)&g_igPluginHelper_vtable[0];
-    helper._pluginExtension = 0;
-    helper._repositoryList = 0;
-    helper._libraryLoader = 0;
-    helper._loadedPlugins = 0;
-    vtable = *(int *)((char *)&helper + g_objectSystem->vtableProbeOffset);
-    helper._vtable = (int)&g_igPluginHelper_vtable[0];
-    igSmartPointer_igLibraryList_Destruct((igSmartPointer<igObject> *)(&helper._loadedPlugins), -1);
-    igSmartPointer_igLibraryLoader_Destruct((void **)(&helper._libraryLoader), (short)(-1));
-    igSmartPointer_igPluginRepositoryList_Destruct((void **)(&helper._repositoryList), (long long)(-1));
-    igStringRef_Destruct((igStringRef *)&helper._pluginExtension, -1);
-    return vtable;
-}
-
-void **igSmartPointer_igPluginRepositoryList_Destruct(void **pointer, long long flags) {
-    igObject *list;
-
-    if (pointer != 0) {
-        list = (igObject *)*pointer;
-        igObject::release(list);
-        if ((short)flags > 0) {
-            operator delete(pointer);
-        }
-    }
-    return pointer;
-}
-
-void **igSmartPointer_igLibraryLoader_Destruct(void **pointer, short flags) {
-    igLibraryLoaderView *loader;
-
-    if (pointer != 0) {
-        loader = (igLibraryLoaderView *)*pointer;
-        if (loader != 0) {
-            loader->_refCount = loader->_refCount - 1;
-            if ((loader->_refCount & 0x7FFFFF) == 0) {
-                igObject_Destroy(loader);
-            }
-        }
-        if (flags > 0) {
-            operator delete(pointer);
-        }
-    }
-    return pointer;
-}
-
-igSmartPointer<igObject> *igSmartPointer_igLibraryList_Destruct(igSmartPointer<igObject> *self,int delete_storage) {
-    if(self) {
-        igObject *object=self->p;
-        igObject::release(object);
-        if((short)delete_storage>0) operator delete(self);
-    }
-    return self;
-}
-
-void igPluginHelper_EnsureRegistered(void)
+igMetaObject *igPluginHelper::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igPluginHelper_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igPluginHelper_callbackList[] = { igPluginRepositoryList_EnsureRegistered, igLibraryLoader_EnsureRegistered, Gap::Core::igLibraryList::arkRegister, 0 };
+void *igPluginHelper::retrieveVTablePointer()
+{
+    igPluginHelper temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
 
-CallbackArray *igPluginHelper_Register(void) {
+namespace Gap {
+namespace Core {
+
+void igPluginHelper::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igPluginHelper::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igPluginRepositoryList::arkRegister, Gap::Core::igLibraryLoader::arkRegister, Gap::Core::igLibraryList::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igPluginHelper_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igPluginHelper_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPluginHelper",
-        0x18,
-        igPluginHelper_GetVTable,
-        igPluginHelper_InitFields,
+        sizeof(igPluginHelper),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
-        g_igPluginHelper_callbackList
+        regFunctions
     );
 }
 
-void igPluginHelper_GetMetaObjectFunction(void) {
-    igPluginHelper_GetMetaObject();
+void igPluginHelper::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igStringMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_pluginExtension", "_repositoryList", "_libraryLoader", "_loadedPlugins" };
+    static igMetaField **enumStorage[] = { &k_pluginExtension, &k_repositoryList, &k_libraryLoader, &k_loadedPlugins };
+    static int offsets[] = { 8, 12, 16, 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(".so");
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Core::igPluginRepositoryList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Core::igLibraryLoader::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Core::igLibraryList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igPluginHelper_ctorTable[] = {
-    (FieldFactory)igStringMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-};
-static const char *g_igPluginHelper_fieldTable[] = {
-    "_pluginExtension",
-    "_repositoryList",
-    "_libraryLoader",
-    "_loadedPlugins",
-};
-static igMetaField **g_igPluginHelper_fieldDescriptors[] = {
-    &g_igPluginHelper_pluginExtensionMetaField,
-    &g_igPluginHelper_repositoryListMetaField,
-    &g_igPluginHelper_libraryLoaderMetaField,
-    &g_igPluginHelper_loadedPluginsMetaField,
-};
-static int g_igPluginHelper_fieldOffsets[] = {
-    8,
-    12,
-    16,
-    20,
-};
-
-void igPluginHelper_InitFields(void) {
-    int first;
-    void *pluginsField;
-    void *loaderField;
-    void *repositoryField;
-    void *meta;
-
-    meta = (void *)g_igPluginHelper_metaObject;
-    first = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igPluginHelper_ctorTable, 4);
-    ((Gap::Core::igStringMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, first)))->setDefault(".so");
-    repositoryField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, first + 1)));
-    ((igObjectRefMetaField *)repositoryField)->_metaObject = (int)igPluginRepositoryList_GetOrCreateMetaObject();
-    ((igRefMetaField *)repositoryField)->_construct = 1;
-    loaderField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, first + 2)));
-    ((igObjectRefMetaField *)loaderField)->_metaObject = (int)igLibraryLoader_GetOrCreateMetaObject();
-    ((igRefMetaField *)loaderField)->_construct = 1;
-    pluginsField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, first + 3)));
-    ((igObjectRefMetaField *)pluginsField)->_metaObject = (int)Gap::Core::igLibraryList::getClassTypeLazy();
-    ((igRefMetaField *)pluginsField)->_construct = 1;
-    igMetaObject_NameFields((igMetaObject *)meta, g_igPluginHelper_fieldTable, g_igPluginHelper_fieldDescriptors, g_igPluginHelper_fieldOffsets, first);
+}
 }
 

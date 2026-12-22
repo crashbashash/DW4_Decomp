@@ -12,8 +12,6 @@ void _LoadExecPS2(const char *filename, int argc, char **argv);
 void _Exit(int status);
 void _ExecOSD(int argc, char **argv);
 
-extern SyscallEntry SysEntry_exit;
-
 /* system call 90 once kCopy is installed: a copy into kernel memory */
 static int Copy(void *dst, const void *src, int size)
 {
@@ -28,6 +26,11 @@ static int kCopy(unsigned char *dst, unsigned char *src, unsigned int size)
     }
     return 0;
 }
+
+/* the system call that copies the arguments */
+static SyscallEntry SysEntry[] = {
+    { 0x5a, (void *)kCopy },
+};
 
 /* SetSyscall */
 static void setup(int number, void *handler)
@@ -44,7 +47,7 @@ static char *SetArg(const char *filename, int argc, char **argv)
     char *strings = data;
     int length;
     int i;
-    setup(SysEntry_exit.number, SysEntry_exit.handler);
+    setup(SysEntry[0].number, SysEntry[0].handler);
     if (argc > EXEC_ARGC_MAX) argc = EXEC_ARGC_MAX;
     Copy(slot, &data, 4);
     slot++;

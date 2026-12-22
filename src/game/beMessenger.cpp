@@ -31,13 +31,6 @@ extern int g_resolveEnumLastName[4];
 extern int g_resolveEnumLastValue[4];
 extern char SEARCH[], FIND_SPACE_3[];
 
-void beMessenger_Activate(beMessenger *, int);
-void beMessenger_Deactivate(beMessenger *, int);
-void beMessenger_Start(void);
-void beMessenger_Stop(void);
-int beMessenger_AddInfo(beMessenger *self);
-void beMessenger_RemoveAllInfo(beMessenger *);
-void beMessenger_Update(beMessenger *self);
 void beMessenger_SelectGroupRam(void *, const char *, int);
 igMetaObject *beMessenger_GetMeta(void);
 }
@@ -346,34 +339,39 @@ void beMessengerDelay_Clear(beMessengerDelay *self) {
     beMessengerArgData_Clear((beMessengerArgData *)self->_argData);
 }
 
-void beMessenger_Activate(beMessenger *self, int unusedArg)
+namespace Gap {
+namespace Bec {
+
+void beMessenger::registerToInsight()
 {
-    ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self); /* matching construct: char * parameter on FUN_00236*, receiver passed as a byte pointer */
+    ((Gap::Insight::igInsightCore *)_insight)->schedule((Gap::Insight::igInfoManager *)this); /* matching construct: char * parameter on FUN_00236*, receiver passed as a byte pointer */
 }
 
-void beMessenger_Deactivate(beMessenger *self, int unusedArg)
+void beMessenger::unRegisterFromInsight()
 {
-    ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self); /* matching construct: char * parameter on FUN_00236*, receiver passed as a byte pointer */
+    ((Gap::Insight::igInsightCore *)_insight)->unschedule((Gap::Insight::igInfoManager *)this); /* matching construct: char * parameter on FUN_00236*, receiver passed as a byte pointer */
 }
 
-void beMessenger_Start(void)
-{
-}
-
-void beMessenger_Stop(void)
+void beMessenger::begin()
 {
 }
 
-int beMessenger_AddInfo(beMessenger *self) {
-    if (self->_isMemoryAssign == 0) {
-        beMessenger_InitializeMemory(self);
+void beMessenger::end()
+{
+}
+
+bool beMessenger::appendInfo(igInfo *info) {
+    if (_isMemoryAssign == 0) {
+        beMessenger_InitializeMemory((::beMessenger *)this);
     }
     return 0;
 }
 
-void beMessenger_RemoveAllInfo(beMessenger *self)
+void beMessenger::removeAllInfos()
 {
-    beMessenger_ResetMemory(self);
+    beMessenger_ResetMemory((::beMessenger *)this);
+}
+}
 }
 
 /* The insight object's clock (+80, 64 bits). */
@@ -420,50 +418,56 @@ static inline beMessengerDelay *DelayAt(beMessenger *self, int index)
 
 static inline long long SendTimeOf(const beMessengerDelay *delay) { return delay->_sendTime; }
 
+namespace Gap {
+namespace Bec {
+
 /* Sends the queued messages whose time has come, oldest first, and moves each sent row to the back of the
  * queue; while the clock is frozen it moves every queued time forward by the time spent frozen instead. */
-void beMessenger_Update(beMessenger *self)
+void beMessenger::update()
 {
+    ::beMessenger *self = (::beMessenger *)this;
     if (self->_isMemoryAssign != 0) {
-        igObjectList *stack = (igObjectList *)self->_delayStack;
+        ::igObjectList *stack = (::igObjectList *)self->_delayStack;
         int count = stack->_count;
         if (count != 0) {
             if (self->_freezeTime == 0) {
-                long long now = Insight::Get((igInsightCore *)self->_insight);
+                long long now = ::Insight::Get((::igInsightCore *)self->_insight);
                 int i;
                 for (i = 0; i < count; i++) {
-                    igSmartPointer<beMessengerDelay> row(DelayAt(self, 0), kRetainReference);
+                    igSmartPointer< ::beMessengerDelay> row(DelayAt(self, 0), kRetainReference);
                     if (!row->_isUse) break;
                     if (now < SendTimeOf(row)) break;
                     beMessenger_SelectReceivers(self, (char *)row->_groupName, (char *)row->_infoName, row->_ramNo);
                     {
                         ObjectRef saved(0);
-                        saved = (igObject *)self->_argData;
-                        DelayRef::assign((igObject **)&self->_argData, (igObject *)row->_argData);
+                        saved = (::igObject *)self->_argData;
+                        DelayRef::assign((::igObject **)&self->_argData, (::igObject *)row->_argData);
                         RowOps::SetArg(row.get(), saved.get());
                     }
                     beMessenger_DispatchSelected(self, (const char *)row->_message);
                     beMessengerDelay_Clear(row.p);
-                    stack = (igObjectList *)self->_delayStack;
-                    DelayRef::release(((igObject **)stack->_data)[0]);
-                    List_RemoveWordAt((igDataList *)stack, 0);
-                    ((igObject **)stack->_data)[stack->_count] = 0;
+                    stack = (::igObjectList *)self->_delayStack;
+                    DelayRef::release(((::igObject **)stack->_data)[0]);
+                    List_RemoveWordAt((::igDataList *)stack, 0);
+                    ((::igObject **)stack->_data)[stack->_count] = 0;
                     ((Gap::Core::igObjectList *)self->_delayStack)->append((Gap::Core::igObject *)row.p);
                 }
             } else {
-                long long now = Insight::Get((igInsightCore *)self->_insight);
+                long long now = ::Insight::Get((::igInsightCore *)self->_insight);
                 long long elapsed = now - self->_freezeTime;
                 int i;
                 for (i = 0; i < count; i++) {
-                    beMessengerDelay *delay = DelayAt(self, i);
+                    ::beMessengerDelay *delay = DelayAt(self, i);
                     if (!delay->_isUse) break;
                     delay->_sendTime = elapsed + SendTimeOf(delay);
                 }
                 self->_freezeTime = now;
             }
-            beMessengerArgData_Clear((beMessengerArgData *)self->_argData);
+            beMessengerArgData_Clear((::beMessengerArgData *)self->_argData);
         }
     }
+}
+}
 }
 
 void beMessenger_SetFreezeTime(beMessenger *self, int frozen) {
@@ -506,8 +510,7 @@ void beMessenger_RegisterReceiver(beMessenger *self, beBaseInfoRam *recv, const 
     }
     ((Gap::Core::igObjectList *)grp.p->_ramList)->append((Gap::Core::igObject *)recv);
     {
-        igStringRef token((char *)text);
-        StringList_AppendRetained((igStringRefList *)grp.p->_infoNameList, &token.p);
+        ((Gap::Core::igStringRefList *)grp.p->_infoNameList)->append((char *)text);
     }
     l = (igIntList *)grp.p->_ramNoList;
     n = l->_count;
@@ -637,7 +640,7 @@ void beMessenger_SelectReceivers(beMessenger *self, const char *category, const 
             m = ((List *)g->_ramList)->_count;
             for (k = 0; k < m; k++) {
                 char *s;
-                s = StringList_CopyRetained((igStringRefList *)g->_infoNameList, k).p;
+                s = ((Gap::Core::igStringRefList *)g->_infoNameList)->get(k).p;
                 if (!(work->_infoName && s) || !strcmp((char *)work->_infoName, s)) {
                     src = &LDATA((List *)g->_ramNoList)[k];
                     l = (List *)work->_findRamNoList;
@@ -869,7 +872,7 @@ void beMessenger_EnqueueSelected(beMessenger *self, const char *text, long long 
     idx = stack->_count - 1;
     igSmartPointer<beMessengerDelay> row(((beMessengerDelay **)stack->_data)[idx], kRetainReference);
     {
-        long long now = Insight::Get((igInsightCore *)self->_insight);
+        long long now = ::Insight::Get((igInsightCore *)self->_insight);
         /* matching construct: variant sweep — the unsigned frame time keeps `now` a statement loaded ahead of the multiply */
         row->_sendTime = now + delay * FRAME_TIME;
     }
@@ -1176,12 +1179,12 @@ void beMessenger_AppendMatrix(beMessenger *self, void *value)
         list->_count = index + 1;
     else
         ((Gap::Core::igDataList *)list)->resizeAndSetCount(index + 1, 64);
-    igMatrix44f_Copy((float *)((char *)list->_data + index * 64), (const float *)value);
+    igMatrix44f_CopyMatrix((float *)((char *)list->_data + index * 64), (const float *)value);
 }
 
 void beMessenger_GetMatrix(void *out, beMessenger *self, int index)
 {
-    igMatrix44f_Copy((float *)out, (const float *)(((igMatrix44fList *)((beMessengerArgData *)self->_argData)->_matrix44fList)->_data + index * 64));
+    igMatrix44f_CopyMatrix((float *)out, (const float *)(((igMatrix44fList *)((beMessengerArgData *)self->_argData)->_matrix44fList)->_data + index * 64));
 }
 
 int beMessenger_GetObjectCount(beMessenger *self) {
@@ -1233,17 +1236,16 @@ int beMessenger_GetStringCount(beMessenger *self) {
 /* Interns the text and appends it to the string list, which takes its own reference. */
 void beMessenger_AppendString(beMessenger *self, const char *text)
 {
-    igStringRef token((char *)text);
-    StringList_AppendRetained((igStringRefList *)((beMessengerArgData *)self->_argData)->_stringList, &token.p);
+    ((Gap::Core::igStringRefList *)(((beMessengerArgData *)self->_argData)->_stringList))->append((char *)text);
 }
 
 /* The string at index, borrowed from the list (the copy's reference is dropped again). */
 const char *beMessenger_GetString(beMessenger *self, int index)
 {
-    return StringList_CopyRetained((igStringRefList *)((beMessengerArgData *)self->_argData)->_stringList, index).p;
+    return ((Gap::Core::igStringRefList *)(((beMessengerArgData *)self->_argData)->_stringList))->get(index).p;
 }
 
 igMetaObject *beMessenger_GetMeta(void)
 {
-    return g_beMessenger_metaObject;
+    return Gap::Bec::beMessenger::getClassMeta();
 }

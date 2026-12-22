@@ -10,7 +10,6 @@ struct igObjectList;
 extern "C" {
 #endif
 
-struct beCri *beCri_CreateInstance(int allocator);
 void beCri_FadeByID(struct beCri *self, long long playID, float from, float to, float frames);
 void beCri_FadeByName(struct beCri *self, char *name, float from, float to, float frames);
 int beCri_FreeSfpData(struct beCri *self, int includeFirst);
@@ -29,7 +28,6 @@ void beCri_StopByID(struct beCri *self, long long playID);
 void beCri_StopGroup(struct beCri *self, int group);
 void beCri_UnpauseByName(struct beCri *self, const char *name);
 
-extern struct igMetaObject *g_beCri_metaObject;
 
 #ifdef __cplusplus
 }

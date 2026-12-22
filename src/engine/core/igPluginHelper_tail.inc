@@ -1,150 +1,97 @@
-static inline char *keyText(igStringObj *s) { char *t = (char *)s->_buffer; if (t == 0) { return (g_stringObjEmptyText); } return t; }
+namespace Gap {
+namespace Core {
 
-static inline void dropKey(igStringObj *o) {
-    igObject::release(o);
-}
-
-static inline void dropValues(igTDataList<char *> *o) {
-    IG_OBJECT_RELEASE(o);
-}
-
-void igPluginHelper_LoadPluginsFromRegistry(void *self) {
-    void *ini;
-    int section;
-    unsigned int n;
-    unsigned int i;
-    int j;
-    igStringObj *key;
-    igTDataList<char *> *values;
-    char *string;
-    char *text;
-    igTDataList<char *> *held;
-    ini = g_objectSystem->configRegistry;
-    section = ((Gap::Core::igRegistry *)ini)->findSection("PLUGINS", 1);
+/* Adds the repositories of the registry's PLUGINS section, each entry a name and its locations. */
+void igPluginHelper::loadDefaultRepositories()
+{
+    igRegistry *registry = (igRegistry *)g_objectSystem->configRegistry;
+    int section = registry->findSection("PLUGINS", true);
     if (section >= 0) {
-        n = ((Gap::Core::igRegistry *)ini)->getKeyCount(section);
-        for (i = 0; i < n; i++) {
-            key = 0;
-            if (!((Gap::Core::igRegistry *)ini)->getKeyName(section, i, *(igStringObjRef *)&key)) {
-                dropKey(key);
-            } else {
-                *(igTDataList<char *> **)&values = ((igTDataList<char *> *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)((Gap::Core::igObject *)self)->getMemoryPool()));
-                held = values;
-                if (!((Gap::Core::igRegistry *)ini)->getValue(section, keyText(key), (Gap::Core::igStringRefList *)held, 0)) {
-                    dropValues(values);
-                    dropKey(key);
-                } else {
-                    for (j = 0; j < (held = values)->_count; j++) {
-                        igStringRef string = StringList_CopyRetained((igStringRefList *)values, j);
-                        text = string.p;
-                        igPluginHelper_AddRepositoryFromConfig((igPluginHelper *)self, (int)(keyText(key)), (const char *)text);
-                    }
-                    dropValues(held);
-                    dropKey(key);
-                }
+        unsigned int count = registry->getKeyCount(section);
+        for (unsigned int i = 0; i < count; i++) {
+            igStringObjRef name;
+            if (!registry->getKeyName(section, i, name)) {
+                continue;
+            }
+            igSmartPointer<igStringRefList> locations = igStringRefList::_instantiateRefFromPool(getMemoryPool());
+            if (!registry->getValue(section, igStringObj_Text(name), locations, 0)) {
+                continue;
+            }
+            for (int j = 0; j < locations->getCount(); j++) {
+                appendRepository(igStringObj_Text(name), locations->get(j));
             }
         }
     }
 }
 
-void Gap__Core__igPluginHelper__userDestruct(igPluginHelper *self) {
-    int count;
-    int i;
-    igLibrary *library;
-
-    count = ((igLibraryList *)self->_loadedPlugins)->_count;
-    for (i = 0; i < count; i++) {
-        library = ((igLibrary **)((igLibraryList *)self->_loadedPlugins)->_data)[i];
-        igObject::ref(library);
-        ((igLibraryLoaderView *)self->_libraryLoader)->UnloadLibrary(&library);
-        if (library != 0) {
-            library->_refCount = library->_refCount - 1;
-            if ((library->_refCount & 0x7fffff) == 0) {
-                igObject_Destroy(library);
-            }
-        }
+void igPluginHelper::userDestruct()
+{
+    int count = _loadedPlugins->getCount();
+    for (int i = 0; i < count; i++) {
+        _libraryLoader->unload(igSmartPointer<igLibrary>(_loadedPlugins->get(i), kRetainReference));
     }
 }
 
-int igPluginHelper_ThreadLoop(Args *args) {
-    int key;
-    igStandardQueueView *queue;
-    igResult (*fn)(int);
+/* What a service thread is started with. */
+struct QueueServiceArgs {
+    igQueue::igQueueFunction *service;
+    igQueue *queue;
+};
 
-    queue = args->queue;
-    fn = args->fn;
-    Memory_FreeBuffer((void *)args);
-    for (queue->Remove(&key, 1); fn(key) == g_resultSuccess; queue->Remove(&key, 1)) {
+/* The function of every service thread: hands each item it removes from the queue to the service until that fails. */
+static void *serviceQueue(void *argument)
+{
+    QueueServiceArgs *args = (QueueServiceArgs *)argument;
+    void *item;
+    igQueue *queue = args->queue;
+    igQueue::igQueueFunction *service = args->service;
+    Memory_FreeBuffer(args);
+    for (queue->remove(&item, true); service(item) == g_resultSuccess; queue->remove(&item, true)) {
     }
     return 0;
 }
 
-void **igQueue_StartServiceThread(void *queue, int function, unsigned stackSize) {
-    void **a; Args *args;
-    a = (void **)(((void **)((Gap::Core::igObject *)queue)->getMemoryPool()));
-    args = (Args *)((igMemoryPoolView *)a)->Allocate(8);
-    args->fn = (igResult (*)(int))function;
-    args->queue = (igStandardQueueView *)queue;
-    a = (void **)(((void **)igThread_Create((int)a)));
-    ((igPsx2ThreadView *)a)->SetFunction((int (*)(...))igPluginHelper_ThreadLoop);
-    ((igPsx2ThreadView *)a)->SetArg((int)args);
-    ((igPsx2ThreadView *)a)->SetStackSize(stackSize);
-    if (((igPsx2ThreadView *)a)->Start() == g_resultSuccess) {
-        ((Gap::Core::igObjectList *)(((igStandardQueueView *)queue)->_serviceThreads))->append((Gap::Core::igObject *)a);
-    }
-    return a;
-}
-
-igPsx2ThreadManagerView *g_threadManager;
-
-void igStandardQueue_StopServiceThreads(igStandardQueueView *queue) {
-    igResult terminated, joined;
-    int n;
-    igPsx2ThreadView *p;
-    int c;
-    int k;
-    igTDataList<igPsx2ThreadView *> *l;
-    int i;
-    int m;
-    igPsx2ThreadView *thread;
-    int j;
-
-    n = ((igTDataList<igPsx2ThreadView *> *)queue->_serviceThreads)->_count;
-    for (i = 0; i < n; i++) {
-        thread = ((igTDataList<igPsx2ThreadView *> *)queue->_serviceThreads)->_data[i];
-        if (thread->IsRunning()) {
-            terminated = thread->Terminate();
-        }
-        if (thread->IsRunning()) {
-            joined = ((igPsx2ThreadManagerView **)&g_threadManager)[0]->GetCurrentThread()->Join(thread);
-        }
-        thread->_refCount = thread->_refCount - 1;
-        if (((unsigned long long)((long long)(int)thread->_refCount << 0x29) >> 0x29) == 0) {
-            igObject_Destroy(thread);
-        }
-    }
-    if (n > 0) {
-        l = (igTDataList<igPsx2ThreadView *> *)queue->_serviceThreads;
-        m = l->_count;
-        for (j = 0; j < m; j++) {
-            p = l->_data[j];
-            if (p != 0) {
-                p->_refCount = p->_refCount - 1;
-                if (((unsigned long long)((long long)(int)p->_refCount << 0x29) >> 0x29) == 0) {
-                    igObject_Destroy(p);
-                }
-            }
-        }
-        c = l->_count;
-        for (k = 0; k < c; k++) {
-            l->_data[k] = 0;
-        }
-        l->_count = 0;
-    }
-}
-
-void igQueue_ReleaseDefaults(int extra0)
+/* Starts a thread that serves the queue with `service`. */
+igThread *igQueue::addServiceFunction(igQueueFunction *service, unsigned int stackSize)
 {
-    igStandardQueue_StopServiceThreads((igStandardQueueView *)extra0);
+    igMemoryPoolView *pool = (igMemoryPoolView *)getMemoryPool();
+    QueueServiceArgs *args = (QueueServiceArgs *)pool->malloc(sizeof(QueueServiceArgs));
+    args->service = service;
+    args->queue = this;
+    igThread *thread = igThread::_instantiateFromPool(pool);
+    thread->setFunction(serviceQueue);
+    thread->setFunctionArgument(args);
+    thread->createStack(stackSize);
+    if (thread->activate() == g_resultSuccess) {
+        _serviceThreads->append(thread);
+    }
+    return thread;
+}
+
+igThreadManager *igThreadManager::_ThreadManager;
+
+void igQueue::removeAllServiceFunctions()
+{
+    int count = _serviceThreads->getCount();
+    for (int i = 0; i < count; i++) {
+        igThread *thread = _serviceThreads->get(i);
+        if (thread->isActive()) {
+            igResult terminated = thread->terminate();
+        }
+        if (thread->isActive()) {
+            igResult joined = igThreadManager::getThreadManager()->getCallingThread()->join(thread);
+        }
+        thread->release();
+    }
+    if (count > 0) {
+        _serviceThreads->removeAll();
+    }
+}
+
+void igQueue::releaseDefaults()
+{
+    removeAllServiceFunctions();
+}
+}
 }
 

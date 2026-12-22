@@ -171,6 +171,17 @@ class Tracer(unittest.TestCase):
         self.assertTrue(odl.is_global(call["args"][1], 0x58c208))      # set in the delay slot
         self.assertEqual(call["stack"][0], ("k", 0x44c7f0))
 
+    def test_a_constant_built_with_a_64_bit_shift(self):
+        events = odl.trace(mips([
+            "00100000: li v0,0xee6b",
+            "00100004: dsll v0,v0,0x10",
+            "00100008: jal 0x2ebc00",
+            "0010000c: ori a1,v0,0x2800",
+            "00100010: jr ra",
+            "00100014: nop",
+        ]), FakeImage())
+        self.assertEqual(events[0]["args"][1], ("k64", 4000000000))
+
     def test_a_skipped_call_is_conditional(self):
         events = odl.trace(mips([
             "00100000: bnez v0,0x10000c",

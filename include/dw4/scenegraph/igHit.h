@@ -1,5 +1,12 @@
 #ifndef DW4_IGHIT_H
 #define DW4_IGHIT_H
+#include "dw4/maths/igVec3f.h"
+
+struct igMatrix44f;
+namespace Gap {
+namespace Sg { class igProbe; class igNodeList; }
+namespace Math { class igRay; }
+}
 
 /* What an intersection traversal hands its hit function (Alchemy's igSg/igIntersectTraversal.h). */
 class igHit {

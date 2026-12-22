@@ -1,7 +1,7 @@
 /* be: the game object scripts call as `be:<function>(...)`. The Lua class `be` binds the 116
  * native functions below to one dispatcher; the C++ class `be` is the insight manager that
  * finds the other managers those functions talk to. */
-#include "dw4/lua/lua.h"
+#include "dw4/lua/igLuaGlue.h"
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/maths/igVec3f.h"
@@ -90,24 +90,24 @@ namespace Gap {
 namespace Bec {
 /* The Lua class `be`, the object scripts call the native API through. */
 struct beLuaWrapper : igLuaGlue::Class {
-    static void *operator new(unsigned int size, ::igObject *pool) {
-        return Memory_AllocateBufferDirect(size, (igMemoryPoolView *)pool);
+    static void *operator new(unsigned int size, igMemoryPoolView *pool) {
+        return Memory_AllocateBufferDirect(size, pool);
     }
-    static void operator delete(void *memory, ::igObject *) {
-        Memory_FreeBufferWithAllocator(memory, (igMemoryPoolView *)g_luaGluePool);
+    static void operator delete(void *memory, igMemoryPoolView *) {
+        Memory_FreeBufferWithAllocator(memory, igLuaGlue::_MemPool);
     }
     beLuaWrapper();
-    void registerFunctions();
+    void registerMethods();
 };
 }
 
 /* The Lua class `Bec`, the namespace the game's classes are bound under. */
 struct BecLuaWrapper : igLuaGlue::Class {
-    static void *operator new(unsigned int size, ::igObject *pool) {
-        return Memory_AllocateBufferDirect(size, (igMemoryPoolView *)pool);
+    static void *operator new(unsigned int size, igMemoryPoolView *pool) {
+        return Memory_AllocateBufferDirect(size, pool);
     }
-    static void operator delete(void *memory, ::igObject *) {
-        Memory_FreeBufferWithAllocator(memory, (igMemoryPoolView *)g_luaGluePool);
+    static void operator delete(void *memory, igMemoryPoolView *) {
+        Memory_FreeBufferWithAllocator(memory, igLuaGlue::_MemPool);
     }
     BecLuaWrapper();
 };
@@ -119,13 +119,6 @@ int LuaAPI_Dispatch(lua_State *L);
 igLuaGlue::Class *beLuaWrapper_Create(void);
 igLuaGlue::Class *BecLuaWrapper_Create(void);
 int be_GetMetaObject_Virtual(void);
-void be_Activate(void);
-void be_Deactivate(void);
-void be_Start(be *self);
-void be_Stop(void);
-int be_AddInfo(void);
-void be_RemoveAllInfo(void);
-void be_Update(void);
 igObject *bePlayer_GetStruct(int slot);
 unsigned char SYSisJoinPlayer(int playerIndex);
 const char *SYSgetPlayerName(int playerIndex);
@@ -407,24 +400,24 @@ const unsigned int g_luaApiFunctionCodes[400] = {
 };
 
 int LuaAPI_Dispatch(lua_State *L) {
-    LuaFunction *function = (LuaFunction *)lua_touserdata(L, -1);
-    LuaValue *args;
-    if (function->argCount) args = (LuaValue *)lua_touserdata(L, -2); else args = 0;
-    switch (function->id) {
+    igLuaGlue::Method *method = (igLuaGlue::Method *)lua_touserdata(L, -1);
+    igLuaGlue::Value *args;
+    if (method->_numArgs) args = (igLuaGlue::Value *)lua_touserdata(L, -2); else args = 0;
+    switch (method->_id) {
     case 0:
-        lua_pushnumber(L, (unsigned int)SYSisJoinPlayer(args[0].data.i)); return 1;
+        lua_pushnumber(L, (unsigned int)SYSisJoinPlayer(args[0]._int)); return 1;
     case 1:
-        LuaType_PushString(&function->result, L, SYSgetPlayerName(args[0].data.i)); return 1;
+        method->_return.toLua(L, SYSgetPlayerName(args[0]._int)); return 1;
     case 2:
         lua_pushnumber(L, SYSgetPlayerNinzu()); return 1;
     case 3:
-        LuaType_PushString(&function->result, L, SYSgetWeaponName(args[0].data.i, args[1].data.i)); return 1;
+        method->_return.toLua(L, SYSgetWeaponName(args[0]._int, args[1]._int)); return 1;
     case 4:
-        lua_pushnumber(L, (int)SYSgetRandom(args[0].data.i)); return 1;
+        lua_pushnumber(L, (int)SYSgetRandom(args[0]._int)); return 1;
     case 5:
         lua_pushnumber(L, SYSgetDifficulty()); return 1;
     case 6:
-        SYSsetDifficulty(args[0].data.i); return 0;
+        SYSsetDifficulty(args[0]._int); return 0;
     case 7:
         lua_pushnumber(L, SYSgetCameraMode()); return 1;
     case 8:
@@ -438,45 +431,45 @@ int LuaAPI_Dispatch(lua_State *L) {
     case 12:
         lua_pushnumber(L, SYSgetIsPackOnly()); return 1;
     case 13:
-        SYSsetGateStage(args[0].data.string, args[1].data.i); return 0;
+        SYSsetGateStage(args[0]._string, args[1]._int); return 0;
     case 14:
-        LuaType_PushString(&function->result, L, SYSgetGateStageName()); return 1;
+        method->_return.toLua(L, SYSgetGateStageName()); return 1;
     case 15:
         lua_pushnumber(L, SYSgetGateStageNo()); return 1;
     case 16:
-        lua_pushnumber(L, (unsigned int)SYSctlDeviceFolder(args[0].data.string, args[1].data.i, args[2].data.string, args[3].data.i, args[4].data.i, args[5].data.i)); return 1;
+        lua_pushnumber(L, (unsigned int)SYSctlDeviceFolder(args[0]._string, args[1]._int, args[2]._string, args[3]._int, args[4]._int, args[5]._int)); return 1;
     case 17:
-        lua_pushnumber(L, (unsigned int)SYSctlDiskFolder(args[0].data.string, args[1].data.i, args[2].data.i, args[3].data.i)); return 1;
+        lua_pushnumber(L, (unsigned int)SYSctlDiskFolder(args[0]._string, args[1]._int, args[2]._int, args[3]._int)); return 1;
     case 18:
-        lua_pushnumber(L, (unsigned int)SYSctlFlagFolder(args[0].data.string, args[1].data.i)); return 1;
+        lua_pushnumber(L, (unsigned int)SYSctlFlagFolder(args[0]._string, args[1]._int)); return 1;
     case 19:
-        lua_pushnumber(L, SYSgetPlayerLevel(args[0].data.i)); return 1;
+        lua_pushnumber(L, SYSgetPlayerLevel(args[0]._int)); return 1;
     case 20:
-        lua_pushnumber(L, SYSgetPlayerDigimon(args[0].data.i)); return 1;
+        lua_pushnumber(L, SYSgetPlayerDigimon(args[0]._int)); return 1;
     case 21:
-        lua_pushnumber(L, (unsigned int)SYSisGetShinkaDigimon(args[0].data.i, args[1].data.i)); return 1;
+        lua_pushnumber(L, (unsigned int)SYSisGetShinkaDigimon(args[0]._int, args[1]._int)); return 1;
     case 22:
-        lua_pushnumber(L, SYSctlCardFolder(args[0].data.string, args[1].data.i)); return 1;
+        lua_pushnumber(L, SYSctlCardFolder(args[0]._string, args[1]._int)); return 1;
     case 23:
-        lua_pushnumber(L, SYSctlBit(args[0].data.string, args[1].data.i, args[2].data.i)); return 1;
+        lua_pushnumber(L, SYSctlBit(args[0]._string, args[1]._int, args[2]._int)); return 1;
     case 24:
-        lua_pushnumber(L, SYSctlShinka(args[0].data.string, args[1].data.i, args[2].data.i)); return 1;
+        lua_pushnumber(L, SYSctlShinka(args[0]._string, args[1]._int, args[2]._int)); return 1;
     case 25:
-        lua_pushnumber(L, SYSctlPlayer(args[0].data.string, args[1].data.string, args[2].data.i, args[3].data.i)); return 1;
+        lua_pushnumber(L, SYSctlPlayer(args[0]._string, args[1]._string, args[2]._int, args[3]._int)); return 1;
     case 26:
         CFLclear(); return 0;
     case 27:
-        CFLsetName(args[0].data.string); return 0;
+        CFLsetName(args[0]._string); return 0;
     case 28:
-        LuaType_PushString(&function->result, L, CFLgetFolderName()); return 1;
+        method->_return.toLua(L, CFLgetFolderName()); return 1;
     case 29:
-        sd_29(args[0].data.string, args[1].data.string, args[2].data.i, args[3].data.string, args[4].data.string); return 0;
+        sd_29(args[0]._string, args[1]._string, args[2]._int, args[3]._string, args[4]._string); return 0;
     case 30:
-        sd_30(args[0].data.string, args[1].data.string, args[2].data.i, args[3].data.string); return 0;
+        sd_30(args[0]._string, args[1]._string, args[2]._int, args[3]._string); return 0;
     case 31:
-        sd_31(args[0].data.string, args[1].data.string, args[2].data.i, args[3].data.string, args[4].data.string, args[5].data.ll); return 0;
+        sd_31(args[0]._string, args[1]._string, args[2]._int, args[3]._string, args[4]._string, args[5]._long); return 0;
     case 32:
-        sd_32(args[0].data.string, args[1].data.string, args[2].data.i, args[3].data.string, args[4].data.ll); return 0;
+        sd_32(args[0]._string, args[1]._string, args[2]._int, args[3]._string, args[4]._long); return 0;
     case 33:
         lua_pushnumber(L, (unsigned int)MATisPlayer()); return 1;
     case 34:
@@ -484,53 +477,53 @@ int LuaAPI_Dispatch(lua_State *L) {
     case 35:
         lua_pushnumber(L, MATgetPlayerNo()); return 1;
     case 36:
-        lua_pushnumber(L, (int)MATisRidePlayer(args[0].data.i)); return 1;
+        lua_pushnumber(L, (int)MATisRidePlayer(args[0]._int)); return 1;
     case 37:
-        lua_pushnumber(L, (int)MATisRideOffPlayer(args[0].data.i)); return 1;
+        lua_pushnumber(L, (int)MATisRideOffPlayer(args[0]._int)); return 1;
     case 38:
-        lua_pushnumber(L, MATgetPlayerMatStat(args[0].data.i)); return 1;
+        lua_pushnumber(L, MATgetPlayerMatStat(args[0]._int)); return 1;
     case 39:
-        MATsetRun(args[0].data.uc); return 0;
+        MATsetRun(args[0]._unsignedChar); return 0;
     case 40:
-        DMsetSD_40(args[0].data.string, args[1].data.string, args[2].data.i, args[3].data.string, args[4].data.string, args[5].data.ll); return 0;
+        DMsetSD_40(args[0]._string, args[1]._string, args[2]._int, args[3]._string, args[4]._string, args[5]._long); return 0;
     case 41:
-        DMsetSD_41(args[0].data.string, args[1].data.string, args[2].data.i, args[3].data.string, args[4].data.string); return 0;
+        DMsetSD_41(args[0]._string, args[1]._string, args[2]._int, args[3]._string, args[4]._string); return 0;
     case 42:
-        DMsetSD_42(args[0].data.string, args[1].data.string, args[2].data.i, args[3].data.string, args[4].data.ll); return 0;
+        DMsetSD_42(args[0]._string, args[1]._string, args[2]._int, args[3]._string, args[4]._long); return 0;
     case 43:
-        DMsetSD_43(args[0].data.string, args[1].data.string, args[2].data.i, args[3].data.string); return 0;
+        DMsetSD_43(args[0]._string, args[1]._string, args[2]._int, args[3]._string); return 0;
     case 44:
-        DMchkSD_44(args[0].data.string, args[1].data.string, args[2].data.i, args[3].data.string, args[4].data.string, args[5].data.string); return 0;
+        DMchkSD_44(args[0]._string, args[1]._string, args[2]._int, args[3]._string, args[4]._string, args[5]._string); return 0;
     case 45:
-        DMchkSD_45(args[0].data.string, args[1].data.string, args[2].data.i, args[3].data.string, args[4].data.string); return 0;
+        DMchkSD_45(args[0]._string, args[1]._string, args[2]._int, args[3]._string, args[4]._string); return 0;
     case 46:
-        DMswtSD_46(args[0].data.string, args[1].data.string, args[2].data.i, args[3].data.string, args[4].data.string); return 0;
+        DMswtSD_46(args[0]._string, args[1]._string, args[2]._int, args[3]._string, args[4]._string); return 0;
     case 47:
-        DMswtSD_47(args[0].data.string, args[1].data.string, args[2].data.i, args[3].data.string); return 0;
+        DMswtSD_47(args[0]._string, args[1]._string, args[2]._int, args[3]._string); return 0;
     case 48:
         DMswtEnd(); return 0;
     case 49:
-        DMcase(args[0].data.i); return 0;
+        DMcase(args[0]._int); return 0;
     case 50:
-        DMsetLua(args[0].data.string); return 0;
+        DMsetLua(args[0]._string); return 0;
     case 51:
-        DMmsgBox(args[0].data.string, args[1].data.i); return 0;
+        DMmsgBox(args[0]._string, args[1]._int); return 0;
     case 52:
         DMrun(); return 0;
     case 53:
         lua_pushnumber(L, DMgetCount()); return 1;
     case 54:
-        lua_pushnumber(L, (unsigned int)FLGisOn(args[0].data.i)); return 1;
+        lua_pushnumber(L, (unsigned int)FLGisOn(args[0]._int)); return 1;
     case 55:
-        FLGset(args[0].data.i, args[1].data.uc); return 0;
+        FLGset(args[0]._int, args[1]._unsignedChar); return 0;
     case 56:
-        FLGflip(args[0].data.i); return 0;
+        FLGflip(args[0]._int); return 0;
     case 57:
-        COUNTERset(args[0].data.i, args[1].data.i); return 0;
+        COUNTERset(args[0]._int, args[1]._int); return 0;
     case 58:
-        lua_pushnumber(L, COUNTERget(args[0].data.i)); return 1;
+        lua_pushnumber(L, COUNTERget(args[0]._int)); return 1;
     case 59:
-        LuaType_PushString(&function->result, L, MDLgetInfoName()); return 1;
+        method->_return.toLua(L, MDLgetInfoName()); return 1;
     case 60:
         lua_pushnumber(L, MDLgetRamNo()); return 1;
     case 61:
@@ -540,43 +533,43 @@ int LuaAPI_Dispatch(lua_State *L) {
     case 63:
         lua_pushnumber(L, MDLgetHp()); return 1;
     case 64:
-        LuaType_PushString(&function->result, L, MDLgetPosStr(args[0].data.f, args[1].data.f, args[2].data.f)); return 1;
+        method->_return.toLua(L, MDLgetPosStr(args[0]._float, args[1]._float, args[2]._float)); return 1;
     case 65:
-        LuaType_PushString(&function->result, L, MDLgetRotStr(args[0].data.f, args[1].data.f, args[2].data.f)); return 1;
+        method->_return.toLua(L, MDLgetRotStr(args[0]._float, args[1]._float, args[2]._float)); return 1;
     case 66:
-        MDLaddHp(args[0].data.i); return 0;
+        MDLaddHp(args[0]._int); return 0;
     case 67:
-        MDLsetSeq(args[0].data.string); return 0;
+        MDLsetSeq(args[0]._string); return 0;
     case 68:
-        MDLsetSD(args[0].data.string, args[1].data.string); return 0;
+        MDLsetSD(args[0]._string, args[1]._string); return 0;
     case 69:
-        lua_pushnumber(L, (unsigned int)MDLisLive(args[0].data.string, args[1].data.i)); return 1;
+        lua_pushnumber(L, (unsigned int)MDLisLive(args[0]._string, args[1]._int)); return 1;
     case 70:
         lua_pushnumber(L, MDLgetBulletKind()); return 1;
     case 71:
-        LuaType_PushString(&function->result, L, MDLgetBulletName()); return 1;
+        method->_return.toLua(L, MDLgetBulletName()); return 1;
     case 72:
         lua_pushnumber(L, MDLgetBulletBoxNo()); return 1;
     case 73:
-        MDLdspDamage(args[0].data.i); return 0;
+        MDLdspDamage(args[0]._int); return 0;
     case 74:
-        MDLdspDamageP(args[0].data.i); return 0;
+        MDLdspDamageP(args[0]._int); return 0;
     case 75:
-        MDLdspExp(args[0].data.i); return 0;
+        MDLdspExp(args[0]._int); return 0;
     case 76:
-        MDLsetDMGTurn(args[0].data.i); return 0;
+        MDLsetDMGTurn(args[0]._int); return 0;
     case 77:
-        lua_pushnumber(L, (unsigned int)MDLisCallName(args[0].data.string)); return 1;
+        lua_pushnumber(L, (unsigned int)MDLisCallName(args[0]._string)); return 1;
     case 78:
-        MDLsetWorldPosTarget_78(args[0].data.f, args[1].data.f, args[2].data.f); return 0;
+        MDLsetWorldPosTarget_78(args[0]._float, args[1]._float, args[2]._float); return 0;
     case 79:
-        MDLsetWorldPosTarget_79(args[0].data.string); return 0;
+        MDLsetWorldPosTarget_79(args[0]._string); return 0;
     case 80:
-        lua_pushnumber(L, MDLgetKyoriSquare(args[0].data.f, args[1].data.f, args[2].data.f)); return 1;
+        lua_pushnumber(L, MDLgetKyoriSquare(args[0]._float, args[1]._float, args[2]._float)); return 1;
     case 81:
-        lua_pushnumber(L, (unsigned int)MDLisSeqName(args[0].data.string)); return 1;
+        lua_pushnumber(L, (unsigned int)MDLisSeqName(args[0]._string)); return 1;
     case 82:
-        lua_pushnumber(L, (unsigned int)MDLisStatus(args[0].data.string, args[1].data.i, args[2].data.string)); return 1;
+        lua_pushnumber(L, (unsigned int)MDLisStatus(args[0]._string, args[1]._int, args[2]._string)); return 1;
     case 83:
         lua_pushnumber(L, (unsigned int)BLTisPlayerBullet()); return 1;
     case 84:
@@ -584,49 +577,49 @@ int LuaAPI_Dispatch(lua_State *L) {
     case 85:
         lua_pushnumber(L, (unsigned int)BLTisHitCheck()); return 1;
     case 86:
-        lua_pushnumber(L, BLTgetDamageValue(args[0].data.uc)); return 1;
+        lua_pushnumber(L, BLTgetDamageValue(args[0]._unsignedChar)); return 1;
     case 87:
-        lua_pushnumber(L, BLTgetDamageRank(args[0].data.i, args[1].data.uc)); return 1;
+        lua_pushnumber(L, BLTgetDamageRank(args[0]._int, args[1]._unsignedChar)); return 1;
     case 88:
         lua_pushnumber(L, (unsigned int)BLTisCritical()); return 1;
     case 89:
-        lua_pushnumber(L, BLTgetStunTime(args[0].data.i, args[1].data.uc)); return 1;
+        lua_pushnumber(L, BLTgetStunTime(args[0]._int, args[1]._unsignedChar)); return 1;
     case 90:
-        lua_pushnumber(L, BLTgetPoisonTime(args[0].data.string)); return 1;
+        lua_pushnumber(L, BLTgetPoisonTime(args[0]._string)); return 1;
     case 91:
         lua_pushnumber(L, BLTgetSleepTime()); return 1;
     case 92:
         lua_pushnumber(L, BLTgetBindTime()); return 1;
     case 93:
-        lua_pushnumber(L, BLTgetAttackDownTime(args[0].data.string)); return 1;
+        lua_pushnumber(L, BLTgetAttackDownTime(args[0]._string)); return 1;
     case 94:
-        lua_pushnumber(L, BLTgetPowerDownTime(args[0].data.string)); return 1;
+        lua_pushnumber(L, BLTgetPowerDownTime(args[0]._string)); return 1;
     case 95:
-        BLTcalcSkillUp(args[0].data.uc, args[1].data.uc); return 0;
+        BLTcalcSkillUp(args[0]._unsignedChar, args[1]._unsignedChar); return 0;
     case 96:
         lua_pushnumber(L, BLTcalcEXPUp()); return 1;
     case 97:
-        LuaType_PushString(&function->result, L, BLTgetAttributeStr()); return 1;
+        method->_return.toLua(L, BLTgetAttributeStr()); return 1;
     case 98:
         lua_pushnumber(L, (unsigned int)BLPisHitCheck()); return 1;
     case 99:
         lua_pushnumber(L, BLPgetDamageValue()); return 1;
     case 100:
-        LuaType_PushString(&function->result, L, BLPgetAttackZokusei()); return 1;
+        method->_return.toLua(L, BLPgetAttackZokusei()); return 1;
     case 101:
-        lua_pushnumber(L, BLPgetDamageRank(args[0].data.i, args[1].data.i)); return 1;
+        lua_pushnumber(L, BLPgetDamageRank(args[0]._int, args[1]._int)); return 1;
     case 102:
-        lua_pushnumber(L, BLPgetStunTime(args[0].data.i, args[1].data.i)); return 1;
+        lua_pushnumber(L, BLPgetStunTime(args[0]._int, args[1]._int)); return 1;
     case 103:
-        lua_pushnumber(L, BLPgetPoisonTime(args[0].data.string)); return 1;
+        lua_pushnumber(L, BLPgetPoisonTime(args[0]._string)); return 1;
     case 104:
         lua_pushnumber(L, BLPgetSleepTime()); return 1;
     case 105:
         lua_pushnumber(L, BLPgetBindTime()); return 1;
     case 106:
-        lua_pushnumber(L, BLPgetAttackDownTime(args[0].data.string)); return 1;
+        lua_pushnumber(L, BLPgetAttackDownTime(args[0]._string)); return 1;
     case 107:
-        lua_pushnumber(L, BLPgetPowerDownTime(args[0].data.string)); return 1;
+        lua_pushnumber(L, BLPgetPowerDownTime(args[0]._string)); return 1;
     case 108:
         lua_pushnumber(L, BLPcalcKoukaMagic()); return 1;
     case 109:
@@ -634,17 +627,17 @@ int LuaAPI_Dispatch(lua_State *L) {
     case 110:
         lua_pushnumber(L, PLAYERgetPos()); return 1;
     case 111:
-        LuaType_PushString(&function->result, L, PLAYERgetDataStr(args[0].data.i, args[1].data.i, args[2].data.f)); return 1;
+        method->_return.toLua(L, PLAYERgetDataStr(args[0]._int, args[1]._int, args[2]._float)); return 1;
     case 112:
-        LuaType_PushString(&function->result, L, PLAYERgetPosStr(args[0].data.i, args[1].data.f, args[2].data.f, args[3].data.f)); return 1;
+        method->_return.toLua(L, PLAYERgetPosStr(args[0]._int, args[1]._float, args[2]._float, args[3]._float)); return 1;
     case 113:
-        LISsetDifficultMax(args[0].data.i); return 0;
+        LISsetDifficultMax(args[0]._int); return 0;
     case 114:
-        MsgBox(args[0].data.string, args[1].data.i); return 0;
+        MsgBox(args[0]._string, args[1]._int); return 0;
     case 115:
         ShutDown(); return 0;
     default:
-        Gap::Lua::igLuaState::reportError("Can't find method %s::%s", function->owner->name, function->name);
+        Gap::Lua::igLuaState::reportError("Can't find method %s::%s", method->_class._name, method->_name);
         return 0;
     }
 }
@@ -652,28 +645,28 @@ int LuaAPI_Dispatch(lua_State *L) {
 namespace Gap {
 namespace Bec {
 
-beLuaWrapper::beLuaWrapper() : Class("be", "igInfoManager", 0, 0, 0, 0, 0) {
+beLuaWrapper::beLuaWrapper() : Class("be", "igInfoManager") {
 }
 }
 }
 
 /* The start-up hook's factory for the `be` class. */
 igLuaGlue::Class *beLuaWrapper_Create(void) {
-    be_EnsureRegistered();
-    return new (g_luaGluePool) Gap::Bec::beLuaWrapper;
+    Gap::Bec::be::arkRegister();
+    return new (igLuaGlue::_MemPool) Gap::Bec::beLuaWrapper;
 }
 
-Gap::BecLuaWrapper::BecLuaWrapper() : Class("Bec", 0, 0, 0, 0, 0, 0) {
+Gap::BecLuaWrapper::BecLuaWrapper() : Class("Bec", 0) {
 }
 
 /* The start-up hook's factory for the `Bec` class. */
 igLuaGlue::Class *BecLuaWrapper_Create(void) {
-    return new (g_luaGluePool) Gap::BecLuaWrapper;
+    return new (igLuaGlue::_MemPool) Gap::BecLuaWrapper;
 }
 
 /* The glue creates the `be` and `Bec` classes when it starts. */
-static LuaStartupHook beLuaStartupHook(beLuaWrapper_Create, 0);
-static LuaStartupHook BecLuaStartupHook(BecLuaWrapper_Create, 0);
+static igLuaGlue::Registrar beLuaRegistrar(beLuaWrapper_Create);
+static igLuaGlue::Registrar BecLuaRegistrar(BecLuaWrapper_Create);
 
 /* The managers be_Start finds, then the model, hit and damage state the queries below read. */
 beSystem *g_beSystem;
@@ -713,55 +706,55 @@ void LuaAPI_RegisterClasses(void)
 namespace Gap {
 namespace Bec {
 
-void beLuaWrapper::registerFunctions() {
-    LuaClass_BindFunctions(this, 0, LuaAPI_Dispatch, g_luaApiFunctionNames,
-                           LUA_API_FUNCTION_COUNT, g_luaApiFunctionCodes, 0);
-}
-}
+void beLuaWrapper::registerMethods() {
+    igLuaGlue::Method::createMethods(*this, 0, LuaAPI_Dispatch, g_luaApiFunctionNames,
+                                     LUA_API_FUNCTION_COUNT, g_luaApiFunctionCodes);
 }
 
-void be_Activate(void)
+void be::registerToInsight()
 {
 }
 
-void be_Deactivate(void)
+void be::unRegisterFromInsight()
 {
 }
 
 /* Finds the managers the script functions talk to and records itself as the game's be. */
-void be_Start(be *self) {
-    beDemoManager *demoManager;
+void be::begin() {
+    ::beDemoManager *demoManager;
 
-    g_beSystem = (beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject);
-    g_beMessenger = (beMessenger *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beMessenger_metaObject);
-    g_matCtrl = (beMatCtrl *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beMatCtrl_metaObject);
-    demoManager = (beDemoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beDemoManager_metaObject);
-    g_be = self;
+    g_beSystem = (::beSystem *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beSystem::getClassMeta());
+    g_beMessenger = (::beMessenger *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beMessenger::getClassMeta());
+    g_matCtrl = (::beMatCtrl *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beMatCtrl::getClassMeta());
+    demoManager = (::beDemoManager *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beDemoManager::getClassMeta());
+    g_be = (::be *)this;
     g_beDemoManager = demoManager;
 }
 
-void be_Stop(void)
+void be::end()
 {
 }
 
 /* Keeps no info the insight core offers. */
-int be_AddInfo(void) {
+bool be::appendInfo(igInfo *info) {
     return 0;
 }
 
 /* Empties the be's string list. */
-void be_RemoveAllInfo(void) {
-    clearStringList((igStringRefList *)g_be->_stringRefList);
+void be::removeAllInfos() {
+    clearStringList((::igStringRefList *)g_be->_stringRefList);
     {
-        igStringRefList *list = (igStringRefList *)g_be->_stringRefList;
+        ::igStringRefList *list = (::igStringRefList *)g_be->_stringRefList;
         if (!(0 < list->_count)) {
             ((Gap::Core::igDataList *)list)->setCapacity(0, 4);
         }
     }
 }
 
-void be_Update(void)
+void be::update()
 {
+}
+}
 }
 
 /* Asks GAMERAM for a property record: the shared one (PLAYER_SLOT_COMMON) or a player's. */
@@ -790,7 +783,7 @@ const char *SYSgetWeaponName(int playerIndex, int slot) {
         return 0;
     }
     {
-        igStringRef copy = StringList_CopyRetained(list, slot);
+        igStringRef copy = ((Gap::Core::igStringRefList *)list)->get(slot);
         name = copy.p;
     }
     return name;
@@ -1026,7 +1019,7 @@ void CFLsetName(const char *name) {
     if (0 < count) {
     do {
         {
-            igStringRef entry = StringList_CopyRetained(list, i);
+            igStringRef entry = ((Gap::Core::igStringRefList *)list)->get(i);
             if (strcmp(entry.p, name) == 0) {
                 found = true;
                 break;
@@ -1036,8 +1029,7 @@ void CFLsetName(const char *name) {
     } while (i < count);
     }
     if (!((int)found & 0xff)) {
-        igStringRef entry((char *)name);
-        StringList_AppendRetained(list, &entry.p);
+        ((Gap::Core::igStringRefList *)list)->append((char *)name);
     }
 }
 
@@ -1341,8 +1333,8 @@ char *MDLgetPosStr(float x, float y, float z) {
     igVec3f offset;
     float position[3];
 
-    igMatrix44f_SetIdentity(matrix);
-    igMatrix44f_Copy(matrix, g_mdlMatrix);
+    igMatrix44f_MakeIdentity(matrix);
+    igMatrix44f_CopyMatrix(matrix, g_mdlMatrix);
     offset[0] = x;
     offset[1] = y;
     offset[2] = z;
@@ -1357,9 +1349,9 @@ char *MDLgetRotStr(float x, float y, float z) {
     float forward[4];
     float matrix[16];
     float heading;
-    igMatrix44f_SetIdentity(matrix);
-    igMatrix44f_Copy(matrix, g_mdlMatrix);
-    Vec3f_TransformDirection(forward, g_vec3ZAxis.vec, matrix);
+    igMatrix44f_MakeIdentity(matrix);
+    igMatrix44f_CopyMatrix(matrix, g_mdlMatrix);
+    igVec3f_TransformVector(forward, g_vec3ZAxis.vec, matrix);
     heading = atan2f(forward[0], forward[2]);
     sprintf(g_mdlRotStrBuffer, "V<%f,%f,%f>", x, RADIANS_TO_DEGREES * heading + y, z);
     return g_mdlRotStrBuffer;
@@ -1579,7 +1571,7 @@ char *PLAYERgetDataStr(int point, int index, float yaw) {
     beMessenger_DispatchSelected(g_beMessenger, "GETMATRIXDIRECT");
     beMessenger_GetMatrix(matrix, g_beMessenger, 0);
     igMatrix44f_GetTranslation(matrix, position);
-    Vec3f_TransformDirection(forward, g_vec3ZAxis.vec, matrix);
+    igVec3f_TransformVector(forward, g_vec3ZAxis.vec, matrix);
     heading = atan2f(forward[0], forward[2]);
     sprintf(g_playerDataStrBuffer, "V<%f,%f,%f>/V<0,%f,0>", position[0], position[1], position[2], (RADIANS_TO_DEGREES * heading) + yaw);
     return g_playerDataStrBuffer;
@@ -2036,5 +2028,5 @@ void LISsetDifficultMax(int maxDifficulty) {
 
 int be_GetMetaObject_Virtual(void)
 {
-    return (int)g_be_metaObject;
+    return (int)Gap::Bec::be::getClassMeta();
 }

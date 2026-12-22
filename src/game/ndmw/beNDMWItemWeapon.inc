@@ -1,53 +1,49 @@
-igMetaObject *g_beNDMWItemWeapon_metaObject;
+namespace Gap {
+namespace Bec {
 
-beNDMWItemWeapon *beNDMWItemWeapon_Create(int allocator) {
-    beNDMWItemWeapon_EnsureRegistered();
-    return (beNDMWItemWeapon *)igMetaObject_CreateInstance(g_beNDMWItemWeapon_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWItemWeapon::_Meta;
 
-void *beNDMWItemWeapon_GetReadyMetaObject(void) {
-    unsigned char b;
-    if (g_beNDMWItemWeapon_metaObject != 0) {
-        b = (g_beNDMWItemWeapon_metaObject->_validity & 4) != 0;
-        if (b != 0) goto done;
-    }
-    beNDMWItemWeapon_EnsureRegistered();
-done:
-    return g_beNDMWItemWeapon_metaObject;
-}
-
-int beNDMWItemWeapon_GetVTable(void) {
-    beNDMWItemWeapon obj;
-
-    igObject_InitHeader(&obj);
-    *(int **)&obj._vtable = &g_beNDMWItemWeapon_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beNDMWItemWeapon_EnsureRegistered(void)
+beNDMWItemWeapon *beNDMWItemWeapon::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWItemWeapon_Register);
+    arkRegister();
+    return (beNDMWItemWeapon *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWItemWeapon_Register(void) {
+igMetaObject *beNDMWItemWeapon::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWItemWeapon::retrieveVTablePointer()
+{
+    beNDMWItemWeapon temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWItemWeapon::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWItemWeapon::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWItemWeapon_metaObject,
-        beNDMWItemRevisionPocketBase_Register,
-        beNDMWItemRevisionPocketBase_GetPublishedMetaObject,
-        beNDMWItemWeapon_GetMetaObject,
+        false,
+        &_Meta,
+        Gap::Bec::beNDMWItemRevisionPocketBase::arkRegisterInternal,
+        Gap::Bec::beNDMWItemRevisionPocketBase::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWItemWeapon",
-        0x1c, /* instance size */
-        beNDMWItemWeapon_GetVTable,
+        sizeof(beNDMWItemWeapon),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWItemWeapon_GetMetaObject(void)
-{
-    beNDMWItemWeapon_GetReadyMetaObject();
+}
 }
 

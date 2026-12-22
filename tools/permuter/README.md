@@ -1,23 +1,18 @@
 # `tools/permuter/`: driving decomp-permuter with MWCC-MIPS
 
-A search harness for the *one-instruction-off* functions that shape templates can't crack.
-`decomp-permuter` mutates a C candidate at the AST level, recompiles it, and scores the disassembly
-against a target, keeping improvements.
+A search harness for a function that is one instruction off. `decomp-permuter` mutates a C candidate at the AST level, recompiles it, and scores the
+disassembly against a target, keeping improvements.
 
-Two projects are here, both built and verified: `FUN_00130060/` (the `sltu` guard family) and
-`FUN_00334460/` (the still-open 76-byte variant, [`../../docs/engine/guard-family.md`](../../docs/engine/guard-family.md) §5).
-`run.sh` starts, compiles through `compile.sh`, scores against `target.o`, and iterates at ~800/s.
-A 150 s run (~118k iterations) did not find a match; the tool is built for hours, not minutes.
+Two example projects are here: `FUN_00130060/` and `FUN_00334460/`, the two variants of
+[the guard family](../../docs/engine/guard-family.md). `run.sh` starts, compiles through `compile.sh`, scores against `target.o`, and iterates at
+about 800 a second.
 
 ## What it is and is not good for
 
-The permuter is the right instrument for "one instruction off", and it runs fine on this target,
-but on the guard family **it did not find the answer and could not have**: the base source had no
-`bool` at all, so the named-boolean value conversion that fixes the family was outside its mutation
-space. Both harnesses ended at the base score of 105 (66k and ~1.2 M iterations respectively), and the
-idiom was found by reading the code instead. The measured cost/benefit of scaling it
-is in [`../../docs/engine/m2c-bulk.md`](../../docs/engine/m2c-bulk.md) §Measured negatives: the
-near-miss tier it would work on is less than 1 % of the remaining code bytes.
+It is the right instrument for a difference that comes from an order: of statements, declarations or operands. On the guard family it
+did not find the answer and could not have: the base source had no `bool`, so the conversion that decides the shape was outside its mutations, and 1.2
+million iterations ended at the base score. Read the function first ([understanding a resisting shape](../../docs/engine/understanding-shapes.md)). What it
+is known to miss on drafts is in [drafting with m2c](../../docs/engine/m2c-bulk.md#what-didnt-work).
 
 ## Setup
 

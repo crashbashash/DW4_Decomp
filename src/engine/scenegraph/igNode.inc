@@ -25,10 +25,7 @@ bool igNode::addParent(igNode *parent)
 bool igNode::removeParent(igNode *parent)
 {
     if (_parentList != 0) {
-        /* matching construct: variant sweep — the find's key is a local of this block, whose stack slot retail has */
-        igNode *node = parent;
-        igResult result = _parentList->igNonRefCountedObjectList::removeByValue((igObject *const &)node);
-        return result == g_resultSuccess;
+        return _parentList->removeByValue(parent) == g_resultSuccess;
     }
     return false;
 }
@@ -65,7 +62,7 @@ unsigned int igNode::getInherantFlags()
 
 /* matching construct: igNodeRef's retain and release written over the held slot — retail reads the pointer back
  * from the slot for the null test, the increment and again after the decrement, which igSmartPointer's inlined
- * ref/release (a register copy of the pointer) does not. */
+ * ref/release (a register copy of the pointer) does not: 4 bytes less. */
 static inline void retainHeld(int *slot)
 {
     ::igNode *node = (::igNode *)*slot;
@@ -121,15 +118,6 @@ igSmartPointer<igObject> *igSmartPointer_igInfoList_Destruct(igSmartPointer<igOb
 }
 
 igSmartPointer<igObject> *igSmartPointer_igSceneInfo_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
-}
-
-igSmartPointer<igObject> *igSmartPointer_igDirectory_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
     if (self) {
         igObject *object = self->p;
         igObject::release(object);

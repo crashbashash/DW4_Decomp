@@ -143,16 +143,16 @@ igSmartPointer<igItemBase> igItemInterface::createItemBase(igMetaObject *itemTyp
 igMetaObject *igItemInterface::getRegisteredItemBase(igStringRef itemName, igMetaObject *interfaced)
 {
     updateItemList();
-    int typeIndex = ((MetaObjectList *)_metaList.p)->sortedFind(interfaced);
+    int typeIndex = _metaList->sortedFind(interfaced);
     if (typeIndex == -1) {
         return 0;
     }
-    StringRefList *names = ((StringRefListList *)_itemNameList.p)->get(typeIndex);
+    igStringRefList *names = _itemNameList->get(typeIndex);
     int index = names->sortedFind(itemName);
     if (index == -1) {
         return 0;
     }
-    return ((MetaObjectListList *)_itemList.p)->get(typeIndex)->get(index);
+    return _itemList->get(typeIndex)->get(index);
 }
 
 igSmartPointer<igItemBase> igItemInterface::createItemBase(igStringRef itemName, igMetaObject *meta)
@@ -171,17 +171,17 @@ igSmartPointer<igItemBase> igItemInterface::createItemBase(igStringRef itemName,
 /* Registers the item class `item` for the class `interfaced` under `interfaceName`, in place of the one there. */
 void igItemInterface::appendInterfaceForType(igStringRef interfaceName, igMetaObject *interfaced, igMetaObject *item)
 {
-    int typeIndex = ((MetaObjectList *)_metaList.p)->sortedFind(interfaced);
+    int typeIndex = _metaList->sortedFind(interfaced);
     if (typeIndex == -1) {
-        typeIndex = ((MetaObjectList *)_metaList.p)->sortedAdd(interfaced);
-        igSmartPointer<MetaObjectList> newItems = instantiateMetaObjectList();
-        ((MetaObjectListList *)_itemList.p)->insert(typeIndex, newItems);
-        igSmartPointer<StringRefList> newNames = instantiateStringRefList();
-        ((StringRefListList *)_itemNameList.p)->insert(typeIndex, newNames);
+        typeIndex = _metaList->sortedAdd(interfaced);
+        igSmartPointer<igMetaObjectList> newItems = igMetaObjectList::_instantiateRef();
+        _itemList->insert(typeIndex, newItems);
+        igSmartPointer<igStringRefList> newNames = igStringRefList::_instantiateRef();
+        _itemNameList->insert(typeIndex, newNames);
     }
-    StringRefList *names = ((StringRefListList *)_itemNameList.p)->get(typeIndex);
+    igStringRefList *names = _itemNameList->get(typeIndex);
     int index = names->sortedFind(interfaceName);
-    MetaObjectList *items = ((MetaObjectListList *)_itemList.p)->get(typeIndex);
+    igMetaObjectList *items = _itemList->get(typeIndex);
     if (index == -1) {
         index = names->sortedAdd(interfaceName);
         items->insert(index, item);
@@ -352,7 +352,7 @@ igMatrix44f igIterateGraph::evaluateModelViewMatrix()
     for (unsigned int i = 0; i < count; i++) {
         Gap::Sg::igNode *node = _currentPath->get(i);
         if (node->isOfType(Gap::Sg::igTransform::getClassMeta()))
-            igMatrix44f_Multiply(matrix.m, ((Gap::Sg::igTransform *)node)->_m.m, matrix.m);
+            matrix.multiply(((Gap::Sg::igTransform *)node)->_m, matrix);
     }
     return matrix;
 }
@@ -855,7 +855,7 @@ bool igInterfaced_CopyMatrix44fField(igMetaField *sourceField, const char *sourc
     Gap::Math::igMatrix44fMetaField *to = Gap::Math::igMatrix44fMetaField::dynamicCast((Gap::Core::igObject *)destField);
 
     if (from != 0 && to != 0) {
-        igMatrix44f_Copy((float *)(dest + to->_offset), (const float *)(source + from->_offset));
+        *(igMatrix44f *)(dest + to->_offset) = *(const igMatrix44f *)(source + from->_offset);
         return true;
     }
     return false;

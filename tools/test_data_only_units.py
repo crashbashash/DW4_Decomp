@@ -87,6 +87,10 @@ class Overlay(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "source"):
                 self.load({hex(self.DATA): self.row(source=source)})
 
+    def test_a_file_that_never_had_a_function_says_so_with_an_empty_list(self):
+        group, = self.load({hex(self.DATA): self.row(stripped=[])})
+        self.assertEqual((group.data_only, group.stripped), (True, ()))
+
     def test_it_places_no_function(self):
         for field, value in (("emitted", {"one": "0x00180000"}), ("symbol", "fixture"),
                              ("duplicates", {"one": "0x00180000"})):
@@ -157,7 +161,7 @@ class Objects(Fixture):
         self.assertTrue(report.startswith("MATCH data-only unit: 1 data sections, 1 functions dropped cat=match"),
                         report)
         self.assertIn(f"MATCH data .data 0x{self.DATA:x} 16B", report)
-        self.assertEqual(list(records.data_placements.values()), [(self.DATA, 16, ".data", False)])
+        self.assertEqual([placed[:4] for placed in records.data_placements.values()], [(self.DATA, 16, ".data", False)])
 
     def test_a_changed_datum_differs(self):
         self.make_image(data=struct.pack("<4i", 1, 2, 3, 0))
@@ -189,6 +193,13 @@ class Objects(Fixture):
 
     def test_a_function_the_row_does_not_strip_is_unowned_code(self):
         ok, report, _records = self.verify(self.compile(DATA_SOURCE + DROPPED_FUNCTION), self.group(stripped=("other",)))
+        self.assertFalse(ok)
+        self.assertIn("unowned code", report)
+
+    def test_a_file_without_functions_verifies_and_one_with_a_function_does_not(self):
+        ok, report, _records = self.verify(self.compile(DATA_SOURCE), self.group(stripped=()))
+        self.assertTrue(ok, report)
+        ok, report, _records = self.verify(self.compile(DATA_SOURCE + DROPPED_FUNCTION), self.group(stripped=()))
         self.assertFalse(ok)
         self.assertIn("unowned code", report)
 
@@ -264,14 +275,15 @@ class Check(Fixture):
 class Rows(Fixture):
     """tools/whole_file_rows.py measures a data-only row from the addresses other files read."""
 
-    def measure(self, text, dropped, addresses=None):
+    def measure(self, text, dropped, addresses=None, functionless=False):
         obj = self.compile(text)
         syms, headers, functions = whole_file_rows.text_functions(str(obj))
         retail = whole_file_rows.Retail(str(self.image))
         return whole_file_rows.data_only_row(
             str(self.root / "src" / "lib" / "fixture.c"), str(obj), syms, headers, functions, retail,
             {"fixture_table": self.DATA} if addresses is None else addresses, dropped,
-            (self.CODE, self.CODE + 64), {}, {}, self.CODE + 64, src_root=str(self.root / "src"))
+            (self.CODE, self.CODE + 64), {}, {}, self.CODE + 64, src_root=str(self.root / "src"),
+            functionless=functionless)
 
     def reference(self):
         return list(whole_file_rows.object_functions(str(self.compile(DATA_SOURCE + DROPPED_FUNCTION, "reference")))
@@ -290,6 +302,12 @@ class Rows(Fixture):
     def test_the_dropped_functions_must_be_named(self):
         with self.assertRaisesRegex(SystemExit, "--reference"):
             self.measure(DATA_SOURCE, [])
+
+    def test_a_file_without_functions_is_measured_as_one_only_when_told(self):
+        _key, row, _span = self.measure(DATA_SOURCE, [], functionless=True)
+        self.assertEqual(row["stripped"], [])
+        with self.assertRaisesRegex(SystemExit, "it defines fixture_dropped"):
+            self.measure(DATA_SOURCE, self.reference(), functionless=True)
 
     def test_a_dropped_function_with_a_retail_copy_stops_the_run(self):
         dropped = self.reference()

@@ -98,7 +98,6 @@ void igTransformSequence1_5::userMakeConcrete(igMetaObject *sourceObjectType) {
 
 /* Setter for the reflected bool field _uniformTimeEnabled. */
 
-
 void igTransformSequence::setUniformTimeState(bool enabled) {
     _uniformTimeEnabled = enabled;
 }
@@ -108,19 +107,18 @@ void igTransformSequence::reset() {
 }
 
 bool igTransformSequence::evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags) {
-    float matrix[16];
-    bool result = ((igTransformSource *)this)->getMatrix(*(igMatrix44f *)matrix, time, cachedLastTimeFrame, flags);
-    ((igQuaternionf *)quaternion)->setMatrix(*(igMatrix44f *)matrix);
+    igMatrix44f matrix(0);
+    bool result = ((igTransformSource *)this)->getMatrix(matrix, time, cachedLastTimeFrame, flags);
+    ((igQuaternionf *)quaternion)->setMatrix(matrix);
     return result;
 }
 
 void igTransform::setMatrix(const igMatrix44f *matrix)
 {
-    igMatrix44f_Copy(_m.m, matrix->m);
+    _m = *matrix;
 }
 
 /* Slot 36, shared by igTransform descendants: store the igTransform::_target field (+96). */
-
 
 void igPlanarShadowShader::reset()
 {
@@ -132,8 +130,6 @@ void igPlanarShadowShader::reset()
 }
 
 /* Getter for the reflected `_channels` member (igUnsignedCharMetaField at +56). */
-
-
 
 unsigned char igCompressedAnimationSequenceQS::getComponentChannels() const
 {
@@ -180,16 +176,12 @@ void igCompressedAnimationSequenceQS::setDuration(unsigned long long duration)
 
 bool igCompressedAnimationSequenceQS::evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags)
 {
-    float matrix[16];
-    bool result = getMatrix(*(igMatrix44f *)matrix, time, cachedLastTimeFrame, flags);
-    ((igQuaternionf *)quaternion)->setMatrix(*(igMatrix44f *)matrix);
+    igMatrix44f matrix(0);
+    bool result = getMatrix(matrix, time, cachedLastTimeFrame, flags);
+    ((igQuaternionf *)quaternion)->setMatrix(matrix);
     return result;
 }
 }
-}
-
-int igUnsignedIntList_GetMeta(void) {
-    return (int)Gap::Core::igUnsignedIntList::getClassMeta();
 }
 
 int igDoubleList_GetMeta(void) {

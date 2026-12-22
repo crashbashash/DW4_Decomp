@@ -7,13 +7,16 @@
 
 #define SFD_HN_SIZE 14072
 
-extern char cri_sfd_version[];
-extern int SFPLY_cond_dfl[100];
-extern SfdPly *sfd_cur_hn;
+#define SFD_VERSION "\nCRI SFD/PS2EE Ver.1.946 Build:Oct  6 2004 11:36:10\n\0Append: GCC2096 SCE2810\n"
 
+static SfdPly *sfd_cur_hn = 0;
+SfdLibInf sfd_lib = {0};
+static int sfd_hn_size = 0;
+/* the build string's address, which nothing reads */
+static char *volatile sfd_build_str;
 
 int sfd_InitLib(SfdInitPrm *prm);
-void sfd_ClearSvrCnt(SfdLibInf *lib);
+void sfd_InitResetInf(SfdLibInf *lib);
 void sfd_InitErr(SfdErrInf *err);
 void sfd_RecordError(SfdErrInf *err, int code);
 void sfd_SetErrFn(SfdErrInf *err, SfdErrFn func, void *obj);
@@ -25,23 +28,19 @@ void sfd_InitOther(void);
 void sfd_FinishOther(void);
 
 char *SFD_GetVersionStr(void) {
-    return cri_sfd_version;
+    return SFD_VERSION;
 }
 
 int SFD_IsHnSize(void *work, int size) {
     return size == SFD_HN_SIZE;
 }
 
-/* SFD_Init records the build string's address; the word is the string's only reference (build-string store). */
-extern char *volatile sfd_build_str;
-extern int sfd_hn_size;
-
 int SFD_Init(SfdInitPrm *prm) {
     int ret;
 
-    sfd_build_str = cri_sfd_version;
+    sfd_build_str = SFD_VERSION;
     sfd_hn_size = SFD_HN_SIZE;
-    /* matching construct: manual — the loop notes keep the argument load and the prm copy after the size store, so the size shares a0 */
+    /* matching construct: without the empty statement the size is loaded into another register */
     do { } while (0);
     sfd_InitSj(sfd_hn_size);
     ret = sfd_InitLib(prm);
@@ -59,13 +58,13 @@ int sfd_InitLib(SfdInitPrm *prm) {
     int i;
 
     UTY_MemsetDword(lib, 0, sizeof(SfdLibInf) / 4);
-    MEM_Copy((char *)lib->cond, (char *)SFPLY_cond_dfl, sizeof(lib->cond));
+    MEM_Copy((char *)lib->cond, (const char *)SFPLY_cond_dfl, sizeof(lib->cond));
     lib->prm = *prm;
     lib->sysStat = 0;
     sfd_InitErr(&lib->err);
     SFTIM_Init(&lib->tim, prm->vrate);
     sfbuf_Init(&lib->buf);
-    sfd_ClearSvrCnt(lib);
+    sfd_InitResetInf(lib);
     for (i = 7; i >= 0; i--) {
         lib->hn[i] = 0;
     }
@@ -76,11 +75,11 @@ int sfd_InitLib(SfdInitPrm *prm) {
     return 0;
 }
 
-void sfd_ClearSvrCnt(SfdLibInf *lib) {
-    SfdSvrCnt *svr = &lib->svr;
+void sfd_InitResetInf(SfdLibInf *lib) {
+    SfdResetInf *reset = &lib->reset;
 
-    svr->cnt = 0;
-    svr->busy = 0;
+    reset->active = 0;
+    reset->adxt = 0;
 }
 
 /* Destroys the handles still open and shuts the library down; returns the first module error,
@@ -113,7 +112,6 @@ void sfd_InitErr(SfdErrInf *err) {
     sfd_ClearErr(err);
 }
 
-/* matching construct: variant search — statement order; the unit compiler (Sony EE GCC 2.96 -O2 -G0) schedules the last independent store of the body into the return delay slot and keeps the rest in source order, so the stores are written in retail's emitted order */
 void sfd_ClearErr(SfdErrInf *err) {
     err->func = 0;
     err->obj = 0;
@@ -165,7 +163,6 @@ int SFD_SetErrFn(void *sfd, SfdErrFn func, void *obj) {
     return 0;
 }
 
-/* matching construct: variant search — stmt order [1, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
 void sfd_SetErrFn(SfdErrInf *err, SfdErrFn func, void *obj) {
     err->func = func;
     err->obj = obj;

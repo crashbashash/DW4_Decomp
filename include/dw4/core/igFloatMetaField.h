@@ -1,8 +1,9 @@
 #ifndef DW4_IGFLOATMETAFIELD_H
 #define DW4_IGFLOATMETAFIELD_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 /* igFloatMetaField: the metafield class's metaobject and descriptor calls. */
-struct igMemoryPoolView;
 struct igMetaField;
 struct igMetaObject;
 
@@ -10,7 +11,7 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct igMetaField *igFloatMetaField_Create(struct igMemoryPoolView *pool);
+struct igMetaField *igFloatMetaField_Create(igMemoryPoolView *pool);
 
 #ifdef __cplusplus
 }

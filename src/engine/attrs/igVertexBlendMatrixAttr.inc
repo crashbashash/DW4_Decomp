@@ -1,93 +1,46 @@
 namespace Gap {
 namespace Attrs {
 
-igMetaObject *igVertexBlendMatrixAttr::_Meta;
-igMetaField *igVertexBlendMatrixAttr::k_m;
-igMetaField *igVertexBlendMatrixAttr::k_blendMatID;
-
-igVertexBlendMatrixAttr *igVertexBlendMatrixAttr::_instantiateFromPool(igMemoryPoolView *pool)
+void igVertexBlendMatrixAttr::apply(igVisualContext *vc)
 {
-    arkRegister();
-    return (igVertexBlendMatrixAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setMatrix((IG_GFX_MATRIX_STACK)(_blendMatID + IG_GFX_MATRIX_STACK_VERTEX_BLEND_0), _m);
 }
 
-igMetaObject *igVertexBlendMatrixAttr::getClassTypeSafe()
+void igVertexBlendMatrixAttr::synchronizeCachedUnitID(igObject *obj)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    igVertexBlendMatrixAttr *attr = (igVertexBlendMatrixAttr *)obj;
+
+    attr->setCachedUnitID(attr->_blendMatID);
 }
 
-void *igVertexBlendMatrixAttr::retrieveVTablePointer()
+void igVertexBlendMatrixAttr::setUnitID(short id)
 {
-    igVertexBlendMatrixAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    _blendMatID = id;
+    igAttr::setUnitID(id);
 }
 
-void igVertexBlendMatrixAttr::arkRegister()
+void igVertexBlendMatrixAttr::userPostLoad()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igVisualAttribute::userPostLoad();
+    igAttr::setUnitID((short)_blendMatID);
 }
 
-CallbackArray *igVertexBlendMatrixAttr::arkRegisterInternal()
+void igVertexBlendMatrixAttr::synchronizeDefault(igVisualContext *vc)
 {
-    AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igVertexBlendMatrixAttr",
-        sizeof(igVertexBlendMatrixAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        0
-    );
+    igMatrix44f m;
+
+    vc->getMatrix((IG_GFX_MATRIX_STACK)(_blendMatID + IG_GFX_MATRIX_STACK_VERTEX_BLEND_0), m);
+    setMatrix(m);
 }
 
-void igVertexBlendMatrixAttr::arkRegisterInitialize()
+void igVertexBlendMatrixAttr::setMatrix(const igMatrix44f &matrix)
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, igUnsignedShortMetaField_Create };
-    static const char *names[] = { "_m", "_blendMatID" };
-    static igMetaField **enumStorage[] = { &k_m, &k_blendMatID };
-    static int offsets[] = { 12, 76 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    {
-        igMatrix44fMetaField *metaField = (igMatrix44fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->setDefault(igMatrix44f(igVec4f(1.0f, 0.0f, 0.0f, 0.0f), igVec4f(0.0f, 1.0f, 0.0f, 0.0f),
-                                          igVec4f(0.0f, 0.0f, 1.0f, 0.0f), igVec4f(0.0f, 0.0f, 0.0f, 1.0f)));
-    }
-    {
-        igUnsignedShortMetaField *metaField = (igUnsignedShortMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igVertexBlendMatrixAttr::synchronizeCachedUnitID;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    _m = matrix;
 }
 
-void igMatrix44f_FromRows(float *matrix, const igVec4f *row0, const igVec4f *row1, const igVec4f *row2,
-                          const igVec4f *row3) {
-    matrix[0] = row0->vec[0];
-    matrix[1] = row0->vec[1];
-    matrix[2] = row0->vec[2];
-    matrix[3] = row0->vec[3];
-    matrix[4] = row1->vec[0];
-    matrix[5] = row1->vec[1];
-    matrix[6] = row1->vec[2];
-    matrix[7] = row1->vec[3];
-    matrix[8] = row2->vec[0];
-    matrix[9] = row2->vec[1];
-    matrix[10] = row2->vec[2];
-    matrix[11] = row2->vec[3];
-    matrix[12] = row3->vec[0];
-    matrix[13] = row3->vec[1];
-    matrix[14] = row3->vec[2];
-    matrix[15] = row3->vec[3];
+int igVertexBlendMatrixAttr::getUnitCount(igCapabilityManager *capabilityManager)
+{
+    return ((igCapabilityManagerDispatchView *)capabilityManager)->getCapability(IG_GFX_CAPABILITY_MAX_VERTEX_BLEND_MATRICES);
 }
-
+}
+}

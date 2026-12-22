@@ -86,6 +86,12 @@ typedef struct SfxaHn {
     unsigned char alpha[3];
 } SfxaHn;
 
+/* The picture user data (SUD) of the frame. */
+typedef struct SfxUsrDat {
+    char *data;
+    int size;
+} SfxUsrDat;
+
 /* An SFX handle: the stream's component mode, the output layout and size, the tag block, the Z and
  * alpha handles, the conversion tables carved from the work, the picture user data and the field and
  * bottom-up switches. */
@@ -108,7 +114,7 @@ typedef struct SfxHn {
     int pad80[2];
     int work;           /* 88 */
     int wksize;         /* 92 */
-    int sud[2];         /* 96: the picture user data and its size */
+    SfxUsrDat sud;      /* 96: the picture user data */
     int splitField;     /* 104 */
     int progOut;        /* 108 */
     int pad112;

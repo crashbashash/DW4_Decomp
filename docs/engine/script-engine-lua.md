@@ -47,56 +47,45 @@ with reason codes `LUA_ERRRUN`, `LUA_ERRFILE`, `LUA_ERRSYNTAX`, `LUA_ERRMEM`,
 
 ## Source files of the binding library
 The Alchemy Lua binding library (`0x23c440`–`0x246d28`, before stock Lua's `lapi.c`) was compiled one
-file at a time, not as one translation unit: runs of inline methods close files in the middle of it,
-where a library-sized unit would have one run at its end. All four files share
-`src/engine/lua/LuaLibrary.h`, the library's private header. It includes the binding's public surface,
-`include/dw4/lua/lua.h`: stock Lua's API, the bound-value types (`LuaType`, `LuaKind`, `LuaValue`), bound
-functions and classes (`LuaFunction`, `igLuaGlue::Class`, `LuaHashLink`), the glue's pool and
-the entry points a game class calls (`LuaType_PushString`, `LuaClass_BindFunctions`, `LuaError`). Game
-code such as `src/game/be.cpp` includes only the public header.
+file at a time, not as one translation unit. Its files share `src/engine/lua/LuaLibrary.h`, the
+library's private header. The public headers are `include/dw4/lua/lua.h` (stock Lua's API),
+`include/dw4/lua/igLuaGlue.h` (what a class needs to be reachable from scripts) and
+`include/dw4/lua/Hashed.h` (the hash table every bound entry sits in). Game code such as
+`src/game/be.cpp` includes only the public headers.
 
-- **The library front**, `src/engine/lua/LuaRegistration.cpp` (`0x23c440`–`0x23c858`): the
+- **The registration**, `src/engine/lua/LuaRegistration.cpp` (`0x23c440`–`0x23c858`): the
   `LuaLibrary` registration latch, igLuaState's and igLuaGlue's metadata (meta-object getters, vtable
   readers, registrars, igLuaState's two reflected fields `_luaState` and `_memPool`), then igLuaGlue's
   inline methods. igLuaGlue has no virtual function out of line, so its vtable and inline methods are
-  emitted here; two of them only call the glue's start-up and shutdown in the binding code. MWCC emits
-  a file's inline virtuals in the reverse of their declaration order.
-- **The binding**, `src/engine/lua/LuaBinding.cpp` (`0x23c860`–`0x2442dc`): types and value
-  conversion (`LuaType_*`, `LuaValue_*`), bound functions and their overload resolution
-  (`LuaFunction_*`), objects and their fields (`LuaObject_*`), classes (`LuaClass_*` and the class
-  constructor `igLuaGlue::Class_Construct`, which emits the class's own vtable), the typed
-  array classes (`Lua<Type>Array_Delete`/`_Get`/`_Set`/`_New`) and `LuaGlue_Initialize`, which
-  constructs one array class per element kind and so emits their vtables. It ends with the base
-  class's two empty virtual functions, `igLuaGlue::Class::registerConstants` and
-  `igLuaGlue::Class::registerFunctions`:
-  every array class's vtable and the game's two classes point at them, and MWCC emits inline virtuals
-  after a file's last ordinary function, so they close the file.
-- **The state**, `src/engine/lua/LuaState.cpp` (`0x2442e0`–`0x24683c`): `LuaBoolArray_Set`,
-  `LuaGlue_Shutdown` and the field-table walker, the script functions `new` and `cast`, the binding's
-  hash tables, the thread-local slots, igLuaState's out-of-line methods (`igLuaState_Open`,
-  `igLuaState_Close`, `igLuaState_Run*`), the error handler and igLuaState's slot-22 getter. Its
-  first out-of-line virtual is here, so igLuaState's vtable is emitted with this file.
-- **The last file**, `src/engine/lua/LuaRuntime.cpp` (`0x246840`–`0x246d28`): the thread-local
-  table's internals and the game's `lua_dofile`.
+  emitted here. MWCC emits a file's inline virtuals in the reverse of their declaration order.
+- **The binding**, `src/engine/lua/igLuaGlue.cpp` (`0x23c860`–`0x245e7c`): the members of `igLuaGlue`
+  and its nested classes. `Type` and `Value` convert values, `Method` holds bound functions and
+  resolves their overloads, `Field` and `Enum` hold a class's fields and constants, and `Class` is a
+  bound class. The tag methods, the array classes (`NumberArray<T>`), start-up and shutdown and the
+  script functions `new` and `cast` follow. The file ends with its instances of `Hashed<T, N>`.
+- **The state**, `src/engine/lua/igLuaState.cpp` (`0x245e80`–`0x246b24`): the thread-local slots,
+  igLuaState's out-of-line methods, the error handler and igLuaState's slot-22 getter, then the
+  `Hashed` instance of the thread-local entries. Its first out-of-line virtual is here, so
+  igLuaState's vtable is emitted with this file.
+- **The file loader**, `src/engine/lua/LuaDoFile.cpp` (`0x246b30`–`0x246d28`): the game's
+  `lua_dofile`.
 
-The cut at `0x2442e0` has three kinds of evidence. `LuaBoolArray_Set` reads its own copies of
-`"%s: Non-number array access"` and `"Value to set must be number"`, where the other array setters
-share one pair, and MWCC pools equal literals within a file. The field-table walker's destructor, valid
-test and getter exist twice with identical bytes, one copy on each side. And the inline-virtual run
-above ends the binding. No retail call crosses any cut with the register knowledge a `static` callee
-compiled earlier in the same file gives its caller
-([emitted functions](emitted-functions.md#whole-file-units)).
+MWCC emits a file's template instances after its last function, so each run of `Hashed` functions
+closes a file: the six tables the binding uses end at `0x245e7c`, the thread-local one at `0x246b24`.
+The two copies of `"%s: Non-number array access"` and `"Value to set must be number"` are no sign of a
+second file. The array setters are instances of one template and share its literals; the setter for
+`bool` is an explicit specialization with its own, and the file compiled whole emits both pairs.
 
 ### The bound-class type
 The game's RTTI names the bound class `Gap::Lua::igLuaGlue::Class`, whose one base is
 `Hashed<Gap::Lua::igLuaGlue::Class, 7>`, a hash-table entry; the source spells it `igLuaGlue::Class`,
 without the namespaces, as it spells every Alchemy class. The 7 is the class table's smallest bucket
 shift, the limit its resize never goes below. The game's two classes derived from it are
-`Gap::Bec::beLuaWrapper`, the `be` class, whose `beLuaWrapper::registerFunctions` binds the native
+`Gap::Bec::beLuaWrapper`, the `be` class, whose `beLuaWrapper::registerMethods` binds the native
 API, and `Gap::BecLuaWrapper`, the `Bec` class; `beLuaWrapper_Create` and `BecLuaWrapper_Create` are
 their start-up hooks' factories.
 
-The constructor `igLuaGlue::Class_Construct` registers the class as it is built. The `Hashed` base
+The constructor `igLuaGlue::Class::Class` registers the class as it is built. The `Hashed` base
 enters it in the class table; then it adds one field-table entry for each reflected field of the
 meta-object its name names. A second class of a name already in the table stops there. A class named
 `""` is the global class, which holds the global functions. A class gives the name of its base, which
@@ -205,7 +194,7 @@ So each script-API call routes: object → id (`obj+40`) → jump table → stub
 real C++ function.
 
 ### Registration
-`beLuaWrapper::registerFunctions` calls the generic registrar:
+`beLuaWrapper::registerMethods` calls the generic registrar:
 ```
 0x23f4f0(L, 0, 0x00370780, 0x004c8560, 116, 0x0050cfc0, 0)
           ^dispatcher  ^names   ^count ^descriptors
@@ -419,26 +408,3 @@ OP_LFORLOOP, OP_CLOSURE`.
 - Object controllers invoked with action keys: `MODELCTRL` (`GENERATE`,
   `SETGENERATEPOS`), `PLAYERPOINT` (`GETGENERATEPOS`), `STAGECTL` (`NEXTSTAGE`),
   `NUMBERCTRL`, `FIGHTCALC`.
-
-## Open questions
-- The thread-local table's names (`ThreadLocalTable_*`, `g_threadLocal*`) describe what it does; no
-  string or symbol names it.
-- `LuaGlue_Initialize` and `LuaGlue_Shutdown` are named from what they do (build the array-type
-  conversions and run the registered start-up hooks; undo them). igLuaGlue's virtual slots that call
-  them have no recovered names.
-- Kind 16 (`LUA_KIND_STATIC`) is named from where it is accepted; what a value of that kind holds is
-  not established.
-- The sixth hash table (`LuaEnumTable_*`, `g_luaEnum*`) is named from its place after the constant
-  table; nothing names what it holds, and only its link, resize and remove survive in the image.
-- `LuaProperty`'s first base is shaped as a plain hash link; what it is for is not established.
-- `igLuaState_Open` and `igLuaState_Close` (igLuaState's slots 7 and 8) are named from what they do;
-  `beLuaState` inherits slot 7. The source names igObject's slots 7 and 8 `userConstruct` and
-  `userDestruct` from what their overrides do (open and close the state, start and stop the glue);
-  no string names them.
-- Strings `LuaState.cpp` reads (`"base"`, `"%sPeer"`, `"function"` and the tag-method event names)
-  are at the same addresses as the binding's, which fits two files only if the linker merged equal
-  strings across files.
-- The hash-table run (`0x244dd0`–`0x245e7c`) and the thread-local table in `LuaRuntime.cpp` follow
-  igLuaState's slot-22 getter's file in the way template instances end a file, which would put more
-  cuts in both; the binding calls those functions, so this is unresolved. The six tables' identical
-  code fits instances of the `Hashed<T, N>` template the RTTI names, one per entry type.

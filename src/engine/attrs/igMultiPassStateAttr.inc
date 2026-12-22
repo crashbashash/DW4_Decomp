@@ -1,70 +1,21 @@
 namespace Gap {
 namespace Attrs {
 
-igMetaObject *igMultiPassStateAttr::_Meta;
-igMetaField *igMultiPassStateAttr::k_numPasses;
-
-igMultiPassStateAttr *igMultiPassStateAttr::_instantiateFromPool(igMemoryPoolView *pool)
+void igMultiPassStateAttr::apply(igVisualContext *vc)
 {
-    arkRegister();
-    return (igMultiPassStateAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    ((igPsx2VisualContext *)vc)->setMultiPassCount(_numPasses);
 }
 
-igMetaObject *igMultiPassStateAttr::getClassTypeLazy()
+void igMultiPassStateAttr::synchronizeDefault(igVisualContext *visualContext)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    setNumPasses(((igPsx2VisualContext *)visualContext)->_bMultiPassNum);
 }
 
-igMetaObject *igMultiPassStateAttr::getClassTypeSafe()
+/* Setter for the pass count (`_numPasses`, +12). */
+
+void igMultiPassStateAttr::setNumPasses(int num)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igMultiPassStateAttr::retrieveVTablePointer()
-{
-    igMultiPassStateAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-
-void igMultiPassStateAttr::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igMultiPassStateAttr::arkRegisterInternal()
-{
-    AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igMultiPassStateAttr",
-        sizeof(igMultiPassStateAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        0
-    );
-}
-
-void igMultiPassStateAttr::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igIntMetaField_Create };
-    static const char *names[] = { "_numPasses" };
-    static igMetaField **enumStorage[] = { &k_numPasses };
-    static int offsets[] = { 12 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    _numPasses = num;
 }
 }
 }
-

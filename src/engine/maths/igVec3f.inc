@@ -29,27 +29,27 @@ void igVec3f::lerp(const float scalar, const igVec3f &vector1, const igVec3f &ve
     vec[2] = vector1[2] + scalar * (vector2[2] - vector1[2]);
 }
 
-void Vec3f_TransformDirection(float *out, const float *v, const float *m) {
-    float x = v[0];
-    float y = v[1];
-    float z = v[2];
-    out[0] = x * m[0] + y * m[4] + z * m[8];
-    out[1] = x * m[1] + y * m[5] + z * m[9];
-    out[2] = x * m[2] + y * m[6] + z * m[10];
+void igVec3f::transformVector(const igVec3f &vector, const igMatrix44f &matrix) {
+    float x = vector[0];
+    float y = vector[1];
+    float z = vector[2];
+    vec[0] = x * matrix.m[0] + y * matrix.m[4] + z * matrix.m[8];
+    vec[1] = x * matrix.m[1] + y * matrix.m[5] + z * matrix.m[9];
+    vec[2] = x * matrix.m[2] + y * matrix.m[6] + z * matrix.m[10];
 }
 
-void Vec3f_TransformProjective(float *out, const float *v, const float *m) {
-    float x = v[0], y = v[1], z = v[2];
+void igVec3f::transformPoint(const igVec3f &point, const igMatrix44f &matrix) {
+    float x = point[0], y = point[1], z = point[2];
     float w;
-    out[0] = m[12] + (x * m[0] + y * m[4] + z * m[8]);
-    out[1] = m[13] + (x * m[1] + y * m[5] + z * m[9]);
-    out[2] = m[14] + (x * m[2] + y * m[6] + z * m[10]);
-    w = m[15] + (x * m[3] + y * m[7] + z * m[11]);
+    vec[0] = matrix.m[12] + (x * matrix.m[0] + y * matrix.m[4] + z * matrix.m[8]);
+    vec[1] = matrix.m[13] + (x * matrix.m[1] + y * matrix.m[5] + z * matrix.m[9]);
+    vec[2] = matrix.m[14] + (x * matrix.m[2] + y * matrix.m[6] + z * matrix.m[10]);
+    w = matrix.m[15] + (x * matrix.m[3] + y * matrix.m[7] + z * matrix.m[11]);
     if (w != 1.0f) {
         float inv;
         if (igAbsf(w) < IGMINVALUE) w = IGMINVALUE;
         inv = 1.0f / w;
-        out[0] *= inv; out[1] *= inv; out[2] *= inv;
+        vec[0] *= inv; vec[1] *= inv; vec[2] *= inv;
     }
 }
 

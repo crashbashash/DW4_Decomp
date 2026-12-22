@@ -19,7 +19,7 @@ void ***igAdxFile_GetSearchPathHolder(void) {
         } else {
             a = (void **)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
         }
-        cell = t = (void **)((igMemoryPoolView *)a)->Allocate(4);
+        cell = t = (void **)((igMemoryPoolView *)a)->malloc(4);
         if (t != 0) { *t = 0; }
         g_searchFilePath = cell;
         name = (int)g_searchFilePathDefault;

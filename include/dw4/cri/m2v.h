@@ -260,8 +260,10 @@ typedef struct M2vObj {
     M2vPicUsr picusr;  /* +328 */
     char pad340[12];  /* +340 */
     Mpeg2Ext ext;  /* +352 */
-    char pad1656[8];  /* +1656 */
+    char pad1656[8];  /* +M2V_HN_SIZE */
 } M2vObj;
+
+#define M2V_HN_SIZE 1656  /* the part of a pool entry a handle uses */
 
 extern void calcHvSize(Mpeg2Ext *);
 extern void calcNumberOfFrameCentreOffsets(Mpeg2Ext *);
@@ -280,7 +282,7 @@ typedef struct M2vLibWork {
 
 void M2V_Init(int nobj, char *work, unsigned int size);
 void M2V_Finish(void);
-char *M2V_GetVersionStr(void);
+const char *M2V_GetVersionStr(void);
 int M2V_IsDecodable(char *buf, int size);
 M2vObj *M2V_Create(void);
 void M2V_Destroy(M2vObj *hn);

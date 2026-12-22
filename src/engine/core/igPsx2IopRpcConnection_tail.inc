@@ -1,27 +1,35 @@
+namespace Gap {
+namespace Core {
+
 /* Allocate the SIF client block and create the connection's semaphore, initially free. */
-void igPsx2IopRpcConnection_InitDefaults(igPsx2IopRpcConnectionView *self) {
-    self->_sifData = (sceSifClientData *)((Gap::Core::igObject *)self)->malloc(sizeof(sceSifClientData));
-    SemaParam param = {0, 1, 1, 0, 0, 0};
-    self->_sema = CreateSema(&param);
+/* The semaphore is free at first. */
+void igPsx2IopRpcConnection::initDefaults()
+{
+    _sifData = (sceSifClientData *)malloc(sizeof(sceSifClientData));
+    SemaParam param = { 0, 1, 1, 0, 0, 0 };
+    _sema = CreateSema(&param);
 }
 
-void igPsx2IopRpcConnection_ReleaseDefaults(igPsx2IopRpcConnectionView *self) {
-    if (self->_dataMemory != 0) {
-        WaitSema(self->_sema);
-        ((Gap::Core::igObject *)self)->free((void *)self->_dataMemory);
+void igPsx2IopRpcConnection::releaseDefaults()
+{
+    if (_dataMemory != 0) {
+        WaitSema(_sema);
+        free(_dataMemory);
     }
-    ((Gap::Core::igObject *)self)->free((void *)self->_sifData);
-    DeleteSema(self->_sema);
+    free(_sifData);
+    DeleteSema(_sema);
 }
 
 /* Binds the SIF client to RPC server `serverId`, polling until the server answers. */
-igResult igPsx2IopRpcConnection_Bind(igPsx2IopRpcConnectionView *self, int serverId) {
-    while (1) {
-        if (sceSifBindRpc(self->_sifData, serverId, 0) < 0) {
+/* Polls until the server answers. */
+igResult igPsx2IopRpcConnection::bind(int serverId)
+{
+    while (true) {
+        if (sceSifBindRpc(_sifData, serverId, 0) < 0) {
             return g_resultFailure;
         }
-        if (self->_sifData->serve != 0) {
-            self->_dataMemory = (char *)((Gap::Core::igObject *)self)->mallocAligned(0x20, 0x10);
+        if (_sifData->serve != 0) {
+            _dataMemory = (char *)mallocAligned(0x20, 0x10);
             return g_resultSuccess;
         }
     }
@@ -30,10 +38,10 @@ igResult igPsx2IopRpcConnection_Bind(igPsx2IopRpcConnectionView *self, int serve
 /* Calls RPC function `function` with the 16-byte-aligned send and receive buffers; a call with
  * neither a receive buffer nor `wait` returns at once and its end callback releases the
  * semaphore. */
-igResult igPsx2IopRpcConnection_Call(igPsx2IopRpcConnectionView *self, int function, void *send, int sendSize, void *receive, int receiveSize, int wait) {
-    const igResult *result;
-    int status;
-
+/* Both buffers and their sizes are multiples of 16 bytes. A call that neither blocks nor receives anything returns at
+ * once, and its end releases the semaphore. */
+igResult igPsx2IopRpcConnection::call(int function, void *send, int sendSize, void *receive, int receiveSize, bool block)
+{
     if ((int)send & 0xF) {
         return g_resultFailure;
     }
@@ -46,79 +54,64 @@ igResult igPsx2IopRpcConnection_Call(igPsx2IopRpcConnectionView *self, int funct
     if (receiveSize & 0xF) {
         return g_resultFailure;
     }
-    WaitSema(self->_sema);
-    if ((receive == 0) && (wait == 0)) {
-        status = sceSifCallRpc(self->_sifData, function, 1, send, sendSize, 0, 0, igPsx2IopRpcConnection_RpcEndCallback, (void *)self->_sema);
+    WaitSema(_sema);
+    int status;
+    if (receive == 0 && !block) {
+        status = sceSifCallRpc(_sifData, function, SIF_RPCM_NOWAIT, send, sendSize, 0, 0, rpcEndCallback, (void *)_sema);
     } else {
-        status = sceSifCallRpc(self->_sifData, function, 0, send, sendSize, receive, receiveSize, 0, 0);
-        SignalSema(self->_sema);
+        status = sceSifCallRpc(_sifData, function, 0, send, sendSize, receive, receiveSize, 0, 0);
+        SignalSema(_sema);
     }
-    if (status >= 0) {
-        result = &g_resultSuccess;
-    } else {
-        result = &g_resultFailure;
-    }
-    return *result;
+    return status >= 0 ? g_resultSuccess : g_resultFailure;
 }
 
 /* Sends the one-word `data` to RPC function `function`; with `reply` the call waits and stores the
  * server's first word there, otherwise `noWait` chooses between a fire-and-forget call and one
  * whose end callback signals the semaphore. */
-igResult igPsx2IopRpcConnection_CallWithData(igPsx2IopRpcConnectionView *self, int function, int data, int *reply, int noWait) {
-    const igResult *result;
+/* Sends one word; with `reply` the call waits for the server's word. */
+igResult igPsx2IopRpcConnection::callWithData(int function, int data, int *reply, bool block)
+{
+    WaitSema(_sema);
+    *(int *)_dataMemory = data;
     int status;
-    char *send;
-    char *receive;
-
-    WaitSema(self->_sema);
-    *(int *)self->_dataMemory = data;
     if (reply == 0) {
-        send = self->_dataMemory;
-        SyncDCache(send, send + 0xF);
-        if (noWait != 0) {
-            status = sceSifCallRpc(self->_sifData, function, 2, self->_dataMemory, 0x10, 0, 0, 0, 0);
-            SignalSema(self->_sema);
+        SyncDCache(_dataMemory, _dataMemory + 0xF);
+        if (block) {
+            status = sceSifCallRpc(_sifData, function, SIF_RPCM_NOWBDC, _dataMemory, 0x10, 0, 0, 0, 0);
+            SignalSema(_sema);
         } else {
-            status = sceSifCallRpc(self->_sifData, function, 3, self->_dataMemory, 0x10, 0, 0, igPsx2IopRpcConnection_RpcEndCallback, (void *)self->_sema);
+            status = sceSifCallRpc(_sifData, function, SIF_RPCM_NOWAIT | SIF_RPCM_NOWBDC, _dataMemory, 0x10, 0, 0,
+                                   rpcEndCallback, (void *)_sema);
         }
     } else {
-        send = self->_dataMemory;
-        receive = send + 0x10;
-        status = sceSifCallRpc(self->_sifData, function, 0, send, 0x10, receive, 0x10, 0, 0);
+        char *receive = _dataMemory + 0x10;
+        status = sceSifCallRpc(_sifData, function, 0, _dataMemory, 0x10, receive, 0x10, 0, 0);
         *reply = *(int *)receive;
-        SignalSema(self->_sema);
+        SignalSema(_sema);
     }
-    if (status >= 0) {
-        result = &g_resultSuccess;
-    } else {
-        result = &g_resultFailure;
-    }
-    return *result;
+    return status >= 0 ? g_resultSuccess : g_resultFailure;
 }
 
 /* Calls RPC function `function` with no data; `blocking` waits for the server, otherwise the end
  * callback releases the semaphore. */
-igResult igPsx2IopRpcConnection_CallNoData(igPsx2IopRpcConnectionView *self, int function, int blocking) {
-    const igResult *result;
+igResult igPsx2IopRpcConnection::callNoData(int function, bool block)
+{
+    WaitSema(_sema);
     int status;
-
-    WaitSema(self->_sema);
-    if (blocking != 0) {
-        status = sceSifCallRpc(self->_sifData, function, 2, 0, 0, 0, 0, 0, 0);
-        SignalSema(self->_sema);
+    if (block) {
+        status = sceSifCallRpc(_sifData, function, SIF_RPCM_NOWBDC, 0, 0, 0, 0, 0, 0);
+        SignalSema(_sema);
     } else {
-        status = sceSifCallRpc(self->_sifData, function, 3, 0, 0, 0, 0, igPsx2IopRpcConnection_RpcEndCallback, (void *)self->_sema);
+        status = sceSifCallRpc(_sifData, function, SIF_RPCM_NOWAIT | SIF_RPCM_NOWBDC, 0, 0, 0, 0, rpcEndCallback, (void *)_sema);
     }
-    if (status >= 0) {
-        result = &g_resultSuccess;
-    } else {
-        result = &g_resultFailure;
-    }
-    return *result;
+    return status >= 0 ? g_resultSuccess : g_resultFailure;
 }
 
 /* The SIF end function of a call that does not wait: its parameter is the connection's semaphore. */
-void igPsx2IopRpcConnection_RpcEndCallback(void *sema) {
+void igPsx2IopRpcConnection::rpcEndCallback(void *sema)
+{
     iSignalSema((int)sema);
+}
+}
 }
 

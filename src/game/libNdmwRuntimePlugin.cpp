@@ -1,5 +1,4 @@
 #include "dw4/support/reflected.h"
-#include "dw4/game/ndmw/beNDMWAfsSetup.h"
 #include "dw4/game/ndmw/beNDMWGameRam.h"
 #include "dw4/game/ndmw/beNDMWLoadCtrl2.h"
 #include "dw4/game/ndmw/beNDMWLoadIntf2.h"
@@ -23,107 +22,122 @@
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
-#include "dw4/game/ndmw/libNdmwRuntimePlugin.h"
+#include "dw4/game/beMemoryPool.h"
 
-/* vfunc_21 replaces every manager with a fresh instance, released through the refcount in the low
- * 23 bits of _refCount and allocated from the plugin's own allocator when g_useOwnerAllocator is set,
- * then adds each manager that exists to the core. vfunc_22 removes them again. */
-static inline igMemoryPoolView *PluginAllocator(libNdmwRuntimePlugin *plugin) {
-    igMemoryPoolView *allocator = ((Gap::Core::igObject *)plugin)->getMemoryPool();
-    return g_useOwnerAllocator != 0 ? allocator : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
-}
-
-static inline void ReleaseRef(int field) {
-    igObject *object = (igObject *)field;
-    igObject::release(object);
-}
-
-static inline void AddManager(igInsightCore *core, int manager) {
+static inline void addManager(Gap::Insight::igInsightCore *insight, Gap::Insight::igInfoManager *manager) {
     if (manager != 0) {
-        ((Gap::Insight::igInsightCore *)core)->registerManager((Gap::Insight::igInfoManager *)manager);
+        insight->registerManager(manager);
     }
 }
 
-static inline void RemoveManager(igInsightCore *core, int manager) {
+static inline void removeManager(Gap::Insight::igInsightCore *insight, Gap::Insight::igInfoManager *manager) {
     if (manager != 0) {
-        ((Gap::Insight::igInsightCore *)core)->unRegisterManager((Gap::Insight::igInfoManager *)manager);
+        insight->unRegisterManager(manager);
     }
 }
 
-#define REPLACE_MANAGER(field, create) { igMemoryPoolView *allocator = PluginAllocator(plugin); ReleaseRef(plugin->field); plugin->field = (int)create((int)allocator); }
+namespace Gap {
+namespace Bec {
 
-extern "C" void libNdmwRuntimePlugin_Attach(libNdmwRuntimePlugin *plugin, igInsightCore *core) {
-    REPLACE_MANAGER(_afsSetup, beNDMWAfsSetup_CreateInstance)
-    REPLACE_MANAGER(_stageCtl, beNDMWStageCtl_CreateInstance)
-    REPLACE_MANAGER(_panelWaza, beNDMWPanelWaza_CreateInstance)
-    REPLACE_MANAGER(_logo, beNDMWLogo_CreateInstance)
-    REPLACE_MANAGER(_title2, beNDMWTitle2_CreateInstance)
-    REPLACE_MANAGER(_loadCtrl2, beNDMWLoadCtrl2_CreateInstance)
-    REPLACE_MANAGER(_loadIntf2, beNDMWLoadIntf2_CreateInstance)
-    REPLACE_MANAGER(_saveCtrl, beNDMWSaveCtrl_CreateInstance)
-    REPLACE_MANAGER(_saveIntf, beNDMWSaveIntf_CreateInstance)
-    REPLACE_MANAGER(_gameRam, beNDMWGameRam_CreateInstance)
-    REPLACE_MANAGER(_status, beNDMWStatus_CreateInstance)
-    REPLACE_MANAGER(_mdlPlayer, beNDMWMdlPlayer_CreateInstance)
-    REPLACE_MANAGER(_mdlPlayer2, beNDMWMdlPlayer2_CreateInstance)
-    REPLACE_MANAGER(_mdlPBullet, beNDMWMdlPBullet_CreateInstance)
-    REPLACE_MANAGER(_mdlEnemy, beNDMWMdlEnemy_CreateInstance)
-    REPLACE_MANAGER(_mdlEBullet, beNDMWMdlEBullet_CreateInstance)
-    REPLACE_MANAGER(_mdlObject, beNDMWMdlObject_CreateInstance)
-    REPLACE_MANAGER(_mdlItem, beNDMWMdlItem_CreateInstance)
-    REPLACE_MANAGER(_mdlEffect, beNDMWMdlEffect_CreateInstance)
-    REPLACE_MANAGER(_mdlMapBase, beNDMWMdlMapBase_CreateInstance)
-    REPLACE_MANAGER(_mdlMapCursor, beNDMWMdlMapCursor_CreateInstance)
+/* Replaces every manager with a fresh instance, then registers them with the core. */
+void libNdmwRuntimePlugin::registerPlugin(igInsightCore *insight) {
+    igMemoryPoolView *pool;
 
-    AddManager(core, plugin->_afsSetup);
-    AddManager(core, plugin->_stageCtl);
-    AddManager(core, plugin->_panelWaza);
-    AddManager(core, plugin->_logo);
-    AddManager(core, plugin->_title2);
-    AddManager(core, plugin->_loadCtrl2);
-    AddManager(core, plugin->_loadIntf2);
-    AddManager(core, plugin->_saveCtrl);
-    AddManager(core, plugin->_saveIntf);
-    AddManager(core, plugin->_gameRam);
-    AddManager(core, plugin->_status);
-    AddManager(core, plugin->_mdlPlayer2);
-    AddManager(core, plugin->_mdlPBullet);
-    AddManager(core, plugin->_mdlEBullet);
-    AddManager(core, plugin->_mdlObject);
-    AddManager(core, plugin->_mdlItem);
-    AddManager(core, plugin->_mdlEffect);
-    AddManager(core, plugin->_mdlMapBase);
-    AddManager(core, plugin->_mdlMapCursor);
-    AddManager(core, plugin->_mdlPlayer);
-    AddManager(core, plugin->_mdlEnemy);
+    _afsSetup = beNDMWAfsSetup::_instantiateRefFromPool(pluginPool(this));
+    _stageCtl = beNDMWStageCtl::_instantiateRefFromPool(pluginPool(this));
+    _panelWaza = beNDMWPanelWaza::_instantiateRefFromPool(pluginPool(this));
+    _logo = beNDMWLogo::_instantiateRefFromPool(pluginPool(this));
+    _title2 = beNDMWTitle2::_instantiateRefFromPool(pluginPool(this));
+    pool = pluginPool(this);
+    _loadCtrl2.release();
+    _loadCtrl2.p = (beNDMWLoadCtrl2 *)beNDMWLoadCtrl2_CreateInstance((int)pool);
+    pool = pluginPool(this);
+    _loadIntf2.release();
+    _loadIntf2.p = (beNDMWLoadIntf2 *)beNDMWLoadIntf2_CreateInstance((int)pool);
+    _saveCtrl = beNDMWSaveCtrl::_instantiateRefFromPool(pluginPool(this));
+    pool = pluginPool(this);
+    _saveIntf.release();
+    _saveIntf.p = (beNDMWSaveIntf *)beNDMWSaveIntf_CreateInstance((int)pool);
+    pool = pluginPool(this);
+    _gameRam.release();
+    _gameRam.p = (beNDMWGameRam *)beNDMWGameRam_CreateInstance((int)pool);
+    _status = beNDMWStatus::_instantiateRefFromPool(pluginPool(this));
+    pool = pluginPool(this);
+    _mdlPlayer.release();
+    _mdlPlayer.p = (beNDMWMdlPlayer *)beNDMWMdlPlayer_CreateInstance((int)pool);
+    pool = pluginPool(this);
+    _mdlPlayer2.release();
+    _mdlPlayer2.p = (beNDMWMdlPlayer2 *)beNDMWMdlPlayer2_CreateInstance((int)pool);
+    pool = pluginPool(this);
+    _mdlPBullet.release();
+    _mdlPBullet.p = (beNDMWMdlPBullet *)beNDMWMdlPBullet_CreateInstance((int)pool);
+    pool = pluginPool(this);
+    _mdlEnemy.release();
+    _mdlEnemy.p = (beNDMWMdlEnemy *)beNDMWMdlEnemy_CreateInstance((int)pool);
+    pool = pluginPool(this);
+    _mdlEBullet.release();
+    _mdlEBullet.p = (beNDMWMdlEBullet *)beNDMWMdlEBullet_CreateInstance((int)pool);
+    pool = pluginPool(this);
+    _mdlObject.release();
+    _mdlObject.p = (beNDMWMdlObject *)beNDMWMdlObject_CreateInstance((int)pool);
+    pool = pluginPool(this);
+    _mdlItem.release();
+    _mdlItem.p = (beNDMWMdlItem *)beNDMWMdlItem_CreateInstance((int)pool);
+    pool = pluginPool(this);
+    _mdlEffect.release();
+    _mdlEffect.p = (beNDMWMdlEffect *)beNDMWMdlEffect_CreateInstance((int)pool);
+    pool = pluginPool(this);
+    _mdlMapBase.release();
+    _mdlMapBase.p = (beNDMWMdlMapBase *)beNDMWMdlMapBase_CreateInstance((int)pool);
+    pool = pluginPool(this);
+    _mdlMapCursor.release();
+    _mdlMapCursor.p = (beNDMWMdlMapCursor *)beNDMWMdlMapCursor_CreateInstance((int)pool);
+
+    addManager(insight, _afsSetup);
+    addManager(insight, _stageCtl);
+    addManager(insight, _panelWaza);
+    addManager(insight, _logo);
+    addManager(insight, _title2);
+    addManager(insight, (igInfoManager *)_loadCtrl2.p);
+    addManager(insight, (igInfoManager *)_loadIntf2.p);
+    addManager(insight, _saveCtrl);
+    addManager(insight, (igInfoManager *)_saveIntf.p);
+    addManager(insight, (igInfoManager *)_gameRam.p);
+    addManager(insight, _status);
+    addManager(insight, (igInfoManager *)_mdlPlayer2.p);
+    addManager(insight, (igInfoManager *)_mdlPBullet.p);
+    addManager(insight, (igInfoManager *)_mdlEBullet.p);
+    addManager(insight, (igInfoManager *)_mdlObject.p);
+    addManager(insight, (igInfoManager *)_mdlItem.p);
+    addManager(insight, (igInfoManager *)_mdlEffect.p);
+    addManager(insight, (igInfoManager *)_mdlMapBase.p);
+    addManager(insight, (igInfoManager *)_mdlMapCursor.p);
+    addManager(insight, (igInfoManager *)_mdlPlayer.p);
+    addManager(insight, (igInfoManager *)_mdlEnemy.p);
 }
 
-#undef REPLACE_MANAGER
-
-extern "C" void libNdmwRuntimePlugin_Detach(libNdmwRuntimePlugin *plugin, igInsightCore *core) {
-    RemoveManager(core, plugin->_mdlMapCursor);
-    RemoveManager(core, plugin->_mdlMapBase);
-    RemoveManager(core, plugin->_mdlEffect);
-    RemoveManager(core, plugin->_mdlItem);
-    RemoveManager(core, plugin->_mdlObject);
-    RemoveManager(core, plugin->_mdlEBullet);
-    RemoveManager(core, plugin->_mdlEnemy);
-    RemoveManager(core, plugin->_mdlPBullet);
-    RemoveManager(core, plugin->_mdlPlayer2);
-    RemoveManager(core, plugin->_mdlPlayer);
-    RemoveManager(core, plugin->_status);
-    RemoveManager(core, plugin->_gameRam);
-    RemoveManager(core, plugin->_saveCtrl);
-    RemoveManager(core, plugin->_saveIntf);
-    RemoveManager(core, plugin->_loadIntf2);
-    RemoveManager(core, plugin->_loadCtrl2);
-    RemoveManager(core, plugin->_title2);
-    RemoveManager(core, plugin->_logo);
-    RemoveManager(core, plugin->_panelWaza);
-    RemoveManager(core, plugin->_afsSetup);
-    RemoveManager(core, plugin->_stageCtl);
+void libNdmwRuntimePlugin::unregisterPlugin(igInsightCore *insight) {
+    removeManager(insight, (igInfoManager *)_mdlMapCursor.p);
+    removeManager(insight, (igInfoManager *)_mdlMapBase.p);
+    removeManager(insight, (igInfoManager *)_mdlEffect.p);
+    removeManager(insight, (igInfoManager *)_mdlItem.p);
+    removeManager(insight, (igInfoManager *)_mdlObject.p);
+    removeManager(insight, (igInfoManager *)_mdlEBullet.p);
+    removeManager(insight, (igInfoManager *)_mdlEnemy.p);
+    removeManager(insight, (igInfoManager *)_mdlPBullet.p);
+    removeManager(insight, (igInfoManager *)_mdlPlayer2.p);
+    removeManager(insight, (igInfoManager *)_mdlPlayer.p);
+    removeManager(insight, _status);
+    removeManager(insight, (igInfoManager *)_gameRam.p);
+    removeManager(insight, _saveCtrl);
+    removeManager(insight, (igInfoManager *)_saveIntf.p);
+    removeManager(insight, (igInfoManager *)_loadIntf2.p);
+    removeManager(insight, (igInfoManager *)_loadCtrl2.p);
+    removeManager(insight, _title2);
+    removeManager(insight, _logo);
+    removeManager(insight, _panelWaza);
+    removeManager(insight, _afsSetup);
+    removeManager(insight, _stageCtl);
 }
-
-extern "C" int libNdmwRuntimePlugin_GetMeta(void) {
-    return (int)g_libNdmwRuntimePlugin_metaObject;
+}
 }

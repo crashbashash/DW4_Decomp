@@ -5,15 +5,12 @@ namespace Sg {
 
 void igAnimationCombiner::userRegister() {
     igMemoryPoolView *pool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
-    boneInfoPool.release();
-    boneInfoPool.p = igAnimationCombinerBoneInfoPool::_instantiateFromPool(pool);
+    boneInfoPool = igAnimationCombinerBoneInfoPool::_instantiateRefFromPool(pool);
     boneInfoPool->_resetMode = 0;
     pool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
-    statePool.release();
-    statePool.p = igAnimationStatePool::_instantiateFromPool(pool);
+    statePool = igAnimationStatePool::_instantiateRefFromPool(pool);
     pool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
-    pausedDummyAnim.release();
-    pausedDummyAnim.p = igAnimation::_instantiateFromPool(pool);
+    pausedDummyAnim = igAnimation::_instantiateRefFromPool(pool);
     ((igRegistry *)g_objectSystem->configRegistry)->getValue(7, "cleanCombinerStates", g_cleanCombinerStates, 0, 0);
 }
 
@@ -49,7 +46,8 @@ igAnimationState *igAnimationCombiner::determineBase(igAnimationState *state, ig
     base = 0;
     basePriority = 0;
     found = false;
-    /* matching construct: variant sweep — the list is read through the pointer word; the accessor takes another register */
+    /* matching construct: the list is read through the pointer word; through the pointer or its getter it is loaded to
+     * another register */
     transitions = state->getAnimation()->_transitionList.p;
     for (i = 0; i < boneCount; i++) {
         infos = _boneInfoListList->getArray()[i];
@@ -230,8 +228,9 @@ int igAnimationCombiner::updateAnimStates(long long time)
                         cycles++;
                     }
                     long long elapsed = cycleLength * cycles;
-                    /* matching construct: IR dump — the sum's operand order: MWCC moves an operand holding an inline
-                     * call behind one that holds none, so the offset is read through the pointer word */
+                    /* matching construct: the order of the sum's operands: MWCC moves an operand holding an inline
+                     * call behind one that holds none, so the offset is read through the pointer word. Through the pointer, in
+                     * three orders of the sum, the last daddu has its operands swapped */
                     state->_baseTransitionTime = base->_animation.p->_keyFrameTimeOffset + (next->_transitionTime + elapsed);
                     setTransition(state, next->_transitionParams);
                 } else {
@@ -482,10 +481,10 @@ void igAnimationCombiner::setHierarchyUpdated(bool flag) {
 /* One retail copy (0x1ad310) fills slot 28 of both igTransformSequence's and igCompressedAnimationSequenceQS's
  * vtables: the base's own definition, which neither overrides. */
 bool igTransformSource::evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int *cachedLastTimeFrame, int flags) {
-    float matrix[16];
-    bool result = getMatrix(*(igMatrix44f *)matrix, time, cachedLastTimeFrame, flags);
-    ((igQuaternionf *)quaternion)->setMatrix(*(igMatrix44f *)matrix);
-    igMatrix44f_GetTranslation(matrix, translation);
+    igMatrix44f matrix(0);
+    bool result = getMatrix(matrix, time, cachedLastTimeFrame, flags);
+    ((igQuaternionf *)quaternion)->setMatrix(matrix);
+    matrix.getTranslation(*(igVec3f *)translation);
     return result;
 }
 
@@ -527,7 +526,7 @@ void igAnimationCombiner::userPostLoad() {
                 igMatrix44f *matrix = _boneMatrixArray;
                 int k;
                 for (k = 0; k < boneCount; k++) {
-                    igMatrix44f_SetIdentity(matrix->m);
+                    matrix->makeIdentity();
                     matrix++;
                 }
             }
@@ -536,7 +535,7 @@ void igAnimationCombiner::userPostLoad() {
                 igMatrix44f *matrix = _blendMatrixArray;
                 int k;
                 for (k = 0; k < jointCount; k++) {
-                    igMatrix44f_SetIdentity(matrix->m);
+                    matrix->makeIdentity();
                     matrix++;
                 }
             }

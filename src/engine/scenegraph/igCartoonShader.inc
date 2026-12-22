@@ -27,7 +27,7 @@ void igCartoonShader::updateLightPosition()
 void igCartoonShader::generateTexCoords(igCommonTraversal *traversal)
 {
     int geometryCount;
-    float *viewInverse;
+    const igMatrix44f *viewInverse;
     igGeometry *geometry;
     int attrCount;
     int a;
@@ -37,8 +37,6 @@ void igCartoonShader::generateTexCoords(igCommonTraversal *traversal)
     igComponentEditInfo eyeLock;
     igComponentEditInfo positionLock;
     igComponentEditInfo normalLock;
-    float model[16];
-    float normalMatrix[16];
     eyeLock._componentType.setType(IG_GFX_TEXTURE_COORD, _oTexCoordIndex);
     eyeLock._startIndex = 0;
     lightLock._componentType.setType(IG_GFX_TEXTURE_COORD, _sTexCoordIndex);
@@ -47,17 +45,17 @@ void igCartoonShader::generateTexCoords(igCommonTraversal *traversal)
     positionLock._startIndex = 0;
     normalLock._componentType.setType(IG_GFX_NORMAL);
     normalLock._startIndex = 0;
-    viewInverse = traversal->_viewMatInv.m;
-    igVec3f eyePosition(viewInverse[12], viewInverse[13], viewInverse[14]);
+    viewInverse = &traversal->_viewMatInv;
+    igVec3f eyePosition(viewInverse->m[12], viewInverse->m[13], viewInverse->m[14]);
     geometryCount = _geoms->_count;
     for (int g = 0; g < geometryCount; g++) {
         geometry = _geoms->getArray()[g];
         attrCount = geometry->_attributes->_count;
-        igMatrix44f_SetIdentity(model);
-        igMatrix44f_SetIdentity(normalMatrix);
-        igMatrix44f_Multiply(model, _mats->get(g)->_m.m, viewInverse);
-        igMatrix44f_Invert(normalMatrix, model);
-        igMatrix44f_Transpose(normalMatrix);
+        igMatrix44f model;
+        igMatrix44f normalMatrix;
+        model.multiply(_mats->get(g)->_m, *viewInverse);
+        normalMatrix.invert(model);
+        normalMatrix.transpose();
         for (a = 0; a < attrCount; a++) {
             igGeometryAttr *attr = (igGeometryAttr *)geometry->_attributes->get(a);
             if (!attr->isOfType(igGeometryAttr::getClassMeta())) {
@@ -82,8 +80,8 @@ void igCartoonShader::generateTexCoords(igCommonTraversal *traversal)
                     igVec3f normal = *(igVec3f *)((char *)normalLock._componentData + i * normalLock._stride);
                     igVec3f worldPosition;
                     igVec3f worldNormal;
-                    Vec3f_TransformProjective(worldPosition.vec, position.vec, model);
-                    Vec3f_TransformDirection(worldNormal.vec, normal.vec, normalMatrix);
+                    worldPosition.transformPoint(position, model);
+                    worldNormal.transformVector(normal, normalMatrix);
                     worldNormal.normalize();
                     igVec3f toLight;
                     toLight.subtract(lightPosition, worldPosition);
@@ -107,12 +105,12 @@ void igCartoonShader::generateTexCoords(igCommonTraversal *traversal)
                 for (i = 0; i < count; i++) {
                     float *lightUv = (float *)((char *)lightLock._componentData + i * lightLock._stride);
                     float *eyeUv = (float *)((char *)eyeLock._componentData + i * eyeLock._stride);
-                    float *position = (float *)((char *)positionLock._componentData + i * positionLock._stride);
-                    float *normal = (float *)((char *)normalLock._componentData + i * normalLock._stride);
+                    const igVec3f *position = (const igVec3f *)((char *)positionLock._componentData + i * positionLock._stride);
+                    const igVec3f *normal = (const igVec3f *)((char *)normalLock._componentData + i * normalLock._stride);
                     igVec3f worldPosition;
                     igVec3f worldNormal;
-                    Vec3f_TransformProjective(worldPosition.vec, position, model);
-                    Vec3f_TransformDirection(worldNormal.vec, normal, normalMatrix);
+                    worldPosition.transformPoint(*position, model);
+                    worldNormal.transformVector(*normal, normalMatrix);
                     worldNormal.normalize();
                     igVec3f toEye;
                     toEye.subtract(eyePosition, worldPosition);
@@ -150,13 +148,7 @@ namespace Sg {
 void igCartoonShader::shade(igCommonTraversal *traversal)
 {
     igTraversalFunction *saved[32];
-    /* matching construct: declaration order (count s6, functions s5, meta s4, manager s3), from a 120-order search */
     int i;
-    int count;
-    igTraversalFunctionList *functions;
-    igMetaObject *meta;
-    igAttrStackManager *manager;
-    igImage *image;
     if (_oTex == 0 || _sTex == 0) {
         return;
     }
@@ -164,7 +156,7 @@ void igCartoonShader::shade(igCommonTraversal *traversal)
     if (_oTex->_texture->getImage(0)->_pz != 1) {
         return;
     }
-    image = _oTex->_texture->getImage(0);
+    igImage *image = _oTex->_texture->getImage(0);
     if (image->_pfmt != IG_GFX_TEXTURE_FORMAT_A_8) {
         image->convert(IG_GFX_TEXTURE_FORMAT_A_8, image);
     }
@@ -176,10 +168,10 @@ void igCartoonShader::shade(igCommonTraversal *traversal)
     _oTex->_texture->setMinificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
     _tcs0->setTexCoordIndex(_sTexCoordIndex);
     _tcs1->setTexCoordIndex(_oTexCoordIndex);
-    manager = traversal->_attrStack;
-    functions = igCommonTraversal::_getTraversalFunctions();
-    meta = igGeometry::getClassMeta();
-    count = igMetaObject_CountTree(meta);
+    igAttrStackManager *manager = traversal->_attrStack;
+    igTraversalFunctionList *functions = igCommonTraversal::_getTraversalFunctions();
+    igMetaObject *meta = igGeometry::getClassMeta();
+    int count = igMetaObject_CountTree(meta);
     for (i = 0; i < count; i++) {
         igMetaObject *geometryMeta = (igMetaObject *)igMetaObject_GetTreeNode(meta, i);
         saved[i] = functions->get(igTraversal::getNodeHandle(geometryMeta));

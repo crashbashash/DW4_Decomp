@@ -1,193 +1,116 @@
-igMetaObject *g_beCri_metaObject;
-igMetaField *g_beCri_systemMetaField;
-igMetaField *g_beCri_execDvdErrMetaField;
-igMetaField *g_beCri_requestMetaField;
-igMetaField *g_beCri_hdBGMMetaField;
-igMetaField *g_beCri_hdENVMetaField;
-igMetaField *g_beCri_hdSEsMetaField;
-igMetaField *g_beCri_infoListMetaField;
-igMetaField *g_beCri_lsBinObjsMetaField;
-igMetaField *g_beCri_baseVolumeMetaField;
-igMetaField *g_beCri_sndfVolumeMetaField;
-igMetaField *g_beCri_pauseOnetimeMetaField;
-igMetaField *g_beCri_dataTypeMetaField;
+namespace Gap {
+namespace Bec {
 
-beCri *beCri_CreateInstance(int allocator) {
-    beCri_EnsureRegistered();
-    return (beCri *)igMetaObject_CreateInstance(g_beCri_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beCri::_Meta;
+igMetaField *beCri::k_system;
+igMetaField *beCri::k_execDvdErr;
+igMetaField *beCri::k_request;
+igMetaField *beCri::k_hdBGM;
+igMetaField *beCri::k_hdENV;
+igMetaField *beCri::k_hdSEs;
+igMetaField *beCri::k_infoList;
+igMetaField *beCri::k_lsBinObjs;
+igMetaField *beCri::k_baseVolume;
+igMetaField *beCri::k_sndfVolume;
+igMetaField *beCri::k_pauseOnetime;
+igMetaField *beCri::k_dataType;
 
-igMetaObject *beCri_GetOrCreateMetaObject(void) {
-    if (g_beCri_metaObject == 0) {
-        g_beCri_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beCri_metaObject;
-}
-
-void *beCri_GetMetaObject(void) {
-    igMetaObject *g = g_beCri_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beCri_EnsureRegistered();
-    }
-    return g_beCri_metaObject;
-}
-
-int beCri_GetVTable(void) {
-    beCri obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._vtable = (int)&g_beCri_vtable[0];
-    obj._hdBGM = 0;
-    obj._hdENV = 0;
-    obj._hdSEs = 0;
-    obj._infoList = 0;
-    obj._lsBinObjs = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beCri_vtable[0];
-    igSmartPointer_igObjectList_Destruct((igSmartPointer<igObject> *)&obj._lsBinObjs, -1);
-    igSmartPointer_igInfoList_Destruct((igSmartPointer<igObject> *)&obj._infoList, -1);
-    igSmartPointer_beCriHandleList_Destruct((igSmartPointer<igObject> *)(&obj._hdSEs), (short)(-1));
-    igSmartPointer_beCriHandle_Destruct((igSmartPointer<igObject> *)(&obj._hdENV), (short)(-1));
-    igSmartPointer_beCriHandle_Destruct((igSmartPointer<igObject> *)(&obj._hdBGM), (short)(-1));
-    igInfoManager_Destroy((igInfoManager *)&obj, 0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beCriHandle_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beCriHandleList_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beCri_EnsureRegistered(void)
+beCri *beCri::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beCri_Register);
+    arkRegister();
+    return (beCri *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beCri_callbackList[] = { beSystem_EnsureRegistered, Gap::Bec::beCriHandle::arkRegister, Gap::Bec::beCriHandleList::arkRegister, Gap::Core::igInfoList::arkRegister, Gap::Core::igObjectList::arkRegister, 0 };
+igMetaObject *beCri::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beCri_Register(void) {
+igMetaObject *beCri::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beCri::retrieveVTablePointer()
+{
+    beCri temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
+
+namespace Gap {
+namespace Bec {
+
+void beCri::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beCri::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beSystem::arkRegister, Gap::Bec::beCriHandle::arkRegister, Gap::Bec::beCriHandleList::arkRegister, Gap::Core::igInfoList::arkRegister, Gap::Core::igObjectList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beCri_metaObject,
+        false,
+        &_Meta,
         Gap::Insight::igInfoManager::arkRegisterInternal,
         Gap::Insight::igInfoManager::getClassMeta,
-        beCri_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beCri",
-        0x48, /* instance size */
-        beCri_GetVTable,
-        beCri_InitFields,
-        0, /* extra callback item */
-        g_beCri_callbackList /* callback list */
+        sizeof(beCri),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beCri_GetMetaObjectFunction(void)
+void beCri::arkRegisterInitialize()
 {
-    beCri_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_system", "_execDvdErr", "_request", "_hdBGM", "_hdENV", "_hdSEs", "_infoList", "_lsBinObjs", "_baseVolume", "_sndfVolume", "_pauseOnetime", "_dataType" };
+    static igMetaField **enumStorage[] = { &k_system, &k_execDvdErr, &k_request, &k_hdBGM, &k_hdENV, &k_hdSEs, &k_infoList, &k_lsBinObjs, &k_baseVolume, &k_sndfVolume, &k_pauseOnetime, &k_dataType };
+    static int offsets[] = { 16, 20, 24, 32, 36, 40, 44, 48, 52, 56, 60, 64 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 12);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beSystem::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Bec::beCriHandle::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->_metaObject = (int)Gap::Bec::beCriHandle::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->_metaObject = (int)Gap::Bec::beCriHandleList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        metaField->_metaObject = (int)Gap::Core::igInfoList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
+        metaField->_metaObject = (int)Gap::Core::igObjectList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beCri_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-    igLongMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igBoolMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beCri_fieldTable[] = {
-    "_system",
-    "_execDvdErr",
-    "_request",
-    "_hdBGM",
-    "_hdENV",
-    "_hdSEs",
-    "_infoList",
-    "_lsBinObjs",
-    "_baseVolume",
-    "_sndfVolume",
-    "_pauseOnetime",
-    "_dataType",
-};
-static igMetaField **g_beCri_fieldHandles[] = {
-    &g_beCri_systemMetaField,
-    &g_beCri_execDvdErrMetaField,
-    &g_beCri_requestMetaField,
-    &g_beCri_hdBGMMetaField,
-    &g_beCri_hdENVMetaField,
-    &g_beCri_hdSEsMetaField,
-    &g_beCri_infoListMetaField,
-    &g_beCri_lsBinObjsMetaField,
-    &g_beCri_baseVolumeMetaField,
-    &g_beCri_sndfVolumeMetaField,
-    &g_beCri_pauseOnetimeMetaField,
-    &g_beCri_dataTypeMetaField,
-};
-static int g_beCri_fieldOffsets[] = {
-    16,
-    20,
-    24,
-    32,
-    36,
-    40,
-    44,
-    48,
-    52,
-    56,
-    60,
-    64,
-};
-
-void beCri_InitFields(void) {
-    void *system;
-    void *hdBGM;
-    void *hdENV;
-    void *hdSEs;
-    void *infoList;
-    void *lsBinObjs;
-    void *meta;
-    int base;
-
-    meta = (void *)g_beCri_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beCri_ctorTable, 0xC);
-    system = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base));
-    ((igObjectRefMetaField *)system)->_metaObject = (int)beSystem_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)system)->_refCounted = 0;
-    hdBGM = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3));
-    ((igObjectRefMetaField *)hdBGM)->_metaObject = (int)Gap::Bec::beCriHandle::getClassTypeLazy();
-    hdENV = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 4));
-    ((igObjectRefMetaField *)hdENV)->_metaObject = (int)Gap::Bec::beCriHandle::getClassTypeLazy();
-    hdSEs = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 5));
-    ((igObjectRefMetaField *)hdSEs)->_metaObject = (int)Gap::Bec::beCriHandleList::getClassTypeLazy();
-    ((igRefMetaField *)hdSEs)->_construct = 1;
-    infoList = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 6));
-    ((igObjectRefMetaField *)infoList)->_metaObject = (int)Gap::Core::igInfoList::getClassTypeLazy();
-    ((igRefMetaField *)infoList)->_construct = 1;
-    lsBinObjs = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 7));
-    ((igObjectRefMetaField *)lsBinObjs)->_metaObject = (int)Gap::Core::igObjectList::getClassTypeLazy();
-    ((igRefMetaField *)lsBinObjs)->_construct = 1;
-    igMetaObject_NameFields((igMetaObject *)meta, g_beCri_fieldTable, g_beCri_fieldHandles, g_beCri_fieldOffsets, base);
+}
 }
 

@@ -59,8 +59,8 @@ void p2UnpackByteTriples(unsigned int count, const char *data, int first, p2Pack
 void p2UnpackBytePairs(unsigned int count, const short *data, int first, p2PacketCursor *p);
 void p2UnpackBytes(unsigned int count, const char *data, int first, p2PacketCursor *p);
 void p2AlignVifPacket(p2PacketCursor *p);
-/* matching construct: hand search — p2BeginComponentUnpack's offsetMode is passed as an int, which gives retail's
- * argument order here and its sign extension in p2SubmitVertices. */
+/* matching construct: offsetMode is a char, which gives retail's argument order here and its sign extension in
+ * p2SubmitVertices; as a bool p2SubmitVertices is 32 bytes longer. */
 void p2UnpackElements(unsigned int count, const short *indices, const char *data, int address, p2PacketCursor *p,
                       unsigned int size, p2VifCode code, char offsetMode, int withTag);
 void p2WriteVifRow(p2PacketCursor *p, int value, float scale);
@@ -68,82 +68,119 @@ void p2BeginComponentUnpack(int fixedPoint, int component, const char **elements
                             int command, char *offsetMode, p2PacketCursor *p, int first, int count, int withTag);
 }
 
-extern p2VifCode p2VifRowCommand;
-extern p2VifCode p2AlignNop;
-extern p2VifCode p2UnpackByteTriplesCode;
-extern p2DmaTag p2UnpackByteTriplesTag;
-extern const p2VifCode p2UnpackByteTriplesNop;
-extern p2VifCode p2UnpackBytePairsCode;
-extern p2DmaTag p2UnpackBytePairsTag;
-extern const p2VifCode p2UnpackBytePairsNop;
-extern p2VifCode p2UnpackBytesCode;
-extern p2DmaTag p2UnpackBytesTag;
-extern const p2VifCode p2UnpackBytesNop;
-extern p2DmaTag p2UnpackElementsTag;
-extern char p2StripHeaderReset;
-extern int p2BatchStripCount;
-extern p2DmaTag p2StripTag;
-extern p2VifCode p2StripUnpackCode;
-extern unsigned int p2StripGifTag[4];
-extern p2StripHeader p2NextStripHeader;
-extern p2VifCode p2VifModeCode;
-extern p2DmaTag p2ComponentUnpackTag;
+int p2PolygonMode = 2;
+int p2BatchStripCount = 1;
+
+p2DmaTag p2QuadArrayRef = { 0, 0, 0, P2_DMA_TAG_REF };
+p2VifCode p2QuadArrayUnpack = { 0, 0, P2_VIF_UNPACK_V4 };
+p2DmaTag p2TripleArrayRef = { 0, 0, 0, P2_DMA_TAG_REF };
+p2VifCode p2TripleArrayUnpack = { 0, 0, P2_VIF_UNPACK_V3 | P2_VIF_UNPACK_MASKED };
+p2DmaTag p2PairArrayRef = { 0, 0, 0, P2_DMA_TAG_REF };
+p2VifCode p2PairArrayUnpack = { 0, 0, P2_VIF_UNPACK_V2 | P2_VIF_UNPACK_MASKED };
+p2DmaTag p2WordArrayRef = { 0, 0, 0, P2_DMA_TAG_REF };
+p2VifCode p2WordArrayUnpack = { 0, 0, P2_VIF_UNPACK_S | P2_VIF_UNPACK_MASKED };
+p2DmaTag p2ByteQuadArrayRef = { 0, 0, 0, P2_DMA_TAG_REF };
+p2VifCode p2ByteQuadArrayUnpack = { 0, 0, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_BYTES | P2_VIF_UNPACK_MASKED };
+
+p2VifCode p2UnpackByteTriplesCode = { 0, 0, P2_VIF_UNPACK_V3 | P2_VIF_UNPACK_BYTES };
+p2DmaTag p2UnpackByteTriplesTag = { 1, 0, 0, P2_DMA_TAG_CNT };
+
+p2VifCode p2UnpackBytePairsCode = { 0, 0, P2_VIF_UNPACK_V2 | P2_VIF_UNPACK_BYTES };
+p2DmaTag p2UnpackBytePairsTag = { 1, 0, 0, P2_DMA_TAG_CNT };
+
+p2VifCode p2UnpackBytesCode = { 0, 0, P2_VIF_UNPACK_S | P2_VIF_UNPACK_BYTES };
+p2DmaTag p2UnpackBytesTag = { 1, 0, 0, P2_DMA_TAG_CNT };
+
+p2DmaTag p2StripTag = { 0, 0, 0, P2_DMA_TAG_CNT };
+p2VifCode p2StripUnpackCode = { 2 | P2_VIF_UNPACK_RELATIVE, 1, P2_VIF_UNPACK_V3 };
+/* A strip's GIF tag as words: a Gouraud textured triangle strip of ST, RGBAQ and XYZ2. */
+unsigned int p2StripGifTag[4] = { 0, 0x30024000, 0xFFFFF412, 0xFFFFFFFF };
+
+p2DmaTag p2UnpackElementsTag = { 1, 0, 0, P2_DMA_TAG_CNT };
+
+p2VifCode p2VifModeCode = { 0, 0, P2_VIF_STMOD };
+
+p2VifCode p2VifRowCommand = { 0, 0, P2_VIF_STROW };
+
+p2DmaTag p2ComponentUnpackTag = { 1, 0, 0, P2_DMA_TAG_CNT };
+
+/* p2SubmitVertices' packet codes. */
+p2DmaTag p2SubmitTag = { 1, 0, 0, P2_DMA_TAG_CNT };
+p2VifCode p2SubmitCountsUnpack = {
+    P2_VIF_UNPACK_RELATIVE | P2_VIF_UNPACK_UNSIGNED, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_BYTES
+};
+p2VifCode p2SubmitUnpackCode = { 0, 0, P2_VIF_UNPACK_V3 | P2_VIF_UNPACK_MASKED };
+p2VifCode p2SubmitProgramCall = { 0, 0, P2_VIF_MSCAL };
+p2VifCode p2SubmitMark = { 5, 0, P2_VIF_MARK };
+p2VifCode p2SubmitRecordedProgramCall = { 0, 0, P2_VIF_MSCAL };
+p2VifCode p2SubmitMaskCode = { 0, 0, P2_VIF_STMASK };
+int p2SubmitNeedsProgramAddress = 1;
+
+/* p2SubmitIndexedVertices' packet codes. */
+p2DmaTag p2IndexedTag = { 2, 0, 0, P2_DMA_TAG_CNT };
+p2VifCode p2IndexedCountsUnpack = {
+    P2_VIF_UNPACK_RELATIVE | P2_VIF_UNPACK_UNSIGNED, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_BYTES
+};
+p2VifCode p2IndexedUnpackCode = { 0, 0, P2_VIF_UNPACK_V3 | P2_VIF_UNPACK_MASKED };
+p2VifCode p2IndexedProgramCall = { 0, 0, P2_VIF_MSCAL };
+p2VifCode p2IndexedRecordedProgramCall = { 0, 0, P2_VIF_MSCAL };
+p2VifCode p2IndexedMaskCode = { 0, 0, P2_VIF_STMASK };
+int p2IndexedNeedsProgramAddress = 1;
 
 /* What the unpacks by reference write, for each element format: the tag of the codes, the codes, and the tag that
  * sends the array. */
-extern const p2DmaTag p2QuadArrayTag;
-extern const p2VifCode p2QuadArrayNop;
-extern const p2VifCode p2QuadArrayMark;
-extern p2DmaTag p2QuadArrayRef;
-extern p2VifCode p2QuadArrayUnpack;
-extern const p2DmaTag p2TripleArrayTag;
-extern const unsigned __int128 p2TripleArrayCodes; /* two NOPs, MARK and STMASK */
-extern const unsigned char p2TripleArrayPadding[4];
-extern p2DmaTag p2TripleArrayRef;
-extern p2VifCode p2TripleArrayUnpack;
-extern const p2DmaTag p2PairArrayTag;
-extern const p2VifCode p2PairArrayMask;
-extern const p2VifCode p2PairArrayMark;
-extern p2DmaTag p2PairArrayRef;
-extern p2VifCode p2PairArrayUnpack;
-extern const unsigned int p2SkippedVectorMasks[4];
-extern const p2DmaTag p2WordArrayTag;
-extern const p2VifCode p2WordArrayMask;
-extern const p2VifCode p2WordArrayMark;
-extern const unsigned char p2WordArrayTails[4];
-extern p2DmaTag p2WordArrayRef;
-extern p2VifCode p2WordArrayUnpack;
-extern const p2DmaTag p2ByteQuadArrayTag;
-extern const p2VifCode p2ByteQuadArrayMask;
-extern const p2VifCode p2ByteQuadArrayMark;
-extern const unsigned char p2ByteQuadArrayTails[4];
-extern p2DmaTag p2ByteQuadArrayRef;
-extern p2VifCode p2ByteQuadArrayUnpack;
+const p2DmaTag p2QuadArrayTag = { 1, 0, 0, P2_DMA_TAG_CNT };
+const p2VifCode p2QuadArrayNop = { 0 };
+const p2VifCode p2QuadArrayMark = { 0x14, 0, P2_VIF_MARK };
+const p2DmaTag p2TripleArrayTag = { 2, 0, 0, P2_DMA_TAG_CNT };
+const p2VifCode p2TripleArrayCodes[4] = { { 0 }, { 0 }, { 0x15, 0, P2_VIF_MARK }, { 0, 0, P2_VIF_STMASK } };
+const unsigned char p2TripleArrayPadding[4] = { 0, 2, 1, 0 };
+const p2DmaTag p2PairArrayTag = { 1, 0, 0, P2_DMA_TAG_CNT };
+const p2VifCode p2PairArrayMask = { 0, 0, P2_VIF_STMASK };
+const p2VifCode p2PairArrayMark = { 0x16, 0, P2_VIF_MARK };
+const unsigned int p2SkippedVectorMasks[4] = { 0, 0xFF, 0xFFFF, 0xFFFFFF };
+const p2DmaTag p2WordArrayTag = { 1, 0, 0, P2_DMA_TAG_CNT };
+const p2VifCode p2WordArrayMask = { 0, 0, P2_VIF_STMASK };
+const p2VifCode p2WordArrayMark = { 0x17, 0, P2_VIF_MARK };
+const unsigned char p2WordArrayTails[4] = { 0, 3, 2, 1 };
+const p2DmaTag p2ByteQuadArrayTag = { 1, 0, 0, P2_DMA_TAG_CNT };
+const p2VifCode p2ByteQuadArrayMask = { 0, 0, P2_VIF_STMASK };
+const p2VifCode p2ByteQuadArrayMark = { 0x18, 0, P2_VIF_MARK };
+const unsigned char p2ByteQuadArrayTails[4] = { 0, 3, 2, 1 };
 
-/* p2SubmitVertices' packet codes. */
-extern p2DmaTag p2SubmitTag;
-extern p2VifCode p2SubmitCountsUnpack;
-extern p2VifCode p2SubmitUnpackCode;
-extern p2VifCode p2SubmitProgramCall;
-extern p2VifCode p2SubmitMark;
-extern p2VifCode p2SubmitRecordedProgramCall;
-extern p2VifCode p2SubmitMaskCode;
-extern int p2SubmitNeedsProgramAddress;
+const p2VifCode p2UnpackByteTriplesNop = { 0 };
 
-/* p2SubmitIndexedVertices' packet codes. */
-extern p2DmaTag p2IndexedTag;
-extern p2VifCode p2IndexedCountsUnpack;
-extern p2VifCode p2IndexedUnpackCode;
-extern p2VifCode p2IndexedProgramCall;
-extern p2VifCode p2IndexedRecordedProgramCall;
-extern p2VifCode p2IndexedMaskCode;
-extern int p2IndexedNeedsProgramAddress;
+const p2VifCode p2UnpackBytePairsNop = { 0 };
 
-extern p2VertexSubmit p2VertexSubmitter;
-extern const float *p2PositionArray;
-extern const float *p2NormalArray;
-extern const float *p2TexCoordArrays[16];
-extern const unsigned int *p2ColourArray;
+const p2VifCode p2UnpackBytesNop = { 0 };
+
+const p2VifCode p2AlignNop = { 0 };
+
+int p2SpriteSizeMode;
+int p2VertexFormat;
+int p2DrawPipeline;
+p2VertexSubmit p2VertexSubmitter;
+int p2ConstantColour;
+unsigned long long p2IndexedVertexCount;
+unsigned long long p2VertexCount;
+unsigned long long p2PrimitiveCount;
+long long p2StatDisplayListVertices;
+long long p2StatDisplayListPrimitives;
+unsigned long long p2StatVertexCount1;
+unsigned long long p2StatVertexCount4;
+unsigned long long p2StatVertexCount2;
+unsigned long long p2StatVertexCount8;
+unsigned long long p2StatVertexCount16;
+unsigned long long p2ColourModeChanges;
+unsigned long long p2PrimitiveChanges;
+const float *p2PositionArray;
+const float *p2NormalArray;
+const float *p2TexCoordArrays[16];
+const unsigned int *p2ColourArray;
+const unsigned char *p2SpriteBytes;
+p2StripHeader p2NextStripHeader;
+
+char p2StripHeaderReset = 1;
 
 /* The three unpack writers append a DMA tag and a VIF UNPACK of count byte vectors read from
  * element first of data, padded to a quadword; the tag is written last, once the length is known. */
@@ -438,7 +475,7 @@ void p2DrawTriangleFan(unsigned int count) {
 void p2DrawTriangleStrips(int count, const int *lengths) {
     int first = 0;
     int done = 0;
-    int total; /* matching construct: declaration-order sweep — this order gives retail's registers */
+    int total; /* matching construct: the order of the declarations; declared at first use they give 4 bytes less */
     int limit;
     int length;
     int i;
@@ -628,9 +665,9 @@ static inline void p2CloseVifTag(p2DmaTag *tag, p2PacketCursor *p) {
 void p2UnpackElements(unsigned int count, const short *indices, const char *data, int address, p2PacketCursor *p,
                       unsigned int size, p2VifCode code, char offsetMode, int withTag) {
     p2DmaTag *tag = p->tag;
-    unsigned int i; /* matching construct: declaration-order sweep — i before src gives retail's registers */
-    const char *src = data;
+    unsigned int i;
     unsigned int j;
+    const char *src = data;
 
     if (withTag) {
         *p->tag++ = p2UnpackElementsTag;
@@ -770,7 +807,7 @@ static inline void p2ReferenceTriples(int count, const void *data, int address, 
     *p->tag++ = p2TripleArrayTag;
     p2TripleArrayUnpack.num = total;
     p2TripleArrayUnpack.immediate = (address - (skip ? 1 : 0)) | P2_VIF_UNPACK_RELATIVE;
-    *p->quad = p2TripleArrayCodes;
+    *p->quad = *(const unsigned __int128 *)p2TripleArrayCodes;
     p->quad++;
     nops = 2 - p2TripleArrayPadding[skip];
     *p->quad = 0;

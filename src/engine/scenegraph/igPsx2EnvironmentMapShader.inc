@@ -118,14 +118,14 @@ void igPsx2EnvironmentMapShader::destroyAttrs() {
 void igPsx2EnvironmentMapShader::update(igCommonTraversal *ct)
 {
     static igVec4f origin(0.0f, 0.0f, 0.0f, 1.0f);
-    float matrix[16];
-    igMatrix44f_Copy(matrix, ct->_viewMatInv.m);
-    float *row = &matrix[12];
+    igMatrix44f matrix(0);
+    matrix = ct->_viewMatInv;
+    float *row = &matrix.m[12];
     row[0] = origin[0];
     row[1] = origin[1];
     row[2] = origin[2];
     row[3] = origin[3];
-    _envMapTexGenMatrix->setMatrix((const igMatrix44f &)matrix);
+    _envMapTexGenMatrix->setMatrix(matrix);
 }
 
 void igPsx2EnvironmentMapShader::configure(igCapabilityManager *capabilityManager)

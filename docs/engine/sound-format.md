@@ -414,7 +414,7 @@ their bodies.
 
 ## The igAdx layer
 
-`src/audio/igAdx.cpp` (`0x331fb0` up to `0x333800`) wraps CRI ADX for the engine. `igAdxAudio` is one ADX voice:
+`src/audio/igAdx.cpp` (`0x331fb0` up to `0x3337e0`) wraps CRI ADX for the engine. `igAdxAudio` is one ADX voice:
 `igAdxAudio_Initialize` sizes and allocates the work area from the channel count, stream count and frequency,
 `igAdxAudio_CreateHandle` creates the ADXT handle in `_adxt` (the unreflected word at `+44`,
 `config/SLUS-20836/authoritative-fields.tsv`), and the start, stop, pause, volume and status calls pass that handle

@@ -71,8 +71,8 @@ one.
 The field offsets and the time units agree with the model-controller schedule used by the title
 front end: JOINTSET ranges are frame counts at 60 fps, represented in the runtime as nanoseconds.
 Both handlers, the node-clock helper, the float-to-int64 conversion and the WAITCHECK handlers that
-consume the JOINTSET end flag are now behaviorally recovered and retail-verified;
-[`action2-timing.md`](action2-timing.md) records the time model (including the EE's
+consume the JOINTSET end flag are described in
+[`action2-timing.md`](action2-timing.md), with the time model (including the EE's
 round-toward-zero arithmetic, which makes 30 frames 499,999,968 ns rather than 500,000,000 ns).
 
 ## The component drivers
@@ -156,17 +156,6 @@ cast) makes the compiler evaluate it before the alpha, which puts the alpha in `
 `f1` as retail has them. A plain member read, a non-const getter, `*&` or `(&…)[0]` leaves the two
 registers swapped; writing the limit on the left (`limit <= alpha`) gets the registers right but
 compiles to `c.le.s` instead of retail's `c.lt.s`.
-
-## What didn't work
-
-Under the earlier per-function profiles (`-O3,p`, before the unit was compiled whole):
-
-- `beAction2JOINTSET_Start` stayed at 316/324 bytes: two scheduler `nop`s never appeared and the float
-  register allocation differed under every tested spelling of the conversion and every `-O` level from
-  `-O2` to `-O4`.
-- `beAction2WAITCHECK_Update` stayed at 380/372 B and `beAction2FLASHSET_Update` at 364/376 B.
-- decomp-permuter, pointed at `beAction2FLASHSET_Update`, ran ~68k candidates and never scored below
-  585 (a match is 0).
 
 ## Open questions
 

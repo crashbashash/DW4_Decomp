@@ -72,12 +72,14 @@ igObject	private: void internalRelease() const;
 igObject	inline void release() const { _refAndMemPool._both--; if (_refAndMemPool._either._refCount == 0) internalRelease(); }
 igObject	static inline void release(const igObject *obj) { if (obj != 0) obj->release(); }
 igObject	static inline void ref(const igObject *obj) { if (obj != 0) obj->ref(); }
+igObject	inline bool getScriptFlag() const { return _refAndMemPool._either._scriptFlag; }
+igObject	inline void setScriptFlag(bool val) { _refAndMemPool._either._scriptFlag = (int)val; }
 igObject	inline int getRefCount() const { return _refAndMemPool._either._refCount; }
 igObject	inline void ref() const { _refAndMemPool._both++; }
 igObject	int isOfType(const igMetaObject *meta) const;
 igObject	void copy(igObject *source, int copyMode);
 igObject	igMemoryPoolView *getMemoryPool() const;
-igObject	protected: union { mutable unsigned int _both; struct { mutable unsigned int _refCount : 23; unsigned int _memPoolIndex : 9; } _either; } _refAndMemPool;
+igObject	protected: union { mutable unsigned int _both; struct { mutable unsigned int _refCount : 23; mutable unsigned int _scriptFlag : 1; unsigned int _memPoolIndex : 8; } _either; } _refAndMemPool;
 ::igObject	inline void ref() const { ((const Gap::Core::igObject *)this)->ref(); }
 ::igObject	inline void release() const { ((const Gap::Core::igObject *)this)->release(); }
 ::igObject	static inline void release(igObject *obj) { if (obj != 0) ((const Gap::Core::igObject *)obj)->release(); }
@@ -707,6 +709,7 @@ igAttr	inline virtual void setup(igContext *vc) {}
 igAttr	inline virtual int getUnitCount(igCapabilityManager *capabilityManager) { return 1; }
 igAttr	inline void setCachedUnitID(short id) { _cachedUnitID = id; }
 igAttr	virtual void userPostLoad();
+igAttr	private: static void arkRegisterUser();
 igVisualAttribute	IG_ABSTRACT_OBJECT_DEFINE(igVisualAttribute)
 igVisualAttribute	virtual void setup(igVisualContext *vc);
 igAlphaStateAttr	IG_OBJECT_DEFINE(igAlphaStateAttr)
@@ -1005,7 +1008,7 @@ igTexGenMatrixAttr	private: static igMetaField *kM;
 igTexGenMatrixAttr	private: static igMetaField *k_unitID;
 igTexGenMatrixAttr	private: static void synchronizeCachedUnitID(igObject *obj);
 igTexGenMatrixAttr	virtual void apply(igVisualContext *vc);
-igTexGenMatrixAttr	inline virtual void setMatrix(const igMatrix44f &matrix) { igMatrix44f_Copy(m.m, matrix.m); }
+igTexGenMatrixAttr	inline virtual void setMatrix(const igMatrix44f &matrix) { m = matrix; }
 igTexGenMatrixAttr	inline igMatrix44f *getMatrix() { return (igMatrix44f *)((char *)this + kM->_offset); }
 igTexGenMatrixAttr	virtual void userPostLoad();
 igTexGenMatrixAttr	inline short getNonCachedUnitID() const { return (short)_unitID; }
@@ -1051,6 +1054,7 @@ igModelViewMatrixAttr	static void userRegister();
 igModelViewMatrixAttr	static void userUnregister();
 igModelViewMatrixAttr	static igModelViewMatrixAttr *getIdentityAttr();
 igModelViewMatrixAttr	private: static void arkRegisterUser();
+igModelViewMatrixAttr	private: static void _classDestructor();
 igGeometryMaskAttr	IG_OBJECT_DEFINE(igGeometryMaskAttr)
 igGeometryMaskAttr	private: static igMetaField *k_mask;
 igGeometryMaskAttr	virtual void apply(igVisualContext *vc);
@@ -1157,6 +1161,8 @@ igTextureFunctionAttr	inline short getNonCachedUnitID() const { return (short)_u
 igTextureFunctionAttr	virtual void setUnitID(short id);
 igTextureFunctionAttr	virtual void synchronizeDefault(igVisualContext *vc);
 igTextureFunctionAttr	virtual int getUnitCount(igCapabilityManager *capabilityManager);
+igTextureFunctionAttr	static void userRegister();
+igTextureFunctionAttr	private: static void arkRegisterUser();
 igAttrDefaultManager	IG_ABSTRACT_OBJECT_DEFINE(igAttrDefaultManager)
 igAttrDefaultManager	virtual igSmartPointer<igAttr> getSharedDefaultAttr(igMetaObject *meta, int unitID) const;
 igAttrDefaultManager	virtual igSmartPointer<igAttr> createDefaultAttr(igMetaObject *meta, int unitID) const = 0;
@@ -1178,11 +1184,13 @@ igAttrPool	static void userUnregister();
 igAttrPool	static void userRegister();
 igAttrPool	virtual void resetFields(int flag);
 igAttrPool	private: static void arkRegisterUser();
+igAttrPool	private: static void _classDestructor();
 igAttrList	IG_OBJECT_DEFINE(igAttrList)
 igAttrListList	IG_OBJECT_DEFINE(igAttrListList)
 igModelViewMatrixAttrList	IG_OBJECT_DEFINE(igModelViewMatrixAttrList)
 igBlendMatrixPaletteAttrList	IG_OBJECT_DEFINE(igBlendMatrixPaletteAttrList)
 igLightAttr	IG_OBJECT_DEFINE(igLightAttr)
+igLightAttr	public: inline void setType(IG_GFX_LIGHT_TYPE t) { _lightType = t; _changed = true; }
 igLightAttr	private: static igMetaField *k_lightType;
 igLightAttr	private: static igMetaField *k_lightId;
 igLightAttr	private: static igMetaField *k_position;
@@ -1291,6 +1299,8 @@ igTextureAttr	inline virtual void setWrapS(IG_GFX_TEXTURE_WRAP wrap) { _wrapS = 
 igTextureAttr	inline virtual void setWrapT(IG_GFX_TEXTURE_WRAP wrap) { _wrapT = wrap; }
 igTextureAttr	inline IG_GFX_TEXTURE_WRAP getWrapS() const { return (IG_GFX_TEXTURE_WRAP)_wrapS; }
 igTextureAttr	inline IG_GFX_TEXTURE_WRAP getWrapT() const { return (IG_GFX_TEXTURE_WRAP)_wrapT; }
+igTextureAttr	inline void setVideoBuffer(void *videoBufferParam) { _videoBuffer = videoBufferParam; }
+igTextureAttr	inline const void *getVideoBuffer() const { return _videoBuffer; }
 igTextureAttr	inline void setSource(IG_GFX_TEXTURE_SOURCE source) { _source = source; }
 igTextureAttr	inline IG_GFX_TEXTURE_SOURCE getSource() { return (IG_GFX_TEXTURE_SOURCE)_source; }
 igTextureAttr	void setImage(igImage *img, int level);
@@ -1930,6 +1940,8 @@ igGeometryAttr	static igMetaField *k_dPds;
 igGeometryAttr	static igMetaField *k_dPdt;
 igGeometryAttr	virtual void apply(igVisualContext *vc) = 0;
 igGeometryAttr	virtual unsigned int configureVertexArray(const igVertexFormat &vertexFormat, unsigned int vertexCount, unsigned int usage, igVisualContext *context) = 0;
+igGeometryAttr	inline void configureVertexArray(igVertexArray *va) { _vertexArray = va; }
+igGeometryAttr	inline igVertexArray *getVertexArray() { return _vertexArray; }
 igGeometryAttr	virtual void transform(const igMatrix44f &m) = 0;
 igGeometryAttr	virtual void computeBound(igVec3f *min, igVec3f *max) = 0;
 igGeometryAttr	virtual bool intersectRay(const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, igRay::ISET_SIDES whichFaces = igRay::FRONT_SIDE);
@@ -2505,8 +2517,8 @@ igResource	inline void setAbsoluteFilePath(const char *absoluteFilePathParam) { 
 igResource	inline const char *getAbsoluteFilePath() const { return _absoluteFilePath.p; }
 igResource	inline void setAsynchronousLoadState(bool asynchronousLoadStateParam) { _asyncLoadState = asynchronousLoadStateParam; }
 igResource	inline bool getAsynchronousLoadState() const { return _asyncLoadState; }
-igResource	inline void setLoadQueue(::igQueue *loadQueueParam) { _loadQueue = loadQueueParam; }
-igResource	inline const ::igQueue *getLoadQueue() const { return _loadQueue; }
+igResource	inline void setLoadQueue(igQueue *loadQueueParam) { _loadQueue = loadQueueParam; }
+igResource	inline const igQueue *getLoadQueue() const { return _loadQueue; }
 igResource	inline void setAutoCompatibility(bool autoCompatibilityParam) { _autoCompatibility = autoCompatibilityParam; }
 igResource	inline bool getAutoCompatibility() const { return _autoCompatibility; }
 igResource	inline ::igStringObjList *getAlignmentStrings() const { return _alignmentStrings; }
@@ -2830,8 +2842,8 @@ igVisualContext	inline virtual bool setTextureSource(int handle, void *buffer) {
 igVisualContext	virtual void setVertexArray(igVertexArray2 *va, unsigned int stream);
 igVisualContext	virtual igVertexArray2 *getVertexArray(unsigned int stream);
 igVisualContext	virtual igMetaObject *getShaderConstantMeta(unsigned int constant);
-igVisualContext	virtual int vfunc_262();
-igVisualContext	virtual int vfunc_263();
+igVisualContext	virtual int createVertexShader(const void *function, unsigned int length, igSmartPointer<igVertexDataList> inputs, void *constants);
+igVisualContext	virtual int createPixelShader(const void *function, unsigned int length, igSmartPointer<igObject> samplers, void *constants);
 igVisualContext	virtual int createCustomStateCollection(igCustomState **states, unsigned int count, const char *name);
 igVisualContext	virtual igCustomState *getCustomState(int collection, unsigned int index);
 igVisualContext	virtual igResult deleteCustomStateCollection(int collection);
@@ -3706,6 +3718,10 @@ igCapabilityManager	IG_ABSTRACT_OBJECT_DEFINE(igCapabilityManager)
 igCapabilityManager	virtual int getCapability(IG_GFX_CAPABILITY which) const = 0;
 igCapabilityManager	virtual void detectDriverDatabaseProperties(igDriverDatabase *driverDB);
 igCommonTraversal	IG_OBJECT_DEFINE(igCommonTraversal)
+igCommonTraversal	public: inline igAttrStackManager *getAttrStackManager() { return _attrStack; }
+igCommonTraversal	inline igSorter *getSorter() { return _sorter; }
+igCommonTraversal	inline igMatrix44f *getInverseViewMatrix() const { return (igMatrix44f *)&_viewMatInv; }
+igCommonTraversal	inline igMatrix44f *getProjectionMatrix() { return &_projMat; }
 igCommonTraversal	enum COMMON_TRAVERSAL_FLAG { START_BIT = 0, END_BIT = 1 };
 igCommonTraversal	enum SEPARATE_OUTPUT_PASS { DEFAULT_PASS = 0, FIRST_PASS = 1, OPAQUE_PASS = 2, TRANSPARENT_PASS = 3 };
 igCommonTraversal	protected: static igMetaField *k_attrStack;
@@ -3854,6 +3870,9 @@ igAppearance	bool detachGraph(igNode *graph);
 igAppearance	int traverse(igCommonTraversal *traversal);
 igAppearanceList	IG_OBJECT_DEFINE(igAppearanceList)
 igLightSet	IG_OBJECT_DEFINE(igLightSet)
+igLightSet	public: inline int getLightCount() { return _lights->getCount(); }
+igLightSet	inline void appendLightAttr(igLightAttr *attr) { _lights->append(attr); }
+igLightSet	inline igLightAttr *getLight(int i) { return _lights->get(i); }
 igLightSet	private: static igMetaField *k_lights;
 igLightSet	public: virtual void userConstruct(int flag);
 igLightSet	virtual unsigned int getInherantFlags();
@@ -3896,6 +3915,8 @@ igIniShaderFactory	protected: void addUserParameters(igDriverDatabase *driverDB,
 igIniShaderFactory	protected: void applyConfigurationSettings(const char *configurationFileName, igRegistry *target, int section, igCapabilityManager *platformCapabilities, igObjectStringMap *userParameters);
 igIniShaderFactory	protected: bool doConfigure(igSimpleShaderDispatchView *toConfigure, igCapabilityManager *platformCapabilities);
 igAttrSet	IG_OBJECT_DEFINE(igAttrSet)
+igAttrSet	public: inline void appendAttr(igAttr *attr) { _attributes->append(attr); }
+igAttrSet	inline void removeAttr(igAttr *attr) { _attributes->removeByValue(attr, 0); }
 igAttrSet	protected: static igMetaField *k_attributes;
 igAttrSet	static igMetaField *k_trigger;
 igAttrSet	public: inline igAttrList *getAttrs() { return _attributes; }
@@ -3916,6 +3937,7 @@ igGeometry	void updateUsageFlags(unsigned int flag, bool setUsageFlag);
 igGeometry	inline virtual bool isChildrenOrdered() const { return true; }
 igGeometry	virtual unsigned int getTotalTriangles() const;
 igGeometry	private: static void arkRegisterUser();
+igGeometry	public: static igMetaField *k_geoSet;
 igSwitch	IG_OBJECT_DEFINE(igSwitch)
 igSwitch	private: static igMetaField *k_childMask;
 igSwitch	public: void activateChild(unsigned int index);
@@ -3977,7 +3999,11 @@ igCamera	static igMetaField *k_deadfield3;
 igCamera	protected: static igMetaField *k_horizontalFieldOfView;
 igCamera	static igMetaField *k_nearPlane;
 igCamera	static igMetaField *k_farPlane;
-igCamera	public: inline virtual bool isTransformable() const { return false; }
+igCamera	public: inline float getFarPlane() const { return _farPlane; }
+igCamera	inline void setFarPlane(const float farPlane) { _farPlane = farPlane; }
+igCamera	inline float getNearPlane() const { return _nearPlane; }
+igCamera	inline void setNearPlane(const float nearPlane) { _nearPlane = nearPlane; }
+igCamera	inline virtual bool isTransformable() const { return false; }
 igCamera	inline virtual void activate() {}
 igCamera	inline virtual void deactivate() {}
 igSceneInfo	IG_OBJECT_DEFINE(igSceneInfo)
@@ -4500,6 +4526,10 @@ igHotKeyBinding	static igMetaField *k_button;
 igHotKeyBinding	static igMetaField *k_action;
 igHotKeyBindingList	IG_OBJECT_DEFINE(igHotKeyBindingList)
 igSorter	IG_OBJECT_DEFINE(igSorter)
+igSorter	public: inline void setMode(int mask, bool b) { if (b) _mode |= mask; else _mode &= ~mask; }
+igSorter	inline void setMode(int mask) { setMode(mask, true); }
+igSorter	inline void clearMode(int mask) { setMode(mask, false); }
+igSorter	inline void setTransparencyDrawMode(TRANSPARENCY_DRAW_MODE m) { _transparencyDrawMode = m; }
 igSorter	enum SORTER_MODE { PACKAGE_TRANSPARENT = 1, PACKAGE_OPAQUE = 2, SORT_TRANSPARENT = PACKAGE_TRANSPARENT, SORT_TRANSPARENT_DISTANCE = 4, SORT_TRANSPARENT_TEXTURE = 8, SORT_OPAQUE_DISTANCE_FTB = 16, SORT_OPAQUE_TEXTURE = 32, SORT_OPAQUE_TEXTURE_DISTANCE_FTB = 64, SORT_OPAQUE = SORT_OPAQUE_TEXTURE | SORT_OPAQUE_TEXTURE_DISTANCE_FTB | SORT_OPAQUE_DISTANCE_FTB };
 igSorter	enum TRANSPARENCY_DRAW_MODE { TRANSPARENCY_DRAW_DEFAULT = 0, TRANSPARENCY_DRAW_NO_DEPTH_WRITE = 1, TRANSPARENCY_DRAW_SEPARATE_FRONT_AND_BACK = 2, TRANSPARENCY_DRAW_SEPARATE_FRONT_AND_BACK_NO_DEPTH_WRITE = 3 };
 igSorter	static igMetaField *k_dlist;
@@ -4554,6 +4584,7 @@ igSorter	void flushAttr(igAttr *attribute, igAttrStackManager *asmgr);
 igSorter	private: inline igRenderPackage *allocateRenderPackage() { igRenderPackage *rp = _renderPackagePool->allocate(); rp->_cachedStateAttrs = rp->_stateAttrs; return rp; }
 igSorter	private: void initDisplayList();
 igAttrStackManager	IG_OBJECT_DEFINE(igAttrStackManager)
+igAttrStackManager	public: inline bool getSimpleLightManagementState() { return _simpleLightMgr; }
 igAttrStackManager	static igMetaField *k_stackChanged;
 igAttrStackManager	private: static igMetaField *k_numAttrStacks;
 igAttrStackManager	private: static igMetaField *k_attrStacks;
@@ -4891,6 +4922,7 @@ igAnimationTransitionDefinition	inline void setTransitionParams(igAnimationTrans
 igAnimationTransitionDefinition	inline igAnimationTransitionParams *getTransitionParams() { return _params; }
 igAnimationTransitionDefinitionList	IG_OBJECT_DEFINE(igAnimationTransitionDefinitionList)
 igBitMask	IG_OBJECT_DEFINE(igBitMask)
+igBitMask	public: inline void setAll(bool b) { memset(_data, (b ? 0xFF : 0), sizeof(unsigned int) * _count); }
 igBitMask	private: static igMetaField *k_bitCount;
 igBitMask	inline void setCount(int i) { igUnsignedIntList::setCount(i); }
 igBitMask	inline int getCount() const { return igUnsignedIntList::getCount(); }
@@ -5227,6 +5259,9 @@ igViewModel	static igMetaField *k_sceneUpVector;
 igViewModel	static igMetaField *k_drawTime;
 igViewModel	static igMetaField *k_selectedCenter;
 igViewModel	static igMetaField *k_selectedLength;
+igViewerParameters	public: enum OPERATION_MODE { PICK = 0, ROTATE = 1, FLY = 2, MAYA = 3 };
+igViewerParameters	enum TIME_OPERATION { STOP, PLAY, PLAY_BACK };
+igViewerParameters	enum LOOP_MODE { LOOP, BOUNCE, CONTINUOUS };
 igViewerParameters	IG_OBJECT_DEFINE(igViewerParameters)
 igViewerParameters	public: static igMetaField *k_scene;
 igViewerParameters	static igMetaField *k_upVector;
@@ -5313,10 +5348,13 @@ igViewerAction	public: static igMetaField *k_ref;
 igViewerAction	static igMetaField *k_function;
 igViewerAction	virtual void doIt();
 igViewerSceneInfoManagerController	IG_OBJECT_DEFINE(igViewerSceneInfoManagerController)
+igViewerSceneInfoManagerController	public: inline void setApplication(igViewerSceneInfoManager *applicationParam) { _application = applicationParam; }
+igViewerSceneInfoManagerController	inline void setViewerRenderer(igViewerRenderer *viewerRendererParam) { _viewerRenderer = viewerRendererParam; }
 igViewerSceneInfoManagerController	public: static igMetaField *k_application;
 igViewerSceneInfoManagerController	static igMetaField *k_viewerRenderer;
 igViewerSceneInfoManagerController	public: virtual int isCompatible(igModel *model) { return model->isOfType(Gap::Viewer::igViewerParameters::getClassMeta()); }
 igViewerSceneInfoManagerController	virtual void notify(const igNotifyEvent &event);
+igViewerGuiFactory	public: enum CURSOR { NORMAL_CURSOR, PICK_CURSOR };
 igViewerGuiFactory	IG_OBJECT_DEFINE(igViewerGuiFactory)
 igViewerGuiFactory	public: static igMetaField *k_menuBackColor;
 igViewerGuiFactory	static igMetaField *k_menuItemForeColor;
@@ -5327,8 +5365,8 @@ igViewerGuiFactory	static igMetaField *k_bigIconHighlightColor;
 igViewerGuiFactory	static igMetaField *k_smallIconOnOffColor;
 igViewerGuiFactory	static igMetaField *k_font;
 igViewerGuiFactory	public: virtual void resetFields(int flag);
-igViewerGuiFactory	igSmartPointer<igViewerAction> createAction(igViewerSceneInfoManager *app, void (igViewerSceneInfoManager::*function)());
-igViewerGuiFactory	igSmartPointer<igMouseCursor> createCursor(int kind);
+igViewerGuiFactory	igSmartPointer<igViewerAction> createAction(igViewerSceneInfoManager *app, igViewerFunction function);
+igViewerGuiFactory	igSmartPointer<igMouseCursor> createCursor(CURSOR cursor);
 beTimerData	IG_OBJECT_DEFINE(beTimerData)
 beTimerData	private: static igMetaField *k_startTime;
 beTimerData	static igMetaField *k_resetCondition;
@@ -5369,6 +5407,7 @@ beMessengerDelayList	IG_OBJECT_DEFINE(beMessengerDelayList)
 beHitLandResultData	IG_OBJECT_DEFINE(beHitLandResultData)
 beHitLandResultData	private: static igMetaField *k_infoName;
 beHitLandResultData	static igMetaField *k_ramNo;
+beHitLandResultData	public: inline void setHit(const igHit &hit) { _hit = hit; }
 beHitLandResultDataList	IG_OBJECT_DEFINE(beHitLandResultDataList)
 beCriVolume	IG_OBJECT_DEFINE(beCriVolume)
 beCriVolume	private: static igMetaField *k_isExec;
@@ -5577,12 +5616,20 @@ beSaveDataDeliver	private: static igMetaField *k_size;
 beSaveDataDeliver	static igMetaField *k_data;
 beSaveDataDeliver	virtual void userConstruct(int flag);
 beSaveDataDeliver	virtual void userDestruct();
+beSaveDataDeliver	void allocateData(int size);
+beSaveDataDeliver	void freeData();
 beLuaDataObject	IG_OBJECT_DEFINE(beLuaDataObject)
 beLuaDataObject	private: static igMetaField *k_dataSize;
 beLuaDataObject	static igMetaField *k_data;
 beLuaDataObject	virtual void userDestruct();
 beModelCtrlSubCom	IG_OBJECT_DEFINE(beModelCtrlSubCom)
 beModelCtrlSubCom	private: static igMetaField *k_comList;
+beModelCtrlSubCom	public: void update(beBaseInfoRam *ram);
+beModelCtrlSubCom	void stopAll(beBaseInfoRam *ram);
+beModelCtrlSubCom	void stopType(beBaseInfoRam *ram, igMetaObject *metaObject);
+beModelCtrlSubCom	void addEffect(const char *modelName, const char *seqName, float startFrame, const igVec3f &offset, igVec3f rotation, unsigned char isSeqDead, unsigned char isPositionLock);
+beModelCtrlSubCom	void addHitBox(beModelCtrlHITBOX *hitBox);
+beModelCtrlSubCom	void addSound(const char *sndName, float startFrame);
 beSvPs2McImage128k	IG_OBJECT_DEFINE(beSvPs2McImage128k)
 beSvPs2McImage128k	private: static igMetaField *k_dataSize;
 beSvPs2McImage128k	static igMetaField *k_data;
@@ -5681,30 +5728,34 @@ beModelCtrlSubComBase	IG_OBJECT_DEFINE(beModelCtrlSubComBase)
 beModelCtrlSubComBase	private: static igMetaField *k_isOneSet;
 beModelCtrlSubComBase	static igMetaField *k_runFrame;
 beModelCtrlSubComBase	static igMetaField *k_startFrame;
+beModelCtrlSubComBase	virtual bool start(beBaseInfoRam *ram, int frames) = 0;
+beModelCtrlSubComBase	inline virtual bool update(beBaseInfoRam *ram, int frames) { return true; }
+beModelCtrlSubComBase	inline virtual void stop(beBaseInfoRam *ram) {}
+beModelCtrlSubComBase	bool advance(beBaseInfoRam *ram);
 igAppearanceListList	IG_OBJECT_DEFINE(igAppearanceListList)
 igLightSetList	IG_OBJECT_DEFINE(igLightSetList)
 igViewMode	IG_OBJECT_DEFINE(igViewMode)
 igViewMode	public: static igMetaField *k_inverseMatrix;
-igViewMode	public: virtual int isCompatible(igModel *model) { return model->isOfType(Gap::Viewer::igViewModel::getClassTypeSafe()); }
+igViewMode	public: virtual int isCompatible(igModel *model);
 igViewMode	virtual void notify(const igNotifyEvent &event);
-igViewMode	virtual void onKeyEvent(int key, int down);
-igViewMode	virtual void onMouseMove(float x, float y);
-igViewMode	virtual void onMouseButton(int button, int pressed);
-igViewMode	virtual void onStickEvent(int unused, unsigned short stick, float x, float y);
-igViewMode	virtual void onButtonEvent(void *unused, int key, int down);
-igViewMode	virtual void update(float seconds);
-igViewMode	virtual void onAttach();
-igViewMode	virtual void onDetach();
-igViewMode	void updateInverseMatrix();
-igViewMode	void updateModelVectors();
-igViewMode	void updateViewMatrix();
+igViewMode	virtual void keyEvent(Display::igKey::KEY_VALUES key, bool status);
+igViewMode	virtual void mouseMotionEvent(float x, float y);
+igViewMode	virtual void mouseButtonEvent(Display::igMouse::MOUSE_BUTTON button, bool status);
+igViewMode	virtual void controllerMotionEvent(int controllerNum, unsigned short joystick, float x, float y);
+igViewMode	virtual void controllerButtonEvent(int controllerNum, Display::igController::BUTTONS button, bool status);
+igViewMode	virtual void transform(float deltaTime);
+igViewMode	virtual void start();
+igViewMode	virtual void stop();
+igViewMode	void computeInverseMatrix();
+igViewMode	void computePositionAndAxis();
+igViewMode	void computeViewMatrixFromAxis();
 igCameraMode	IG_OBJECT_DEFINE(igCameraMode)
 igCameraMode	public: static igMetaField *k_cameraPath;
 igCameraMode	static igMetaField *k_camera;
-igCameraMode	public: virtual void update(float seconds);
-igCameraMode	virtual void onAttach();
-igCameraMode	virtual void onDetach();
-igCameraMode	void setCameraPath(igObject *path);
+igCameraMode	public: virtual void transform(float deltaTime);
+igCameraMode	virtual void start();
+igCameraMode	virtual void stop();
+igCameraMode	void setCameraPath(igGraphPath *cameraPath);
 igFlyMode	IG_OBJECT_DEFINE(igFlyMode)
 igFlyMode	public: static igMetaField *k_moveDirection;
 igFlyMode	static igMetaField *k_joystickT;
@@ -5717,17 +5768,19 @@ igFlyMode	static igMetaField *k_window;
 igFlyMode	static igMetaField *k_mousePos;
 igFlyMode	static igMetaField *k_lastAim;
 igFlyMode	static igMetaField *k_lastAimValid;
-igFlyMode	public: virtual void onKeyEvent(int key, int down);
-igFlyMode	virtual void onMouseMove(float x, float y);
-igFlyMode	virtual void onMouseButton(int button, int pressed);
-igFlyMode	virtual void onStickEvent(int unused, unsigned short stick, float x, float y);
-igFlyMode	virtual void update(float seconds);
-igFlyMode	virtual void onAttach();
-igFlyMode	virtual void onDetach();
-igFlyMode	void applyTranslation(float seconds);
-igFlyMode	void applyRotation(float seconds);
-igFlyMode	void applyAim();
+igFlyMode	public: virtual void keyEvent(Display::igKey::KEY_VALUES key, bool status);
+igFlyMode	virtual void mouseMotionEvent(float x, float y);
+igFlyMode	virtual void mouseButtonEvent(Display::igMouse::MOUSE_BUTTON button, bool status);
+igFlyMode	virtual void controllerMotionEvent(int controllerNum, unsigned short joystick, float x, float y);
+igFlyMode	virtual void transform(float deltaTime);
+igFlyMode	virtual void start();
+igFlyMode	virtual void stop();
+igFlyMode	void translate(float deltaTime);
+igFlyMode	void rotate(float deltaTime);
+igFlyMode	void aim();
+igFlyMode	void resetAiming();
 igFlyMode	inline void setWindow(igWindow *window) { _window = window; }
+igRotateMode	public: enum CONSTRAINT_AXIS { NONE, CONSTRAINT_X, CONSTRAINT_Y };
 igRotateMode	IG_OBJECT_DEFINE(igRotateMode)
 igRotateMode	public: static igMetaField *k_distance;
 igRotateMode	static igMetaField *k_lastMousePos;
@@ -5745,14 +5798,15 @@ igRotateMode	static igMetaField *k_roll;
 igRotateMode	static igMetaField *k_pitch;
 igRotateMode	static igMetaField *k_zoom;
 igRotateMode	static igMetaField *k_translation;
-igRotateMode	public: virtual void onKeyEvent(int key, int down);
-igRotateMode	virtual void onMouseMove(float x, float y);
-igRotateMode	virtual void onMouseButton(int button, int pressed);
-igRotateMode	virtual void onStickEvent(int unused, unsigned short stick, float x, float y);
-igRotateMode	virtual void update(float seconds);
-igRotateMode	virtual void onAttach();
-igRotateMode	virtual void applyDrag(const float *delta);
-igRotateMode	virtual void mouseMotionNormal(const float *delta);
+igRotateMode	static igMetaEnum *getCONSTRAINT_AXISMetaEnum();
+igRotateMode	virtual void keyEvent(Display::igKey::KEY_VALUES key, bool status);
+igRotateMode	virtual void mouseMotionEvent(float x, float y);
+igRotateMode	virtual void mouseButtonEvent(Display::igMouse::MOUSE_BUTTON button, bool status);
+igRotateMode	virtual void controllerMotionEvent(int controllerNum, unsigned short joystick, float x, float y);
+igRotateMode	virtual void transform(float deltaTime);
+igRotateMode	virtual void start();
+igRotateMode	virtual void mouseMotionNormal(const igVec2f &delta);
+igRotateMode	virtual void mouseMotionMaya(const igVec2f &delta);
 igPickMode	IG_OBJECT_DEFINE(igPickMode)
 igPickMode	public: static igMetaField *k_parameters;
 igPickMode	static igMetaField *k_guiSystem;
@@ -5766,12 +5820,13 @@ igPickMode	static igMetaField *k_hit;
 igPickMode	static igMetaField *k_hitPath;
 igPickMode	static igMetaField *k_inverseProjectionMatrix;
 igPickMode	static igMetaField *k_joystickT;
-igPickMode	public: virtual void onMouseButton(int button, int pressed);
-igPickMode	virtual void onStickEvent(int unused, unsigned short stick, float x, float y);
-igPickMode	virtual void onButtonEvent(void *unused, int key, int down);
-igPickMode	virtual void update(float seconds);
-igPickMode	virtual void onAttach();
-igPickMode	virtual void onDetach();
+igPickMode	public: virtual void mouseButtonEvent(Display::igMouse::MOUSE_BUTTON button, bool status);
+igPickMode	virtual void controllerMotionEvent(int controllerNum, unsigned short joystick, float x, float y);
+igPickMode	virtual void controllerButtonEvent(int controllerNum, Display::igController::BUTTONS button, bool status);
+igPickMode	virtual void transform(float deltaTime);
+igPickMode	virtual void start();
+igPickMode	virtual void stop();
+igPickMode	void hit(igHit *hit);
 igPickMode	void pick();
 igPickMode	inline void setCursor(igMouseCursor *cursor) { _cursor = cursor; }
 igPickMode	inline void setParameters(igViewerParameters *parameters) { _parameters = parameters; }
@@ -6011,15 +6066,16 @@ igViewManager	virtual bool mouseButtonEvent(Display::igMouse::MOUSE_BUTTON butto
 igViewManager	virtual bool controllerMotionEvent(int controllerNum, unsigned short joystick, float x, float y);
 igViewManager	virtual bool controllerButtonEvent(int controllerNum, Display::igController::BUTTONS button, bool status);
 igViewManager	virtual bool windowResizeEvent(int width, int height);
-igViewManager	void setFrameTime(long long frameTime);
-igViewManager	void setSceneUpVector(const float *upVector);
-igViewManager	void applyOptions(igObject *scene);
-igViewManager	void printViewMatrix();
-igViewManager	void setViewMode(igViewMode *mode);
-igViewManager	void centerSelection(bool resetEye);
-igViewManager	void fitSelection();
-igViewManager	void frameObject(igNode *object);
-igViewManager	void synchronizeParameters(igViewerParameters *parameters);
+igViewManager	void transform(long long deltaTime);
+igViewManager	void setUpVector(const igVec3f &vector);
+igViewManager	void resetProjection(igNode *sceneRoot);
+igViewManager	void dumpMatrix();
+igViewManager	static void getObjectProps(igNode *geometry, igVec3f *center, float *len, bool allSequences, long long time);
+igViewManager	void setViewMode(igViewMode *viewMode);
+igViewManager	void centerOnSelected(bool resetPosition);
+igViewManager	void fitSelected();
+igViewManager	void resetView(igNode *sceneRoot);
+igViewManager	void attachToViewerParameters(igViewerParameters *vp);
 igViewerLoadingFileMessage	IG_OBJECT_DEFINE(igViewerLoadingFileMessage)
 igViewerLoadingFileMessage	public: static igMetaField *k_current;
 igViewerLoadingFileMessage	static igMetaField *k_filename;
@@ -6458,6 +6514,7 @@ beNDMWTitle2Option	static igMetaField *k_oldCountry;
 beNDMWTitle2Option	static igMetaField *k_dispComConf;
 beNDMWTitle2Option	static igMetaField *k_dispLightConf;
 beNDMWTitle2Option	static igMetaField *k_dispCountryConf;
+beNDMWTitle2Option	public: void initSettings(beMessenger *messenger);
 beNDMWTitle2CtrlData	IG_OBJECT_DEFINE(beNDMWTitle2CtrlData)
 beNDMWTitle2CtrlData	private: static igMetaField *k_name;
 beNDMWTitle2CtrlData	static igMetaField *k_isRun;
@@ -7065,6 +7122,10 @@ beModelCtrlNode2	static igMetaField *k_time;
 beModelCtrlNode2	static igMetaField *k_timeScale;
 beModelCtrlNode2	static igMetaField *k_timeBias;
 beModelCtrlNode2	static igMetaField *k_overrideAttrList;
+beModelCtrlNode2	public: static void userRegister();
+beModelCtrlNode2	long long localTime(long long now);
+beModelCtrlNode2	int traverse(igCommonTraversal *trav);
+beModelCtrlNode2	private: static void arkRegisterUser();
 beBkColor	IG_OBJECT_DEFINE(beBkColor)
 beBkColor	static igMetaField *k_isClear;
 beBkColor	virtual igMetaObject *getInfoMeta();
@@ -7475,6 +7536,19 @@ igWindowResizeEventReceiver	private: static igMetaField *k_insightCore;
 igWindowResizeEventReceiver	public: inline void setInsightCore(igInsightCore *insightCoreParam) { _insightCore = insightCoreParam; }
 igWindowResizeEventReceiver	virtual bool windowResizeEvent(int width, int height);
 igInsightCore	IG_OBJECT_DEFINE(igInsightCore)
+igInsightCore	public: inline igInfoList *getInfoList() const { return _infoList; }
+igInsightCore	inline void setWindow(igWindow *windowParam) { _window = windowParam; }
+igInsightCore	inline igWindow *getWindow() const { return _window; }
+igInsightCore	inline igVisualContext *getVisualContext() const { return _visualContext; }
+igInsightCore	inline igRendererOrderedList *getRendererList() const { return _rendererList; }
+igInsightCore	inline igEventDispatcher *getDispatcher() const { return _dispatcher; }
+igInsightCore	inline igWindowResizeEventReceiver *getWindowResizeReceiver() const { return _windowResizeReceiver; }
+igInsightCore	inline igMessenger *getMessenger() const { return _messenger; }
+igInsightCore	inline int getFrames() const { return _frames; }
+igInsightCore	inline long long getCurrentTime() const { return _currentTime; }
+igInsightCore	inline long long getFrameTime() const { return _frameTime; }
+igInsightCore	inline void setWorldTime(long long worldTimeParam) { _worldTime = worldTimeParam; }
+igInsightCore	inline long long getWorldTime() const { return _worldTime; }
 igInsightCore	private: static igMetaField *k_managerList;
 igInsightCore	static igMetaField *k_scheduler;
 igInsightCore	static igMetaField *k_infoList;
@@ -7624,8 +7698,8 @@ igWindow	virtual void getSize(int *width, int *height) const = 0;
 igWindow	virtual void getScreenSize(int *width, int *height) const = 0;
 igWindow	virtual bool setVideoMode(bool fullscreen, int width, int height, int bpp) = 0;
 igWindow	virtual void getVideoMode(bool *fullscreen, int *width, int *height, int *bpp) = 0;
-igWindow	virtual void vfunc_36() = 0;
-igWindow	virtual int vfunc_37() = 0;
+igWindow	virtual void setResizeContext(bool enable) = 0;
+igWindow	virtual bool getResizeContext() = 0;
 igWindow	virtual igVisualContext *getVisualContext() const = 0;
 igWindow	virtual bool setVisualContext(igVisualContext *context) = 0;
 igWindow	virtual igResult setDeviceState(DEVICE device, bool enable) = 0;
@@ -7658,8 +7732,8 @@ igPsx2Window	virtual void getSize(int *width, int *height) const;
 igPsx2Window	virtual void getScreenSize(int *width, int *height) const;
 igPsx2Window	virtual bool setVideoMode(bool fullscreen, int width, int height, int bpp);
 igPsx2Window	virtual void getVideoMode(bool *fullscreen, int *width, int *height, int *bpp);
-igPsx2Window	virtual void vfunc_36();
-igPsx2Window	virtual int vfunc_37();
+igPsx2Window	virtual void setResizeContext(bool enable);
+igPsx2Window	virtual bool getResizeContext();
 igPsx2Window	virtual igVisualContext *getVisualContext() const;
 igPsx2Window	virtual bool setVisualContext(igVisualContext *context);
 igPsx2Window	virtual igResult setDeviceState(DEVICE device, bool enable);
@@ -8023,41 +8097,41 @@ igPsx2AudioContext	virtual void setWindow(igWindow *window);
 igPsx2AudioContext	virtual igWindow *getWindow();
 igPsx2AudioContext	virtual int createSource();
 igPsx2AudioContext	virtual igResult destroySource(int index);
-igPsx2AudioContext	virtual void setSourceFormat(int index, PlayRequest *request);
+igPsx2AudioContext	virtual void setSourceFormat(int index, igWaveFormat *format);
 igPsx2AudioContext	virtual igResult setSourceData(int index, void *data, int parameter, int size);
-igPsx2AudioContext	virtual igResult loadSoundFile(int index, char *name, PlayRequest *request);
+igPsx2AudioContext	virtual igResult loadSoundFile(int index, char *name, igWaveFormat *format);
 igPsx2AudioContext	virtual unsigned short getSourceDataAlignment();
 igPsx2AudioContext	virtual igResult setSourceVolume(int index, float volume);
 igPsx2AudioContext	virtual igResult setSourcePan(int index, float pan);
 igPsx2AudioContext	virtual igResult setSourcePitch(int index, float pitch);
-igPsx2AudioContext	virtual igResult vfunc_37(int index, int value);
-igPsx2AudioContext	virtual int vfunc_38(int index);
+igPsx2AudioContext	virtual igResult setSourcePosition(int index, int position);
+igPsx2AudioContext	virtual int getSourcePosition(int index);
 igPsx2AudioContext	virtual int isSourcePlaying(int index);
 igPsx2AudioContext	virtual void playSource(int index);
 igPsx2AudioContext	virtual void updateSource(int index);
 igPsx2AudioContext	virtual void setSourceLoop(int index, unsigned char loop);
 igPsx2AudioContext	virtual void stopSource(int index);
-igPsx2AudioContext	virtual void vfunc_44();
-igPsx2AudioContext	virtual void vfunc_45();
+igPsx2AudioContext	virtual void beginUpdates();
+igPsx2AudioContext	virtual void endUpdates();
 igPsx2AudioContext	virtual void flush();
 igPsx2AudioContext	virtual igResult setSourceDataAsync(int index, void *data, int parameter, int size, int callback);
 igPsx2AudioContext	virtual igResult isSourceDataLoaded(int index, int request);
 igPsx2AudioContext	virtual void linkSources(int first, int second);
 igPsx2AudioContext	virtual void pauseSource(int index);
-igPsx2AudioContext	virtual void *vfunc_51();
-igPsx2AudioContext	virtual void vfunc_52(int *first, int *second, int *third, int *fourth);
+igPsx2AudioContext	virtual void *getModuleInfo();
+igPsx2AudioContext	virtual void getModuleStatus(int *first, int *second, int *third, int *fourth);
 igPsx2AudioContext	virtual void setSourceBufferSize(int index, int size);
 igPsx2AudioContext	virtual void startStreamingThread(int (*callback)(int));
 igPsx2AudioContext	virtual int allocateStreamMemory(int size);
 igPsx2AudioContext	virtual void freeStreamMemory(int address);
-igPsx2AudioContext	virtual void vfunc_57(int index);
-igPsx2AudioContext	virtual void vfunc_58(int index);
-igPsx2AudioContext	virtual void vfunc_59(int index, int value);
-igPsx2AudioContext	virtual void vfunc_60(int index, int first, int second);
-igPsx2AudioContext	virtual void vfunc_61(int index, int value);
+igPsx2AudioContext	virtual void setSourceTakesNoData(int index);
+igPsx2AudioContext	virtual void setSourceStreamed(int index);
+igPsx2AudioContext	virtual void setSourceCore(int index, int core);
+igPsx2AudioContext	virtual void setSourceVoice(int index, int core, int voice);
+igPsx2AudioContext	virtual void setSourceOption(int index, int value);
 igPsx2AudioContext	private: unsigned packVolume(const igPsx2AudioSource *source) const;
 igPsx2AudioContext	int packSourceFlags(const igPsx2AudioSource *source) const;
-igPsx2AudioContext	igResult uploadSource(int index, void *data, int parameter, int size, bool async, int callback, bool streamed);
+igPsx2AudioContext	igResult uploadSource(int index, void *data, int parameter, int size, bool async, int callback, bool vag);
 igParticleArray	IG_OBJECT_DEFINE(igParticleArray)
 igParticleArray	protected: static igMetaField *k_particleFormat;
 igParticleArray	protected: static igMetaField *k_maxNum;
@@ -8243,6 +8317,14 @@ igStringRefList	inline void removeAll() { releaseStrings(0, _count); _count = 0;
 igStringRefList	virtual void releaseDefaults();
 igStringRefList	inline virtual void userPreWrite() { trimCapacity(); }
 igStringRefList	inline virtual void trimCapacity() { setCapacityToCount(); }
+igStringRefList	public: inline igStringRef get(int index) const { return ((igStringRef *)_data)[index]; }
+igStringRefList	inline igStringRef getFirst() const { return ((igStringRef *)_data)[0]; }
+igStringRefList	inline void append(igStringRef string) { const int count = _count; setCount(count + 1); ((igStringRef *)_data)[count] = string; }
+igStringRefList	inline int find(igStringRef string, int startIndex = 0) const { return Parent::find(string, startIndex); }
+igStringRefList	inline void remove(int index) { get(index).release(); Parent::remove(index); ((char **)_data)[_count] = 0; }
+igStringRefList	inline void removeFirst() { remove(0); }
+igStringRefList	inline int sortedFind(igStringRef string) const { return Parent::sortedFind(string); }
+igStringRefList	inline int sortedAdd(igStringRef string) { retainString(string.p); return Parent::sortedAdd(string); }
 igStringRefListList	IG_OBJECT_DEFINE(igStringRefListList)
 igMetaFieldList	IG_OBJECT_DEFINE(igMetaFieldList)
 igMetaObjectList	IG_OBJECT_DEFINE(igMetaObjectList)
@@ -8319,6 +8401,8 @@ igViewerDataPumpManager	virtual bool appendInfo(igInfo *info);
 igViewerDataPumpManager	virtual void removeAllInfos();
 igViewerDataPumpManager	virtual void update();
 igViewerRenderer	IG_OBJECT_DEFINE(igViewerRenderer)
+igViewerRenderer	public: inline igCommonTraversal *getSceneTraversal() const { return _sceneTraversal; }
+igViewerRenderer	inline igDisplayListAttr *getSceneOutput() const { return _sceneOutput; }
 igViewerRenderer	public: static igMetaField *k_parameters;
 igViewerRenderer	static igMetaField *k_backFaceCullingAttr;
 igViewerRenderer	static igMetaField *k_alphaTestAttr;
@@ -8508,6 +8592,8 @@ igAdxFile	static igMetaField *k_iSeekPosition;
 igAdxFile	static igMetaField *k_iFileSize;
 igAdxFile	static igMetaField *k_iSectorSize;
 igAdxFile	static igMetaField *k_lSleepTime;
+igAdxFile	private: static void staticInitialize();
+igAdxFile	private: static void staticFinalize();
 igAdxFile	public: static void userArkRegister();
 igAdxFile	static void userArkUnregister();
 igAdxFile	virtual void constructFields(int flags);
@@ -8603,23 +8689,47 @@ igMovieInfo	public: inline const char *getPath() const { return _path.p; }
 igMovieInfo	inline void setPath(const char *path) { _path = path; }
 igMovieInfo	inline IG_MOVIE_TYPE getType() const { return _type; }
 igMovieInfo	inline void setType(IG_MOVIE_TYPE type) { _type = type; }
+igMovieInfo	inline void setLoop(bool loopParam) { _loop = loopParam; }
 igMovieInfo	inline bool getLoop() const { return _loop; }
 igMovieInfo	inline int getWidth() const { return _width; }
 igMovieInfo	inline void setWidth(int width) { _width = width; }
 igMovieInfo	inline int getHeight() const { return _height; }
 igMovieInfo	inline void setHeight(int height) { _height = height; }
+igMovieInfo	inline void setAudioChannel(int audioChannelParam) { _audioChannel = audioChannelParam; }
 igMovieInfo	inline int getAudioChannel() const { return _audioChannel; }
+igMovieInfo	inline void setAudioVolume(int audioVolumeParam) { _audioVolume = audioVolumeParam; }
 igMovieInfo	inline int getAudioVolume() const { return _audioVolume; }
+igMovieInfo	inline void setVideoTextures(igTextureBindAttrList *videoTexturesParam) { _videoTextures = videoTexturesParam; }
+igMovieInfo	inline igTextureBindAttrList *getVideoTextures() const { return _videoTextures; }
+igMovieInfo	inline void setMinificationFilter(IG_GFX_TEXTURE_FILTER minificationFilterParam) { _minificationFilter = minificationFilterParam; }
+igMovieInfo	inline IG_GFX_TEXTURE_FILTER getMinificationFilter() const { return _minificationFilter; }
+igMovieInfo	inline void setMagnificationFilter(IG_GFX_TEXTURE_FILTER magnificationFilterParam) { _magnificationFilter = magnificationFilterParam; }
+igMovieInfo	inline IG_GFX_TEXTURE_FILTER getMagnificationFilter() const { return _magnificationFilter; }
 igMovieInfo	inline int getTileWidth() const { return _tileWidth; }
 igMovieInfo	inline void setTileWidth(int width) { _tileWidth = width; }
 igMovieInfo	inline int getTileHeight() const { return _tileHeight; }
 igMovieInfo	inline void setTileHeight(int height) { _tileHeight = height; }
+igMovieInfo	inline void setCodecType(const char *codecTypeParam) { _codecType = codecTypeParam; }
+igMovieInfo	inline const char *getCodecType() const { return _codecType.p; }
+igMovieInfo	inline igMovieCodec *getCodec() const { return _codec; }
 igMovieInfo	inline IG_MOVIE_STATE getState() const { return _state; }
 igMovieInfo	inline void setState(IG_MOVIE_STATE state) { _state = state; }
+igMovieInfo	inline void setSceneInfo(igSceneInfo *sceneInfoParam) { _sceneInfo = sceneInfoParam; }
+igMovieInfo	inline igSceneInfo *getSceneInfo() const { return _sceneInfo; }
+igMovieInfo	inline void setRuntimeImage(igImage *runtimeImageParam) { _runtimeImage = runtimeImageParam; }
+igMovieInfo	inline igImage *getRuntimeImage() const { return _runtimeImage; }
+igMovieInfo	inline void setRuntimeTextures(igTextureList *runtimeTexturesParam) { _runtimeTextures = runtimeTexturesParam; }
+igMovieInfo	inline igTextureList *getRuntimeTextures() const { return _runtimeTextures; }
+igMovieInfo	inline void setImageFormat(IG_GFX_TEXTURE_FORMAT imageFormatParam) { _imageFormat = imageFormatParam; }
+igMovieInfo	inline IG_GFX_TEXTURE_FORMAT getImageFormat() const { return _imageFormat; }
+igMovieInfo	inline void setUserdata(igObject *userdataParam) { _userdata = userdataParam; }
+igMovieInfo	inline igObject *getUserdata() const { return _userdata; }
+igMovieInfo	inline void setBitrate(int bitrateParam) { _bitrate = bitrateParam; }
 igMovieInfo	inline int getBitrate() const { return _bitrate; }
 igMovieInfo	public: static int IG_MOVIE_DEFAULT_TILE_WIDTH;
 igMovieInfo	static int IG_MOVIE_DEFAULT_TILE_HEIGHT;
 igMovieInfo	static bool _useExactPath;
+igMovieInfo	static inline void setUseExactPath(bool b) { _useExactPath = b; }
 igMovieInfo	static inline bool getUseExactPath() { return _useExactPath; }
 igMovieInfo	static bool getTiles(igMovieInfo *mi, int &tileWidth, int &tileHeight, int &hTiles, int &vTiles);
 igTextureBindAttrList	IG_OBJECT_DEFINE(igTextureBindAttrList)
@@ -8630,7 +8740,8 @@ igCriMovieData	static igMetaField *k_cprmbuf;
 igCriMovieData	static igMetaField *k_adxt;
 igCriMovieData	static igMetaField *k_adxwork;
 igCriMovieData	static igMetaField *k_macroFunction;
-igCriMovieData	public: virtual void resetFields(int flags);
+igCriMovieData	public: typedef bool (*igMacroFunction)(igMovieInfo *mi, const unsigned int *image);
+igCriMovieData	virtual void resetFields(int flags);
 igCriMovieCodec	IG_OBJECT_DEFINE(igCriMovieCodec)
 igCriMovieCodec	private: static igMetaField *k_initialized;
 igCriMovieCodec	static igMetaField *k_visualContext;
@@ -8672,6 +8783,7 @@ igMovieManager	void releaseDrawing();
 igMovieManager	void updateMovies();
 igMovieRenderer	IG_OBJECT_DEFINE(igMovieRenderer)
 igMovieRenderer	private: static igMetaField *k_movieManager;
+igMovieRenderer	public: inline void setMovieManager(igMovieManager *movieManagerParam);
 igMovieRenderer	public: virtual void initializeDrawing();
 igMovieRenderer	virtual void terminateDrawing();
 igMovieRenderer	virtual void traverse();
@@ -8697,3 +8809,1122 @@ beNDMWLoadCtrl2Info	IG_OBJECT_DEFINE(beNDMWLoadCtrl2Info)
 beNDMWLoadCtrl2Info	private: static igMetaField *k_nameSelList;
 beNDMWGameRamInfoRam	IG_OBJECT_DEFINE(beNDMWGameRamInfoRam)
 beNDMWGameRamInfo	IG_OBJECT_DEFINE(beNDMWGameRamInfo)
+igVertexBlendMatrixListAttr	IG_OBJECT_DEFINE(igVertexBlendMatrixListAttr)
+igVertexBlendMatrixListAttr	private: static igMetaField *k_matrixList;
+igVertexBlendMatrixListAttr	static igMetaField *k_skeletonTransform;
+igVertexBlendMatrixListAttr	static igMetaField *k_skeletonInverseTransform;
+igVertexBlendMatrixListAttr	static igMetaField *k_matrixCache;
+igVertexBlendMatrixListAttr	static igMetaField *k_isSkeletonTransformIdentity;
+igVertexBlendMatrixListAttr	static igMetaField *k_isSkeletonTransformSet;
+igVertexBlendMatrixListAttr	static igMetaField *k_currentMatrixCount;
+igVertexBlendMatrixListAttr	public: virtual void releaseDefaults();
+igVertexBlendMatrixListAttr	virtual void apply(igVisualContext *vc);
+igVertexBlendMatrixListAttr	virtual void synchronizeDefault(igVisualContext *vc);
+igVertexBlendMatrixListAttr	void setSkeletonTransform(const igMatrix44f &transform, const igMatrix44f &inverseTransform);
+igParticleAttr	IG_OBJECT_DEFINE(igParticleAttr)
+igParticleAttr	private: static igMetaField *k_bUseCurrentTime;
+igParticleAttr	static igMetaField *k_particleArray;
+igParticleAttr	static igMetaField *k_particleNum;
+igParticleAttr	static igMetaField *k_particleOffset;
+igParticleAttr	static igMetaField *k_startTime;
+igParticleAttr	static igMetaField *k_time;
+igParticleAttr	static igMetaField *k_offset;
+igParticleAttr	public: virtual void apply(igVisualContext *vc);
+igParticleAttr	virtual void synchronizeDefault(igVisualContext *vc);
+igParticleAttr	virtual void reset();
+igParticleAttr	virtual void setParticleArray(igParticleArray *particleArray, int particleNum, int particleOffset);
+igParticleAttr	virtual bool isAlive();
+beModelCtrlSCHitBox	IG_OBJECT_DEFINE(beModelCtrlSCHitBox)
+beModelCtrlSCHitBox	static igMetaField *k_kind;
+beModelCtrlSCHitBox	static igMetaField *k_bulletMode;
+beModelCtrlSCHitBox	static igMetaField *k_endFrame;
+beModelCtrlSCHitBox	static igMetaField *k_offset;
+beModelCtrlSCHitBox	static igMetaField *k_boxSize;
+beModelCtrlSCHitBox	static igMetaField *k_isPositionLock;
+beModelCtrlSCHitBox	virtual bool start(beBaseInfoRam *ram, int frames);
+beModelCtrlSCHitBox	virtual bool update(beBaseInfoRam *ram, int frames);
+beModelCtrlSCEffect	IG_OBJECT_DEFINE(beModelCtrlSCEffect)
+beModelCtrlSCEffect	static igMetaField *k_geneRamNo;
+beModelCtrlSCEffect	static igMetaField *k_modelName;
+beModelCtrlSCEffect	static igMetaField *k_seqName;
+beModelCtrlSCEffect	static igMetaField *k_offset;
+beModelCtrlSCEffect	static igMetaField *k_rotation;
+beModelCtrlSCEffect	static igMetaField *k_isSeqDead;
+beModelCtrlSCEffect	static igMetaField *k_isPositionLock;
+beModelCtrlSCEffect	virtual bool start(beBaseInfoRam *ram, int frames);
+beModelCtrlSCEffect	virtual void stop(beBaseInfoRam *ram);
+beModelCtrlSCEffect	inline void setModelName(const char *modelNameParam) { _modelName = modelNameParam; }
+beModelCtrlSCEffect	inline void setSeqName(const char *seqNameParam) { _seqName = seqNameParam; }
+beModelCtrlSCSound	IG_OBJECT_DEFINE(beModelCtrlSCSound)
+beModelCtrlSCSound	static igMetaField *k_sndName;
+beModelCtrlSCSound	static igMetaField *k_sndHandle;
+beModelCtrlSCSound	virtual bool start(beBaseInfoRam *ram, int frames);
+beModelCtrlSCSound	virtual void stop(beBaseInfoRam *ram);
+beModelCtrlSCSound	inline void setSndName(const char *sndNameParam) { _sndName = sndNameParam; }
+beNDMWStageCtl	IG_OBJECT_DEFINE(beNDMWStageCtl)
+beNDMWStageCtl	static igMetaField *k_resetTrgTime;
+beNDMWStageCtl	virtual void onAddRam(beBaseInfoRam *ram);
+beNDMWStageCtl	virtual igMetaObject *getInfoMeta();
+beNDMWStageCtl	virtual void updateRam(beBaseInfoRam *ram);
+beNDMWStageCtl	virtual void prepare();
+beNDMWStageCtl	virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+beFont	IG_OBJECT_DEFINE(beFont)
+beFont	static igMetaField *k_root;
+beFont	static igMetaField *k_fonts;
+beFont	static igMetaField *k_fontIdx;
+beFont	static igMetaField *k_gaPairList;
+beFont	static igMetaField *k_lineFeedList;
+beFont	static igMetaField *k_alignList;
+beFont	static igMetaField *k_convertData;
+beFont	static igMetaField *k_condition00;
+beFont	static igMetaField *k_condition01;
+beFont	static igMetaField *k_history;
+beFont	virtual void begin();
+beFont	virtual void end();
+beFont	virtual void onAddRam(beBaseInfoRam *ram);
+beFont	virtual igMetaObject *getInfoMeta();
+beFont	virtual void updateRam(beBaseInfoRam *ram);
+beFont	virtual void prepare();
+beFont	virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+beLayerCtl	IG_OBJECT_DEFINE(beLayerCtl)
+beLayerCtl	static igMetaField *k_isOrdered;
+beLayerCtl	static igMetaField *k_layerSwt;
+beLayerCtl	virtual void onAddRam(beBaseInfoRam *ram);
+beLayerCtl	virtual igMetaObject *getInfoMeta();
+beLayerCtl	virtual void updateRam(beBaseInfoRam *ram);
+beLayerCtl	virtual void prepare();
+beLayerCtl	virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+beSelectCtrl	IG_OBJECT_DEFINE(beSelectCtrl)
+beSelectCtrl	static igMetaField *k_padManager;
+beSelectCtrl	static igMetaField *k_isEnableCtrl;
+beSelectCtrl	virtual void onAddRam(beBaseInfoRam *ram);
+beSelectCtrl	virtual igMetaObject *getInfoMeta();
+beSelectCtrl	virtual void updateRam(beBaseInfoRam *ram);
+beSelectCtrl	virtual void prepare();
+beSelectCtrl	virtual int onMessageText(beBaseInfoRam *ram, const char *message);
+beSaveUtil	IG_OBJECT_DEFINE(beSaveUtil)
+beSaveUtil	static igMetaField *k_api;
+beSaveUtil	static igMetaField *k_connectCheck;
+beSaveUtil	virtual void onAddRam(beBaseInfoRam *ram);
+beSaveUtil	virtual igMetaObject *getInfoMeta();
+beSaveUtil	virtual void updateRam(beBaseInfoRam *ram);
+beSaveUtil	virtual void prepare();
+beSaveUtil	virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+beSaveUtil	bool startApi(beSaveUtilInfoRam *info, beSaveApi *request);
+beSaveUtil	void pollConnectCheck(beSaveUtilInfoRam *info);
+beMatCtrl	IG_OBJECT_DEFINE(beMatCtrl)
+beMatCtrl	static igMetaField *k_wkChkMat;
+beMatCtrl	static igMetaField *k_wkChkPl;
+beMatCtrl	static igMetaField *k_wkChgFlagNO;
+beMatCtrl	static igMetaField *k_wkChgFlag;
+beMatCtrl	static igMetaField *k_wkPlExist;
+beMatCtrl	static igMetaField *k_wkMatOnList;
+beMatCtrl	static igMetaField *k_wkMatOldOnList;
+beMatCtrl	static igMetaField *k_isLuaCallDisp;
+beMatCtrl	static igMetaField *k_lua;
+beMatCtrl	virtual void onAddRam(beBaseInfoRam *ram);
+beMatCtrl	virtual igMetaObject *getInfoMeta();
+beMatCtrl	virtual void updateRam(beBaseInfoRam *ram);
+beMatCtrl	virtual void prepare();
+beMatCtrl	virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+beHitLandModel	IG_OBJECT_DEFINE(beHitLandModel)
+beHitLandModel	static igMetaField *k_order;
+beHitLandModel	static igMetaField *k_hitTraversal;
+beHitLandModel	static igMetaField *k_probe;
+beHitLandModel	static igMetaField *k_isHitWall;
+beHitLandModel	static igMetaField *k_mat90;
+beHitLandModel	virtual void onAddRam(beBaseInfoRam *ram);
+beHitLandModel	virtual igMetaObject *getInfoMeta();
+beHitLandModel	virtual void updateRam(beBaseInfoRam *ram);
+beHitLandModel	virtual void prepare();
+beHitLandModel	virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+beHitLandModel	private: void checkWall();
+beHitLandModel	void checkWallFull();
+beHitLandModel	void findLand();
+beHitLandModel	void traceOrder(beHitLandModelOrder *order);
+beHitLandModel	void updateBound(float *bound, float *value, int isMin);
+beHitLandModel	bool boundsOverlapXZ(float *boundMax, float *rayMax, float *boundMin, float *rayMin);
+beHitLandModel	static int hitProc(igTraversal *traversal, igNode *node, igHit *hit);
+beGenerater	IG_OBJECT_DEFINE(beGenerater)
+beGenerater	static igMetaField *k_luaManager;
+beGenerater	static igMetaField *k_isPerfectDrop;
+beGenerater	virtual void onAddRam(beBaseInfoRam *ram);
+beGenerater	virtual igMetaObject *getInfoMeta();
+beGenerater	virtual void updateRam(beBaseInfoRam *ram);
+beGenerater	virtual void prepare();
+beGenerater	virtual int onMessageText(beBaseInfoRam *ram, const char *message);
+beCameraCtrl	IG_OBJECT_DEFINE(beCameraCtrl)
+beCameraCtrl	static igMetaField *k_viewerMang;
+beCameraCtrl	static igMetaField *k_viewerPara;
+beCameraCtrl	static igMetaField *k_cameraMode;
+beCameraCtrl	static igMetaField *k_avgPos;
+beCameraCtrl	static igMetaField *k_savePos;
+beCameraCtrl	static igMetaField *k_isPosChange;
+beCameraCtrl	static igMetaField *k_cameraNowFrame;
+beCameraCtrl	static igMetaField *k_cameraNow;
+beCameraCtrl	static igMetaField *k_cameraOld;
+beCameraCtrl	static igMetaField *k_eyeMatrix;
+beCameraCtrl	static igMetaField *k_intMatrix;
+beCameraCtrl	static igMetaField *k_debugZoom;
+beCameraCtrl	static igMetaField *k_isFirst;
+beCameraCtrl	virtual void onAddRam(beBaseInfoRam *ram);
+beCameraCtrl	virtual igMetaObject *getInfoMeta();
+beCameraCtrl	virtual void updateRam(beBaseInfoRam *ram);
+beCameraCtrl	virtual void prepare();
+beCameraCtrl	virtual int onMessageText(beBaseInfoRam *ram, const char *message);
+beCameraCtrl	enum MsgAction { SHOWPOLYGON, HIDEPOLYGON, GETPOSITION, ENABLE, DISABLE, SETBOXCAMERA, SETDEMOCAMERA, GETDEMONAME, ISDEMOCAMERA, SHAKE, ONFREEZE, OFFREEZE, DBGZOOMCLEAR, DBGZOOMIN, DBGZOOMOUT };
+beCameraCtrl	static igMetaEnum *getMsgActionMetaEnum();
+beCameraCtrl	private: static igMetaEnum *MsgAction_Meta;
+beCameraCtrl	int isBoxCamera(beCameraCtrlInfo *info);
+beCameraCtrl	int isDemoCamera(beCameraCtrlInfo *info);
+beCameraCtrl	void enableDebugZoom(beBaseInfoRam *ram, int on);
+beCameraCtrl	void updateBoxCamera(beBaseInfoRam *ram);
+beCameraCtrl	void updateDemoCamera(beBaseInfoRam *ram);
+beWeapon	IG_OBJECT_DEFINE(beWeapon)
+beWeapon	static igMetaField *k_attachDataList;
+beWeapon	virtual void onAddRam(beBaseInfoRam *ram);
+beWeapon	virtual igMetaObject *getInfoMeta();
+beWeapon	virtual void updateRam(beBaseInfoRam *ram);
+beWeapon	virtual void prepare();
+beWeapon	virtual int onMessageText(beBaseInfoRam *ram, const char *message);
+beSwitchCtrl	IG_OBJECT_DEFINE(beSwitchCtrl)
+beSwitchCtrl	virtual void onAddRam(beBaseInfoRam *ram);
+beSwitchCtrl	virtual igMetaObject *getInfoMeta();
+beSwitchCtrl	virtual void updateRam(beBaseInfoRam *ram);
+beSwitchCtrl	virtual void prepare();
+beSwitchCtrl	virtual int onMessageText(beBaseInfoRam *ram, const char *message);
+beSeCtl	IG_OBJECT_DEFINE(beSeCtl)
+beSeCtl	static igMetaField *k_sndMng;
+beSeCtl	virtual void onAddRam(beBaseInfoRam *ram);
+beSeCtl	virtual igMetaObject *getInfoMeta();
+beSeCtl	virtual void updateRam(beBaseInfoRam *ram);
+beSeCtl	virtual void prepare();
+beSeCtl	virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+beParticleCtrl2	IG_OBJECT_DEFINE(beParticleCtrl2)
+beParticleCtrl2	virtual void onAddRam(beBaseInfoRam *ram);
+beParticleCtrl2	virtual igMetaObject *getInfoMeta();
+beParticleCtrl2	virtual void updateRam(beBaseInfoRam *ram);
+beParticleCtrl2	virtual void prepare();
+beParticleCtrl2	virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+beNumberCtrl	IG_OBJECT_DEFINE(beNumberCtrl)
+beNumberCtrl	virtual void onAddRam(beBaseInfoRam *ram);
+beNumberCtrl	virtual igMetaObject *getInfoMeta();
+beNumberCtrl	virtual void updateRam(beBaseInfoRam *ram);
+beNumberCtrl	virtual void prepare();
+beNumberCtrl	virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+beMeterCtrl	IG_OBJECT_DEFINE(beMeterCtrl)
+beMeterCtrl	virtual void onAddRam(beBaseInfoRam *ram);
+beMeterCtrl	virtual igMetaObject *getInfoMeta();
+beMeterCtrl	virtual void updateRam(beBaseInfoRam *ram);
+beMeterCtrl	virtual void prepare();
+beMeterCtrl	virtual int onMessageText(beBaseInfoRam *ram, const char *message);
+beLightCtrl	IG_OBJECT_DEFINE(beLightCtrl)
+beLightCtrl	virtual void onAddRam(beBaseInfoRam *ram);
+beLightCtrl	virtual igMetaObject *getInfoMeta();
+beLightCtrl	virtual void updateRam(beBaseInfoRam *ram);
+beLightCtrl	virtual void prepare();
+beLightCtrl	virtual int onMessageText(beBaseInfoRam *ram, const char *message);
+beDBManager	IG_OBJECT_DEFINE(beDBManager)
+beDBManager	virtual void onAddRam(beBaseInfoRam *ram);
+beDBManager	virtual igMetaObject *getInfoMeta();
+beDBManager	virtual void updateRam(beBaseInfoRam *ram);
+beDBManager	virtual void prepare();
+beDBManager	virtual int onMessageText(beBaseInfoRam *ram, const char *message);
+beAction2	IG_OBJECT_DEFINE(beAction2)
+beAction2	virtual void onAddRam(beBaseInfoRam *ram);
+beAction2	virtual igMetaObject *getInfoMeta();
+beAction2	virtual void updateRam(beBaseInfoRam *ram);
+beAction2	virtual void prepare();
+beAction2	virtual int onMessageText(beBaseInfoRam *ram, const char *message);
+beActionStarter	IG_OBJECT_DEFINE(beActionStarter)
+beActionStarter	virtual void onAddRam(beBaseInfoRam *ram);
+beActionStarter	virtual igMetaObject *getInfoMeta();
+beActionStarter	virtual void updateRam(beBaseInfoRam *ram);
+beActionStarter	virtual void prepare();
+beActionStarter	virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+beHitLandDeliv	IG_OBJECT_DEFINE(beHitLandDeliv)
+beHitLandDeliv	virtual void onAddRam(beBaseInfoRam *ram);
+beHitLandDeliv	virtual igMetaObject *getInfoMeta();
+beHitLandDeliv	virtual void updateRam(beBaseInfoRam *ram);
+beHitLandDeliv	virtual void prepare();
+beHitLandDeliv	virtual int onMessageText(beBaseInfoRam *ram, const char *message);
+igThread	IG_ABSTRACT_OBJECT_DEFINE(igThread)
+igThread	enum Priority { kFirst = 0, kLow = 0x32, kNormal = 0x80, kHigh = 0xC8, kUrgent = 0xFF, kLast = 0xFF };
+igThread	enum State { kJoinable, kUnJoinable };
+igThread	enum Scope { kLocal, kGlobal, kGlobalBound };
+igThread	enum Type { kUser, kSystem };
+igThread	static igMetaEnum *getPriorityMetaEnum();
+igThread	static igMetaEnum *getStateMetaEnum();
+igThread	static igMetaEnum *getScopeMetaEnum();
+igThread	static igMetaEnum *getTypeMetaEnum();
+igThread	private: static igMetaEnum *Priority_Meta;
+igThread	static igMetaEnum *State_Meta;
+igThread	static igMetaEnum *Scope_Meta;
+igThread	static igMetaEnum *Type_Meta;
+igThread	protected: static igMetaField *k_priority;
+igThread	protected: static igMetaField *k_type;
+igThread	protected: static igMetaField *k_scope;
+igThread	protected: static igMetaField *k_state;
+igThread	protected: static igMetaField *k_arg;
+igThread	protected: static igMetaField *k_stack;
+igThread	protected: static igMetaField *k_stackSize;
+igThread	protected: static igMetaField *k_function;
+igThread	protected: static igMetaField *k_isMaster;
+igThread	protected: static igMetaField *k_userStack;
+igThread	public: virtual bool isEqual(igThread *thread) const = 0;
+igThread	virtual igResult join(igThread *thread) = 0;
+igThread	virtual igResult internalSleep(unsigned long long nanoseconds) = 0;
+igThread	virtual void internalExitThread(void *returnValue) = 0;
+igThread	virtual igResult wakeup() = 0;
+igThread	virtual igResult wakeupFromInterrupt() = 0;
+igThread	virtual igResult waitForWakeup() = 0;
+igThread	virtual igResult activate() = 0;
+igThread	virtual igResult deactivate() = 0;
+igThread	virtual bool isActive() const = 0;
+igThread	inline virtual igResult setFunction(igThreadFunction *function) { if (!isActive()) { _function = function; return g_resultSuccess; } return g_resultFailure; }
+igThread	inline virtual igThreadFunction *getFunction() const { return _function; }
+igThread	inline virtual igResult setFunctionArgument(void *argument) { if (!isActive()) { _arg = argument; return g_resultSuccess; } return g_resultFailure; }
+igThread	inline virtual void *getFunctionArgument() const { return _arg; }
+igThread	inline virtual igResult setStack(void *stack, unsigned int stackSize) { if (!isActive()) { if ((unsigned int)stack & 0xF) { return g_resultFailure; } if (!_userStack) { if (_stack != 0) { free(_stack); } } _stack = stack; _userStack = true; _stackSize = stackSize; return g_resultSuccess; } return g_resultFailure; }
+igThread	inline virtual void *getStack() const { return _stack; }
+igThread	inline virtual igResult createStack(unsigned int stackSize) { if (!isActive()) { if (stackSize & 0xF) { return g_resultFailure; } _stackSize = stackSize; if (!_userStack) { if (_stack != 0) { free(_stack); } } _userStack = false; _stack = mallocAligned(_stackSize, getRequiredStackAlignment()); return g_resultSuccess; } return g_resultFailure; }
+igThread	inline virtual unsigned int getStackSize() const { return _stackSize; }
+igThread	virtual igResult getFunctionResult(bool block, void **result) = 0;
+igThread	virtual unsigned int getRequiredStackAlignment() const = 0;
+igThread	virtual unsigned int getRequiredStackSizeDivisibility() const = 0;
+igThread	virtual igResult terminate() = 0;
+igThread	virtual igResult terminateFromInterrupt() = 0;
+igThread	virtual igResult suspend() = 0;
+igThread	virtual igResult suspendFromInterrupt() = 0;
+igThread	virtual igResult resume() = 0;
+igThread	virtual igResult resumeFromInterrupt() = 0;
+igThread	virtual igResult setPriority(int priority);
+igThread	virtual igResult setPriorityFromInterrupt(int priority) = 0;
+igThread	inline virtual igResult vfunc_52() { return g_resultFailure; }
+igThread	inline virtual igResult vfunc_53() { return g_resultFailure; }
+igThread	inline virtual igResult vfunc_54() { return g_resultFailure; }
+igThread	virtual void setThreadToCurrent() = 0;
+igThread	virtual igResult setDeferred(int deferred) = 0;
+igThread	virtual void testStop() = 0;
+igThreadList	IG_OBJECT_DEFINE(igThreadList)
+igNonRefCountedThreadList	IG_OBJECT_DEFINE(igNonRefCountedThreadList)
+igThreadManager	IG_ABSTRACT_OBJECT_DEFINE(igThreadManager)
+igThreadManager	friend class igPsx2Thread;
+igThreadManager	friend class igStandardQueue;
+igThreadManager	protected: static igMetaField *k_threadList;
+igThreadManager	static igMetaField *k_sema;
+igThreadManager	static igThreadManager *_ThreadManager;
+igThreadManager	public: static igThreadManager *getThreadManager() { return _ThreadManager; }
+igThreadManager	virtual igThread *getCallingThread() const = 0;
+igThreadManager	protected: virtual void addThread(igThread *thread) = 0;
+igThreadManager	virtual void removeThread(igThread *thread) = 0;
+igThreadManager	static void userRegister();
+igThreadManager	static void userUnregister();
+igThreadManager	private: static void arkRegisterUser();
+igThreadManager	static void _classDestructor();
+igPsx2ThreadManager	IG_OBJECT_DEFINE(igPsx2ThreadManager)
+igPsx2ThreadManager	public: virtual void initDefaults();
+igPsx2ThreadManager	virtual igThread *getCallingThread() const;
+igPsx2ThreadManager	protected: virtual void addThread(igThread *thread);
+igPsx2ThreadManager	virtual void removeThread(igThread *thread);
+igPsx2ThreadManager	public: void finishThread(igPsx2Thread *thread);
+igPsx2Thread	IG_OBJECT_DEFINE(igPsx2Thread)
+igPsx2Thread	private: static igMetaField *k_threadID;
+igPsx2Thread	private: static igMetaField *k_threadDoneSema;
+igPsx2Thread	private: static igMetaField *k_result;
+igPsx2Thread	private: static igMetaField *k_isDeferred;
+igPsx2Thread	private: static igMetaField *k_stopRequested;
+igPsx2Thread	private: static igMetaField *k_atStoppingPoint;
+igPsx2Thread	friend class igPsx2ThreadManager;
+igPsx2Thread	public: virtual void initDefaults();
+igPsx2Thread	inline virtual void releaseDefaults() { if (!_userStack) { if (_stack != 0) { free(_stack); } } }
+igPsx2Thread	virtual bool isEqual(igThread *thread) const;
+igPsx2Thread	virtual igResult join(igThread *thread);
+igPsx2Thread	virtual igResult internalSleep(unsigned long long nanoseconds);
+igPsx2Thread	virtual void internalExitThread(void *returnValue);
+igPsx2Thread	virtual igResult wakeup();
+igPsx2Thread	virtual igResult wakeupFromInterrupt();
+igPsx2Thread	virtual igResult waitForWakeup();
+igPsx2Thread	virtual igResult activate();
+igPsx2Thread	virtual igResult deactivate();
+igPsx2Thread	virtual bool isActive() const;
+igPsx2Thread	virtual igResult getFunctionResult(bool block, void **result);
+igPsx2Thread	inline virtual unsigned int getRequiredStackAlignment() const { return 0x10; }
+igPsx2Thread	inline virtual unsigned int getRequiredStackSizeDivisibility() const { return 0x10; }
+igPsx2Thread	virtual igResult terminate();
+igPsx2Thread	virtual igResult terminateFromInterrupt();
+igPsx2Thread	virtual igResult suspend();
+igPsx2Thread	virtual igResult suspendFromInterrupt();
+igPsx2Thread	virtual igResult resume();
+igPsx2Thread	virtual igResult resumeFromInterrupt();
+igPsx2Thread	virtual igResult setPriority(int priority);
+igPsx2Thread	virtual igResult setPriorityFromInterrupt(int priority);
+igPsx2Thread	virtual void setThreadToCurrent();
+igPsx2Thread	virtual igResult setDeferred(int deferred);
+igPsx2Thread	virtual void testStop();
+igPsx2Thread	void enterStoppingPoint();
+igPsx2Thread	void leaveStoppingPoint();
+igPsx2Thread	private: void finish(void *result);
+igPsx2Thread	static void threadEntry(void *argument);
+igPsx2Thread	public: int getThreadID() const { return _threadID; }
+igQueue	IG_ABSTRACT_OBJECT_DEFINE(igQueue)
+igQueue	private: static igMetaField *k_serviceThreads;
+igQueue	public: typedef igResult igQueueFunction(void *argument);
+igQueue	virtual void releaseDefaults();
+igQueue	virtual void activate() = 0;
+igQueue	virtual void deactivate() = 0;
+igQueue	virtual bool isActive() const = 0;
+igQueue	virtual igResult insert(void *item, bool block) = 0;
+igQueue	virtual igResult remove(void **item, bool block) = 0;
+igQueue	virtual unsigned int getCount() const = 0;
+igQueue	virtual bool isFull() const = 0;
+igQueue	virtual igResult setCapacity(unsigned int capacity) = 0;
+igQueue	virtual unsigned int getCapacity() const = 0;
+igQueue	virtual igResult setMaxCapacity(unsigned int maxCapacity) = 0;
+igQueue	virtual unsigned int getMaxCapacity() const = 0;
+igQueue	igThread *addServiceFunction(igQueueFunction *service, unsigned int stackSize);
+igQueue	void removeAllServiceFunctions();
+igStandardQueue	IG_OBJECT_DEFINE(igStandardQueue)
+igStandardQueue	private: static igMetaField *k_insertLock;
+igStandardQueue	private: static igMetaField *k_removeLock;
+igStandardQueue	private: static igMetaField *k_queueSema;
+igStandardQueue	private: static igMetaField *k_capacity;
+igStandardQueue	private: static igMetaField *k_insertElement;
+igStandardQueue	private: static igMetaField *k_removeElement;
+igStandardQueue	private: static igMetaField *k_data;
+igStandardQueue	private: static igMetaField *k_maxCapacity;
+igStandardQueue	public: virtual void initDefaults();
+igStandardQueue	virtual void releaseDefaults();
+igStandardQueue	virtual void activate();
+igStandardQueue	virtual void deactivate();
+igStandardQueue	virtual bool isActive() const;
+igStandardQueue	virtual igResult insert(void *item, bool block);
+igStandardQueue	virtual igResult remove(void **item, bool block);
+igStandardQueue	virtual unsigned int getCount() const;
+igStandardQueue	virtual bool isFull() const;
+igStandardQueue	virtual igResult setCapacity(unsigned int capacity);
+igStandardQueue	virtual unsigned int getCapacity() const;
+igStandardQueue	virtual igResult setMaxCapacity(unsigned int maxCapacity);
+igStandardQueue	virtual unsigned int getMaxCapacity() const;
+igStandardQueue	private: void resize(int capacity);
+igProgramFile	IG_OBJECT_DEFINE(igProgramFile)
+igProgramFile	protected: static igMetaField *k_fileName;
+igProgramFile	static igMetaField *k_file;
+igProgramFile	public: virtual void reset();
+igProgramFile	virtual igResult open(const char *fileName);
+igProgramFile	virtual igResult close();
+igProgramFile	virtual igResult readBlock(unsigned int offset, unsigned int size, void **buffer);
+igProgramFile	virtual igResult loadSymbols();
+igProgramFile	virtual igResult loadSymbolTable(igSymbolTable *symbolTable, bool globalFunctionsOnly);
+igProgramFile	virtual igResult demangle(const char *input, char *output, int outputMax, int options);
+igProgramFile	virtual void dumpHeader();
+igProgramFile	virtual void dumpSectionHeaders();
+igProgramFile	virtual void dumpSymbols();
+igErrorHandler	IG_OBJECT_DEFINE(igErrorHandler)
+igErrorHandler	private: static igErrorHandler *_Handler;
+igErrorHandler	static bool _Unregistered;
+igErrorHandler	public: static igErrorHandler *getErrorHandler();
+igErrorHandler	static void userRegister();
+igErrorHandler	static void userUnregister();
+igErrorHandler	private: static void arkRegisterUser();
+beNDMWWindowList	IG_OBJECT_DEFINE(beNDMWWindowList)
+beNDMWWindow	IG_ABSTRACT_OBJECT_DEFINE(beNDMWWindow)
+beNDMWWindow	private: static igMetaField *k_insight;
+beNDMWWindow	static igMetaField *k_messenger;
+beNDMWWindow	static igMetaField *k_padManager;
+beNDMWWindow	static igMetaField *k_playerNo;
+beNDMWWindow	static igMetaField *k_isRun;
+beNDMWWindow	static igMetaField *k_st0;
+beNDMWWindow	static igMetaField *k_st1;
+beNDMWWindow	static igMetaField *k_st2;
+beNDMWWindow	static igMetaField *k_st3;
+beNDMWWindow	static igMetaField *k_entCode;
+beNDMWWindow	static igMetaField *k_retCode;
+beNDMWWindow	static igMetaField *k_subWindow;
+beNDMWWindow	static igMetaField *k_mother;
+beNDMWWindow	static igMetaField *k_textCloseTypeList;
+beNDMWWindow	static igMetaField *k_textCloseNameList;
+beNDMWWindow	static igMetaField *k_modelCloseInfoNameList;
+beNDMWWindow	static igMetaField *k_modelCloseRamNoList;
+beNDMWWindow	static igMetaField *k_modelCloseSeqNameList;
+beNDMWWindowCtrl	IG_ABSTRACT_OBJECT_DEFINE(beNDMWWindowCtrl)
+beNDMWWindowCtrl	private: static igMetaField *k_nowProcKazu;
+beNDMWWindowSelect	IG_ABSTRACT_OBJECT_DEFINE(beNDMWWindowSelect)
+beNDMWWindowSelect	private: static igMetaField *k_infoName;
+beNDMWWindowSelect	static igMetaField *k_selectMax;
+beNDMWWindowSelect	static igMetaField *k_offsetPos;
+beNDMWWindowSelect	static igMetaField *k_startPoint;
+beNDMWWindowSelect	static igMetaField *k_isNoCancel;
+beNDMWWindowSelect	static igMetaField *k_decideList;
+beNDMWWindowSelect	virtual void update();
+beNDMWWindowTitle	IG_ABSTRACT_OBJECT_DEFINE(beNDMWWindowTitle)
+beNDMWWindowTitle	virtual void update();
+beNDMWListCtrl	IG_ABSTRACT_OBJECT_DEFINE(beNDMWListCtrl)
+beNDMWListCtrl	private: static igMetaField *k_nowPage;
+beNDMWListCtrl	static igMetaField *k_maxPage;
+beNDMWListCtrl	static igMetaField *k_cursor;
+beNDMWLogo	IG_OBJECT_DEFINE(beNDMWLogo)
+beNDMWLogo	static igMetaField *k_padManager;
+beNDMWLogo	static igMetaField *k_system;
+beNDMWLogo	static igMetaField *k_mcUtilCtrl;
+beNDMWLogo	static igMetaField *k_connect;
+beNDMWLogo	static igMetaField *k_reCheck;
+beNDMWLogo	static igMetaField *k_retryCount;
+beNDMWLogo	static igMetaField *k_isUseSave;
+beNDMWLogo	static igMetaField *k_isMtap;
+beNDMWLogo	static igMetaField *k_select;
+beNDMWLogo	static igMetaField *k_errTarget;
+beNDMWLogo	static igMetaField *k_errType;
+beNDMWLogo	virtual void onAddRam(beBaseInfoRam *ram);
+beNDMWLogo	virtual igMetaObject *getInfoMeta();
+beNDMWLogo	virtual void updateRam(beBaseInfoRam *ram);
+beNDMWLogo	virtual void prepare();
+beNDMWLogo	virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+beNDMWLogo	void runMessageScript(int callNo);
+beNDMWLogo	void clearMessageText();
+beNDMWSaveCtrl	IG_OBJECT_DEFINE(beNDMWSaveCtrl)
+beNDMWSaveCtrl	static igMetaField *k_padManager;
+beNDMWSaveCtrl	virtual void onAddRam(beBaseInfoRam *ram);
+beNDMWSaveCtrl	virtual igMetaObject *getInfoMeta();
+beNDMWSaveCtrl	virtual void updateRam(beBaseInfoRam *ram);
+beNDMWSaveCtrl	virtual void prepare();
+beNDMWSaveCtrl	virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+beSaveMemoryObj	IG_OBJECT_DEFINE(beSaveMemoryObj)
+beSaveMemoryObj	static igMetaField *k_mem;
+beSaveMemoryObj	virtual void userConstruct(int flag);
+beSaveMemoryObj	virtual void userDestruct();
+beSaveMemoryObj	void allocate(int size, int alignment);
+beSaveMemoryObj	void free();
+beSaveApi	IG_ABSTRACT_OBJECT_DEFINE(beSaveApi)
+beSaveApi	static igMetaField *k_orderType;
+beSaveApi	static igMetaField *k_isConAllChk;
+beSaveApi	static igMetaField *k_connect;
+beSaveApi	static igMetaField *k_result;
+beSaveApi	static igMetaField *k_isEnd;
+beSaveApi	static igMetaField *k_dummyCount;
+beSaveApi	static igMetaField *k_st0;
+beSaveApi	static igMetaField *k_st1;
+beSaveApi	static igMetaField *k_st2;
+beSaveApi	static igMetaField *k_st3;
+beSaveApi	static igMetaField *k_imageWork;
+beSaveApi	static igMetaField *k_mountWork;
+beSaveApi	static igMetaField *k_iconWork;
+beSaveApi	virtual void userConstruct(int flag);
+beSaveApi	virtual void userDestruct();
+beSaveApi	virtual void start(beSvDeliver *deliver) = 0;
+beSaveApi	virtual int update() = 0;
+beSaveApi	virtual void report(beSvDeliver *deliver) = 0;
+beSaveApi	virtual int checksum(int *data, int size);
+beSaveApi	int getPhase() const { return _st0; }
+beSaveApi	int getStep() const { return _st1; }
+beSaveApi	void firstStep() { _st3 = 0; _st2 = 0; _st1 = 0; }
+beSaveApi	void nextPhase() { _st0 = _st0 + 1; firstStep(); }
+beSaveApi	void nextStep() { _st1 = getStep() + 1; _st3 = 0; _st2 = 0; }
+beSaveApi	void setStep(int step) { _st1 = step; _st3 = 0; _st2 = 0; }
+beSaveApi	void nextSubStep() { _st2 = _st2 + 1; _st3 = 0; }
+beSaveApi	void setSubStep(int step) { _st2 = step; _st3 = 0; }
+beSaveApi	bool mayRetry() const { return _retryCount < 3; }
+beSaveApi	void finish(int result) { _result = result; _isEnd = 1; }
+beSvStartApi	IG_OBJECT_DEFINE(beSvStartApi)
+beSvStartApi	static igMetaField *k_orderType;
+beSvStartApi	virtual void userConstruct(int flag);
+beSvStartApi	virtual void userDestruct();
+beSvStartApi	virtual void start(beSvDeliver *deliver);
+beSvStartApi	virtual int update();
+beSvStartApi	virtual void report(beSvDeliver *deliver);
+beSvEndApi	IG_OBJECT_DEFINE(beSvEndApi)
+beSvEndApi	static igMetaField *k_orderType;
+beSvEndApi	virtual void userConstruct(int flag);
+beSvEndApi	virtual void userDestruct();
+beSvEndApi	virtual void start(beSvDeliver *deliver);
+beSvEndApi	virtual int update();
+beSvEndApi	virtual void report(beSvDeliver *deliver);
+beSvUseCheckApi	IG_OBJECT_DEFINE(beSvUseCheckApi)
+beSvUseCheckApi	virtual void userDestruct();
+beSvUseCheckApi	virtual void start(beSvDeliver *deliver);
+beSvUseCheckApi	virtual int update();
+beSvUseCheckApi	virtual void report(beSvDeliver *deliver);
+beSvFormatApi	IG_OBJECT_DEFINE(beSvFormatApi)
+beSvFormatApi	virtual void userDestruct();
+beSvFormatApi	virtual void start(beSvDeliver *deliver);
+beSvFormatApi	virtual int update();
+beSvFormatApi	virtual void report(beSvDeliver *deliver);
+beSvGetFreeSizeApi	IG_OBJECT_DEFINE(beSvGetFreeSizeApi)
+beSvGetFreeSizeApi	static igMetaField *k_memNeed;
+beSvGetFreeSizeApi	static igMetaField *k_memCapa;
+beSvGetFreeSizeApi	static igMetaField *k_fileCapa;
+beSvGetFreeSizeApi	virtual void userConstruct(int flag);
+beSvGetFreeSizeApi	virtual void userDestruct();
+beSvGetFreeSizeApi	virtual void start(beSvDeliver *deliver);
+beSvGetFreeSizeApi	virtual int update();
+beSvGetFreeSizeApi	virtual void report(beSvDeliver *deliver);
+beSvFileFindApi	IG_OBJECT_DEFINE(beSvFileFindApi)
+beSvFileFindApi	virtual void userDestruct();
+beSvFileFindApi	virtual void start(beSvDeliver *deliver);
+beSvFileFindApi	virtual int update();
+beSvFileFindApi	virtual void report(beSvDeliver *deliver);
+beSvFileMakeApi	IG_OBJECT_DEFINE(beSvFileMakeApi)
+beSvFileMakeApi	static igMetaField *k_earlyGamedata;
+beSvFileMakeApi	static igMetaField *k_saveWork;
+beSvFileMakeApi	virtual void userConstruct(int flag);
+beSvFileMakeApi	virtual void userDestruct();
+beSvFileMakeApi	virtual void start(beSvDeliver *deliver);
+beSvFileMakeApi	virtual int update();
+beSvFileMakeApi	virtual void report(beSvDeliver *deliver);
+beSvReadMediaApi	IG_OBJECT_DEFINE(beSvReadMediaApi)
+beSvReadMediaApi	static igMetaField *k_outputGamedata;
+beSvReadMediaApi	static igMetaField *k_gameData;
+beSvReadMediaApi	static igMetaField *k_oneSvDataSize;
+beSvReadMediaApi	static igMetaField *k_lodeData;
+beSvReadMediaApi	static igMetaField *k_loadWorkList;
+beSvReadMediaApi	virtual void userConstruct(int flag);
+beSvReadMediaApi	virtual void userDestruct();
+beSvReadMediaApi	virtual void start(beSvDeliver *deliver);
+beSvReadMediaApi	virtual int update();
+beSvReadMediaApi	virtual void report(beSvDeliver *deliver);
+beSvWriteMediaApi	IG_OBJECT_DEFINE(beSvWriteMediaApi)
+beSvWriteMediaApi	static igMetaField *k_nowGamedata;
+beSvWriteMediaApi	static igMetaField *k_saveWork;
+beSvWriteMediaApi	virtual void userConstruct(int flag);
+beSvWriteMediaApi	virtual void userDestruct();
+beSvWriteMediaApi	virtual void start(beSvDeliver *deliver);
+beSvWriteMediaApi	virtual int update();
+beSvWriteMediaApi	virtual void report(beSvDeliver *deliver);
+beSvConnectCheck	IG_OBJECT_DEFINE(beSvConnectCheck)
+beSvConnectCheck	virtual void userConstruct(int flag);
+beSvConnectCheck	virtual void userDestruct();
+beSvConnectCheck	virtual void start(beSvDeliver *deliver);
+beSvConnectCheck	virtual int update();
+beSvConnectCheck	virtual void report(beSvDeliver *deliver);
+beSvConnectCheck	int probeSlot(int slot);
+beSvConnectCheck	int probeSlots(int onlyPresent);
+beSvConnectCheck	void pollMultitap(beSvDeliver *deliver);
+beSvConnectCheck	void poll();
+beSvConnectCheck	int fillDeliver(beSvDeliver *deliver);
+igPluginRepository	IG_OBJECT_DEFINE(igPluginRepository)
+igPluginRepository	enum LOCATION_TYPE { ABSOLUTE_BASE, ALCHEMY_BASE, APPLICATION_BASE };
+igPluginRepository	static igMetaEnum *getLOCATION_TYPEMetaEnum();
+igPluginRepository	private: static igMetaEnum *LOCATION_TYPE_Meta;
+igPluginRepository	static igMetaField *k_location;
+igPluginRepository	static igMetaField *k_locationType;
+igPluginRepository	public: inline void setLocation(const char *locationParam) { _location = locationParam; }
+igPluginRepository	inline const char *getLocation() const { return _location; }
+igPluginRepository	inline void setLocationType(LOCATION_TYPE locationTypeParam) { _locationType = locationTypeParam; }
+igPluginRepository	inline LOCATION_TYPE getLocationType() const { return _locationType; }
+igPluginRepositoryList	IG_OBJECT_DEFINE(igPluginRepositoryList)
+igLibraryLoader	IG_ABSTRACT_OBJECT_DEFINE(igLibraryLoader)
+igLibraryLoader	public: virtual igSmartPointer<igLibrary> load(const char *libName) = 0;
+igLibraryLoader	virtual void unload(igSmartPointer<igLibrary> library) = 0;
+igPluginHelper	IG_OBJECT_DEFINE(igPluginHelper)
+igPluginHelper	private: static igMetaField *k_pluginExtension;
+igPluginHelper	static igMetaField *k_repositoryList;
+igPluginHelper	static igMetaField *k_libraryLoader;
+igPluginHelper	static igMetaField *k_loadedPlugins;
+igPluginHelper	public: inline void setPluginExtension(const char *pluginExtensionParam) { _pluginExtension = pluginExtensionParam; }
+igPluginHelper	inline const char *getPluginExtension() const { return _pluginExtension; }
+igPluginHelper	inline igLibraryLoader *getLibraryLoader() const { return _libraryLoader; }
+igPluginHelper	void appendRepository(const char *name, const char *location, igPluginRepository::LOCATION_TYPE locationType);
+igPluginHelper	void appendRepository(const char *name, const char *location);
+igPluginHelper	inline int getRepositoryCount() const { return _repositoryList->getCount(); }
+igPluginHelper	inline igPluginRepository *getRepository(int i) const { return _repositoryList->get(i); }
+igPluginHelper	void loadDefaultRepositories();
+igPluginHelper	virtual void userDestruct();
+igDependencyMetaField	IG_OBJECT_DEFINE(igDependencyMetaField)
+igDependencyMetaField	IG_METAFIELD_SETUP(igDependencyMetaField)
+igDependencyMetaField	public: virtual unsigned short computeSize();
+igDependencyMetaField	virtual void initDefaults();
+igDependencyMetaField	static void arkRegisterCompoundFields(igMetaFieldList *fieldList);
+igMemoryDescriptorMetaField	IG_OBJECT_DEFINE(igMemoryDescriptorMetaField)
+igMemoryDescriptorMetaField	IG_METAFIELD_SETUP(igMemoryDescriptorMetaField)
+igMemoryDescriptorMetaField	public: virtual unsigned short computeSize();
+igMemoryDescriptorMetaField	virtual void initDefaults();
+igMemoryDescriptorMetaField	static void arkRegisterCompoundFields(igMetaFieldList *fieldList);
+igPsx2IopRpcConnection	IG_OBJECT_DEFINE(igPsx2IopRpcConnection)
+igPsx2IopRpcConnection	private: static igMetaField *k_sifData;
+igPsx2IopRpcConnection	static igMetaField *k_dataMemory;
+igPsx2IopRpcConnection	static igMetaField *k_sema;
+igPsx2IopRpcConnection	public: virtual void initDefaults();
+igPsx2IopRpcConnection	virtual void releaseDefaults();
+igPsx2IopRpcConnection	igResult bind(int serverId);
+igPsx2IopRpcConnection	igResult call(int function, void *send, int sendSize, void *receive, int receiveSize, bool block);
+igPsx2IopRpcConnection	igResult callWithData(int function, int data, int *reply, bool block);
+igPsx2IopRpcConnection	igResult callNoData(int function, bool block);
+igPsx2IopRpcConnection	private: static void rpcEndCallback(void *sema);
+igPsx2Media	IG_OBJECT_DEFINE(igPsx2Media)
+igPsx2Media	private: static igMetaField *k_headAndTailBuffer;
+igPsx2Media	static igMetaField *k_connection;
+igPsx2Media	static igMetaField *k_sema;
+igPsx2Media	static igMetaField *k_commandBuffer;
+igPsx2Media	static igMetaField *k_writeBuffer;
+igPsx2Media	static igMetaField *k_handlePool;
+igPsx2Media	static igMetaField *k_conversionString;
+igPsx2Media	static igMetaField *k_initialized;
+igPsx2Media	public: virtual void constructFields(int flag);
+igPsx2Media	virtual void destructFields();
+igPsx2Media	virtual void userConstruct(int flag);
+igPsx2Media	virtual void resetFields(int flag);
+igPsx2Media	virtual int createFile();
+igPsx2Media	virtual void deleteFile(int fileHandle);
+igPsx2Media	virtual igResult open(int fileHandle, igStringRef name, igFile::OpenMode openMode);
+igPsx2Media	virtual void close(int fileHandle);
+igPsx2Media	virtual int write(int fileHandle, const void *mem, int numBytes);
+igPsx2Media	virtual int read(int fileHandle, void *mem, int numBytes);
+igPsx2Media	virtual void readAsynchronous(int fileHandle, void *mem, int numBytes, igIOCallbackFunction *function, int token);
+igPsx2Media	virtual int seek(int fileHandle, int offset, int whence);
+igPsx2Media	virtual int tell(int fileHandle);
+igPsx2Media	virtual bool handlesPrefix(const char *filename, int prefixSize);
+igPsx2Media	static void setDevicePrefix(const char *prefix);
+igPsx2Media	private: void setHandlePath(int fileHandle, igStringRef name);
+igPsx2Media	int sendReadRequest(int fileHandle, void *mem, int numBytes, igIOCallbackFunction *function, int kind, int token, int *done);
+igPsx2Media	static void rpcCompletionHandler(MediaRpcCompletion *completion);
+igPsx2Media	static bool _prefixIsCdrom;
+igPsx2Media	static const char *_devicePrefix;
+igPsx2Media	static igPsx2Media *_media;
+beNDMWTitle2	IG_OBJECT_DEFINE(beNDMWTitle2)
+beNDMWTitle2	static igMetaField *k_padManager;
+beNDMWTitle2	static igMetaField *k_mcUtilCtrl;
+beNDMWTitle2	static igMetaField *k_isMakeFileOK;
+beNDMWTitle2	static igMetaField *k_select;
+beNDMWTitle2	virtual void onAddRam(beBaseInfoRam *ram);
+beNDMWTitle2	virtual igMetaObject *getInfoMeta();
+beNDMWTitle2	virtual void updateRam(beBaseInfoRam *ram);
+beNDMWTitle2	virtual void prepare();
+beNDMWTitle2	virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+beNDMWStatus	IG_OBJECT_DEFINE(beNDMWStatus)
+beNDMWStatus	static igMetaField *k_windowPro;
+beNDMWStatus	static igMetaField *k_whoGenerate;
+beNDMWStatus	static igMetaField *k_subWndNo;
+beNDMWStatus	virtual void onAddRam(beBaseInfoRam *ram);
+beNDMWStatus	virtual igMetaObject *getInfoMeta();
+beNDMWStatus	virtual void updateRam(beBaseInfoRam *ram);
+beNDMWStatus	virtual void prepare();
+beNDMWStatus	virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+beNDMWStatus	private: void prepareWork(beNDMWStatusInfoRam *ram);
+beNDMWPanelWaza	IG_OBJECT_DEFINE(beNDMWPanelWaza)
+beNDMWPanelWaza	static igMetaField *k_padManager;
+beNDMWPanelWaza	virtual void onAddRam(beBaseInfoRam *ram);
+beNDMWPanelWaza	virtual igMetaObject *getInfoMeta();
+beNDMWPanelWaza	virtual void updateRam(beBaseInfoRam *ram);
+beNDMWPanelWaza	virtual void prepare();
+beNDMWPanelWaza	virtual int onMessage(beBaseInfoRam *ram, beMessengerWork *work);
+beNDMWPanelWaza	private: int findEmergencyHealDisk(beNDMWPanelWazaInfoRam *ram);
+beNDMWPanelWaza	int findEmergencyHealWaza(beNDMWPanelWazaInfoRam *ram);
+beNDMWPanelWaza	void openPanel(beNDMWPanelWazaInfoRam *ram, int page, igObject *player);
+beNDMWMcSlot	IG_ABSTRACT_OBJECT_DEFINE(beNDMWMcSlot)
+beNDMWMcSlot	static igMetaField *k_isConnect;
+beNDMWMcSlot	static igMetaField *k_isFile;
+beNDMWMcSlot	static igMetaField *k_totalSize;
+beNDMWMcSlot	static igMetaField *k_freeSize;
+beNDMWMcSlot	static igMetaField *k_isFormat;
+beNDMWMcSlotPS2	IG_OBJECT_DEFINE(beNDMWMcSlotPS2)
+beNDMWMcSlotGC	IG_OBJECT_DEFINE(beNDMWMcSlotGC)
+beNDMWMcSlotGC	static igMetaField *k_fileKaz;
+beNDMWMcSlotGC	static igMetaField *k_detail;
+beNDMWMcSlotXbox	IG_OBJECT_DEFINE(beNDMWMcSlotXbox)
+beNDMWMcSlotXbox	static igMetaField *k_mName;
+beNDMWMcSlotList	IG_OBJECT_DEFINE(beNDMWMcSlotList)
+beNDMWAfsSetup	IG_OBJECT_DEFINE(beNDMWAfsSetup)
+beNDMWAfsSetup	static igMetaField *k_infoList;
+beNDMWAfsSetup	static igMetaField *k_customMenu;
+beNDMWAfsSetup	static igMetaField *k_subMenu;
+beNDMWAfsSetup	static igMetaField *k_subMenuHolder;
+beNDMWAfsSetup	virtual void registerToInsight();
+beNDMWAfsSetup	virtual void unRegisterFromInsight();
+beNDMWAfsSetup	virtual void begin();
+beNDMWAfsSetup	virtual void end();
+beNDMWAfsSetup	virtual bool appendInfo(igInfo *info);
+beNDMWAfsSetup	virtual void removeAllInfos();
+beNDMWAfsSetup	virtual void update();
+beNDMWAfsStageLoad	IG_OBJECT_DEFINE(beNDMWAfsStageLoad)
+beNDMWAfsStageLoad	static igMetaField *k_insight;
+beNDMWAfsStageLoad	static igMetaField *k_stage;
+beNDMWAfsStageLoad	virtual void doIt();
+ParticleTimer	IG_OBJECT_DEFINE(ParticleTimer)
+ParticleTimer	static igMetaField *k_timeRunning;
+ParticleTimer	static igMetaField *k_timeBias;
+ParticleTimer	static igMetaField *k_time;
+ParticleTimer	virtual void resetFields(int flag);
+ParticleTimer	int traverse(igCommonTraversal *traversal);
+ParticleTimer	static void userRegister();
+ParticleTimer	private: static int traversalFunction(igTraversal *traversal, igObject *node);
+ParticleTimer	static void arkRegisterUser();
+ParticleInfo	IG_OBJECT_DEFINE(ParticleInfo)
+ParticleInfo	static igMetaField *k_points;
+ParticleInfo	static igMetaField *k_numControls;
+ParticleInfo	static igMetaField *k_lifetime;
+ParticleInfo	static igMetaField *k_count;
+ParticleInfo	static igMetaField *k_texture;
+ParticleInfo	static igMetaField *k_alphaType;
+ParticleInfo	static igMetaField *k_alphaFunction;
+ParticleInfo	static igMetaField *k_sizeLock;
+ParticleInfo	static igMetaField *k_sizeWorld;
+ParticleInfo	static igMetaField *k_timeType;
+ParticleInfo	static igMetaField *k_particleScene;
+ParticleInfo	static igMetaField *k_shape;
+ParticleInfo	static igMetaField *k_maximize;
+ParticleInfo	static igMetaField *k_xImageCount;
+ParticleInfo	static igMetaField *k_yImageCount;
+ParticleInfo	static igMetaField *k_resizeCurves;
+ParticleInfo	static igMetaField *k_startOffset;
+ParticleInfo	static igMetaField *k_geometry;
+ParticleInfo	virtual void resetFields(int flag);
+ParticleInfo	static igMetaEnum *getIG_PARTICLE_TIME_TYPEMetaEnum();
+ParticleInfo	static igMetaEnum *getIG_PARTICLE_ALPHA_FUNCTIONMetaEnum();
+ParticleInfo	static igMetaEnum *getIG_PARTICLE_ALPHA_TYPEMetaEnum();
+ParticleInfo	static igMetaEnum *getIG_PARTICLE_EMITTER_TYPEMetaEnum();
+ParticleInfo	private: static igMetaEnum *IG_PARTICLE_TIME_TYPE_Meta;
+ParticleInfo	static igMetaEnum *IG_PARTICLE_ALPHA_FUNCTION_Meta;
+ParticleInfo	static igMetaEnum *IG_PARTICLE_ALPHA_TYPE_Meta;
+ParticleInfo	static igMetaEnum *IG_PARTICLE_EMITTER_TYPE_Meta;
+ParticleArray	IG_OBJECT_DEFINE(ParticleArray)
+ParticleArray	static igMetaField *k_xImageCount;
+ParticleArray	static igMetaField *k_yImageCount;
+ParticleArray	static igMetaField *k_loopTime;
+ParticleArray	static igMetaField *k_continuousTime;
+ParticleArray	static igMetaField *k_startOffset;
+ParticleArray	static igMetaField *k_hasTextureCoordinates;
+ParticleArray	static igMetaField *k_vertexArray1;
+ParticleArray	static igMetaField *k_vertexArray2;
+ParticleArray	static igMetaField *k_whichVertexArray;
+ParticleArray	static igMetaField *k_setConstant1;
+ParticleArray	static igMetaField *k_setConstant2;
+ParticleArray	virtual void resetFields(int flag);
+ParticleArray	virtual int update(unsigned int num, unsigned int offset, int *status, float time);
+ParticleArray	virtual int usesBaseUpdate();
+beKeyboardReceiver	IG_OBJECT_DEFINE(beKeyboardReceiver)
+beKeyboardReceiver	static igMetaField *k_keyboard;
+beKeyboardReceiver	virtual void userConstruct(int flag);
+beKeyboardReceiver	virtual void userDestruct();
+beKeyboardReceiver	virtual bool keyEvent(Display::igKey::KEY_VALUES key, bool status);
+beTransformSync	IG_OBJECT_DEFINE(beTransformSync)
+beTransformSync	static igMetaField *k_syncTransformList;
+beTransformSync	virtual void setMatrix(const igMatrix44f *matrix);
+beFontImageList	IG_OBJECT_DEFINE(beFontImageList)
+beHitLandModelOrder	IG_OBJECT_DEFINE(beHitLandModelOrder)
+beHitLandModelOrder	static igMetaField *k_infoName;
+beHitLandModelOrder	static igMetaField *k_ramNo;
+beHitLandModelOrder	static igMetaField *k_kind;
+beHitLandModelOrder	static igMetaField *k_raymax;
+beHitLandModelOrder	static igMetaField *k_raymin;
+beHitLandModelOrder	static igMetaField *k_rayCount;
+beHitLandModelOrder	static igMetaField *k_rayList;
+beHitLandModelOrder	static igMetaField *k_hitdataCount;
+beHitLandModelOrder	static igMetaField *k_hitdataList;
+beHitLandModelOrder	virtual void addRay(const igVec3f &start, const igVec3f &end);
+beHitLandModelOrder	virtual void addHitResult(igHit *hit);
+beHitLandModelOrder	void reset();
+beHitLandModelTraversal	IG_OBJECT_DEFINE(beHitLandModelTraversal)
+beHitLandModelTraversal	static igMetaField *k_order;
+beHitLandModelTraversal	inline void setOrder(beHitLandModelOrder *order) { _order = order; }
+beNodeAnim	IG_OBJECT_DEFINE(beNodeAnim)
+beNodeAnim	static igMetaField *k_startTime;
+beNodeAnim	static igMetaField *k_loop1Time;
+beNodeAnim	static igMetaField *k_loop2Time;
+beNodeAnim	static igMetaField *k_stopTime;
+beNodeAnim	static igMetaField *k_isFirstTime;
+beNodeAnim	static igMetaField *k_time;
+beNodeAnim	static igMetaField *k_timeScale;
+beNodeAnim	static igMetaField *k_timeBias;
+beNodeAnim	static igMetaField *k_beforeTime;
+beNodeAnim	static igMetaField *k_playTime;
+beNodeAnim	int traverse(igCommonTraversal *traversal);
+beNodeAnim	void setTime(long long time, long long now);
+beNodeAnim	long long updateTime(long long now);
+beNodeAnim	static void userRegister();
+beNodeAnim	private: static int traversalFunction(igTraversal *traversal, igObject *node);
+beNodeAnim	static void arkRegisterUser();
+beLoadingNode	IG_OBJECT_DEFINE(beLoadingNode)
+beLoadingNode	static igMetaField *k_lockTime;
+beLoadingNode	static igMetaField *k_playLimitTime;
+beLoadingNode	void lock();
+beLoadingNode	bool isPastPlayLimit() const;
+beLoadingNode	static void userRegister();
+beLoadingNode	private: static int traversalFunction(igTraversal *traversal, igObject *node);
+beLoadingNode	static void arkRegisterUser();
+beCameraMode	IG_OBJECT_DEFINE(beCameraMode)
+beCameraMode	static igMetaField *k_cameraPath;
+beCameraMode	static igMetaField *k_camera;
+beCameraMode	static igMetaField *k_insight;
+beCameraMode	static igMetaField *k_svWorldTimeL;
+beCameraMode	static igMetaField *k_nowTimeL;
+beCameraMode	static igMetaField *k_timeLength;
+beCameraMode	static igMetaField *k_isEnd;
+beCameraMode	static igMetaField *k_isFreeze;
+beCameraMode	virtual void transform(float deltaTime);
+beCameraMode	virtual void start();
+beCameraMode	virtual void stop();
+beCameraMode	void setCameraPath(igGraphPath *cameraPath);
+beTimer	IG_OBJECT_DEFINE(beTimer)
+beTimer	static igMetaField *k_system;
+beTimer	static igMetaField *k_padManager;
+beTimer	static igMetaField *k_luaManager;
+beTimer	static igMetaField *k_dataList;
+beTimer	static igMetaField *k_oldWorldTime;
+beTimer	virtual void registerToInsight();
+beTimer	virtual void unRegisterFromInsight();
+beTimer	virtual void begin();
+beTimer	virtual void end();
+beTimer	virtual bool appendInfo(igInfo *info);
+beTimer	virtual void removeAllInfos();
+beTimer	virtual void update();
+beTargetObj	IG_OBJECT_DEFINE(beTargetObj)
+beTargetObj	static igMetaField *k_playerPosList;
+beTargetObj	static igMetaField *k_playerRamNoList;
+beTargetObj	static igMetaField *k_enemyPosList;
+beTargetObj	virtual void registerToInsight();
+beTargetObj	virtual void unRegisterFromInsight();
+beTargetObj	virtual void begin();
+beTargetObj	virtual void end();
+beTargetObj	virtual bool appendInfo(igInfo *info);
+beTargetObj	virtual void removeAllInfos();
+beTargetObj	virtual void update();
+beSystem	IG_OBJECT_DEFINE(beSystem)
+beSystem	static igMetaField *k_isShutDown;
+beSystem	static igMetaField *k_svWorldTimeL;
+beSystem	static igMetaField *k_frameTimeL;
+beSystem	static igMetaField *k_frameTimeF;
+beSystem	static igMetaField *k_isActive;
+beSystem	static igMetaField *k_isFirstTime;
+beSystem	static igMetaField *k_isFrameSkip;
+beSystem	static igMetaField *k_random;
+beSystem	static igMetaField *k_readFileList;
+beSystem	static igMetaField *k_stageName;
+beSystem	static igMetaField *k_nextStage;
+beSystem	static igMetaField *k_isStageLoop;
+beSystem	static igMetaField *k_bootDirectory;
+beSystem	static igMetaField *k_globalStrObj;
+beSystem	static igMetaField *k_discErrInfos;
+beSystem	static igMetaField *k_viewerScene;
+beSystem	static igMetaField *k_dvdStat;
+beSystem	static igMetaField *k_execDvdErr;
+beSystem	static igMetaField *k_isDvdErr;
+beSystem	static igMetaField *k_isNowFreeze;
+beSystem	static igMetaField *k_isNowPadEnable;
+beSystem	static igMetaField *k_isResetEnable;
+beSystem	static igMetaField *k_isResetNow;
+beSystem	static igMetaField *k_isResetLast;
+beSystem	static igMetaField *k_isResetRelease;
+beSystem	static igMetaField *k_isSResetEnable;
+beSystem	virtual void registerToInsight();
+beSystem	virtual void unRegisterFromInsight();
+beSystem	virtual void begin();
+beSystem	virtual void end();
+beSystem	virtual bool appendInfo(igInfo *info);
+beSystem	virtual void removeAllInfos();
+beSystem	virtual void update();
+bePadManager	IG_OBJECT_DEFINE(bePadManager)
+bePadManager	static igMetaField *k_system;
+bePadManager	static igMetaField *k_padList;
+bePadManager	static igMetaField *k_kbReceiver;
+bePadManager	static igMetaField *k_is1pAllDevice;
+bePadManager	static igMetaField *k_isPadDisable;
+bePadManager	virtual void registerToInsight();
+bePadManager	virtual void unRegisterFromInsight();
+bePadManager	virtual void begin();
+bePadManager	virtual void end();
+bePadManager	virtual bool appendInfo(igInfo *info);
+bePadManager	virtual void removeAllInfos();
+bePadManager	virtual void update();
+beMessenger	IG_OBJECT_DEFINE(beMessenger)
+beMessenger	static igMetaField *k_argData;
+beMessenger	static igMetaField *k_groupList;
+beMessenger	static igMetaField *k_workStack;
+beMessenger	static igMetaField *k_delayStack;
+beMessenger	static igMetaField *k_pushPopStack;
+beMessenger	static igMetaField *k_pushPopCount;
+beMessenger	static igMetaField *k_freezeTime;
+beMessenger	static igMetaField *k_isMemoryAssign;
+beMessenger	virtual void registerToInsight();
+beMessenger	virtual void unRegisterFromInsight();
+beMessenger	virtual void begin();
+beMessenger	virtual void end();
+beMessenger	virtual bool appendInfo(igInfo *info);
+beMessenger	virtual void removeAllInfos();
+beMessenger	virtual void update();
+beFileListInfoManager	IG_OBJECT_DEFINE(beFileListInfoManager)
+beFileListInfoManager	static igMetaField *k_system;
+beFileListInfoManager	static igMetaField *k_messenger;
+beFileListInfoManager	static igMetaField *k_sceneInfoManager;
+beFileListInfoManager	static igMetaField *k_isReadOnetime;
+beFileListInfoManager	static igMetaField *k_onetimeCount;
+beFileListInfoManager	static igMetaField *k_fnames;
+beFileListInfoManager	static igMetaField *k_infoList;
+beFileListInfoManager	static igMetaField *k_dirList;
+beFileListInfoManager	static igMetaField *k_readInfoList;
+beFileListInfoManager	static igMetaField *k_importantInfoList;
+beFileListInfoManager	static igMetaField *k_loaded;
+beFileListInfoManager	static igMetaField *k_proc;
+beFileListInfoManager	virtual void registerToInsight();
+beFileListInfoManager	virtual void unRegisterFromInsight();
+beFileListInfoManager	virtual void begin();
+beFileListInfoManager	virtual void end();
+beFileListInfoManager	virtual bool appendInfo(igInfo *info);
+beFileListInfoManager	virtual void removeAllInfos();
+beFileListInfoManager	virtual void update();
+beDemoManager	IG_OBJECT_DEFINE(beDemoManager)
+beDemoManager	static igMetaField *k_messenger;
+beDemoManager	static igMetaField *k_lua;
+beDemoManager	static igMetaField *k_buildData;
+beDemoManager	static igMetaField *k_activeDataList;
+beDemoManager	static igMetaField *k_turningOK;
+beDemoManager	static igMetaField *k_disableRemoveAll;
+beDemoManager	static igMetaField *k_calledRemoveAll;
+beDemoManager	virtual void registerToInsight();
+beDemoManager	virtual void unRegisterFromInsight();
+beDemoManager	virtual void begin();
+beDemoManager	virtual void end();
+beDemoManager	virtual bool appendInfo(igInfo *info);
+beDemoManager	virtual void removeAllInfos();
+beDemoManager	virtual void update();
+beMemory	IG_OBJECT_DEFINE(beMemory)
+beMemory	static igMetaField *k_messenger;
+beMemory	static igMetaField *k_padManager;
+beMemory	static igMetaField *k_isDisp;
+beMemory	static igMetaField *k_colorIndex;
+beMemory	static igMetaField *k_updateCount;
+beMemory	virtual void registerToInsight();
+beMemory	virtual void unRegisterFromInsight();
+beMemory	virtual void begin();
+beMemory	virtual void end();
+beMemory	virtual bool appendInfo(igInfo *info);
+beMemory	virtual void removeAllInfos();
+beMemory	virtual void update();
+beCri	IG_OBJECT_DEFINE(beCri)
+beCri	static igMetaField *k_system;
+beCri	static igMetaField *k_execDvdErr;
+beCri	static igMetaField *k_request;
+beCri	static igMetaField *k_hdBGM;
+beCri	static igMetaField *k_hdENV;
+beCri	static igMetaField *k_hdSEs;
+beCri	static igMetaField *k_infoList;
+beCri	static igMetaField *k_lsBinObjs;
+beCri	static igMetaField *k_baseVolume;
+beCri	static igMetaField *k_sndfVolume;
+beCri	static igMetaField *k_pauseOnetime;
+beCri	static igMetaField *k_dataType;
+beCri	virtual void registerToInsight();
+beCri	virtual void unRegisterFromInsight();
+beCri	virtual void begin();
+beCri	virtual void end();
+beCri	virtual bool appendInfo(igInfo *info);
+beCri	virtual void removeAllInfos();
+beCri	virtual void update();
+be	IG_OBJECT_DEFINE(be)
+be	static igMetaField *k_stringRefList;
+be	virtual void registerToInsight();
+be	virtual void unRegisterFromInsight();
+be	virtual void begin();
+be	virtual void end();
+be	virtual bool appendInfo(igInfo *info);
+be	virtual void removeAllInfos();
+be	virtual void update();
+beNDMWItemBase	IG_ABSTRACT_OBJECT_DEFINE(beNDMWItemBase)
+beNDMWItemBase	private: static igMetaField *k_kindNo;
+beNDMWItemBase	static igMetaField *k_recNo;
+beNDMWItemBase	static igMetaField *k_isEquip;
+beNDMWItemBase	virtual beDataBase *getDataBase(beNDMWStatus *status) = 0;
+beNDMWItemBase	virtual int use(beNDMWGameRam *gameRam, int playerNo);
+beNDMWItemBase	virtual int pack();
+beNDMWItemBase	virtual void unpack(int packed);
+beNDMWItemRevisionBase	IG_ABSTRACT_OBJECT_DEFINE(beNDMWItemRevisionBase)
+beNDMWItemRevisionBase	private: static igMetaField *k_revision;
+beNDMWItemRevisionPocketBase	IG_ABSTRACT_OBJECT_DEFINE(beNDMWItemRevisionPocketBase)
+beNDMWItemRevisionPocketBase	private: static igMetaField *k_pocket;
+beNDMWItemWaza	IG_OBJECT_DEFINE(beNDMWItemWaza)
+beNDMWItemWaza	private: static igMetaField *k_baseNo;
+beNDMWItemWaza	virtual beDataBase *getDataBase(beNDMWStatus *status);
+beNDMWItemImportant	IG_OBJECT_DEFINE(beNDMWItemImportant)
+beNDMWItemImportant	virtual beDataBase *getDataBase(beNDMWStatus *status);
+beNDMWItemInstant	IG_OBJECT_DEFINE(beNDMWItemInstant)
+beNDMWItemInstant	private: static igMetaField *k_value;
+beNDMWItemInstant	virtual beDataBase *getDataBase(beNDMWStatus *status);
+beNDMWItemInstant	virtual int use(beNDMWGameRam *gameRam, int playerNo);
+beNDMWItemDisk	IG_OBJECT_DEFINE(beNDMWItemDisk)
+beNDMWItemDisk	private: static igMetaField *k_kazu;
+beNDMWItemDisk	virtual beDataBase *getDataBase(beNDMWStatus *status);
+beNDMWItemDisk	virtual int use(beNDMWGameRam *gameRam, int playerNo);
+beNDMWItemDisk	virtual int pack();
+beNDMWItemDisk	virtual void unpack(int packed);
+beNDMWItemAbilityChip	IG_OBJECT_DEFINE(beNDMWItemAbilityChip)
+beNDMWItemAbilityChip	virtual beDataBase *getDataBase(beNDMWStatus *status);
+beNDMWItemAbilityChip	virtual int pack();
+beNDMWItemAbilityChip	virtual void unpack(int packed);
+beNDMWItemYellowArmor	IG_OBJECT_DEFINE(beNDMWItemYellowArmor)
+beNDMWItemYellowArmor	virtual beDataBase *getDataBase(beNDMWStatus *status);
+beNDMWItemYellowArmor	virtual int pack();
+beNDMWItemYellowArmor	virtual void unpack(int packed);
+beNDMWItemBlueArmor	IG_OBJECT_DEFINE(beNDMWItemBlueArmor)
+beNDMWItemBlueArmor	virtual beDataBase *getDataBase(beNDMWStatus *status);
+beNDMWItemBlueArmor	virtual int pack();
+beNDMWItemBlueArmor	virtual void unpack(int packed);
+beNDMWItemWeapon	IG_OBJECT_DEFINE(beNDMWItemWeapon)
+beNDMWItemWeapon	virtual beDataBase *getDataBase(beNDMWStatus *status);
+beNDMWItemWeapon	virtual int pack();
+beNDMWItemWeapon	virtual void unpack(int packed);
+beNDMWItemBaseList	IG_OBJECT_DEFINE(beNDMWItemBaseList)
+libBecRuntimePlugin	IG_OBJECT_DEFINE(libBecRuntimePlugin)
+libBecRuntimePlugin	static igMetaField *k_particleCtrl2;
+libBecRuntimePlugin	static igMetaField *k_luaManager;
+libBecRuntimePlugin	static igMetaField *k_matCtrl;
+libBecRuntimePlugin	static igMetaField *k_selectCtrl;
+libBecRuntimePlugin	static igMetaField *k_waterPlain;
+libBecRuntimePlugin	static igMetaField *k_action2;
+libBecRuntimePlugin	static igMetaField *k_meterCtrl;
+libBecRuntimePlugin	static igMetaField *k_targetObj;
+libBecRuntimePlugin	static igMetaField *k_weapon;
+libBecRuntimePlugin	static igMetaField *k_cameraCtrl;
+libBecRuntimePlugin	static igMetaField *k_point01;
+libBecRuntimePlugin	static igMetaField *k_bkColor;
+libBecRuntimePlugin	static igMetaField *k_cpTransform;
+libBecRuntimePlugin	static igMetaField *k_shadow01;
+libBecRuntimePlugin	static igMetaField *k_generater;
+libBecRuntimePlugin	static igMetaField *k_hitLandModel;
+libBecRuntimePlugin	static igMetaField *k_hitLandDeliv;
+libBecRuntimePlugin	static igMetaField *k_sound;
+libBecRuntimePlugin	static igMetaField *k_seCtl;
+libBecRuntimePlugin	static igMetaField *k_actionStarter;
+libBecRuntimePlugin	static igMetaField *k_layerCtl;
+libBecRuntimePlugin	static igMetaField *k_font;
+libBecRuntimePlugin	static igMetaField *k_switchCtrl;
+libBecRuntimePlugin	static igMetaField *k_lightCtrl;
+libBecRuntimePlugin	static igMetaField *k_numberCtrl;
+libBecRuntimePlugin	static igMetaField *k_staticInfoCtl;
+libBecRuntimePlugin	static igMetaField *k_movie;
+libBecRuntimePlugin	static igMetaField *k_dbManager;
+libBecRuntimePlugin	static igMetaField *k_saveUtil;
+libBecRuntimePlugin	static igMetaField *k_textureCtrl;
+libBecRuntimePlugin	static igMetaField *k_system;
+libBecRuntimePlugin	static igMetaField *k_messenger;
+libBecRuntimePlugin	static igMetaField *k_fileList;
+libBecRuntimePlugin	static igMetaField *k_padManager;
+libBecRuntimePlugin	static igMetaField *k_cri;
+libBecRuntimePlugin	static igMetaField *k_luaInterface;
+libBecRuntimePlugin	static igMetaField *k_demoManager;
+libBecRuntimePlugin	static igMetaField *k_timer;
+libBecRuntimePlugin	static igMetaField *k_memory;
+libBecRuntimePlugin	virtual void registerPlugin(igInsightCore *insight);
+libBecRuntimePlugin	virtual void unregisterPlugin(igInsightCore *insight);
+libNdmwRuntimePlugin	IG_OBJECT_DEFINE(libNdmwRuntimePlugin)
+libNdmwRuntimePlugin	static igMetaField *k_afsSetup;
+libNdmwRuntimePlugin	static igMetaField *k_stageCtl;
+libNdmwRuntimePlugin	static igMetaField *k_panelWaza;
+libNdmwRuntimePlugin	static igMetaField *k_logo;
+libNdmwRuntimePlugin	static igMetaField *k_title2;
+libNdmwRuntimePlugin	static igMetaField *k_loadCtrl2;
+libNdmwRuntimePlugin	static igMetaField *k_loadIntf2;
+libNdmwRuntimePlugin	static igMetaField *k_saveCtrl;
+libNdmwRuntimePlugin	static igMetaField *k_saveIntf;
+libNdmwRuntimePlugin	static igMetaField *k_gameRam;
+libNdmwRuntimePlugin	static igMetaField *k_status;
+libNdmwRuntimePlugin	static igMetaField *k_mdlPlayer;
+libNdmwRuntimePlugin	static igMetaField *k_mdlPlayer2;
+libNdmwRuntimePlugin	static igMetaField *k_mdlPBullet;
+libNdmwRuntimePlugin	static igMetaField *k_mdlEnemy;
+libNdmwRuntimePlugin	static igMetaField *k_mdlEBullet;
+libNdmwRuntimePlugin	static igMetaField *k_mdlObject;
+libNdmwRuntimePlugin	static igMetaField *k_mdlItem;
+libNdmwRuntimePlugin	static igMetaField *k_mdlEffect;
+libNdmwRuntimePlugin	static igMetaField *k_mdlMapBase;
+libNdmwRuntimePlugin	static igMetaField *k_mdlMapCursor;
+libNdmwRuntimePlugin	virtual void registerPlugin(igInsightCore *insight);
+libNdmwRuntimePlugin	virtual void unregisterPlugin(igInsightCore *insight);

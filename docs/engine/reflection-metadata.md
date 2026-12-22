@@ -357,78 +357,23 @@ own count, which is a useful check.
 are live, their works sitting at `0x1801b78` and up. The active generators can be read without scanning for
 that vtable, by resolving each `beGeneraterInfoRam._work` (`+0x2c`).
 
-## 10. The generated families as translation units
+## 10. The generated code
 
-The reflection boilerplate (`<Class>_Register`, `<Class>_InitFields` and the guard-family
-accessors `<Class>_GetMetaObject` / `<Class>_ResolveMetaObject`) is generated, so the
-[build profiles](build-profiles.md) gate, "`cat=match` under the unit's own profile", is met in
-the generators, not in the 800 files. Two things decide it.
+The accessors, registrars and field set-up functions of each class are generated code, which `tools/gen_odl_source.py` writes in the
+original generator's form ([generated boilerplate](reflection-registration.md#generated-boilerplate)). What decides whether such a
+function matches:
 
-**The language.** A unit compiled with exceptions on keeps a 12-byte exception index record for
-every one of these bodies (they all call), and only the C++ front end emits it. A C file in such
-a unit is therefore `code-only` (`exc=missing`). The generators resolve the
-unit profile (`tools/unitprofiles.resolve`) and write `.cpp` when it says exceptions on, `.c`
-otherwise, renaming the twin with `git mv`. C++ has no unprototyped calls, so the declarations
-are typed prototypes, not K&R `int f();`:
+* **It is C++.** A unit compiled with exceptions on keeps a 12-byte exception index record for every one of these bodies, since they
+  all call, and only the C++ front end emits it.
+* **The registrar returns the registrar's state** (`return igMetaObject_RegisterClass(...)`), which `igMetaObject_RunStaticInit`
+  consumes.
+* **The metaobject slot is not small data.** Declared as a plain pointer in a unit that has no data threshold it is addressed through
+  `gp`, where retail has `lui`/`addiu`.
+* **A function stored in a field that reflection types as a word is stored as a function pointer.** As a word MWCC keeps the
+  address in a saved register for a second store, where retail loads it again.
+* **Declaration order gives the saved registers**, and the builds disagree: MWCC 3.0-011126 assigns `s0`, `s1`, `s2` in declaration
+  order, 3.0b38 and 3.0b52 in reverse.
+* **A `double` default is passed as a 128-bit value** (`dsll32 v0; ... pcpyld a1,zero,v0`) by 3.0b38 and 3.0b52, and as
+  `dsll32 a1,v0,0` by 3.0-011126.
 
-* `tools/register_gen.py` regenerates `_Register` from `asm/`, resolving every argument through
-  `config/SLUS-20836/symbols.txt` or the naming convention of the slot (`g_<Class>_metaObject_<addr>`), the
-  class name (`<Class>_className`) and the callback list, and keeping any identifier the
-  existing file already uses for the same address. The one declaration of
-  `igMetaObject_RegisterClass` names each parameter after §1 (`abstractState`, `slot`,
-  `baseRegister`, `baseMetaObject`, `getMetaObject`, `className`, `instanceSize`, `getVTable`,
-  `initFields`, `callbackItem`, `callbackList`), the registrar returns the registrar state
-  (`return igMetaObject_RegisterClass(...)`, same bytes as the `void` form, and what
-  `igMetaObject_RunStaticInit` consumes), and the slot is declared as an array of unknown bound:
-  a scalar `extern igMetaObject *slot;` goes to the gp-relative small-data section and is addressed
-  with one `addiu a1,gp,…` where retail has `lui/addiu`. **483 of 483 verify `cat=match`** under
-  default, combat and 3.0.3 units alike; the output keeps the one-argument-per-line layout with the
-  §1 role comments.
-* `tools/initfields_gen.py` retargets the verified `_InitFields` C body: it types every
-  argument expression against the locals, the local structs and `include/dw4/support/reflected.h` to spell
-  each callee's prototype (a floating literal keeps the unprototyped promotion through a variadic
-  tail, a function passed by address gets a pointer to its own prototype), gives a callee whose
-  result is stored into a typed pointer that return type, and rewrites `(void *)` casts on such
-  stores to the target's type. The reflected member spellings
-  (`((igObjectRefMetaField *)f)->_metaObject = …`) are untouched.
-* `tools/guard_b_gen.py` emits the guard accessors through `igMetaObject` (`_validity` at +36), not
-  a `struct G { int pad[9]; int f; }` view, for both the 18-word and the 19-word retail bodies.
-
-**The declaration order.** A body shaped for another compiler matches only under a provisional
-override. The differences between the compilers are small and
-systematic: MWCC 3.0-011126 assigns s0, s1, s2 … to the locals in **declaration order**, the 2003
-beta (`combat`) in **reverse declaration order**. The m2c names `temp_sN` carry the retail
-register, so `initfields_gen.py --order auto` sorts the declarations for the unit compiler and, when
-that first guess fails under `--verify`, tries the other orders (bounded). For the guard family the
-default compiler needs the value-tested `bool ready = meta->_validity & 4` (plus `asm { nop }` for the
-19-word body, marked as a matching construct), while combat and 3.0.3 keep the `sltu` for an
-`unsigned char` flag compared with zero and pad the branch target themselves, so the generator picks
-the shape from the unit compiler.
-
-`tools/verify.py` checks each unit, unit profile first. The `_GetVTable` family is in
-[getvtable-fold.md](getvtable-fold.md#one-translation-unit-one-profile).
-Where a row carries an override its unit profile makes unnecessary the verifier prints
-`override=unused`; those rows are stale and are pruned with `tools/gen_unit_profiles.py --from-check`.
-
-Two bodies need more than the unit profile:
-
-* `igTransformSequence_InitFields` (0x195620, unit default `-O3`, exceptions off): the
-  `igDoubleMetaField_SetDefaultDouble(field, -1.0)` call passes the double as a 128-bit value (`dsll32 v0; … pcpyld
-  a1,zero,v0`), which the 2003 beta emits and the default build does not (it writes `dsll32 a1,v0,0`
-  after the call); the body matches only under its combat override. Either the unit's profile or
-  the default compiler's double-passing is the open question: a `tools/unitprofiles` review item,
-  not a source shape.
-* `igMovieInfo_InitFields` (0x336580, combat `-O3,p`): the code reproduces under the unit profile but
-  needs **two symbols at 0x149980**, `IG_GFX_TEXTURE_FILTER_GetMetaEnum` and the data-named `DAT_00149980`, because
-  retail loads the address twice; with one name the compiler keeps it in a saved register and the
-  frame grows. With one name in `config/SLUS-20836/symbols.txt` the file verifies `name-defect` and needs its
-  override.
-
-Reproducing:
-
-```
-python3 tools/register_gen.py <Class>_Register ...                       # from asm/, language from the unit
-python3 tools/guard_b_gen.py <Class>_GetMetaObject <Class>_ResolveMetaObject ...
-python3 tools/initfields_gen.py --verify src/<module>/<Class>_InitFields.c ...   # retarget in place
-python3 tools/verify.py 0x<va> <file>                                   # the gate
-```
+The validity test is in [the guard family](guard-family.md) and the vtable accessor in [`*_GetVTable`](getvtable-fold.md).

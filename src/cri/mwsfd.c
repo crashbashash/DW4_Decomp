@@ -4,35 +4,24 @@
 #include <stdio.h>
 #include <string.h>
 #include "dw4/cri/sfd.h"
+#include "dw4/cri/sfdmods.h"
 #include "dw4/cri/cri_adxt.h"
 #include "dw4/cri/lsc.h"
 #include "dw4/cri/sj.h"
 
 #define SFD_VERSION_WORK 14072
 
-extern char mwsfd_version[];        /* "\nMWSFD/PS2EE Ver.3.33s281 Build:..." */
-extern MwsfdWork mwsfd_work;
-extern int mwsfd_init_cnt;           /* init reference count */
-extern int mwsfd_err_mwsfdhn;
-extern int mwsfd_err_sfdhn;
-extern SfdInitPrm mwsfd_sfd_iprm;     /* the default SFD init parameters */
-extern char mwsfd_sfd_version[];    /* "1.946", the SFD version this build needs */
-extern char E011081_mwPlySfdInit_Not_compatible_SFD_Version[];
-extern char E1122611_mwPlyInitSfdFx_iprm_is_NULL[];         /* "E1122611 mwPlyInitSfdFx: iprm is NULL." */
-extern char E2005_mwPlyInitSfdFx_cant_init_GSC[];           /* "E2005 mwPlyInitSfdFx: can't init GSC" */
-extern char ERR20010421A_mwPlyInitSfdFx[];                  /* "ERR20010421A : mwPlyInitSfdFx" */
-extern char mwsfd_errfmt_data[];       /* "DATA ERROR(%08X)" */
-extern char mwsfd_errfmt_dec[];        /* "DEC ERROR(%08X): " */
-extern char mwsfd_errfmt_max_size[];   /* "SFD ERROR(%08X): 'max_width, max_height' of creation parameter is small. ..." */
-extern char mwsfd_errfmt_read_buf[];   /* "SFD ERROR(%08X): Read buffer is small. ..." */
-extern char mwsfd_errfmt_frm_pool[];   /* "SFD ERROR(%08X): Frame pool size is incorrect. ..." */
-extern char mwsfd_errfmt_adxt_num[];   /* "SFD ERROR(%08X): Number of ADXT handles exceeds its maximum number. ..." */
-extern char mwsfd_errfmt_other[];      /* "SFD ERROR(%08X)" */
-extern char *volatile mwsfd_version_ptr;        /* set to mwsfd_version when the library is initialised */
-extern int mwsfd_err_hist[16];         /* the error codes SFD reported, in order (the last slot stays free) */
-extern int mwsfd_err_hist_cnt;
-extern char mwsfd_err_text[];          /* the formatted SFD error report */
-/* kept here: the approved volatile (the vsync server writes it); declared in a header it would apply to every includer */
+#define MWSFD_VERSION "\nMWSFD/PS2EE Ver.3.33s281 Build:Oct  6 2004 11:36:36\n\0Append: GCC2096 SCE2810\n"
+
+static int mwsfd_init_cnt = 0;           /* init reference count */
+int mwsfd_init_flag = 0;
+static MwsfdWork mwsfd_work = {0};
+static int mwsfd_err_mwsfdhn = 0;
+static int mwsfd_err_sfdhn = 0;
+static char *volatile mwsfd_version_ptr; /* set to the version string when the library is initialised */
+static int mwsfd_err_hist[16];           /* the error codes SFD reported, in order (the last slot stays free) */
+static int mwsfd_err_hist_cnt;
+static char mwsfd_err_text[272];         /* the formatted SFD error report */
 extern volatile int mwsfsvr_vsync_cnt2; /* bumped by the vsync server */
 
 void LSC_EntryErrFunc(void (*fn)(void *obj, const char *msg), void *obj);
@@ -46,8 +35,16 @@ int mwPlySfdFinish(void);
 
 char *MWSFD_GetVersionStr(void)
 {
-    return mwsfd_version;
+    return MWSFD_VERSION;
 }
+
+/* the default SFD init parameters: supply, system, video, video output, ADX audio, audio output and user
+ * output modules */
+static const SfdTrnModules mwsfd_sfd_modules = {
+    {sfsup_handler, sfmps_handler, sfmpv_handler, sfvom_handler, sfadx_handler, sfaoap_handler, sfuo_handler}
+};
+static const SfdInitPrm mwsfd_sfd_iprm = {&mwsfd_sfd_modules, 59940};
+const int mwsfd_sfd_reserved = 0x2B8;     /* no function reads it */
 
 MwsfdWork *MWSFLIB_GetLibWorkPtr(void)
 {
@@ -67,7 +64,7 @@ void mwPlyInitSfdFx(MwsfdInitPrm *iprm)
     MwsfdInitPrm prm;
 
     if (iprm == 0) {
-        MWSFSVM_Error(E1122611_mwPlyInitSfdFx_iprm_is_NULL);
+        MWSFSVM_Error("E1122611 mwPlyInitSfdFx: iprm is NULL.");
         return;
     }
     memset(&prm, 0, sizeof(MwsfdInitPrm));
@@ -79,7 +76,7 @@ void mwPlyInitSfdFx(MwsfdInitPrm *iprm)
     prm.reserved16[1] = iprm->reserved16[1];
     prm.reserved16[2] = iprm->reserved16[2];
     prm.reserved16[3] = iprm->reserved16[3];
-    mwsfd_version_ptr = mwsfd_version;
+    mwsfd_version_ptr = MWSFD_VERSION;
     MWSFSVM_Init();
     MWSFD_InitRsc();
     prm.dispLatency -= 2;
@@ -93,12 +90,12 @@ void mwPlyInitSfdFx(MwsfdInitPrm *iprm)
         SJUNI_Init();
         if (MWSTM_InitStatic() != 0) {
             MWSFLIB_SetErrCode(-101);
-            MWSFSVM_Error(E2005_mwPlyInitSfdFx_cant_init_GSC);
+            MWSFSVM_Error("E2005 mwPlyInitSfdFx: can't init GSC");
         }
         mwsflib_InitLibWork(&prm);
         mwsfsvr_vsync_cnt2 = 0;
         if (mwPlySfdInit((int)(prm.vhz * 1000.0f + 0.5f)) != 0) {
-            MWSFSVM_Error(ERR20010421A_mwPlyInitSfdFx);
+            MWSFSVM_Error("ERR20010421A : mwPlyInitSfdFx");
         }
         mwsfd_init_flag = 1;
         mwsflib_SetDefCond(&prm);
@@ -229,8 +226,8 @@ int mwPlySfdInit(int arg)
     int result;
 
     prm.vrate = arg;
-    if (SFD_IsHnSize(mwsfd_sfd_version, SFD_VERSION_WORK) != 1) {
-        MWSFSVM_Error(E011081_mwPlySfdInit_Not_compatible_SFD_Version);
+    if (SFD_IsHnSize("1.946", SFD_VERSION_WORK) != 1) {
+        MWSFSVM_Error("E011081 mwPlySfdInit: Not compatible SFD Version.");
         return -1;
     }
     if (SFD_Init(&prm) != 0) {
@@ -248,6 +245,9 @@ int mwPlySfdFinish(void)
     SFD_Finish();
     return 0;
 }
+
+/* no function reads it */
+const char mwsfd_err_codec_size[] = "E4041601 mwPlySfdInit: MwsfdFrmCodec size is wrong.";
 
 /* the SFD error callback: keeps the player and SFD handles it was raised for and the code in the history,
  * then reports the code with the text for it. `ply` is set in each arm, as in the original: the copy in the
@@ -278,10 +278,10 @@ void MWSFLIB_SfdErrFunc(void *obj, int code)
     switch (code) {
     case -3:
     case -2:
-        sprintf(mwsfd_err_text, mwsfd_errfmt_data, code);
+        sprintf(mwsfd_err_text, "DATA ERROR(%08X)", code);
         break;
     case 0xff000f40:
-        sprintf(mwsfd_err_text, mwsfd_errfmt_dec, 0xff000f40);
+        sprintf(mwsfd_err_text, "DEC ERROR(%08X): ", 0xff000f40);
         if (sfd != 0) {
             msg = SFD_GetSceErrMessage(sfd);
         }
@@ -291,21 +291,21 @@ void MWSFLIB_SfdErrFunc(void *obj, int code)
         break;
     case 0xff000f17:
     case 0xff000f18:
-        sprintf(mwsfd_err_text, mwsfd_errfmt_max_size, code);
+        sprintf(mwsfd_err_text, "SFD ERROR(%08X): 'max_width, max_height' of creation parameter is small. Increase this value.", code);
         break;
     case 0xff000408:
     case 0xff00040c:
     case 0xff000f1c:
-        sprintf(mwsfd_err_text, mwsfd_errfmt_read_buf, code);
+        sprintf(mwsfd_err_text, "SFD ERROR(%08X): Read buffer is small. Increase 'max_bps' of creation parameter.", code);
         break;
     case 0xff000f15:
-        sprintf(mwsfd_err_text, mwsfd_errfmt_frm_pool, 0xff000f15);
+        sprintf(mwsfd_err_text, "SFD ERROR(%08X): Frame pool size is incorrect. Set positive integer to 'nfrm_pool_wk' of creation parameter.", 0xff000f15);
         break;
     case 0xff000c04:
-        sprintf(mwsfd_err_text, mwsfd_errfmt_adxt_num, 0xff000c04);
+        sprintf(mwsfd_err_text, "SFD ERROR(%08X): Number of ADXT handles exceeds its maximum number. MWPLY handle uses one ADXT handle(stereo) for MWSFD_FTYPE_SFD.", 0xff000c04);
         break;
     default:
-        sprintf(mwsfd_err_text, mwsfd_errfmt_other, code);
+        sprintf(mwsfd_err_text, "SFD ERROR(%08X)", code);
         break;
     }
     MWSFSVM_Error(mwsfd_err_text);

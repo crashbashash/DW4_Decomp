@@ -14,9 +14,8 @@ typedef struct SfdBufAringInf {
     int rtot;           /* 40 */
 } SfdBufAringInf;
 
-extern int sfbuf_sjrbf_uuid;
-extern int sfbuf_sjmem_uuid;
-
+static int sfbuf_sjrbf_uuid;
+static int sfbuf_sjmem_uuid;
 
 void sfbuf_InitSjUuid(void);
 void sfbuf_MakeBufPtr(char **areas, int *sizes, char *base);
@@ -86,17 +85,17 @@ int sfbuf_InitRingSj(SfdBufEnt *ents, char **areas, int *sizes, int index, int e
     int state;
     int flag;
     int status;
-    /* matching construct: manual — advancing the two table pointers (not indexing) gives retail's address arithmetic */
-    sizes += index;
-    areas += index;
-    size = *sizes;
+    int *sizep = &sizes[index];
+    char **areap = &areas[index];
+
+    size = *sizep;
     if (size == 0) {
         flag = 0;
         state = 4;
     } else {
         flag = 1;
         state = 5;
-        status = sfbuf_CreateSj(&prm, *areas, size, extra);
+        status = sfbuf_CreateSj(&prm, *areap, size, extra);
         if (status != 0) {
             return status;
         }
@@ -294,7 +293,6 @@ void sfbuf_SetSupSj(SfdBufRing *body, SfdSupplyPrm *prm, SfdBufEnt *ent, int fla
 }
 
 void sfbuf_InitConti(SfdBufDlm *cur) {
-    /* matching construct: variant search — stmt order [1, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     cur->pos = 0;
     cur->end = 0;
 }
@@ -303,18 +301,20 @@ void SFBUF_SetUoch(void *sfd, int index, int slot, SfdUoch *uoch) {
     SfdPly *h = sfd;
     SfdBufEnt *ents = h->buf;
     SfdBufEnt *ent = &ents[index];
-    char *slots = (char *)ent->u.uoch;
-    slots += slot * 16; /* matching construct: manual — advancing the pointer keeps retail's base-first address sum */
-    memcpy(slots, uoch, 16);
+    SfdUoch *uochs = ent->u.uoch;
+
+    uochs += slot;
+    *uochs = *uoch;
 }
 
 void SFBUF_GetUoch(void *sfd, int index, int slot, SfdUoch *uoch) {
     SfdPly *h = sfd;
     SfdBufEnt *ents = h->buf;
     SfdBufEnt *ent = &ents[index];
-    char *slots = (char *)ent->u.uoch;
-    slots += slot * 16; /* matching construct: manual — advancing the pointer keeps retail's base-first address sum */
-    memcpy(uoch, slots, 16);
+    SfdUoch *uochs = ent->u.uoch;
+
+    uochs += slot;
+    *uoch = *uochs;
 }
 
 void SFBUF_GetRingSj(SfdPly *h, int index, SfdSj **out) {

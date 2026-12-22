@@ -123,7 +123,6 @@ int ADXF_CALC_BYTE2SCT(int bytes) {
     return bytes / 2048 + (bytes % 2048 > 0);
 }
 
-/* matching construct: sweep of all 120 orders of the entry stores */
 void adxf_SetCmdHstry(int id, int kind, int prm0, int prm1, int prm2)
 {
     AdxfLogEntry *e;
@@ -328,7 +327,7 @@ int ADXF_GetPtStatEx(int ptid) {
 #define ADXF_LE32(p) ((p)[0] | (p)[1] << 8 | (p)[2] << 16 | (p)[3] << 24)
 
 /* Poll the partition load: read the AFS header and then each sector of the table into ptinfo. */
-/* matching construct: manual — the header's count read indexes word i with i = 1 set in each branch */
+/* matching construct: the index i is 1 in both branches; written as a constant offset the reads differ */
 int ADXF_GetPtStat(int ptid)
 {
     AdxfPtInfo *ptinfo;

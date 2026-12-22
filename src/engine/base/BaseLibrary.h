@@ -73,20 +73,6 @@ typedef void (*igMetaObjectCallback)();
 
 #include "dw4/attrs/igObjectList.h"
 
-/* The lists core still declares as flat structs, as the kit's typed lists. */
-typedef Gap::Core::igTObjectList<igMetaObject> MetaObjectList;
-typedef Gap::Core::igTObjectList<MetaObjectList> MetaObjectListList;
-class StringRefList : public Gap::Core::igTDataList<igStringRef> {
-    typedef Gap::Core::igTDataList<igStringRef> Parent;
-public:
-    inline int sortedFind(igStringRef string) const { return Parent::sortedFind(string); }
-    inline int sortedAdd(igStringRef string) {
-        retainString(string.p);
-        return Parent::sortedAdd(string);
-    }
-};
-typedef Gap::Core::igTObjectList<StringRefList> StringRefListList;
-
 extern "C" {
 void BaseLibrary_MarkRegistered(void);
 igMetaObject *igOptBase_GetPublishedMetaObject(void);
@@ -135,15 +121,7 @@ bool defaultApplySceneInfo(igSceneInfo *sceneInfo, igOptBase *opt);
 }
 }
 
-/* New instances of the classes core still declares as flat structs; their conversion gives them _instantiateRef. */
-static inline MetaObjectList *instantiateMetaObjectList() {
-    igTypeWrapper<MetaObjectList> type = igTypeWrapper<MetaObjectList>();
-    return (MetaObjectList *)Gap::Core::igMetaObjectList::_instantiateFromPool(0);
-}
-static inline StringRefList *instantiateStringRefList() {
-    igTypeWrapper<StringRefList> type = igTypeWrapper<StringRefList>();
-    return (StringRefList *)Gap::Core::igStringRefList::_instantiateFromPool(0);
-}
+/* A new igStringObj, a class core still declares as a flat struct; its conversion gives it _instantiateRef. */
 static inline igStringObj *instantiateStringObj() {
     igTypeWrapper<igStringObj> type = igTypeWrapper<igStringObj>();
     return (igStringObj *)igStringObj_Create(0);

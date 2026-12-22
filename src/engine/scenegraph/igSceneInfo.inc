@@ -34,20 +34,11 @@ void igSceneInfo_AppendCameraPaths(Gap::Sg::igSceneInfo *info, Gap::Sg::igNode *
             }
         }
         if (node->isOfType(Gap::Sg::igCamera::getClassMeta())) {
-            igSmartPointer<Gap::Sg::igGraphPath> cameraPath(Gap::Sg::igGraphPath::_instantiateFromPool(info->getMemoryPool()));
+            igSmartPointer<Gap::Sg::igGraphPath> cameraPath = Gap::Sg::igGraphPath::_instantiateRefFromPool(info->getMemoryPool());
             cameraPath->configure(path);
             info->_cameras->append(cameraPath);
         }
     }
-}
-
-igSmartPointer<igObject> *igSmartPointer_igGraphPath_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
 }
 
 namespace Gap {
@@ -57,14 +48,14 @@ void igSceneInfo::updateCameraList()
 {
     _cameras = igGraphPathList::_instantiateFromPool(getMemoryPool());
     _cameras->release();
-    igSmartPointer<igGraphPath> path(igGraphPath::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igGraphPath> path = igGraphPath::_instantiateRefFromPool(getMemoryPool());
     path->configure(_sceneGraph);
     igSceneInfo_AppendCameraPaths(this, _sceneGraph, path);
 }
 
 void igSceneInfo::updateAnimationTime()
 {
-    igSmartPointer<igDirectory> directory(igDirectory::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igDirectory> directory = igDirectory::_instantiateRefFromPool(getMemoryPool());
     directory->addObject(_sceneGraph, 0, 0);
     updateAnimationTime(directory);
 }

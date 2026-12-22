@@ -1,9 +1,9 @@
 # Viewer scene-info manager
 
-`src/engine/igViewerSceneInfoManager.cpp` (unit `viewer_igViewerSceneInfoManager`, `0x460f90` up to `0x463560`, MWCC
+`src/engine/viewer/igViewerSceneInfoManager.cpp` (unit `viewer_igViewerSceneInfoManager`, `0x460f90` up to `0x463560`, MWCC
 `b52` `-O4,p -sdatathreshold 2 -inline level=8,bottomup`, exceptions off) is the Alchemy viewer's
 `igViewerSceneInfoManager`, its controller, `igViewerAction`'s call, the stubs of `igViewerStatisticsManager` and
-`igStatisticsItem`, and `g_viewerDisableFeatures`, which its static initialiser constructs.
+`igStatisticsItem`, and `disableInfoList`, which its static initialiser constructs.
 
 The manager is an `igInfoManager`: Insight hands it each `igSceneInfo` it loads (`AddInfo`), it appends the scene graph
 to `igViewerParameters._scene` and takes the scene's cameras, animation range and up vector, and every frame
@@ -13,7 +13,7 @@ parameters to the view manager and renderers, and binds the hot keys:
 
 | key or button | handler |
 | --- | --- |
-| `F` | `FitSelection`: `igViewManager_FitSelection` |
+| `F` | fits the view to the selection |
 | `D` | `PrintViewMatrix`: prints the view matrix |
 | `C` + `0xF` | `CenterSelection`: looks at the selection from where the eye is |
 | `H` + `0xC` | `CycleGuiVisibility` |

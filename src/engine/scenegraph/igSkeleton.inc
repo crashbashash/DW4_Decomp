@@ -8,8 +8,8 @@ void igSkeleton::update(igCommonTraversal *traversal, igActor *actor, const igMa
     int modifierCount;
     int i;
     int j;
-    float translation[3];
-    float combined[16];
+    igVec3f translation;
+    igMatrix44f combined(0);
 
     boneCount = ((igAnimationHierarchy *)this)->getBoneCount();
     invJoint = _invJointArray;
@@ -20,13 +20,13 @@ void igSkeleton::update(igCommonTraversal *traversal, igActor *actor, const igMa
             int parent = info->_parentIdx;
             if (parent == 0) {
                 global = &boneMatrixResultArray[i];
-                igMatrix44f_Copy(global->m, animResultArray[i].m);
+                *global = animResultArray[i];
             } else {
                 global = &boneMatrixResultArray[i];
-                igMatrix44f_MultiplyAligned(global->m, animResultArray[i].m, boneMatrixResultArray[parent].m);
+                global->multiplyAlignedPs2(animResultArray[i], boneMatrixResultArray[parent]);
             }
             if (info->_bmIdx != -1) {
-                igMatrix44f_MultiplyAligned(blendMatrixResultArray[info->_bmIdx].m, invJoint->m, global->m);
+                blendMatrixResultArray[info->_bmIdx].multiplyAlignedPs2(*invJoint, *global);
                 invJoint++;
             }
         }
@@ -38,7 +38,7 @@ void igSkeleton::update(igCommonTraversal *traversal, igActor *actor, const igMa
         igMatrix44f *global;
         info = _boneInfoList->get(i);
         offset = i << 6;
-        igMatrix44f_Copy(combined, (const float *)((char *)animResultArray + offset));
+        combined = *(const igMatrix44f *)((char *)animResultArray + offset);
         for (j = 0; j < modifierCount; j++) {
             igAnimationModifier *modifier = modifierList->getArray()[j];
             if (i == modifier->_boneIndex) {
@@ -47,28 +47,28 @@ void igSkeleton::update(igCommonTraversal *traversal, igActor *actor, const igMa
                 ((igTransformUpdateView *)transform)->update(((igCommonTraversalDispatchView *)traversal)->getTime());
                 source = modifier->getTransform()->getMatrix();
                 if (modifier->_type == igAnimationModifier::kOverride) {
-                    igMatrix44f_Copy(combined, source->m);
+                    combined = *source;
                 }
                 if (modifier->_type == igAnimationModifier::kOverrideOrientation) {
-                    igMatrix44f_GetTranslation(combined, translation);
-                    igMatrix44f_Copy(combined, source->m);
-                    igMatrix44f_SetTranslation(combined, translation);
+                    combined.getTranslation(translation);
+                    combined = *source;
+                    combined.setTranslation(translation);
                 } else if (modifier->_type == igAnimationModifier::kPre) {
-                    igMatrix44f_PreMultiply(combined, source->m);
+                    combined.multiply(*source);
                 } else if (modifier->_type == igAnimationModifier::kPost) {
-                    igMatrix44f_Multiply(combined, combined, source->m);
+                    combined.multiply(combined, *source);
                 }
             }
         }
         if (info->_parentIdx != 0) {
             global = (igMatrix44f *)((char *)boneMatrixResultArray + offset);
-            igMatrix44f_Multiply(global->m, combined, boneMatrixResultArray[info->_parentIdx].m);
+            global->multiply(combined, boneMatrixResultArray[info->_parentIdx]);
         } else {
             global = (igMatrix44f *)((char *)boneMatrixResultArray + offset);
-            igMatrix44f_Copy(global->m, combined);
+            *global = combined;
         }
         if (info->_bmIdx != -1) {
-            igMatrix44f_Multiply(blendMatrixResultArray[info->_bmIdx].m, invJoint->m, global->m);
+            blendMatrixResultArray[info->_bmIdx].multiply(*invJoint, *global);
             invJoint++;
         }
     }

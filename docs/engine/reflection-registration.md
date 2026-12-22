@@ -85,7 +85,7 @@ retaining append at `2ead30` preserve the original tail-call behavior.
 Internal field-pointer storage is accessed at buffer +8 / count +12. The matching
 view deliberately does not use the generated reflected `igMetaFieldList` type,
 whose declared member positions differ. These are observed ABI positions; the
-internal container is now identified as reflection class `__internalObjectList`
+internal container is the reflection class `__internalObjectList`
 through its original metadata constructor/factory chain; see
 [metadata bootstrap](metadata-bootstrap.md). This does not establish an original
 C++ declaration for that type.
@@ -187,28 +187,10 @@ out where their address is taken.
   A kept function whose file-local types live in its own `.inc`, or a reference to a function no header
   declares (the run lists them), cannot compile there.
 
-## Validation and remaining work
+## Related
 
-Run from the repository root:
-
-```sh
-python3 testing/test_lua_engine_dependencies.py
-make check
-make typed-check
-make link
-```
-
-
-Three new reviewed callback roots link Work registration, field addition and
-vtable lookup to their actual literal argument sites. Independent retail argument
-and table checks validate those roots; the inventory does not invent direct
-and table checks validate those roots; the inventory does not invent direct
-edges for generic indirect calls. Original base/type/vtable/field factories,
-callback vectors, allocation, system/profile and interner primitives remain open.
-Other messenger class schemas, concrete memory/array fields, full instance
-composition and gameplay receivers remain required work. Full Lua-dependent engine
-completion is not claimed.
-
+Three reviewed callback roots link Work registration, field addition and vtable lookup to their literal argument
+sites; `testing/test_lua_engine_dependencies.py` checks them.
 [Object storage](object-storage.md) covers encoded lookup and the
 allocation/free wrappers, [concrete factories](field-factories.md) the Work descriptor
 factories, initializer chains and default hooks, and

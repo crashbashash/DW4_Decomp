@@ -25,94 +25,39 @@ FontNameList g_statusLayoutFontNames = { { "font030", "font031", "font032", "fon
 FontNameList g_shopLayoutFontNames = { { "font030", "font031", "font032", "font033", "font034", "font035", "font036", "font037", "font038", "font039", "font060", "font061", "font000", "font001", "font010", "font011", "font040", "font041", "font042", "font043", "font044", "font045", "font046", "font047", "font048", "font049", "font070", "font071", 0 } };
 }
 
-static inline StringPool *SharedStringPool() {
-    if (g_stringPool == 0) {
-        StringPool *pool = (StringPool *)StringPool_Allocate(0x10);
-        if (pool != 0) pool = StringPool_Construct(pool);
-        g_stringPool = pool;
-    }
-    return g_stringPool;
-}
-
-/* Drops one reference to a pooled string token (reference count at p[-1], chunk header at p[-2]). */
-static inline void ReleaseToken(int *p) {
-    if (p != 0) {
-        int *header = p - 2;
-        int refs = p[-1] - 1;
-        p[-1] = refs;
-        if (refs == 0) StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-    }
-}
-
-/* Owning stack reference to a pooled string token: releases it on scope exit; Set() drops the held
- * token for a new one. */
-class StringRef {
-public:
-    int *p;
-    char *const *ref() const { return (char *const *)&p; }
-    StringRef(int *s) : p(s) {}
-    ~StringRef() { if (p) { int *h = (int *)p - 2; int r = ((int *)p)[-1] - 1; ((int *)p)[-1] = r; if (r == 0) StringChunk_ReleaseHeader((StringChunk *)*h, (StringTokenHeader *)h); } }
-    void Set(int *t) { int *cur = p; ReleaseToken(cur); p = t; }
-};
-
-/* The pooled copy of `text` (null for null), creating the string pool on first use. */
-static inline int *InternString(const char *text) {
-    if (text == 0) return 0;
-    return (int *)StringPool_Intern(SharedStringPool(), text);
-}
-
-/* InternString for a text that is never null. */
-static inline int *InternLiteral(const char *text) {
-    return (int *)StringPool_Intern(SharedStringPool(), text);
-}
-
-/* Appends the pooled copy of `text` to a string list, which takes its own reference. */
-static inline void AppendInterned(const int &list, const char *text) {
-    StringRef held(InternString(text));
-    StringList_AppendRetained((igStringRefList *)(list), held.ref());
-}
-
-/* Empties a string list: every slot is pointed at the pooled empty string, releasing the string it
- * held. */
-static inline void ClearStringList(igStringRefList *list) {
-    int count = list->_count;
-    for (int i = 0; i < count; i++) {
-        int **slot = &((int **)list->_data)[i];
-        int *blank = (int *)StringPool_Intern(SharedStringPool(), 0);
-        ReleaseToken(*slot);
-        *slot = blank;
-    }
-    list->_count = 0;
-}
-
 /* Shared title update: st0 0 runs the title's Setup, 2 plays the queued closes and asks the children
  * to close, 3 waits for the close to finish and ends the run. */
-extern "C" void beNDMWWindowTitle_Update(beNDMWWindowTitle *self) {
-    switch (self->_st0) {
+namespace Gap {
+namespace Bec {
+
+void beNDMWWindowTitle::update() {
+    switch (_st0) {
     case 0:
-        ((beNDMWWindowSetupDispatchView *)self)->Setup();
-        self->_st0 = self->_st0 + 1;
-        self->_st3 = 0;
-        self->_st2 = 0;
-        self->_st1 = 0;
+        ((beNDMWWindowSetupDispatchView *)this)->Setup();
+        _st0 = _st0 + 1;
+        _st3 = 0;
+        _st2 = 0;
+        _st1 = 0;
         break;
     case 1:
         break;
     case 2:
-        beNDMWWindow_PlayQueuedModelClose((beNDMWWindow *)self);
-        beNDMWWindow_ClearQueuedText((beNDMWWindow *)self);
-        beNDMWWindow_RequestChildrenClose((beNDMWWindow *)self);
-        self->_st0 = self->_st0 + 1;
-        self->_st3 = 0;
-        self->_st2 = 0;
-        self->_st1 = 0;
+        beNDMWWindow_PlayQueuedModelClose((::beNDMWWindow *)this);
+        beNDMWWindow_ClearQueuedText((::beNDMWWindow *)this);
+        beNDMWWindow_RequestChildrenClose((::beNDMWWindow *)this);
+        _st0 = _st0 + 1;
+        _st3 = 0;
+        _st2 = 0;
+        _st1 = 0;
         break;
     case 3:
-        if (beNDMWWindow_PollCloseComplete((beNDMWWindow *)self) != 0) {
-            self->_isRun = 0;
+        if (beNDMWWindow_PollCloseComplete((::beNDMWWindow *)this) != 0) {
+            _isRun = 0;
         }
         break;
     }
+}
+}
 }
 
 /* Status background: the back plate and the background clear. */
@@ -126,30 +71,30 @@ extern "C" void beNDMWStatusTitle00_Setup(beNDMWStatusTitle00 *self) {
  * font061) for closing, fills the STWINFONT02/04/06 header and value texts with a blank, runs
  * txt_status.lua call 3, then shows the status layout (entry code 0) or the shop layout. */
 extern "C" void beNDMWStatusTitle01_Setup(beNDMWStatusTitle01 *self) {
-    AppendInterned(self->_textCloseTypeList, "STWINFONT06");
-    AppendInterned(self->_textCloseNameList, "font030");
-    AppendInterned(self->_textCloseTypeList, "STWINFONT06");
-    AppendInterned(self->_textCloseNameList, "font031");
-    AppendInterned(self->_textCloseTypeList, "STWINFONT06");
-    AppendInterned(self->_textCloseNameList, "font032");
-    AppendInterned(self->_textCloseTypeList, "STWINFONT06");
-    AppendInterned(self->_textCloseNameList, "font033");
-    AppendInterned(self->_textCloseTypeList, "STWINFONT06");
-    AppendInterned(self->_textCloseNameList, "font034");
-    AppendInterned(self->_textCloseTypeList, "STWINFONT06");
-    AppendInterned(self->_textCloseNameList, "font035");
-    AppendInterned(self->_textCloseTypeList, "STWINFONT06");
-    AppendInterned(self->_textCloseNameList, "font036");
-    AppendInterned(self->_textCloseTypeList, "STWINFONT06");
-    AppendInterned(self->_textCloseNameList, "font037");
-    AppendInterned(self->_textCloseTypeList, "STWINFONT06");
-    AppendInterned(self->_textCloseNameList, "font038");
-    AppendInterned(self->_textCloseTypeList, "STWINFONT06");
-    AppendInterned(self->_textCloseNameList, "font039");
-    AppendInterned(self->_textCloseTypeList, "STWINFONT06");
-    AppendInterned(self->_textCloseNameList, "font060");
-    AppendInterned(self->_textCloseTypeList, "STWINFONT06");
-    AppendInterned(self->_textCloseNameList, "font061");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT06");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font030");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT06");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font031");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT06");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font032");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT06");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font033");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT06");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font034");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT06");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font035");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT06");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font036");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT06");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font037");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT06");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font038");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT06");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font039");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT06");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font060");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT06");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font061");
     beNDMWWindow_QueueText((beNDMWWindow *)self, "STWINFONT02", "font000", " ", "LEFT");
     beNDMWWindow_QueueText((beNDMWWindow *)self, "STWINFONT04", "font000", " ", "CENTER");
     beNDMWWindow_QueueText((beNDMWWindow *)self, "STWINFONT04", "font001", " ", "LEFT");
@@ -186,9 +131,9 @@ extern "C" void beNDMWStatusTitle01_ShowDigimonFace(beNDMWWindow *self) {
     igObject *player;
 
     beNDMWWindow_PlayQueuedModelClose(self);
-    ClearStringList((igStringRefList *)self->_modelCloseInfoNameList);
+    ((Gap::Core::igStringRefList *)self->_modelCloseInfoNameList)->removeAll();
     ((igIntList *)self->_modelCloseRamNoList)->_count = 0;
-    ClearStringList((igStringRefList *)self->_modelCloseSeqNameList);
+    ((Gap::Core::igStringRefList *)self->_modelCloseSeqNameList)->removeAll();
     beMessenger_SelectGroup((beMessenger *)self->_messenger, "SUBWND");
     beMessenger_AppendInt((beMessenger *)self->_messenger, self->_playerNo);
     beMessenger_DispatchSelected((beMessenger *)self->_messenger, "UPDATE");
@@ -197,25 +142,25 @@ extern "C" void beNDMWStatusTitle01_ShowDigimonFace(beNDMWWindow *self) {
     beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETPLAYER");
     player = beMessenger_GetObject((beMessenger *)self->_messenger, 0);
     {
-        StringRef sequence(0);
+        igStringRef sequence;
         digimonNo = igProperty_GetRecord(player, "DIGIMONNO")->_data;
         switch (digimonNo) {
-        default: sequence.Set(InternLiteral("SQ_agumonOPEN")); break;
-        case 1:  sequence.Set(InternLiteral("SQ_vmonOPEN")); break;
-        case 2:  sequence.Set(InternLiteral("SQ_girumonOPEN")); break;
-        case 3:  sequence.Set(InternLiteral("SQ_dorumonOPEN")); break;
-        case 4:  sequence.Set(InternLiteral("SQ_weregaruOPEN")); break;
-        case 5:  sequence.Set(InternLiteral("SQ_hekabutOPEN")); break;
-        case 6:  sequence.Set(InternLiteral("SQ_wargreyOPEN")); break;
-        case 7:  sequence.Set(InternLiteral("SQ_angelrOPEN")); break;
-        case 8:  sequence.Set(InternLiteral("SQ_beelzebOPEN")); break;
-        case 9:  sequence.Set(InternLiteral("SQ_alphaOPEN")); break;
-        case 10: sequence.Set(InternLiteral("SQ_bwargreyOPEN")); break;
-        case 11: sequence.Set(InternLiteral("SQ_impdrafmOPEN")); break;
-        case 12: sequence.Set(InternLiteral("SQ_impdrapmOPEN")); break;
-        case 13: sequence.Set(InternLiteral("SQ_metalgaruOPEN")); break;
-        case 14: sequence.Set(InternLiteral("SQ_dukecrimOPEN")); break;
-        case 15: sequence.Set(InternLiteral("SQ_susanooOPEN")); break;
+        default: sequence = "SQ_agumonOPEN"; break;
+        case 1:  sequence = "SQ_vmonOPEN"; break;
+        case 2:  sequence = "SQ_girumonOPEN"; break;
+        case 3:  sequence = "SQ_dorumonOPEN"; break;
+        case 4:  sequence = "SQ_weregaruOPEN"; break;
+        case 5:  sequence = "SQ_hekabutOPEN"; break;
+        case 6:  sequence = "SQ_wargreyOPEN"; break;
+        case 7:  sequence = "SQ_angelrOPEN"; break;
+        case 8:  sequence = "SQ_beelzebOPEN"; break;
+        case 9:  sequence = "SQ_alphaOPEN"; break;
+        case 10: sequence = "SQ_bwargreyOPEN"; break;
+        case 11: sequence = "SQ_impdrafmOPEN"; break;
+        case 12: sequence = "SQ_impdrapmOPEN"; break;
+        case 13: sequence = "SQ_metalgaruOPEN"; break;
+        case 14: sequence = "SQ_dukecrimOPEN"; break;
+        case 15: sequence = "SQ_susanooOPEN"; break;
         }
         position[2] = 0.0f;
         position[0] = -410.0f;
@@ -286,12 +231,12 @@ extern "C" void beNDMWStatusTitle02_Setup(beNDMWStatusTitle02 *self) {
  * Cancel) for closing and runs txt_status.lua call 0, which fills them. */
 extern "C" void beNDMWStatusTitle03_Setup(beNDMWStatusTitle03 *self) {
     beNDMWWindow_PresentModelAtOrigin((beNDMWWindow *)self, "i_staccount", 0, "SQ_OPEN", "SQ_CLOSE");
-    AppendInterned(self->_textCloseTypeList, "STWINFONT34");
-    AppendInterned(self->_textCloseNameList, "font000");
-    AppendInterned(self->_textCloseTypeList, "STWINFONT34");
-    AppendInterned(self->_textCloseNameList, "font001");
-    AppendInterned(self->_textCloseTypeList, "STWINFONT34");
-    AppendInterned(self->_textCloseNameList, "font002");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT34");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font000");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT34");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font001");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT34");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font002");
     beNDMWWindow_RunMessageScript((beNDMWWindow *)self, "txt_status.lua", 0);
 }
 
@@ -311,8 +256,8 @@ extern "C" void beNDMWStatusTitle03_SetCancelPromptEnabled(beNDMWStatusTitle03 *
  * window's entry code as the call number. */
 extern "C" void beNDMWStatusTitle04_Setup(beNDMWStatusTitle04 *self) {
     beNDMWWindow_PresentModelAtOrigin((beNDMWWindow *)self, "i_sttitle", 0, "SQ_OPEN", "SQ_CLOSE");
-    AppendInterned(self->_textCloseTypeList, "STWINFONT12");
-    AppendInterned(self->_textCloseNameList, "font000");
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append("STWINFONT12");
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append("font000");
     beNDMWWindow_RunMessageScript((beNDMWWindow *)self, "txt_status.lua", self->_entCode);
 }
 
@@ -322,6 +267,5 @@ extern "C" int beNDMWStatusTitle03_GetMeta(void) { return (int)g_beNDMWStatusTit
 extern "C" int beNDMWStatusTitle02_GetMeta(void) { return (int)g_beNDMWStatusTitle02_metaObject; }
 extern "C" int beNDMWStatusTitle01_GetMeta(void) { return (int)g_beNDMWStatusTitle01_metaObject; }
 extern "C" int beNDMWStatusTitle00_GetMeta(void) { return (int)g_beNDMWStatusTitle00_metaObject; }
-extern "C" int beNDMWWindowTitle_GetMeta(void) { return (int)g_beNDMWWindowTitle_metaObject; }
 
 #pragma pop

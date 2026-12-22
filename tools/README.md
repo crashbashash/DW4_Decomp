@@ -1,6 +1,6 @@
 # `tools/`: the matching build and its helpers
 
-Run everything from the repository root. The Makefile calls the build tools; the rest are used while recovering functions. Analysis, capture and evidence scripts live in [`scripts/`](../scripts/README.md), and regression tests of these tools sit beside them as `test_*.py`.
+Run everything from the repository root. The Makefile calls the build tools; the rest help to change matched source without losing the match. Analysis, capture and evidence scripts live in [`scripts/`](../scripts/README.md), and regression tests of these tools sit beside them as `test_*.py`.
 
 ## Build and verification
 
@@ -37,6 +37,9 @@ Run everything from the repository root. The Makefile calls the build tools; the
 | [`target_asm.py`](target_asm.py) | objdiff target assembly: the retail words of a function with their relocations restored (`.reloc` + masked `.word`) |
 | [`eegcc_compile.py`](eegcc_compile.py) | compile one C file with the Sony EE GCC 2.96 (`-S` then the sibling `ee-as`, with the symbol table repaired for GNU ld); used for the Sony-built library units |
 | [`kpatch.py`](kpatch.py) | build libkernl's kernel patches from `src/sony/libkernl/kpatch/` (`config/SLUS-20836/kernel-patches.tsv`): owner profile, linked at the run address, written to `build/<GAMEID>/kpatch/<name>.inc` for the owner file's array; `cc.py` runs it for a source that includes one |
+| [`exceptions.py`](exceptions.py) | find the retail C++ exception index records → `config/SLUS-20836/exceptions.txt` |
+| [`sourceapprovals.py`](sourceapprovals.py) | the owner's approvals of inline `asm` and `volatile` (`config/source-approvals.tsv`); `--list` shows the uses without one |
+| [`extract_iso.py`](extract_iso.py) | extract the files of your disc image for the analysis scripts |
 | [`unitobjects.py`](unitobjects.py) | Explicit ownership of additional functions emitted by a compiler unit |
 | [`regions.py`](regions.py) | read config/SLUS-20836/regions.tsv, the record of what each part of the image is |
 | [`check_regions.py`](check_regions.py) | test that table against the retail image |
@@ -56,8 +59,35 @@ Run everything from the repository root. The Makefile calls the build tools; the
 | [`apply_data_names.py`](apply_data_names.py) | apply `config/SLUS-20836/data-names.tsv` to the matched C sources |
 | [`place_named.py`](place_named.py) | move named units out of `src/` root into their module folder |
 | [`merge_units.py`](merge_units.py) | fold per-function unit files into one translation unit |
+| [`memberize.py`](memberize.py) | rewrite free `<Class>_<Method>` functions and class data as members of their class ([member conversion](../docs/build-system.md#member-conversion)) |
+| [`classconv.py`](classconv.py) | convert one batch of flat classes to `Gap::<Library>::` classes from a spec file |
+| [`cxxscope.py`](cxxscope.py) | the one spelling of a converted class's out-of-line definitions, for the two tools above |
+| [`releaseconv.py`](releaseconv.py) | write open-coded reference counting as the kit's `igObject::ref()`/`release()` |
+| [`declarations.py`](declarations.py) | where the C symbols are declared, and whether each declaration states the real type ([rules](../docs/engine/debt-ratchet.md#declarations)) |
 
-## Drafting and matching (m2c, permuter, near-miss repair)
+## Keeping a function matched while its source changes
+
+For a function that differs after its source was changed, or that another compiler profile no longer reproduces.
+The method is in [understanding a resisting shape](../docs/engine/understanding-shapes.md); the register-allocation
+tools are in [`dispatcher/`](dispatcher/README.md).
+
+| Tool | Purpose |
+| --- | --- |
+| [`notes_for.py`](notes_for.py) | print everything already written about one function or datum, by symbol or address: its check category, profile row, unit-objects role and other config rows, the comments and pragmas at its definition, and every document line naming it (an understanding-shapes line labelled with its lever); run before attacking a function |
+| [`levers.py`](levers.py) | the "Causes found" of `docs/engine/understanding-shapes.md` as `data/levers.jsonl` (generated: `--write` after editing the document, `--check` in `make hygiene`); `--symptom "<diff in machine terms>"` ranks the entries sharing it, `--section`, `--id`, and `--format prompt` for a block to hand to an agent |
+| [`pack.py`](pack.py) | a function's context pack: the unit as the compiler sees it with every other body elided (`{ /* body elided: N B, STATUS */ }`), plus the header declarations the kept code uses, written to `build/packs/<function>/`; optional `--notes-dir` and `--near-misses`; pack.md also carries the function's retail assembly (from `asm/`), the callees no visible declaration names, and with a repeatable `--ref-dir DIR` the paths and line numbers of files mentioning the function |
+| [`region_board.py`](region_board.py) | per-0x100-byte scoreboard of one function of a candidate unit against retail; `--record <label>` keeps the best draft per region in `build/regions/<function>/board.json` (`--board-dir`), `--show <function>` prints it |
+| [`frameslots.py`](frameslots.py) | compare one function's stack frame with retail's: frame size, saved registers, every slot's offset, width, address-taken flag and first use, paired through the aligned instructions; candidate slots named from b52's `-g` records |
+| [`residual_census.py`](residual_census.py) | mask a candidate's residual hunks (or a retail window, or the call sequence) into a signature and list the matched functions whose retail code has it, with their `file:line` and, under `--lines`, the source lines behind the window |
+| [`listing.py`](listing.py) | the instruction listings and MWCC `-g` (DWARF 1) records the two tools above share |
+| [`cxx_sweep.py`](cxx_sweep.py) | search honest respellings of one C or C++ function (declaration order, scopes, statement order, loop tests, temporaries, loop forms, inline helpers), scored by the oracle standalone or inside a whole-file unit; refuses dead code, new `&x`, `volatile`, `asm` and byte-forcing casts |
+| [`permuter_one.py`](permuter_one.py) | turn one function into a decomp-permuter project and run it |
+| [`perm_refine.py`](perm_refine.py) | search a permuter project in rounds that build on each other, merge the small changes of near-best outputs, and refuse candidates that lose the target's calls or stores |
+
+## Drafting functions that have no source
+
+Every function of this version has its source, so nothing in the build calls these. They draft and repair C for a
+function that has none, as in another version of the game ([drafting with m2c](../docs/engine/m2c-bulk.md)).
 
 | Tool | Purpose |
 | --- | --- |
@@ -71,23 +101,12 @@ Run everything from the repository root. The Makefile calls the build tools; the
 | [`m2c_typed_fields.py`](m2c_typed_fields.py) | m2c_typed_fields.py DRAFT.c [--only VAR,...] - retype raw offset accesses of an m2c draft as struct fields |
 | [`automatch.py`](automatch.py) | bulk-decompile the idiomatic shapes, and let verification decide |
 | [`autofix.py`](autofix.py) | iteratively repair m2c drafts MWCC rejects, using the compiler's |
-| [`args_search.py`](args_search.py) | restore the call arguments m2c drops, over the near-miss tier |
-| [`flag_sweep.py`](flag_sweep.py) | retry every near-miss draft under other MWCC optimisation flags |
+| [`args_search.py`](args_search.py) | restore the call arguments m2c drops |
 | [`perm_fixed.py`](perm_fixed.py) | permute the drafts that only became compilable after the compile-repair pass (`autofix.py`) |
-| [`permuter_one.py`](permuter_one.py) | turn one function into a decomp-permuter project and run it |
-| [`perm_refine.py`](perm_refine.py) | search a permuter project in rounds that build on each other, merge the small changes of near-best outputs, and refuse candidates that lose the target's calls or stores |
-| [`cxx_sweep.py`](cxx_sweep.py) | search honest respellings of one C or C++ function (declaration order, scopes, statement order, loop tests, temporaries, loop forms, inline helpers), scored by the oracle standalone or inside a whole-file unit; refuses dead code, new `&x`, `volatile`, `asm` and byte-forcing casts |
-| [`restore_dropped_args.py`](restore_dropped_args.py) | recover m2c's dropped/gap call parameters (M7 near-miss tier) |
-| [`retype_struct_member.py`](retype_struct_member.py) | bank the near-miss tier's mechanical source shapes |
+| [`restore_dropped_args.py`](restore_dropped_args.py) | recover m2c's dropped or skipped call parameters |
+| [`retype_struct_member.py`](retype_struct_member.py) | apply mechanical source shapes to drafts that nearly match |
 | [`scan_near.py`](scan_near.py) | compile every unmatched build/m2c draft, record its instruction diff |
-| [`queue_diag.py`](queue_diag.py) | cluster the unmatched queue by *why* each function misses |
-| [`notes_for.py`](notes_for.py) | print everything already written about one function or datum, by symbol or address: its check category, profile row, unit-objects role and other config rows, the comments and pragmas at its definition, and every document line naming it (an understanding-shapes line labelled with its lever); run before attacking a function |
-| [`pack.py`](pack.py) | a function's context pack: the unit as the compiler sees it with every other body elided (`{ /* body elided: N B, STATUS */ }`), plus the header declarations the kept code uses, written to `build/packs/<function>/`; optional `--notes-dir` and `--near-misses`; pack.md also carries the function's retail assembly (from `asm/`), the callees no visible declaration names, and with a repeatable `--ref-dir DIR` the paths and line numbers of files mentioning the function |
-| [`region_board.py`](region_board.py) | per-0x100-byte scoreboard of one function of a candidate unit against retail; `--record <label>` keeps the best draft per region in `build/regions/<function>/board.json` (`--board-dir`), `--show <function>` prints it |
-| [`levers.py`](levers.py) | the "Causes found" of `docs/engine/understanding-shapes.md` as `data/levers.jsonl` (generated: `--write` after editing the document, `--check` in `make hygiene`); `--symptom "<diff in machine terms>"` ranks the entries sharing it, `--section`, `--id`, and `--format prompt` for a block to hand to an agent |
-| [`frameslots.py`](frameslots.py) | compare one function's stack frame with retail's: frame size, saved registers, every slot's offset, width, address-taken flag and first use, paired through the aligned instructions; candidate slots named from b52's `-g` records |
-| [`residual_census.py`](residual_census.py) | mask a candidate's residual hunks (or a retail window, or the call sequence) into a signature and list the matched functions whose retail code has it, with their `file:line` and, under `--lines`, the source lines behind the window |
-| [`listing.py`](listing.py) | the instruction listings and MWCC `-g` (DWARF 1) records the two tools above share |
+| [`queue_diag.py`](queue_diag.py) | cluster the drafts by *why* each one misses |
 | [`asm_body_gen.py`](asm_body_gen.py) | emit a function as an MWCC `asm` body from the retail bytes, for local study (asm bodies are not committed) |
 | [`guard_b_gen.py`](guard_b_gen.py) | emit the 76-byte 'guard variant B' accessor as C++ |
 | [`register_gen.py`](register_gen.py) | emit the `<Class>_Register` registrars from the retail assembly |
@@ -96,6 +115,7 @@ Run everything from the repository root. The Makefile calls the build tools; the
 | [`getvtable_ptr_gen.py`](getvtable_ptr_gen.py) | getvtable_ptr_gen.py [--out DIR] [--search] NAME... - stack-object `*_GetVTable` accessors with pointer locals |
 | [`getvtable_stack_gen.py`](getvtable_stack_gen.py) | emit the stack-object `*_GetVTable` accessors as C |
 | [`getvtable_union_conv.py`](getvtable_union_conv.py) | getvtable_union_conv.py DRAFT NAME SIZE |
+| [`flag_sweep.py`](flag_sweep.py) | compile the drafts of `build/m2c` under other MWCC optimisation flags |
 
 ## Targets and platform images
 
@@ -107,11 +127,12 @@ Run everything from the repository root. The Makefile calls the build tools; the
 
 ## Tests
 
-`test_regions.py`, `test_debt_readability.py`, `test_function_extents.py`, `test_multiple_jump_tables.py`, `test_permuter_paths.py`, `test_perm_refine.py`, `test_build_options.py`, `test_definitions.py`, `test_asm_body_counting.py`, `test_asmsources.py`, `test_gcc_asm_functions.py`, `test_target_asm.py`, `test_whole_file_units.py`, `test_data_only_units.py`, `test_srctext.py`, `test_verify_cache.py`, `test_elf_tables.py`, `test_cxx_sweep.py`, `test_unitcompilers.py`, `test_unitobject_metadata.py`, `test_unitobjects.py`, `test_verify_relocations.py`, `test_listing.py`, `test_kpatch.py`, `test_apply_names.py`
+The `test_*.py` files beside the tools: `python3 -m unittest discover -s tools -p 'test_*.py'`.
 
 ## Subfolders
 
-- `permuter/`: per-function decomp-permuter projects written by `permuter_one.py`.
+- `permuter/`: the decomp-permuter harness and two example projects ([README](permuter/README.md)).
+- `dispatcher/`: tools that trace and replay MWCC's register allocation ([README](dispatcher/README.md)).
 - `mwcc_irdump/`: the b52 compiler's optimizer IR dump (`make_dump_compiler.py` writes a copy with the dump switched
   on, outside the repository; `dump.py` compiles a file with it; `ph.py` reads the log) and gdb scripts that read IR
   node flags and the comparisons common-subexpression elimination rejects

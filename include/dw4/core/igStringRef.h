@@ -49,9 +49,14 @@ struct igStringRef {
         p = interned;
     }
     igStringRef(const igStringRef &other) : p(other.p) { retainString(p); }
-    /* Written compactly: MWCC's bottom-up inliner weighs an inline's size, and retail inlines this two base
-     * destructors deep (igObjectRefArrayMetaField's vtable probe releases _poolName and _fieldName inline). */
-    ~igStringRef() {
+    ~igStringRef() { release(); }
+    void ref() const {
+        if (p != 0) {
+            StringTokenHeader *header = (StringTokenHeader *)p - 1;
+            header->refCount = header->refCount + 1;
+        }
+    }
+    void release() const {
         if (p != 0) {
             StringTokenHeader *header = (StringTokenHeader *)p - 1;
             if (--header->refCount == 0) {
@@ -75,8 +80,6 @@ struct igStringRef {
     /* The order of the sorted string lists, by address. */
     bool operator<(const igStringRef &other) const { return header() < other.header(); }
     bool operator>(const igStringRef &other) const { return header() > other.header(); }
-    /* The holder as the list services take it: a pointer to the string word. */
-    char *const *ref() const { return &p; }
 
 private:
     StringTokenHeader *header() const { return (StringTokenHeader *)p - 1; }
@@ -84,8 +87,5 @@ private:
 
 /* The list read that hands out an igStringRef with a reference taken for it. */
 struct igStringRefList;
-extern "C" {
-igStringRef StringList_CopyRetained(struct igStringRefList *list, int index);
-}
 
 #endif

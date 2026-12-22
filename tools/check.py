@@ -74,8 +74,11 @@ for tools/progress.py. A unit whose exception metadata the relink cannot place
 aligned size of its `.exceptix`/`.exception` sections, which tools/linkcheck.py
 sums as the recorded orphan debt its gate allows. A complete run also commits
 data/check-data.tsv: every data span a unit compared equal to retail (`va`,
-`size`, `section`, owning `unit`, that unit's `category`), the data figure
-tools/datamap.py and tools/progress.py read.
+`size`, `section`, owning `unit`, that unit's `category`, the section's
+`align`ment), the data figure tools/datamap.py and tools/progress.py read. The
+spans are the units' data, the exception records and tables of the functions
+they place, their static-initializer table entries and the pool entries their
+literals are read at.
 
 A data-only unit (docs/engine/emitted-functions.md, "Data-only units": a file
 the retail linker kept the data of and none of its functions) has no function
@@ -214,6 +217,27 @@ def assemble_s(src, out=None):
     if words is None:
         return None, "no .text"
     return words, None
+
+
+DATA_LINE = re.compile(r"^MATCH (?:data (\S+)|(jump table)|exception (index|table) \((.+)\)|(static-initializer table entry)|(literal))"
+                       r" 0x([0-9a-f]+) (\d+)B align (\d+)$")
+
+
+def report_data(report, duplicates=()):
+    """[[section, address, size, alignment]] of the data a verify report compared equal to retail: a whole-file
+    unit's data sections (named rows, anonymous data, its switch tables), a group's jump tables, the
+    static-initializer table entry, the pool entries its float and double literals are read at, and the
+    exception record and table of each function the unit places. The
+    metadata of a copy in `duplicates` belongs to the unit that places the function."""
+    out = []
+    for found in filter(None, map(DATA_LINE.match, report.splitlines())):
+        section, table, metadata, function, entry, literal, address, size, align = found.groups()
+        if function in duplicates:
+            continue
+        section = section or (table and "jump-table") or (entry and ".ctor") or literal or {
+            "index": ".exceptix", "table": ".exception"}[metadata]
+        out.append([section, int(address, 16), int(size), int(align)])
+    return out
 
 
 def tool_versions():
@@ -376,17 +400,15 @@ def main(argv=None):
     override_token = re.compile(r"\boverride=(\w+)")
     CATEGORIES = ("match", "code-only", "name-defect", "inventory-gap", "foreign-profile", "unapproved", "asm-body",
                   "assembly", "mismatch", "compile")
-    data_line = re.compile(r"^MATCH (?:data (\S+)|(jump table)) 0x([0-9a-f]+) (\d+)B$")
 
-    def data_spans(report):
-        """[[section, address, size]] of the data a unit's report compared equal to retail: a whole-file
-        unit's data sections (named rows, anonymous data, its switch tables) and a group's jump tables."""
-        return [[found.group(1) or "jump-table", int(found.group(3), 16), int(found.group(4))]
-                for found in map(data_line.match, report.splitlines()) if found]
+    def data_spans(report, va):
+        """data_spans() of the report of the unit holding `va`."""
+        group = unitobjects.group_for(va, a.unit_objects)
+        return report_data(report, {name for name, _ in group.duplicates} if group else ())
     # Every member of a whole-file unit carries its unit's data spans, the same list thousands of times over: a
     # member names its list by digest, and each distinct list is held (and sent back from a worker) once.
     unit_data = forkpool.Memo()     # name -> digest of the data_spans of its report, a key of span_lists
-    span_lists = forkpool.Memo()    # digest -> ((section, address, size), ...)
+    span_lists = forkpool.Memo()    # digest -> ((section, address, size, alignment), ...)
 
     def keep_spans(nm, spans, ref=None):
         """Record `spans` as nm's data; -> the digest naming them (`ref` when the cache gave it)."""
@@ -539,7 +561,7 @@ def main(argv=None):
             if tmp:
                 os.remove(tmp)
         kind, exc, diagnostic, override = classify(ok, report)
-        ref = keep_spans(nm, data_spans(report))
+        ref = keep_spans(nm, data_spans(report, va))
         if key and kind != "compile":
             # the category is the cached answer, so a hit reproduces the same lines
             cover_store.put("spans:" + ref, [list(span) for span in span_lists[ref]])
@@ -626,7 +648,7 @@ def main(argv=None):
                                         mwcc=a.mwcc, wibo=a.wibo, unit_flags=a.unit_flags,
                                         unit_compilers=a.unit_compilers, unit_objects=a.unit_objects, units=a.units)
         kind, _exc, diagnostic, _override = classify(ok, report)
-        found = data_spans(report)
+        found = data_spans(report, group.owner)
         if key and kind != "compile":
             cover_store.put(key, {"category": kind, "diagnostic": diagnostic, "data": found})
         return group, label, kind, diagnostic, found
@@ -670,7 +692,7 @@ def main(argv=None):
         print("data-only: %d units the retail linker kept the data of and no function, %d match "
               "(%d bytes of data; in no function count)"
               % (len(data_only), len(data_only) - len(unmatched),
-                 sum(size for kind, _d, _l, found in data_only.values() if kind == "match" for _s, _a, size in found)))
+                 sum(size for kind, _d, _l, found in data_only.values() if kind == "match" for _s, _a, size, _al in found)))
         for owner in unmatched:
             kind, diagnostic, label, _found = data_only[owner]
             if kind != "compile":       # a compile failure is listed with the others below
@@ -713,18 +735,18 @@ def main(argv=None):
             if (owner, category, ref) in owned:
                 continue
             owned.add((owner, category, ref))
-            for section, address, size in span_lists[ref]:
-                spans[(address, size)] = min(spans.get((address, size), (owner, section, category)),
-                                             (owner, section, category))
+            for section, address, size, align in span_lists[ref]:
+                spans[(address, size)] = min(spans.get((address, size), (owner, section, category, align)),
+                                             (owner, section, category, align))
         for owner, (category, _diagnostic, _label, found) in data_only.items():
-            for section, address, size in found:
-                spans[(address, size)] = min(spans.get((address, size), (owner, section, category)),
-                                             (owner, section, category))
+            for section, address, size, align in found:
+                spans[(address, size)] = min(spans.get((address, size), (owner, section, category, align)),
+                                             (owner, section, category, align))
         with open(os.path.join(ROOT, "data", "check-data.tsv"), "w") as fh:
-            fh.write("# va\tsize\tsection\tunit\tcategory — GENERATED by tools/check.py (make check) and committed; "
+            fh.write("# va\tsize\tsection\tunit\tcategory\talign — GENERATED by tools/check.py (make check) and committed; "
                      "do not edit. Read by tools/datamap.py and tools/progress.py.\n")
-            fh.writelines("%08x\t%d\t%s\t%08x\t%s\n" % (address, size, section, owner, category)
-                          for (address, size), (owner, section, category) in sorted(spans.items()))
+            fh.writelines("%08x\t%d\t%s\t%08x\t%s\t%d\n" % (address, size, section, owner, category, align)
+                          for (address, size), (owner, section, category, align) in sorted(spans.items()))
     with_record = [nm for _, _, nm, _ in cands if nm in by_name and by_name[nm] in retail_records]
     exc_counts = {status: sum(1 for nm in with_record if exc_status.get(nm) == status)
                   for status in ("ok", "missing", "differ")}

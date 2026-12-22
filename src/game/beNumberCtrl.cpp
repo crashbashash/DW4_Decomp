@@ -9,14 +9,8 @@
 #include "dw4/core/igObject.h"
 #include "dw4/support/emptyString.h"
 
-extern "C" void beNumberCtrl_Prepare(void);
-extern "C" igMetaObject *beNumberCtrl_GetInfoMeta(void);
-extern "C" void beNumberCtrl_UpdateRam(beNumberCtrl *self, beNumberCtrlInfoRam *ram);
 extern "C" void beNumberCtrl_DisplayNumber(beNumberCtrl *self, beNumberCtrlInfoRam *ram, int number, int reserved);
 extern "C" int beNumberCtrl_CalcChangeNum(beNumberCtrl *self, int difference);
-extern "C" void beNumberCtrl_OnAddRam(beNumberCtrl *self, beNumberCtrlInfoRam *ram);
-extern "C" int beNumberCtrl_OnMessage(beNumberCtrl *self, beNumberCtrlInfoRam *ram, beMessengerWork *work);
-extern "C" igMetaObject *beNumberCtrl_GetMeta(void);
 extern "C" char NUMBERCTRL_4[];
 
 /* The messages a beNumberCtrl answers, in the order of its message enum. */
@@ -35,31 +29,35 @@ static inline void setWork(beNumberCtrlInfoRam *ram, igObject *work) {
     ram->_work = (int)work;
 }
 
-void beNumberCtrl_Prepare(void)
+namespace Gap {
+namespace Bec {
+
+void beNumberCtrl::prepare()
 {
 }
 
-igMetaObject *beNumberCtrl_GetInfoMeta(void)
+igMetaObject *beNumberCtrl::getInfoMeta()
 {
-    return Gap::Bec::beNumberCtrlInfo::getClassMeta();
+    return beNumberCtrlInfo::getClassMeta();
 }
 
 /* Counts the displayed number toward the real one by the change step, one step a frame. */
-void beNumberCtrl_UpdateRam(beNumberCtrl *self, beNumberCtrlInfoRam *ram) {
+void beNumberCtrl::updateRam(beBaseInfoRam *ramArg) {
+    ::beNumberCtrlInfoRam *ram = (::beNumberCtrlInfoRam *)ramArg;
     switch (ram->_st0) {
     case 0:
     default:
         if (ram->_work == 0) {
-            igSmartPointer<beNumberCtrlInfoWork> created((beNumberCtrlInfoWork *)Gap::Bec::beNumberCtrlInfoWork::_instantiateFromPool((igMemoryPoolView *)allocatorFor(self)));
-            setWork(ram, (igObject *)created.p);
+            igSmartPointer< ::beNumberCtrlInfoWork> created((::beNumberCtrlInfoWork *)Gap::Bec::beNumberCtrlInfoWork::_instantiateFromPool((igMemoryPoolView *)allocatorFor((::beNumberCtrl *)this)));
+            setWork(ram, (::igObject *)created.p);
         }
-        ram->_st0 = ram->_st0 + 1;
+        ram->_st0++;
         ram->_st3 = 0;
         ram->_st2 = 0;
         ram->_st1 = 0;
     case 1: {
         int next;
-        beNumberCtrlInfoWork *work = (beNumberCtrlInfoWork *)ram->_work;
+        ::beNumberCtrlInfoWork *work = (::beNumberCtrlInfoWork *)ram->_work;
         if (work->_dispNum != work->_realNum) {
             next = work->_dispNum + work->_changeNum;
             if (work->_changeNum > 0) {
@@ -69,7 +67,7 @@ void beNumberCtrl_UpdateRam(beNumberCtrl *self, beNumberCtrlInfoRam *ram) {
             } else {
                 next = work->_realNum;
             }
-            beNumberCtrl_DisplayNumber(self, ram, next, 0);
+            beNumberCtrl_DisplayNumber((::beNumberCtrl *)this, ram, next, 0);
             work->_dispNum = next;
         }
         break;
@@ -79,6 +77,8 @@ void beNumberCtrl_UpdateRam(beNumberCtrl *self, beNumberCtrlInfoRam *ram) {
     case 3:
         break;
     }
+}
+}
 }
 
 /* The digit lists as the classes hold them, with their inline accessors. */
@@ -178,58 +178,61 @@ int beNumberCtrl_CalcChangeNum(beNumberCtrl *self, int difference) {
     return step;
 }
 
+namespace Gap {
+namespace Bec {
+
 /* Registers the ram with the messenger under NUMBERCTRL, by its info's name and its ram number. */
-void beNumberCtrl_OnAddRam(beNumberCtrl *self, beNumberCtrlInfoRam *ram) {
+void beNumberCtrl::onAddRam(beBaseInfoRam *ramArg) {
+    ::beNumberCtrlInfoRam *ram = (::beNumberCtrlInfoRam *)ramArg;
     int ramNo = ram->_ramNo;
-    int *name = (int *)((beNumberCtrlInfo *)ram->_parentInfo)->_name;
+    int *name = (int *)((::beNumberCtrlInfo *)ram->_parentInfo)->_name;
     name = name != 0 ? name : (int *)emptyString;
-    beMessenger_RegisterReceiver((beMessenger *)self->_messenger, (beBaseInfoRam *)ram, NUMBERCTRL_4, (const char *)name, ramNo);
+    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, NUMBERCTRL_4, (const char *)name, ramNo);
 }
 
 /* GETVALUE answers the real number; SETVALUE shows a number at once, ADDVALUE adds to the real
  * number and has the display count toward it. */
-int beNumberCtrl_OnMessage(beNumberCtrl *self, beNumberCtrlInfoRam *ram, beMessengerWork *work) {
+int beNumberCtrl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
+    ::beNumberCtrlInfoRam *ram = (::beNumberCtrlInfoRam *)ramArg;
+    ::beMessengerWork *work = (::beMessengerWork *)workArg;
     int value = work->_message;
-    beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beNumberCtrl_GetMessageEnum(), (const char *)value);
-    beNumberCtrlInfoWork *counter = (beNumberCtrlInfoWork *)ram->_work;
-    switch (beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beNumberCtrl_GetMessageEnum(), (const char *)value)) {
+    beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beNumberCtrl_GetMessageEnum(), (const char *)value);
+    ::beNumberCtrlInfoWork *counter = (::beNumberCtrlInfoWork *)ram->_work;
+    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beNumberCtrl_GetMessageEnum(), (const char *)value)) {
     case kGetValue:
-        if (counter != 0) beMessenger_AppendInt((beMessenger *)self->_messenger, counter->_realNum);
+        if (counter != 0) beMessenger_AppendInt((::beMessenger *)_messenger, counter->_realNum);
         return 1;
     case kSetValue:
         if (counter == 0) {
-            igSmartPointer<beNumberCtrlInfoWork> created((beNumberCtrlInfoWork *)Gap::Bec::beNumberCtrlInfoWork::_instantiateFromPool((igMemoryPoolView *)allocatorFor(self)));
-            setWork(ram, (igObject *)created.p);
+            igSmartPointer< ::beNumberCtrlInfoWork> created((::beNumberCtrlInfoWork *)Gap::Bec::beNumberCtrlInfoWork::_instantiateFromPool((igMemoryPoolView *)allocatorFor((::beNumberCtrl *)this)));
+            setWork(ram, (::igObject *)created.p);
             counter = created.p;
         }
-        if (beMessenger_GetIntCount((beMessenger *)self->_messenger) == 0) return 1;
-        value = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
+        if (beMessenger_GetIntCount((::beMessenger *)_messenger) == 0) return 1;
+        value = beMessenger_GetInt((::beMessenger *)_messenger, 0);
         if (value < 0) value = 0;
         if (ram->_maxValue < value) value = ram->_maxValue;
-        beNumberCtrl_DisplayNumber(self, ram, value, 0);
+        beNumberCtrl_DisplayNumber((::beNumberCtrl *)this, ram, value, 0);
         counter->_dispNum = value;
         counter->_realNum = value;
         counter->_changeNum = 0;
         return 1;
     case kAddValue:
         if (counter == 0) {
-            igSmartPointer<beNumberCtrlInfoWork> created((beNumberCtrlInfoWork *)Gap::Bec::beNumberCtrlInfoWork::_instantiateFromPool((igMemoryPoolView *)allocatorFor(self)));
-            setWork(ram, (igObject *)created.p);
+            igSmartPointer< ::beNumberCtrlInfoWork> created((::beNumberCtrlInfoWork *)Gap::Bec::beNumberCtrlInfoWork::_instantiateFromPool((igMemoryPoolView *)allocatorFor((::beNumberCtrl *)this)));
+            setWork(ram, (::igObject *)created.p);
             counter = created.p;
         }
-        if (beMessenger_GetIntCount((beMessenger *)self->_messenger) == 0) return 1;
+        if (beMessenger_GetIntCount((::beMessenger *)_messenger) == 0) return 1;
         value = counter->_realNum;
-        counter->_realNum = value + beMessenger_GetInt((beMessenger *)self->_messenger, 0);
+        counter->_realNum = value + beMessenger_GetInt((::beMessenger *)_messenger, 0);
         if (counter->_realNum < 0) counter->_realNum = 0;
         if (ram->_maxValue < counter->_realNum) counter->_realNum = ram->_maxValue;
-        counter->_changeNum = beNumberCtrl_CalcChangeNum(self, counter->_realNum - counter->_dispNum);
+        counter->_changeNum = beNumberCtrl_CalcChangeNum((::beNumberCtrl *)this, counter->_realNum - counter->_dispNum);
         return 1;
     default:
         return 0;
     }
 }
-
-igMetaObject *beNumberCtrl_GetMeta(void)
-{
-    return g_beNumberCtrl_metaObject;
+}
 }

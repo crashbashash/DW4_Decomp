@@ -2,88 +2,14 @@
 #include <stdio.h>
 #include <string.h>
 
-extern char cvFsAddDev_1_illegal_device_name[];
-extern char cvFsAddDev_2_illegal_I_F_func_name[];
-extern char cvFsAddDev_3_failed_added_a_device[];
-extern char cvFsDelDev_1_illegal_device_name[];
-extern char cvFsSetDefDev_1_illegal_device_name[];
-extern char cvFsSetDefDev_2_unknown_device_name[];
-extern char cvFsOpen_1_illegal_file_name[];
-extern char cvFsOpen_3_failed_handle_alloced[];
-extern char cvFsOpen_4_device_not_found[];
-extern char cvFsOpen_5_vtbl_error[];
-extern char cvFsOpen_6_open_failed[];
-extern char cvFsClose_1_handle_error[];
-extern char cvFsClose_2_vtbl_error[];
-extern char cvFsTell_1_handle_error[];
-extern char cvFsTell_2_vtbl_error[];
-extern char cvFsSeek_1_handle_error[];
-extern char cvFsSeek_2_vtbl_error[];
-extern char cvFsReqRd_1_handle_error[];
-extern char cvFsReqRd_2_vtbl_error[];
-extern char cvFsReqWr_1_handle_error[];
-extern char cvFsReqWr_2_vtbl_error[];
-extern char cvFsStopTr_1_handle_error[];
-extern char cvFsStopTr_2_vtbl_error[];
-extern char cvFsGetStat_1_handle_error[];
-extern char cvFsGetStat_2_vtbl_error[];
-extern char cvFsGetFileSize_1_illegal_file_name[];
-extern char cvFsGetFileSize_3_device_not_found[];
-extern char cvFsGetFileSize_4_vtbl_error[];
-extern char cvFsGetFileSizeEx_1_illegal_file_name[];
-extern char cvFsGetFileSizeEx_3_device_not_found[];
-extern char cvFsGetFileSizeEx_4_vtbl_error[];
-extern char cvFsGetFileSizeByHndl_1_illegal_file_handle[];
-extern char cvFsGetFreeSize_5_device_not_found[];
-extern char cvFsGetFreeSize_6_vtbl_error[];
-extern char cvFsGetSctLen_1_handle_error[];
-extern char cvFsGetSctLen_2_vtbl_error[];
-extern char cvFsSetSctLen_3_handle_error[];
-extern char cvFsSetSctLen_4_vtbl_error[];
-extern char cvFsGetNumTr_1_handle_error[];
-extern char cvFsGetNumTr_2_vtbl_error[];
-extern char cvFsChangeDir_1_illegal_directory_name[];
-extern char cvFsChangeDir_3_device_not_found[];
-extern char cvFsChangeDir_4_vtbl_error[];
-extern char cvFsIsExistFile_1_illegal_file_name[];
-extern char cvFsIsExistFile_2_illegal_device_name[];
-extern char cvFsIsExistFile_3_device_not_found[];
-extern char cvFsIsExistFile_4_vtbl_error[];
-extern char cvFsGetMaxByteRate_1_handle_error[];
-extern char cvFsGetMaxByteRate_2_vtbl_error[];
-extern char cvFsMakeDir_1_illegal_directory_name[];
-extern char cvFsMakeDir_3_device_not_found[];
-extern char cvFsMakeDir_4_vtbl_error[];
-extern char cvFsRemoveDir_1_illegal_directory_name[];
-extern char cvFsRemoveDir_3_device_not_found[];
-extern char cvFsRemoveDir_4_vtbl_error[];
-extern char cvFsDeleteFile_1_illegal_file_name[];
-extern char cvFsDeleteFile_3_device_not_found[];
-extern char cvFsDeleteFile_4_vtbl_error[];
-extern char cvFsGetDevName_1_vtbl_error[];
-extern char cvFsOptFn1_1_handle_error[];
-extern char cvFsOptFn1_2_vtbl_error[];
-extern char cvFsOptFn2_1_handle_error[];
-extern char cvFsOptFn2_2_vtbl_error[];
-extern char cvFsSetCurVolume_1_illegal_device_name[];
-extern char cvFsSetCurVolume_2_illegal_image_handle[];
-extern char cvFsSetCurVolume_3_device_not_found[];
-extern char cvFsAddVolumeEx_1_illegal_device_name[];
-extern char cvFsAddVolumeEx_2_illegal_volume_name[];
-extern char cvFsAddVolumeEx_3_illegal_image_handle[];
-extern char cvFsAddVolumeEx_3_device_not_found[];
-extern char cvFsDelVolume_1_illegal_device_name[];
-extern char cvFsDelVolume_2_illegal_volume_name[];
-extern char cvFsDelVolume_3_device_not_found[];
-extern char cvFsGetVolumeInfo_1_illegal_device_name[];
-extern char cvFsGetVolumeInfo_2_illegal_volume_name[];
-extern char cvFsGetVolumeInfo_3_device_not_found[];
-extern char cvFsSetDefVol_1_illegal_device_name[];
-extern char cvFsSetDefVol_2_illegal_volume_name[];
-extern char cvFsSetDefVol_3_device_not_found[];
-extern char percent_s_colon_percent_s[];
-extern char cvFsGetNumTr64_1_handle_error[];
-extern char cvFsGetFsys64Info_1_handle_error[];
+static char *volatile cvfs_build = "\nCVFS/PS2EE Ver.2.37 Build:Oct  6 2004 11:47:39\n";
+static CvFsErrFn cvfs_errfn = 0;
+static void *cvfs_errobj = 0;
+static int cvfs_init_cnt = 0;
+static CvFsHandle cvfs_handles[CVFS_MAX_HANDLES];
+static CvFsDevice cvfs_devices[CVFS_MAX_DEVICES];
+static char cvfs_defdev[CVFS_DEF_DEV_SIZE];
+static char cvfs_path_work[CVFS_PATH_SIZE];
 
 void cvFsCallUsrErrFn(void *obj, const char *msg, int code)
 {
@@ -99,7 +25,6 @@ void cvFsError(const char *msg)
 
 void cvFsInit(void)
 {
-    extern char *volatile cvfs_build;
     int i;
 
     cvfs_build;
@@ -140,22 +65,21 @@ void cvFsFinish(void)
 
 void cvFsAddDev(char *devname, CvFsVtbl *(*get_if)(void), void *prm)
 {
-    extern char *volatile cvfs_build;
     CvFsVtbl *vtbl;
 
     /* The discarded read keeps the build string in the link. */
     (void)cvfs_build;
     if (devname == 0) {
-        cvFsError(cvFsAddDev_1_illegal_device_name);
+        cvFsError("cvFsAddDev #1:illegal device name");
         return;
     }
     if (get_if == 0) {
-        cvFsError(cvFsAddDev_2_illegal_I_F_func_name);
+        cvFsError("cvFsAddDev #2:illegal I/F func name");
         return;
     }
     vtbl = addDevice(devname, get_if);
     if (vtbl == 0) {
-        cvFsError(cvFsAddDev_3_failed_added_a_device);
+        cvFsError("cvFsAddDev #3:failed added a device");
         return;
     }
     if (vtbl->entry_err_func != 0) {
@@ -222,7 +146,7 @@ void cvFsDelDev(const char *devname)
     unsigned int i;
 
     if (devname == 0) {
-        cvFsError(cvFsDelDev_1_illegal_device_name);
+        cvFsError("cvFsDelDev #1:illegal device name");
         return;
     }
     len = strlen(devname);
@@ -239,7 +163,7 @@ void cvFsSetDefDev(char *devname)
     int len;
 
     if (devname == 0) {
-        cvFsError(cvFsSetDefDev_1_illegal_device_name);
+        cvFsError("cvFsSetDefDev #1:illegal device name");
         return;
     }
     len = strlen(devname);
@@ -252,7 +176,7 @@ void cvFsSetDefDev(char *devname)
         memcpy(cvfs_defdev, devname, len + 1);
         return;
     }
-    cvFsError(cvFsSetDefDev_2_unknown_device_name);
+    cvFsError("cvFsSetDefDev #2:unknown device name");
 }
 
 int isExistDev(const char *devname, int len)
@@ -303,36 +227,41 @@ CvFsHandle *cvFsOpen(const char *path, void *atr, int rw)
     CvFsVtbl *vtbl;
 
     if (path == 0) {
-        cvFsError(cvFsOpen_1_illegal_file_name);
+        cvFsError("cvFsOpen #1:illegal file name");
         return 0;
     }
     getDevName(devname, fname, path);
     if (fname[0] == 0) {
-        cvFsError(cvFsOpen_1_illegal_file_name);
+        cvFsError("cvFsOpen #1:illegal file name");
         return 0;
     }
     hdl = allocCvFsHn();
     if (hdl == 0) {
-        cvFsError(cvFsOpen_3_failed_handle_alloced);
+        cvFsError("cvFsOpen #3:failed handle alloced");
+        return 0;
+    }
+    /* true of no array: here and in the path requests below this message never appears */
+    if (devname == 0) {
+        cvFsError("cvFsOpen #2:illegal device name");
         return 0;
     }
     vtbl = variousProc(devname, fname, path);
     hdl->vtbl = vtbl;
     if (vtbl == 0) {
         releaseCvFsHn(hdl);
-        cvFsError(cvFsOpen_4_device_not_found);
+        cvFsError("cvFsOpen #4:device not found");
         return 0;
     }
     if (vtbl->open != 0) {
         hdl->fd = vtbl->open(fname, atr, rw);
     } else {
         releaseCvFsHn(hdl);
-        cvFsError(cvFsOpen_5_vtbl_error);
+        cvFsError("cvFsOpen #5:vtbl error");
         return 0;
     }
     if (hdl->fd == 0) {
         releaseCvFsHn(hdl);
-        cvFsError(cvFsOpen_6_open_failed);
+        cvFsError("cvFsOpen #6:open failed");
         return 0;
     }
     return hdl;
@@ -355,7 +284,6 @@ CvFsHandle *allocCvFsHn(void)
 
 void releaseCvFsHn(CvFsHandle *hdl)
 {
-    /* matching construct: variant search — fd is cleared before vtbl, the retail store order */
     hdl->fd = 0;
     hdl->vtbl = 0;
 }
@@ -404,7 +332,7 @@ void getDefDev(char *devname)
 void cvFsClose(CvFsHandle *hdl)
 {
     if (hdl == 0) {
-        cvFsError(cvFsClose_1_handle_error);
+        cvFsError("cvFsClose #1:handle error");
         return;
     }
     if (hdl->vtbl->close != 0) {
@@ -412,7 +340,7 @@ void cvFsClose(CvFsHandle *hdl)
         releaseCvFsHn(hdl);
         return;
     }
-    cvFsError(cvFsClose_2_vtbl_error);
+    cvFsError("cvFsClose #2:vtbl error");
 }
 
 int cvFsTell(CvFsHandle *hdl)
@@ -420,14 +348,14 @@ int cvFsTell(CvFsHandle *hdl)
     int pos;
 
     if (hdl == 0) {
-        cvFsError(cvFsTell_1_handle_error);
+        cvFsError("cvFsTell #1:handle error");
         return 0;
     }
     if (hdl->vtbl->tell != 0) {
         pos = hdl->vtbl->tell(hdl->fd);
     } else {
         pos = 0;
-        cvFsError(cvFsTell_2_vtbl_error);
+        cvFsError("cvFsTell #2:vtbl error");
     }
     return pos;
 }
@@ -437,14 +365,14 @@ int cvFsSeek(CvFsHandle *hdl, int offset, int origin)
     int pos;
 
     if (hdl == 0) {
-        cvFsError(cvFsSeek_1_handle_error);
+        cvFsError("cvFsSeek #1:handle error");
         return 0;
     }
     if (hdl->vtbl->seek != 0) {
         pos = hdl->vtbl->seek(hdl->fd, offset, origin);
     } else {
         pos = 0;
-        cvFsError(cvFsSeek_2_vtbl_error);
+        cvFsError("cvFsSeek #2:vtbl error");
     }
     return pos;
 }
@@ -454,14 +382,14 @@ int cvFsReqRd(CvFsHandle *hdl, int nsct, void *buf)
     int nreq;
 
     if (hdl == 0) {
-        cvFsError(cvFsReqRd_1_handle_error);
+        cvFsError("cvFsReqRd #1:handle error");
         return 0;
     }
     if (hdl->vtbl->req_rd != 0) {
         nreq = hdl->vtbl->req_rd(hdl->fd, nsct, buf);
     } else {
         nreq = 0;
-        cvFsError(cvFsReqRd_2_vtbl_error);
+        cvFsError("cvFsReqRd #2:vtbl error");
     }
     return nreq;
 }
@@ -471,13 +399,13 @@ int cvFsReqWr(CvFsHandle *hdl, int nsct, void *buf)
     int nreq = 0;
 
     if (hdl == 0) {
-        cvFsError(cvFsReqWr_1_handle_error);
+        cvFsError("cvFsReqWr #1:handle error");
         return 0;
     }
     if (hdl->vtbl->req_wr != 0) {
         nreq = hdl->vtbl->req_wr(hdl->fd, nsct, buf);
     } else {
-        cvFsError(cvFsReqWr_2_vtbl_error);
+        cvFsError("cvFsReqWr #2:vtbl error");
     }
     return nreq;
 }
@@ -485,14 +413,14 @@ int cvFsReqWr(CvFsHandle *hdl, int nsct, void *buf)
 void cvFsStopTr(CvFsHandle *hdl)
 {
     if (hdl == 0) {
-        cvFsError(cvFsStopTr_1_handle_error);
+        cvFsError("cvFsStopTr #1:handle error");
         return;
     }
     if (hdl->vtbl->stop_tr != 0) {
         hdl->vtbl->stop_tr(hdl->fd);
         return;
     }
-    cvFsError(cvFsStopTr_2_vtbl_error);
+    cvFsError("cvFsStopTr #2:vtbl error");
 }
 
 void cvFsExecServer(void)
@@ -511,13 +439,13 @@ int cvFsGetStat(CvFsHandle *hdl)
     int stat = CVFS_STAT_ERROR;
 
     if (hdl == 0) {
-        cvFsError(cvFsGetStat_1_handle_error);
+        cvFsError("cvFsGetStat #1:handle error");
         return CVFS_STAT_ERROR;
     }
     if (hdl->vtbl->get_stat != 0) {
         stat = hdl->vtbl->get_stat(hdl->fd);
     } else {
-        cvFsError(cvFsGetStat_2_vtbl_error);
+        cvFsError("cvFsGetStat #2:vtbl error");
     }
     return stat;
 }
@@ -530,23 +458,27 @@ int cvFsGetFileSize(const char *path)
     int size;
 
     if (path == 0) {
-        cvFsError(cvFsGetFileSize_1_illegal_file_name);
+        cvFsError("cvFsGetFileSize #1:illegal file name");
         return 0;
     }
     getDevName(devname, fname, path);
     if (fname[0] == 0) {
-        cvFsError(cvFsGetFileSize_1_illegal_file_name);
+        cvFsError("cvFsGetFileSize #1:illegal file name");
+        return 0;
+    }
+    if (devname == 0) {
+        cvFsError("cvFsGetFileSize #2:illegal device name");
         return 0;
     }
     vtbl = variousProc(devname, fname, path);
     if (vtbl == 0) {
         /* Retail reports the miss and still reads the table. */
-        cvFsError(cvFsGetFileSize_3_device_not_found);
+        cvFsError("cvFsGetFileSize #3:device not found");
     }
     if (vtbl->get_file_size != 0) {
         size = vtbl->get_file_size(fname);
     } else {
-        cvFsError(cvFsGetFileSize_4_vtbl_error);
+        cvFsError("cvFsGetFileSize #4:vtbl error");
         return 0;
     }
     return size;
@@ -560,23 +492,27 @@ int cvFsGetFileSizeEx(const char *path, int arg)
     int size;
 
     if (path == 0) {
-        cvFsError(cvFsGetFileSizeEx_1_illegal_file_name);
+        cvFsError("cvFsGetFileSizeEx #1:illegal file name");
         return 0;
     }
     getDevName(devname, fname, path);
     if (fname[0] == 0) {
-        cvFsError(cvFsGetFileSizeEx_1_illegal_file_name);
+        cvFsError("cvFsGetFileSizeEx #1:illegal file name");
+        return 0;
+    }
+    if (devname == 0) {
+        cvFsError("cvFsGetFileSizeEx #2:illegal device name");
         return 0;
     }
     vtbl = variousProc(devname, fname, path);
     if (vtbl == 0) {
         /* Retail reports the miss and still reads the table. */
-        cvFsError(cvFsGetFileSizeEx_3_device_not_found);
+        cvFsError("cvFsGetFileSizeEx #3:device not found");
     }
     if (vtbl->get_file_size_ex != 0) {
         size = vtbl->get_file_size_ex(fname, arg);
     } else {
-        cvFsError(cvFsGetFileSizeEx_4_vtbl_error);
+        cvFsError("cvFsGetFileSizeEx #4:vtbl error");
         return 0;
     }
     return size;
@@ -587,7 +523,7 @@ int cvFsGetFileSizeByHndl(CvFsHandle *hdl)
     int size;
 
     if (hdl == 0) {
-        cvFsError(cvFsGetFileSizeByHndl_1_illegal_file_handle);
+        cvFsError("cvFsGetFileSizeByHndl #1:illegal file handle");
         return -1;
     }
     size = 0x7FFFFFFF;
@@ -609,7 +545,7 @@ int cvFsGetFreeSize(const char *devname)
     if (devname == 0 || devname[0] == 0) {
         getDefDev(name);
         if (name[0] == 0) {
-            cvFsError(cvFsGetFreeSize_5_device_not_found);
+            cvFsError("cvFsGetFreeSize #5:device not found");
             return 0;
         }
     } else {
@@ -617,7 +553,7 @@ int cvFsGetFreeSize(const char *devname)
     }
     len = strlen(name);
     if (len <= 0) {
-        cvFsError(cvFsGetFreeSize_5_device_not_found);
+        cvFsError("cvFsGetFreeSize #5:device not found");
         return 0;
     }
     for (i = 0; i < CVFS_MAX_DEVICES; i++) {
@@ -628,7 +564,7 @@ int cvFsGetFreeSize(const char *devname)
                     size = vtbl->get_free_size();
                 }
             } else {
-                cvFsError(cvFsGetFreeSize_6_vtbl_error);
+                cvFsError("cvFsGetFreeSize #6:vtbl error");
                 return 0;
             }
         }
@@ -641,13 +577,13 @@ int cvFsGetSctLen(CvFsHandle *hdl)
     int len = 0;
 
     if (hdl == 0) {
-        cvFsError(cvFsGetSctLen_1_handle_error);
+        cvFsError("cvFsGetSctLen #1:handle error");
         return 0;
     }
     if (hdl->vtbl->get_sct_len != 0) {
         len = hdl->vtbl->get_sct_len(hdl->fd);
     } else {
-        cvFsError(cvFsGetSctLen_2_vtbl_error);
+        cvFsError("cvFsGetSctLen #2:vtbl error");
     }
     return len;
 }
@@ -655,14 +591,14 @@ int cvFsGetSctLen(CvFsHandle *hdl)
 void cvFsSetSctLen(CvFsHandle *hdl, int len)
 {
     if (hdl == 0) {
-        cvFsError(cvFsSetSctLen_3_handle_error);
+        cvFsError("cvFsSetSctLen #3:handle error");
         return;
     }
     if (hdl->vtbl->set_sct_len != 0) {
         hdl->vtbl->set_sct_len(hdl->fd, len);
         return;
     }
-    cvFsError(cvFsSetSctLen_4_vtbl_error);
+    cvFsError("cvFsSetSctLen #4:vtbl error");
 }
 
 int cvFsGetNumTr(CvFsHandle *hdl)
@@ -670,13 +606,13 @@ int cvFsGetNumTr(CvFsHandle *hdl)
     int ntr = 0;
 
     if (hdl == 0) {
-        cvFsError(cvFsGetNumTr_1_handle_error);
+        cvFsError("cvFsGetNumTr #1:handle error");
         return 0;
     }
     if (hdl->vtbl->get_num_tr != 0) {
         ntr = hdl->vtbl->get_num_tr(hdl->fd);
     } else {
-        cvFsError(cvFsGetNumTr_2_vtbl_error);
+        cvFsError("cvFsGetNumTr #2:vtbl error");
     }
     return ntr;
 }
@@ -689,23 +625,27 @@ int cvFsChangeDir(const char *path)
     int result;
 
     if (path == 0) {
-        cvFsError(cvFsChangeDir_1_illegal_directory_name);
+        cvFsError("cvFsChangeDir #1:illegal directory name");
         return -1;
     }
     getDevName(devname, fname, path);
     if (fname[0] == 0) {
-        cvFsError(cvFsChangeDir_1_illegal_directory_name);
+        cvFsError("cvFsChangeDir #1:illegal directory name");
+        return -1;
+    }
+    if (devname == 0) {
+        cvFsError("cvFsChangeDir #2:illegal device name");
         return -1;
     }
     vtbl = variousProc(devname, fname, path);
     if (vtbl == 0) {
         /* Retail reports the miss and still reads the table. */
-        cvFsError(cvFsChangeDir_3_device_not_found);
+        cvFsError("cvFsChangeDir #3:device not found");
     }
     if (vtbl->change_dir != 0) {
         result = vtbl->change_dir(fname);
     } else {
-        cvFsError(cvFsChangeDir_4_vtbl_error);
+        cvFsError("cvFsChangeDir #4:vtbl error");
         return -1;
     }
     return result;
@@ -719,18 +659,22 @@ int cvFsIsExistFile(const char *path)
 
     getDevName(devname, fname, path);
     if (fname[0] == 0) {
-        cvFsError(cvFsIsExistFile_1_illegal_file_name);
+        cvFsError("cvFsIsExistFile #1:illegal file name");
+        return 0;
+    }
+    if (devname == 0) {
+        cvFsError("cvFsIsExistFile #2:illegal device name");
         return 0;
     }
     vtbl = variousProc(devname, fname, path);
     if (vtbl == 0) {
         /* Retail reports the miss and still reads the table. */
-        cvFsError(cvFsIsExistFile_3_device_not_found);
+        cvFsError("cvFsIsExistFile #3:device not found");
     }
     if (vtbl->is_exist_file != 0) {
         return vtbl->is_exist_file(fname);
     }
-    cvFsError(cvFsIsExistFile_4_vtbl_error);
+    cvFsError("cvFsIsExistFile #4:vtbl error");
     return 0;
 }
 
@@ -777,7 +721,7 @@ int cvFsLoadDirInfo(const char *path, void *work, int nfile)
     if (devname[0] == 0) {
         getDefDev(devname);
         if (devname[0] == 0) {
-            cvFsError(cvFsIsExistFile_2_illegal_device_name);
+            cvFsError("cvFsIsExistFile #2:illegal device name");
             return 0;
         }
     }
@@ -792,11 +736,11 @@ int cvFsLoadDirInfo(const char *path, void *work, int nfile)
 int cvFsGetMaxByteRate(CvFsHandle *hdl)
 {
     if (hdl == 0) {
-        cvFsError(cvFsGetMaxByteRate_1_handle_error);
+        cvFsError("cvFsGetMaxByteRate #1:handle error");
     } else if (hdl->vtbl->get_max_byte_rate != 0) {
         return hdl->vtbl->get_max_byte_rate(hdl->fd);
     } else {
-        cvFsError(cvFsGetMaxByteRate_2_vtbl_error);
+        cvFsError("cvFsGetMaxByteRate #2:vtbl error");
     }
     return 0;
 }
@@ -810,23 +754,27 @@ int cvFsMakeDir(const char *path)
     int result;
 
     if (path == 0) {
-        cvFsError(cvFsMakeDir_1_illegal_directory_name);
+        cvFsError("cvFsMakeDir #1:illegal directory name");
         return -1;
     }
     getDevName(devname, fname, path);
     if (fname[0] == 0) {
-        cvFsError(cvFsMakeDir_1_illegal_directory_name);
+        cvFsError("cvFsMakeDir #1:illegal directory name");
+        return -1;
+    }
+    if (devname == 0) {
+        cvFsError("cvFsMakeDir #2:illegal device name");
         return -1;
     }
     vtbl = variousProc(devname, fname, path);
     if (vtbl == 0) {
         /* Retail reports the miss and still reads the table. */
-        cvFsError(cvFsMakeDir_3_device_not_found);
+        cvFsError("cvFsMakeDir #3:device not found");
     }
     if (vtbl->make_dir != 0) {
         result = vtbl->make_dir(fname);
     } else {
-        cvFsError(cvFsMakeDir_4_vtbl_error);
+        cvFsError("cvFsMakeDir #4:vtbl error");
         return -1;
     }
     return result;
@@ -840,23 +788,27 @@ int cvFsRemoveDir(const char *path)
     int result;
 
     if (path == 0) {
-        cvFsError(cvFsRemoveDir_1_illegal_directory_name);
+        cvFsError("cvFsRemoveDir #1:illegal directory name");
         return -1;
     }
     getDevName(devname, fname, path);
     if (fname[0] == 0) {
-        cvFsError(cvFsRemoveDir_1_illegal_directory_name);
+        cvFsError("cvFsRemoveDir #1:illegal directory name");
+        return -1;
+    }
+    if (devname == 0) {
+        cvFsError("cvFsRemoveDir #2:illegal device name");
         return -1;
     }
     vtbl = variousProc(devname, fname, path);
     if (vtbl == 0) {
         /* Retail reports the miss and still reads the table. */
-        cvFsError(cvFsRemoveDir_3_device_not_found);
+        cvFsError("cvFsRemoveDir #3:device not found");
     }
     if (vtbl->remove_dir != 0) {
         result = vtbl->remove_dir(fname);
     } else {
-        cvFsError(cvFsRemoveDir_4_vtbl_error);
+        cvFsError("cvFsRemoveDir #4:vtbl error");
         return -1;
     }
     return result;
@@ -870,23 +822,27 @@ int cvFsDeleteFile(const char *path)
     int result;
 
     if (path == 0) {
-        cvFsError(cvFsDeleteFile_1_illegal_file_name);
+        cvFsError("cvFsDeleteFile #1:illegal file name");
         return -1;
     }
     getDevName(devname, fname, path);
     if (fname[0] == 0) {
-        cvFsError(cvFsDeleteFile_1_illegal_file_name);
+        cvFsError("cvFsDeleteFile #1:illegal file name");
+        return -1;
+    }
+    if (devname == 0) {
+        cvFsError("cvFsDeleteFile #2:illegal device name");
         return -1;
     }
     vtbl = variousProc(devname, fname, path);
     if (vtbl == 0) {
         /* Retail reports the miss and still reads the table. */
-        cvFsError(cvFsDeleteFile_3_device_not_found);
+        cvFsError("cvFsDeleteFile #3:device not found");
     }
     if (vtbl->delete_file != 0) {
         result = vtbl->delete_file(fname);
     } else {
-        cvFsError(cvFsDeleteFile_4_vtbl_error);
+        cvFsError("cvFsDeleteFile #4:vtbl error");
         return -1;
     }
     return result;
@@ -897,7 +853,7 @@ char *cvFsGetDevName(CvFsHandle *hdl)
     int i;
 
     if (hdl == 0) {
-        cvFsError(cvFsGetDevName_1_vtbl_error);
+        cvFsError("cvFsGetDevName #1:vtbl error");
         return 0;
     }
     for (i = 0; i < CVFS_MAX_DEVICES; i++) {
@@ -925,13 +881,13 @@ int cvFsOptFn1(CvFsHandle *hdl, int code, int arg)
     int result = 0;
 
     if (hdl == 0) {
-        cvFsError(cvFsOptFn1_1_handle_error);
+        cvFsError("cvFsOptFn1 #1:handle error");
         return 0;
     }
     if (hdl->vtbl->opt_fn1 != 0) {
         result = hdl->vtbl->opt_fn1(hdl->fd, code, arg);
     } else {
-        cvFsError(cvFsOptFn1_2_vtbl_error);
+        cvFsError("cvFsOptFn1 #2:vtbl error");
     }
     return result;
 }
@@ -941,13 +897,13 @@ int cvFsOptFn2(CvFsHandle *hdl, int code, int arg)
     int result = 0;
 
     if (hdl == 0) {
-        cvFsError(cvFsOptFn2_1_handle_error);
+        cvFsError("cvFsOptFn2 #1:handle error");
         return 0;
     }
     if (hdl->vtbl->opt_fn2 != 0) {
         result = hdl->vtbl->opt_fn2(hdl->fd, code, arg);
     } else {
-        cvFsError(cvFsOptFn2_2_vtbl_error);
+        cvFsError("cvFsOptFn2 #2:vtbl error");
     }
     return result;
 }
@@ -958,16 +914,16 @@ int cvFsSetCurVolume(const char *devname, void *image)
     CvFsVtbl *vtbl;
 
     if (devname == 0) {
-        cvFsError(cvFsSetCurVolume_1_illegal_device_name);
+        cvFsError("cvFsSetCurVolume #1:illegal device name");
         return -1;
     }
     if (image == 0) {
-        cvFsError(cvFsSetCurVolume_2_illegal_image_handle);
+        cvFsError("cvFsSetCurVolume #2:illegal image handle");
         return -1;
     }
     vtbl = getDevice(devname);
     if (vtbl == 0) {
-        cvFsError(cvFsSetCurVolume_3_device_not_found);
+        cvFsError("cvFsSetCurVolume #3:device not found");
         return -1;
     }
     memset(&arg, 0, sizeof(arg));
@@ -989,20 +945,20 @@ int cvFsAddVolumeEx(const char *devname, const char *volume, void *image, int op
     CvFsVtbl *vtbl;
 
     if (devname == 0) {
-        cvFsError(cvFsAddVolumeEx_1_illegal_device_name);
+        cvFsError("cvFsAddVolumeEx #1:illegal device name");
         return -1;
     }
     if (volume == 0) {
-        cvFsError(cvFsAddVolumeEx_2_illegal_volume_name);
+        cvFsError("cvFsAddVolumeEx #2:illegal volume name");
         return -1;
     }
     if (image == 0) {
-        cvFsError(cvFsAddVolumeEx_3_illegal_image_handle);
+        cvFsError("cvFsAddVolumeEx #3:illegal image handle");
         return -1;
     }
     vtbl = getDevice(devname);
     if (vtbl == 0) {
-        cvFsError(cvFsAddVolumeEx_3_device_not_found);
+        cvFsError("cvFsAddVolumeEx #3:device not found");
         return -1;
     }
     memset(&arg, 0, sizeof(arg));
@@ -1021,16 +977,16 @@ int cvFsDelVolume(const char *devname, const char *volume)
     CvFsVtbl *vtbl;
 
     if (devname == 0) {
-        cvFsError(cvFsDelVolume_1_illegal_device_name);
+        cvFsError("cvFsDelVolume #1:illegal device name");
         return -1;
     }
     if (volume == 0) {
-        cvFsError(cvFsDelVolume_2_illegal_volume_name);
+        cvFsError("cvFsDelVolume #2:illegal volume name");
         return -1;
     }
     vtbl = getDevice(devname);
     if (vtbl == 0) {
-        cvFsError(cvFsDelVolume_3_device_not_found);
+        cvFsError("cvFsDelVolume #3:device not found");
         return -1;
     }
     memset(&arg, 0, sizeof(arg));
@@ -1047,16 +1003,16 @@ int cvFsGetVolumeInfo(const char *devname, const char *volume, void *info)
     CvFsVtbl *vtbl;
 
     if (devname == 0) {
-        cvFsError(cvFsGetVolumeInfo_1_illegal_device_name);
+        cvFsError("cvFsGetVolumeInfo #1:illegal device name");
         return -1;
     }
     if (volume == 0) {
-        cvFsError(cvFsGetVolumeInfo_2_illegal_volume_name);
+        cvFsError("cvFsGetVolumeInfo #2:illegal volume name");
         return -1;
     }
     vtbl = getDevice(devname);
     if (vtbl == 0) {
-        cvFsError(cvFsGetVolumeInfo_3_device_not_found);
+        cvFsError("cvFsGetVolumeInfo #3:device not found");
         return -1;
     }
     memset(&arg, 0, sizeof(arg));
@@ -1074,16 +1030,16 @@ void cvFsSetDefVol(const char *devname, const char *volume)
     CvFsVtbl *vtbl;
 
     if (devname == 0) {
-        cvFsError(cvFsSetDefVol_1_illegal_device_name);
+        cvFsError("cvFsSetDefVol #1:illegal device name");
         return;
     }
     if (volume == 0) {
-        cvFsError(cvFsSetDefVol_2_illegal_volume_name);
+        cvFsError("cvFsSetDefVol #2:illegal volume name");
         return;
     }
     vtbl = getDevice(devname);
     if (vtbl == 0) {
-        cvFsError(cvFsSetDefVol_3_device_not_found);
+        cvFsError("cvFsSetDefVol #3:device not found");
         return;
     }
     memset(&arg, 0, sizeof(arg));
@@ -1114,7 +1070,7 @@ void addDevName(char *devname, char *fname)
     }
     if (isNeedDevName(devname) == 1) {
         strcpy(cvfs_path_work, fname);
-        sprintf(fname, percent_s_colon_percent_s, devname, cvfs_path_work);
+        sprintf(fname, "%s:%s", devname, cvfs_path_work);
     }
 }
 
@@ -1128,7 +1084,7 @@ long long cvFsGetNumTr64(CvFsHandle *hdl)
     long long ntr = 0;
 
     if (hdl == 0) {
-        cvFsError(cvFsGetNumTr64_1_handle_error);
+        cvFsError("cvFsGetNumTr64 #1:handle error");
         return 0;
     }
     if (hdl->vtbl->opt_fn1 != 0) {
@@ -1184,7 +1140,7 @@ int cvFsGetFsys64Info(CvFsHandle *hdl)
     int result = 0;
 
     if (hdl == 0) {
-        cvFsError(cvFsGetFsys64Info_1_handle_error);
+        cvFsError("cvFsGetFsys64Info #1:handle error");
         return 0;
     }
     if (hdl->vtbl->opt_fn1 != 0) {

@@ -2,8 +2,7 @@
 #include "dw4/cri/svm.h"
 #include "dw4/cri/adxcrs.h"
 
-
-extern int adxcrs_lock_cnt;
+static int adxcrs_lock_cnt = 0;
 
 void ADXCRS_Init(void)
 {

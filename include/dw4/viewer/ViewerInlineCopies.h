@@ -1,5 +1,5 @@
 /* ViewerInlineCopies.h - the Viewer library's out-of-line copies of shared inlines
- * (src/engine/ViewerInlineCopies.cpp). */
+ * (src/engine/viewer/ViewerInlineCopies.cpp). */
 #ifndef DW4_VIEWERINLINECOPIES_H
 #define DW4_VIEWERINLINECOPIES_H
 

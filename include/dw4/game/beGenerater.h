@@ -9,10 +9,8 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beGenerater *beGenerater_CreateInstance(int allocator);
 struct igMetaEnum *beGenerater_GetMsgActionEnum(void);
 
-extern struct igMetaObject *g_beGenerater_metaObject;
 
 #ifdef __cplusplus
 }

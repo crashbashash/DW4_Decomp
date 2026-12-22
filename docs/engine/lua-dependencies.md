@@ -8,7 +8,7 @@ Edges come from retail instructions, including
 direct tail transfers. Interior targets retain their entry offsets in the JSON.
 
 The direct closure contains **986 functions / 240,952 code bytes**;
-**982 functions / 236,244 bytes** have source definitions in `src/`.
+**986 functions / 240,952 bytes** have source definitions in `src/`.
 Source presence is not a fresh byte-verification result: run `make check` and `make link`.
 
 There are **337 unresolved register-transfer sites** and
@@ -308,13 +308,3 @@ entry points without attributing an invented call edge to a generic dispatcher.
 | 113 | `LISsetDifficultMax` | `0x00375d90` | [`src/game/be.cpp`](../../src/game/be.cpp) |
 | 114 | `MsgBox` | `0x00374730` | [`src/game/be.cpp`](../../src/game/be.cpp) |
 | 115 | `ShutDown` | `0x00374740` | [`src/game/be.cpp`](../../src/game/be.cpp) |
-
-## Direct engine dependencies still in assembly
-
-This address-ordered queue covers the game/engine region from the documented
-module map, not arbitrary byte-yield targets. Recover contiguous modules and
-their indirect frontiers before claiming a subsystem complete.
-
-| Address | Symbol | Bytes | Indirect sites |
-| --- | --- | ---: | ---: |
-| `0x0038b1f0` | `beMatCtrl_UpdateRam` | 3064 | 0 |

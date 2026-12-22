@@ -1,6 +1,8 @@
 #ifndef DW4_IGMETAOBJECT_H
 #define DW4_IGMETAOBJECT_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 /* Class registration and the metaobject services.
  *
  * Each class X has an X_Register function that calls igMetaObject_RegisterClass and returns the
@@ -10,7 +12,6 @@
 struct igMetaObject;
 struct igMetaField;
 struct igObject;
-class igMemoryPoolView;
 template <class T> struct igSmartPointer;
 
 /* The growable callback array of the class-registration protocol (data pointer, count, capacity).

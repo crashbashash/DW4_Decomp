@@ -155,7 +155,6 @@ DtrObj *DTR_Create(SfdSj *sjs, SfdSj *sjd)
         dtr = 0;
     } else {
         memset(dtr, 0, sizeof(DtrObj));
-        /* matching construct: statement-order sweep — the int store of 1 before the byte store */
         dtr->stat = 0;
         dtr->unit = 64;
         dtr->sjs = sjs;

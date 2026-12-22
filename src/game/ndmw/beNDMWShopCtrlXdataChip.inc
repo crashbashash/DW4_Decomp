@@ -40,15 +40,15 @@ void beNDMWShopCtrlXdataChip_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWShopCtrlXdataChip_Register);
 }
 
-static igMetaObjectCallback g_beNDMWShopCtrlXdataChip_callbackList[] = { beNDMWItemBaseList_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWShopCtrlXdataChip_callbackList[] = { Gap::Bec::beNDMWItemBaseList::arkRegister, 0 };
 
 CallbackArray *beNDMWShopCtrlXdataChip_Register(void) {
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWShopCtrlXdataChip_metaObject,
-        beNDMWListCtrl_Register,
-        beNDMWListCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWListCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWListCtrl::getClassMeta,
         beNDMWShopCtrlXdataChip_GetMetaObjectFunction,
         "beNDMWShopCtrlXdataChip",
         0x64, /* instance size */
@@ -86,7 +86,7 @@ void beNDMWShopCtrlXdataChip_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beNDMWShopCtrlXdataChip_ctorTable, 1);
     itemBaseList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)itemBaseList)->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)itemBaseList)->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
     ((igRefMetaField *)itemBaseList)->_construct = 1;
     igMetaObject_NameFields(meta, g_beNDMWShopCtrlXdataChip_fieldTable, g_beNDMWShopCtrlXdataChip_fieldHandles, g_beNDMWShopCtrlXdataChip_fieldOffsets, base);
 }

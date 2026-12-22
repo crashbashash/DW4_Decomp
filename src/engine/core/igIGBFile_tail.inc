@@ -114,7 +114,7 @@ igResult igIGBFile::writeCreateMemoryPoolReferences() {
         i++;
         _memoryPoolNameBufferSize = _memoryPoolNameBufferSize + length;
     } while (i < 46);
-    _memoryPoolNameBuffer = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->Allocate(_memoryPoolNameBufferSize);
+    _memoryPoolNameBuffer = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->malloc(_memoryPoolNameBufferSize);
     j = 0;
     p = _memoryPoolNameBuffer;
     ((int *)p)[0] = _memoryPoolNameBufferSize;
@@ -211,7 +211,7 @@ igResult igIGBFile::writeCreateMetaObjectBuffer() {
         _metaObjectBufferSize = _metaObjectBufferSize + (strlen((char *)t->_name) + 1);
         _metaObjectBufferSize = (_metaObjectBufferSize + 1) & ~1;
     }
-    _metaObjectBuffer = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->AllocateAligned(_metaObjectBufferSize, 16);
+    _metaObjectBuffer = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->mallocAligned(_metaObjectBufferSize, 16);
     {
         igMetaObject *t;
         int off;
@@ -291,7 +291,7 @@ igResult igIGBFile::writeCreateMetaFieldBuffer() {
     for (i = 0; i < _metaFieldCount; i++) {
         _metaFieldBufferSize = _metaFieldBufferSize + (strlen((const char *)registeredMetaField(igMetaField::getMetaFieldTypes(), i)->GetMeta()->_name) + 1);
     }
-    _mfBuf = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->AllocateAligned(_metaFieldBufferSize, 16);
+    _mfBuf = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->mallocAligned(_metaFieldBufferSize, 16);
     k = 0;
     records = (int *)_mfBuf;
     for (i = 0; i < _metaFieldCount; i++) {
@@ -336,7 +336,7 @@ igResult igIGBFile::writeCreateMemoryAlignmentBuffer() {
     for (; i < _alignmentCount; i++) {
         _alignmentBufferSize += strlen(nameOf(names, i)) + 1;
     }
-    _alignmentBuffer = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->AllocateAligned(_alignmentBufferSize, 16);
+    _alignmentBuffer = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->mallocAligned(_alignmentBufferSize, 16);
     {
         int *header = (int *)_alignmentBuffer;
         lengths = header + 3;
@@ -370,7 +370,7 @@ igResult igIGBFile::writeCreateExternalDirectoryBuffer() {
         for (i = 0; i < count; i++) {
             _externalDirectoryBufferSize = _externalDirectoryBufferSize + (strlen(_externalDirectoryList->get(i)->_name.p) + 1);
         }
-        _externalDirectoryBuffer = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->AllocateAligned(_externalDirectoryBufferSize, 16);
+        _externalDirectoryBuffer = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->mallocAligned(_externalDirectoryBufferSize, 16);
         ((int *)_externalDirectoryBuffer)[0] = _externalDirectoryBufferSize;
         ((int *)_externalDirectoryBuffer)[1] = 1;
         ((int *)_externalDirectoryBuffer)[2] = count;
@@ -401,7 +401,7 @@ igResult igIGBFile::writeCreateAndFillSharedEntryBuffer() {
     for (i = 0; i < _entryCount; i++) {
         _entryBufferSize = _entryBufferSize + ((igObject *)igDirectory_GetEntryAlias((int *)_uniqueEntryList.p, i))->getIoSize();
     }
-    _dirBuf = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->AllocateAligned(_entryBufferSize, 16);
+    _dirBuf = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->mallocAligned(_entryBufferSize, 16);
     cursor = _dirBuf;
     for (i = 0; i < _entryCount; i++) {
         cursor += igObject_WritePersistentFields((igObjectDispatchView *)igDirectory_GetEntryAlias((int *)_uniqueEntryList.p, i), (int *)cursor, 0, (::igTDataList<igMetaObject *> *)_metaObjectListInFile.p, _endianSwap);
@@ -414,7 +414,7 @@ igResult igIGBFile::writeCreateAndFillEntryIndexBuffer() {
     int count = _count;
     int i;
     _indexBufferSize = count * 2 + 8;
-    _indexBuffer = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->AllocateAligned(_indexBufferSize, 16);
+    _indexBuffer = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->mallocAligned(_indexBufferSize, 16);
     ((int *)_indexBuffer)[0] = _indexBufferSize;
     ((int *)_indexBuffer)[1] = count;
     for (i = 0; i < count; i++) {
@@ -474,7 +474,7 @@ igResult igIGBFile::writeCreateAndFillEntryBuffer() {
     for (i = 0; i < _entryCount; i++) {
         _entryBufferSize = _entryBufferSize + getNonShared(i)->getIoSize();
     }
-    _dirBuf = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->AllocateAligned(_entryBufferSize, 16);
+    _dirBuf = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->mallocAligned(_entryBufferSize, 16);
     cursor = _dirBuf;
     for (i = 0; i < _entryCount; i++) {
         cursor += igObject_WritePersistentFields((igObjectDispatchView *)getNonShared(i), (int *)cursor, 0, (::igTDataList<igMetaObject *> *)_metaObjectListInFile.p, _endianSwap);
@@ -485,7 +485,7 @@ igResult igIGBFile::writeCreateAndFillEntryBuffer() {
 igResult igIGBFile::writeCreateAndFillObjectBuffer() {
     int i;
     int n;
-    _objBuf = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->AllocateAligned(_objectBufferSize, 16);
+    _objBuf = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->mallocAligned(_objectBufferSize, 16);
     _objectBufferPlace = _objBuf;
     n = _count;
     for (i = 0; i < n; i++) {
@@ -497,7 +497,7 @@ igResult igIGBFile::writeCreateAndFillObjectBuffer() {
 /* The 48-byte header: the table sizes and counts, then the magic cookie and the version word with the
  * file's flags in its top bits. */
 igResult igIGBFile::writeCreateAndWriteHeader() {
-    IgbFileHeader *header = (IgbFileHeader *)((igMemoryPoolView *)_temporaryMemoryPool.p)->AllocateAligned(48, 16);
+    IgbFileHeader *header = (IgbFileHeader *)((igMemoryPoolView *)_temporaryMemoryPool.p)->mallocAligned(48, 16);
     memset(header, 0, 48);
     header->entryBufferSize = _entryBufferSize; header->entryCount = _entryCount;
     header->metaObjectBufferSize = _metaObjectBufferSize; header->metaObjectCount = _metaObjectCount;
@@ -513,7 +513,7 @@ igResult igIGBFile::writeCreateAndWriteHeader() {
     header->magicVersion = version;
     if (_endianSwap) imf->endianSwapMemory(header, 12);
     _file->fwrite(header, 4, 12);
-    ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(header);
+    ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(header);
     return g_resultSuccess;
 }
 
@@ -524,7 +524,7 @@ igResult igIGBFile::writeWriteAllBuffers() {
     int metaObjects = _file->fwrite(_metaObjectBuffer, _metaObjectBufferSize, 1);
     if (_externalDirectoryBuffer != 0) {
         _file->fwrite(_externalDirectoryBuffer, _externalDirectoryBufferSize, 1);
-        ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(_externalDirectoryBuffer);
+        ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(_externalDirectoryBuffer);
         _externalDirectoryBuffer = 0;
     }
     int poolNames = 1;
@@ -559,14 +559,14 @@ igResult igIGBFile::writeClose() {
 }
 
 igResult igIGBFile::writeReleaseAllBuffers() {
-    ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(_metaObjectBuffer); _metaObjectBuffer = 0;
-    ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(_dirBuf); _dirBuf = 0;
-    ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(_objBuf); _objBuf = 0;
-    ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(_mfBuf); _mfBuf = 0;
-    ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(_alignmentBuffer); _alignmentBuffer = 0;
-    if (_indexBuffer) ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(_indexBuffer);
+    ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(_metaObjectBuffer); _metaObjectBuffer = 0;
+    ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(_dirBuf); _dirBuf = 0;
+    ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(_objBuf); _objBuf = 0;
+    ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(_mfBuf); _mfBuf = 0;
+    ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(_alignmentBuffer); _alignmentBuffer = 0;
+    if (_indexBuffer) ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(_indexBuffer);
     _memoryPoolNameBufferSize = 0;
-    if (_memoryPoolNameBuffer) { ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(_memoryPoolNameBuffer); _memoryPoolNameBuffer = 0; }
+    if (_memoryPoolNameBuffer) { ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(_memoryPoolNameBuffer); _memoryPoolNameBuffer = 0; }
     _memoryPoolHandles = 0;
     return g_resultSuccess;
 }
@@ -911,7 +911,7 @@ igResult igIGBFile::setupFilePaths() {
     int n;
     char *p;
     char c;
-    _basePath = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->StrDup(_file->_fileName.p);
+    _basePath = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->strdup(_file->_fileName.p);
     n = strlen(_basePath);
     while (--n >= 0) {
         p = _basePath + n;
@@ -1170,7 +1170,7 @@ void igIGBFile::setObjectBufferPlace(char *objectBufferPlaceParam)
 }
 
 igResult igIGBFile::freeFilePaths() {
-    ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(_basePath);
+    ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(_basePath);
     _basePath = 0;
     return g_resultSuccess;
 }
@@ -1358,12 +1358,12 @@ void igIGBFile::releaseAllBuffers() {
     _entryPool = 0;
     _indexBuffer = 0;
     _uniqueEntryList = 0;
-    ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(_chunk);
+    ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(_chunk);
     _chunk = 0;
     _memoryPoolNameBufferSize = 0;
     char *poolNames = _memoryPoolNameBuffer;
     if (poolNames != 0) {
-        ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(poolNames);
+        ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(poolNames);
         _memoryPoolNameBuffer = 0;
     }
     _memoryPoolHandles = 0;
@@ -1435,7 +1435,7 @@ igResult igIGBFile::readAndResolveExternalDirectories() {
         if (_endianSwap != 0) { imf->endianSwapMemory(&header, 3); }
         _externalDirectoryBufferSize = header.size - 12;
         count = header.count;
-        _externalDirectoryBuffer = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->AllocateAligned(_externalDirectoryBufferSize, 16);
+        _externalDirectoryBuffer = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->mallocAligned(_externalDirectoryBufferSize, 16);
         if (_file->fread(_externalDirectoryBuffer, _externalDirectoryBufferSize, 1) != 1) { return g_resultFailure; }
         sizes = (int *)_externalDirectoryBuffer;
         if (_endianSwap != 0) { imf->endianSwapMemory(sizes, count); }
@@ -1449,7 +1449,7 @@ igResult igIGBFile::readAndResolveExternalDirectories() {
             _externalDirectoryList->append(_managingResource->loadSynchronous(name));
             name += sizes[i];
         }
-        ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(_externalDirectoryBuffer);
+        ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(_externalDirectoryBuffer);
         _externalDirectoryBuffer = 0;
         resource = _managingResource;
         if (resource != 0) {
@@ -1482,9 +1482,9 @@ igResult igIGBFile::readMemoryPoolNames() {
     int i;
     if (_file->fread(&header, 8, 1) != 1) { return g_resultFailure; }
     if (_endianSwap != 0) { imf->endianSwapMemory(&header, 2); }
-    buffer = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->Allocate(header.size);
+    buffer = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->malloc(header.size);
     if (buffer == 0) { return g_resultFailure; }
-    if (_file->fread(buffer, header.size - 8, 1) != 1) { ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(buffer); return g_resultFailure; }
+    if (_file->fread(buffer, header.size - 8, 1) != 1) { ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(buffer); return g_resultFailure; }
     if (_memoryPoolHandles != 0) {
         _memoryPoolHandles->_count = 0;
     } else {
@@ -1508,7 +1508,7 @@ igResult igIGBFile::readMemoryPoolNames() {
         if (handles->_capacity > count) { handles->_count = handles->getCount() + 1; } else { ((igDataList *)handles)->resizeAndSetCount(count + 1, 4); }
         handles->_data[count] = g_igIGBFile_memoryPoolHandleFill;
     }
-    ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(buffer);
+    ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(buffer);
     return g_resultSuccess;
 }
 
@@ -1548,7 +1548,6 @@ igResult igIGBFile::postReadEntryProcessing() {
 }
 }
 
-unsigned char g_igIGBFile_oldVersionErrorSuppressed;
 unsigned char g_igIGBFile_loadTimeReportSuppressed;
 char g_igIGBFile_readFileLabel[256];
 
@@ -1567,10 +1566,7 @@ int igIGBFile::readFile(const char *path) {
     if (readOpen(path).failed()) return readErrorCleanup();
     if (readHeader().failed()) return readErrorCleanup();
     if (_magicVersion < 5 && _hasExternal) {
-        if (!g_igIGBFile_oldVersionErrorSuppressed) {
-            int answer = igReportError("igIGBFile::readFile(%s) - unable to read this oldversion of igb file format with external references.Run igbUpdate %s on this file (or re-export) to fix.", _file->_fileName.p, _file->_fileName.p);
-            if (answer != 1 && answer == 2) g_igIGBFile_oldVersionErrorSuppressed = 1;
-        }
+        IG_REPORT_ALWAYS(ERROR, ("igIGBFile::readFile(%s) - unable to read this oldversion of igb file format with external references.Run igbUpdate %s on this file (or re-export) to fix.", _file->_fileName.p, _file->_fileName.p));
         return readErrorCleanup();
     }
     if (_magicVersion >= 3) {
@@ -1683,14 +1679,14 @@ int igIGBFile::writeMemoryRefBuffer()
     if (_memoryRefBufferSize < _chunkSize) {
         _chunkSize = _memoryRefBufferSize;
     }
-    _chunk = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->AllocateAligned(_chunkSize, _file->_pageSize);
+    _chunk = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->mallocAligned(_chunkSize, _file->_pageSize);
     _memoryBufferPlace = 0;
     _memoryBytesCopied = 0;
     _bytesRemainingInChunk = _chunkSize;
     for (i = 0; i < _count; i++) {
         get(i)->writeMemorySpecial(this);
     }
-    ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(_chunk);
+    ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(_chunk);
     _chunk = 0;
     return 1;
 }
@@ -1704,7 +1700,7 @@ igResult igIGBFile::allocateReadChunkBuffer(int minChunkBufferSize) {
         return g_resultSuccess;
     } else {
         if (chunk != 0) {
-            ((igMemoryPoolView *)_temporaryMemoryPool.p)->Free(chunk);
+            ((igMemoryPoolView *)_temporaryMemoryPool.p)->free(chunk);
         }
         _chunkSize = _forceChunkSize;
         if (_chunkSize < 0) {
@@ -1714,7 +1710,7 @@ igResult igIGBFile::allocateReadChunkBuffer(int minChunkBufferSize) {
             _chunkSize = minChunkBufferSize;
         }
         _chunkSize = (_chunkSize + 3) & ~3;
-        _chunk = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->AllocateAligned(_chunkSize, _file->_pageSize);
+        _chunk = (char *)((igMemoryPoolView *)_temporaryMemoryPool.p)->mallocAligned(_chunkSize, _file->_pageSize);
         if (_chunk == 0) {
             return g_resultFailure;
         } else {

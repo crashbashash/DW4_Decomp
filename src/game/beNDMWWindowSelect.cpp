@@ -55,28 +55,6 @@ static inline void StringToken_Release(char *token) {
     }
 }
 
-/* Owning stack reference to a pooled string token; releases the token on scope exit. */
-class StringRef {
-public:
-    char *p;
-    StringRef(char *s) : p(s) {}
-    /* take a freshly interned token, dropping the share of the previous one */
-    void Assign(char *fresh) { StringToken_Release(p); p = fresh; }
-    ~StringRef() { StringToken_Release(p); }
-};
-
-/* Appends a pooled copy of `text` to a window string list; a null text appends a null token. */
-#define INTERN_APPEND(list, text) { \
-    char *token; \
-    if ((text) == 0) { \
-        token = 0; \
-    } else { \
-        token = StringPool_Intern(StringPool_Get(), (text)); \
-    } \
-    StringRef held(token); \
-    StringList_AppendRetained((igStringRefList *)(list), &held.p); }
-
-extern "C" void beNDMWWindowSelect_Update(beNDMWWindowSetupDispatchView *self);
 extern "C" void beNDMWStatusSelect00_Setup(beNDMWStatusSelect00 *self);
 extern "C" void beNDMWStatusSelect01_Setup(beNDMWStatusSelect01 *self);
 extern "C" void beNDMWStatusSelectE0_Setup(beNDMWStatusSelectE0 *self);
@@ -85,50 +63,52 @@ extern "C" int beNDMWStatusSelectE1_GetMeta(void);
 extern "C" int beNDMWStatusSelectE0_GetMeta(void);
 extern "C" int beNDMWStatusSelect01_GetMeta(void);
 extern "C" int beNDMWStatusSelect00_GetMeta(void);
-extern "C" int beNDMWWindowSelect_GetMeta(void);
 
 #pragma push
 #pragma readonly_strings on
 
-void beNDMWWindowSelect_Update(beNDMWWindowSetupDispatchView *view) {
+namespace Gap {
+namespace Bec {
+
+void beNDMWWindowSelect::update() {
     /* matching construct: typed view of the dummy-virtual receiver; data is reached only through s. */
-    beNDMWWindowSelect *s = (beNDMWWindowSelect *)view;
+    ::beNDMWWindowSelect *s = (::beNDMWWindowSelect *)this;
     float offset[3];
     int i;
-    igDataList *decide;
+    ::igDataList *decide;
     switch (s->_st0) {
     case 0:
-        view->Setup();
-        beMessenger_SelectReceivers((beMessenger *)s->_messenger, SELECTCTRL, (const char *)s->_infoName, s->_playerNo);
-        beMessenger_AppendInt((beMessenger *)s->_messenger, s->_selectMax);
-        beMessenger_AppendInt((beMessenger *)s->_messenger, s->_startPoint);
+        ((beNDMWWindowSetupDispatchView *)this)->Setup();
+        beMessenger_SelectReceivers((::beMessenger *)s->_messenger, SELECTCTRL, (const char *)s->_infoName, s->_playerNo);
+        beMessenger_AppendInt((::beMessenger *)s->_messenger, s->_selectMax);
+        beMessenger_AppendInt((::beMessenger *)s->_messenger, s->_startPoint);
         offset[0] = s->_offsetPos[0];
         offset[1] = s->_offsetPos[1];
         offset[2] = s->_offsetPos[2];
-        beMessenger_AppendVec3((beMessenger *)s->_messenger, offset);
+        beMessenger_AppendVec3((::beMessenger *)s->_messenger, offset);
         if (s->_isNoCancel != 0) {
-            beMessenger_AppendString((beMessenger *)s->_messenger, NOCANCEL);
+            beMessenger_AppendString((::beMessenger *)s->_messenger, NOCANCEL);
         }
-        decide = *(igDataList **)&s->_decideList; /* matching construct: reading the field as a pointer lvalue keeps the loop's per-pass reloads */
+        decide = *(::igDataList **)&s->_decideList; /* matching construct: reading the field as a pointer lvalue keeps the loop's per-pass reloads */
         if (decide != 0) {
             i = 0;
             if (0 < decide->_count) {
                 do {
-                    beMessenger_AppendBool((beMessenger *)s->_messenger, ((unsigned char *)(((igDataList *)s->_decideList)->_data + i))[0] /* matching construct: int _data + i keeps retail addu operand order */);
+                    beMessenger_AppendBool((::beMessenger *)s->_messenger, ((unsigned char *)(((::igDataList *)s->_decideList)->_data + i))[0] /* matching construct: int _data + i keeps retail addu operand order */);
                     i++;
-                } while (i < ((igDataList *)s->_decideList)->_count);
+                } while (i < ((::igDataList *)s->_decideList)->_count);
             }
         }
-        beMessenger_DispatchSelected((beMessenger *)s->_messenger, GENERATE_4);
+        beMessenger_DispatchSelected((::beMessenger *)s->_messenger, GENERATE_4);
         s->_st0 = s->_st0 + 1;
         s->_st3 = 0;
         s->_st2 = 0;
         s->_st1 = 0;
     case 1:
-        beMessenger_SendNamed((beMessenger *)s->_messenger, SELECTCTRL, (const char *)s->_infoName, s->_playerNo, GETSELECT);
-        ((beNDMWWindow *)s->_mother)->_retCode = beMessenger_GetInt((beMessenger *)s->_messenger, 0);
-        beMessenger_SendNamed((beMessenger *)s->_messenger, SELECTCTRL, (const char *)s->_infoName, s->_playerNo, ISEND);
-        if (beMessenger_GetBool((beMessenger *)s->_messenger, 0) == 0) {
+        beMessenger_SendNamed((::beMessenger *)s->_messenger, SELECTCTRL, (const char *)s->_infoName, s->_playerNo, GETSELECT);
+        ((::beNDMWWindow *)s->_mother)->_retCode = beMessenger_GetInt((::beMessenger *)s->_messenger, 0);
+        beMessenger_SendNamed((::beMessenger *)s->_messenger, SELECTCTRL, (const char *)s->_infoName, s->_playerNo, ISEND);
+        if (beMessenger_GetBool((::beMessenger *)s->_messenger, 0) == 0) {
             break;
         }
         s->_st0 = s->_st0 + 1;
@@ -136,34 +116,34 @@ void beNDMWWindowSelect_Update(beNDMWWindowSetupDispatchView *view) {
         s->_st2 = 0;
         s->_st1 = 0;
     case 2:
-        beNDMWWindow_PlayQueuedModelClose((beNDMWWindow *)s);
-        beNDMWWindow_ClearQueuedText((beNDMWWindow *)s);
+        beNDMWWindow_PlayQueuedModelClose((::beNDMWWindow *)s);
+        beNDMWWindow_ClearQueuedText((::beNDMWWindow *)s);
         s->_st0 = s->_st0 + 1;
         s->_st3 = 0;
         s->_st2 = 0;
         s->_st1 = 0;
     case 3:
-        if (beNDMWWindow_PollCloseComplete((beNDMWWindow *)s) != 0) {
+        if (beNDMWWindow_PollCloseComplete((::beNDMWWindow *)s) != 0) {
             s->_isRun = 0;
         }
         break;
     case 4:
         if (beNDMWWindowSelect_CanRequestFO2TOP(s)) {
-            beMessenger_SelectReceivers((beMessenger *)s->_messenger, SELECTCTRL, (const char *)s->_infoName, s->_playerNo);
-            beMessenger_AppendInt((beMessenger *)s->_messenger, s->_selectMax);
-            decide = *(igDataList **)&s->_decideList; /* matching construct: reading the field as a pointer lvalue keeps the loop's per-pass reloads */
+            beMessenger_SelectReceivers((::beMessenger *)s->_messenger, SELECTCTRL, (const char *)s->_infoName, s->_playerNo);
+            beMessenger_AppendInt((::beMessenger *)s->_messenger, s->_selectMax);
+            decide = *(::igDataList **)&s->_decideList; /* matching construct: reading the field as a pointer lvalue keeps the loop's per-pass reloads */
             if (decide != 0) {
                 i = 0;
                 if (0 < decide->_count) {
                     do {
-                        beMessenger_AppendBool((beMessenger *)s->_messenger, ((unsigned char *)(((igDataList *)s->_decideList)->_data + i))[0] /* matching construct: int _data + i keeps retail addu operand order */);
+                        beMessenger_AppendBool((::beMessenger *)s->_messenger, ((unsigned char *)(((::igDataList *)s->_decideList)->_data + i))[0] /* matching construct: int _data + i keeps retail addu operand order */);
                         i++;
-                    } while (i < ((igDataList *)s->_decideList)->_count);
+                    } while (i < ((::igDataList *)s->_decideList)->_count);
                 }
             }
-            beMessenger_DispatchSelected((beMessenger *)s->_messenger, FO2TOP);
-            beMessenger_SendNamed((beMessenger *)s->_messenger, SELECTCTRL, (const char *)s->_infoName, s->_playerNo, GETSELECT);
-            ((beNDMWWindow *)s->_mother)->_retCode = beMessenger_GetInt((beMessenger *)s->_messenger, 0);
+            beMessenger_DispatchSelected((::beMessenger *)s->_messenger, FO2TOP);
+            beMessenger_SendNamed((::beMessenger *)s->_messenger, SELECTCTRL, (const char *)s->_infoName, s->_playerNo, GETSELECT);
+            ((::beNDMWWindow *)s->_mother)->_retCode = beMessenger_GetInt((::beMessenger *)s->_messenger, 0);
         }
         s->_st0 = 1;
         s->_st3 = 0;
@@ -171,6 +151,8 @@ void beNDMWWindowSelect_Update(beNDMWWindowSetupDispatchView *view) {
         s->_st1 = 0;
         break;
     }
+}
+}
 }
 
 bool beNDMWWindowSelect_CanRequestFO2TOP(beNDMWWindowSelect *self){
@@ -181,12 +163,12 @@ bool beNDMWWindowSelect_CanRequestFO2TOP(beNDMWWindowSelect *self){
 void beNDMWStatusSelect00_Setup(beNDMWStatusSelect00 *self) {
     char *cursor;
     beNDMWWindow_PresentModelAtOrigin((beNDMWWindow *)self, i_stmenu01, 0, SQ_3LINEUPOPEN, SQ_CLOSE_4);
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT08)
-    INTERN_APPEND(self->_textCloseNameList, font000)
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT08)
-    INTERN_APPEND(self->_textCloseNameList, font001)
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT08)
-    INTERN_APPEND(self->_textCloseNameList, font002)
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT08);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000);
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT08);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font001);
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT08);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font002);
     beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_status_lua, 0xF);
     cursor = StringPool_Intern(StringPool_Get(), i_stcursor02);
     StringToken_Release((char *)self->_infoName);
@@ -202,15 +184,15 @@ void beNDMWStatusSelect01_Setup(beNDMWStatusSelect01 *self) {
     char *cursor;
     {
     /* the model sequence to open with: empty unless the entry code selects one */
-    StringRef sequence(0);
+    igStringRef sequence;
     switch (self->_entCode) {
     case 0x1F:
     case 0x5B:
-        sequence.Assign(StringPool_Intern(StringPool_Get(), SQ_3LINEDOWNOPEN));
+        sequence = SQ_3LINEDOWNOPEN;
         self->_selectMax = 3;
         break;
     case 0x3D:
-        sequence.Assign(StringPool_Intern(StringPool_Get(), SQ_4LINEOPEN));
+        sequence = SQ_4LINEOPEN;
         self->_selectMax = 4;
         break;
     }
@@ -277,11 +259,6 @@ int beNDMWStatusSelect01_GetMeta(void)
 int beNDMWStatusSelect00_GetMeta(void)
 {
     return (int)g_beNDMWStatusSelect00_metaObject;
-}
-
-int beNDMWWindowSelect_GetMeta(void)
-{
-    return (int)g_beNDMWWindowSelect_metaObject;
 }
 
 #pragma pop

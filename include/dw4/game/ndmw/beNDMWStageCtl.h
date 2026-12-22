@@ -4,9 +4,5 @@
 struct beNDMWStageCtl;
 struct igMetaObject;
 
-extern "C" {
-extern igMetaObject *g_beNDMWStageCtl_metaObject;
-beNDMWStageCtl *beNDMWStageCtl_CreateInstance(int allocator);
-}
 
 #endif

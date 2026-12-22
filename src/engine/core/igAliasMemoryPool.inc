@@ -23,7 +23,7 @@ igAliasMemoryPoolView *igAliasMemoryPool_Create(void *allocator) {
     } else {
         pool=((igAliasMemoryPoolView *)igObject_OperatorNew(184, 0, (int)allocator));
         if(pool)pool=((igAliasMemoryPoolView *)igAliasMemoryPool_Construct((igAliasMemoryPool *)pool, 1));
-        pool->InitDefaults();
+        pool->initDefaults();
         pool->userConstruct(0);
     }
     return pool;

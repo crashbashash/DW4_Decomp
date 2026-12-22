@@ -50,8 +50,8 @@ CallbackArray *beNDMWStatusCtrlSendBit_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWStatusCtrlSendBit_metaObject,
-        beNDMWWindowCtrl_Register,
-        beNDMWWindowCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWWindowCtrl::getClassMeta,
         beNDMWStatusCtrlSendBit_GetMetaObjectFunction,
         "beNDMWStatusCtrlSendBit",
         0x64, /* instance size */

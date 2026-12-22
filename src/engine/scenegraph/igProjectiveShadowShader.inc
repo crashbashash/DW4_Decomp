@@ -25,6 +25,12 @@ igTextureMatrixStateAttr *igProjectiveShadowShader::_textureMatrixEnable1;
 igAlphaStateAttr *igProjectiveShadowShader::_pAlphaOff;
 igTextureBindAttr *igProjectiveShadowShader::_whiteTexBind;
 
+/* eight-sample jitter offsets, in unit coordinates */
+const float g_blurTapOffsets[8][2] = {
+    { 0.5625f, 0.4375f }, { 0.0625f, 0.9375f }, { 0.3125f, 0.6875f }, { 0.6875f, 0.8125f },
+    { 0.8125f, 0.1875f }, { 0.9375f, 0.5625f }, { 0.4375f, 0.0625f }, { 0.1875f, 0.3125f },
+};
+
 void igProjectiveShadowShader::createStatics()
 {
     _whiteTexBind = igTextureBindAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
@@ -63,9 +69,9 @@ void igProjectiveShadowShader::initStaticAttrs()
 {
     _whiteTexBind->setUnitID(0);
     {
-        igSmartPointer<igTextureAttr> texture(igTextureAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
+        igSmartPointer<igTextureAttr> texture = igTextureAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
         _whiteTexBind->setTexture(texture);
-        igSmartPointer<igImage> image(igImage::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
+        igSmartPointer<igImage> image = igImage::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
         texture->setImage(image, 0);
         image->setWidth(1);
         image->setHeight(1);
@@ -185,8 +191,8 @@ int igProjectiveShadowShader_BuildBlurQuads(Gap::Attrs::igGeometryAttr **out, in
             float invWidth = 1.0f / (float)width;
             float invHeight = 1.0f / (float)height;
             int base = (s + samples * r) * 6;
-            float x = 8.0f * g_blurTapOffsets[s].vec[0] * rings[r].radius;
-            float y = 8.0f * g_blurTapOffsets[s].vec[1] * rings[r].radius;
+            float x = 8.0f * g_blurTapOffsets[s][0] * rings[r].radius;
+            float y = 8.0f * g_blurTapOffsets[s][1] * rings[r].radius;
             int v;
             if (x > (float)*border) {
                 *border = (int)ceil(x) + 1;
@@ -446,42 +452,42 @@ void igProjectiveShadowShader::dispatchCasters(igCommonTraversal *ct)
 /* From view space through the light's view and projection to the shadow map's texture coordinates. */
 void igProjectiveShadowShader::computeViewToProjectedLight(const igMatrix44f &inverseViewMatrix, const igMatrix44f &lightView, const igMatrix44f &lightProj, igMatrix44f &result)
 {
-    igMatrix44f_Copy(result.m, inverseViewMatrix.m);
-    igMatrix44f_Multiply(result.m, result.m, lightView.m);
-    igMatrix44f_Multiply(result.m, result.m, lightProj.m);
+    result = inverseViewMatrix;
+    result.multiply(result, lightView);
+    result.multiply(result, lightProj);
     igMatrix44f toTexture;
     igVec3f scale;
     igVec3f offset;
     scale.set(0.5f, -0.5f, 0.0f);
     toTexture.makeScale(scale);
     offset.set(0.5f, 0.5f, 1.0f);
-    igMatrix44f_SetTranslation(toTexture.m, offset.vec);
+    toTexture.setTranslation(offset);
     if (_useOrthographic) {
-        igMatrix44f_Multiply(toTexture.m, toTexture.m, g_projectiveShadowViewportMatrix.m);
+        toTexture.multiply(toTexture, g_projectiveShadowViewportMatrix);
     }
-    igMatrix44f_Multiply(result.m, result.m, toTexture.m);
+    result.multiply(result, toTexture);
 }
 
 void igProjectiveShadowShader::updateMatrices(const igMatrix44f &inverseViewMatrix)
 {
     igVec3f target;
-    float lightView[16];
-    float lightProj[16];
-    float viewToProjectedLight[16];
+    igMatrix44f lightView(0);
+    igMatrix44f lightProj(0);
+    igMatrix44f viewToProjectedLight(0);
     target[0] = _lightPos[0] + _lightDir[0];
     target[1] = _lightPos[1] + _lightDir[1];
     target[2] = _lightPos[2] + _lightDir[2];
-    ((igMatrix44f *)lightView)->makeLookAt(_lightPos, target, _upVector);
+    lightView.makeLookAt(_lightPos, target, _upVector);
     if (_useOrthographic) {
-        ((igMatrix44f *)lightProj)->makeOrthographicProjection(_left, _right, _bottom, _top, _zNear, _zFar);
+        lightProj.makeOrthographicProjection(_left, _right, _bottom, _top, _zNear, _zFar);
     } else {
         const float fieldOfView = 0.0174532924f * (2.0f * _cutoff);
-        ((igMatrix44f *)lightProj)->makePerspectiveProjectionRadians(fieldOfView, fieldOfView, 1.0f, _zNear, _zFar);
+        lightProj.makePerspectiveProjectionRadians(fieldOfView, fieldOfView, 1.0f, _zNear, _zFar);
     }
-    _lightMVMAttr->setMatrix((const igMatrix44f &)lightView);
-    _lightProjAttr->setMatrix((const igMatrix44f &)lightProj);
-    computeViewToProjectedLight(inverseViewMatrix, (const igMatrix44f &)lightView, (const igMatrix44f &)lightProj, (igMatrix44f &)viewToProjectedLight);
-    _viewToProjectedLightTextureMatrix->setMatrix((const igMatrix44f &)viewToProjectedLight);
+    _lightMVMAttr->setMatrix(lightView);
+    _lightProjAttr->setMatrix(lightProj);
+    computeViewToProjectedLight(inverseViewMatrix, lightView, lightProj, viewToProjectedLight);
+    _viewToProjectedLightTextureMatrix->setMatrix(viewToProjectedLight);
 }
 
 void igProjectiveShadowShader::shade(igCommonTraversal *pCT)

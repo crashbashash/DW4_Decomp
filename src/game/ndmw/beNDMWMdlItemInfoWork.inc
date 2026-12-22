@@ -49,7 +49,7 @@ void beNDMWMdlItemInfoWork_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWMdlItemInfoWork_Register);
 }
 
-static igMetaObjectCallback g_beNDMWMdlItemInfoWork_callbackList[] = { beNDMWItemBase_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWMdlItemInfoWork_callbackList[] = { Gap::Bec::beNDMWItemBase::arkRegister, 0 };
 
 CallbackArray *beNDMWMdlItemInfoWork_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -123,7 +123,7 @@ void beNDMWMdlItemInfoWork_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beNDMWMdlItemInfoWork_ctorTable, 8);
     itemObject = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)itemObject)->_metaObject = (int)beNDMWItemBase_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)itemObject)->_metaObject = (int)Gap::Bec::beNDMWItemBase::getClassTypeLazy();
     ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 4)))->setDefault(-1);
     igMetaObject_NameFields(meta, g_beNDMWMdlItemInfoWork_fieldTable, g_beNDMWMdlItemInfoWork_fieldHandles, g_beNDMWMdlItemInfoWork_fieldOffsets, base);
 }

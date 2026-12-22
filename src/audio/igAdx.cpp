@@ -1,33 +1,35 @@
-#include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igobject_release.h"
-#include "dw4/cri/adx_ps2.h"
+#include <stdio.h>
+#include <string.h>
 #include "dw4/audio/igAdx.h"
-#include "dw4/audio/igAdxFile.h"
-#pragma push
-#pragma readonly_strings on
-#include "dw4/core/igObject.h"
+#include "dw4/core/StringPool.h"
+#include "dw4/core/igDataLists.h"
 #include "dw4/core/igMemory.h"
+#include "dw4/core/igMetaObject.h"
+#include "dw4/core/igNamedObject.h"
+#include "dw4/core/igObject.h"
+#include "dw4/core/igPsx2File.h"
+#include "dw4/core/igSmartPointer.h"
+#include "dw4/core/igStringObj.h"
+#include "dw4/core/igStringRef.h"
+#include "dw4/core/igThread.h"
+#include "dw4/cri/adx_ps2.h"
+#include "dw4/cri/cri_adxf.h"
+#include "dw4/cri/cri_mwsfd.h"
+#include "dw4/cri/cri_sndf.h"
+#include "dw4/sony/libkernl.h"
+#include "dw4/support/eekernel.h"
 extern "C" {
 #include "dw4/cri/cri_adxt.h"
-}
-#include "dw4/core/igStringObj.h"
-#include "dw4/sony/libkernl.h"
-#include "dw4/cri/cri_sndf.h"
-#include "dw4/cri/cri_mwsfd.h"
-#include "dw4/support/eekernel.h"
-#include "dw4/core/igMetaObject.h"
-#include <string.h>
-extern "C" {
 #include "dw4/sony/sif.h"
 #include "dw4/sony/sifdev.h"
 #include "dw4/sony/libcdvd_calls.h"
 #include "dw4/sony/libsdr.h"
 }
-#include <stdio.h>
-#include "dw4/core/igDataLists.h"
-#include "dw4/core/StringPool.h"
-#include "dw4/core/igStringRef.h"
-/* The CRI file-system parameters igAdx_SetupIop hands ADXPS2: the host root and the two file-info caches. */
+
+#pragma push
+#pragma readonly_strings on
+
+/* The CRI file-system parameters igAdx::setupIop hands ADXPS2: the host root and the two file-info caches. */
 extern "C" {
 AdxHstFsPrm g_adxHostFsParams;
 AdxFcachePrm g_adxHostFileCache;
@@ -36,25 +38,11 @@ int g_adxVblankHandlerId;
 int g_adxMediaMode;
 char g_adxModulePath[256];
 char g_adxHostRootPath[256];
-char g_adxUseFileInfoCache;
+unsigned char g_adxUseFileInfoCache;
 unsigned char g_adxIopReady;
 char g_adxUnusedFlag;
 }
-#include "dw4/core/igPsx2File.h"
-struct WaitResult { int code; };
-class AdxThread {
-public:
-    virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5();
-    virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11();
-    virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17();
-    virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22();
-    virtual WaitResult sleep(int microseconds);
-};
-#include "dw4/core/igThread.h"
-#include "dw4/support/emptyString.h"
-#include "dw4/core/igNamedObject.h"
-#include "dw4/cri/cri_adxf.h"
-#include "dw4/support/list-services.h"
+
 /* The scratch string, the per-partition file names and the AFS files, each released when the program exits. */
 extern "C" {
 igSmartPointer<igStringObj> g_adxScratchString(0, kRetainReference);
@@ -241,7 +229,7 @@ void igAdx::resetFields(int flags) {
     g_adxUnusedFlag = 0;
     g_adxMediaMode = 0;
     g_adxUseFileInfoCache = 0;
-    memset(&g_adxHostRootPath[0], 0, 0x100);
+    memset(g_adxHostRootPath, 0, 0x100);
     g_adxAfsFileList.clear();
     g_adxPartitionCount = 0;
 }
@@ -266,18 +254,18 @@ void igAdx::errorCallback(void *obj, char *msg) {
 
 void igAdx::setModulePath(const char *path) {
     if (path != 0) {
-        strcpy(&g_adxModulePath[0], path);
+        strcpy(g_adxModulePath, path);
         return;
     }
-    memset(&g_adxModulePath[0], 0, 0x100);
+    memset(g_adxModulePath, 0, 0x100);
 }
 
 void igAdx::setHostRootPath(const char *path) {
     if (path != 0) {
-        strcpy(&g_adxHostRootPath[0], path);
+        strcpy(g_adxHostRootPath, path);
         return;
     }
-    memset(&g_adxHostRootPath[0], 0, 0x100);
+    memset(g_adxHostRootPath, 0, 0x100);
 }
 
 bool igAdx::setupIop() {
@@ -308,7 +296,7 @@ bool igAdx::setupIop() {
     sceSdRemote(1, 0x8010, 0x981, 0x3FFF);
     sceSdRemote(1, 0x8010, 0xA81, 0x3FFF);
     if (g_adxModulePath[0] != 0) {
-        sprintf(path, "%s/cri_adxi.irx", &g_adxModulePath[0]);
+        sprintf(path, "%s/cri_adxi.irx", g_adxModulePath);
     } else if (strcmp("9.31s281", "9.18") == 0) {
         sprintf(path, "/cri/ps2/iop/modules/cri_adxi.irx");
     } else {
@@ -316,7 +304,7 @@ bool igAdx::setupIop() {
     }
     igPsx2_LoadIopModule(path, 0, 0x13, "sdinit=0\0spucore=1");
     if (g_adxModulePath[0] != 0) {
-        sprintf(path, "%s/sndfi.irx", &g_adxModulePath[0]);
+        sprintf(path, "%s/sndfi.irx", g_adxModulePath);
     } else {
         sprintf(path, "/cri/ps2/iop/modules/sndfi.irx");
     }
@@ -330,13 +318,13 @@ bool igAdx::setupIop() {
     ADXPS2_SetupMemFs(0);
     if (g_adxHostRootPath[0] != 0) {
         memset(&g_adxHostFsParams, 0, 0x10);
-        g_adxHostFsParams.rootdir = &g_adxHostRootPath[0];
+        g_adxHostFsParams.rootdir = g_adxHostRootPath;
         ADXPS2_SetupHostFs(&g_adxHostFsParams);
     } else {
         ADXPS2_SetupHostFs(0);
     }
     allocator = Memory_GetAllocatorByName("User0");
-    if ((*(unsigned char *)&g_adxUseFileInfoCache) != 0) {
+    if (g_adxUseFileInfoCache != 0) {
         memset(&g_adxHostFileCache, 0, 0x10);
         g_adxHostFileCache.flist = "cdvd.fic";
         g_adxHostFileCache.fnamelen = 0x20;
@@ -346,7 +334,7 @@ bool igAdx::setupIop() {
     }
     if (g_adxMediaMode != 0) {
         ADXPS2_SetupDvdFs(0);
-        if ((*(unsigned char *)&g_adxUseFileInfoCache) != 0) {
+        if (g_adxUseFileInfoCache != 0) {
             memset(&g_adxDvdFileCache, 0, 0x10);
             g_adxDvdFileCache.flist = "cdvd.fic";
             g_adxDvdFileCache.fnamelen = 0x20;
@@ -386,7 +374,7 @@ void igAdx::execVsync()
     ADXM_ExecVsyncFrame();
 }
 
-void igAdx::execServer( int) {
+void igAdx::execServer(int count) {
     ADXM_ExecMain();
     SNDF_ExecServer();
 }
@@ -416,8 +404,7 @@ void igAdx::setPartitionCount(int count) {
 
 void igAdx::addPartitionName(int partition, const char *name) {
     if (name != 0) {
-        igStringRef token((char *)name);
-        StringList_AppendRetained((::igStringRefList *)g_adxPartitionNames.p, &token.p);
+        g_adxPartitionNames->append((char *)name);
     } else {
         g_adxPartitionNames->removeAll();
         g_adxPartitionNames->setCapacity(0);
@@ -448,7 +435,7 @@ int igAdx::loadPartition(int stream, const char *path, int mode, int length)
         g_adxPartitionBuffers[stream] = ((void *)Memory_AllocateAlignedWithAllocator(size, 16, Memory_GetAllocatorByName("User0")));
     }
     addPartitionName(stream, (char *)path);
-    name = StringList_CopyRetained((::igStringRefList *)g_adxPartitionNames.p, stream).p;
+    name = g_adxPartitionNames->get(stream).p;
     ADXF_LoadPartitionNw(stream, name, (void *)mode, (AdxfPtInfo *)g_adxPartitionBuffers[stream]);
     waiting = true;
     do {
@@ -462,7 +449,7 @@ int igAdx::loadPartition(int stream, const char *path, int mode, int length)
             execServer(0);
             break;
         }
-        ((igThreadView *)g_threadManager->_threadList->_data[0])->sleep(3333333);
+        Gap::Core::igThreadManager::getThreadManager()->_threadList->get(0)->internalSleep(3333333);
     } while (waiting);
     return 1;
 }
@@ -534,14 +521,6 @@ void igAdxAfsFile::getPath(char *path) {
         strcat(path, getName());
     }
 }
-}
-
-void igAdxFile_StaticInitialize(void)
-{
-}
-
-void igAdxFile_StaticFinalize(void)
-{
 }
 
 #pragma pop

@@ -1,122 +1,86 @@
-igMetaObject *g_beSaveUtil_metaObject;
-igMetaField *g_beSaveUtil_apiMetaField;
-igMetaField *g_beSaveUtil_connectCheckMetaField;
+namespace Gap {
+namespace Bec {
 
-beSaveUtil *beSaveUtil_CreateInstance(int allocator) {
-    beSaveUtil_EnsureRegistered();
-    return (beSaveUtil *)igMetaObject_CreateInstance(g_beSaveUtil_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beSaveUtil::_Meta;
+igMetaField *beSaveUtil::k_api;
+igMetaField *beSaveUtil::k_connectCheck;
 
-igMetaObject *beSaveUtil_GetOrCreateMetaObject(void) {
-    if (g_beSaveUtil_metaObject == 0) {
-        g_beSaveUtil_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beSaveUtil_metaObject;
-}
-
-void *beSaveUtil_GetMetaObject(void) {
-    igMetaObject *g = g_beSaveUtil_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beSaveUtil_EnsureRegistered();
-    }
-    return g_beSaveUtil_metaObject;
-}
-
-int beSaveUtil_GetVTable(void) {
-    beSaveUtil obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._infoList = 0;
-    obj._vtable = (int)&g_beSaveUtil_vtable[0];
-    obj._api = 0;
-    obj._connectCheck = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beSaveUtil_vtable[0];
-    igSmartPointer_beSvConnectCheck_Destruct((igSmartPointer<igObject> *)&obj._connectCheck, (short)(-1));
-    igSmartPointer_beSaveApi_Destruct((igSmartPointer<igObject> *)&obj._api, -1);
-    beBaseInfoManager_Destroy((beBaseInfoManager *)&obj, (short)0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beSaveApi_Destruct(igSmartPointer<igObject> *self, int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beSvConnectCheck_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beSaveUtil_EnsureRegistered(void)
+beSaveUtil *beSaveUtil::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beSaveUtil_Register);
+    arkRegister();
+    return (beSaveUtil *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beSaveUtil_callbackList[] = { beSaveApi_EnsureRegistered, beSvConnectCheck_EnsureRegistered, 0 };
+igMetaObject *beSaveUtil::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beSaveUtil_Register(void) {
+igMetaObject *beSaveUtil::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beSaveUtil::retrieveVTablePointer()
+{
+    beSaveUtil temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
+
+namespace Gap {
+namespace Bec {
+
+void beSaveUtil::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beSaveUtil::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beSaveApi::arkRegister, Gap::Bec::beSvConnectCheck::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSaveUtil_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beSaveUtil_GetMetaObjectFunction,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSaveUtil",
-        0x28, /* instance size */
-        beSaveUtil_GetVTable,
-        beSaveUtil_InitFields,
-        0, /* extra callback item */
-        g_beSaveUtil_callbackList /* callback list */
+        sizeof(beSaveUtil),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beSaveUtil_GetMetaObjectFunction(void)
+void beSaveUtil::arkRegisterInitialize()
 {
-    beSaveUtil_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_api", "_connectCheck" };
+    static igMetaField **enumStorage[] = { &k_api, &k_connectCheck };
+    static int offsets[] = { 32, 36 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beSaveApi::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beSvConnectCheck::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beSaveUtil_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beSaveUtil_fieldTable[] = {
-    "_api",
-    "_connectCheck",
-};
-static igMetaField **g_beSaveUtil_fieldHandles[] = {
-    &g_beSaveUtil_apiMetaField,
-    &g_beSaveUtil_connectCheckMetaField,
-};
-static int g_beSaveUtil_fieldOffsets[] = {
-    32,
-    36,
-};
-
-void beSaveUtil_InitFields(void) {
-    int base;
-    void *api;
-    void *connectCheck;
-    igMetaObject *meta;
-
-    meta = g_beSaveUtil_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beSaveUtil_ctorTable, 2);
-    api = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)api)->_metaObject = (int)beSaveApi_GetOrCreateMetaObject();
-    connectCheck = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)connectCheck)->_metaObject = (int)beSvConnectCheck_GetOrCreateMetaObject();
-    igMetaObject_NameFields(meta, g_beSaveUtil_fieldTable, g_beSaveUtil_fieldHandles, g_beSaveUtil_fieldOffsets, base);
+}
 }
 

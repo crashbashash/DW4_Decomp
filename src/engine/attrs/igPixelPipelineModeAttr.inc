@@ -1,68 +1,20 @@
 namespace Gap {
 namespace Attrs {
 
-igMetaObject *igPixelPipelineModeAttr::_Meta;
-igMetaField *igPixelPipelineModeAttr::k_pipelineMode;
-
-igPixelPipelineModeAttr *igPixelPipelineModeAttr::_instantiateFromPool(igMemoryPoolView *pool)
+void igPixelPipelineModeAttr::apply(igVisualContext *vc)
 {
-    arkRegister();
-    return (igPixelPipelineModeAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setPixelPipelineMode(_pipelineMode);
 }
 
-igMetaObject *igPixelPipelineModeAttr::getClassTypeSafe()
+void igPixelPipelineModeAttr::synchronizeDefault(igVisualContext *vc)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igPixelPipelineModeAttr::retrieveVTablePointer()
-{
-    igPixelPipelineModeAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-
-void igPixelPipelineModeAttr::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igPixelPipelineModeAttr::arkRegisterInternal()
-{
-    AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igPixelPipelineModeAttr",
-        sizeof(igPixelPipelineModeAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        0
-    );
-}
-
-void igPixelPipelineModeAttr::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igEnumMetaField_Create };
-    static const char *names[] = { "_pipelineMode" };
-    static igMetaField **enumStorage[] = { &k_pipelineMode };
-    static int offsets[] = { 12 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_PIXEL_PIPELINE_MODE_GetMetaEnum;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    _pipelineMode = vc->getPixelPipelineMode();
 }
 }
 }
 
+/* Stores a float at +0x1c of the receiver. That offset lies past the 20 bytes the reflected
+ * igPrimLengthArray1_1 describes, so the store stays an offset write. */
+void igPointSpriteExt_SetSpriteSize(Gap::Gfx::igPointSpriteExt *ext, float size) {
+    ext->_spriteSize = size;
+}

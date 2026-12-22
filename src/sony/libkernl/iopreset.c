@@ -33,7 +33,7 @@ typedef struct {
 
 void sceSifStopDma(void);
 
-static SifResetPacket resetPacket __attribute__((aligned(64)));
+static SifResetPacket rdata __attribute__((aligned(64)));
 
 int sceSifResetIop(const char *arg, int mode)
 {
@@ -44,20 +44,20 @@ int sceSifResetIop(const char *arg, int mode)
     sceSifExecNotifyHandler(1, 0);
     sceSifStopDma();
     dest = sceSifGetReg(SIF_REG_MAINADDR);
-    resetPacket.mode = mode;
+    rdata.mode = mode;
     for (i = 0; arg[i] != 0; i++) {
-        resetPacket.arg[i] = arg[i];
+        rdata.arg[i] = arg[i];
     }
-    resetPacket.dest = 0;
-    resetPacket.dsize = 0;
-    resetPacket.psize = sizeof(SifResetPacket);
-    resetPacket.size = i;
-    resetPacket.cid = SIF_CMD_RESET;
-    dma.data = (unsigned int)&resetPacket;
+    rdata.dest = 0;
+    rdata.dsize = 0;
+    rdata.psize = sizeof(SifResetPacket);
+    rdata.size = i;
+    rdata.cid = SIF_CMD_RESET;
+    dma.data = (unsigned int)&rdata;
     dma.addr = dest;
     dma.size = sizeof(SifResetPacket);
     dma.mode = SIF_DMA_ERT | SIF_DMA_INT_O;
-    sceSifWriteBackDCache(&resetPacket, sizeof(SifResetPacket));
+    sceSifWriteBackDCache(&rdata, sizeof(SifResetPacket));
     sceSifSetReg(SIF_REG_SMFLAG, SIF_STAT_BOOTEND);
     if (sceSifSetDma(&dma, 1) != 0) {
         sceSifSetReg(SIF_REG_SMFLAG, SIF_STAT_SIFINIT);

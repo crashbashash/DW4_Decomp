@@ -96,7 +96,7 @@ void igAABox::transform(const igMatrix44f &matrix)
     z[1] *= elements[9];
     z[2] *= elements[10];
     setVector(corner[0], _min[0], _min[1], _min[2]);
-    Vec3f_TransformProjective(corner[0].vec, corner[0].vec, elements);
+    corner[0].transformPoint(corner[0], matrix);
     corner[1].add(corner[0], z);
     corner[2].add(corner[0], y);
     corner[3].add(corner[0], x);

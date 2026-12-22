@@ -37,6 +37,4 @@ the retail order, since it is the order managers start and stop.
 
 ## Open questions
 
-- The create functions are named `FUN_` in source; their recovered names (`<Class>_CreateInstance`,
-  class from the meta object each loads) touch every Bec/Ndmw class file and are queued as a wide rename.
 - Manager slots 23 and 24 are named only by role (attach/detach to the core).

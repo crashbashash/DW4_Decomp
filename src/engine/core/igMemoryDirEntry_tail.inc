@@ -29,9 +29,9 @@ void igMemoryDirEntry::readSetup(igIGBFile *file) {
         }
     }
     if (align < 5) {
-        ((igDirectory *)file)->setRef(_index, (void *)pool->Allocate(_memSize));
+        ((igDirectory *)file)->setRef(_index, (void *)pool->malloc(_memSize));
     } else {
-        ((igDirectory *)file)->setRef(_index, (void *)pool->AllocateAligned(_memSize, align & 0xFFFF));
+        ((igDirectory *)file)->setRef(_index, (void *)pool->mallocAligned(_memSize, align & 0xFFFF));
     }
 }
 

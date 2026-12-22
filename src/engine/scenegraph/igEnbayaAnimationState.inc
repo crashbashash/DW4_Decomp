@@ -18,8 +18,7 @@ void igEnbayaAnimationState::setEnbayaEnabled(int mode) {
             igMetaObject *stateMeta = igAnimationState::getClassTypeSafe();
             stateMeta->_abstractProxy = (int)getClassMeta;
             igMemoryPoolView *memoryPool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
-            _contextPool.release();
-            _contextPool.p = igEnbayaContextPool::_instantiateFromPool(memoryPool);
+            _contextPool = igEnbayaContextPool::_instantiateRefFromPool(memoryPool);
         } else {
             igAnimationState::getClassTypeSafe()->_abstractProxy = _originalAnimationStateProxy;
             _contextPool.clear();

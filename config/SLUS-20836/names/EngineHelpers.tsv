@@ -11,7 +11,6 @@
 0x002c4ca0	igFile_Create	engine
 0x002caa70	igIntList_Create	engine
 0x002eb010	StringPool_Allocate	engine
-0x00336bd0	igMovieManager_CreateInstance	game
 0x0033f410	beWeapon_CreateInstance	game
 0x00340cc0	beWaterPlain_CreateInstance	game
 0x00341340	beTimer_CreateInstance	game
@@ -73,7 +72,6 @@
 0x003c7da0	beNDMWLoadCtrl2_CreateInstance	game
 0x003c9ca0	beNDMWGameRam_CreateInstance	game
 0x003cae00	beNDMWAfsSetup_CreateInstance	game
-0x00192f50	Vec3f_TransformDirection	engine
 0x002b90e0	igStringRefList_Create	engine
 0x0030b3c0	igStringObj_Set	engine
 0x0030b460	igStringObj_Insert	engine

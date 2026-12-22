@@ -1,78 +1,63 @@
-igMetaObject *g_beNDMWItemWaza_metaObject;
-igMetaField *g_beNDMWItemWaza_baseNoMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWItemWaza *beNDMWItemWaza_Create(int allocator) {
-    beNDMWItemWaza_EnsureRegistered();
-    return (beNDMWItemWaza *)igMetaObject_CreateInstance(g_beNDMWItemWaza_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWItemWaza::_Meta;
+igMetaField *beNDMWItemWaza::k_baseNo;
 
-igMetaObject *beNDMWItemWaza_GetReadyMetaObject(void) {
-    igMetaObject *g = g_beNDMWItemWaza_metaObject;
-    int t;
-    if (!g || !(t = (g->_validity & 4) != 0))
-        beNDMWItemWaza_EnsureRegistered();
-    return g_beNDMWItemWaza_metaObject;
-}
-
-int beNDMWItemWaza_GetVTable(void) {
-    int obj[8];
-
-    igObject_InitHeader((igObject *)obj);
-    obj[0] = (int)&g_beNDMWItemWaza_vtable[0];
-    return *(int *)((char *)obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beNDMWItemWaza_EnsureRegistered(void)
+beNDMWItemWaza *beNDMWItemWaza::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWItemWaza_Register);
+    arkRegister();
+    return (beNDMWItemWaza *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWItemWaza_Register(void) {
+igMetaObject *beNDMWItemWaza::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWItemWaza::retrieveVTablePointer()
+{
+    beNDMWItemWaza temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWItemWaza::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWItemWaza::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWItemWaza_metaObject,
-        beNDMWItemBase_Register,
-        beNDMWItemBase_GetPublishedMetaObject,
-        beNDMWItemWaza_GetMetaObject,
+        false,
+        &_Meta,
+        Gap::Bec::beNDMWItemBase::arkRegisterInternal,
+        Gap::Bec::beNDMWItemBase::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWItemWaza",
-        0x18, /* instance size */
-        beNDMWItemWaza_GetVTable,
-        beNDMWItemWaza_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beNDMWItemWaza),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beNDMWItemWaza_GetMetaObject(void)
+void beNDMWItemWaza::arkRegisterInitialize()
 {
-    beNDMWItemWaza_GetReadyMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_baseNo" };
+    static igMetaField **enumStorage[] = { &k_baseNo };
+    static int offsets[] = { 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-igMetaObject *beNDMWItemBase_GetPublishedMetaObject(void) {
-    return g_beNDMWItemBase_metaObject;
 }
-
-static FieldFactory g_beNDMWItemWaza_ctorTable[] = {
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWItemWaza_fieldTable[] = {
-    "_baseNo",
-};
-static igMetaField **g_beNDMWItemWaza_fieldHandles[] = {
-    &g_beNDMWItemWaza_baseNoMetaField,
-};
-static int g_beNDMWItemWaza_fieldOffsets[] = {
-    20,
-};
-
-void beNDMWItemWaza_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beNDMWItemWaza_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWItemWaza_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_beNDMWItemWaza_fieldTable, g_beNDMWItemWaza_fieldHandles, g_beNDMWItemWaza_fieldOffsets, base);
 }
 

@@ -1,85 +1,136 @@
 namespace Gap {
 namespace Gfx {
 
-igMetaObject *igIndexArray::_Meta;
-igMetaField *igIndexArray::k_indexData;
-igMetaField *igIndexArray::k_numIndices;
-igMetaField *igIndexArray::k_dataSize;
-igMetaField *igIndexArray::k_usageFlags;
-igMetaField *igIndexArray::k_memPool;
-
-igMetaObject *igIndexArray::getClassTypeLazy()
+unsigned int igIndexArray::configure(unsigned int num, unsigned int usageFlags, IG_GFX_INDEX_DATA_SIZE dataSize, igVisualContext *context)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
-}
+    unsigned int size;
 
-igMetaObject *igIndexArray::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void igIndexArray::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igIndexArray::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { igMemoryPool_EnsureRegistered, 0 };
-
-    GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        true,
-        &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igIndexArray",
-        sizeof(igIndexArray),
-        0,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igIndexArray::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create, igUnsignedIntMetaField_Create, igEnumMetaField_Create, igUnsignedIntMetaField_Create, igObjectRefMetaField_Create };
-    static const char *names[] = { "_indexData", "_numIndices", "_dataSize", "_usageFlags", "_memPool" };
-    static igMetaField **enumStorage[] = { &k_indexData, &k_numIndices, &k_dataSize, &k_usageFlags, &k_memPool };
-    static int offsets[] = { 12, 16, 20, 24, 8 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 5);
-    {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_memType = (int)Gap::Core::igUnsignedCharMetaField::getMetaField();
-        metaField->_destruct = 1;
-        metaField->_releaseOnCopy = 1;
-        metaField->_releaseOnReset = 1;
+    if (_indexData != 0) {
+        return 0;
     }
-    {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_INDEX_DATA_SIZE_GetMetaEnum;
+    _numIndices = num;
+    _dataSize = dataSize;
+    _usageFlags = usageFlags;
+    if (dataSize == IG_GFX_INDEX_SIZE_16_BIT) {
+        size = _numIndices * 2;
+    } else {
+        size = _numIndices * 4;
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)igMemoryPool_GetOrCreateMetaObject();
-        metaField->_resetMethod = 3;
-        metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 1;
-        metaField->_shallowCopyMethod = 1;
+    if (_memPool == 0) {
+        _memPool = (igMemoryPool *)getMemoryPool();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Gfx::igPsx2IndexArray::getClassMetaSafe;
-}
-}
+    _indexData = (unsigned char *)((igMemoryPoolView *)_memPool.p)->malloc(size);
+    return size;
 }
 
+unsigned int igIndexArray::reconfigure(unsigned int num, unsigned int usageFlags, IG_GFX_INDEX_DATA_SIZE dataSize, igVisualContext *context)
+{
+    unsigned int count;
+    unsigned int *oldIndices32;
+    unsigned short *oldIndices16;
+    unsigned int result;
+    unsigned int i;
+    unsigned int *indices32;
+    unsigned short *indices16;
+
+    count = _numIndices;
+    count = (count < num) ? count : num;
+    oldIndices32 = 0;
+    oldIndices16 = 0;
+    reset();
+    if (dataSize == IG_GFX_INDEX_SIZE_16_BIT) {
+        oldIndices16 = (unsigned short *)_indexData;
+    } else {
+        oldIndices32 = (unsigned int *)_indexData;
+    }
+    _indexData = 0;
+    _numIndices = 0;
+    result = configure(num, usageFlags, dataSize, context);
+    if (oldIndices16 != 0) {
+        if (dataSize == IG_GFX_INDEX_SIZE_16_BIT) {
+            memcpy(_indexData, oldIndices16, count * 2);
+        } else {
+            indices32 = (unsigned int *)_indexData;
+            for (i = 0; i < count; i++) {
+                indices32[i] = oldIndices16[i];
+            }
+        }
+        Memory_FreeBuffer(oldIndices16);
+    } else {
+        if (dataSize == IG_GFX_INDEX_SIZE_32_BIT) {
+            memcpy(_indexData, oldIndices32, count * 4);
+        } else {
+            indices16 = (unsigned short *)_indexData;
+            for (i = 0; i < count; i++) {
+                indices16[i] = oldIndices32[i];
+            }
+        }
+        Memory_FreeBuffer(oldIndices32);
+    }
+    cache();
+    return result;
+}
+
+void igIndexArray::setIndex16(unsigned int indexNumber, unsigned short value)
+{
+    ((unsigned short *)_indexData)[indexNumber] = value;
+}
+
+void igIndexArray::setIndex32(unsigned int indexNumber, unsigned int value)
+{
+    ((unsigned int *)_indexData)[indexNumber] = value;
+}
+
+void igIndexArray::setIndex(unsigned int indexNumber, unsigned int value)
+{
+    switch (_dataSize) {
+    case IG_GFX_INDEX_SIZE_32_BIT:
+        setIndex32(indexNumber, value);
+        break;
+    case IG_GFX_INDEX_SIZE_16_BIT:
+        setIndex16((unsigned short)indexNumber, value);
+        break;
+    }
+}
+
+unsigned short igIndexArray::getIndex16(unsigned int indexNumber)
+{
+    return ((unsigned short *)_indexData)[indexNumber];
+}
+
+unsigned int igIndexArray::getIndex32(unsigned int indexNumber)
+{
+    return ((unsigned int *)_indexData)[indexNumber];
+}
+
+unsigned int igIndexArray::getIndex(unsigned int indexNumber)
+{
+    switch (_dataSize) {
+    case IG_GFX_INDEX_SIZE_32_BIT:
+        return getIndex32(indexNumber);
+    case IG_GFX_INDEX_SIZE_16_BIT:
+        return getIndex16((unsigned short)indexNumber);
+    default:
+        return 0;
+    }
+}
+
+unsigned short *igIndexArray::getEditableIndices16(unsigned int editFlags, unsigned int startIndex, unsigned int num)
+{
+    return (unsigned short *)_indexData + startIndex;
+}
+
+unsigned int *igIndexArray::getEditableIndices32(unsigned int editFlags, unsigned int startIndex, unsigned int num)
+{
+    return (unsigned int *)_indexData + startIndex;
+}
+
+void igIndexArray::commitIndexEdits(unsigned short *indices, unsigned int commitFlags, unsigned int startIndex, unsigned int num) {
+
+}
+
+void igIndexArray::commitIndexEdits(unsigned int *indices, unsigned int commitFlags, unsigned int startIndex, unsigned int num) {
+
+}
+}
+}

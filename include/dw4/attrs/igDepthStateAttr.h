@@ -1,8 +1,9 @@
 #ifndef DW4_IGDEPTHSTATEATTR_H
 #define DW4_IGDEPTHSTATEATTR_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 struct igDepthStateAttr;
-struct igMemoryPoolView;
 
 #ifdef __cplusplus
 extern "C" {

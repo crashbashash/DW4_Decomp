@@ -52,7 +52,6 @@ void ADXSTM_Finish(void)
 {
 }
 
-/* matching construct: brute-force store-order search (AdxGrpB) — field stores ordered sj/fsize/fsctsz first, buflen/maxrdsz/minrdsz tail */
 void ADXSTMF_SetupHandleMember(AdxStmObj *stm, CvFsHandle *fd, int fofst, int fsize, SfdSj *sj)
 {
     int nsct;
@@ -276,7 +275,6 @@ void ADXSTM_Stop(AdxStmObj *stm)
 
 void ADXSTM_EntryEosFunc(AdxStmObj *stm, void (*func)(void *obj), void *obj)
 {
-    /* matching construct: variant search — stmt order [1, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     stm->eosfunc = func;
     stm->eosobj = obj;
 }

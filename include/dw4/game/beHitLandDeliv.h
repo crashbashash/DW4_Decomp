@@ -8,9 +8,7 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beHitLandDeliv *beHitLandDeliv_CreateInstance(int allocator);
 
-extern struct igMetaObject *g_beHitLandDeliv_metaObject;
 
 #ifdef __cplusplus
 }

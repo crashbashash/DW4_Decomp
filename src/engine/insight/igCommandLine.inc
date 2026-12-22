@@ -42,7 +42,7 @@ void igCommandLine::printOption(const char *command, const char *comment, const 
 
 bool igCommandLine::getOption(igStringRefList *args, int &index, const char *option)
 {
-    if (option && strcmp(StringList_CopyRetained((::igStringRefList *)args, index), option) == 0) {
+    if (option && strcmp(args->get(index), option) == 0) {
         index++;
         return true;
     }
@@ -71,9 +71,9 @@ bool igCommandLine::getOptionFloat(igStringRefList *args, int &index, const char
 
 bool igCommandLine::getOptionString(igStringRefList *args, int &index, const char *option, const char *&value)
 {
-    if (option && strcmp(StringList_CopyRetained((::igStringRefList *)args, index), option) == 0 && index + 1 < args->_count) {
+    if (option && strcmp(args->get(index), option) == 0 && index + 1 < args->_count) {
         index++;
-        value = StringList_CopyRetained((::igStringRefList *)args, index);
+        value = args->get(index);
         index++;
         return true;
     }
@@ -167,16 +167,9 @@ void igCommandLine::parse(int argc, char **argv)
 {
     igSmartPointer<igStringRefList> args(igStringRefList::_instantiateFromPool(getTemporaryPool()));
     for (int i = 0; i < argc; i++) {
-        igStringRef arg(argv[i]);
-        StringList_AppendRetained((::igStringRefList *)args.p, arg.ref());
+        args->append(argv[i]);
     }
     setup(args);
-}
-
-static inline void appendString(const igSmartPointer<igStringRefList> &list, const char *text)
-{
-    igStringRef ref(text);
-    StringList_AppendRetained((::igStringRefList *)list.p, ref.ref());
 }
 
 static inline const char *getText(const igStringObj *string)
@@ -192,7 +185,7 @@ void igCommandLine::parse(const char *line)
     if (line == 0)
         return;
     igSmartPointer<igStringRefList> list(igStringRefList::_instantiateFromPool(getTemporaryPool()));
-    appendString(list, "");
+    list->append("");
     igSmartPointer<igStringObj> token((igStringObj *)igStringObj_Create((int)getTemporaryPool()));
     bool inToken = false;
     bool escaped = false;
@@ -204,7 +197,7 @@ void igCommandLine::parse(const char *line)
         case '\t':
             if (!quoted) {
                 if (inToken) {
-                    appendString(list, getText(token));
+                    list->append(getText(token));
                     token.clear();
                     inToken = false;
                 }
@@ -241,7 +234,7 @@ void igCommandLine::parse(const char *line)
         igStringObj_Insert(token, &ch, token->_length, 1);
     }
     if (inToken)
-        appendString(list, getText(token));
+        list->append(getText(token));
     setup(list);
 }
 
@@ -256,7 +249,7 @@ void igCommandLine::setup(igStringRefList *args)
 
     while (index < argc) {
         if (getOption(args, index, "--help")) {
-            printUsage(StringList_CopyRetained((::igStringRefList *)args, 0));
+            printUsage(args->get(0));
             instanceNumberList = 0;
             fileList = 0;
             exit(0);
@@ -270,9 +263,9 @@ void igCommandLine::setup(igStringRefList *args)
             break;
         } else if (getOption(args, index, "--")) {
             break;
-        } else if (((const char *)StringList_CopyRetained((::igStringRefList *)args, index))[0] == '-') {
-            printf("Unrecognized option : %s\n", (const char *)StringList_CopyRetained((::igStringRefList *)args, index));
-            printUsage(StringList_CopyRetained((::igStringRefList *)args, 0));
+        } else if (((const char *)args->get(index))[0] == '-') {
+            printf("Unrecognized option : %s\n", (const char *)args->get(index));
+            printUsage(args->get(0));
             instanceNumberList = 0;
             fileList = 0;
             exit(0);
@@ -282,8 +275,8 @@ void igCommandLine::setup(igStringRefList *args)
     }
     while (index < argc) {
         if (!getOptionInt(args, index, "-n", instanceNumber)) {
-            fileName = StringList_CopyRetained((::igStringRefList *)args, index);
-            StringList_AppendRetained((::igStringRefList *)fileList.p, igStringRef(fileName).ref());
+            fileName = args->get(index);
+            fileList->append(fileName);
             instanceNumberList->append(instanceNumber);
             instanceNumber = 1;
             index++;

@@ -1,70 +1,56 @@
-igMetaObject *g_beHitLandDeliv_metaObject;
+namespace Gap {
+namespace Bec {
 
-beHitLandDeliv *beHitLandDeliv_CreateInstance(int allocator) {
-    beHitLandDeliv_EnsureRegistered();
-    return (beHitLandDeliv *)igMetaObject_CreateInstance(g_beHitLandDeliv_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beHitLandDeliv::_Meta;
 
-igMetaObject *beHitLandDeliv_GetOrCreateMetaObject(void) {
-    if (g_beHitLandDeliv_metaObject == 0) {
-        g_beHitLandDeliv_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beHitLandDeliv_metaObject;
-}
-
-void *beHitLandDeliv_GetMetaObject(void) {
-    igMetaObject *g = g_beHitLandDeliv_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beHitLandDeliv_EnsureRegistered();
-    }
-    return g_beHitLandDeliv_metaObject;
-}
-
-int beHitLandDeliv_GetVTable(void) {
-    beHitLandDeliv obj;
-    int vtable;
-    igObject **infoListSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    infoListSlot = (igObject **)&obj._infoList;
-    *infoListSlot = 0;
-    obj._vtable = (int)&g_beHitLandDeliv_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    igObjectRef_Release(infoListSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beHitLandDeliv_EnsureRegistered(void)
+beHitLandDeliv *beHitLandDeliv::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beHitLandDeliv_Register);
+    arkRegister();
+    return (beHitLandDeliv *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beHitLandDeliv_Register(void) {
+igMetaObject *beHitLandDeliv::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
+
+igMetaObject *beHitLandDeliv::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beHitLandDeliv::retrieveVTablePointer()
+{
+    beHitLandDeliv temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beHitLandDeliv::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beHitLandDeliv::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beHitLandDeliv_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beHitLandDeliv_GetMetaObjectFunction,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beHitLandDeliv",
-        0x20, /* instance size */
-        beHitLandDeliv_GetVTable,
+        sizeof(beHitLandDeliv),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beHitLandDeliv_GetMetaObjectFunction(void)
-{
-    beHitLandDeliv_GetMetaObject();
+}
 }
 

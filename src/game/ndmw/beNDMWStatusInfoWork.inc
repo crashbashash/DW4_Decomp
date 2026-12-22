@@ -48,7 +48,7 @@ void beNDMWStatusInfoWork::arkRegister()
 
 CallbackArray *beNDMWStatusInfoWork::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igIntList::arkRegister, beNDMWItemBaseList_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igIntList::arkRegister, Gap::Bec::beNDMWItemBaseList::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -88,22 +88,22 @@ void beNDMWStatusInfoWork::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

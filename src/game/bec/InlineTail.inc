@@ -1,16 +1,14 @@
-igMetaObject *ParticleInfo_GetMeta(void)
-{
-    return g_ParticleInfo_metaObject;
-}
+namespace Gap {
+namespace Bec {
 
-/* Runs the igObject base step, then (when `clearControls` is set) zeroes the particle control
- * data: `_points` (192 words) and `_numControls` (32 words). */
-void ParticleInfo_resetFields(ParticleInfo *self, int clearControls) {
-    Gap__Core__igObject__resetFields((igObject *)self, clearControls);
-    if (clearControls != 0) {
-        memset(self->_points, 0, sizeof(self->_points));
-        memset(self->_numControls, 0, sizeof(self->_numControls));
+void ParticleInfo::resetFields(int flag) {
+    igObject::resetFields(flag);
+    if (flag != 0) {
+        memset(_points, 0, sizeof(_points));
+        memset(_numControls, 0, sizeof(_numControls));
     }
+}
+}
 }
 
 igMetaObject *beBaseInfoRamTimer_GetMeta(void)
@@ -34,16 +32,6 @@ void beBinDataObject::userDestruct() {
 igMetaObject *beCriAudio_GetMeta(void)
 {
     return g_beCriAudio_metaObject;
-}
-
-igMetaObject *beFontImageList_GetMeta(void)
-{
-    return g_beFontImageList_metaObject;
-}
-
-igMetaObject *beHitLandModelTraversal_GetMeta(void)
-{
-    return g_beHitLandModelTraversal_metaObject;
 }
 
 namespace Gap {
@@ -74,25 +62,6 @@ void beModelCtrlInfoRideOn_Move(void)
 igMetaObject *beModelCtrlInfoWork_GetMeta(void)
 {
     return g_beModelCtrlInfoWork_metaObject;
-}
-
-int beModelCtrlSubComBase_Update(void)
-{
-    return 1;
-}
-
-void beModelCtrlSCHitBox_Stop(void)
-{
-}
-
-igMetaObject *beLoadingNode_GetMeta(void)
-{
-    return g_beLoadingNode_metaObject;
-}
-
-igMetaObject *beNodeAnim_GetMeta(void)
-{
-    return g_beNodeAnim_metaObject;
 }
 
 namespace Gap {
@@ -143,11 +112,8 @@ void beSaveDataDeliver::userConstruct(int flag) {
 }
 
 void beSaveDataDeliver::userDestruct() {
-    int data;
-
-    data = _data;
-    if (data != 0) {
-        Memory_FreeBuffer((void *)data);
+    if (_data != 0) {
+        Memory_FreeBuffer(_data);
     }
     _data = 0;
     _size = 0;
@@ -177,7 +143,7 @@ void beSvPs2McImage128k::userConstruct(int flag) {
     Gap__Core__igObject__userConstruct((::igObject *)this);
     igMetaObject_CountInstances(((igObjectDispatchView *)this)->GetMeta(), 1);
     if (!(flag & 0xFF)) {
-        _data = (int)Memory_AllocateDefaultBuffer(0x20000);
+        _data = (char *)Memory_AllocateDefaultBuffer(0x20000);
     }
 }
 
@@ -210,31 +176,16 @@ void beXboxImage24k::userDestruct() {
     igMetaObject_CountInstances(((igObjectDispatchView *)this)->GetMeta(), 1);
     Gap__Core__igObject__userDestruct((::beXboxImage24k *)this);
 }
-}
-}
 
-igMetaObject *beTransformSync_GetMeta(void)
-{
-    return g_beTransformSync_metaObject;
-}
-
-void beTransformSync_SetMatrix(beTransformSync *self, const float *matrix) {
-    int count;
-    int index;
-    int offset;
-
-    igMatrix44f_Copy(self->_m, matrix);
-    count = ((igObjectList *)self->_syncTransformList)->_count;
-    index = 0;
-    if (0 < count) {
-        offset = 0;
-        do {
-            igTransformDispatchView *child = *(igTransformDispatchView **)((char *)((igObjectList *)self->_syncTransformList)->_data + offset);
-            child->SetMatrix(matrix);
-            index += 1;
-            offset += 4;
-        } while (index < count);
+/* Hands the matrix to every synchronized transform too. */
+void beTransformSync::setMatrix(const igMatrix44f *matrix) {
+    _m = *matrix;
+    int count = _syncTransformList->getCount();
+    for (int i = 0; i < count; i++) {
+        _syncTransformList->get(i)->setMatrix(matrix);
     }
+}
+}
 }
 
 igMetaObject *igModelViewMatrixBoneSelectList_GetMeta(void)
@@ -250,11 +201,6 @@ igMetaObject *beWeaponAttachData_GetMeta(void)
 igMetaObject *beWeaponAttachDataList_GetMeta(void)
 {
     return g_beWeaponAttachDataList_metaObject;
-}
-
-igMetaObject *beFontImageList_GetElementMeta(void)
-{
-    return Gap::Bec::beFontImage::getClassMeta();
 }
 
 igMetaObject *beWeaponAttachDataList_GetElementMeta(void)

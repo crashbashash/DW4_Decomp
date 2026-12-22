@@ -1,141 +1,92 @@
-igMetaObject *g_beCameraMode_metaObject;
-igMetaField *g_beCameraMode_cameraPathMetaField;
-igMetaField *g_beCameraMode_cameraMetaField;
-igMetaField *g_beCameraMode_insightMetaField;
-igMetaField *g_beCameraMode_svWorldTimeLMetaField;
-igMetaField *g_beCameraMode_nowTimeLMetaField;
-igMetaField *g_beCameraMode_timeLengthMetaField;
-igMetaField *g_beCameraMode_isEndMetaField;
-igMetaField *g_beCameraMode_isFreezeMetaField;
+namespace Gap {
+namespace Bec {
 
-beCameraMode *beCameraMode_Create(int allocator) {
-    beCameraMode_EnsureRegistered();
-    return (beCameraMode *)igMetaObject_CreateInstance(g_beCameraMode_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beCameraMode::_Meta;
+igMetaField *beCameraMode::k_cameraPath;
+igMetaField *beCameraMode::k_camera;
+igMetaField *beCameraMode::k_insight;
+igMetaField *beCameraMode::k_svWorldTimeL;
+igMetaField *beCameraMode::k_nowTimeL;
+igMetaField *beCameraMode::k_timeLength;
+igMetaField *beCameraMode::k_isEnd;
+igMetaField *beCameraMode::k_isFreeze;
 
-igMetaObject *beCameraMode_GetOrCreateMetaObject(void) {
-    if (g_beCameraMode_metaObject == 0) {
-        g_beCameraMode_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beCameraMode_metaObject;
-}
-
-void *beCameraMode_GetMetaObject(void) {
-    igMetaObject *g = g_beCameraMode_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beCameraMode_EnsureRegistered();
-    }
-    return g_beCameraMode_metaObject;
-}
-
-int beCameraMode_GetVTable(void) {
-    beCameraMode obj;
-    int r;
-    igObject **cameraSlot;
-    igObject **cameraPathSlot;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_igViewMode_vtable[0];
-    igMatrix44f_SetIdentity(obj._inverseMatrix);
-    obj._vtable = (int)&g_beCameraMode_vtable[0];
-    cameraPathSlot = (igObject **)&obj._cameraPath;
-    *cameraPathSlot = 0;
-    cameraSlot = (igObject **)&obj._camera;
-    *cameraSlot = 0;
-    r = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beCameraMode_vtable[0];
-    igObjectRef_Release(cameraSlot);
-    igObjectRef_Release(cameraPathSlot);
-    return r;
-}
-
-void beCameraMode_EnsureRegistered(void)
+beCameraMode *beCameraMode::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beCameraMode_Register);
+    arkRegister();
+    return (beCameraMode *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beCameraMode_callbackList[] = { Gap::Sg::igGraphPath::arkRegister, Gap::Sg::igCamera::arkRegister, Gap::Insight::igInsightCore::arkRegister, 0 };
+igMetaObject *beCameraMode::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beCameraMode_Register(void) {
+igMetaObject *beCameraMode::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beCameraMode::retrieveVTablePointer()
+{
+    beCameraMode temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beCameraMode::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beCameraMode::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igGraphPath::arkRegister, Gap::Sg::igCamera::arkRegister, Gap::Insight::igInsightCore::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beCameraMode_metaObject,
+        false,
+        &_Meta,
         Gap::Viewer::igViewMode::arkRegisterInternal,
         Gap::Viewer::igViewMode::getClassMeta,
-        beCameraMode_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beCameraMode",
-        0x78, /* instance size */
-        beCameraMode_GetVTable,
-        beCameraMode_InitFields,
-        0, /* extra callback item */
-        g_beCameraMode_callbackList /* callback list */
+        sizeof(beCameraMode),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beCameraMode_GetMetaObjectFunction(void)
+void beCameraMode::arkRegisterInitialize()
 {
-    beCameraMode_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, igBoolMetaField_Create, igBoolMetaField_Create };
+    static const char *names[] = { "_cameraPath", "_camera", "_insight", "_svWorldTimeL", "_nowTimeL", "_timeLength", "_isEnd", "_isFreeze" };
+    static igMetaField **enumStorage[] = { &k_cameraPath, &k_camera, &k_insight, &k_svWorldTimeL, &k_nowTimeL, &k_timeLength, &k_isEnd, &k_isFreeze };
+    static int offsets[] = { 76, 80, 84, 88, 96, 104, 112, 113 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 8);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Sg::igGraphPath::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Sg::igCamera::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Insight::igInsightCore::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beCameraMode_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igLongMetaField_Create,
-    igLongMetaField_Create,
-    igLongMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-};
-static const char *g_beCameraMode_fieldTable[] = {
-    "_cameraPath",
-    "_camera",
-    "_insight",
-    "_svWorldTimeL",
-    "_nowTimeL",
-    "_timeLength",
-    "_isEnd",
-    "_isFreeze",
-};
-static igMetaField **g_beCameraMode_fieldHandles[] = {
-    &g_beCameraMode_cameraPathMetaField,
-    &g_beCameraMode_cameraMetaField,
-    &g_beCameraMode_insightMetaField,
-    &g_beCameraMode_svWorldTimeLMetaField,
-    &g_beCameraMode_nowTimeLMetaField,
-    &g_beCameraMode_timeLengthMetaField,
-    &g_beCameraMode_isEndMetaField,
-    &g_beCameraMode_isFreezeMetaField,
-};
-static int g_beCameraMode_fieldOffsets[] = {
-    76,
-    80,
-    84,
-    88,
-    96,
-    104,
-    112,
-    113,
-};
-
-void beCameraMode_InitFields(void) {
-    int base;
-    void *insight;
-    void *camera;
-    void *cameraPath;
-    igMetaObject *meta;
-
-    meta = g_beCameraMode_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beCameraMode_ctorTable, 8);
-    cameraPath = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)cameraPath)->_metaObject = (int)Gap::Sg::igGraphPath::getClassTypeLazy();
-    camera = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)camera)->_metaObject = (int)Gap::Sg::igCamera::getClassTypeLazy();
-    insight = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)insight)->_metaObject = (int)Gap::Insight::igInsightCore::getClassTypeLazy();
-    ((igObjectRefMetaField *)insight)->_refCounted = 0;
-    igMetaObject_NameFields(meta, g_beCameraMode_fieldTable, g_beCameraMode_fieldHandles, g_beCameraMode_fieldOffsets, base);
+}
 }
 

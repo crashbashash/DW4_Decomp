@@ -1,101 +1,74 @@
-igMetaObject *g_beSvWriteMediaApi_metaObject;
-igMetaField *g_beSvWriteMediaApi_nowGamedataMetaField;
-igMetaField *g_beSvWriteMediaApi_saveWorkMetaField;
+namespace Gap {
+namespace Bec {
 
-beSvWriteMediaApi *beSvWriteMediaApi_Create(int allocator) {
-    beSvWriteMediaApi_EnsureRegistered();
-    return (beSvWriteMediaApi *)igMetaObject_CreateInstance(g_beSvWriteMediaApi_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beSvWriteMediaApi::_Meta;
+igMetaField *beSvWriteMediaApi::k_nowGamedata;
+igMetaField *beSvWriteMediaApi::k_saveWork;
 
-igMetaObject *beSvWriteMediaApi_GetMetaObject(void) {
-    igMetaObject *g = g_beSvWriteMediaApi_metaObject;
-    if (g != 0) {
-        int b = !!(g->_validity & 4);
-        if (b) goto done;
-    }
-    beSvWriteMediaApi_EnsureRegistered();
-done:
-    return g_beSvWriteMediaApi_metaObject;
-}
-
-int beSvWriteMediaApi_GetVTable(void) {
-    beSvWriteMediaApi obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._imageWork = 0;
-    obj._mountWork = 0;
-    obj._iconWork = 0;
-    obj._vtable = (int)&g_beSvWriteMediaApi_vtable[0];
-    obj._nowGamedata = 0;
-    obj._saveWork = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beSvWriteMediaApi_vtable[0];
-    igSmartPointer_beSaveMemoryObj_Destruct((igSmartPointer<igObject> *)&obj._saveWork, (short)(-1));
-    igSmartPointer_beSvPlatBaseData_Destruct((igSmartPointer<igObject> *)&obj._nowGamedata, (long long)(-1));
-    beSaveApi_Destroy((beSaveApi *)&obj, (short)0);
-    return vtable;
-}
-
-void beSvWriteMediaApi_EnsureRegistered(void)
+beSvWriteMediaApi *beSvWriteMediaApi::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beSvWriteMediaApi_Register);
+    arkRegister();
+    return (beSvWriteMediaApi *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beSvWriteMediaApi_callbackList[] = { Gap::Bec::beSvPlatBaseData::arkRegister, beSaveMemoryObj_EnsureRegistered, 0 };
+igMetaObject *beSvWriteMediaApi::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beSvWriteMediaApi_Register(void) {
+void *beSvWriteMediaApi::retrieveVTablePointer()
+{
+    beSvWriteMediaApi temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beSvWriteMediaApi::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beSvWriteMediaApi::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beSvPlatBaseData::arkRegister, Gap::Bec::beSaveMemoryObj::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSvWriteMediaApi_metaObject,
-        beSaveApi_Register,
-        beSaveApi_GetPublishedMetaObject,
-        beSvWriteMediaApi_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beSaveApi::arkRegisterInternal,
+        Gap::Bec::beSaveApi::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSvWriteMediaApi",
-        0x4c, /* instance size */
-        beSvWriteMediaApi_GetVTable,
-        beSvWriteMediaApi_InitFields,
-        0, /* extra callback item */
-        g_beSvWriteMediaApi_callbackList /* callback list */
+        sizeof(beSvWriteMediaApi),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beSvWriteMediaApi_GetMetaObjectFunction(void)
+void beSvWriteMediaApi::arkRegisterInitialize()
 {
-    beSvWriteMediaApi_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_nowGamedata", "_saveWork" };
+    static igMetaField **enumStorage[] = { &k_nowGamedata, &k_saveWork };
+    static int offsets[] = { 64, 68 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beSvPlatBaseData::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beSaveMemoryObj::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beSvWriteMediaApi_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beSvWriteMediaApi_fieldTable[] = {
-    "_nowGamedata",
-    "_saveWork",
-};
-static igMetaField **g_beSvWriteMediaApi_fieldHandles[] = {
-    &g_beSvWriteMediaApi_nowGamedataMetaField,
-    &g_beSvWriteMediaApi_saveWorkMetaField,
-};
-static int g_beSvWriteMediaApi_fieldOffsets[] = {
-    64,
-    68,
-};
-
-void beSvWriteMediaApi_InitFields(void) {
-    int base;
-    void *nowGamedata;
-    void *saveWork;
-    igMetaObject *meta;
-
-    meta = g_beSvWriteMediaApi_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beSvWriteMediaApi_ctorTable, 2);
-    nowGamedata = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)nowGamedata)->_metaObject = (int)Gap::Bec::beSvPlatBaseData::getClassTypeLazy();
-    saveWork = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)saveWork)->_metaObject = (int)beSaveMemoryObj_GetOrCreateMetaObject();
-    igMetaObject_NameFields(meta, g_beSvWriteMediaApi_fieldTable, g_beSvWriteMediaApi_fieldHandles, g_beSvWriteMediaApi_fieldOffsets, base);
+}
 }
 

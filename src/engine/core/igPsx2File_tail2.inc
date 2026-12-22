@@ -638,8 +638,7 @@ igSmartPointer<igStringRefList> igPsx2Folder::getFiles() const
         if ((stat.mode & SCE_STM_FMT) == SCE_STM_FDIR) {
             continue;
         }
-        igStringRef name(entry.name);
-        StringList_AppendRetained((::igStringRefList *)list.p, (char *const *)&name);
+        list->append(entry.name);
     }
     sceDclose(handle);
     return list;
@@ -668,8 +667,7 @@ igSmartPointer<igStringRefList> igPsx2Folder::getSubFolders() const
         if ((stat.mode & SCE_STM_FMT) != SCE_STM_FDIR) {
             continue;
         }
-        igStringRef name(entry.name);
-        StringList_AppendRetained((::igStringRefList *)list.p, (char *const *)&name);
+        list->append(entry.name);
     }
     sceDclose(handle);
     return list;

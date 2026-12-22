@@ -1,8 +1,9 @@
 #ifndef DW4_IGTEXTUREFUNCTIONATTR_H
 #define DW4_IGTEXTUREFUNCTIONATTR_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 struct igTextureFunctionAttr;
-struct igMemoryPoolView;
 
 #ifdef __cplusplus
 extern "C" {

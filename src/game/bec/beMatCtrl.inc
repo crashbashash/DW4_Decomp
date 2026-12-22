@@ -1,146 +1,97 @@
-igMetaObject *g_beMatCtrl_metaObject;
-igMetaField *g_beMatCtrl_wkChkMatMetaField;
-igMetaField *g_beMatCtrl_wkChkPlMetaField;
-igMetaField *g_beMatCtrl_wkChgFlagNOMetaField;
-igMetaField *g_beMatCtrl_wkChgFlagMetaField;
-igMetaField *g_beMatCtrl_wkPlExistMetaField;
-igMetaField *g_beMatCtrl_wkMatOnListMetaField;
-igMetaField *g_beMatCtrl_wkMatOldOnListMetaField;
-igMetaField *g_beMatCtrl_isLuaCallDispMetaField;
-igMetaField *g_beMatCtrl_luaMetaField;
+namespace Gap {
+namespace Bec {
 
-beMatCtrl *beMatCtrl_CreateInstance(int allocator) {
-    beMatCtrl_EnsureRegistered();
-    return (beMatCtrl *)igMetaObject_CreateInstance(g_beMatCtrl_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beMatCtrl::_Meta;
+igMetaField *beMatCtrl::k_wkChkMat;
+igMetaField *beMatCtrl::k_wkChkPl;
+igMetaField *beMatCtrl::k_wkChgFlagNO;
+igMetaField *beMatCtrl::k_wkChgFlag;
+igMetaField *beMatCtrl::k_wkPlExist;
+igMetaField *beMatCtrl::k_wkMatOnList;
+igMetaField *beMatCtrl::k_wkMatOldOnList;
+igMetaField *beMatCtrl::k_isLuaCallDisp;
+igMetaField *beMatCtrl::k_lua;
 
-igMetaObject *beMatCtrl_GetOrCreateMetaObject(void) {
-    if (g_beMatCtrl_metaObject == 0) {
-        g_beMatCtrl_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beMatCtrl_metaObject;
-}
-
-void *beMatCtrl_GetMetaObject(void) {
-    igMetaObject *g = g_beMatCtrl_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beMatCtrl_EnsureRegistered();
-    }
-    return g_beMatCtrl_metaObject;
-}
-
-int beMatCtrl_GetVTable(void) {
-    beMatCtrl obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._infoList = 0;
-    obj._vtable = (int)&g_beMatCtrl_vtable[0];
-    obj._wkMatOnList = 0;
-    obj._wkMatOldOnList = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beMatCtrl_vtable[0];
-    igSmartPointer_igIntList_Destruct((igSmartPointer<igObject> *)&obj._wkMatOldOnList, -1);
-    igSmartPointer_igIntList_Destruct((igSmartPointer<igObject> *)&obj._wkMatOnList, -1);
-    beBaseInfoManager_Destroy((beBaseInfoManager *)&obj, (short)0);
-    return vtable;
-}
-
-void beMatCtrl_EnsureRegistered(void)
+beMatCtrl *beMatCtrl::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beMatCtrl_Register);
+    arkRegister();
+    return (beMatCtrl *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beMatCtrl_callbackList[] = { Gap::Core::igIntList::arkRegister, beLua_EnsureRegistered, 0 };
+igMetaObject *beMatCtrl::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beMatCtrl_Register(void) {
+igMetaObject *beMatCtrl::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beMatCtrl::retrieveVTablePointer()
+{
+    beMatCtrl temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beMatCtrl::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beMatCtrl::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igIntList::arkRegister, beLua_EnsureRegistered, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beMatCtrl_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beMatCtrl_GetMetaObjectFunction,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beMatCtrl",
-        0x44, /* instance size */
-        beMatCtrl_GetVTable,
-        beMatCtrl_InitFields,
-        0, /* extra callback item */
-        g_beMatCtrl_callbackList /* callback list */
+        sizeof(beMatCtrl),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beMatCtrl_GetMetaObjectFunction(void)
+void beMatCtrl::arkRegisterInitialize()
 {
-    beMatCtrl_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, (FieldFactory)Gap::Core::igBoolArrayMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_wkChkMat", "_wkChkPl", "_wkChgFlagNO", "_wkChgFlag", "_wkPlExist", "_wkMatOnList", "_wkMatOldOnList", "_isLuaCallDisp", "_lua" };
+    static igMetaField **enumStorage[] = { &k_wkChkMat, &k_wkChkPl, &k_wkChgFlagNO, &k_wkChgFlag, &k_wkPlExist, &k_wkMatOnList, &k_wkMatOldOnList, &k_isLuaCallDisp, &k_lua };
+    static int offsets[] = { 40, 44, 48, 52, 32, 56, 60, 64, 36 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 9);
+    {
+        igBoolArrayMetaField *metaField = (igBoolArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->_num = 4;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
+        metaField->_metaObject = (int)beLua_GetOrCreateMetaObject();
+        metaField->_refCounted = 0;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beMatCtrl_ctorTable[] = {
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolArrayMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igBoolMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beMatCtrl_fieldTable[] = {
-    "_wkChkMat",
-    "_wkChkPl",
-    "_wkChgFlagNO",
-    "_wkChgFlag",
-    "_wkPlExist",
-    "_wkMatOnList",
-    "_wkMatOldOnList",
-    "_isLuaCallDisp",
-    "_lua",
-};
-static igMetaField **g_beMatCtrl_fieldHandles[] = {
-    &g_beMatCtrl_wkChkMatMetaField,
-    &g_beMatCtrl_wkChkPlMetaField,
-    &g_beMatCtrl_wkChgFlagNOMetaField,
-    &g_beMatCtrl_wkChgFlagMetaField,
-    &g_beMatCtrl_wkPlExistMetaField,
-    &g_beMatCtrl_wkMatOnListMetaField,
-    &g_beMatCtrl_wkMatOldOnListMetaField,
-    &g_beMatCtrl_isLuaCallDispMetaField,
-    &g_beMatCtrl_luaMetaField,
-};
-static int g_beMatCtrl_fieldOffsets[] = {
-    40,
-    44,
-    48,
-    52,
-    32,
-    56,
-    60,
-    64,
-    36,
-};
-
-void beMatCtrl_InitFields(void) {
-    igMetaObject *meta;
-    int base;
-    igObjectRefMetaField *wkMatOnList;
-    igObjectRefMetaField *wkMatOldOnList;
-    igObjectRefMetaField *lua;
-    igBoolArrayMetaField *wkPlExist;
-
-    meta = g_beMatCtrl_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beMatCtrl_ctorTable, 9);
-    wkPlExist = (igBoolArrayMetaField *)igMetaObject_GetFieldAt(meta, base + 4);
-    wkPlExist->_num = 4;
-    wkMatOnList = (igObjectRefMetaField *)igMetaObject_GetFieldAt(meta, base + 5);
-    wkMatOnList->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
-    wkMatOldOnList = (igObjectRefMetaField *)igMetaObject_GetFieldAt(meta, base + 6);
-    wkMatOldOnList->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
-    lua = (igObjectRefMetaField *)igMetaObject_GetFieldAt(meta, base + 8);
-    lua->_metaObject = (int)beLua_GetOrCreateMetaObject();
-    lua->_refCounted = 0;
-    igMetaObject_NameFields(meta, g_beMatCtrl_fieldTable, g_beMatCtrl_fieldHandles, g_beMatCtrl_fieldOffsets, base);
+}
 }
 

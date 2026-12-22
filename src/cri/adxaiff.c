@@ -11,9 +11,6 @@ enum AdxbAiffFmt {
 
 #define BSWAP16(x) (((x) >> 8) | (((x) << 8) & 0xFF00))
 
-extern char FORM[];
-extern char AIFF[];
-
 /* AIFF chunk ids read as little-endian words */
 enum AiffChunk {
     AIFF_FORM = 0x4D524F46,
@@ -25,8 +22,7 @@ enum AiffChunk {
 #define GET16(p) ((p)[0] | ((p)[1] << 8))
 #define GET32(p) ((p)[0] | ((p)[1] << 8) | ((p)[2] << 16) | ((p)[3] << 24))
 #define SWAP32(x) ((((x) >> 24) & 0xFF) | (((x) >> 8) & 0xFF00) | (((x) << 8) & 0xFF0000) | ((x) << 24))
-/* matching construct: the chunk lengths and the SSND offset swap with an unsigned top byte, which keeps the
- * ORs in source order */
+/* matching construct: the chunk lengths and the SSND offset need the unsigned top byte, the sample count the signed one */
 #define SWAP32_LEN(x) ((((x) >> 24) & 0xFF) | (((x) >> 8) & 0xFF00) | (((x) << 8) & 0xFF0000) | ((unsigned int)(x) << 24))
 
 /* Walks the chunks: COMM gives the channel count, sample count, bit depth and the 80-bit sample rate, SSND the
@@ -119,7 +115,7 @@ unsigned char *AIFF_GetInfo(unsigned char *buf, int *sfreq, int *nch, int *bits,
 
 int ADXB_CheckAiff(unsigned char *hdr)
 {
-    if (memcmp(hdr, FORM, 4) == 0 && memcmp(hdr + 8, AIFF, 4) == 0) {
+    if (memcmp(hdr, "FORM", 4) == 0 && memcmp(hdr + 8, "AIFF", 4) == 0) {
         return 1;
     }
     return 0;
@@ -157,7 +153,6 @@ int ADX_DecodeInfoAiff(unsigned char *buf, int len, short *hdrlen, signed char *
     return 0;
 }
 
-/* matching construct: 150-step hill climb over the order of the copies after the call */
 int ADXB_DecodeHeaderAiff(AdxbObj *adxb, unsigned char *hdr, int size)
 {
     short hdrlen;

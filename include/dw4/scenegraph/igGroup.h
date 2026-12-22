@@ -10,8 +10,6 @@ struct igNode;
 extern "C" {
 #endif
 
-struct igGroup *igGroup_Destroy(struct igGroup *self, short deleteFlag);
-extern int g_igGroup_vtable[4];
 
 #ifdef __cplusplus
 }

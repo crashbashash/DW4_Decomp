@@ -111,16 +111,6 @@ lie outside this block. Lower list/string services are described in
 [list services](list-services.md) and [result channels](messenger-results.md). `igSmartPointer_beBaseInfoRam_Destruct` is the holder
 destructor the file emits directly after `beMessenger_DispatchSelected`, its first user.
 
-The reviewed Ghidra address sets contain holes: occupied byte counts truncated
-the selector before `jr ra` and dispatch inside its epilogue. Generated
-[data/function-extents.json](../../data/function-extents.json) now records spans
-ending at `38e054` and `38e52c`, respectively, including return delay slots.
-Original objdump confirms both epilogues. The split gains 44 code bytes previously
-left in gaps; no binary content changes. Extent regressions cover both spans.
-
 [Messenger lifecycle](messenger-lifecycle.md) covers argument
 clearing, delayed enqueue/expiry and context nesting, and
 [messenger memory](messenger-memory.md) covers cold initialization and reset.
-Registry/group construction, concrete receiver virtual
-implementations and remaining compiler/allocator contracts remain open. This
-block is one part of the full Lua-dependent engine recovery.

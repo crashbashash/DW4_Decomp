@@ -115,7 +115,7 @@ long long igMallocMemoryPool_GetFreeSize(igMallocMemoryPool *self) {
 
 void *igMallocMemoryPool_AllocateElement(igMallocMemoryPoolView *self)
 {
-    return self->Allocate(self->_elementSize);
+    return self->malloc(self->_elementSize);
 }
 
 void igMallocMemoryPool_Lock(void *pool) {
@@ -151,17 +151,17 @@ int igMallocMemoryPool_UnlockAndReturn(void *pool, int value) {
 
 void *igMallocMemoryPool_Allocate(igMallocMemoryPoolView *self, unsigned int size)
 {
-    return self->MemoryOperation(0, size, self->_alignment);
+    return self->memoryOperation(0, size, self->_alignment);
 }
 
 void *igMallocMemoryPool_AllocateAligned(igMallocMemoryPoolView *self, unsigned int size, unsigned short alignment)
 {
-    return self->MemoryOperation(0, size, alignment);
+    return self->memoryOperation(0, size, alignment);
 }
 
 void *igMallocMemoryPool_Callocate(igMallocMemoryPool *self, int count, int size) {
     int total = count * size;
-    void *p = ((igMallocMemoryPoolView *)self)->MemoryOperation(0, total, self->_alignment);
+    void *p = ((igMallocMemoryPoolView *)self)->memoryOperation(0, total, self->_alignment);
     if (p != 0) {
         if (total != 0) {
             if (hasPoolOption(self->_poolOptionFlags, 2) || !hasPoolOption(self->_poolOptionFlags, 4)) {
@@ -178,7 +178,7 @@ int igMallocMemoryPool_CallocateAligned(igMallocMemoryPool *self, int count, int
     int options;
 
     bytes = count * size;
-    block = ((igMallocMemoryPoolView *)self)->MemoryOperation(0, bytes, alignment);
+    block = ((igMallocMemoryPoolView *)self)->memoryOperation(0, bytes, alignment);
     if (block != 0) {
         if (bytes != 0) {
             options = self->_poolOptionFlags;
@@ -192,12 +192,12 @@ int igMallocMemoryPool_CallocateAligned(igMallocMemoryPool *self, int count, int
 
 void *igMallocMemoryPool_Reallocate(igMallocMemoryPoolView *self, void *block, unsigned int size)
 {
-    return self->MemoryOperation(block, size, self->_alignment);
+    return self->memoryOperation(block, size, self->_alignment);
 }
 
 void *igMallocMemoryPool_ReallocateAligned(igMallocMemoryPoolView *self, void *block, int size, unsigned short alignment)
 {
-    return self->MemoryOperation(block, size, alignment);
+    return self->memoryOperation(block, size, alignment);
 }
 
 /* Gang allocation: one system block carries every requested block. The block starts with its own
@@ -212,12 +212,12 @@ igResult igMallocMemoryPool_GangAlloc(igMallocMemoryPoolView *self, int count, u
     }
     total = guard + 4;
     if (self->_alignment > 8) {
-        unsigned short *alignments = (unsigned short *)self->Allocate((unsigned short)count * 2);
+        unsigned short *alignments = (unsigned short *)self->malloc((unsigned short)count * 2);
         for (i = 0; i < (unsigned short)count; i++) {
             alignments[i] = self->_alignment;
         }
-        igResult result = self->GangAllocAligned(count, sizes, blocks, alignments);
-        self->Free(alignments);
+        igResult result = self->gangAllocAligned(count, sizes, blocks, alignments);
+        self->free(alignments);
         return result;
     }
     {
@@ -241,7 +241,7 @@ igResult igMallocMemoryPool_GangAlloc(igMallocMemoryPoolView *self, int count, u
     block = 0;
     for (;;) {
         if ((unsigned)(total + (int)self->_localNetAllocated) <= self->_maxSize) {
-            block = (char *)self->Allocate(total);
+            block = (char *)self->malloc(total);
             if (block != 0) {
                 /* The write position is declared ahead of `first`, which lives on the stack. */
                 char *cursor;
@@ -291,7 +291,7 @@ igResult igMallocMemoryPool_GangAlloc(igMallocMemoryPoolView *self, int count, u
             }
             break;
         }
-        if (self->HandleOutOfMemory(total, 1) == 0) {
+        if (self->allocationFailure(total, 1) == 0) {
             if (hasPoolOption(self->_poolOptionFlags, 0x40)) {
                 if (self->_messageLevel > 0) {
                     if ((unsigned)(total + (int)self->_localNetAllocated) > self->_maxSize && self->_messageLevel > 0) {
@@ -321,7 +321,7 @@ void igMallocMemoryPool_GangFree(igMallocMemoryPoolView *self, unsigned int size
     char *q = padRecord(blockHeader(*block));
     self->_localFreeCount += *(unsigned short *)(q + 2);
     self->_localNetAllocationCount -= size;
-    self->Free((char *)((int)q - 4) - 4);
+    self->free((char *)((int)q - 4) - 4);
 }
 
 void Gap__Core__igMallocMemoryPool__resetFields(igMallocMemoryPool *self, int extra1) {
@@ -335,7 +335,7 @@ void igMallocMemoryPool_SetDefaults(igMallocMemoryPool *self) {
     ((igRefCountWord *)&self->_refCount)->bits.count = 1;
     ((igRefCountWord *)&self->_refCount)->bytes.poolIndex = 0;
     self->_poolIndex = 0;
-    ((igMemoryPoolView *)self)->ResetStatistics();
+    ((igMemoryPoolView *)self)->clearLocalStatistics();
     self->_elementSize = 0;
     self->_maxSize = (long long)(unsigned __int128)(unsigned long long)-1LL;
     self->_size = 0;
@@ -369,13 +369,13 @@ void *igMallocMemoryPool_CopyConstruct(igMallocMemoryPool *self, int source) {
 }
 
 void igMallocMemoryPool_Destruct(igMallocMemoryPool *self) {
-    ((igMemoryPoolView *)self)->Shutdown();
+    ((igMemoryPoolView *)self)->bootstrapReset();
     igMemoryPool_Destruct((igObject *)self);
 }
 
 void igMallocMemoryPool_Free(igMallocMemoryPoolView *self, void *block)
 {
-    self->MemoryOperation(block, -1, self->_alignment);
+    self->memoryOperation(block, -1, self->_alignment);
 }
 
 /* The malloc pool's allocate / reallocate / free core: size -1 frees `block`; otherwise the block is
@@ -410,7 +410,7 @@ void *igMallocMemoryPool_MemoryOperation(igMallocMemoryPoolView *self, char *blo
         if (self->_messageLevel >= 2) {
             igReport_Warning("igMallocMemoryPool(E110): Assert-on-memory-operation is in effect and %s was requested.", (size == -1 && block == 0) ?"a deallocation" :"an allocation");
         }
-        if (self->HandleOutOfMemory(size, 4) == 0) {
+        if (self->allocationFailure(size, 4) == 0) {
             return 0;
         }
     }
@@ -492,13 +492,13 @@ void *igMallocMemoryPool_MemoryOperation(igMallocMemoryPoolView *self, char *blo
                     if (--first->count == 0) {
                         unsigned *gang = (unsigned *)first - 1;
                         if (self->_updateStatistics) {
-                            self->UpdateStatistics(*gang, *gang + 4, 0);
+                            self->updateUserStatistics(*gang, *gang + 4, 0);
                         }
                         igMallocMemoryPool_FreeBlock(self, (unsigned char *)(gang - 1));
                     }
                 } else {
                     if (self->_updateStatistics) {
-                        self->UpdateStatistics(oldSize, oldBytes, 0);
+                        self->updateUserStatistics(oldSize, oldBytes, 0);
                     }
                     igMallocMemoryPool_FreeBlock(self, (unsigned char *)block);
                 }
@@ -508,7 +508,7 @@ void *igMallocMemoryPool_MemoryOperation(igMallocMemoryPoolView *self, char *blo
             break;
         }
         if ((unsigned int)(size + (int)self->_localNetAllocated) > self->_maxSize) {
-            if (self->HandleOutOfMemory(size, 1) != 0) {
+            if (self->allocationFailure(size, 1) != 0) {
                 continue;
             }
             if (hasPoolOption(self->_poolOptionFlags, 0x40)) {
@@ -588,11 +588,11 @@ void *igMallocMemoryPool_MemoryOperation(igMallocMemoryPoolView *self, char *blo
                         memset(block, 0xFD, payloadSize(h));
                     }
                     if (self->_updateStatistics) {
-                        self->UpdateStatistics(oldSize, oldBytes, 0);
+                        self->updateUserStatistics(oldSize, oldBytes, 0);
                     }
                     igMallocMemoryPool_FreeBlock(self, (unsigned char *)block);
                 } else if (self->_updateStatistics) {
-                    self->UpdateStatistics(oldSize, oldBytes, 0);
+                    self->updateUserStatistics(oldSize, oldBytes, 0);
                 }
             }
             if (sentinelBytes != 0) {
@@ -602,7 +602,7 @@ void *igMallocMemoryPool_MemoryOperation(igMallocMemoryPoolView *self, char *blo
                 *(unsigned *)((char *)newHeader + newBytes - 4) = 0xBBBBBBBF;
             }
             if (self->_updateStatistics) {
-                self->UpdateStatistics(size, newBytes, 1);
+                self->updateUserStatistics(size, newBytes, 1);
             }
             result = fresh;
         } else {
@@ -691,7 +691,7 @@ void igMallocMemoryPool_PrintStatistics(igMallocMemoryPool *self, char *title) {
         long long netAllocated = self->_localNetAllocated;
         long long freed = self->_localFreed;
         long long allocated = self->_localAllocated;
-        igReport_Printf("    Total allocated:                      %u\n    Total freed:                          %u\n    Net allocated:                        %u\n    Net allocated high:                   %u\n    Total allocated with overhead:        %u\n    Total freed with overhead:            %u\n    Net allocated with overhead:          %u\n    Net allocated high with overhead:     %u\n    Total allocation count:               %u\n    Total free count:                     %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\n    Max size limit:                       %u\n    Message Level:                        %s\n", (int)allocated, (int)freed, (int)netAllocated, (int)netAllocatedHigh, (int)allocatedWithOverhead, (int)freedWithOverhead, (int)netWithOverhead, (int)netWithOverheadHigh, (int)allocationCount, (int)freeCount, (int)netCount, (int)netCountHigh, (int)((igMemoryPoolView *)self)->GetSize(), name);
+        igReport_Printf("    Total allocated:                      %u\n    Total freed:                          %u\n    Net allocated:                        %u\n    Net allocated high:                   %u\n    Total allocated with overhead:        %u\n    Total freed with overhead:            %u\n    Net allocated with overhead:          %u\n    Net allocated high with overhead:     %u\n    Total allocation count:               %u\n    Total free count:                     %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\n    Max size limit:                       %u\n    Message Level:                        %s\n", (int)allocated, (int)freed, (int)netAllocated, (int)netAllocatedHigh, (int)allocatedWithOverhead, (int)freedWithOverhead, (int)netWithOverhead, (int)netWithOverheadHigh, (int)allocationCount, (int)freeCount, (int)netCount, (int)netCountHigh, (int)((igMemoryPoolView *)self)->getPoolSize(), name);
     }
     igReport_Flush();
 }
@@ -742,7 +742,7 @@ void igMallocMemoryPool_SetPoolIndex(void *pool, int index) {
 static inline int poolIndexAccepts(igMallocMemoryPool *p, int y) { if (p->_poolIndex < 64 && y >= 64) return 0; return 1; }
 
 void igMallocMemoryPool_TransferAllocation(int *result, igMallocMemoryPool *self, char *memory, igMemoryPoolView *target) {
-    int targetIndex = target->GetPoolIndex();
+    int targetIndex = target->getMemoryPoolIndex();
     int ok;
     TaggedBlockHeader *h;
     int index;
@@ -752,7 +752,7 @@ void igMallocMemoryPool_TransferAllocation(int *result, igMallocMemoryPool *self
         if (((TaggedTailByte *)(memory - 1))->extended == 1) {
             h = (TaggedBlockHeader *)(memory - 12);
         }
-        index = target->GetPoolIndex() >> 1;
+        index = target->getMemoryPoolIndex() >> 1;
         h->poolLow = index;
         if (h->big == 1) {
             h->poolHigh = index >> 5;
@@ -767,7 +767,7 @@ int igMallocMemoryPool_CanTransferTo(void *pool, void **target) {
     int targetIndex;
     int allowed;
 
-    targetIndex = ((igMemoryPoolView *)(target))->GetPoolIndex();
+    targetIndex = ((igMemoryPoolView *)(target))->getMemoryPoolIndex();
     if ((((igMallocMemoryPool *)pool)->_poolIndex < 0x40) && (targetIndex >= 0x40)) {
         allowed = 0;
     } else {
@@ -832,7 +832,7 @@ void *igMallocMemoryPool_AllocateBlock(igMallocMemoryPoolView *self, unsigned si
     }
     if (block != 0) {
     h = (TaggedBlockHeader *)&((int *)block)[1];
-    id = self->GetPoolIndex() >> 1;
+    id = self->getMemoryPoolIndex() >> 1;
     h->poolLow = id;
     h->relocated = 0;
     h->marked = 0;
@@ -1025,7 +1025,7 @@ void *igMallocMemoryPool_AllocateAlignedBlock(igMallocMemoryPoolView *self, unsi
     }
     ((short *)p)[-1] = p - block;
     h = (TaggedBlockHeader *)p;
-    id = self->GetPoolIndex() >> 1;
+    id = self->getMemoryPoolIndex() >> 1;
     h->poolLow = id;
     h->relocated = alignment != 0;
     h->marked = 0;

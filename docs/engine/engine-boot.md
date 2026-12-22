@@ -1,6 +1,6 @@
 # The engine boot chain: from the CRT entry to the frame loop
 
-`main`, the SDK init and both frame functions are C in `src/unmatched/`.  Everything here is in the EE runtime / Alchemy-core region.
+`main` and both frame functions are in `src/game/GameMain.cpp`, the start-up code in `src/runtime/crt0.S`.
 
 ## The CRT entry (`_start`, `0x00100008`)
 
@@ -93,10 +93,8 @@ the global.
 The [clock scheduling recovery](system-clock.md#executable-lifecycle-and-scheduling-contracts)
 shows that `0x25a8c0` can repeat render passes without sampling the world clock
 again; these bodies are not single-frame callbacks.
-The disassembly of `GameMain_RunGame` carries the whole sequence (the same subsystem calls the text
-below used to attribute to `0x25a8c0`), so they are two variants `main` chooses between, and the
-README's earlier split into a "non-windowed" and a "windowed/drawing" path read the flag as a
-pipeline split rather than as a variant selector.
+Both carry the whole sequence, so they are two variants `main` chooses between; the flag does not
+split a windowed from a non-windowed path.
 
 * `GameMain_RunGame` (`0x25a580`, 832 B) requires `arg0+24 != 0`, writes the app pointer to
   `*(0x56df80)`, lazily creates `*(0x56dc50)` (`0x1007e0`/`0x238110`), increments `+0xe8`, then
@@ -130,8 +128,3 @@ clearing and the view reset; its retail body only reads the model-name list.
 flag effect: in a minimal MWCC test a two-parameter function with a `short` second parameter gets
 `s1` = arg0, `s0` = arg1 only when the first call in the body takes no argument, and passing a pointer
 to that call flips them.
-
-## Open questions
-
-- The viewer setup's class name (`ViewerSetup`) is a description: the class has no vtable, no
-  reflection record and no string, so its methods carry that name until the original surfaces.

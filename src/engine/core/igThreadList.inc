@@ -1,53 +1,52 @@
-igMetaObject *g_igThreadList_metaObject;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igThreadList_GetOrCreateMetaObject(void) {
-    if (g_igThreadList_metaObject == 0) {
-        g_igThreadList_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igThreadList_metaObject;
-}
+igMetaObject *igThreadList::_Meta;
 
-igMetaObject *igThreadList_GetMetaObject(void)
+igMetaObject *igThreadList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igThreadList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igThreadList_EnsureRegistered();
-    return g_igThreadList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igThreadList_GetVTable(void) {
-    igThreadList list;
-
-    igObject_InitHeader((igObject *)&list);
-    list._vtable = (int)&g_igThreadList_vtable[0];
-    return *(int *)((char *)&list + g_objectSystem->vtableProbeOffset);
-}
-
-void igThreadList_EnsureRegistered(void)
+igMetaObject *igThreadList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igThreadList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igThreadList_callbackList[] = { igThread_EnsureRegistered, 0 };
+void *igThreadList::retrieveVTablePointer()
+{
+    igThreadList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igThreadList_Register(void) {
+void igThreadList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igThreadList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igThread::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igThreadList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igThreadList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igThreadList",
-        0x14,
-        igThreadList_GetVTable,
+        sizeof(igThreadList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
         0,
-        g_igThreadList_callbackList
+        regFunctions
     );
 }
-
-void igThreadList_GetMetaObjectFunction(void) {
-    igThreadList_GetMetaObject();
+}
 }
 

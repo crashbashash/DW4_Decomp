@@ -24,17 +24,14 @@ enum {
 /* the rest of MWSFD */
 int mwPlyExecSvrHndl(MwsfdPly *ply);
 
-/* SFD */
-
-extern int mwsfsvr_vint_svr_id;
-extern int mwsfsvr_vsync_svr_id;
-extern int mwsfsvr_mwidle_svr_id;
-extern int mwsfsvr_main_svr_id;
-extern int mwsfsvr_vsync_cnt;
-/* kept here: the approved volatile (the vsync server writes it); declared in a header it would apply to every includer */
-extern volatile int mwsfsvr_vsync_cnt2;
-extern MwsfdPly *mwsfsvr_cur_ply;  /* the player the server is executing */
-extern char mwsfd_err_msg[256];
+static int mwsfsvr_vsync_cnt = 0;
+volatile int mwsfsvr_vsync_cnt2 = 0;
+static MwsfdPly *mwsfsvr_cur_ply = 0;  /* the player the server is executing */
+static char mwsfd_err_msg[256];
+static int mwsfsvr_vint_svr_id;
+static int mwsfsvr_vsync_svr_id;
+static int mwsfsvr_mwidle_svr_id;
+static int mwsfsvr_main_svr_id;
 
 void MWSFSVR_CheckForceSvrBdr(MwsfdPly *ply);
 void MWSFD_SetReqSvrBdrHn(MwsfdPly *ply, int sw);
@@ -283,8 +280,6 @@ void mwply_CheckPreparedSst(MwsfdPly *ply)
     int st = SFD_GetHnStat(ply->sfd);
     int sstStat = mwsst_GetStat(sst);
 
-    /* matching construct: manual — nested ifs instead of early returns keep the final call a
-     * sibling (tail) call */
     if (st == 3) {
         if (sstStat == 2 || sst->sj->vtbl->getNumData(sst->sj, 1) == 0) {
             mwPlySfdStart(ply);
@@ -450,8 +445,7 @@ int mwsfsvr_ExecVsync(void *obj)
     return 0;
 }
 
-/* counts the frame and runs the SFD vsync server unless another one holds the execution lock;
- * matching construct: volatile on the second counter (approved, #mwsfsvr-vsync-count) */
+/* counts the frame and runs the SFD vsync server unless another one holds the execution lock */
 void mwsfsvr_VsyncProc(void)
 {
     int init;
@@ -531,7 +525,6 @@ int mwsfsvr_ExecServer(void *obj)
     MwsfdPly *ply;
     int i;
     int result;
-    int on;
 
     if (mwsfd_init_flag != 1)
         return 0;
@@ -547,10 +540,13 @@ int mwsfsvr_ExecServer(void *obj)
         ply++;
     }
     MWSFSVR_SetMwsfdSvrFlg(0);
-    on = 1; /* matching construct: hand search — the 1 both tests compare with is held in a local, which keeps it in a saved register across the calls */
-    result = SFD_IsSvrDone() != on;
+    if (SFD_IsSvrDone() == 1) {
+        result = 0;
+    } else {
+        result = 1;
+    }
     mwsfsvr_CallPostSvr();
-    if (result == 0 && MWSFD_GetReqSvrBdrLib() != on)
+    if (result == 0 && MWSFD_GetReqSvrBdrLib() != 1)
         mwsfsvr_CallIdle();
     return result;
 }

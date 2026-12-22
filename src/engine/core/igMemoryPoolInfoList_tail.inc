@@ -1,44 +1,51 @@
-/* Start an empty list with 64 zeroed slots. */
-AllocatorRegistry *igMemoryPoolInfoList_Init(AllocatorRegistry *list){
-    list->capacity=64;list->count=0;
-    list->data=(igMemoryPoolView **)g_objectSystem->bootstrapPool->Allocate((unsigned)list->capacity*4);
-    memset(list->data,0,(unsigned)list->capacity*4);
-    return list;
+namespace Gap {
+namespace Core {
+
+igInternalMemoryPoolList::igInternalMemoryPoolList()
+{
+    _size = 64;
+    _count = 0;
+    _data = (igMemoryPoolView **)g_objectSystem->bootstrapPool->malloc(_size * sizeof(igMemoryPoolView *));
+    memset(_data, 0, _size * sizeof(igMemoryPoolView *));
 }
 
-/* Free the slot storage; destroy the list object itself only when deleteFlag is positive. */
-AllocatorRegistry *igMemoryPoolInfoList_Release(AllocatorRegistry *list,int deleteFlag){
-    if(list){
-        if(list->data)g_objectSystem->bootstrapPool->Free(list->data);
-        if((short)deleteFlag>0)igMemoryPoolInfoList_Delete(list);
+igInternalMemoryPoolList::~igInternalMemoryPoolList()
+{
+    if (_data != 0) {
+        g_objectSystem->bootstrapPool->free(_data);
     }
-    return list;
 }
 
-/* Index of `allocator` in the list, or -1 when absent. */
-int igMemoryPoolInfoList_IndexOf(AllocatorRegistry *list,igMemoryPoolView *allocator){
-    int count=list->count;
-    for(int i=0;i<count;++i)if(list->data[i]==allocator)return i;
+int igInternalMemoryPoolList::find(igMemoryPoolView *pool) const
+{
+    int count = _count;
+    for (int i = 0; i < count; ++i) {
+        if (_data[i] == pool) {
+            return i;
+        }
+    }
     return -1;
 }
 
-/* Add an entry at the end, growing the storage by four zeroed slots when full. */
-void igMemoryPoolInfoList_Append(AllocatorRegistry *list,igMemoryPoolView *entry){
-    if(list->count>=list->capacity){
-        list->capacity+=4;
-        list->data=(igMemoryPoolView **)g_objectSystem->bootstrapPool->Reallocate(list->data,(unsigned)list->capacity*4);
-        memset(list->data+(list->capacity-4),0,16);
+/* A full list grows by four slots; every slot past the count is null. */
+void igInternalMemoryPoolList::append(igMemoryPoolView *pool)
+{
+    if (_count >= _size) {
+        _size += 4;
+        _data = (igMemoryPoolView **)g_objectSystem->bootstrapPool->realloc(_data, _size * sizeof(igMemoryPoolView *));
+        memset(_data + (_size - 4), 0, 4 * sizeof(igMemoryPoolView *));
     }
-    list->data[list->count++]=entry;
+    _data[_count++] = pool;
 }
 
-void *igMemoryPoolInfoList_Allocate(unsigned int size)
+void *igInternalMemoryPoolList::operator new(size_t size)
 {
-    return g_objectSystem->bootstrapPool->Allocate(size);
+    return g_objectSystem->bootstrapPool->malloc(size);
 }
 
-void igMemoryPoolInfoList_Delete(void *block)
+void igInternalMemoryPoolList::operator delete(void *ptr)
 {
-    g_objectSystem->bootstrapPool->Free(block);
+    g_objectSystem->bootstrapPool->free(ptr);
 }
-
+}
+}

@@ -95,7 +95,6 @@ void mwPlyTermSupply(MwsfdPly *ply)
     SFD_TermSupply(ply->sfd);
 }
 
-/* matching construct: permuter, reduced by hand: the input object read just before its use */
 void mw_sfd_start_ex(MwsfdPly *ply)
 {
     void *input;
@@ -128,8 +127,6 @@ void mw_sfd_start_ex(MwsfdPly *ply)
 
 void mwsfd_InitForStart(MwsfdPly *ply)
 {
-    /* matching construct: variant search — stmt order [1, 0]; the unit compiler keeps independent
-     * stores in source order, so the statements follow the retail store order */
     ply->limit = 0;
     ply->count = 0;
 }

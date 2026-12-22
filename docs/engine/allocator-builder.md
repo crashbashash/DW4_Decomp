@@ -80,16 +80,8 @@ and stores current success. Temporary virtual-method status words are ignored
 except the recursive alias guard. Original failure/null behavior is not replaced
 with new safety guards.
 
-## Remaining work
-
-`testing/test_lua_engine_dependencies.py` checks slot204 binding, creation/metadata/proxy
-sites, output status publication and the authoritative metadata name-field descriptor.
-
-The dispatcher and its dependencies are not the complete allocator backend.
-Next: actual proxy/allocator factories and virtual resize/backing/apply/enable
-implementations, context configuration/stack control and the remaining Lua
-gameplay receivers.
-
+`testing/test_lua_engine_dependencies.py` checks slot 204's binding, the creation, metadata and proxy
+sites, the published status and the metadata name field.
 
 ## Alias pool backend trace
 

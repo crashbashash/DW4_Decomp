@@ -1,89 +1,64 @@
-igMetaObject *g_beModelCtrlSCSound_metaObject;
-igMetaField *g_beModelCtrlSCSound_sndNameMetaField;
-igMetaField *g_beModelCtrlSCSound_sndHandleMetaField;
+namespace Gap {
+namespace Bec {
 
-beModelCtrlSCSound *beModelCtrlSCSound_Create(int allocator) {
-    beModelCtrlSCSound_EnsureRegistered();
-    return (beModelCtrlSCSound *)igMetaObject_CreateInstance(g_beModelCtrlSCSound_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beModelCtrlSCSound::_Meta;
+igMetaField *beModelCtrlSCSound::k_sndName;
+igMetaField *beModelCtrlSCSound::k_sndHandle;
 
-igMetaObject *beModelCtrlSCSound_GetMetaObject(void) {
-    igMetaObject *g = g_beModelCtrlSCSound_metaObject;
-    if (g != 0) {
-        int b = !!(g->_validity & 4);
-        if (b) goto done;
-    }
-    beModelCtrlSCSound_EnsureRegistered();
-done:
-    return g_beModelCtrlSCSound_metaObject;
-}
-
-int beModelCtrlSCSound_GetVTable(void) {
-    beModelCtrlSCSound obj;
-    int vtable;
-    char **sndNameSlot;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beModelCtrlSCSound_vtable[0];
-    sndNameSlot = (char **)&obj._sndName;
-    *sndNameSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beModelCtrlSCSound_vtable[0];
-    igStringRef_Release(sndNameSlot);
-    return vtable;
-}
-
-void beModelCtrlSCSound_EnsureRegistered(void)
+beModelCtrlSCSound *beModelCtrlSCSound::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beModelCtrlSCSound_Register);
+    arkRegister();
+    return (beModelCtrlSCSound *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beModelCtrlSCSound_Register(void) {
+igMetaObject *beModelCtrlSCSound::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beModelCtrlSCSound::retrieveVTablePointer()
+{
+    beModelCtrlSCSound temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beModelCtrlSCSound::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beModelCtrlSCSound::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beModelCtrlSCSound_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beModelCtrlSubComBase::arkRegisterInternal,
         Gap::Bec::beModelCtrlSubComBase::getClassMeta,
-        beModelCtrlSCSound_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beModelCtrlSCSound",
-        0x20, /* instance size */
-        beModelCtrlSCSound_GetVTable,
-        beModelCtrlSCSound_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beModelCtrlSCSound),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beModelCtrlSCSound_GetMetaObjectFunction(void)
+void beModelCtrlSCSound::arkRegisterInitialize()
 {
-    beModelCtrlSCSound_GetMetaObject();
+    static FieldFactory instFuncs[] = { igStringMetaField_Create, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
+    static const char *names[] = { "_sndName", "_sndHandle" };
+    static igMetaField **enumStorage[] = { &k_sndName, &k_sndHandle };
+    static int offsets[] = { 20, 24 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beModelCtrlSCSound_ctorTable[] = {
-    igStringMetaField_Create,
-    igLongMetaField_Create,
-};
-static const char *g_beModelCtrlSCSound_fieldTable[] = {
-    "_sndName",
-    "_sndHandle",
-};
-static igMetaField **g_beModelCtrlSCSound_fieldHandles[] = {
-    &g_beModelCtrlSCSound_sndNameMetaField,
-    &g_beModelCtrlSCSound_sndHandleMetaField,
-};
-static int g_beModelCtrlSCSound_fieldOffsets[] = {
-    20,
-    24,
-};
-
-void beModelCtrlSCSound_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beModelCtrlSCSound_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beModelCtrlSCSound_ctorTable, 2);
-    igMetaObject_NameFields(meta, g_beModelCtrlSCSound_fieldTable, g_beModelCtrlSCSound_fieldHandles, g_beModelCtrlSCSound_fieldOffsets, base);
+}
 }
 

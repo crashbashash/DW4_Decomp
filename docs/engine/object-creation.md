@@ -8,14 +8,13 @@ contiguous five-body destruction/field-pass group.
 Sizes include the eight factory/registration
 wrappers (336), default creation (48), instance registration (180), the
 static initializer runner (120), full object destruction (268) and
-field zeroing `2ff930` (200). Sources are one-function files under `src/unmatched/`,
+field zeroing `2ff930` (200). The sources are
 [beMessengerWork.inc](../../src/game/bec/beMessengerWork.inc),
 [beMessengerGroup.inc](../../src/game/bec/beMessengerGroup.inc),
 [beMessengerDelay.inc](../../src/game/bec/beMessengerDelay.inc),
 [beMessengerArgData.inc](../../src/game/bec/beMessengerArgData.inc),
-[igMetaObject_tail.inc](../../src/engine/core/igMetaObject_tail.inc), and the
-the object class run, [igObject_tail2.inc](../../src/engine/core/igObject_tail2.inc).
-Explicit allocator/return signatures preserve the retail bytes.
+[igMetaObject_tail.inc](../../src/engine/core/igMetaObject_tail.inc) and
+[igObject_tail2.inc](../../src/engine/core/igObject_tail2.inc).
 
 ## Factory and creation behavior
 
@@ -103,33 +102,13 @@ is null. With system byte +0 zero it calls object slots 40, 48 and 8, then frees
 the object reference. With that byte nonzero it obtains metadata, decrements its
 instance count, removes an optional tracking-list entry, calls slots 72/40/48,
 runs the original remaining cleanup helpers (`2ffc10`, `2ffcb0`), resolves the
-allocation through `300d30`, and frees that allocation. Metadata/list helpers and
-those cleanup bodies remain explicit dependencies. Slot dispatch reloads the
+allocation through `300d30`, and frees that allocation. Slot dispatch reloads the
 vtable after each callback.
 
-The destruction source in [igObject_tail2.inc](../../src/engine/core/igObject_tail2.inc) now
-reproduces all67 instruction words and9 relocations. It uses a single C++
-dispatch view with numbered virtual slots (an ABI projection, not an original
-class declaration) and reflected `_instanceCount`44 / `_instances`48 fields.
-The count decrement preserves the original wrapped word. The receiver is copied after the
+The destruction source is in [igObject_tail2.inc](../../src/engine/core/igObject_tail2.inc). The count decrement preserves the original wrapped word. The receiver is copied after the
 system mode is read, through an explicit cast: a plain assignment hoists the copy into the
-null-system branch's delay slot and changes two words. No original-source spelling is claimed.
-
-## Validation and remaining work
-
-Run from the repository root:
-
-```sh
-make check
-make typed-check
-make link
-```
-
-The original class registrars, exact field-descriptor tables and transitive concrete
-field ownership are not established here. Recovering those bodies is still required.
-Full Lua-dependent engine recovery remains open.
+null-system branch's delay slot.
 
 [Object lists](object-lists.md) cover the registry and object/generic list operations
 reached through this creation path. [Object fields](object-fields.md) cover the
-remaining cleanup passes and concrete object-reference field operations; original
-class descriptors remain open.
+remaining cleanup passes and concrete object-reference field operations.

@@ -2,7 +2,6 @@
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/beFileChkObj.h"
 #include "dw4/game/beLuaState.h"
-#include "dw4/audio/igAdxFile.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
@@ -12,7 +11,7 @@ extern "C" int igLuaState_RunBuffer(igLuaState *state, const char *buffer, unsig
 extern "C" int beLuaState_RunString(beLuaState *self, const char *source);
 extern "C" int beLuaState_RunBuffer(beLuaState *self, const char *buffer, unsigned int size, const char *name);
 extern "C" igMetaObject *beLuaState_GetMeta(void);
-extern "C" int igLuaState_Close(beLuaState *);
+extern "C" int igLuaState_UserDestruct(beLuaState *);
 extern "C" void beLuaState_userDestruct(beLuaState *self);
 #pragma push
 #pragma readonly_strings on
@@ -37,7 +36,7 @@ void beLuaState_userDestruct(beLuaState *self) {
         allocator = (g_useOwnerAllocator != 0) ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
         Memory_FreeBufferWithAllocator((void *)self->_lp, (igMemoryPoolView *)allocator);
     }
-    igLuaState_Close(self);
+    igLuaState_UserDestruct(self);
 }
 
 int beLuaState_RunString(beLuaState *self, const char *source)

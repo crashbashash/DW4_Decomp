@@ -2,7 +2,6 @@
 #include "dw4/newlib/newlib_stdio.h"
 
 typedef struct __sFILE FILE;
-extern const char max_system_bytes_format[], system_bytes_format[], in_use_bytes_format[];
 
 void _malloc_stats_r(struct _reent *ptr)
 {
@@ -19,7 +18,7 @@ void _malloc_stats_r(struct _reent *ptr)
     __malloc_unlock(ptr);
 
     fp = ptr->_stderr;
-    fiprintf(fp, max_system_bytes_format, (unsigned int)local_max_total_mem);
-    fiprintf(fp, system_bytes_format, (unsigned int)local_sbrked_mem);
-    fiprintf(fp, in_use_bytes_format, (unsigned int)local_mallinfo.uordblks);
+    fiprintf(fp, "max system bytes = %10u\n", (unsigned int)local_max_total_mem);
+    fiprintf(fp, "system bytes     = %10u\n", (unsigned int)local_sbrked_mem);
+    fiprintf(fp, "in use bytes     = %10u\n", (unsigned int)local_mallinfo.uordblks);
 }

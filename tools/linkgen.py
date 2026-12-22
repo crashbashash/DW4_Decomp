@@ -29,7 +29,10 @@ verified equal to retail are carved in the same way, from one `u_<owner>_data.o`
 unit (verify.isolate_unit_data); a placed section may run across several raw units. A
 data-only unit (a file the retail linker kept the data of and no function) has no
 layout unit: it is compiled from its unit-objects row's `source` and its data placed
-the same way, as `u_<key>_data.o`.
+the same way, as `u_<key>_data.o`. The literal pool is one more object, made from the entries
+the units' float and double literals are read at, and the alignment between two neighbours
+placed from source is left to the linker's fill (`leave_alignment`): what stays in the raw
+objects is the retail data no unit defines, which the run prints.
 
 Usage:
   linkgen.py --all          # regenerate everything into build/link/ (slow: ~28k files)
@@ -47,6 +50,7 @@ import threading
 
 import asmsources
 import buildcache
+import datamap
 import exceptions as exception_records
 import forkpool
 import srctree
@@ -152,6 +156,30 @@ def section_size(obj, name=".text"):
     return 0
 
 
+def leave_alignment(raw, pieces, placed, zero, starts, end):
+    """Take the alignment between placed neighbours out of the raw data objects, and return (the raw objects left,
+    [(address, size)]; the bytes taken out).
+
+    `raw` is the raw data units, [(address, size)], and `pieces`, {unit: [(address, size)]}, their fragments
+    around what is placed inside them, which this rewrites. `placed`, [(lo, hi, alignment)], is what the link
+    places from source. The zeros the retail linker put between two of those to align the second are this
+    linker's here too (datamap.alignment_spans): the script pins the second, and the fill makes them."""
+    gaps = [(lo, hi) for lo, hi in datamap.alignment_spans(placed, zero, starts) if hi <= end]
+    gap_starts = [lo for lo, _hi in gaps]
+    left = []
+    for unit, size in raw:
+        fragments = pieces.get(unit, [(unit, size)])
+        keep = []
+        for address, length in fragments:
+            i = bisect.bisect_right(gap_starts, address) - 1
+            if i < 0 or address + length > gaps[i][1]:
+                keep.append((address, length))
+        if keep != fragments:
+            pieces[unit] = keep
+        left += keep
+    return left, sum(hi - lo for lo, hi in gaps)
+
+
 def binutils_versions():
     """The binutils the raw-unit objects and object readers come from (part of every cached answer)."""
     out = []
@@ -159,6 +187,13 @@ def binutils_versions():
         r = subprocess.run(["mipsel-linux-gnu-" + tool, "--version"], capture_output=True, text=True)
         out.append((r.stdout or r.stderr).splitlines()[0] if (r.stdout or r.stderr) else "?")
     return "|".join(out)
+
+
+def reason(error):
+    """What a failed step says: a tool's own message, not only the command line and the exit code."""
+    said = getattr(error, "stderr", None) or b""
+    said = said.decode(errors="replace") if isinstance(said, bytes) else said
+    return f"{error}: {said.strip()}" if said.strip() else str(error)
 
 
 def main(argv=None):
@@ -268,10 +303,10 @@ def main(argv=None):
     def count(what):
         exception_stats[what] += 1
 
-    def build_raw(va, sz, kind, name, obj):
-        """Retail bytes -> `obj`, an object of exactly `sz` bytes (the asm side of the link)."""
+    def build_raw(va, sz, kind, name, obj, raw=None):
+        """`raw`, or without it retail's bytes, -> `obj`, an object of exactly `sz` bytes."""
         off = va - VADDR_BASE + FILE_BASE
-        raw = img[off:off + sz]
+        raw = img[off:off + sz] if raw is None else raw
         if len(raw) != sz:
             return {"fatal": f"0x{va:x} size {sz} runs past the image"}
         key = None
@@ -435,13 +470,18 @@ def main(argv=None):
     section_end = units[-1][0] + units[-1][1]
 
     def data_pins(va, group, records_):
-        """[[address, size, section]] of the data `records_` proved equal to retail inside the linked
+        """[[address, size, section, alignment]] of the data `records_` proved equal to retail inside the linked
         section, reported by the unit's owner only (its other members share the same data)."""
         if not group or va != group.owner:
             return []
-        return sorted([address, size, section]
-                      for section, (address, size, _label, nobits) in records_.data_placements.items()
+        return sorted([address, size, section, align]
+                      for section, (address, size, _label, nobits, align) in records_.data_placements.items()
                       if not nobits and address + size <= section_end)
+
+    def pool_entries(va, group, records_):
+        """{pool address: hex bytes} of the literals the unit reads, reported by its owner only."""
+        return {str(address): value.hex() for address, value in records_.literals.items()} \
+            if group and va == group.owner else {}
 
     def build_one(u):
         va, sz, kind, name, extra = u
@@ -454,7 +494,7 @@ def main(argv=None):
             return va, build_raw(va, sz, kind, name, obj)
         table_names = {}
         from_group = None
-        pins = []
+        pins, literals = [], {}
         # Compile into /tmp, not straight into build/link: wibo/MWCC writes its
         # output through a freshly-named temp file in the destination directory,
         # and build/link/ holds ~34k objects, so creating a new name there costs
@@ -467,6 +507,7 @@ def main(argv=None):
         env = dict(os.environ, MWCIncludes=os.path.abspath(a.src))
         owner = group.owner if group else va
         compiler, cflags = profile.compiler, unitprofiles.command_flags(profile)
+        align = datamap.function_alignment(va, cc.is_eegcc(compiler), asmsources.is_assembly(csrc))
         if use_cache:
             with open(csrc_path) as fh:
                 body = fh.read()
@@ -485,7 +526,7 @@ def main(argv=None):
                 return va, {"obj": obj, "undef": hit["undef"], "use_c": True,
                             "tables": {int(k): v for k, v in hit["tables"].items()},
                             "pinned": hit.get("pinned", {}), "data_pins": hit.get("data_pins", []),
-                            "key": key}
+                            "align": align, "literals": hit.get("literals", {}), "key": key}
         if group:
             # Every member of a compiler unit compiles the same source and verifies the same
             # bodies (no member is singled out here): a whole-file unit does that once, and each
@@ -528,9 +569,10 @@ def main(argv=None):
                 verify.isolate_emitted_body(stage, va, records_, group, a.symbols, source=shared)
             except (ValueError, subprocess.CalledProcessError) as error:
                 os.remove(stage)
-                return va, {"fatal": f"{name}: {error}"}
+                return va, {"fatal": f"{name}: {reason(error)}"}
             from_group = group_placement(records_, va)
             pins = data_pins(va, group, records_)
+            literals = pool_entries(va, group, records_)
         if not group:
             _folded, literal_errors = verify.fold_literals(stage, {name: va}, retail_image, retail_gp)
             if literal_errors:
@@ -572,9 +614,10 @@ def main(argv=None):
         if key:
             store.put(key, {"digest": buildcache.fresh_sha(obj), "undef": undef,
                             "tables": {str(k): v for k, v in table_names.items()},
-                            "pinned": placement, "exc_status": exc_status, "data_pins": pins})
+                            "pinned": placement, "exc_status": exc_status, "data_pins": pins,
+                            "literals": literals})
         return va, {"obj": obj, "undef": undef, "use_c": True,
-                    "tables": table_names, "pinned": placement, "data_pins": pins, "key": key}
+                    "tables": table_names, "pinned": placement, "data_pins": pins, "align": align, "literals": literals, "key": key}
 
     to_build = units
     if a.unit_range:
@@ -646,20 +689,22 @@ def main(argv=None):
     # ---- the data whole-file units proved equal to retail, each address placed from one unit ---------
     # Units that define one datum (a header's static, a merged string) all verify it at the same address;
     # the first unit in address order places it and the others reach it by name like any retail datum.
-    claims = sorted((address, size, va, section)
+    claims = sorted((address, size, va, section, align)
                     for va, info in list(built.items()) + list(data_only_built.items()) if not info.get("fatal")
-                    for address, size, section in info.get("data_pins", ()))
+                    for address, size, section, align in info.get("data_pins", ()))
+    by_address = {u[0]: u for u in units}
     chosen, claimed_end, previous = {}, 0, None
+    placed = [(va, va + by_address[va][1], info["align"]) for va, info in built.items() if "align" in info]
     data_stats = {"sections": 0, "bytes": 0, "shared": 0, "overlap": 0}
-    for address, size, va, section in claims:
+    for address, size, va, section, align in claims:
         if address < claimed_end:
             data_stats["shared" if (address, size) == previous else "overlap"] += 1
             continue
         chosen.setdefault(va, {})[section] = (address, size)
+        placed.append((address, address + size, align))
         claimed_end, previous = address + size, (address, size)
         data_stats["sections"] += 1
         data_stats["bytes"] += size
-    by_address = {u[0]: u for u in units}
 
     def build_data(va):
         """The data object of the unit owned at `va`: the sections of `chosen[va]`, nothing else."""
@@ -699,7 +744,7 @@ def main(argv=None):
         try:
             verify.isolate_unit_data(verified, obj, records_, group, a.symbols, keep)
         except (ValueError, subprocess.CalledProcessError) as error:
-            return va, {"fatal": f"{name}: {error}"}
+            return va, {"fatal": f"{name}: {reason(error)}"}
         defined = verify.object_syms(obj)[0]
         undef = sorted({symbol for _s, _o, _k, symbol, _a in verify.object_relocs(obj)
                         if defined.get(symbol, ("UND",))[0] == "UND"})
@@ -725,6 +770,7 @@ def main(argv=None):
     for va, info in built.items():
         for address, size, section in info.get("pinned", {}).values():
             slots.append((address, size, info["obj"], section))
+            placed.append((address, address + size, 4))
             if section == ".ctor":
                 exception_stats["ctors"] += 1
                 continue
@@ -733,6 +779,26 @@ def main(argv=None):
     for va, info in data_objects.items():
         slots += [(address, size, info["obj"], ".dw4_data_%08x" % address)
                   for address, size in chosen[va].values()]
+    # the float and double pool: the retail linker made it from the objects' .lit4 and .lit8, one entry per
+    # reference that found none, so the entries the units' references read are the pool
+    pool = {}
+    for info in built.values():
+        for address, value in info.get("literals", {}).items():
+            pool.update(enumerate(bytes.fromhex(value), int(address)))
+    pool_runs = []
+    for address in sorted(pool):
+        if pool_runs and pool_runs[-1][1] == address:
+            pool_runs[-1][1] += 1
+        else:
+            pool_runs.append([address, address + 1])
+    for lo, hi in pool_runs:
+        info = build_raw(lo, hi - lo, "data", "literal pool", os.path.join(a.out, "literals_%08x.o" % lo),
+                         bytes(pool[address] for address in range(lo, hi)))
+        if info.get("fatal"):
+            print("linkgen: " + info["fatal"], file=sys.stderr)
+            return 2
+        slots.append((lo, hi - lo, info["obj"], ".text"))
+        placed.append((lo, hi, 4))
     carve, cuts = {}, {}
     for address, size, obj, section in sorted(slots):
         i = bisect.bisect_right(raw_starts, address) - 1
@@ -766,6 +832,10 @@ def main(argv=None):
         if cursor < unit_end:
             fragments.append((cursor, unit_end - cursor))
         pieces[unit_va] = fragments
+    own_tables = os.path.abspath(a.symbols) == os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt")
+    retail, aligned = leave_alignment(
+        raw, pieces, placed, lambda lo, hi: not any(img[lo - VADDR_BASE + FILE_BASE:hi - VADDR_BASE + FILE_BASE]),
+        datamap.recorded_starts() if own_tables else (), section_end)
 
     def build_rest(item):
         va, sz, kind, name, extra = item
@@ -787,14 +857,14 @@ def main(argv=None):
                   and os.path.abspath(a.symbols) == os.path.join(ROOT, "config", "SLUS-20836", "symbols.txt"))
     store.save(prune=whole_tree and not a.unit_range)
     print("linkgen: " + store.summary("objects built"))
+    failed = [built[u[0]]["fatal"] for u in to_build if built[u[0]].get("fatal")]
+    for why in failed:
+        print("linkgen: " + why, file=sys.stderr)
+    if failed:
+        return 2
     if a.unit_range:
         print("linkgen: --unit-range: built %d of %d units, no link script written" % (len(to_build), len(units)))
         return 0
-    # report the first failure in layout order (as the serial loop did)
-    for va, sz, kind, name, extra in units:
-        if built[va].get("fatal"):
-            print("linkgen: " + built[va]["fatal"], file=sys.stderr)
-            return 2
     table_names = {(name, address): section for va, _sz, _kind, name, _extra in units
                    for address, section in built[va].get("tables", {}).items()}
 
@@ -874,7 +944,7 @@ def main(argv=None):
         # above needs its owner object to exist, which the build pass guarantees).
         info = built[va]
         if not use_c:
-            made += 1
+            made += len(info.get("fragments", (va,)))
         undefined.update(info.get("undef", ()))
         if "fragments" in info:
             # A raw data unit carved around compiled exception metadata: its raw
@@ -906,7 +976,8 @@ def main(argv=None):
 
     for info in data_objects.values():
         undefined.update(info["undef"])
-    script += ["    _section_end = .;",
+    script += ["    . = 0x%x;" % (section_end - a.section_start),
+               "    _section_end = .;",
                "  }",
                "  /DISCARD/ : { *(.comment) *(.reginfo) *(.mwcats) *(.debug) *(.lit4) *(.lit8) }"]
     # gp must be defined: __start does `move gp, a0`, i.e. the loader passes it in,
@@ -960,6 +1031,10 @@ def main(argv=None):
           % (exception_stats["placed"], exception_stats["tables"], exception_stats["bytes"],
              exception_stats["extra"], exception_stats["missing"], exception_stats["differ"]))
     print("linkgen: static-initializer table %d entries placed from C" % exception_stats["ctors"])
+    print("linkgen: data from retail   %6d objects  %8d bytes that no unit defines; %d bytes of alignment between "
+          "what the units place are the link's own"
+          % (len(retail), sum(size for _address, size in retail), aligned))
+    print("linkgen: literal pool %d bytes made from the units' float and double literals" % len(pool))
     print("linkgen: data from C        %6d sections %8d bytes placed at their retail addresses from %d units "
           "(%d copies of a shared datum left to its first unit, %d overlapping claims refused)"
           % (data_stats["sections"], data_stats["bytes"], len(data_objects), data_stats["shared"],

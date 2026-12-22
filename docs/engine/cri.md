@@ -154,9 +154,7 @@ The SFD buffer channel keeps a byte size and a position through casts, which the
 
 ## Open
 
-The CRI functions that do not match yet are listed in `data/check-categories.tsv`. All are scheduling or
-register-allocation differences; each topic document's open questions give the recorded best C and what still
-differs, and they link from the retail image.
+What is not known about a file (names, boundaries, field meanings) is under its document's open questions.
 
 **Compiler warnings.** Compiling the CRI units with ee-gcc gives 27 warnings, all pointer/integer mismatches left by
 `int`-typed fields or untyped externs, plus one conflicting `memset` prototype in `sndf.h` that three units include:

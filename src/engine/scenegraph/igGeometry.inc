@@ -2,10 +2,12 @@ namespace Gap {
 namespace Sg {
 
 /* The `_geoSet` field is added to the metaobject at run time (userRegister), so its place in an igGeometry is the
- * handle's offset. The sorter reads the handle as a C datum. */
+ * handle's offset. */
+igMetaField *igGeometry::k_geoSet;
+
 static inline igGeometrySetAttr *geometrySetOf(igGeometry *geometry)
 {
-    return *(igGeometrySetAttr **)((char *)geometry + ((igMetaField *)DAT_00562768[0])->_offset);
+    return *(igGeometrySetAttr **)((char *)geometry + igGeometry::k_geoSet->_offset);
 }
 
 /* The set draws through the render list the flags ask for: 2 with USE_RENDER_LIST_DELETE_ORIGINAL, 1 with USE_RENDER_LIST. */
@@ -21,33 +23,17 @@ static inline void setRenderListState(igGeometrySetAttr *geoSet, int flags)
 }
 
 void igGeometry::userRegister() {
-    FieldHolder field;
-    char *name;
-    ObjectRefFieldView *held;
-    if (((ObjectRefFieldView * *)DAT_00562768)[0] == 0) {
-        field.p = (ObjectRefFieldView *)igObjectRefMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-        ((ObjectRefFieldView * *)DAT_00562768)[0] = field.p;
-        name = internText("_geoSet");
-        ((Gap::Core::igMetaField *)field.p)->setFieldName((void **)&name);
-        if (name != 0) {
-            int *header = (int *)name - 2;
-            int count = ((int *)name)[-1] - 1;
-            ((int *)name)[-1] = count;
-            if (count == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-            }
+    if (k_geoSet == 0) {
+        igSmartPointer<Gap::Core::igObjectRefMetaField> field((Gap::Core::igObjectRefMetaField *)igObjectRefMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
+        k_geoSet = field;
+        {
+            igStringRef name("_geoSet");
+            field->setFieldName((void **)&name.p);
         }
-        field.p->_flag52 = 1;
-        field.p->_flag38 = 0;
+        field->_construct = 1;
+        field->_persistent = 0;
         field.p->_metaObject = (int)Gap::Attrs::igGeometrySetAttr::getClassTypeSafe();
-        igMetaObject_AddFieldAndFinalize(_Meta, field.p);
-        held = field.p;
-        if (held != 0) {
-            held->_refCount = held->_refCount - 1;
-            if (((unsigned long long)((long long)held->_refCount << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((::igObject *)held);
-            }
-        }
+        igMetaObject_AddFieldAndFinalize(_Meta, (::igMetaField *)field.p);
     }
 }
 
@@ -97,7 +83,7 @@ void igGeometry::transform(const igMatrix44f &matrix)
  * strips (4) add the vertex count less two per strip. */
 unsigned int igGeometry::getTotalTriangles() const
 {
-    /* matching construct: declaration order sets the register colours (attrs last) */
+    /* matching construct: the order of the declarations sets the registers (attrs last) */
     unsigned int triangles;
     unsigned int count;
     unsigned int i;
@@ -108,7 +94,8 @@ unsigned int igGeometry::getTotalTriangles() const
     triangles = 0;
     count = attrs->getCount();
     i = 0;
-    /* matching construct: retail enters the loop through a zero-trip guard placed after the return (as igGroup::userPostLoad) */
+    /* matching construct: retail enters the loop through a zero-trip guard placed after the return (as
+     * igGroup::userPostLoad); a for loop has none and is 24 bytes shorter */
     goto guard;
     next:
     geometry = (igGeometryAttr *)attrs->get(i);

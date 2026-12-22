@@ -221,9 +221,9 @@ typedef struct SfdAnaInf {
     char found;          /* 0 */
     char isAv;           /* 1 */
     char pad2[2];
-    void *system;        /* 4: the MPS handler when the data is a system stream */
-    void *video;         /* 8: the video handler */
-    void *audio;         /* 12: the audio handler */
+    const void *system;        /* 4: the MPS handler when the data is a system stream */
+    const void *video;         /* 8: the video handler */
+    const void *audio;         /* 12: the audio handler */
     int packSize;        /* 16; -1 when the packs are not evenly spaced */
     int width;           /* 20 */
     int height;          /* 24 */
@@ -341,7 +341,7 @@ typedef enum SfdBufId {
 /* The creation parameters (SFD_Create); the handle starts with a copy of them. The buffer work is cut
  * into the eight buffers by their sizes. */
 typedef struct SfdCrePrm {
-    struct SfdTrnConfig *trnConfig;   /* 0: the stream modules by slot (SFTRN_InitHn) */
+    const struct SfdTrnConfig *trnConfig;   /* 0: the stream modules by slot (SFTRN_InitHn) */
     char *bufWork;            /* 4 */
     int bufSize[8];           /* 8: the sizes of buffers 0..7 */
     int unit;                 /* 40: the input's sector size, the zero padding of a short read */
@@ -462,21 +462,31 @@ typedef int (*SfdTrnFn)();
 
 /* The stream modules the library is initialised with. */
 typedef struct SfdTrnModules {
-    SfdTrnFn *fns[15];
+    const SfdTrnFn *fns[15];
 } SfdTrnModules;
 
 /* The stream modules of a handle by slot: 0 input, 1 system, 2 video, 3 audio, 4 video out, 5 audio
  * out, 6 and 7 output, 8 user data. */
 typedef struct SfdTrnConfig {
-    SfdTrnFn *fns[9];
+    const SfdTrnFn *fns[9];
 } SfdTrnConfig;
 
 /* The ADX audio stream module's entries (sfadx.c); a handle whose audio slot holds it plays ADX. */
-extern SfdTrnFn sfadx_handler[];
+extern const SfdTrnFn sfadx_handler[];
+
+/* What the application's audio-data callback is told about a write. */
+typedef struct SfmpsWrInf {
+    long pts;
+    int len;
+} SfmpsWrInf;
+extern int (*sfmps_audio_fn)(void *obj, SfmpsWrInf *inf);
+
+/* The default conditions of a new handle (sfdply.c). */
+extern const int SFPLY_cond_dfl[];
 
 /* What SFD_Init is given: the stream modules and the V-sync rate. */
 typedef struct SfdInitPrm {
-    SfdTrnModules *modules;   /* 0 */
+    const SfdTrnModules *modules;   /* 0 */
     int vrate;                /* 4 */
 } SfdInitPrm;
 
@@ -565,7 +575,7 @@ typedef struct SfdTrnSlot {
         SfdAoap *aoap;
         SfainfList *uo;
     } hn;                     /* 8 */
-    SfdTrnFn *fns;            /* 12 */
+    const SfdTrnFn *fns;            /* 12 */
     SfdBufId bufIn;           /* 16 */
     int bufOut[3];            /* 20: video, audio and user data for the system module */
     int readTot;              /* 32: the bytes the module has read from its input; -1 when unknown */
@@ -593,11 +603,11 @@ typedef struct SfdTimLib {
     int vrate;                /* 8: V-syncs per 1000 seconds */
 } SfdTimLib;
 
-/* The server counters sfdply.c keeps. */
-typedef struct SfdSvrCnt {
-    int cnt;
-    int busy;
-} SfdSvrCnt;
+/* What a handle's reset keeps for its new handle: whether one runs, and the ADX handle its audio module put by. */
+typedef struct SfdResetInf {
+    int active;
+    struct AdxtObj *adxt;
+} SfdResetInf;
 
 /* The library's global state: the default conditions of a new handle, the library-wide error
  * block, the other files' library blocks and the handle table. */
@@ -609,7 +619,7 @@ typedef struct SfdLibInf {
     SfdTimLib tim;            /* 432 */
     int buf;                  /* 444: sfdbuf.c's */
     SfdTrnModules trn;        /* 448 */
-    SfdSvrCnt svr;            /* 508 */
+    SfdResetInf reset;        /* 508 */
     struct SfdPly *hn[8];     /* 516 */
 } SfdLibInf;
 
@@ -741,7 +751,7 @@ int SFCON_WriteTotSmplQue(void *sfd, int pts, int last);
 int SFCON_ReadTotSmplQue(struct SfdPly *hn, int *pts, int *last);
 
 /* SFTRN: the stream modules */
-int SFTRN_Init(struct SfdTrnModules *dst, struct SfdTrnModules *src);
+int SFTRN_Init(struct SfdTrnModules *dst, const struct SfdTrnModules *src);
 int SFTRN_Finish(struct SfdTrnModules *modules);
 void SFTRN_InitHn(void *sfd, SfdTrnSlot *s, SfdCrePrm *prm, int arg);
 int SFTRN_CallTrSetup(void *sfd, int k);
@@ -765,7 +775,7 @@ void SFMPVP_Destroy(void *sfd);
 int SFTIM_GetAudioStartSample(void *tim, int scale);
 void SFTIM_Pause(void *sfd, unsigned int kind);
 void *SFD_Create(struct SfdCrePrm *prm, int arg);
-extern int SFTIM_prate[];
+extern const int SFTIM_prate[];
 
 /* SFTST: the time-stamp statistics */
 void SFTST_Create(SfdTst *p);

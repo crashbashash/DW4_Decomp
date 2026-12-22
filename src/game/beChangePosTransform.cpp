@@ -8,7 +8,6 @@
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igMathConstants.h"
 
-extern "C" igMetaObject *beChangePosTransform_GetMeta(void);
 
 namespace Gap {
 namespace Bec {
@@ -65,13 +64,13 @@ void beChangePosTransform::updateRam(beBaseInfoRam *ram)
     switch (info->_st0) {
     case 0: {
         igVec3f centre = g_vec3Zero;
-        beMessenger_SendGroup(_messenger, "PLAYER", "GETMATRIX");
-        if (beMessenger_GetMatrixCount(_messenger) != 0) {
-            int count = beMessenger_GetMatrixCount(_messenger);
+        beMessenger_SendGroup((::beMessenger *)_messenger, "PLAYER", "GETMATRIX");
+        if (beMessenger_GetMatrixCount((::beMessenger *)_messenger) != 0) {
+            int count = beMessenger_GetMatrixCount((::beMessenger *)_messenger);
             for (int i = 0; i < count; i++) {
                 float playerMatrix[16];
                 igVec3f translation;
-                beMessenger_GetMatrix(playerMatrix, _messenger, i);
+                beMessenger_GetMatrix(playerMatrix, (::beMessenger *)_messenger, i);
                 igMatrix44f_GetTranslation(playerMatrix, (float *)&translation);
                 centre[0] += translation[0];
                 centre[1] += translation[1];
@@ -89,13 +88,13 @@ void beChangePosTransform::updateRam(beBaseInfoRam *ram)
         break;
     }
     case 1: {
-        beMessenger_SendGroup(_messenger, "PLAYER", "GETMATRIX");
-        if (beMessenger_GetMatrixCount(_messenger) != 0) {
+        beMessenger_SendGroup((::beMessenger *)_messenger, "PLAYER", "GETMATRIX");
+        if (beMessenger_GetMatrixCount((::beMessenger *)_messenger) != 0) {
             igVec3f centre = g_vec3Zero;
-            int count = beMessenger_GetMatrixCount(_messenger);
+            int count = beMessenger_GetMatrixCount((::beMessenger *)_messenger);
             for (int i = 0; i < count; i++) {
                 float playerMatrix[16];
-                beMessenger_GetMatrix(playerMatrix, _messenger, i);
+                beMessenger_GetMatrix(playerMatrix, (::beMessenger *)_messenger, i);
                 igMatrix44f_GetTranslation(playerMatrix, (float *)&translations[i]);
                 centre[0] += translations[i][0];
                 centre[1] += translations[i][1];
@@ -129,11 +128,6 @@ void beChangePosTransform::updateRam(beBaseInfoRam *ram)
     }
 }
 }
-}
-
-igMetaObject *beChangePosTransform_GetMeta(void)
-{
-    return Gap::Bec::beChangePosTransform::getClassMeta();
 }
 
 #pragma pop

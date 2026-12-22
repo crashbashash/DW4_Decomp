@@ -18,6 +18,7 @@ public:
     igVec3f operator-(const igVec3f &vector) const {
         return igVec3f(vec[0] - vector.vec[0], vec[1] - vector.vec[1], vec[2] - vector.vec[2]);
     }
+    igVec3f operator-() const { return igVec3f(-vec[0], -vec[1], -vec[2]); }
     igVec3f &operator+=(const igVec3f &vector) {
         vec[0] += vector.vec[0];
         vec[1] += vector.vec[1];
@@ -41,6 +42,9 @@ public:
         vec[1] = vector.vec[1];
         vec[2] = vector.vec[2];
         return *this;
+    }
+    bool operator==(const igVec3f &vector) const {
+        return (vec[0] == vector.vec[0]) && (vec[1] == vector.vec[1]) && (vec[2] == vector.vec[2]);
     }
     bool operator!=(const igVec3f &vector) const {
         return (vec[0] != vector.vec[0]) || (vec[1] != vector.vec[1]) || (vec[2] != vector.vec[2]);
@@ -76,6 +80,11 @@ public:
         vec[0] = vector1.vec[0] - vector2.vec[0];
         vec[1] = vector1.vec[1] - vector2.vec[1];
         vec[2] = vector1.vec[2] - vector2.vec[2];
+    }
+    void subtract(const igVec3f &vector) {
+        vec[0] -= vector.vec[0];
+        vec[1] -= vector.vec[1];
+        vec[2] -= vector.vec[2];
     }
     void negate() {
         vec[0] = -vec[0];
@@ -147,6 +156,10 @@ public:
     /* The cross product of two vectors, or of this one with another. */
     void cross(const igVec3f &vector1, const igVec3f &vector2);
     void cross(const igVec3f &vector);
+    /* `vector` through the matrix's upper 3x3. */
+    void transformVector(const igVec3f &vector, const igMatrix44f &matrix);
+    /* `point` through the whole matrix, divided by the resulting w. */
+    void transformPoint(const igVec3f &point, const igMatrix44f &matrix);
     /* The point at `ratio` on the cubic Bezier curve from p1 to p4 with the control points p2 and p3. */
     void bezierInterpolate(float ratio, const igVec3f &p1, const igVec3f &p2, const igVec3f &p3, const igVec3f &p4);
     void lerp(const float scalar, const igVec3f &vector1, const igVec3f &vector2);
@@ -156,10 +169,9 @@ public:
 extern "C" {
 /* Parses three floats from `text`, by `format` when given; nonzero on success. */
 bool igConvertString_Vec3f(const char *text, float *vector, const char *format);
-/* out = v through the matrix's rotation part (no translation). */
-void Vec3f_TransformDirection(float *out, const float *v, const float *matrix);
-/* out = v through the whole matrix, divided by the resulting w. */
-void Vec3f_TransformProjective(float *out, const float *v, const float *matrix);
+/* igVec3f's transformVector and transformPoint by their symbols, for the code whose vectors are still float arrays. */
+void igVec3f_TransformVector(float *out, const float *v, const float *matrix);
+void igVec3f_TransformPoint(float *out, const float *v, const float *matrix);
 }
 
 #endif

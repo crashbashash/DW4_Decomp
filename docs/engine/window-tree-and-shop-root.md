@@ -1,16 +1,9 @@
 # Window tree and generic shop-root runtime
 
-**Six bodies /2,980 code bytes** are recovered: the contiguous child-close,
-context-binding and recursive-update helpers at3f6350..3f6618, plus the complete
-ShopCtrl00 update4267b0..426f94 and its two adjacent128-byte scoped-reference
-cleanups426fa0/427020. They hold **741 executable
-instruction addresses**; four further zero words are padding.
-
-Ghidra counts2,004 occupied bytes for the shop-root update, which spans **2,020 bytes**, with four internal
-NOP holes. The occupied-byte size would end after restoring ra at426f80, losing
-saved-s1/s0 restores, return and stack-release delay slot. Generated ranges and
-split/layout include the full sequence. The three window helpers are in `src/game/beNDMWWindow.cpp`; the other three bodies (the update and its two
-window-holder destructors) are in `src/game/beNDMWShopCtrl00.cpp`.
+How windows own and update their children, and the shop's root window. The three window helpers (child close, context
+binding, recursive update, `3f6350..3f6618`) are in [beNDMWWindow.cpp](../../src/game/beNDMWWindow.cpp); the
+ShopCtrl00 update (`4267b0..426f94`) and its two reference cleanups (`426fa0`, `427020`) are in
+[beNDMWShopCtrl00.cpp](../../src/game/beNDMWShopCtrl00.cpp).
 
 ## Window ownership and context
 
@@ -103,10 +96,7 @@ The original ten-entry jump table51b370 and factory metadata handles establish:
 
 The selected concrete vtables expose seven distinct next update bodies: shared
 title424160, Ctrl10 at4270a0, Ctrl30 at428790, Ctrl40 at429630, Ctrl50 at42a2e0,
-ShopDevice43cc20 and ShopJunk42bc70. Their currently classified extents total
-21,952 bytes after reviewed spans, before closing their own dependencies and reviewing full spans.
-These are evidenced callback roots in the shared inventory, not invented direct
-edges from the tree updater.
+ShopDevice43cc20 and ShopJunk42bc70 ([shop windows](shop-windows.md)).
 
 The outer SUBWND lifecycle uses dedicated roots for STATUS/LABO/CARD. This raw
 fallback does not establish that those services should use the generic shop root.
@@ -138,16 +128,3 @@ release the pointed object using the low23-bit reference count, conditionally
 free their wrapper through100610 when the signed low16-bit flags are positive,
 and return the original wrapper. Their original template payload types and unwind
 ownership are not inferred solely from adjacency or identical code.
-
-## Checks and remaining work
-
-```sh
-python3 testing/test_lua_engine_dependencies.py
-python3 tools/test_function_extents.py
-make check
-make link
-make typed-check
-```
-
-Recover the concrete selected service controllers, actual prices/transactions and
-[remaining hub scope](../systems/hub-recovery.md).

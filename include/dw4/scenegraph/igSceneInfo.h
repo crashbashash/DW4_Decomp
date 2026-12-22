@@ -10,7 +10,6 @@ struct igSceneInfo;
 extern "C" {
 #endif
 
-void *igSceneInfo_Destroy(struct igSceneInfo *self, short flags);
 /* Replaces the held scene graph, retaining the new one and releasing the old. */
 
 #ifdef __cplusplus

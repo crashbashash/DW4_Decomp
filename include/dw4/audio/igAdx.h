@@ -15,7 +15,7 @@ extern "C" {
 extern unsigned char g_adxIopReady;
 extern int g_adxMediaMode;
 extern int g_adxPartitionCount;
-extern char g_adxUseFileInfoCache;
+extern unsigned char g_adxUseFileInfoCache;
 extern igSmartPointer<Gap::igAdxAfsFileList> g_adxAfsFileList;
 
 

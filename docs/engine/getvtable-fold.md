@@ -1,8 +1,7 @@
-# `*_GetVTable`: the plain-family stack-offset fold (a property of the compiler build)
+# `*_GetVTable`: the stack-offset fold
 
-The 983 `*_GetVTable` functions split into ~345 **plain** (48–68 B) bodies and ~638
-larger variants (68–964 B). Every one of them ends in the same
-**stack-offset fold**:
+Each reflected class has a function that builds a temporary of the class on the stack and returns its vtable pointer (the kit's
+`retrieveVTablePointer`). The 983 of them end in the same **stack-offset fold**:
 
 ```
 lw   v0,916(v0)        ; slot = *(*(0x586dc8) + 916)   (a byte offset, usually 0)
@@ -10,147 +9,43 @@ addu v0,v0,sp          ; v0 = slot + frame pointer
 lw   v0,16(v0)         ; return *(void **)(&tmp + slot)      tmp at fp+16
 ```
 
-Retail folds the frame temporary's own offset (`D` = the temporary's frame slot:
-16 for a `-32` frame, 24 for the 8-byte `igObject` variant, 32/48/… for the larger
-ones) into the final load's displacement. It is **one instruction / one stack-offset
-fold away**: the closest source form compiles to
+Retail folds the temporary's own frame offset (16 in a 32-byte frame, 24 for the 8-byte `igObject` form, 32, 48, ... in larger ones) into
+the displacement of the last load. That is a property of the compiler build: 3.0b52, which builds the engine and the game, does it, and
+MWCC 3.0-011126, 2.4 and 2.3.3 write `addu v0,v0,sp ; addiu v0,v0,16 ; lw v0,0(v0)` whatever the source says. A fold missing from
+such a function means it was compiled under the wrong profile.
 
-```
-addu v0,v0,sp
-addiu v0,v0,16         ; <- not folded
-lw   v0,0(v0)
-```
+About 345 are the plain form (48 to 68 bytes, most of them 60). The larger ones, up to 964 bytes, are the plain core with the members'
+constructors and destructors around it: the temporary is a real object, so its smart-pointer and string members are constructed and released,
+and the exception table names their destructors.
 
-That is 11 of 15 instructions identical, 60 vs 64 bytes, the 5 relocations identical
-(`tools/verify.py 0x1307f0 …`), and it is the result under the default compiler (3.0-011126), which no spelling
-changes. 3.0b52 does fold it, so the accessor verifies in a unit whose profile is `b52`: 980 of the 983
-`*_GetVTable` functions are `match` in `data/check-categories.tsv`
-([One translation unit, one profile](#one-translation-unit-one-profile)).
+## The source
 
-## The measured addressing rule
+A converted class has the function from igen's template, over the class itself ([generated boilerplate](reflection-registration.md#generated-boilerplate)):
+the temporary is a class object, and its destructor produces the release code and the exception table. For a class still written as a flat
+struct the temporary is a local view with the same members. In a unit with exceptions on the file must be C++: MWCC keeps a 12-byte exception
+index record for every function with a frame or a call, and only its C++ front end emits one.
 
-Reproduce on this toolchain with `python3 scripts/mwcc_addr_probe.py` (and `--sweep`).
-MWCC 3.0-011126, 2.4 and 2.3.3 give identical results:
+## The addressing rule of the older builds
 
-| source | emitted tail |
+`python3 scripts/mwcc_addr_probe.py` reproduces it (`--sweep` runs 168 forms). For another version of the game that was built with one of
+them:
+
+| Source | Tail |
 |---|---|
-| `char u[16]; … u[i]` (value) | `addu v0,i,sp ; lb v0,16(v0)`: **folded** |
-| `int u[4]; … u[i]` (value) | `sll v0,i,2 ; addu v0,v0,sp ; lw v0,16(v0)`: **folded** |
-| `char u[16]; … &u[i]` / `u + i` / `*(T*)((char*)u + i)` | `addu v0,i,sp ; addiu v0,v0,16 ; lw v0,0(v0)`: **not** folded |
-| `int *p; … *(T*)((char*)p + i + 16)` (register base) | `addu v0,p,i ; lw v0,16(v0)`: folded |
+| `char u[16]; ... u[i]` (value) | `addu v0,i,sp ; lb v0,16(v0)`: folded |
+| `int u[4]; ... u[i]` (value) | `sll v0,i,2 ; addu v0,v0,sp ; lw v0,16(v0)`: folded |
+| `&u[i]`, `u + i`, `*(T *)((char *)u + i)` | `addu v0,i,sp ; addiu v0,v0,16 ; lw v0,0(v0)`: not folded |
+| `int *p; ... *(T *)((char *)p + i + 16)` | `addu v0,p,i ; lw v0,16(v0)`: folded |
 
-So the frame symbol's offset folds into the load displacement **only on the scalar
-*value-subscript* path** (`arr[i]`), never on the address path (`&arr[i]`,
-`arr + i`). On that path the load width *and* the index scale both follow
-`sizeof(element)`, so a **4-byte (word) load is inseparable from a scale-4 `sll`**.
-There is no C type with `sizeof == 1` that loads 4 bytes (a packed union, a
-`-enum min` enum array and a size-1 struct all still emit `lb`/`lbu`), so a
-**scale-1 word fold is unrepresentable in C** on this compiler.
+The frame offset folds only where an element is read by subscript, and there the load width and the index scale both follow the element's
+size. A four-byte load with an unscaled index therefore has no C form under those builds.
 
-A trailing constant folds into the load only when the addend base is a *register*
-(a parameter, a loaded pointer, `__builtin_frame_address`, an `alloca`/VLA base),
-never when it is the frame pointer `sp` itself. The only register equal to `sp` is
-a parameter, and `*_GetVTable` takes none (its `a0` is the temporary's address).
+## What didn't work
 
-Flags are not the discriminator: `-O1`…`-O4`, `,p`/`,s`, `-enum min`, C and C++
-front ends all emit the `addiu` form (`-O1`/`-O2` additionally change the epilogue,
-ruling them out).
-
-## The generator space and its result
-
-`scripts/mwcc_addr_probe.py --sweep` is the committed, reduced form of the search
-(168 forms, 0 fold-hits). The full scratch generator
-(`getvtable_gen{,2}.py`, `getvtable_wide.py`, `typed_member_sweep.py`) tested
-**~9,000 form-settings**; a single full run of the `gen2` space was **7,200
-forms across 6 flag sets, 0 fold-hits**, plus focused sweeps over the
-required axes:
-
-- **aggregate / type layout**: `char`/`short`/`int`/`void *`/`long long`/`float`/
-  `double`/struct/union/packed/`-enum min` arrays, lengths 1–16; 4/8/16-byte
-  `igObject`-shaped structs; union overlays;
-- **stack-header construction**: the `igObject_InitHeader(&tmp)` call plus the
-  vtable store, before/after, per-member stores, zeroed second word;
-- **index / address expressions**: pointer arithmetic, subscript, address-of,
-  `(int)/(char)/(unsigned)/(short)` casts, `*1`/`+0`/`<<0`/`>>2`/`/4`, reversed
-  addend order, parenthesisation/reassociation, `+K − K` cancellation;
-- **declaration / temporary ordering**: junk locals, typed intermediates, pointer
-  locals, nested blocks;
-- **aliasing / qualification**: `volatile`/`const`/`register`, inlined helpers and
-  macros, `__builtin_frame_address`, `alloca`/VLA;
-- **compiler modes**: `-O1`…`-O4`, `,p`, `,s`, `-enum min`, C vs C++ (extensions),
-  plus MWCC 2.4 / 2.3.3.
-
-**Zero fold-hits under the default compiler.** The project's decomp-permuter searched ~1,800 candidates from
-the closest hand-typed seed and floored at score 100 (never 0). The fold is the compiler build's, not a source
-spelling: the sites outside `_GetVTable` that carry the fold are in units that compile under `b52`.
-
-## Hypotheses eliminated
-
-Folded-tail shape from a stack temporary; `char*`/pointer-variable base; typed
-struct-member access; union/overlaid aggregate layout; per-class temporary size;
-`sw`/`lw` width; signedness or width of the index; index scaling (`>>2`, `/4`);
-addend order and parenthesisation; declaration order / extra temporaries;
-`volatile`/`const`/`register`; inlined helper or macro; compiler flags and compiler
-version; C vs C++ front end. All produce the `addiu` form (or an `sll`-carrying
-subscript), never the fold.
-
-## No source spelling under the default compiler
-
-Under 3.0-011126 no C or C++ spelling reproduces a `*_GetVTable`, and whole-function inline assembly would
-recover no source. These per-class type-metadata accessors are matched through their unit's profile instead:
-`b52` for the plain family (see below), and the pinned alternate compiler for the stack-object accessors with a
-48-byte frame (the 60-byte family), which compile to retail as C at `-O3,p` with a `struct Obj { int *vt; char
-pad[28]; }` template.
-
-## One translation unit, one profile
-
-Build settings resolve per translation unit ([build profiles](build-profiles.md)), and a
-`*_GetVTable` is done only when it prints `cat=match` under its **unit's** profile. Reproducing the
-code bytes is not enough for two kinds of accessor, and they have different causes.
-
-### `exc=missing`: the right bytes in the wrong language
-
-MWCC keeps a 12-byte exception index record for every function with a frame or a call when
-exceptions are on, and only the C++ front end emits one. A matched C body therefore verifies
-`code-only` in an exceptions-on unit. The fix is mechanical and does not touch the body:
-`tools/initfields_gen.py` (the retargeting engine the InitFields family shares; reachable as
-`tools/getvtable_stack_gen.py --retarget FILE...`) rewrites the unit as `.cpp` (typed `extern "C"`
-prototypes inferred from the call sites because C++ has no unprototyped calls, `(void *)` casts on
-stores into typed pointers replaced by the target's own type, the body unchanged) and verifies it
-under the unit profile. `getvtable_stack_gen.py` runs the same step on every draft it writes, so a newly generated
-accessor lands in the language its unit needs.
-
-Three accessors are `code-only` (`libBecRuntimePlugin`, `libNdmwRuntimePlugin`, `beModelCtrlInfoWork`
-`_GetVTable`). A C body reproduces the code and the index
-record, but retail also keeps a **16–20-byte exception table** for them (`config/SLUS-20836/exceptions.txt`,
-`exc=differ orphan=20`): the stack object had a destructor the unwinder must run, i.e. the original
-was a real C++ class temporary (`Class tmp; return tmp.vtable slot`) whose destructor is the
-`(&o, 0)` call the C shape spells by hand. A C-shaped body cannot emit that table; reproducing it
-needs the class with its destructor declared, which is model recovery, not retargeting.
-
-### `foreign-profile`: the stack-offset fold is the profile
-
-The default compiler (3.0-011126) never folds the frame temporary's offset into the final load, so
-no spelling reaches these functions under it. 3.0b52 does fold it, and an accessor in a `b52` unit
-matches once it is `.cpp` (`tools/getvtable_stack_gen.py --retarget`). An accessor in a unit on another
-compiler reproduces only under a provisional override, which `make check` files as `foreign-profile`
-([build profiles](build-profiles.md#open-questions)).
-
-### Reproducing
-
-```
-python3 tools/getvtable_stack_gen.py --retarget src/<module>/<Class>_GetVTable.c   # existing drafts
-python3 tools/getvtable_stack_gen.py <Class>_GetVTable                               # new drafts, retargeted on write
-python3 tools/verify.py 0x<va> src/<module>/<Class>_GetVTable.cpp                    # the gate: cat=match, no foreign override
-```
+Under 3.0-011126, about 9,000 combinations of type, layout, index expression, declaration order, qualifiers, inlining and flags, in C and
+C++, never give the fold, nor do 1,800 permuter candidates. The search was at the wrong level: the compiler build was wrong, not the source.
 
 ## Open questions
 
-- **The larger variants.** Unproven beyond one instance: the larger `*_GetVTable` variants are the plain
-  core plus a tail. One 140-byte accessor has the same
-  60-byte core, then a null-checked refcount decrement and a call to `igObject_Destroy` (`0x2ff820`),
-  which is dead there because the tested pointer was just zeroed. Size histogram of the 983 functions:
-  plain form 60 B x334, 68 B x7, 48 B x3; then 140 B x101, 132 B x45, 216 B x41, 116 B x36, 224 B x32,
-  100 B x22, up to 964 B.
-- **Where the 272 accessors were compiled.** Unproven: they were not compiled in the class unit at all,
-  and come from a generated accessor object or a later build of the same unit.
+- Where the accessors were compiled is unproven for 272 of them, which do not stand with their class's other functions; they may come from a
+  generated object of their own.

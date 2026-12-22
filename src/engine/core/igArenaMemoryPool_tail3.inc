@@ -13,8 +13,8 @@ void igArenaMemoryPool_PrintStatistics(igArenaMemoryPoolView *self, char *title)
     messageLevel = named ? igMetaEnum_GetValueName(messageLevelText, 64, self->_messageLevel, igArenaMemoryPool_GetMessageLevelMetaEnum()) : (char *)"";
     heapCheck = named ? igMetaEnum_GetValueName(heapCheckText, 64, self->_heapIntegrityCheckLevel, igArenaMemoryPool_GetHeapIntegrityCheckLevelMetaEnum()) : (char *)"";
     flags = named ? igMetaEnum_GetNamesByMask(flagsText, 256, self->_poolOptionFlags, igArenaMemoryPool_GetArenaMemoryPoolFlagsMetaEnum()) : (char *)"";
-    igReport_Printf("    Pre size:                             %d\n    Raw size:                             %d\n    Raw address:                          0x%08x\n    Lowest address:                       0x%08x\n    Highest address:                      0x%08x\n    Arena count:                          %d\n    Arena count high:                     %d\n    Pool index:                           %d\n    Pool flags:                           %s\n    Check level:                          %s\n    Message Level:                        %s\n", self->GetPreSize(), (int)self->GetSize(), self->GetRawMemory(), self->GetLowestAddress(), self->GetHighestAddress(),
-                 igArenaMemoryPool_GetArenaCount(self), igArenaMemoryPool_GetArenaHighCount(self), self->GetPoolIndex(), flags, heapCheck, messageLevel);
+    igReport_Printf("    Pre size:                             %d\n    Raw size:                             %d\n    Raw address:                          0x%08x\n    Lowest address:                       0x%08x\n    Highest address:                      0x%08x\n    Arena count:                          %d\n    Arena count high:                     %d\n    Pool index:                           %d\n    Pool flags:                           %s\n    Check level:                          %s\n    Message Level:                        %s\n", self->getPreSize(), (int)self->getPoolSize(), self->getRawMemoryForPool(), self->getLowestAddress(), self->getHighestAddress(),
+                 igArenaMemoryPool_GetArenaCount(self), igArenaMemoryPool_GetArenaHighCount(self), self->getMemoryPoolIndex(), flags, heapCheck, messageLevel);
     igReport_Flush();
 }
 
@@ -28,12 +28,12 @@ void igArenaMemoryPool_CollectMemoryRegions(igArenaMemoryPoolView *self, igDataL
     DumpRegion *created;
     int *block;
 
-    if (self->IsActive() != 0) {
+    if (self->isActive() != 0) {
         i = 0;
         if (arena->blockCount) {
             while (i < arena->blockCount) {
                 poolName = (const char *)Memory_GetPoolName((int)self);
-                sprintf(annotation,"Pool %d of %d tot 0x%06x", i / 2 + 1, arena->blockCount / 2, (long long)(int)self->GetSize());
+                sprintf(annotation,"Pool %d of %d tot 0x%06x", i / 2 + 1, arena->blockCount / 2, (long long)(int)self->getPoolSize());
                 created = DumpRegion_Allocate(sizeof(DumpRegion));
                 if (created != 0) {
                     created = DumpRegion_Init(created);
@@ -53,7 +53,7 @@ void igArenaMemoryPool_CollectMemoryRegions(igArenaMemoryPoolView *self, igDataL
 
 void igArenaMemoryPool_CheckHeapLocked(int *status, igArenaMemoryPoolView *self) {
     igArenaMemoryPool_Lock(self);
-    igResult result = self->VerifyHeap();
+    igResult result = self->checkHeapInternal();
     igArenaMemoryPool_Unlock(self);
     *status = result.v;
 }
@@ -64,8 +64,6 @@ void igArenaMemoryPool_VerifyHeap(int *status, igArenaMemoryPoolView *self) {
     *status = r.v;
 }
 
-unsigned char g_igArenaMemoryPool_ignoreE69Notice;
-unsigned char g_igArenaMemoryPool_ignoreE70Notice;
 
 igResult igArenaMemoryPool_CheckHeap(igArenaMemoryPoolView *self) {
     ArenaState *arena = self->_arenaState;
@@ -80,21 +78,13 @@ igResult igArenaMemoryPool_CheckHeap(igArenaMemoryPoolView *self) {
     if (arena->blocks == 0 || arena->blockCapacity == 0) {
         if (self->_messageLevel > 0) {
             Memory_PrintPoolStatistics(0, self);
-            if (g_igArenaMemoryPool_ignoreE69Notice == 0) {
-                r = igReportNotice("igArenaMemoryPool::checkHeap(E69): No arena block list.");
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE69Notice = 1;
-                }
-            }
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::checkHeap(E69): No arena block list."));
         }
         result = g_resultFailure;
     }
     if (arena->blockCount < 0 || arena->blockCapacity < 0 || arena->blockCount > arena->blockCapacity) {
-        if (self->_messageLevel >= 3 && g_igArenaMemoryPool_ignoreE70Notice == 0) {
-            r = igReportNotice("igArenaMemoryPool::checkHeap(E70): Arena block list data corrupted.");
-            if (r != 1 && r == 2) {
-                g_igArenaMemoryPool_ignoreE70Notice = 1;
-            }
+        if (self->_messageLevel >= 3) {
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::checkHeap(E70): Arena block list data corrupted."));
         }
         return g_resultFailure;
     }
@@ -108,15 +98,10 @@ igResult igArenaMemoryPool_CheckHeap(igArenaMemoryPoolView *self) {
     return result;
 }
 
-unsigned char g_igArenaMemoryPool_ignoreE71Notice;
-unsigned char g_igArenaMemoryPool_ignoreE72Notice;
-unsigned char g_igArenaMemoryPool_ignoreE73Notice;
-unsigned char g_igArenaMemoryPool_ignoreE74Notice;
-unsigned char g_igArenaMemoryPool_ignoreE75Notice;
 
 igResult igArenaMemoryPool_CheckHeapBlock(igArenaMemoryPoolView *self, int index, char *cur, char *end) {
-    char *hi = self->GetHighestAddress();
-    char *lo = self->GetLowestAddress();
+    char *hi = self->getHighestAddress();
+    char *lo = self->getLowestAddress();
     /* Declared with the walk's other pointers, ahead of the flag: `n` and `ok` are the two values kept in
      * argument registers, and the later-numbered one, `ok`, takes a0. */
     TaggedBlockHeader *n;
@@ -126,48 +111,28 @@ igResult igArenaMemoryPool_CheckHeapBlock(igArenaMemoryPoolView *self, int index
     if (cur < lo || hi < cur) {
         if (self->_messageLevel > 0) {
             Memory_PrintPoolStatistics(0, self);
-            if (g_igArenaMemoryPool_ignoreE71Notice == 0) {
-                int r = igReportNotice("igArenaMemoryPool::checkHeap(E71): At index %d, block (0x%x) is not in a valid range (0x%x-0x%x).", index, cur, lo, hi);
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE71Notice = 1;
-                }
-            }
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::checkHeap(E71): At index %d, block (0x%x) is not in a valid range (0x%x-0x%x).", index, cur, lo, hi));
         }
         return g_resultFailure;
     }
     if (end < lo || hi < end) {
         if (self->_messageLevel > 0) {
             Memory_PrintPoolStatistics(0, self);
-            if (g_igArenaMemoryPool_ignoreE72Notice == 0) {
-                int r = igReportNotice("igArenaMemoryPool::checkHeap(E72): At index %d, block end (0x%x) is not in a valid range (0x%x-0x%x).", index, end, lo, hi);
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE72Notice = 1;
-                }
-            }
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::checkHeap(E72): At index %d, block end (0x%x) is not in a valid range (0x%x-0x%x).", index, end, lo, hi));
         }
         return g_resultFailure;
     }
     if (end < cur) {
         if (self->_messageLevel > 0) {
             Memory_PrintPoolStatistics(0, self);
-            if (g_igArenaMemoryPool_ignoreE73Notice == 0) {
-                int r = igReportNotice("igArenaMemoryPool::checkHeap(E73): At index %d, the end block (0x%x) is less than the start block (0x%x).", index, end, cur);
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE73Notice = 1;
-                }
-            }
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::checkHeap(E73): At index %d, the end block (0x%x) is less than the start block (0x%x).", index, end, cur));
         }
         return g_resultFailure;
     }
     if (!((TaggedBlockHeader *)cur)->used) {
         if (self->_messageLevel > 0) {
             Memory_PrintPoolStatistics(0, self);
-            if (g_igArenaMemoryPool_ignoreE74Notice == 0) {
-                int r = igReportNotice("igArenaMemoryPool::checkHeap(E74): Arena (0x%x) corrupted.  First block should have had previous in use bit set.");
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE74Notice = 1;
-                }
-            }
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::checkHeap(E74): Arena (0x%x) corrupted.  First block should have had previous in use bit set."));
         }
         return g_resultFailure;
     }
@@ -210,23 +175,13 @@ igResult igArenaMemoryPool_CheckHeapBlock(igArenaMemoryPoolView *self, int index
 bad:
         if (self->_messageLevel > 0) {
             Memory_PrintPoolStatistics(0, self);
-            if (g_igArenaMemoryPool_ignoreE75Notice == 0) {
-                int r = igReportNotice("igArenaMemoryPool::checkHeap(E75): The block at 0x%x at block index %d chunk index %d has an invalid chunk size 0x%x.", cur, index, count, size);
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE75Notice = 1;
-                }
-            }
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::checkHeap(E75): The block at 0x%x at block index %d chunk index %d has an invalid chunk size 0x%x.", cur, index, count, size));
         }
         return g_resultFailure;
     }
     return g_resultSuccess;
 }
 
-unsigned char g_arenaNoticeE102Silenced;
-unsigned char g_arenaNoticeE66Silenced;
-unsigned char g_arenaNoticeE105Silenced;
-unsigned char g_arenaNoticeE106Silenced;
-unsigned char g_arenaNoticeE103Silenced;
 
 /* dlmalloc's sYSMALLOc: the top chunk cannot hold `nb` bytes, so the arena asks the system for
  * more. It first tries to extend the top in place, to the page after the new top plus one smallest
@@ -254,12 +209,7 @@ void *igArenaMemoryPool_SystemMalloc(igArenaMemoryPoolView *self, unsigned int n
     if (self->_poolPreSized == 1 && hasPoolOption(self->_poolOptionFlags, 0x40)) {
         if (self->_heapIntegrityCheckLevel > 0 && self->_messageLevel > 0 && !(self->_poolPreSized == 1) && self->_messageLevel > 0) {
             Memory_PrintPoolStatistics(0, self);
-            if (g_arenaNoticeE102Silenced == 0) {
-                r = igReportNotice("igArenaMemoryPool(E102): Pre size value of %d bytes reached.  %d bytes already allocated.", self->_preSize, (unsigned int)self->_localNetAllocated);
-                if (r != 1 && r == 2) {
-                    g_arenaNoticeE102Silenced = 1;
-                }
-            }
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool(E102): Pre size value of %d bytes reached.  %d bytes already allocated.", self->_preSize, (unsigned int)self->_localNetAllocated));
         }
         self->_poolPreSized = 2;
     }
@@ -270,12 +220,7 @@ void *igArenaMemoryPool_SystemMalloc(igArenaMemoryPoolView *self, unsigned int n
             oldSize = 0;
         } else if (self->_heapIntegrityCheckLevel > 0 && self->_messageLevel > 0 && !IS_ARENA_CHUNK(self, oldTop) && self->_messageLevel > 0) {
             Memory_PrintPoolStatistics(0, self);
-            if (g_arenaNoticeE66Silenced == 0) {
-                r = igReportNotice("igArenaMemoryPool::%s - Possibly corrupt memory block at: 0x%x","igArenaSystemMalloc (E66)", oldTop);
-                if (r != 1 && r == 2) {
-                    g_arenaNoticeE66Silenced = 1;
-                }
-            }
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::%s - Possibly corrupt memory block at: 0x%x","igArenaSystemMalloc (E66)", oldTop));
         }
         oldEnd = (char *)oldTop + oldSize;
         newEnd = (char *)(((unsigned int)oldTop + nb + ((self->_smallestChunkSize + 7) & ~7) + pageMask) & ~pageMask);
@@ -292,23 +237,18 @@ void *igArenaMemoryPool_SystemMalloc(igArenaMemoryPoolView *self, unsigned int n
                 if (self->_poolPreSized == 0 && hasPoolOption(self->_poolOptionFlags, 0x40)) {
                     if (self->_heapIntegrityCheckLevel > 0 && self->_messageLevel > 0 && !(self->_poolPreSized == 1) && self->_messageLevel > 0) {
                         Memory_PrintPoolStatistics(0, self);
-                        if (g_arenaNoticeE105Silenced == 0) {
-                            r = igReportNotice("igArenaMemoryPool(E105): Pre size value of %d bytes reached.  %d bytes already allocated.", self->_preSize, (unsigned int)self->_localNetAllocated);
-                            if (r != 1 && r == 2) {
-                                g_arenaNoticeE105Silenced = 1;
-                            }
-                        }
+                        IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool(E105): Pre size value of %d bytes reached.  %d bytes already allocated.", self->_preSize, (unsigned int)self->_localNetAllocated));
                     }
                 }
                 self->_poolPreSized = 2;
             }
         }
-        brk = self->SystemAllocate((int)oldEnd, size);
+        brk = self->arenaAllocate((int)oldEnd, size);
         if (brk != (unsigned int)-1) {
             state->top = (TaggedBlockHeader *)newTop;
             initChunkHeader(self, state->top, (unsigned int)-1, newEnd - newTop, 0);
             state->top->used = 1;
-            self->UpdateBlockList(oldEnd, size);
+            self->arenaBlockManagement(oldEnd, size);
             initChunkHeader(self, oldTop, bytes, nb, 0);
             oldTop->used = 1;
             if (self->_heapIntegrityCheckLevel > 0) {
@@ -327,18 +267,13 @@ void *igArenaMemoryPool_SystemMalloc(igArenaMemoryPoolView *self, unsigned int n
                 if (self->_poolPreSized == 0 && hasPoolOption(self->_poolOptionFlags, 0x40)) {
                     if (self->_heapIntegrityCheckLevel > 0 && self->_messageLevel > 0 && !(self->_poolPreSized == 1) && self->_messageLevel > 0) {
                         Memory_PrintPoolStatistics(0, self);
-                        if (g_arenaNoticeE106Silenced == 0) {
-                            r = igReportNotice("igArenaMemoryPool(E106): Pre size value of %d bytes reached.  %d bytes already allocated.", self->_preSize, (unsigned int)self->_localNetAllocated);
-                            if (r != 1 && r == 2) {
-                                g_arenaNoticeE106Silenced = 1;
-                            }
-                        }
+                        IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool(E106): Pre size value of %d bytes reached.  %d bytes already allocated.", self->_preSize, (unsigned int)self->_localNetAllocated));
                     }
                 }
                 self->_poolPreSized = 2;
             }
         }
-        brk = self->SystemAllocate(0, size);
+        brk = self->arenaAllocate(0, size);
         if (brk != (unsigned int)-1) {
             newEnd = (char *)brk + size;
             p = (TaggedBlockHeader *)brk;
@@ -349,7 +284,7 @@ void *igArenaMemoryPool_SystemMalloc(igArenaMemoryPoolView *self, unsigned int n
             state->top = (TaggedBlockHeader *)newTop;
             initChunkHeader(self, state->top, (unsigned int)-1, newEnd - newTop, 0);
             state->top->used = 1;
-            self->UpdateBlockList((char *)p, newEnd - (char *)p);
+            self->arenaBlockManagement((char *)p, newEnd - (char *)p);
             initChunkHeader(self, p, bytes, nb, 0);
             p->used = 1;
             if (self->_heapIntegrityCheckLevel > 0) {
@@ -380,14 +315,14 @@ void *igArenaMemoryPool_SystemMalloc(igArenaMemoryPoolView *self, unsigned int n
         }
         if (tries < 2) {
             tries++;
-            if (self->TrimAllPools(0) != 0) {
+            if (self->trimAll(0) != 0) {
                 continue;
             }
-            if (self->TrimAllPools(1) != 0) {
+            if (self->trimAll(1) != 0) {
                 continue;
             }
         }
-        if (self->HandleOutOfMemory(bytes, 3) != 0) {
+        if (self->allocationFailure(bytes, 3) != 0) {
             continue;
         }
         if (hasPoolOption(self->_poolOptionFlags, 0x80)) {
@@ -396,8 +331,7 @@ void *igArenaMemoryPool_SystemMalloc(igArenaMemoryPoolView *self, unsigned int n
             Memory_PrintPoolStatistics(0, self);
             if (self->_heapIntegrityCheckLevel > 0 && self->_messageLevel > 0 && self->_messageLevel > 0) {
                 Memory_PrintPoolStatistics(0, self);
-                if (g_arenaNoticeE103Silenced == 0) {
-                    r = igReportNotice("igArenaMemoryPool(E103): %s memory exhausted.\nThis pool's (index %d) statistics:\n    Total allocated:                      %u\n    Total freed:                          %u\n    Net allocated:                        %u\n    Net allocated high:                   %u\n    Total allocated with overhead:        %u\n    Total freed with overhead:            %u\n    Net allocated with overhead:          %u\n    Net allocated high with overhead:     %u\n    Total allocation count:               %u\n    Total free count:                     %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\nThe system pool's statistics:\n    totalSystemMemorySize:                %d\n    allocationSpan:                       %d\n    maximumSpan:                          %d\n    allocatedAndInUse:                    %d\n    allocatedAndAvailable:                %d\n    freeFromTop:                          %d\n", self->_size != 0 ?"Raw" :"System", self->_poolIndex,
+                IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool(E103): %s memory exhausted.\nThis pool's (index %d) statistics:\n    Total allocated:                      %u\n    Total freed:                          %u\n    Net allocated:                        %u\n    Net allocated high:                   %u\n    Total allocated with overhead:        %u\n    Total freed with overhead:            %u\n    Net allocated with overhead:          %u\n    Net allocated high with overhead:     %u\n    Total allocation count:               %u\n    Total free count:                     %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\nThe system pool's statistics:\n    totalSystemMemorySize:                %d\n    allocationSpan:                       %d\n    maximumSpan:                          %d\n    allocatedAndInUse:                    %d\n    allocatedAndAvailable:                %d\n    freeFromTop:                          %d\n", self->_size != 0 ?"Raw" :"System", self->_poolIndex,
                                        (unsigned int)self->getLocalAllocated(), (unsigned int)self->getLocalFreed(), (unsigned int)self->getLocalNetAllocated(),
                                        (unsigned int)self->getLocalNetAllocatedHigh(), (unsigned int)self->getLocalAllocatedWithOverhead(),
                                        (unsigned int)self->getLocalFreedWithOverhead(), (unsigned int)self->getLocalNetAllocatedWithOverhead(),
@@ -405,11 +339,7 @@ void *igArenaMemoryPool_SystemMalloc(igArenaMemoryPoolView *self, unsigned int n
                                        (unsigned int)self->getLocalFreeCount(), (unsigned int)self->getLocalNetAllocationCount(),
                                        (unsigned int)self->getLocalNetAllocationCountHigh(), stats.totalSystemMemorySize,
                                        stats.allocationSpan, stats.maximumSpan, stats.allocatedAndInUse,
-                                       stats.allocatedAndAvailable, stats.freeFromTop);
-                    if (r != 1 && r == 2) {
-                        g_arenaNoticeE103Silenced = 1;
-                    }
-                }
+                                       stats.allocatedAndAvailable, stats.freeFromTop));
             }
         }
         return 0;
@@ -440,11 +370,11 @@ int igArenaMemoryPool_SystemTrim(igArenaMemoryPoolView *self, unsigned int pad, 
         }
         if (extra > 0) {
             released = (char *)state->top + topSize - extra;
-            self->SystemFree(released, extra);
+            self->arenaDeallocate(released, extra);
             state->sbrkedMem -= extra;
             initChunkHeader(self, state->top, (unsigned int)-1, topSize - extra, 0);
             state->top->used = 1;
-            self->UpdateBlockList(released, -extra);
+            self->arenaBlockManagement(released, -extra);
             if (self->_heapIntegrityCheckLevel >= 2) {
                 igArenaMemoryPool_CheckMallocState(self);
             }
@@ -454,7 +384,6 @@ int igArenaMemoryPool_SystemTrim(igArenaMemoryPoolView *self, unsigned int pad, 
     return 0;
 }
 
-unsigned char g_igArenaMemoryPool_ignoreE76Notice;
 
 bool igArenaMemoryPool_Trim(igArenaMemoryPoolView *self, int pad) {
     int count;
@@ -471,12 +400,7 @@ bool igArenaMemoryPool_Trim(igArenaMemoryPoolView *self, int pad) {
     count = a->blockCount;
     if (count < 0 || (cap = a->blockCapacity) < 0 || count > cap) {
         if (self->_messageLevel >= 3) {
-            if (g_igArenaMemoryPool_ignoreE76Notice == 0) {
-                int r = igReportNotice("igArenaMemoryPool::trim(E76): Arena block list data corrupted.");
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE76Notice = 1;
-                }
-            }
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::trim(E76): Arena block list data corrupted."));
         }
         return false;
     }
@@ -495,19 +419,14 @@ bool igArenaMemoryPool_Trim(igArenaMemoryPoolView *self, int pad) {
     return trimmed;
 }
 
-unsigned char g_igArenaMemoryPool_ignoreE77Notice;
-unsigned char g_igArenaMemoryPool_ignoreE78Notice;
-unsigned char g_igArenaMemoryPool_ignoreE79Notice;
-unsigned char g_igArenaMemoryPool_ignoreE80Notice;
-unsigned char g_igArenaMemoryPool_ignoreE81Notice;
 
 /* Walks one system block of the arena. When every chunk in it is free it unlinks them, moves the top
  * pointer off the block if it was there, and gives the block's pages back to the system. */
 igResult igArenaMemoryPool_TrimArenaBlock(igArenaMemoryPoolView *self, int index, char *cur, char *end) {
     char *top = (char *)self->_arenaState->top;
     char *walk = cur;
-    char *hi = self->GetHighestAddress();
-    char *lo = self->GetLowestAddress();
+    char *hi = self->getHighestAddress();
+    char *lo = self->getLowestAddress();
     TaggedBlockHeader *n;
     unsigned int size = 0;
     int count = 0;
@@ -516,48 +435,28 @@ igResult igArenaMemoryPool_TrimArenaBlock(igArenaMemoryPoolView *self, int index
     if (cur < lo || hi < cur) {
         if (self->_messageLevel > 0) {
             Memory_PrintPoolStatistics(0, self);
-            if (g_igArenaMemoryPool_ignoreE77Notice == 0) {
-                int r = igReportNotice("igArenaMemoryPool::trimArenaBlock(E77): At index %d, block (0x%x) is not in a valid range (0x%x-0x%x).", index, cur, lo, hi);
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE77Notice = 1;
-                }
-            }
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::trimArenaBlock(E77): At index %d, block (0x%x) is not in a valid range (0x%x-0x%x).", index, cur, lo, hi));
         }
         return g_resultFailure;
     }
     if (end < lo || hi < end) {
         if (self->_messageLevel > 0) {
             Memory_PrintPoolStatistics(0, self);
-            if (g_igArenaMemoryPool_ignoreE78Notice == 0) {
-                int r = igReportNotice("igArenaMemoryPool::trimArenaBlock(E78): At index %d, block end (0x%x) is not in a valid range (0x%x-0x%x).", index, end, lo, hi);
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE78Notice = 1;
-                }
-            }
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::trimArenaBlock(E78): At index %d, block end (0x%x) is not in a valid range (0x%x-0x%x).", index, end, lo, hi));
         }
         return g_resultFailure;
     }
     if (end < cur) {
         if (self->_messageLevel > 0) {
             Memory_PrintPoolStatistics(0, self);
-            if (g_igArenaMemoryPool_ignoreE79Notice == 0) {
-                int r = igReportNotice("igArenaMemoryPool::trimArenaBlock(E79): At index %d, the end block (0x%x) is less than the start block (0x%x).", index, end, cur);
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE79Notice = 1;
-                }
-            }
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::trimArenaBlock(E79): At index %d, the end block (0x%x) is less than the start block (0x%x).", index, end, cur));
         }
         return g_resultFailure;
     }
     if (!((TaggedBlockHeader *)cur)->used) {
         if (self->_messageLevel > 0) {
             Memory_PrintPoolStatistics(0, self);
-            if (g_igArenaMemoryPool_ignoreE80Notice == 0) {
-                int r = igReportNotice("igArenaMemoryPool::trimArenaBlock(E80): Arena (0x%x) corrupted.  First block should have had previous in use bit set.");
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE80Notice = 1;
-                }
-            }
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::trimArenaBlock(E80): Arena (0x%x) corrupted.  First block should have had previous in use bit set."));
         }
         return g_resultFailure;
     }
@@ -611,12 +510,7 @@ igResult igArenaMemoryPool_TrimArenaBlock(igArenaMemoryPoolView *self, int index
 bad:
         if (self->_messageLevel > 0) {
             Memory_PrintPoolStatistics(0, self);
-            if (g_igArenaMemoryPool_ignoreE81Notice == 0) {
-                int r = igReportNotice("igArenaMemoryPool::trimArenaBlock(E81): The block at 0x%x at block index %d chunk index %d has an invalid chunk size 0x%x.  Arena start is 0x%x, end is 0x%x", walk, index, count, size, cur, end);
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE81Notice = 1;
-                }
-            }
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::trimArenaBlock(E81): The block at 0x%x at block index %d chunk index %d has an invalid chunk size 0x%x.  Arena start is 0x%x, end is 0x%x", walk, index, count, size, cur, end));
         }
         return g_resultFailure;
     }
@@ -633,7 +527,7 @@ reset:
         unsigned int pageMask = g_activeSystemAllocator->GetPageSize() - 1;
         cur = (char *)((unsigned int)cur & ~pageMask);
         end = (char *)(~pageMask & (unsigned int)(end + pageMask));
-        self->SystemFree(cur, end - cur);
+        self->arenaDeallocate(cur, end - cur);
         return g_resultSuccess;
     }
     return g_resultFailure;
@@ -667,9 +561,6 @@ void igArenaMemoryPool_RemoveFreeChunksInRange(int *status, igArenaMemoryPoolVie
     *status = g_resultSuccess.v;
 }
 
-unsigned char g_arenaNoticeE59Silenced;
-unsigned char g_arenaNoticeE60Silenced;
-unsigned char g_arenaNoticeE67Silenced;
 
 /* dlmalloc's mALLOc: a fast bin or small bin of the exact size, then the unsorted list (binning what
  * does not fit), the request's large bin, the next non-empty bin by the bin map, and last the top
@@ -701,7 +592,7 @@ void *igArenaMemoryPool_Malloc(igArenaMemoryPoolView *self, unsigned int bytes) 
     attempt = 1;
     nb = 0;
     if (bytes >= (unsigned int)-32) {
-        if (self->HandleOutOfMemory(bytes, attempt) == 0) {
+        if (self->allocationFailure(bytes, attempt) == 0) {
             return 0;
         }
     } else {
@@ -863,12 +754,7 @@ void *igArenaMemoryPool_Malloc(igArenaMemoryPoolView *self, unsigned int bytes) 
                 bit <<= 1;
                 if (self->_heapIntegrityCheckLevel > 0 && self->_messageLevel > 0 && !(bit != 0) && self->_messageLevel > 0) {
                     Memory_PrintPoolStatistics(0, self);
-                    if (g_arenaNoticeE59Silenced == 0) {
-                        r = igReportNotice("igArenaMemoryPool: %s","(E59) Corrupted control structure.");
-                        if (r != 1 && r == 2) {
-                            g_arenaNoticeE59Silenced = 1;
-                        }
-                    }
+                    IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool: %s","(E59) Corrupted control structure."));
                 }
             }
             victim = chunkLinks(bin)->back;
@@ -880,12 +766,7 @@ void *igArenaMemoryPool_Malloc(igArenaMemoryPoolView *self, unsigned int bytes) 
                 size = chunkBytes(victim);
                 if (self->_heapIntegrityCheckLevel > 0 && self->_messageLevel > 0 && !(size >= nb) && self->_messageLevel > 0) {
                     Memory_PrintPoolStatistics(0, self);
-                    if (g_arenaNoticeE60Silenced == 0) {
-                        r = igReportNotice("igArenaMemoryPool: Invalid or corrupted block at 0x%x - %s", victim,"(E60) Corrupted block header.");
-                        if (r != 1 && r == 2) {
-                            g_arenaNoticeE60Silenced = 1;
-                        }
-                    }
+                    IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool: Invalid or corrupted block at 0x%x - %s", victim,"(E60) Corrupted block header."));
                 }
                 remainderSize = size - nb;
                 bck = chunkLinks(victim)->back;
@@ -925,12 +806,7 @@ void *igArenaMemoryPool_Malloc(igArenaMemoryPoolView *self, unsigned int bytes) 
         if (size >= nb + ((self->_smallestChunkSize + 7) & ~7)) {
             if (self->_heapIntegrityCheckLevel > 0 && self->_messageLevel > 0 && !IS_ARENA_CHUNK(self, state->top) && self->_messageLevel > 0) {
                 Memory_PrintPoolStatistics(0, self);
-                if (g_arenaNoticeE67Silenced == 0) {
-                    r = igReportNotice("igArenaMemoryPool::%s - Possibly corrupt memory block at: 0x%x","igArena_malloc (E67)", state->top);
-                    if (r != 1 && r == 2) {
-                        g_arenaNoticeE67Silenced = 1;
-                    }
-                }
+                IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::%s - Possibly corrupt memory block at: 0x%x","igArena_malloc (E67)", state->top));
             }
             remainderSize = size - nb;
             remainder = (TaggedBlockHeader *)((char *)victim + nb);
@@ -1132,9 +1008,6 @@ void igArenaMemoryPool_MallocConsolidate(igArenaMemoryPoolView *self) {
     }
 }
 
-unsigned char g_arenaAssertNcopiesSilenced;
-unsigned char g_arenaAssertNewsizeSilenced;
-unsigned char g_arenaNoticeE104Silenced;
 
 /* dlmalloc's rEALLOc, with the header's size taken into account: a request that moves the chunk
  * between the 4-byte and the 12-byte header keeps the larger header when the chunk already has it,
@@ -1171,7 +1044,7 @@ void *igArenaMemoryPool_Realloc(igArenaMemoryPoolView *self, char *oldmem, unsig
         return igArenaMemoryPool_Malloc(self, bytes);
     }
     if (bytes >= (unsigned int)-32) {
-        if (self->HandleOutOfMemory(bytes, 1) == 0) {
+        if (self->allocationFailure(bytes, 1) == 0) {
             return 0;
         }
     } else {
@@ -1251,12 +1124,7 @@ void *igArenaMemoryPool_Realloc(igArenaMemoryPoolView *self, char *oldmem, unsig
                         ncopies = copysize / 4;
                         if (self->_heapIntegrityCheckLevel > 0 && self->_messageLevel > 0 && !(ncopies >= 3) && self->_messageLevel > 0) {
                             Memory_PrintPoolStatistics(0, self);
-                            if (g_arenaAssertNcopiesSilenced == 0) {
-                                r = igReportNotice("ncopies >= 3");
-                                if (r != 1 && r == 2) {
-                                    g_arenaAssertNcopiesSilenced = 1;
-                                }
-                            }
+                            IG_REPORT_ALWAYS(NOTICE, ("ncopies >= 3"));
                         }
                         if (ncopies > 9) {
                             memcpy(d, s, copysize);
@@ -1287,12 +1155,7 @@ void *igArenaMemoryPool_Realloc(igArenaMemoryPoolView *self, char *oldmem, unsig
             }
             if (self->_heapIntegrityCheckLevel > 0 && self->_messageLevel > 0 && !(newsize >= nb) && self->_messageLevel > 0) {
                 Memory_PrintPoolStatistics(0, self);
-                if (g_arenaAssertNewsizeSilenced == 0) {
-                    r = igReportNotice("(igUnsignedInt)(newsize) >= (igUnsignedInt)(nb)");
-                    if (r != 1 && r == 2) {
-                        g_arenaAssertNewsizeSilenced = 1;
-                    }
-                }
+                IG_REPORT_ALWAYS(NOTICE, ("(igUnsignedInt)(newsize) >= (igUnsignedInt)(nb)"));
             }
             remainderSize = newsize - nb;
             if (remainderSize == 0) {
@@ -1337,14 +1200,13 @@ void *igArenaMemoryPool_Realloc(igArenaMemoryPoolView *self, char *oldmem, unsig
         if (self->_heapIntegrityCheckLevel >= 2) {
             igArenaMemoryPool_CheckMallocState(self);
         }
-        if (self->HandleOutOfMemory(bytes, 3) == 0) {
+        if (self->allocationFailure(bytes, 3) == 0) {
             if (hasPoolOption(self->_poolOptionFlags, 0x80)) {
                 SystemMemoryStatistics stats;
                 g_activeSystemAllocator->GetStatistics(&stats);
                 if (self->_heapIntegrityCheckLevel > 0 && self->_messageLevel > 0 && self->_messageLevel > 0) {
                     Memory_PrintPoolStatistics(0, self);
-                    if (g_arenaNoticeE104Silenced == 0) {
-                        r = igReportNotice("igArenaMemoryPool(E104): %s memory exhausted.\nThis pool's (index %d) statistics:\n    Total allocated:                      %u\n    Total freed:                          %u\n    Net allocated:                        %u\n    Net allocated high:                   %u\n    Total allocated with overhead:        %u\n    Total freed with overhead:            %u\n    Net allocated with overhead:          %u\n    Net allocated high with overhead:     %u\n    Total allocation count:               %u\n    Total free count:                     %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\nThe system pool's statistics:\n    totalSystemMemorySize:                %d\n    allocationSpan:                       %d\n    maximumSpan:                          %d\n    allocatedAndInUse:                    %d\n    allocatedAndAvailable:                %d\n    freeFromTop:                          %d\n", self->_size != 0 ?"Raw" :"System", self->_poolIndex,
+                    IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool(E104): %s memory exhausted.\nThis pool's (index %d) statistics:\n    Total allocated:                      %u\n    Total freed:                          %u\n    Net allocated:                        %u\n    Net allocated high:                   %u\n    Total allocated with overhead:        %u\n    Total freed with overhead:            %u\n    Net allocated with overhead:          %u\n    Net allocated high with overhead:     %u\n    Total allocation count:               %u\n    Total free count:                     %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\nThe system pool's statistics:\n    totalSystemMemorySize:                %d\n    allocationSpan:                       %d\n    maximumSpan:                          %d\n    allocatedAndInUse:                    %d\n    allocatedAndAvailable:                %d\n    freeFromTop:                          %d\n", self->_size != 0 ?"Raw" :"System", self->_poolIndex,
                                            (unsigned int)self->getLocalAllocated(), (unsigned int)self->getLocalFreed(),
                                            (unsigned int)self->getLocalNetAllocated(), (unsigned int)self->getLocalNetAllocatedHigh(),
                                            (unsigned int)self->getLocalAllocatedWithOverhead(), (unsigned int)self->getLocalFreedWithOverhead(),
@@ -1352,11 +1214,7 @@ void *igArenaMemoryPool_Realloc(igArenaMemoryPoolView *self, char *oldmem, unsig
                                            (unsigned int)self->getLocalAllocationCount(), (unsigned int)self->getLocalFreeCount(),
                                            (unsigned int)self->getLocalNetAllocationCount(), (unsigned int)self->getLocalNetAllocationCountHigh(),
                                            stats.totalSystemMemorySize, stats.allocationSpan, stats.maximumSpan,
-                                           stats.allocatedAndInUse, stats.allocatedAndAvailable, stats.freeFromTop);
-                        if (r != 1 && r == 2) {
-                            g_arenaNoticeE104Silenced = 1;
-                        }
-                    }
+                                           stats.allocatedAndInUse, stats.allocatedAndAvailable, stats.freeFromTop));
                 }
             }
             return 0;
@@ -1364,7 +1222,6 @@ void *igArenaMemoryPool_Realloc(igArenaMemoryPoolView *self, char *oldmem, unsig
     }
 }
 
-unsigned char g_igArenaMemoryPool_ignoreE64Notice;
 
 /* dlmalloc's mEMALIGn: allocates with room to spare, then gives back the part before the aligned
  * address and, when it is big enough to stand as a chunk, the part after the request. */
@@ -1398,7 +1255,7 @@ void *igArenaMemoryPool_MallocAligned(igArenaMemoryPoolView *self, unsigned int 
         alignment = a;
     }
     if (bytes >= (unsigned int)-32) {
-        if (self->HandleOutOfMemory(bytes, 1) == 0) {
+        if (self->allocationFailure(bytes, 1) == 0) {
             return 0;
         }
     } else {
@@ -1460,12 +1317,7 @@ void *igArenaMemoryPool_MallocAligned(igArenaMemoryPoolView *self, unsigned int 
         p = newp;
         if (self->_heapIntegrityCheckLevel > 0 && self->_messageLevel > 0 && !(newsize >= nb && (unsigned int)chunkMemory(p) % alignment == 0) && self->_messageLevel > 0) {
             Memory_PrintPoolStatistics(0, self);
-            if (g_igArenaMemoryPool_ignoreE64Notice == 0) {
-                r = igReportNotice("igArenaMemoryPool: Invalid or corrupted block at 0x%x - %s", p,"(E64) Corrupted block.");
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE64Notice = 1;
-                }
-            }
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool: Invalid or corrupted block at 0x%x - %s", p,"(E64) Corrupted block."));
         }
     } else if (!chunkIsMapped(p)) {
         if (size >= nb + self->_smallestChunkSize) {
@@ -1539,15 +1391,15 @@ igResult igArenaMemoryPool_Configure(igArenaMemoryPool *pool, Gap::Core::igMemor
 void igArenaMemoryPool_Activate(igArenaMemoryPoolView *self) {
     igResult lockResult;
     if (self->_isActive == 0) {
-        self->ResetStatistics();
+        self->clearLocalStatistics();
         self->_systemAllocated = 0;
         self->_isActive = 1;
         self->_poolPreSized = 0;
         if (self->_poolOptionFlags & 8) {
-            lockResult = self->EnableAllocationLock(1);
+            lockResult = self->setAutoLockAllocationState(1);
         }
         if (self->_preSize != 0) {
-            self->Free(self->Allocate(0x10));
+            self->free(self->malloc(0x10));
         }
     }
 }
@@ -1556,21 +1408,21 @@ void igArenaMemoryPool_Reset(igArenaMemoryPool *self) {
     int arenaState;
 
     if (self->_size != 0) {
-        ((igMemoryPoolView *)self)->ResetStatistics();
+        ((igMemoryPoolView *)self)->clearLocalStatistics();
         self->_systemAllocated = 0;
         arenaState = self->_arenaState;
         if (arenaState != 0) {
             memset((void *)arenaState, 0, 0x814);
         }
     } else {
-        ((igMemoryPoolView *)self)->Trim(1);
+        ((igMemoryPoolView *)self)->trim(1);
     }
 }
 
 void igArenaMemoryPool_Deactivate(igArenaMemoryPoolView *p) {
     if (p->_isActive != 0) {
         p->_isActive = 0;
-        p->Reset();
+        p->reset();
     }
 }
 
@@ -1595,7 +1447,7 @@ void igArenaMemoryPool_SetRawMemory(int *out, igArenaMemoryPoolView *p, int rawM
         p->_arenaState->sbrkedMem = (int)usable;
         p->_arenaState->maxSbrkedMem = (int)usable;
         p->_arenaState->systemBytes = (int)usable;
-        p->ResetStatistics();
+        p->clearLocalStatistics();
         p->_systemAllocated = 0;
         p->_updateGlobalStatistics = isAlchemyMemory;
         *out = g_resultSuccess.v;
@@ -1690,8 +1542,8 @@ long long igArenaMemoryPool_GetMaxSize(igArenaMemoryPool *self) {
 void igArenaMemoryPool_SetPreSize(int *status, igArenaMemoryPoolView *self, int preSize) {
     self->_preSize = preSize;
     self->_poolPreSized = 0;
-    if (self->IsActive() != 0) {
-        self->Free(self->Allocate(0x10));
+    if (self->isActive() != 0) {
+        self->free(self->malloc(0x10));
     }
     *status = g_resultSuccess.v;
 }
@@ -1783,7 +1635,7 @@ long long igArenaMemoryPool_GetFreeSize(igArenaMemoryPool *self) {
 
 void *igArenaMemoryPool_AllocateElement(igArenaMemoryPoolView *self)
 {
-    return self->Allocate(self->_elementSize);
+    return self->malloc(self->_elementSize);
 }
 
 void igArenaMemoryPool_Lock(igArenaMemoryPoolView *self) {
@@ -1819,12 +1671,12 @@ int igArenaMemoryPool_UnlockAndReturn(igArenaMemoryPoolView *self, int value) {
 
 void *igArenaMemoryPool_Allocate(igArenaMemoryPoolView *self, unsigned int size)
 {
-    return self->MemoryOperation(0, size, self->_alignment);
+    return self->memoryOperation(0, size, self->_alignment);
 }
 
 void *igArenaMemoryPool_AllocateAligned(igArenaMemoryPoolView *self, unsigned int size, unsigned short alignment)
 {
-    return self->MemoryOperation(0, size, alignment);
+    return self->memoryOperation(0, size, alignment);
 }
 
 static inline int flag2(igArenaMemoryPoolView *p) { return (p->_poolOptionFlags & 2) != 0; }
@@ -1833,7 +1685,7 @@ static inline int flag4(igArenaMemoryPoolView *p) { return (p->_poolOptionFlags 
 
 void *igArenaMemoryPool_Callocate(igArenaMemoryPoolView *self, int count, int size) {
     int total = count * size;
-    void *p = self->MemoryOperation(0, total, self->_alignment);
+    void *p = self->memoryOperation(0, total, self->_alignment);
     if (p != 0) {
         if (total != 0) {
             if (flag2(self) || !flag4(self)) {
@@ -1846,7 +1698,7 @@ void *igArenaMemoryPool_Callocate(igArenaMemoryPoolView *self, int count, int si
 
 int igArenaMemoryPool_CallocateAligned(igArenaMemoryPoolView *t, int n, int m, unsigned short alignment) {
     int total = n * m;
-    int p = (int)t->MemoryOperation(0, total, alignment);
+    int p = (int)t->memoryOperation(0, total, alignment);
     if (p != 0) {
         if (total != 0) {
             int f = t->_poolOptionFlags;
@@ -1860,16 +1712,14 @@ int igArenaMemoryPool_CallocateAligned(igArenaMemoryPoolView *t, int n, int m, u
 
 void *igArenaMemoryPool_Reallocate(igArenaMemoryPoolView *self, void *block, unsigned int size)
 {
-    return self->MemoryOperation(block, size, self->_alignment);
+    return self->memoryOperation(block, size, self->_alignment);
 }
 
 void *igArenaMemoryPool_ReallocateAligned(igArenaMemoryPoolView *self, void *block, int size, unsigned short alignment)
 {
-    return self->MemoryOperation(block, size, alignment);
+    return self->memoryOperation(block, size, alignment);
 }
 
-unsigned char g_igArenaMemoryPool_ignoreE98Notice;
-unsigned char g_igArenaMemoryPool_ignoreE100Notice;
 
 /* Gang allocation: one system block carries every requested block. The block starts with its own
  * byte count; each member is a GangRecord followed by a tagged header and the payload. */
@@ -1883,12 +1733,12 @@ igResult igArenaMemoryPool_GangAlloc(igArenaMemoryPoolView *self, int count, uns
     }
     total = guard + 4;
     if (self->_alignment > 8) {
-        unsigned short *alignments = (unsigned short *)self->Allocate((unsigned short)count * 2);
+        unsigned short *alignments = (unsigned short *)self->malloc((unsigned short)count * 2);
         for (i = 0; i < (unsigned short)count; i++) {
             alignments[i] = self->_alignment;
         }
-        igResult result = self->GangAllocAligned(count, sizes, blocks, alignments);
-        self->Free(alignments);
+        igResult result = self->gangAllocAligned(count, sizes, blocks, alignments);
+        self->free(alignments);
         return result;
     }
     {
@@ -1912,7 +1762,7 @@ igResult igArenaMemoryPool_GangAlloc(igArenaMemoryPoolView *self, int count, uns
     block = 0;
     for (;;) {
         if ((unsigned)(total + (int)self->_localNetAllocated) <= self->_maxSize) {
-            block = (char *)self->Allocate(total);
+            block = (char *)self->malloc(total);
             if (block != 0) {
                 /* The write position is declared ahead of `first`, which lives on the stack. */
                 char *cursor;
@@ -1962,27 +1812,19 @@ igResult igArenaMemoryPool_GangAlloc(igArenaMemoryPoolView *self, int count, uns
             }
             break;
         }
-        if (self->HandleOutOfMemory(total, 1) == 0) {
+        if (self->allocationFailure(total, 1) == 0) {
             if (hasPoolOption(self->_poolOptionFlags, 0x20)) {
                 if (self->_heapIntegrityCheckLevel > 0) {
                     if (self->_messageLevel > 0) {
                         if ((unsigned)(total + (int)self->_localNetAllocated) > self->_maxSize && self->_messageLevel > 0) {
                             Memory_PrintPoolStatistics(0, self);
-                            if (g_igArenaMemoryPool_ignoreE98Notice == 0) {
-                                int r = igReportNotice((const char *)"igArenaMemoryPool(E98): Maximum memory size limit of %d bytes reached.  %d bytes already allocated.", (unsigned)self->_maxSize, (int)self->_localNetAllocated);
-                                if (r != 1 && r == 2) {
-                                    g_igArenaMemoryPool_ignoreE98Notice = 1;
-                                }
-                            }
+                            IG_REPORT_ALWAYS(NOTICE, ((const char *)"igArenaMemoryPool(E98): Maximum memory size limit of %d bytes reached.  %d bytes already allocated.", (unsigned)self->_maxSize, (int)self->_localNetAllocated));
                         }
                     }
                 }
-            } else if (self->_messageLevel >= 3 && g_igArenaMemoryPool_ignoreE100Notice == 0) {
-                int r = igReportNotice((const char *)"igMallocMemoryPool[%d](E100) - refused request of %d bytes\nPool has already allocated %u bytes of maximum %u bytes\n", self->_poolIndex, sizes, (int)self->_localNetAllocated, (int)self->_maxSize);
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE100Notice = 1;
-                }
-            }
+            } else if (self->_messageLevel >= 3) {
+     IG_REPORT_ALWAYS(NOTICE, ((const char *)"igMallocMemoryPool[%d](E100) - refused request of %d bytes\nPool has already allocated %u bytes of maximum %u bytes\n", self->_poolIndex, sizes, (int)self->_localNetAllocated, (int)self->_maxSize));
+ }
             break;
         }
     }
@@ -2014,12 +1856,9 @@ void Gap__Core__igArenaMemoryPool__freeSized(igArenaMemoryPoolView *self, unsign
     char *q = padRecord(blockHeader(*block));
     self->_localFreeCount += *(unsigned short *)(q + 2);
     self->_localNetAllocationCount -= size;
-    self->Free((char *)((int)q - 4) - 4);
+    self->free((char *)((int)q - 4) - 4);
 }
 
-unsigned char g_igArenaMemoryPool_ignoreE82Notice;
-unsigned char g_igArenaMemoryPool_ignoreE99Notice;
-unsigned char g_igArenaMemoryPool_ignoreE83Notice;
 
 /* Allocates a block straight from the system allocator on the pool's behalf. The block always takes
  * the 12-byte header, with `extraMarked` set to tell it from an arena chunk. */
@@ -2040,7 +1879,7 @@ int igArenaMemoryPool_AllocateFromSystem(igArenaMemoryPoolView *self, int size) 
             if (h != 0) {
                 initBlockHeader(self, h, total, 0, false, true);
                 if (self->_size == 0 && self->_updateStatistics != 0) {
-                    self->UpdateStatistics(size, chunkBytes(h), 1);
+                    self->updateUserStatistics(size, chunkBytes(h), 1);
                 }
                 result = (char *)h + (h->big == 0 ? 4 : 12);
                 if (flag2(self)) {
@@ -2054,43 +1893,30 @@ int igArenaMemoryPool_AllocateFromSystem(igArenaMemoryPoolView *self, int size) 
                     result += 8;
                     *(unsigned *)((char *)h + signedChunkBytes(h) - 4) = 0xBBBBBBBF;
                 }
-            } else if (self->_messageLevel >= 3 && g_igArenaMemoryPool_ignoreE82Notice == 0) {
-                int r = igReportNotice((const char *)"igArenaMemoryPool[%d](E82) - malloc failed on request of %d bytes\n", self->_poolIndex, size);
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE82Notice = 1;
-                }
-            }
+            } else if (self->_messageLevel >= 3) {
+     IG_REPORT_ALWAYS(NOTICE, ((const char *)"igArenaMemoryPool[%d](E82) - malloc failed on request of %d bytes\n", self->_poolIndex, size));
+ }
             break;
         }
-        if (self->HandleOutOfMemory(size, 1) == 0) {
+        if (self->allocationFailure(size, 1) == 0) {
             if (hasPoolOption(self->_poolOptionFlags, 0x20)) {
                 if (self->_heapIntegrityCheckLevel > 0) {
                     if (self->_messageLevel > 0) {
                         if ((unsigned)(size + (int)self->_localNetAllocated) > self->_maxSize && self->_messageLevel > 0) {
                             Memory_PrintPoolStatistics(0, self);
-                            if (g_igArenaMemoryPool_ignoreE99Notice == 0) {
-                                int r = igReportNotice((const char *)"igArenaMemoryPool(E99): Maximum memory size limit of %d bytes reached.  %d bytes already allocated.", (int)self->_maxSize, (int)self->_localNetAllocated);
-                                if (r != 1 && r == 2) {
-                                    g_igArenaMemoryPool_ignoreE99Notice = 1;
-                                }
-                            }
+                            IG_REPORT_ALWAYS(NOTICE, ((const char *)"igArenaMemoryPool(E99): Maximum memory size limit of %d bytes reached.  %d bytes already allocated.", (int)self->_maxSize, (int)self->_localNetAllocated));
                         }
                     }
                 }
-            } else if (self->_messageLevel >= 3 && g_igArenaMemoryPool_ignoreE83Notice == 0) {
-                int r = igReportNotice((const char *)"igMallocMemoryPool[%d](E83) - refused request of %d bytes\nPool has already allocated %u bytes of maximum %u bytes\n", self->_poolIndex, size, (int)self->_localNetAllocated, (int)self->_maxSize);
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE83Notice = 1;
-                }
-            }
+            } else if (self->_messageLevel >= 3) {
+     IG_REPORT_ALWAYS(NOTICE, ((const char *)"igMallocMemoryPool[%d](E83) - refused request of %d bytes\nPool has already allocated %u bytes of maximum %u bytes\n", self->_poolIndex, size, (int)self->_localNetAllocated, (int)self->_maxSize));
+ }
             break;
         }
     }
     return igArenaMemoryPool_UnlockAndReturn(self, (int)result);
 }
 
-unsigned char g_igArenaMemoryPool_ignoreStateAllocError;
-unsigned char g_igArenaMemoryPool_ignoreBlockListAllocError;
 int g_igArenaMemoryPool_liveCount;
 
 void igArenaMemoryPool_SetDefaults(igArenaMemoryPoolView *self) {
@@ -2100,18 +1926,14 @@ void igArenaMemoryPool_SetDefaults(igArenaMemoryPoolView *self) {
     ((igRefCountWord *)&self->_refCount)->bits.count = 1;
     ((char *)self)[7] = 0;
     self->_arenaState = (ArenaState *)g_activeSystemAllocator->Allocate(0x814);
-    if (self->_arenaState == 0 && g_igArenaMemoryPool_ignoreStateAllocError == 0) {
-        v = igReportError("Unable to allocate memory for arena state.");
-        if (v != 1) {
-            if (v == 2)
-                g_igArenaMemoryPool_ignoreStateAllocError = 1;
-        }
+    if (self->_arenaState == 0) {
+        IG_REPORT_ALWAYS(ERROR, ("Unable to allocate memory for arena state."));
     }
     memset(self->_arenaState, 0, 0x814);
     self->_rawMemory = 0;
     self->_isAlchemyMemory = 0;
     self->_systemAllocated = 0;
-    self->ResetStatistics();
+    self->clearLocalStatistics();
     self->_maxSize = 0xFFFFFFFFFFFFFFFFULL;
     self->_size = 0;
     self->_preSize = 0;
@@ -2130,12 +1952,8 @@ void igArenaMemoryPool_SetDefaults(igArenaMemoryPoolView *self) {
     self->_smallestChunkSize = 16;
     if (self->_arenaState->blocks == 0) {
         self->_arenaState->blocks = (int *)g_activeSystemAllocator->AllocateAligned(0x200, 4);
-        if (self->_arenaState->blocks == 0 && g_igArenaMemoryPool_ignoreBlockListAllocError == 0) {
-            v = igReportError("Unable to allocate memory for arena state.");
-            if (v != 1) {
-                if (v == 2)
-                    g_igArenaMemoryPool_ignoreBlockListAllocError = 1;
-            }
+        if (self->_arenaState->blocks == 0) {
+            IG_REPORT_ALWAYS(ERROR, ("Unable to allocate memory for arena state."));
         }
         self->_arenaState->blockCapacity = 0x200;
         self->_arenaState->blockCount = 0;
@@ -2162,7 +1980,7 @@ void igArenaMemoryPool_Shutdown(igArenaMemoryPoolView *self) {
     }
     if ((int)self->_localNetAllocated != 0) {
         name = ((const char *)Memory_GetPoolName((int)self));
-        self->CheckHeapLocked();
+        self->checkHeap();
         if ((self->_messageLevel >= 3) && (g_igArenaMemoryPool_ignoreE84Notice == 0)) {
             long long netAllocated = self->_localNetAllocated;
             name = name ? name : "";
@@ -2171,7 +1989,7 @@ void igArenaMemoryPool_Shutdown(igArenaMemoryPoolView *self) {
                 g_igArenaMemoryPool_ignoreE84Notice = 1;
             }
         }
-        self->DisplayOutstandingAllocations();
+        self->displayOutstandingAllocations();
     } else if (self->_localNetAllocationCount != 0) {
         name = ((const char *)Memory_GetPoolName((int)self));
         if ((self->_messageLevel >= 3) && (g_igArenaMemoryPool_ignoreE85Notice == 0)) {
@@ -2182,7 +2000,7 @@ void igArenaMemoryPool_Shutdown(igArenaMemoryPoolView *self) {
                 g_igArenaMemoryPool_ignoreE85Notice = 1;
             }
         }
-        self->DisplayOutstandingAllocations();
+        self->displayOutstandingAllocations();
     }
     int t = (self->_poolOptionFlags & 0x200) != 0;
     if (!t && igArenaMemoryPool_GetArenaHighCount(self) > 1U) {
@@ -2198,7 +2016,7 @@ void igArenaMemoryPool_Shutdown(igArenaMemoryPoolView *self) {
     g_igArenaMemoryPool_shutdownNetAllocated += (int)self->_localNetAllocated;
     g_igArenaMemoryPool_shutdownNetAllocatedWithOverhead += (int)self->_localNetAllocatedWithOverhead;
     if (self->_size == 0) {
-        self->Trim(0);
+        self->trim(0);
     }
     state = self->_arenaState;
     if (state != 0) {
@@ -2244,13 +2062,13 @@ void *igArenaMemoryPool_CopyConstruct(igArenaMemoryPool *self, int source) {
 }
 
 void igArenaMemoryPool_Destruct(void **self) {
-    ((igMemoryPoolView *)(self))->Shutdown();
+    ((igMemoryPoolView *)(self))->bootstrapReset();
     igMemoryPool_Destruct((igObject *)self);
 }
 
 void igArenaMemoryPool_Free(igArenaMemoryPoolView *self, void *block)
 {
-    self->MemoryOperation(block, -1, self->_alignment);
+    self->memoryOperation(block, -1, self->_alignment);
 }
 
 int igArenaMemoryPool_OwnsAllocation(void *self, unsigned char *p) {
@@ -2321,18 +2139,14 @@ int igArenaMemoryPool_GetAllocationSize(int self, unsigned char *p) {
     return h->size + (h->sizeHigh << 19);
 }
 
-unsigned char g_igArenaMemoryPool_ignoreE111Notice;
 
 void igArenaMemoryPool_SetPoolOptionFlags(igArenaMemoryPool *p, int f) {
     int r;
     if ((f & 1) != (p->_poolOptionFlags & 1)) {
-        if (((igMemoryPoolView *)p)->IsActive() != 0) {
+        if (((igMemoryPoolView *)p)->isActive() != 0) {
             if (p->_messageLevel > 0) {
                 Memory_PrintPoolStatistics(0, p);
-                if (g_igArenaMemoryPool_ignoreE111Notice == 0) {
-                    r = igReportNotice("igArenaMemoryPool::setPoolOptionFlags(E111): You are not allowed to change the kSentinels flag on an activated pool.");
-                    if (r != 1) { if (r == 2) { g_igArenaMemoryPool_ignoreE111Notice = 1; } }
-                }
+                IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::setPoolOptionFlags(E111): You are not allowed to change the kSentinels flag on an activated pool."));
             }
             return;
         }
@@ -2377,7 +2191,7 @@ static inline int acceptsPoolIndex(igArenaMemoryPoolView *pool, int index) {
 }
 
 void igArenaMemoryPool_TransferAllocation(int *status, igArenaMemoryPoolView *self, char *block, igMemoryPoolView *target) {
-    int targetIndex = target->GetPoolIndex();
+    int targetIndex = target->getMemoryPoolIndex();
     int accepted;
     TaggedBlockHeader *h;
     int poolIndex;
@@ -2396,7 +2210,7 @@ void igArenaMemoryPool_TransferAllocation(int *status, igArenaMemoryPoolView *se
         if (((TaggedTailByte *)(block - 1))->extended == 1) {
             h = (TaggedBlockHeader *)(block - 12);
         }
-        poolIndex = target->GetPoolIndex() >> 1;
+        poolIndex = target->getMemoryPoolIndex() >> 1;
         h->poolLow = poolIndex;
         if (h->big == 1) {
             h->poolHigh = poolIndex >> 5;
@@ -2411,7 +2225,7 @@ int igArenaMemoryPool_CanTransferTo(igArenaMemoryPool *self, igMemoryPoolView *t
     int targetIndex;
     int accepted;
 
-    targetIndex = target->GetPoolIndex();
+    targetIndex = target->getMemoryPoolIndex();
     if ((self->_poolIndex < 0x40) && (targetIndex >= 0x40)) {
         accepted = 0;
     } else {
@@ -2437,7 +2251,6 @@ int igArenaMemoryPool_GetAllocationPoolIndex(int self, unsigned char *p) {
     return v * 2;
 }
 
-unsigned char g_igArenaMemoryPool_ignoreFieldsBlockListAllocError;
 
 void Gap__Core__igArenaMemoryPool__constructFields(igArenaMemoryPoolView *self, int flags) {
     int t;
@@ -2445,11 +2258,8 @@ void Gap__Core__igArenaMemoryPool__constructFields(igArenaMemoryPoolView *self, 
     memset(self->_arenaState, 0, 0x814);
     if (self->_arenaState->blocks == 0) {
         self->_arenaState->blocks = (int *)g_activeSystemAllocator->AllocateAligned(0x200, 4);
-        if (self->_arenaState->blocks == 0 && g_igArenaMemoryPool_ignoreFieldsBlockListAllocError == 0) {
-            t = igReportError("Unable to allocate memory for arena state.");
-            if (t != 1 && t == 2) {
-                g_igArenaMemoryPool_ignoreFieldsBlockListAllocError = 1;
-            }
+        if (self->_arenaState->blocks == 0) {
+            IG_REPORT_ALWAYS(ERROR, ("Unable to allocate memory for arena state."));
         }
         self->_arenaState->blockCapacity = 0x200;
         self->_arenaState->blockCount = 0;
@@ -2462,7 +2272,7 @@ void Gap__Core__igArenaMemoryPool__constructFields(igArenaMemoryPoolView *self, 
 }
 
 void Gap__Core__igArenaMemoryPool__destructFields(igArenaMemoryPool *self) {
-    ((igMemoryPoolView *)self)->Shutdown();
+    ((igMemoryPoolView *)self)->bootstrapReset();
     Gap__Core__igObject__destructFields((igObject *)self);
 }
 
@@ -2471,21 +2281,6 @@ void Gap__Core__igArenaMemoryPool__resetFields(igArenaMemoryPool *self, int extr
     self->_poolOptionFlags = (int) g_igArenaMemoryPool_defaultPoolOptionFlags;
 }
 
-unsigned char g_igArenaMemoryPool_ignoreE110Notice;
-unsigned char g_igArenaMemoryPool_ignoreE88Notice;
-unsigned char g_igArenaMemoryPool_ignoreE89Notice;
-unsigned char g_igArenaMemoryPool_ignoreE107Notice;
-unsigned char g_igArenaMemoryPool_ignoreE108Notice;
-unsigned char g_igArenaMemoryPool_ignoreE112Notice;
-unsigned char g_igArenaMemoryPool_ignoreGangDoubleFreeNotice;
-unsigned char g_igArenaMemoryPool_ignoreE90Notice;
-unsigned char g_igArenaMemoryPool_ignoreE101Notice;
-unsigned char g_igArenaMemoryPool_ignoreE91Notice;
-unsigned char g_igArenaMemoryPool_ignoreE92Notice;
-unsigned char g_igArenaMemoryPool_ignoreE109Notice;
-unsigned char g_igArenaMemoryPool_ignoreE113Notice;
-unsigned char g_igArenaMemoryPool_ignoreE65Notice;
-unsigned char g_igArenaMemoryPool_ignoreE94Notice;
 
 int g_arenaTriggerCheck = 0x30f040;
 
@@ -2522,13 +2317,10 @@ void *igArenaMemoryPool_MemoryOperation(igArenaMemoryPoolView *self, char *block
     moved = false;
     g_arenaOperationOrdinal++;
     if (hasPoolOption(self->_poolOptionFlags, 0x100)) {
-        if (self->_messageLevel >= 2 && g_igArenaMemoryPool_ignoreE110Notice == 0) {
-            r = igReportNotice("igArenaMemoryPool(E110): Assert-on-memory-operation is in effect and %s was requested.", (size == -1 && block == 0) ?"a deallocation" :"an allocation");
-            if (r != 1 && r == 2) {
-                g_igArenaMemoryPool_ignoreE110Notice = 1;
-            }
+        if (self->_messageLevel >= 2) {
+            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool(E110): Assert-on-memory-operation is in effect and %s was requested.", (size == -1 && block == 0) ?"a deallocation" :"an allocation"));
         }
-        if (self->HandleOutOfMemory(size, 4) == 0) {
+        if (self->allocationFailure(size, 4) == 0) {
             return 0;
         }
     }
@@ -2558,33 +2350,18 @@ void *igArenaMemoryPool_MemoryOperation(igArenaMemoryPoolView *self, char *block
                         unsigned *tail = (unsigned *)((char *)h + chunkBytes(h) - 4);
                         if (*tail != 0xBBBBBBBF && self->_messageLevel >= 1) {
                             Memory_PrintPoolStatistics(0, self);
-                            if (g_igArenaMemoryPool_ignoreE88Notice == 0) {
-                                r = igReportNotice("igArenaMemoryPool::free(E88): Bad tail sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", (unsigned)block + 8u, 0xBBBBBBBF, *tail);
-                                if (r != 1 && r == 2) {
-                                    g_igArenaMemoryPool_ignoreE88Notice = 1;
-                                }
-                            }
+                            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::free(E88): Bad tail sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", (unsigned)block + 8u, 0xBBBBBBBF, *tail));
                         }
                     } else if (self->_messageLevel >= 1) {
                         Memory_PrintPoolStatistics(0, self);
-                        if (g_igArenaMemoryPool_ignoreE89Notice == 0) {
-                            r = igReportNotice("igArenaMemoryPool::free(E89): Bad head sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", block, 0xAAAAAAAF, ((unsigned *)block)[-1]);
-                            if (r != 1 && r == 2) {
-                                g_igArenaMemoryPool_ignoreE89Notice = 1;
-                            }
-                        }
+                        IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::free(E89): Bad head sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", block, 0xAAAAAAAF, ((unsigned *)block)[-1]));
                     }
                 } else if (((unsigned *)block)[-1] == 0xAAAAAAAF) {
                     oldHeadBytes = ((int *)block)[-2];
                     if (oldHeadBytes > 0x100010) {
                         if (self->_messageLevel >= 1) {
                             Memory_PrintPoolStatistics(0, self);
-                            if (g_igArenaMemoryPool_ignoreE107Notice == 0) {
-                                r = igReportNotice("igArenaMemoryPool::free(E107): Bad head sentinel off.  Offset 0x%x.", (unsigned)block + 8u, oldHeadBytes);
-                                if (r != 1 && r == 2) {
-                                    g_igArenaMemoryPool_ignoreE107Notice = 1;
-                                }
-                            }
+                            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::free(E107): Bad head sentinel off.  Offset 0x%x.", (unsigned)block + 8u, oldHeadBytes));
                         }
                         igArenaMemoryPool_Unlock(self);
                         return 0;
@@ -2595,12 +2372,7 @@ void *igArenaMemoryPool_MemoryOperation(igArenaMemoryPoolView *self, char *block
                     unsigned *tail = (unsigned *)((char *)h + chunkBytes(h) - 4);
                     if (*tail != 0xBBBBBBBF && self->_messageLevel >= 1) {
                         Memory_PrintPoolStatistics(0, self);
-                        if (g_igArenaMemoryPool_ignoreE108Notice == 0) {
-                            r = igReportNotice("igArenaMemoryPool::free(E108): Bad tail sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", (unsigned)block + 8u, 0xBBBBBBBF, *tail);
-                            if (r != 1 && r == 2) {
-                                g_igArenaMemoryPool_ignoreE108Notice = 1;
-                            }
-                        }
+                        IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::free(E108): Bad tail sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", (unsigned)block + 8u, 0xBBBBBBBF, *tail));
                     }
                 } else {
                     h = (TaggedBlockHeader *)blockHeader(block);
@@ -2617,12 +2389,7 @@ void *igArenaMemoryPool_MemoryOperation(igArenaMemoryPoolView *self, char *block
                 }
                 if (self->_poolIndex != chunkPoolIndex(h) && self->_messageLevel >= 1) {
                     Memory_PrintPoolStatistics(0, self);
-                    if (g_igArenaMemoryPool_ignoreE112Notice == 0) {
-                        r = igReportNotice("igArenaMemoryPool::free(E112): Attempt to free user block 0x%08x from pool[%d] with pool[%d].", block, chunkPoolIndex(h), self->_poolIndex);
-                        if (r != 1 && r == 2) {
-                            g_igArenaMemoryPool_ignoreE112Notice = 1;
-                        }
-                    }
+                    IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::free(E112): Attempt to free user block 0x%08x from pool[%d] with pool[%d].", block, chunkPoolIndex(h), self->_poolIndex));
                 }
                 if (hasPoolOption(self->_poolOptionFlags, 2)) {
                     memset(block, 0xFD, oldBytes - (h->big == 0 ? 4 : 12));
@@ -2631,7 +2398,7 @@ void *igArenaMemoryPool_MemoryOperation(igArenaMemoryPoolView *self, char *block
                     g_activeSystemAllocator->Free(h);
                     if (self->_size == 0) {
                         if (self->_updateStatistics) {
-                            self->UpdateStatistics(oldSize, oldBytes, 0);
+                            self->updateUserStatistics(oldSize, oldBytes, 0);
                         }
                     }
                 } else if (h->marked) {
@@ -2641,40 +2408,34 @@ void *igArenaMemoryPool_MemoryOperation(igArenaMemoryPoolView *self, char *block
                     if (offset) {
                         first = (GangRecord *)((char *)record - offset);
                     }
-                    if (first->count == 0 && self->_messageLevel >= 3 && g_igArenaMemoryPool_ignoreGangDoubleFreeNotice == 0) {
-                        r = igReportNotice("free() call on gang alloced memory that was already free (0x%08x)", block);
-                        if (r != 1 && r == 2) {
-                            g_igArenaMemoryPool_ignoreGangDoubleFreeNotice = 1;
-                        }
+                    if (first->count == 0 && self->_messageLevel >= 3) {
+                        IG_REPORT_ALWAYS(NOTICE, ("free() call on gang alloced memory that was already free (0x%08x)", block));
                     }
                     self->_localFreeCount++;
                     self->_localNetAllocationCount--;
                     if (--first->count == 0) {
                         unsigned *gang = (unsigned *)first - 1;
                         if (self->_updateStatistics) {
-                            self->UpdateStatistics(*gang, *gang + 4, 0);
+                            self->updateUserStatistics(*gang, *gang + 4, 0);
                         }
                         igArenaMemoryPool_FreeChunk(self, (char *)(gang - 1));
                     }
                 } else {
                     if (self->_updateStatistics) {
-                        self->UpdateStatistics(oldSize, oldBytes, 0);
+                        self->updateUserStatistics(oldSize, oldBytes, 0);
                     }
                     igArenaMemoryPool_FreeChunk(self, block);
                 }
-            } else if (self->_messageLevel >= 3 && g_igArenaMemoryPool_ignoreE90Notice == 0) {
-                r = igReportNotice("igArenaMemoryPool::free(E90) - Invalid memory block 0x%x.\n", self->_poolIndex, block);
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE90Notice = 1;
-                }
-            }
+            } else if (self->_messageLevel >= 3) {
+     IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::free(E90) - Invalid memory block 0x%x.\n", self->_poolIndex, block));
+ }
             break;
         }
         if ((unsigned int)(size + (int)self->_localNetAllocated) > self->_maxSize) {
             if (g_arenaTriggerCheck != 0) {
                 igArenaMemoryPool_CheckTriggerEvent((igArenaMemoryPool *)self, 1, 0, size);
             }
-            if (self->HandleOutOfMemory(size, 1) != 0) {
+            if (self->allocationFailure(size, 1) != 0) {
                 continue;
             }
             if (hasPoolOption(self->_poolOptionFlags, 0x20)) {
@@ -2682,21 +2443,13 @@ void *igArenaMemoryPool_MemoryOperation(igArenaMemoryPoolView *self, char *block
                     if (self->_messageLevel >= 1) {
                         if ((unsigned int)(size + (int)self->_localNetAllocated) > self->_maxSize && self->_messageLevel >= 1) {
                             Memory_PrintPoolStatistics(0, self);
-                            if (g_igArenaMemoryPool_ignoreE101Notice == 0) {
-                                r = igReportNotice("igArenaMemoryPool(E101): Maximum memory size limit of %d bytes reached.  %d bytes already allocated.", (int)self->_maxSize, (int)self->_localNetAllocated);
-                                if (r != 1 && r == 2) {
-                                    g_igArenaMemoryPool_ignoreE101Notice = 1;
-                                }
-                            }
+                            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool(E101): Maximum memory size limit of %d bytes reached.  %d bytes already allocated.", (int)self->_maxSize, (int)self->_localNetAllocated));
                         }
                     }
                 }
-            } else if (self->_messageLevel >= 3 && g_igArenaMemoryPool_ignoreE91Notice == 0) {
-                r = igReportNotice("igArenaMemoryPool::memoryOperation[%d](E91) - Operation refused request of %d bytes\nPool has already allocated %u bytes of maximum %u bytes\n", self->_poolIndex, size, (int)self->_localNetAllocated, (int)self->_maxSize);
-                if (r != 1 && r == 2) {
-                    g_igArenaMemoryPool_ignoreE91Notice = 1;
-                }
-            }
+            } else if (self->_messageLevel >= 3) {
+     IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::memoryOperation[%d](E91) - Operation refused request of %d bytes\nPool has already allocated %u bytes of maximum %u bytes\n", self->_poolIndex, size, (int)self->_localNetAllocated, (int)self->_maxSize));
+ }
             result = 0;
             break;
         }
@@ -2711,24 +2464,14 @@ void *igArenaMemoryPool_MemoryOperation(igArenaMemoryPoolView *self, char *block
                     unsigned *tail = (unsigned *)((char *)h + chunkBytes(h) - 4);
                     if (*tail != 0xBBBBBBBF && self->_messageLevel >= 1) {
                         Memory_PrintPoolStatistics(0, self);
-                        if (g_igArenaMemoryPool_ignoreE92Notice == 0) {
-                            r = igReportNotice("igArenaMemoryPool::realloc(E92): Bad tail sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", block + oldHeadBytes, 0xBBBBBBBF, *tail);
-                            if (r != 1 && r == 2) {
-                                g_igArenaMemoryPool_ignoreE92Notice = 1;
-                            }
-                        }
+                        IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::realloc(E92): Bad tail sentinel.  Address 0x%x, expected 0x%x, got 0x%x.", block + oldHeadBytes, 0xBBBBBBBF, *tail));
                     }
                 } else {
                     h = (TaggedBlockHeader *)blockHeader(block);
                     if (igAllocator_ResolveEncodedIndex(chunkPoolIndex(h)) != self) {
                         if (self->_messageLevel >= 1) {
                             Memory_PrintPoolStatistics(0, self);
-                            if (g_igArenaMemoryPool_ignoreE109Notice == 0) {
-                                r = igReportNotice("igArenaMemoryPool::realloc(E109): Invalid memory block header.  Address 0x%x.", block);
-                                if (r != 1 && r == 2) {
-                                    g_igArenaMemoryPool_ignoreE109Notice = 1;
-                                }
-                            }
+                            IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::realloc(E109): Invalid memory block header.  Address 0x%x.", block));
                         }
                         igArenaMemoryPool_Unlock(self);
                         return 0;
@@ -2739,12 +2482,7 @@ void *igArenaMemoryPool_MemoryOperation(igArenaMemoryPoolView *self, char *block
             }
             if (self->_poolIndex != chunkPoolIndex(h) && self->_messageLevel >= 1) {
                 Memory_PrintPoolStatistics(0, self);
-                if (g_igArenaMemoryPool_ignoreE113Notice == 0) {
-                    r = igReportNotice("igArenaMemoryPool::free(E113): Attempt to free user block 0x%08x from pool[%d] with pool[%d].", block, chunkPoolIndex(h), self->_poolIndex);
-                    if (r != 1 && r == 2) {
-                        g_igArenaMemoryPool_ignoreE113Notice = 1;
-                    }
-                }
+                IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::free(E113): Attempt to free user block 0x%08x from pool[%d] with pool[%d].", block, chunkPoolIndex(h), self->_poolIndex));
             }
             oldSize = payloadSize(h) - oldSentinelBytes;
             oldBytes = chunkBytes(h);
@@ -2784,12 +2522,7 @@ void *igArenaMemoryPool_MemoryOperation(igArenaMemoryPoolView *self, char *block
                 if (self->_messageLevel >= 1) {
                     if (total != payloadSize(newHeader) && self->_messageLevel >= 1) {
                         Memory_PrintPoolStatistics(0, self);
-                        if (g_igArenaMemoryPool_ignoreE65Notice == 0) {
-                            r = igReportNotice("igArenaMemoryPool: Invalid or corrupted block at 0x%x - %s", newHeader,"(E65) Software error - unexpected block size.");
-                            if (r != 1 && r == 2) {
-                                g_igArenaMemoryPool_ignoreE65Notice = 1;
-                            }
-                        }
+                        IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool: Invalid or corrupted block at 0x%x - %s", newHeader,"(E65) Software error - unexpected block size."));
                     }
                 }
             }
@@ -2801,17 +2534,17 @@ void *igArenaMemoryPool_MemoryOperation(igArenaMemoryPoolView *self, char *block
                     }
                     if (chunkIsExternal(h)) {
                         if (self->_size == 0 && self->_updateStatistics) {
-                            self->UpdateStatistics(oldSize, oldBytes, 0);
+                            self->updateUserStatistics(oldSize, oldBytes, 0);
                         }
                         g_activeSystemAllocator->Free(h);
                     } else {
                         if (self->_updateStatistics) {
-                            self->UpdateStatistics(oldSize, oldBytes, 0);
+                            self->updateUserStatistics(oldSize, oldBytes, 0);
                         }
                         igArenaMemoryPool_FreeChunk(self, block);
                     }
                 } else if (self->_updateStatistics) {
-                    self->UpdateStatistics(oldSize, oldBytes, 0);
+                    self->updateUserStatistics(oldSize, oldBytes, 0);
                 }
             }
             if (sentinelBytes != 0) {
@@ -2821,17 +2554,12 @@ void *igArenaMemoryPool_MemoryOperation(igArenaMemoryPoolView *self, char *block
                 *(unsigned *)((char *)newHeader + newBytes - 4) = 0xBBBBBBBF;
             }
             if (self->_updateStatistics) {
-                self->UpdateStatistics(size, newBytes, 1);
+                self->updateUserStatistics(size, newBytes, 1);
             }
             result = fresh;
         } else {
             if (self->_messageLevel >= 3) {
-                if (g_igArenaMemoryPool_ignoreE94Notice == 0) {
-                    r = igReportNotice("igArenaMemoryPool::memoryOperation[%d](E94) - Operation failed on request of %d bytes\n", self->_poolIndex, size);
-                    if (r != 1 && r == 2) {
-                        g_igArenaMemoryPool_ignoreE94Notice = 1;
-                    }
-                }
+                IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool::memoryOperation[%d](E94) - Operation failed on request of %d bytes\n", self->_poolIndex, size));
             }
             result = 0;
         }

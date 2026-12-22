@@ -28,7 +28,7 @@ void beNDMWShopJunk_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beNDMWShopJunk_ctorTable, 3);
     junkItemList = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)junkItemList)->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)junkItemList)->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
     igMetaObject_NameFields(meta, g_beNDMWShopJunk_fieldTable, g_beNDMWShopJunk_fieldHandles, g_beNDMWShopJunk_fieldOffsets, base);
 }
 

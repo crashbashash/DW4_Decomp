@@ -1,88 +1,72 @@
 namespace Gap {
 namespace Attrs {
 
-igMetaObject *igSetRenderDestinationAttr::_Meta;
-igMetaField *igSetRenderDestinationAttr::k_pRDAttr;
-
-igMetaObject *igSetRenderDestinationAttr::getClassTypeLazy()
+void igSetRenderDestinationAttr::apply(igVisualContext *pVC)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
-}
-
-igMetaObject *igSetRenderDestinationAttr::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igSetRenderDestinationAttr::retrieveVTablePointer()
-{
-    igSetRenderDestinationAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-}
-}
-
-ObjectRefWord *FUN_00133ca0(ObjectRefWord *self,int delete_storage) {
-    if(self) {
-        ObjectRefTarget *object=self->value;
-        if(object) {
-            --object->references;
-            if(((unsigned long long)(long long)object->references & 0x7fffffULL)==0)
-                igObject_Destroy((igObject *)object);
-        }
-        if((short)delete_storage>0) operator delete(self);
+    if (_pRDAttr == 0) {
+        return;
     }
-    return self;
+    if (_pRDAttr->getHandle() < 0) {
+        _pRDAttr->apply(pVC);
+        if (_pRDAttr->getHandle() < 0) {
+            return;
+        }
+    }
+    if (_pRDAttr->getType() == IG_GFX_RENDERDESTINATION_TEXTURE) {
+        int texId;
+
+        if (_pRDAttr->getTexture() == 0) {
+            return;
+        }
+        if (_pRDAttr->getTexture()->getSource() != IG_GFX_TEXTURE_SOURCE_BUFFER) {
+            _pRDAttr->getTexture()->reset();
+            _pRDAttr->getTexture()->setSource(IG_GFX_TEXTURE_SOURCE_BUFFER);
+        }
+        texId = _pRDAttr->getTexture()->getHandle();
+        if (texId > -1) {
+            ((igPsx2VisualContext *)pVC)->igPsx2VisualContext::setRenderDestination(_pRDAttr->getHandle(), &texId, 0);
+        } else if (_pRDAttr->getTextureCreateMode() == igRenderDestinationAttr::RENDERDESTINATION_TEXTURE_CREATE_MODE_AUTO_CREATE) {
+            ((igPsx2VisualContext *)pVC)->igPsx2VisualContext::setRenderDestination(_pRDAttr->getHandle(), &texId, 0);
+            _pRDAttr->getTexture()->setHandle(texId);
+        }
+    } else {
+        ((igPsx2VisualContext *)pVC)->igPsx2VisualContext::setRenderDestination(_pRDAttr->getHandle(), 0);
+    }
+}
+}
+}
+
+static inline void setDestination(Attr *self, const igSmartPointer<Destination> &destination) {
+    Destination *held = destination.get();
+    Destination *previous;
+    igObject::ref(held);
+    previous = self->f12;
+    igObject::release(previous);
+    self->f12 = held;
 }
 
 namespace Gap {
 namespace Attrs {
 
-void igSetRenderDestinationAttr::arkRegister()
+void igSetRenderDestinationAttr::synchronizeDefault(igVisualContext *vc)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igSetRenderDestinationAttr::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igRenderDestinationAttr::arkRegister, 0 };
-
-    AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igSetRenderDestinationAttr",
-        sizeof(igSetRenderDestinationAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igSetRenderDestinationAttr::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
-    static const char *names[] = { "_pRDAttr" };
-    static igMetaField **enumStorage[] = { &k_pRDAttr };
-    static int offsets[] = { 12 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Attrs::igRenderDestinationAttr::getClassTypeLazy();
+    if (_pRDAttr == 0) {
+        _pRDAttr = igSmartPointer<igRenderDestinationAttr>(igRenderDestinationAttr::_instantiateFromPool(getMemoryPool()));
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    _pRDAttr->synchronizeDefault(vc);
 }
 
+void igSetRenderDestinationAttr::releaseDefaults()
+{
+    reset();
+    igVisualAttribute::releaseDefaults();
+}
+
+void igSetRenderDestinationAttr::reset()
+{
+    if (_pRDAttr != 0) {
+        _pRDAttr->reset();
+    }
+}
+}
+}

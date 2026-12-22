@@ -1215,7 +1215,6 @@
 0x00304ae0	igFolder_ListFiles	engine	high	igFolder vtable word 24, overridden by igPsx2Folder_ListFiles; the base returns a null list reference
 0x00304b10	igPluginHelper_LoadPluginsFromRegistry	engine	medium	Goes through every key in the config registry 'PLUGINS' section and calls FUN_00304840 with each key/value pair
 0x00304d90	Gap__Core__igPluginHelper__userDestruct	engine	high	vtable word 10 = igObject userDestruct hook (Gap__Core__igObject__userDestruct)
-0x00304e60	igPluginHelper_ThreadLoop	engine	medium	Thread entry set via setFunction: frees args, then keeps dequeuing keys and calling fn until it fails
 0x00304f00	igQueue_StartServiceThread	engine	medium	creates an igThread running the queue service loop (0x304e60) with {proc, queue}, sets the stack size, starts it and appends it to igQueue._serviceThreads (+8); igResource_StartAsyncLoading starts its loader thread on _loadQueue this way; twin of igStandardQueue_StopServiceThreads; alt igStandardQueue_StartServiceThread
 0x00305000	igStandardQueue_StopServiceThreads	engine	medium	Terminates and joins each of the queue's _serviceThreads, releases them, then clears the list; called from igResource_StopAsyncLoading
 0x003051b0	igRawRefArrayMetaField_SwapBytes	engine	high	igMetaField vtable word 52 SwapBytes (igMetaFieldView)

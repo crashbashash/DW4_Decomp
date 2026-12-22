@@ -1,6 +1,8 @@
 #ifndef DW4_IGOBJECT_H
 #define DW4_IGOBJECT_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 /* igObject services. igObject_InitHeader is Gap::Core::igObject's constructor under its retail name: it writes
  * an object's igObject header (vtable and a reference count of 1), and a class still written as a flat struct
  * calls it by that name for the stack probe its GetVTable runs. The slot defaults declared here by their retail
@@ -10,7 +12,6 @@
 struct igObjectDispatchView;
 struct igObject;
 struct igMetaObject;
-struct igMemoryPoolView;
 struct CallbackArray;
 /* igObject::traverseFields' callback: (object, field or 0 for the object itself, context); a 1 for the object
  * ends the walk, a 1 for a field skips that field's elements. */

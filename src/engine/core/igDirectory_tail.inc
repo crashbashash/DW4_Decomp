@@ -117,35 +117,9 @@ void igDependencyOrderedList::removeAllDependencies(const void *object)
     }
 }
 
-void igDependencyOrderedList::appendCheckPoint(const char *name) {
-    void *checkPoint;
-    int *header;
-    int references;
-    int pool;
-    void *interned;
-
-    if (name == 0) {
-        interned = (void *)(0);
-    } else {
-        if (g_stringPool == 0) {
-            pool = ((int)StringPool_Allocate(0x10));
-            if (pool != 0) {
-                pool = ((int)StringPool_Construct((StringPool *)pool));
-            }
-            g_stringPool = (StringPool *)pool;
-        }
-        interned = (void *)(StringPool_Intern((StringPool *)g_stringPool, name));
-    }
-    checkPoint = (void *)(interned);
-    StringList_AppendRetained((::igStringRefList *)_checkPoints.p, (char *const *)&checkPoint);
-    if (checkPoint != 0) {
-        header = (int *)((char *)checkPoint - 8);
-        references = *(int *)((char *)(checkPoint) - 4) - 1;
-        *(int *)((char *)(checkPoint) - 4) = references;
-        if (references == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)(*header), (StringTokenHeader *)header);
-        }
-    }
+void igDependencyOrderedList::appendCheckPoint(const char *name)
+{
+    _checkPoints->append(name);
 }
 }
 }

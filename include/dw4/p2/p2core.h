@@ -14,9 +14,13 @@
 enum p2GsRegister {
     P2_GS_PRIM = 0,
     P2_GS_RGBAQ = 1,
+    P2_GS_UV = 3,
+    P2_GS_XYZ2 = 5,
     P2_GS_TEX0_1 = 6,
     P2_GS_TEX0_2 = 7,
+    P2_GS_XYZ3 = 12,                    /* a vertex that draws nothing */
     P2_GS_XYOFFSET_1 = 17,
+    P2_GS_XYOFFSET_2 = 18,
     P2_GS_PRMODECONT = 19,
     P2_GS_PRMODE = 20,
     P2_GS_TEXCLUT = 21,
@@ -39,8 +43,22 @@ enum p2GsRegister {
     P2_GS_FRAME_2 = 45,
     P2_GS_ZBUF_1 = 46,
     P2_GS_ZBUF_2 = 47,
+    P2_GS_BITBLTBUF = 48,
+    P2_GS_TRXPOS = 49,
+    P2_GS_TRXREG = 50,
+    P2_GS_TRXDIR = 51,
     P2_GS_SIGNAL = 53,
     P2_GS_LABEL = 55
+};
+
+/* The interrupt controller's causes the renderer installs handlers on. */
+enum {
+    P2_INTC_GS = 0,
+    P2_INTC_VBLANK_START = 2,
+    P2_INTC_VIF1 = 5,
+    P2_INTC_TIMER0 = 9,
+    P2_INTC_TIMER1 = 10,
+    P2_INTC_CAUSES
 };
 
 /* The addresses of GS registers, as a packet names them beside their data. */
@@ -503,7 +521,8 @@ enum p2Primitive {
     P2_PRIM_TRIANGLE_STRIP,
     P2_PRIM_TRIANGLE_FAN,
     P2_PRIM_SPRITE,
-    P2_PRIM_TRIANGLE_STRIPS /* a list of triangle strips */
+    P2_PRIM_TRIANGLE_STRIPS,            /* a list of triangle strips */
+    P2_PRIM_NONE = -1
 };
 
 /* One heap block of a recorded display list; the first block describes the whole list. */
@@ -687,7 +706,8 @@ extern const void *p2BlendIndexArray;
 extern const void *p2BlendWeightArray;
 extern int p2BlendMatrixCount;
 extern int p2FogMode;
-extern int p2GsIntcHandlerId;
+/* The id of the handler installed on each cause, -1 for none. */
+extern int p2IntcHandlerIds[P2_INTC_CAUSES];
 void p2EnableWatchdog(int on);
 void p2SetClearPasses(int on);
 void p2SetDisplayFrameCount(int count);

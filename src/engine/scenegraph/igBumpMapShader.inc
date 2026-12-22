@@ -27,7 +27,7 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
     int at;
     int type;
     int geometryCount;
-    float *viewInverse;
+    const igMatrix44f *viewInverse;
     igGeometry *geometry;
     int attrCount;
     igComponentEditInfo shiftLock;
@@ -37,10 +37,9 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
     igComponentEditInfo colorLock;
     igComponentEditInfo binormalLock;
     igComponentEditInfo tangentLock;
-    float model[16];
-    float normalMatrix[16];
+    igMatrix44f model(0);
+    igMatrix44f normalMatrix(0);
     float ambient[4];
-    float sourceMatrix[16];
     shiftLock._componentType.setType(IG_GFX_TEXTURE_COORD, _bumpTexCoordIndex);
     shiftLock._startIndex = 0;
     baseLock._componentType.setType(IG_GFX_TEXTURE_COORD, _reservedTexCoordIndex);
@@ -55,7 +54,7 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
     binormalLock._startIndex = 0;
     tangentLock._componentType.setType(IG_GFX_TANGENT);
     tangentLock._startIndex = 0;
-    viewInverse = (float *)&traversal->_viewMatInv;
+    viewInverse = &traversal->_viewMatInv;
     geometryCount = _geoms->_count;
     for (g = 0; g < geometryCount; g++) {
         geometry = _geoms->getArray()[g];
@@ -70,11 +69,11 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
             b = _diffuseMaterial[2];
             a = 1.0f;
         }
-        igMatrix44f_SetIdentity(model);
-        igMatrix44f_SetIdentity(normalMatrix);
-        igMatrix44f_Multiply(model, _mats->get(g)->_m.m, viewInverse);
-        igMatrix44f_Invert(normalMatrix, model);
-        igMatrix44f_Transpose(normalMatrix);
+        model.makeIdentity();
+        normalMatrix.makeIdentity();
+        model.multiply(_mats->get(g)->_m, *viewInverse);
+        normalMatrix.invert(model);
+        normalMatrix.transpose();
         for (at = 0; at < attrCount; at++) {
             igGeometryAttr *attr = (igGeometryAttr *)geometry->_attributes->get(at);
             if (!attr->isOfType(igGeometryAttr::getClassMeta())) {
@@ -122,9 +121,9 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
                 lightCount = 8;
             }
             shift = _strength / (float)(int)_bumpTexImage->_px;
-            igMatrix44f_SetIdentity(sourceMatrix);
+            igMatrix44f sourceMatrix;
             if (_ts != 0) {
-                _ts->getMatrix((igMatrix44f &)sourceMatrix, traversal->getTime());
+                _ts->getMatrix(sourceMatrix, traversal->getTime());
             }
             for (l = 0; l < lightCount; l++) {
                 if (!getLightState(l)) {
@@ -158,20 +157,20 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
                 }
                 intensity = _lightIntensities->get(l);
                 if (_ts != 0) {
-                    Vec3f_TransformProjective(lightPos.vec, lightPos.vec, sourceMatrix);
+                    lightPos.transformPoint(lightPos, sourceMatrix);
                 } else {
-                    Vec3f_TransformProjective(lightPos.vec, lightPos.vec, _m.m);
+                    lightPos.transformPoint(lightPos, _m);
                 }
                 for (i = 0; i < count; i++) {
                     float *uv = (float *)((char *)baseLock._componentData + i * baseLock._stride);
-                    float *normalIn = (float *)((char *)normalLock._componentData + i * normalLock._stride);
+                    const igVec3f *normalIn = (const igVec3f *)((char *)normalLock._componentData + i * normalLock._stride);
                     unsigned int *color = (unsigned int *)((char *)colorLock._componentData + i * colorLock._stride);
                     tangent = (float *)((char *)tangentLock._componentData + i * tangentLock._stride);
                     binormal = (float *)((char *)binormalLock._componentData + i * binormalLock._stride);
-                    float world[3];
+                    igVec3f world;
                     igVec3f n;
-                    Vec3f_TransformProjective(world, (float *)((char *)positionLock._componentData + i * positionLock._stride), model);
-                    Vec3f_TransformDirection(n.vec, normalIn, normalMatrix);
+                    world.transformPoint(*(igVec3f *)((char *)positionLock._componentData + i * positionLock._stride), model);
+                    n.transformVector(*normalIn, normalMatrix);
                     n.normalize();
                     if (type == IG_GFX_LIGHT_TYPE_POINT) {
                         lx = lightPos[0] - world[0];
@@ -182,10 +181,10 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
                         ly *= li;
                         lz *= li;
                     }
-                    /* matching construct: manual search — the reflection's x is read through the const operator[]
+                    /* matching construct: the reflection's x is read through the const operator[]
                      * ahead of the dot product: a second load of n's x (y and z are shared with the dot product),
                      * which the scheduler leaves last and the delay-slot filler moves under the `d < 0` test. The
-                     * same read in the reflection itself is loaded after the test, and the y product goes first. */
+                     * same read in the reflection itself is loaded after the test, and the y product goes first: the loads from there on take other registers. */
                     float nx = ((const igVec3f &)n)[0];
                     d = lx * n[0] + ly * n[1] + lz * n[2];
                     if (d < 0.0f) {
@@ -232,17 +231,9 @@ int igBumpMapShader_TraverseGeometry(Gap::Sg::igCommonTraversal *traversal, Gap:
     Gap::Attrs::igModelViewMatrixAttr *mvm = (Gap::Attrs::igModelViewMatrixAttr *)traversal->_attrStack->getTop(Gap::Attrs::igModelViewMatrixAttr::getClassMeta());
     g_bumpMapShader->appendGeometry(geometry, mvm);
     Gap::Sg::igAttrStack *textures = traversal->_attrStack->getStack(Gap::Attrs::igTextureBindAttr::getClassTypeSafe());
-    /* matching construct: variant sweep — the locals of the texture mask declared ahead of the test */
-    Gap::Core::igBitMask *mask;
-    unsigned int index;
-    bool hasTexture;
-    if (textures != 0) {
-        hasTexture = !textures->isEmpty();
-    } else {
-        hasTexture = false;
-    }
-    mask = g_bumpMapShader->_geomHasTexture;
-    index = mask->_bitCount;
+    bool hasTexture = textures != 0 ? !textures->isEmpty() : false;
+    Gap::Core::igBitMask *mask = g_bumpMapShader->_geomHasTexture;
+    unsigned int index = mask->_bitCount;
     mask->setBitCount(index + 1);
     g_bumpMapShader->_geomHasTexture->setBit(index, hasTexture);
     geometry->updateUsageFlags(IG_GFX_USAGE_UPDATE_AFTER_DRAW, true);

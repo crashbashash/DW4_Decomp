@@ -1,8 +1,9 @@
 #ifndef DW4_IGTEXGENMATRIXATTR_H
 #define DW4_IGTEXGENMATRIXATTR_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 struct igTexGenMatrixAttr;
-struct igMemoryPoolView;
 
 #ifdef __cplusplus
 extern "C" {

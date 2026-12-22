@@ -1,9 +1,6 @@
 # Vtable slots whose owner needs more than one table to settle: the body sits in a class's table
 # and in the tables of its ancestors or subclasses, so its owner is the highest class holding it
 # at that slot. Reviewed, not generated. docs/engine/rtti-and-vtables.md gives the rule.
-0x0013b900	Gap::Attrs::igAttrDefaultManager::vfunc_23	engine
-0x00140610	Gap::Attrs::igTextureAttr::vfunc_37	engine
-0x00140740	Gap::Attrs::igTextureAttr::vfunc_38	engine
 0x0015c8f0	Gap::Gfx::igParticleArray::resetFields	engine
 0x0031eda0	Gap::Core::igArenaMemoryPool::vfunc_83	engine
 0x003208c0	Gap::Core::igArenaMemoryPool::vfunc_108	engine

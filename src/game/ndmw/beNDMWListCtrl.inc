@@ -1,71 +1,53 @@
-igMetaObject *g_beNDMWListCtrl_metaObject;
-igMetaField *g_beNDMWListCtrl_nowPageMetaField;
-igMetaField *g_beNDMWListCtrl_maxPageMetaField;
-igMetaField *g_beNDMWListCtrl_cursorMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beNDMWListCtrl_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWListCtrl_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWListCtrl_EnsureRegistered();
-    }
-    return g_beNDMWListCtrl_metaObject;
-}
+igMetaObject *beNDMWListCtrl::_Meta;
+igMetaField *beNDMWListCtrl::k_nowPage;
+igMetaField *beNDMWListCtrl::k_maxPage;
+igMetaField *beNDMWListCtrl::k_cursor;
 
-void beNDMWListCtrl_EnsureRegistered(void)
+igMetaObject *beNDMWListCtrl::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNDMWListCtrl_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beNDMWListCtrl_Register(void) {
+void beNDMWListCtrl::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWListCtrl::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_beNDMWListCtrl_metaObject,
-        beNDMWWindowCtrl_Register,
-        beNDMWWindowCtrl_GetPublishedMetaObject,
-        beNDMWListCtrl_GetMetaObjectFunction,
+        true,
+        &_Meta,
+        Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWWindowCtrl::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWListCtrl",
-        0x60, /* instance size */
+        sizeof(beNDMWListCtrl),
         0,
-        beNDMWListCtrl_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beNDMWListCtrl_GetMetaObjectFunction(void)
+void beNDMWListCtrl::arkRegisterInitialize()
 {
-    beNDMWListCtrl_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_nowPage", "_maxPage", "_cursor" };
+    static igMetaField **enumStorage[] = { &k_nowPage, &k_maxPage, &k_cursor };
+    static int offsets[] = { 84, 88, 92 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWListCtrl_ctorTable[] = {
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWListCtrl_fieldTable[] = {
-    "_nowPage",
-    "_maxPage",
-    "_cursor",
-};
-static igMetaField **g_beNDMWListCtrl_fieldHandles[] = {
-    &g_beNDMWListCtrl_nowPageMetaField,
-    &g_beNDMWListCtrl_maxPageMetaField,
-    &g_beNDMWListCtrl_cursorMetaField,
-};
-static int g_beNDMWListCtrl_fieldOffsets[] = {
-    84,
-    88,
-    92,
-};
-
-void beNDMWListCtrl_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beNDMWListCtrl_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWListCtrl_ctorTable, 3);
-    igMetaObject_NameFields(meta, g_beNDMWListCtrl_fieldTable, g_beNDMWListCtrl_fieldHandles, g_beNDMWListCtrl_fieldOffsets, base);
+}
 }
 

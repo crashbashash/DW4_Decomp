@@ -11,13 +11,13 @@ void _loadQuantMatrix(_sceMpegDecoder *dec, unsigned int command, unsigned char 
 #define IPU_SETIQ_NON_INTRA 0x58000000
 
 /* The MPEG-2 default quantiser matrices, in zigzag order. */
-static unsigned char _defaultIntraMatrix[64] = {
+static unsigned char _defIQM[64] = {
     8, 16, 16, 19, 16, 19, 22, 22, 22, 22, 22, 22, 26, 24, 26, 27,
     27, 27, 26, 26, 26, 26, 27, 27, 27, 29, 29, 29, 34, 34, 34, 29,
     29, 29, 27, 27, 29, 29, 32, 32, 34, 34, 37, 38, 37, 35, 35, 34,
     35, 38, 38, 40, 40, 40, 48, 48, 46, 46, 56, 56, 58, 69, 69, 83,
 };
-static unsigned char _defaultNonIntraMatrix[64] = {
+static unsigned char _defNIQM[64] = {
     16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16,
     16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16,
     16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16,
@@ -50,14 +50,14 @@ void _sequenceHeader(_sceMpegDecoder *dec) {
         _ipuCommand(dec, IPU_SETIQ_INTRA);
         _sceMpegWaitIpuIdle(dec);
     } else {
-        _loadQuantMatrix(dec, IPU_SETIQ_INTRA, _defaultIntraMatrix);
+        _loadQuantMatrix(dec, IPU_SETIQ_INTRA, _defIQM);
     }
     if ((dec->load_non_intra_quantiser_matrix = _ipuGetBits(dec, 1)) != 0) {
         _sceMpegWaitIpuIdle(dec);
         _ipuCommand(dec, IPU_SETIQ_NON_INTRA);
         _sceMpegWaitIpuIdle(dec);
     } else {
-        _loadQuantMatrix(dec, IPU_SETIQ_NON_INTRA, _defaultNonIntraMatrix);
+        _loadQuantMatrix(dec, IPU_SETIQ_NON_INTRA, _defNIQM);
     }
     _extensionAndUserData(dec);
     _initSeq(dec->mp);

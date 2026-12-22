@@ -12,7 +12,7 @@ bool igMetaFieldInfo::attemptResolve(igDirectory *parentDir, void *ref)
         if (g_objectSystem->metaRegistry->find((const igObject *)field->_parentMetaObject) != -1 || resolve(name) != 0) {
             result = igDirectory_AddExternalInfoRef(parentDir, this, name, (igObject *)ref);
         }
-        allocator->Free(name);
+        allocator->free(name);
     }
     return result;
 }

@@ -81,6 +81,8 @@ class SpecialMembers(unittest.TestCase):
         self.assertEqual(unitobjects.special_member("__dt__6HolderFv"), "Holder::~Holder")
         self.assertIsNone(unitobjects.special_member("luaA_index__FP9lua_Statei"))
         self.assertIsNone(unitobjects.special_member("__ct__99ShortFv"))
+        self.assertEqual(unitobjects.special_member("__ct__Q43Gap3Lua9igLuaGlue4TypeFv"), "Type::Type")
+        self.assertEqual(unitobjects.special_member("__dt__22Hashed<Q23Gap5Entry,4>Fv"), "Hashed::~Hashed")
 
     def test_an_owner_written_as_a_constructor_gets_its_source(self):
         import json, os, tempfile, unitobjects
@@ -104,7 +106,8 @@ class SpecialMembers(unittest.TestCase):
         import json, os, tempfile, unitobjects
         self.assertEqual(unitobjects.member_name("traverse__Q33Gap6Viewer14igLogoRendererFv"),
                          "igLogoRenderer::traverse")
-        self.assertIsNone(unitobjects.member_name("trimCapacity__Q33Gap4Core34igTDataList<PQ33Gap4Core8igObject>Fv"))
+        self.assertEqual(unitobjects.member_name("trimCapacity__Q33Gap4Core34igTDataList<PQ33Gap4Core8igObject>Fv"),
+                         "igTDataList::trimCapacity")
         self.assertIsNone(unitobjects.member_name("Gap__Viewer__igViewerAction__Execute"))
         with tempfile.TemporaryDirectory() as tmp:
             symbols = os.path.join(tmp, "symbols.txt")

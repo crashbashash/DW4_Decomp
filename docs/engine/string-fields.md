@@ -97,26 +97,10 @@ The common reset dispatcher selects virtual slots 112/116/120 for reset-method
 values 0/3/2 respectively; other values do nothing. The common persistent-value
 writer rejects a zero persistence byte, adds field offset to the enclosing object,
 forwards output/context/full swap arguments to field slot 200, and rounds the
-returned byte count to four. Its restored five-argument matching signature removes
-the prior draft's omitted output/context/swap parameters.
-
-## Validation and remaining work
-
-Run from the repository root:
-
-```sh
-python3 testing/test_lua_engine_dependencies.py
-make check
-make typed-check
-make link
-```
+returned byte count to four. It takes five arguments, all of them passed on.
 
 Final release clears the instance while retaining the descriptor's one default
-reference; clearing that default returns the pool table to zero. Original messenger
-registrar/descriptor construction remains open.
+reference; clearing that default returns the pool table to zero.
 
 Five reviewed lifecycle roots are backed by constructor/raw-vtable evidence and
-messenger Work/ArgData string descriptor types. Retail class-descriptor recovery
-is still required. Original string/memory descriptor setup,
-other memory fields and concrete gameplay receivers remain
-part of the full Lua-dependent engine goal.
+messenger Work/ArgData string descriptor types.

@@ -1,18 +1,12 @@
 #!/usr/bin/env python3
-"""vu1_microcode.py — the VU1 renderer's microcode map (P4.1).
+"""vu1_microcode.py — the VU1 renderer's microcode map.
 
-The VU1 assembler left its symbol table in the image: a `name;offset;name;offset;...` string in
-rodata at **0x491910**, running from `vu1_entry_UCODE_BEGIN;0` to
-`vu1_end_UCODE_END;109184`.  That is the *complete* map of the renderer's microcode -- every
-EXECUTE_*/TRANS_*/LIGHT_*/CLIP_*/TEXGEN_* entry point with its offset in the 109,184-byte ucode
-image.  At runtime the `p2` backend parses it once (`0x20d790`: it splits the string on ';' in place
-and keeps the token base at `0x57c2b0`), because the engine looks a program up *by name* and jumps
-the VU1 to its offset.
+The VU assembler left its symbol table in the image: a `name;offset;name;offset;...` string at 0x491910, from
+`vu1_entry_UCODE_BEGIN;0` to `vu1_end_UCODE_END;109184`.  It gives every program's entry and end in the 109,184-byte
+microcode image.  The `p2` backend looks programs up in it by name when it reads its program list.
 
-So this file says what the VU1 pipeline can do and how big each
-piece is: 237 entry points, of which many share a start offset (an alias: `LIGHT_SHARED` is the same
-code as `LIGHT_N_DIFFUSE_AMBIENT_DIRECTIONAL`).  The ranges nest, which is the point -- the shared
-one is the outer envelope.
+Many names share a start offset (`LIGHT_SHARED` is the code of `LIGHT_N_DIFFUSE_AMBIENT_DIRECTIONAL`), and ranges
+nest: the shared name encloses the others.
 
     scripts/vu1_microcode.py                     # summary
     scripts/vu1_microcode.py --out docs/engine/vu1-microcode.md
@@ -29,19 +23,13 @@ ROOT = os.path.join(HERE, "..")
 TABLE_VA = 0x00491910
 UCODE_BYTES = 109184
 
-# Where the 109,184 bytes actually are, and how that was established (measured, see the doc).
-# Two independent methods agree on the start: the image is zero-filled from BLOB_VA + BLOB_SIZE, and
-# a per-8-byte VU-plausibility scan over the surrounding data peaks exactly there.  What makes it
-# *microcode* rather than a coincidence is the content (see `verify_blob`).
-BLOB_VA = 0x00467178
+# The image: p2VuMicrocode, the address p2InitVuPrograms adds the symbol table's offsets to. The 96 bytes ahead of it
+# are zeros that align it to 128 bytes, and it ends where the next library's data starts.
+BLOB_VA = 0x00467180
 BLOB_SIZE = 109184
 ELF_DEFAULT = "orig/SLUS-20836/SLUS_208.36"
-# VU lower-instruction opcodes, for the profile in the doc and the verification below.
-LOWER = {0x00: "LQ", 0x01: "SQ", 0x04: "ILW", 0x05: "ISW", 0x08: "IADDIU", 0x09: "ISUBIU",
-         0x10: "FCEQ", 0x11: "FCSET", 0x12: "FCAND", 0x13: "FCOR", 0x14: "FSEQ", 0x15: "FSSET",
-         0x16: "FSAND", 0x17: "FSOR", 0x18: "FMAND", 0x19: "FMEQ", 0x1A: "FCGET",
-         0x20: "B", 0x21: "BAL", 0x24: "JR", 0x25: "JALR", 0x28: "IBEQ", 0x29: "IBNE",
-         0x2C: "IBLTZ", 0x2D: "IBGTZ", 0x2E: "IBLEZ", 0x2F: "IBGEZ"}
+# The first pair: a branch to itself, with the end bit.
+START_MARKER = (0x400007FF, 0x400002FF)
 NOP_LOWER = 0x8000033C
 NOP_UPPER = 0x000002FF
 
@@ -62,24 +50,13 @@ def va_to_file(elf, va):
 
 
 def verify_blob(elf):
-    """Measure the microcode image: order, NOP pairs and the lower-opcode profile."""
+    """Measure the microcode image: its start marker, and the NOP pairs in either order."""
     import struct
-    from collections import Counter
     data, off = va_to_file(elf, BLOB_VA)
-    fwd = rev = 0
-    hist = Counter()
-    for i in range(0, BLOB_SIZE, 8):
-        wl = struct.unpack_from("<I", data, off + i)[0]
-        wu = struct.unpack_from("<I", data, off + i + 4)[0]
-        if wl == NOP_LOWER and wu == NOP_UPPER:
-            fwd += 1
-        if wl == NOP_UPPER and wu == NOP_LOWER:
-            rev += 1
-        hist[wl >> 25] += 1
-    after = struct.unpack_from("<II", data, off + BLOB_SIZE)[0:2]
-    return {"forward_nop_pairs": fwd, "reversed_nop_pairs": rev, "hist": hist,
-            "zero_after": after == (0, 0),
-            "bytes": BLOB_SIZE, "n_instr": BLOB_SIZE // 8}
+    pairs = list(struct.iter_unpack("<II", data[off:off + BLOB_SIZE]))
+    return {"forward_nop_pairs": pairs.count((NOP_LOWER, NOP_UPPER)),
+            "reversed_nop_pairs": pairs.count((NOP_UPPER, NOP_LOWER)),
+            "start_marker": pairs[0] == START_MARKER}
 
 
 def extract_blob(elf, out):
@@ -107,24 +84,30 @@ def load_table():
     raise SystemExit("vu1_microcode: the symbol table string is not in data/strings.json")
 
 
-def load_program_meta():
-    """{name: (flags, code)} from the second VU table: `NAME;flags;;code;;;;` records.
+def load_program_list():
+    """[(name, key, flags, shared)] from the program list: `name;key;list value;flags;;;;shared;` lines, '.' between them.
 
-    A different table from the entry/end one, in the same image region (0x48dd60): it carries the
-    per-program attribute words -- EXECUTE_PATH is `1073741824;;131077`, TRANS_MVPN is `264192;;65617`
-    -- i.e. what the engine knows about a program besides where it starts.  The meaning of the flag
-    bits is not recovered here; only the values are recorded.
+    `key` is the feature mask, the high half of `flags` the program's slot among those of its key, and `shared` the
+    program whose code it uses.  A program can have several lines.
     """
     path = os.path.join(ROOT, "data", "strings.json")
     for s in json.load(open(path))["strings"]:
         if s["value"].startswith("EXECUTE_PATH;1073741824"):
-            out = {}
+            out = []
             for rec in s["value"].split("."):
                 f = rec.split(";")
-                if len(f) >= 4 and f[0] and f[1].isdigit():
-                    out[f[0]] = (int(f[1]), int(f[3]) if f[3].isdigit() else None)
+                if len(f) == 8 and f[0]:
+                    out.append((f[0], int(f[1]), int(f[3]), f[7]))
             return int(s["address"], 16), out
-    return None, {}
+    raise SystemExit("vu1_microcode: the program list is not in data/strings.json")
+
+
+def feature_masks(lines):
+    """{name: (every key bit of its lines, None)}"""
+    out = {}
+    for name, key, _flags, _shared in lines:
+        out[name] = (out.get(name, (0, None))[0] | key, None)
+    return out
 
 
 def ranges(entries):
@@ -252,42 +235,144 @@ def family(name):
     return "OTHER"
 
 
+# What reading the microcode established. The counts come from a disassembly of the whole image that assembles back to
+# the same bytes; the addresses are the ones the renderer's uploads use.
+CONTENT = ["""## What the image holds
+
+| | |
+| --- | --- |
+| instruction pairs | 13,648 |
+| pairs that do nothing | 1,483 |
+| zero fill, which aligns programs to 16 bytes | 91 pairs |
+| code no entry reaches | 45 pairs, all in the `LIGHT_N` programs; some of it stands behind a branch that skips it |
+| data | none: the only constants are 277 numbers loaded into the `I` register |
+
+Every one of the 557 branches stays inside its own program, so a program can be loaded anywhere in VU1 memory. A program
+ends by jumping to the next address in the function table (`p2BuildFunctionTables`), which is how a draw's features are
+chained.
+
+## Variations of a few programs
+
+Most programs are variations of another. Compared by instruction names, 112 of the 175 ranges of code share at least
+70 % with an earlier one; that leaves 63 families, 28 of them with one program. Byte for byte, 55 % of the pairs lie in
+runs of eight or more that already stood earlier in the image. `CLIP_TRIANGLEFAN` and `CLIP_TRIANGLESTRIP` are the same
+throughout.
+
+The suffix `_MC_` names the material colour the vertex colour replaces (`p2SetLightingMode`): `A` ambient, `D` diffuse,
+`AD` both, `S` specular, `E` emission. The five `LIGHT_N_SPOTLIGHT_MC` programs differ in nothing else. Each reads the
+material's colours from the lighting block, and the replaced one from the vertex colours instead:
+
+| quadword of the lighting block | holds | read from the vertex by |
+| --- | --- | --- |
+| 2 | ambient | `_MC_A`, `_MC_AD` |
+| 3 | diffuse | `_MC_D`, `_MC_AD` |
+| 4 | specular, and the shininess | `_MC_S` |
+| 5 | emission | `_MC_E` |
+
+`p2UpdateLights` writes the block in that order, behind the light count (0) and the lighting colour (1).
+
+## VU1 data memory
+
+Addresses are in quadwords.
+
+| address | holds | written by |
+| --- | --- | --- |
+| `0x00` | model-view matrix, four rows | `p2SetMatrix`, slot 0 |
+| `0x04` | model-view times projection | `CALC_MVP` |
+| `0x0c` | projection matrix | `p2SetMatrix`, slot 3 |
+| `0x10`, `0x14` | the matrices of slots 4 and 5 | `p2SetMatrix` |
+| `0x18`, `0x19` | GIF tags | `p2SendGifTags` |
+| `0x1b` | the current colour | `p2SetColour` |
+| `0x1c` | x: half the sprite size | `p2SetSpriteHalfSize` |
+| `0x1d` | colour scale | `p2SetColorScaler` |
+| `0x1e` | component scales | `p2UploadComponentScales` |
+| `0x1f` | fog scale, offset and enable | `p2UploadFog` |
+| `0x20` | clip result (below) | the `TRANS` programs |
+| `0x21` | function table 1 | `p2SendRenderState` |
+| `0x27` | the lighting functions' table | `p2SendRenderState` |
+| `0x2b` | x: program to run ahead of the draw's | `p2CallDisplayList` |
+| `0x2c`, `0x2d` | viewport scale and offset | `p2UploadViewport` |
+| `0x4a` | positions, normals, colours, texture coordinates: offsets in a batch buffer | `p2SendVuBufferLayout` |
+| `0x4b` | x, y: blend weights and indices, offsets in a batch buffer; z, w: addresses of the lighting block and the blend matrices | `p2SendVuBufferLayout` |
+| `0x4c` | x: the output's offset; y, z: addresses of the two batch buffers | `p2SendVuBufferLayout` |
+| `0x4d` | x: the place in the function table, while a program needs its register | the programs |
+| `0x4e` | function table 0, twelve quadwords or more | `p2SendRenderState` |
+| behind it | the lighting block, the blend matrices, the two batch buffers | placed by `p2LayoutVuBuffers` |
+
+The first quadword of a batch buffer holds the vertex count (x) and the strip count (y). `EXECUTE_PATH` writes the
+addresses of the four main arrays into the second. The arrays start at quadword 18, one quadword a vertex.
+
+Three programs, one of each kind:
+
+* **`TRANS_MVP`** reads the positions, the colours and the matrix at `0x04`. It writes the clip-space positions over the
+  positions and sets each texture coordinate's z to 1/w and its w to 0; the colours go back unchanged. At `0x20` it leaves
+  the clip result: x is not zero when some vertex lies outside a plane, and y has a bit for each plane all vertices lie
+  outside of. It works on two vertices a turn. When the count is odd it computes one vertex too many and keeps its flags out of
+  x, but not out of y.
+* **`LIGHT_INFINITE_4`** reads the normals and the lighting block: quadwords 0 to 2 hold the x, y and z of the four lights'
+  directions, 6 to 9 their colours with the material's diffuse multiplied in, and 14 the ambient light and emission. The
+  colour it writes is `min(255, ambient + sum of max(0, normal . direction i) * colour i)`, as floats, with the alpha of the
+  first light's quadword. Four vertices are in its loop at once, so a batch of fewer still gets four colours.
+* **`BLEND_W4`** reads the positions, four weights and four matrix indices a vertex, and the blend matrices, four rows
+  each. It writes the sum of `weight k * (position * matrix k)` over the positions.
+
+## A slip in the program list
+
+Both lines of `MULTIPASS_SAVE_DRAWMULTIPLE_NORMAL` name `MULTIPASS_SHARED2` as the program whose code it uses. Its code is in
+`MULTIPASS_SHARED6`. `p2LoadVuProgram` would load `MULTIPASS_SHARED2`, 60 pairs, and place the program 190 pairs behind its
+start, where some other program or nothing is.
+
+The game never gets that far:
+
+* `p2BuildFunctionTables` picks the program to draw a list of triangle strips with multipass on, vertex colours in use,
+  and a stage beyond the first that takes its texture coordinates from the normals (sphere map or camera-space normal).
+* Multipass goes on only with more than one pass and the pixel pipeline mode `PSX2_MULTISTAGE`. In the engine only
+  `igMultiTextureShader` and `igPsx2EnvironmentMapShader` set both, and the attributes for them can come from a scene file.
+* No scene file on the disc (USA) names either shader, `igMultiPassStateAttr` or `igPixelPipelineModeAttr` in its class
+  directory, and no code creates the shaders. So no draw uses multipass, and none of the `MULTIPASS` programs runs.
+* The environment-map shader would not hit it either: it puts the sphere map in the first stage.
+"""]
+
+
 def build_rows():
     addr, entries = load_table()
-    meta_addr, meta = load_program_meta()
-    r = ranges(entries)
+    list_addr, lines = load_program_list()
+    of_name = {}
+    for line in lines:
+        of_name.setdefault(line[0], []).append(line)
     rows = []
-    for k, (s, e) in r.items():
-        rows.append((s, e, k, (e - s) if e is not None else None, meta.get(k)))
+    for k, (s, e) in ranges(entries).items():
+        rows.append((s, e, k, (e - s) if e is not None else None, of_name.get(k, [])))
     rows.sort(key=lambda t: (t[0], -(t[3] or 0)))
-    return addr, entries, rows, meta_addr, meta
+    return addr, entries, rows, list_addr, lines
+
+
+def code_ranges(rows):
+    """[(start, end, family)]: the programs' ranges, with those that nest or coincide counted once."""
+    out = []
+    for s, e, k, size, _lines in rows:
+        if size and not (out and s < out[-1][1]):
+            out.append((s, e, family(k)))
+    return out
 
 
 def report():
-    addr, entries, rows, meta_addr, meta = build_rows()
+    addr, entries, rows, list_addr, lines = build_rows()
     print("VU1 microcode symbol table: %s, %d tokens, %d entry / %d end"
           % (hex(addr), len(entries), sum(1 for k, _, _ in entries if k == "entry"),
              sum(1 for k, _, _ in entries if k == "end")))
     print("microcode image: %d bytes (vu1_end_UCODE_END)" % UCODE_BYTES)
-    print("program metadata: %s, %d record(s) with flags+code\n" % (hex(meta_addr) if meta_addr else "-", len(meta)))
+    print("program list: %s, %d lines, %d names\n" % (hex(list_addr), len(lines), len({ln[0] for ln in lines})))
     fam = {}
-    for s, e, k, size, _m in rows:
-        f = family(k)
-        a = fam.setdefault(f, [0, 0, 0])
-        a[0] += 1
-        a[1] += size or 0
-        a[2] = max(a[2], s + (size or 0))
-    print("%-16s %6s %10s %10s" % ("family", "progs", "bytes", "reaches offset"))
-    for f, (n, b, hi) in sorted(fam.items(), key=lambda kv: -kv[1][1]):
-        print("%-16s %6d %10d %10d" % (f, n, b, hi))
-    shared = {}
-    for s, e, k, size, _m in rows:
-        shared.setdefault(s, []).append(k)
-    dup = {s: v for s, v in shared.items() if len(v) > 1}
-    print("\n%d start offsets carry more than one name (aliases)" % len(dup))
-    for s in sorted(dup)[:6]:
-        print("  %6d: %s" % (s, ", ".join(dup[s])))
-    return addr, entries, rows, fam, dup, meta_addr, meta
+    for ln in {ln[0] for ln in lines}:
+        fam.setdefault(family(ln), [0, 0, 0])[0] += 1
+    for s, e, f in code_ranges(rows):
+        fam[f][1] += 1
+        fam[f][2] += e - s
+    print("%-16s %6s %6s %10s" % ("family", "names", "ranges", "bytes"))
+    for f, (n, r, b) in sorted(fam.items(), key=lambda kv: -kv[1][2]):
+        print("%-16s %6d %6d %10d" % (f, n, r, b))
+    return addr, rows, fam, list_addr, lines
 
 
 def main():
@@ -301,68 +386,54 @@ def main():
     ap.add_argument("--default-out", default="docs/engine/vu1-microcode.md")
     args = ap.parse_args()
 
-    addr, entries, rows, fam, dup, meta_addr, meta = report()
+    addr, rows, fam, list_addr, lines = report()
+    meta = feature_masks(lines)
 
     if args.extract:
         extract_blob(args.elf, args.extract)
     if os.path.exists(args.elf):
         b = verify_blob(args.elf)
-        print("blob 0x%08x + %d = 0x%08x: %d forward NOP pairs, %d reversed, zero-filled after: %s"
-              % (BLOB_VA, BLOB_SIZE, BLOB_VA + BLOB_SIZE, b["forward_nop_pairs"],
-                 b["reversed_nop_pairs"], b["zero_after"]))
+        print("image 0x%08x + %d = 0x%08x: start marker %s, %d NOP pairs, %d reversed"
+              % (BLOB_VA, BLOB_SIZE, BLOB_VA + BLOB_SIZE, "found" if b["start_marker"] else "MISSING",
+                 b["forward_nop_pairs"], b["reversed_nop_pairs"]))
     else:
-        print("blob: %s not present, not re-verified" % args.elf)
+        print("image: %s not present, not re-verified" % args.elf)
 
     out = []
     w = out.append
     w("# The VU1 renderer's microcode map\n")
     w("_Generated by `scripts/vu1_microcode.py` -- do not hand-edit._\n")
-    w("The VU1 assembler left its symbol table in the image: a `name;offset;...` string in rodata "
-      "at `0x%06x`, from `vu1_entry_UCODE_BEGIN;0` to `vu1_end_UCODE_END;%d`. It is "
-      "the complete map of the renderer's microcode -- **%d entry points** over a **%d-byte** ucode "
-      "image. The `p2` backend parses it once at runtime (`0x20d790`, splitting the string on `;` in "
-      "place; the token base is kept at `0x57c2b0`), because the engine selects a program *by name* "
-      "and jumps the VU1 to its offset. Many names share a start offset -- those are aliases, e.g. "
-      "`LIGHT_SHARED` is the same code as `LIGHT_N_DIFFUSE_AMBIENT_DIRECTIONAL` -- and the ranges "
-      "nest, the shared name being the outer envelope.\n"
-      % (addr, UCODE_BYTES, len(rows), UCODE_BYTES))
+    w("The renderer's VU1 programs are linked into the executable as one image of %s bytes. The VU assembler's symbol "
+      "table stands beside it: a `name;offset;...` string at `0x%06x`, from `vu1_entry_UCODE_BEGIN;0` to "
+      "`vu1_end_UCODE_END;%d`, with the entry and end of every program. `p2OpenVu1Symbols` splits it, and "
+      "`p2FindVu1Symbol` looks programs up in it by name while `p2ParseVuProgramList` reads the program list. Names can "
+      "share a start offset (`LIGHT_SHARED` is the code of `LIGHT_N_DIFFUSE_AMBIENT_DIRECTIONAL`), and ranges nest: "
+      "the shared name encloses the others.\n" % (format(UCODE_BYTES, ","), addr, UCODE_BYTES))
     w("## Where the bytes are\n")
-    w("The **microcode image is at `0x%08x`, %d bytes** (`0x%08x`..`0x%08x`), and it is verifiable "
-      "without a VU disassembler. Two independent methods agree on the start: the image is "
-      "**zero-filled from `0x%08x`** (so `start + 109184` is where the zeroes begin), and a "
-      "per-8-byte VU-plausibility scan over the surrounding rodata peaks exactly there. What makes "
-      "it microcode and not a coincidence is the content:\n\n"
-      "* **%d NOP pairs in `(lower, upper)` order and 0 reversed** -- the canonical pair is "
-      "`8000033c` (lower NOP) then `000002ff` (upper NOP);\n"
-      "* the lower-word opcode holds a real VU profile -- **%s**;\n"
-      "* the upper word's opcode form is the `0x40+` *upper-only* marker for %s of the instructions, "
-      "which is what a vector unit's code looks like;\n"
-      "* and the contrast test works: the same even/odd opcode asymmetry measure is **0.90 here "
-      "against 0.076 in known EE code**, so the metric is not flattering everything.\n\n"
-      "It sits immediately after **a run of EE-side vfunc stubs**: `0x542a48` holds the pointers "
-      "`0x466d00`, `0x466e00`, `0x466f80`, `0x4670b0`, `0x4670c0`, `0x4670d0`, `0x4670e0`, `0x4670f0`, "
-      "`0x467100`, `0x467110` -- `jr ra` stubs whose last one ends where the microcode begins. "
-      "**Whose table that is, is not established**: it is not an RTTI vtable in "
-      "`data/vtables.json`, no `[rtti, 0]` header appears within `0x200` bytes before it, and the "
-      "words just before the run are `igAdxAudio` vfunc values 16-19, so it may be a subclass's "
-      "vtable rather than the renderer's. Treat the adjacency as a layout fact, not an attribution. "
-      "Extract it with `scripts/vu1_microcode.py --elf <game.elf> --extract <out>` (the bytes are "
-      "game data and are never committed).\n"
-      % (BLOB_VA, BLOB_SIZE, BLOB_VA, BLOB_VA + BLOB_SIZE, BLOB_VA + BLOB_SIZE,
-         1483, "LQ 12.1 %, ILW 8.8 %, IADDIU 4.8 %, ISUBIU 2.2 %, IBGTZ 231, JR 203, "
-         "ISW 196, SQ 164, BAL 149, IBEQ 112, B 103, IBNE 98", "61 %"))
+    w("The image is `p2VuMicrocode`, `0x%08x` to `0x%08x`. `p2InitVuPrograms` passes its address to the symbol lookup, "
+      "which adds the table's offsets to it. The 96 bytes ahead of it, from `0x00467120`, are zeros that align it to "
+      "128 bytes. A pair is stored lower instruction first. The first two pairs belong to no program: a branch to "
+      "itself with the end bit, and one that loads a number nothing reads (`0x2ded`). `EXECUTE_PATH` follows at "
+      "offset 16.\n" % (BLOB_VA, BLOB_VA + BLOB_SIZE))
+    w("The PS2 releases for Europe and Japan hold the same image, symbol table and program list, byte for byte; the "
+      "image is at `0x00467e80` and `0x00468880` there. `scripts/vu1_microcode.py --elf <game.elf> --extract <out>` "
+      "writes the image out (it is game data and is never committed).\n")
+    out.extend(CONTENT)
     w("## By family\n")
-    w("| family | programs | bytes | reaches offset |")
+    w("A name can have several lines in the program list, and names can share code, so the bytes are counted by range: "
+      "programs that nest or coincide count once.\n")
+    w("| family | names in the list | ranges of code | bytes |")
     w("| --- | --- | --- | --- |")
-    for f, (n, b, hi) in sorted(fam.items(), key=lambda kv: -kv[1][1]):
-        w("| %s | %d | %d | %d |" % (f, n, b, hi))
+    for f, (n, r, b) in sorted(fam.items(), key=lambda kv: -kv[1][2]):
+        w("| %s | %d | %d | %d |" % (f, n, r, b))
+    w("| all | %d | %d | %d |" % tuple(sum(v[i] for v in fam.values()) for i in range(3)))
     w("")
     caps = cap_bits(meta)
     w("## The capability bits\n")
-    w("`flags` is a **bitmask, one bit per pipeline capability** (29 bits are used). Reading it is a "
-      "measurement, not a guess: for each bit, the programs that have it set are compared with the "
-      "programs whose *names* contain each pipeline token, and the best match is reported with its "
-      "precision and recall. A bit whose match is exact (`f1 1.00`) **is** that capability.\n")
+    w("A program's `key` is a **mask with one bit per feature** (%d bits are used); `p2FindVuProgramVariants` finds the "
+      "programs of a feature by it. For each bit, the programs that have it on any of their lines are compared with "
+      "the programs whose *names* contain each word, and the best match is given with its precision and recall. "
+      "Where a match is exact, the bit marks those programs and no others.\n" % len(caps))
     w("| bit | programs | best-matching token | precision | recall |")
     w("| --- | --- | --- | --- | --- |")
     for b, n, tok, prec, tot, _names in caps:
@@ -385,11 +456,9 @@ def main():
     conds = cap_conditions(meta)
     proven = sum(1 for _b, (c, _s) in conds.items() if c)
     w("## What each bit means\n")
-    w("Each bit's meaning is read off the *names*: a boolean condition over the words in the program "
-      "names (words present, words absent, combined with OR) that reproduces the bit's program set "
-      "**exactly, over all %d records**, so it is a proof, not a reading. **%d of %d bits** have "
-      "such a condition; the rest are combinations of capabilities rather than one feature, and for "
-      "those the exact program set is given.\n"
+    w("Each bit's program set is written as a condition on the words of the program names (words present, words "
+      "absent, combined with OR) that selects **exactly that set out of all %d names**. **%d of %d bits** have such a "
+      "condition; for the rest the set itself is given.\n"
       % (len(meta), proven, len(conds)))
     w("| bit | programs | meaning (proven by set equality) |")
     w("| --- | --- | --- |")
@@ -401,8 +470,7 @@ def main():
             names_txt = ", ".join("`%s`" % x for x in S)
             w("| `0x%08x` | %d | *(no condition; the set is)* %s |" % (bit, len(S), names_txt))
     w("")
-    w("For the four bits without a condition the set is still the answer, and reading it gives (the "
-      "sets above are the evidence; these lines are the reading):\n")
+    w("What the sets without a condition have in common:\n")
     for bit, note in sorted(UNPROVEN_NOTES.items(), reverse=True):
         c, S = conds.get(bit, (None, []))
         if c:
@@ -410,26 +478,24 @@ def main():
         w("* `0x%08x` (%d programs) -- %s" % (bit, len(S), note))
     w("")
     w("## Every program\n")
-    w("The same region holds a **second** VU table at `0x%08x` -- `NAME;flags;;code;;;;` records "
-      "(%d of them) -- so each program has attribute words as well as a location. **The metadata "
-      "covers exactly the programs, and not their aliases:** of the %d entry names, %d have a "
-      "record and the other %d are %d names containing `SHARED` plus `UCODE_BEGIN`, the "
-      "image-start marker. So `code >> 16` reads as a per-family counter (LIGHT 0..21, CALC 0..10, "
-      "BLEND 0..7, VIEWPORT 0..4, TEXGEN/PARTICLE/FOG 0..3), `code & 0xFFFF` is 1 in 171 of the 201 records "
-      "and odd in the rest (`0x31`, `0x11`, `0x5`, `0x131`, `0x51`, `0x41`), and `flags` decodes as the "
-      "capability bitmask in the next section.\n"
-      % (meta_addr or 0, len(meta), len(rows), len(meta),
-         len(rows) - len(meta), len(rows) - len(meta) - 1))
-    w("| start | end | bytes | name | flags | code | aliases at this start |")
+    named = len(rows) - 1
+    w("The program list at `0x%08x` has %d lines, `name;key;list value;flags;;;;shared;`, for %d names. Of the symbol "
+      "table's %d names besides `UCODE_BEGIN`, the other %d contain `SHARED` and stand for code that several programs "
+      "use. The high half of `flags` is the program's slot among those of its key, which the variant tables of "
+      "`src/engine/renderState.cpp` index; the low half holds `p2VuProgram`'s flags. A name with several lines is in "
+      "the slots of several features.\n"
+      % (list_addr, len(lines), len(meta), named, named - len(meta)))
+    w("| start | end | bytes | name | key | flags | other names at this start |")
     w("| --- | --- | --- | --- | --- | --- | --- |")
     shared = {}
-    for s, e, k, size, _m in rows:
+    for s, e, k, size, _lines in rows:
         shared.setdefault(s, []).append(k)
-    for s, e, k, size, m in rows:
+    for s, e, k, size, of_name in rows:
         al = [x for x in shared[s] if x != k]
         w("| %d | %s | %s | `%s` | %s | %s | %s |"
-          % (s, e if e is not None else "?", size if size is not None else "?",
-             "vu1_entry_" + k, m[0] if m else "", m[1] if m else "",
+          % (s, e if e is not None else "-", size if size is not None else "-",
+             "vu1_entry_" + k, "<br>".join("0x%x" % ln[1] for ln in of_name),
+             "<br>".join("0x%x" % ln[2] for ln in of_name),
              ", ".join("`%s`" % x for x in al) if al else ""))
     w("")
     text = "\n".join(out)

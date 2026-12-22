@@ -1,14 +1,8 @@
 #include "dw4/newlib/newlib_mprec.h"
+#include "dw4/newlib/newlib_dmath.h"
 
 double _strtod_r(struct _reent *, const char *, char **);
 typedef int __int32_t;
-typedef unsigned int __uint32_t;
-union __dmath
-{
-  __uint32_t i[2];
-  double d;
-};
-extern const union __dmath __infinity[];
 double strtod(const char *s00, char **se);
 
 double

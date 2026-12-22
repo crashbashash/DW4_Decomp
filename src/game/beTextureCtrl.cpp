@@ -13,7 +13,6 @@
 #include "dw4/support/emptyString.h"
 #include "dw4/support/list-services.h"
 
-extern "C" igMetaObject *beTextureCtrl_GetMeta(void);
 
 namespace Gap {
 namespace Bec {
@@ -78,9 +77,4 @@ void beTextureCtrl::updateRam(beBaseInfoRam *ram) {
     }
 }
 }
-}
-
-igMetaObject *beTextureCtrl_GetMeta(void)
-{
-    return Gap::Bec::beTextureCtrl::getClassMeta();
 }

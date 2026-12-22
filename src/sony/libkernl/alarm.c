@@ -25,7 +25,7 @@ static unsigned char eenull[EENULL_SIZE] = {
 
 /* the calls InitAlarm installs: Copy's kernel side, the patch's lookup as call 91, then the patch's own calls,
  * each at the address the patch's lookup gives */
-static SyscallEntry SysEntry_alarm[8] = {
+static SyscallEntry SysEntry[8] = {
     {0x5a, kCopy},
     {0x5b, ALARM_PATCH_ADDR},
     {0xfc, 0},
@@ -70,14 +70,14 @@ void InitAlarm(void)
 {
     unsigned int i;
     if (!(T3_MODE & T_MODE_CMPE)) {
-        setup(SysEntry_alarm[0].number, SysEntry_alarm[0].handler);
+        setup(SysEntry[0].number, SysEntry[0].handler);
         Copy(ALARM_PATCH_ADDR, srcfile, ALARM_PATCH_SIZE);
         Copy(EENULL_ADDR, eenull, EENULL_SIZE);
         FlushCache(0);
         FlushCache(2);
-        setup(SysEntry_alarm[1].number, SysEntry_alarm[1].handler);
+        setup(SysEntry[1].number, SysEntry[1].handler);
         for (i = 2; i < 8; i++) {
-            setup(SysEntry_alarm[i].number, GetEntryAddress(SysEntry_alarm[i].number));
+            setup(SysEntry[i].number, GetEntryAddress(SysEntry[i].number));
         }
     }
 }

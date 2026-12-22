@@ -1,8 +1,11 @@
 # Register allocation of the pinned MWCC: node ordering, receiver colour, and the tools
 
-Notes from matching the GAMERAM dispatcher ([result](../systems/combat-dispatcher.md)): how the allocator orders and colours its nodes, what decides the receiver's register, and the source forms that move a node. Tools: `tools/dispatcher/regalloc_trace.py`, `regalloc_sim.py`, `localize_slots.py`.
+How MWCC orders and colours its nodes, what decides a value's register, and the source forms that move one. It was worked out on the
+41,864-byte [combat dispatcher](../systems/combat-dispatcher.md) under the 3.0b38 build (`combat`); b52 follows the same rules, with its
+coalescing [below](#b52-coalescing-and-the-graph-edit-search). Tools: `tools/dispatcher/regalloc_trace.py`, `regalloc_sim.py`,
+`regalloc.py`.
 
-## The allocator (read from the pinned compiler, checked against the draft)
+## The allocator
 
 `Coloring.c` in the pinned combat `mwccps2.exe` (simplify at 0x4c3f30, select at 0x4c42a0), GPR class:
 
@@ -18,8 +21,7 @@ Notes from matching the GAMERAM dispatcher ([result](../systems/combat-dispatche
 * **Select** pops in reverse push order and gives each node the lowest free register number
   (`v0 < v1 < a0.. < t0.. < s0..s7 < t8 t9 < s8`).  The last node pushed is coloured first and gets `s0`.
 
-The complete push order of the 153 nodes that survive the first scans in the draft is reproduced (153/153) with exactly these
-rules, so the model is reliable for the part of the process that decides the receiver.
+These rules reproduce the compiler's push order exactly.
 
 **Read the right colouring pass.**  The compiler colours the function twice (the first pass spills 14 values, spill code is
 inserted, the second pass produces the emitted registers).  `regalloc_trace.py` follows every pass and reports the last big
@@ -57,7 +59,7 @@ Isolating one sub-command at a time (`--only-case N`; everything else emptied) i
 
 So the receiver is `s4` in every case where the region leaves no six-wide hot clique, and `s0` as soon as any one of 13/6/3/20
 does.  Retail is `s4` with all four present, hence in retail each of those four regions resolves with fewer / differently
-shaped surviving hot nodes than such a draft's.  This is the property to chase region by region.
+shaped surviving hot nodes than such a draft's.
 
 **How four survivors arise.**  Each rescan starts at the lowest id, which is the receiver.  In the last group (the hot
 FIGHTCALC 6 loop: index, player record, level, the exp chain, plus total/class/two GetInt values) the receiver is stuck
@@ -69,9 +71,8 @@ survivors are left (receiver `s2`); with both below `total` four survive and the
 
 **Ids follow declaration order.**  A function-level local gets its vreg id from its position in the declaration block
 (block-local declarations and later webs get larger ids); two assignments of the *same* variable that join into one web share
-one id.  Hence the two source forms that colour the receiver `s4` (exact-diff 2,717 -> 1,146, shape 71 -> 67): the old-exp /
-new-total chain of case 6 is one variable `temp_s0_9` (retail keeps both in `s0`; this also avoids a separate web), and
-`temp_v0_68` is declared right after it.
+one id.  Hence the two source forms that colour the receiver `s4`: the old-experience and new-total chain of command 6 is one
+variable (retail keeps both in `s0`), and the player record is declared right after it.
 
 Pointer-typed copies of call results take their id from their declaration position; integer copies take it from call order.
 
@@ -88,39 +89,27 @@ Things that were measured and did **not** help: relabelling the ids of the hot l
 their costs, adding edges between the pair webs, extra physical neighbours.  Raising the cost of the case-17 parent values by
 x10 also gives `s4` in the replay but corresponds to nothing in retail (those values are cold).
 
-Node names found in the FIGHTCALC 6 loop (ids of the draft before the two declaration forms above): index `var_s3_3` 723, record `temp_v0_68` 1416,
-level `var_s1_2` 701, class `temp_s6` 634, `temp_ret_360`/`361` 283/284, base `var_s0_12` 289, total `var_s5_5` 733, old exp
-`exp_before` 1428, new total `temp_s0_9` 593; the parent switch case 17 values (`temp_v0_17..23`) are 808, 810, 811, 103, 108,
-112, 116.
-
 ## Things that were tried and cannot work
 
 * Aliasing the receiver after the first call, through an inline accessor, a one-member holder, a member function with
   `#define arg0 this`, reassigning the parameter: the copy is coalesced and the surviving node is still id 32.
   Adding 3000 reads of the receiver, or a hot loop full of them, changes its cost only; it stays last.
-* Initialising any one of the 133 `var_*` locals at function entry: the receiver stays `s0` in all of them.
+* Initialising any one local at function entry: the receiver stays `s0`.
 
-## Measured improvements in other regions' lines
+## Shapes that changed a region
 
-1. **Parent switch, list search loops (retail 0x3fd7d0, 0x3fd870, 0x3fd920).**  The draft hoists two interior addresses
-   (`addiu s3,s1,8` and `addiu s2,s1,16`, ours 0xdc8) into saved registers; retail reloads `8(s3)`/`16(s3)`.  The cause is
-   untyped `*(int *)((char *)p + 8)` arithmetic on a `void *`: with a typed list pointer
-   (`struct DW4ListRec { char pad[8]; int count; int cap; void **data; };`, `temp_v0_24` declared `DW4ListRec *`,
-   `->count` / `->data[i]`) the two `addiu` disappear (shape 303 -> 301, body 41840 -> 41832 bytes; the loop then uses the same registers as retail apart from the v1/a2 swap).
-2. **FIGHTCALC 13, level table loop (retail 0x3ff488).**  Retail's `slt at,v0,s7 / bnez at` needs the test written
-   `var_s7_2 <= *var_v1_5` (level <= table[i]); the draft's `*p >= level` makes a virtual register of the compare (`slt v0,v0,s7`),
-   which also changes the loop-register choice (v1/a2 swap).
-3. **FIGHTCALC 7 (retail ~0x403110):** the draft hoists `addiu s3,s1,40` (an interior member address, ours 0x66fc) and keeps
-   it in a saved register; retail recomputes the address at each use.
-
+1. **Untyped offsets hoist an interior address.** `*(int *)((char *)p + 8)` on a `void *` keeps `addiu s3,s1,8` in a saved register; with a typed
+   list pointer (`list->count`, `list->data[i]`) the load reads `8(s3)` again, as retail does.
+2. **The side of a comparison.** Retail's `slt at,v0,s7 / bnez at` is `level <= table[i]`; `table[i] >= level` puts the comparison's result in a
+   register of its own (`slt v0,v0,s7`), which also moves the loop's registers.
 A caution for anyone using register-liveness on the asm: a MIPS branch delay slot executes on the taken path too.  A liveness
 pass that treats the slot as a plain fall-through instruction reports phantom uninitialised "live-in" variables (retail
-showed six; with the slot modelled correctly there are two, the cmd-5 value and the cmd-13 value, in both retail and the draft).
+showed six; with the slot modelled correctly there are two, the values of commands 5 and 13).
 
 ## Using the tracer
 
-    python3 tools/dispatcher/regalloc_trace.py tools/dispatcher/draft.cpp              # whole function
-    python3 tools/dispatcher/regalloc_trace.py tools/dispatcher/draft.cpp --only-case 13 --tail 9
+    python3 tools/dispatcher/regalloc_trace.py src/game/beNDMWGameRam.cpp              # whole function
+    python3 tools/dispatcher/regalloc_trace.py src/game/beNDMWGameRam.cpp --only-case 13 --tail 9
 
 It prints the receiver's colour and the last pushes (colouring order is the reverse).  A change to a region is an improvement
 towards retail when `--only-case <that region>` turns the receiver from `s0` to `s4` (a necessary, not a sufficient, condition:
@@ -139,8 +128,7 @@ tracer profile.
 tracer on any single function with the compiler and flags the build uses for it (its `units.tsv` profile; b52, the 3.0
 default compiler and the combat build have patch profiles), ties the differing registers of the emitted code to graph nodes,
 replays simplify/select, searches the id permutations that give retail's colours, and then searches single graph edits
-([below](#b52-coalescing-and-the-graph-edit-search)).  What the first sweep of near-miss functions showed (all verified byte
-for byte):
+([below](#b52-coalescing-and-the-graph-edit-search)).  What it showed on small functions:
 
 * Ids follow the order the IR builder creates values, and that order is **not** the order of the source text for a commutative
   expression: `a + b * 4` and `b * 4 + a` produce the same IR.  Splitting the expression into statements with separate locals
@@ -155,11 +143,11 @@ for byte):
 * `lw t9,N(..); jalr t9` is the form of a C++ virtual call; no id order produces `t9` for an ordinary call.
 * `lui rA / addiu rB,rA,lo` with a scratch `rA` is an address materialised as a literal or through a different expression, not a
   colouring difference.
-* Alternate compiler at `-O3,p`: a volatile struct member (or `*(volatile T *)&x->f`) forces its load at the statement position
+* 3.0b38 at `-O3,p`: a volatile struct member (or `*(volatile T *)&x->f`) forces its load at the statement position
   and cannot be forward-substituted, so the loaded value becomes a named virtual register with a low id. This reorders integer
   and float colouring and fixes swapped f-registers and operand order that no ordinary spelling changes. A function using it stays
   `unapproved` until the owner approves that use ([source approvals](source-approvals.md)). Float colouring is the tracer's class-1 pass.
-* Alternate compiler at `-O3,p`: accumulating a sum in place on the call-result web (`r = call << 18; r += prop->field; b = r;`)
+* 3.0b38 at `-O3,p`: accumulating a sum in place on the call-result web (`r = call << 18; r += prop->field; b = r;`)
   instead of `b = field + (call << 18)` keeps the first sum out of the saved register holding `b` across the second call, producing
   retail's `move s1,v0` in the `jal` delay slot and the trailing `nop`.
 
@@ -202,7 +190,7 @@ survivor (the copy then has to survive: on b52 only when the two overlap). Edits
 value's id among the parameters', come after the others of the same score: a parameter's id comes from its position. When
 no single edit is a full solution it tries pairs (`--edit-depth 1` turns that off); when no pair is either, it prints the
 best partial edits of each kind, the kind of the best one first. About 1,000 replays take a second for a 290-node graph
-(0x20bb20, below: some 10,000 single edits in 9 seconds).
+(some 10,000 single edits in 9 seconds for 0x20bb20).
 
 **Degree edits.** A node's colour can depend on how many neighbours it still has when simplify scans it, and a phantom
 neighbour (one that is never pushed) does not model a real value: a real one is pushed too, takes a register and blocks it
@@ -231,14 +219,7 @@ What it found:
   "each count's id below its list's" first (the count then drops its list to 24 before simplify reaches it, and the sorter
   is coloured before the lists); the other full edits move the parameter. Matched by writing each append out with the
   count declared ahead of the list; the list's own `append`, reached through a smart pointer, gives that order too.
-* 0x20bb20 (binds a texture chain to a program in `src/engine/p2texture.cpp`, NmGfxTex's best draft): `textures` (node 32,
-  a parameter) colours s4 and `program` (33) s3, retail the reverse. The last group of the pass is eleven values live
-  across the calls at its end; after the picks (34 49 35 70 48 66) every one of 32, 33, 36 (`uploadCount`), 37 (`count`)
-  and 39 (`bound`) has degree 24 and the rescan pushes them in id order, so 33 is coloured before 32. No id order of the
-  locals and no cost change of 32 or 33 flips them (only renumbering the parameter does). The best edit (144 of 146
-  constrained nodes; no edit fixes the other two, 44 and 174) is one more value live beside `program` and the rest of the
-  group but not `textures`, numbered between
-  `stage` (35) and `uploadCount` (36): it is pushed right after 33, takes s3, and 33 then gets s4 and 32 s3. The same value
-  beside 36, 37 or 39 works as well. Its s3 is the register `textures` gets too, which retail uses for nothing else, so
-  in retail it would add no register; which source value it is has not been found. Not matched.
-
+* 0x20bb20 (`p2BindTexture` in `src/engine/p2texture.cpp`): the first two parameters sit in exchanged saved registers. No id
+  order and no cost change flips them; the best edit is one more value live beside the second parameter, numbered just after
+  the parameters. That value is the first parameter's cast copy, a local declared first
+  ([the reverse case](understanding-shapes.md#declaration-order-and-evaluation-order)). Matched.

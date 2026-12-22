@@ -66,16 +66,13 @@ String get copies an indexed temporary, releases it and returns the borrowed
 token. String destruction tests the full string-header count, unlike the
 low-23-bit object rule; its free call carries both allocator and header address.
 
-## Remaining dependencies
+## Related
 
 List growth/append/reference-copy are described in [list services](list-services.md), pool
 and table bodies in [string services](string-pool.md) and matrix copying in
 [matrix primitives](matrix-primitives.md). Allocator failure/exception behavior remains
-unverified, and complete SD dispatch is not established by this block.
-
-Both C++ wrappers require the original frame-preserving language mode.
+unverified.
 
 The material update at `0x38b1f0` reads player results through this block (`0x38f320`, `0x38f5a0`,
 `0x38f630`). The [Lua dependency inventory](lua-dependencies.md)
-retains the wider receiver/virtual/update frontiers; this module does not close
-the full Lua-dependent engine recovery goal.
+lists what else the Lua API reaches.

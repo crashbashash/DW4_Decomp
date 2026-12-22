@@ -98,11 +98,11 @@ int igStringMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, ig
         if (remaining != 0) {
             *string = raw->text;
         } else {
-            char *copy = (char *)temporaryPool((void *)this)->Allocate(size + 1);
+            char *copy = (char *)temporaryPool((void *)this)->malloc(size + 1);
             memcpy(copy, raw->text, size);
             copy[size] = 0;
             *string = copy;
-            temporaryPool((void *)this)->Free(copy);
+            temporaryPool((void *)this)->free(copy);
         }
         consumed += size;
     } else {
@@ -566,19 +566,7 @@ void igStringObj_Split(igStringObj *src, long long delim, igTDataList<char *> *l
         }
         char *p = buf;
         while (p < buf + src->_length) {
-            void *s;
-            if (p == 0) s = 0;
-            else {
-                if (g_stringPool == 0) {
-                    int v = ((int)StringPool_Allocate(0x10));
-                    if (v != 0) v = ((int)StringPool_Construct((StringPool *)v));
-                    g_stringPool = (StringPool *)v;
-                }
-                s = ((void *)StringPool_Intern((StringPool *)g_stringPool, (const char *)p));
-            }
-            void *sp = s;
-            StringList_AppendRetained((igStringRefList *)list, (char *const *)&sp);
-            releaseString((const char *)sp);
+            ((Gap::Core::igStringRefList *)list)->append(p);
             p += strlen(p) + 1;
         }
         Memory_FreeBuffer(buf);

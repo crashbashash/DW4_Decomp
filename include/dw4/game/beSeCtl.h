@@ -8,9 +8,7 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beSeCtl *beSeCtl_CreateInstance(int allocator);
 
-extern struct igMetaObject *g_beSeCtl_metaObject;
 
 #ifdef __cplusplus
 }

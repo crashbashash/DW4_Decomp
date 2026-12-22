@@ -73,7 +73,8 @@ void igSorter::sequentialStateReduce(igRenderPackageList *plist, igIntList *plis
             result->setCount(resultCount + attrCount + previousCount);
             igAttr **resultData = (igAttr **)result->_contents->getArray();
             _curList->setCount(attrCount);
-            /* matching construct: v.py — the handles set before the const attribute array give the two their spill slots */
+            /* matching construct: the attribute array is const itself; as a plain pointer, in either order, it swaps spill
+             * slots with the handles */
             int *handles = (int *)_curList->getArray();
             igAttr *const *const attrs = stateAttrs->getArray();
             for (int j = 0; j < attrCount; j++) {
@@ -151,8 +152,9 @@ void igSorter::internalQuickSortCompareCachedValue(int left, int right)
         int j = right;
         int i = left;
         int middle = (left + right) / 2;
-        /* matching construct: variant sweep — the first test held as a bool; retail computes the value of this compare
-         * only (sltu, xori) and branches directly on the others */
+        /* matching construct: the first test held as a bool; retail computes the value of this compare only (sltu, xori) and
+         * branches directly on the others. The kit's igTDataList quicksort, with this test as the other two, is 4 bytes
+         * longer */
         bool inOrder = !(opaqueSortKey(this, left) > opaqueSortKey(this, middle));
         if (!inOrder) {
             _opaquePackageIndices->swap(left, middle);
@@ -542,7 +544,7 @@ void igSorter::addGeometry(igGeometry *geom, igAttrStackManager *amgr) {
             center = g_vec3Zero;
         }
         if (modelView != 0) {
-            Vec3f_TransformProjective(view.vec, center.vec, (const float *)&modelView->_m);
+            view.transformPoint(center, modelView->_m);
         } else {
             view = center;
         }

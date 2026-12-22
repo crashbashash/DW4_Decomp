@@ -8,9 +8,6 @@
 #include <stdlib.h>
 
 
-extern char mpv_tag_idcprec[];  /* "IDCPREC" */
-extern char mpv_tag_stccode[];  /* "STCCODE" */
-
 void MPV_SetUsrSj(MpvHn *mpv, int index, SfdSj *sj, M2vUsrDatFn fn, void *obj) {
     M2vUsrSj *ent = &mpv->bufEnt[index];
 
@@ -411,9 +408,9 @@ int mpv_ScanUsrTags(MpvHn *mpv, char *buf, int size) {
     for (i = 0; i < n; ) {
         p = base + i;
         i++;
-        if (strncmp(p, mpv_tag_idcprec, 7) == 0)
+        if (strncmp(p, "IDCPREC", 7) == 0)
             mpv->idcPrec = atoi(p + 16) != 0 ? 3 : 0;
-        if (strncmp(p, mpv_tag_stccode, 7) == 0) {
+        if (strncmp(p, "STCCODE", 7) == 0) {
             mpv->stc[0] = atoi(p + 16);
             mpv->stc[1] = atoi(p + 24);
             mpv->stc[2] = atoi(p + 32);

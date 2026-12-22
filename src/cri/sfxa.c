@@ -16,7 +16,7 @@ typedef struct SfxaLineWalk {
     int pitch;
 } SfxaLineWalk;
 
-extern SfxaLib sfxa_lib;
+static SfxaLib sfxa_lib = {0};
 
 SfxaHn *sfxalp_SearchFreeHn(void);
 void sfxalp_InitHn(SfxaHn *hn);
@@ -63,7 +63,6 @@ SfxaHn *sfxalp_SearchFreeHn(void) {
 }
 
 void sfxalp_InitHn(SfxaHn *hn) {
-    /* matching construct: manual — taking the byte pointer first gives retail's v1/v0 order */
     unsigned char *alpha = hn->alpha;
     SfxaPrm *prm = &hn->prm;
 

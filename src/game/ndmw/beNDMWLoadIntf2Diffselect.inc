@@ -46,7 +46,7 @@ void beNDMWLoadIntf2Diffselect::arkRegister()
 
 CallbackArray *beNDMWLoadIntf2Diffselect::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { bePadManager_EnsureRegistered, Gap::Bec::beNDMWLoadIntf2ComMdlCtrl::arkRegister, Gap::Bec::beNDMWLoadIntf2TextOrder::arkRegister, Gap::Bec::beNDMWLoadCtrl2CommonIntf::arkRegister, Gap::Bec::beNDMWLoadIntf2MesWin::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::bePadManager::arkRegister, Gap::Bec::beNDMWLoadIntf2ComMdlCtrl::arkRegister, Gap::Bec::beNDMWLoadIntf2TextOrder::arkRegister, Gap::Bec::beNDMWLoadCtrl2CommonIntf::arkRegister, Gap::Bec::beNDMWLoadIntf2MesWin::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -85,7 +85,7 @@ void beNDMWLoadIntf2Diffselect::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        metaField->_metaObject = (int)bePadManager_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::bePadManager::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {

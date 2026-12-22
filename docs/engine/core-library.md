@@ -182,12 +182,7 @@ warnings and errors (to `g_reportOutputFile` when set); `igErrorHandler` is the 
   (`0x3236a0`), which matches on PS2 only with a variable its GameCube sibling reuses. The semaphore functions'
   `sltu; xori; xori; andi 0xff` is solved: a `volatile` asm statement reads the interrupt status, and its block
   skips the peephole pass that normally folds the pair (approval `#psx2-semaphore-interrupt-status`).
-- **Functions without source.** One function in the range has no definition in `src/` and links from the retail
-  image:
-  - `igPsx2Thread_ThreadEntry` (`0x32f7f0`): the entry `igPsx2Thread_Start` gives the kernel; calls the thread
-    function with its argument, stores the result and finishes the thread through the thread manager. Retail
-    zero-extends the incoming argument from 64 bits (`dsll32`/`dsrl32`) before using it as the thread object;
-    no matched function has that entry shape (a parameter widened into a saved register straight after the
-    saves). Declaring the parameter as a 64-bit integer (`unsigned long long` or `long long`) and casting it to the
-    thread pointer, directly or through `unsigned int`, gives retail's instructions but one: `dsra32` where
-    retail has `dsrl32` (b52, the unit's profile). A 32-bit parameter widened in the body adds code at entry.
+- **The thread entry's argument.** `igPsx2Thread_ThreadEntry` (`0x32f7f0`), which `igPsx2Thread_Start` gives the kernel,
+  runs the thread's function and retires the thread. Retail widens the incoming argument from 32 to 64 bits
+  (`dsll32`/`dsrl32`) and uses it as the thread object without narrowing it. The only form found that does so passes
+  the 64-bit value through a call without a prototype; the original's is not known.

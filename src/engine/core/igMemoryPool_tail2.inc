@@ -20,8 +20,8 @@ void igMemoryPool_PrintStatistics(igMemoryPool *self, char *title) {
     netAllocated = self->_localNetAllocated;
     freed = self->_localFreed;
     allocated = self->_localAllocated;
-    arenaSize = (int)pool->GetSize();
-    igReport_Printf("    Total allocated:                      %u\n    Total freed:                          %u\n    Net allocated:                        %u\n    Net allocated high:                   %u\n    Total allocated with overhead:        %u\n    Total freed with overhead:            %u\n    Net allocated with overhead:          %u\n    Net allocated high with overhead:     %u\n    Total allocation count:               %u\n    Total free count:                     %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\n    Total pool arena size:                %u\n    Max size limit:                       %u\n", (int)allocated, (int)freed, (int)netAllocated, (int)netAllocatedHigh, (long long)(int)allocatedWithOverhead, (long long)(int)freedWithOverhead, (long long)(int)netWithOverhead, (long long)(int)netWithOverheadHigh, (long long)(int)allocationCount, (long long)(int)freeCount, (long long)(int)netCount, (long long)(int)netCountHigh, (long long)arenaSize, (long long)(int)pool->GetMaxSize());
+    arenaSize = (int)pool->getPoolSize();
+    igReport_Printf("    Total allocated:                      %u\n    Total freed:                          %u\n    Net allocated:                        %u\n    Net allocated high:                   %u\n    Total allocated with overhead:        %u\n    Total freed with overhead:            %u\n    Net allocated with overhead:          %u\n    Net allocated high with overhead:     %u\n    Total allocation count:               %u\n    Total free count:                     %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\n    Total pool arena size:                %u\n    Max size limit:                       %u\n", (int)allocated, (int)freed, (int)netAllocated, (int)netAllocatedHigh, (long long)(int)allocatedWithOverhead, (long long)(int)freedWithOverhead, (long long)(int)netWithOverhead, (long long)(int)netWithOverheadHigh, (long long)(int)allocationCount, (long long)(int)freeCount, (long long)(int)netCount, (long long)(int)netCountHigh, (long long)arenaSize, (long long)(int)pool->getMaxSize());
     igReport_Flush();
 }
 
@@ -62,18 +62,18 @@ bool igMemoryPool_TrimAllPools(int unused, int flags) {
     igMemoryPoolView *primary;
     bool trimmed;
     trimmed = false;
-    i = g_secondaryAllocatorList->count - 1;
+    i = g_secondaryAllocatorList->getCount() - 1;
     while (i >= 0) {
-        secondary = g_secondaryAllocatorList->data[i];
-        if (secondary != 0 && secondary->IsActive() != 0 && secondary->Trim(flags) != 0) {
+        secondary = g_secondaryAllocatorList->get(i);
+        if (secondary != 0 && secondary->isActive() != 0 && secondary->trim(flags) != 0) {
             trimmed = true;
         }
         i--;
     }
-    j = g_primaryAllocatorList->count - 1;
+    j = g_primaryAllocatorList->getCount() - 1;
     while (j >= 0) {
-        primary = g_primaryAllocatorList->data[j];
-        if (primary != 0 && primary->IsActive() != 0 && primary->Trim(flags) != 0) {
+        primary = g_primaryAllocatorList->get(j);
+        if (primary != 0 && primary->isActive() != 0 && primary->trim(flags) != 0) {
             trimmed = true;
         }
         j--;
@@ -83,13 +83,13 @@ bool igMemoryPool_TrimAllPools(int unused, int flags) {
 
 void *igMemoryPool_AllocateFromSystem(igMemoryPoolView *self, unsigned int size)
 {
-    return self->Allocate(size);
+    return self->malloc(size);
 }
 
 int igMemoryPool_StrDup(void **pool, int string) {
     int copy;
 
-    copy = (int)((igMemoryPoolView *)pool)->Allocate(strlen((const char *)string) + 1);
+    copy = (int)((igMemoryPoolView *)pool)->malloc(strlen((const char *)string) + 1);
     strcpy((char *)copy, (const char *)string);
     return copy;
 }
@@ -97,7 +97,7 @@ int igMemoryPool_StrDup(void **pool, int string) {
 int igMemoryPool_StrDupAligned(void **pool, int string, unsigned short alignment) {
     int copy;
 
-    copy = (int)((igMemoryPoolView *)pool)->AllocateAligned(strlen((const char *)string) + 1, alignment);
+    copy = (int)((igMemoryPoolView *)pool)->mallocAligned(strlen((const char *)string) + 1, alignment);
     strcpy((char *)copy, (const char *)string);
     return copy;
 }
@@ -120,7 +120,7 @@ void igMemoryPool_TrackEvent(void **pool, int record, int scope, int depth) {
     void **tracker;
 
     if ((scope == 0) || (scope & g_memoryEventScopeFlags)) {
-        tracker = (void **)(((igMemoryPoolView *)(pool))->GetEventTracker());
+        tracker = (void **)(((igMemoryPoolView *)(pool))->getEventTracker());
         if (tracker != 0) {
             ((igEventTrackerView *)tracker)->AddEvent((EventRecord *)record, depth + 1);
         }
@@ -130,11 +130,11 @@ void igMemoryPool_TrackEvent(void **pool, int record, int scope, int depth) {
 int igMemoryPool_AllocateElementTracked(igMemoryPoolView *pool, int filter, int tag, int info0, int info1, int info2, int depth) {
     EventRecord record;
     int size;
-    void *block = pool->AllocateElement();
+    void *block = pool->allocElement();
     if (block != 0) {
         size = Memory_GetBufferSize(block);
-        igEventTracker_InitMemoryEvent(&record, 1, (void *)block, size, (unsigned short)pool->GetAlignment(), tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
-        pool->TrackEvent(&record, filter, depth + 1);
+        igEventTracker_InitMemoryEvent(&record, 1, (void *)block, size, (unsigned short)pool->getAlignment(), tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
+        pool->igRecordEvent(&record, filter, depth + 1);
         igEventTracker_DestructEvent(&record, -1);
     }
     return (int)block;
@@ -142,10 +142,10 @@ int igMemoryPool_AllocateElementTracked(igMemoryPoolView *pool, int filter, int 
 
 int igMemoryPool_AllocateTracked(igMemoryPoolView *pool, unsigned int size, int filter, int tag, int info0, int info1, int info2, int depth) {
     EventRecord record;
-    void *block = pool->Allocate(size);
+    void *block = pool->malloc(size);
     if (block != 0) {
-        igEventTracker_InitMemoryEvent(&record, 1, (void *)block, size, (unsigned short)pool->GetAlignment(), tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
-        pool->TrackEvent(&record, filter, depth + 1);
+        igEventTracker_InitMemoryEvent(&record, 1, (void *)block, size, (unsigned short)pool->getAlignment(), tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
+        pool->igRecordEvent(&record, filter, depth + 1);
         igEventTracker_DestructEvent(&record, -1);
     }
     return (int)block;
@@ -153,10 +153,10 @@ int igMemoryPool_AllocateTracked(igMemoryPoolView *pool, unsigned int size, int 
 
 int igMemoryPool_AllocateAlignedTracked(igMemoryPoolView *pool, unsigned int size, unsigned short alignment, int filter, int tag, int info0, int info1, int info2, int depth) {
     EventRecord record;
-    void *block = pool->AllocateAligned(size, alignment);
+    void *block = pool->mallocAligned(size, alignment);
     if (block != 0) {
         igEventTracker_InitMemoryEvent(&record, 1, (void *)block, size, alignment, tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
-        pool->TrackEvent(&record, filter, depth + 1);
+        pool->igRecordEvent(&record, filter, depth + 1);
         igEventTracker_DestructEvent(&record, -1);
     }
     return (int)block;
@@ -164,10 +164,10 @@ int igMemoryPool_AllocateAlignedTracked(igMemoryPoolView *pool, unsigned int siz
 
 int igMemoryPool_CallocateTracked(igMemoryPoolView *pool, int count, int size, int filter, int tag, int info0, int info1, int info2, int depth) {
     EventRecord record;
-    void *block = pool->Callocate(count, size);
+    void *block = pool->calloc(count, size);
     if (block != 0) {
-        igEventTracker_InitMemoryEvent(&record, 1, (void *)block, count * size, (unsigned short)pool->GetAlignment(), tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
-        pool->TrackEvent(&record, filter, depth + 1);
+        igEventTracker_InitMemoryEvent(&record, 1, (void *)block, count * size, (unsigned short)pool->getAlignment(), tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
+        pool->igRecordEvent(&record, filter, depth + 1);
         igEventTracker_DestructEvent(&record, -1);
     }
     return (int)block;
@@ -175,10 +175,10 @@ int igMemoryPool_CallocateTracked(igMemoryPoolView *pool, int count, int size, i
 
 int igMemoryPool_CallocateAlignedTracked(igMemoryPoolView *pool, int count, int size, unsigned short alignment, int filter, int tag, int info0, int info1, int info2, int depth) {
     EventRecord record;
-    void *block = pool->CallocateAligned(count, size, alignment);
+    void *block = pool->callocAligned(count, size, alignment);
     if (block != 0) {
         igEventTracker_InitMemoryEvent(&record, 1, (void *)block, count * size, alignment, tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
-        pool->TrackEvent(&record, filter, depth + 1);
+        pool->igRecordEvent(&record, filter, depth + 1);
         igEventTracker_DestructEvent(&record, -1);
     }
     return (int)block;
@@ -195,16 +195,16 @@ int igMemoryPool_ReallocateTracked(igMemoryPoolView *pool, int block, int newSiz
 
     if (block != 0) {
         oldSize = ((int)Memory_GetBufferSize((void *)block));
-        igEventTracker_InitMemoryEvent(freeRecord, 3, (void *)block, oldSize, pool->GetAlignment(), tag, 0, 0, info0, info1, info2, ((MemoryContext *)((void *)Memory_GetCurrentContextAlias()))->GetPoolName(pool));
-        pool->TrackEvent(freeRecord, filter, depth + 1);
+        igEventTracker_InitMemoryEvent(freeRecord, 3, (void *)block, oldSize, pool->getAlignment(), tag, 0, 0, info0, info1, info2, ((MemoryContext *)((void *)Memory_GetCurrentContextAlias()))->GetPoolName(pool));
+        pool->igRecordEvent(freeRecord, filter, depth + 1);
         igEventTracker_DestructEvent(freeRecord, -1);
     }
-    block = (int)pool->Reallocate((void *)block, newSize);
+    block = (int)pool->realloc((void *)block, newSize);
     if (block != 0) {
-        flags2 = pool->GetAlignment() & 0xFFFF;
+        flags2 = pool->getAlignment() & 0xFFFF;
         ctx2 = (MemoryContext *)(((void *)Memory_GetCurrentContextAlias()));
         igEventTracker_InitMemoryEvent(allocRecord, 1, (void *)block, newSize, flags2, tag, 0, 0, info0, info1, info2, ctx2->GetPoolName(pool));
-        pool->TrackEvent(allocRecord, filter, depth + 1);
+        pool->igRecordEvent(allocRecord, filter, depth + 1);
         igEventTracker_DestructEvent(allocRecord, -1);
     }
     return block;
@@ -215,13 +215,13 @@ int igMemoryPool_ReallocateAlignedTracked(igMemoryPoolView *pool, void *block, u
     EventRecord record;
     if (block != 0) {
         igEventTracker_InitMemoryEvent(&freed, 3, block, Memory_GetBufferSize(block), 0, tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
-        pool->TrackEvent(&freed, filter, depth + 1);
+        pool->igRecordEvent(&freed, filter, depth + 1);
         igEventTracker_DestructEvent(&freed, -1);
     }
-    block = pool->ReallocateAligned(block, size, alignment);
+    block = pool->reallocAligned(block, size, alignment);
     if (block != 0) {
         igEventTracker_InitMemoryEvent(&record, 1, (void *)block, size, alignment, tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
-        pool->TrackEvent(&record, filter, depth + 1);
+        pool->igRecordEvent(&record, filter, depth + 1);
         igEventTracker_DestructEvent(&record, -1);
     }
     return (int)block;
@@ -232,12 +232,12 @@ int igMemoryPool_StrDupTracked(igMemoryPoolView *pool, const char *string, int f
     void *copy;
     int size;
     int alignment;
-    copy = (void *)pool->StrDup((void *)string);
+    copy = (void *)pool->strdup((void *)string);
     if (copy != 0) {
         size = strlen(string) + 1;
-        alignment = pool->GetAlignment() & 0xFFFF;
+        alignment = pool->getAlignment() & 0xFFFF;
         igEventTracker_InitMemoryEvent(&record, 1, (void *)copy, size, alignment, tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
-        pool->TrackEvent(&record, filter, depth + 1);
+        pool->igRecordEvent(&record, filter, depth + 1);
         igEventTracker_DestructEvent(&record, -1);
     }
     return (int)copy;
@@ -247,11 +247,11 @@ int igMemoryPool_StrDupAlignedTracked(igMemoryPoolView *pool, const char *string
     EventRecord record;
     void *copy;
     int size;
-    copy = pool->StrDupAligned(string, alignment);
+    copy = pool->strdupAligned(string, alignment);
     if (copy != 0) {
         size = strlen(string) + 1;
         igEventTracker_InitMemoryEvent(&record, 1, (void *)copy, size, alignment, tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
-        pool->TrackEvent(&record, filter, depth + 1);
+        pool->igRecordEvent(&record, filter, depth + 1);
         igEventTracker_DestructEvent(&record, -1);
     }
     return (int)copy;
@@ -265,17 +265,17 @@ void igMemoryPool_GangAllocTracked(igResult *result, igMemoryPoolView *pool, int
     unsigned int i;
     MemoryContext *ctx;
 
-    igResult res = pool->GangAlloc(count, (unsigned int *)sizes, (void **)blocks);
+    igResult res = pool->gangAlloc(count, (unsigned int *)sizes, (void **)blocks);
     if ((count != 0) && (sizes != 0) && (blocks != 0) && (res.v == g_resultSuccess.v)) {
         first = *blocks;
         total = 0;
         for (i = 0; i < (unsigned int) (count & 0xFFFF); i++) {
             total += sizes[i];
         }
-        flags = pool->GetAlignment() & 0xFFFF;
+        flags = pool->getAlignment() & 0xFFFF;
         ctx = (MemoryContext *)(((void *)Memory_GetCurrentContextAlias()));
         igEventTracker_InitMemoryEvent(record, 1, (void *)first, total, flags, tag, 0, 0, info0, info1, info2, ctx->GetPoolName(pool));
-        pool->TrackEvent(record, filter, depth + 1);
+        pool->igRecordEvent(record, filter, depth + 1);
         igEventTracker_DestructEvent(record, -1);
     }
     *result = res;
@@ -288,7 +288,7 @@ void igMemoryPool_GangAllocAlignedTracked(igResult *result, igMemoryPoolView *po
     unsigned int i;
     MemoryContext *ctx;
 
-    igResult res = pool->GangAllocAligned(count, (unsigned int *)sizes, (void **)blocks, (unsigned short *)alignments);
+    igResult res = pool->gangAllocAligned(count, (unsigned int *)sizes, (void **)blocks, (unsigned short *)alignments);
     if ((count != 0) && (sizes != 0) && (blocks != 0) && (res.v == g_resultSuccess.v)) {
         first = *blocks;
         total = 0;
@@ -297,7 +297,7 @@ void igMemoryPool_GangAllocAlignedTracked(igResult *result, igMemoryPoolView *po
         }
         ctx = (MemoryContext *)(((void *)Memory_GetCurrentContextAlias()));
         igEventTracker_InitMemoryEvent(record, 1, (void *)first, total, 0, tag, 0, 0, info0, info1, info2, ctx->GetPoolName(pool));
-        pool->TrackEvent(record, filter, depth + 1);
+        pool->igRecordEvent(record, filter, depth + 1);
         igEventTracker_DestructEvent(record, -1);
     }
     *result = res;
@@ -310,7 +310,7 @@ void igMemoryPool_GangFreeTracked(void **pool, unsigned int count, int *blocks, 
     unsigned int i;
     void **ctx;
 
-    ((igMemoryPoolView *)pool)->GangFree(count, (void **)blocks);
+    ((igMemoryPoolView *)pool)->gangFree(count, (void **)blocks);
     if ((count != 0) && (blocks != 0)) {
         total = 0;
         first = *blocks;
@@ -321,17 +321,17 @@ void igMemoryPool_GangFreeTracked(void **pool, unsigned int count, int *blocks, 
         }
         ctx = (void **)(((void **)Memory_GetCurrentContextAlias()));
         igEventTracker_InitMemoryEvent(record, 3, (void *)first, total, 0, tag, 0, 0, info0, info1, info2, ((MemoryContext *)(ctx))->GetPoolName(pool));
-        ((igMemoryPoolView *)(pool))->TrackEvent(record, (int)(filter), (int)(depth + 1));
+        ((igMemoryPoolView *)(pool))->igRecordEvent(record, (int)(filter), (int)(depth + 1));
         igEventTracker_DestructEvent(record, -1);
     }
 }
 
 int igMemoryPool_AllocateFromSystemTracked(igMemoryPoolView *pool, int size, int filter, int tag, int info0, int info1, int info2, int depth) {
     EventRecord record;
-    void *block = (void *)pool->AllocateFromSystem(size);
+    void *block = (void *)pool->selfContiguousMalloc(size);
     if (block != 0) {
-        igEventTracker_InitMemoryEvent(&record, 1, (void *)block, size, (unsigned short)pool->GetAlignment(), tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
-        pool->TrackEvent(&record, filter, depth + 1);
+        igEventTracker_InitMemoryEvent(&record, 1, (void *)block, size, (unsigned short)pool->getAlignment(), tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
+        pool->igRecordEvent(&record, filter, depth + 1);
         igEventTracker_DestructEvent(&record, -1);
     }
     return (int)block;
@@ -341,46 +341,35 @@ void igMemoryPool_FreeTracked(igMemoryPoolView *pool, void *block, int filter, i
     EventRecord record;
     if (block != 0) {
         igEventTracker_InitMemoryEvent(&record, 3, (void *)block, 0, 0, tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
-        pool->TrackEvent(&record, filter, depth + 1);
+        pool->igRecordEvent(&record, filter, depth + 1);
         igEventTracker_DestructEvent(&record, -1);
     }
-    pool->Free(block);
+    pool->free(block);
 }
 
 void igMemoryPool_FreeFromSystemTracked(igMemoryPoolView *pool, void *block, int filter, int tag, int info0, int info1, int info2, int depth) {
     EventRecord record;
     if (block != 0) {
         igEventTracker_InitMemoryEvent(&record, 3, (void *)block, 0, 0, tag, 0, 0, info0, info1, info2, ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(pool));
-        pool->TrackEvent(&record, filter, depth + 1);
+        pool->igRecordEvent(&record, filter, depth + 1);
         igEventTracker_DestructEvent(&record, -1);
     }
-    pool->Free(block);
+    pool->free(block);
 }
 
 void Memory_InitializeAllocatorRegistries(igObject *rootAllocator) {
-    int secondaryList;
-    int primaryList;
-
-    primaryList = ((int)igMemoryPoolInfoList_Allocate(0xC));
-    if (primaryList != 0) {
-        primaryList = ((int)igMemoryPoolInfoList_Init((AllocatorRegistry *)primaryList));
-    }
-    (*(int *)&g_primaryAllocatorList) = primaryList;
-    igMemoryPoolInfoList_Append((AllocatorRegistry *)primaryList, (igMemoryPoolView *)rootAllocator);
+    g_primaryAllocatorList = new Gap::Core::igInternalMemoryPoolList;
+    g_primaryAllocatorList->append((igMemoryPoolView *)rootAllocator);
     ((char *)&rootAllocator->_refCount)[3] = 0;
-    secondaryList = ((int)igMemoryPoolInfoList_Allocate(0xC));
-    if (secondaryList != 0) {
-        secondaryList = ((int)igMemoryPoolInfoList_Init((AllocatorRegistry *)secondaryList));
-    }
-    (*(int *)&g_secondaryAllocatorList) = secondaryList;
+    g_secondaryAllocatorList = new Gap::Core::igInternalMemoryPoolList;
 }
 
 void Memory_ShutdownAllocatorRegistries(void **rootAllocator) {
-    igMemoryPoolInfoList_Release(g_primaryAllocatorList, 1);
-    igMemoryPoolInfoList_Release(g_secondaryAllocatorList, 1);
-    (*(int *)&g_primaryAllocatorList) = 0;
-    (*(int *)&g_secondaryAllocatorList) = 0;
-    ((igMemoryPoolView *)(rootAllocator))->Shutdown();
+    delete g_primaryAllocatorList;
+    delete g_secondaryAllocatorList;
+    g_primaryAllocatorList = 0;
+    g_secondaryAllocatorList = 0;
+    ((igMemoryPoolView *)(rootAllocator))->bootstrapReset();
 }
 
 void igMemoryPool_SetDefaults(void *pool) {
@@ -392,7 +381,7 @@ void igMemoryPool_Shutdown(void) {
 }
 
 void igMemoryPool_UpdateStatistics(igMemoryPool *pool, long long size, long long sizeWithOverhead, int allocated) {
-    ((igMemoryPoolView *)pool)->UpdateLocalStatistics(size, sizeWithOverhead, allocated);
+    ((igMemoryPoolView *)pool)->updateLocalStatistics(size, sizeWithOverhead, allocated);
     if (pool->_updateGlobalStatistics != 0) {
         igMemoryPool_UpdateGlobalStatistics(size, sizeWithOverhead, allocated);
     }

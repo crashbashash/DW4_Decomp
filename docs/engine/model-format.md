@@ -28,13 +28,11 @@ igGeometryAttr1_5           vtable 0x005238c0   (the concrete subclass; 0x38 byt
          +0x24 _handle, +0x28 _dPds, +0x2c _dPdt)
 
 igPsx2VertexArray1_1        vtable 0x00525190   (the runtime class of _vertexArray)
-  +0x08  _vdata         ->  a { positions, normals } pair of heap pointers
+  +0x08  _vdata         ->  a block of 20 stream pointers, one slot per kind of stream (below)
   +0x0c  _numVerts          vertex count
+  +0x1c  _vertexFormat      which streams the array has (below)
   +0x30  _pBlendedVertsList / +0x34 _pBlendedNormsList   (0 on these objects)
   +0x48  _textureCoordCompiled                          (0 on these objects)
-
-The vertex array also has a **UV stream**, but no field points at it: it is the buffer that follows
-the last 12-byte stream in the loader's packed pool (see *Normals and UVs* below).
 
 igPrimLengthArray1_1        vtable 0x00526590   (_vdata +0x08, _count +0x0c)
   +0x08  _vdata             a *direct* pointer to the u32 lengths (no descriptor)
@@ -44,22 +42,62 @@ igPrimLengthArray1_1        vtable 0x00526590   (_vdata +0x08, _count +0x0c)
 Three details are easy to get wrong:
 
 * `igVertexArray._vdata` and `igPrimLengthArray1_1._vdata` are **not the same kind of pointer**.
-  The prim-length array's is the lengths themselves.  The vertex array's is a **two-pointer block
-  `{positions, normals}`**, not a `{start, size}` memory ref, so `_vdata[0]` is the 12-byte-stride
-  vertex buffer and `_vdata[1]` the normal buffer **or 0** (see *Normals and UVs* below).  Reading the
-  block as a `{start, end}` pair makes `end - start` look like `12 * numVerts + 8` whenever a second
-  buffer happens to follow the vertices; that coincidence suggests a size field, and there is
-  none.
+  The prim-length array's is the lengths themselves.  The vertex array's is a **block of 20 stream
+  pointers**, so `_vdata[0]` is the position buffer, and a slot whose stream the array lacks is 0.
 * `_primType` is at `+0x14`, **not** `+0x20` as the base-class reflection record alone would
   suggest; `igGeometryAttr1_5` adds `_stripLengths`, which lands at `+0x30` where the base's
   `_primLengths` is at `+0x20` and stays NULL.  Objects are 0x38 bytes and are allocated
   back-to-back, so reading past the end silently reads the *next* geometry attribute.
-* `_vertexFormat` (`igVertexArray1_1` +0x1c) is a struct, not the stride: the buffer size always comes
-  from `_numVerts * 12`.  At run time `igPsx2VertexArray1_1._vertexFormat` is a bitmask: bit 22
-  (`0x400000`) is positions, 12 bytes per vertex through `_vdata`+68, and bit 23 (`0x800000`) is normals
-  through +72.  No other bit is tested in the decompiled engine and no vertex-array consumer has a
-  colour element, so per-vertex colour comes from the VU1 shade.  The GS vertex packing is VU1
-  microcode, not C.
+* `_vertexFormat` is a flags word, not a stride: the size of a stream always comes from `_numVerts`.
+
+## The streams and the format word
+
+Which streams a vertex array has is said twice, by the slots of `_vdata` that are set and by the bits of
+`_vertexFormat` ([igVertexArray.h](../../include/dw4/gfx/igVertexArray.h),
+[igVertexFormat.h](../../include/dw4/gfx/igVertexFormat.h)):
+
+| `_vdata` slot | Stream | Bytes per vertex | Format bits |
+| ---: | --- | ---: | --- |
+| 0 | positions | 12 | 0 |
+| 1 | normals | 12 | 1 |
+| 2 | colours, one byte each of red, green, blue and alpha | 4 | 2 |
+| 3–6, 7–10 | blend weights and indices of the older array class, which the engine moves to `_blendWeights` and `_blendIndices` | 4, 1 | 4–7, 8–11 (counts) |
+| 11–14 | texture coordinates, one slot per set | 8 | 16–19 (count) |
+| 15, 16, 19 | point-sprite size, centre and rotation | | 20–21, 24 |
+| 17, 18 | binormals, tangents | 12 | 22, 23 |
+
+**In the files.** `NDMW.AFS` stores 45,514 vertex arrays and `AREA.AFS` 151,252, together 196,766 (10,347 different ones, since most
+packs repeat others' models). Format word and slots agree in every one, and every stream has exactly the size above:
+
+| Format | Streams | `NDMW.AFS` | `AREA.AFS` |
+| --- | --- | ---: | ---: |
+| `0x1` | positions | 5,873 | 143,227 |
+| `0x3` | positions, normals | 2 | 0 |
+| `0x7` | positions, normals, colours | 333 | 0 |
+| `0x10001` | positions, texture coordinates | 27,026 | 7,728 |
+| `0x10003` | positions, normals, texture coordinates | 11,804 | 297 |
+| `0x10111`, `0x10113`, `0x10223` | texture coordinates, and one or two blend weights and indices per vertex, with or without normals | 476 | 0 |
+
+So 47,331 arrays have texture coordinates, all at slot 11, and 333 have colours, at slot 2. The coloured arrays have no texture
+coordinates and are 16 different ones: ten are one flat red, three one flat green, and three carry a
+gradient, all with alpha 255.
+
+**In the running game.** The loaded object has the same block. Counted in two saved states:
+
+| | first | second |
+| --- | ---: | ---: |
+| vertex arrays with data | 449 | 631 |
+| with texture coordinates in the format, all with slot 11 set | 144 | 365 |
+| with normals, slot 1 | 28 | 59 |
+| with colours, slot 2 | 4 | 21 |
+
+Arrays with colours and a sprite size (`0x220005`) are point sprites the game builds itself, with two sets of texture coordinates.
+
+**What the renderer does with them.** Drawing takes the colour and texture-coordinate pointers from slots 2 and 11
+(`igPsx2VisualContext`, [drawing.inc](../../src/engine/gfx/psx2/drawing.inc)) and hands them to the VU1 programs with the positions
+and normals. An array without colours gets its colour from the lighting ([vertex shading](vertex-shading.md)). The engine's own
+setter halves the alpha to the GS's range, where 128 is opaque, and so does loading an array from a file (`userMakeConcrete`): a stored 255 is
+128 in the running game.
 
 ## Connecting the vertices: no indices
 
@@ -79,34 +117,19 @@ self-pointer at `+0x38`. Of 1,006 live attributes, 454 are strips, 337 are lists
 
 ## Normals and UVs
 
-`_vdata[0]` is the positions and `_vdata[1]` the normals, each `12 * _numVerts` bytes of `vec3f`; the
-normals are unit length.  **`_vdata[1]` is 0 for most meshes and there is then no normal buffer at
-all.**  Of the 669 extracted live models 130 carry unit-length normals and **539 carry none** (221
-strip + 318 list).  (That split is a property of the **live** object graph, not of the pack: read
-straight from the file, *every* mesh of a stage's drawn set in `NDMW.AFS:614` carries a unit-length
-second `12*numVerts` stream: the six big terrain meshes, the floor, the props and the character.)  The buffer layout in the loader's packed pool is
+Positions and normals are `vec3f`, and the normals are unit length. **Most meshes have no normals**: `_vdata[1]` is 0 and the format says
+so. In entry 621, 195 of the 549 arrays have them, and in entry 614, 204 of 566; the drawn terrain, floor, props and character of 614 all do. Of
+669 models extracted from one loaded stage 130 had normals. The meshes *with* normals are props and effect parts (`M_BK_op_0Shape`,
+`kouka0Shape`, the barrel); those without are unlit or 2D: `font*`, `polySurfaceShape`, `CF_*`, `pPlaneShape`, `iconShape`, `win0Shape`.
+
+A texture coordinate is a `{u, v}` float pair. In memory the loader puts the streams of a mesh one after another,
 
     [positions: 12*n][tag + pad][optional normals: 12*n][tag + pad][uv: 8*n]
 
-so when `_vdata[1]` is 0 the buffer right after the positions is the UV, not the normals; a search of
-the pool around 40 of those meshes found no `12*n` unit-length block, so the normals really are absent
-rather than relocated.  `igPsx2VertexArray1_1`'s `_pBlendedNormsList` (+0x34) is 0 on all of them, so
-the blended path the field name implies is not the source either.  The split is by kind, not accident:
-the meshes *with* normals are effect/part meshes and props (`M_BK_op_0Shape`, `M_BK_p0Shape`,
-`expnumShape`, `kouka0Shape`, the barrel), while those *without* are unlit/2D: `font*` (205),
-`polySurfaceShape`, `CF_*`, `pPlaneShape`, `pCylinderShape`, `iconShape`, `win0Shape`.
-
-The UV stream **is** real, and it is at
-
-    uv = align8((normals if present else positions) + 12 * numVerts),   align8(x) = (x + 4 + 7) & ~7
-
-(the 4 bytes in the gap are a pool tag and the block is then 8-byte aligned.  Each entry is an
-8-byte `{u, v}` float pair, `8 * numVerts` bytes, and the buffer after it is again tag + alignment
-(checked against the buffer-pointer pool for meshes both with and without normals).  Nothing in the
-object points at the UV, so it is established **geometrically**: for
-`pCylinderShape3` (attr `0x111ca30`, 55 verts) `u` tracks `atan2(z, x)` with correlation **0.998**,
-all 55 pairs sit in `[0,1]`, and the values are dyadic (a barrel's first pair is `0.53125, 0.703125`
-= 17/32, 45/64).
+with 4 bytes of tag and 8-byte alignment between them, so the texture coordinates often lie at
+`align8((normals if present else positions) + 12 * numVerts)`, `align8(x) = (x + 4 + 7) & ~7`. **Take the pointer, not that address**: it
+holds for about 70 to 85 % of the arrays that have texture coordinates, and for an array without any it gives the next mesh's data.
+The values check out geometrically: for `pCylinderShape3` (55 vertices) `u` follows `atan2(z, x)` with a correlation of 0.998.
 
 ## Names come from the art source, not the binary
 
@@ -148,8 +171,8 @@ The interpretation was not inferred from the field names; it was checked by rast
 Rendering the vertices as a plain list, or ignoring the strip boundaries, shreds the mesh even with a
 z-buffer; applying the rules above produces recognisable objects, including staves-and-spout barrels
 and the claw/ring/box props, and the extraction run pulls **669** distinct models out of one loaded
-stage with the self-checks above passing on every one.  Each OBJ also carries the `vn`/`vt`
-streams, so all three buffers are exported (669 files, 669 with UVs, 130 with normals).  The same run
+stage with the self-checks above passing on every one.  That run took the texture coordinates by address, not by
+pointer, so its `vt` rows are wrong for models without any.  The same run
 locates **446** of those models' vertex blocks in the stage's model pack by content, which agrees
 with the offline route (see below).
 
@@ -163,8 +186,8 @@ through it:
 
 ```
 igGeometryAttr1_5  slot 4 (+0x0c) _vertexArray  ->  an igObjectRef id
-    -> igVertexArray1_1   _vdata  -> a memory block (class 7, always 80 bytes) listing this
-                                     array's stream ids, and _numVerts
+    -> igVertexArray1_1   _vdata  -> a memory block (class 7, always 80 bytes) with the ids of the
+                                     20 stream slots, -1 for none, and _numVerts
                           _stripLengths -> igPrimLengthArray1_1, whose data are the u32 lengths
 ```
 
@@ -178,7 +201,7 @@ lengths must sum to `_numVerts`, so an offset that did not hold would show up as
 rather than as bad geometry.
 
 **`_memSize` is the stream's content size exactly**: `12*_numVerts` for the positions, `8*_numVerts`
-for the UVs, verified over all 549 vertex arrays of entry 621.  So a stream is found with no search:
+for the UVs, in every stored vertex array.  So a stream is found with no search:
 its id gives its offset and its `_memSize` gives its length.
 
 The extractor is `scripts/igb_models.py` (`--list`, `--tsv`, `--obj ID`, `--out-dir`).  It pulls **all 549** of entry 621's
@@ -297,16 +320,16 @@ paused capture (`scripts/livedump.py` trims a `.p2s` to the base the readers exp
 `igVertexArray1_1` carries
 
 ```
-+0x20  _blendWeights   a runtime f32 array, one weight per vertex
-+0x24  _blendIndices   a runtime u8 array, one bone index per vertex
++0x20  _blendWeights   an f32 array, one or two weights per vertex
++0x24  _blendIndices   a u8 array, as many bone indices per vertex
 +0x1c  _vertexFormat
 +0x30  _pBlendedVertsList / +0x34 _pBlendedNormsList   (objects, not the blended buffers)
 ```
 
-and the stream is **not in the pack**: `igVertexArray1_1._blendWeights` exists in the file but holds a
-4-byte stub, because the engine allocates the real arrays at load.  So a skinned mesh is identifiable
-from the live graph alone: it is the one whose vertex array has non-NULL `_blendWeights` *and*
-`_blendIndices`.  **A skinned mesh is not necessarily the player**: on the
+Both arrays are in the pack too, as blocks of exactly that size, for the 476 stored arrays whose format has the blend bits
+([the streams](#the-streams-and-the-format-word)). In the packs looked at, every mesh with one weight has 1.0 throughout, so it follows one
+bone per vertex; the arrays with two weights begin 1.0, 0.0. A skinned mesh is the one whose vertex array has non-NULL
+`_blendWeights` *and* `_blendIndices`.  **A skinned mesh is not necessarily the player**: on the
 Goblin Pass capture the only such mesh is `ogre_skinShape`, an **Ogremon NPC**, while the player is
 Susanoomon (see the actor graph below).  The bone-selection map is
 `igBlendMatrixSelect._blendMatrixIndices` (+0x28, an `igIntList` of bone-count entries mapping a vertex

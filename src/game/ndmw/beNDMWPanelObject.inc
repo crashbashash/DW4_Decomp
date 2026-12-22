@@ -31,7 +31,7 @@ void beNDMWPanelObject_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWPanelObject_Register);
 }
 
-static igMetaObjectCallback g_beNDMWPanelObject_callbackList[] = { Gap::Bec::beBaseInfoManager::arkRegister, beMessenger_EnsureRegistered, Gap::Bec::beDataObjList::arkRegister, Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+static igMetaObjectCallback g_beNDMWPanelObject_callbackList[] = { Gap::Bec::beBaseInfoManager::arkRegister, Gap::Bec::beMessenger::arkRegister, Gap::Bec::beDataObjList::arkRegister, Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
 
 CallbackArray *beNDMWPanelObject_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -144,7 +144,7 @@ void beNDMWPanelObject_InitFields(void) {
     ((igObjectRefMetaField *)manager)->_metaObject = (int)Gap::Bec::beBaseInfoManager::getClassTypeLazy();
     ((igObjectRefMetaField *)manager)->_refCounted = 0;
     messenger = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)messenger)->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)messenger)->_metaObject = (int)Gap::Bec::beMessenger::getClassTypeLazy();
     ((igObjectRefMetaField *)messenger)->_refCounted = 0;
     ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 6)))->setDefault(2);
     playerDataList = (void *)(igMetaObject_GetFieldAt(meta, base + 7));

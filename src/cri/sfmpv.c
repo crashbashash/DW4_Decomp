@@ -5,6 +5,7 @@
 #include "dw4/cri/uty.h"
 #include <stddef.h>
 #include "dw4/cri/sfd.h"
+#include "dw4/cri/sfdmods.h"
 
 /* Start-code kinds: the bit MPV_CheckDelim returns for a delimiter, and the masks the searches take. */
 typedef enum SfdDelim {
@@ -15,25 +16,60 @@ typedef enum SfdDelim {
     SFD_DLM_END = 0x80
 } SfdDelim;
 
-extern char sfmpv_work[];
-extern SfdMpvCond sfmpv_para;
-extern SfdMpvWorkBufs sfmpv_rfb_adr_tbl;
-extern SfdMpvFrameBufs sfmpv_ta_adr_tbl;
-extern char *sfmpv_picusr_pbuf;
-extern int sfmpv_picusr_bufnum;
-extern int sfmpv_picusr_errcnt;
-extern int sfmpv_ptype_tbl[];
-extern int sfmpv_picusr_buf1siz;
-extern int sfmpv_discard_wsiz;
-extern int sfmpv_fps_round[];
-extern int sfmpv_conv_29_97[];
-extern int sfmpv_conv_59_94[];
+static int sfmpv_discard_wsiz = 0;
+static int sfmpv_picusr_errcnt = 0;
+static char sfmpv_work[MPV_WORK_SIZE(8)];
+static SfdMpvCond sfmpv_para;
+static SfdMpvWorkBufs sfmpv_rfb_adr_tbl;
+static SfdMpvFrameBufs sfmpv_ta_adr_tbl;
+static char *sfmpv_picusr_pbuf;
+static int sfmpv_picusr_bufnum;
+static int sfmpv_picusr_buf1siz;
 
-/* kept here: the <string.h> prototype changes the code emitted for the memcmp call in sfmpv_ComplementPts */
-extern int memcmp(const void *a, const void *b, unsigned int size);
-/* matching construct: MEM_Copy (mcp.h, void) is declared returning int here; with the void
- * prototype sfmpv_SetMpvHd allocates its registers differently from retail. */
-int MEM_Copy(void *dst, void *src, int n);
+int SFMPV_Init(void);
+int SFMPV_Finish(void);
+void SFMPV_ExecServer(SfdPly *player);
+int SFMPV_Create(SfdPly *player);
+int SFMPV_Destroy(SfdPly *player);
+int SFMPV_Standby(void);
+int SFMPV_Start(void);
+int SFMPV_Stop(void);
+int SFMPV_Pause(void);
+void SFMPV_GetWrite(SfdPly *player);
+void SFMPV_AddWrite(SfdPly *player);
+int SFMPV_GetRead(SfdPly *player, SfdFrameInfo **out);
+int SFMPV_AddRead(SfdPly *player, char *body);
+int SFMPV_Seek(SfdPly *player);
+
+const SfdTrnFn sfmpv_handler[14] = {
+    SFMPV_Init,
+    SFMPV_Finish,
+    (SfdTrnFn)SFMPV_ExecServer,
+    SFMPV_Create,
+    SFMPV_Destroy,
+    SFMPV_Standby,
+    SFMPV_Start,
+    SFMPV_Stop,
+    SFMPV_Pause,
+    (SfdTrnFn)SFMPV_GetWrite,
+    (SfdTrnFn)SFMPV_AddWrite,
+    SFMPV_GetRead,
+    SFMPV_AddRead,
+    SFMPV_Seek
+};
+
+/* By frame-rate code: the frames of one second, rounded up. */
+static const int sfmpv_fps_round[9] = {0, 24, 24, 25, 30, 30, 50, 60, 60};
+
+/* Drop-frame time codes: the frames of an hour and of ten minutes (each one short), of a minute that drops none and of
+ * one that drops some, of the first second after a drop and of any other, the ten minutes, and the numbers dropped. */
+static const int sfmpv_conv_29_97[8] = {107891, 17981, 1800, 1798, 28, 30, 10, 2};
+static const int sfmpv_conv_59_94[8] = {215783, 35963, 3600, 3596, 56, 60, 10, 4};
+
+/* The picture type of each picture_coding_type; the reserved types 5 to 7 read past the end. */
+static const int sfmpv_ptype_tbl[5] = {0, 1, 2, 3, 4};
+
+SfdVfrm *SFMPVF_SearchVfrmData(SfdPly *player, SfdSlot *target);
 char *sfmpv_SearchDelim(SfdBufStat *ring, int mask, SfdDelim *code);
 char *sfmpv_BsearchDelim(SfdBufStat *ring, int mask, SfdDelim *code);
 void sfmpv_PeekPicUsr(SfdSj *source, int *kind, char **data, int *size);
@@ -865,7 +901,6 @@ int sfmpv_CalcVideoTotTime(SfdPly *player) {
     SfdTimeCode tc;
     int position;
     int size;
-    /* matching construct: manual — best.done/best.tc read through the player, state.a through the state pointer */
     if (player->tim.best.valid == 0) {
         return 0;
     }
@@ -1177,8 +1212,6 @@ void sfmpv_CalcRepeatField(SfdPly *player, M2vPicAtr *pic, int newGop) {
     }
 }
 
-/* matching construct: manual — a name of 15 characters or more here reorders the loads of sfmpv_SetDecTtu's
- * address-taken time code (its alias set comes from the compiler heap the earlier text leaves) */
 void sfmpv_SetTcTtu(SfdPly *player, SfdSlot *slot) {
     int t[2];
     SfdTim *timer;
@@ -1460,13 +1493,12 @@ void sfmpv_SetMpvHd(SfdPly *player, int pts, SfdSjChunk *chunk)
 }
 
 void sfmpv_SetMvInf(SfdMvInf *geom, int pts, M2vPicAtr *pic, int x) {
-    /* matching construct: statement-order sweep — pic->frame_rate_code is read before the copies */
-    int fifth = pic->frame_rate_code;
+    int rate = pic->frame_rate_code;
     geom->width = pic->horizontal_size;
     geom->height = pic->vertical_size;
     geom->mbWidth = pic->mb_width;
     geom->mbHeight = pic->mb_height;
-    geom->frameRate = fifth;
+    geom->frameRate = rate;
     geom->bitRate = pts;
     geom->vbvSize = x;
 }
@@ -1538,7 +1570,7 @@ int sfmpv_IsDefect(SfdPly *player, int kind) {
     unsigned int mode = mpv->picstat;
     int result = 0;
     switch (mode) {
-    case 4: /* matching construct: manual — explicit empty case shapes the compare tree */
+    case 4:
         break;
     case 2:
         if ((unsigned int)(kind - 2) < 2) {
@@ -1727,8 +1759,6 @@ int sfmpv_DecodeFrm(SfdPly *player, SfdSj *sj) {
     MpvHn *handle = mpv->handle;
     M2vPicAtr *pic = &mpv->pic;
     SfdErrInf *err = &player->err;
-    /* matching construct: declaration-order search — the order of refErrcnt, refRcvcnt and frm decides the
-     * alias set of their address-taken slots, and so whether their loads are issued above the frame stores */
     int refErrcnt;
     int refRcvcnt;
     SfdSlot *frm;
@@ -1738,6 +1768,8 @@ int sfmpv_DecodeFrm(SfdPly *player, SfdSj *sj) {
     int status;
     int used;
     int ret;
+    SfdSlot *slot;
+    int rcvcnt;
 
     if (sfmpv_SetFrmPara(player, pic, &para, &frm) != 0) {
         return 0;
@@ -1762,11 +1794,14 @@ int sfmpv_DecodeFrm(SfdPly *player, SfdSj *sj) {
         SFMPVF_SetGopStat(player, 0);
         sfmpv_SetFrmTtu(player, frm);
         sfmpv_SetFrmPicUsr(player, frm, sj);
-        frm->concat_cnt = mpv->nconcat;
-        frm->errcnt = para.errcnt + refErrcnt + mpv->tmpref_adj;
-        frm->rcvcnt = para.rcvcnt + refRcvcnt;
+        /* matching construct: used directly, frm and refRcvcnt are read after the first store */
+        slot = frm;
+        rcvcnt = refRcvcnt;
+        slot->concat_cnt = mpv->nconcat;
+        slot->errcnt = para.errcnt + refErrcnt + mpv->tmpref_adj;
+        slot->rcvcnt = para.rcvcnt + rcvcnt;
         if (pic->picture_structure != 3 && mpv->pendfrm == 0) {
-            mpv->pendfrm = frm;
+            mpv->pendfrm = slot;
         } else {
             mpv->pendfrm = 0;
         }
@@ -1774,9 +1809,9 @@ int sfmpv_DecodeFrm(SfdPly *player, SfdSj *sj) {
         mpv->dlmwait = 0;
         if (mpv->pendfrm == 0) {
             if (player->cre.bufFmt == 3 && (pic->picture_coding_type == 1 || pic->picture_coding_type == 2)) {
-                SFMPVF_RefStbyFrm(frm);
+                SFMPVF_RefStbyFrm(slot);
             } else {
-                SFMPVF_StbyFrm(frm);
+                SFMPVF_StbyFrm(slot);
             }
             MPV_GetDctCnt(handle, &decode->rsv[0], &decode->rsv[1]);
             mpv->nskip = 0;
@@ -1855,7 +1890,7 @@ int sfmpv_SetFrmPara(SfdPly *player, M2vPicAtr *pic, SfdFrmPara *para, SfdSlot *
 void sfmpv_GetRefErrCnt(SfdPly *player, SfdMpv *mpv, int *errcnt, int *rcvcnt) {
     if (player->cre.bufFmt == 3) {
         switch (mpv->pic.picture_coding_type) {
-        case 1: /* matching construct: manual — explicit single-layer case shapes the compare tree */
+        case 1:
             break;
         case 2:
             *errcnt = mpv->first->errcnt;
@@ -2019,12 +2054,11 @@ int sfmpv_GoDdelim(SfdPly *player, SfdSj *sj, int mask)
     return n;
 }
 
-/* matching construct: hand search — an empty macro after the call keeps it from being a tail call */
-#define EMPTY_MACRO() do { } while (0)
 void sfmpv_RingAddRead(SfdPly *player, int n)
 {
-    SFBUF_RingAddRead(player, player->trn[2].bufIn, n);
-    EMPTY_MACRO();
+    if (SFBUF_RingAddRead(player, player->trn[2].bufIn, n) != 0) {
+        return;
+    }
 }
 
 void sfmpv_UpdateFlowCnt(SfdPly *player) {
@@ -2237,10 +2271,6 @@ int SFMPV_GetRead(SfdPly *player, SfdFrameInfo **out) {
     return 0;
 }
 
-/* matching construct: placement — declared here; with the other declarations it changes the
- * address-taken local loads of sfmpv_SetDecTtu */
-SfdVfrm *SFMPVF_SearchVfrmData(SfdPly *player, SfdSlot *target);
-
 /* fills the frame information handed to the application from the frame's slot and marks its record
  * in use */
 void sfmpv_SetFrmInf(SfdPly *player, SfdSlot *slot, SfdFrameInfo **out) {
@@ -2438,8 +2468,7 @@ SfdVfrm *SFMPVF_SearchVfrmData(SfdPly *player, SfdSlot *target) {
     if (count > 0) {
         record = player->vfrm;
         do {
-            /* matching construct: hand — the candidate is taken before the
-               advance, so the compare sits in the copy's delay slot */
+            /* matching construct: the candidate is taken before the advance */
             SfdVfrm *found = record;
             record++;
             if (slot == target) {

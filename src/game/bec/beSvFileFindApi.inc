@@ -1,69 +1,49 @@
-igMetaObject *g_beSvFileFindApi_metaObject;
+namespace Gap {
+namespace Bec {
 
-beSvFileFindApi *beSvFileFindApi_Create(int allocator) {
-    beSvFileFindApi_EnsureRegistered();
-    return (beSvFileFindApi *)igMetaObject_CreateInstance(g_beSvFileFindApi_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beSvFileFindApi::_Meta;
 
-void *beSvFileFindApi_GetMetaObject(void) {
-    bool ok;
-    if (g_beSvFileFindApi_metaObject == 0) goto make;
-    ok = !!(g_beSvFileFindApi_metaObject->_validity & 4);
-    if (ok != false) goto done;
-make:
-    beSvFileFindApi_EnsureRegistered();
-done:;
-    return g_beSvFileFindApi_metaObject;
-}
-
-int beSvFileFindApi_GetVTable(void) {
-    beSvFileFindApi obj;
-    int vtable;
-    igObject **iconWorkSlot;
-    igObject **mountWorkSlot;
-    igObject **imageWorkSlot;
-
-    igObject_InitHeader(&obj);
-    imageWorkSlot = (igObject **)&obj._imageWork;
-    *imageWorkSlot = 0;
-    obj._vtable = (int)(&g_beSaveApi_vtable[0]);
-    mountWorkSlot = (igObject **)&obj._mountWork;
-    *mountWorkSlot = 0;
-    iconWorkSlot = (igObject **)&obj._iconWork;
-    *iconWorkSlot = 0;
-    obj._vtable = (int)(&g_beSvFileFindApi_vtable[0]);
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)(&g_beSaveApi_vtable[0]);
-    igObjectRef_Release(iconWorkSlot);
-    igObjectRef_Release(mountWorkSlot);
-    igObjectRef_Release(imageWorkSlot);
-    return vtable;
-}
-
-void beSvFileFindApi_EnsureRegistered(void)
+beSvFileFindApi *beSvFileFindApi::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beSvFileFindApi_Register);
+    arkRegister();
+    return (beSvFileFindApi *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beSvFileFindApi_Register(void) {
+igMetaObject *beSvFileFindApi::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beSvFileFindApi::retrieveVTablePointer()
+{
+    beSvFileFindApi temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beSvFileFindApi::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beSvFileFindApi::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSvFileFindApi_metaObject,
-        beSaveApi_Register,
-        beSaveApi_GetPublishedMetaObject,
-        beSvFileFindApi_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beSaveApi::arkRegisterInternal,
+        Gap::Bec::beSaveApi::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSvFileFindApi",
-        0x54, /* instance size */
-        beSvFileFindApi_GetVTable,
+        sizeof(beSvFileFindApi),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beSvFileFindApi_GetMetaObjectFunction(void)
-{
-    beSvFileFindApi_GetMetaObject();
+}
 }
 

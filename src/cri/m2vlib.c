@@ -2,16 +2,20 @@
 #include <string.h>
 #include "dw4/cri/mpv.h"
 
-extern char M2VLIB_version_str[];
-extern char *volatile m2vlib_version_ptr;
-extern unsigned char m2vlib_endian_mark[4];
-extern M2vLibWork m2vlib_libwork;
-extern M2vObj *m2vlib_m2vobj;
+static const char m2vlib_version[] = "\nCRI M2V/PS2EE Ver.1.945 Build:Oct  6 2004 11:36:26\n\0Append: GCC2096 SCE2810\n";
+
+/* nothing reads the default conditions and the build record */
+const int m2vlib_default_cond[MPV_COND_MAX] = {0, 1, 1, 0, 0, 0, 2, 0x7FFFFFFF, (int)MPV_MbCbFn};
+const int m2vlib_build_inf[3] = {0x5A5A5A5A, sizeof(M2vLibWork), M2V_HN_SIZE};
+static const int m2vlib_endian_mark = 0x01020304;
+static const char *volatile m2vlib_version_ptr;
+static M2vLibWork m2vlib_libwork;
+static M2vObj *m2vlib_m2vobj;
 
 /* A library built for the other byte order stops here. */
 #define M2V_CHK_ENDIAN()                      \
     do {                                      \
-        if (m2vlib_endian_mark[0] != 4) {     \
+        if (*(unsigned char *)&m2vlib_endian_mark != 4) {     \
             for (;;) {                        \
                 ((void (*)(void))-1)();       \
             }                                 \
@@ -25,9 +29,9 @@ void m2vlib_InitPicAtr(M2vPicAtr *picatr);
 void m2vlib_InitObjTbl(void);
 void m2vlib_InitWork(int nobj, char *work, unsigned int size);
 
-char *M2V_GetVersionStr(void)
+const char *M2V_GetVersionStr(void)
 {
-    return M2VLIB_version_str;
+    return m2vlib_version;
 }
 
 int M2V_IsDecodable(char *buf, int size)
@@ -59,11 +63,10 @@ int M2V_IsDecodable(char *buf, int size)
     return (*(unsigned char *)p >> 4) == 1;
 }
 
-/* matching construct: manual — the byte-order check is a do-while(0) macro; as a bare if its load is hoisted into the prologue */
 void M2V_Init(int nobj, char *work, unsigned int size)
 {
     M2V_CHK_ENDIAN();
-    m2vlib_version_ptr = M2VLIB_version_str;
+    m2vlib_version_ptr = m2vlib_version;
     M2VERR_Init();
     M2VHDEC_Init();
     m2vlib_InitWork(nobj, work, size);

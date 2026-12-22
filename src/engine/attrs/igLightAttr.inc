@@ -1,171 +1,144 @@
 namespace Gap {
 namespace Attrs {
 
-igMetaObject *igLightAttr::_Meta;
-igMetaField *igLightAttr::k_lightType;
-igMetaField *igLightAttr::k_lightId;
-igMetaField *igLightAttr::k_position;
-igMetaField *igLightAttr::k_ambient;
-igMetaField *igLightAttr::k_diffuse;
-igMetaField *igLightAttr::k_specular;
-igMetaField *igLightAttr::k_direction;
-igMetaField *igLightAttr::k_falloff;
-igMetaField *igLightAttr::k_cutoff;
-igMetaField *igLightAttr::k_attenuation;
-igMetaField *igLightAttr::k_shininess;
-igMetaField *igLightAttr::k_cachedPosition;
-igMetaField *igLightAttr::k_cachedDirection;
-igMetaField *igLightAttr::k_vc;
-igMetaField *igLightAttr::k_changed;
-igMetaField *igLightAttr::k_cacheable;
-
-igMetaObject *igLightAttr::getClassTypeLazy()
+void igLightAttr::apply(igVisualContext *vc)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    if (_lightId == -1) {
+        _lightId = ((igPsx2VisualContext *)vc)->igPsx2VisualContext::createLight((IG_GFX_LIGHT_TYPE)_lightType);
+        _vc = vc;
+        _changed = true;
+    }
+    if (!_cacheable || _changed) {
+        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightAmbient(_lightId, _ambient);
+        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightDiffuse(_lightId, _diffuse);
+        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightSpecular(_lightId, _specular);
+        switch (_lightType) {
+        case IG_GFX_LIGHT_TYPE_POINT:
+            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightAttenuation(_lightId, _attenuation);
+            break;
+        case IG_GFX_LIGHT_TYPE_SPOT:
+            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightCutoffAngle(_lightId, _cutoff);
+            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightFalloffRate(_lightId, _falloff);
+            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightAttenuation(_lightId, _attenuation);
+            break;
+        }
+        _changed = false;
+    }
+    switch (_lightType) {
+    case IG_GFX_LIGHT_TYPE_DIRECTIONAL:
+        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightDirection(_lightId, _direction);
+        break;
+    case IG_GFX_LIGHT_TYPE_POINT:
+        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightPosition(_lightId, _position);
+        break;
+    case IG_GFX_LIGHT_TYPE_SPOT:
+        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightDirection(_lightId, _direction);
+        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightPosition(_lightId, _position);
+        break;
+    }
 }
 
-igMetaObject *igLightAttr::getClassTypeSafe()
+void igLightAttr::reset()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    if (_lightId != -1 && _vc != 0)
+        _vc->deleteLight(_lightId);
+    _lightId = -1;
+    _vc = 0;
+    _changed = true;
+    _cacheable = true;
 }
 
-void *igLightAttr::retrieveVTablePointer()
+void igLightAttr::releaseDefaults()
 {
-    igLightAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    reset();
+    igVisualAttribute::releaseDefaults();
 }
 
-void igLightAttr::arkRegister()
+/* Reset a light attribute to its unassigned state: no hardware light id (-1), flagged changed and
+ * cacheable so the next apply re-uploads it. */
+
+void igLightAttr::synchronizeDefault(igVisualContext *vc)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    _lightId = -1;
+    _changed = true;
+    _cacheable = true;
 }
 
-CallbackArray *igLightAttr::arkRegisterInternal()
+/* Copy a four-float colour into the light's diffuse colour and mark the attribute changed so the
+ * renderer re-applies it. _diffuse is reflected as int[4] (igVec4fMetaField) but holds floats. */
+
+void igLightAttr::setDiffuse(const igVec4f &d)
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igVisualContext::arkRegister, 0 };
-
-    AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igLightAttr",
-        sizeof(igLightAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-}
+    _diffuse = d;
+    _changed = true;
 }
 
-int g_igLightAttr_lightTypeDefault = 1;
+/* Copy a four-float colour into the light's ambient colour and mark the attribute changed (sibling
+ * of vfunc_32 for _diffuse and vfunc_34 for _specular). _ambient is reflected as int[4]
+ * (igVec4fMetaField) but holds floats. */
 
-namespace Gap {
-namespace Attrs {
-
-void igLightAttr::arkRegisterInitialize()
+void igLightAttr::setAmbient(const igVec4f &a)
 {
-    static FieldFactory instFuncs[] = { igEnumMetaField_Create, igIntMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create };
-    static const char *names[] = { "_lightType", "_lightId", "_position", "_ambient", "_diffuse", "_specular", "_direction", "_falloff", "_cutoff", "_attenuation", "_shininess", "_cachedPosition", "_cachedDirection", "_vc", "_changed", "_cacheable" };
-    static igMetaField **enumStorage[] = { &k_lightType, &k_lightId, &k_position, &k_ambient, &k_diffuse, &k_specular, &k_direction, &k_falloff, &k_cutoff, &k_attenuation, &k_shininess, &k_cachedPosition, &k_cachedDirection, &k_vc, &k_changed, &k_cacheable };
-    static int offsets[] = { 12, 16, 20, 32, 48, 64, 80, 92, 96, 100, 112, 116, 128, 140, 144, 145 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 16);
-    {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->setDefault(1);
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igLightAttr::lightChanged;
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_LIGHT_TYPE_GetMetaEnum;
-    }
-    {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->setDefault(-1);
-        metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 4;
-        metaField->_shallowCopyMethod = 4;
-        metaField->_isAlikeShallowMethod = 3;
-    }
-    {
-        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->setDefault(igVec3f(0.0f, 0.0f, 0.0f));
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igLightAttr::lightChanged;
-    }
-    {
-        igVec4fMetaField *metaField = (igVec4fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->setDefault(igVec4f(0.6000000238418579f, 0.6000000238418579f, 0.6000000238418579f, 1.0f));
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igLightAttr::lightChanged;
-    }
-    {
-        igVec4fMetaField *metaField = (igVec4fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->setDefault(igVec4f(1.0f, 1.0f, 1.0f, 1.0f));
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igLightAttr::lightChanged;
-    }
-    {
-        igVec4fMetaField *metaField = (igVec4fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->setDefault(igVec4f(0.0f, 0.0f, 0.0f, 1.0f));
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igLightAttr::lightChanged;
-    }
-    {
-        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->setDefault(igVec3f(0.0f, 0.0f, 1.0f));
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igLightAttr::lightChanged;
-    }
-    {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igLightAttr::lightChanged;
-    }
-    {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
-        metaField->setDefault(180.0f);
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igLightAttr::lightChanged;
-    }
-    {
-        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
-        metaField->setDefault(igVec3f(1.0f, 0.0f, 0.0f));
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igLightAttr::lightChanged;
-    }
-    {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 10);
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igLightAttr::lightChanged;
-    }
-    {
-        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 11);
-        metaField->setDefault(igVec3f(0.0f, 0.0f, 0.0f));
-    }
-    {
-        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 12);
-        metaField->setDefault(igVec3f(0.0f, 0.0f, -1.0f));
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 13);
-        metaField->_metaObject = (int)Gap::Gfx::igVisualContext::getClassTypeLazy();
-        metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 1;
-        metaField->_shallowCopyMethod = 1;
-        metaField->_isAlikeShallowMethod = 3;
-    }
-    {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 14);
-        metaField->setDefault(1);
-        metaField->_persistent = 0;
-    }
-    {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 15);
-        metaField->setDefault(1);
-        metaField->_persistent = 0;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    _ambient = a;
+    _changed = true;
 }
 
+/* Copy a four-float colour into the light's specular colour and mark the attribute changed
+ * (sibling of vfunc_32 for _diffuse and vfunc_33 for _ambient). _specular is reflected as int[4]
+ * (igVec4fMetaField) but holds floats. */
+
+void igLightAttr::setSpecular(const igVec4f &s)
+{
+    _specular = s;
+    _changed = true;
+}
+
+/* IgLightAttr setter for the light's position. Copies the caller's three floats into `_position`
+ * and raises `_changed` (the flag the light-attribute users check before re-uploading the light;
+ * the matching direction setter is vfunc_36). */
+
+void igLightAttr::setPosition(const igVec3f &p)
+{
+    _position = p;
+    _changed = true;
+}
+
+/* IgLightAttr setter for the light's direction. Copies the caller's three floats into `_direction`
+ * and raises `_changed` (the matching position setter is vfunc_35). */
+
+void igLightAttr::setDirection(const igVec3f &d)
+{
+    _direction = d;
+    _changed = true;
+}
+
+/* Setter for the spot-light _cutoff (+96); raises _changed (+144) so the cached light state is
+ * rebuilt before the next draw. */
+
+void igLightAttr::setCutoffAngle(float c)
+{
+    _cutoff = c;
+    _changed = true;
+}
+
+/* Setter for the spot-light _falloff (+92); raises _changed (+144) so the cached light state is
+ * rebuilt before the next draw. */
+
+void igLightAttr::setFalloffRate(float e)
+{
+    _falloff = e;
+    _changed = true;
+}
+
+void igLightAttr::setAttenuation(const igVec3f &a)
+{
+    _attenuation = a;
+    _changed = true;
+}
+
+void igLightAttr::lightChanged(igObject *obj)
+{
+    ((igLightAttr *)obj)->_changed = true;
+}
+}
+}

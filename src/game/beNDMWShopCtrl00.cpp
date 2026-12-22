@@ -474,7 +474,7 @@ static inline void ReleaseString(const char *text)
 }
 
 /* Appends the pooled copy of `text` to a string list. */
-#define APPEND_INTERNED(list, text) { StringList_AppendRetained((igStringRefList *)(list), igStringRef((const char *)(text)).ref()); }
+#define APPEND_INTERNED(list, text) { ((Gap::Core::igStringRefList *)(list))->append((const char *)(text)); }
 
 /* The paging virtuals (slots 22..24) a list window shares with beNDMWListCtrl. */
 struct PagedWindow {
@@ -900,15 +900,15 @@ void beNDMWShopCtrl10_Update(beNDMWShopCtrl10 *self)
                             sprintf(remainingText, percent_d, xdata - cost);
                             beNDMWWindow_QueueText((beNDMWWindow *)quote.p, STWINFONT41, font012, remainingText, RIGHT_3);
                             for (j = 0; j < QUOTE_PROMPT_ROWS; j++) {
-                                StringList_AppendRetained((igStringRefList *)quote.p->_textCloseTypeList, igStringRef(STWINFONT41).ref());
-                                StringList_AppendRetained((igStringRefList *)quote.p->_textCloseNameList, igStringRef(statFonts.font[j]).ref());
+                                ((Gap::Core::igStringRefList *)quote.p->_textCloseTypeList)->append(STWINFONT41);
+                                ((Gap::Core::igStringRefList *)quote.p->_textCloseNameList)->append(statFonts.font[j]);
                             }
-                            StringList_AppendRetained((igStringRefList *)quote.p->_textCloseTypeList, igStringRef(STWINFONT41).ref());
-                            StringList_AppendRetained((igStringRefList *)quote.p->_textCloseNameList, igStringRef(font011_3).ref());
-                            StringList_AppendRetained((igStringRefList *)quote.p->_textCloseTypeList, igStringRef(STWINFONT41).ref());
-                            StringList_AppendRetained((igStringRefList *)quote.p->_textCloseNameList, igStringRef(font012).ref());
-                            StringList_AppendRetained((igStringRefList *)quote.p->_textCloseTypeList, igStringRef(STWINFONT29).ref());
-                            StringList_AppendRetained((igStringRefList *)quote.p->_textCloseNameList, igStringRef(statFonts.font[2]).ref());
+                            ((Gap::Core::igStringRefList *)quote.p->_textCloseTypeList)->append(STWINFONT41);
+                            ((Gap::Core::igStringRefList *)quote.p->_textCloseNameList)->append(font011_3);
+                            ((Gap::Core::igStringRefList *)quote.p->_textCloseTypeList)->append(STWINFONT41);
+                            ((Gap::Core::igStringRefList *)quote.p->_textCloseNameList)->append(font012);
+                            ((Gap::Core::igStringRefList *)quote.p->_textCloseTypeList)->append(STWINFONT29);
+                            ((Gap::Core::igStringRefList *)quote.p->_textCloseNameList)->append(statFonts.font[2]);
                             quotePrompts = g_xdataStatPromptIds;
                             quote.p->_entCode = quotePrompts.prompt[self->_retCode];
                             self->_st3 = 1;
@@ -1550,7 +1550,7 @@ void beNDMWShopCtrl40_Update(beNDMWShopCtrl40 *self) {
                     /* Row band*100 holds the band's entry count; its entries follow it. */
                     bandRow = band * 100;
                     entryCount = beDataBase_GetRecordInt((beDataBase *)table, bandRow, ID);
-                    roll = ((igRandomNumberDispatchView *)((beSystem *)((beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject))->_system)->_random)->genrand() % RATE_TOTAL;
+                    roll = ((igRandomNumberDispatchView *)((beSystem *)((beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta()))->_system)->_random)->genrand() % RATE_TOTAL;
                     rateSum = 0;
                     entry = 1;
                     if (entryCount > 0) {
@@ -1764,8 +1764,8 @@ void beNDMWShopCtrl50_Update(beNDMWShopCtrl50 *self) {
                 beNDMWWindow_PresentModel((beNDMWWindow *)self, i_stcursorright_2, 0, SQ_HIDE_2, SQ_CLOSE_10, rightArrowPos);
                 beMessenger_SendNamed((beMessenger *)self->_messenger, DATABASE_11, conItem_2, 0, GETDATABASE_10);
                 conItems = (int)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
-                StringList_AppendRetained((igStringRefList *)self->_textCloseTypeList, igStringRef(STWINFONT13_2).ref());
-                StringList_AppendRetained((igStringRefList *)self->_textCloseNameList, igStringRef(g_fontNames[0]).ref());
+                ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT13_2);
+                ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(g_fontNames[0]);
                 beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_2, 0x5DD);
                 row = 0;
                 font = g_fontNames;
@@ -1792,8 +1792,8 @@ void beNDMWShopCtrl50_Update(beNDMWShopCtrl50 *self) {
                     selectWindow->_offsetPos[2] = 0.0f;
                     select.p->_startPoint = self->_cursor;
                     select.p->_selectMax = DISK_ROWS;
-                    StringList_AppendRetained((igStringRefList *)select.p->_textCloseTypeList, igStringRef(STWINFONT29).ref());
-                    StringList_AppendRetained((igStringRefList *)select.p->_textCloseNameList, igStringRef(font100_3).ref());
+                    ((Gap::Core::igStringRefList *)select.p->_textCloseTypeList)->append(STWINFONT29);
+                    ((Gap::Core::igStringRefList *)select.p->_textCloseNameList)->append(font100_3);
                     beNDMWWindow_RunMessageScript((beNDMWWindow *)select.p, txt_shop_lua_2, 0x611);
                 }
                 self->_nowProcKazu = ObjectList_Count(self->_subWindow);
@@ -1872,8 +1872,8 @@ void beNDMWShopCtrl50_Update(beNDMWShopCtrl50 *self) {
                     quantityWindow->_offsetPos[0] = 52.0f;
                     quantityWindow->_offsetPos[1] = -69.0f;
                     quantityWindow->_offsetPos[2] = 0.0f;
-                    StringList_AppendRetained((igStringRefList *)quantity.p->_textCloseTypeList, igStringRef(STWINFONT29).ref());
-                    StringList_AppendRetained((igStringRefList *)quantity.p->_textCloseNameList, igStringRef(font100_3).ref());
+                    ((Gap::Core::igStringRefList *)quantity.p->_textCloseTypeList)->append(STWINFONT29);
+                    ((Gap::Core::igStringRefList *)quantity.p->_textCloseNameList)->append(font100_3);
                     beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_2, 0x624);
                     beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_2, 0x5DE);
                     self->_retCode = (DISK_STACK_MAX - 1) - self->_diskCnt;
@@ -2430,7 +2430,7 @@ void beNDMWShopCtrlA0_Update(beNDMWShopCtrlA0 *self) {
                     default:
                     case CARD_CHOICE_LEAVE:
                         NEXT_STATE(self);
-                        ((beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject))->_isSResetEnable = 0;
+                        ((beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beSystem::getClassMeta()))->_isSResetEnable = 0;
                         return;
                     }
                 }
@@ -2783,11 +2783,11 @@ void beNDMWShopCtrlA1_ShowFirstAlbumPage(beNDMWShopCtrlA1 *self) {
         if (*(unsigned char *)(owned->_data + slot) != 0) {
             igStringRef name(beDataBase_GetRecordString((beDataBase *)database, slot, CARDINFO));
             beNDMWWindow_PresentModelAtOrigin((beNDMWWindow *)self, name.p, 0, beDataBase_GetRecordString((beDataBase *)database, slot, SQALBUM), 0);
-            StringList_AppendRetained((igStringRefList *)self->_cardInfoList, igStringRef(name).ref());
+            ((Gap::Core::igStringRefList *)self->_cardInfoList)->append(name);
             IntList_Append(self->_cardRamNoList, 0);
         } else {
             beNDMWWindow_PresentModelAtOrigin((beNDMWWindow *)self, j_shcard00, slot, beDataBase_GetRecordString((beDataBase *)database, slot, SQALBUM), 0);
-            StringList_AppendRetained((igStringRefList *)self->_cardInfoList, igStringRef(j_shcard00).ref());
+            ((Gap::Core::igStringRefList *)self->_cardInfoList)->append(j_shcard00);
             IntList_Append(self->_cardRamNoList, slot);
         }
     }
@@ -2820,7 +2820,7 @@ void beNDMWShopCtrlA1_ShowAlbumPage(beNDMWShopCtrlA1 *self) {
     switch (page) {
     case 0: case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8:
         for (slot = 0; slot < CARDS_PER_PAGE; slot++) {
-            igStringRef shown = StringList_CopyRetained(((igStringRefList *)self->_cardInfoList), slot);
+            igStringRef shown = ((Gap::Core::igStringRefList *)self->_cardInfoList)->get(slot);
             int cardNo = page * CARDS_PER_PAGE + slot;
             int ramNo = IntList_Get(self->_cardRamNoList, slot);
             if (cardNo > LAST_CARD_NO) {
@@ -2858,7 +2858,7 @@ void beNDMWShopCtrlA1_CloseAlbumPage(beNDMWShopCtrlA1 *self) {
     names = (igStringRefList *)self->_cardInfoList;
     for (slot = 0; slot < names->_count; slot++) {
         {
-            igStringRef name = StringList_CopyRetained(names, slot);
+            igStringRef name = ((Gap::Core::igStringRefList *)names)->get(slot);
             int ramNo = IntList_Get(self->_cardRamNoList, slot);
             if (ramNo != NO_MODEL) {
                 beNDMWWindow_SendModelSequence((beNDMWWindow *)self, name.p, ramNo, SQ_CLOSE_10);
@@ -3069,7 +3069,7 @@ void beNDMWShopCtrlA2_Update(beNDMWShopCtrlA2 *self) {
                     beMessenger_SendNamed((beMessenger *)self->_messenger, DATABASE_11, card, 0, GETDATABASE_10);
                     {
                         int cards = (int)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
-                        status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
+                        status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta());
                         bestRarity = 0;
                         cardTextNames = g_boosterCardNameTexts;
                         cardModelSequences = g_boosterCardOpenSequences;
@@ -3661,8 +3661,8 @@ static inline void IntList_Set(igIntList *list, int index, const int &value)
 
 /* Queues a text that the window switches off when it closes. */
 #define QUEUE_TEXT_CLOSE(window, type, name) \
-    StringList_AppendRetained((igStringRefList *)((window)->_textCloseTypeList), igStringRef((const char *)(type)).ref()); \
-    StringList_AppendRetained((igStringRefList *)((window)->_textCloseNameList), igStringRef((const char *)(name)).ref());
+    ((Gap::Core::igStringRefList *)((window)->_textCloseTypeList))->append((const char *)(type)); \
+    ((Gap::Core::igStringRefList *)((window)->_textCloseNameList))->append((const char *)(name));
 
 enum EditBitMode { EDITBIT_DEPOSIT, EDITBIT_WITHDRAW, EDITBIT_JUNK };
 enum EditBitPhase {
@@ -3883,7 +3883,7 @@ void beNDMWShopCtrlDigilabo_Update(beNDMWShopCtrlDigilabo *self) {
                         beMessenger_AppendInt((beMessenger *)self->_messenger, PLAYER_NO(self, p));
                         beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETPLAYER_10);
                         igStringRefList *socketNames = (igStringRefList *)igProperty_GetRecordStringList(beMessenger_GetObject((beMessenger *)self->_messenger, 0), POWERSOCKETNAME_5)->_data;
-                        beMessenger_SendNamed((beMessenger *)self->_messenger, PLAYERARMS_4, StringList_CopyRetained(socketNames, 0).p, PLAYER_NO(self, p), GENERATE_13);
+                        beMessenger_SendNamed((beMessenger *)self->_messenger, PLAYERARMS_4, ((Gap::Core::igStringRefList *)socketNames)->get(0).p, PLAYER_NO(self, p), GENERATE_13);
                         p += 1;
                     } while (p < PLAYER_COUNT(self));
                 }
@@ -3905,7 +3905,7 @@ void beNDMWShopCtrlDigilabo_Update(beNDMWShopCtrlDigilabo *self) {
                     switch (self->_retCode) {
                     case 0:
                         NEXT_PHASE(self)
-                        ((beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject))->_isSResetEnable = 0;
+                        ((beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beSystem::getClassMeta()))->_isSResetEnable = 0;
                         break;
                     default:
                         ENTER_STEP(self, LABO_SWITCH_PLAYER)
@@ -4683,7 +4683,7 @@ void beNDMWShopCtrlDeviceSell_Update(beNDMWShopCtrlDeviceSell *self)
                         devices = PlayerFolder(player, DEVICEFOLDER_4);
                         index = self->_cursor + self->_nowPage * SELL_PAGE_ROWS;
                         if (index < devices->_count) {
-                            status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
+                            status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta());
                             device = ((beNDMWItemBase **)devices->_data)[index];
                             price = beNDMWItemRevisionPocketBase_GetPrice((beNDMWItemRevisionPocketBase *)device, status, KAITORI_2);
                             money = igProperty_GetRecord((igObject *)player, BIT_7)->_data;
@@ -4749,7 +4749,7 @@ void beNDMWShopCtrlDeviceSell_RefreshText(beNDMWShopCtrlDeviceSell *self, int dr
     beMessenger_AppendInt((beMessenger *)self->_messenger, self->_playerNo);
     beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETPLAYER_10);
     igObjectList *devices = PlayerFolder(beMessenger_GetObject((beMessenger *)self->_messenger, 0), DEVICEFOLDER_4);
-    igSmartPointer<igStringObj> text((igStringObj *)((beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject))->_globalStrObj, kRetainReference);
+    igSmartPointer<igStringObj> text((igStringObj *)((beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beSystem::getClassMeta()))->_globalStrObj, kRetainReference);
     char pageText[2];
     char pocketText[2];
     char chipPocketText[2];
@@ -4760,7 +4760,7 @@ void beNDMWShopCtrlDeviceSell_RefreshText(beNDMWShopCtrlDeviceSell *self, int dr
             int index = row + self->_nowPage * SELL_PAGE_ROWS;
             const char *visibility;
             if (index < devices->_count) {
-                beNDMWStatus *status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
+                beNDMWStatus *status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta());
                 beNDMWItemBase *device = ((beNDMWItemBase **)devices->_data)[index];
                 igStringObj_Set(text.p, beNDMWItemBase_GetRecordString(device, status, NAME_2));
                 if (device->_isEquip != 0) { igStringObj *name = text.p; igStringObj_Insert(name, equippedMark_2, 0, strlen(equippedMark_2)); }
@@ -4836,7 +4836,7 @@ void beNDMWShopCtrlDeviceSell_RefreshText(beNDMWShopCtrlDeviceSell *self, int dr
         const char *visibility;
         if (index < devices->_count) {
             char *description;
-            beNDMWStatus *status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
+            beNDMWStatus *status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta());
             beNDMWItemBase *device = ((beNDMWItemBase **)devices->_data)[index];
             int kind;
             description = beNDMWItemBase_GetRecordString(device, status, TXT);
@@ -4898,7 +4898,7 @@ int beNDMWShopCtrlDeviceSell_UpdatePageCount(beNDMWShopCtrlDeviceSell *self) {
     do {
         index = row + self->_nowPage * SELL_PAGE_ROWS;
         if (index < count) {
-            status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
+            status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta());
             device = ((beNDMWItemBase **)devices->_data)[index];
             sellable = true;
             if (device->_isEquip != 0) sellable = false;
@@ -4981,10 +4981,10 @@ void beNDMWShopCtrlDiskSell_Update(beNDMWShopCtrlDiskSell *self) {
         rightCursorPos[1] = 25.0f;
         rightCursorPos[2] = 0.0f;
         beNDMWWindow_PresentModel((beNDMWWindow *)self, i_stcursorright_2, 0, SQ_HIDE_2, SQ_CLOSE_10, rightCursorPos);
-        StringList_AppendRetained((igStringRefList *)self->_textCloseTypeList, igStringRef(STWINFONT29).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseNameList, igStringRef(font100_3).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseTypeList, igStringRef(STWINFONT13_2).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseNameList, igStringRef(g_fontNames[0]).ref());
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font100_3);
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT13_2);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(g_fontNames[0]);
         beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_2, 1001);
         disks = PlayerFolder(GetPlayer(self), DISKFOLDER_5);
         for (i = 0; i < disks->_count; i++) {
@@ -5085,8 +5085,8 @@ void beNDMWShopCtrlDiskSell_Update(beNDMWShopCtrlDiskSell *self) {
                     window->_offsetPos[1] = -104.0f;
                     window->_offsetPos[2] = 0.0f;
                 }
-                StringList_AppendRetained((igStringRefList *)quantity.p->_textCloseTypeList, igStringRef(STWINFONT29).ref());
-                StringList_AppendRetained((igStringRefList *)quantity.p->_textCloseNameList, igStringRef(font100_3).ref());
+                ((Gap::Core::igStringRefList *)quantity.p->_textCloseTypeList)->append(STWINFONT29);
+                ((Gap::Core::igStringRefList *)quantity.p->_textCloseNameList)->append(font100_3);
                 beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_2, 1572);
                 beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_2, 1505);
                 self->_retCode = self->_maxSell - 1;
@@ -5197,7 +5197,7 @@ void beNDMWShopCtrlDiskSell_RefreshText(beNDMWShopCtrlDiskSell *self, int refres
     char *text;
 
     disks = PlayerFolder(GetPlayer(self), DISKFOLDER_5);
-    status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
+    status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta());
     if (refreshRows != 0) {
         for (i = 0; i < disks->_count; i++) {
             disk = ((beNDMWItemDisk **)disks->_data)[i];
@@ -5410,7 +5410,7 @@ void beNDMWShopCtrlSales_Update(beNDMWShopCtrlSales *self) {
                     switch (self->_retCode) {
                     default: {
                         beNDMWItemRevisionPocketBase *item = SalesItemOnPage(self, self->_retCode);
-                        int price = beNDMWItemRevisionPocketBase_GetPrice(item, (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject), HANBAI_2);
+                        int price = beNDMWItemRevisionPocketBase_GetPrice(item, (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta()), HANBAI_2);
                         int player;
                         int bits;
                         beMessenger_SelectGroup((beMessenger *)self->_messenger, GAMERAM_14);
@@ -5501,7 +5501,7 @@ void beNDMWShopCtrlSales_Update(beNDMWShopCtrlSales *self) {
                         int bits;
                         slot = self->_cursor + self->_nowPage * SALES_PAGE_ROWS;
                         item = ((beNDMWItemRevisionPocketBase **)SALES_ITEMS(self)->_data)[slot];
-                        price = beNDMWItemRevisionPocketBase_GetPrice(item, (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject), HANBAI_2);
+                        price = beNDMWItemRevisionPocketBase_GetPrice(item, (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta()), HANBAI_2);
                         beMessenger_SelectGroup((beMessenger *)self->_messenger, GAMERAM_14);
                         beMessenger_AppendInt((beMessenger *)self->_messenger, self->_playerNo);
                         beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETPLAYER_10);
@@ -5511,7 +5511,7 @@ void beNDMWShopCtrlSales_Update(beNDMWShopCtrlSales *self) {
                         ((Gap::Core::igObjectList *)(PlayerFolder(player, DEVICEFOLDER_4)))->append((Gap::Core::igObject *)item);
                         PICK_ALLOCATOR(allocator, self)
                         {
-                            igSmartPointer<beNDMWItemAbilityChip> soldOut((beNDMWItemAbilityChip *)beNDMWItemAbilityChip_Create((int)allocator));
+                            igSmartPointer<beNDMWItemAbilityChip> soldOut((beNDMWItemAbilityChip *)Gap::Bec::beNDMWItemAbilityChip::_instantiateFromPool((igMemoryPoolView *)allocator));
                             beNDMWItemAbilityChip_Set(soldOut.p, UNPRICED_CHIP_RECORD);
                             igObject *chip = soldOut.p;
                             igObjectList *items = SALES_ITEMS(self);
@@ -5584,7 +5584,7 @@ void beNDMWShopCtrlSales_RefreshText(beNDMWShopCtrlSales *self, int refreshRows,
     int row;
     beNDMWItemRevisionPocketBase *item;
     char *text;
-    status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
+    status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta());
     if (refreshRows != 0) {
         row = 0;
         do {
@@ -5634,7 +5634,7 @@ void beNDMWShopCtrlSales_RefreshText(beNDMWShopCtrlSales *self, int refreshRows,
                 char pocket[2];
                 pocket[1] = 0;
                 pocket[0] = '0' + item->_pocket;
-                igSmartPointer<igStringObj> label((igStringObj *)((beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject))->_globalStrObj, kRetainReference);
+                igSmartPointer<igStringObj> label((igStringObj *)((beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beSystem::getClassMeta()))->_globalStrObj, kRetainReference);
                 igStringObj_Set(label.p, text);
                 igStringObj *labelText = label.p;
                 row = labelText->_length;
@@ -5713,7 +5713,7 @@ static inline bool PlayerCanUse(beNDMWShopCtrlSales *self, beNDMWItemBase *item,
     beNDMWStatus *status;
     if (item == 0) return false;
     if (item->_kindNo == 3) return true;
-    status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
+    status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta());
     if (item->_kindNo == 0) {
         int digimonNo = PlayerInt(player, DIGIMONNO_6)->_data;
         int equippable = (1 << digimonNo) & beNDMWItemBase_GetRecordInt(item, status, SOUBI_3);
@@ -5757,8 +5757,8 @@ void beNDMWShopCtrlSales_PreviewSelected(beNDMWShopCtrlSales *self, int preview)
         mainSlots = PlayerFolder(player, MAINSLOT_4);
         mainPockets = PlayerFolder(player, MAINPOCKET_4);
         subSlots = PlayerFolder(player, SUBSLOT_4);
-        igSmartPointer<beNDMWItemBaseList> stashedSlots((beNDMWItemBaseList *)beNDMWItemBaseList_Create((int)OwnerAllocator(self)));
-        igSmartPointer<beNDMWItemBaseList> stashedPockets((beNDMWItemBaseList *)beNDMWItemBaseList_Create((int)OwnerAllocator(self)));
+        igSmartPointer<beNDMWItemBaseList> stashedSlots((beNDMWItemBaseList *)Gap::Bec::beNDMWItemBaseList::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
+        igSmartPointer<beNDMWItemBaseList> stashedPockets((beNDMWItemBaseList *)Gap::Bec::beNDMWItemBaseList::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
         kind = item->_kindNo;
         if (kind == ITEM_WEAPON) {
             beNDMWShopCtrlSales_StashEquipment(self, weaponSockets, (igObjectList *)stashedSlots.p, weaponPockets, (igObjectList *)stashedPockets.p);
@@ -6126,7 +6126,7 @@ void beNDMWShopCtrlXdataChip_Update(beNDMWShopCtrlXdataChip *self) {
             SEND_PLAYER_MESSAGE(self, GAMERAM_14, GETPLAYER_10)
             balance = igProperty_GetRecord(beMessenger_GetObject((beMessenger *)self->_messenger, 0), XDATA_4)->_data;
             index = self->_cursor + self->_nowPage * CHIPS_PER_PAGE;
-            nextCost = beNDMWItemBase_GetRecordInt(CHIP_AT(self, index), (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject), NEXTX);
+            nextCost = beNDMWItemBase_GetRecordInt(CHIP_AT(self, index), (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta()), NEXTX);
             if (nextCost == -1) {
                 ENTER_STEP(self, CHIP_STEP_REFUSED)
                 self->_st3 = CHIP_MSG_MAX_LEVEL;
@@ -6151,7 +6151,7 @@ void beNDMWShopCtrlXdataChip_Update(beNDMWShopCtrlXdataChip *self) {
                     beNDMWWindow_BindContext((beNDMWWindow *)infoWin.p, (igObject *)self, self->_insight, self->_playerNo, 0);
                     ((Gap::Core::igObjectList *)self->_subWindow)->append((Gap::Core::igObject *)infoWin.p);
                     int chipIndex = self->_cursor + self->_nowPage * CHIPS_PER_PAGE;
-                    chipStatusManager = ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
+                    chipStatusManager = ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta());
                     chip = CHIP_AT(self, chipIndex);
                     level = chip->_recNo;
                     if (chip->_isEquip != 0) {
@@ -6163,7 +6163,7 @@ void beNDMWShopCtrlXdataChip_Update(beNDMWShopCtrlXdataChip *self) {
                         RECALC_PLAYER_SELECTED(self)
                     }
                     PICK_ALLOCATOR(allocator, self)
-                    igSmartPointer<beNDMWItemAbilityChip> nextLevel((beNDMWItemAbilityChip *)beNDMWItemAbilityChip_Create((int)allocator));
+                    igSmartPointer<beNDMWItemAbilityChip> nextLevel((beNDMWItemAbilityChip *)Gap::Bec::beNDMWItemAbilityChip::_instantiateFromPool((igMemoryPoolView *)allocator));
                     beNDMWItemAbilityChip_Set(nextLevel.p, level + 1);
                     beNDMWWindow_QueueText((beNDMWWindow *)infoWin.p, STWINFONT29, g_fontNames[0], beNDMWItemBase_GetRecordString((beNDMWItemBase *)nextLevel.p, (beNDMWStatus *)chipStatusManager, NAME_2), LEFT_4);
                     beNDMWWindow_QueueText((beNDMWWindow *)infoWin.p, STWINFONT41, g_fontName1[0], space_2, LEFT_4);
@@ -6185,12 +6185,12 @@ void beNDMWShopCtrlXdataChip_Update(beNDMWShopCtrlXdataChip *self) {
                         APPEND_INTERNED(statKeys.p, HPDRAIN_3);
                         APPEND_INTERNED(statKeys.p, MPDRAIN_3);
                         APPEND_INTERNED(statKeys.p, CHOHATURITSU_3);
-                        statusManager = ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
+                        statusManager = ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta());
                         PICK_ALLOCATOR(allocator, self)
                         igSmartPointer<igIntList> unusedValues = igSmartPointer<igIntList>((igIntList *)igIntList_Create((int)allocator));
                         /* Show the first stat the next level raises, with its explanation. */
                         for (statIndex = 0; statIndex < statKeys.p->_count; statIndex++) {
-                            statValue = beNDMWItemBase_GetRecordInt((beNDMWItemBase *)nextLevel.p, (beNDMWStatus *)statusManager, StringList_CopyRetained(statKeys.p, statIndex).p);
+                            statValue = beNDMWItemBase_GetRecordInt((beNDMWItemBase *)nextLevel.p, (beNDMWStatus *)statusManager, ((Gap::Core::igStringRefList *)statKeys.p)->get(statIndex).p);
                             if (statValue > 0) {
                                 sprintf(numberText, percent_d, statValue);
                                 beNDMWWindow_QueueText((beNDMWWindow *)infoWin.p, STWINFONT41, font011_3, numberText, RIGHT_3);
@@ -6230,7 +6230,7 @@ void beNDMWShopCtrlXdataChip_Update(beNDMWShopCtrlXdataChip *self) {
                     int player;
                     int held;
                     int chipIndex = self->_cursor + self->_nowPage * CHIPS_PER_PAGE;
-                    upgradeStatusManager = ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
+                    upgradeStatusManager = ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta());
                     upgraded = CHIP_AT(self, chipIndex);
                     SEND_PLAYER_MESSAGE(self, GAMERAM_14, GETPLAYER_10)
                     player = (int)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
@@ -6366,7 +6366,7 @@ void beNDMWShopCtrlXdataChip_RefreshText(beNDMWShopCtrlXdataChip *self, long lon
     beNDMWItemBase *selectedItem;
     char *description;
 
-    statusManager = ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
+    statusManager = ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beNDMWStatus::getClassMeta());
     if (refreshRows != 0) {
         font = g_fontNames;
         for (row = 0; row < CHIPS_PER_PAGE; row++, font++) {

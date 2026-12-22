@@ -93,8 +93,6 @@ static inline int interruptEnableStatus(void) {
 namespace Gap {
 namespace Core {
 
-/* igPsx2Semaphore::signal. A thread signals through the kernel call; an interrupt handler uses the
- * interrupt-safe call, and only while the count is below the maximum. */
 /* A thread signals through the kernel call; an interrupt handler uses the interrupt-safe call, and only while the
  * count is below the maximum. */
 igResult igPsx2Semaphore::releaseResource()
@@ -126,8 +124,6 @@ igResult igPsx2Semaphore::releaseResourceFromInterrupt()
     return iSignalSema(semaId) >= 0 ? g_resultSuccess : g_resultFailure;
 }
 
-/* igPsx2Semaphore::wait. A thread waits (inside a stopping point, so the thread manager can suspend it)
- * or polls; an interrupt handler polls with the interrupt-safe call, whose result is not kept. */
 /* A thread waits (inside a stopping point, so the thread manager can suspend it) or polls; an interrupt handler
  * polls with the interrupt-safe call, whose result is not kept. */
 igResult igPsx2Semaphore::obtainResource(bool block)
@@ -140,10 +136,10 @@ igResult igPsx2Semaphore::obtainResource(bool block)
     }
     if (interruptsEnabled) {
         if (block) {
-            igPsx2ThreadView *thread = g_threadManager->GetCurrentThread();
-            igPsx2Thread_EnterStoppingPoint(thread);
+            igPsx2Thread *thread = (igPsx2Thread *)igThreadManager::getThreadManager()->getCallingThread();
+            thread->enterStoppingPoint();
             status = WaitSema(semaphore->_semaID);
-            igPsx2Thread_LeaveStoppingPoint(thread);
+            thread->leaveStoppingPoint();
         } else {
             status = PollSema(semaphore->_semaID);
         }

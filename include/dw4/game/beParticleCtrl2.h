@@ -9,10 +9,8 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beParticleCtrl2 *beParticleCtrl2_CreateInstance(int allocator);
 struct igMetaEnum *beParticleCtrl2_GetMessageEnum(void);
 
-extern struct igMetaObject *g_beParticleCtrl2_metaObject;
 
 #ifdef __cplusplus
 }

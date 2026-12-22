@@ -1,8 +1,9 @@
 #ifndef DW4_IGIMAGE_H
 #define DW4_IGIMAGE_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 struct igImage;
-struct igMemoryPoolView;
 struct igMetaObject;
 struct igStringRef;
 

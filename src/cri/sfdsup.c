@@ -1,5 +1,6 @@
 #include "dw4/cri/sfdply.h"
 #include "dw4/cri/sfd.h"
+#include "dw4/cri/sfdmods.h"
 
 
 /* The supply module: the application writes the stream into the supply module's output channel
@@ -61,3 +62,21 @@ void sfsup_AddRead(SfdPly *hn) {
 int sfsup_LoadRec(void) {
     return 0;
 }
+
+/* the module's entries (sftrn) */
+const SfdTrnFn sfsup_handler[14] = {
+    (SfdTrnFn)sfsup_Init,
+    (SfdTrnFn)sfsup_Finish,
+    (SfdTrnFn)sfsup_ExecServer,
+    (SfdTrnFn)sfsup_Create,
+    (SfdTrnFn)sfsup_Destroy,
+    (SfdTrnFn)sfsup_Prep,
+    (SfdTrnFn)sfsup_Start,
+    (SfdTrnFn)sfsup_Stop,
+    (SfdTrnFn)sfsup_Pause,
+    (SfdTrnFn)sfsup_GetWrite,
+    (SfdTrnFn)sfsup_AddWrite,
+    (SfdTrnFn)sfsup_GetRead,
+    (SfdTrnFn)sfsup_AddRead,
+    (SfdTrnFn)sfsup_LoadRec
+};

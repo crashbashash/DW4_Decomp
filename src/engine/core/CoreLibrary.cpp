@@ -16,7 +16,6 @@
 #include "src/engine/core/igThreadManager.inc"
 #include "src/engine/core/igPsx2ThreadManager.inc"
 #include "src/engine/core/igThread.inc"
-#include "src/engine/core/igPsx2Thread.inc"
 #include "src/engine/core/igNonRefCountedThreadList.inc"
 #include "src/engine/core/igThreadList.inc"
 #include "src/engine/core/igSymbolTable.inc"
@@ -39,7 +38,6 @@
 #include "src/engine/core/igRawRefMetaField.inc"
 #include "src/engine/core/igRawRefArrayMetaField.inc"
 #include "src/engine/core/igQueue.inc"
-#include "src/engine/core/igStandardQueue.inc"
 #include "src/engine/core/igPluginHelper.inc"
 #include "src/engine/core/igPluginRepositoryList.inc"
 #include "src/engine/core/igPluginRepository.inc"
@@ -272,7 +270,6 @@
 #include "src/engine/core/igPsx2Thread_tail2.inc"
 #include "src/engine/core/igPsx2ThreadManager_tail3.inc"
 #include "src/engine/core/igPsx2Thread_tail3.inc"
-#include "src/engine/core/igPsx2Media_tail3.inc"
 #include "src/engine/core/InlineTail.inc"
 #pragma pop
 

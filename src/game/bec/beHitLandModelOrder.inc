@@ -1,164 +1,102 @@
-igMetaObject *g_beHitLandModelOrder_metaObject;
-igMetaField *g_beHitLandModelOrder_infoNameMetaField;
-igMetaField *g_beHitLandModelOrder_ramNoMetaField;
-igMetaField *g_beHitLandModelOrder_kindMetaField;
-igMetaField *g_beHitLandModelOrder_raymaxMetaField;
-igMetaField *g_beHitLandModelOrder_rayminMetaField;
-igMetaField *g_beHitLandModelOrder_rayCountMetaField;
-igMetaField *g_beHitLandModelOrder_rayListMetaField;
-igMetaField *g_beHitLandModelOrder_hitdataCountMetaField;
-igMetaField *g_beHitLandModelOrder_hitdataListMetaField;
+namespace Gap {
+namespace Bec {
 
-beHitLandModelOrder *beHitLandModelOrder_Create(int allocator) {
-    beHitLandModelOrder_EnsureRegistered();
-    return (beHitLandModelOrder *)igMetaObject_CreateInstance(g_beHitLandModelOrder_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beHitLandModelOrder::_Meta;
+igMetaField *beHitLandModelOrder::k_infoName;
+igMetaField *beHitLandModelOrder::k_ramNo;
+igMetaField *beHitLandModelOrder::k_kind;
+igMetaField *beHitLandModelOrder::k_raymax;
+igMetaField *beHitLandModelOrder::k_raymin;
+igMetaField *beHitLandModelOrder::k_rayCount;
+igMetaField *beHitLandModelOrder::k_rayList;
+igMetaField *beHitLandModelOrder::k_hitdataCount;
+igMetaField *beHitLandModelOrder::k_hitdataList;
 
-igMetaObject *beHitLandModelOrder_GetOrCreateMetaObject(void) {
-    if (g_beHitLandModelOrder_metaObject == 0) {
-        g_beHitLandModelOrder_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beHitLandModelOrder_metaObject;
-}
-
-void *beHitLandModelOrder_GetMetaObject(void) {
-    bool ok;
-    if (g_beHitLandModelOrder_metaObject == 0) goto make;
-    ok = !!(g_beHitLandModelOrder_metaObject->_validity & 4);
-    if (ok != false) goto done;
-make:
-    beHitLandModelOrder_EnsureRegistered();
-done:;
-    return g_beHitLandModelOrder_metaObject;
-}
-
-int beHitLandModelOrder_GetVTable(void) {
-    beHitLandModelOrder obj;
-    int vtable;
-    igObject **hitdataListSlot;
-    igObject **rayListSlot;
-    char **infoNameSlot;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beHitLandModelOrder_vtable[0];
-    infoNameSlot = (char **)&obj._infoName;
-    *infoNameSlot = 0;
-    rayListSlot = (igObject **)&obj._rayList;
-    *rayListSlot = 0;
-    hitdataListSlot = (igObject **)&obj._hitdataList;
-    *hitdataListSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beHitLandModelOrder_vtable[0];
-    igObjectRef_Release(hitdataListSlot);
-    igObjectRef_Release(rayListSlot);
-    igStringRef_Release(infoNameSlot);
-    return vtable;
-}
-
-void beHitLandModelOrder_EnsureRegistered(void)
+beHitLandModelOrder *beHitLandModelOrder::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beHitLandModelOrder_Register);
+    arkRegister();
+    return (beHitLandModelOrder *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beHitLandModelOrder_callbackList[] = { Gap::Math::igRayList::arkRegister, Gap::Bec::beHitLandResultDataList::arkRegister, 0 };
+igMetaObject *beHitLandModelOrder::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beHitLandModelOrder_Register(void) {
+igMetaObject *beHitLandModelOrder::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beHitLandModelOrder::retrieveVTablePointer()
+{
+    beHitLandModelOrder temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beHitLandModelOrder::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beHitLandModelOrder::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Math::igRayList::arkRegister, Gap::Bec::beHitLandResultDataList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beHitLandModelOrder_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        beHitLandModelOrder_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beHitLandModelOrder",
-        0x3c, /* instance size */
-        beHitLandModelOrder_GetVTable,
-        beHitLandModelOrder_InitFields,
-        0, /* extra callback item */
-        g_beHitLandModelOrder_callbackList /* callback list */
+        sizeof(beHitLandModelOrder),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beHitLandModelOrder_GetMetaObjectFunction(void)
+void beHitLandModelOrder::arkRegisterInitialize()
 {
-    beHitLandModelOrder_GetMetaObject();
+    static FieldFactory instFuncs[] = { igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static const char *names[] = { "_infoName", "_ramNo", "_kind", "_raymax", "_raymin", "_rayCount", "_rayList", "_hitdataCount", "_hitdataList" };
+    static igMetaField **enumStorage[] = { &k_infoName, &k_ramNo, &k_kind, &k_raymax, &k_raymin, &k_rayCount, &k_rayList, &k_hitdataCount, &k_hitdataList };
+    static int offsets[] = { 32, 36, 40, 8, 20, 44, 48, 52, 56 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 9);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault("");
+    }
+    {
+        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->setDefault(igVec3f(0.0f, 0.0f, 0.0f));
+    }
+    {
+        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->setDefault(igVec3f(0.0f, 0.0f, 0.0f));
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        metaField->_metaObject = (int)Gap::Math::igRayList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
+        metaField->_metaObject = (int)Gap::Bec::beHitLandResultDataList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beHitLandModelOrder_ctorTable[] = {
-    igStringMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beHitLandModelOrder_fieldTable[] = {
-    "_infoName",
-    "_ramNo",
-    "_kind",
-    "_raymax",
-    "_raymin",
-    "_rayCount",
-    "_rayList",
-    "_hitdataCount",
-    "_hitdataList",
-};
-static igMetaField **g_beHitLandModelOrder_fieldHandles[] = {
-    &g_beHitLandModelOrder_infoNameMetaField,
-    &g_beHitLandModelOrder_ramNoMetaField,
-    &g_beHitLandModelOrder_kindMetaField,
-    &g_beHitLandModelOrder_raymaxMetaField,
-    &g_beHitLandModelOrder_rayminMetaField,
-    &g_beHitLandModelOrder_rayCountMetaField,
-    &g_beHitLandModelOrder_rayListMetaField,
-    &g_beHitLandModelOrder_hitdataCountMetaField,
-    &g_beHitLandModelOrder_hitdataListMetaField,
-};
-static int g_beHitLandModelOrder_fieldOffsets[] = {
-    32,
-    36,
-    40,
-    8,
-    20,
-    44,
-    48,
-    52,
-    56,
-};
-
-void beHitLandModelOrder_InitFields(void) {
-    void *raymax;
-    void *raymin;
-    void *rayList;
-    int base;
-    void *hitdataList;
-    igMetaObject *meta;
-    int rayMaxDefault[3];
-    int rayMinDefault[3];
-
-    meta = g_beHitLandModelOrder_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beHitLandModelOrder_ctorTable, 9);
-    ((Gap::Core::igStringMetaField *)(igMetaObject_GetFieldAt(meta, base)))->setDefault("");
-    raymax = (void *)(igMetaObject_GetFieldAt(meta, base + 3));
-    rayMaxDefault[0] = 0;
-    rayMaxDefault[1] = 0;
-    rayMaxDefault[2] = 0;
-    ((Gap::Math::igVec3fMetaField *)raymax)->setDefault(*(const igVec3f *)rayMaxDefault);
-    raymin = (void *)(igMetaObject_GetFieldAt(meta, base + 4));
-    rayMinDefault[0] = 0;
-    rayMinDefault[1] = 0;
-    rayMinDefault[2] = 0;
-    ((Gap::Math::igVec3fMetaField *)raymin)->setDefault(*(const igVec3f *)rayMinDefault);
-    rayList = (void *)(igMetaObject_GetFieldAt(meta, base + 6));
-    ((igObjectRefMetaField *)rayList)->_metaObject = (int)Gap::Math::igRayList::getClassTypeLazy();
-    ((igRefMetaField *)rayList)->_construct = 1;
-    hitdataList = (void *)(igMetaObject_GetFieldAt(meta, base + 8));
-    ((igObjectRefMetaField *)hitdataList)->_metaObject = (int)Gap::Bec::beHitLandResultDataList::getClassTypeLazy();
-    ((igRefMetaField *)hitdataList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beHitLandModelOrder_fieldTable, g_beHitLandModelOrder_fieldHandles, g_beHitLandModelOrder_fieldOffsets, base);
+}
 }
 

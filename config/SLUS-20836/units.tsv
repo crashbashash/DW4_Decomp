@@ -75,32 +75,103 @@
 0x00117b60	0x00118fe0	sony_libpad	ee-gcc-2.9	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x00118fe0	0x001194c0	sony_libsdr_sdr_main	ee-gcc-2.9	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x001194c0	0x0011acc0	sony_libmc	ee-gcc-2.9	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
-0x0011acc0	0x0011b3e4	newlib-libm_11acc0	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x11a500-0x11b3d4; `sd` prologues (Sony EE GCC); exceptions off: none of 8 non-leaf functions has a retail index record; 7 asm bodies not scored; ee-gcc -O2 -G0 -g -Iinclude reproduces 1/1 members
-0x0011b3e8	0x0011c21c	newlib-libm_11b3e8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x11b3e8-0x11c20c; `sd` prologues (Sony EE GCC); exceptions off: none of 3 non-leaf functions has a retail index record; 1 asm body not scored; ee-gcc -O2 -G0 -g -Iinclude reproduces 2/2 members
-0x0011c220	0x0011cc48	newlib-libm_11c220	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x11c220-0x11cc34; `sd` prologues (Sony EE GCC); exceptions off: none of 2 non-leaf functions has a retail index record; ee-gcc -O2 -G0 -g -Iinclude reproduces 2/2 members
-0x0011cc48	0x0011ede8	newlib-libm_11cc48	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x11cc48-0x11edd4; `sd` prologues (Sony EE GCC); exceptions off: none of 6 non-leaf functions has a retail index record; 5 asm bodies not scored; ee-gcc -O2 -G0 -g -Iinclude reproduces 1/1 members
-0x0011ede8	0x00120804	newlib-libm_11ede8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x11ede8-0x1207dc; `sd` prologues (Sony EE GCC); exceptions off: none of 6 non-leaf functions has a retail index record; 6 asm bodies not scored; ee-gcc -O2 -G0 -g -Iinclude reproduces 2/2 members; ee-gcc -O2 -G0 -Iinclude 1/2
-0x00120808	0x0012195c	newlib-libm_120808	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x120808-0x12193c; `sd` prologues (Sony EE GCC); exceptions off: none of 4 non-leaf functions has a retail index record; 2 asm bodies not scored; ee-gcc -O2 -G0 -g -Iinclude reproduces 2/2 members
-0x00121960	0x001221b8	newlib-libm_121960	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x121960-0x1221a4; `sd` prologues (Sony EE GCC); exceptions off: none of 3 non-leaf functions has a retail index record; 2 asm bodies not scored; ee-gcc -O2 -G0 -g -Iinclude reproduces 1/1 members
-0x001221b8	0x001227a8	newlib-libm_1221b8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x1221b8-0x125114; `sd` prologues (Sony EE GCC); exceptions off: none of 45 non-leaf functions has a retail index record; 52 asm bodies not scored; pins 3×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 3/4 members; 1 member(s) keep a provisional override
-0x001227a8	0x001236b8	newlib-libm_1227a8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x1221b8-0x125114; `sd` prologues (Sony EE GCC); exceptions off: none of 45 non-leaf functions has a retail index record; 52 asm bodies not scored; pins 3×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 3/4 members; 1 member(s) keep a provisional override
-0x001236b8	0x00125114	newlib-libc_1236b8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x1221b8-0x125114; `sd` prologues (Sony EE GCC); exceptions off: none of 45 non-leaf functions has a retail index record; 52 asm bodies not scored; pins 3×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 3/4 members; 1 member(s) keep a provisional override
-0x00125118	0x00125134	newlib-libc_125118	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) outside any mapped run; `sd` prologues (Sony EE GCC); exceptions off: none of 1 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
-0x00125138	0x00125c90	newlib-libc_125138	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x125138-0x125c7c; `sd` prologues (Sony EE GCC); exceptions off: none of 9 non-leaf functions has a retail index record; 8 asm bodies not scored; ee-gcc -O2 -G0 -Iinclude reproduces 1/1 members
-0x00125c90	0x001273e0	newlib-libc_125c90	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x125c90-0x128444; `sd` prologues (Sony EE GCC); exceptions off: none of 34 non-leaf functions has a retail index record; 44 asm bodies not scored; pins 1×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 1/2 members; 1 member(s) keep a provisional override
+0x0011acc0	0x0011b3e4	newlib_e_acos	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0011b3e8	0x0011ba40	newlib_e_asin	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0011ba40	0x0011bd80	newlib_e_atan2	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0011bd80	0x0011c21c	newlib_e_exp	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0011c220	0x0011c640	newlib_e_fmod	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0011c640	0x0011cc48	newlib_e_log	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0011cc48	0x0011cdf8	newlib_e_log10	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0011cdf8	0x0011dd48	newlib_e_pow	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0011dd48	0x0011e300	newlib_e_rem_pio2	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0011e300	0x0011ede8	newlib-libm_11e300	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x11cc48-0x11edd4; `sd` prologues (Sony EE GCC); exceptions off: none of 6 non-leaf functions has a retail index record; 5 asm bodies not scored; ee-gcc -O2 -G0 -g -Iinclude reproduces 1/1 members
+0x0011ede8	0x0011efc8	newlib-libm_11ede8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x11ede8-0x1207dc; `sd` prologues (Sony EE GCC); exceptions off: none of 6 non-leaf functions has a retail index record; 6 asm bodies not scored; ee-gcc -O2 -G0 -g -Iinclude reproduces 2/2 members; ee-gcc -O2 -G0 -Iinclude 1/2
+0x0011efc8	0x0011f198	newlib_ef_fmod	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0011f198	0x0011f478	newlib_ef_log	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0011f478	0x0011f560	newlib_ef_log10	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0011f560	0x0011f910	newlib_ef_rem_pio2	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0011f910	0x0011f9e0	newlib-libm_11f910	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x11ede8-0x1207dc; `sd` prologues (Sony EE GCC); exceptions off: none of 6 non-leaf functions has a retail index record; 6 asm bodies not scored; ee-gcc -O2 -G0 -g -Iinclude reproduces 2/2 members; ee-gcc -O2 -G0 -Iinclude 1/2
+0x0011f9e0	0x0011fcb8	newlib_k_cos	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0011fcb8	0x00120804	newlib_k_rem_pio2	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x00120808	0x00120a40	newlib_k_sin	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x00120a40	0x00120fa8	newlib_k_tan	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x00120fa8	0x001210f8	newlib-libm_120fa8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x120808-0x12193c; `sd` prologues (Sony EE GCC); exceptions off: none of 4 non-leaf functions has a retail index record; 2 asm bodies not scored; ee-gcc -O2 -G0 -g -Iinclude reproduces 2/2 members
+0x001210f8	0x0012195c	newlib_kf_rem_pio2	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x00121960	0x00121a68	newlib-libm_121960	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x121960-0x1221a4; `sd` prologues (Sony EE GCC); exceptions off: none of 3 non-leaf functions has a retail index record; 2 asm bodies not scored; ee-gcc -O2 -G0 -g -Iinclude reproduces 1/1 members
+0x00121a68	0x00121cf0	newlib_kf_tan	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x00121cf0	0x001221b8	newlib_s_atan	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x001221b8	0x001223c8	newlib_s_ceil	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x001223c8	0x00122590	newlib-libm_1223c8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x1221b8-0x125114; `sd` prologues (Sony EE GCC); exceptions off: none of 45 non-leaf functions has a retail index record; 52 asm bodies not scored; pins 3×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 3/4 members; 1 member(s) keep a provisional override
+0x00122590	0x001227a8	newlib_s_floor	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x001227a8	0x001229c8	newlib-libm_1227a8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x1221b8-0x125114; `sd` prologues (Sony EE GCC); exceptions off: none of 45 non-leaf functions has a retail index record; 52 asm bodies not scored; pins 3×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 3/4 members; 1 member(s) keep a provisional override
+0x001229c8	0x00122bb0	newlib_s_scalbn	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	whole file
+0x00122bb0	0x00122d90	newlib-libm_122bb0	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x1221b8-0x125114; `sd` prologues (Sony EE GCC); exceptions off: none of 45 non-leaf functions has a retail index record; 52 asm bodies not scored; pins 3×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 3/4 members; 1 member(s) keep a provisional override
+0x00122d90	0x00123020	newlib_sf_atan	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	whole file
+0x00123020	0x001236b8	newlib-libm_123020	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x1221b8-0x125114; `sd` prologues (Sony EE GCC); exceptions off: none of 45 non-leaf functions has a retail index record; 52 asm bodies not scored; pins 3×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 3/4 members; 1 member(s) keep a provisional override
+0x001236b8	0x00123730	newlib-libc_1236b8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x1221b8-0x125114; `sd` prologues (Sony EE GCC); exceptions off: none of 45 non-leaf functions has a retail index record; 52 asm bodies not scored; pins 3×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 3/4 members; 1 member(s) keep a provisional override
+0x00123730	0x00123798	newlib_calloc	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	whole file
+0x00123798	0x00123850	newlib-libc_123798	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x1221b8-0x125114; `sd` prologues (Sony EE GCC); exceptions off: none of 45 non-leaf functions has a retail index record; 52 asm bodies not scored; pins 3×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 3/4 members; 1 member(s) keep a provisional override
+0x00123850	0x001238a8	newlib_closer	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	whole file
+0x001238a8	0x00124d40	newlib_dtoa	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	provisional	whole file
+0x00124d40	0x00124d50	newlib-libc_124d40	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x1221b8-0x125114; `sd` prologues (Sony EE GCC); exceptions off: none of 45 non-leaf functions has a retail index record; 52 asm bodies not scored; pins 3×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 3/4 members; 1 member(s) keep a provisional override
+0x00124d50	0x00124d60	newlib_errno	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	whole file
+0x00124d60	0x00124e10	newlib_exit	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	provisional	whole file
+0x00124e10	0x00124f28	newlib_fflush	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	provisional	whole file
+0x00124f28	0x001251c8	newlib_findfp	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	provisional	whole file
+0x001251c8	0x001253e8	newlib-libc_1251c8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x1221b8-0x125114; `sd` prologues (Sony EE GCC); exceptions off: none of 45 non-leaf functions has a retail index record; 52 asm bodies not scored; pins 3×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 3/4 members; 1 member(s) keep a provisional override
+0x001253e8	0x00125850	newlib_freer	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x00125850	0x001258b0	newlib_fstatr	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x001258b0	0x00125c90	newlib-libc_1258b0	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x125138-0x125c7c; `sd` prologues (Sony EE GCC); exceptions off: none of 9 non-leaf functions has a retail index record; 8 asm bodies not scored; ee-gcc -O2 -G0 -Iinclude reproduces 1/1 members
+0x00125c90	0x00125d28	newlib-libc_125c90	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x125c90-0x128444; `sd` prologues (Sony EE GCC); exceptions off: none of 34 non-leaf functions has a retail index record; 44 asm bodies not scored; pins 1×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 1/2 members; 1 member(s) keep a provisional override
+0x00125d28	0x00125d78	newlib_getenv	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	provisional	whole file
+0x00125d78	0x00125ee0	newlib_getenv_r	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	provisional	whole file
+0x00125ee0	0x00125fc8	newlib_locale	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	provisional	whole file
+0x00125fc8	0x00126028	newlib_lseekr	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	whole file
+0x00126028	0x00126180	newlib-libc_126028	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x125c90-0x128444; `sd` prologues (Sony EE GCC); exceptions off: none of 34 non-leaf functions has a retail index record; 44 asm bodies not scored; pins 1×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 1/2 members; 1 member(s) keep a provisional override
+0x00126180	0x00126308	newlib_mallinfor	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	provisional	whole file
+0x00126308	0x001263a8	newlib_malloc	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	provisional	whole file
+0x001263a8	0x00126d28	newlib_mallocr	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	provisional	whole file
+0x00126d28	0x00126df8	newlib_malloptr	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	whole file
+0x00126df8	0x00126ef0	newlib_mallstatsr	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	whole file
+0x00126ef0	0x00127310	newlib-libc_126ef0	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x125c90-0x128444; `sd` prologues (Sony EE GCC); exceptions off: none of 34 non-leaf functions has a retail index record; 44 asm bodies not scored; pins 1×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 1/2 members; 1 member(s) keep a provisional override
+0x00127310	0x001273e0	newlib_mlock	ee-gcc	-O2 -G0 -g -fno-builtin -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x001273e0	0x001283f8	newlib_mprec	ee-gcc	-O2 -G0 -g -fno-builtin -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
-0x001283f8	0x00128444	newlib-libc_1283f8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	provisional	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x125c90-0x128444; `sd` prologues (Sony EE GCC); exceptions off: none of 34 non-leaf functions has a retail index record; 44 asm bodies not scored; pins 1×ee-gcc -O2 -G0 -Iinclude, 1×default -O3 -Iinclude; ee-gcc -O2 -G0 -Iinclude reproduces 1/2 members; 1 member(s) keep a provisional override
-0x00128448	0x0012846c	newlib-libc_128448	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) outside any mapped run; `sd` prologues (Sony EE GCC); exceptions off: none of 1 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
-0x00128470	0x00129670	newlib-libc_128470	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x128470-0x129650; `sd` prologues (Sony EE GCC); exceptions off: none of 9 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
-0x00129670	0x00129940	newlib-libc_129670	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) outside any mapped run; `sd` prologues (Sony EE GCC); exceptions off: none of 14 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
+0x001283f8	0x001284c8	newlib_mstats	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	provisional	whole file
+0x001284c8	0x00128598	newlib_printf	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x00128598	0x00128f88	newlib-libc_128598	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x128470-0x129650; `sd` prologues (Sony EE GCC); exceptions off: none of 9 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
+0x00128f88	0x00129008	newlib_rand	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x00129008	0x00129068	newlib_readr	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x00129068	0x001290d0	newlib_realloc	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x001290d0	0x00129670	newlib_reallocr	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x00129670	0x00129828	newlib_refill	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x00129828	0x00129880	newlib_sbrkr	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x00129880	0x00129940	newlib-libc_129880	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) outside any mapped run; `sd` prologues (Sony EE GCC); exceptions off: none of 14 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
 0x00129940	0x00129c28	newlib_signal	ee-gcc	-O2 -G0 -g -fno-builtin -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
-0x00129c28	0x00129d34	newlib-libc_129c28	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) outside any mapped run; `sd` prologues (Sony EE GCC); exceptions off: none of 14 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
-0x00129d38	0x0012a1e8	newlib-libc_129d38	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x129d38-0x12bfb4; `sd` prologues (Sony EE GCC); exceptions off: none of 8 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
+0x00129c28	0x00129ca0	newlib_signalr	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x00129ca0	0x00129dd8	newlib_snprintf	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x00129dd8	0x00129ef0	newlib_sprintf	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x00129ef0	0x00129fa0	newlib_sscanf	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x00129fa0	0x0012a110	newlib-libc_129fa0	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x129d38-0x12bfb4; `sd` prologues (Sony EE GCC); exceptions off: none of 8 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
+0x0012a110	0x0012a1e8	newlib_strcasecmp	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x0012a1e8	0x0012a5e8	newlib-libc_12a1e8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x129d38-0x12bfb4; `sq` prologues (Metrowerks); exceptions off: none of 1 non-leaf functions has a retail index record; only asm bodies compiled so far (no profile shapes them); default profile
-0x0012a5e8	0x0012bfb4	newlib-libc_12a5e8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x129d38-0x12bfb4; `sd` prologues (Sony EE GCC); exceptions off: none of 3 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
-0x0012bfb8	0x0012c474	newlib-libc_12bfb8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) outside any mapped run; `sd` prologues (Sony EE GCC); exceptions off: none of 4 non-leaf functions has a retail index record; 1 asm body not scored; ee-gcc -O2 -G0 -g -Iinclude reproduces 2/2 members; ee-gcc -O2 -G0 -Iinclude 2/2
-0x0012c478	0x0012fef0	newlib-libc_12c478	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x12c478-0x130258; `sd` prologues (Sony EE GCC); exceptions off: none of 20 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
-0x0012fef0	0x00130000	newlib-libc_12fef0	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	unlabeled run, no boundary evidence: cut where the retail exception evidence or the pins change; exceptions off: none of 2 non-leaf functions has a retail index record; 1 asm body not scored; default -O3 -Iinclude reproduces 2/2 members
+0x0012a5e8	0x0012a8c8	newlib-libc_12a5e8	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x129d38-0x12bfb4; `sd` prologues (Sony EE GCC); exceptions off: none of 3 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
+0x0012a8c8	0x0012a918	newlib_strlwr	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0012a918	0x0012a9f0	newlib_strncasecmp	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0012a9f0	0x0012b078	newlib-libc_12a9f0	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	sony-sdk block 0x1029f8-0x12fef0 (docs/engine/sd-prologue.md, module-map.md) cut at module-map run 0x129d38-0x12bfb4; `sd` prologues (Sony EE GCC); exceptions off: none of 3 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
+0x0012b078	0x0012bfe0	newlib_strtod	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x0012bfe0	0x0012c248	newlib_strtol	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x0012c248	0x0012c4a8	newlib_strtoul	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x0012c4a8	0x0012c4c8	newlib__tolower	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0012c4c8	0x0012c4e8	newlib__toupper	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0012c4e8	0x0012c758	newlib_ungetc	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x0012c758	0x0012d4c8	newlib_vfiprintf	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x0012d4c8	0x0012ef50	newlib_vfprintf	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x0012ef50	0x0012fce0	newlib_vfscanf	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x0012fce0	0x0012fd08	newlib_vprintf	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0012fd08	0x0012fde0	newlib_vsnprintf	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x0012fde0	0x0012fe90	newlib_vsprintf	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc -ffunction-sections	off	-	whole file
+0x0012fe90	0x0012fef0	newlib_writer	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0012fef0	0x00130000	newlib_wsetup	ee-gcc	-O2 -G0 -g -fno-builtin -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x00130000	0x00142f10	alchemy-attrs_AttrsLibrary	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x00142f10	0x00145ce0	alchemy-audio_AudioLibrary	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x00145ce0	0x001493e0	alchemy-window-input_WindowInputLibrary	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
@@ -150,16 +221,20 @@
 0x002252a0	0x002252d8	zlib_zutil	combat	-O4,p -sdatathreshold 2 -lang c -I- -Isrc/third_party/libc -Isrc/third_party/zlib -str readonly	off	-	whole file
 0x002252d8	0x00225764	sony_libmtap	ee-gcc-2.9	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x00225770	0x0022e440	alchemy-base_BaseLibrary	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x0022e440	0x0022f75c	libgcc_22e440	ee-gcc	-O2 -G0 -g -Iinclude -Isrc/third_party/libc	off	-	libgcc region (regions.tsv); `sd` prologues (Sony EE GCC); exceptions off: none of 1 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
-0x0022f760	0x00230c78	libgcc_22f760	ee-gcc	-O2 -G0 -g -Iinclude -Isrc/third_party/libc	off	-	libgcc region (regions.tsv); `sd` prologues (Sony EE GCC); exceptions off: none of 13 non-leaf functions has a retail index record; 18 asm bodies not scored; ee-gcc -O2 -G0 -Iinclude reproduces 1/1 members
+0x0022e440	0x0022e4b8	libgcc_22e440	ee-gcc	-O2 -G0 -g -Iinclude -Isrc/third_party/libc	off	-	libgcc region (regions.tsv); `sd` prologues (Sony EE GCC); exceptions off: none of 1 non-leaf functions has a retail index record; no compiled C member yet; `sd` prologues: Sony EE GCC
+0x0022e4b8	0x0022eb50	libgcc_divdi3	ee-gcc	-O2 -G0 -g -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0022eb50	0x0022f1e0	libgcc_moddi3	ee-gcc	-O2 -G0 -g -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0022f1e0	0x0022f75c	libgcc_udivdi3	ee-gcc	-O2 -G0 -g -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0022f760	0x0022fcc8	libgcc_umoddi3	ee-gcc	-O2 -G0 -g -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x0022fcc8	0x00230c78	libgcc_22fcc8	ee-gcc	-O2 -G0 -g -Iinclude -Isrc/third_party/libc	off	-	libgcc region (regions.tsv); `sd` prologues (Sony EE GCC); exceptions off: none of 13 non-leaf functions has a retail index record; 18 asm bodies not scored; ee-gcc -O2 -G0 -Iinclude reproduces 1/1 members
 0x00230c78	0x00230f50	libgcc_230c78	ee-gcc	-O2 -G0 -g -Iinclude -Isrc/third_party/libc	off	-	unlabeled run, no boundary evidence: cut where the retail exception evidence or the pins change; exceptions off: none of 8 non-leaf functions has a retail index record; 1 asm body not scored; default -O3 -Iinclude reproduces 3/3 members
 0x00230f50	0x00238d40	engine_InsightLibrary	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x00238d40	0x0023938c	alchemy-scene-search_SceneSearchLibrary	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x00239390	0x0023c440	alchemy-collision_CollisionLibrary	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x0023c440	0x0023c858	alchemy-lua_LuaRegistration	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x0023c860	0x002442dc	alchemy-lua_LuaBinding	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
-0x002442e0	0x0024683c	alchemy-lua_LuaState	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x00246840	0x00246d28	alchemy-lua_LuaRuntime	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
+0x0023c860	0x00245e7c	alchemy-lua_igLuaGlue	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
+0x00245e80	0x00246b24	alchemy-lua_igLuaState	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
+0x00246b30	0x00246d28	alchemy-lua_LuaDoFile	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x00246d30	0x00247ee8	lua_lapi	b52	-O4,s -sdatathreshold 2 -str readonly -lang c++ -Dlong=int -I- -Isrc/third_party/libc -Isrc/third_party/lua	off	-	whole file
 0x00247ef0	0x00248714	lua_lauxlib	b52	-O4,s -sdatathreshold 2 -str readonly -lang c++ -I- -Isrc/third_party/libc -Isrc/third_party/lua -prefix dw4_lualib_config.h	off	-	whole file
 0x00248720	0x0024a048	lua_lbaselib	b52	-O4,s -sdatathreshold 2 -str readonly -lang c++ -I- -Isrc/third_party/libc -Isrc/third_party/lua -prefix dw4_lualib_config.h	off	-	whole file
@@ -292,96 +367,96 @@
 0x002b4210	0x002b50e4	cri_sfxz	ee-gcc	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x002b50e8	0x002b5d4c	cri_sud	ee-gcc	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x002b5d50	0x00331f30	alchemy-core_CoreLibrary	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x00331f30	0x00331fb0	movie_igAdxAudio	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00331fb0	0x00333800	movie_igAdx	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00333800	0x003343a0	movie_igAdxFile	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003343a0	0x00337410	movie_AdxMovieLibrary	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00337410	0x00338ed0	movie_igCriMovieCodec	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00338ed0	0x00338f70	movie_igMovieCodec	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00338f70	0x0033be60	movie_igMovieManager	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0033be60	0x0033bf50	movie_igMoviePlugin	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0033bf50	0x00370780	bec_BecLibrary	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
+0x00331f30	0x00331fb0	movie_igAdxAudio	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00331fb0	0x003337e0	movie_igAdx	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003337e0	0x003343a0	movie_igAdxFile	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003343a0	0x00337410	movie_AdxMovieLibrary	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00337410	0x00338ed0	movie_igCriMovieCodec	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00338ed0	0x00338f70	movie_igMovieCodec	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00338f70	0x0033be60	movie_igMovieManager	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0033be60	0x0033bf50	movie_igMoviePlugin	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0033bf50	0x00370780	bec_BecLibrary	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
 0x00370780	0x00375e00	bec_be	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
-0x00375e00	0x00378420	bec_beAction2	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00378420	0x00378710	bec_beActionStarter	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00378710	0x00378ce0	bec_beBaseInfoManager	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00378ce0	0x00378d80	bec_beBkColor	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00378d80	0x0037a7b0	bec_beCameraCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0037a7b0	0x0037aac0	bec_beCameraMode	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0037aac0	0x0037b010	bec_beChangePosTransform	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0037b010	0x0037e110	bec_beCri	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0037e110	0x0037f1b0	bec_beDemoManager	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0037f1b0	0x003819a0	bec_beFileListInfoManager	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003819a0	0x003844a0	bec_beFont	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003844a0	0x00385830	bec_beGenerater	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -session-prelude config/SLUS-20836/session-preludes/runtime_call_a0.cpp	on	-	whole file; session prelude: the unit makes no runtime call with an integer argument, yet its __fixsfdi keeps a0 live from the call before it
-0x00385830	0x00386030	bec_beHitLandDeliv	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00386030	0x00389020	bec_beHitLandModel	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00389020	0x00389080	bec_beKeyboardReceiver	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00389080	0x00389b90	bec_beLayerCtl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00389b90	0x0038a660	bec_beLua	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0038a660	0x0038aca0	bec_beLuaState	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0038aca0	0x0038bee0	bec_beMatCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0038bee0	0x0038f95c	bec_beMessenger	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0038f960	0x003902ec	bec_beMeterCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -session-prelude config/SLUS-20836/session-preludes/runtime_call_a0.cpp	on	-	whole file; session prelude: the unit makes no runtime call with an integer argument, yet its __fixsfdi keeps a0 live from entry
-0x003902f0	0x00398e4c	bec_beModelCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00398e50	0x0039a930	bec_beModelCtrlSC	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0039a930	0x0039b2dc	bec_bePadData	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0039b2e0	0x0039b87c	bec_bePadManager	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0039b880	0x0039c15c	bec_beParticleCtrl2	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0039c160	0x0039c42c	bec_bePoint01	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0039c430	0x0039cb6c	bec_beSeCtl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0039cb70	0x0039dedc	bec_beSelectCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0039dee0	0x0039e53c	bec_beShadow01	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0039e540	0x0039fc2c	bec_beSound	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0039fc30	0x0039fd2c	bec_beSwitchCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0039fd30	0x003a056c	bec_beSystem	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003a0570	0x003a17bc	bec_beWaterPlain	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003a17c0	0x003a212c	bec_beWeapon	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003a2130	0x003a384c	bec_libBecRuntimePlugin	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003a3850	0x003a492c	bec_ParticleArray	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003a4930	0x003a529c	bec_beNumberCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003a52a0	0x003a56ac	bec_beTimer	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003a56b0	0x003a59cc	bec_beStaticInfoCtl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003a59d0	0x003a694c	bec_beTargetObj	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003a6950	0x003a921c	bec_beMovie	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003a9220	0x003a980c	bec_beDBManager	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003a9810	0x003ae680	bec_beSaveApi	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003ae680	0x003afe7c	bec_beSaveUtil	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003afe80	0x003afefc	bec_beMemory	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003aff00	0x003b00dc	bec_beLightCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003b00e0	0x003b04dc	bec_beTextureCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003b04e0	0x003cc7d0	ndmw_NdmwLibrary	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003cc7d0	0x003cd4b0	ndmw_libNdmwRuntimePlugin	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003cd4b0	0x003cdb00	ndmw_beNDMWStageCtl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003cdb00	0x003cdef0	ndmw_beNDMWAfsSetup	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003cdef0	0x003d1480	ndmw_beNDMWPanelWaza	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003d1480	0x003d16c0	ndmw_beNDMWMdlEBullet	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003d16c0	0x003d1900	ndmw_beNDMWMdlEffect	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003d1900	0x003d1d10	ndmw_beNDMWMdlEnemy	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003d1d10	0x003d1ff0	ndmw_beNDMWMdlObject	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003d1ff0	0x003d2230	ndmw_beNDMWMdlPBullet	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003d2230	0x003d4980	ndmw_beNDMWMdlPlayer	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003d4980	0x003d58f0	ndmw_beNDMWMdlPlayer2	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003d58f0	0x003d9de0	ndmw_beNDMWStatus	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003d9de0	0x003eba10	ndmw_beNDMWLoadIntf2	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003eba10	0x003f2d50	ndmw_beNDMWLoadCtrl2	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003f2d50	0x003f5410	ndmw_beNDMWTitle2	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003f5410	0x003f6620	ndmw_beNDMWWindow	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x003f6620	0x00407080	ndmw_beNDMWGameRam	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00407080	0x00408100	ndmw_beNDMWSaveCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00408100	0x0040dae0	ndmw_beNDMWSaveIntf	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0040dae0	0x004233f0	ndmw_beNDMWListCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x004233f0	0x00424160	ndmw_beNDMWWindowSelect	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00424160	0x004267b0	ndmw_beNDMWWindowTitle	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x004267b0	0x0043d1d0	ndmw_beNDMWShopCtrl00	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0043d1d0	0x00440fd0	ndmw_beNDMWShopSelect00	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00440fd0	0x004412c0	ndmw_beNDMWShopTitle00	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x004412c0	0x00443110	ndmw_beNDMWMdlItem	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00443110	0x00447bc0	ndmw_beNDMWMdlPEBase	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00447bc0	0x00448fd0	ndmw_beNDMWItemBase	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x00448fd0	0x0044ac60	ndmw_beNDMWLogo	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0044ac60	0x0044b260	ndmw_beNDMWMdlMapBase	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
-0x0044b260	0x0044b860	ndmw_beNDMWMdlMapCursor	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
+0x00375e00	0x00378420	bec_beAction2	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00378420	0x00378710	bec_beActionStarter	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00378710	0x00378ce0	bec_beBaseInfoManager	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00378ce0	0x00378d80	bec_beBkColor	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00378d80	0x0037a7b0	bec_beCameraCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0037a7b0	0x0037aac0	bec_beCameraMode	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0037aac0	0x0037b010	bec_beChangePosTransform	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0037b010	0x0037e110	bec_beCri	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0037e110	0x0037f1b0	bec_beDemoManager	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0037f1b0	0x003819a0	bec_beFileListInfoManager	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003819a0	0x003844a0	bec_beFont	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003844a0	0x00385830	bec_beGenerater	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -session-prelude config/SLUS-20836/session-preludes/runtime_call_a0.cpp -str readonly	on	-	whole file; session prelude: the unit makes no runtime call with an integer argument, yet its __fixsfdi keeps a0 live from the call before it
+0x00385830	0x00386030	bec_beHitLandDeliv	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00386030	0x00389020	bec_beHitLandModel	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00389020	0x00389080	bec_beKeyboardReceiver	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00389080	0x00389b90	bec_beLayerCtl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00389b90	0x0038a660	bec_beLua	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0038a660	0x0038aca0	bec_beLuaState	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0038aca0	0x0038bee0	bec_beMatCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0038bee0	0x0038f95c	bec_beMessenger	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0038f960	0x003902ec	bec_beMeterCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -session-prelude config/SLUS-20836/session-preludes/runtime_call_a0.cpp -str readonly	on	-	whole file; session prelude: the unit makes no runtime call with an integer argument, yet its __fixsfdi keeps a0 live from entry
+0x003902f0	0x00398e4c	bec_beModelCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00398e50	0x0039a930	bec_beModelCtrlSC	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0039a930	0x0039b2dc	bec_bePadData	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0039b2e0	0x0039b87c	bec_bePadManager	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0039b880	0x0039c15c	bec_beParticleCtrl2	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0039c160	0x0039c42c	bec_bePoint01	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0039c430	0x0039cb6c	bec_beSeCtl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0039cb70	0x0039dedc	bec_beSelectCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0039dee0	0x0039e53c	bec_beShadow01	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0039e540	0x0039fc2c	bec_beSound	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0039fc30	0x0039fd2c	bec_beSwitchCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0039fd30	0x003a056c	bec_beSystem	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003a0570	0x003a17bc	bec_beWaterPlain	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003a17c0	0x003a212c	bec_beWeapon	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003a2130	0x003a384c	bec_libBecRuntimePlugin	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003a3850	0x003a492c	bec_ParticleArray	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003a4930	0x003a529c	bec_beNumberCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003a52a0	0x003a56ac	bec_beTimer	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003a56b0	0x003a59cc	bec_beStaticInfoCtl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003a59d0	0x003a694c	bec_beTargetObj	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003a6950	0x003a921c	bec_beMovie	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003a9220	0x003a980c	bec_beDBManager	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003a9810	0x003ae680	bec_beSaveApi	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003ae680	0x003afe7c	bec_beSaveUtil	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003afe80	0x003afefc	bec_beMemory	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003aff00	0x003b00dc	bec_beLightCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003b00e0	0x003b04dc	bec_beTextureCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003b04e0	0x003cc7d0	ndmw_NdmwLibrary	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003cc7d0	0x003cd4b0	ndmw_libNdmwRuntimePlugin	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003cd4b0	0x003cdb00	ndmw_beNDMWStageCtl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003cdb00	0x003cdef0	ndmw_beNDMWAfsSetup	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003cdef0	0x003d1480	ndmw_beNDMWPanelWaza	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003d1480	0x003d16c0	ndmw_beNDMWMdlEBullet	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003d16c0	0x003d1900	ndmw_beNDMWMdlEffect	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003d1900	0x003d1d10	ndmw_beNDMWMdlEnemy	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003d1d10	0x003d1ff0	ndmw_beNDMWMdlObject	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003d1ff0	0x003d2230	ndmw_beNDMWMdlPBullet	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003d2230	0x003d4980	ndmw_beNDMWMdlPlayer	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003d4980	0x003d58f0	ndmw_beNDMWMdlPlayer2	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003d58f0	0x003d9de0	ndmw_beNDMWStatus	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003d9de0	0x003eba10	ndmw_beNDMWLoadIntf2	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003eba10	0x003f2d50	ndmw_beNDMWLoadCtrl2	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003f2d50	0x003f5410	ndmw_beNDMWTitle2	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003f5410	0x003f6620	ndmw_beNDMWWindow	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x003f6620	0x00407080	ndmw_beNDMWGameRam	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00407080	0x00408100	ndmw_beNDMWSaveCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00408100	0x0040dae0	ndmw_beNDMWSaveIntf	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0040dae0	0x004233f0	ndmw_beNDMWListCtrl	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x004233f0	0x00424160	ndmw_beNDMWWindowSelect	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00424160	0x004267b0	ndmw_beNDMWWindowTitle	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x004267b0	0x0043d1d0	ndmw_beNDMWShopCtrl00	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0043d1d0	0x00440fd0	ndmw_beNDMWShopSelect00	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00440fd0	0x004412c0	ndmw_beNDMWShopTitle00	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x004412c0	0x00443110	ndmw_beNDMWMdlItem	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00443110	0x00447bc0	ndmw_beNDMWMdlPEBase	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00447bc0	0x00448fd0	ndmw_beNDMWItemBase	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x00448fd0	0x0044ac60	ndmw_beNDMWLogo	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0044ac60	0x0044b260	ndmw_beNDMWMdlMapBase	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
+0x0044b260	0x0044b860	ndmw_beNDMWMdlMapCursor	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	on	-	whole file
 0x0044b860	0x004583f0	alchemy-gui_GuiLibrary	b52	-O4,s -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x004583f0	0x00458674	viewer_ViewerInlineCopies	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
 0x00458680	0x0045e9a0	viewer_ViewerRegistration	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
@@ -391,8 +466,13 @@
 0x0045ec90	0x0045f200	viewer_igViewerGuiFactory	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x0045f200	0x00460f90	viewer_igViewerRenderer	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x00460f90	0x00463560	viewer_igViewerSceneInfoManager	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc -str readonly	off	-	whole file
-0x00463560	0x00464f90	viewer_igViewManager	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
-0x00464f90	0x00466d00	viewer_beCameraMode	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
+0x00463560	0x00463c88	viewer_igViewerWrapper	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
+0x00463c90	0x00464f90	viewer_igViewManager	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
+0x00464f90	0x00466d00	viewer_igViewMode	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x00466d00	0x004670d0	viewer_igActorManager	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x004670d0	0x00467120	viewer_igBoundingBoxRenderer	b52	-O4,p -sdatathreshold 2 -RTTI off -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	off	-	whole file
 0x00485158	0x00485180	sony_libsdr_sdr_cb	ee-gcc-2.9	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x004851a0	0x004851a8	newlib_environ	ee-gcc	-O2 -G0 -g -fno-builtin -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x004851b0	0x004854a8	newlib_impure	ee-gcc	-O2 -G0 -g -fno-builtin -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x004d3c80	0x004d3c88	newlib_s_infconst	ee-gcc	-O2 -G0 -g -fno-builtin -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x004d3d10	0x004d3e18	newlib_ctype_	ee-gcc	-O2 -G0 -g -fno-builtin -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file

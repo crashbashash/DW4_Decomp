@@ -29,8 +29,7 @@ owner. The evidence has to show that **the original source was assembly**. Stron
 A failed C search, with the compilers, flags, source shapes and best diffs tried, can support the
 case but never makes it: it shows that C has not been found, not that the original was assembly.
 "Looks hand-written" is not evidence. Several newlib routines once judged hand-written have the
-structure plain C gives under 2.96. A function that is compiler output stays unmatched until its C
-is found, however long the search has run.
+structure plain C gives under 2.96.
 
 An approved `.S` file follows the upstream source where there is one, keeps one routine (or one
 upstream file) per file, and spells instructions as mnemonics, never `.word`.
@@ -83,8 +82,7 @@ name them (`config/SLUS-20836/names/newlib.tsv`).
   `gcc2_compiled.`/`__gnu_compiled_c` symbols and an `.mdebug.eabi64` section; these carry none.
 * Their local labels are compiler-style (`$L3`, `$L9`, `$L14` in `strcat.o`), so the `.S` files
   were most likely compiler output that was edited and kept as assembly. That is why plain C with
-  MMI `asm` statements comes close under the 2.9-ee releases and 2.96 but never matches: a C
-  search found near misses for all thirteen and a match for none.
+  MMI `asm` statements comes close under the 2.9-ee releases and 2.96 but never matches.
 * No 2.96 C can produce ten of them. Every function ee-gcc 2.96 compiles at `-O2` starts with
   `.p2align 3` and pads each loop top to 8 bytes, so its object's `.text` is 8-aligned: all 217 C
   members of the same `libc.a` are. `memchr`, `memcmp`, `memcpy`, `memmove`, `memset`, `strcat`,
@@ -108,7 +106,7 @@ name them (`config/SLUS-20836/names/newlib.tsv`).
 * No compiler writes it: it zeroes every register including `sp`, `gp` and `ra`, sets `gp` and `sp` from system-call results, and `_root` ends in a system call with no return.
 * Register copies are encoded as `or`, which is how CodeWarrior's assembler writes `move` (its listing of Sony's file shows it); MWCC's inline assembler writes `addu` and `ee-as` writes `daddu`. The file spells them `or` so `ee-as` reproduces the bytes.
 * The two leading `nop`s and the `_args` block stay outside the file: a function's object may hold only its own code.
-* `tools/check.py` needed one fix for it: an `R_MIPS_26` jump to a local label keeps its offset in the instruction field (ELF REL), and `verify.apply_relocs` now adds that in-place addend.
+* An `R_MIPS_26` jump to a local label keeps its offset in the instruction field (ELF REL); `verify.apply_relocs` adds that in-place addend.
 
 ### libkernl TLB trap
 

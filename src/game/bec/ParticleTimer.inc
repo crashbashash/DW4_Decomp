@@ -1,111 +1,85 @@
-igMetaObject *g_ParticleTimer_metaObject;
-igMetaField *g_ParticleTimer_timeRunningMetaField;
-igMetaField *g_ParticleTimer_timeBiasMetaField;
-igMetaField *g_ParticleTimer_timeMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *ParticleTimer_GetOrCreateMetaObject(void) {
-    if (g_ParticleTimer_metaObject == 0) {
-        g_ParticleTimer_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_ParticleTimer_metaObject;
-}
+igMetaObject *ParticleTimer::_Meta;
+igMetaField *ParticleTimer::k_timeRunning;
+igMetaField *ParticleTimer::k_timeBias;
+igMetaField *ParticleTimer::k_time;
 
-igMetaObject *ParticleTimer_GetMetaObject(void)
+igMetaObject *ParticleTimer::getClassTypeLazy()
 {
-    igMetaObject *g = g_ParticleTimer_metaObject;
-    bool t;
-    if (!g || (t = g->_validity & 4) == 0)
-        ParticleTimer_EnsureRegistered();
-    return g_ParticleTimer_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int ParticleTimer_GetVTable(void) {
-    ParticleTimer obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._bound = 0;
-    obj._parentList = 0;
-    obj._childList = 0;
-    obj._attributes = 0;
-    obj._renderList = 0;
-    obj._vtable = (int)&g_ParticleTimer_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_ParticleTimer_vtable[0];
-    igGeometry_Destroy((igGeometry *)&obj, 0);
-    return vtable;
-}
-
-void ParticleTimer_EnsureRegistered(void)
+igMetaObject *ParticleTimer::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(ParticleTimer_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *ParticleTimer_Register(void) {
+void *ParticleTimer::retrieveVTablePointer()
+{
+    ParticleTimer temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void ParticleTimer::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *ParticleTimer::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_ParticleTimer_metaObject,
+        false,
+        &_Meta,
         Gap::Sg::igGeometry::arkRegisterInternal,
-        igGeometry_GetPublishedMetaObject,
-        ParticleTimer_GetMetaObjectFunction,
+        Gap::Sg::igGeometry::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "ParticleTimer",
-        0x40, /* instance size */
-        ParticleTimer_GetVTable,
-        ParticleTimer_InitFields,
-        ParticleTimer_StaticInitCallback, /* extra callback item */
-        0 /* callback list */
+        sizeof(ParticleTimer),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        (igMetaObjectCallback)Gap::Bec::ParticleTimer::arkRegisterUser,
+        0
     );
 }
 
-void ParticleTimer_GetMetaObjectFunction(void)
+void ParticleTimer::arkRegisterInitialize()
 {
-    ParticleTimer_GetMetaObject();
+    static FieldFactory instFuncs[] = { igBoolMetaField_Create, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
+    static const char *names[] = { "_timeRunning", "_timeBias", "_time" };
+    static igMetaField **enumStorage[] = { &k_timeRunning, &k_timeBias, &k_time };
+    static int offsets[] = { 44, 48, 56 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    {
+        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(1);
+    }
+    {
+        igLongMetaField *metaField = (igLongMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->setDefault(0);
+        metaField->_persistent = 0;
+    }
+    {
+        igLongMetaField *metaField = (igLongMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->setDefault(0);
+        metaField->_persistent = 0;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
 
-static FieldFactory g_ParticleTimer_ctorTable[] = {
-    igBoolMetaField_Create,
-    igLongMetaField_Create,
-    igLongMetaField_Create,
-};
-static const char *g_ParticleTimer_fieldTable[] = {
-    "_timeRunning",
-    "_timeBias",
-    "_time",
-};
-static igMetaField **g_ParticleTimer_fieldHandles[] = {
-    &g_ParticleTimer_timeRunningMetaField,
-    &g_ParticleTimer_timeBiasMetaField,
-    &g_ParticleTimer_timeMetaField,
-};
-static int g_ParticleTimer_fieldOffsets[] = {
-    44,
-    48,
-    56,
-};
-
-void ParticleTimer_InitFields(void) {
-    int base;
-    void *time;
-    void *timeBias;
-    igMetaObject *meta;
-
-    meta = g_ParticleTimer_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_ParticleTimer_ctorTable, 3);
-    ((Gap::Core::igBoolMetaField *)(igMetaObject_GetFieldAt(meta, base)))->setDefault(1);
-    timeBias = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((Gap::Core::igLongMetaField *)timeBias)->setDefault(0);
-    ((igLongMetaField *)timeBias)->_persistent = 0;
-    time = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((Gap::Core::igLongMetaField *)time)->setDefault(0);
-    ((igLongMetaField *)time)->_persistent = 0;
-    igMetaObject_NameFields(meta, g_ParticleTimer_fieldTable, g_ParticleTimer_fieldHandles, g_ParticleTimer_fieldOffsets, base);
-}
-
-void ParticleTimer_StaticInitCallback(void)
+void ParticleTimer::arkRegisterUser()
 {
-    ParticleTimer_RegisterTraversalFunction();
+    userRegister();
+}
+}
 }
 

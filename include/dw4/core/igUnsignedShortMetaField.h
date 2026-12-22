@@ -1,8 +1,9 @@
 #ifndef DW4_IGUNSIGNEDSHORTMETAFIELD_H
 #define DW4_IGUNSIGNEDSHORTMETAFIELD_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 /* igUnsignedShortMetaField: the metafield class's metaobject and descriptor calls. */
-struct igMemoryPoolView;
 struct igMetaField;
 struct igMetaObject;
 
@@ -10,7 +11,7 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct igMetaField *igUnsignedShortMetaField_Create(struct igMemoryPoolView *pool);
+struct igMetaField *igUnsignedShortMetaField_Create(igMemoryPoolView *pool);
 
 #ifdef __cplusplus
 }

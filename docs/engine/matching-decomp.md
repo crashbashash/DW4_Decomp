@@ -1,68 +1,55 @@
-# Matching decompilation (the build)
+# The matching build
 
-The [per-unit compiler requirements](unit-compilers.md) describe the
-content-pinned alternate compiler for combat dependencies. Both verification
-and linking apply these requirements; unlisted functions retain the global
-compiler setting.
+Every function of the game is compiled from the source in `src/` with the original compilers and compared with retail
+byte for byte (`make check`), and the relinked section is identical to the original (`make link`). This page is how that
+proof works, what a change has to keep, and the source idioms that decide MWCC's and GCC's output. The compilers are in
+[the toolchain](toolchain.md), each unit's compiler and flags in [build profiles](build-profiles.md).
 
-[Compiler-emitted function ownership](emitted-functions.md) covers the two
-complete functions emitted by the nearby-query source. Every registered member
-is verified and placed; unregistered extra code remains an error.
+A changed function matches when its bytes are **identical**: a mismatch prints the differing instructions, and there is no
+"close enough". Source that behaves the same but compiles differently is a different program for this build.
 
-**Goal: rebuild `game.elf` from C with the original compiler, and prove every function
-byte-for-byte.** This is a *matching* decomp: matching is the success condition, not
-"the code looks equivalent". It is the stated goal of the repo.
-
-Toolchain identity and how it was found: [`toolchain.md`](toolchain.md). In short:
-**MWCCPS2 3.0, build `011126` (CRC32 `C82F0A93`)**, driven by **wibo** (Wine fails its
-FLEXlm license check).
-
-## What this is for
-
-The downstream goal is a decompilation someone can change and rebuild onto a PS2. This is possible
-at the current coverage: `make link` rebuilds the whole section from a mix of decompiled C and the
-generated split assembly, byte-identically, so any function can be edited (C where it is decompiled,
-assembly where it is not) and everything else relinks bit-exact. What is missing here is **tooling,
-not percentage**: an ISO relayout step (a rebuilt ELF changes size, and the current patchers
-byte-patch precisely to avoid that) and a documented edit → build → burn recipe.
-
-**Typing still matters.** m2c's output matches retail while spelling everything
-`*(int *)((char *)p + 8)`, so reproducing the structs and signatures the original had is separate
-work, and the recovered metadata (`data/reflection.json`'s 659 classes and 3,680 fields, the
-object-model field maps, the vtable slot signatures) is a first-class deliverable. It is
-*neutral for matching*, as expected: it adds nothing to the matched-byte
-percentage. The SDK/IOP modules are outside decompilation scope, and the
-[SDK boundary](platform-boundary.md) is recorded instead.
+`make link` places the compiled code and the data the source defines, and takes the rest of the data from the retail
+image. A change that alters the size of a function therefore needs room: the tiling of the section has no gaps, and
+[the binary](binary.md) says what lies around it.
 
 ## Layout
 
 | Path | What | Committed? |
 | --- | --- | --- |
-| `config/SLUS-20836/symbols.txt` | **the code layout**: one `va size name` line per function, sorted (the current function and byte counts are in [`../../PROGRESS.md`](../../PROGRESS.md)). The canonical answer to "what code exists and where" | yes (generated) |
-| `config/SLUS-20836/jumptables.txt` | **the switches' jump tables**: `fn_va jtbl_va count` per table, recovered from the retail image (`tools/jumptables.py`). `verify.py` compares the compiled `.rodata` against these bytes and the relink places it at that address | yes (generated) |
-| `config/SLUS-20836/layout.txt` | the **disjoint tiling** of the section (code, data, and a `jtbl` unit per table) that the relink places, one unit per address | yes (generated) |
-| `asm/<name>.s` | the retail instruction words for every function, so the undecompiled remainder links | no (generated from your executable, gitignored) |
-| `src/**/*.c` | the decompiled C, grouped by module (`src/lua/`, `src/engine/`, …) with unnamed functions under `src/unmatched/`. A file is a **translation unit** (one system, many functions, in retail address order), not one function; `tools/units.py` splits a function back out for the per-function tools (`check.py`, `linkgen.py`, `verify.py`) | yes |
-| `build/` | objects | no |
-| `tools/split.py` | writes `config/SLUS-20836/symbols.txt` and emits `asm/` from the retail ELF | n/a |
-| `tools/jumptables.py` | writes `config/SLUS-20836/jumptables.txt`, the switches' `.rodata` tables | n/a |
-| `tools/layout.py` | writes `config/SLUS-20836/layout.txt`, the disjoint tiling the relink places | n/a |
-| `tools/check.py` | split integrity + coverage; the only number worth quoting | n/a |
-| `scripts/match_func.py` | one-off: compile a candidate and diff it against a target | n/a |
+| `config/<GAMEID>/symbols.txt` | the code layout: one `va size name` line per function, sorted. The answer to "what code exists and where" | yes (generated) |
+| `config/<GAMEID>/jumptables.txt` | the switches' jump tables: `fn_va jtbl_va count` per table, recovered from the retail image (`tools/jumptables.py`) | yes (generated) |
+| `config/<GAMEID>/layout.txt` | the disjoint tiling of the section (code, data, and a `jtbl` unit per table) that the relink places | yes (generated) |
+| `config/<GAMEID>/units.tsv`, `unit-objects.json` | the files of the original: address range, compiler, flags; members and data | yes |
+| `src/` | the source, one file per original source file | yes |
+| `asm/<name>.s` | the retail instruction words of each function, to read and to compare with | no (generated from your executable) |
+| `build/` | objects, caches and reports | no |
 
-`asm/` is **generated and not committed**: it is the retail code as text, so every clone
-writes it from its own executable. `make asm` regenerates it; `make check` and `make report`
-do so when the tree is missing or stale (`tools/split.py --ensure`, about half a
-minute). Never hand-edit it. It is not committed because publishing it publishes the game's code.
+`asm/` is the game's code as text, so it is never committed: `make asm` writes it from your executable, and `make check` and
+`make report` do so when it is missing or stale (`tools/split.py --ensure`, about half a minute). Never edit it. Eight
+names occur at several addresses (SDK stubs such as `AddDmacHandler`); `tools/split.py` gives the repeats the suffix
+`__<va>`, so linker symbols stay unique.
 
-Eight names occur at several distinct addresses (SDK-style stubs: `AddDmacHandler`,
-`setup_tlbfunc`, …); `tools/split.py` suffixes the repeats with `__<va>` so nothing is lost and
-linker symbols stay unique.
+## Changing a file
+
+```sh
+$EDITOR src/<module>/<file>.cpp
+python3 tools/check.py --function 0xVA --cand src/<module>/<file>.cpp   # 0xVA: the file's first function
+python3 tools/check.py --changed-since main                             # every unit the change reaches
+```
+
+A file compiles whole, because both compilers let the functions of a file affect each other
+([whole-file units](emitted-functions.md#whole-file-units)); the functions stand in retail address order, which is the order the
+compiler saw. `tools/check.py` compiles the file once and compares every placed member, its exception data and the data it
+defines. When a change adds or removes a function, a member or a datum, re-measure the file's row with
+`tools/whole_file_rows.py` (its help text gives the command).
+
+When a function stops matching, look its difference up with `tools/levers.py --symptom "<the difference>"`, then read
+[understanding a resisting shape](understanding-shapes.md).
 
 ## Cached gates
 
 A cold `make check-fresh` takes about a minute on the full tree (16 cores) and a cold `make link-fresh` about 4, though
-each answer is a pure function of its inputs (*The build runs on every core*, below). `tools/buildcache.py`
+each answer is a pure function of its inputs. `tools/buildcache.py`
 stores definite results in `build/cache/` (untracked), keyed by content:
 
 * **`tools/check.py`** caches two sweeps: split integrity per `asm/*.s` unit (key: the assembly bytes, the retail bytes, the
@@ -90,118 +77,24 @@ stores definite results in `build/cache/` (untracked), keyed by content:
   names any changed `config/` table, tool module `check.py` runs or kernel patch source, which it cannot follow, and leaves
   `data/` untouched; the gates are still the four make targets.
 
-## Translation units
-
-`src/` holds **translation units**, the way the original source was built: `src/game/be.cpp`
-is the `be` class with the Lua API, `src/engine/core/CoreLibrary.cpp` the Core library in retail order, one
-fragment per class run, `src/cri/*.c` one CRI file each. A unit's functions are written in retail address
-order, because both compilers emit a file's functions in source order, so contiguity in the binary is what
-identifies the original file.
-
-The matching build compiles **whole files**: a whole-file unit's row in `config/SLUS-20836/units.tsv` covers
-the file's range, its `unit-objects.json` row (`whole_file`, measured by `tools/whole_file_rows.py`) lists
-the members, and `make check` compiles the file once and compares every placed member with retail
-([whole-file units](emitted-functions.md#whole-file-units)). A new function joins its file in retail order
-and counts only when the whole file verifies, since compiling whole changes code under both compilers. A
-range not yet folded is folded first (`tools/merge_units.py` gathers its one-function files); the
-one-function files left in `src/unmatched/` and their per-function rows are legacy. For those,
-`tools/units.py` still splits a unit per function, blanking every definition but the one being checked and
-keeping a symbol two functions declare differently as a block-scope `extern` inside each user.
-
-The split is written as a short `dw4u_`-prefixed file in the unit's own directory. MWCC
-reads a file's extension from the first dot, so it refuses a filename with a leading dot
-(`unrecognized file contents or filename extension`), and it truncates paths past about
-80 characters.
-
-## Workflow
-
-```sh
-make symbols           # (re)generate config/SLUS-20836/symbols.txt
-make asm               # (re)generate asm/; generated from your executable, never committed
-make check             # split integrity + coverage  (all cores; cached reruns are quick, a cold run is long; see Cached gates)
-make report            # coverage only
-
-# decompile one function: draft it, then join it to its whole file
-sed -n '1,40p' asm/FUN_XXXXXXXX.s                          # read the retail code
-$EDITOR src/<module>/<file>.c                              # write its C in retail order in the file
-python3 tools/whole_file_rows.py --partial ... --write     # re-measure the file's rows (see its docstring)
-python3 tools/check.py --function 0xVA --cand src/<module>/<file>.c   # 0xVA: the file's first function
-```
-
-A function is done when its compiled bytes are **identical** to retail. Mismatches print
-the exact differing instruction; there is no "close enough".
-
-## Status
-
-**The counts live in one place: [`../../PROGRESS.md`](../../PROGRESS.md)** (regenerated by
-`tools/progress.py` on every push; `docs/progress.json` is the same data). It carries the function
-and code-byte totals, the matched share split into C/C++ and `asm` bodies, the fully-linked share
-of the 4,541,184-byte section, the size bands and the median sizes. This page does not restate
-them.
-
-What is stable:
-
-| | |
-| --- | --- |
-| Split integrity | every unit of the layout round-trips byte-exactly (`make check` prints `split : N/N`) |
-| Compiler + flags | global default `-O3`; proven [per-unit compiler requirements](unit-compilers.md) and flag overrides for an alternate MWCC build and for Sony EE GCC 2.96 ([sd-prologue](sd-prologue.md)). A unique original build is not established |
-| **Full section relink** | **BYTE-IDENTICAL**: all 4,541,184 bytes of the main section rebuild from the per-function objects (C/C++ where matched, `asm` bodies, retail bytes from `asm/` for the rest), including the switches' tables as `obj(.rodata)`; `make link` prints the object and byte accounting |
-
-The function count flatters (it counts trivial leaves), so the byte figure is the headline.
-Because the ELF *is* the engine (the proprietary, Insomniac-derived `ig` object model), finishing
-means recovering the engine too, not just game logic.
-
-## Gotchas
-
-* **Never name a Makefile variable `AS`, `CC`, `LD`.** Make defines them as built-ins, so
-  `AS ?= mipsel-linux-gnu-as` *silently keeps the host x86 `as`*, which then fails on MIPS input
-  with `alignment not a power of 2` and warns about truncating instruction words. The variable here
-  is `CROSS_AS` for that reason.
-* **Never read instruction words out of `objdump -d`.** objdump elides runs of `0x00000000` as
-  `...`, so every `nop` pair vanishes and a byte-exact split looks broken. `tools/check.py` and
-  `scripts/match_func.py` take the symbol's offset and size from `readelf -s` and slice the raw
-  `.text` from `objcopy -O binary` instead.
-
 ## Flags
 
-**`-O3`, and the knob that matters is `-opt speed`, not the level.**
+Each unit's flags are measured ([build profiles](build-profiles.md#what-each-library-was-built-with)): `-O4,s` for the
+Alchemy engine and `-O4,p` for the game. `-O4,p` is `-opt level=4,speed` and `-O4,s` level 4 without speed. Level 3's extra loop
+unrolling only fires with `speed`, so `-O3` and `-O4,s` agree on loops where `-O4,p` does not. A trivial leaf cannot pin a
+level: `return -1;` compiles alike everywhere, and only a function with a real loop separates them.
 
-| | |
-| --- | --- |
-| `0x15e130` population count (`while(v){ if(v&1) n++; v>>=1; }`) | `-O3` **MATCH**, `-O4,s` **MATCH**, `-O4,p` differ, `-O2` differ, `-O1` differ |
-| 16-function synthetic corpus (loops, nested ifs, switch, div/mod, float, str* loops, bsearch, rotate, clamp) | `-O3` vs `-O4,s`: **16/16 byte-identical**; `-O4,p` differs |
-
-`-O4,p` is `-opt level=4,speed`; `-O4,s` is level 4 without speed; `-O3` is level 3.
-Level 3's extra loop unrolling only fires *with* `-opt speed`, which is why `-O3` and `-O4,s`
-agree and `-O4,p` does not. The game was built **without `-opt speed`**.
-
-Trivial leaves cannot pin the flags: three 8-byte leaves match `-O4,p` by
-coincidence (no optimisation level can tell `return -1;` apart), and only a real loop function
-separates the levels.
-
-**C89 note:** MWCC 3.0 defaults to C89, so `for (int i = 0; ...)` is a syntax error. Declare loop
-variables at the top of the block.
-
-**Relocations:** only functions with *no calls and no globals* can be compared as unlinked
-objects. An object stores a relocation, not a final address (`lbu v1,-32112(gp)` becomes
-offset 0 + `R_MIPS_GPREL16`), so anything touching a global or calling out cannot be compared until
-its relocations are applied (next section).
+MWCC defaults to C89 for a `.c` file, so `for (int i = 0; ...)` is a syntax error there.
 
 ## Relocation-aware verification
 
-`tools/verify.py` is what lets the decomp scale. It exists because
-**an unlinked object stores relocations, not addresses.** Raw object bytes can
-only be compared for self-contained leaf functions (4 of 15,974). Everything else needs the
-relocations applied first:
+**An unlinked object stores relocations, not addresses** (`lbu v1,-32112(gp)` becomes offset 0 and an
+`R_MIPS_GPREL16`), so `tools/verify.py` compiles the file under its unit's profile, reads the object's relocations, resolves
+each symbol, applies them, and compares per instruction:
 
 ```sh
-python3 tools/verify.py 0xVA src/unmatched/FUN_XXXXXXXX.c --verbose
-make verify VA=0xVA SRC=src/unmatched/FUN_XXXXXXXX.c
+make verify VA=0xVA SRC=src/<module>/<file>.cpp
 ```
-
-It compiles the candidate with MWCCPS2 3.0 at `-O3`, reads the object's relocations
-(`readelf -r`), resolves each symbol, applies them, and diffs per instruction. Resolved by
-kinds, all three confirmed against retail:
 
 | Reloc | Symbol resolution | Verified on |
 | --- | --- | --- |
@@ -213,9 +106,12 @@ kinds, all three confirmed against retail:
 `+20`). It has to, because `__start` is `move gp, a0` (`0x001001c0`), i.e. the loader passes
 it in. `gp = 0x0055c870`, and `gp - 32112 == 0x00554b00`, exactly the first byte of `.sbss`.
 
-`make check` uses the same path for every unit under `src/` (`tools/srctree.py`), so coverage counts real matches
-rather than leaf-only ones. A full data symbol map is not needed: Ghidra's `DAT_<addr>` labels
-(6,562 of them, in `data/symbols.json`) and the address-bearing-name convention cover data references.
+`make check` uses the same path for every unit under `src/`. Data names come from `config/<GAMEID>/data-names.tsv`, the unit's
+own rows, and names that hold their address (`DAT_004d22e8`).
+
+Never read instruction words out of `objdump -d`: it prints runs of zero words as `...`, so every `nop` pair vanishes and a
+byte-exact function looks broken. The tools take the symbol's offset and size from `readelf -s` and slice the raw
+`.text`.
 
 ### Multiple switch tables and ELF section ownership
 
@@ -238,101 +134,11 @@ relocation ownership. The linker pins each named input section independently.
 with an independent GNU link, checks preserved metadata and layout gaps, and
 rejects corruption, missing/wrong-sized tables and unresolved relocations.
 
-## Bulk decompilation (`tools/automatch.py`)
-
-Hand-writing every function does not scale. The same instruction shapes recur, so
-`automatch.py` templates them, compiles each candidate, and **writes
-`src/unmatched/<name>.c`** (or `.cpp` when the template needs C++ mode; see
-[`guard-family.md`](guard-family.md))
-**only when `verify.py` confirms the bytes match**, so an auto-generated file is exactly as
-trustworthy as a hand-written one; the tool saves typing, it does not lower the bar. Failures are
-reported and nothing is written.
-
-```sh
-python3 tools/automatch.py --report        # yields per template, write nothing
-python3 tools/automatch.py                 # write verified matches (never clobbers existing)
-python3 tools/automatch.py --only gget --limit 50
-```
-
-| Template | Shape | Yield |
-| --- | --- | --- |
-| `guard` | 18-insn flag-guard body (`bool t; if (!g \|\| !(t = g->f & 4)) X();`), `.cpp` | 550 / 550 |
-| `wcall` | 28-byte single call, frame kept: `void f(void){ X(); }`, `.cpp` | 527 / 527 |
-| `wload` | 32-byte single call with a constant-address argument, `.cpp` | 485 / 493 |
-| `wargs` | any other frame-keeping single call: the argument setup is decoded (constant, pass-through, field load, global address, address of a parameter), `.cpp` | 55 / 658 |
-| `m2c` | *not a template*: drafts the harder shapes, verified before writing (`tools/m2c_batch.py`) | see [`m2c-bulk.md`](m2c-bulk.md) |
-| `gget` | `lui at,HI ; jr ra ; lw v0,OFF(at)` → `return *(int*)ADDR;` | 601 / 609 |
-| `ccall` | `lui a0,HI ; j TARGET ; addiu a0,a0,OFF` → `TARGET(OBJ)` | 591 / 591 |
-| `empty` | `jr ra ; nop` | 184 / 184 |
-| `fzero` | `sw zero,OFF(a0) ; jr ra ; move v0,a0` | 175 / 175 |
-| `fget` | `jr ra ; <load> v0,OFF(a0)` (lw/lb/lbu/lh/lhu/lwc1) | 83 / 83 |
-| `setter` | `jr ra ; sw aX,OFF(aY)` | 46 / 46 |
-| `jthunk` | `j TARGET` | 39 / 39 |
-| `rconst` | `jr ra ; li v0,K` | 31 / 31 |
-| `jload` | `j TARGET ; lw a0,OFF(a0)` | 21 / 29 |
-| `ident` | `jr ra ; move v0,aN` | 8 / 8 |
-
-**Matching proves the code, not the types.** A 4-byte return load is byte-identical whether the
-source said `int`, `unsigned`, `float` or a pointer, and an integer parameter list may really be
-pointers. Every generated file says so in its header, so a verified *shape* is not mistaken for a
-verified *signature*.
-
-A census of 15,974 functions (10,059 distinct shapes; the top 40 shapes cover **31.6%**) is
-what picks the templates.
-
-**The two big families are solved by source idiom and
-language mode, not by flags.** The full account is
-[`guard-family.md`](guard-family.md); the short version:
-
-* **The guard family (1,057 functions).** Retail's `andi ; sltu v0,zero,v0 ; bnez`
-  flag test is the int→bool **value** conversion of an assignment to a *named* `bool` inside the
-  short-circuit condition:
-
-  ```cpp
-  bool t;
-  if (!g || !(t = g->f & 4))
-      X();
-  return G0[0];
-  ```
-
-  compiled as **C++** (only C++ has `bool`, and MWCC takes the language from the file extension, so
-  these are `src/*.cpp` units). The pointer test stays a plain `beqz`, the global
-  is still loaded exactly twice, and the global must be declared as a 16-byte array or MWCC
-  addresses it gp-relative. These **550** are 72 bytes each. The other **507** members are
-  the *same idiom plus one dead `nop`* before the merged `jal`. They match with `asm { nop }`
-  under the default compiler, or without it under the alternate compiler at `-O3,p`
-  (`tools/guard_b_gen.py`).
-* **The one-call wrappers.** The 28/32-byte "single call, frame kept" wrappers are
-  not a tail-call puzzle: **MWCC's C front end turns `void f(void){ X(); }` into a 2-instruction
-  `j` tail call; its C++ front end keeps the frame.** Retail is C++, so these reproduce only as
-  `.cpp` too (`wcall`, `wload`). The two exact shapes do not cover the rest of the family -
-  wrappers that also set up arguments - so **`wargs` generalises them**: it decodes the
-  argument setup from the retail instructions and lets `verify.py` decide.
-  The decode hinges on the R5900 calling convention, which passes argument 5..8 in
-  `t0-t3` rather than on the stack, so a wrapper's `t`-register setup is an argument too.
-  The m2c pass needs the same thing: m2c's `MipsArch` models only
-  `a0-a3`, so the pipeline runs its **`mipsee-mwcc-c`** arch with `t0-t3` renamed to `a4-a7`,
-  which is what the class-registrar trampolines need.
-
-**The rest, via m2c.** Functions beyond shape templates go through
-[`m2c`](https://github.com/matt-kempster/m2c) with its
-**`mipsee-mwcc-c`** target (the EE ABI), each draft verified before it is written.
-Two things that pass depends on
-matter more than its yield: feeding m2c **symbolized** data references (`%hi`/`%lo`) rather
-than raw `lui`/`lw` (its type context is useless without that), and **727 functions whose Ghidra
-boundary cuts off the delay slot**: not functions at all, and unmatchable until `tools/split.py`
-grows them (the link stays byte-identical). The pipeline, the cleaner, the measured failure
-taxonomy and the near-miss worklist are in [`m2c-bulk.md`](m2c-bulk.md).
-
 ## Source idioms
 
 Retail shapes that only one spelling reproduces. Why each compiles as it does, the unit where it was found and the
 instruments that showed it are in [understanding a resisting shape](understanding-shapes.md).
 
-* **`jal X; nop; nop` at a join**, a `nop` just before the label a preceding branch targets.
-  This is not reachable from source under the default compiler: about 40 C and C++ spellings
-  give a function one word short, as do all `-O` levels and the `-O3,s`/`-O3,p` variants. The
-  alternate compiler at `-O3,p` emits it from ordinary source. Try that profile before anything else.
 * **A `nop` before a label or `jr ra` is often a deleted branch's delay slot.** A branch to the next
   instruction is removed late, so its delay slot stays, and so does the load that fed it.
   `if (p->f) return;` as a whole function compiles to `lw v1,f(a0); nop; jr ra; nop`, where a plain
@@ -409,8 +215,7 @@ instruments that showed it are in [understanding a resisting shape](understandin
     separate from a plain member read and moves nothing out of the loop.
 
   A cast that only retypes the read, such as `*(const int *)&x` or `((const T *)p)->f`, forces the same bytes but is
-  unlikely to be source. It does not make a match: the function keeps its `volatile` and stays `unapproved` until
-  a spelling with a reason turns up.
+  unlikely to be source.
 * **A list loop that loads its count on every pass and steps a byte offset beside the index (`b52`).** A loop with
   no call or store in it that reads the list once, `lw v0,8(list)` again at the bottom of every pass, `lw data,16(list)`
   once before the loop and `addu v0,data,offset` at the top is an indexed `for` loop written with the list's inline
@@ -537,6 +342,20 @@ instruments that showed it are in [understanding a resisting shape](understandin
   function definition and drops the classes.
 * **A 24-bit mask under b52** is `unsigned int` with `& 0xFFFFFF`; `dsll32` and `dsrl32` are how
   it masks a 32-bit value. A `ULL` constant adds extensions.
+* **Smaller shapes that change registers or delay slots.**
+  * A real `switch` instead of an `if` chain changes where the delay-slot `nop`s fall. Under `,p` the scheduler stops hoisting
+    successor instructions into delay slots for the whole function once the late jump optimiser deletes a jump to the next block:
+    `default: return;` first in an outer `switch` triggers it, `default: break;` does not, and a family of handlers with `nop` in every
+    delay slot is its symptom. `case 1: default:` as one arm is a different dispatch from two arms.
+  * A separate local per loop and per list element, or per-branch block locals, changes which values share a saved register.
+  * The declaration order and the `&x->a; &x->b;` order of locals that hold addresses decide their registers.
+  * When both arms of an `if`/`else` assign the same local, the front end makes it a temporary numbered after every declared variable,
+    which can flip `v0` and `v1`; a statement between the join and the test that reads it keeps the declared variable.
+  * `while (a > i)` gives the fused `slt at` form. Where retail keeps the `slt` in a register, the loop's flag is a local of its own:
+    `r = a > i; } while (r);`.
+  * Two inductions of an indexed loop (`list[i]`, `flags[page * 6 + i]`) take saved registers in the order of their first use in the body.
+    Written out as byte offsets they are source variables and are numbered earlier.
+  * An `extern "C" { }` block is transparent to `tools/units.py`, so the functions inside it are ordinary definitions.
 
 decomp-permuter's assembler rejects EE MMI opcodes (`opcode not supported on this processor:
 mips3`), so a function containing `lq`/`sq` cannot become a permuter project.
@@ -554,85 +373,38 @@ linkcheck: BYTE-IDENTICAL — the relinked section matches retail exactly
 
 Every byte of the merged `main` section (`0x100000..0x554b00`) reconstructs from one
 object per layout unit (the count grows with the layout; `make link` prints it, and the
-from-source accounting is in `PROGRESS.md`): the functions compiled from C/C++, the `asm`
-bodies, the remaining code and data units as retail bytes, and the **`jtbl` units** (a
-`switch`'s jump table, which the
+from-source accounting is in `PROGRESS.md`): the compiled functions, the data the source defines, the
+remaining data as retail bytes, and the **`jtbl` units** (a `switch`'s jump table, which the
 compiler emits into `.rodata`). Those are the one
 thing that is not `obj(.text)`: `tools/layout.py` carves each function's table span out
 of the enclosing data unit, and `tools/linkgen.py` places `obj(.rodata)` of the owning
 function's object there, checking the size against the layout. Duplicate-named
 table sections use the individual names described above. Without that the table
-would be orphaned and the retail bytes emitted twice. This is the proof
-for the whole build: it demonstrates that the compiler reproduces retail code for every
-decompiled function, that the tiling is exact, and that **every cross-reference
-resolves**: calls into not-yet-decompiled functions, absolute data globals, gp-relative
-small data, and a switch's own case labels. From here, each new function is a mechanical
-swap: write C, verify, relink. No new infrastructure.
+would be orphaned and the retail bytes emitted twice. This proves that the compiler reproduces the
+code of every function, that the tiling is exact, and that **every cross-reference resolves**:
+calls, absolute data globals, gp-relative small data, and a switch's own case labels.
 
 Pipeline: `tools/layout.py` (disjoint tiling) → `tools/linkgen.py` (units → objects +
 linker script) → `mipsel-linux-gnu-ld -G0 --no-warn-mismatch` → `tools/linkcheck.py`.
 
 ## The build runs on every core (`--jobs`)
 
-Most of a cold `make check` or `make link` is Python (reading objects, applying relocations,
-comparing), not the compiler, so a thread pool kept about one core busy whatever its size:
-the threads take turns on the interpreter. `check.py` and `linkgen.py` therefore run their
-sweeps in forked worker processes (`tools/forkpool.py`): only an item's index goes to a
-worker and only its result comes back, in input order, so the report is the serial one. What a
-worker adds to the caller's state (the cache's entries, `linkgen`'s compiled units and
-exception counts, `verify`'s per-unit results) travels back with each result. Measured on the
-full tree, 16 cores, same tree before and after (identical output, `.text` and `link.ld`):
+Most of a cold `make check` or `make link` is Python (reading objects, applying relocations, comparing), not the compiler, so
+threads would take turns on the interpreter. `check.py` and `linkgen.py` run their sweeps in forked worker processes
+(`tools/forkpool.py`): only an item's index goes to a worker and only its result comes back, in input order, so the report is
+the serial one. What a worker adds to the caller's state (the cache's entries, `linkgen`'s compiled units, `verify`'s per-unit
+results) travels back with each result, and the members of one file go to one worker, so a file is read and planned once.
+`--jobs` defaults to the core count; `--jobs 1` runs in one process. What keeps it safe and fast:
 
-| step | thread pool | worker processes |
-| --- | --- | --- |
-| `make check-fresh` | 18 m 39 s | 3 m 11 s |
-| `make link-fresh` | 15 m 7 s | 3 m 34 s |
+* **Scratch paths carry the process and thread.** Scratch files live in the process's private folder (`cc.scratch_dir()`, removed
+  at exit) under names from `verify.TMP_TAG()`.
+* **Objects first, then the script.** A jump-table unit reads its owner's `.rodata` size, so `linkgen` builds every object
+  before it walks the layout and writes `link.ld`. The first failure in layout order is the one reported.
+* **The compiler never writes into a large folder.** MWCC writes its output through a new temporary name in the destination
+  folder, and creating a name among the ~34,000 objects of `build/link/` costs about 160 ms against 5 ms in an empty folder. The
+  tools compile into scratch and copy the finished object.
 
-Part of the gain is outside the pools: `unitprofiles.asm_body_names` asked
-`srctext.included` to re-read every fragment of a unity-built unit for each of its
-members, which was about 6 minutes of `tools/progress.py` and 2–3 minutes of the serial
-parts of `check.py` and `linkgen.py`; `included` now reads a file's include lines once per
-modification time.
-
-Per-member work did the same to every later `make check`, warm or cold: each member's cache key split
-its file into definitions, and grading a match rebuilt its file's expanded text, reach plan and
-reachable text, so with members dealt out one by one every worker redid nearly every file, and a
-library unit's reachable text was rebuilt (megabytes) for each of its thousands of members. `check.py`
-now computes the keys and approval verdicts a batch of one file's members at a time, the reach is
-answered from the plan's spans without building the text, a member names its unit's data-span list
-by digest (one copy, sent back once, where every member used to carry and pickle its own), and
-`tools/progress.py` runs its two slowest parts side by side. Measured with `make check` on the full
-tree, 16 cores, identical outputs (peak real memory under a memory guard; `asm/` already generated):
-
-| `make check` | before | after |
-| --- | --- | --- |
-| every lookup a hit | 3 m 14 s, 5.8 GB | 29 s, 1.3 GB |
-| empty cache | 3 m 37 s, 5.4 GB | 57 s, 1.2 GB |
-
-`--jobs` defaults to the core count; `--jobs 1` forces the serial path in one process. Two
-things make the pool safe, and there is one trap:
-
-* **Process- and thread-tagged scratch paths.** Scratch files live in the process's private folder
-  (`cc.scratch_dir()`, removed at exit; the workers share the caller's, created before they fork).
-  `check.py` and `linkgen.py` name them with `verify.TMP_TAG()` (pid + thread ident), the
-  same convention `m2c_batch --jobs` uses ([`m2c-bulk.md`](m2c-bulk.md) §*The loop runs
-  on every core*).
-* **Build the objects before emitting the script.** A jump-table unit reads its owner's
-  `.rodata` size, so `linkgen` is two phases: build every object (parallel, one output
-  path per unit), then walk the layout in order to emit `link.ld`. The serial error
-  report is kept by reporting the first failure in layout order. The members of one
-  compiler unit share its compile: every unit's first member is built first, the others once
-  that compile is back in the caller.
-* **The trap: never let the compiler create its output in a large directory.**
-  `build/link/` holds ~34k objects, and wibo/MWCC writes its output through a
-  *freshly-named* temp file in the destination directory. Creating a new name in a
-  35k-entry directory costs **~160 ms** against ~5 ms in an empty one (measured), which
-  alone is ~94 s of `linkgen --all`. Compiling to `/tmp` and copying the finished
-  object in (a plain write, ~0.03 ms) takes linkgen from 106 s to 28 s. `make check` is
-  fast for the same reason: `verify.py` compiles into `/tmp`.
-
-`ld` itself is ~42 s of `make link` and does not parallelise (MIPS has neither `gold`
-nor `lld`), so it is the current floor.
+`ld` itself takes about 42 s of `make link` and does not run in parallel (MIPS has neither `gold` nor `lld`).
 
 ### Six things that have to be right, each of which fails silently or misleadingly
 
@@ -663,20 +435,10 @@ while `objcopy -I binary` units carry `0x0`, so `ld` warns *"linking 32-bit code
 64-bit code"*; `--no-warn-mismatch` is required and the warning does not affect the
 code bytes.
 
-## Open items
+## What the relink does not cover
 
-1. **Full ELF relink.** The *section* relink is byte-identical (`make link`, above); this item
-   is about the ELF container. The build proves the 4,541,184-byte main section; it does not
-   rebuild the ELF headers, program headers and `.reginfo` around it, which a from-source
-   `game.elf` would need (entry `0x100008`, the single merged section at `0x100000`).
-2. **Naming.** The current counts (any recovered name versus a *semantic*
-   name) are the "Recovered metadata" rows of `PROGRESS.md`. Most functions still carry an
-   address-derived or role name; decompiling them is possible, organising the work by module is
-   what naming buys. Re-run `scripts/sync_data.sh` before trusting `data/functions.json`'s
-   symbol coverage.
+`make link` proves the 4,541,184-byte main section. It does not rebuild the ELF container around it (headers, program headers and
+`.reginfo`; entry `0x100008`, the one merged section at `0x100000`), which `tools/make_iso.py` takes from your executable.
 
-## Open questions
-
-- A call that fills a local, followed by a compare stored to a one-byte global: besides the missing
-  `nop`, its best spelling under the default compiler leaves a register-only residual: retail keeps the local's address in `v1` and the result in
-  `v0`, where the draft uses `a0`.
+A Makefile here never names a variable `AS`, `CC` or `LD`: make defines them itself, so `AS ?= mipsel-linux-gnu-as` silently keeps the
+host's assembler, which then fails on MIPS input or truncates words. The variable is `CROSS_AS`.

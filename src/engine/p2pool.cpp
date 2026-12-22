@@ -13,30 +13,31 @@
 #define P2_HEAP_DRIVER 25
 
 /* records per block, by kind */
-extern int p2ImageBlockSize;
-extern int p2TextureBlockSize;
-extern int p2FinishBlockSize;
-extern int p2DmaPredicateBlockSize;
-extern int p2DmaCompletionBlockSize;
-extern int p2StateCacheBlockSize;
-extern int p2DisplayListBlockSize;
+int p2ImageBlockSize = 32;
+int p2TextureBlockSize = 1000;
+int p2FinishBlockSize = 32;
+int p2DmaPredicateBlockSize = 32;
+int p2DmaCompletionBlockSize = 32;
+int p2StateCacheBlockSize = 10;
+int p2MultiPassBlockSize = 32;
+int p2DisplayListBlockSize = 32;
 
 /* records allocated so far, by kind */
-extern int p2ImageRecords;
-extern int p2TextureRecords;
-extern int p2FinishRecords;
-extern int p2DmaPredicateRecords;
-extern int p2DmaCompletionRecords;
-extern int p2StateCacheRecords;
-extern int p2MultiPassRecords;
-extern int p2DisplayListRecords;
-extern int p2DmaPacketsAllocated[P2_DMA_CHANNEL_COUNT];
+int p2ImageRecords;
+int p2TextureRecords;
+int p2FinishRecords;
+int p2DmaPredicateRecords;
+int p2DmaCompletionRecords;
+int p2StateCacheRecords;
+int p2MultiPassRecords;
+int p2DisplayListRecords;
+int p2DmaPacketsAllocated[P2_DMA_CHANNEL_COUNT];
 
 /* a channel whose packets come from one block only, and whether it has had it */
-extern int p2DmaPoolFixedVif1;
-extern int p2DmaPoolFixedGif;
-extern int p2DmaPoolGrownVif1;
-extern int p2DmaPoolGrownGif;
+int p2DmaPoolFixedVif1;
+int p2DmaPoolFixedGif;
+int p2DmaPoolGrownVif1;
+int p2DmaPoolGrownGif;
 
 void p2ResetDmaPacketCount(int channel) {
     switch (channel) {
@@ -136,8 +137,8 @@ static inline void p2GrowSharedFreeList(T **freeList, const int &blockSize) {
  * is fixed grows only once. The multipass records are 16 bytes each and are not chained: freeList
  * receives the block itself. */
 void p2GrowPool(int type, void *freeList) {
-    /* matching construct: regalloc.py — every case shares i and memory, so that the packet ring's use of them
-     * colours after its table offsets */
+    /* matching construct: every case shares i and memory; with locals of its own the packet ring takes other registers for
+     * its table offsets */
     int i;
     void *memory;
 

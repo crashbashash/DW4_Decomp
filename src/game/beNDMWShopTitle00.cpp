@@ -5,20 +5,6 @@
 #include "dw4/game/ndmw/beNDMWShopTitle03.h"
 #include "dw4/game/ndmw/beNDMWWindow.h"
 #include "dw4/support/list-services.h"
-#define INTERN_APPEND(field, text) { \
-    const char *tok; \
-    if ((text) == 0) { \
-        tok = 0; \
-    } else { \
-        if (g_stringPool == 0) { \
-            StringPool *pool = (StringPool *)StringPool_Allocate(0x10); \
-            if (pool != 0) pool = StringPool_Construct(pool); \
-            g_stringPool = pool; \
-        } \
-        tok = StringPool_Intern(g_stringPool, (const char *)(text)); \
-    } \
-    StringRef held(tok); \
-    StringList_AppendRetained((igStringRefList *)(field), held.ref()); }
 
 extern "C" void beNDMWShopTitle00_Setup(beNDMWShopTitle00 *self);
 extern "C" void beNDMWShopTitle03_Setup(beNDMWShopTitle03 *self);
@@ -33,15 +19,6 @@ extern "C" int text_i_sttitle[4];
 extern "C" int STWINFONT12_3[4];
 extern "C" int text_font000[4];
 extern "C" int text_txt_shop_lua[4];
-/* Owning stack reference to a pooled string token (reference count at p[-1], chunk header at
- * p[-2]); releases the token on scope exit. */
-class StringRef {
-public:
-    const char *p;
-    char *const *ref() const { return (char *const *)&p; }
-    StringRef(const char *s) : p(s) {}
-    ~StringRef() { if (p) { int *h = (int *)p - 2; int r = ((int *)p)[-1] - 1; ((int *)p)[-1] = r; if (r == 0) StringChunk_ReleaseHeader((StringChunk *)*h, (StringTokenHeader *)h); } }
-};
 extern "C" void beNDMWShopTitle01_Setup(beNDMWShopTitle01 *self);
 extern "C" char text_i_messwn[];
 
@@ -65,8 +42,8 @@ void beNDMWShopTitle01_Setup(beNDMWShopTitle01 *self) {
     case 9: s = 1900; break;
     case 10: s = 2000; break;
     }
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT12_3)
-    INTERN_APPEND(self->_textCloseNameList, text_font000)
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append((const char *)STWINFONT12_3);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append((const char *)text_font000);
     beNDMWWindow_RunMessageScript((beNDMWWindow *)self, (const char *)text_txt_shop_lua, s);
 }
 

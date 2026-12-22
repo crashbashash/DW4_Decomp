@@ -16,8 +16,8 @@
 #include "dw4/core/igStringMetaField.h"
 #include "dw4/core/igUnsignedCharArrayMetaField.h"
 #include "dw4/core/igUnsignedShortMetaField.h"
-class igMemoryPoolView;
 #include "dw4/gfx/igVisualContext.h"
+#include "dw4/core/igMemoryPoolType.h"
 extern "C" unsigned char g_WindowInputLibrary_registered;
 extern "C" void WindowInputLibrary_MarkRegistered(void);
 #include "dw4/core/igMemoryPoolContext.h"

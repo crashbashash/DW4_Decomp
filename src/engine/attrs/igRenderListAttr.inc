@@ -1,80 +1,39 @@
+/* igVisualContext's default for the slot igRenderDestinationAttr's release calls with its handle. */
+
 namespace Gap {
 namespace Attrs {
 
-igMetaObject *igRenderListAttr::_Meta;
-igMetaField *igRenderListAttr::k_handle;
-igMetaField *igRenderListAttr::k_vc;
-
-igMetaObject *igRenderListAttr::getClassTypeLazy()
+void igRenderListAttr::apply(igVisualContext *vc)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    int handle = _handle;
+
+    if (handle >= 0)
+        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::executeRenderList(handle);
 }
 
-igMetaObject *igRenderListAttr::getClassTypeSafe()
+void igRenderListAttr::synchronizeDefault(igVisualContext *vc)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+
 }
 
-void *igRenderListAttr::retrieveVTablePointer()
+void igRenderListAttr::releaseDefaults()
 {
-    igRenderListAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    reset();
+    igVisualAttribute::releaseDefaults();
 }
 
-void igRenderListAttr::arkRegister()
+void igRenderListAttr::reset()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igRenderListAttr::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igVisualContext::arkRegister, 0 };
-
-    AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igRenderListAttr",
-        sizeof(igRenderListAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igRenderListAttr::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igIntMetaField_Create, igObjectRefMetaField_Create };
-    static const char *names[] = { "_handle", "_vc" };
-    static igMetaField **enumStorage[] = { &k_handle, &k_vc };
-    static int offsets[] = { 12, 16 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->setDefault(-1);
-        metaField->_persistent = 0;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Gfx::igVisualContext::getClassTypeLazy();
-        metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 1;
-        metaField->_shallowCopyMethod = 1;
-        metaField->_isAlikeShallowMethod = 3;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    if (_handle != -1)
+        _vc->deleteRenderList(_handle);
+    _handle = -1;
+    _vc = 0;
 }
 }
 }
 
+/* Retail's attrs copy of igVisualContext's inline getScissorType (slot 189), which the igVisualContext and
+ * igPsx2VisualContext vtables bind; no attrs code names the member, so the copy stays a C definition. */
+int igVisualContext_GetScissorType(igVisualContext *self) {
+    return self->_scissorType;
+}

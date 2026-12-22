@@ -18,10 +18,10 @@
 #define UNCACHED(address) (((address) & 0x0FFFFFFF) | 0x20000000)
 #define PHYSICAL(address) ((address) & 0x0FFFFFFF)
 
-extern int sfmpvp_scempeg_useflag;
-extern sceMpeg sfmpvp_bkup_buf;
-extern int sfmpvp_mpeg_errflg;
-extern char sfmpvp_mpeg_errdata[8];
+static int sfmpvp_scempeg_useflag = 1;
+static sceMpeg sfmpvp_bkup_buf;
+static int sfmpvp_mpeg_errflg;
+static char sfmpvp_mpeg_errdata[8];
 
 extern int DeleteSema(int sema);
 void sfmpvp_ConsumePsc(SfdPly *player);
@@ -31,7 +31,8 @@ int sfmpvps2_ExecIpu(sceMpeg *mp, sceMpegCbData *cbdata, SfdPly *player);
 int mpegStopDMA(sceMpeg *mp, sceMpegCbData *cbdata, SfdPly *player);
 int mpegRestartDMA(int unused0, int unused1, SfdPly *player);
 
-extern char sfmpv_seqend_codes[16];
+/* four MPEG sequence end codes, for the IPU to stop on */
+static const char sfmpv_seqend_codes[16] = {0, 0, 1, 0xB7, 0, 0, 1, 0xB7, 0, 0, 1, 0xB7, 0, 0, 1, 0xB7};
 
 int viBufCreate(SfdIpuStream *stream, void *base, void *address, int sectors, SfdIpuEntry *entries, int entryCount);
 int viBufReset(SfdIpuStream *stream);
@@ -44,10 +45,10 @@ int viBufStopDMA(SfdIpuStream *stream);
 int viBufRestartDMA(SfdIpuStream *stream);
 int viBufDelete(SfdIpuStream *stream);
 void viBufFlush(SfdIpuStream *stream);
-int sfmpvp_PutVibuf(SfdIpuStream *stream, char *src, int pos);
+int sfmpvp_PutVibuf(SfdIpuStream *stream, const char *src, int pos);
 void sfmpvp_SaveMpvp(SfdPly *player);
 void sfmpvp_RestoreMpvp(SfdPly *player);
-int copy2area(char *buf, int size, char *dst, int cap, char *src, int pos, char *data, int len);
+int copy2area(char *buf, int size, char *dst, int cap, const char *src, int pos, const char *data, int len);
 
 int getFIFOindex(SfdIpuStream *stream, int position) {
     if (position == ((stream->sectors * 16 + (unsigned int)stream->uncached + 16) & 0x0FFFFFFF)) {
@@ -231,7 +232,7 @@ int mpegError(sceMpeg *mp, sceMpegCbDataError *cbdata, SfdPly *player) {
     return 1;
 }
 
-int sfmpvp_PutVibuf(SfdIpuStream *stream, char *src, int pos) {
+int sfmpvp_PutVibuf(SfdIpuStream *stream, const char *src, int pos) {
     char *first;
     int firstSize;
     char *second;
@@ -330,7 +331,7 @@ void sfmpvps2_StopIpu(void *sfd, int value) {
     }
 }
 
-int copy2area(char *buf, int size, char *dst, int cap, char *src, int pos, char *data, int len) {
+int copy2area(char *buf, int size, char *dst, int cap, const char *src, int pos, const char *data, int len) {
     int end = pos + len;
     int r = 0;
     if (size + cap >= end) {

@@ -8,7 +8,6 @@ int sfpts_WritePtsQueSub(SfdRing *ring, SfdItem *item, int *full);
 void sfpts_ReadPtsQueSub(SfdRing *ring, unsigned int pos, SfdItem *out, unsigned int base, unsigned int span);
 int sfpts_SearchPtsQue(SfdRing *ring, unsigned int pos, unsigned int base, unsigned int span);
 
-/* matching construct: variant search — statement order; the unit compiler (Sony EE GCC 2.96 -O2 -G0) schedules the last independent store of the body into the return delay slot and keeps the rest in source order, so the stores are written in retail's emitted order */
 void SFPTS_InitPtsQue(void *ringp) {
     SfdRing *ring = ringp;
     ring->items = 0;
@@ -77,7 +76,6 @@ int sfpts_WritePtsQueSub(SfdRing *ring, SfdItem *item, int *full) {
 }
 
 int SFPTS_ReadPtsQue(SfdPly *h, int index, unsigned int pos, SfdItem *out) {
-    /* matching construct: table base taken into a local before indexing */
     SfdBufEnt *entries = h->buf;
     SfdBufEnt *entry;
     SfdRing *ring;

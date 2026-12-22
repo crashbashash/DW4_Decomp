@@ -2,14 +2,14 @@
 
 The shared WindowSelect update (`beNDMWWindowSelect_Update`, 772 bytes) and its FO2TOP predicate
 (84 bytes) live in [beNDMWWindowSelect.cpp](../../src/game/beNDMWWindowSelect.cpp). The shop
-selectors' `Setup` overrides, their `GetMeta` overrides and two digit-display helpers are the
-matched unit [beNDMWShopSelect00.cpp](../../src/game/beNDMWShopSelect00.cpp), in retail order:
+selectors' `Setup` overrides, their `GetMeta` overrides and two digit-display helpers are in
+[beNDMWShopSelect00.cpp](../../src/game/beNDMWShopSelect00.cpp), in retail order:
 
 | Original entry | Body | Bytes |
 | --- | --- | ---: |
 | `0x0043d1d0` | `beNDMWShopSelect00_Setup` | 636 |
 | `0x0043d450` | `beNDMWShopSelect01_Setup` | 1,976 |
-| `0x0043dc10` | `beNDMWShopSelect02_Setup` (`code-only`: its exception index matches retail, 20 orphan bytes remain) | 3,736 |
+| `0x0043dc10` | `beNDMWShopSelect02_Setup` | 3,736 |
 | `0x0043eab0` | `beNDMWShopSelect03_Setup` | 524 |
 | `0x0043ecc0` | `beNDMWShopSelect11_Setup` | 3,752 |
 | `0x0043fb70` | `beNDMWShopSelect11_RefreshStatCosts` | 696 |
@@ -72,15 +72,11 @@ publishes GETSELECT. The FO2TOP path omits the generation-only start/offset/canc
 arguments. Whether a request was sent or not, state4 writes state1 and clears counters.
 The receiver enum maps FO2TOP/ISFO2TOP to4/5. Handler case5 returns0 for its
 stable state/counter condition, and case4 accepts the reset under that same
-condition. It resets the selected index to0 and enters state10. The exact
-manager update/animation/input behavior remains future recovery. This window
-helper queries SELECTCTRL directly.
+condition. It resets the selected index to 0 and enters state 10. This window
+helper queries SELECTCTRL directly ([the manager](selectctrl.md)).
 
-The exact predicate needs logical `!GetBool(...)` in the original compiler.
-Equality-to-zero produced two different words; an intermediate C++bool added a
-second normalization. The direct logical form reproduces every84 retail bytes
-with no assembler substitutions. Its receiver fields use recovered WindowSelect
-layout; the typing metric counts one recovered access for this unit.
+The predicate is a logical `!GetBool(...)`: a comparison with zero changes two words, and a `bool` in between
+adds a second normalisation.
 
 ## Status selector setups
 
@@ -197,28 +193,11 @@ followed by DISPON.
   window's entry code is 3 and STWINFONT25 otherwise. `digits` 1..7 selects `%d`, `%02d` ..
   `%07d`; 0 or any larger value leaves every slot off. The shop and list controllers call it.
 
-## XDATA flow outcome, spans and verification
+## XDATA flow outcome
 
 In the XDATA stat flow, quotes remain uncharged; cancellation preserves XDATA and
 all UPCNT entries; acceptance charges the selected stat and increments its specific
-slot. Rendering, actual input and recalculation formulas remain open dependencies.
-
-Select00's636-byte span includes the return/delay that a628-byte split omits;
-Select11's3752-byte span includes12 bytes its3740 occupied-byte sum omits. Generated
-Ghidra ranges cover them, 20 classified code bytes of unchanged retail
-contents. The common loop/predicate and refresh spans equal their occupied-byte counts.
-
-Thirty-two string-construction blocks test an immediately loaded nonzero literal,
-then contain an impossible null branch and delay word: those are the64 impossible
-words. Six zero words are outside Ghidra's occupied ranges.
-
-```sh
-python3 testing/test_lua_engine_dependencies.py
-python3 tools/test_function_extents.py
-make check
-make link
-make typed-check
-```
+slot.
 
 The concrete SELECTCTRL manager is identified independently: beSelectCtrl
 at table53b290 registers literal50f7f0 through39cbc0. Raw132 selects update39cbf0;

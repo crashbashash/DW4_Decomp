@@ -8,14 +8,17 @@
 /* The viewport: the rectangle and depth range the VU1 programs map clip space to. p2SetViewport
  * keeps it and derives the VU1 scale and offset constants that p2UploadViewport sends. */
 
-extern int p2DepthBias;
-extern float p2ViewportVuScale[4];
-extern float p2ViewportVuOffset[4];
-extern float p2ViewportOffsetBias[2];
-extern p2VifCode p2ViewportNop;
-extern p2DmaTag p2ViewportUploadTag;
-extern p2VifCode p2ViewportFlush;
-extern p2VifCode p2ViewportUnpack;
+p2DmaTag p2ViewportUploadTag = { 3, 0, 0, P2_DMA_TAG_CNT };
+p2VifCode p2ViewportFlush = { 0, 0, P2_VIF_FLUSHE };
+p2VifCode p2ViewportUnpack = { 0, 2, P2_VIF_UNPACK_V4 };
+
+p2ViewportRect p2Viewport;
+float p2ViewportScale;
+int p2DepthBias;
+float p2ViewportVuScale[4];
+float p2ViewportVuOffset[4];
+float p2ViewportOffsetBias[2];
+p2VifCode p2ViewportNop;
 
 void p2SetViewportScale(float scale) {
     p2ViewportScale = scale;

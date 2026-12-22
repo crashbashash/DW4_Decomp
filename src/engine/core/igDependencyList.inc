@@ -55,7 +55,7 @@ void igDependencyList::arkRegisterInitialize()
         igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_data");
         int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
         metaField = (igMemoryRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
-        metaField->_memType = igDependencyMetaField_GetDefaultDescriptor();
+        metaField->_memType = (int)Gap::Core::igDependencyMetaField::getMetaField();
         metaField->_memSize = 0;
         metaField->_externalEnumStorage = (int)&k_data;
         igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);

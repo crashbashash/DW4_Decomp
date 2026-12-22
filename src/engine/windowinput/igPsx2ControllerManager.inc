@@ -51,7 +51,7 @@ void igPsx2ControllerManager::initializeControllers(igWindow *window)
     for (port = 0; port < 2; port++) {
         int slots = !(_multitap & (1u << port)) ? 1 : 4;
         for (int slot = 0; slot < slots; slot++) {
-            void *dmaBuffer = temporaryPool(this)->AllocateAligned(0x100, 0x40);
+            void *dmaBuffer = temporaryPool(this)->mallocAligned(0x100, 0x40);
             if (scePadPortOpen(port, slot, dmaBuffer) != 1) {
                 Memory_FreeBuffer(dmaBuffer);
             } else {
@@ -68,15 +68,6 @@ void igPsx2ControllerManager::initializeControllers(igWindow *window)
     }
 }
 }
-}
-
-igSmartPointer<igObject> *igSmartPointer_igStringObj_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
 }
 
 namespace Gap {

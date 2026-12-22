@@ -4,6 +4,7 @@
 #include "dw4/cri/sj.h"
 #include <string.h>
 #include "dw4/cri/sfd.h"
+#include "dw4/cri/sfdmods.h"
 #include "dw4/cri/lsc.h"
 #include "dw4/cri/sfmpv.h"
 
@@ -16,58 +17,62 @@ typedef struct MwsfdFrmBufs {
     void *dec;  /* the decoder's fixed work */
 } MwsfdFrmBufs;
 
-extern int mwsfd_option;
-extern int mpv_frm_buf_num;     /* caller frame buffers (0: allocate per player) */
-extern int mpv_frm_buf_size;
-extern void *mpv_frm_buf_table[];
-extern MwsfdPlyVtbl mwply_vtbl;
 
-extern char E206011_MwsfdCrePrm_illigal_buffmt[];
-extern char E1122613_mwPlyCalcWorkCprmSfd_cprm_is_NULL[];
-extern char E02120501_Internal_Error_mwsfcre_AttachPicUsrBuf[];
-extern char E02120502_mwsfcre_AttachPicUsrBuf_usrdatbuf_is_short[];
-extern char mwPlyAttachPicUsrBuf_short_msg[];
-extern char E20010703B_MWSFCRE_SetSupplySj[];
-extern char E20010703E_MWSFCRE_DestroySfd[];
-extern char E0203261_MWSFCRE_ResetSfdHn_SFD_Stop_failed[];
-extern char E0203262_MWSFCRE_ResetSfdHn_SFD_SetErrFn_failed[];
-extern char E3012100_M1V_Decode_is_not_support_yet[];
-extern char E3012101_Buffer_format_is_invalid[];
-extern char E2053003_not_enough_work_sfx_wk[];
-extern char E2053004_not_enough_work_ainfsj_buf[];
-extern char E2053005_forgot_free[];
-extern char E204161_mwPlyGetHdrInf_NULL_pointer[];
-extern char E204162_mwPlyGetHdrInf_bufsize_error[];
-extern char E2053001_MWSFD_Malloc_cnt_over[];
-extern char E2053002_not_enough_work[];
-extern char E4041301_not_enough_work[];
-extern char E20010703C_mwPlyCreateSofdec_create_error[];
-extern char E20010703D_mwPlyCreateSofdec_set_errcb[];
-extern char E1122612_mwPlyCreateSofdec_cprm_is_NULL[];
-extern char E4061801_mwPlyCreateSofdec_Number_of_MWPLY_handles[];
-extern char E2053006_mwPlyCreateSofdec_Didnt_set_malloc_free[];
-extern char E2012_mwPlyCreate_cant_create_SFD[];
-extern char E2013_mwPlyCreate_cant_create_SJ[];
-extern char E2020_mwPlyCreate_cant_create_SJ[];
-extern char E201185_cant_create_SfxHn[];
-extern char E201212_mwPlyCreate_cant_set_AddInfSJ[];
+static const SfdTrnConfig mwsfd_sfdmps_trncfg = {
+    {sfsup_handler, sfmps_handler, sfmpv_handler, sfadx_handler, 0, 0, sfvom_handler, sfaoap_handler, sfuo_handler}
+};
+static const SfdTrnConfig mwsfd_sfdmpv_trncfg = {
+    {sfsup_handler, 0, sfmpv_handler, 0, 0, 0, sfvom_handler, 0, 0}
+};
+static const SfdTrnConfig mwsfd_vonlysfd_trncfg = {
+    {sfsup_handler, sfmps_handler, sfmpv_handler, 0, 0, 0, sfvom_handler, 0, sfuo_handler}
+};
+
+static MwsfdPlyVtbl mwply_vtbl = {
+    {0},
+    mwsfsvr_VsyncProc,
+    mwPlyExecSvrHndl,
+    mwSfdDestroy,
+    mwPlyStartFname,
+    mwSfdStop,
+    mwSfdGetStat,
+    mwSfdGetTime,
+    mwSfdPause,
+    mwSfdSetOutVol,
+    mwSfdGetOutVol,
+    mwSfdSetOutPan,
+    mwSfdGetOutPan,
+    mwSfdStartSj,
+    mwSfdStartMem
+};
+
+/* the creation parameters of each file type: video and audio, video only (MPEG), video only (SFD) */
+static SfdCrePrm mwsfd_sfdmps_crepara = {
+    &mwsfd_sfdmps_trncfg, 0, {0x10000, 0x50800, 0x12000}, 0x800, 3, 0, 0, (SfdBufFmt)2, 0, 0
+};
+static SfdCrePrm mwsfd_sfdmpv_crepara = {
+    &mwsfd_sfdmpv_trncfg, 0, {0x10000, 0x50800, 0x12000}, 0x800, 3, 0, 0, (SfdBufFmt)2, 0, 0
+};
+static SfdCrePrm mwsfd_vonlysfd_crepara = {
+    &mwsfd_vonlysfd_trncfg, 0, {0x10000, 0x50800, 0x12000}, 0x800, 3, 0, 0, (SfdBufFmt)2, 0, 0
+};
+static SfdMpvCond mwsfd_mpvpara = {192, 240, 352, 480, 0, 352, 480, 4, 0};
+static SfdAdxCfg mwsfd_adxtpara = {0x5dcc, 0x120, 0, 2, 48000, 0x81c0, 0};
+static int mwsfd_option = 0x800;
+static int mpv_frm_buf_num = 0;     /* caller frame buffers (0: allocate per player) */
+static int mpv_frm_buf_size = 0;
 
 /* the buffer sizes mwsfcre_CreateSfd works out for the player being made */
-extern unsigned int mwsfd_sisjadr; /* the input ring's start, aligned to 64 bytes */
-extern int sjb;                    /* the input ring (the file SJ) */
-extern int sib;                    /* the system stream input */
-extern int vib;                    /* the video stream input */
-extern int aib;                    /* the audio stream input */
-extern int rfb;                    /* the reference frames */
-extern int tab;                    /* the decoded frames */
-extern int adxwk;                  /* the ADXT work */
-extern int adxibuf;                /* the ADXT input ring */
-/* the creation parameters of each file type: video and audio, video only (MPEG), video only (SFD) */
-extern SfdCrePrm mwsfd_sfdmps_crepara;
-extern SfdCrePrm mwsfd_sfdmpv_crepara;
-extern SfdCrePrm mwsfd_vonlysfd_crepara;
-extern SfdMpvCond mwsfd_mpvpara;
-extern SfdAdxCfg mwsfd_adxtpara;
+static unsigned int mwsfd_sisjadr; /* the input ring's start, aligned to 64 bytes */
+static int sjb;                    /* the input ring (the file SJ) */
+static int sib;                    /* the system stream input */
+static int vib;                    /* the video stream input */
+static int aib;                    /* the audio stream input */
+static int rfb;                    /* the reference frames */
+static int tab;                    /* the decoded frames */
+static int adxwk;                  /* the ADXT work */
+static int adxibuf;                /* the ADXT input ring */
+static void *mpv_frm_buf_table[16];
 
 void *mwsfcre_CreateSfd(MwsfdPly *ply, MwsfdCreInf *cprm);
 int mwsfcre_IsOutFmtDirect(unsigned int format);
@@ -93,7 +98,6 @@ void mwsfcre_AllFree(MwsfdPly *ply);
 int mwsfcre_DecideFtypeByHdrInf(SfdAnaInf *inf);
 int mwsfdcre_IsPlayableByHdrInf(MwsfdHdrInf *hdr);
 
-/* matching construct: permuter, reduced by hand: the type read in each test */
 void mwsfcre_CalcWorkStmBuf(MwsfdCreInf *cprm, int *inBuf, int *f1, int *xBuf, int *mpv0, int *mpv1,
                               int *mpv2) {
     int nfrm = cprm->nfrm;
@@ -181,7 +185,7 @@ int mwsfcre_ConvBufFmtFromMwsfd(int format) {
     } else if (format == 3) {
         result = 3;
     } else {
-        MWSFSVM_Error(E206011_MwsfdCrePrm_illigal_buffmt);
+        MWSFSVM_Error("E206011: MwsfdCrePrm: illigal buffmt.");
         result = 3;
     }
     return result;
@@ -215,7 +219,7 @@ int mwPlyCalcWorkSfd(MwsfdCreInf *cprm) {
     mwsfcre_CalcWorkFrmBuf(cprm, &frmSize, &picBufSize);
     fixed = mpv_GetFixedWorkSizes(cprm, &fixedA, &fixedB);
     margin = mwsfcre_GetAlignMargin();
-    /* matching construct: statement-order search — the input and frame sums are formed before the main one */
+    /* matching construct: the sizes added in one expression give another order of additions */
     input = inBuf + mpv1;
     frames = frmSize + 0x40;
     frames += picBufSize + mpv2;
@@ -238,11 +242,14 @@ int mwPlyCalcWorkCompo(MwsfdCreInf *cprm) {
     return size;
 }
 
+/* no function reads it */
+const char mwsfcre_err_hnctrl_short[] = "E301091: Internal Error: sfd_hnctrl_work is short.";
+
 int mwPlyCalcWorkCprmSfd(MwsfdCreInf *cprm) {
     int size;
 
     if (cprm == 0) {
-        MWSFSVM_Error(E1122613_mwPlyCalcWorkCprmSfd_cprm_is_NULL);
+        MWSFSVM_Error("E1122613 mwPlyCalcWorkCprmSfd: cprm is NULL.");
         return 0;
     }
     size = mwPlyCalcWorkSfd(cprm);
@@ -292,11 +299,10 @@ void MWSFCRE_SetSupplySj(MwsfdPly *ply) {
     }
     if (SFD_SetSupplySj(sfd, &prm) != 0) {
         MWSFLIB_SetErrCode(-312);
-        MWSFSVM_Error(E20010703B_MWSFCRE_SetSupplySj);
+        MWSFSVM_Error("E20010703B MWSFCRE_SetSupplySj: ");
     }
 }
 
-/* matching construct: two orders tried: the buffer pointers read into locals first */
 int mwsfcre_MallocRfb(MwsfdPly *ply, MwsfdCreInf *cprm, MwsfdFrmBufs *bufs) {
     int ret = 0;
     int size[2];
@@ -402,7 +408,7 @@ void *mwsfcre_CreateSfd(MwsfdPly *ply, MwsfdCreInf *cprm) {
     mwsfcre_CalcWorkFrmBuf(cprm, &rfb, &tab);
     mpv_GetFixedWorkSizes(cprm, &hnwksiz, &buf700siz);
     fnamesiz = mwsfcre_GetAlignMargin();
-    /* matching construct: expression search — the grouping orders the size globals' address registers */
+    /* matching construct: the three sizes added in any plain order load their addresses differently */
     cwk1 = MWSFD_Malloc(ply, sib + (vib + aib + 64));
     cwk2 = MWSFD_Malloc(ply, sjb + 64);
     rfbret = mwsfcre_MallocRfb(ply, cprm, &rfbbuf);
@@ -420,13 +426,13 @@ void *mwsfcre_CreateSfd(MwsfdPly *ply, MwsfdCreInf *cprm) {
     fname_p = MWSFD_Malloc(ply, fnamesiz);
     if (cwk1 == 0 || cwk2 == 0 || rfbret != 0 || frmret != 0 || picusr_p == 0 || hnwork_p == 0 || fname_p == 0 ||
         buf700_p == 0) {
-        MWSFSVM_Error(E2053002_not_enough_work);
+        MWSFSVM_Error("E2053002: not enough work");
         mwsfcre_AllFree(ply);
         return 0;
     }
     if (mwsfcre_IsOutFmtDirect(mode) == 1) {
         if (adxibuf_p == 0 || adxwk_p == 0) {
-            MWSFSVM_Error(E4041301_not_enough_work);
+            MWSFSVM_Error("E4041301: not enough work");
             mwsfcre_AllFree(ply);
             return 0;
         }
@@ -491,12 +497,12 @@ void *mwsfcre_CreateSfd(MwsfdPly *ply, MwsfdCreInf *cprm) {
     sfd = SFD_Create(&crepara, 0);
     if (sfd == 0) {
         MWSFLIB_SetErrCode(-305);
-        MWSFSVM_Error(E20010703C_mwPlyCreateSofdec_create_error);
+        MWSFSVM_Error("E20010703C mwPlyCreateSofdec: create error");
         return 0;
     }
     if (SFD_SetErrFn(sfd, MWSFLIB_SfdErrFunc, ply) != 0) {
         MWSFLIB_SetErrCode(-303);
-        MWSFSVM_Error(E20010703D_mwPlyCreateSofdec_set_errcb);
+        MWSFSVM_Error("E20010703D mwPlyCreateSofdec: set errcb");
         return 0;
     }
     ply->fname = fname_p;
@@ -527,27 +533,17 @@ void mwPlySetSysPicUsrBuf(MwsfdPly *ply, char *buf, int bufsize, int offset) {
     int size;
     char *addr;
 
-    /* matching construct: brute-force grouping — statement blocks in do/while(0) (loop notes are
-     * scheduling barriers); retail keeps exactly this store order with the arithmetic hoisted */
-    do { ub = &ply->sysPicUsrBuf; } while (0);
-    do {
-        size = bufsize - offset;
-        addr = buf + offset;
-        ply->udbufsize = offset;
-        ply->udsize = 0;
-    } while (0);
-    do {
-        ply->udbuf = buf;
-        ply->ud = 0;
-    } while (0);
-    do {
-        ply->picUsrBuf = ub;
-        ub->size = size;
-    } while (0);
-    do {
-        ub->unit = offset;
-        ub->addr = addr;
-    } while (0);
+    size = bufsize - offset;
+    addr = buf + offset;
+    ub = &ply->sysPicUsrBuf;
+    ply->udbuf = buf;
+    ply->udbufsize = offset;
+    ply->udsize = 0;
+    ply->ud = 0;
+    ply->picUsrBuf = ub;
+    ub->size = size;
+    ub->unit = offset;
+    ub->addr = addr;
 }
 
 /* hands the current picture user buffer to SFD; it must hold (nfrmPoolWk + 4) units */
@@ -558,14 +554,14 @@ void mwsfcre_AttachPicUsrBuf(MwsfdPly *ply) {
     int unit;
 
     if (buf == 0) {
-        MWSFSVM_Error(E02120501_Internal_Error_mwsfcre_AttachPicUsrBuf);
+        MWSFSVM_Error("E02120501: Internal Error: mwsfcre_AttachPicUsrBuf().");
         return;
     }
     unit = buf->unit;
     count = ply->cre.nfrmPoolWk + 4;
     addr = buf->addr;
     if (buf->size < count * unit) {
-        MWSFSVM_Error(E02120502_mwsfcre_AttachPicUsrBuf_usrdatbuf_is_short);
+        MWSFSVM_Error("E02120502: mwsfcre_AttachPicUsrBuf(): usrdatbuf is short.");
         return;
     }
     if (MWSFD_GetUsePicUsr() != 1)
@@ -586,7 +582,7 @@ void mwPlyAttachPicUsrBuf(MwsfdPly *ply, char *buf, int size, int unit) {
         ply->picUsrBuf = sys;
     } else {
         if (size < (ply->cre.nfrmPoolWk + 4) * unit) {
-            MWSFSVM_Error(mwPlyAttachPicUsrBuf_short_msg);
+            MWSFSVM_Error("E02120503: mwPlyAttachPicUsrBuf(): bufsize is short.");
             return;
         }
         ub->addr = buf;
@@ -600,7 +596,7 @@ void mwPlyAttachPicUsrBuf(MwsfdPly *ply, char *buf, int size, int unit) {
 void MWSFCRE_DestroySfd(void *sfd) {
     if (SFD_Destroy(sfd) != 0) {
         MWSFLIB_SetErrCode(-0x132);
-        MWSFSVM_Error(E20010703E_MWSFCRE_DestroySfd);
+        MWSFSVM_Error("E20010703E MWSFCRE_DestroySfd: ");
     }
 }
 
@@ -608,7 +604,7 @@ void MWSFCRE_DestroySfd(void *sfd) {
  * (dispCycle * dispLatency * 1000, rounded to nearest) for conditions 45, 44 and 42. */
 void MWSFCRE_SetCondSfd(MwsfdPly *ply, MwsfdCreInf *cprm, int dispCycle, int dispLatency) {
     void *sfd = ply->sfd;
-    int nearest = 1; /* first the step-down flag, then the rounded value */
+    int nearest;
     float exact;
     int rounded;
 
@@ -619,10 +615,7 @@ void MWSFCRE_SetCondSfd(MwsfdPly *ply, MwsfdCreInf *cprm, int dispCycle, int dis
     /* floor(x + 0.5): truncate, then step down when truncation went up */
     exact = (float)(dispCycle * dispLatency * 1000) + 0.5f;
     rounded = (int)exact;
-    if (!(exact < (float)rounded)) {
-        nearest = 0;
-    }
-    nearest = rounded - nearest; /* matching construct: manual — one variable for flag and result (retail reuses its register) */
+    nearest = (exact < (float)rounded) ? rounded - 1 : rounded;
     SFD_SetCond(sfd, 45, nearest);
     SFD_SetCond(sfd, 44, nearest);
     SFD_SetCond(sfd, 42, nearest);
@@ -638,12 +631,12 @@ int MWSFCRE_ResetSfdHn(MwsfdPly *ply) {
     void *sfd = ply->sfd;
 
     if (SFD_Stop(sfd) != 0) {
-        MWSFSVM_Error(E0203261_MWSFCRE_ResetSfdHn_SFD_Stop_failed);
+        MWSFSVM_Error("E0203261: MWSFCRE_ResetSfdHn: SFD_Stop() failed.");
         return -1;
     }
     if (SFD_SetErrFn(sfd, MWSFLIB_SfdErrFunc, ply) != 0) {
         MWSFLIB_SetErrCode(-303);
-        MWSFSVM_Error(E0203262_MWSFCRE_ResetSfdHn_SFD_SetErrFn_failed);
+        MWSFSVM_Error("E0203262: MWSFCRE_ResetSfdHn: SFD_SetErrFn() failed.");
         return -1;
     }
     mwsfcre_AttachPicUsrBuf(ply);
@@ -674,7 +667,7 @@ MwsfdPly *mwPlyCreateSofdec(MwsfdCreInf *cprm) {
     struct SfxHn *sfx;
 
     if (cprm == 0) {
-        MWSFSVM_Error(E1122612_mwPlyCreateSofdec_cprm_is_NULL);
+        MWSFSVM_Error("E1122612 mwPlyCreateSofdec : cprm is NULL.");
         return 0;
     }
     if (mwsfcre_CheckCprm(cprm) != 1) {
@@ -690,11 +683,11 @@ MwsfdPly *mwPlyCreateSofdec(MwsfdCreInf *cprm) {
     }
     if (i == MWSFD_NPLY) {
         MWSFLIB_SetErrCode(-11);
-        MWSFSVM_Error(E4061801_mwPlyCreateSofdec_Number_of_MWPLY_handles);
+        MWSFSVM_Error("E4061801 mwPlyCreateSofdec: Number of MWPLY handles exceeds its maximum number.");
         return 0;
     }
     if (mwsfcre_IsOkUsrMalloc(cprm) == -1) {
-        MWSFSVM_Error(E2053006_mwPlyCreateSofdec_Didnt_set_malloc_free);
+        MWSFSVM_Error("E2053006 mwPlyCreateSofdec: Didn't set malloc/free func.");
         return 0;
     }
     if (ply != 0) {
@@ -705,7 +698,7 @@ MwsfdPly *mwPlyCreateSofdec(MwsfdCreInf *cprm) {
     sfd = mwsfcre_CreateSfd(ply, cprm);
     ply->sfd = sfd;
     if (sfd == 0) {
-        MWSFSVM_Error(E2012_mwPlyCreate_cant_create_SFD);
+        MWSFSVM_Error("E2012 mwPlyCreate:can't create SFD");
         mwSfdDestroy(ply);
         return 0;
     }
@@ -715,13 +708,13 @@ MwsfdPly *mwPlyCreateSofdec(MwsfdCreInf *cprm) {
     MWSFCRE_SetCondSfd(ply, cprm, prm->dispCycle, prm->dispLatency);
     ply->defSj = mwsfcre_CreateSj(ply);
     if (ply->defSj == 0) {
-        MWSFSVM_Error(E2013_mwPlyCreate_cant_create_SJ);
+        MWSFSVM_Error("E2013 mwPlyCreate:can't create SJ");
         mwSfdDestroy(ply);
         return 0;
     }
     ply->memSj = SJMEM_Create(0, 0);
     if (ply->memSj == 0) {
-        MWSFSVM_Error(E2020_mwPlyCreate_cant_create_SJ);
+        MWSFSVM_Error("E2020 mwPlyCreate:can't create SJ");
         mwSfdDestroy(ply);
         return 0;
     }
@@ -760,7 +753,7 @@ MwsfdPly *mwPlyCreateSofdec(MwsfdCreInf *cprm) {
     }
     sfx = MWSFSFX_Create((int)ply->sfxWork, ply->sfxWorkSize, cprm->maxWidth, cprm->maxHeight);
     if (sfx == 0) {
-        MWSFSVM_Error(E201185_cant_create_SfxHn);
+        MWSFSVM_Error("E201185: can't create SfxHn");
         mwSfdDestroy(ply);
         return 0;
     }
@@ -768,7 +761,7 @@ MwsfdPly *mwPlyCreateSofdec(MwsfdCreInf *cprm) {
     MWSFSFX_SetCompoMode(ply, ply->cre.addInfMode);
     ply->addInfSj = MWSFTAG_CreateAinfSj(ply);
     if (MWSFTAG_SetAinfSj(ply) != 0) {
-        MWSFSVM_Error(E201212_mwPlyCreate_cant_set_AddInfSJ);
+        MWSFSVM_Error("E201212 mwPlyCreate: can't set AddInfSJ");
         mwSfdDestroy(ply);
         return 0;
     }
@@ -813,11 +806,11 @@ int mwsfcre_CheckCprm(MwsfdCreInf *cprm) {
     int ok = 1;
 
     if (cprm->type == 2) {
-        MWSFSVM_Error(E3012100_M1V_Decode_is_not_support_yet);
+        MWSFSVM_Error("E3012100: M1V Decode is not support yet.");
         ok = 0;
     }
     if ((unsigned int)cprm->bufFmt >= 3U) {
-        MWSFSVM_Error(E3012101_Buffer_format_is_invalid);
+        MWSFSVM_Error("E3012101: Buffer format is invalid.");
         ok = 0;
     }
     return ok;
@@ -831,7 +824,7 @@ int mwsfcre_MallocCompoWork(MwsfdPly *ply) {
     char *addInf;
 
     if (work == 0) {
-        MWSFSVM_Error(E2053003_not_enough_work_sfx_wk);
+        MWSFSVM_Error("E2053003: not enough work: sfx_wk");
         mwsfcre_AllFree(ply);
         return -1;
     }
@@ -840,7 +833,7 @@ int mwsfcre_MallocCompoWork(MwsfdPly *ply) {
     if (MWSFTAG_IsUseAinfSj(cre) == 1) {
         addInf = MWSFD_Malloc(ply, MWSFD_ADDINF_BUF_SIZE);
         if (addInf == 0) {
-            MWSFSVM_Error(E2053004_not_enough_work_ainfsj_buf);
+            MWSFSVM_Error("E2053004: not enough work: ainfsj_buf");
             mwsfcre_AllFree(ply);
             return -1;
         }
@@ -880,7 +873,7 @@ void mwSfdDestroy(MwsfdPly *ply) {
         MWSST_Destroy(&ply->sst);
         mwsfcre_AllFree(ply);
         if (mwsfcre_GetMallocCnt(ply) != 0) {
-            MWSFSVM_Error(E2053005_forgot_free);
+            MWSFSVM_Error("E2053005: forgot free.");
         }
         memset(ply, 0, sizeof(MwsfdPly));
         ply->used = 0;
@@ -892,17 +885,16 @@ void mwsfd_SetOption(int value) {
     mwsfd_option = value;
 }
 
-/* matching construct: 120-order sweep of the field copies */
 void mwPlyGetHdrInf(char *buf, int size, MwsfdHdrInf *out) {
     MwsfdHdrInf hdr;
     SfdAnaInf inf;
 
     if (buf == 0 || out == 0) {
-        MWSFSVM_Error(E204161_mwPlyGetHdrInf_NULL_pointer);
+        MWSFSVM_Error("E204161: mwPlyGetHdrInf(): NULL pointer");
         return;
     }
     if (size <= 0) {
-        MWSFSVM_Error(E204162_mwPlyGetHdrInf_bufsize_error);
+        MWSFSVM_Error("E204162: mwPlyGetHdrInf(): bufsize error");
         return;
     }
     memset(&hdr, 0, sizeof(hdr));
@@ -967,7 +959,7 @@ void *MWSFD_Malloc(MwsfdPly *ply, int size) {
     void *block;
 
     if (ply->mallocCnt >= MWSFD_MALLOC_MAX) {
-        MWSFSVM_Error(E2053001_MWSFD_Malloc_cnt_over);
+        MWSFSVM_Error("E2053001 MWSFD_Malloc: cnt over.");
         return 0;
     }
     if (size < 0) {

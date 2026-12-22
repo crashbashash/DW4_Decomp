@@ -1,160 +1,115 @@
-igMetaObject *g_igPsx2Media_metaObject;
-igMetaField *g_igPsx2Media_headAndTailBufferMetaField;
-igMetaField *g_igPsx2Media_connectionMetaField;
-igMetaField *g_igPsx2Media_semaMetaField;
-igMetaField *g_igPsx2Media_commandBufferMetaField;
-igMetaField *g_igPsx2Media_writeBufferMetaField;
-igMetaField *g_igPsx2Media_handlePoolMetaField;
-igMetaField *g_igPsx2Media_conversionStringMetaField;
-igMetaField *g_igPsx2Media_initializedMetaField;
+namespace Gap {
+namespace Core {
 
-void *igPsx2Media_Create(int pool) {
-    igPsx2Media_EnsureRegistered();
-    return (void *)igMetaObject_CreateInstance(g_igPsx2Media_metaObject, (igMemoryPoolView *)pool);
-}
+igMetaObject *igPsx2Media::_Meta;
+igMetaField *igPsx2Media::k_headAndTailBuffer;
+igMetaField *igPsx2Media::k_connection;
+igMetaField *igPsx2Media::k_sema;
+igMetaField *igPsx2Media::k_commandBuffer;
+igMetaField *igPsx2Media::k_writeBuffer;
+igMetaField *igPsx2Media::k_handlePool;
+igMetaField *igPsx2Media::k_conversionString;
+igMetaField *igPsx2Media::k_initialized;
 
-igMetaObject *igPsx2Media_GetMetaObject(void)
+igPsx2Media *igPsx2Media::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igPsx2Media_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igPsx2Media_EnsureRegistered();
-    return g_igPsx2Media_metaObject;
+    arkRegister();
+    return (igPsx2Media *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igPsx2Media_GetVTable(void) {
-    igPsx2Media media;
-    int result;
-    igObject * sema;
-    igObject * connection;
-    igObject * conversionString;
-    igObject_InitHeader((igObject *)&media);
-    media._vtable = (int)(&g_igPsx2Media_vtable[0]);
-    connection = (igObject *)&media._connection;
-    *(int *)connection = 0;
-    sema = (igObject *)&media._sema;
-    *(int *)sema = 0;
-    conversionString = (igObject *)&media._conversionString;
-    *(int *)conversionString = 0;
-    result = *(int *)((char *)&media + g_objectSystem->vtableProbeOffset);
-    media._vtable = (int)(&g_igPsx2Media_vtable[0]);
-    if (conversionString != 0) {
-        conversionString = *(igObject **)conversionString;
-        igObject::release(conversionString);
-    }
-    if (sema != 0) {
-        sema = *(igObject **)sema;
-        igObject::release(sema);
-    }
-    if (connection != 0) {
-        connection = *(igObject **)connection;
-        igObject::release(connection);
-    }
-    return result;
-}
-
-void igPsx2Media_EnsureRegistered(void)
+igMetaObject *igPsx2Media::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igPsx2Media_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igPsx2Media_callbackList[] = { igPsx2IopRpcConnection_EnsureRegistered, Gap::Core::igSemaphore::arkRegister, igStringObj_EnsureRegistered, 0 };
+void *igPsx2Media::retrieveVTablePointer()
+{
+    igPsx2Media temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igPsx2Media_Register(void) {
+void igPsx2Media::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igPsx2Media::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igPsx2IopRpcConnection::arkRegister, Gap::Core::igSemaphore::arkRegister, igStringObj_EnsureRegistered, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igPsx2Media_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igMedia::arkRegisterInternal,
         Gap::Core::igMedia::getClassMeta,
-        igPsx2Media_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPsx2Media",
-        0x28,
-        igPsx2Media_GetVTable,
-        igPsx2Media_InitFields,
+        sizeof(igPsx2Media),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
-        g_igPsx2Media_callbackList
+        regFunctions
     );
 }
 
-static FieldFactory g_igPsx2Media_ctorTable[] = {
-    (FieldFactory)igMemoryRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igMemoryRefMetaField_Create,
-    (FieldFactory)igMemoryRefMetaField_Create,
-    (FieldFactory)igRawRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-};
-static const char *g_igPsx2Media_fieldTable[] = {
-    "_headAndTailBuffer",
-    "_connection",
-    "_sema",
-    "_commandBuffer",
-    "_writeBuffer",
-    "_handlePool",
-    "_conversionString",
-    "_initialized",
-};
-static igMetaField **g_igPsx2Media_fieldDescriptors[] = {
-    &g_igPsx2Media_headAndTailBufferMetaField,
-    &g_igPsx2Media_connectionMetaField,
-    &g_igPsx2Media_semaMetaField,
-    &g_igPsx2Media_commandBufferMetaField,
-    &g_igPsx2Media_writeBufferMetaField,
-    &g_igPsx2Media_handlePoolMetaField,
-    &g_igPsx2Media_conversionStringMetaField,
-    &g_igPsx2Media_initializedMetaField,
-};
-static int g_igPsx2Media_fieldOffsets[] = {
-    8,
-    12,
-    16,
-    20,
-    24,
-    28,
-    32,
-    36,
-};
+void igPsx2Media::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igMemoryRefMetaField_Create, igMemoryRefMetaField_Create, igRawRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create };
+    static const char *names[] = { "_headAndTailBuffer", "_connection", "_sema", "_commandBuffer", "_writeBuffer", "_handlePool", "_conversionString", "_initialized" };
+    static igMetaField **enumStorage[] = { &k_headAndTailBuffer, &k_connection, &k_sema, &k_commandBuffer, &k_writeBuffer, &k_handlePool, &k_conversionString, &k_initialized };
+    static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
 
-void igPsx2Media_InitFields(void) {
-    int base;
-    void *field;
-    igRawRefMetaField *handlePoolField;
-    void *meta;
-
-    meta = (void *)g_igPsx2Media_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igPsx2Media_ctorTable, 8);
-    field = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base)));
-    ((igMemoryRefMetaField *)field)->_memType = (int)Gap::Core::igUnsignedCharMetaField::getMetaField();
-    ((igMemoryRefMetaField *)field)->_resetMethod = 3;
-    ((igMemoryRefMetaField *)field)->_destruct = 1;
-    ((igMemoryRefMetaField *)field)->_releaseOnCopy = 1;
-    ((igMemoryRefMetaField *)field)->_releaseOnReset = 1;
-    field = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1)));
-    ((igObjectRefMetaField *)field)->_metaObject = (int)igPsx2IopRpcConnection_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)field)->_construct = 1;
-    field = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 2)));
-    ((igObjectRefMetaField *)field)->_metaObject = (int)Gap::Core::igSemaphore::getClassTypeLazy();
-    ((igObjectRefMetaField *)field)->_construct = 1;
-    field = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3)));
-    ((igMemoryRefMetaField *)field)->_memType = (int)Gap::Core::igUnsignedCharMetaField::getMetaField();
-    ((igMemoryRefMetaField *)field)->_resetMethod = 3;
-    ((igMemoryRefMetaField *)field)->_destruct = 1;
-    ((igMemoryRefMetaField *)field)->_releaseOnCopy = 1;
-    ((igMemoryRefMetaField *)field)->_releaseOnReset = 1;
-    field = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 4)));
-    ((igMemoryRefMetaField *)field)->_memType = (int)Gap::Core::igUnsignedCharMetaField::getMetaField();
-    ((igMemoryRefMetaField *)field)->_resetMethod = 3;
-    ((igMemoryRefMetaField *)field)->_destruct = 1;
-    ((igMemoryRefMetaField *)field)->_releaseOnCopy = 1;
-    ((igMemoryRefMetaField *)field)->_releaseOnReset = 1;
-    handlePoolField = (igRawRefMetaField *)((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 5));
-    handlePoolField->_resetMethod = 3;
-    field = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 6)));
-    ((igObjectRefMetaField *)field)->_metaObject = (int)igStringObj_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)field)->_construct = 1;
-    igMetaObject_NameFields((igMetaObject *)meta, g_igPsx2Media_fieldTable, g_igPsx2Media_fieldDescriptors, g_igPsx2Media_fieldOffsets, base);
+    igMetaObject_CreateFields(metaObject, instFuncs, 8);
+    {
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_memType = (int)Gap::Core::igUnsignedCharMetaField::getMetaField();
+        metaField->_resetMethod = 3;
+        metaField->_destruct = 1;
+        metaField->_releaseOnCopy = 1;
+        metaField->_releaseOnReset = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Core::igPsx2IopRpcConnection::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Core::igSemaphore::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_memType = (int)Gap::Core::igUnsignedCharMetaField::getMetaField();
+        metaField->_resetMethod = 3;
+        metaField->_destruct = 1;
+        metaField->_releaseOnCopy = 1;
+        metaField->_releaseOnReset = 1;
+    }
+    {
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->_memType = (int)Gap::Core::igUnsignedCharMetaField::getMetaField();
+        metaField->_resetMethod = 3;
+        metaField->_destruct = 1;
+        metaField->_releaseOnCopy = 1;
+        metaField->_releaseOnReset = 1;
+    }
+    {
+        igRawRefMetaField *metaField = (igRawRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->_resetMethod = 3;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        metaField->_metaObject = (int)igStringObj_GetOrCreateMetaObject();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+}
+}
 }
 

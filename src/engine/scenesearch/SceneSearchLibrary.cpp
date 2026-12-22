@@ -130,12 +130,12 @@ void igActor_SetAnimationSystem(igActor *self, igAnimationCombiner *combiner) {
     int i;
     igMatrix44f *boneMatrix = (igMatrix44f *)actor->_boneMatrixCacheArray;
     for (i = 0; i < boneCount; i++) {
-        igMatrix44f_SetIdentity(boneMatrix->m);
+        boneMatrix->makeIdentity();
         boneMatrix++;
     }
     igMatrix44f *blendMatrix = (igMatrix44f *)actor->_blendMatrixCacheArray;
     for (i = 0; i < jointCount; i++) {
-        igMatrix44f_SetIdentity(blendMatrix->m);
+        blendMatrix->makeIdentity();
         blendMatrix++;
     }
 }

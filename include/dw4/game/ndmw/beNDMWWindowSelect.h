@@ -5,7 +5,6 @@ struct beNDMWWindowSelect;
 struct igMetaObject;
 
 extern "C" {
-extern igMetaObject *g_beNDMWWindowSelect_metaObject;
 bool beNDMWWindowSelect_CanRequestFO2TOP(beNDMWWindowSelect *self);
 }
 

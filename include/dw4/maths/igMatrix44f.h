@@ -6,41 +6,34 @@
 class igQuaternionf;
 class igResult;
 
+/* The functions by their symbols, for the code whose matrices are still sixteen floats (row-major, the translation in
+ * elements 12-14). */
 extern "C" {
-void igMatrix44f_SetIdentity(float *matrix);
-void igMatrix44f_FromRows(float *matrix, const igVec4f *row0, const igVec4f *row1, const igVec4f *row2,
-                  const igVec4f *row3);
-/* The matrices are 16 floats, row-major, translation in elements 12-14. */
+void igMatrix44f_MakeIdentity(float *matrix);
 void igMatrix44f_GetTranslation(const float *matrix, float *vector);
-/* Sets elements 12-14 to `vector`, leaving the rest. */
 void igMatrix44f_SetTranslation(float *matrix, const float *vector);
-void igMatrix44f_Copy(float *destination, const float *source);
+void igMatrix44f_CopyMatrix(float *destination, const float *source);
 void igMatrix44f_Multiply(float *product, const float *a, const float *b);
-/* The same product for three matrices known to be 16-byte aligned. */
-void igMatrix44f_MultiplyAligned(float *product, const float *a, const float *b);
 void igMatrix44f_PreMultiply(float *matrix, const float *a);
-/* Fails when the matrix is singular. */
 igResult igMatrix44f_Invert(float *inverse, const float *matrix);
-/* Transposes the matrix in place. */
-void igMatrix44f_Transpose(float *matrix);
 }
 
-/* Alchemy's 4x4 float matrix. Its constructors are the library's out-of-line identity and
- * four-row setters. */
+/* Alchemy's 4x4 float matrix. */
 struct igMatrix44f {
     float m[16];
 
-    igMatrix44f() { igMatrix44f_SetIdentity(m); }
+    igMatrix44f() { makeIdentity(); }
     /* The matrix as it lies in memory: the parameter only chooses this constructor. */
     igMatrix44f(int unused) {}
-    igMatrix44f(const igVec4f &row0, const igVec4f &row1, const igVec4f &row2, const igVec4f &row3) {
-        igMatrix44f_FromRows(m, &row0, &row1, &row2, &row3);
+    igMatrix44f(const igVec4f &row1, const igVec4f &row2, const igVec4f &row3, const igVec4f &row4) {
+        set(row1, row2, row3, row4);
     }
-    igMatrix44f(const igMatrix44f &other) { igMatrix44f_Copy(m, other.m); }
+    igMatrix44f(const igMatrix44f &other) { copyMatrix(m, other.m); }
     igMatrix44f &operator=(const igMatrix44f &other) {
-        igMatrix44f_Copy(m, other.m);
+        copyMatrix(m, other.m);
         return *this;
     }
+    void set(const igVec4f &row1, const igVec4f &row2, const igVec4f &row3, const igVec4f &row4);
     /* The identity with `translation` in its last row. */
     void makeTranslation(const igVec3f &translation);
     /* Moves the translation by `vector` in the matrix's own axes. */
@@ -65,6 +58,8 @@ struct igMatrix44f {
     /* Rotates before the matrix, or after it. */
     void preRotationRadians(const float radians, const igVec3f &axis);
     void postRotationRadians(const float radians, const igVec3f &axis);
+    void postRotation(const float degrees, const igVec3f &axis) { postRotationRadians(igDegreesToRadiansf(degrees),
+                      axis); }
     /* The rotation matrix of a quaternion of any length. */
     void makeQuaternion(const igQuaternionf &quaternion);
     /* The same rotation, leaving the fourth row and column. */
@@ -94,6 +89,22 @@ struct igMatrix44f {
     void transformPoints(igVec3f *pointsIn, igVec3f *pointsOut, unsigned int count) const;
     /* Writes the adjugate (the transposed cofactors) of `in` to `out`. */
     void adjoint(const igMatrix44f &in, igMatrix44f &out);
+    void makeIdentity();
+    /* Transposes the matrix in place. */
+    void transpose();
+    /* Fails when the matrix is singular. */
+    igResult invert(const igMatrix44f &matrix);
+    /* The last row, but for its w. */
+    void setTranslation(const igVec3f &translation);
+    void getTranslation(igVec3f &translation) const;
+    /* matrix1 * matrix2; either may be this matrix. */
+    void multiply(const igMatrix44f &matrix1, const igMatrix44f &matrix2);
+    /* `matrix` * this matrix. */
+    void multiply(const igMatrix44f &matrix);
+    /* The product of three matrices known to be 16-byte aligned. */
+    void multiplyAlignedPs2(const igMatrix44f &matrix1, const igMatrix44f &matrix2);
+private:
+    static void copyMatrix(float *destination, const float *source);
 };
 
 #endif

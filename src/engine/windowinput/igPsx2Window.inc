@@ -125,14 +125,14 @@ void igPsx2Window::getSize(int *width, int *height) const
     *height = 448;
 }
 
-void igPsx2Window::vfunc_36()
+void igPsx2Window::setResizeContext(bool enable)
 {
 
 }
 
-int igPsx2Window::vfunc_37()
+bool igPsx2Window::getResizeContext()
 {
-    return 1;
+    return true;
 }
 
 igVisualContext *igPsx2Window::getVisualContext() const

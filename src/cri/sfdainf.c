@@ -3,6 +3,7 @@
  * its errors are 0xFF0006xx. */
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/sfdply.h"
+#include "dw4/cri/sfdmods.h"
 
 
 #define SFAINF_SLOT 8
@@ -24,7 +25,7 @@ int SFD_SetSystemUsrSj(SfdPly *hn, int index, SfdSj *sj, SfdUochFn end, void *ar
     SfainfList *list;
     long status;
 
-    /* matching construct: permuter — holding the guard's result in a 64-bit local changes scheduling of the error block to retail's order */
+    /* matching construct: an int status orders the error block differently */
     status = SFLIB_CheckHn(hn);
     if (status != 0) {
         return sfd_ReportError(0, 0xFF000192);
@@ -107,7 +108,6 @@ int sfuo_OutputServer(SfdPly *hn) {
 }
 
 int SFUO_Create(SfdPly *hn) {
-    /* matching construct: permuter — taking the slot before the list gives retail's v0 copy of hn */
     SfdTrnSlot *trn = &hn->trn[SFAINF_SLOT];
     SfainfList *list = &hn->uo;
 
@@ -116,7 +116,6 @@ int SFUO_Create(SfdPly *hn) {
     return 0;
 }
 
-/* matching construct: permuter — SFBUF_SetUoch declared void (its result is unused) leaves v0 free for the loop test, as in retail */
 void sfuo_InitInf(SfdPly *hn, SfainfList *list, int from) {
     int i;
 
@@ -177,3 +176,21 @@ void SFUO_AddRead(SfdPly *hn) {
 int SFUO_Seek(void) {
     return 0;
 }
+
+/* the module's entries (sftrn) */
+const SfdTrnFn sfuo_handler[14] = {
+    (SfdTrnFn)SFUO_Init,
+    (SfdTrnFn)SFUO_Finish,
+    (SfdTrnFn)SFUO_ExecServer,
+    (SfdTrnFn)SFUO_Create,
+    (SfdTrnFn)SFUO_Destroy,
+    (SfdTrnFn)SFUO_Standby,
+    (SfdTrnFn)SFUO_Start,
+    (SfdTrnFn)SFUO_Stop,
+    (SfdTrnFn)SFUO_Pause,
+    (SfdTrnFn)SFUO_GetWrite,
+    (SfdTrnFn)SFUO_AddWrite,
+    (SfdTrnFn)SFUO_GetRead,
+    (SfdTrnFn)SFUO_AddRead,
+    (SfdTrnFn)SFUO_Seek
+};

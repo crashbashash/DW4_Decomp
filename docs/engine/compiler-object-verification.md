@@ -1,7 +1,6 @@
 # Compiler object ownership and exception settings
 
-These are measured properties of MWCCPS2
-3.0 build011126 and the matching pipeline.
+What the verifier relies on in a compiled object, and what it checks.
 
 ## Exact alias-pool tail calls
 
@@ -18,7 +17,7 @@ Seven virtual wrappers are in
 | 2d0d80 |24| Free sentinel/default-alignment forwarding through412 |
 | 2d0e30 |20| Backing-pool allocation-size forwarding through336 |
 
-All seven /160 bytes need `-O3 -Cpp_exceptions off -Iinclude`. With the
+They need exceptions off. With the
 same source and the compiler's default exceptions-on setting, the functions
 retain a stack frame and `jalr`, while retail uses `jr t9`. The exception mode
 is part of the unit's profile, which both check and link consume
@@ -30,10 +29,7 @@ No object is instantiated and no assembly encodings are inserted into C. The
 default and explicit argument movements, halfword alignment, full -1 sentinel
 and virtual tail transfer are verified instruction-for-instruction.
 
-The54 bodies /4,160 bytes of the alias runtime, the740-byte backend among them, belong to
-the Core library unit, `src/engine/core/CoreLibrary.cpp`. The exception setting alone
-does not solve the larger bodies, and these seven matches do not establish an
-exception configuration for every retail compilation unit.
+The alias runtime belongs to the Core library unit, `src/engine/core/CoreLibrary.cpp`.
 
 ## Function sections and relocation ownership
 
@@ -57,12 +53,9 @@ Local text addresses resolve only within that selected section, unless a symbol
 already has a canonical retail address.
 
 The acceptance gate remains strict: **any additional emitted `.text` body rejects
-the candidate**, even when the selected function's words match. The current
-per-function linker requires an isolated body; no helper bytes may disappear
-from matching or linking accounting. The diagnostic identifies extra code
-instead of applying that code's relocations to the target. This is also why a
-private class/inline model is not automatically bankable after its own method
-looks close.
+the candidate** until the unit's row accounts for it
+([emitted functions](emitted-functions.md)), even when the selected function's words match. The
+diagnostic identifies extra code instead of applying that code's relocations to the target.
 
 ## Independent verification
 
@@ -84,13 +77,10 @@ aligns both input sections, places the constructor at its retail VA, and proves
 its relocated bytes equal retail. The helper's link-only address is controlled
 and its code is never executed.
 
-The full check/link and recovered-access gate
-validate the seven wrappers independently of the private compiler experiments.
+## Wrong source with the right words
 
-## Oracle holes closed by the audit
-
-An audit wrote four counterexamples against `igObjectSystem_FindMetaByNameDefault`
-(0x2fe460, 16 bytes) that compile to the retail instruction words. Three of
+Four counterexamples against `igObjectSystem_FindMetaByNameDefault`
+(0x2fe460, 16 bytes) compile to the retail instruction words although their source is wrong. Three of
 them fail verification; the fourth is a documented limit. The
 tests are `tools/test_oracle_holes.py` (the sources are embedded) and
 `tools/test_exceptions.py`.
@@ -120,7 +110,7 @@ functions or even two instructions of one function. `verify.fold_literals` takes
 address from the retail instruction, requires it to lie in the pool, be aligned and hold exactly the
 literal's bytes, writes the immediate into the object and clears the relocation. Every entry of the
 section must be used by a proven reference, so a literal cannot carry data in. The verifier and
-`tools/linkgen.py` share this step; the link discards the sections and the pool stays retail data. An
+`tools/linkgen.py` share this step; the link discards the sections and makes the pool from the entries read. An
 emitted group folds across all its bodies, and a whole-file unit across its placed bodies, once the
 stripped bodies and the literals only they reach are dropped; a literal is never a `data` row.
 
@@ -163,11 +153,9 @@ is the one resolver that checks it; `tools/linkgen.py` resolves its
   unmapped names, but a mapped name is not held to
   it: `__adddf3` is GCC's libcall name for the helper, not a claim.
 
-Each refusal is a `symbol 'name': reason` line under the DIFFER header. Two
-consequences the first sweep measured: about 1,070 units reach a function's
-address through a Ghidra `DAT_` name (a function pointer stored as data; the
-honest spelling is the function's map name) and 31 call unlisted retail code
-in a gap between mapped functions (the map, not the source, is incomplete). Both fail with their message; the fix is a rename or a map
+Each refusal is a `symbol 'name': reason` line under the DIFFER header. A function's address reached
+through a data name (`DAT_`) is refused, since the honest spelling is the function's name, and so is a call to retail
+code in a gap between mapped functions, where the map is incomplete. The fix is a rename or a map
 entry, outside the oracle. `linkgen` still provides such a symbol at the
 address it spells, so the relink stays byte-identical, and prints how many it
 provided that way.

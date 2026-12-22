@@ -1,88 +1,62 @@
-igMetaObject *g_beNDMWWindowSelect_metaObject;
-igMetaField *g_beNDMWWindowSelect_infoNameMetaField;
-igMetaField *g_beNDMWWindowSelect_selectMaxMetaField;
-igMetaField *g_beNDMWWindowSelect_offsetPosMetaField;
-igMetaField *g_beNDMWWindowSelect_startPointMetaField;
-igMetaField *g_beNDMWWindowSelect_isNoCancelMetaField;
-igMetaField *g_beNDMWWindowSelect_decideListMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beNDMWWindowSelect_GetMetaObject(void) {
-    if (g_beNDMWWindowSelect_metaObject == 0 || !isValid(g_beNDMWWindowSelect_metaObject)) beNDMWWindowSelect_EnsureRegistered();
-    return g_beNDMWWindowSelect_metaObject;
-}
+igMetaObject *beNDMWWindowSelect::_Meta;
+igMetaField *beNDMWWindowSelect::k_infoName;
+igMetaField *beNDMWWindowSelect::k_selectMax;
+igMetaField *beNDMWWindowSelect::k_offsetPos;
+igMetaField *beNDMWWindowSelect::k_startPoint;
+igMetaField *beNDMWWindowSelect::k_isNoCancel;
+igMetaField *beNDMWWindowSelect::k_decideList;
 
-void beNDMWWindowSelect_EnsureRegistered(void)
+igMetaObject *beNDMWWindowSelect::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNDMWWindowSelect_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beNDMWWindowSelect_callbackList[] = { Gap::Core::igBoolList::arkRegister, 0 };
+void beNDMWWindowSelect::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *beNDMWWindowSelect_Register(void) {
+CallbackArray *beNDMWWindowSelect::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igBoolList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_beNDMWWindowSelect_metaObject,
-        beNDMWWindow_Register,
-        beNDMWWindow_GetPublishedMetaObject,
-        beNDMWWindowSelect_GetMetaObjectFunction,
+        true,
+        &_Meta,
+        Gap::Bec::beNDMWWindow::arkRegisterInternal,
+        Gap::Bec::beNDMWWindow::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWWindowSelect",
-        0x70, /* instance size */
+        sizeof(beNDMWWindowSelect),
         0,
-        beNDMWWindowSelect_InitFields,
-        0, /* extra callback item */
-        g_beNDMWWindowSelect_callbackList /* callback list */
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWWindowSelect_GetMetaObjectFunction(void)
+void beNDMWWindowSelect::arkRegisterInitialize()
 {
-    beNDMWWindowSelect_GetMetaObject();
+    static FieldFactory instFuncs[] = { igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_infoName", "_selectMax", "_offsetPos", "_startPoint", "_isNoCancel", "_decideList" };
+    static igMetaField **enumStorage[] = { &k_infoName, &k_selectMax, &k_offsetPos, &k_startPoint, &k_isNoCancel, &k_decideList };
+    static int offsets[] = { 80, 84, 88, 100, 104, 108 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 6);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->_metaObject = (int)Gap::Core::igBoolList::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWWindowSelect_ctorTable[] = {
-    igStringMetaField_Create,
-    igIntMetaField_Create,
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-    igIntMetaField_Create,
-    igBoolMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWWindowSelect_fieldTable[] = {
-    "_infoName",
-    "_selectMax",
-    "_offsetPos",
-    "_startPoint",
-    "_isNoCancel",
-    "_decideList",
-};
-static igMetaField **g_beNDMWWindowSelect_fieldHandles[] = {
-    &g_beNDMWWindowSelect_infoNameMetaField,
-    &g_beNDMWWindowSelect_selectMaxMetaField,
-    &g_beNDMWWindowSelect_offsetPosMetaField,
-    &g_beNDMWWindowSelect_startPointMetaField,
-    &g_beNDMWWindowSelect_isNoCancelMetaField,
-    &g_beNDMWWindowSelect_decideListMetaField,
-};
-static int g_beNDMWWindowSelect_fieldOffsets[] = {
-    80,
-    84,
-    88,
-    100,
-    104,
-    108,
-};
-
-void beNDMWWindowSelect_InitFields(void) {
-    int base;
-    void *decideList;
-    igMetaObject *meta;
-
-    meta = g_beNDMWWindowSelect_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWWindowSelect_ctorTable, 6);
-    decideList = (void *)(igMetaObject_GetFieldAt(meta, base + 5));
-    ((igObjectRefMetaField *)decideList)->_metaObject = (int)Gap::Core::igBoolList::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beNDMWWindowSelect_fieldTable, g_beNDMWWindowSelect_fieldHandles, g_beNDMWWindowSelect_fieldOffsets, base);
+}
 }
 

@@ -85,7 +85,7 @@ igResult Memory_RegisterAllocation(int address, igMemoryPoolView *pool) {
         g_memoryDictionary->InitEntries();
         igMemoryDictionary_SetCurrent(g_memoryDictionary);
     }
-    return g_memoryDictionary->Insert(address, pool->GetPoolIndex());
+    return g_memoryDictionary->Insert(address, pool->getMemoryPoolIndex());
 }
 
 igResult Memory_UnregisterAllocation(int address, igMemoryPoolView *pool) {
@@ -97,46 +97,46 @@ igResult Memory_UnregisterAllocation(int address, igMemoryPoolView *pool) {
 }
 
 void igMemoryPool_RegisterPool(void **pool) {
-    AllocatorRegistry *list;
+    Gap::Core::igInternalMemoryPoolList *list;
     int idx;
     int flag;
 
-    if (((igMemoryPoolView *)pool)->IsSecondaryAllocator() == 0) {
+    if (((igMemoryPoolView *)pool)->usesRawMemory() == 0) {
         list = g_primaryAllocatorList;
-        idx = list->count;
+        idx = list->getCount();
         flag = 0;
     } else {
         flag = 1;
         list = g_secondaryAllocatorList;
-        idx = list->count;
+        idx = list->getCount();
     }
     if (idx < 0x1F) {
-        igMemoryPoolInfoList_Append(list, (igMemoryPoolView *)pool);
+        list->append((igMemoryPoolView *)pool);
     } else {
-        idx = igMemoryPoolInfoList_IndexOf(list, (igMemoryPoolView *)0);
+        idx = list->find(0);
         if (idx == -1) {
-            idx = list->count;
-            igMemoryPoolInfoList_Append(list, (igMemoryPoolView *)pool);
+            idx = list->getCount();
+            list->append((igMemoryPoolView *)pool);
         } else {
-            list->data[idx] = (igMemoryPoolView *)pool;
+            list->set(idx, (igMemoryPoolView *)pool);
         }
     }
     flag = flag + (idx * 2);
-    ((igMemoryPoolView *)pool)->SetPoolIndex(flag);
+    ((igMemoryPoolView *)pool)->setMemoryPoolIndex(flag);
 }
 
 void igMemoryPool_UnregisterPool(void **pool) {
     int index;
 
-    if (((igMemoryPoolView *)pool)->IsSecondaryAllocator() == 0) {
-        index = igMemoryPoolInfoList_IndexOf((AllocatorRegistry *)((*(int * *)&g_primaryAllocatorList)), (igMemoryPoolView *)pool);
+    if (((igMemoryPoolView *)pool)->usesRawMemory() == 0) {
+        index = g_primaryAllocatorList->find((igMemoryPoolView *)pool);
         if (index >= 0) {
-            *(int *)(*(*(int * *)&g_primaryAllocatorList) + (index * 4)) = 0;
+            g_primaryAllocatorList->set(index, 0);
         }
     } else {
-        index = igMemoryPoolInfoList_IndexOf((AllocatorRegistry *)((*(int * *)&g_secondaryAllocatorList)), (igMemoryPoolView *)pool);
+        index = g_secondaryAllocatorList->find((igMemoryPoolView *)pool);
         if (index >= 0) {
-            *(int *)(*(*(int * *)&g_secondaryAllocatorList) + (index * 4)) = 0;
+            g_secondaryAllocatorList->set(index, 0);
         }
     }
 }
@@ -147,18 +147,18 @@ void *Memory_FindOwningAllocator(int address) {
     igMemoryPoolView *primary;
     int primaryIndex;
 
-    secondaryIndex = g_secondaryAllocatorList->count - 1;
+    secondaryIndex = g_secondaryAllocatorList->getCount() - 1;
     while (secondaryIndex >= 0) {
-        secondary = (igMemoryPoolView *)g_secondaryAllocatorList->data[secondaryIndex];
-        if ((secondary != 0) && (secondary->IsActive() != 0) && (secondary->OwnsAllocation((void *)address) != 0)) {
+        secondary = (igMemoryPoolView *)g_secondaryAllocatorList->get(secondaryIndex);
+        if ((secondary != 0) && (secondary->isActive() != 0) && (secondary->contains((void *)address) != 0)) {
             return secondary;
         }
         secondaryIndex -= 1;
     }
-    primaryIndex = g_primaryAllocatorList->count - 1;
+    primaryIndex = g_primaryAllocatorList->getCount() - 1;
     while (primaryIndex >= 0) {
-        primary = (igMemoryPoolView *)g_primaryAllocatorList->data[primaryIndex];
-        if ((primary != 0) && (primary->IsActive() != 0) && (primary->OwnsAllocation((void *)address) != 0)) {
+        primary = (igMemoryPoolView *)g_primaryAllocatorList->get(primaryIndex);
+        if ((primary != 0) && (primary->isActive() != 0) && (primary->contains((void *)address) != 0)) {
             return primary;
         }
         primaryIndex -= 1;

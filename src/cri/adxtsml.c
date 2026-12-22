@@ -115,7 +115,6 @@ void ADXT_ResetEntry(AdxtObj *adxt) {
         ADXERR_CallErrFunc1("E02080849 ADXT_ResetEntry: parameter error");
         return;
     }
-    /* matching construct: manual — early return (not an if block) lets ee-gcc emit the tail call */
     if (adxt->stat != 0) {
         return;
     }

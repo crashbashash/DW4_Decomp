@@ -108,7 +108,7 @@ void igAttrStackManager::registerAttribute(igMetaObject *meta) {
         _numAttrStacks = end;
         for (i = 0; i < units; i++, first++) {
             igSmartPointer<igAttr> def = _defaultManager->getSharedDefaultAttr(meta, i);
-            igSmartPointer<igAttrStack> stack(igAttrStack::_instantiateFromPool(getMemoryPool()));
+            igSmartPointer<igAttrStack> stack = igAttrStack::_instantiateRefFromPool(getMemoryPool());
             stack->_default = def;
             stack->_popProc = 0;
             stack->_lastIncrementalFlushedAttr = def;
@@ -302,9 +302,7 @@ void igAttrStackManager::clearLightHandles() {
     count = _lightAttrAddrs->_count;
     for (i = 0; i < count; i++) {
         igAttrStack *stack = _attrStacks->get(i + _attrStackIndexTable[Gap::Attrs::igLightStateAttr::getClassMeta()->_id]);
-        /* matching construct: the light pointer is reached through its address, as retail keeps it in a register. */
-        igSmartPointer<igLightAttr> *defaultLight = &((igLightStateAttr *)stack->_default.get())->_light;
-        defaultLight->clear();
+        ((igLightStateAttr *)stack->_default.get())->_light = 0;
     }
     _lightAttrAddrs->_count = 0;
     _lightAttrStackAddrs->_count = 0;

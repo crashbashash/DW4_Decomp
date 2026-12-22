@@ -99,16 +99,14 @@ struct AdxEnc {
     int cinf_len;               /* 0x2f4 */
 };
 
-extern int adxkey_init_cnt;
-extern void (*adxkey_err_func)(void *obj, const char *msg);
-extern void *adxkey_err_obj;
-extern int AdxGainDataMax;
-extern char *cri_str;
-extern AdxEnc adxsje_obj[8];
-extern IirFilt adxsje_iirflt_obj[16];
-extern PredictFilt adxsje_prdflt_obj[16];
-extern const char CRI_MW[];
-extern const char text_ADXENC_DLL_Ver_1_09_Oct_6_2004[];
+static int adxkey_init_cnt = 0;
+static void (*adxkey_err_func)(void *obj, const char *msg) = 0;
+static void *adxkey_err_obj = 0;
+static int AdxGainDataMax;
+static char *cri_str;
+static AdxEnc adxsje_obj[8];
+static IirFilt adxsje_iirflt_obj[16];
+static PredictFilt adxsje_prdflt_obj[16];
 
 int abs(int value);
 int adxsje_calc_rsig(AdxEnc *e, int ch);
@@ -186,7 +184,7 @@ int ADXKEY_GetDefKey(unsigned short *k0, unsigned short *k1, unsigned short *k2)
     if (adxkey_init_cnt == 0) {
         ADXKEY_Init();
     }
-    ADXKEY_GenerateKey(CRI_MW, 6, k0, k1, k2);
+    ADXKEY_GenerateKey("CRI-MW", 6, k0, k1, k2);
     return 0;
 }
 
@@ -196,6 +194,8 @@ int ADXKEY_GetNextKey(unsigned short *x, unsigned short *mul, unsigned short *ad
     return 0;
 }
 
+static char *adxenc_build = "\nADXENC/PS2EE Ver.1.09 Build:Oct  6 2004 11:47:27\n";
+
 int ADXSJE_GetVersion(void)
 {
     return 256;
@@ -203,8 +203,10 @@ int ADXSJE_GetVersion(void)
 
 const char *ADXSJE_GetVerStr(void)
 {
-    return text_ADXENC_DLL_Ver_1_09_Oct_6_2004;
+    return "ADXENC.DLL Ver.1.09 Oct  6 2004";
 }
+
+static int AdxGainDataMax = 4096;
 
 int adxsje_nsmpl_to_ofst(int count, int base, int bits)
 {
@@ -319,14 +321,12 @@ void iirflt_destroy(IirFilt *entry)
 
 void iirflt_set_coef(IirFilt *p, short k0, short k1)
 {
-    /* matching construct: variant search — stmt order [1, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     p->k0 = k0;
     p->k1 = k1;
 }
 
 void iirflt_set_delay(IirFilt *p, short h0, short h1)
 {
-    /* matching construct: variant search — stmt order [1, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     p->d0 = h0;
     p->d1 = h1;
 }
@@ -392,7 +392,6 @@ void pflt_destroy(PredictFilt *entry)
 
 void pflt_set_coef(PredictFilt *f, short k0, short k1)
 {
-    /* matching construct: variant search — stmt order [1, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     f->k0 = k0;
     f->k1 = k1;
 }
@@ -409,7 +408,6 @@ void pflt_calc_coef(PredictFilt *f, int id, int arg)
 
 void pflt_set_delay(PredictFilt *f, short h0, short h1)
 {
-    /* matching construct: variant search — stmt order [1, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     f->d0 = h0;
     f->d1 = h1;
 }
@@ -456,6 +454,11 @@ void pflt_calc_gain(PredictFilt *f)
         f->dgain = 32767.0 / f->max;
     }
 }
+
+static char *cri_str = "(c)CRI";
+static AdxEnc adxsje_obj[8] = {0};
+static IirFilt adxsje_iirflt_obj[16] = {0};
+static PredictFilt adxsje_prdflt_obj[16] = {0};
 
 short pflt_get_rsig(PredictFilt *f, int i)
 {
@@ -524,7 +527,7 @@ int adxsje_calc_rsig(AdxEnc *e, int ch)
     f = e->pflt[ch];
     pred = f->iflt;
     pflt_set_delay(f, e->preblk_d0[ch], e->preblk_d1[ch]);
-    /* matching construct: variant search — the samples are read as *(e->osig[ch] + i), not e->osig[ch][i]; the row offset then stays a loop invariant of its own in both loops */
+    /* matching construct: e->osig[ch][i], or a pointer to the channel's samples, computes the row once */
     for (i = 0; i < e->nsmpl_blk; i++) {
         pflt_put_sig(f, i, *(e->osig[ch] + i));
     }
@@ -771,7 +774,7 @@ int adxsje_output_header(AdxEnc *e, SfdSj *sj)
     ADXSJE_PUT(&i2, 2, 1);
     i1 = 4;
     ADXSJE_PUT(&i1, 1, 1);
-    if ((short)e->key == 0) {  /* matching construct: the key is read signed */
+    if ((short)e->key == 0) {  /* matching construct: read signed here only */
         i1 = 0;
     } else {
         i1 = 8;
@@ -920,7 +923,6 @@ AdxEnc *ADXSJE_Create(int nch, SfdSj **in, SfdSj *out)
     return e;
 }
 
-/* matching construct: statement-order sweep of the five trailing stores */
 
 void ADXSJE_Destroy(AdxEnc *e)
 {
@@ -934,7 +936,7 @@ void ADXSJE_Destroy(AdxEnc *e)
     if (e->pflt[1] != 0) {
         pflt_destroy(e->pflt[1]);
     }
-    /* matching construct: hand search — the four status bytes are cleared together, one word store */
+    /* the four status bytes */
     memset(e, 0, 4);
     ADXCRS_Unlock();
 }
@@ -1015,7 +1017,6 @@ void ADXSJE_SetBlkLen(AdxEnc *e, int v)
 
 void ADXSJE_SetTotalNumSmpl(AdxEnc *e, int v)
 {
-    /* matching construct: variant search — stmt order [1, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     e->total_nsmpl = v;
     e->encd_nsmpl = v;
 }
@@ -1107,9 +1108,6 @@ void ADXSJE_SetCommonInf(AdxEnc *e, void *cinf, int len)
 
 void ADXSJE_SetConfigSfa(AdxEnc *e, int nch, int sfreq, int nsmpl)
 {
-    /* matching construct: permuter — the no-op a2++/a2-- raises a2's use count so ee-gcc gives it s0 (retail order s0=a2, s1=object, s2=a3) */
-    sfreq++;
-    sfreq--;
     ADXSJE_SetNumChan(e, nch);
     ADXSJE_SetSfreq(e, sfreq);
     ADXSJE_SetTotalNumSmpl(e, nsmpl);
@@ -1196,7 +1194,7 @@ void adxsje_encode_exec(AdxEnc *e)
 {
     int count;
 
-    /* matching construct: goto — retail re-tests the ended flag after setting it; structured loops reorder the blocks */
+    /* matching construct: a while loop on endflag orders the blocks differently */
 loop:
     if (e->endflag == 0) {
         while ((count = adxsje_encode_data(e)) != 0) {

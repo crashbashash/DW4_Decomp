@@ -1,9 +1,10 @@
 #ifndef DW4_IGMATRIXOBJECT_H
 #define DW4_IGMATRIXOBJECT_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 
 struct igObject;
-struct igMemoryPoolView;
 struct igMetaField;
 
 #ifdef __cplusplus

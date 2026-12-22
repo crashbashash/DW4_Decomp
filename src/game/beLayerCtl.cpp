@@ -32,35 +32,30 @@ enum LayerCtlMessage {
 /* SwtCtl values: CLR and DISPOFF hide a layer, SET and DISPON show it, FLIP toggles it. */
 enum SwtCtl { SWTCTL_CLR, SWTCTL_SET, SWTCTL_FLIP };
 
-#define CHILDREN(group) ((igNodeList *)(group)->_childList)
+#define CHILDREN(group) ((::igNodeList *)(group)->_childList)
 #define CHILD_COUNT(list) ((list) != 0 ? (list)->_count : 0)
-#define NODE_AT(list, i) ((igGroup *)((int *)(list)->_data)[i])
+#define NODE_AT(list, i) ((::igGroup *)((int *)(list)->_data)[i])
 #define NAME_OF(object) ((object)->_name ? (char *)(object)->_name : emptyString)
-#define LAYER_SWITCH(self) ((igSwitch *)(self)->_layerSwt)
+#define LAYER_SWITCH(self) ((::igSwitch *)(self)->_layerSwt)
 #define LAYERS(self) CHILDREN(LAYER_SWITCH(self))
 #define PICK_ALLOCATOR(allocator, owner, selector) { allocator = ((Gap::Core::igObject *)(owner))->getMemoryPool(); allocator = g_useOwnerAllocator ? allocator : Memory_GetAllocatorBySelector(selector); }
 
-
 #define META_OF(node) (((igObjectDispatchView *)(node))->GetMeta())
 
-extern "C" void beLayerCtl_Prepare(beLayerCtl *self);
-extern "C" void beLayerCtl_OnAddRam(beLayerCtl *self, int receiver);
-extern "C" igMetaObject *beLayerCtl__GetInfoMeta(void);
-extern "C" void beLayerCtl_UpdateRam(void);
-extern "C" int beLayerCtl_OnMessage(beLayerCtl *self, beLayerInfoRam *ram, beMessengerWork *work);
-extern "C" igMetaObject *beLayerCtl__GetMeta(void);
+namespace Gap {
+namespace Bec {
 
-void beLayerCtl_Prepare(beLayerCtl *self) {
-    igSwitch *layers;
-    igNodeList *children;
+void beLayerCtl::prepare() {
+    ::igSwitch *layers;
+    ::igNodeList *children;
     int count;
-    self->_isOrdered = 0;
-    if (self->_layerSwt != 0) {
+    _isOrdered = 0;
+    if (_layerSwt.p != 0) {
         goto test; /* matching construct: goto/label layout reproduces the retail loop shape */
     body:
         ((Gap::Sg::igSwitch *)layers)->removeChild(0);
     test:
-        layers = LAYER_SWITCH(self);
+        layers = (::igSwitch *)_layerSwt.p;
         children = CHILDREN(layers);
         if (children != 0) {
             count = children->_count;
@@ -68,77 +63,79 @@ void beLayerCtl_Prepare(beLayerCtl *self) {
             count = 0;
         }
         if (count > 0) goto body;
-        IG_OBJECT_RELEASE(layers);
-        self->_layerSwt = 0;
+        _layerSwt = 0;
     }
 }
 
-void beLayerCtl_OnAddRam(beLayerCtl *self, int receiver)
+void beLayerCtl::onAddRam(beBaseInfoRam *receiverArg)
 {
-    beMessenger_RegisterReceiver((beMessenger *)self->_messenger, (beBaseInfoRam *)receiver, "LAYERCTL", 0, -1);
+    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)receiverArg, "LAYERCTL", 0, -1);
 }
 
-igMetaObject *beLayerCtl__GetInfoMeta(void)
+igMetaObject *beLayerCtl::getInfoMeta()
 {
-    return Gap::Bec::beLayerInfo::getClassMeta();
+    return beLayerInfo::getClassMeta();
 }
 
-void beLayerCtl_UpdateRam(void)
+void beLayerCtl::updateRam(beBaseInfoRam *ram)
 {
 }
 
-int beLayerCtl_OnMessage(beLayerCtl *self, beLayerInfoRam *ram, beMessengerWork *work) {
-    beLayerInfo *info = (beLayerInfo *)ram->_parentInfo;
-    switch (beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beLayerCtl_GetMessageEnum(), (const char *)work->_message)) {
+int beLayerCtl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
+    ::beLayerCtl *self = (::beLayerCtl *)this;
+    ::beLayerInfoRam *ram = (::beLayerInfoRam *)ramArg;
+    ::beMessengerWork *work = (::beMessengerWork *)workArg;
+    ::beLayerInfo *info = (::beLayerInfo *)ram->_parentInfo;
+    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beLayerCtl_GetMessageEnum(), (const char *)work->_message)) {
     case MESSAGE_ORDER: {
-        igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta());
-        igGroup *root = (igGroup *)((igViewerParameters *)viewer->_parameters)->_scene;
-        if (self->_isOrdered == 0) {
+        igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)_insight->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta());
+        ::igGroup *root = (::igGroup *)viewer->_parameters->_scene.get();
+        if (_isOrdered == 0) {
             void *allocator;
             PICK_ALLOCATOR(allocator, self, kIGMemoryPoolHandleUser0)
-            igSwitch *old = LAYER_SWITCH(self);
+            ::igSwitch *old = LAYER_SWITCH(self);
             IG_OBJECT_RELEASE(old);
-            self->_layerSwt = (int)Gap::Sg::igSwitch::_instantiateFromPool((igMemoryPoolView *)allocator);
-            ((Gap::Core::igNamedObject *)self->_layerSwt)->setName("LayerSwt");
-            igGroup *lights = 0;
+            _layerSwt.p = (Gap::Sg::igSwitch *)Gap::Sg::igSwitch::_instantiateFromPool((igMemoryPoolView *)allocator);
+            _layerSwt->setName("LayerSwt");
+            ::igGroup *lights = 0;
             int i;
             for (i = 0; i < CHILD_COUNT(CHILDREN(root)); i++) {
-                igGroup *node = NODE_AT(CHILDREN(root), i);
+                ::igGroup *node = NODE_AT(CHILDREN(root), i);
                 igMetaObject *lightMeta = Gap::Sg::igLightStateSet::getClassMeta();
                 if (lightMeta == META_OF(node)) lights = node;
             }
             if (lights == 0) return 0;
-            igGroup *parent = 0;
+            ::igGroup *parent = 0;
             int j;
             for (j = 0; j < CHILD_COUNT(CHILDREN(lights)); j++) {
-                igGroup *node = NODE_AT(CHILDREN(lights), j);
+                ::igGroup *node = NODE_AT(CHILDREN(lights), j);
                 if (NAME_OF(node) != 0 && strcmp("LAYERPARENT", NAME_OF(node)) == 0) { parent = node; break; }
             }
-            if (parent != 0) ((Gap::Sg::igGroup *)parent)->appendChild((Gap::Sg::igNode *)self->_layerSwt);
-            else ((Gap::Sg::igGroup *)lights)->appendChild((Gap::Sg::igNode *)self->_layerSwt);
-            self->_isOrdered = 1;
+            if (parent != 0) ((Gap::Sg::igGroup *)parent)->appendChild((Gap::Sg::igNode *)_layerSwt);
+            else ((Gap::Sg::igGroup *)lights)->appendChild((Gap::Sg::igNode *)_layerSwt);
+            _isOrdered = 1;
         }
-        beLayerGroupList *groups = (beLayerGroupList *)info->_groups;
+        ::beLayerGroupList *groups = (::beLayerGroupList *)info->_groups;
         if (groups == 0) return 1;
         int g;
         for (g = 0; g < groups->_count; g++) {
             void *allocator;
             PICK_ALLOCATOR(allocator, self, kIGMemoryPoolHandleUser1)
-            igSmartPointer<igNamedObject> layer((igNamedObject *)Gap::Sg::igGroup::_instantiateFromPool((igMemoryPoolView *)allocator));
+            igSmartPointer< ::igNamedObject> layer((::igNamedObject *)Gap::Sg::igGroup::_instantiateFromPool((igMemoryPoolView *)allocator));
             ((Gap::Core::igNamedObject *)layer.p)->setName(NAME_OF(NODE_AT(groups, g)));
             ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->appendChild((Gap::Sg::igNode *)layer.p);
         }
         void *noneAllocator;
         PICK_ALLOCATOR(noneAllocator, self, kIGMemoryPoolHandleUser1)
-        igSmartPointer<igNamedObject> none((igNamedObject *)Gap::Sg::igGroup::_instantiateFromPool((igMemoryPoolView *)noneAllocator));
+        igSmartPointer< ::igNamedObject> none((::igNamedObject *)Gap::Sg::igGroup::_instantiateFromPool((igMemoryPoolView *)noneAllocator));
         ((Gap::Core::igNamedObject *)none.p)->setName("NONE");
         ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->appendChild((Gap::Sg::igNode *)none.p);
         int index;
-        igGroup *layer;
-        igGroup *target;
+        ::igGroup *layer;
+        ::igGroup *target;
         char *name;
         int k;
-        igGroup *node;
+        ::igGroup *node;
         index = 0;
         while (index < CHILD_COUNT(CHILDREN(root))) {
             node = NODE_AT(CHILDREN(root), index);
@@ -157,15 +154,15 @@ int beLayerCtl_OnMessage(beLayerCtl *self, beLayerInfoRam *ram, beMessengerWork 
                 ((Gap::Sg::igGroup *)root)->removeChild((Gap::Sg::igNode *)node);
             }
         }
-        beMessenger_AppendBool((beMessenger *)self->_messenger, 1);
+        beMessenger_AppendBool((::beMessenger *)_messenger, 1);
         break;
     }
     case MESSAGE_SWITCH: {
-        if (beMessenger_GetStringCount((beMessenger *)self->_messenger) < 2) return 0;
-        char *layerName = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 0));
-        char *control = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 1));
+        if (beMessenger_GetStringCount((::beMessenger *)_messenger) < 2) return 0;
+        char *layerName = (char *)(beMessenger_GetString((::beMessenger *)_messenger, 0));
+        char *control = (char *)(beMessenger_GetString((::beMessenger *)_messenger, 1));
         if (strcmp(layerName, "ALL") == 0) {
-            switch (beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beLayerCtl_GetSwtCtlEnum(), control)) {
+            switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beLayerCtl_GetSwtCtlEnum(), control)) {
             case SWTCTL_CLR: ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->deactivateAllChildren(); break;
             case SWTCTL_SET: ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->activateAllChildren(); break;
             case SWTCTL_FLIP: break;
@@ -174,12 +171,12 @@ int beLayerCtl_OnMessage(beLayerCtl *self, beLayerInfoRam *ram, beMessengerWork 
             int i;
             for (i = 0; i < CHILD_COUNT(LAYERS(self)); i++) {
                 if (strcmp(NAME_OF(NODE_AT(LAYERS(self), i)), layerName) == 0) {
-                    switch (beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beLayerCtl_GetSwtCtlEnum(), control)) {
+                    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beLayerCtl_GetSwtCtlEnum(), control)) {
                     case SWTCTL_CLR: ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->deactivateChild(i); break;
                     case SWTCTL_SET: ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->activateChild(i); break;
                     case SWTCTL_FLIP: {
-                        igSwitch *layers = LAYER_SWITCH(self);
-                        if ((1 << (i & 31)) & ((unsigned *)((igBitMask *)layers->_childMask)->_data)[(unsigned)i >> 5]) ((Gap::Sg::igSwitch *)layers)->deactivateChild(i);
+                        ::igSwitch *layers = LAYER_SWITCH(self);
+                        if ((1 << (i & 31)) & ((unsigned *)((::igBitMask *)layers->_childMask)->_data)[(unsigned)i >> 5]) ((Gap::Sg::igSwitch *)layers)->deactivateChild(i);
                         else ((Gap::Sg::igSwitch *)layers)->activateChild(i);
                         break; }
                     }
@@ -190,8 +187,8 @@ int beLayerCtl_OnMessage(beLayerCtl *self, beLayerInfoRam *ram, beMessengerWork 
         break;
     }
     case MESSAGE_REMOVE: {
-        if (beMessenger_GetStringCount((beMessenger *)self->_messenger) <= 0) return 0;
-        char *layerName = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 0));
+        if (beMessenger_GetStringCount((::beMessenger *)_messenger) <= 0) return 0;
+        char *layerName = (char *)(beMessenger_GetString((::beMessenger *)_messenger, 0));
         int i;
         for (i = 0; i < CHILD_COUNT(LAYERS(self)); i++) {
             if (strcmp(NAME_OF(NODE_AT(LAYERS(self), i)), layerName) == 0) {
@@ -204,21 +201,21 @@ int beLayerCtl_OnMessage(beLayerCtl *self, beLayerInfoRam *ram, beMessengerWork 
     case MESSAGE_GETNAMELIST: {
         int i;
         for (i = 0; i < CHILD_COUNT(LAYERS(self)); i++)
-            beMessenger_AppendString((beMessenger *)self->_messenger, NAME_OF(NODE_AT(LAYERS(self), i)));
+            beMessenger_AppendString((::beMessenger *)_messenger, NAME_OF(NODE_AT(LAYERS(self), i)));
         break;
     }
     case MESSAGE_GETLAYERNODE: {
-        if (beMessenger_GetStringCount((beMessenger *)self->_messenger) <= 0) return 0;
-        char *layerName = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 0));
+        if (beMessenger_GetStringCount((::beMessenger *)_messenger) <= 0) return 0;
+        char *layerName = (char *)(beMessenger_GetString((::beMessenger *)_messenger, 0));
         int found = -1;
         int i;
         for (i = 0; i < CHILD_COUNT(LAYERS(self)); i++) {
             if (strcmp(NAME_OF(NODE_AT(LAYERS(self), i)), layerName) == 0) { found = i; break; }
         }
         if (found != -1) {
-            beMessenger_ClearObjects((beMessenger *)self->_messenger);
-            beMessenger_AppendObject((beMessenger *)self->_messenger, (igObject *)(NODE_AT(LAYERS(self), found)));
-            beMessenger_AppendBool((beMessenger *)self->_messenger, 1);
+            beMessenger_ClearObjects((::beMessenger *)_messenger);
+            beMessenger_AppendObject((::beMessenger *)_messenger, (::igObject *)(NODE_AT(LAYERS(self), found)));
+            beMessenger_AppendBool((::beMessenger *)_messenger, 1);
         }
         break;
     }
@@ -228,10 +225,7 @@ int beLayerCtl_OnMessage(beLayerCtl *self, beLayerInfoRam *ram, beMessengerWork 
     }
     return 1;
 }
-
-igMetaObject *beLayerCtl__GetMeta(void)
-{
-    return g_beLayerCtl_metaObject;
+}
 }
 
 #pragma pop

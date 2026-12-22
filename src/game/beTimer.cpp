@@ -8,57 +8,55 @@
 #include "dw4/core/igObject.h"
 #include <string.h>
 
-extern "C" void beTimer_Activate(void);
-extern "C" void beTimer_Deactivate(void);
-extern "C" void beTimer_Stop(void);
-extern "C" int beTimer_AddInfo(void);
 extern "C" igMetaObject *beTimer_GetMeta(void);
-extern "C" void beTimer_Start(beTimer *self);
-extern "C" void beTimer_RemoveAllInfo(beTimer *self);
 extern "C" int beTimer_HasPadInput(beTimer *self);
 extern "C" int NOPADDATA[4];
-extern "C" void beTimer_Update(beTimer *self);
 
-void beTimer_Activate(void)
+namespace Gap {
+namespace Bec {
+
+void beTimer::registerToInsight()
 {
 }
 
-void beTimer_Deactivate(void)
+void beTimer::unRegisterFromInsight()
 {
 }
 
-void beTimer_Start(beTimer *self) {
-    self->_system = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject));
-    self->_padManager = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject));
-    self->_luaManager = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject));
+void beTimer::begin() {
+    _system = (Gap::Bec::beSystem *)(((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beSystem::getClassMeta()));
+    _padManager = (Gap::Bec::bePadManager *)(((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::bePadManager::getClassMeta()));
+    _luaManager = (beLua *)(((Gap::Insight::igInsightCore *)_insight)->getManagerByType(g_beLua_metaObject));
 }
 
-void beTimer_Stop(void)
+void beTimer::end()
 {
 }
 
-int beTimer_AddInfo(void) {
+bool beTimer::appendInfo(igInfo *info) {
     return 0;
 }
 
-void beTimer_RemoveAllInfo(beTimer *self) {
-    igObjectList *l = (igObjectList *)self->_dataList;
+void beTimer::removeAllInfos() {
+    ::igObjectList *l = (::igObjectList *)_dataList.p;
     int n = l->_count;
     int i;
-    igObject *o;
+    ::igObject *o;
     for (i = 0; i < n; i++) {
-        o = ((igObject **)l->_data)[i];
-        igObject::release(o);
+        o = ((::igObject **)l->_data)[i];
+        ::igObject::release(o);
     }
     {
         /* matching construct: block-local zero loop */
         int m = l->_count;
         int j;
         for (j = 0; j < m; j++) {
-            ((igObject **)l->_data)[j] = 0;
+            ((::igObject **)l->_data)[j] = 0;
         }
     }
     l->_count = 0;
+}
+}
 }
 
 int beTimer_HasPadInput(beTimer *self) {
@@ -75,27 +73,30 @@ int beTimer_HasPadInput(beTimer *self) {
     return 0;
 }
 
-void beTimer_Update(beTimer *self) {
+namespace Gap {
+namespace Bec {
+
+void beTimer::update() {
     long long old, now, delta, nv;
     int n, i, off;
-    beTimerData *it;
-    beTimerDataList *l;
+    ::beTimerData *it;
+    ::beTimerDataList *l;
     bool b;
-    igObject *o;
-    if (((beTimerDataList *)self->_dataList)->_count != 0) {
-        old = self->_oldWorldTime;
-        now = ((igInsightCore *)self->_insight)->_worldTime;
+    ::igObject *o;
+    if (((::beTimerDataList *)_dataList.p)->_count != 0) {
+        old = _oldWorldTime;
+        now = ((::igInsightCore *)_insight)->_worldTime;
         delta = now - old;
-        self->_oldWorldTime = now;
-        if (beSystem_IsRunning((beSystem *)self->_system) != 0) {
-            n = ((beTimerDataList *)self->_dataList)->_count;
+        _oldWorldTime = now;
+        if (beSystem_IsRunning((::beSystem *)_system) != 0) {
+            n = ((::beTimerDataList *)_dataList.p)->_count;
             i = 0;
             if (n > 0) {
                 do {
                     off = i * 4;
-                    it = ((beTimerData **)((beTimerDataList *)self->_dataList)->_data)[i];
+                    it = ((::beTimerData **)((::beTimerDataList *)_dataList.p)->_data)[i];
                     if (it->_resetCondition != 0) {
-                        b = strcmp((const char *)it->_resetCondition, (const char *)&NOPADDATA[0]) == 0 && beTimer_HasPadInput(self) != 0;
+                        b = strcmp((const char *)it->_resetCondition, (const char *)&NOPADDATA[0]) == 0 && beTimer_HasPadInput((::beTimer *)this) != 0;
                         if (b) {
                             it->_downTimer = it->_startTime;
                         }
@@ -103,11 +104,11 @@ void beTimer_Update(beTimer *self) {
                     nv = it->_downTimer - delta;
                     it->_downTimer = nv;
                     if (nv < 0) {
-                        beLua__RunNamedChunk((beLua *)self->_luaManager, (const char *)it->_callLuaFile, 0);
-                        l = (beTimerDataList *)self->_dataList;
-                        o = ((igObject **)l->_data)[i];
-                        igObject::release(o);
-                        List_RemoveWordAt((igDataList *)l, i);
+                        beLua__RunNamedChunk((beLua *)_luaManager, (const char *)it->_callLuaFile, 0);
+                        l = (::beTimerDataList *)_dataList.p;
+                        o = ((::igObject **)l->_data)[i];
+                        ::igObject::release(o);
+                        List_RemoveWordAt((::igDataList *)l, i);
                         n--;
                         i--;
                         ((int *)l->_data)[l->_count] = 0;
@@ -118,8 +119,10 @@ void beTimer_Update(beTimer *self) {
         }
     }
 }
+}
+}
 
 igMetaObject *beTimer_GetMeta(void)
 {
-    return g_beTimer_metaObject;
+    return Gap::Bec::beTimer::getClassMeta();
 }

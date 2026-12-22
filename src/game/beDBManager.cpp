@@ -9,9 +9,6 @@
 #include "dw4/core/igNamedObject.h"
 #include "dw4/support/emptyString.h"
 
-extern "C" void beDBManager_Prepare(void);
-extern "C" igMetaObject *beDBManager_GetInfoMeta(void);
-extern "C" igMetaObject *beDBManager_GetMeta(void);
 // clang-format off
 /* beDataBase record lookup and row count, 0x003a93a0..0x003a9708. A beDataBase is a table of
  * records (rows). Its cells are split by type into six data lists (char, short, int, float, bool,
@@ -21,17 +18,12 @@ extern "C" igMetaObject *beDBManager_GetMeta(void);
  * table keys MODEL, HPMAX, ... by column name). The lists are reached through the reflected
  * object-reference fields and viewed here as the igDataList count/data prefix. */
 
-
 /* Index returned by beDataBase_FindRecordValueIndex when the key has no column. */
-
 
 struct igProperty;
 typedef igTDataList<igProperty *> ColumnList;
 extern "C" int beDataBase_FindRecordValueIndex(beDataBase *self, int record, const char *key, ColumnList *columns);
 extern "C" char DATABASE_9[];
-extern "C" void beDBManager_OnAddRam(beDBManager *p0, int p1, char *p2);
-extern "C" void beDBManager_UpdateRam(beDBManager *p0, int p1);
-extern "C" int beDBManager_OnMessageText(beDBManager *self, beBaseInfoRam *ram, const char *message);
 
 beDataObjInt *igProperty_GetRecord(igObject *container, const char *key)
 {
@@ -160,31 +152,35 @@ int beDataBase_GetRecordCount(beDataBase *self) {
 
 #undef BEDATABASE_NO_INDEX
 
-void beDBManager_Prepare(void)
+namespace Gap {
+namespace Bec {
+
+void beDBManager::prepare()
 {
 }
 
-igMetaObject *beDBManager_GetInfoMeta(void)
+igMetaObject *beDBManager::getInfoMeta()
 {
-    return Gap::Bec::beDBManagerInfo::getClassMeta();
+    return beDBManagerInfo::getClassMeta();
 }
 
-void beDBManager_OnAddRam(beDBManager *p0, int p1, char *p2)
+void beDBManager::onAddRam(beBaseInfoRam *ram)
 {
-    beMessenger_RegisterReceiverFromInfo((beMessenger *)p0->_messenger, (beBaseInfoRam *)p1, DATABASE_9);
+    beMessenger_RegisterReceiverFromInfo((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, DATABASE_9);
 }
 
-void beDBManager_UpdateRam(beDBManager *p0, int p1)
+void beDBManager::updateRam(beBaseInfoRam *p1Arg)
 {
-    ((Gap::Insight::igInsightCore *)p0->_insight)->unschedule((Gap::Insight::igInfoManager *)p0);
+    _insight->unschedule((Gap::Insight::igInfoManager *)this);
 }
 
-int beDBManager_OnMessageText(beDBManager *self, beBaseInfoRam *ram, const char *message) {
-    beDBManagerInfo *info = (beDBManagerInfo *)ram->_parentInfo;
+int beDBManager::onMessageText(beBaseInfoRam *ramArg, const char *message) {
+    ::beBaseInfoRam *ram = (::beBaseInfoRam *)ramArg;
+    ::beDBManagerInfo *info = (::beDBManagerInfo *)ram->_parentInfo;
     int result;
-    switch (beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beDBManager_GetMsgActionEnum(), message)) {
+    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beDBManager_GetMsgActionEnum(), message)) {
     case 0:
-        beMessenger_AppendObject((beMessenger *)self->_messenger, (igObject *)info->_dataBase);
+        beMessenger_AppendObject((::beMessenger *)_messenger, (::igObject *)info->_dataBase);
         result = 1;
         break;
     default:
@@ -193,8 +189,5 @@ int beDBManager_OnMessageText(beDBManager *self, beBaseInfoRam *ram, const char 
     }
     return result;
 }
-
-igMetaObject *beDBManager_GetMeta(void)
-{
-    return g_beDBManager_metaObject;
+}
 }

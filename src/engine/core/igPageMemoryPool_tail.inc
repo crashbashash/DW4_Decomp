@@ -29,7 +29,7 @@ void Gap__Core__igPageMemoryPool__destructFields(igPageMemoryPoolView *self) {
     int i;
     for (i = 0; i < 32; i++) {
         if (self->pageTables[i] != 0) {
-            alloc->Free(self->pageTables[i]);
+            alloc->free(self->pageTables[i]);
             self->pageTables[i] = 0;
         }
     }
@@ -94,10 +94,10 @@ igResult igPageMemoryPool_Configure(igPageMemoryPool *self, Gap::Core::igMemoryP
 
 void igPageMemoryPool_Activate(igPageMemoryPool *self) {
     if (self->_isActive == 0) {
-        ((igMemoryPoolView *)self)->ResetStatistics();
+        ((igMemoryPoolView *)self)->clearLocalStatistics();
         self->_isActive = 1;
         if (self->_poolOptionFlags & 4) {
-            igResult r = ((igMemoryPoolView *)self)->EnableAllocationLock(1);
+            igResult r = ((igMemoryPoolView *)self)->setAutoLockAllocationState(1);
         }
     }
 }
@@ -107,47 +107,39 @@ void igPageMemoryPool_Reset(igPageMemoryPoolView *self) {
     int i;
     unsigned **table;
     unsigned *pages;
-    self->ResetStatistics();
+    self->clearLocalStatistics();
     alloc = (igMemoryPoolView *)((Gap::Core::igObject *)self)->getMemoryPool();
     i = 0;
     do {
         table = &self->pageTables[i];
         pages = *table;
         if (pages != 0) {
-            alloc->Free(pages);
+            alloc->free(pages);
             *table = 0;
         }
         i++;
     } while (i < 32);
 }
 
-unsigned char g_igPageMemoryPool_ignoreE84Notice;
-unsigned char g_igPageMemoryPool_ignoreE85Notice;
 
 void igPageMemoryPool_Deactivate(igPageMemoryPool *self) {
     int r;
     if (self->_isActive != 0) {
         if ((int)self->_localNetAllocated != 0) {
-            if (self->_messageLevel >= 3 && g_igPageMemoryPool_ignoreE84Notice == 0) {
-                r = igReportNotice("igPageMemoryPool[%d](E84) being reset with outstanding memory blocks of %d bytes.\n", self->_poolIndex, (int)self->_localNetAllocated);
-                if (r != 1 && r == 2) {
-                    g_igPageMemoryPool_ignoreE84Notice = 1;
-                }
+            if (self->_messageLevel >= 3) {
+                IG_REPORT_ALWAYS(NOTICE, ("igPageMemoryPool[%d](E84) being reset with outstanding memory blocks of %d bytes.\n", self->_poolIndex, (int)self->_localNetAllocated));
             }
-            ((igMemoryPoolView *)self)->DisplayOutstandingAllocations();
+            ((igMemoryPoolView *)self)->displayOutstandingAllocations();
         } else {
             if (self->_localNetAllocationCount != 0) {
-                if (self->_messageLevel >= 3 && g_igPageMemoryPool_ignoreE85Notice == 0) {
-                    r = igReportNotice("igPageMemoryPool[%d](E85) being reset with %d outstanding allocations.\n", self->_poolIndex, (int)self->_localNetAllocationCount);
-                    if (r != 1 && r == 2) {
-                        g_igPageMemoryPool_ignoreE85Notice = 1;
-                    }
+                if (self->_messageLevel >= 3) {
+                    IG_REPORT_ALWAYS(NOTICE, ("igPageMemoryPool[%d](E85) being reset with %d outstanding allocations.\n", self->_poolIndex, (int)self->_localNetAllocationCount));
                 }
-                ((igMemoryPoolView *)self)->DisplayOutstandingAllocations();
+                ((igMemoryPoolView *)self)->displayOutstandingAllocations();
             }
         }
         self->_isActive = 0;
-        ((igMemoryPoolView *)self)->Reset();
+        ((igMemoryPoolView *)self)->reset();
     }
 }
 
@@ -311,19 +303,19 @@ int igPageMemoryPool_UnlockAndReturn(igPageMemoryPoolView *self, int result) {
 
 void *igPageMemoryPool_Allocate(igPageMemoryPoolView *self, unsigned int size)
 {
-    return self->MemoryOperation(0, size, 0);
+    return self->memoryOperation(0, size, 0);
 }
 
 void *igPageMemoryPool_AllocateAligned(igPageMemoryPoolView *self, unsigned int size, unsigned short alignment)
 {
-    return self->MemoryOperation(0, size, alignment);
+    return self->memoryOperation(0, size, alignment);
 }
 
 static inline int hasPageOption(int flags, int mask) { return (flags & mask) != 0; }
 
 void *igPageMemoryPool_Callocate(igPageMemoryPool *self, int count, int size) {
     int total = count * size;
-    void *p = ((igPageMemoryPoolView *)self)->MemoryOperation(0, total, 0);
+    void *p = ((igPageMemoryPoolView *)self)->memoryOperation(0, total, 0);
     if (p != 0) {
         if (total != 0) {
             if (hasPageOption(self->_poolOptionFlags, 1) || !hasPageOption(self->_poolOptionFlags, 2)) {
@@ -336,7 +328,7 @@ void *igPageMemoryPool_Callocate(igPageMemoryPool *self, int count, int size) {
 
 int igPageMemoryPool_CallocateAligned(igPageMemoryPool *self, int n, int sz, unsigned short alignment) {
     int total = n * sz;
-    void *r = ((igPageMemoryPoolView *)self)->MemoryOperation(0, total, alignment);
+    void *r = ((igPageMemoryPoolView *)self)->memoryOperation(0, total, alignment);
     if (r != 0) {
         if (total != 0) {
             unsigned f = self->_poolOptionFlags;
@@ -350,12 +342,12 @@ int igPageMemoryPool_CallocateAligned(igPageMemoryPool *self, int n, int sz, uns
 
 void *igPageMemoryPool_Reallocate(igPageMemoryPoolView *self, void *block, unsigned int size)
 {
-    return self->MemoryOperation(block, size, 0);
+    return self->memoryOperation(block, size, 0);
 }
 
 void *igPageMemoryPool_ReallocateAligned(igPageMemoryPoolView *self, void *block, int size, unsigned short alignment)
 {
-    return self->MemoryOperation(block, size, alignment);
+    return self->memoryOperation(block, size, alignment);
 }
 
 void igPageMemoryPool_GangAlloc(int *status) {
@@ -372,12 +364,12 @@ void igPageMemoryPool_GangFree(void) {
 
 void igPageMemoryPool_Free(igPageMemoryPoolView *self, void *block)
 {
-    self->MemoryOperation(block, -1, 0);
+    self->memoryOperation(block, -1, 0);
 }
 
 unsigned int igPageMemoryPool_OwnsAllocation(igPageMemoryPoolView *self, void *block)
 {
-    return self->IsPageAllocated(block);
+    return self->getPageState(block);
 }
 
 int Gap__Core__igPageMemoryPool__vfunc_83(void) {
@@ -386,7 +378,7 @@ int Gap__Core__igPageMemoryPool__vfunc_83(void) {
 
 unsigned int igPageMemoryPool_GetAllocationSize(igPageMemoryPoolView *self, void *block)
 {
-    return self->GetBlockSize(block);
+    return self->getBlockSize(block);
 }
 
 void igPageMemoryPool_SetPoolOptionFlags(igPageMemoryPool *self, int flags)
@@ -420,10 +412,6 @@ void igPageMemoryPool_SetPoolIndex(igPageMemoryPool *self, int index) {
     self->_poolIndex = index;
 }
 
-unsigned char g_igPageMemoryPool_ignoreE110Notice;
-unsigned char g_igPageMemoryPool_ignoreE101Notice;
-unsigned char g_igPageMemoryPool_ignoreE91Notice;
-unsigned char g_igPageMemoryPool_ignoreE94Notice;
 
 /* The page pool's allocate / reallocate / free core: size -1 frees `block`; otherwise the size is
  * rounded up to whole 4KB pages and the block (re)allocated from the system allocator, with the
@@ -435,14 +423,11 @@ void *igPageMemoryPool_MemoryOperation(igPageMemoryPoolView *self, void *block, 
     int r;
 
     if (hasPageOption(self->poolOptionFlags, 0x40)) {
-        if (self->messageLevel >= 2 && g_igPageMemoryPool_ignoreE110Notice == 0) {
-            r = igReportNotice("igPageMemoryPool(E110): Assert-on-memory-operation is in effect and %s was requested.",
-                               (size == -1 && block == 0) ?"a deallocation" :"an allocation");
-            if (r != 1 && r == 2) {
-                g_igPageMemoryPool_ignoreE110Notice = 1;
-            }
+        if (self->messageLevel >= 2) {
+            IG_REPORT_ALWAYS(NOTICE, ("igPageMemoryPool(E110): Assert-on-memory-operation is in effect and %s was requested.",
+                               (size == -1 && block == 0) ?"a deallocation" :"an allocation"));
         }
-        if (self->HandleOutOfMemory(size, 4) == 0) {
+        if (self->allocationFailure(size, 4) == 0) {
             return 0;
         }
     }
@@ -453,12 +438,12 @@ void *igPageMemoryPool_MemoryOperation(igPageMemoryPoolView *self, void *block, 
     for (;;) {
         if (size == -1) {
             result = 0;
-            blockSize = block != 0 ? self->GetBlockSize(block) : 0;
+            blockSize = block != 0 ? self->getBlockSize(block) : 0;
             if (blockSize != 0 && hasPageOption(self->poolOptionFlags, 1)) {
                 memset(block, 0xFD, blockSize);
             }
             if (self->updateStatistics) {
-                self->UpdateStatistics(blockSize, blockSize, 0);
+                self->updateUserStatistics(blockSize, blockSize, 0);
             }
             igPageMemoryPool_FreePages(self, (int)block, blockSize);
             break;
@@ -472,32 +457,24 @@ void *igPageMemoryPool_MemoryOperation(igPageMemoryPoolView *self, void *block, 
             }
         }
         if ((unsigned int)(size + (int)self->localNetAllocated) > self->maxSize) {
-            if (self->HandleOutOfMemory(size, 1) != 0) {
+            if (self->allocationFailure(size, 1) != 0) {
                 continue;
             }
             if (hasPageOption(self->poolOptionFlags, 0x10)) {
                 if (self->messageLevel > 0) {
                     if ((unsigned int)(size + (int)self->localNetAllocated) > self->maxSize && self->messageLevel > 0) {
                         Memory_PrintPoolStatistics(0, self);
-                        if (g_igPageMemoryPool_ignoreE101Notice == 0) {
-                            r = igReportNotice("igPageMemoryPool(E101): Maximum memory size limit of %d bytes reached.  %d bytes already allocated.", (int)self->maxSize, (int)self->localNetAllocated);
-                            if (r != 1 && r == 2) {
-                                g_igPageMemoryPool_ignoreE101Notice = 1;
-                            }
-                        }
+                        IG_REPORT_ALWAYS(NOTICE, ("igPageMemoryPool(E101): Maximum memory size limit of %d bytes reached.  %d bytes already allocated.", (int)self->maxSize, (int)self->localNetAllocated));
                     }
                 }
-            } else if (self->messageLevel >= 3 && g_igPageMemoryPool_ignoreE91Notice == 0) {
-                r = igReportNotice("igPageMemoryPool::memoryOperation[%d](E91) - Operation refused request of %d bytes\nPool has already allocated %u bytes of maximum %u bytes\n", self->poolIndex, size, (int)self->localNetAllocated, (int)self->maxSize);
-                if (r != 1 && r == 2) {
-                    g_igPageMemoryPool_ignoreE91Notice = 1;
-                }
-            }
+            } else if (self->messageLevel >= 3) {
+     IG_REPORT_ALWAYS(NOTICE, ("igPageMemoryPool::memoryOperation[%d](E91) - Operation refused request of %d bytes\nPool has already allocated %u bytes of maximum %u bytes\n", self->poolIndex, size, (int)self->localNetAllocated, (int)self->maxSize));
+ }
             result = 0;
             break;
         }
         if (block != 0) {
-            blockSize = self->GetBlockSize(block);
+            blockSize = self->getBlockSize(block);
             if (alignment <= 4096) {
                 pages = (void *)igPageMemoryPool_ReallocatePages(self, (int)block, size, blockSize);
             } else {
@@ -511,20 +488,17 @@ void *igPageMemoryPool_MemoryOperation(igPageMemoryPoolView *self, void *block, 
         if (pages != 0) {
             if (block != 0 && alignment > 4096) {
                 if (self->updateStatistics) {
-                    self->UpdateStatistics(blockSize, blockSize, 0);
+                    self->updateUserStatistics(blockSize, blockSize, 0);
                 }
                 igPageMemoryPool_FreePages(self, (int)block, blockSize);
             }
             if (self->updateStatistics) {
-                self->UpdateStatistics(size, size, 1);
+                self->updateUserStatistics(size, size, 1);
             }
             result = pages;
         } else {
-            if (self->messageLevel >= 3 && g_igPageMemoryPool_ignoreE94Notice == 0) {
-                r = igReportNotice("igPageMemoryPool::memoryOperation[%d](E94) - Operation failed on request of %d bytes\n", self->poolIndex, size);
-                if (r != 1 && r == 2) {
-                    g_igPageMemoryPool_ignoreE94Notice = 1;
-                }
+            if (self->messageLevel >= 3) {
+                IG_REPORT_ALWAYS(NOTICE, ("igPageMemoryPool::memoryOperation[%d](E94) - Operation failed on request of %d bytes\n", self->poolIndex, size));
             }
             result = 0;
         }
@@ -549,7 +523,7 @@ int igPageMemoryPool_AllocatePages(igPageMemoryPoolView *self, int size) {
         pages = (int)g_activeSystemAllocator->AllocateSized(size);
     }
     if (pages != 0) {
-        self->MarkPages(pages, size, 1);
+        self->setPageState(pages, size, 1);
     }
     return pages;
 }
@@ -562,7 +536,7 @@ void igPageMemoryPool_FreePages(igPageMemoryPoolView *self, int block, int size)
         g_activeSystemAllocator->FreeSized((void *)block, size);
     }
     if (block != 0) {
-        self->MarkPages(block, size, 0);
+        self->setPageState(block, size, 0);
     }
 }
 
@@ -572,7 +546,7 @@ int igPageMemoryPool_ReallocatePages(igPageMemoryPoolView *self, int block, int 
         return block;
     }
     if (block != 0) {
-        self->MarkPages(block, oldSize, 0);
+        self->setPageState(block, oldSize, 0);
     }
     if (self->poolOptionFlags & 8) {
         pages = (int)g_activeSystemAllocator->ReallocateAligned((void *)block, size, oldSize);
@@ -580,7 +554,7 @@ int igPageMemoryPool_ReallocatePages(igPageMemoryPoolView *self, int block, int 
         pages = (int)g_activeSystemAllocator->ReallocateSized((void *)block, size, oldSize);
     }
     if (pages != 0) {
-        self->MarkPages(pages, size, 1);
+        self->setPageState(pages, size, 1);
     }
     return pages;
 }
@@ -594,7 +568,7 @@ int igPageMemoryPool_AllocatePagesAligned(igPageMemoryPoolView *self, int alignm
         pages = (int)g_activeSystemAllocator->AllocateSized(size);
     }
     if (pages != 0) {
-        self->MarkPages(pages, size, 1);
+        self->setPageState(pages, size, 1);
     }
     return pages;
 }
@@ -617,7 +591,7 @@ void igPageMemoryPool_MarkPages(igPageMemoryPoolView *self, unsigned int a, int 
         pg = (a & 0x7ffffff) >> 12;
         idx = pg >> 4;
         bit = 1 << ((pg & 0xF) * 2);
-        if (t == 0) { t = (unsigned int *)((igMemoryPoolView *)((void *)((Gap::Core::igObject *)self)->getMemoryPool()))->Callocate(0x800, 4); self->pageTables[a >> 27] = t; }
+        if (t == 0) { t = (unsigned int *)((igMemoryPoolView *)((void *)((Gap::Core::igObject *)self)->getMemoryPool()))->calloc(0x800, 4); self->pageTables[a >> 27] = t; }
         if (set != 0) t[idx] |= bit; else t[idx] &= ~bit;
     }
     if (n > 0) n -= 1;
@@ -633,12 +607,11 @@ void igPageMemoryPool_MarkPages(igPageMemoryPoolView *self, unsigned int a, int 
         pg = (a & 0x7ffffff) >> 12;
         idx = pg >> 4;
         bit = 2 << ((pg & 0xF) * 2);
-        if (t == 0) { t = (unsigned int *)((igMemoryPoolView *)((void *)((Gap::Core::igObject *)self)->getMemoryPool()))->Callocate(0x800, 4); *slot = t; }
+        if (t == 0) { t = (unsigned int *)((igMemoryPoolView *)((void *)((Gap::Core::igObject *)self)->getMemoryPool()))->calloc(0x800, 4); *slot = t; }
         if (set != 0) t[idx] |= bit; else t[idx] &= ~bit;
     }
 }
 
-unsigned char g_igPageMemoryPool_ignoreGetBlockSizeNotice;
 
 /* Size of the block that starts at `block`, 0 when no block starts there. A table word holds two
  * bits per page, "first page of a block" (even bits) and "last page of a block" (odd bits,
@@ -694,12 +667,7 @@ unsigned igPageMemoryPool_GetBlockSize(igPageMemoryPoolView *self, void *block) 
             }
             if (self->messageLevel >= 1) {
                 Memory_PrintPoolStatistics(0, self);
-                if (g_igPageMemoryPool_ignoreGetBlockSizeNotice == 0) {
-                    int r = igReportNotice((const char *)"igPageMemoryPool::getBlockSize - Should not be reached.");
-                    if (r != 1 && r == 2) {
-                        g_igPageMemoryPool_ignoreGetBlockSizeNotice = 1;
-                    }
-                }
+                IG_REPORT_ALWAYS(NOTICE, ((const char *)"igPageMemoryPool::getBlockSize - Should not be reached."));
             }
         } else {
             size += 0x10000;
@@ -727,7 +695,7 @@ void igPageMemoryPool_DisplayOutstandingAllocations(igPageMemoryPoolView *self) 
                     do {
                         if (*bits & (1 << page)) {
                             address = (page << 12) + (tableBase + (word << 17));
-                            igReport_Printf((const char *)"    Outstanding allocation at 0x%08x size %d\n", address, self->GetBlockSize((void *)address));
+                            igReport_Printf((const char *)"    Outstanding allocation at 0x%08x size %d\n", address, self->getBlockSize((void *)address));
                             igReport_Flush();
                         }
                         page++;

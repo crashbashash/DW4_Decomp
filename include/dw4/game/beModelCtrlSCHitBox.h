@@ -8,9 +8,7 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beModelCtrlSCHitBox *beModelCtrlSCHitBox_Create(int allocator);
 
-extern struct igMetaObject *g_beModelCtrlSCHitBox_metaObject;
 
 #ifdef __cplusplus
 }

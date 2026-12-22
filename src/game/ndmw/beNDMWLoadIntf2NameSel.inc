@@ -55,7 +55,7 @@ void beNDMWLoadIntf2NameSel::arkRegister()
 
 CallbackArray *beNDMWLoadIntf2NameSel::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { beMessenger_EnsureRegistered, bePadManager_EnsureRegistered, Gap::Bec::beNDMWLoadIntf2ComMdlCtrl::arkRegister, Gap::Bec::beNDMWLoadIntf2TextOrder::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beMessenger::arkRegister, Gap::Bec::bePadManager::arkRegister, Gap::Bec::beNDMWLoadIntf2ComMdlCtrl::arkRegister, Gap::Bec::beNDMWLoadIntf2TextOrder::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -94,12 +94,12 @@ void beNDMWLoadIntf2NameSel::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beMessenger::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)bePadManager_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::bePadManager::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {

@@ -3,7 +3,7 @@ StringTable *StringTable_Construct(StringTable *table, StringPool *pool, int cap
     table->count = 0;
     table->step = 0;
     table->capacity = capacity;
-    table->entries = (StringTokenHeader **)((igMemoryPoolView *)pool->pool)->Allocate(capacity * 4);
+    table->entries = (StringTokenHeader **)((igMemoryPoolView *)pool->pool)->malloc(capacity * 4);
     table->emptyChunks = 0;
     return table;
 }
@@ -204,7 +204,7 @@ void StringTable_InsertAt(StringTable *table, int header, int index) {
 
 void *StringTable_AllocateObject(unsigned int size, igMemoryPoolView *pool)
 {
-    return pool->Allocate(size);
+    return pool->malloc(size);
 }
 
 void StringTable_DeleteObject(int object)
@@ -291,7 +291,7 @@ void StringChunk_ReleaseHeader(StringChunk *self, StringTokenHeader *header) {
 
 void StringChunk_InitializeStorage(StringChunk *chunk) {
     igMemoryPoolView *pool = (igMemoryPoolView *)chunk->table->pool->pool;
-    chunk->storage=(char *)pool->Allocate(chunk->capacity);
+    chunk->storage=(char *)pool->malloc(chunk->capacity);
     chunk->freeHead=chunk->storage+chunk->capacity;
     chunk->storageEnd=chunk->storage+chunk->capacity;
     {
@@ -406,7 +406,7 @@ void StringChunk_ReturnBlock(StringChunk *self, char *block, unsigned int bytes)
 
 void *StringChunk_AllocateObject(unsigned int size, igMemoryPoolView *pool)
 {
-    return pool->Allocate(size);
+    return pool->malloc(size);
 }
 
 /* Delete wrapper, same target as StringTable_DeleteObject. */

@@ -6,17 +6,16 @@ typedef struct CriCfgEntry {
     int value;
 } CriCfgEntry;
 
-extern char CRI_CFG_PS2EE_Ver_1_002_Build_Oct_6_2004_11_47_45[];
-extern char *volatile cricfg_build;
-extern CriCfgEntry *cricfg_table;
-extern int cricfg_count;
-extern char cricfg_work[256];
+static char *volatile cricfg_build;
+static CriCfgEntry *cricfg_table;
+static int cricfg_count;
+static char cricfg_work[256];
 
 void CRICFG_Init(void)
 {
     int pad;
 
-    cricfg_build = CRI_CFG_PS2EE_Ver_1_002_Build_Oct_6_2004_11_47_45;
+    cricfg_build = "\nCRI CFG/PS2EE Ver.1.002 Build:Oct  6 2004 11:47:45\n\0Append: GCC2096 SCE2810\n";
     memset(cricfg_work, 0, sizeof(cricfg_work));
     cricfg_table = (CriCfgEntry *)(((int)cricfg_work + 3) & ~3);
     pad = (char *)cricfg_table - cricfg_work;

@@ -2506,7 +2506,8 @@ def unit_of_row(unit, row, index, by_va):
 def plan(root, table):
     """-> (new texts {rel: text}, row changes, class-members rows to add, conversions, planner)."""
     index = declarations.Index(root, approvals={})
-    macros = declarations.function_macros(index.texts.values())
+    # stock code's macros (Lua's `next(LS)`) are not the tree's: a member may have their name
+    macros = declarations.function_macros(text for rel, text in index.texts.items() if not index.stock(rel))
     members = class_members(root)
     convs, errors = conversions(read_table(table), members, macros, index.types)
     if errors:

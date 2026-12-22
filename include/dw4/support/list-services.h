@@ -18,11 +18,8 @@ extern "C" {
 #endif
 
 /* Appends *value to the list. */
-void StringList_AppendRetained(struct igStringRefList *list, char *const *value);
 /* The index of *key in the list, searching from `start`, or -1. */
-int igStringRefList_IndexOf(struct igStringRefList *list, char *const *key, int start);
 /* Stores *token in the field's slot of `object`, releasing the string it held. */
-void igStringMetaField_AssignRetainedToken(struct igStringMetaField *field, void *object, char **token);
 void List_AppendWords(struct igDataList *list, int count, const int *words);
 /* Retains `value` and appends it to the meta-object list. */
 /* Appends `object` (retained) unless the list holds it already; returns its index. */

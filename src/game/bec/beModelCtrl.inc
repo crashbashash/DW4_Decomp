@@ -13,7 +13,7 @@ void beModelCtrl_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beModelCtrl_Register);
 }
 
-static igMetaObjectCallback g_beModelCtrl_callbackList[] = { beLua_EnsureRegistered, beTargetObj_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beModelCtrl_callbackList[] = { beLua_EnsureRegistered, Gap::Bec::beTargetObj::arkRegister, 0 };
 
 CallbackArray *beModelCtrl_Register(void) {
     BecLibrary_MarkRegistered();
@@ -71,7 +71,7 @@ void beModelCtrl_InitFields(void) {
     ((igObjectRefMetaField *)luaManager)->_metaObject = (int)beLua_GetOrCreateMetaObject();
     ((igObjectRefMetaField *)luaManager)->_refCounted = 0;
     targetObj = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)targetObj)->_metaObject = (int)beTargetObj_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)targetObj)->_metaObject = (int)Gap::Bec::beTargetObj::getClassTypeLazy();
     ((igObjectRefMetaField *)targetObj)->_refCounted = 0;
     igMetaObject_NameFields(meta, g_beModelCtrl_fieldTable, g_beModelCtrl_fieldHandles, g_beModelCtrl_fieldOffsets, base);
 }

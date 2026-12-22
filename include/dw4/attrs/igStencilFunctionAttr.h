@@ -1,8 +1,9 @@
 #ifndef DW4_IGSTENCILFUNCTIONATTR_H
 #define DW4_IGSTENCILFUNCTIONATTR_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 struct igStencilFunctionAttr;
-struct igMemoryPoolView;
 
 #ifdef __cplusplus
 extern "C" {

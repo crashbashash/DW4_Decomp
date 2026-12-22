@@ -1,8 +1,7 @@
 # Typed game layer: scope, metric and reference targets
 
-Struct recovery for the game layer. The matched C of the `Gap::Bec` game classes is typed through the generated
-`include/dw4/support/reflected.h`; every edit is verified codegen-identical with `tools/verify.py` (the dispatcher with
-`tools/dispatcher/full_verify.py`).
+How the game's classes are typed: what is measured, the shared object header, and which class each reference field points at.
+The game's source uses the generated `include/dw4/support/reflected.h`.
 
 ## Scope and metric
 
@@ -17,12 +16,8 @@ count gate). `make reflected-check` compiles the generated header with the host 
 (reflection lists only a class's own fields; the header merges ancestors) and `((Class *)p->_ref)->_field`; a count
 that misses those forms understates the code.
 
-The scope measures **9,356 / 10,570 typed (88.51 %) over 1,160 functions**; `config/typed-scope-baseline.json` and
-`config/typed-scope.tsv` record that source set, and the 80 % scope target is satisfied. The figure includes the
-316-file typing pass ([typed coverage](typed-coverage.md#the-316-file-typing-pass))
-and the [title update recovery](title-menu-controller.md) (one function, 304 recovered accesses). The wider global gain
-of the 316-file pass primarily concerns engine code and registration functions excluded here. Receiver hypotheses are explicitly unconfirmed. Source recovery
-continues from the remaining byte-focused module work, not from extending the blanket typing pass.
+`config/typed-scope-baseline.json` and `config/typed-scope.tsv` record the measured source set; engine code and registration functions are
+outside it.
 
 ## The `igObject` header
 
@@ -30,9 +25,7 @@ The classes share the two-word `igObject` header: a vtable word at +0 and a refe
 Reflection lists no field for `igObject`, so `config/SLUS-20836/authoritative-fields.tsv` records them with their
 evidence (the identifier `_refCount` is a name hypothesis). `scripts/gen_type_headers.py` merges
 that overlay, so every class struct in `reflected.h` starts `int _vtable; unsigned int _refCount;` instead of
-`char _pad0[8]`, and `tools/typed_coverage.py` counts accesses through them. `scripts/retype_igobject_shims.py` replaces
-the file-private header structs with the reflected one (62 files) and leaves 4 C++ files as they were, because their
-destructor classes make the rewrite change codegen. The retail code reads the count as a signed int in some functions and
+`char _pad0[8]`, and `tools/typed_coverage.py` counts accesses through them. The retail code reads the count as a signed int in some functions and
 as unsigned (`lwu` where the value is widened to 64 bits) in others, so the field is unsigned and signed sites read it
 through `(int)`.
 

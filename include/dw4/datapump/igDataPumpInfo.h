@@ -1,9 +1,10 @@
 #ifndef DW4_IGDATAPUMPINFO_H
 #define DW4_IGDATAPUMPINFO_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 struct igMetaObject;
 struct igDataPumpInfo;
-struct igMemoryPoolView;
 
 #ifdef __cplusplus
 extern "C" {

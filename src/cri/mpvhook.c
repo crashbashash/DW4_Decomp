@@ -4,11 +4,33 @@
 #include "dw4/cri/mpv.h"
 #include "dw4/cri/mpvhook.h"
 
+int mpvhook_installed = 0;
+const char *(*mpvhook_fn_GetVersionStr)(void) = 0;
+int (*mpvhook_fn_IsDecodable)(char *buf, int size) = 0;
+void (*mpvhook_fn_Init)(int nobj, char *work, unsigned int size) = 0;
+void (*mpvhook_fn_Finish)(void) = 0;
+M2vObj *(*mpvhook_fn_Create)(void) = 0;
+void (*mpvhook_fn_Destroy)(M2vObj *hn) = 0;
+void (*mpvhook_fn_SetCond)(M2vObj *hn, int no, M2vCondFn fn) = 0;
+void (*mpvhook_fn_MbCbFn)(void) = 0;
+void (*mpvhook_fn_SetErrFunc)(M2vObj *hn, int (*func)(void *obj), void *obj) = 0;
+void (*mpvhook_fn_GetErrInf)(M2vObj *hn, M2vErrInf *inf) = 0;
+void (*mpvhook_fn_DecodeFrm)(void) = 0;
+void (*mpvhook_fn_SkipFrm)(M2vObj *hn, struct SfdSj *sj) = 0;
+void (*mpvhook_fn_SetUsrSj)(M2vObj *hn, int no, struct SfdSj *sj, M2vUsrDatFn fn, void *obj) = 0;
+void (*mpvhook_fn_SetPicUsrBuf)(M2vObj *hn, char *buf, int size) = 0;
+void (*mpvhook_fn_GetPicUsr)(M2vObj *hn, char **buf, int *size) = 0;
+int (*mpvhook_fn_DecodePicAtr)(M2vObj *hn, struct SfdSj *sj) = 0;
+void (*mpvhook_fn_GetPicAtr)(M2vObj *hn, M2vPicAtr *picatr) = 0;
+void (*mpvhook_fn_GetBitRate)(M2vObj *hn, int *bit_rate) = 0;
+void (*mpvhook_fn_GetVbvBufSiz)(M2vObj *hn, int *vbv_size, int *vbv_delay, int *reserved) = 0;
+void (*mpvhook_fn_GetLinkFlg)(M2vObj *hn, int *closed_gop, int *broken_link) = 0;
+
 int mpvhook_IsInstalled(void) {
     return mpvhook_installed;
 }
 
-char *mpvhook_GetVersionStr(void) {
+const char *mpvhook_GetVersionStr(void) {
     if (mpvhook_fn_GetVersionStr != 0) {
         return mpvhook_fn_GetVersionStr();
     }

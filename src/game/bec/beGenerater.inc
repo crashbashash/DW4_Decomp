@@ -1,105 +1,78 @@
-igMetaObject *g_beGenerater_metaObject;
-igMetaField *g_beGenerater_luaManagerMetaField;
-igMetaField *g_beGenerater_isPerfectDropMetaField;
+namespace Gap {
+namespace Bec {
 
-beGenerater *beGenerater_CreateInstance(int allocator) {
-    beGenerater_EnsureRegistered();
-    return (beGenerater *)igMetaObject_CreateInstance(g_beGenerater_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beGenerater::_Meta;
+igMetaField *beGenerater::k_luaManager;
+igMetaField *beGenerater::k_isPerfectDrop;
 
-igMetaObject *beGenerater_GetOrCreateMetaObject(void) {
-    if (g_beGenerater_metaObject == 0) {
-        g_beGenerater_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beGenerater_metaObject;
-}
-
-void *beGenerater_GetMetaObject(void) {
-    igMetaObject *g = g_beGenerater_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beGenerater_EnsureRegistered();
-    }
-    return g_beGenerater_metaObject;
-}
-
-int beGenerater_GetVTable(void) {
-    beGenerater obj;
-    int vtable;
-    igObject **infoListSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    infoListSlot = (igObject **)&obj._infoList;
-    *infoListSlot = 0;
-    obj._vtable = (int)&g_beGenerater_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    igObjectRef_Release(infoListSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beGenerater_EnsureRegistered(void)
+beGenerater *beGenerater::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beGenerater_Register);
+    arkRegister();
+    return (beGenerater *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beGenerater_callbackList[] = { beLua_EnsureRegistered, 0 };
+igMetaObject *beGenerater::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beGenerater_Register(void) {
+igMetaObject *beGenerater::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beGenerater::retrieveVTablePointer()
+{
+    beGenerater temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beGenerater::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beGenerater::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { beLua_EnsureRegistered, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beGenerater_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beGenerater_GetMetaObjectFunction,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beGenerater",
-        0x28, /* instance size */
-        beGenerater_GetVTable,
-        beGenerater_InitFields,
-        0, /* extra callback item */
-        g_beGenerater_callbackList /* callback list */
+        sizeof(beGenerater),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beGenerater_GetMetaObjectFunction(void)
+void beGenerater::arkRegisterInitialize()
 {
-    beGenerater_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igBoolMetaField_Create };
+    static const char *names[] = { "_luaManager", "_isPerfectDrop" };
+    static igMetaField **enumStorage[] = { &k_luaManager, &k_isPerfectDrop };
+    static int offsets[] = { 32, 36 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)beLua_GetOrCreateMetaObject();
+        metaField->_refCounted = 0;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beGenerater_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igBoolMetaField_Create,
-};
-static const char *g_beGenerater_fieldTable[] = {
-    "_luaManager",
-    "_isPerfectDrop",
-};
-static igMetaField **g_beGenerater_fieldHandles[] = {
-    &g_beGenerater_luaManagerMetaField,
-    &g_beGenerater_isPerfectDropMetaField,
-};
-static int g_beGenerater_fieldOffsets[] = {
-    32,
-    36,
-};
-
-void beGenerater_InitFields(void) {
-    int base;
-    void *luaManager;
-    igMetaObject *meta;
-
-    meta = g_beGenerater_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beGenerater_ctorTable, 2);
-    luaManager = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)luaManager)->_metaObject = (int)beLua_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)luaManager)->_refCounted = 0;
-    igMetaObject_NameFields(meta, g_beGenerater_fieldTable, g_beGenerater_fieldHandles, g_beGenerater_fieldOffsets, base);
+}
 }
 

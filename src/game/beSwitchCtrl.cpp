@@ -11,36 +11,35 @@ enum MsgAction { MSG_ALLON, MSG_ALLOF };
 
 extern "C" char SWITCHCTRL[];
 
-extern "C" void beSwitchCtrl_Prepare(void);
-extern "C" igMetaObject *beSwitchCtrl__GetInfoMeta(void);
-extern "C" void beSwitchCtrl_OnAddRam(beSwitchCtrl *self, beBaseInfoRam *ram);
-extern "C" void beSwitchCtrl_UpdateRam(void);
-extern "C" int beSwitchCtrl_OnMessageText(beSwitchCtrl *self, beBaseInfoRam *ram, int message);
-extern "C" igMetaObject *beSwitchCtrl__GetMeta(void);
+namespace Gap {
+namespace Bec {
 
-void beSwitchCtrl_Prepare(void)
+void beSwitchCtrl::prepare()
 {
 }
 
-igMetaObject *beSwitchCtrl__GetInfoMeta(void)
+igMetaObject *beSwitchCtrl::getInfoMeta()
 {
-    return Gap::Bec::beSwitchCtrlInfo::getClassMeta();
+    return beSwitchCtrlInfo::getClassMeta();
 }
 
-void beSwitchCtrl_OnAddRam(beSwitchCtrl *self, beBaseInfoRam *ram)
+void beSwitchCtrl::onAddRam(beBaseInfoRam *ramArg)
 {
-    beMessenger_RegisterReceiverFromInfo((beMessenger *)self->_messenger, ram, SWITCHCTRL);
+    ::beBaseInfoRam *ram = (::beBaseInfoRam *)ramArg;
+    beMessenger_RegisterReceiverFromInfo((::beMessenger *)_messenger, ram, SWITCHCTRL);
 }
 
-void beSwitchCtrl_UpdateRam(void)
+void beSwitchCtrl::updateRam(beBaseInfoRam *ram)
 {
 }
 
-int beSwitchCtrl_OnMessageText(beSwitchCtrl *self, beBaseInfoRam *ram, int message)
+int beSwitchCtrl::onMessageText(beBaseInfoRam *ramArg, char const *messageArg)
 {
-    beSwitchCtrlInfo *info = (beSwitchCtrlInfo *)ram->_parentInfo;
+    ::beBaseInfoRam *ram = (::beBaseInfoRam *)ramArg;
+    int message = (int)messageArg;
+    ::beSwitchCtrlInfo *info = (::beSwitchCtrlInfo *)ram->_parentInfo;
 
-    switch (beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beSwitchCtrl_GetMessageEnum(), (const char *)message)) {
+    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beSwitchCtrl_GetMessageEnum(), (const char *)message)) {
     case MSG_ALLON:
         ((Gap::Sg::igSwitch *)info->_switchNode)->activateAllChildren();
         return 1;
@@ -51,8 +50,5 @@ int beSwitchCtrl_OnMessageText(beSwitchCtrl *self, beBaseInfoRam *ram, int messa
         return 0;
     }
 }
-
-igMetaObject *beSwitchCtrl__GetMeta(void)
-{
-    return g_beSwitchCtrl_metaObject;
+}
 }

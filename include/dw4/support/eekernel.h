@@ -2,9 +2,6 @@
 #ifndef DW4_EEKERNEL_H
 #define DW4_EEKERNEL_H
 
-#define INTC_TIM0 9
-#define INTC_TIM1 10
-
 /* ThreadParam.status: the states ReferThreadStatus reports */
 #define THREAD_WAITING 0x04
 #define THREAD_SUSPENDED 0x08

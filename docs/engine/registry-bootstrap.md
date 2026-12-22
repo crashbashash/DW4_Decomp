@@ -13,8 +13,8 @@ Concrete methods retain their generated, evidenced class/virtual-slot names;
 unknown dispatch roles are not assigned speculative semantic names.
 [igMemoryPoolInfoList_tail.inc](../../src/engine/core/igMemoryPoolInfoList_tail.inc) and
 [igMemoryPoolContextInfo_tail.inc](../../src/engine/core/igMemoryPoolContextInfo_tail.inc) use observed
-ABI projections rather than claiming original C++ declarations. The subsequent [context lifecycle recovery](context-lifecycle.md) establishes
-the128-byte name buffer and corrects the earlier constructor label.
+ABI projections rather than claiming original C++ declarations. The 128-byte name buffer is in
+[context lifecycle](context-lifecycle.md).
 
 ## Registry-list lifetime and publication
 
@@ -87,7 +87,7 @@ on the first match, invokes the context's **current** slot92. It reloads that
 vtable after string comparison callbacks. Thus it does not implement an independent
 name-based allocation path or search every parent context's names.
 
-## Remaining work
+## Open questions
 
 Default and named lookup use the 46-record algorithms above. The selector value the
 game publishes at `587040` is not established; selector2 here is only the default.
@@ -98,6 +98,4 @@ prior engine contracts. Four reviewed producer/receiver roots add these required
 paths without inventing virtual edges. Retail objdump also confirms their shapes.
 
 [Context lifecycle](context-lifecycle.md) covers record-name initialization,
-retained slot updates, and special208/212 delegation/removal. The slot204 builder,
-context-stack manipulation, allocator virtual internals/close hook, type/scalar
-publication, actual cloning and broader gameplay remain open.
+retained slot updates, and special208/212 delegation/removal, [the allocator builder](allocator-builder.md) slot 204.

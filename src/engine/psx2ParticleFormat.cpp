@@ -451,7 +451,8 @@ static inline unsigned int p2WholePrimitives(const Psx2ParticleFormat *format, u
  * by reference; a part of them is decoded and packed into batches of one buffer each. The packets start with the
  * life span and the time the VU1 program moves the particles by. */
 void p2DrawParticles(Psx2ParticleFormat *format, unsigned int count, unsigned int first, float time) {
-    /* matching construct: register order of retail — the order of the declarations */
+    /* matching construct: the order of the declarations; declared at first use, spriteBytes takes another stack slot or n
+     * another register */
     const unsigned char *spriteBytes;
     p2DmaTag *batch;
     unsigned int i;
@@ -537,7 +538,8 @@ void p2DrawParticles(Psx2ParticleFormat *format, unsigned int count, unsigned in
     if (count == format->count) {
         p2ParticleDrawBlockTag.addr = (unsigned int)format->data;
         p2ParticleDrawBlockTag.qwc = format->size >> 4;
-        /* matching construct: an lvalue cast, which only MWCC takes: the stores go through the pointer before the step */
+        /* matching construct: an lvalue cast, which only MWCC takes: the stores go through the pointer before the step.
+         * p2NextTag, or the step as a statement of its own, gives 4 bytes less */
         *((p2DmaTag *)p)++ = p2ParticleDrawBlockTag;
         p2EndVif1Write(p);
     } else {

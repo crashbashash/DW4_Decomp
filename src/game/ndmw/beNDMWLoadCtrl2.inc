@@ -45,7 +45,7 @@ void beNDMWLoadCtrl2_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWLoadCtrl2_Register);
 }
 
-static igMetaObjectCallback g_beNDMWLoadCtrl2_callbackList[] = { bePadManager_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWLoadCtrl2_callbackList[] = { Gap::Bec::bePadManager::arkRegister, 0 };
 
 CallbackArray *beNDMWLoadCtrl2_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -99,7 +99,7 @@ void beNDMWLoadCtrl2_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beNDMWLoadCtrl2_ctorTable, 3);
     padManager = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)padManager)->_metaObject = (int)bePadManager_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)padManager)->_metaObject = (int)Gap::Bec::bePadManager::getClassTypeLazy();
     igMetaObject_NameFields(meta, g_beNDMWLoadCtrl2_fieldTable, g_beNDMWLoadCtrl2_fieldHandles, g_beNDMWLoadCtrl2_fieldOffsets, base);
 }
 

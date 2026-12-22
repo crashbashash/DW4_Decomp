@@ -592,15 +592,15 @@
     },
     {
       "address": 3715152,
-      "evidence": "beMatCtrl_RegisterReceiver registers MATCTRL receivers; docs/engine/material-contact.md"
+      "evidence": "beMatCtrl_OnAddRam registers MATCTRL receivers; docs/engine/material-contact.md"
     },
     {
       "address": 3715200,
-      "evidence": "beMatCtrl_MarkContacts, the recursive material-mask producer called by beMatCtrl_Update; docs/engine/material-contact.md"
+      "evidence": "beMatCtrl_MarkContacts, the recursive material-mask producer called by beMatCtrl_UpdateRam; docs/engine/material-contact.md"
     },
     {
       "address": 3715568,
-      "evidence": "beMatCtrl_Update publishes the masks queried by all seven MAT bindings; docs/engine/material-contact.md"
+      "evidence": "beMatCtrl_UpdateRam publishes the masks queried by all seven MAT bindings; docs/engine/material-contact.md"
     },
     {
       "address": 3718640,
@@ -6042,9 +6042,9 @@
     },
     {
       "address": 1621632,
-      "name": "FUN_0018be80",
+      "name": "igConvertStringToArray",
       "size": 1340,
-      "source": null,
+      "source": "src/engine/maths/MathsLibrary.cpp",
       "direct": [
         {
           "site": 1622460,
@@ -6085,7 +6085,7 @@
       "address": 1640688,
       "name": "igMatrix44f_Copy",
       "size": 188,
-      "source": null,
+      "source": "src/engine/maths/MathsLibrary.cpp",
       "direct": [],
       "indirect": []
     },
@@ -6252,7 +6252,7 @@
     },
     {
       "address": 1994032,
-      "name": "Vec3f_FromString",
+      "name": "igConvertString_Vec3f",
       "size": 80,
       "source": "src/engine/datapump/DataPumpLibrary.cpp",
       "direct": [
@@ -6275,7 +6275,7 @@
       "address": 2286656,
       "name": "__muldi3",
       "size": 116,
-      "source": null,
+      "source": "src/libgcc/libgcc2.c",
       "direct": [],
       "indirect": []
     },
@@ -6818,7 +6818,7 @@
       "address": 2345248,
       "name": "LuaType_ConstructFromCode",
       "size": 120,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2345316,
@@ -6833,7 +6833,7 @@
       "address": 2345376,
       "name": "LuaType_Construct",
       "size": 416,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2345620,
@@ -6866,7 +6866,7 @@
       "address": 2345792,
       "name": "LuaType_UpdateAccepted",
       "size": 448,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [],
       "indirect": []
     },
@@ -6874,7 +6874,7 @@
       "address": 2346240,
       "name": "LuaType_IsNumber",
       "size": 60,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [],
       "indirect": [
         {
@@ -6888,7 +6888,7 @@
       "address": 2347120,
       "name": "LuaType_PushString",
       "size": 52,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2347136,
@@ -6909,7 +6909,7 @@
       "address": 2351456,
       "name": "LuaFunction_Construct",
       "size": 420,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2351536,
@@ -6930,7 +6930,7 @@
       "address": 2356464,
       "name": "LuaClass_BindFunctions",
       "size": 428,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2356580,
@@ -6963,7 +6963,7 @@
       "address": 2364400,
       "name": "LuaClass_FindByName",
       "size": 352,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2364424,
@@ -6996,7 +6996,7 @@
       "address": 2379808,
       "name": "LuaFunctionTable_Insert",
       "size": 88,
-      "source": "src/engine/lua/LuaState.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2379820,
@@ -7017,7 +7017,7 @@
       "address": 2379904,
       "name": "LuaFunctionTable_Link",
       "size": 64,
-      "source": "src/engine/lua/LuaState.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [],
       "indirect": []
     },
@@ -7025,7 +7025,7 @@
       "address": 2379968,
       "name": "LuaFunctionTable_Resize",
       "size": 424,
-      "source": "src/engine/lua/LuaState.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2380020,
@@ -7076,7 +7076,7 @@
       "address": 2380496,
       "name": "LuaClassTable_Link",
       "size": 64,
-      "source": "src/engine/lua/LuaState.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [],
       "indirect": []
     },
@@ -7084,7 +7084,7 @@
       "address": 2380560,
       "name": "LuaClassTable_Resize",
       "size": 424,
-      "source": "src/engine/lua/LuaState.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2380612,
@@ -7135,7 +7135,7 @@
       "address": 2385824,
       "name": "LuaError",
       "size": 132,
-      "source": "src/engine/lua/LuaState.cpp",
+      "source": "src/engine/lua/igLuaState.cpp",
       "direct": [
         {
           "site": 2385908,
@@ -18018,7 +18018,7 @@
     },
     {
       "address": 3402752,
-      "name": "FUN_0033ec00",
+      "name": "igSmartPointer_beBaseInfoRamList_Destruct",
       "size": 128,
       "source": "src/game/bec/BecLibrary.cpp",
       "direct": [
@@ -18060,7 +18060,7 @@
     },
     {
       "address": 3430448,
-      "name": "FUN_00345830",
+      "name": "beSelectCtrlInfoWork_EnsureRegistered",
       "size": 32,
       "source": "src/game/bec/BecLibrary.cpp",
       "direct": [
@@ -18351,7 +18351,7 @@
     },
     {
       "address": 3511424,
-      "name": "FUN_00359480",
+      "name": "beMatCtrlInfoWork_Create",
       "size": 52,
       "source": "src/game/bec/BecLibrary.cpp",
       "direct": [
@@ -18372,7 +18372,7 @@
     },
     {
       "address": 3511872,
-      "name": "FUN_00359640",
+      "name": "beMatCtrlInfoWork_EnsureRegistered",
       "size": 32,
       "source": "src/game/bec/BecLibrary.cpp",
       "direct": [
@@ -18423,7 +18423,7 @@
     },
     {
       "address": 3553584,
-      "name": "FUN_00363930",
+      "name": "beDemoManagerWork_EnsureRegistered",
       "size": 32,
       "source": "src/game/bec/BecLibrary.cpp",
       "direct": [
@@ -18459,7 +18459,7 @@
     },
     {
       "address": 3554656,
-      "name": "FUN_00363d60",
+      "name": "beDemoKeepMes_EnsureRegistered",
       "size": 32,
       "source": "src/game/bec/BecLibrary.cpp",
       "direct": [
@@ -18576,7 +18576,7 @@
     },
     {
       "address": 3583904,
-      "name": "FUN_0036afa0",
+      "name": "beBaseInfoDataList_EnsureRegistered",
       "size": 32,
       "source": "src/game/bec/BecLibrary.cpp",
       "direct": [
@@ -24023,7 +24023,7 @@
     },
     {
       "address": 3638288,
-      "name": "Gap__Core__igObject__vfunc_34",
+      "name": "beBaseInfoManager_OnMessage",
       "size": 8,
       "source": "src/game/beAction2.cpp",
       "direct": [],
@@ -24653,7 +24653,7 @@
     },
     {
       "address": 3715152,
-      "name": "beMatCtrl_RegisterReceiver",
+      "name": "beMatCtrl_OnAddRam",
       "size": 44,
       "source": "src/game/beMatCtrl.cpp",
       "direct": [
@@ -24683,9 +24683,9 @@
     },
     {
       "address": 3715568,
-      "name": "beMatCtrl_Update",
+      "name": "beMatCtrl_UpdateRam",
       "size": 3064,
-      "source": null,
+      "source": "src/game/beMatCtrl.cpp",
       "direct": [
         {
           "site": 3715692,
@@ -26251,7 +26251,7 @@
     },
     {
       "address": 3787632,
-      "name": "beSelectCtrl_EnsurePadManager",
+      "name": "beSelectCtrl_Prepare",
       "size": 64,
       "source": "src/game/beSelectCtrl.cpp",
       "direct": [
@@ -26266,7 +26266,7 @@
     },
     {
       "address": 3787712,
-      "name": "beSelectCtrl_RegisterReceiver",
+      "name": "beSelectCtrl_OnAddRam",
       "size": 36,
       "source": "src/game/beSelectCtrl.cpp",
       "direct": [
@@ -26281,7 +26281,7 @@
     },
     {
       "address": 3787760,
-      "name": "beSelectCtrl_Update",
+      "name": "beSelectCtrl_UpdateRam",
       "size": 2864,
       "source": "src/game/beSelectCtrl.cpp",
       "direct": [
@@ -26668,7 +26668,7 @@
     },
     {
       "address": 3790624,
-      "name": "beSelectCtrl_OnMessage",
+      "name": "beSelectCtrl_OnMessageText",
       "size": 1960,
       "source": "src/game/beSelectCtrl.cpp",
       "direct": [
@@ -27168,7 +27168,7 @@
     },
     {
       "address": 3878704,
-      "name": "FUN_003b2f30",
+      "name": "beNDMWWindow_igSmartPointer_beNDMWWindow_Destruct",
       "size": 128,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27189,7 +27189,7 @@
     },
     {
       "address": 3878832,
-      "name": "FUN_003b2fb0",
+      "name": "igSmartPointer_beNDMWWindowList_Destruct",
       "size": 128,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27231,7 +27231,7 @@
     },
     {
       "address": 3879616,
-      "name": "FUN_003b32c0",
+      "name": "beNDMWShopTitle01_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27267,7 +27267,7 @@
     },
     {
       "address": 3880064,
-      "name": "FUN_003b3480",
+      "name": "beNDMWShopTitle00_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27303,7 +27303,7 @@
     },
     {
       "address": 3881040,
-      "name": "FUN_003b3850",
+      "name": "beNDMWStatusTitle03_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27339,7 +27339,7 @@
     },
     {
       "address": 3881488,
-      "name": "FUN_003b3a10",
+      "name": "beNDMWStatusTitle02_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27375,7 +27375,7 @@
     },
     {
       "address": 3881936,
-      "name": "FUN_003b3bd0",
+      "name": "beNDMWStatusTitle01_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27411,7 +27411,7 @@
     },
     {
       "address": 3884320,
-      "name": "FUN_003b4520",
+      "name": "beNDMWShopSelect52_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27447,7 +27447,7 @@
     },
     {
       "address": 3885216,
-      "name": "FUN_003b48a0",
+      "name": "beNDMWShopSelect11_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27483,7 +27483,7 @@
     },
     {
       "address": 3886752,
-      "name": "FUN_003b4ea0",
+      "name": "beNDMWShopSelect01_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27519,7 +27519,7 @@
     },
     {
       "address": 3887216,
-      "name": "FUN_003b5070",
+      "name": "beNDMWShopSelect00_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27555,7 +27555,7 @@
     },
     {
       "address": 3887808,
-      "name": "FUN_003b52c0",
+      "name": "beNDMWStatusSelectE1_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27591,7 +27591,7 @@
     },
     {
       "address": 3891472,
-      "name": "FUN_003b6110",
+      "name": "beNDMWStatusInfoWork_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27684,7 +27684,7 @@
     },
     {
       "address": 3892464,
-      "name": "FUN_003b64f0",
+      "name": "beNDMWShopJunk_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27728,7 +27728,7 @@
     },
     {
       "address": 3893216,
-      "name": "FUN_003b67e0",
+      "name": "beNDMWShopDevice_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27764,7 +27764,7 @@
     },
     {
       "address": 3893856,
-      "name": "FUN_003b6a60",
+      "name": "beNDMWShopCtrlXdataChip_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27800,7 +27800,7 @@
     },
     {
       "address": 3894512,
-      "name": "FUN_003b6cf0",
+      "name": "beNDMWShopCtrlSales_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27836,7 +27836,7 @@
     },
     {
       "address": 3896432,
-      "name": "FUN_003b7470",
+      "name": "beNDMWShopCtrlSell_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27872,7 +27872,7 @@
     },
     {
       "address": 3896880,
-      "name": "FUN_003b7630",
+      "name": "beNDMWShopCtrlEditBit_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27908,7 +27908,7 @@
     },
     {
       "address": 3897504,
-      "name": "FUN_003b78a0",
+      "name": "beNDMWShopCtrlDigilabo_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27944,7 +27944,7 @@
     },
     {
       "address": 3899488,
-      "name": "FUN_003b8060",
+      "name": "beNDMWShopCtrlA0_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -27980,7 +27980,7 @@
     },
     {
       "address": 3900128,
-      "name": "FUN_003b82e0",
+      "name": "beNDMWShopCtrl50_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -28016,7 +28016,7 @@
     },
     {
       "address": 3900688,
-      "name": "FUN_003b8510",
+      "name": "beNDMWShopCtrl40_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -28052,7 +28052,7 @@
     },
     {
       "address": 3901248,
-      "name": "FUN_003b8740",
+      "name": "beNDMWShopCtrl30_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -28088,7 +28088,7 @@
     },
     {
       "address": 3902576,
-      "name": "FUN_003b8c70",
+      "name": "beNDMWShopCtrl10_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -28232,7 +28232,7 @@
     },
     {
       "address": 3911744,
-      "name": "FUN_003bb040",
+      "name": "beNDMWStatusCtrlD0_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -28268,7 +28268,7 @@
     },
     {
       "address": 3912416,
-      "name": "FUN_003bb2e0",
+      "name": "beNDMWStatusCtrl00_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -28319,7 +28319,7 @@
     },
     {
       "address": 3967168,
-      "name": "FUN_003c88c0",
+      "name": "beNDMWItemAbilityChip_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -28355,7 +28355,7 @@
     },
     {
       "address": 3967552,
-      "name": "FUN_003c8a40",
+      "name": "beNDMWItemYellowArmor_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -28391,7 +28391,7 @@
     },
     {
       "address": 3967952,
-      "name": "FUN_003c8bd0",
+      "name": "beNDMWItemBlueArmor_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -28427,7 +28427,7 @@
     },
     {
       "address": 3968352,
-      "name": "FUN_003c8d60",
+      "name": "beNDMWItemWeapon_EnsureRegistered",
       "size": 32,
       "source": "src/game/ndmw/NdmwLibrary.cpp",
       "direct": [
@@ -28442,7 +28442,7 @@
     },
     {
       "address": 4020464,
-      "name": "beNDMWStatus__ReleaseWindow",
+      "name": "beNDMWStatus_Prepare",
       "size": 92,
       "source": "src/game/beNDMWStatus.cpp",
       "direct": [
@@ -28457,7 +28457,7 @@
     },
     {
       "address": 4020576,
-      "name": "beNDMWStatus__RegisterReceiver",
+      "name": "beNDMWStatus_OnAddRam",
       "size": 72,
       "source": "src/game/beNDMWStatus.cpp",
       "direct": [
@@ -28472,7 +28472,7 @@
     },
     {
       "address": 4020656,
-      "name": "beNDMWStatus__Update",
+      "name": "beNDMWStatus_UpdateRam",
       "size": 1832,
       "source": "src/game/beNDMWStatus.cpp",
       "direct": [
@@ -28925,7 +28925,7 @@
     },
     {
       "address": 4022496,
-      "name": "beNDMWStatus__OnMessage",
+      "name": "beNDMWStatus_OnMessage",
       "size": 9820,
       "source": "src/game/beNDMWStatus.cpp",
       "direct": [
@@ -32749,7 +32749,7 @@
     },
     {
       "address": 4250336,
-      "name": "Gap__Bec__beNDMWListCtrl__vfunc_22",
+      "name": "beNDMWListCtrl_PresentPageArrows",
       "size": 260,
       "source": "src/game/beNDMWListCtrl.cpp",
       "direct": [
@@ -32776,7 +32776,7 @@
     },
     {
       "address": 4250608,
-      "name": "Gap__Bec__beNDMWListCtrl__vfunc_23",
+      "name": "beNDMWListCtrl_PrevPage",
       "size": 320,
       "source": "src/game/beNDMWListCtrl.cpp",
       "direct": [
@@ -32809,7 +32809,7 @@
     },
     {
       "address": 4250928,
-      "name": "Gap__Bec__beNDMWListCtrl__vfunc_24",
+      "name": "beNDMWListCtrl_NextPage",
       "size": 336,
       "source": "src/game/beNDMWListCtrl.cpp",
       "direct": [
@@ -33445,7 +33445,7 @@
     },
     {
       "address": 4342112,
-      "name": "Gap__Bec__beNDMWWindowTitle__vfunc_21",
+      "name": "beNDMWWindowTitle_Update",
       "size": 208,
       "source": "src/game/beNDMWWindowTitle.cpp",
       "direct": [

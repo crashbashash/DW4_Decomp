@@ -9,7 +9,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct igGeometry *igGeometry_Destroy(struct igGeometry *self, short deleteFlag);
 struct igMetaObject *igGeometry_GetPublishedMetaObject(void);
 
 #ifdef __cplusplus

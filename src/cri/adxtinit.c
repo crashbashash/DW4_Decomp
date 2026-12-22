@@ -15,6 +15,7 @@
 
 typedef struct AdxEnc AdxEnc;
 
+static char adxt_obj_tag[] = "MARK:adxt_obj";
 int adxt_init_cnt = 0;
 int adxt_init_reserved = 0; /* no function reads it */
 int adxt_svr_id = 0;
@@ -71,7 +72,7 @@ int adxt_exec_fssvr(void *arg) {
 
 void ADXT_Init(void)
 {
-    adxt_build_ref = "\nADXT/PS2EE Ver.9.31s281 Build:Oct  6 2004 11:47:30\n";
+    adxt_build_ref = "\nADXT/PS2EE Ver.9.31s281 Build:Oct  6 2004 11:47:30\n\0Append: GCC2096 SCE2810\n";
     if (adxt_init_cnt == 0) {
         ADXCRS_Init();
         ADXCRS_Lock();

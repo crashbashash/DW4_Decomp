@@ -1,7 +1,7 @@
 # Typed coverage
 
-**How much of the matched C speaks in recovered structs instead of offset casts**: the inward
-metric, next to matched bytes (outward) and identified data. Tool: `tools/typed_coverage.py`.
+**How much of the source speaks in recovered structs instead of offset casts**: the measure of the source's shape,
+next to the data numbers. Tool: `tools/typed_coverage.py`.
 The gate is `make typed-check` against the baseline `config/typed-coverage.json`.
 
 ## What is measured
@@ -15,9 +15,8 @@ Every field access in the matched C falls in one bucket:
 | on a synthetic layout | `struct G { char pad[36]; int f; }` | `synthetic` |
 | other member accesses | a member of a type the metadata does not know | `total` minus the three above |
 
-`typeable` is a separate figure: the raw casts that the receiver-class rule (see
-[Receiver class from the function name](#receiver-class-from-the-function-name)) could convert
-mechanically.
+`typeable` is a separate figure: the raw casts that the receiver's class ([below](#finding-an-objects-class)) could
+convert mechanically.
 
 The live numbers are not restated here. Read them from:
 
@@ -46,19 +45,16 @@ What the count means and does not mean:
 - **`((T *)base)->field` counts as recovered.** The access scanner has a `CAST_MEMBER_RE` for that
   form, which is how the typing passes spell an access whose class came from reflection rather
   than a declaration.
-- **Matched source written against the reflected structs adds recovered accesses without a typing
-  pass**; the [title menu controller](title-menu-controller.md) is such source.
 
 ## Why it matters
 
-m2c's output reproduces retail instruction-for-instruction while writing every field as a cast:
+Source can reproduce retail while writing every field as a cast:
 
 ```c
 return *(int *)((char *)(*(int *)((char *)(arg0) + 52)) + 8);   /* matches retail exactly */
 ```
 
-That satisfies the matching oracle and is useless to another compiler: it encodes 4-byte pointers and
-hand-computed offsets. Typing is measured as **neutral for matching**.
+That encodes four-byte pointers and offsets computed by hand, so no other compiler can use it and no reader can follow it.
 
 ## The gate
 
@@ -70,10 +66,8 @@ Two things are recorded and one is gated:
 | `make typed` / `make typed-check` | report it / fail if this run differs from the baseline |
 | CI (`.github/workflows/progress.yml`) | runs `--check` on every push to main |
 
-**The gate is on the count of recovered accesses, never on the percentage**, and that distinction is
-the whole design. The m2c loop keeps adding matched C, and every new function arrives with offset
-casts, so the *ratio* can fall while the count only grows. A percentage gate would fail on progress,
-which trains you to ignore it. The count is monotonic in a way the ratio is not.
+**The gate is on the count of recovered accesses, never on the percentage**: the ratio moves with how expressions are spelled, while
+the count only falls when typing is lost.
 
 A *gain* fails the check too, until the baseline is re-recorded:
 
@@ -167,18 +161,8 @@ field accesses the C form spelled on `self->_field`:
   destroys each holder member: the destructor's `this != 0` test on the member's address, then its release. The
   bases' destructors are inlined up to one src defines.
 
-Measured this way, the root and renderer conversions (a6f2edc32 to 5f9e3e300) take the count from 33,817 to
-33,820. The first igObject batch (35468f0fe) lowered the count by 2 before the reference and constructor rules;
-with them the tree counts 33,832 (the 3 vtable stores of igObject's constructors, `other._refCount`, and 7
-reference reads elsewhere: 33,821 before). The metafield batch of f2701794d (igEnumArray, igRawRefArray,
-igObjectRef, igMemoryRef) lowered the count by 2 (33,784 to 33,782) before the holder rules and in-class splitting.
-With them its parent counts 33,991 and it counts 34,007. igMemoryRefMetaField's own functions count 129 in the
-free form and 135 as members: its constructors 31 (vtable, the two holders, the defaults), the implicit
-destructor 12 (three vtable stores; `_poolName`, `_memTypeRef` and the inherited `_fieldName` each tested and
-released; the three reference-count accesses of `_memTypeRef`'s release), `setPool` 2. Per class,
-igMemoryRefMetaField is 3 lower, and igRawRefArrayMetaField and igObjectRefMetaField are lower too, because the
-converted `arkRegisterMetaValidate` releases its descriptor through a `::igObject *` local: those reference counts
-are igObject's now (igObject +14).
+So converting a class to members does not lower the count. A single class can still go down where its code releases a reference through a
+local of another type: those accesses are then counted for that type.
 
 ### Sizing fields by their MetaField kind and the registered instance size
 
@@ -249,85 +233,29 @@ type:
 These spellings do not change the recovered-access count: the units spell the accesses as members
 either way.
 
-## Typing passes
+## Finding an object's class
 
-Each pass is a script with rules that stop it from inventing a type. Every pass is verified, not
-assumed: `make check` must show 0 mismatching and `make link` must be **BYTE-IDENTICAL**;
-typing that changes codegen is a bug, and the build is the test that says so. After a pass that
-adds coverage, the baseline is re-recorded with `make typed-baseline`.
+A type goes into the source only with evidence for the object's class, and after it `make check` and `make link` must still pass: typing that
+changes code generation is a mistake in the type or a spelling the unit needs. `scripts/retype_*.py` applied the mechanical rules below and still
+work on source written with offsets.
 
-Typed files begin with `#include "dw4/support/reflected.h"`. `tools/units.py`'s `definitions()` resets the
-statement start at a top-level preprocessor line, so a leading `#include` is not taken as part of
-the next function's signature (which would skip that function in `extract` and in the `cover`
-count for any unit whose first function has no forward declaration).
+- **The function's name gives the receiver.** The first argument of `<Class>_<Method>` is that class. A cast becomes a member only when its width
+  equals the field's. A temporary usually holds another object: in a field set-up function it is the field object, not the class the function is
+  named for. (`scripts/retype_receiver_class.py`)
+- **A class handle holds a metaobject.** The global a lazy accessor reads is an `igMetaObject *`, and `& 4` at +36 is `_validity`
+  (`scripts/retype_metaobject_idiom.py`).
+- **Neighbours give the class.** MWCC emits a file's functions contiguously, so a function between two members of one class belongs to it. That gives
+  the class, not the role: a name needs its own evidence. (`scripts/retype_block_receiver.py`)
+- **A vtable without RTTI gets its class from `<Class>_GetVTable`** (`scripts/seed_names_getvtable_slots.py`, which writes
+  `data/vtables-getvtable.json`); all of those are engine classes, as every `be*` class carries RTTI.
+- **A typed caller or callee** settles an argument, and the reference-field targets of the game layer are listed in
+  [the typed game layer](typed-game-layer.md).
+- **A live instance.** Every engine object's first word is its class's vtable, so a RAM scan finds objects by class; reading them at the reflected
+  offsets confirms a layout. It needs an emulator, so it is evidence for a name or a cast, not a check. 171 of the 478 RTTI classes are
+  instantiated in a loaded stage.
 
-### Synthetic layouts from automatch
-
-`tools/automatch.py` emits a layout with no meaning, in 550 files, all identical:
-
-```c
-struct G { char pad[36]; int f; };
-extern struct G *DAT_0055ebc0[4];
-struct G *g = DAT_0055ebc0[0];
-if (!g || !(t = g->f & 4)) FUN_XXXXXXXX();
-return DAT_0055ebc0[0];
-```
-
-Every fact needed to say that meaningfully is recovered: the global is a **reflection class
-handle**, so what it holds is an **`igMetaObject *`** (the invariant the object-model work
-established), reflection names the field at +36 **`_validity`**, and this accessor is the lazy
-get-or-register path (`if (!*handle || flags & 4 == 0) register();`), so `_validity & 4`
-is read, not guessed.
-
-`scripts/retype_metaobject_idiom.py` rewrites those 550 files (and only files whose shape is exactly
-that one, with the field used only through that pointer, with a real class handle, and with a
-reflected field of the same width at that offset):
-
-```c
-#include "dw4/support/reflected.h"
-extern igMetaObject *DAT_005610e0[4];
-igMetaObject *g = DAT_005610e0[0];
-if (!g || !(t = g->_validity & 4)) FUN_XXXXXXXX();
-return DAT_005610e0[0];
-```
-
-### Receiver class from the function name
-
-`scripts/retype_receiver_class.py` is the general form of the pass above: a matched function named
-`<Class>_<Method>` (or a sanitised `Gap__Bec__<Class>__vfunc_N` / `thunk_...`) has the class in its
-name, so its first argument *is* that class and its offset casts can become member accesses:
-
-```c
-/* before */  int igMetaField_Method(void *arg0) {
-                  return -(*(unsigned char *)((char *)(arg0) + 38) == 0);
-              }
-/* after  */  #include "dw4/support/reflected.h"
-              int igMetaField_Method(igMetaField *arg0) {
-                  return -(arg0->_persistent == 0);
-              }
-```
-
-Three rules keep it from inventing anything, and everything skipped is counted and reported:
-
-* the receiver class is taken from the **function's name**, never inferred from the body;
-* the field comes from the reflection metadata and its **width must equal the cast's width**: a
-  `char` field written through a 4-byte cast is left raw, because rewriting it changes codegen and
-  `make check` would (correctly) fail. This is why the converter reads the *generated* header rather
-  than the MetaField→C map: `igMemoryRefMetaField._releaseOnCopy` is a `bool` (1 byte) and the code
-  does a byte store, which the map alone would have called `int`;
-* only the receiver (`arg0`/`this`) is usable as a base; **a temporary generally holds a different
-  object.** An `_InitFields` body's `temp_s2` is the *field* object returned by
-  the field getter, not the class the function is named for; using the function-name class
-  there would produce wrong member names that happen to compile.
-
-`--class-regex` scopes a pass to matching class names: `--class-regex be`
-restricts a pass to the **game** classes. The names it produces are real, not placeholders:
-a `beNDMWItemWeapon` virtual function unpacks to `arg0->_recNo` / `_isEquip` / `_kindNo` /
-`_pocket` / `_revision`, and a `beCameraMode` virtual function reads `arg0->_model`.
-
-Measured yield of the rule: 46 accesses across 31 files for the `<Class>_<Method>` names, and 119
-accesses in 27 files (+41 in the metric) for `--class-regex be` with the RTTI-less vtable names
-below in place. What the rule can still convert is the `typeable` figure.
+Offsets alone are weak evidence: thousands of classes have a field at +8, +16 or +20, and a layout that fits is a hypothesis until something else
+names the class.
 
 ### The signature table and the `_InitFields` family
 
@@ -388,8 +316,6 @@ The rules of this pass:
 - **Byte-wide fields depend on the `SCALAR` size rule.** With scalars sized by the metadata, the
   1-byte stores type as members (93 accesses across 63 files that an `int`-sized bool blocks).
 
-The direct `+52`/`+56` rewrites alone are 717 accesses across 310 files.
-
 `python3 scripts/retype_initfields.py --check` is the source initializer audit: it re-derives every
 emitted member from the mapping and fails if one disagrees, which matters because a wrong `k` would
 put a wrong struct name in the C and still compile. A descriptor's uses are bounded by reassignment
@@ -397,74 +323,6 @@ of the temporary: a reused local is checked only against the descriptor currentl
 (checking it against every descriptor ever assigned produces 46 false mismatches). The audit checks 2,039 accesses
 consistently with registration order. `python3 testing/test_retype_initfields.py` covers valid
 reuse, unrelated reassignment, and real type errors both before and after reuse.
-
-### RTTI-less vtables
-
-`scripts/seed_names_getvtable_slots.py` resolves the class of every vtable from the class's own
-`<Class>_GetVTable` function, taking the map from the 478 RTTI vtables to
-**958 / 980 classes**, and names the **1,177** unmatched unique slots of the 499 non-RTTI vtables
-(`config/SLUS-20836/names/GetVTableSlots.tsv`). All of them are `ig*` engine classes (the game's `be*`
-classes all carry RTTI), so this is engine naming, not game typing. The
-same generator emits `data/vtables-getvtable.json` (vtable → class + slots). The names feed
-the receiver rule above.
-
-### The 316-file typing pass
-
-The pass replaces raw offsets and private layouts in 316 existing source files with fields
-from `include/dw4/support/reflected.h`. It claims no new function and no matched code byte.
-
-The edits cover engine receiver fields, object headers, retained list storage, matrix translation
-arrays and field-descriptor initialization. References in the authoritative structs remain four-byte
-integers. Typed views retain the original access widths, signed extensions, volatile reads and
-compiler-specific virtual-call scaffolding where byte matching requires them.
-
-Class identity remains separate evidence: a byte match verifies code generation, so receiver
-interpretations that rest on layout alone are not confirmed class identities. In particular, two
-unchanged symbols are viewed through
-`beBaseInfoManager` and `igVertexArray1_1` layouts; their symbol/receiver ownership
-discrepancies remain unresolved. Followed-reference target classes likewise need separate class,
-reflection or ownership evidence. Matching alone proves none of these identities.
-
-Most of the pass's gain is outside the narrower [game-layer scope](typed-game-layer.md), which is
-measured separately (`make typed-scope`) and is above its 80 % stop condition. The pass is closed;
-it is not the start of another blanket typing sweep.
-
-Validation of a pass of this size: uncached verification of all edited source files, including owned
-emitted bodies, then complete `make check` and
-`make link`; also `make typed-check`, `make reflected-check`, `make hygiene` and
-`python3 tools/progress.py --check`. The fresh source check uses an isolated tree of the edited
-files with
-`python3 tools/check.py --no-cache --src <edited-source-tree> --flags="-O3 -Iinclude" --jobs 8`;
-compiler profiles and emitted-function ownership still come from the committed configuration. The
-source initializer audit is `python3 scripts/retype_initfields.py --check` (above).
-
-### Helper typing
-
-Thirty-odd `FUN_` helpers are typed by taking
-each receiver from evidence rather than from the offsets alone: a typed matched caller
-(`dw4/support/reflected.h` casts or prototypes), the matched dispatcher that passes the object, or an exact
-multi-field offset match against a reflected class. Practical findings, all verified with
-`tools/verify.py`:
-
-* **Spelling changes codegen.** Replacing a matched private list view (volatile `count`, pointer `data`) with the reflected `igObjectList` changes register
-  allocation in one sort; the matched list view stays and the items are typed. Removing a `me = (Class *)owner` copy changes another.
-* **Unreflected neighbours stay local.** The `igProperty` records, the property block of `beNDMWDegiData`, the sort key of the item subclasses and the
-  Lua stack of the Lua API dispatcher have no reflected class and keep small private views; they are recorded as unconfirmed, not invented.
-
-An exact offset-and-width scan of every private struct view in `src/unmatched` against
-`include/dw4/support/reflected.h` returns no further game-region match except one that agrees on widths
-only. These entries stay untyped for a recorded reason:
-
-| Functions | Why they stay |
-|---|---|
-| Lua API dispatcher | its views are the Lua 4.0 argument stack (24-byte value slots); no reflected class describes it |
-| Memory-context and meta-field copy functions | Alchemy memory and meta-field middleware, outside the game layer |
-| `beNDMWDegiData` property functions | typed up to the 2.6 KB property block of a `beNDMWDegiData`, which has no reflected class |
-| Users of `igProperty` records and string chunks | typed except for `igProperty` records and string-chunk headers, which are not reflected classes |
-| `beNDMWLoadIntf2NameSel` update | typed through `beNDMWLoadIntf2NameSel`; the per-cell save area after it is unreflected |
-| Item subclass users | typed except the item subclass fields (sort key at +20, a field at +16) whose class is not established |
-| Receiver without a reflected class or typed caller | the receiver class is not reflected or no typed caller names it; a one-field match is not evidence |
-| Unnamed or untyped callers | callers are unnamed or untyped, so the receiver would be a guess |
 
 ## Shared headers and the struct report
 
@@ -489,94 +347,23 @@ only. These entries stay untyped for a recorded reason:
   the retail code shows (`lw s5,8(s4); lw v1,12(s4)`, the in-capacity test, then
   `sw v1,8(s4)` for the increment and `lw a1,16(s4)` for the data) and the reflected `igIntList`.
 
-## Limits on recovering a receiver's class
+## What stays untyped
 
-Two routes for the game-side receiver queue are measured and are dry:
+| What | Why |
+|---|---|
+| Lua API dispatcher | its views are the Lua 4.0 argument stack (24-byte value slots); no reflected class describes it |
+| `beNDMWDegiData`'s property block, `igProperty` records, string-chunk headers | no reflected class; they keep small private views |
+| The save area behind `beNDMWLoadIntf2NameSel`'s fields | reflection does not list it |
+| Item subclass fields at +16 and the sort key at +20 | their class is not established |
+| The item cluster's record setters | the class is known, the role is not |
 
-- Attributing a receiver class from the offsets it accesses against `reflection.json` is too weak:
-  **0** of 78 unmatched game functions with `argN` casts has a unique matching class (thousands of
-  classes share a field at +8/+16/+20).
-- Adjacency to the same class's RTTI `vfunc_*` on both sides **does** recover the class, because
-  MWCC emits a translation unit's functions contiguously. `scripts/retype_block_receiver.py` types
-  an unnamed `FUN_*` that sits between two `<Class>__vfunc_N` symbols, and leaves it alone unless
-  every `arg0`/`this` offset cast lands on a reflected field of that class with matching width;
-  `--game-only` limits it to the module map's `0x334000..0x460000`. For example, a function
-  between two `beNDMWItemWeapon` virtual functions resolves to
-  `beNDMWItemWeapon._kindNo/_recNo/_isEquip/_pocket/_revision`. Field names beginning `_pad` are not
-  all padding: `_padManager` and `_padList` are real object references. Adjacency does not give the
-  **role**, and a name whose only justification is an inferred role is a hypothesis, not
-  an overlay line. So the item cluster's per-class record setters (six
-  functions, each writing a distinct `_kindNo` 0..5) are typeable but stay unnamed until a role
-  source appears.
+`beBaseInfoManager` and `igVertexArray1_1` each type one receiver from layout alone; whether those symbols belong to the classes is open.
 
-## Scheduling
-
-Typing is sequenced **byte-first**: standalone passes whose only result is a higher typed coverage
-number are deferred behind matching work, with a reassessment point at **20–25 %** verified matched
-code bytes (`code_bytes` in `docs/progress.json`). This is a sequencing decision, not permission to
-accumulate known wrong types or to discard the recovered model:
-
-- apply a type when it unlocks exact code generation, establishes an ABI or signature, identifies a
-  receiver or module, completes the module currently being recovered, or directly serves current
-  mod work;
-- keep the recovered-access count monotonic with `make typed-check`; the percentage may fall as the
-  matching loop adds raw C;
-- type a completed module while its evidence and calling relationships are still fresh, rather than
-  postponing the entire typing backlog until the executable is nearly matched;
-- use **code bytes**, not function count, to decide when the phase has reached its reassessment
-  point.
-
-## Raising it further
-
-In order of yield:
-
-1. **The remaining mass is object *identity*, not signatures.** In the measurement that set this
-   order, of 2,826 raw casts **2,621 are in unnamed `FUN_*` units**, and of the 1,830 that apply
-   the offset to `arg0`, **1,777 are in functions whose name-implied class is not a reflected class
-   at all**. Only ~40 are call results any signature could type. So the levers are **naming** (each
-   name whose class is recovered converts that function's accesses at once) and the **live
-   identity** route below. `config/SLUS-20836/signatures.tsv` should still grow (it is seeded with
-   the object model only, and passes read it), but it is not the biggest lever.
-2. **Name receivers** (the naming loop): each name converts that function's accesses from *not
-   typeable* to typeable.
-3. **Object identity from a live instance**: the one route that supplies *identity*
-   without naming the receiver first. Every engine object's `+0` word is its class's vtable, and the
-   478 vtables are decoded, so scanning RAM for vtable words enumerates live objects by class
-   and reading them at their reflection offsets gives named, typed fields (verified field-perfect on
-   `beGeneraterData`, and cross-validated against the stat table). That is a source of types
-   that does not depend on the naming loop, though it needs the emulator and so cannot run in CI: it
-   is evidence for a name or a cast, like any other live measurement.
-   It also bounds the work: only **171 of 478** classes are instantiated in a loaded stage, so a
-   batch can be scoped to what the game actually builds.
-
-## Open items
-
-- The kinds of function in the table under
-  [Helper typing](#helper-typing) stay partly or wholly untyped
-  until their receiver or neighbouring record has a reflected class or a typed caller.
-- The symbol/receiver ownership discrepancies of the symbols viewed through `beBaseInfoManager` and
-  `igVertexArray1_1` layouts, and the receiver interpretations resting on layout alone, are
-  unresolved.
-- The item cluster's per-class record setters have a class but
-  no role source, so they are unnamed.
-- `config/SLUS-20836/signatures.tsv` is seeded with the object model only.
+A type can change code generation: replacing a list view whose count is `volatile` with `igObjectList` moves registers in one sort, and removing a
+`me = (Class *)owner` copy changes another function. The view stays there.
 
 ## What didn't work
 
-These mechanical routes to more typed accesses are measured and dry, so do not retry them. What
-remains is naming `FUN_*` bodies by hand, after which the receiver rule types them.
-
-- **Vtable membership.** Only 28 distinct `FUN_*` symbols appear in the 478 vtables, their owners are
-  ambiguous shared defaults, and no decompiled `FUN_*` unit is a vtable slot.
-- **Call-site propagation.** Looking for an argument of known class at each `FUN_*` call gives 0
-  votes, because callers' locals are untyped m2c temporaries.
-- **Object-ref chains.** A (class, field) -> referenced-class map built from the `_InitFields`
-  `_metaObject` assignments has 485 pairs but types only 2 accesses, because the functions that walk
-  object graphs are the unnamed `FUN_*` units.
-- **Assert and log strings.** The `Class::method` strings are used up, leaving only 2 unnamed
-  functions, one a deliberately declined twin of the IGB file reader.
-- **Other data.** The unapplied `register_site`/`post_init` sites in `data/reflection.json` (the 52
-  non-function-start `post_init` addresses are leaf fragments in unclaimed gaps), the signature field
-  of `data/functions.json` (1 of 15,974 functions) and `ctor_table` are all empty of new types.
-- **Live vtable scan.** It gives runtime objects' classes, not a static function's `arg0`; that needs
-  a trace.
+- **Vtable membership**, **call-site propagation** and **reference chains** through the reflected fields give almost no class that the rules above miss.
+- **Assert and log strings** hold few `Class::method` names, and those are used.
+- **`data/functions.json`** has signatures for one function in 15,974.

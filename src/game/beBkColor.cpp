@@ -2,7 +2,6 @@
 #include "dw4/game/beBkColor.h"
 #include "dw4/game/beBkColorInfo.h"
 
-extern "C" igMetaObject *beBkColor_GetMeta(void);
 
 
 namespace Gap {
@@ -29,9 +28,3 @@ void beBkColor::updateRam(beBaseInfoRam *ram) {
 }
 }
 }
-
-igMetaObject *beBkColor_GetMeta(void)
-{
-    return Gap::Bec::beBkColor::getClassMeta();
-}
-

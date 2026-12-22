@@ -56,7 +56,7 @@ registered per channel (`p2Vif0DmaHandler`, `p2Vif1DmaHandler`, `p2GifDmaHandler
 * **Waiting.** Callers keep the sequence of the packet that carries their data (a vertex array keeps it in
   `_lSequence`, from `p2GetVif1WaitSequence`) and later call `p2WaitDmaSequence(channel, sequence)`, which
   submits the current VIF1 packet and sleeps on a semaphore until the channel's completed sequence
-  reaches it, adding the time slept to `p2DmaWaitTime`, which the statistics getter reports.
+  reaches it, adding the time slept to `p2WaitTimes[P2_WAIT_DMA]`, which the statistics getter reports.
 * **Free packets and statistics.** A submit that leaves fewer than two free packets grows the ring;
   when it still cannot, it sets `p2DmaWaitingForPacket[ch]` and sleeps on `p2DmaFreePacketSema[ch]`,
   which `p2CompleteDmaPacket` signals. Each VIF1 and GIF submit counts in `p2StatVif1DmaCount` /
@@ -85,29 +85,28 @@ interrupt context it also clears `p2StoreImagePending` and the packet's flag.
 
 ### The linked-in microcode is what runs
 
-Nothing in the code references the microcode image at `0x467178`, and a
-running game settles it. **PINE cannot read VU memory** (`0x11000000` is outside EE main RAM and
+The VU1 programs lie in the executable as one image, `p2VuMicrocode`, from `0x467180` to `0x481c00`; its programs, the
+VU1 data memory they work on and the program list are in [`vu1-microcode.md`](vu1-microcode.md). `p2InitVuPrograms` passes
+its address to the symbol lookup, so each entry of `p2VuPrograms` holds the address of its program's code there.
+`p2LoadVuProgram` sends that code from where it stands, in pieces of up to 256 pairs, to the next free address of VU1's
+micro memory. Programs marked resident are loaded while the list is read. The 16 KiB of micro memory hold a part of the
+109,184 bytes at a time, and the memory works as a cache of programs.
+
+A running game confirms it. **PINE cannot read VU memory** (`0x11000000` is outside EE main RAM and
 reads back as zeros), but a **PCSX2 savestate carries `vu1MicroMem.bin`, the 16 KiB VU1 micro
 memory**, so `scripts/p2s_ram.py` gives it without the emulator running:
 
-* a word unique in the whole 109,184-byte image (`0x10af05ed`, blob offset 16) occurs **exactly once
-  in 32 MiB of live EE RAM**, at its linked address, so there is **no heap copy**, and an upload
-  must read the image *in place* from rodata;
-* **80.7 % of the resident instruction pairs are in the blob** (1,635 of 2,026), and 42.4 % of the
-  blob's pairs are resident: the resident code **is** this microcode, not a different build;
-* and the mapping is **not identity**: VU1 offset `0` holds image offset **24**, while a second
-  resident window maps image offset ~`0x11ac0` to VU1 ~`0x5a8` (a per-program delta). So the engine
-  copies each program to a **VU1 address of its choosing**: a program cache, which is what VU1's
-  16 KiB against a 109 KB image forces, and the reason the symbol table exists at all.
+* a word unique in the image (`0x10af05ed`, at offset 8) occurs **exactly once in 32 MiB of live EE RAM**, at its linked
+  address, so there is **no heap copy**;
+* **80.7 % of the resident instruction pairs are in the image** (1,635 of 2,026), and 42.4 % of the
+  image's pairs are resident: the resident code **is** this microcode, not a different build;
+* VU1 address 0 holds image offset 16, which is `EXECUTE_PATH`, the first program of the list and a resident one. The 16
+  bytes ahead of it are the image's start marker, which belongs to no program. Part of `CLIP_SHARED` is resident at an
+  address of its own.
 
-The 24-byte shift at the start is consistent with `0x467178` being 8 mod 16 and the transfer needing
-16-byte alignment. Read this as the explanation of the delta, not as a proven step.
-
-The microcode does not locate itself. No word in the image holds the address `0x467178` or the constant
-109184, so the upload does not build the address inline. `B`/`BAL` targets inside the microcode do not
-land on the `vu1_entry_*` offsets (0-5 % over 252 branches, against about 2.7 % by chance), so the 237
-programs are not entered by branches from inside the image: the EE sets the VU1 program counter. Ghidra
-offers no help here, as the extension provides only `r5900:LE:32:default` and no VU language.
+The EE starts a program through the VIF (`MSCAL`), and each program jumps to the next through the function table in VU1
+data memory. No program branches into another. Ghidra offers no help here, as the extension provides only
+`r5900:LE:32:default` and no VU language.
 
 ## The rest of the layer names itself
 
@@ -237,25 +236,25 @@ build declares but never writes:
 
 | global | statistic |
 | --- | --- |
-| `p2StatVif1InterruptCount` (`0x5690ac`), `p2StatGifInterruptCount` (`0x5690b0`) | `VIF1_INT_COUNT`, `GIF_INT_COUNT` |
+| `p2StatDmaInterruptCount` (`0x5690a8`), the VIF1 and GIF entries | `VIF1_INT_COUNT`, `GIF_INT_COUNT` |
 | `p2StatVif1DmaQuadwords` (`0x569158`), `p2StatGifDmaQuadwords` (`0x569178`) | `DMA_VU1_SIZE`, `DMA_GIF_SIZE` (reported times 16, in bytes) |
 | `p2StatTextureMemoryUsed` (`0x56c070`) | `TEXMEM_SIZE`; `TEXMEMFREE_SIZE` is the space above the texture base less it |
 
-`p2GetStatistics` copies the wait timers into statistics slots 39 to 46 in their `.bss` order:
+`p2GetStatistics` copies the wait timers, `p2WaitTimes` (`0x56c150`), into statistics slots 39 to 46 in order:
 
-| slot | global | in `WAIT_TIME` |
+| slot | entry | in `WAIT_TIME` |
 | --- | --- | --- |
-| 39, 40, 41 | `p2UnusedWaitTime0`, `p2UnusedWaitTime1`, `p2UnusedWaitTime2` (`0x56c150`-`0x56c158`) | yes |
-| 42 | `p2DmaWaitTime` | yes |
-| 43 | `p2SwapWaitTime` | no: it is `REMAIN_TIME`, the frame's time left over while the swap waits |
-| 44 | `p2FinishWaitTime` | yes |
-| 45 | `p2UnusedWaitTime3` (`0x56c168`) | yes |
-| 46 | `p2SleepTime` | yes |
+| 39, 40, 41 | `P2_WAIT_UNUSED_0`, `P2_WAIT_UNUSED_1`, `P2_WAIT_UNUSED_2` | yes |
+| 42 | `P2_WAIT_DMA` | yes |
+| 43 | `P2_WAIT_SWAP` | no: it is `REMAIN_TIME`, the frame's time left over while the swap waits |
+| 44 | `P2_WAIT_FINISH` | yes |
+| 45 | `P2_WAIT_UNUSED_3` | yes |
+| 46 | `P2_WAIT_SLEEP` | yes |
 
-The four `p2UnusedWaitTime` words are wait-time accumulators nothing fills. No instruction stores to them,
+The four `P2_WAIT_UNUSED` words of the statistics are wait-time accumulators nothing fills. No instruction stores to them,
 directly, through a base address or through a data pointer, in the USA, European or Japanese PS2 build (each reads
 them only in `p2GetStatistics`), and every timed wait the back end has (`p2ReadClock` around a wait) already feeds
-one of the named words. The enumeration names only the sum, and neither the GameCube getter (it answers 0-8, 58-59
+one of the named ones. The enumeration names only the sum, and neither the GameCube getter (it answers 0-8, 58-59
 and 187-192) nor the Xbox one answers these ids, so which wait each was meant to time is not recoverable. The
 capture report (`0x178970`) prints none of them.
 
@@ -360,8 +359,8 @@ predicate 7, DMA completion 8, finish 9, texture 10, state cache 11, multipass 1
 **Timer.** Timer 1 counts at BUSCLK/16, and its overflow interrupt extends the count to the 64-bit
 clock (`p2ReadClock`). Timer 0 drives the alarms: `p2Sleep`/`p2SleepMilliseconds` queue an alarm
 whose delay counts from the alarm before it, and the timer 0 compare interrupt signals the alarms as
-their delays run out. Waiting code adds the clock time it spends blocked to `p2DmaWaitTime`,
-`p2SwapWaitTime`, `p2FinishWaitTime`, `p2SleepTime` and `p2Vu0LockWaitTime`.
+their delays run out. Waiting code adds the clock time it spends blocked to
+`p2WaitTimes`, one entry for each kind of wait.
 
 **VU0.** `p2LockVu0` (`0x20dfd0`) waits for the VU0 lock and records an owner tag. The
 `"p2lighting"` string that `p2lighting` passes it is that tag.
@@ -393,7 +392,8 @@ ADXPS2 (`src/cri/adxps2.c`) takes the same declaration from `include/dw4/support
 **Multipass.** With capability 23 on, each texture stage beyond the first draws as a pass of its
 own in GS context 2. `p2WritePassPacket` writes a pass's ALPHA/TEX0/TEX1 (from stage pass-1's
 register set) and a TEXFLUSH, and `p2GetPassMasks` gives the PRIM
-words of the two GIF tags a pass draws with.
+words of the two GIF tags a pass draws with. The game never turns the capability on: no scene file on the disc (USA) holds
+a shader or an attribute that does ([the program list](vu1-microcode.md#a-slip-in-the-program-list)).
 
 Open questions:
 
@@ -409,9 +409,8 @@ Open questions:
 
 At the seam, what the engine asks for and in what units:
 
-* the **unit of work is a 48-byte program record** addressed by an index, with a type at `+28` that
-  decides code vs data and a size at `+40`, so "which VU program runs" is a table index, and the
-  237 names in [`vu1-microcode.md`](vu1-microcode.md) are what those indices select;
+* the **unit of work is an entry of `p2VuPrograms`**, addressed by its index, so "which VU program runs" is a table index;
+  the 201 names of the program list in [`vu1-microcode.md`](vu1-microcode.md) are what those indices select;
 * **state reaches the VU1 as a transfer**, not as calls;
 * the layer's outside face is small and named: texture upload, GS readback, swap, and lighting.
 

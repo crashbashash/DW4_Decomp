@@ -1,53 +1,59 @@
-igMetaObject *g_beNDMWWindowList_metaObject;
+namespace Gap {
+namespace Bec {
+
+igMetaObject *beNDMWWindowList::_Meta;
+}
+}
 igMetaEnum *g_beNDMWWindowList_subWndMetaEnum;
 
-igMetaObject *beNDMWWindowList_GetOrCreateMetaObject(void) {
-    if (g_beNDMWWindowList_metaObject == 0) {
-        g_beNDMWWindowList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beNDMWWindowList_metaObject;
-}
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beNDMWWindowList_GetMetaObject(void) {
-    if (g_beNDMWWindowList_metaObject == 0 || !isValid(g_beNDMWWindowList_metaObject)) beNDMWWindowList_EnsureRegistered();
-    return g_beNDMWWindowList_metaObject;
-}
-
-int beNDMWWindowList_GetVTable(void) {
-    beNDMWWindowList obj;
-
-    igObject_InitHeader(&obj);
-    *(int **)&obj._vtable = &g_beNDMWWindowList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beNDMWWindowList_EnsureRegistered(void)
+igMetaObject *beNDMWWindowList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beNDMWWindowList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beNDMWWindowList_callbackList[] = { beNDMWWindow_EnsureRegistered, 0 };
+igMetaObject *beNDMWWindowList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWWindowList_Register(void) {
+void *beNDMWWindowList::retrieveVTablePointer()
+{
+    beNDMWWindowList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWWindowList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWWindowList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWWindow::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWWindowList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beNDMWWindowList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWWindowList",
-        0x14, /* instance size */
-        beNDMWWindowList_GetVTable,
+        sizeof(beNDMWWindowList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beNDMWWindowList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beNDMWWindowList_GetMetaObjectFunction(void)
-{
-    beNDMWWindowList_GetMetaObject();
+}
 }
 
 static const char *g_beNDMWWindowList_subWndNames[] = {

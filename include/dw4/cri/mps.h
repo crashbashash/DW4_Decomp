@@ -140,7 +140,7 @@ int MPS_GetPackHd(MpsHn *mps, MpsPackHd *out);
 int MPS_GetSysHdOfKind(MpsHn *mps, MpsSysHd *out, int kind);
 int MPS_GetSysHd(MpsHn *mps, MpsSysHd *out);
 int MPS_GetPesInf(MpsHn *mps, MpsPesInf *out);
-char *MPS_GetVersionStr(void);
+const char *MPS_GetVersionStr(void);
 int MPS_Init(int nhn, MpsWork *work);
 int mpslib_InitLibWork(int nhn, MpsWork *work);
 void MPS_Finish(void);

@@ -1,89 +1,72 @@
-igMetaObject *g_igPsx2IopRpcConnection_metaObject;
-igMetaField *g_igPsx2IopRpcConnection_sifDataMetaField;
-igMetaField *g_igPsx2IopRpcConnection_dataMemoryMetaField;
-igMetaField *g_igPsx2IopRpcConnection_semaMetaField;
+namespace Gap {
+namespace Core {
 
-igPsx2IopRpcConnectionView *igPsx2IopRpcConnection_Create(int pool) {
-    igPsx2IopRpcConnection_EnsureRegistered();
-    return (igPsx2IopRpcConnectionView *)igMetaObject_CreateInstance(g_igPsx2IopRpcConnection_metaObject, (igMemoryPoolView *)pool);
-}
+igMetaObject *igPsx2IopRpcConnection::_Meta;
+igMetaField *igPsx2IopRpcConnection::k_sifData;
+igMetaField *igPsx2IopRpcConnection::k_dataMemory;
+igMetaField *igPsx2IopRpcConnection::k_sema;
 
-igMetaObject *igPsx2IopRpcConnection_GetOrCreateMetaObject(void) {
-    if (g_igPsx2IopRpcConnection_metaObject == 0) {
-        g_igPsx2IopRpcConnection_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igPsx2IopRpcConnection_metaObject;
-}
-
-igMetaObject *igPsx2IopRpcConnection_GetMetaObject(void)
+igPsx2IopRpcConnection *igPsx2IopRpcConnection::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igPsx2IopRpcConnection_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igPsx2IopRpcConnection_EnsureRegistered();
-    return g_igPsx2IopRpcConnection_metaObject;
+    arkRegister();
+    return (igPsx2IopRpcConnection *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igPsx2IopRpcConnection_GetVTable(void) {
-    igPsx2IopRpcConnection connection;
-    igObject_InitHeader((igObject *)&connection);
-    connection._vtable = (int)&g_igPsx2IopRpcConnection_vtable[0];
-    return *(int *)((char *)&connection + g_objectSystem->vtableProbeOffset);
-}
-
-void igPsx2IopRpcConnection_EnsureRegistered(void)
+igMetaObject *igPsx2IopRpcConnection::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(igPsx2IopRpcConnection_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-CallbackArray *igPsx2IopRpcConnection_Register(void) {
+igMetaObject *igPsx2IopRpcConnection::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *igPsx2IopRpcConnection::retrieveVTablePointer()
+{
+    igPsx2IopRpcConnection temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igPsx2IopRpcConnection::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igPsx2IopRpcConnection::arkRegisterInternal()
+{
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igPsx2IopRpcConnection_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igPsx2IopRpcConnection_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPsx2IopRpcConnection",
-        0x14,
-        igPsx2IopRpcConnection_GetVTable,
-        igPsx2IopRpcConnection_InitFields,
+        sizeof(igPsx2IopRpcConnection),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
         0
     );
 }
 
-void igPsx2IopRpcConnection_GetMetaObjectFunction(void) {
-    igPsx2IopRpcConnection_GetMetaObject();
+void igPsx2IopRpcConnection::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igRawRefMetaField_Create, igRawRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_sifData", "_dataMemory", "_sema" };
+    static igMetaField **enumStorage[] = { &k_sifData, &k_dataMemory, &k_sema };
+    static int offsets[] = { 8, 12, 16 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igPsx2IopRpcConnection_ctorTable[] = {
-    (FieldFactory)igRawRefMetaField_Create,
-    (FieldFactory)igRawRefMetaField_Create,
-    (FieldFactory)igIntMetaField_Create,
-};
-static const char *g_igPsx2IopRpcConnection_fieldTable[] = {
-    "_sifData",
-    "_dataMemory",
-    "_sema",
-};
-static igMetaField **g_igPsx2IopRpcConnection_fieldDescriptors[] = {
-    &g_igPsx2IopRpcConnection_sifDataMetaField,
-    &g_igPsx2IopRpcConnection_dataMemoryMetaField,
-    &g_igPsx2IopRpcConnection_semaMetaField,
-};
-static int g_igPsx2IopRpcConnection_fieldOffsets[] = {
-    8,
-    12,
-    16,
-};
-
-void igPsx2IopRpcConnection_InitFields(void) {
-    int first;
-    void *meta;
-
-    meta = (void *)g_igPsx2IopRpcConnection_metaObject;
-    first = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igPsx2IopRpcConnection_ctorTable, 3);
-    igMetaObject_NameFields((igMetaObject *)meta, g_igPsx2IopRpcConnection_fieldTable, g_igPsx2IopRpcConnection_fieldDescriptors, g_igPsx2IopRpcConnection_fieldOffsets, first);
+}
 }
 

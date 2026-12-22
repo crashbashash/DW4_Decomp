@@ -128,21 +128,8 @@ typedef struct SndfStatus {
     char pad4620[52];
 } SndfStatus;
 
-extern int sndf_rpc_init_flag;
-extern int sndf_rpc_busy;
-extern int sndf_initialized;
-extern int sndf_started;
-extern int sndf_dma_channel;
 extern SndfContext *sndf_ctx;
 extern int sndf_pan_remap[180];  /* pan position remap of output mode 2 (the 0xA0002900 message) */
-extern int sndf_rpc_buf[64];
-extern SndfOutbox sndf_svr_sendbuf;
-extern int sndf_svr_busy;
-extern SndfMessage sndf_svr_recvbuf;
-extern struct _sif_client_data sndf_cmd_client;  /* the IOP's SNDF command server */
-extern struct _sif_client_data sndf_svr_client;  /* the IOP's SFSV server */
-extern SndfStatus sndf_status;
-extern SndfContext sndf_context;
 
 unsigned int sceSifQueryMaxFreeMemSize(void);
 int sndf_CallRpc(int cmd, int *args, int n, int size);

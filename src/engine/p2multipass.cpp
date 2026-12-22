@@ -42,9 +42,10 @@ p2VifCode p2ParticleRowCodes[2] = {
 };
 p2VifCode p2ParticleMscal = { 0, 0, P2_VIF_MSCAL };
 
+p2PassState p2CurrentPassState;
+int p2ExtraPassCount;
+Psx2ParticleFormat *p2CurrentParticleFormat;
 p2VifCode p2ParticleBlockNop;
-int p2TextureCombineMode[P2_PROGRAM_COUNT];
-int p2TextureFunction[P2_PROGRAM_COUNT];
 
 /* The low (0) or high (1) word of a 64-bit GS register image. */
 #define P2_GS_WORD(reg, half) (((unsigned int *)&(reg))[half])

@@ -59,15 +59,15 @@ void beNDMWStatusCtrlDisk_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWStatusCtrlDisk_Register);
 }
 
-static igMetaObjectCallback g_beNDMWStatusCtrlDisk_callbackList[] = { Gap::Core::igIntList::arkRegister, beNDMWItemBaseList_EnsureRegistered, beNDMWItemDisk_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWStatusCtrlDisk_callbackList[] = { Gap::Core::igIntList::arkRegister, Gap::Bec::beNDMWItemBaseList::arkRegister, Gap::Bec::beNDMWItemDisk::arkRegister, 0 };
 
 CallbackArray *beNDMWStatusCtrlDisk_Register(void) {
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWStatusCtrlDisk_metaObject,
-        beNDMWWindowCtrl_Register,
-        beNDMWWindowCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWWindowCtrl::getClassMeta,
         beNDMWStatusCtrlDisk_GetMetaObjectFunction,
         "beNDMWStatusCtrlDisk",
         0x6c, /* instance size */
@@ -130,10 +130,10 @@ void beNDMWStatusCtrlDisk_InitFields(void) {
     ((igObjectRefMetaField *)playerNoList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
     ((igRefMetaField *)playerNoList)->_construct = 1;
     diskList = (void *)(igMetaObject_GetFieldAt(meta, base + 3));
-    ((igObjectRefMetaField *)diskList)->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)diskList)->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
     ((igRefMetaField *)diskList)->_construct = 1;
     sendDisk = (void *)(igMetaObject_GetFieldAt(meta, base + 4));
-    ((igObjectRefMetaField *)sendDisk)->_metaObject = (int)beNDMWItemDisk_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)sendDisk)->_metaObject = (int)Gap::Bec::beNDMWItemDisk::getClassTypeLazy();
     igMetaObject_NameFields(meta, g_beNDMWStatusCtrlDisk_fieldTable, g_beNDMWStatusCtrlDisk_fieldHandles, g_beNDMWStatusCtrlDisk_fieldOffsets, base);
 }
 

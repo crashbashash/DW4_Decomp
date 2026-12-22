@@ -69,6 +69,12 @@ class Demangle(unittest.TestCase):
         self.assertEqual((d.namespaces, d.class_name), (("Gap", "Lua"), "igLuaGlue::Class"))
         self.assertEqual(d.params[:3], ("const char *", "const char *", "int (*)(lua_State *)"))
 
+    def test_class_in_gap(self):
+        d = dm.demangle("getTiles__Q23Gap11igMovieInfoFPQ23Gap11igMovieInfoRiRiRiRi")
+        self.assertEqual((d.namespaces, d.class_name, d.name), (("Gap",), "igMovieInfo", "getTiles"))
+        d = dm.demangle("libCore_arkRegister__Q23Gap4CoreFv")
+        self.assertEqual((d.namespaces, d.class_name, d.name), (("Gap", "Core"), None, "libCore_arkRegister"))
+
     def test_types(self):
         self.assertEqual(dm.demangle("luaL_findstring__FPCcPCPCc").params, ("const char *", "const char *const *"))
         self.assertEqual(dm.demangle("__ct__14LuaStartupHookFPFv_PQ43Gap3Lua9igLuaGlue5Classi").params,

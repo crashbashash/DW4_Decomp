@@ -93,22 +93,22 @@ def main(argv):
             sys.stderr.write(r.stdout + r.stderr)
             return 1
     fix_symtab_info(out)
-    if "-ffunction-sections" in flags:
-        separate_text_sections(out)
+    name_sections(out, "-ffunction-sections" in flags)
     return 0
 
 
-def separate_text_sections(path):
-    """Rename each `.text.<function>` to `.text`, keeping the sections apart.
+def name_sections(path, function_sections):
+    """Give each non-empty data section its `@<section>` symbol, and with `function_sections` rename each
+    `.text.<function>` to `.text`, keeping the sections apart.
 
     A whole-file unit's object carries one `.text` section per function, the shape MWCC writes and
     the shape tools/verify.py and tools/linkgen.py read; `-ffunction-sections` gives gcc's
-    `.text.<function>` names, and objcopy keeps same-named sections separate. Each non-empty data
-    section gets its `@<section>` symbol, a data-only file's (one without a function) too."""
+    `.text.<function>` names, and objcopy keeps same-named sections separate. A file with a single
+    function may compile without that flag: its data needs a name the link can rename all the same."""
     headers = subprocess.run(["mipsel-linux-gnu-objdump", "-h", path],
                              capture_output=True, text=True, check=True).stdout.split("\n")
     names = [f[1] for f in (line.split() for line in headers)
-             if len(f) > 1 and f[1].startswith(".text.")]
+             if function_sections and len(f) > 1 and f[1].startswith(".text.")]
     data = [f[1] for f in (line.split() for line in headers)
             if len(f) > 2 and f[1] in DATA_SECTIONS and int(f[2], 16)]
     if names or data:
@@ -130,7 +130,7 @@ def retarget_section_relocs(path):
     `ee-as` resolves a reference inside the object through the section symbol. With one section per
     function every code section symbol is now called `.text`, so a call names its target only by
     section index: the function symbol at offset zero names it again. A data section's references
-    go to the `@<section>` symbol separate_text_sections adds, a name the whole-file rows and the
+    go to the `@<section>` symbol name_sections adds, a name the whole-file rows and the
     link can rename (a section symbol cannot be). ELF32, little endian, REL relocations (the addend
     stays in the instruction): the 2.96 `ee-as` and both 2.9-ee assemblers write REL."""
     with open(path, "r+b") as fh:

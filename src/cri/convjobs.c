@@ -56,7 +56,6 @@ void ADXPD_GetDly(AdxPdObj *pd, unsigned short *dly1, unsigned short *dly2) {
 }
 
 void ADXPD_SetExtPrm(AdxPdObj *pd, short seed, short mul, short add) {
-    /* matching construct: variant search — stmt order [1, 2, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     pd->seed = seed;
     pd->mul = mul;
     pd->add = add;

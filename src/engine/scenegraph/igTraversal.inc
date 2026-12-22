@@ -49,8 +49,7 @@ int igTraversal::dispatch(igObject *node)
         int selected = _nodeSelectProc((::igTraversal *)this, (::igNode *)node);
         if (selected != 0) {
             if (selected == 2) {
-                igMetaObject *nodeMeta = Gap::Sg::igNode::getClassMeta(); /* matching construct: MWCC — igNode's meta is read before getMeta() */
-                if (node->getMeta() != nodeMeta) {
+                if (node->getMeta() != Gap::Sg::igNode::getClassMeta()) {
                     int result;
                     if (igTraversal_TraverseChildren(this, (igNode *)node) == 2) {
                         result = 2;

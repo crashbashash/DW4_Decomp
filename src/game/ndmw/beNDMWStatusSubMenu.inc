@@ -57,15 +57,15 @@ void beNDMWStatusSubMenu_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWStatusSubMenu_Register);
 }
 
-static igMetaObjectCallback g_beNDMWStatusSubMenu_callbackList[] = { beNDMWWindowCtrl_EnsureRegistered, Gap::Core::igIntList::arkRegister, 0 };
+static igMetaObjectCallback g_beNDMWStatusSubMenu_callbackList[] = { Gap::Bec::beNDMWWindowCtrl::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
 
 CallbackArray *beNDMWStatusSubMenu_Register(void) {
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWStatusSubMenu_metaObject,
-        beNDMWWindowCtrl_Register,
-        beNDMWWindowCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWWindowCtrl::getClassMeta,
         beNDMWStatusSubMenu_GetMetaObjectFunction,
         "beNDMWStatusSubMenu",
         0x68, /* instance size */
@@ -121,7 +121,7 @@ void beNDMWStatusSubMenu_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beNDMWStatusSubMenu_ctorTable, 5);
     deviceFolderList = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)deviceFolderList)->_metaObject = (int)beNDMWWindowCtrl_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)deviceFolderList)->_metaObject = (int)Gap::Bec::beNDMWWindowCtrl::getClassTypeLazy();
     playerNoList = (void *)(igMetaObject_GetFieldAt(meta, base + 3));
     ((igObjectRefMetaField *)playerNoList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
     ((igRefMetaField *)playerNoList)->_construct = 1;

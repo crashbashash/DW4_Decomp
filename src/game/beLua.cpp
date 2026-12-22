@@ -293,7 +293,7 @@ void beLua_Deactivate(beLua *self, int unusedArg)
 
 void beLua_Start(beLua *self) {
     igObject *luaState;
-    self->_system = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject));
+    self->_system = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beSystem::getClassMeta()));
     luaState = (igObject *)(self->_luaState);
     IG_OBJECT_RELEASE(luaState);
     self->_luaState = 0;

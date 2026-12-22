@@ -70,24 +70,8 @@ The two temporary-owner destructors (`38c390`, `38c410`) release the object at
 owner +0 using the low-23-bit reference rule; a positive signed 16-bit deletion
 flag additionally deletes owner storage. They return the original owner reference.
 
-The existing reset forwarder in [beMessenger.cpp](../../src/game/beMessenger.cpp)
-now explicitly receives and forwards its messenger argument. Its prior source
-omitted the argument despite the original call using incoming a0. The corrected
-signature preserves all 28 original bytes.
+The reset forwarder in [beMessenger.cpp](../../src/game/beMessenger.cpp) receives its messenger in `a0` and
+passes it on.
 
-## Verification and remaining work
-
-Run from the repository root:
-
-```sh
-make check
-make typed-check
-make link
-```
-
-Transitive constructor/destructor ownership and
-allocation failure policy remain open. Complete engine recovery is not
-established by this subgroup. Next work includes actual
-registry behaviour, lower services and concrete receivers.
 [Object creation](object-creation.md) covers the
 factory and shared reflection/construction/lifetime bodies.

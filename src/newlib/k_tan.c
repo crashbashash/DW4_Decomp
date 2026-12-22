@@ -2,6 +2,10 @@
 #include "dw4/newlib/newlib_math.h"
 #include <math.h>
 
+static const double
+    one = 1.00000000000000000000e+00,
+    pio4 = 7.85398163397448278999e-01,
+    pio4lo = 3.06161699786838301793e-17;
 static const double T[] = {
     3.33333333333334091986e-01,
     1.33333333333201242699e-01,
@@ -17,9 +21,6 @@ static const double T[] = {
     -1.85586374855275456654e-05,
     2.59073051863633712884e-05
 };
-#define one 1.00000000000000000000e+00
-#define pio4 7.85398163397448278999e-01
-#define pio4lo 3.06161699786838301793e-17
 
 double __kernel_tan(double x, double y, int iy)
 {

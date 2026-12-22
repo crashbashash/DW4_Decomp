@@ -12,10 +12,7 @@ extern "C" {
 void FloatingNumber_Spawn(int value, int style);
 void Lua_sd_OptionalArg(const char *args);
 void SYSsetGateStage(const char *stageName, int stageNo);
-struct be *be_CreateInstance(int allocator);
-void be_EnsureRegistered(void);
 
-extern struct igMetaObject *g_be_metaObject;
 
 /* The model the running MDL / BLT / BLP script is about, cached by beModelCtrl before it calls
  * the script, and the hitter of the bullet that struck it. */

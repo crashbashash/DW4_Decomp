@@ -242,7 +242,7 @@ def add(value, k):
 def trace(insns, image):
     """Run a straight-line function symbolically -> [event].
 
-    Values are tuples: ("k", n) a constant, ("sp", off) a stack address, ("g", va) the word loaded from
+    Values are tuples: ("k", n) a constant, ("k64", n) one built with a 64-bit shift, ("sp", off) a stack address, ("g", va) the word loaded from
     a global, ("ret", i) the result of call i, ("fld", base, off) a word loaded through a value,
     ("add", value, k), ("f", bits) a float constant, ("x",) anything else. Events are calls (target,
     the eight argument registers, the stack words), virtual calls through `jalr`, stores through a
@@ -268,7 +268,11 @@ def trace(insns, image):
             regs[ops[0]] = add(get(ops[1]), s16(ops[2]))
         elif mn == "ori":
             v = get(ops[1])
-            regs[ops[0]] = ("k", v[1] | int(ops[2], 0)) if v[0] == "k" else ("x",)
+            regs[ops[0]] = (v[0], v[1] | int(ops[2], 0)) if v[0] in ("k", "k64") else ("x",)
+        elif mn == "dsll":
+            # a 64-bit constant (4000000000LL: li, dsll, ori)
+            v = get(ops[1])
+            regs[ops[0]] = ("k64", v[1] << int(ops[2], 0)) if v[0] in ("k", "k64") else ("x",)
         elif mn == "li":
             regs[ops[0]] = ("k", int(ops[1], 0) & 0xFFFFFFFF)
         elif mn == "move":
@@ -1288,6 +1292,8 @@ class Writer:
             if "float" in ptype:
                 return float_literal(n)
             return str(signed)
+        if v[0] == "k64":
+            return "%dLL" % v[1]
         raise Unsupported("a value %r the generator has no template for" % (v,))
 
     # --- the other roles

@@ -15635,9 +15635,9 @@
     },
     {
       "address": 1621632,
-      "name": "FUN_0018be80",
+      "name": "igConvertStringToArray",
       "size": 1340,
-      "source": null,
+      "source": "src/engine/maths/MathsLibrary.cpp",
       "direct": [
         {
           "site": 1622460,
@@ -15678,7 +15678,7 @@
       "address": 1640688,
       "name": "igMatrix44f_Copy",
       "size": 188,
-      "source": null,
+      "source": "src/engine/maths/MathsLibrary.cpp",
       "direct": [],
       "indirect": []
     },
@@ -15737,7 +15737,7 @@
     },
     {
       "address": 1994032,
-      "name": "Vec3f_FromString",
+      "name": "igConvertString_Vec3f",
       "size": 80,
       "source": "src/engine/datapump/DataPumpLibrary.cpp",
       "direct": [
@@ -15760,7 +15760,7 @@
       "address": 2286656,
       "name": "__muldi3",
       "size": 116,
-      "source": null,
+      "source": "src/libgcc/libgcc2.c",
       "direct": [],
       "indirect": []
     },
@@ -16289,7 +16289,7 @@
       "address": 2345248,
       "name": "LuaType_ConstructFromCode",
       "size": 120,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2345316,
@@ -16304,7 +16304,7 @@
       "address": 2345376,
       "name": "LuaType_Construct",
       "size": 416,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2345620,
@@ -16337,7 +16337,7 @@
       "address": 2345792,
       "name": "LuaType_UpdateAccepted",
       "size": 448,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [],
       "indirect": []
     },
@@ -16345,7 +16345,7 @@
       "address": 2346240,
       "name": "LuaType_IsNumber",
       "size": 60,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [],
       "indirect": [
         {
@@ -16359,7 +16359,7 @@
       "address": 2347120,
       "name": "LuaType_PushString",
       "size": 52,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2347136,
@@ -16380,7 +16380,7 @@
       "address": 2351456,
       "name": "LuaFunction_Construct",
       "size": 420,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2351536,
@@ -16401,7 +16401,7 @@
       "address": 2356464,
       "name": "LuaClass_BindFunctions",
       "size": 428,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2356580,
@@ -16434,7 +16434,7 @@
       "address": 2364400,
       "name": "LuaClass_FindByName",
       "size": 352,
-      "source": "src/engine/lua/LuaBinding.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2364424,
@@ -16467,7 +16467,7 @@
       "address": 2379808,
       "name": "LuaFunctionTable_Insert",
       "size": 88,
-      "source": "src/engine/lua/LuaState.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2379820,
@@ -16488,7 +16488,7 @@
       "address": 2379904,
       "name": "LuaFunctionTable_Link",
       "size": 64,
-      "source": "src/engine/lua/LuaState.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [],
       "indirect": []
     },
@@ -16496,7 +16496,7 @@
       "address": 2379968,
       "name": "LuaFunctionTable_Resize",
       "size": 424,
-      "source": "src/engine/lua/LuaState.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2380020,
@@ -16547,7 +16547,7 @@
       "address": 2380496,
       "name": "LuaClassTable_Link",
       "size": 64,
-      "source": "src/engine/lua/LuaState.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [],
       "indirect": []
     },
@@ -16555,7 +16555,7 @@
       "address": 2380560,
       "name": "LuaClassTable_Resize",
       "size": 424,
-      "source": "src/engine/lua/LuaState.cpp",
+      "source": "src/engine/lua/igLuaGlue.cpp",
       "direct": [
         {
           "site": 2380612,
@@ -16606,7 +16606,7 @@
       "address": 2385824,
       "name": "LuaError",
       "size": 132,
-      "source": "src/engine/lua/LuaState.cpp",
+      "source": "src/engine/lua/igLuaState.cpp",
       "direct": [
         {
           "site": 2385908,
@@ -21240,7 +21240,7 @@
     },
     {
       "address": 3553584,
-      "name": "FUN_00363930",
+      "name": "beDemoManagerWork_EnsureRegistered",
       "size": 32,
       "source": "src/game/bec/BecLibrary.cpp",
       "direct": [
@@ -21276,7 +21276,7 @@
     },
     {
       "address": 3554656,
-      "name": "FUN_00363d60",
+      "name": "beDemoKeepMes_EnsureRegistered",
       "size": 32,
       "source": "src/game/bec/BecLibrary.cpp",
       "direct": [
@@ -21312,7 +21312,7 @@
     },
     {
       "address": 3583904,
-      "name": "FUN_0036afa0",
+      "name": "beBaseInfoDataList_EnsureRegistered",
       "size": 32,
       "source": "src/game/bec/BecLibrary.cpp",
       "direct": [

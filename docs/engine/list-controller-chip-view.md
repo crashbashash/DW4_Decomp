@@ -111,7 +111,4 @@ make link
 make typed-check
 ```
 
-Next: connect the item
-lookup chain to actual child/pricing/stat/XDATA outcomes, then close remaining
-selector/window/service boundaries. The [full hub goal](../systems/hub-recovery.md)
-remains unfinished.
+The services that use them are listed in [the hub](../systems/hub-recovery.md).

@@ -3,7 +3,6 @@
 # Functions around VU0 blocks: the Maths ones as the Alchemy 5.0 kit's igMatrix44f.h and igQuaternionf.h name
 # them, the graph and lighting ones from what they do. Evidence in docs/engine/source-approvals.md.
 # <va>	<name>	<module>
-0x00190470	igMatrix44f_MultiplyAligned	engine
 0x00192360	igMatrix44f_TransformVectors	engine
 0x00192430	igMatrix44f_TransformPoints	engine
 0x001be190	igCompiledGraph_Update	engine

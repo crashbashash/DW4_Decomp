@@ -459,7 +459,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     reads apart, as for the `const` reference getter below.
   - *Spelling:* a vector member taking the factor by reference,
     `void scale(const float &s) { (*this)[0] *= s; (*this)[1] *= s; (*this)[2] *= s; }`, called `eye.scale(size)`.
-  - *Unit:* `src/engine/igViewManager.cpp` (0x4643a0, 0x464760, 0x4648b0).
+  - *Unit:* `src/engine/viewer/igViewManager.cpp` (0x4643a0, 0x464760, 0x4648b0).
 - **A release written through the field rereads it.** A macro that names `file->_media` at each use reloads the
   field after the count store; retail's single read comes from the form that takes one local copy
   (`RELEASE_REF`). *Unit:* `src/engine/core/CoreLibrary.cpp` (0x2ebde0).
@@ -552,7 +552,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
 - **A `const` reference getter reloads.** `const int &getCount() const { return _count; }` loads through the
   returned reference, so a later `_count + 1` reads memory again, and the value lands in the caller's declared
   variable with its early id. It replaced a `volatile` count. The getter is `igTDataList<T>::getCount` in
-  `include/dw4/core/igTDataList.h`. *Units:* `src/game/beNodeAnim_Traverse.cpp`,
+  `include/dw4/core/igTDataList.h`. *Units:* `src/game/bePadData.cpp`,
   `src/engine/scenegraph/SceneGraphLibrary.cpp`.
 - **A constant compared, then copied in the taken branch, is read twice.**
   - *Symptom:* after a call, `lw a1,<object>; lw a0,0(v1); lw v1,<object>; bne a0,v1`, and the taken path stores
@@ -986,8 +986,8 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     copies the linker dropped are `duplicates` of the unit, so the unit holding retail's copy is bottom-up too.
     The reverse case: a hand-made helper that calls inline helpers and is fully expanded in retail was not a
     function holding inline calls; write the statements in place.
-  - *Units:* `src/engine/igViewerGuiFactory.cpp`; the reverse case in
-    `src/engine/gfx/igVisualContextCapabilityManager_tail.inc`. The measurements are in
+  - *Units:* `src/engine/viewer/igViewerGuiFactory.cpp`; the reverse case in
+    `src/engine/gfx/igVisualContext.inc`. The measurements are in
     [build profiles](build-profiles.md).
 
 - **A scoped object with a constructor and a destructor keeps its member in memory.**
@@ -1329,7 +1329,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   back for a store, with no `volatile`: `pushed = item; ... set(count, &pushed);` with
   `void set(int i, T *const *v) { _data[i] = *v; }`. A reference parameter, a by-value parameter with an internal
   `&value`, or a one-field struct are scalarised and lose the slot. The setter is `igTDataList<T>::set` in
-  `include/dw4/core/igTDataList.h`. *Units:* `src/game/beNodeAnim_Traverse.cpp`,
+  `include/dw4/core/igTDataList.h`. *Units:* `src/game/bePadData.cpp`,
   `src/engine/scenegraph/SceneGraphLibrary.cpp`.
 - **A negated flag passed to a `bool` parameter normalises first.** `sltu v0,zero,v0; xori a1,v0,0x1` before a
   call is `!attr->_enabled` passed to a virtual taking `bool`; with an `int` parameter `!x` compiles to a different
@@ -2187,7 +2187,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - a typed prototype can change the order in which a caller loads its arguments even with word-sized
     parameters: giving one image function of the Gfx library a prototype reordered the argument loads of two
     matched callers.
-  - *Units:* `src/engine/igViewerRenderer.cpp`, `src/engine/p2viewport.cpp`, `src/game/ParticleArray.cpp` (floats),
+  - *Units:* `src/engine/viewer/igViewerRenderer.cpp`, `src/engine/p2viewport.cpp`, `src/game/ParticleArray.cpp` (floats),
     `src/game/beActionStarter.cpp` (a byte parameter), `src/game/GameMain.cpp` (a byte global),
     `src/engine/gfx/GfxLibrary.cpp` (0x157990 and 0x1566c0 calling 0x159320).
 - **A `const` reference parameter takes its temporary where retail built it.** A callee taking `const igVec3f &`
@@ -2957,7 +2957,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     but each difference is a new value beside the component it is taken from; retail's overwrites it, which is a copy
     followed by `-=`.
   - *Spelling:* `Vec3 delta(a); delta -= b;`, the copy's three statements and then the three `-=` in x, y, z order.
-  - *Unit:* `src/engine/beCameraMode.cpp` (0x4658d0).
+  - *Unit:* `src/engine/viewer/igViewMode.cpp` (0x4658d0).
 - **Elements read through the holder's reference `operator[]` make the list pointers the optimizer's values.**
   - *Symptom:* registers only: a call passes two elements of a key list and two of a control-point list, and the two
     list loads (with the data pointers loaded from them) sit in exchanged registers (`a3`/`t0`). No order of the
@@ -3106,7 +3106,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Symptom:* the one of the leaking runtime-call mask above: retail keeps `a0` free up to a `__fixsfdi` or a
     float-to-double call, the candidate does not, and a prelude with a `(float)longlong` conversion makes it match.
   - *Cause:* the mask collects the argument registers of every runtime call compiled so far, the unit's own included.
-    When an unmatched function earlier in the unit makes a runtime call with an integer argument (`__floatdisf`,
+    When a function that the source still lacks makes a runtime call with an integer argument (`__floatdisf`,
     `__divdi3`, `__muldi3`), its absence from the source leaves the mask clear for everything after it, as if an
     earlier file had set it in retail. In this unit the function at 0x1ac140 makes three such calls and was missing:
     0x1b1590 then differs in 16 places without the prelude and matches with it, and once 0x1ac140 is in the source it
@@ -3148,7 +3148,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     inline's result, a cast or a temporary local is no longer folded away, so a local that only made the bytes under
     plain blocks can usually go. Declaration order and the expression's own shape decide the registers.
   - *Units:* `src/engine/maths/igMatrix44f.inc` (0x192360, 0x192430, 0x192ab0), `src/engine/p2core.cpp` (0x1e90c0),
-    `src/engine/psx2Lighting.cpp` (0x1fbaf0, 0x1f9430), `src/engine/gfx/igPsx2VisualContext_tail3.inc` (0x16de00),
+    `src/engine/psx2Lighting.cpp` (0x1fbaf0, 0x1f9430), `src/engine/gfx/psx2/drawing.inc` (0x16de00),
     `src/engine/scenegraph/igCompiledGraph.inc` (0x1be190, through the expanded matrix product).
 - **In a function with the optimizer off, a loop's constants are declared in the loop.**
   - *Symptom:* `lui; mtc1` of a float and `mfc1` of its bits in front of a loop whose blocks hold only the `ctc2`; a
@@ -3217,7 +3217,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Cause:* the original's block named the pointer in `la`, which gives the address of the variable, not its value; the
     code stores over the pointer. A bug to keep, not a spilled value.
   - *Spelling:* `float **target = &result;` and the block stores through `target`.
-  - *Unit:* `src/engine/gfx/igPsx2VisualContext_tail3.inc` (0x16de00).
+  - *Unit:* `src/engine/gfx/psx2/drawing.inc` (0x16de00).
 - **A `volatile` `asm` statement opens a basic block that the peephole skips (probed).** The code generator starts
   a block at an `__asm__ volatile(...)` statement, with or without outputs, and marks it (block flag `0x80` in
   `gdb_pcode.py`'s dump, `0x04` otherwise). The PCode peephole then leaves the rest of that block alone: `bool b =

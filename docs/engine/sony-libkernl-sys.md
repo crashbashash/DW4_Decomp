@@ -8,16 +8,16 @@ from the retail relocations.
 
 | file | range | contents |
 |---|---|---|
-| `src/sony/libkernl/iopreset.c` | `0x113398..0x113678` | `sceSifResetIop`, `sceSifIsAliveIop`, `sceSifSyncIop`, `sceSifRebootIop`; strings `"rom0:UDNL "` and the too-long message at `0x4d26a0`, `resetPacket` in `.bss` |
-| `src/sony/libkernl/tlbfunc.c` | `0x113678..0x113bc0` | TLB refill/debug hooks, the TLB patch (`tlbsrc`, `SysEntry_tlbfunc`), the TLB system calls, `InitTLB`, `InitTLB32MB` (static); the `# TLB` strings at `0x4d26d0` |
+| `src/sony/libkernl/iopreset.c` | `0x113398..0x113678` | `sceSifResetIop`, `sceSifIsAliveIop`, `sceSifSyncIop`, `sceSifRebootIop`; strings `"rom0:UDNL "` and the too-long message at `0x4d26a0`, `rdata` in `.bss` |
+| `src/sony/libkernl/tlbfunc.c` | `0x113678..0x113bc0` | TLB refill/debug hooks, the TLB patch (`tlbsrc`, `SysEntry`), the TLB system calls, `InitTLB`, `InitTLB32MB` (static); the `# TLB` strings at `0x4d26d0` |
 | `src/sony/libkernl/tlbtrap.S` | `0x113bc0..0x113f20` | `_kTLBException`, `_kExitTLBHandler`, `_kDebugException`: kernel-mode exception entries, an approved assembly source ([assembly sources](assembly-sources.md#libkernl-tlb-trap)); the frame they save to is data at `0x55a700` |
 | `src/sony/libkernl/diei.c` | `0x113f20..0x113f90` | `DIntr`, `EIntr` |
 | `src/sony/libkernl/initsys.c` | `0x113f90..0x114220` | `_InitSys` and the start-up it runs: the two semaphores, finding the kernel's system call table |
 | `src/sony/libkernl/libosd.c` | `0x114220..0x1143a0` | the ExecPS2 kernel patch (`osdsrc`, `SysExecPS2Entry`), applied when `PatchIsNeeded` |
 | `src/sony/libkernl/exit.c` | `0x1143a0..0x114640` | `ExecPS2`, `LoadExecPS2`, `Exit`, `ExecOSD` and `SetArg`; its one `.rodata` byte is the empty filename at `0x4d2750` |
-| `src/sony/libkernl/alarm.c` | `0x114640..0x114780` | the alarm kernel patch (`srcfile`, `eenull`, `SysEntry_alarm`) |
-| `src/sony/libkernl/timer.c` | `0x114780..0x115ae8` | timer 2: system time, 128 counters with handlers, the alarm list (`g_Timer`, `timerCounters`) |
-| `src/sony/libkernl/timeralarm.c` | `0x115ae8..0x115ed8` | 64 one-shot alarms over the counters (`timerAlarms`, `freeAlarms`) |
+| `src/sony/libkernl/alarm.c` | `0x114640..0x114780` | the alarm kernel patch (`srcfile`, `eenull`, `SysEntry`) |
+| `src/sony/libkernl/timer.c` | `0x114780..0x115ae8` | timer 2: system time, 128 counters with handlers, the alarm list (`g_Timer`, `g_CounterBuf`) |
+| `src/sony/libkernl/timeralarm.c` | `0x115ae8..0x115ed8` | 64 one-shot alarms over the counters (`g_AlarmBuf`, `g_pFreeAlarm`) |
 | `src/sony/libkernl/iopnotify.c` | `0x115ed8..0x116138` | the IOP reboot notify handlers |
 
 ## The kernel patches
@@ -53,7 +53,7 @@ their own.
 `tlbsrc.c` is compiler output with inline `asm` for the COP0 accesses. Its table at `0x300` maps calls
 `0x55`..`0x59` to `kPutTLBEntry`, `kSetTLBEntry`, `kGetTLBEntry`, `kProbeTLBEntry` and `kExpandScratchPad`,
 and call 3 to `kExecArg`, which `tlbfunc.c` reads back as `_kExecArg = GetEntryAddress(3)`. `kGetEntryAddress`
-replaces call 91 while the patch is installed. `tlbfunc.c`'s `SysEntry_tlbfunc` installs `kCopy` as call 90, the
+replaces call 91 while the patch is installed. `tlbfunc.c`'s `SysEntry` installs `kCopy` as call 90, the
 patch's lookup as call 91 and `_kExitTLBHandler` as call 84, then each TLB call at the address the lookup
 gives. The TLB system calls themselves (`PutTLBEntry` and `iPutTLBEntry`, `SetTLBEntry` and `iSetTLBEntry`,
 `GetTLBEntry` and `iGetTLBEntry`, `ProbeTLBEntry` and `iProbeTLBEntry`, `ExpandScratchPad`) are C functions of
@@ -93,7 +93,7 @@ handler and its arguments into `$3..$6`, sets Status' UM and EXL bits and leaves
 have no prologue and use `$k0`, COP0 and `eret`, so they are approved assembly
 ([assembly sources](assembly-sources.md#libkernl-alarm-patch-the-user-mode-dispatcher)). `eenull.S` is the
 user-mode side of a handler call, copied to `0x82000`. `alarm.c` defines its whole `.data` from the two
-includes and `SysEntry_alarm`.
+includes and `SysEntry`.
 
 ## The timer
 
@@ -133,7 +133,7 @@ fix the loop as one statement, `li` and `and`. The statement's `volatile` keeps 
   linker's end symbol.
 * The parameter and member names of the patch-local structures (the alarm's fields, `SyscallEntry`'s members)
   follow what the code stores; Sony's own names are not known beyond the 3.0.3 symbols (`srcfile`, `eenull`,
-  `SysEntry_alarm`, `osdsrc`, `SysExecPS2Entry`).
+  `SysEntry`, `osdsrc`, `SysExecPS2Entry`).
 * `alarmuser.S`'s two routines and `eenull.S` have no symbols of their own in SDK 3.0.3's `alarm.o`, which
   holds the bytes inside `srcfile` and `eenull`; their names (`CallUserHandler`, `ReturnFromUserHandler`,
   `UserModeDispatcher`) come from what they do.

@@ -54,15 +54,6 @@ outputs in that order, clears the selected chunk's empty byte, and returns heade
 jump through virtual slot +216. Delete wrappers forward through `0x2ed4b0` to the
 underlying delete service; storage release forwards directly to `0x2ed460`.
 
-## Current limits
-
-Merge is **68 code bytes**. Construction/destruction/deletion sources
-keep their incoming arguments
-explicit and use a short deletion-flag cast. Open: allocator/delete/
-synchronization contracts, then composing original producers and stage receivers
-through this storage. This subgroup does not complete the allocator platform layer
-or the full Lua-dependent engine recovery.
-
 ## Storage initializer
 
 `StringChunk_InitializeStorage` is **116 bytes**. Its
@@ -74,13 +65,6 @@ view. Four-byte references remain integers.
 Keeping the footer-end pointer local preserves the observed single head load
 and sequential packed writes. Typed fields also prevent an extra saved-register
 address temporary. A class-size assertion protects the layout.
-
-The two virtual forwarding routines emit frames in C++
-source.
-The permuter driver honors `--outdir` in normal/pilot modes and defaults projects
-to `build/permuter/`, keeping target objects/search
-artifacts private. Four path regressions and a real build-only override smoke
-check pass.
 
 The [cold registry/interner path](string-pool.md#cold-registry-interning-and-erase)
 reaches this storage through name lookup, typed string channels and final-release

@@ -3,7 +3,7 @@
 #include "dw4/cri/mcp.h"
 #include <string.h>
 
-void MEM_Copy(void *dst, void *src, int n)
+void MEM_Copy(void *dst, const void *src, int n)
 {
     memcpy(dst, src, n);
 }

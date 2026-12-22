@@ -566,6 +566,7 @@
 0x002a0920	SFHDS_GetPketLenField	cri	high	recvx-decomp-cri libmwsfde.a sfd_hds.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a0928	SFHDS_GetMuxVerNum	cri	medium	recvx-decomp-cri libmwsfde.a sfd_hds.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a0960	SFHDS_GetColType	cri	medium	recvx-decomp-cri libmwsfde.a sfd_hds.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
+0x002a0ad0	sfd_InitResetInf	cri	medium	zeroes the library's reset record: whether a handle's reset runs (sfdply.c) and the ADXT handle kept over it (sfadx.c); called once from the library's initialisation, no counter in it
 0x002a1078	SFMPS_Init	cri	medium	recvx-decomp-cri libmwsfde.a sfd_mps.o B [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a10e8	sfmps_ChkFatal	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]
 0x002a10f0	SFMPS_Finish	cri	high	recvx-decomp-cri libmwsfde.a sfd_mps.o A [recvx-decomp-cri github.com/SkeletonPicture/recvx-decomp-cri]

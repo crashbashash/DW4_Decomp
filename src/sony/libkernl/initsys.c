@@ -13,9 +13,18 @@
 
 #define TIMER_CLOCK_BUSCLK_256 2
 
-extern int __sce_eh_sema_id;
-extern int *_SyscallEntry;
-extern SyscallEntry SysEntry_initsys[2];
+static int Copy(void *dst, void *src, int size);
+static int kCopy(int *dst, int *src, unsigned int size);
+static int *kFindAddress(int *p, int *end, int value);
+
+/* the system call table, and the two system calls that find it */
+static int *_SyscallEntry = 0;
+static SyscallEntry SysEntry[] = {
+    { 0x83, (void *)kFindAddress },
+    { 0x5a, (void *)kCopy },
+};
+int __sce_sema_id = 0;
+int __sce_eh_sema_id = 0;
 
 static void supplement_crt0(void)
 {
@@ -84,8 +93,8 @@ static void InitSystemCallTableAddress(void)
     int *copy;
     unsigned int find_table;
     unsigned int copy_table;
-    setup(SysEntry_initsys[0].number, SysEntry_initsys[0].handler);
-    setup(SysEntry_initsys[1].number, SysEntry_initsys[1].handler);
+    setup(SysEntry[0].number, SysEntry[0].handler);
+    setup(SysEntry[1].number, SysEntry[1].handler);
     find = FindAddress(KSEG0_KERNEL, KSEG0_KERNEL_END, kFindAddress);
     copy = FindAddress(KSEG0_KERNEL, KSEG0_KERNEL_END, kCopy);
     find_table = (unsigned int)find - FIND_ADDRESS_SLOT_OFFSET;

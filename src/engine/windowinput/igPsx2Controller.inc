@@ -45,7 +45,6 @@ void igPsx2Controller::getJoystick(unsigned short joystick, float *x, float *y) 
     }
 }
 
-/* matching construct: a small sweep of spellings */
 void igPsx2Controller::getEvents(igInterfaceManager *manager)
 {
     int state = scePadGetState(_port, _slot);
@@ -241,7 +240,8 @@ int igPsx2Controller::buttonToPressureIndex(BUTTONS button) const
 
 /* Reads the pad and reports what changed since the last read to `manager`: stick motion, button
    presses and releases (a set bit in the reply is a released button) and pressure changes. */
-/* matching construct: declaration-order search — the function-level order of the locals sets their registers */
+/* matching construct: the order of the declarations; the pressures read without their pointers, or `button` and `changed`
+ * declared at first use, take other registers, and the reply as a scePadData gives 4 bytes more */
 void igPsx2Controller::readPad(igInterfaceManager *manager)
 {
     unsigned char reply[32];
@@ -259,7 +259,6 @@ void igPsx2Controller::readPad(igInterfaceManager *manager)
         case 2:
         case 4:
         case 6:
-            /* matching construct: the fields read through a pointer to the buffer, which keeps one base register */
             data = (const scePadData *)reply;
             _x[0] = (data->leftX - 128) / 128.0f;
             _y[0] = -((data->leftY - 128) / 128.0f);

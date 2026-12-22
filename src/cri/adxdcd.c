@@ -2,7 +2,7 @@
 #include <string.h>
 #include "dw4/cri/adxdcd.h"
 
-extern int adx_decode_output_mono_flag;
+static int adx_decode_output_mono_flag = 0;
 
 /* Clamp a 32-bit sample to the 16-bit range. A bare if, not do { } while (0): the loop wrapper changes the decoders'
  * code. */
@@ -40,7 +40,7 @@ int ADX_ScanInfoCode(unsigned char *buf, int size, short *pos)
     int code;
 
     found = 0x7FFFFFFF;
-    /* matching construct: hand search — the sync code compared through a local, which keeps it out of the loop */
+    /* matching construct: compared with the constant itself, the loop loads it on every pass */
     code = 0x80;
     for (i = 0; i < size - 1; i += 2) {
         if (*(short *)(buf + i) == code) {

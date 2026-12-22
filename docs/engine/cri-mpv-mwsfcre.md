@@ -8,7 +8,7 @@ Two whole files of the Sofdec block, both Sony EE GCC 2.96 (`-O2 -G0 -ffunction-
 The CRI MPV (M2V) decoder library's core: `MPV_GetVersionStr`, initialisation, the handle pool, conditions, the
 bridge to the lower-layer hooks and the 64-bit multiply-divide helpers.
 
-- Extent: `MPV_GetVersionStr` and `MPV_Init` both read `cri_mpv_version`; the file's read-only data runs from the
+- Extent: `MPV_GetVersionStr` and `MPV_Init` both name the version string; the file's read-only data runs from the
   version string through `mpv_default_cond` (the 16 default conditions, condition 8 pointing at `MPV_MbCbFn`)
   to `mpv_build_inf` / `mpv_endian_mark` (the `ZZZZ` block `mpvlib_ChkFatal` tests); its `.data` is the
   saturation table `mpv_clamp_table` and `mpv_clamp`; its `.bss` is `mpv_version_ptr`, `mpv_lib`, `mpv_cur_hn`
@@ -72,10 +72,6 @@ MWSFD player creation: work-area sizes, frame buffers, picture user buffers, the
 
 - `MPV_Init` stores the version pointer through a `char *volatile` word, approved under
   [build-string stores](source-approvals.md#build-string-stores).
-- Without source: `mwsfcre_CreateSfd` (`0x292078`). Its best C differs in about 12 words: the addresses of
-  buffer-size globals (`0x5777b8` up to `0x5777d8` and `0x4bd128` up to `0x4bd228`) swap callee-saved registers and
-  the MPV condition store order differs; those globals and the three SFD create-parameter templates have no names
-  yet.
 - `mwPlyCreateSofdec` (`0x292ba8`) searches the eight players by index (`ply = &work->ply[i]`), as the 2002 SDK
   object and the RE4 source do, and reads each in-use word through a `volatile` cast
   ([mwsfd-handle-used](source-approvals.md#mwsfd-handle-used)). The second pointer in its loop is the compiler's

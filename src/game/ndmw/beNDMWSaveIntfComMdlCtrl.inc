@@ -33,7 +33,7 @@ void beNDMWSaveIntfComMdlCtrl::arkRegister()
 
 CallbackArray *beNDMWSaveIntfComMdlCtrl::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { beMessenger_EnsureRegistered, Gap::Bec::beSaveIntfComMdlDataList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beMessenger::arkRegister, Gap::Bec::beSaveIntfComMdlDataList::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -72,7 +72,7 @@ void beNDMWSaveIntfComMdlCtrl::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beMessenger::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {

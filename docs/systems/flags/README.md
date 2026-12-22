@@ -41,7 +41,7 @@ awk -F'\t' '$2==375 && $1=="set"' docs/systems/flags/flag-xref.tsv
 
 ## Reading the flags
 
-The corpus and tables now use stock Lua signed decoding. Ordinary script flag
+The corpus and tables use stock Lua signed decoding. Ordinary script flag
 writes/checks use **0/1**; `FLGisOn` returns the retail unsigned byte, so a
 stored -1 would be 255, not false. Do not infer an inverse save encoding from
 the old -1/0 decompilation. The [historical save map](flag-map.md) retains raw

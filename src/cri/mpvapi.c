@@ -11,8 +11,6 @@ void mpv_InitLibErr(void) {
     mpv_ResetErr(&mpv_err_global);
 }
 
-/* matching construct: variant search — statement order; the unit compiler schedules the last independent
-   store into the return delay slot and keeps the rest in source order */
 void mpv_ResetErr(MpvErrObj *err) {
     err->fn = 0;
     err->arg = 0;

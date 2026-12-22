@@ -81,14 +81,12 @@ reference destructor, not a plain vector destructor. See the
 
 This tool does not decode catches, other action kinds, four-byte numbers or the
 packed inline exception-index form. It does not establish ownership for newly
-emitted compiler sections. The [whole code/table oracle](../systems/combat-draft-recovery.md)
-and [emitted-object checks](emitted-functions.md) remain the banking boundary.
+emitted compiler sections; those are compared by the [emitted-object checks](emitted-functions.md).
 
 ## Retail index records as verification inputs
 
 A standalone C++ unit compiled with exceptions on emits a `.exceptix` index
-record, and some also an `.exception` table: the oracle audit counted 3,625 such
-units, 246 of them with a table. Left uncompared, those sections are orphans the
+record, and some also an `.exception` table. Left uncompared, those sections are orphans the
 relink places outside the compared section, so the verifier compares them with
 the retail records described here, for standalone units as well as for the
 group units with an `exceptions` row in `config/SLUS-20836/unit-objects.json`.

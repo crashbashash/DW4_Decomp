@@ -1,118 +1,85 @@
 #include "dw4/support/reflected.h"
-#include "dw4/scenegraph/igCameraDispatchView.h"
-#include "dw4/game/beCameraMode.h"
-#include "dw4/scenegraph/igGraphPath.h"
+#include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/core/igResult.h"
-#include "dw4/viewer/igViewModel.h"
 
-extern "C" igMetaObject *beCameraMode_GetMeta(void);
-extern "C" void beCameraMode_OnDetach(beCameraMode *self);
-extern "C" void beCameraMode_OnAttach(beCameraMode *self);
-typedef struct CameraMatrix { float m[16]; } CameraMatrix;
-typedef struct CameraVector4 { float v[4]; } CameraVector4;
-extern "C" void beCameraMode_Update(beCameraMode *self);
+namespace Gap {
+namespace Bec {
 
-void beCameraMode_OnDetach(beCameraMode *self) {
-    igCameraDispatchView *camera;
-
-    camera = (igCameraDispatchView *)(self->_camera);
-    if (camera != 0) {
-        camera->Deactivate();
-    }
+void beCameraMode::stop() {
+    if (_camera) _camera->deactivate();
 }
 
-void beCameraMode_OnAttach(beCameraMode *self) {
-    float farPlane;
-    float nearPlane;
-    igCamera *camera;
-    igViewModel *model;
-
-    if (self->_camera != 0) {
-        ((igCameraDispatchView *)self->_camera)->Activate();
-        model = (igViewModel *)self->_model;
-        camera = (igCamera *)self->_camera;
-        farPlane = camera->_farPlane;
-        nearPlane = camera->_nearPlane;
-        model->_hfov = camera->_horizontalFieldOfView;
-        igNotifyEvent hfovChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewModel::k_hfov);
-        ((Gap::Gui::igModel *)model)->notifyAllViews(hfovChanged);
+void beCameraMode::start() {
+    if (_camera) {
+        _camera->activate();
+        igViewModel *model = (igViewModel *)getModel();
+        float hfov = _camera->_horizontalFieldOfView;
+        float farPlane = _camera->_farPlane;
+        float nearPlane = _camera->_nearPlane;
+        model->_hfov = hfov;
+        model->notifyAllViews(igNotifyEvent(igViewModel::k_hfov));
         model->_farPlane = farPlane;
-        igNotifyEvent farChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewModel::k_farPlane);
-        ((Gap::Gui::igModel *)model)->notifyAllViews(farChanged);
-        nearPlane = (nearPlane == 0.0f) ? farPlane / 1000.0f : nearPlane;
-        model->_nearPlane = nearPlane;
-        igNotifyEvent nearChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewModel::k_nearPlane);
-        ((Gap::Gui::igModel *)model)->notifyAllViews(nearChanged);
+        model->notifyAllViews(igNotifyEvent(igViewModel::k_farPlane));
+        model->_nearPlane = (nearPlane == 0.0f) ? farPlane / 1000.0f : nearPlane;
+        model->notifyAllViews(igNotifyEvent(igViewModel::k_nearPlane));
     }
 }
 
-void beCameraMode_Update(beCameraMode *self) {
-    float a, b, c;
-    CameraVector4 translation;
-    CameraMatrix matrix;
-    igViewModel *model;
-    if (self->_camera != 0) {
-        if (self->_isFreeze) {
-            self->_svWorldTimeL = ((igInsightCore *)self->_insight)->_worldTime;
-            return;
-        }
-        if (!self->_isEnd) {
-            long long now = ((igInsightCore *)self->_insight)->_worldTime;
-            /* matching construct: hand sweep (about 25 spellings) — an unsigned delta with a signed clamp sets the daddu operand order */
-            unsigned long long delta = self->_svWorldTimeL != 0 ? now - self->_svWorldTimeL : 0;
-            if ((long long)delta > 50000000) delta = 50000000;
-            self->_nowTimeL = delta + self->_nowTimeL;
-            self->_svWorldTimeL = now;
-            if (self->_nowTimeL >= self->_timeLength) {
-                self->_isEnd = 1;
-                self->_nowTimeL = self->_timeLength;
-            }
-        }
-        igMatrix44f_SetIdentity((float *)&matrix);
-        model = (igViewModel *)self->_model;
-        ((Gap::Sg::igGraphPath *)self->_cameraPath)->getTransformMatrixInclusive((igMatrix44f *)&matrix, self->_nowTimeL);
-        a = 0; b = 0; c = 0;
-        ((igMatrix44f *)matrix.m)->getRotationRadians(a, b, c);
-        igMatrix44f_GetTranslation(matrix.m, translation.v);
-        ((igMatrix44f *)&matrix)->makeRotationRadians(a, b, c);
-        igMatrix44f_SetTranslation(matrix.m, translation.v);
-        ((igMatrix44f *)model->_viewMatrix)->invertOrthonormal(*(const igMatrix44f *)matrix.m);
-        igNotifyEvent changed((Gap::Core::igMetaField *)Gap::Viewer::igViewModel::k_viewMatrix);
-        ((Gap::Gui::igModel *)model)->notifyAllViews(changed);
+/* Moves the view along the camera path by the world time since the last frame, 50 ms at most. */
+void beCameraMode::transform(float deltaTime) {
+    if (!_camera) return;
+    if (_isFreeze) {
+        _svWorldTimeL = _insight->_worldTime;
+        return;
     }
+    if (!_isEnd) {
+        long long now = _insight->_worldTime;
+        /* matching construct: hand sweep (about 25 spellings) — an unsigned delta with a signed clamp sets the daddu operand order */
+        unsigned long long delta = _svWorldTimeL != 0 ? now - _svWorldTimeL : 0;
+        if ((long long)delta > 50000000) delta = 50000000;
+        _nowTimeL = delta + _nowTimeL;
+        _svWorldTimeL = now;
+        if (_nowTimeL >= _timeLength) {
+            _isEnd = 1;
+            _nowTimeL = _timeLength;
+        }
+    }
+    igMatrix44f m;
+    igViewModel *model = (igViewModel *)getModel();
+    _cameraPath->getTransformMatrixInclusive(&m, _nowTimeL);
+    /* The view takes the camera's rotation and place, not its scaling. */
+    float rx = 0.0f, ry = 0.0f, rz = 0.0f;
+    igVec3f trans;
+    m.getRotationRadians(rx, ry, rz);
+    igMatrix44f_GetTranslation(m.m, trans.vec);
+    m.makeRotationRadians(rx, ry, rz);
+    igMatrix44f_SetTranslation(m.m, trans.vec);
+    model->_viewMatrix.invertOrthonormal(m);
+    model->notifyAllViews(igNotifyEvent(igViewModel::k_viewMatrix));
 }
-
-igMetaObject *beCameraMode_GetMeta(void)
-{
-    return g_beCameraMode_metaObject;
+}
 }
 
 namespace Gap {
 namespace Viewer {
 
-/* Slot 23: empty body. */
-void igViewMode::onKeyEvent(int key, int down)
+void igViewMode::keyEvent(Display::igKey::KEY_VALUES key, bool status)
 {
 }
 
-/* Slot 24: empty body. */
-void igViewMode::onMouseMove(float x, float y)
+void igViewMode::mouseMotionEvent(float x, float y)
 {
 }
 
-/* Slot 25: empty body. */
-void igViewMode::onMouseButton(int button, int pressed)
+void igViewMode::mouseButtonEvent(Display::igMouse::MOUSE_BUTTON button, bool status)
 {
 }
 
-/* Slot 26: empty body. */
-void igViewMode::onStickEvent(int unused, unsigned short stick, float x, float y)
+void igViewMode::controllerMotionEvent(int controllerNum, unsigned short joystick, float x, float y)
 {
 }
 
-/* Slot 27: empty body. */
-void igViewMode::onButtonEvent(void *unused, int key, int down)
+void igViewMode::controllerButtonEvent(int controllerNum, Display::igController::BUTTONS button, bool status)
 {
 }
 }

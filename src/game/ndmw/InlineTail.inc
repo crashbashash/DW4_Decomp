@@ -1,20 +1,3 @@
-igMetaObject *beNDMWItemBaseList_GetMeta(void)
-{
-    return g_beNDMWItemBaseList_metaObject;
-}
-
-int beNDMWItemBase_Use(void) {
-    return 0;
-}
-
-int beNDMWItemBase_Pack(void) {
-    return 0;
-}
-
-void beNDMWItemBase_Unpack(void)
-{
-}
-
 namespace Gap {
 namespace Bec {
 
@@ -58,37 +41,17 @@ void beNDMWLoadSlotPlayer::userDestruct() {
 }
 }
 
-igMetaObject *beNDMWMcSlotPS2_GetMeta(void)
-{
-    return g_beNDMWMcSlotPS2_metaObject;
-}
-
-igMetaObject *beNDMWMcSlotGC_GetMeta(void)
-{
-    return g_beNDMWMcSlotGC_metaObject;
-}
-
-igMetaObject *beNDMWMcSlotXbox_GetMeta(void)
-{
-    return g_beNDMWMcSlotXbox_metaObject;
-}
-
-igMetaObject *beNDMWMcSlotList_GetMeta(void)
-{
-    return g_beNDMWMcSlotList_metaObject;
-}
-
 namespace Gap {
 namespace Bec {
 
 void beNDMWMcUtilCtrl::userConstruct(int flag) {
     igObject::userConstruct(flag);
     igMetaObject_CountInstances(getMeta(), 1);
-    beSaveDataDeliver_AllocateData((::beSaveDataDeliver *)_svData.p, 0x8000);
+    _svData->allocateData(0x8000);
 }
 
 void beNDMWMcUtilCtrl::userDestruct() {
-    beSaveDataDeliver_FreeData((::beSaveDataDeliver *)_svData.p);
+    _svData->freeData();
     igMetaObject_CountInstances(getMeta(), 1);
     igObject::userDestruct();
 }
@@ -381,31 +344,29 @@ int *beNDMWPanelWazaInfoWork_igStringRef_ConstructFromText(int *ref, int text) {
 
 igMetaObject *beNDMWWindowCtrl_GetMeta(void)
 {
-    return g_beNDMWWindowCtrl_metaObject;
+    return Gap::Bec::beNDMWWindowCtrl::getClassMeta();
 }
 
 igMetaObject *beNDMWWindow_GetMeta(void)
 {
-    return g_beNDMWWindow_metaObject;
+    return Gap::Bec::beNDMWWindow::getClassMeta();
 }
 
-igMetaObject *beNDMWWindowList_GetMeta(void)
+namespace Gap {
+namespace Bec {
+
+int beNDMWItemBase::use(beNDMWGameRam *gameRam, int playerNo)
 {
-    return g_beNDMWWindowList_metaObject;
+    return 0;
 }
 
-igMetaObject *beNDMWItemBaseList_GetElementMeta(void)
+int beNDMWItemBase::pack()
 {
-    return g_beNDMWItemBase_metaObject;
+    return 0;
 }
 
-igMetaObject *beNDMWMcSlotList_GetElementMeta(void)
+void beNDMWItemBase::unpack(int packed)
 {
-    return g_beNDMWMcSlot_metaObject;
 }
-
-igMetaObject *beNDMWWindowList_GetElementMeta(void)
-{
-    return g_beNDMWWindow_metaObject;
 }
-
+}

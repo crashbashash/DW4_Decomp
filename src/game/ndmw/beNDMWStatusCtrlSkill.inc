@@ -53,8 +53,8 @@ CallbackArray *beNDMWStatusCtrlSkill_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWStatusCtrlSkill_metaObject,
-        beNDMWListCtrl_Register,
-        beNDMWListCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWListCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWListCtrl::getClassMeta,
         beNDMWStatusCtrlSkill_GetMetaObjectFunction,
         "beNDMWStatusCtrlSkill",
         0x6c, /* instance size */

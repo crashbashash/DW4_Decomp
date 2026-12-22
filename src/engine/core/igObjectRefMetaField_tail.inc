@@ -543,122 +543,49 @@ void igReport_FlushError(void) {
     fflush(_impure_ptr->_stderr);
 }
 
-void igPluginHelper_AddRepository(igPluginHelper *helper, int name, int location, int locationType) {
-    int pool;
-    char *text;
+namespace Gap {
+namespace Core {
+
+void igPluginHelper::appendRepository(const char *name, const char *location, igPluginRepository::LOCATION_TYPE locationType)
+{
+    char *interned; /* matching construct: setLocation written out, the text declared before the repository — their registers */
     igPluginRepository *target;
-    char *old;
-    igSmartPointer<igPluginRepository> repository(((igPluginRepository *)igPluginRepository_Create(((int)((Gap::Core::igObject *)helper)->getMemoryPool()))));
-    ((Gap::Core::igNamedObject *)repository.p)->setName((const char *)name);
+    igSmartPointer<igPluginRepository> repository(igPluginRepository::_instantiateFromPool(getMemoryPool()));
+    repository.p->setName(name);
     target = repository.p;
-    if (g_stringPool == 0) {
-        pool = ((int)StringPool_Allocate(0x10));
-        if (pool != 0) {
-            pool = ((int)StringPool_Construct((StringPool *)pool));
-        }
-        g_stringPool = (StringPool *)pool;
-    }
-    text = ((char *)StringPool_Intern((StringPool *)g_stringPool, (const char *)location));
-    old = (char *)target->_location;
-    if (old != 0) {
-        int *header = (int *)(old - 8);
-        int count = *(int *)(old - 4) - 1;
-        *(int *)(old - 4) = count;
-        if (count == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)(*header), (StringTokenHeader *)header);
-        }
-    }
-    target->_location = (int)text;
-    repository.p->_locationType = locationType;
-    ((Gap::Core::igObjectList *)helper->_repositoryList)->append((Gap::Core::igObject *)repository.p);
+    interned = (char *)StringPool_Intern(InternedStrings::get(), location);
+    releaseString(target->_location.p);
+    target->_location.p = interned;
+    repository.p->setLocationType(locationType);
+    _repositoryList->append(repository);
 }
-
-/* Store an interned copy of `location` as the repository's location, releasing the one it held. */
-static inline void setRepositoryLocation(const igSmartPointer<igPluginRepository> &repository, const char *location) {
-    igPluginRepository *target = repository.p;
-    char *text = (char *)StringPool_Intern(InternedStrings::get(), location);
-    releaseString((const char *)target->_location);
-    target->_location = (int)text;
 }
-
-/* The same for the part of `path` past a root prefix of `rootLength` characters. */
-static inline void setRepositoryLocation(const igSmartPointer<igPluginRepository> &repository, const char *path, const int &rootLength) {
-    igPluginRepository *target = repository.p;
-    char *text = (char *)StringPool_Intern(InternedStrings::get(), path + rootLength);
-    releaseString((const char *)target->_location);
-    target->_location = (int)text;
 }
 
 const char *g_alchemyRootToken = "$(AlchemyRoot)";
 const char *g_applicationRootToken = "$(ApplicationRoot)";
 
-/* Add a plugin repository, recording whether its path is under $(AlchemyRoot) (1),
- * $(ApplicationRoot) (2) or neither (0); a recognised root is stripped from the stored location. */
-void igPluginHelper_AddRepositoryFromConfig(igPluginHelper *self, int name, const char *path) {
+namespace Gap {
+namespace Core {
+
+/* A location below $(AlchemyRoot) or $(ApplicationRoot) is kept without that root, its type naming the root. */
+void igPluginHelper::appendRepository(const char *name, const char *location)
+{
     static const int alchemyRootLength = strlen(g_alchemyRootToken);
     static const int applicationRootLength = strlen(g_applicationRootToken);
-    igSmartPointer<igPluginRepository> repository((igPluginRepository *)igPluginRepository_Create((int)((Gap::Core::igObject *)self)->getMemoryPool()));
-    ((Gap::Core::igNamedObject *)(repository.get()))->setName((const char *)name);
-    if (strncmp(path, g_alchemyRootToken, alchemyRootLength) == 0) {
-        setRepositoryLocation(repository, path, alchemyRootLength);
-        repository.get()->_locationType = 1;
-    } else if (strncmp(path, g_applicationRootToken, applicationRootLength) == 0) {
-        setRepositoryLocation(repository, path, applicationRootLength);
-        repository.get()->_locationType = 2;
+    igSmartPointer<igPluginRepository> repository(igPluginRepository::_instantiateFromPool(getMemoryPool()));
+    repository.p->setName(name);
+    if (strncmp(location, g_alchemyRootToken, alchemyRootLength) == 0) {
+        repository.p->setLocation(location + alchemyRootLength);
+        repository.p->setLocationType(igPluginRepository::ALCHEMY_BASE);
+    } else if (strncmp(location, g_applicationRootToken, applicationRootLength) == 0) {
+        repository.p->setLocation(location + applicationRootLength);
+        repository.p->setLocationType(igPluginRepository::APPLICATION_BASE);
     } else {
-        setRepositoryLocation(repository, path);
-        repository.get()->_locationType = 0;
+        repository.p->setLocation(location);
+        repository.p->setLocationType(igPluginRepository::ABSOLUTE_BASE);
     }
-    ((Gap::Core::igObjectList *)self->_repositoryList)->append((Gap::Core::igObject *)repository.get());
+    _repositoryList->append(repository);
 }
-
-static inline void setLocation(const igSmartPointer<igPluginRepository> &ref, int path, const int &skip) {
-    igPluginRepository *repository = ref.p;
-    int interned, left;
-    int old;
-    int *header;
-    if (g_stringPool == 0) {
-        int pool = ((int)StringPool_Allocate(16));
-        if (pool != 0) {
-            pool = ((int)StringPool_Construct((StringPool *)pool));
-        }
-        g_stringPool = (StringPool *)pool;
-    }
-    interned = (int)StringPool_Intern((StringPool *)g_stringPool, (const char *)((char *)(path + skip)));
-    old = repository->_location;
-    if (old != 0) {
-        header = (int *)(old - 8);
-        left = *(int *)(old - 4) - 1;
-        *(int *)(old - 4) = left;
-        if (left == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)(*header), (StringTokenHeader *)header);
-        }
-    }
-    repository->_location = interned;
 }
-
-static inline void setLocation(const igSmartPointer<igPluginRepository> &ref, char *location) {
-    igPluginRepository *repository = ref.p;
-    int interned, left;
-    int old;
-    int *header;
-    if (g_stringPool == 0) {
-        int pool = ((int)StringPool_Allocate(16));
-        if (pool != 0) {
-            pool = ((int)StringPool_Construct((StringPool *)pool));
-        }
-        g_stringPool = (StringPool *)pool;
-    }
-    interned = (int)StringPool_Intern((StringPool *)g_stringPool, (const char *)location);
-    old = repository->_location;
-    if (old != 0) {
-        header = (int *)(old - 8);
-        left = *(int *)(old - 4) - 1;
-        *(int *)(old - 4) = left;
-        if (left == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)(*header), (StringTokenHeader *)header);
-        }
-    }
-    repository->_location = interned;
 }
-

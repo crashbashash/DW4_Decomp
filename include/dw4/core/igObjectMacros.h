@@ -1,6 +1,8 @@
 #ifndef DW4_IGOBJECTMACROS_H
 #define DW4_IGOBJECTMACROS_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 /* The reflection members every registered class declares, as Alchemy's object macros spell them
  * (alchemy-kit_202309 include/igCore/igObjectMacros.h: IG_OBJECT_COMMON, IG_OBJECT_DEFINE,
  * IG_ABSTRACT_OBJECT_DEFINE, IG_OBJECT_BOOTSTRAP, IG_OBJECT_BOOTSTRAP_NON_ABSTRACT, IG_BOOTSTRAP_OBJECT_DEFINE,
@@ -22,7 +24,6 @@
 #ifdef __cplusplus
 struct igMetaObject;
 struct igMetaField;
-struct igMemoryPoolView;
 struct CallbackArray;
 
 template <class T> class igTypeWrapper {};

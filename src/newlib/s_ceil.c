@@ -1,7 +1,6 @@
 #include "dw4/newlib/ieee_words.h"
 
-extern const double huge_ceil;
-#define huge huge_ceil
+static const double huge = 1.0e300;
 
 double ceil(double x)
 {

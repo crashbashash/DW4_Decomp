@@ -56,7 +56,7 @@ igSmartPointer<Gap::Gfx::igVertexArray2> igGeometryAttr2_GetVertexArray(igGeomet
 bool igBoundingBoxesMaker_ComputeBound(Gap::Math::igVolume *bound, Gap::Attrs::igGeometryAttr *geometry) {
     igVec3f min;
     igVec3f max;
-    igSmartPointer<Gap::Math::igAABox> box(Gap::Math::igAABox::_instantiateFromPool(bound->getMemoryPool()));
+    igSmartPointer<Gap::Math::igAABox> box = Gap::Math::igAABox::_instantiateRefFromPool(bound->getMemoryPool());
     igGeometryAttr_GetBound(geometry, &min, &max);
     box->_min = min;
     box->_max = max;
@@ -65,7 +65,7 @@ bool igBoundingBoxesMaker_ComputeBound(Gap::Math::igVolume *bound, Gap::Attrs::i
 }
 
 bool igBoundingBoxesMaker_ComputeBound2(Gap::Math::igVolume *bound, igGeometryAttr2 *geometry) {
-    igSmartPointer<Gap::Math::igAABox> box(Gap::Math::igAABox::_instantiateFromPool(bound->getMemoryPool()));
+    igSmartPointer<Gap::Math::igAABox> box = Gap::Math::igAABox::_instantiateRefFromPool(bound->getMemoryPool());
     igVec3f min;
     igVec3f max;
     igGeometryAttr2_GetBound(geometry, &min, &max);
@@ -132,18 +132,17 @@ static inline void makeEmpty(Gap::Math::igAABox *box) {
 /* Extends the bound by itself moved to every keyframe of the sequence; false when the source is no sequence. */
 bool igTransformSequence_ExtendBound(Gap::Math::igAABox *bound, Gap::Sg::igTransformSource *source) {
     if (source->isOfType(Gap::Sg::igTransformSequence::getClassMeta())) {
-        igSmartPointer<Gap::Math::igAABox> original(Gap::Math::igAABox::_instantiateFromPool(bound->getMemoryPool()));
+        igSmartPointer<Gap::Math::igAABox> original = Gap::Math::igAABox::_instantiateRefFromPool(bound->getMemoryPool());
         original->extendBy(bound);
-        igSmartPointer<Gap::Math::igAABox> swept(Gap::Math::igAABox::_instantiateFromPool(bound->getMemoryPool()));
+        igSmartPointer<Gap::Math::igAABox> swept = Gap::Math::igAABox::_instantiateRefFromPool(bound->getMemoryPool());
         makeEmpty(swept);
         unsigned int count;
         unsigned int i;
         count = ((Gap::Sg::igTransformSequence *)source)->getKeyFrameCount();
-        float matrix[16];
         for (i = 0; i < count; i++) {
-            igMatrix44f_SetIdentity(matrix);
-            ((Gap::Sg::igTransformSequence *)source)->getMatrix(i, (igMatrix44f *)matrix);
-            bound->transform((const igMatrix44f &)matrix);
+            igMatrix44f matrix;
+            ((Gap::Sg::igTransformSequence *)source)->getMatrix(i, &matrix);
+            bound->transform(matrix);
             swept->extendBy(bound);
             makeEmpty(bound);
             bound->extendBy(original);
@@ -161,10 +160,10 @@ static inline bool boundCacheable(const Gap::Sg::igNode *node, const bool &reque
     return requested;
 }
 
-igMetaObject *Gap::Sg::igJoint::_Meta;
-
 namespace Gap {
 namespace Sg {
+
+igMetaObject *igJoint::_Meta;
 
 /* Extends the bound by the node and what is below it, and the skinned one by the geometry whose vertices blend; the
  * nodes whose bound holds at any time keep it when asked to. False when the bound can change. */
@@ -176,9 +175,9 @@ bool igBoundingBoxesMaker::extendByBoundsOfSubtree(igAABox *parentBox, igAABox *
         parentBox->extendBy(cached);
         return true;
     }
-    igSmartPointer<igAABox> box(igAABox::_instantiateFromPool(node->getMemoryPool()));
+    igSmartPointer<igAABox> box = igAABox::_instantiateRefFromPool(node->getMemoryPool());
     makeEmpty(box);
-    igSmartPointer<igAABox> nodeSkinnedBox(igAABox::_instantiateFromPool(node->getMemoryPool()));
+    igSmartPointer<igAABox> nodeSkinnedBox = igAABox::_instantiateRefFromPool(node->getMemoryPool());
     makeEmpty(nodeSkinnedBox);
     bool ok = boundCacheable(node, updateBoundingBoxes);
     if (node->isOfType(igGroup::getClassMeta())) {

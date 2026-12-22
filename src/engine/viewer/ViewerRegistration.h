@@ -36,7 +36,6 @@
 #include "dw4/core/igObjectRefMetaField.h"
 #include "dw4/core/igStringMetaField.h"
 #include "dw4/core/igStructMetaField.h"
-class igMemoryPoolView;
 #include "dw4/support/ClassRegistration.h"
 #include "dw4/attrs/igGeometryAttrList.h"
 #include "dw4/gfx/igVisualContext.h"
@@ -52,6 +51,7 @@ class igMemoryPoolView;
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igObjectSystem.h"
+#include "dw4/core/igMemoryPoolType.h"
 typedef struct ObjectRefTarget { int word0; int references; } ObjectRefTarget;
 typedef struct ObjectRefWord { ObjectRefTarget *value; } ObjectRefWord;
 extern "C" void ViewerLibrary_MarkRegistered(void);
@@ -69,7 +69,6 @@ extern "C" igSmartPointer<igObject> *igSmartPointer_igAlphaStateAttr_Destruct(ig
 #include "dw4/scenegraph/igGraphPath.h"
 #include "dw4/core/igNamedObject.h"
 extern "C" ObjectRefWord* igSmartPointer_igIntersectTraversal_Destruct(ObjectRefWord*, int);
-extern "C" igMetaEnum *igRotateMode_GetCONSTRAINT_AXISMetaEnum(void);
 #include "dw4/scenegraph/igCamera.h"
 #include "dw4/attrs/igColorAttr.h"
 #include "dw4/attrs/igAttrList.h"

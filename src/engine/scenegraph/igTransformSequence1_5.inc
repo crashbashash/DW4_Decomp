@@ -63,21 +63,20 @@ void igTransformSequence1_5::setMatrix(int i, const igMatrix44f *matrix) {
     float x;
     float euler[3];
     float inverseScale[3];
-    float rotation[16];
     if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
         igVec3f &translation = _xlateList->get(i);
         translation[0] = matrix->m[12];
         translation[1] = matrix->m[13];
         translation[2] = matrix->m[14];
     }
-    igMatrix44f_SetIdentity(rotation);
+    igMatrix44f rotation;
     if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
         float *scale = _scaleList->get(i).vec;
         for (axis = 0; axis < 3; axis++) {
             const float *row = &matrix->m[axis * 4];
             scale[axis] = sqrtf(row[0] * row[0] + row[1] * row[1] + row[2] * row[2]);
         }
-        igMatrix44f_Copy(rotation, matrix->m);
+        rotation = *matrix;
         if (igMatrix44f::determinant(*matrix) < 0.0f) {
             scale[0] = -scale[0];
             scale[1] = -scale[1];
@@ -91,17 +90,17 @@ void igTransformSequence1_5::setMatrix(int i, const igMatrix44f *matrix) {
             inverseScale[2] = z;
             inverseScale[1] = y;
         }
-        ((igMatrix44f *)rotation)->preScale(*(igVec3f *)inverseScale);
+        rotation.preScale(*(igVec3f *)inverseScale);
     } else {
-        igMatrix44f_Copy(rotation, matrix->m);
+        rotation = *matrix;
     }
     if (_drivenChannels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
-        ((igQuaternionf &)_quatList->get(i)).setMatrix(*(igMatrix44f *)rotation);
+        ((igQuaternionf &)_quatList->get(i)).setMatrix(rotation);
     } else if (_drivenChannels & IG_MATH_TRANSFORM_EULER_ROTATION) {
-        /* matching construct: variant sweep — the key's byte offset stands in a local of its own, which takes the
-         * register of {i} */
+        /* matching construct: the key's byte offset stands in a local of its own, which takes the register of {i};
+         * indexing the list for each use keeps {i} apart from it in s1 */
         offset = i * sizeof(igVec4f);
-        (*(igQuaternionf *)((igVec4f *)(_quatList->_data + offset))->vec).setMatrix(*(igMatrix44f *)rotation);
+        (*(igQuaternionf *)((igVec4f *)(_quatList->_data + offset))->vec).setMatrix(rotation);
         eulerZ = &euler[2];
         eulerY = &euler[1];
         (*(igQuaternionf *)((igVec4f *)(_quatList->_data + offset))->vec).getRotationRadians(euler[0], *eulerY, *eulerZ);
@@ -153,7 +152,7 @@ void igTransformSequence1_5::insertKeyFrame(int index) {
  * rotation, then the translation, then the scale. */
 void igTransformSequence1_5::getMatrix(int i, igMatrix44f *matrix) const {
     bool rotated = false;
-    igMatrix44f_SetIdentity(matrix->m);
+    matrix->makeIdentity();
     if (_drivenChannels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
         ((igQuaternionf &)_quatList->get(i)).getMatrix(*matrix);
         rotated = true;
@@ -163,12 +162,9 @@ void igTransformSequence1_5::getMatrix(int i, igMatrix44f *matrix) const {
         rotated = true;
     }
     if (rotated) {
-        float center[3];
-        float moved[3];
-        center[0] = _centerOfRotation[0];
-        center[1] = _centerOfRotation[1];
-        center[2] = _centerOfRotation[2];
-        Vec3f_TransformDirection(moved, center, matrix->m);
+        igVec3f center = _centerOfRotation;
+        igVec3f moved;
+        moved.transformVector(center, *matrix);
         center[0] -= moved[0];
         center[1] -= moved[1];
         center[2] -= moved[2];
@@ -376,7 +372,7 @@ void igTransformSequence1_5::constructInterpolatedMatrix(igMatrix44f &matrix, in
     igVec3f center;
     igVec3f moved;
     igVec4f quaternion;
-    igMatrix44f_SetIdentity(matrix.m);
+    matrix.makeIdentity();
     if (_drivenChannels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
         constructInterpolatedQuaternion(quaternion, lowerBound, upperBound, ratio);
         ((igQuaternionf &)quaternion).getMatrix(matrix);
@@ -388,7 +384,7 @@ void igTransformSequence1_5::constructInterpolatedMatrix(igMatrix44f &matrix, in
     }
     center.set(_centerOfRotation);
     moved = center;
-    Vec3f_TransformDirection(moved.vec, center.vec, matrix.m);
+    moved.transformVector(center, matrix);
     setTranslationDelta(matrix, center, moved);
 translate:
     if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {

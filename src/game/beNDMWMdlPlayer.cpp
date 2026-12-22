@@ -153,7 +153,7 @@ struct Slot { static inline void adopt(beBaseInfoRam *ram, igObject *created) { 
 void beNDMWMdlPlayer_Start(beNDMWMdlPlayer *self) {
     beBaseInfoManager_Start((beBaseInfoManager *)self);
     self->_gameRam = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWGameRam_metaObject);
-    self->_padManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
+    self->_padManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::bePadManager::getClassMeta());
     self->_viewerSIManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta());
 }
 
@@ -206,9 +206,9 @@ void beNDMWMdlPlayer_UpdateControl(beNDMWMdlPlayer *self, beBaseInfoRam *ram) {
             }
         }
         if (running >= 8) turnTimersFull = 1;
-        igMatrix44f_SetIdentity(cameraMatrix);
+        igMatrix44f_MakeIdentity(cameraMatrix);
         igMatrix44f_Invert(cameraMatrix, (const float *)((int)&((igViewerParameters *)((igViewerSceneInfoManager *)self->_viewerSIManager)->_parameters)->_viewMatrix));
-        Vec3f_TransformDirection(cameraForward, (float *)&g_vec3ZAxis, cameraMatrix);
+        igVec3f_TransformVector(cameraForward, (float *)&g_vec3ZAxis, cameraMatrix);
         {
             float cameraYaw = atan2f(cameraForward[0], cameraForward[2]);
             *(float *)&work->_targetDirection[1] = cameraYaw + atan2f(stickX, -stickY);
@@ -324,7 +324,7 @@ void beNDMWMdlPlayer_UpdateControl(beNDMWMdlPlayer *self, beBaseInfoRam *ram) {
                         box->_boxSize[0] = 3.0f;
                         box->_boxSize[1] = 3.0f;
                         box->_boxSize[2] = 3.0f;
-                        beModelCtrlSubCom_AddHitBox((beModelCtrlSubCom *)work->_subCommand, (beModelCtrlHITBOX *)(void *)hitBox.p);
+                        ((Gap::Bec::beModelCtrlSubCom *)work->_subCommand)->addHitBox((Gap::Bec::beModelCtrlHITBOX *)(void *)hitBox.p);
                     }
                 } else {
                     beMessenger_SelectGroup((beMessenger *)self->_messenger, "DROPITEM");
@@ -527,7 +527,7 @@ void beNDMWMdlPlayer_OnGenerate(beNDMWMdlPlayer *self, beBaseInfoRam *ram) {
         }
     }
     if (beMessenger_GetVec3Count((beMessenger *)self->_messenger) == 0 && beMessenger_GetMatrixCount((beMessenger *)self->_messenger) == 0) {
-        igMatrix44f_SetIdentity(startMatrix);
+        igMatrix44f_MakeIdentity(startMatrix);
         beMessenger_PushArgContext((beMessenger *)self->_messenger);
         beMessenger_SelectGroup((beMessenger *)self->_messenger, "PLAYERPOINT");
         beMessenger_AppendInt((beMessenger *)self->_messenger, 0);
@@ -535,7 +535,7 @@ void beNDMWMdlPlayer_OnGenerate(beNDMWMdlPlayer *self, beBaseInfoRam *ram) {
         beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETMATRIX");
         if (beMessenger_GetMatrixCount((beMessenger *)self->_messenger) != 0) {
             beMessenger_GetMatrix(pointMatrix, (beMessenger *)self->_messenger, 0);
-            igMatrix44f_Copy(startMatrix, pointMatrix);
+            igMatrix44f_CopyMatrix(startMatrix, pointMatrix);
         }
         beMessenger_PopArgContext((beMessenger *)self->_messenger);
         beMessenger_AppendMatrix((beMessenger *)self->_messenger, startMatrix);
@@ -594,7 +594,7 @@ void beNDMWMdlPlayer_OnGenerate(beNDMWMdlPlayer *self, beBaseInfoRam *ram) {
         }
     }
     if (((igStringRefList *)igProperty_GetRecordStringList((igObject *)player, "POWERSOCKETNAME")->_data)->_count != 0) {
-        igStringRef socket = StringList_CopyRetained((igStringRefList *)igProperty_GetRecordStringList((igObject *)player, "POWERSOCKETNAME")->_data, 0);
+        igStringRef socket = ((Gap::Core::igStringRefList *)(igProperty_GetRecordStringList((igObject *)player, "POWERSOCKETNAME")->_data))->get(0);
         beMessenger_SendDelayedNamed((beMessenger *)self->_messenger, "PLAYERARMS", socket.p, ram->_ramNo, "GENERATE", 1);
     }
     beMessenger_SelectGroup((beMessenger *)self->_messenger, "GAMERAM");

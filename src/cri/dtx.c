@@ -34,30 +34,22 @@ struct DtxObj {
 };
 
 static char *dtx_build = "\nDTX Ver.1.08 Build:Oct  6 2004 11:47:40\n";
-extern volatile int dtx_proc_init_flag;
-extern int dtx_rpc_id;
-extern int dtx_def_rcvcbf_cnt;
-extern int dtx_def_sndcbf_cnt;
-extern int dtx_exechndl_cnt;
-extern int dtx_init_cnt;
-extern DtxObj dtx_clnt[16];
-extern sceSifClientData dtx_rpc_client;
-extern sceSifServeData dtx_sd;
-extern sceSifQueueData dtx_qd;
-extern char dtx_svrbuf[];
-extern void (*dtx_urpc_fn[64])(int object, int *data, unsigned int words);
-extern int dtx_urpc_obj[64];
-extern int dtx_sbuf[64];
-extern int dtx_rbuf[64];
-
-extern char Hello_from_EE_d[];
-extern char eewk_is_not_alignment_64_byte[];
-extern char iopwk_is_not_alignment_32_byte[];
-extern char wklen_d_is_not_64_N[];
-extern char illeagal_ID_d[];
-extern char DTX_Create_can_t_create_DTX_of_server[];
-extern char E0092101_DTX_Init_bind_errr[];
-
+static int dtx_rpc_id = 0x90000200;
+static volatile int dtx_proc_init_flag = 0;
+int dtx_send_sw = 1;
+static int dtx_def_rcvcbf_cnt = 0;
+static int dtx_def_sndcbf_cnt = 0;
+static int dtx_exechndl_cnt = 0;
+static int dtx_init_cnt = 0;
+static DtxObj dtx_clnt[32] = {0}; /* only the first sixteen are used */
+static sceSifClientData dtx_rpc_client = {0};
+static sceSifServeData dtx_sd = {0};
+static sceSifQueueData dtx_qd = {0};
+static char dtx_svrbuf[256] __attribute__((aligned(16))) = {0};
+static void (*dtx_urpc_fn[64])(int object, int *data, unsigned int words) = {0};
+static int dtx_urpc_obj[64] = {0};
+static int dtx_sbuf[64] __attribute__((aligned(64)));
+static int dtx_rbuf[64] __attribute__((aligned(64)));
 
 void *dtx_rpc_func(unsigned int command, void *buf, int size)
 {
@@ -118,7 +110,7 @@ void dtx_def_sndcbf(void *obj, void *buf, int size)
     for (i = 0; i < size; i++) {
         ((char *)buf)[i] = 0xAA;
     }
-    sprintf(buf, Hello_from_EE_d, dtx_def_sndcbf_cnt);
+    sprintf(buf, "Hello from EE (%d)", dtx_def_sndcbf_cnt);
     dtx_def_sndcbf_cnt++;
 }
 
@@ -143,19 +135,19 @@ DtxObj *DTX_Create(unsigned int id, char *eewk, int iopwk, int wklen)
     DtxObj *dtx;
     int size;
     if ((int)eewk & 63) {
-        ADXMSG_PrintErr(eewk_is_not_alignment_64_byte);
+        ADXMSG_PrintErr("eewk is not alignment 64 byte\n");
         return 0;
     }
     if (iopwk & 31) {
-        ADXMSG_PrintErr(iopwk_is_not_alignment_32_byte);
+        ADXMSG_PrintErr("iopwk is not alignment 32 byte\n");
         return 0;
     }
     if (wklen & 63) {
-        ADXMSG_PrintErr(wklen_d_is_not_64_N, wklen);
+        ADXMSG_PrintErr("wklen=%d is not 64*N\n", wklen);
         return 0;
     }
     if (id >= 16) {
-        ADXMSG_PrintErr(illeagal_ID_d, id);
+        ADXMSG_PrintErr("illeagal ID (%d) \n", id);
         return 0;
     }
     dtx = &dtx_clnt[id];
@@ -164,7 +156,7 @@ DtxObj *DTX_Create(unsigned int id, char *eewk, int iopwk, int wklen)
     }
     dtx->server = dtx_create_rmt(id, eewk, iopwk, wklen);
     if (dtx->server == 0) {
-        ADXMSG_PrintErr(DTX_Create_can_t_create_DTX_of_server);
+        ADXMSG_PrintErr("DTX_Create: can't create DTX of server\n");
         return 0;
     }
     size = wklen - 64;
@@ -178,7 +170,6 @@ DtxObj *DTX_Create(unsigned int id, char *eewk, int iopwk, int wklen)
     memset(eewk, 0, size);
     SyncDCache(dtx->eewk, dtx->eewk + dtx->size + 63);
     InvalidDCache(dtx->eewk, dtx->eewk + dtx->size + 63);
-    /* matching construct: statement-order sweep — order of the final field stores */
     dtx->recv = dtx_def_rcvcbf;
     dtx->send = dtx_def_sndcbf;
     dtx->recv_obj = 0;
@@ -200,19 +191,16 @@ void DTX_Destroy(DtxObj *dtx)
 
 void DTX_SetRcvCbf(DtxObj *dtx, DtxCbf recv, void *obj)
 {
-    /* matching construct: variant search — stmt order [1, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     dtx->recv = recv;
     dtx->recv_obj = obj;
 }
 
 void DTX_SetSndCbf(DtxObj *dtx, DtxCbf send, void *obj)
 {
-    /* matching construct: variant search — stmt order [1, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     dtx->send = send;
     dtx->send_obj = obj;
 }
 
-/* matching construct: statement-order sweep of the four DMA stores */
 void DTX_ExecHndl(DtxObj *dtx)
 {
     dtx_exechndl_cnt++;
@@ -250,7 +238,7 @@ void DTX_Init(void)
     if (dtx_init_cnt == 0) {
         while (1) {
             if (sceSifBindRpc(&dtx_rpc_client, dtx_rpc_id, 0) < 0) {
-                ADXMSG_PrintErr(E0092101_DTX_Init_bind_errr);
+                ADXMSG_PrintErr("E0092101: DTX_Init bind errr\n");
                 while (1) {
                 }
             }

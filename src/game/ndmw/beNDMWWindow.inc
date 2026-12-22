@@ -1,195 +1,130 @@
-igMetaObject *g_beNDMWWindow_metaObject;
-igMetaField *g_beNDMWWindow_insightMetaField;
-igMetaField *g_beNDMWWindow_messengerMetaField;
-igMetaField *g_beNDMWWindow_padManagerMetaField;
-igMetaField *g_beNDMWWindow_playerNoMetaField;
-igMetaField *g_beNDMWWindow_isRunMetaField;
-igMetaField *g_beNDMWWindow_st0MetaField;
-igMetaField *g_beNDMWWindow_st1MetaField;
-igMetaField *g_beNDMWWindow_st2MetaField;
-igMetaField *g_beNDMWWindow_st3MetaField;
-igMetaField *g_beNDMWWindow_entCodeMetaField;
-igMetaField *g_beNDMWWindow_retCodeMetaField;
-igMetaField *g_beNDMWWindow_subWindowMetaField;
-igMetaField *g_beNDMWWindow_motherMetaField;
-igMetaField *g_beNDMWWindow_textCloseTypeListMetaField;
-igMetaField *g_beNDMWWindow_textCloseNameListMetaField;
-igMetaField *g_beNDMWWindow_modelCloseInfoNameListMetaField;
-igMetaField *g_beNDMWWindow_modelCloseRamNoListMetaField;
-igMetaField *g_beNDMWWindow_modelCloseSeqNameListMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beNDMWWindow_GetOrCreateMetaObject(void) {
-    if (g_beNDMWWindow_metaObject == 0) {
-        g_beNDMWWindow_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beNDMWWindow_metaObject;
-}
+igMetaObject *beNDMWWindow::_Meta;
+igMetaField *beNDMWWindow::k_insight;
+igMetaField *beNDMWWindow::k_messenger;
+igMetaField *beNDMWWindow::k_padManager;
+igMetaField *beNDMWWindow::k_playerNo;
+igMetaField *beNDMWWindow::k_isRun;
+igMetaField *beNDMWWindow::k_st0;
+igMetaField *beNDMWWindow::k_st1;
+igMetaField *beNDMWWindow::k_st2;
+igMetaField *beNDMWWindow::k_st3;
+igMetaField *beNDMWWindow::k_entCode;
+igMetaField *beNDMWWindow::k_retCode;
+igMetaField *beNDMWWindow::k_subWindow;
+igMetaField *beNDMWWindow::k_mother;
+igMetaField *beNDMWWindow::k_textCloseTypeList;
+igMetaField *beNDMWWindow::k_textCloseNameList;
+igMetaField *beNDMWWindow::k_modelCloseInfoNameList;
+igMetaField *beNDMWWindow::k_modelCloseRamNoList;
+igMetaField *beNDMWWindow::k_modelCloseSeqNameList;
 
-void *beNDMWWindow_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWWindow_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWWindow_EnsureRegistered();
-    }
-    return g_beNDMWWindow_metaObject;
-}
-
-void beNDMWWindow_EnsureRegistered(void)
+igMetaObject *beNDMWWindow::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beNDMWWindow_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beNDMWWindow_callbackList[] = { Gap::Insight::igInsightCore::arkRegister, beMessenger_EnsureRegistered, bePadManager_EnsureRegistered, beNDMWWindowList_EnsureRegistered, Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+igMetaObject *beNDMWWindow::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWWindow_Register(void) {
+void beNDMWWindow::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWWindow::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Insight::igInsightCore::arkRegister, Gap::Bec::beMessenger::arkRegister, Gap::Bec::bePadManager::arkRegister, Gap::Bec::beNDMWWindowList::arkRegister, Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_beNDMWWindow_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        beNDMWWindow_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWWindow",
-        0x50, /* instance size */
+        sizeof(beNDMWWindow),
         0,
-        beNDMWWindow_InitFields,
-        0, /* extra callback item */
-        g_beNDMWWindow_callbackList /* callback list */
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWWindow_GetMetaObjectFunction(void)
+void beNDMWWindow::arkRegisterInitialize()
 {
-    beNDMWWindow_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_insight", "_messenger", "_padManager", "_playerNo", "_isRun", "_st0", "_st1", "_st2", "_st3", "_entCode", "_retCode", "_subWindow", "_mother", "_textCloseTypeList", "_textCloseNameList", "_modelCloseInfoNameList", "_modelCloseRamNoList", "_modelCloseSeqNameList" };
+    static igMetaField **enumStorage[] = { &k_insight, &k_messenger, &k_padManager, &k_playerNo, &k_isRun, &k_st0, &k_st1, &k_st2, &k_st3, &k_entCode, &k_retCode, &k_subWindow, &k_mother, &k_textCloseTypeList, &k_textCloseNameList, &k_modelCloseInfoNameList, &k_modelCloseRamNoList, &k_modelCloseSeqNameList };
+    static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 18);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Insight::igInsightCore::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beMessenger::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Bec::bePadManager::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    {
+        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->setDefault(1);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 11);
+        metaField->_metaObject = (int)Gap::Bec::beNDMWWindowList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 12);
+        metaField->_metaObject = (int)getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 13);
+        metaField->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 14);
+        metaField->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 15);
+        metaField->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 16);
+        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 17);
+        metaField->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWWindow_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-    igBoolMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWWindow_fieldTable[] = {
-    "_insight",
-    "_messenger",
-    "_padManager",
-    "_playerNo",
-    "_isRun",
-    "_st0",
-    "_st1",
-    "_st2",
-    "_st3",
-    "_entCode",
-    "_retCode",
-    "_subWindow",
-    "_mother",
-    "_textCloseTypeList",
-    "_textCloseNameList",
-    "_modelCloseInfoNameList",
-    "_modelCloseRamNoList",
-    "_modelCloseSeqNameList",
-};
-static igMetaField **g_beNDMWWindow_fieldHandles[] = {
-    &g_beNDMWWindow_insightMetaField,
-    &g_beNDMWWindow_messengerMetaField,
-    &g_beNDMWWindow_padManagerMetaField,
-    &g_beNDMWWindow_playerNoMetaField,
-    &g_beNDMWWindow_isRunMetaField,
-    &g_beNDMWWindow_st0MetaField,
-    &g_beNDMWWindow_st1MetaField,
-    &g_beNDMWWindow_st2MetaField,
-    &g_beNDMWWindow_st3MetaField,
-    &g_beNDMWWindow_entCodeMetaField,
-    &g_beNDMWWindow_retCodeMetaField,
-    &g_beNDMWWindow_subWindowMetaField,
-    &g_beNDMWWindow_motherMetaField,
-    &g_beNDMWWindow_textCloseTypeListMetaField,
-    &g_beNDMWWindow_textCloseNameListMetaField,
-    &g_beNDMWWindow_modelCloseInfoNameListMetaField,
-    &g_beNDMWWindow_modelCloseRamNoListMetaField,
-    &g_beNDMWWindow_modelCloseSeqNameListMetaField,
-};
-static int g_beNDMWWindow_fieldOffsets[] = {
-    8,
-    12,
-    16,
-    20,
-    24,
-    28,
-    32,
-    36,
-    40,
-    44,
-    48,
-    52,
-    56,
-    60,
-    64,
-    68,
-    72,
-    76,
-};
-
-void beNDMWWindow_InitFields(void) {
-    int base;
-    void *insight;
-    void *modelCloseSeqNameList;
-    void *messenger;
-    void *padManager;
-    void *subWindow;
-    void *mother;
-    void *textCloseTypeList;
-    void *textCloseNameList;
-    void *modelCloseInfoNameList;
-    void *modelCloseRamNoList;
-    igMetaObject *meta;
-
-    meta = g_beNDMWWindow_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWWindow_ctorTable, 0x12);
-    insight = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)insight)->_metaObject = (int)Gap::Insight::igInsightCore::getClassTypeLazy();
-    ((igObjectRefMetaField *)insight)->_refCounted = 0;
-    messenger = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)messenger)->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)messenger)->_refCounted = 0;
-    padManager = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)padManager)->_metaObject = (int)bePadManager_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)padManager)->_refCounted = 0;
-    ((Gap::Core::igBoolMetaField *)(igMetaObject_GetFieldAt(meta, base + 4)))->setDefault(1);
-    subWindow = (void *)(igMetaObject_GetFieldAt(meta, base + 0xB));
-    ((igObjectRefMetaField *)subWindow)->_metaObject = (int)beNDMWWindowList_GetOrCreateMetaObject();
-    ((igRefMetaField *)subWindow)->_construct = 1;
-    mother = (void *)(igMetaObject_GetFieldAt(meta, base + 0xC));
-    ((igObjectRefMetaField *)mother)->_metaObject = (int)beNDMWWindow_GetOrCreateMetaObject();
-    textCloseTypeList = (void *)(igMetaObject_GetFieldAt(meta, base + 0xD));
-    ((igObjectRefMetaField *)textCloseTypeList)->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
-    ((igRefMetaField *)textCloseTypeList)->_construct = 1;
-    textCloseNameList = (void *)(igMetaObject_GetFieldAt(meta, base + 0xE));
-    ((igObjectRefMetaField *)textCloseNameList)->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
-    ((igRefMetaField *)textCloseNameList)->_construct = 1;
-    modelCloseInfoNameList = (void *)(igMetaObject_GetFieldAt(meta, base + 0xF));
-    ((igObjectRefMetaField *)modelCloseInfoNameList)->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
-    ((igRefMetaField *)modelCloseInfoNameList)->_construct = 1;
-    modelCloseRamNoList = (void *)(igMetaObject_GetFieldAt(meta, base + 0x10));
-    ((igObjectRefMetaField *)modelCloseRamNoList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
-    ((igRefMetaField *)modelCloseRamNoList)->_construct = 1;
-    modelCloseSeqNameList = (void *)(igMetaObject_GetFieldAt(meta, base + 0x11));
-    ((igObjectRefMetaField *)modelCloseSeqNameList)->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
-    ((igRefMetaField *)modelCloseSeqNameList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beNDMWWindow_fieldTable, g_beNDMWWindow_fieldHandles, g_beNDMWWindow_fieldOffsets, base);
+}
 }
 

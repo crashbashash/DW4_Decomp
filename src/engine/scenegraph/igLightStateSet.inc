@@ -2,7 +2,7 @@ namespace Gap {
 namespace Sg {
 
 void igLightStateSet::userConstruct(int flag) {
-    igNode_userConstruct((void * *)(void * *)this, flag);
+    igNode::userConstruct(flag);
 }
 
 void igLightStateSet::reset() {

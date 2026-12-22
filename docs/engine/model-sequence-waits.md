@@ -1,8 +1,8 @@
 # Model-sequence JUMP and WCHECK
 
-The contiguous four-body group `0x00394ae0..0x00394f98` implements these commands.
-All four match: `beModelCtrl_RunJump`, `beModelCtrl_StartWaitCheck` and `beModelCtrl_UpdateWaitCheck` in one-function files
-under `src/unmatched/`, and the adjacent `igObject::vfunc_39`.
+The contiguous four-function group `0x00394ae0..0x00394f98` in
+[beModelCtrl.cpp](../../src/game/beModelCtrl.cpp) implements these commands: `beModelCtrl_RunJump`,
+`beModelCtrl_StartWaitCheck`, `beModelCtrl_UpdateWaitCheck`, and an empty virtual function beside them.
 
 | Entry | Bytes | Contract |
 |---|---:|---|
@@ -49,13 +49,5 @@ SQ_CLOSE: ACTION CLOSE; WCHECK Action; JUMP SQ_ERAS
 SQ_WAIT:  (empty)
 ```
 
-The retail Action2 completion chain is recovered in [`action2-timing.md`](action2-timing.md).
-The strict timer/joint comparisons, shared-clock conversion, generic dispatcher
-`0x00395250`, and full ISSEQNAME/ISRUN semantics still need independent recovery
-and validation. This slice does not establish retail action timing or pixels.
-
-## Gates
-
-`make check` reports zero mismatches and every split unit round-trips;
-`make link` is BYTE-IDENTICAL and `make typed-check` matches its baseline.
-No console comparison covers this slice.
+When an action completes is in [`action2-timing.md`](action2-timing.md), the dispatcher `0x00395250` in
+[the model controller](model-controller.md).

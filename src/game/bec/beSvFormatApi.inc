@@ -1,66 +1,49 @@
-igMetaObject *g_beSvFormatApi_metaObject;
+namespace Gap {
+namespace Bec {
 
-beSvFormatApi *beSvFormatApi_Create(int allocator) {
-    beSvFormatApi_EnsureRegistered();
-    return (beSvFormatApi *)igMetaObject_CreateInstance(g_beSvFormatApi_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beSvFormatApi::_Meta;
 
-void *beSvFormatApi_GetMetaObject(void) {
-    igMetaObject *g = g_beSvFormatApi_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beSvFormatApi_EnsureRegistered();
-    }
-    return g_beSvFormatApi_metaObject;
-}
-
-int beSvFormatApi_GetVTable(void) {
-    beSvFormatApi obj;
-    int vtable;
-    igObject **iconWorkSlot;
-    igObject **mountWorkSlot;
-    igObject **imageWorkSlot;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beSaveApi_vtable[0];
-    imageWorkSlot = (igObject **)&obj._imageWork;
-    *imageWorkSlot = 0;
-    mountWorkSlot = (igObject **)&obj._mountWork;
-    *mountWorkSlot = 0;
-    iconWorkSlot = (igObject **)&obj._iconWork;
-    *iconWorkSlot = 0;
-    obj._vtable = (int)&g_beSvFormatApi_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beSaveApi_vtable[0];
-    igObjectRef_Release(iconWorkSlot);
-    igObjectRef_Release(mountWorkSlot);
-    igObjectRef_Release(imageWorkSlot);
-    return vtable;
-}
-
-void beSvFormatApi_EnsureRegistered(void)
+beSvFormatApi *beSvFormatApi::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beSvFormatApi_Register);
+    arkRegister();
+    return (beSvFormatApi *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beSvFormatApi_Register(void) {
+igMetaObject *beSvFormatApi::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beSvFormatApi::retrieveVTablePointer()
+{
+    beSvFormatApi temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beSvFormatApi::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beSvFormatApi::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSvFormatApi_metaObject,
-        beSaveApi_Register,
-        beSaveApi_GetPublishedMetaObject,
-        beSvFormatApi_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beSaveApi::arkRegisterInternal,
+        Gap::Bec::beSaveApi::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSvFormatApi",
-        0x40, /* instance size */
-        beSvFormatApi_GetVTable,
+        sizeof(beSvFormatApi),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beSvFormatApi_GetMetaObjectFunction(void)
-{
-    beSvFormatApi_GetMetaObject();
+}
 }
 

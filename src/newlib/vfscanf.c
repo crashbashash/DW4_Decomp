@@ -3,8 +3,6 @@
 #include <ctype.h>
 #include <stdlib.h>
 
-extern const short basefix[17];
-extern const char exponent_format[];
 typedef int wchar_t;
 char *__sccl(char *tab, char *fmt);
 
@@ -32,6 +30,10 @@ int __svfscanf(register FILE *fp, char const *fmt0, va_list ap)
   long double *ldp;
   double *dp;
   long *lp;
+
+  /* `basefix' is used to avoid `if' tests in the integer scanner */
+  static const short basefix[17] = { 10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
+
   nassigned = 0;
   nread = 0;
   for (;;)
@@ -554,7 +556,7 @@ int __svfscanf(register FILE *fp, char const *fmt0, va_list ap)
                 {
                   if (exp_start >= buf + sizeof (buf) - ((8 * sizeof (long) - 1) * 4 / 13 + 2))
                     exp_start = buf + sizeof (buf) - ((8 * sizeof (long) - 1) * 4 / 13 + 2) - 1;
-                 sprintf (exp_start, exponent_format, new_exp);
+                 sprintf (exp_start, "e%ld", new_exp);
                 }
               res = atof (buf);
               if (flags & 0x01)

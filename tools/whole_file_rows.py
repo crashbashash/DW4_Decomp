@@ -80,7 +80,8 @@ functions became C++ members are written: never by hand.
 A file with no retail function is data-only when the retail linker kept data of it
 (docs/engine/emitted-functions.md, "Data-only units"): each of its data sections is placed where another
 file's row, of this run or of unit-objects.json, reads a name it defines, and the row is keyed by the first.
-Its `stripped` names are its compiled functions and those of `--reference <stem>=<object>`, its library
+Its `stripped` names are its compiled functions (none, with `--no-functions <stem>`, for a file whose original
+defines data alone) and those of `--reference <stem>=<object>`, its library
 object (an SDK archive member); none may have a copy anywhere in the retail code, relocated words masked.
 A file none of whose data is reached was dropped whole and gets no row. A data-only file's units.tsv row
 covers its first data section and goes after the code rows.
@@ -676,14 +677,14 @@ def retail_copies(raw, relocated, retail, lo, hi):
 
 
 def data_only_row(source, obj, syms, headers, functions, retail, addresses, dropped, code, records, known, hi,
-                  src_root=os.path.join(ROOT, "src")):
+                  src_root=os.path.join(ROOT, "src"), functionless=False):
     """(key, row, units.tsv span) of a file the retail linker kept data of and no function, or None when
     no datum it defines has a known retail address (the linker dropped the whole file).
 
     `addresses` gives the retail address of the names other files' rows read from retail, and each
     data section holding one is placed there; a section none of them reaches went with the code.
     `dropped`, [(name, object_functions entry)], holds the file's functions, the compiled ones and those
-    of its library object (`--reference`): none may have a copy anywhere in the retail `code` range,
+    of its library object (`--reference`), or nothing for a file `functionless` in the original: none may have a copy anywhere in the retail `code` range,
     relocated words masked, and the kept data may name none. The rows are keyed by the first kept
     datum, which must start its section, and the units.tsv span is that section."""
     placed = {}
@@ -694,9 +695,11 @@ def data_only_row(source, obj, syms, headers, functions, retail, addresses, drop
                 sys.exit("%s: %s reads as 0x%x, against its section's other data" % (source, name, addresses[name]))
     if not placed:
         return None
-    if not dropped:
+    if functionless and dropped:
+        sys.exit("%s: --no-functions, and it defines %s" % (source, ", ".join(sorted(name for name, _f in dropped))))
+    if not dropped and not functionless:
         sys.exit("%s: a data-only file names the functions the retail linker dropped: give its library object "
-                 "with --reference" % source)
+                 "with --reference, or --no-functions when the original file has none" % source)
     for name, (raw, relocated) in dropped:
         found = retail_copies(raw, relocated, retail, *code)
         if found:
@@ -973,6 +976,9 @@ def main(argv=None):
     ap.add_argument("--reference", action="append", default=[], metavar="STEM=OBJECT",
                     help="a file's library object (an SDK archive member): its functions are the ones a data-only "
                          "file lost, each searched for in retail")
+    ap.add_argument("--no-functions", action="append", default=[], metavar="STEM",
+                    help="a data-only file whose original defines no function (newlib's ctype_.c): its row's "
+                         "stripped is empty")
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--names", help="write the name rows for tools/apply_names.py here")
     ap.add_argument("--lock", metavar="FILE", default=None,
@@ -1135,7 +1141,7 @@ def main(argv=None):
             if stem in references:
                 dropped += list(object_functions(references[stem]).items())
             found = data_only_row(source, obj, syms, headers, functions, retail, {**addresses, **forced}, dropped,
-                                  code, records, known, hi)
+                                  code, records, known, hi, functionless=stem in a.no_functions)
             if found is None:
                 print("%-10s no retail function: the linker dropped the file" % stem, file=sys.stderr)
                 continue

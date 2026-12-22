@@ -5,8 +5,6 @@
 #include "dw4/gfx/igComponentEditInfo.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/scenegraph/igCommonTraversalDispatchView.h"
-#include "dw4/game/ParticleTimer.h"
-#include "dw4/game/ParticleArray.h"
 #include "dw4/scenegraph/igAttrStackManager.h"
 #include "dw4/scenegraph/igFrustCullTraversal.h"
 #include "dw4/scenegraph/igNode.h"
@@ -24,17 +22,8 @@
 #pragma push
 #pragma readonly_strings on
 
-
-extern "C" {
-int ParticleTimer_TraversalFunction(igObject *traversal, igObject *node);
-void ParticleTimer_resetFields(ParticleTimer *self, int flags);
-int ParticleTimer_Traverse(ParticleTimer *timer, igCommonTraversal *traversal);
-void ParticleArray_resetFields(ParticleArray *self, int flag);
-int ParticleArray_UsesBaseUpdate(ParticleArray *self);
-int ParticleArray_Update(ParticleArray *self, unsigned int num, unsigned int offset, int *status, float time);
-igMetaObject *ParticleArray_GetMeta(void);
-igMetaObject *ParticleTimer_GetMeta(void);
-}
+namespace Gap {
+namespace Bec {
 
 /* One particle: igParticleArray's record with a time offset of its own and moving texture coordinates. */
 struct Particle : public igParticleRecord {
@@ -45,32 +34,6 @@ struct Particle : public igParticleRecord {
     igVec2f textureCoord1Acceleration;
 };
 
-/* ABI view only: never instantiated. */
-class ParticleArrayDispatchView : public Gap::Gfx::igParticleArray {
-public:
-    virtual int usesBaseUpdate();   /* whether igParticleArray's own update is enough */
-};
-
-/* Stores a new reference to `object` in an object-reference field, releasing the one it held. */
-static inline void assignReference(int &field, igObject *object) {
-    if (object != 0) object->_refCount = object->_refCount + 1;
-    igObject::release((igObject *)field);
-    field = (int)object;
-}
-
-static inline Gap::Gfx::igPointSpriteExt *pointSprite(ParticleArray *self) {
-    return (Gap::Gfx::igPointSpriteExt *)self->_pointSpriteInterface;
-}
-
-/* Gives the point-sprite interface the vertex array it writes the sprites into. */
-static inline void setSpriteVertexArray(ParticleArray *self, igObject *array) {
-    pointSprite(self)->setVertexArray((Gap::Gfx::igVertexArray *)array);
-}
-
-static inline Gap::Gfx::igParticleFormat *particleFormat(ParticleArray *self) {
-    return (Gap::Gfx::igParticleFormat *)self->_particleFormat;
-}
-
 /* Whether an attribute moves over the particle's life rather than keeping its start value. */
 static inline bool isAnimated(IG_GFX_PARTICLE_COORD coord) {
     return coord > IG_GFX_PARTICLE_COORD_CONSTANT;
@@ -79,98 +42,70 @@ static inline bool isAnimated(IG_GFX_PARTICLE_COORD coord) {
 /* Finds the visual context, and the point-sprite extension when the format draws sprites. */
 static inline void createContext(ParticleArray *self) {
     if (self->_context == 0) {
-        assignReference(self->_context, igVisualContext_FindFirst());
-        if (self->_configured && particleFormat(self)->_spriteType != 0 && self->_pointSpriteInterface == 0) {
-            assignReference(self->_pointSpriteInterface, (igObject *)((Gap::Gfx::igVisualContext *)self->_context)->getExt("igPointSpriteExt"));
+        self->_context = (igVisualContext *)igVisualContext_FindFirst();
+        if (self->_configured && self->_particleFormat->_spriteType != 0 && self->_pointSpriteInterface == 0) {
+            self->_pointSpriteInterface = (igPointSpriteExt *)self->_context->getExt("igPointSpriteExt");
         }
     }
 }
 
-int ParticleTimer_TraversalFunction(igObject *traversal, igObject *node) {
-    igCommonTraversal *common;
-    ParticleTimer *timer;
-    if (traversal != 0 && ((Gap::Core::igObject *)traversal)->isOfType(Gap::Sg::igCommonTraversal::getClassMeta()) != 0) {
-        common = (igCommonTraversal *)traversal;
-    } else {
-        common = 0;
-    }
-    if (node != 0 && ((Gap::Core::igObject *)node)->isOfType(g_ParticleTimer_metaObject) != 0) {
-        timer = (ParticleTimer *)node;
-    } else {
-        timer = 0;
-    }
-    return (common != 0 && timer != 0) ? ParticleTimer_Traverse(timer, common) : 0;
+int ParticleTimer::traversalFunction(igTraversal *traversal, igObject *node) {
+    igCommonTraversal *common = igCommonTraversal::dynamicCast(traversal);
+    ParticleTimer *timer = dynamicCast(node);
+    return (common != 0 && timer != 0) ? timer->traverse(common) : 0;
 }
 
-void ParticleTimer_RegisterTraversalFunction(void) {
-    igMetaObject *meta = ParticleTimer_GetMetaObject();
-    Gap::Sg::igTraversal::_setFunction(Gap::Sg::igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)ParticleTimer_TraversalFunction);
+void ParticleTimer::userRegister() {
+    igMetaObject *meta = getClassTypeSafe();
+    igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)traversalFunction);
 }
 
-void ParticleTimer_resetFields(ParticleTimer *self, int flags)
+void ParticleTimer::resetFields(int flag)
 {
-    Gap__Sg__igNode__resetFields((igNode *)self, flags);
+    igNode::resetFields(flag);
 }
 
-int ParticleTimer_Traverse(ParticleTimer *timer, igCommonTraversal *traversal)
+int ParticleTimer::traverse(igCommonTraversal *traversal)
 {
-    long long now;
-    long long elapsed;
-    Gap::Sg::igTimeAttrPool *pool;
-    igAttrStackManager *stacks;
-    Gap::Attrs::igTimeAttr *attr;
-    igTDataList<Gap::Attrs::igTimeAttr *> *stack;
-    int stackIndex;
-    int result;
-    short *attrIndex;
-    short *unitID;
-
-    now = ((igCommonTraversalDispatchView *)traversal)->getTime();
-    if (timer->_time == -1) {
-        timer->_timeBias = now;
+    long long now = traversal->getTime();
+    if (_time == -1) {
+        _timeBias = now;
     }
-    if (timer->_timeRunning == 0) {
-        timer->_timeBias = timer->_timeBias + (now - timer->_time);
+    if (_timeRunning == 0) {
+        _timeBias = _timeBias + (now - _time);
     }
-    timer->_time = now;
-    elapsed = timer->_time - timer->_timeBias;
-    pool = (Gap::Sg::igTimeAttrPool *)traversal->_timePool;
-    stacks = (igAttrStackManager *)traversal->_attrStack;
-    attr = pool->allocate();
+    _time = now;
+    long long elapsed = _time - _timeBias;
+    igTimeAttrPool *pool = traversal->_timePool;
+    igAttrStackManager *manager = traversal->_attrStack.p;
+    igTimeAttr *attr = pool->allocate();
     attr->_time = elapsed;
-    ((igCommonTraversalDispatchView *)traversal)->pushTime(elapsed);
-    attrIndex = &attr->_cachedAttrIndex;
-    unitID = &attr->_cachedUnitID;
-    stack = (igTDataList<Gap::Attrs::igTimeAttr *> *)stacks->_attrStacks;
-    stackIndex = *attrIndex;
-    stackIndex = *unitID + ((int *)stacks->_attrStackIndexTable)[stackIndex];
-    stack = ((igTDataList<Gap::Attrs::igTimeAttr *> **)stack->_data)[stackIndex];
-    stack->append(attr);
-    igAttrStackManager_MarkStackChanged(stacks, (igAttrStack *)stack, stackIndex);
-    result = igCommonTraversal_TraverseGeometry((Gap::Sg::igCommonTraversal *)traversal, (Gap::Sg::igGeometry *)timer);
-    ((Gap::Sg::igAttrStackManager *)stacks)->fastPopAttr(*unitID + ((int *)stacks->_attrStackIndexTable)[*attrIndex]);
-    ((igCommonTraversalDispatchView *)traversal)->popTime();
+    traversal->pushTime(elapsed);
+    manager->fastPushAttr(attr);
+    int result = igCommonTraversal_TraverseGeometry(traversal, this);
+    manager->fastPopAttr(attr);
+    traversal->popTime();
     return result;
 }
 
-void ParticleArray_resetFields(ParticleArray *self, int flag) {
-    ((Gap::Gfx::igParticleArray *)self)->Gap::Gfx::igParticleArray::resetFields(flag);
-    if (self->_particleDataSize == 0) {
-        self->_particleDataSize = sizeof(Particle);
+void ParticleArray::resetFields(int flag) {
+    igParticleArray::resetFields(flag);
+    if (_particleDataSize == 0) {
+        _particleDataSize = sizeof(Particle);
     }
 }
 
-int ParticleArray_UsesBaseUpdate(ParticleArray *self) {
-    int extended = self->_hasTextureCoordinates != 0;
-    if (!extended) extended = self->_continuousTime != 0;
+int ParticleArray::usesBaseUpdate() {
+    int extended = _hasTextureCoordinates != 0;
+    if (!extended) extended = _continuousTime != 0;
     return extended ^ 1;
 }
 
-int ParticleArray_Update(ParticleArray *self, unsigned int num, unsigned int offset, int *status, float time) {
-    if (self->_loopTime) time = fmod(time, self->_startOffset + self->_particleLifeEnd);
-    self->_currentTime = time;
-    float start = self->_startOffset;
-    if (!(time <= start + self->_particleLifeEnd)) {
+int ParticleArray::update(unsigned int num, unsigned int offset, int *status, float time) {
+    if (_loopTime) time = fmod(time, _startOffset + _particleLifeEnd);
+    _currentTime = time;
+    float start = _startOffset;
+    if (!(time <= start + _particleLifeEnd)) {
         *status = 1;
         return 1;
     }
@@ -178,103 +113,89 @@ int ParticleArray_Update(ParticleArray *self, unsigned int num, unsigned int off
         *status = 2;
         return 1;
     }
-    self->_currentTime -= start;
-    if (((ParticleArrayDispatchView *)self)->usesBaseUpdate()) {
-        return ((Gap::Gfx::igParticleArray *)self)->Gap::Gfx::igParticleArray::update(num, offset, status, self->_currentTime);
+    _currentTime -= start;
+    if (usesBaseUpdate()) {
+        return igParticleArray::update(num, offset, status, _currentTime);
     }
-    if (self->_context == 0) {
-        createContext(self);
-        if (self->_context != 0) {
-            if (!self->_configured) {
-                ((Gap::Gfx::igParticleArray *)self)->configure(particleFormat(self), self->_maxNum, (Gap::Gfx::igVisualContext *)self->_context, self->_particleLifeStart, self->_particleLifeEnd);
+    if (_context == 0) {
+        createContext(this);
+        if (_context != 0) {
+            if (!_configured) {
+                configure(_particleFormat, _maxNum, _context, _particleLifeStart, _particleLifeEnd);
             }
         } else {
             *status = 1;
             return 0;
         }
     }
-    self->_particleNum = num;
-    self->_particleOffset = offset;
-    self->_aliveParticleNum = num;
-    if (self->_pointSpriteInterface == 0) {
-        assignReference(self->_pointSpriteInterface, (igObject *)((Gap::Gfx::igVisualContext *)self->_context)->getExt("igPointSpriteExt"));
+    _particleNum = num;
+    _particleOffset = offset;
+    _aliveParticleNum = num;
+    if (_pointSpriteInterface == 0) {
+        _pointSpriteInterface = (igPointSpriteExt *)_context->getExt("igPointSpriteExt");
     }
-    if (self->_vertexArray1 == 0) {
-        int allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        igObject::release((igObject *)self->_vertexArray1);
-        self->_vertexArray1 = (int)Gap::Gfx::igVertexArray::_instantiateFromPool((igMemoryPoolView *)allocator);
-        allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        igObject::release((igObject *)self->_vertexArray2);
-        self->_vertexArray2 = (int)Gap::Gfx::igVertexArray::_instantiateFromPool((igMemoryPoolView *)allocator);
+    if (_vertexArray1 == 0) {
+        _vertexArray1 = igVertexArray::_instantiateRefFromPool((igMemoryPoolView *)getMemoryPool());
+        _vertexArray2 = igVertexArray::_instantiateRefFromPool((igMemoryPoolView *)getMemoryPool());
         igVertexFormat format;
         format.setHasPositions(true);
         format.setHasVertexColors(true);
-        if (particleFormat(self)->_textureCoord != IG_GFX_PARTICLE_COORD_NONE) format.setTextureCoordCount(1);
+        if (_particleFormat->_textureCoord != IG_GFX_PARTICLE_COORD_NONE) format.setTextureCoordCount(1);
         format.setPointSpriteCoordCount(2);
-        pointSprite(self)->configureVertexArray((Gap::Gfx::igVertexArray *)self->_vertexArray1, format, self->_maxNum, 4);
-        pointSprite(self)->configureVertexArray((Gap::Gfx::igVertexArray *)self->_vertexArray2, format, self->_maxNum, 4);
-        setSpriteVertexArray(self, (igObject *)self->_vertexArray1);
-        assignReference(self->_internalVertexArray, (igObject *)self->_vertexArray1);
+        _pointSpriteInterface->configureVertexArray(_vertexArray1, format, _maxNum, 4);
+        _pointSpriteInterface->configureVertexArray(_vertexArray2, format, _maxNum, 4);
+        _pointSpriteInterface->setVertexArray(_vertexArray1);
+        _internalVertexArray = _vertexArray1;
     }
     igComponentEditInfo lock;
     lock._componentType.setType(IG_GFX_POSITION);
-    ((Gap::Gfx::igVertexArray *)self->_internalVertexArray)->getEditableComponent(&lock, 1);
-    ((Gap::Gfx::igVertexArray *)self->_internalVertexArray)->commitComponentEdits(lock, 2);
-    self->_whichVertexArray = !self->_whichVertexArray;
-    int &nextArray = self->_whichVertexArray ? self->_vertexArray2 : self->_vertexArray1;
-    assignReference(self->_internalVertexArray, (igObject *)nextArray);
-    unsigned char *constantsWritten = self->_whichVertexArray ? &self->_setConstant2 : &self->_setConstant1;
-    setSpriteVertexArray(self, (igObject *)self->_internalVertexArray);
-    IG_GFX_SPRITE_SIZE_SPACE sizeSpace = ((Gap::Gfx::igParticleArray *)self)->getParticleFormat()->getSpriteSpace();
-    pointSprite(self)->setSpriteSizeSpace(sizeSpace);
+    _internalVertexArray->getEditableComponent(&lock, 1);
+    _internalVertexArray->commitComponentEdits(lock, 2);
+    _whichVertexArray = !_whichVertexArray;
+    _internalVertexArray = _whichVertexArray ? _vertexArray2 : _vertexArray1;
+    unsigned char *constantsWritten = _whichVertexArray ? &_setConstant2 : &_setConstant1;
+    _pointSpriteInterface->setVertexArray(_internalVertexArray);
+    _pointSpriteInterface->setSpriteSizeSpace(getParticleFormat()->getSpriteSpace());
     for (unsigned int i = offset; i < offset + num; i++) {
-        Particle *particle = (Particle *)((Gap::Gfx::igParticleArray *)self)->getParticle(i);
+        Particle *particle = (Particle *)getParticle(i);
         igVec3f position;
         igVec4f color;
         igVec2f size;
         igVec2f texCoord0;
         igVec2f texCoord1;
-        float age = particle->timeOffset ? (float)fmod(self->_currentTime + particle->timeOffset, self->_particleLifeEnd) : self->_currentTime;
+        float age = particle->timeOffset ? (float)fmod(_currentTime + particle->timeOffset, _particleLifeEnd) : _currentTime;
         float age2 = age * age;
         position = particle->position + particle->velocity * age + particle->acceleration * age2;
-        pointSprite(self)->setPosition(i, position);
-        if (*constantsWritten == 0 || isAnimated((IG_GFX_PARTICLE_COORD)particleFormat(self)->_color)) {
+        _pointSpriteInterface->setPosition(i, position);
+        if (*constantsWritten == 0 || isAnimated(_particleFormat->getColor())) {
             color = particle->color + particle->colorVelocity * age + particle->colorAcceleration * age2;
-            pointSprite(self)->setColor(i, color.packColor());
+            _pointSpriteInterface->setColor(i, color.packColor());
         }
-        if (*constantsWritten == 0 || isAnimated((IG_GFX_PARTICLE_COORD)particleFormat(self)->_width) || isAnimated((IG_GFX_PARTICLE_COORD)particleFormat(self)->_height)) {
+        if (*constantsWritten == 0 || isAnimated(_particleFormat->getWidth()) || isAnimated(_particleFormat->getHeight())) {
             size = particle->size + particle->sizeVelocity * age + particle->sizeAcceleration * age2;
-            pointSprite(self)->setPointSpriteSize(i, size);
+            _pointSpriteInterface->setPointSpriteSize(i, size);
         }
-        if (*constantsWritten == 0 || isAnimated((IG_GFX_PARTICLE_COORD)particleFormat(self)->_textureCoord)) {
+        if (*constantsWritten == 0 || isAnimated(_particleFormat->getTextureCoord())) {
             texCoord0 = particle->textureCoord0 + particle->textureCoord0Velocity * age + particle->textureCoord0Acceleration * age2;
-            float count = self->_xImageCount;
+            float count = _xImageCount;
             if (!(count <= 1.0f)) texCoord0[0] -= fmod(texCoord0[0], 1.0f / count);
-            count = self->_yImageCount;
+            count = _yImageCount;
             if (!(count <= 1.0f)) texCoord0[1] -= fmod(texCoord0[1], 1.0f / count);
-            pointSprite(self)->setTextureCoord(0, i, texCoord0);
+            _pointSpriteInterface->setTextureCoord(0, i, texCoord0);
             texCoord1 = particle->textureCoord1 + particle->textureCoord1Velocity * age + particle->textureCoord1Acceleration * age2;
-            count = self->_xImageCount;
+            count = _xImageCount;
             if (!(count <= 1.0f)) texCoord1[0] -= fmod(texCoord1[0], 1.0f / count);
-            count = self->_yImageCount;
+            count = _yImageCount;
             if (!(count <= 1.0f)) texCoord1[1] -= fmod(texCoord1[1], 1.0f / count);
-            pointSprite(self)->setTextureCoord(1, i, texCoord1);
+            _pointSpriteInterface->setTextureCoord(1, i, texCoord1);
         }
     }
-    setSpriteVertexArray(self, 0);
+    _pointSpriteInterface->setVertexArray(0);
     *constantsWritten = 1;
     *status = 0;
     return 1;
 }
-
-igMetaObject *ParticleArray_GetMeta(void)
-{
-    return g_ParticleArray_metaObject;
 }
-
-igMetaObject *ParticleTimer_GetMeta(void)
-{
-    return g_ParticleTimer_metaObject;
 }
 
 #pragma pop

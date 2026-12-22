@@ -549,11 +549,11 @@ void DumpRegion_SetPoolName(DumpRegion *row, const char *poolName) {
 }
 
 DumpRegion *DumpRegion_Allocate(int size) {
-    return (DumpRegion *)((igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleNonTracked))->Allocate(size);
+    return (DumpRegion *)((igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleNonTracked))->malloc(size);
 }
 
 void DumpRegion_Free(void *block) {
-    ((igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleNonTracked))->Free(block);
+    ((igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleNonTracked))->free(block);
 }
 
 int DumpRegion_CompareStart(DumpRegion **a, DumpRegion **b) {

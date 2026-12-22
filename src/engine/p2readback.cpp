@@ -25,10 +25,10 @@ struct p2GifTagWords {
 
 /* The GS registers of a transfer. */
 enum {
-    P2_GS_BITBLTBUF = 0x50,
-    P2_GS_TRXPOS = 0x51,
-    P2_GS_TRXREG = 0x52,
-    P2_GS_TRXDIR = 0x53,
+    P2_GS_REG_BITBLTBUF = 0x50,
+    P2_GS_REG_TRXPOS = 0x51,
+    P2_GS_REG_TRXREG = 0x52,
+    P2_GS_REG_TRXDIR = 0x53,
     P2_GS_SIGNAL_REGISTER = 0x60
 };
 
@@ -40,19 +40,20 @@ enum {
     (write)++;                                         \
     *(write)++ = (address)
 
-extern p2DmaTag p2BufferReadTag;
-extern p2GifTagWords p2BufferReadGifTag;
-extern p2VifCode p2BufferReadDirect;
-extern p2VifCode p2BufferReadFlush;
-extern p2VifCode p2BufferReadMskpath3;
-extern p2VifCode p2BufferReadNop;
+p2DmaTag p2BufferReadTag = { 6, 0, 0, P2_DMA_TAG_CNT };
+p2GifTagWords p2BufferReadGifTag = { 6, 1, 0, 0x10000000, 0xE };
+p2VifCode p2BufferReadDirect = { 6, 0, P2_VIF_DIRECT };
+p2VifCode p2BufferReadFlush = { 0, 0, P2_VIF_FLUSHA };
+p2VifCode p2BufferReadMskpath3 = { 0x8000, 0, P2_VIF_MSKPATH3 };
 
-extern p2DmaTag p2TextureReadTag;
-extern p2GifTagWords p2TextureReadGifTag;
-extern p2VifCode p2TextureReadDirect;
-extern p2VifCode p2TextureReadFlush;
-extern p2VifCode p2TextureReadMskpath3;
-extern p2VifCode p2TextureReadNop;
+p2DmaTag p2TextureReadTag = { 6, 0, 0, P2_DMA_TAG_CNT, 1 };
+p2GifTagWords p2TextureReadGifTag = { 6, 1, 0, 0x10000000, 0xE };
+p2VifCode p2TextureReadDirect = { 6, 0, P2_VIF_DIRECT };
+p2VifCode p2TextureReadFlush = { 0, 0, P2_VIF_FLUSHA };
+p2VifCode p2TextureReadMskpath3 = { 0x8000, 0, P2_VIF_MSKPATH3 };
+
+p2VifCode p2BufferReadNop;
+p2VifCode p2TextureReadNop;
 
 /* The quadwords of `pixels` pixels of a frame buffer format. */
 static inline int p2BufferQwc(int pixels, int psm) {
@@ -128,7 +129,8 @@ int p2ReadBuffer(int x, int y, int width, int height, int buffer, void *pixels, 
     } else if (buffer == P2_READ_BACK_BUFFER) {
         framePsm = p2CurrentGsRegisters->frame[0].field.psm;
         qwc = p2BufferQwc(qwc, framePsm);
-        /* matching construct: hand search — the mode narrowed to a byte */
+        /* matching construct: the mode narrowed to a byte; without the cast, or read to psm directly, it stays in the
+         * saved register of psm from the load on */
         psm = (unsigned char)framePsm;
         if (p2Display.frameCount == 1) {
             base = 0;
@@ -166,16 +168,16 @@ int p2ReadBuffer(int x, int y, int width, int height, int buffer, void *pixels, 
     write = (unsigned long long *)(p.quad + 1);
     P2_PUT_GS_REGISTER(write,
                        base | ((psm << 24) | (((antialias ? p2Display.antialiasWidth : p2Display.width) >> 6) << 16)), 0,
-                       P2_GS_BITBLTBUF);
-    P2_PUT_GS_REGISTER(write, (y << 16) | x, 0, P2_GS_TRXPOS);
-    P2_PUT_GS_REGISTER(write, width, height, P2_GS_TRXREG);
+                       P2_GS_REG_BITBLTBUF);
+    P2_PUT_GS_REGISTER(write, (y << 16) | x, 0, P2_GS_REG_TRXPOS);
+    P2_PUT_GS_REGISTER(write, width, height, P2_GS_REG_TRXREG);
     if (!deferred) {
         sequence = p2NewFinishSequence(0);
         P2_PUT_GS_REGISTER(write, sequence, p2CurrentGsRegisters->signal.field.mask,
                            P2_GS_SIGNAL_REGISTER);
     }
     *write++ = 1;
-    *write++ = P2_GS_TRXDIR;
+    *write++ = P2_GS_REG_TRXDIR;
     p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)write;
     if (!deferred) {
         p2WaitFinishSequence(sequence);
@@ -284,16 +286,16 @@ int p2ReadTexture(int x, int y, int width, int height, int target, void *pixels,
     p.quad++;
     *(p2GifTagWords *)p.word = p2TextureReadGifTag;
     write = (unsigned long long *)(p.quad + 1);
-    P2_PUT_GS_REGISTER(write, texture->address | ((psm << 24) | ((texture->width >> 6) << 16)), 0, P2_GS_BITBLTBUF);
-    P2_PUT_GS_REGISTER(write, (y << 16) | x, 0, P2_GS_TRXPOS);
-    P2_PUT_GS_REGISTER(write, width, height, P2_GS_TRXREG);
+    P2_PUT_GS_REGISTER(write, texture->address | ((psm << 24) | ((texture->width >> 6) << 16)), 0, P2_GS_REG_BITBLTBUF);
+    P2_PUT_GS_REGISTER(write, (y << 16) | x, 0, P2_GS_REG_TRXPOS);
+    P2_PUT_GS_REGISTER(write, width, height, P2_GS_REG_TRXREG);
     if (!deferred) {
         sequence = p2NewFinishSequence(0);
         P2_PUT_GS_REGISTER(write, sequence, p2CurrentGsRegisters->signal.field.mask,
                            P2_GS_SIGNAL_REGISTER);
     }
     *write++ = 1;
-    *write++ = P2_GS_TRXDIR;
+    *write++ = P2_GS_REG_TRXDIR;
     p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)write;
     if (!deferred) {
         p2WaitFinishSequence(sequence);

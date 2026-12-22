@@ -1,72 +1,64 @@
-igMetaObject *g_beTransformSync_metaObject;
-igMetaField *g_beTransformSync_syncTransformListMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beTransformSync_GetMetaObject(void) {
-    igMetaObject *g = g_beTransformSync_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beTransformSync_EnsureRegistered();
-    }
-    return g_beTransformSync_metaObject;
-}
+igMetaObject *beTransformSync::_Meta;
+igMetaField *beTransformSync::k_syncTransformList;
 
-int beTransformSync_GetVTable(void) {
-    TransformSyncView transform;
-    return *(int *)((char *)&transform + g_objectSystem->vtableProbeOffset);
-}
-
-void beTransformSync_EnsureRegistered(void)
+igMetaObject *beTransformSync::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beTransformSync_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beTransformSync_callbackList[] = { Gap::Sg::igTransformList::arkRegister, 0 };
+void *beTransformSync::retrieveVTablePointer()
+{
+    beTransformSync temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *beTransformSync_Register(void) {
+void beTransformSync::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beTransformSync::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igTransformList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beTransformSync_metaObject,
+        false,
+        &_Meta,
         Gap::Sg::igTransform::arkRegisterInternal,
         Gap::Sg::igTransform::getClassMeta,
-        beTransformSync_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beTransformSync",
-        0x70, /* instance size */
-        beTransformSync_GetVTable,
-        beTransformSync_InitFields,
-        0, /* extra callback item */
-        g_beTransformSync_callbackList /* callback list */
+        sizeof(beTransformSync),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beTransformSync_GetMetaObjectFunction(void)
+void beTransformSync::arkRegisterInitialize()
 {
-    beTransformSync_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_syncTransformList" };
+    static igMetaField **enumStorage[] = { &k_syncTransformList };
+    static int offsets[] = { 108 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Sg::igTransformList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beTransformSync_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beTransformSync_fieldTable[] = {
-    "_syncTransformList",
-};
-static igMetaField **g_beTransformSync_fieldHandles[] = {
-    &g_beTransformSync_syncTransformListMetaField,
-};
-static int g_beTransformSync_fieldOffsets[] = {
-    108,
-};
-
-void beTransformSync_InitFields(void) {
-    int base;
-    void *syncTransformList;
-    igMetaObject *meta;
-
-    meta = g_beTransformSync_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beTransformSync_ctorTable, 1);
-    syncTransformList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)syncTransformList)->_metaObject = (int)Gap::Sg::igTransformList::getClassTypeLazy();
-    ((igRefMetaField *)syncTransformList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beTransformSync_fieldTable, g_beTransformSync_fieldHandles, g_beTransformSync_fieldOffsets, base);
+}
 }
 

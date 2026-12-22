@@ -85,6 +85,12 @@ def bar(percent, width=BAR):
     return "\u2588" * filled + "\u2591" * (width - filled)
 
 
+def microcode_bytes():
+    """The size of the VU1 microcode's row of config/SLUS-20836/regions.tsv."""
+    row = regions.named("vu-microcode")
+    return row.hi - row.lo
+
+
 def load_symbols():
     out = []
     for ln in open(SYMBOLS):
@@ -286,7 +292,7 @@ def collect():
         lo = SECTION_LO + span * i // REGIONS
         hi = SECTION_LO + span * (i + 1) // REGIONS
         b = [s for s in syms if lo <= s[0] < hi]
-        m = [s for s in b if s[2] in have]
+        m = [s for s in b if s[2] in have_or_assembly]
         regions.append(dict(lo=lo, hi=hi, total=len(b), matched=len(m),
                             total_bytes=sum(s[1] for s in b),
                             matched_bytes=sum(s[1] for s in m)))
@@ -357,12 +363,15 @@ def collect():
     # never folded into "from C/C++".
     jtbl_b = 0            # compiler-regenerated jump tables of C/C++ owners
     jtbl_asm_b = 0        # jump tables owned by an asm body (its retail words carry them)
+    code_laid_b = 0       # the functions' bytes of the layout: the rest of the section is data
     linked_data = []      # [(lo, hi)] data the link places from C: those tables and the units' data
     try:
         for ln in open(os.path.join(ROOT, "config", "SLUS-20836", "layout.txt")):
             if ln.startswith("#") or not ln.strip():
                 continue
             p = ln.split()
+            if p[2] == "code":
+                code_laid_b += int(p[1], 16)
             if p[2] == "jtbl":
                 owner = p[4] if len(p) > 4 else ""
                 if owner in asm_body_names_set:
@@ -374,14 +383,15 @@ def collect():
         pass
     # tools/linkgen.py places every data section a unit verified, whatever debt its code carries
     # (data/check-data.tsv); only what lies inside the linked section counts here
-    if os.path.exists(datamap.CHECK_DATA):
-        for ln in open(datamap.CHECK_DATA):
-            p = ln.rstrip("\n").split("\t")
-            if ln.startswith("#") or len(p) < 5 or p[4] in ("mismatch", "compile", "asm-body"):
-                continue
-            lo = int(p[0], 16)
-            if lo + int(p[1]) <= SECTION_HI:
-                linked_data.append((lo, lo + int(p[1])))
+    unlinked = ("mismatch", "compile", "asm-body")
+    placed = [(lo, hi, align) for lo, hi, _section, kind, align in datamap.check_rows() if kind not in unlinked]
+    linked_data += [(lo, hi) for lo, hi, _align in placed if hi <= SECTION_HI]
+    # the alignment between what the link places, which its fill makes (linkgen.leave_alignment); what is left is
+    # the retail data `make link` still copies
+    linked_functions = {name: kind for name, kind in datamap.categories().items() if kind not in unlinked}
+    alignment_b = sum(hi - lo for lo, hi in datamap.alignment_spans(
+        placed + datamap.owned_functions(linked_functions), datamap.recorded_zeros(), datamap.recorded_starts())
+        if hi <= SECTION_HI)
     data_b, reach = 0, 0
     for lo, hi in sorted(linked_data):
         lo = max(lo, reach)
@@ -405,9 +415,14 @@ def collect():
                 from_asm_body_bytes=from_asm_body, from_asm_body_units=len(asm_body),
                 from_assembly_bytes=assembly_b, from_assembly_units=len(assembly),
                 jtbl_bytes=jtbl_b, jtbl_asm_body_bytes=jtbl_asm_b, data_bytes=data_b,
+                alignment_bytes=alignment_b,
+                retail_data_bytes=SECTION_BYTES - code_laid_b - data_b - alignment_b - jtbl_asm_b,
+                vu1_microcode_bytes=microcode_bytes(),
                 asm_bytes=total_b - done_b - asm_body_b - assembly_b,
                 image_bytes=dm["image_bytes"],
                 from_c_pct=round(100.0 * from_c / SECTION_BYTES, 2),
+                alignment_pct=round(100.0 * alignment_b / SECTION_BYTES, 2),
+                linked_pct=round(100.0 * (from_c + alignment_b) / SECTION_BYTES, 2),
                 from_asm_body_pct=round(100.0 * from_asm_body / SECTION_BYTES, 2))
 
     # Deliberately no revision, date or commit count: the outputs must be a function of the CODE
@@ -436,6 +451,8 @@ def collect():
                         functions_assembly=len(assembly)),
         categories=cats,
         data_bytes=dict(matched=dm["matched_data_bytes"], matched_pct=dm["matched_data_pct"],
+                        alignment=dm["alignment_data_bytes"], alignment_pct=dm["alignment_data_pct"],
+                        owned=dm["matched_data_bytes"] + dm["alignment_data_bytes"], owned_pct=dm["owned_data_pct"],
                         kind_mismatch=dm["kind_mismatch_bytes"],
                         identified=dm["identified_data_bytes"],
                         start_only=dm["start_only_data_bytes"], start_only_pct=dm["start_only_data_pct"],
@@ -451,7 +468,7 @@ def collect():
                    typeable_pct=typed.get("typeable_pct", 0.0),
                    error=typed.get("error")),
         median_size=dict(matched=int(statistics.median(sizes_done)) if sizes_done else 0,
-                         unmatched=int(statistics.median(sizes_left)) if sizes_left else 0),
+                         unmatched=int(statistics.median(sizes_left)) if sizes_left else None),
         bands=bands, regions=regions,
         largest=[dict(va="0x%08x" % s[0], size=s[1], name=s[2]) for s in biggest],
         metadata=meta,
@@ -536,6 +553,8 @@ DEBT_COUNTERS = [
     ("matching_constructs", "`matching construct` comments in src/: shapes chosen from the compiler's output, not from evidence of the original"),
     ("views.local", "local `…View` structs standing in for real types (dispatch views counted apart)"),
     ("members.offset_named", "struct members still named by offset (`fNN`) in src/ and include/"),
+    ("link.retail_data.bytes", "data bytes `make link` still copies from retail: what no unit defines, the VU1 "
+                               "microcode included (tools/linkgen.py prints the same number)"),
     ("strings.externs", "strings declared as `text_…` externs instead of written as literals"),
 ]
 
@@ -556,7 +575,7 @@ CATEGORY_KINDS = (("code-only", "code_only"), ("name-defect", "name_defect"), ("
                   ("compile", "compile"))
 CATEGORY_COUNTERS = frozenset(["%s.%s" % (key, what) for _kind, key in CATEGORY_KINDS for what in ("functions", "bytes")]
                               + ["code_only.%s.%s" % (r, what) for r in EXC_REASONS for what in ("functions", "bytes")]
-                              + ["orphan.bytes"])
+                              + ["orphan.bytes", "link.retail_data.bytes"])
 
 _DISPATCH_VIEW = re.compile(r"\b(?:struct|class)\s+(?:\w*DispatchView\w*|DW4VC_\w+)\s*(?::[^{;]*)?\{")
 _SLOT_PLACEHOLDER = re.compile(r"\bvirtual\s+[\w\s\*&]+?\b(?:d\d+|vX)\s*\(")
@@ -866,6 +885,7 @@ def debt_summary(d, syms, matched, asm_body, paths, typed, inline):
         c["free_methods.functions"], c["free_methods.bytes"], c["vfunc_slots.functions"] = \
             method_shaped(syms, paths, classes)
     c.update(source_accuracy())
+    c["link.retail_data.bytes"] = d["link"]["retail_data_bytes"] if rec else None      # read from the categories
     c["orphan.bytes"] = (exc["extra"]["bytes"] + exc["differ"]["bytes"] + cats["foreign_orphan_bytes"]) if rec else None
     # The function inventory's own debt: code the symbol map does not own, read from the
     # committed scan (`scripts/inventory_scan.py --write`; `make inventory-check` keeps it fresh).
@@ -1115,6 +1135,9 @@ def _emitted_names(va):
     """The compiler names whole-file rows give the function at `va`: the emitting unit's first."""
     if not _EMITTED_NAMES:
         rows = json.load(open(os.path.join(ROOT, "config", "SLUS-20836", "unit-objects.json")))
+        for address, row in rows.items():       # the unit's first function is its row's `symbol`
+            if row.get("symbol"):
+                _EMITTED_NAMES[int(address, 16)] = [row["symbol"]]
         for key in ("emitted", "duplicates"):
             for row in rows.values():
                 for name, address in (row.get(key) or {}).items():
@@ -1367,19 +1390,14 @@ def readme_block(d):
     Generated on every `make progress`, so the README holds no hand-written figure that can go
     stale; `progress --check` fails when it drifts. "Matched" is make check's `match` on C/C++
     source plus owner-approved `assembly` sources; how far the matched source is from readable and from the
-    original's form is PROGRESS.md's debt counters. `d` is unused: the table reads the symbol map, src/ and
-    data/check-categories.tsv directly.
+    original's form is PROGRESS.md's debt counters. The table is code alone and reads the symbol map, src/ and
+    data/check-categories.tsv directly; the data's two parts stand under it, apart.
     """
-    return ("<!-- progress:start -->\n%s\n\nThe full figures and the verification debt are in "
-            "[PROGRESS.md](PROGRESS.md).\n<!-- progress:end -->" % region_table())
-
-
-def f_(d):
-    return d["functions"]["matched"]
-
-
-def b_fv(d):
-    return d["functions"]["fully_verified"]
+    data = d["data_bytes"]
+    return ("<!-- progress:start -->\n%s\n\nThe table is the code. Of the data, %.1f %% is written or emitted by the "
+            "source and %.1f %% is the alignment between it.\nThe full figures, and what is left to do, are in "
+            "[PROGRESS.md](PROGRESS.md).\n<!-- progress:end -->"
+            % (region_table(), data["matched_pct"], data["alignment_pct"]))
 
 
 def render_md(d):
@@ -1393,6 +1411,13 @@ def render_md(d):
       "Regenerated by `tools/progress.py`; do not edit by hand.")
     A("")
     A("```")
+    identical_f = f["matched"] + b["functions_assembly"]
+    identical_b = b["matched"] + b["assembly"]
+    functions_left = f["total"] - identical_f
+    # what the page says about a rest, unmatched functions, unverified ones or asm bodies, it says only while
+    # there is one
+    all_verified = cats.get("recorded") and f["fully_matched"] == f["total"]
+    asm_bodies = b["functions_asm_body"]
     if cats.get("recorded"):
         A("fully matched (C/C++ and approved assembly)")
         A("  functions  %s %5.1f %%   %s / %s" % (bar(pct(f["fully_matched"], f["total"])),
@@ -1401,36 +1426,46 @@ def render_md(d):
         A("  code bytes %s %5.1f %%   %s / %s   (make check `match` and `assembly`: code bytes, exception metadata and symbol rules)"
           % (bar(pct(b["fully_matched"], b["total"])), pct(b["fully_matched"], b["total"]),
              format(b["fully_matched"], ","), format(b["total"], ",")))
-        A("code bytes identical (verification debt included; see below)")
+        if not all_verified:
+            A("code bytes identical (verification debt included; see below)")
     else:
         A("fully matched: (categories not recorded: data/check-categories.tsv missing or stale; run make check)")
         A("code bytes identical")
-    identical_f = f["matched"] + b["functions_assembly"]
-    identical_b = b["matched"] + b["assembly"]
-    A("  functions  %s %5.1f %%   %s / %s" % (bar(pct(identical_f, f["total"])),
-                                              pct(identical_f, f["total"]),
-                                              format(identical_f, ","), format(f["total"], ",")))
-    A("  code bytes %s %5.1f %%   %s / %s" % (bar(pct(identical_b, b["total"])),
-                                              pct(identical_b, b["total"]),
-                                              format(identical_b, ","), format(b["total"], ",")))
+    if not all_verified:
+        A("  functions  %s %5.1f %%   %s / %s" % (bar(pct(identical_f, f["total"])),
+                                                  pct(identical_f, f["total"]),
+                                                  format(identical_f, ","), format(f["total"], ",")))
+        A("  code bytes %s %5.1f %%   %s / %s" % (bar(pct(identical_b, b["total"])),
+                                                  pct(identical_b, b["total"]),
+                                                  format(identical_b, ","), format(b["total"], ",")))
     lk = d["link"]
-    A("fully linked %s %5.1f %%   %s / %s bytes of the section linked from C/C++"
-      % (bar(lk["from_c_pct"]), lk["from_c_pct"],
-         format(lk["from_c_bytes"], ","), format(lk["section_bytes"], ",")))
+
+
+    def parts(source, source_pct, alignment, alignment_pct):
+        """The two parts of a data-bearing bar, always shown apart: nobody writes alignment."""
+        A("  written or emitted by the source  %5.1f %%   %s" % (source_pct, format(source, ",")))
+        A("  alignment between it              %5.1f %%   %s" % (alignment_pct, format(alignment, ",")))
+    A("fully linked %s %5.1f %%   %s / %s bytes of the section linked from C/C++, alignment included"
+      % (bar(lk["linked_pct"]), lk["linked_pct"],
+         format(lk["from_c_bytes"] + lk["alignment_bytes"], ","), format(lk["section_bytes"], ",")))
+    parts(lk["from_c_bytes"], lk["from_c_pct"], lk["alignment_bytes"], lk["alignment_pct"])
     dd = d["data_bytes"]
-    A("data bytes %s %5.1f %%   %s / %s   (data the source defines, compared with retail by make check)"
-      % (bar(dd["matched_pct"]), dd["matched_pct"], format(dd["matched"], ","), format(dd["total"], ",")))
+    A("data bytes %s %5.1f %%   %s / %s   (compared with retail by make check)"
+      % (bar(dd["owned_pct"]), dd["owned_pct"], format(dd["owned"], ","), format(dd["total"], ",")))
+    parts(dd["matched"], dd["matched_pct"], dd["alignment"], dd["alignment_pct"])
+    A("retail data the link still copies: %s bytes, of them VU1 microcode, %s bytes, not from source"
+      % (format(lk["retail_data_bytes"], ","), format(lk["vu1_microcode_bytes"], ",")))
     A("data identified %s %5.1f %%   %s / %s   (matched, or classified; %.1f %% of the data only by where a "
       "datum starts)" % (bar(dd["pct"]), dd["pct"], format(dd["identified"], ","), format(dd["total"], ","),
                          dd["start_only_pct"]))
     kp = d.get("kernel_patches")
     if kp:
-        A("kernel patches built from source: %d/%d   (their bytes match retail in their owner files' .data; "
-          "%d of them await owner approval of an asm, volatile or assembly source)"
-          % (kp["matched"], kp["total"], kp["awaiting_approval"]))
-    A("not counted: %s asm bodies, %s code bytes (%.1f %%): retail instructions kept as source, "
-      "in no figure above" % (format(b["functions_asm_body"], ","), format(b["asm_body"], ","),
-                              pct(b["asm_body"], b["total"])))
+        A("kernel patches built from source: %d/%d   (their bytes match retail in their owner files' .data%s)"
+          % (kp["matched"], kp["total"], "; %d of them await owner approval of an asm, volatile or assembly source"
+             % kp["awaiting_approval"] if kp["awaiting_approval"] else ""))
+    if asm_bodies:
+        A("not counted: %s asm bodies, %s code bytes (%.1f %%): retail instructions kept as source, "
+          "in no figure above" % (format(asm_bodies, ","), format(b["asm_body"], ","), pct(b["asm_body"], b["total"])))
     if b.get("functions_assembly"):
         A("assembly   : %s assembly sources, %s code bytes (%.1f %%), in the matched figures above: "
           "owner-approved `.S` routines (config/assembly-sources.tsv) and MWCC `asm` or EE GCC file-scope `__asm__` "
@@ -1438,19 +1473,21 @@ def render_md(d):
           % (format(b["functions_assembly"], ","), format(b["assembly"], ","), pct(b["assembly"], b["total"])))
     A("```")
     A("")
-    A("The function count is flattered by small functions: the ones done have a median size of "
-      "**%d bytes** against **%d** for the rest, so byte coverage is the honest headline."
-      % (d["median_size"]["matched"], d["median_size"]["unmatched"]))
-    A("")
+    if functions_left:
+        A("The function count is flattered by small functions: the ones done have a median size of "
+          "**%d bytes** against **%d** for the rest, so byte coverage is the honest headline."
+          % (d["median_size"]["matched"], d["median_size"]["unmatched"]))
+        A("")
 
     A("## Verified and debt")
     A("")
     if cats.get("recorded"):
         A("`make check` classifies every decompiled unit (`tools/check.py`, committed as "
-          "`data/check-categories.tsv`). **match** and **assembly** are fully matched; the other rows "
-          "are code bytes identical to retail with something still unproven, and they are the "
-          "headline's debt, not part of it. An **asm-body** row recovers nothing, so it is in no "
-          "matched figure.")
+          "`data/check-categories.tsv`). **match** and **assembly** are fully matched%s"
+          % ("." if all_verified else "; the other rows "
+             "are code bytes identical to retail with something still unproven, and they are the "
+             "headline's debt, not part of it. An **asm-body** row recovers nothing, so it is in no "
+             "matched figure."))
         A("")
         A("| category | functions | code bytes | % of code bytes | meaning |")
         A("| --- | ---: | ---: | ---: | --- |")
@@ -1477,14 +1514,11 @@ def render_md(d):
         A("**(categories not recorded)**: %s. The headline above is therefore the decompiled "
           "(code-bytes-identical) figure, not the fully verified one." % cats.get("warning", "no table"))
     A("")
-    A("**Fully linked** is the sibling number a WIP decomp is read on, and the bar above measures "
+    A("**Fully linked** is the sibling number a decompilation is read on, and the bar above measures "
       "bytes built from recovered C/C++ over the **%s-byte "
       "section** that `make link` emits and `tools/linkcheck.py` compares (`0x100000..0x554b00`, "
       "code + data). The loader also maps a zero-initialised `.bss` tail to `0x58d280`, but the "
-      "link never emits it, so it is not in the denominator. The **asm bodies** are not "
-      "counted: they link from `src/`, but an `asm` body is the retail instructions wrapped in "
-      "a function (docs/engine/asm-body-matches.md), not recovered C, so counting it would "
-      "overstate the decompilation. Elsewhere the two "
+      "link never emits it, so it is not in the denominator. %sElsewhere the two "
       "headlines differ (Twilight Princess: 12.07 %% decompiled, 8.12 %% fully linked) since "
       "a translation-unit build can only drop a unit's asm stub once the *whole* unit is "
       "decompiled. Counting **code alone**, this repo's two numbers are identical, "
@@ -1493,14 +1527,21 @@ def render_md(d):
       "retail one function at a time and a match is linked from source immediately. The data a "
       "unit verifies is placed from its object at the same time (`tools/verify.py` "
       "`isolate_unit_data`). The bar counts **%s units / %s bytes from C/C++**, of them **%s bytes "
-      "of data** (the units' verified data sections and the compiler-generated jump tables), "
-      "beside **%s units / %s bytes of asm bodies** and **%s code bytes from `asm/`**; `make link` "
+      "of data** (the units' verified data sections, their exception metadata and literals, and the "
+      "compiler-generated jump tables), with the alignment between them shown apart, "
+      "beside **%s bytes of assembly sources**%s; `make link` "
       "prints the same accounting from the link itself, and the section then compares "
       "byte-identical, so nothing decompiled is waiting to be linked."
-      % (format(lk["section_bytes"], ","), pct(b["matched"], b["total"]),
+      % (format(lk["section_bytes"], ","),
+         "The **asm bodies** are not counted: they link from `src/`, but an `asm` body is the retail instructions "
+         "wrapped in a function (docs/engine/asm-body-matches.md), not recovered C, so counting it would overstate "
+         "the decompilation. " if asm_bodies else "", pct(b["matched"], b["total"]),
          format(lk["from_c_units"], ","), format(lk["from_c_bytes"], ","),
-         format(lk["data_bytes"], ","), format(lk["from_asm_body_units"], ","),
-         format(lk["from_asm_body_bytes"], ","), format(lk["asm_bytes"], ",")))
+         format(lk["data_bytes"], ","), format(lk["from_assembly_bytes"], ","),
+         "".join([", **%s units / %s bytes of asm bodies**" % (format(lk["from_asm_body_units"], ","),
+                                                                format(lk["from_asm_body_bytes"], ","))
+                  if asm_bodies else "",
+                  ", **%s code bytes from `asm/`**" % format(lk["asm_bytes"], ",") if lk["asm_bytes"] else ""])))
     A("")
 
     A("## Readable")
@@ -1561,9 +1602,11 @@ def render_md(d):
     A("A decompilation is read on two numbers, code and data: code bytes and data bytes, ")
     A("each with its own bar. The image here is a single ")
     A("merged section, so \"data\" is what `tools/layout.py` tiles *between* the functions. ")
-    A("The data bar is `source`: the data sections the units define and `make check` compared ")
-    A("byte for byte with retail (`data/check-data.tsv`, units classified `match` or `assembly`), ")
-    A("with the jump tables of fully matched code. It moves when a unit defines its data instead ")
+    A("The data bar has two parts, always shown apart. `source` is what the source writes or its compile ")
+    A("emits, exception metadata and float literals included, compared byte for byte with retail by ")
+    A("`make check` (`data/check-data.tsv`, units classified `match` or `assembly`). `align` is the ")
+    A("alignment the linker puts between two such neighbours, data or functions: nobody writes it, and a ")
+    A("link of owned data produces it. The bar moves when a unit defines its data instead ")
     A("of naming retail's address. `tools/datamap.py` classifies the other bytes from what the repo has ")
     A("recovered, which says what they are without decompiling them: recorded extents (strings, vtables, ")
     A("pointer tables, exception metadata, the regions `config/SLUS-20836/regions.tsv` describes, ")
@@ -1575,6 +1618,9 @@ def render_md(d):
       "`.data` at a read-only address, a zero global in `.bss` at a `.data` address) compares equal "
       "and links, but its source still differs from the original: **%s bytes** are such data and are "
       "not counted as matched." % format(dd["kind_mismatch"], ","))
+    A("")
+    A("The **VU1 microcode** is %s bytes of the `region` row: data in the denominator, not from source."
+      % format(lk["vu1_microcode_bytes"], ","))
     A("")
     A("| kind | bytes | % of data |")
     A("| --- | ---: | ---: |")
@@ -1598,17 +1644,20 @@ def render_md(d):
 
     A("## Where in the binary")
     A("")
-    A("The section in %d equal parts. `0x00100000` is the start of everything." % REGIONS)
+    A("The code of the section in %d equal parts. `0x00100000` is the start of everything." % REGIONS)
     A("")
     A("| address range | matched | % |")
     A("| --- | --- | --: |")
     for r in d["regions"]:
+        if not r["total"]:
+            A("| `0x%06x`–`0x%06x` | data alone | |" % (r["lo"], r["hi"]))
+            continue
         A("| `0x%06x`–`0x%06x` | `%s` | %.1f |"
           % (r["lo"], r["hi"], bar(pct(r["matched_bytes"], r["total_bytes"])),
              pct(r["matched_bytes"], r["total_bytes"])))
     A("")
 
-    A("## Largest functions matched so far")
+    A("## Largest functions" + (" matched so far" if functions_left else ""))
     A("")
     A("| address | size | function |")
     A("| --- | ---: | --- |")
@@ -1624,10 +1673,9 @@ def render_md(d):
         A("| functions with a recovered name (any: role names included) | %s of %s |"
           % (format(f["named"], ","), format(f["total"], ",")))
         A("| functions with a **semantic** name (not `FUN_`/`thunk_`, not `::vfunc_NN`, "
-          "not `*_GetMetaObject`/`_GetVTable`/`_Register`/`_InitFields`) | %s of %s "
-          "(%s of them matched) |"
+          "not `*_GetMetaObject`/`_GetVTable`/`_Register`/`_InitFields`) | %s of %s%s |"
           % (format(f["named_semantic"], ","), format(f["total"], ","),
-             format(f["named_semantic_matched"], ",")))
+             " (%s of them matched)" % format(f["named_semantic_matched"], ",") if functions_left else ""))
         if "rtti_records" in m:
             A("| RTTI records / vtables / vfunc names | %s / %s / %s |"
               % (m["rtti_records"], m["vtables"], format(m["vfunc_names"], ",")))
@@ -1739,11 +1787,14 @@ def main(argv=None):
         else:
             head = ("%.1f %% of the code bytes decompiled (categories not recorded)"
                     % pct(b["matched"], b["total"]))
-        print("%s — %d/%d functions (%.1f %%); fully linked %.1f %% of the section from C/C++; "
-              "%d asm bodies (%.1f %% of the code bytes) not counted"
+        print("%s — %d/%d functions (%.1f %%); fully linked %.1f %% of the section from C/C++ and %.1f %% alignment; "
+              "%sdata: %.1f %% written or emitted by the "
+              "source, %.1f %% alignment between it"
               % (head, f["matched"] + b["functions_assembly"], f["total"],
-                 pct(f["matched"] + b["functions_assembly"], f["total"]), lk["from_c_pct"],
-                 b["functions_asm_body"], pct(b["asm_body"], b["total"])))
+                 pct(f["matched"] + b["functions_assembly"], f["total"]), lk["from_c_pct"], lk["alignment_pct"],
+                 "%d asm bodies (%.1f %% of the code bytes) not counted; "
+                 % (b["functions_asm_body"], pct(b["asm_body"], b["total"])) if b["functions_asm_body"] else "",
+                 d["data_bytes"]["matched_pct"], d["data_bytes"]["alignment_pct"]))
         return 0
     changed = [p for p, t in ((PROGRESS_MD, render_md(d)),
                              (PROGRESS_JSON, json.dumps(d, indent=1, sort_keys=True) + "\n"))

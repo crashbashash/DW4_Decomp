@@ -18,12 +18,10 @@ typedef struct SfxLib {
     int pad984[4];
 } SfxLib;
 
-extern int sfx_init_cnt;
-extern int sfxcnv_forcesplit;
-extern SfxLib sfx_libwork;
-extern char *volatile sfx_version_ptr; /* matching construct: volatile — stored through a materialised address */
-
-
+static int sfx_init_cnt = 0;
+static int sfxcnv_forcesplit = 0;
+static SfxLib sfx_libwork = {0};
+static char *volatile sfx_version_ptr;
 
 /* kept here unprototyped: their definitions take volatile pointers, which sfx.h would show to every unit */
 int SFXA_Destroy();
@@ -216,7 +214,6 @@ int SFX_GetFxType(SfxHn *hn) {
 }
 
 void SFX_SetOutBufSize(SfxHn *hn, int width, int height) {
-    /* matching construct: variant search — stmt order [1, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     hn->width = width;
     hn->height = height;
 }
@@ -418,73 +415,72 @@ void SFXSUD_Finish(void) {
 }
 
 void SFX_SetPicUsrDat(SfxHn *hn, char *ud, int size) {
-    int *sud = hn->sud;
-    sud[0] = (int)ud;
-    sud[1] = size;
+    SfxUsrDat *sud = &hn->sud;
+
+    sud->data = ud;
+    sud->size = size;
 }
 
 int SFX_IsEnablePicUsr(SfxHn *hn) {
-    return hn->sud[0] != 0;
+    return hn->sud.data != 0;
 }
 
 int SFX_GetSudVersion(SfxHn *hn) {
-    /* matching construct: manual — the pair pointer is kept, so retail addresses both words from obj+96 */
-    int *sud = hn->sud;
-    return SUD_AnalyVersion((char *)sud[0], sud[1]);
+    SfxUsrDat *sud = &hn->sud;
+
+    return SUD_AnalyVersion(sud->data, sud->size);
 }
 
 int SFX_GetTypeDivField(SfxHn *hn) {
-    /* matching construct: manual — the pair pointer is kept, so retail addresses both words from obj+96 */
-    int *sud = hn->sud;
-    /* the handle keeps the user-data header address as a word */
-    return SUD_AnalyTypeDivField((char *)sud[0], sud[1]);
+    SfxUsrDat *sud = &hn->sud;
+
+    return SUD_AnalyTypeDivField(sud->data, sud->size);
 }
 
 int SFX_GetTypeCcs(SfxHn *hn) {
-    /* matching construct: manual — the pair pointer is kept, so retail addresses both words from obj+96 */
-    int *sud = hn->sud;
-    /* the handle keeps the user-data header address as a word */
-    return SUD_AnalyTypeCcs((char *)sud[0], sud[1]);
+    SfxUsrDat *sud = &hn->sud;
+
+    return SUD_AnalyTypeCcs(sud->data, sud->size);
 }
 
 int SFX_GetTypeIntl(SfxHn *hn) {
-    /* matching construct: manual — the pair pointer is kept, so retail addresses both words from obj+96 */
-    int *sud = hn->sud;
-    return SUD_AnalyTypeIntl((char *)sud[0], sud[1]);
+    SfxUsrDat *sud = &hn->sud;
+
+    return SUD_AnalyTypeIntl(sud->data, sud->size);
 }
 
 int SFX_GetExtScan(SfxHn *hn) {
-    /* matching construct: manual — the pair pointer is kept, so retail addresses both words from obj+96 */
-    int *sud = hn->sud;
-    return SUD_AnalyExtScan((char *)sud[0], sud[1]);
+    SfxUsrDat *sud = &hn->sud;
+
+    return SUD_AnalyExtScan(sud->data, sud->size);
 }
 
 int SFX_GetExtFlag(SfxHn *hn) {
-    /* matching construct: manual — the pair pointer is kept, so retail addresses both words from obj+96 */
-    int *sud = hn->sud;
-    return SUD_AnalyExtFlag((char *)sud[0], sud[1]);
+    SfxUsrDat *sud = &hn->sud;
+
+    return SUD_AnalyExtFlag(sud->data, sud->size);
 }
 
 int SFX_GetExtVal0(SfxHn *hn) {
-    /* matching construct: manual — the pair pointer is kept, so retail addresses both words from obj+96 */
-    int *sud = hn->sud;
-    return SUD_AnalyExtVal0((char *)sud[0], sud[1]);
+    SfxUsrDat *sud = &hn->sud;
+
+    return SUD_AnalyExtVal0(sud->data, sud->size);
 }
 
 int SFX_GetExtVal1(SfxHn *hn) {
-    /* matching construct: manual — the pair pointer is kept, so retail addresses both words from obj+96 */
-    int *sud = hn->sud;
-    return SUD_AnalyExtVal1((char *)sud[0], sud[1]);
+    SfxUsrDat *sud = &hn->sud;
+
+    return SUD_AnalyExtVal1(sud->data, sud->size);
 }
 
 int SFX_GetExtVal2(SfxHn *hn) {
-    /* matching construct: manual — the pair pointer is kept, so retail addresses both words from obj+96 */
-    int *sud = hn->sud;
-    return SUD_AnalyExtVal2((char *)sud[0], sud[1]);
+    SfxUsrDat *sud = &hn->sud;
+
+    return SUD_AnalyExtVal2(sud->data, sud->size);
 }
 
 int SFX_GetExtVal3(SfxHn *hn) {
-    /* matching construct: manual — the pair pointer is kept, so retail addresses both words from obj+96 */
-    int *sud = hn->sud;
-    return SUD_AnalyExtVal3((char *)sud[0], sud[1]);
+    SfxUsrDat *sud = &hn->sud;
+
+    return SUD_AnalyExtVal3(sud->data, sud->size);
 }

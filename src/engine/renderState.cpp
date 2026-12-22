@@ -203,9 +203,15 @@ static inline int remap(int prim) {
  * other three unchanged. */
 #define P2_LIGHTING_FUNCTIONS_MASK 0xFCFCFCFC
 
+int p2DirtyFlags = P2_DIRTY_ALL;
+enum p2Primitive p2CurrentPrimitive = P2_PRIM_NONE;
+p2VuBufferLayout p2VuBuffers = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+
 p2DmaTag p2FunctionTablesTag = { 1, 0, 0, P2_DMA_TAG_CNT };
 p2VifCode p2LightingFunctionsUnpack = { 0x27 | P2_VIF_UNPACK_UNSIGNED, 0, P2_VIF_UNPACK_S | P2_VIF_UNPACK_MASKED };
-p2VifCode p2FunctionTable0Unpack = { P2_VU_FUNCTION_TABLE_0 | P2_VIF_UNPACK_UNSIGNED, 0, P2_VIF_UNPACK_S | P2_VIF_UNPACK_HALFWORDS };
+p2VifCode p2FunctionTable0Unpack = {
+    P2_VU_FUNCTION_TABLE_0 | P2_VIF_UNPACK_UNSIGNED, 0, P2_VIF_UNPACK_S | P2_VIF_UNPACK_HALFWORDS
+};
 p2VifCode p2FunctionTable1Unpack = { 0x21 | P2_VIF_UNPACK_UNSIGNED, 0, P2_VIF_UNPACK_S | P2_VIF_UNPACK_HALFWORDS };
 p2VifCode p2FunctionTablesFlushe = { 0, 0, P2_VIF_FLUSHE };
 p2VifCode p2LightingFunctionsStmask = { 0, 0, P2_VIF_STMASK };
@@ -1008,7 +1014,8 @@ void p2SendPassSetup(void) {
  * every component the format has. The room left decides how many vertices a batch holds; if it is less than
  * sixteen with the blend matrices in place, only their address is cleared. */
 void p2LayoutVuBuffers(void) {
-    /* matching construct: retail's registers and stack slots — the order of the declarations */
+    /* matching construct: the order of the declarations gives retail's registers and stack slots; with the values set
+     * where they are declared, the first registers saved and cleared differ */
     unsigned int flags;
     int vertexBlend;
     int lighting;

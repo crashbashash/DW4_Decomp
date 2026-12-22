@@ -138,14 +138,14 @@ so the records are prototypes, not the running values.
 | `0x56AF40` | `p2Lights` | void*[8] | the light in each slot |
 | `0x56AF60` | `p2Materials` | void*[2] | the material in each slot; slot 0 is `p2lighting`'s `state` |
 | `0x56AEF0` / `0x56AEF8` | `p2ActiveLightCount` / `p2ActivePointLightCount` | int | lights switched on, and those of type 1 |
-| `0x56AF90` | `p2UseInfiniteLightProgram` | int | set when there are no local lights and at most four lights: the `INFINITE_4` programs light the draw |
-| `0x56AF94` | `p2LocalLightCount` | int | **the local (point and spot) light count**: the loop bound and record 0's `w` |
-| `0x56AF98` | `p2LightSpotCone` | int | some spot light has a cone (light flag 4), or the general program lights the draw: the light records carry the cone |
-| `0x56AF9C` | `p2LightSpecular` | int | enables the three half-vector rows (`+0x30/+0x40/+0x50`) in the unlit path |
-| `0x56AFA0` | `p2LightAttenuation` | int | some light is attenuated (light flag 2), or the general program lights the draw: the light records carry the attenuation |
-| `0x56AFA4` | `p2LocalLightAmbient` | int | some local light has an ambient colour (light flag `0x10`) |
-| `0x56AFA8` | `p2LinearAttenuationLightCount` | int | local lights whose attenuation is linear only (light flag `0x20`) |
-| `0x56AFAC` | `p2UseLocalLightProgram` | u8[5] | the local-light program selected: 1 `LOCAL`, 2 the same with four infinite lights (`N_INFINITE_4`, also gates the ambient pass and the `p2WriteDirectionalLightColors` tail), 3 `SPOT`, 4 spot with infinite lights |
+| `0x56AF90` | `p2LightState.useInfiniteProgram` | int | set when there are no local lights and at most four lights: the `INFINITE_4` programs light the draw |
+| `0x56AF94` | `p2LightState.localLightCount` | int | **the local (point and spot) light count**: the loop bound and record 0's `w` |
+| `0x56AF98` | `p2LightState.spotCone` | int | some spot light has a cone (light flag 4), or the general program lights the draw: the light records carry the cone |
+| `0x56AF9C` | `p2LightState.specular` | int | enables the three half-vector rows (`+0x30/+0x40/+0x50`) in the unlit path |
+| `0x56AFA0` | `p2LightState.attenuation` | int | some light is attenuated (light flag 2), or the general program lights the draw: the light records carry the attenuation |
+| `0x56AFA4` | `p2LightState.localAmbient` | int | some local light has an ambient colour (light flag `0x10`) |
+| `0x56AFA8` | `p2LightState.linearAttenuationCount` | int | local lights whose attenuation is linear only (light flag `0x20`) |
+| `0x56AFAC` | `p2LightState.useLocalProgram` | u8[5] | the local-light program selected: 1 `LOCAL`, 2 the same with four infinite lights (`N_INFINITE_4`, also gates the ambient pass and the `p2WriteDirectionalLightColors` tail), 3 `SPOT`, 4 spot with infinite lights |
 | `0x56AFD0` | `p2LightMatrix` | mat4 | the **light matrix** (identity in every state observed) |
 | `0x56AEE0` | `p2LightingColor` | 16 B | the colour emitted as record 3 (`p2SetLightingColor`) |
 | `0x56AED0` | `p2LightingMode` | int | the colour-material mode (`p2SetLightingMode`; `igPsx2VisualContext_SetMaterialColorMode` maps its modes 1-5 to 1, 4, 5, 3, 2); 3 is the specular colour |
@@ -170,8 +170,8 @@ light record: 1 specular colour set, 2 attenuated (attenuation other than `(1, 0
 than 180 degrees), 8 changed, `0x10` ambient colour set and `0x20` linear attenuation only (`(0, l, 0)`), each set
 by the matching `igPsx2VisualContext` setter. The refresh walks the active lights: directional ones go to
 `p2DirectionalLights` (at most four), point and spot ones to `p2LocalLights`. It counts the local lights and those
-with flag `0x20`, and notes an ambient colour (`p2LocalLightAmbient`), a spot cone (`p2LightSpotCone`), an
-attenuation of any light (`p2LightAttenuation`) and specular lighting (`p2LightSpecular`: a light's and the
+with flag `0x20`, and notes in `p2LightState` an ambient colour (`localAmbient`), a spot cone (`spotCone`), an
+attenuation of any light (`attenuation`) and specular lighting (`specular`: a light's and the
 material's specular colour with `p2MaterialSpecularState` on, or colour material on the specular colour).
 
 Four capabilities of the current program steer the choice; the visual context sets three of them from the registry
@@ -265,8 +265,9 @@ skips its upload).
   `0x56AF40`/`0x56AF60`), or a `--statefile` taken mid-render.
 * **The runtime descriptor's class.** It is a 160-byte bss structure, not the reflected
   `igLightAttr`; the reflection layout is used only as the semantic vocabulary.
-* **The VU1 arithmetic** (beyond `CALC_INFINITE_4`'s in-place light rotation, decoded above). The programs are the specification (LIGHT 91 programs, 82 % of the
-  pipeline); this page records what the EE *hands them*, not what they compute.
+* **The VU1 arithmetic** beyond `CALC_INFINITE_4`'s in-place light rotation (above) and `LIGHT_INFINITE_4`
+  ([the formula](vu1-microcode.md#vu1-data-memory)). The programs are the specification: the `LIGHT` programs are 47 % of the
+  microcode. This page records what the EE *hands them*, not what they compute.
 
 ## Reproducing the static decode
 

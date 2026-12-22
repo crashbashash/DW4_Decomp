@@ -52,7 +52,7 @@ void adxsjd_clear(AdxSjdObj *sjd)
     sjd->decpos = 0;
     sjd->dtrpcnt = 0;
     sjd->dtrpdtlen = 0;
-    /* matching construct: permuter — the do/while(0) keeps ee-gcc from scheduling the fill store above this byte store */
+    /* matching construct: as a plain statement it is scheduled after the fill store */
     do {
         sjd->empty_end = 0;
     } while (0);
@@ -366,7 +366,6 @@ void adxsjd_decexec_extra(AdxSjdObj *sjd)
     if (step < remaining) {
         remaining = step;
     }
-    /* matching construct: permuter — the three updates moved from decpos, total_decsmpl, total_decdtlen order to this one */
     sjd->total_decsmpl += remaining;
     sjd->total_decdtlen += added;
     sjd->decpos += remaining;

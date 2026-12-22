@@ -23,8 +23,7 @@ void igCompressedAnimationSequenceQS::configure(igTransformSequence1_5 *transSeq
     if (channels & IG_MATH_TRANSFORM_TRANSLATION) {
         if (_compressedTranslationList == 0) {
             igMemoryPoolView *pool = getMemoryPool();
-            _compressedTranslationList.release();
-            _compressedTranslationList.p = igUnsignedShortList::_instantiateFromPool(pool);
+            _compressedTranslationList = igUnsignedShortList::_instantiateRefFromPool(pool);
         }
         _compressedTranslationList->setCount(count * 3);
         _compressedTranslationList->setCapacityToCount();
@@ -35,8 +34,7 @@ void igCompressedAnimationSequenceQS::configure(igTransformSequence1_5 *transSeq
     if (channels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
         if (_compressedQuaternionList == 0) {
             igMemoryPoolView *pool = getMemoryPool();
-            _compressedQuaternionList.release();
-            _compressedQuaternionList.p = igUnsignedShortList::_instantiateFromPool(pool);
+            _compressedQuaternionList = igUnsignedShortList::_instantiateRefFromPool(pool);
         }
         _compressedQuaternionList->setCount(count * 4);
         _compressedQuaternionList->setCapacityToCount();
@@ -46,8 +44,7 @@ void igCompressedAnimationSequenceQS::configure(igTransformSequence1_5 *transSeq
     }
     if (_compressedTimeList == 0) {
         igMemoryPoolView *pool = getMemoryPool();
-        _compressedTimeList.release();
-        _compressedTimeList.p = igUnsignedShortList::_instantiateFromPool(pool);
+        _compressedTimeList = igUnsignedShortList::_instantiateRefFromPool(pool);
     }
     _compressedTimeList->setCount(count);
     _compressedTimeList->setCapacityToCount();
@@ -70,8 +67,8 @@ int igTransformSequence1_5::getKeyFrameCount() const {
 
 void igCompressedAnimationSequenceQS::setTimeAsLong(int i, long long time)
 {
-    /* matching construct: variant sweep — the address is built in steps on one pointer; indexing the list takes other
-     * registers */
+    /* matching construct: the address is built in steps on one pointer; `&get(i)` or the array plus {i} loads the list's
+     * data to v1 before the shift */
     unsigned short *stored;
     int offset = i << 1;
     unsigned char *data = _compressedTimeList->_data;
@@ -209,7 +206,7 @@ bool igCompressedAnimationSequenceQS::getMatrix(igMatrix44f &matrix, long long t
     igVec4f quaternion;
     float ratio;
     computeKeyframe(first, last, lowerBound, upperBound, elapsed, span, time);
-    igMatrix44f_SetIdentity(matrix.m);
+    matrix.makeIdentity();
     if (first) {
         if (_channels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
             getQuaternion(0, quaternion);
@@ -217,7 +214,7 @@ bool igCompressedAnimationSequenceQS::getMatrix(igMatrix44f &matrix, long long t
         }
         if (_channels & IG_MATH_TRANSFORM_TRANSLATION) {
             getTranslation(0, translation);
-            igMatrix44f_SetTranslation(matrix.m, translation.vec);
+            matrix.setTranslation(translation);
         }
     } else if (last) {
         if (_channels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
@@ -226,7 +223,7 @@ bool igCompressedAnimationSequenceQS::getMatrix(igMatrix44f &matrix, long long t
         }
         if (_channels & IG_MATH_TRANSFORM_TRANSLATION) {
             getTranslation(getTimeCount() - 1, translation);
-            igMatrix44f_SetTranslation(matrix.m, translation.vec);
+            matrix.setTranslation(translation);
         }
     } else {
         if (span < 1e-6f) {
@@ -240,7 +237,7 @@ bool igCompressedAnimationSequenceQS::getMatrix(igMatrix44f &matrix, long long t
         }
         if (_channels & IG_MATH_TRANSFORM_TRANSLATION) {
             constructInterpolatedTranslation(translation, lowerBound, upperBound, ratio);
-            igMatrix44f_SetTranslation(matrix.m, translation.vec);
+            matrix.setTranslation(translation);
         }
     }
     return true;

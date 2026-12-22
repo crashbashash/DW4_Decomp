@@ -118,8 +118,7 @@ scratch; what lands is both matched and readable.
   whole decides code under both compilers, so a candidate that matches alone can differ inside its file and
   one that misses alone can match there ([whole-file units](docs/engine/emitted-functions.md#whole-file-units)):
   `tools/check.py --function` on a one-function candidate is a drafting aid, and the verdict is the
-  file's. The one-function files left in `src/unmatched/` and the per-function rows of `units.tsv` are
-  legacy, each removed when its range is folded.
+  file's.
 - **Every landing includes the readability pass on what it touches.** Folding functions into a whole-file
   unit, or joining held-out functions to one, makes the touched code readable in the same change: the unit
   is the scope, with one header and one set of types.
@@ -143,14 +142,10 @@ scratch; what lands is both matched and readable.
 - **Progress is fully matched source** (`functions.fully_matched` in `docs/progress.json`; what counts is
   in the [conventions](docs/README.md#conventions)). No partial score for a near miss, and no figure summed
   with asm bodies.
-- **No asm bodies.** A function without C has no file in `src/`: it links from the retail image and reads
-  from the generated `asm/`. Its retail instructions wrapped in an `asm` function recover nothing and are
-  not committed; `make check` files any that appear as `asm-body`, counted in no figure. The exception is a
+- **No asm bodies.** Every function has its source in `src/`. Retail instructions wrapped in an `asm`
+  function recover nothing and are not committed; `make check` files any that appear as `asm-body`, counted in no figure. The exception is a
   function the original source wrote as an MWCC `asm` function, with an owner's `asm-function` row
-  ([asm-body matches](docs/engine/asm-body-matches.md)). The work queue is every symbol without a
-  definition in `src/`: `python3 tools/m2c_batch.py` drafts them (gcc target for Sony EE GCC units), and a
-  draft lands only by joining its whole file. When a compiler is added, re-attempt the functions in its
-  blocks first. Blocks built by a compiler build the project does not have stay without source.
+  ([asm-body matches](docs/engine/asm-body-matches.md)).
 - **No unapproved inline `asm` or `volatile`.** Either passes the byte check whether or not C could produce
   the same bytes, so it can hide a spelling nobody found: find the C. A function using one without its row
   is `unapproved`: it links, but it is not matched. Only `sync` and `ei` need no row, as C cannot spell

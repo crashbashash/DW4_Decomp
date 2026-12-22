@@ -62,7 +62,7 @@ item's current record, sends RECALCPLAYER and PLAYER UPDATE, then restarts
 selection. A decline also restarts selection. The eligibility check is not
 repeated at commit; no extra clamp or rejection has been introduced.
 
-## Lifecycle and remaining work
+## Lifecycle
 
 Primary0 publishes the text/close queues and falls through to selection;
 primary2 closes models, text and children; primary3 clears active byte24 only
@@ -70,10 +70,7 @@ after the full-width close-poll result is nonzero. Empty-list phase10 installs
 its special dialog text and advances to closure on completion. Error entry40 is
 read after allocation, and private reference cells are reloaded around callbacks.
 
-Its real item/pricing/status/recalculation services and selector/message/script
-composition remain open. Other lobby services and their script outcomes retain the scope in the
-[hub inventory](../systems/hub-recovery.md).
+The services around it are listed in [the hub](../systems/hub-recovery.md).
 
 The [item/database block](item-database.md) has
-explicit status/value-return contracts. Live database delivery, recalculation and
-full transaction composition remain open.
+explicit status and value returns.

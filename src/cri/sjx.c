@@ -106,7 +106,6 @@ void sjx_sndcbf(void *obj, void *buf, int size)
                 break;
             }
             entry[n].busy = 0;
-            /* matching construct: hand search — the handle is stored before the line */
             entry[n].sjx = (void *)sjx->iopsjx;
             entry[n].line = sjx->line;
             entry[n].ck = ck;

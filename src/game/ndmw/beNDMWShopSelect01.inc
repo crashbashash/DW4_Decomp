@@ -44,8 +44,8 @@ CallbackArray *beNDMWShopSelect01_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWShopSelect01_metaObject,
-        beNDMWWindowSelect_Register,
-        beNDMWWindowSelect_GetPublishedMetaObject,
+        Gap::Bec::beNDMWWindowSelect::arkRegisterInternal,
+        Gap::Bec::beNDMWWindowSelect::getClassMeta,
         beNDMWShopSelect01_GetMetaObjectFunction,
         "beNDMWShopSelect01",
         0x70, /* instance size */

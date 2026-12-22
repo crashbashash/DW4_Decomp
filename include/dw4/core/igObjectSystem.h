@@ -1,6 +1,8 @@
 #ifndef DW4_IGOBJECTSYSTEM_H
 #define DW4_IGOBJECTSYSTEM_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 /* Starting and stopping the Alchemy object system; `headerVersion` is the version of the headers the
  * caller was built with (0xC80). g_objectSystem is the running object system: its `active` flag,
  * metadata registry, pools, configuration registry and the vtable probe offset every class's
@@ -9,11 +11,9 @@
 #include "dw4/core/igStringRef.h"
 #endif
 
-struct igMemoryPoolView;
 struct igRegistry;
 struct igDriverDatabase;
-namespace Gap { namespace Core { class igResource; class __internalObjectList; } }
-struct igPluginHelper;
+namespace Gap { namespace Core { class igPluginHelper; class igResource; class __internalObjectList; } }
 struct igSymbolTable;
 struct igEventTrackerView;
 struct igStringTableView;
@@ -39,20 +39,20 @@ struct ObjectSystemView {
     void *metaEnumList;           /* igMetaEnum objects registered through igObjectSystem_AppendMetaEnum */
     void *exitCallbacks;          /* igObjectSystem_AddExitCallback appends here */
     void *registrationCallbacks;
-    struct igMemoryPoolView *bootstrapPool; /* the allocator of record 0 (Bootstrap) */
-    struct igMemoryPoolView *systemPool;    /* the allocator of record 4 (System) */
+    igMemoryPoolView *bootstrapPool; /* the allocator of record 0 (Bootstrap) */
+    igMemoryPoolView *systemPool;    /* the allocator of record 4 (System) */
     struct igRegistry *configRegistry;
     struct igDriverDatabase *driverDatabase;
     Gap::Core::igResource *resource;     /* the resource manager: named directories and objects */
-    struct igMemoryPoolView *resourceTempPool;   /* the resource manager's temporary pool over a raw buffer */
+    igMemoryPoolView *resourceTempPool;   /* the resource manager's temporary pool over a raw buffer */
     unsigned int resourceTempPoolSize;    /* "resourceTempMemoryPoolSize": no temporary pool when zero */
-    struct igPluginHelper *pluginHelper;
+    Gap::Core::igPluginHelper *pluginHelper;
     struct igSymbolTable *symbolTable;   /* loaded from symbolsFileName at memory set-up */
     struct igEventTrackerView *globalEventTracker; /* useGlobalEventTracker's tracker; receives the "exitPre" and "exitIn" markers */
-    struct igMemoryPoolView *driverDataPool; /* the allocator of record 20 (DriverData) when it is its own pool */
+    igMemoryPoolView *driverDataPool; /* the allocator of record 20 (DriverData) when it is its own pool */
     unsigned char f92;
     char unknown93[3];
-    struct igMemoryPoolView *fastPool;       /* the allocator of record 7 (Fast) when it is its own pool */
+    igMemoryPoolView *fastPool;       /* the allocator of record 7 (Fast) when it is its own pool */
     int copyVTables;              /* copy the vtables of the classes listed in CLASSES_TO_VTABLE_CACHE into fastPool */
     struct igStringTableView *vtableClassNames; /* the class names of that section */
     int f108;
@@ -87,7 +87,7 @@ struct ObjectSystemView {
 #endif
 #ifdef __cplusplus
     /* igMemoryPoolContextInfo_ConfigureEventTracking reads these two through calls: as plain member reads their locals take other saved registers. */
-    struct igMemoryPoolView *getSystemPool() { return systemPool; }
+    igMemoryPoolView *getSystemPool() { return systemPool; }
     int getConfigRegistry() { return (int)configRegistry; }
 #endif
 };

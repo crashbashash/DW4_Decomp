@@ -4,6 +4,7 @@
 #include <string.h>
 #include "dw4/cri/mpv.h"
 #include "dw4/cri/sfd.h"
+#include "dw4/cri/sfdmods.h"
 
 /* The fields of an MPEG audio frame header. */
 typedef struct SfdMpaHdr {
@@ -20,17 +21,25 @@ typedef struct SfdMpaHdr {
     unsigned char emphasis;
 } SfdMpaHdr;
 
-extern char sfmps_handler[];
-extern char sfmpv_handler[];
-extern int sfana_frame_rates[];
-extern int sfana_mpa_nch[4];
-extern int sfana_mpa_sfreqs[4];
-extern int sfana_mpa_bitrates[4][16];
-extern int sfana_mpa_frame_samples[4];
-extern SfdMpaHdr sfana_mpa_hdr;
-extern unsigned char sfana_adx_buf[2048];
-extern SfdHdrInf sfana_hdr;
+/* frames per second x 1000, by the sequence header's frame_rate_code */
+static const int sfana_frame_rates[10] = {0, 23976, 24000, 25000, 29970, 30000, 50000, 59940, 60000, 0};
+/* channels, by the audio frame header's mode */
+static const int sfana_mpa_nch[4] = {2, 2, 2, 1};
+/* Hz, by the sampling frequency index */
+static const int sfana_mpa_sfreqs[4] = {44100, 48000, 32000, 0};
+/* kbit/s, by the header's layer field (0 reserved, 1 layer III, 2 layer II, 3 layer I) and bitrate index */
+static const int sfana_mpa_bitrates[4][16] = {
+    {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1},
+    {-1, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, -1},
+    {-1, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, -1},
+    {-1, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, -1}
+};
+/* samples per frame, by the layer field */
+static const int sfana_mpa_frame_samples[4] = {-1, 1152, 1152, 384};
 
+static SfdMpaHdr sfana_mpa_hdr = {0};
+static unsigned char sfana_adx_buf[2048];
+static SfdHdrInf sfana_hdr;
 
 int sfcre_AnalyCreInf(unsigned char *buf, int size, SfdAnaInf *inf);
 void sfcre_SetDflCreInf(SfdAnaInf *inf);
@@ -127,7 +136,7 @@ int sfcre_AnalyMps(unsigned char *buf, int size, SfdAnaInf *inf) {
     if (muxRate > 0) {
         inf->bps = muxRate * 50;
     }
-    inf->system = sfmps_handler;
+    inf->system = (void *)sfmps_handler;
     sfcre_AnalySfh(buf, size, inf);
     sfcre_AnalyAudio(buf, size, inf);
     sfcre_AnalyMpv(buf, size, inf);

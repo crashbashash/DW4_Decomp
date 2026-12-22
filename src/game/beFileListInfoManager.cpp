@@ -23,27 +23,21 @@
     int i; \
     int m; \
     int j; \
-    igObject *o; \
+    ::igObject *o; \
     for (i = 0; i < n; i++) { \
-        o = ((igObject **)l->_data)[i]; \
+        o = ((::igObject **)l->_data)[i]; \
         if (o != 0) { \
             o->_refCount = (int)o->_refCount - 1; \
-            if (((unsigned long long)((long long)(int)o->_refCount << 0x29) >> 0x29) == 0) igObject_Destroy(o); \
+            if (((unsigned long long)((long long)(int)o->_refCount << 0x29) >> 0x29) == 0) igObject_Destroy((::igObject *)o); \
         } \
     } \
     m = l->_count; \
     for (j = 0; j < m; j++) { \
-        ((igObject **)l->_data)[j] = 0; \
+        ((::igObject **)l->_data)[j] = 0; \
     } \
     l->_count = 0; }
 
-extern "C" void beFileListInfoManager_Stop(void);
 extern "C" igMetaObject *beFileListInfoManager_GetMeta(void);
-extern "C" void beFileListInfoManager_Activate(beFileListInfoManager *self, int unusedArg);
-extern "C" void beFileListInfoManager_Deactivate(beFileListInfoManager *self, int unusedArg);
-extern "C" void beFileListInfoManager_Start(beFileListInfoManager *self);
-extern "C" int beFileListInfoManager_AddInfo(beFileListInfoManager *self, igObject *info);
-extern "C" void beFileListInfoManager_RemoveAllInfo(beFileListInfoManager *self);
 
 extern "C" char ROOTATTR_2[];
 
@@ -69,31 +63,36 @@ int beFileChkObj_FileExists(beFileChkObj *checker, const char *fileName) {
     return 0;
 }
 
+namespace Gap {
+namespace Bec {
+
 /* Hands the object to the insight core's helper igInsightCore_AddToScheduler, which asks the scheduler at +12 of
  * the insight object (_insight) whether it already has the object (scheduler slot 26) and, if not,
  * calls scheduler slot 24 with it. Same body as beMessenger slot 21. The second argument is
  * unused. */
-void beFileListInfoManager_Activate(beFileListInfoManager *self, int unusedArg)
+void beFileListInfoManager::registerToInsight()
 {
-    ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self);
+    ((Gap::Insight::igInsightCore *)_insight)->schedule((Gap::Insight::igInfoManager *)this);
 }
 
 /* Counterpart of slot 21 through igInsightCore_RemoveFromScheduler, which calls scheduler slot 25 with the object only
  * when scheduler slot 26 reports it present. Same body as beMessenger slot 22. The second argument
  * is unused. */
-void beFileListInfoManager_Deactivate(beFileListInfoManager *self, int unusedArg)
+void beFileListInfoManager::unRegisterFromInsight()
 {
-    ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self);
+    ((Gap::Insight::igInsightCore *)_insight)->unschedule((Gap::Insight::igInfoManager *)this);
 }
 
-void beFileListInfoManager_Start(beFileListInfoManager *self) {
-    self->_system = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject));
-    self->_messenger = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beMessenger_metaObject));
-    self->_sceneInfoManager = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta()));
+void beFileListInfoManager::begin() {
+    _system = ((Gap::Bec::beSystem *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beSystem::getClassMeta()));
+    _messenger = ((Gap::Bec::beMessenger *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beMessenger::getClassMeta()));
+    _sceneInfoManager = ((igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta()));
 }
 
-void beFileListInfoManager_Stop(void)
+void beFileListInfoManager::end()
 {
+}
+}
 }
 
 static inline void insertWords(igObjectList *l, int at, int n, igObject **src) {
@@ -105,30 +104,34 @@ static inline void insertWords(igObjectList *l, int at, int n, igObject **src) {
     List_InsertWords((igDataList *)l, at, n, (void *)src);
 }
 
-int beFileListInfoManager_AddInfo(beFileListInfoManager *self, igObject *info) {
+namespace Gap {
+namespace Bec {
+
+bool beFileListInfoManager::appendInfo(igInfo *infoArg) {
+    igObject *info = (igObject *)infoArg;
     if (Gap::Bec::beFileListInfo::getClassMeta() == ((igObjectDispatchView *)info)->GetMeta()) {
-        igObjectList *list = (igObjectList *)self->_infoList;
+        ::igObjectList *list = (::igObjectList *)_infoList.p;
         if (list->_count > 0) {
-            igObject *first = info;
+            ::igObject *first = (::igObject *)info;
             insertWords(list, 0, 1, &first);
         } else {
             ((Gap::Core::igObjectList *)list)->append((Gap::Core::igObject *)info);
         }
-        self->_proc = 0;
-        ((beSystem *)self->_system)->_isSResetEnable = 0;
+        _proc = 0;
+        ((::beSystem *)_system)->_isSResetEnable = 0;
         return 1;
     }
     if (Gap::Core::igNamedObjectInfo::getClassMeta() == ((igObjectDispatchView *)info)->GetMeta()) {
-        void *found = ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beFont_metaObject);
+        void *found = ((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beFont::getClassMeta());
         if (found == 0) return 0;
-        beFont_AddFontImages((beFont *)found, (igNamedObjectInfo *)info);
+        beFont_AddFontImages((::beFont *)found, (::igNamedObjectInfo *)info);
         return 1;
     }
     return 0;
 }
 
-void beFileListInfoManager_RemoveAllInfo(beFileListInfoManager *self) {
-    igStringRefList *s5;
+void beFileListInfoManager::removeAllInfos() {
+    ::igStringRefList *s5;
     int s4;
     int i;
     int **slot;
@@ -136,9 +139,9 @@ void beFileListInfoManager_RemoveAllInfo(beFileListInfoManager *self) {
     int off;
     int *old;
     int v;
-    CLEAR(igInfoList, self->_infoList)
-    CLEAR(igDirectoryList, self->_dirList)
-    s5 = (igStringRefList *)self->_fnames;
+    CLEAR(::igInfoList, _infoList.p)
+    CLEAR(::igDirectoryList, _dirList.p)
+    s5 = (::igStringRefList *)_fnames.p;
     s4 = s5->_count;
     i = 0;
     if (0 < s4) {
@@ -168,33 +171,35 @@ void beFileListInfoManager_RemoveAllInfo(beFileListInfoManager *self) {
         } while (i < s4);
     }
     s5->_count = 0;
-    CLEAR(igInfoList, self->_importantInfoList)
-    CLEAR(igInfoList, self->_readInfoList)
+    CLEAR(::igInfoList, _importantInfoList.p)
+    CLEAR(::igInfoList, _readInfoList.p)
     {
-        igInfoList *l2 = (igInfoList *)self->_infoList;
+        ::igInfoList *l2 = (::igInfoList *)_infoList.p;
         if (!(0 < l2->_count)) {
             ((Gap::Core::igDataList *)l2)->setCapacity(0, 4);
         }
     }
     {
-        igDirectoryList *l2 = (igDirectoryList *)self->_dirList;
+        ::igDirectoryList *l2 = (::igDirectoryList *)_dirList.p;
         if (!(0 < l2->_count)) {
             ((Gap::Core::igDataList *)l2)->setCapacity(0, 4);
         }
     }
     {
-        igInfoList *l2 = (igInfoList *)self->_importantInfoList;
+        ::igInfoList *l2 = (::igInfoList *)_importantInfoList.p;
         if (!(0 < l2->_count)) {
             ((Gap::Core::igDataList *)l2)->setCapacity(0, 4);
         }
     }
     {
-        igInfoList *l2 = (igInfoList *)self->_readInfoList;
+        ::igInfoList *l2 = (::igInfoList *)_readInfoList.p;
         if (!(0 < l2->_count)) {
             ((Gap::Core::igDataList *)l2)->setCapacity(0, 4);
         }
     }
-    self->_loaded = 0;
+    _loaded = 0;
+}
+}
 }
 
 /* Points one pool of the global context at the allocator `selector` names (the owner's allocator
@@ -300,7 +305,7 @@ unsigned char beFileListInfoManager_LoadNextFile(beFileListInfoManager *self, ig
             }
             self->_onetimeCount = self->_onetimeCount - 1;
         }
-        igStringRef fileName = StringList_CopyRetained(fileNames, self->_loaded);
+        igStringRef fileName = ((Gap::Core::igStringRefList *)fileNames)->get(self->_loaded);
         ((Gap::Core::igObjectList *)self->_dirList)->append((Gap::Core::igObject *)(g_globalContext->load(fileName.p)));
     }
     return 0;
@@ -315,7 +320,7 @@ int beFileListInfoManager_AddReadInfos(beFileListInfoManager *self) {
     igObject *o;
     l = (igObjectList *)self->_readInfoList;
     for (i = 0; i < l->_count; i++) {
-        o = ((igObject **)l->_data)[i];
+        o = ((::igObject **)l->_data)[i];
         if (o != 0) {
             ((Gap::Insight::igInsightCore *)self->_insight)->appendInfo((Gap::Core::igInfo *)o);
         }
@@ -323,7 +328,7 @@ int beFileListInfoManager_AddReadInfos(beFileListInfoManager *self) {
     }
     n = ((igObjectList *)self->_readInfoList)->_count;
     for (k = 0; k < n; k++) {
-        o = ((igObject **)l->_data)[k];
+        o = ((::igObject **)l->_data)[k];
         if (o != 0) {
             /* matching construct: _refCount is unsigned in the metadata; the retail load is the signed lw */
             o->release();
@@ -333,7 +338,7 @@ int beFileListInfoManager_AddReadInfos(beFileListInfoManager *self) {
         int m2 = l->_count;
         int j2;
         for (j2 = 0; j2 < m2; j2++) {
-            ((igObject **)l->_data)[j2] = 0;
+            ((::igObject **)l->_data)[j2] = 0;
         }
     }
     l->_count = 0;
@@ -342,6 +347,6 @@ int beFileListInfoManager_AddReadInfos(beFileListInfoManager *self) {
 
 igMetaObject *beFileListInfoManager_GetMeta(void)
 {
-    return g_beFileListInfoManager_metaObject;
+    return Gap::Bec::beFileListInfoManager::getClassMeta();
 }
 

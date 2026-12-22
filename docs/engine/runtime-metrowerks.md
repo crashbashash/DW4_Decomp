@@ -57,7 +57,7 @@ or, with the handler cleared, throws `bad_alloc` when `__throws_bad_alloc` is se
 
 ## Open questions
 
-- No source yet: `__throw` is an MWCC `asm` function, as in Metrowerks' own runtime.
+- `__throw` is an MWCC `asm` function, as in Metrowerks' own runtime ([source approvals](source-approvals.md)).
 - `std::exception`'s destructor and `what` sit after `operator delete` rather than at the end of the unit, where
   MWCC puts a class's inline virtual functions; a function dead-stripped from the file may have used the class
   there. One file reproduces every function, so no boundary is drawn inside `0x100390` up to `0x1007e0`.

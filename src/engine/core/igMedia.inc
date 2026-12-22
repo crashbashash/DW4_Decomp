@@ -42,7 +42,7 @@ CallbackArray *igMedia::arkRegisterInternal()
 
 void igMedia::arkRegisterInitialize()
 {
-    _Meta->_abstractProxy = (int)&igPsx2Media_GetMetaObjectFunction;
+    _Meta->_abstractProxy = (int)&Gap::Core::igPsx2Media::getClassMetaSafe;
     igMetaObject_AddExitCallback((int)&_classDestructor);
 }
 }

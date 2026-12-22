@@ -9,6 +9,7 @@ ISO 0x5A9000.
 | `AREA.AFS` | **1,382** | 511,082,496 B (≈511 MB) | 3 FMV movies + level geometry/animation/texture packs |
 
 ## AFS container format
+
 ```
 offset 0 : magic   "AFS\0"                 (4 bytes)
 offset 4 : count   u32 LE                  (number of files)
@@ -19,6 +20,7 @@ The entry table ends at `8 + count*8`; the first data block usually starts
 page-aligned (0x2000 for NDMW, 0x3000 for AREA).
 
 ### NDMW.AFS first entries
+
 ```
 [  0] off=0x00002000 size=4401152  magic 80 00 07 fc 03 12 04 02  (ADX stream)
 [  1] off=0x00434800 size=4401152  ...
@@ -29,6 +31,7 @@ page-aligned (0x2000 for NDMW, 0x3000 for AREA).
 ```
 
 ### AREA.AFS first entries
+
 ```
 [  0] off=0x00003000 size=40091648  magic 00 00 01 ba  -> CRI Sofdec, MPEG-1 video + ADX audio
 [  1] off=0x0263f000 size=40091648  MPEG
@@ -38,6 +41,7 @@ page-aligned (0x2000 for NDMW, 0x3000 for AREA).
 ```
 
 ## Lua chunk storage (NDMW.AFS)
+
 - **5,291 Lua 4.0.1 chunks** are concatenated inside ~100 entries.
 - First script entry is **entry 179**; the big script block is entries 179–832.
 - Each entry is a **stage pack** = `[ig* reflection metadata][Lua chunks…]`.
@@ -51,11 +55,13 @@ entry 824 : 114         entry 828 : 60           entry 832 : 5
 Total: 5,291 chunks, 17,239 unique string constants.
 
 ### Finding chunks
+
 Every chunk starts with the literal bytes `1B 4C 75 61` (`ESC "Lua"`).
 Chunks are self-delimiting (a recursive `Proto` parse consumes exactly one
 chunk), so no external size table is needed.
 
 ### Chunk properties
+
 - Version byte `0x40` (Lua 4.0), little-endian, `sizeof(Instruction)=4`,
   `sizeof(Number)=8`.
 - All chunks have `source = '=(none)'` (compiled from in-memory strings).
@@ -63,6 +69,7 @@ chunk), so no external size table is needed.
   constants** (passed to `_callLuaFile`), not as chunk `source` fields.
 
 ## Reflection metadata (pre-Lua region)
+
 The bytes before the first Lua magic in a script entry are **igBinary (IGB)**
 serialized reflection metadata. The type names visible there include the engine
 types (`igObject`, `igNode`, `igTransform`, …) and the game types (`beBaseInfo`,
@@ -120,7 +127,7 @@ are **NDMW.AFS entries 620 and 621**. The indices are addresses, and the root ma
 exactly those two slots in each group unnamed because a stage reaches them positionally. The `/s` suffix on
 the sound pack's string is a variant marker in the list, not part of the pair.
 
-Resolved, so the indices are no longer opaque:
+Two manifests resolved:
 
 | stage manifest | reference | resolves to | bytes |
 | --- | --- | --- | --- |
@@ -157,6 +164,7 @@ and the loading banner can name the same destination differently (Goblin Pass an
 they come from different tables.
 
 ## Extraction recipes
+
 ```sh
 # List AFS entries (offsets/sizes) and Lua chunk counts
 python3 - <<'PY'
@@ -176,9 +184,8 @@ python3 scripts/lua_decompile.py /path/NDMW.AFS --out=build/lua_decompiled
 python3 scripts/build_lua_tree.py                # files the chunks by stage into lua/
 ```
 
-> **Note**: the scripts are now fully decompiled to `lua/`
-> ([index](lua-tree-layout.md)). The raw bytecode tools above (`lua_dump.py`,
-> `lua_extract.py`) predate the decompiler and are kept for byte-level
+> **Note**: the scripts are decompiled in `lua/` ([index](lua-tree-layout.md)). The raw bytecode
+> tools above (`lua_dump.py`, `lua_extract.py`) are for byte-level
 > inspection; the game's jump target is `pc + s + 2` (not stock `pc + 1 + s`).
 
 ## The FMV: three CRI Sofdec files
@@ -248,6 +255,7 @@ ramps. All 46 keep their real asset names
 (`base01.png`, `num02.png`, `P12W00.png`, …).
 
 ## Unexplored
+
 - `AREA.AFS` level data beyond a class census (which entries carry `igImage`, `igGeometry`, …):
   object placement and spawn points are not parsed.
 - `OUTER.DAT` (204 MB): unexplored.

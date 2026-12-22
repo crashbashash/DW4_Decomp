@@ -43,12 +43,3 @@ igSmartPointer<igObject> *igSmartPointer_igGroup_Destruct(igSmartPointer<igObjec
     }
     return self;
 }
-
-igSmartPointer<igObject> *igSmartPointer_igIterateGraph_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
-}

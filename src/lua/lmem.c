@@ -40,13 +40,13 @@ void *luaM_realloc (lua_State *L, void *block, lint32 size) {
        to the pool: lua_close frees it through the default path below. */
     if (pool != NULL && block != L) {
       if (size == 0) {
-        pool->Free(block);
+        pool->free(block);
         return NULL;
       }
       if (block != NULL)
-        block = pool->Reallocate(block, size);
+        block = pool->realloc(block, size);
       else
-        block = pool->Allocate(size);
+        block = pool->malloc(size);
       if (block == NULL)
         luaD_breakrun(L, LUA_ERRMEM);  /* break run without error message */
       return block;

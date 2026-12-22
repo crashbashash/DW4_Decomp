@@ -33,6 +33,10 @@ public:
         return count;
     }
     inline void setTop(const T &item) { ((T *)_data)[_count - 1] = item; }
+    inline T pop() {
+        _count--;
+        return ((T *)_data)[_count];
+    }
     inline void drop() { _count--; }
     inline void reset() { _count = 0; }
     inline virtual void trimCapacity() { setCapacityToCount(); }

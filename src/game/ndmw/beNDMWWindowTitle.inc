@@ -1,38 +1,37 @@
-igMetaObject *g_beNDMWWindowTitle_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beNDMWWindowTitle_GetMetaObject(void) {
-    if (g_beNDMWWindowTitle_metaObject == 0 || !isValid(g_beNDMWWindowTitle_metaObject)) beNDMWWindowTitle_EnsureRegistered();
-    return g_beNDMWWindowTitle_metaObject;
-}
+igMetaObject *beNDMWWindowTitle::_Meta;
 
-void beNDMWWindowTitle_EnsureRegistered(void)
+igMetaObject *beNDMWWindowTitle::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNDMWWindowTitle_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beNDMWWindowTitle_Register(void) {
+void beNDMWWindowTitle::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWWindowTitle::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_beNDMWWindowTitle_metaObject,
-        beNDMWWindow_Register,
-        beNDMWWindow_GetPublishedMetaObject,
-        beNDMWWindowTitle_GetMetaObjectFunction,
+        true,
+        &_Meta,
+        Gap::Bec::beNDMWWindow::arkRegisterInternal,
+        Gap::Bec::beNDMWWindow::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWWindowTitle",
-        0x50, /* instance size */
+        sizeof(beNDMWWindowTitle),
         0,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWWindowTitle_GetMetaObjectFunction(void)
-{
-    beNDMWWindowTitle_GetMetaObject();
 }
-
-igMetaObject *beNDMWWindow_GetPublishedMetaObject(void) {
-    return g_beNDMWWindow_metaObject;
 }
 

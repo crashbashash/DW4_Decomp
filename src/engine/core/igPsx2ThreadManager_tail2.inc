@@ -1,28 +1,28 @@
-void igPsx2ThreadManager_InitDefaults(igPsx2ThreadManagerView *self) {
-    igResult created;
-    Gap::Core::igSemaphore *semaphore;
+namespace Gap {
+namespace Core {
 
-    semaphore = self->_sema;
-    created = semaphore->activate();
+void igPsx2ThreadManager::initDefaults()
+{
+    igResult created = _sema->activate();
 }
 
-void igPsx2ThreadManager_CreateGlobal(void) {
-    (*(void * *)&g_threadManager) = igThreadManager_Create(((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
-    igSmartPointer<igPsx2ThreadView> added(((igPsx2ThreadView *)igThread_Create(((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)))));
-    added.get()->_isMaster = 1;
-    added.get()->AdoptCurrentThread();
-    g_threadManager->AddThread(added.get());
+void igThreadManager::userRegister()
+{
+    _ThreadManager = _instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    igSmartPointer<igThread> master(igThread::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
+    master->_isMaster = true;
+    master->setThreadToCurrent();
+    _ThreadManager->addThread(master);
 }
 
-void igPsx2ThreadManager_DestroyGlobal(void) {
-    igObject *manager;
-    igObject *o;
-
-    manager = (igObject *)g_threadManager->GetCurrentThread();
-    g_threadManager->RemoveThread((igPsx2ThreadView *)manager);
-    manager->release();
-    o = (igObject *)(*(void * *)&g_threadManager);
-    o->release();
-    (*(void * *)&g_threadManager) = (void *)(0);
+void igThreadManager::userUnregister()
+{
+    igThread *thread = _ThreadManager->getCallingThread();
+    _ThreadManager->removeThread(thread);
+    thread->release();
+    _ThreadManager->release();
+    _ThreadManager = 0;
+}
+}
 }
 

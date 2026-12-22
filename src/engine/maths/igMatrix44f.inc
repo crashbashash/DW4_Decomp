@@ -2,67 +2,64 @@ void registerMultiplyAlignedFunction(void)
 {
 }
 
-void igMatrix44f_SetIdentity(float matrix[16]) {
-    matrix[0] = 1.0f;
-    matrix[1] = 0.0f;
-    matrix[2] = 0.0f;
-    matrix[3] = 0.0f;
-    matrix[4] = 0.0f;
-    matrix[5] = 1.0f;
-    matrix[6] = 0.0f;
-    matrix[7] = 0.0f;
-    matrix[8] = 0.0f;
-    matrix[9] = 0.0f;
-    matrix[10] = 1.0f;
-    matrix[11] = 0.0f;
-    matrix[12] = 0.0f;
-    matrix[13] = 0.0f;
-    matrix[14] = 0.0f;
-    matrix[15] = 1.0f;
+void igMatrix44f::makeIdentity() {
+    m[0] = 1.0f;
+    m[1] = 0.0f;
+    m[2] = 0.0f;
+    m[3] = 0.0f;
+    m[4] = 0.0f;
+    m[5] = 1.0f;
+    m[6] = 0.0f;
+    m[7] = 0.0f;
+    m[8] = 0.0f;
+    m[9] = 0.0f;
+    m[10] = 1.0f;
+    m[11] = 0.0f;
+    m[12] = 0.0f;
+    m[13] = 0.0f;
+    m[14] = 0.0f;
+    m[15] = 1.0f;
 }
 
-void igMatrix44f_Transpose(float *a) {
-    float m[16];
-    m[0] = a[0];
-    m[1] = a[4];
-    m[2] = a[8];
-    m[3] = a[12];
-    m[4] = a[1];
-    m[5] = a[5];
-    m[6] = a[9];
-    m[7] = a[13];
-    m[8] = a[2];
-    m[9] = a[6];
-    m[10] = a[10];
-    m[11] = a[14];
-    m[12] = a[3];
-    m[13] = a[7];
-    m[14] = a[11];
-    m[15] = a[15];
-    igMatrix44f_Copy(a, m);
+void igMatrix44f::transpose() {
+    igMatrix44f transposed(0);
+    transposed.m[0] = m[0];
+    transposed.m[1] = m[4];
+    transposed.m[2] = m[8];
+    transposed.m[3] = m[12];
+    transposed.m[4] = m[1];
+    transposed.m[5] = m[5];
+    transposed.m[6] = m[9];
+    transposed.m[7] = m[13];
+    transposed.m[8] = m[2];
+    transposed.m[9] = m[6];
+    transposed.m[10] = m[10];
+    transposed.m[11] = m[14];
+    transposed.m[12] = m[3];
+    transposed.m[13] = m[7];
+    transposed.m[14] = m[11];
+    transposed.m[15] = m[15];
+    copyMatrix(m, transposed.m);
 }
 
-/* product = a * b, all three 16-byte aligned. */
-void igMatrix44f_MultiplyAligned(float *product, const float *a, const float *b) {
-    MultiplyAlignedMatrices(product, a, b);
+void igMatrix44f::multiplyAlignedPs2(const igMatrix44f &matrix1, const igMatrix44f &matrix2) {
+    MultiplyAlignedMatrices(m, matrix1.m, matrix2.m);
 }
 
-/* product = a * b. */
-void igMatrix44f_Multiply(float *product, const float *a, const float *b) {
-    MultiplyMatrices(product, a, b);
+void igMatrix44f::multiply(const igMatrix44f &matrix1, const igMatrix44f &matrix2) {
+    MultiplyMatrices(m, matrix1.m, matrix2.m);
 }
 
-/* matrix = a * matrix. */
-void igMatrix44f_PreMultiply(float *matrix, const float *a) {
-    if ((((unsigned int)a | (unsigned int)matrix) & 15) == 0) {
-        MultiplyAlignedMatrices(matrix, a, matrix);
+void igMatrix44f::multiply(const igMatrix44f &matrix) {
+    if ((((unsigned int)matrix.m | (unsigned int)m) & 15) == 0) {
+        MultiplyAlignedMatrices(m, matrix.m, m);
     } else {
-        LoadMatrices(a, matrix);
-        MultiplyLoadedMatrices(matrix);
+        LoadMatrices(matrix.m, m);
+        MultiplyLoadedMatrices(m);
     }
 }
 
-void igMatrix44f_Copy(float *destination, const float *source) {
+void igMatrix44f::copyMatrix(float *destination, const float *source) {
     if ((((unsigned int)destination | (unsigned int)source) & 0xF) == 0) {
         asm {
             lq a2, 0(source)
@@ -101,16 +98,16 @@ void igMatrix44f::makeTranslation(const igVec3f &translation) {
     m[12]=translation[0]; m[13]=translation[1]; m[14]=translation[2]; m[15]=1.0f;
 }
 
-void igMatrix44f_SetTranslation(float *matrix, const float *vector) {
-    matrix[12] = vector[0];
-    matrix[13] = vector[1];
-    matrix[14] = vector[2];
+void igMatrix44f::setTranslation(const igVec3f &translation) {
+    m[12] = translation[0];
+    m[13] = translation[1];
+    m[14] = translation[2];
 }
 
-void igMatrix44f_GetTranslation(const float *matrix, float *vector) {
-    vector[0] = matrix[12];
-    vector[1] = matrix[13];
-    vector[2] = matrix[14];
+void igMatrix44f::getTranslation(igVec3f &translation) const {
+    translation[0] = m[12];
+    translation[1] = m[13];
+    translation[2] = m[14];
 }
 
 void igMatrix44f::preTranslation(const igVec3f &vector) {
@@ -136,7 +133,7 @@ void igMatrix44f::postTranslation(const igVec3f &vector) {
 }
 
 void igMatrix44f::makeScale(const igVec3f &scale) {
-    igMatrix44f_SetIdentity(m);
+    makeIdentity();
     m[0] = scale[0];
     m[5] = scale[1];
     m[10] = scale[2];
@@ -315,13 +312,13 @@ void igMatrix44f::getRotationRadians(float &radiansX, float &radiansY, float &ra
 void igMatrix44f::preRotationRadians(const float radians, const igVec3f &axis) {
     igMatrix44f rotation(0);
     rotation.makeRotationRadians(radians, axis);
-    igMatrix44f_PreMultiply(m, rotation.m);
+    multiply(rotation);
 }
 
 void igMatrix44f::postRotationRadians(const float radians, const igVec3f &axis) {
     igMatrix44f rotation(0);
     rotation.makeRotationRadians(radians, axis);
-    igMatrix44f_Multiply(m, m, rotation.m);
+    multiply(*this, rotation);
 }
 
 void igMatrix44f::makeQuaternion(const igQuaternionf &quaternion) {
@@ -461,17 +458,17 @@ igResult igMatrix44f::invertOrthonormal(const igMatrix44f &matrix) {
     return g_resultSuccess;
 }
 
-igResult igMatrix44f_Invert(float *inverse, const float *matrix) {
-    float adjugate[4][4];
-    ((igMatrix44f *)inverse)->adjoint(*(const igMatrix44f *)matrix, *(igMatrix44f *)adjugate);
-    float determinant = igMatrix44f::determinant(*(const igMatrix44f *)matrix);
+igResult igMatrix44f::invert(const igMatrix44f &matrix) {
+    igMatrix44f adjugate(0);
+    adjoint(matrix, adjugate);
+    float determinant = igMatrix44f::determinant(matrix);
     if (igAbsf(determinant) < 1.17549435e-38f) {
         return g_resultFailure;
     }
     float inverseDeterminant = 1.0f / determinant;
     for (int row = 0; row < 4; row++) {
         for (int column = 0; column < 4; column++) {
-            ((float (*)[4])inverse)[row][column] = inverseDeterminant * adjugate[row][column];
+            ((float (*)[4])m)[row][column] = inverseDeterminant * ((float (*)[4])adjugate.m)[row][column];
         }
     }
     return g_resultSuccess;

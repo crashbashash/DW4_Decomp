@@ -3,12 +3,6 @@
 # <va>	<name>	<module>
 0x002ff0e0	Gap::Core::igObject::userConstruct	engine
 0x002ff0f0	Gap::Core::igObject::userDestruct	engine
-0x00332650	Gap::igAdx::constructFields	audio
-0x00332670	Gap::igAdx::resetFields	audio
-0x00332710	Gap::igAdx::userConstruct	audio
-0x00332750	Gap::igAdx::getMeta	audio
-0x00332760	Gap::igAdx::destructFields	audio
-0x00332770	Gap::igAdx::userDestruct	audio
 0x003321f0	igAdxAudio_CreateHandleAndStartFile	audio
 0x003324c0	igAdx_CreateScratchString	audio
 0x00332530	igAdx_Shutdown	audio

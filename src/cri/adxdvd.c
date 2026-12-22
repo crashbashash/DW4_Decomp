@@ -8,10 +8,10 @@
 #include "dw4/cri/dvci.h"
 #include "dw4/cri/mfci.h"
 
-
-/* the build string in two parts, read so it is linked */
-extern volatile char adxrt_build[16];
-extern volatile char adxrt_build_ver[29];
+/* the build string in two parts, the first without a terminator; read so that they are linked */
+static volatile char adxrt_build[16] = "\nADXRT  Ver.2810";
+static volatile char adxrt_build_ver[] = " Build:Oct  6 2004 11:47:31\n";
+int adxt_srd_rmode_sw = 0;
 
 void adxps2_err_dvd(void *obj, const char *msg, int code)
 {

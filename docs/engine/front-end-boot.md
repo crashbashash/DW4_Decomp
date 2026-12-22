@@ -71,12 +71,10 @@ over these, which is why the same names appear in it.
 - **`beNDMWLogo`** (vtable `0x5409d0`, RTTI `0x51db88`) with `beNDMWLogoInfo` /
   `beNDMWLogoCtrlData`: the logo splash.
 
-The small slot-29 wrappers are matching C++. `beNDMWTitle2::vfunc_29`
+The small slot-29 wrappers only forward. `beNDMWTitle2::vfunc_29`
 (`0x3f5320`) forwards `(this->_field14, callerArgument, descriptor 0x5186a8)` to
 `beMessenger_RegisterReceiverFromInfo`; `beNDMWLogo::vfunc_29` (`0x44abc0`) is the same operation with descriptor
-`0x51db38`. The middle argument matters: m2c drops it when the callee has no recovered
-prototype, which makes a draft look like a two-argument call. The functions also need C++ mode;
-MWCC's C front end tail-calls the helper, while retail keeps a framed call.
+`0x51db38`.
 
 ## The title screen itself
 
@@ -237,7 +235,8 @@ Veemon `p_vmon` 160 / 70, Guilmon `p_girumon` 150 / 80, all Lv 1 (HP + MP = 230 
 The panels' rest key is the first 1.167 s of their sequence; later keys
 (`(100,10)` at 2.167 s, `(90,-100)` at 2.5 s) are the exit pass.
 
-Not yet recovered: the state machine that picks the windows, and how the panel palettes are chosen.
+The windows are picked by the title controller ([its state machine](title-menu-controller.md)). How the panel palettes
+are chosen is not described here.
 
 ## The opening: traces, a white flash, then the UI
 
@@ -278,8 +277,8 @@ stage loads (`FontTree DBBase mainstatuswin savecheckwin startback startlogo sta
 startmenu02`).
 
 The controller block at `0x3f4d80` does generate `j_startlogo` with `SQ_OPEN`, wait on `0x3e4280`,
-then issue `MODELCTRL j_startmenu01 ISRUN`, but which state enters that block, and whether it is
-gated on the layer's action, is **not yet recovered**.
+then issue `MODELCTRL j_startmenu01 ISRUN`. Which state enters that block is in the
+[title controller](title-menu-controller.md).
 
 ## What the front end depends on
 

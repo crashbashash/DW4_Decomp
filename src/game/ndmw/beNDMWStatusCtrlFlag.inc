@@ -49,8 +49,8 @@ CallbackArray *beNDMWStatusCtrlFlag_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWStatusCtrlFlag_metaObject,
-        beNDMWWindowCtrl_Register,
-        beNDMWWindowCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWWindowCtrl::getClassMeta,
         beNDMWStatusCtrlFlag_GetMetaObjectFunction,
         "beNDMWStatusCtrlFlag",
         0x58, /* instance size */

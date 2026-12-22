@@ -66,7 +66,7 @@ void beLua_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beLua_Register);
 }
 
-static igMetaObjectCallback g_beLua_callbackList[] = { beSystem_EnsureRegistered, Gap::Bec::beBaseInfoList::arkRegister, beLuaState_EnsureRegistered, igLuaGlue_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beLua_callbackList[] = { Gap::Bec::beSystem::arkRegister, Gap::Bec::beBaseInfoList::arkRegister, beLuaState_EnsureRegistered, Gap::Lua::igLuaGlue::arkRegister, 0 };
 
 CallbackArray *beLua_Register(void) {
     BecLibrary_MarkRegistered();
@@ -127,7 +127,7 @@ void beLua_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beLua_ctorTable, 4);
     system = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)system)->_metaObject = (int)beSystem_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)system)->_metaObject = (int)Gap::Bec::beSystem::getClassTypeLazy();
     ((igObjectRefMetaField *)system)->_refCounted = 0;
     infoList = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
     ((igObjectRefMetaField *)infoList)->_metaObject = (int)Gap::Bec::beBaseInfoList::getClassTypeLazy();
@@ -135,7 +135,7 @@ void beLua_InitFields(void) {
     luaState = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
     ((igObjectRefMetaField *)luaState)->_metaObject = (int)beLuaState_GetOrCreateMetaObject();
     luaGlue = (void *)(igMetaObject_GetFieldAt(meta, base + 3));
-    ((igObjectRefMetaField *)luaGlue)->_metaObject = (int)igLuaGlue_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)luaGlue)->_metaObject = (int)Gap::Lua::igLuaGlue::getClassTypeLazy();
     ((igRefMetaField *)luaGlue)->_construct = 1;
     igMetaObject_NameFields(meta, g_beLua_fieldTable, g_beLua_fieldHandles, g_beLua_fieldOffsets, base);
 }

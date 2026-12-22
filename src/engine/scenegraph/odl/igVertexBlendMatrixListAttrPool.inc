@@ -30,7 +30,7 @@ void igVertexBlendMatrixListAttrPool::arkRegister()
 
 CallbackArray *igVertexBlendMatrixListAttrPool::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igVertexBlendMatrixListAttr_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igVertexBlendMatrixListAttr::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(

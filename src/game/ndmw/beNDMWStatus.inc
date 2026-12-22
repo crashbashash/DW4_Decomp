@@ -1,106 +1,78 @@
-igMetaObject *g_beNDMWStatus_metaObject;
-igMetaField *g_beNDMWStatus_windowProMetaField;
-igMetaField *g_beNDMWStatus_whoGenerateMetaField;
-igMetaField *g_beNDMWStatus_subWndNoMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWStatus *beNDMWStatus_CreateInstance(int allocator) {
-    beNDMWStatus_EnsureRegistered();
-    return (beNDMWStatus *)igMetaObject_CreateInstance(g_beNDMWStatus_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWStatus::_Meta;
+igMetaField *beNDMWStatus::k_windowPro;
+igMetaField *beNDMWStatus::k_whoGenerate;
+igMetaField *beNDMWStatus::k_subWndNo;
 
-igMetaObject *beNDMWStatus_GetOrCreateMetaObject(void) {
-    if (g_beNDMWStatus_metaObject == 0) {
-        g_beNDMWStatus_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beNDMWStatus_metaObject;
-}
-
-void *beNDMWStatus_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWStatus_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWStatus_EnsureRegistered();
-    }
-    return g_beNDMWStatus_metaObject;
-}
-
-int beNDMWStatus_GetVTable(void) {
-    beNDMWStatus obj;
-    int vtable;
-    int *windowProRef;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._infoList = 0;
-    *(int **)&obj._vtable = &g_beNDMWStatus_vtable[0];
-    windowProRef = &obj._windowPro;
-    *windowProRef = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWStatus_vtable[0];
-    beNDMWWindow_igSmartPointer_beNDMWWindow_Destruct((igSmartPointer<igObject> *)windowProRef, -1);
-    beBaseInfoManager_Destroy((beBaseInfoManager *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWStatus_EnsureRegistered(void)
+beNDMWStatus *beNDMWStatus::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWStatus_Register);
+    arkRegister();
+    return (beNDMWStatus *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWStatus_callbackList[] = { beNDMWWindow_EnsureRegistered, 0 };
+igMetaObject *beNDMWStatus::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beNDMWStatus_Register(void) {
+igMetaObject *beNDMWStatus::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWStatus::retrieveVTablePointer()
+{
+    beNDMWStatus temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWStatus::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWStatus::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWWindow::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWStatus_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beNDMWStatus_GetMetaObjectFunction,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWStatus",
-        0x2c, /* instance size */
-        beNDMWStatus_GetVTable,
-        beNDMWStatus_InitFields,
-        0, /* extra callback item */
-        g_beNDMWStatus_callbackList /* callback list */
+        sizeof(beNDMWStatus),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWStatus_GetMetaObjectFunction(void)
+void beNDMWStatus::arkRegisterInitialize()
 {
-    beNDMWStatus_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_windowPro", "_whoGenerate", "_subWndNo" };
+    static igMetaField **enumStorage[] = { &k_windowPro, &k_whoGenerate, &k_subWndNo };
+    static int offsets[] = { 32, 36, 40 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beNDMWWindow::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWStatus_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWStatus_fieldTable[] = {
-    "_windowPro",
-    "_whoGenerate",
-    "_subWndNo",
-};
-static igMetaField **g_beNDMWStatus_fieldHandles[] = {
-    &g_beNDMWStatus_windowProMetaField,
-    &g_beNDMWStatus_whoGenerateMetaField,
-    &g_beNDMWStatus_subWndNoMetaField,
-};
-static int g_beNDMWStatus_fieldOffsets[] = {
-    32,
-    36,
-    40,
-};
-
-void beNDMWStatus_InitFields(void) {
-    int base;
-    void *windowPro;
-    igMetaObject *meta;
-
-    meta = g_beNDMWStatus_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWStatus_ctorTable, 3);
-    windowPro = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)windowPro)->_metaObject = (int)beNDMWWindow_GetOrCreateMetaObject();
-    igMetaObject_NameFields(meta, g_beNDMWStatus_fieldTable, g_beNDMWStatus_fieldHandles, g_beNDMWStatus_fieldOffsets, base);
+}
 }
 

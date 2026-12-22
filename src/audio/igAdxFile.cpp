@@ -1,30 +1,31 @@
 #include "dw4/support/reflected.h"
-#include "dw4/audio/igAdxFile.h"
+#include <string.h>
+#include "dw4/audio/igAdx.h"
+#include "dw4/core/igFile.h"
+#include "dw4/core/igMemory.h"
+#include "dw4/core/igMetaObject.h"
+#include "dw4/core/igObject.h"
+#include "dw4/core/igReport.h"
+#include "dw4/core/igResult.h"
+#include "dw4/core/igThread.h"
+#include "dw4/cri/cri_adxf.h"
+#include "dw4/cri/sndf.h"
 
 #pragma push
 #pragma readonly_strings on
 
-/* CRI ADXF: the status a finished read reports, and the seek origins. */
+/* ADXF_Seek's origins. */
 enum { ADXF_SEEK_SET, ADXF_SEEK_CUR, ADXF_SEEK_END };
 
-#include "dw4/core/igObject.h"
-#include "dw4/core/igMetaObject.h"
-#include "dw4/core/igFile.h"
-#include "dw4/core/igMemory.h"
-#include "dw4/core/igReport.h"
-#include "dw4/audio/igAdx.h"
-#include <string.h>
-#include "dw4/cri/sndf.h"
-#include "dw4/core/igResult.h"
-extern "C" {
-/* CRI ADXF, on the handle in `_adxf` */
+namespace Gap {
 
-
+void igAdxFile::staticInitialize()
+{
 }
 
-#include "dw4/core/igThread.h"
-#include "dw4/cri/cri_adxf.h"
-namespace Gap {
+void igAdxFile::staticFinalize()
+{
+}
 
 void igAdxFile::constructFields(int flags)
 {
@@ -78,7 +79,7 @@ int igAdxFile::waitForReadEnd()
 {
     while (getReadStatus() != ADXF_STAT_READEND) {
         if (_bUseAsync && _bUseAlchemyAsync) {
-            ((igThreadView *)g_threadManager->_threadList->_data[0])->sleep(_lSleepTime);
+            Gap::Core::igThreadManager::getThreadManager()->_threadList->get(0)->internalSleep(_lSleepTime);
         } else {
             Gap::igAdx::execVsync();
         }

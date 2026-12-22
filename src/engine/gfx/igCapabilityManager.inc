@@ -1,37 +1,43 @@
 namespace Gap {
 namespace Gfx {
 
-igMetaObject *igCapabilityManager::_Meta;
-
-igMetaObject *igCapabilityManager::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+void igCapabilityManager::detectDriverDatabaseProperties(igDriverDatabase *driverDB) {
+    int capabilityIds[27] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27 };
+    const char *capabilityNames[27] = {
+        "IG_GFX_CAPABILITY_MAX_SIZE_X",
+        "IG_GFX_CAPABILITY_MAX_SIZE_Y",
+        "IG_GFX_CAPABILITY_MAX_COLOR_BITS",
+        "IG_GFX_CAPABILITY_MAX_ALPHA_BITS",
+        "IG_GFX_CAPABILITY_MAX_DEPTH_BITS",
+        "IG_GFX_CAPABILITY_MAX_STENCIL_BITS",
+        "IG_GFX_CAPABILITY_MAX_OFFSCREEN_RENDER_BUFFERS",
+        "IG_GFX_CAPABILITY_MAX_TEXTURE_SIZE",
+        "IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES",
+        "IG_GFX_CAPABILITY_MAX_LIGHTS",
+        "IG_GFX_CAPABILITY_MAX_VISIBLE_BUFFERS",
+        "IG_GFX_CAPABILITY_MAX_OFFSCREEN_BUFFERS",
+        "IG_GFX_CAPABILITY_MAX_VERTEX_BLEND_MATRICES",
+        "IG_GFX_CAPABILITY_MAX_NUM_VERTEX_SHADER_CONSTANTS",
+        "IG_GFX_CAPABILITY_HARDWARE_VERTEX_SHADER_SUPPORT",
+        "IG_GFX_CAPABILITY_HARDWARE_PIXEL_SHADER_SUPPORT",
+        "IG_GFX_CAPABILITY_DOT_PRODUCT_3_TEXTURE_FUNCTION_SUPPORTED",
+        "IG_GFX_CAPABILITY_HARDWARE_S3TC_DXT1_SUPPORT",
+        "IG_GFX_CAPABILITY_HARDWARE_S3TC_DXT3_SUPPORT",
+        "IG_GFX_CAPABILITY_HARDWARE_S3TC_DXT5_SUPPORT",
+        "IG_GFX_CAPABILITY_CUBE_MAP_SUPPORT",
+        "IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES_PSX2",
+        "IG_GFX_CAPABILITY_MAX_VERTEX_STREAM",
+        "IG_GFX_CAPABILITY_HARDWARE_VERTEX_SHADER_SUPPORT_MAX_MAJOR_VERSION",
+        "IG_GFX_CAPABILITY_HARDWARE_VERTEX_SHADER_SUPPORT_MAX_MINOR_VERSION",
+        "IG_GFX_CAPABILITY_HARDWARE_PIXEL_SHADER_SUPPORT_MAX_MAJOR_VERSION",
+        "IG_GFX_CAPABILITY_HARDWARE_PIXEL_SHADER_SUPPORT_MAX_MINOR_VERSION",
+    };
+    char value[128];
+    int i;
+    for (i = 0; i < 27; i++) {
+        sprintf(value, "%d", getCapability((IG_GFX_CAPABILITY)capabilityIds[i]));
+        igDriverDatabase_SetSubProperty(driverDB, DRIVER_PROPERTY_GFX_CAPABILITY, capabilityNames[i], value);
+    }
 }
-
-void igCapabilityManager::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igCapabilityManager::arkRegisterInternal()
-{
-    GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        true,
-        &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igCapabilityManager",
-        sizeof(igCapabilityManager),
-        0,
-        0,
-        0,
-        0
-    );
 }
 }
-}
-

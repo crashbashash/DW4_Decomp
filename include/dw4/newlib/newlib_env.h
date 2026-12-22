@@ -7,5 +7,6 @@
 char *_findenv_r(struct _reent *, const char *, int *);
 void __env_lock(struct _reent *);
 void __env_unlock(struct _reent *);
+extern char **environ;
 
 #endif

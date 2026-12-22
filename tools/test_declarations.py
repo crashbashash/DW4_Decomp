@@ -335,6 +335,7 @@ MEMBER_TREE = {
         "#include \"dw4/support/reflected.h\"\ntypedef unsigned int u32;\n"
         "int *Widget::k_count;\nint Widget::arkRegister() { return 0; }\nint Widget::getMeta() const { return 0; }\n"
         "void Widget::set(int value) { _count = value; }\nu32 Widget::size() const { return 4; }\n"
+        "static int *old(widget) struct Widget *widget; { return 0; }\n"
         "namespace Gap { namespace Gui {\nclass Panel {\npublic:\n    bool operator!=(const Panel &other) const { return true; }\n"
         "    void show();\n};\n"
         "void Panel::show() { }\n} }\n"),

@@ -4,7 +4,7 @@ namespace Sg {
 bool igShaderFactory::configureShader(igSimpleShaderDispatchView *toConfigure, igInterpretedShaderData *configuration, igCapabilityManager *platformCapabilities)
 {
     igShaderData *shaderData = toConfigure->_shaderData;
-    igSmartPointer<igAttrList> emptyList(igAttrList::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igAttrList> emptyList = igAttrList::_instantiateRefFromPool(getMemoryPool());
     shaderData->removeAll();
     shaderData->appendPass(emptyList, emptyList, 0);
     toConfigure->reset();

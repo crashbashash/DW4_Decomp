@@ -60,7 +60,6 @@ int ADX_DecodeInfoSpsd(AdxbSpsdHeader *hdr, int size, short *hdrlen, signed char
     return 0;
 }
 
-/* matching construct: hill climb — the order of the copies after the call */
 int ADXB_DecodeHeaderSpsd(AdxbObj *adxb, unsigned char *hdr, int size)
 {
     short hdrlen;

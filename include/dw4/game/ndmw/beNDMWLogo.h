@@ -4,9 +4,5 @@
 struct beNDMWLogo;
 struct igMetaObject;
 
-extern "C" {
-extern igMetaObject *g_beNDMWLogo_metaObject;
-beNDMWLogo *beNDMWLogo_CreateInstance(int allocator);
-}
 
 #endif

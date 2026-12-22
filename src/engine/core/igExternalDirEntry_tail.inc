@@ -8,11 +8,8 @@ void igExternalDirEntry::readSetup(igIGBFile *igb)
     int answer;
     _externalFilePath = (const char *)igb->_basePath;
     resolve((igResolveFunction *)igb->_userLoadFunction);
-    if (_ref == 0 && g_igExternalDirEntry_loadFailureWarned == 0) {
-        answer = igReport_Warning("igIGBFile::readFile() - External Entry \"%s\" failed to load with base path (\"%s\")\n", _entryName.p, _externalFilePath.p);
-        if (answer != 1 && answer == 2) {
-            g_igExternalDirEntry_loadFailureWarned = 1;
-        }
+    if (_ref == 0) {
+        IG_REPORT_ALWAYS(WARNING, ("igIGBFile::readFile() - External Entry \"%s\" failed to load with base path (\"%s\")\n", _entryName.p, _externalFilePath.p));
     }
     ((igDirectory *)igb)->setRef(_index, (void *)_ref);
 }

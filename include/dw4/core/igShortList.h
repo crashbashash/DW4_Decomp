@@ -1,6 +1,8 @@
 #ifndef DW4_IGSHORTLIST_H
 #define DW4_IGSHORTLIST_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 /* igShortList: the list class's metaobject. */
 struct igMetaObject;
 
@@ -13,9 +15,8 @@ extern struct igMetaObject *g_igShortList_metaObject;
 #endif
 
 #ifdef __cplusplus
-struct igMemoryPoolView;
 template <class T> class igTDataList;
-extern "C" igTDataList<short> *igShortList_Create(struct igMemoryPoolView *pool);
+extern "C" igTDataList<short> *igShortList_Create(igMemoryPoolView *pool);
 #endif
 
 #endif

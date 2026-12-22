@@ -618,7 +618,7 @@ def parse_file(scanned, rel, types, file_is_c):
 
 
 # ---- members -----------------------------------------------------------------------------------------
-_CLASS_HEAD = re.compile(r"(?:typedef\s+)?(?:struct|class)\s+([A-Za-z_]\w*)\s*(?::[^;{}()]*)?$")
+_CLASS_HEAD = re.compile(r"(?:typedef\s+)?(?:struct|class)\s+([A-Za-z_]\w*(?:::[A-Za-z_]\w*)*)\s*(?::[^;{}()]*)?$")
 _NAMESPACE_HEAD = re.compile(r"namespace\s+([A-Za-z_]\w*)$")
 _ACCESS = re.compile(r"^\s*(?:(?:public|private|protected)\s*:\s*)+")
 _FUNCTION_MACRO = re.compile(r"\s*([A-Za-z_]\w*)\(([^()]*)\)(.*)", re.S)
@@ -780,7 +780,9 @@ def member_scan(code, rel, types, macros):
             bare = _ACCESS.sub("", head).strip()
             namespace = _NAMESPACE_HEAD.match(bare)
             record = _CLASS_HEAD.match(bare)
-            if bare in ("__extern_C", "__extern_CPP"):
+            if not bare:                               # the body of an old-style definition, after its parameters
+                start = i = close
+            elif bare in ("__extern_C", "__extern_CPP"):
                 scope(text, j + 1, end, ns, cls, where)
                 start = i = close
             elif namespace and cls is None:

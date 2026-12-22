@@ -9,9 +9,7 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-extern int g_igCompoundMetaField_vtable[4];
 
-struct igMetaObject *igCompoundMetaField_GetPublishedMetaObject(void);
 
 #ifdef __cplusplus
 }

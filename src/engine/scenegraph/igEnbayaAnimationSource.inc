@@ -23,7 +23,7 @@ bool igEnbayaAnimationSource::getMatrix(igMatrix44f &matrix, long long time, int
     float quaternion[4];
     bool result = evaluateRotationAndTranslation(quaternion, translation, time, trackId);
     (*(igQuaternionf *)quaternion).getMatrix(matrix);
-    igMatrix44f_SetTranslation(matrix.m, translation);
+    matrix.setTranslation(*(igVec3f *)translation);
     return result;
 }
 

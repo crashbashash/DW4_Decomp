@@ -1,6 +1,6 @@
 # Allocator-owner lookup, encoded indices and allocation dispatch
 
-**13 complete bodies / 772 code bytes**: the contiguous
+Thirteen functions, 772 bytes: the contiguous
 owner/selector run, its list-search and default-getter dependencies, and three
 allocation wrappers. They include the 140-byte
 encoder, the 72-byte index search, the 56-byte default
@@ -39,7 +39,7 @@ returns zero; active finds the allocator in registry60 and returns `(index << 1)
 A slot116 callback can therefore change the second mode check, while the first
 successful branch does not check mode again.
 
-`igMemoryPoolInfoList_IndexOf` (`2fa5c0`) captures signed count and searches forward
+`igInternalMemoryPoolList_Find` (`2fa5c0`) captures signed count and searches forward
 for pointer equality, returning -1 when absent. Encoding does not reject that -1:
 an absent entry produces signed -2 in the even registry or -1 in the odd registry.
 Shifts wrap at32 bits and results are sign-extended.
@@ -92,7 +92,5 @@ backward pair with a negative low half; independent GNU ld relocation of the rea
 owner candidate agrees with the verifier on all292 bytes. This validates relocation
 handling, not a claim that that candidate matches retail.
 
-The bootstrap/context recovery also covers registry-list lifetime
-and global publication. Remaining work includes compiler residuals, context-record
-initialization/stack/special delegation, actual allocator virtual implementations,
-scalar/type publication, object cloning and broader Lua gameplay receivers.
+The registry list's lifetime and its publication are in [registry bootstrap](registry-bootstrap.md), the context
+records in [context lifecycle](context-lifecycle.md).

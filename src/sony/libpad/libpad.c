@@ -91,21 +91,14 @@ int scePadSetReqState(int port, int slot, int state);
 int scePadSetButtonInfo(int port, int slot, int info);
 int scePadGetButtonMask(int port, int slot);
 
-static sceSifClientData padClient[2];
-static PadPortState padState[2][4];
-static PadIopCommand padCommand[2][4] __attribute__((aligned(64)));
-static int padRpcBuffer[32] __attribute__((aligned(64)));
-
-/* The file's first strings are named rather than written here: "libpad: sceSifSetDma faild\n",
-   "libpad: Module version mismatch \n" and "[libpad.a = %d.%d, padman.irx = %d.%d]\n". Among them sits
-   "libpad: tPadDma Structure Invalid\n", which nothing in the linked file prints. */
-extern char sifSetDmaFailedMessage[];
-extern char versionMismatchMessage[];
-extern char versionReportFormat[];
+static sceSifClientData padsif[2];
+static PadPortState PadInfo[2][4];
+static PadIopCommand dma_iop_data[2][4] __attribute__((aligned(64)));
+static int buffer[32] __attribute__((aligned(64)));
 
 char libpadVersion[16] = "PsIIlibpad  2800";
-int padInitialised = 0;
-int padDebugPrint = 1;
+static int isInit = 0;
+static int isWarning = 1;
 
 int _send_to_iop(int port, int slot)
 {
@@ -115,15 +108,15 @@ int _send_to_iop(int port, int slot)
     unsigned int id;
     int count;
 
-    command = padState[port][slot].command;
-    if (padState[port][slot].dmaId != 0) {
-        if (sceSifDmaStat(padState[port][slot].dmaId) >= 0) {
-            if (padDebugPrint) scePrintf(sifSetDmaFailedMessage);
+    command = PadInfo[port][slot].command;
+    if (PadInfo[port][slot].dmaId != 0) {
+        if (sceSifDmaStat(PadInfo[port][slot].dmaId) >= 0) {
+            if (isWarning) scePrintf("libpad: sceSifSetDma faild\n");
             return 0;
         }
     }
     count = command->count + 1;
-    dst = padState[port][slot].iopCommand + (count & 1);
+    dst = PadInfo[port][slot].iopCommand + (count & 1);
     command->count = count;
     SyncDCache(command, (char *)&command[1] - 1);
     dma[0].addr = (unsigned int)dst;
@@ -132,10 +125,10 @@ int _send_to_iop(int port, int slot)
     dma[0].mode = 0;
     id = sceSifSetDma(dma, 1);
     if (id == 0) {
-        if (padDebugPrint) scePrintf(sifSetDmaFailedMessage);
+        if (isWarning) scePrintf("libpad: sceSifSetDma faild\n");
         return 0;
     }
-    padState[port][slot].dmaId = id;
+    PadInfo[port][slot].dmaId = id;
     return 1;
 }
 
@@ -144,24 +137,25 @@ int scePadInit(int mode)
     int i;
     int version;
 
-    padInitialised = 1;
+    if (sizeof(PadDmaData) != 128) scePrintf("libpad: tPadDma Structure Invalid\n");
+    isInit = 1;
     while (1) {
-        sceSifBindRpc(&padClient[0], PAD_SERVER, 0);
-        if (padClient[0].serve != 0) break;
+        sceSifBindRpc(&padsif[0], PAD_SERVER, 0);
+        if (padsif[0].serve != 0) break;
         i = 0x10000;
         while (i--);
     }
     while (1) {
-        sceSifBindRpc(&padClient[1], PAD_EXT_SERVER, 0);
-        if (padClient[1].serve != 0) break;
+        sceSifBindRpc(&padsif[1], PAD_EXT_SERVER, 0);
+        if (padsif[1].serve != 0) break;
         i = 0x10000;
         while (i--);
     }
     version = scePadGetModVersion();
     if (version >> 8 != LIBPAD_VERSION_MAJOR) {
-        if (padDebugPrint) {
-            scePrintf(versionMismatchMessage);
-            scePrintf(versionReportFormat, LIBPAD_VERSION_MAJOR, LIBPAD_VERSION_MINOR,
+        if (isWarning) {
+            scePrintf("libpad: Module version mismatch ");
+            scePrintf("[libpad.a = %d.%d, padman.irx = %d.%d]\n", LIBPAD_VERSION_MAJOR, LIBPAD_VERSION_MINOR,
                       version >> 8, version & 0xff);
         }
         return 0;
@@ -174,27 +168,27 @@ int padPortInit(int mode)
     int i;
 
     for (i = 0; i < 4; i++) {
-        padState[0][i].open = 0;
-        padState[0][i].reserved[1] = 0;
-        padState[0][i].reserved[0] = 0;
-        padState[1][i].open = 0;
-        padState[1][i].reserved[1] = 0;
-        padState[1][i].reserved[0] = 0;
+        PadInfo[0][i].open = 0;
+        PadInfo[0][i].reserved[1] = 0;
+        PadInfo[0][i].reserved[0] = 0;
+        PadInfo[1][i].open = 0;
+        PadInfo[1][i].reserved[1] = 0;
+        PadInfo[1][i].reserved[0] = 0;
     }
-    padRpcBuffer[0] = PAD_RPC_INIT;
-    padRpcBuffer[4] = 0;
-    if (sceSifCallRpc(&padClient[0], 1, 0, padRpcBuffer, 128, padRpcBuffer, 128, 0, 0) < 0) return 0;
-    return padRpcBuffer[3];
+    buffer[0] = PAD_RPC_INIT;
+    buffer[4] = 0;
+    if (sceSifCallRpc(&padsif[0], 1, 0, buffer, 128, buffer, 128, 0, 0) < 0) return 0;
+    return buffer[3];
 }
 
 int scePadEnd(void)
 {
     int result;
 
-    padRpcBuffer[0] = PAD_RPC_END;
-    if (sceSifCallRpc(&padClient[0], 1, 0, padRpcBuffer, 128, padRpcBuffer, 128, 0, 0) < 0) return 0;
-    result = padRpcBuffer[3];
-    if (result == 1) padInitialised = 0;
+    buffer[0] = PAD_RPC_END;
+    if (sceSifCallRpc(&padsif[0], 1, 0, buffer, 128, buffer, 128, 0, 0) < 0) return 0;
+    result = buffer[3];
+    if (result == 1) isInit = 0;
     return result;
 }
 
@@ -206,11 +200,11 @@ int scePadPortOpen(int port, int slot, void *area)
     int i;
 
     if ((unsigned int)area & 0x3f) {
-        if (padDebugPrint) scePrintf("libpad: buffer addr is not 64 byte align. %08x\n", area);
+        if (isWarning) scePrintf("libpad: buffer addr is not 64 byte align. %08x\n", area);
         return 0;
     }
-    if (padState[port][slot].open == 1) {
-        if (padDebugPrint) scePrintf("libpad: pad port is already open [%d][%d]\n", port, slot);
+    if (PadInfo[port][slot].open == 1) {
+        if (isWarning) scePrintf("libpad: pad port is already open [%d][%d]\n", port, slot);
         return 0;
     }
     pad = area;
@@ -222,30 +216,30 @@ int scePadPortOpen(int port, int slot, void *area)
         memset(pad->data, 0xff, 32);
         pad->length = 0;
     }
-    padRpcBuffer[0] = PAD_RPC_OPEN;
-    padRpcBuffer[1] = port;
-    padRpcBuffer[2] = slot;
-    padRpcBuffer[4] = (int)area;
-    if (sceSifCallRpc(&padClient[0], 1, 0, padRpcBuffer, 128, padRpcBuffer, 128, 0, 0) < 0) return 0;
-    padState[port][slot].open = 1;
-    padState[port][slot].padData = area;
-    padState[port][slot].iopCommand = *(PadIopCommand **)&padRpcBuffer[5];
-    padState[port][slot].command = &padCommand[port][slot];
-    padState[port][slot].command->count = 0;
-    padState[port][slot].dmaId = 0;
-    return padRpcBuffer[3];
+    buffer[0] = PAD_RPC_OPEN;
+    buffer[1] = port;
+    buffer[2] = slot;
+    buffer[4] = (int)area;
+    if (sceSifCallRpc(&padsif[0], 1, 0, buffer, 128, buffer, 128, 0, 0) < 0) return 0;
+    PadInfo[port][slot].open = 1;
+    PadInfo[port][slot].padData = area;
+    PadInfo[port][slot].iopCommand = *(PadIopCommand **)&buffer[5];
+    PadInfo[port][slot].command = &dma_iop_data[port][slot];
+    PadInfo[port][slot].command->count = 0;
+    PadInfo[port][slot].dmaId = 0;
+    return buffer[3];
 }
 
 int scePadPortClose(int port, int slot)
 {
-    if (padState[port][slot].open == 0) return 0;
-    padRpcBuffer[0] = PAD_RPC_CLOSE;
-    padRpcBuffer[1] = port;
-    padRpcBuffer[2] = slot;
-    padRpcBuffer[4] = 1;
-    if (sceSifCallRpc(&padClient[0], 1, 0, padRpcBuffer, 128, padRpcBuffer, 128, 0, 0) < 0) return 0;
-    padState[port][slot].open = 0;
-    return padRpcBuffer[3];
+    if (PadInfo[port][slot].open == 0) return 0;
+    buffer[0] = PAD_RPC_CLOSE;
+    buffer[1] = port;
+    buffer[2] = slot;
+    buffer[4] = 1;
+    if (sceSifCallRpc(&padsif[0], 1, 0, buffer, 128, buffer, 128, 0, 0) < 0) return 0;
+    PadInfo[port][slot].open = 0;
+    return buffer[3];
 }
 
 PadDmaData *padGetDmaStr(int port, int slot)
@@ -254,7 +248,7 @@ PadDmaData *padGetDmaStr(int port, int slot)
 
     int current;
 
-    pad = padState[port][slot].padData;
+    pad = PadInfo[port][slot].padData;
     SyncDCache(pad, (char *)&pad[2] - 1);
     current = pad[0].frame < pad[1].frame;
     return pad + current;
@@ -262,7 +256,7 @@ PadDmaData *padGetDmaStr(int port, int slot)
 
 int scePadGetFrameCount(int port, int slot)
 {
-    if (padState[port][slot].open == 0) return 0;
+    if (PadInfo[port][slot].open == 0) return 0;
     return padGetDmaStr(port, slot)->frame;
 }
 
@@ -272,7 +266,7 @@ int scePadRead(int port, int slot, unsigned char *rdata)
     PadDmaData *pad;
     int interrupts;
 
-    if (padState[port][slot].open == 0) return 0;
+    if (PadInfo[port][slot].open == 0) return 0;
     interrupts = DIntr();
     pad = &frame;
     *pad = *padGetDmaStr(port, slot);
@@ -285,7 +279,7 @@ int scePadGetState(int port, int slot)
 {
     PadDmaData *pad;
 
-    if (padState[port][slot].open == 0) return 99;
+    if (PadInfo[port][slot].open == 0) return 99;
     pad = padGetDmaStr(port, slot);
     if (pad->state == PAD_STATE_STABLE) {
         if (pad->reqState == PAD_RSTAT_BUSY) return PAD_STATE_EXECCMD;
@@ -293,13 +287,13 @@ int scePadGetState(int port, int slot)
     return pad->state;
 }
 
-char *padStateString[] = {"DISCONNECT", "", "FINDCTP1", "", "", "EXECCMD", "STABLE", "ERROR"};
-char *padReqStateString[] = {"COMPLETE", "FAILED", "BUSY"};
+static char *PadStateStr[] = {"DISCONNECT", "", "FINDCTP1", "", "", "EXECCMD", "STABLE", "ERROR"};
+static char *ReqStateStr[] = {"COMPLETE", "FAILED", "BUSY"};
 
 void scePadStateIntToStr(unsigned int state, char *str)
 {
     if (state < 8) {
-        strcpy(str, padStateString[state]);
+        strcpy(str, PadStateStr[state]);
         return;
     }
     strcpy(str, "");
@@ -307,21 +301,21 @@ void scePadStateIntToStr(unsigned int state, char *str)
 
 int scePadSetReqState(int port, int slot, int state)
 {
-    if (padState[port][slot].open == 0) return 0;
+    if (PadInfo[port][slot].open == 0) return 0;
     padGetDmaStr(port, slot)->reqState = state;
     return 1;
 }
 
 int scePadGetReqState(int port, int slot)
 {
-    if (padState[port][slot].open == 0) return 0;
+    if (PadInfo[port][slot].open == 0) return 0;
     return padGetDmaStr(port, slot)->reqState;
 }
 
 void scePadReqIntToStr(unsigned int state, char *str)
 {
     if (state < 4) {
-        strcpy(str, padReqStateString[state]);
+        strcpy(str, ReqStateStr[state]);
         return;
     }
     strcpy(str, "");
@@ -332,7 +326,7 @@ int scePadInfoComb(int port, int slot, int term, int offs)
 {
     PadDmaData *pad;
 
-    if (padState[port][slot].open == 0) return 0;
+    if (PadInfo[port][slot].open == 0) return 0;
     pad = padGetDmaStr(port, slot);
     if (pad->currentTask != PAD_TASK_STABLE) return 0;
     if (pad->modeConfig < 2) return 0;
@@ -356,7 +350,7 @@ int scePadInfoAct(int port, int slot, int actuator, int cmd)
 {
     PadDmaData *pad;
 
-    if (padState[port][slot].open == 0) return 0;
+    if (PadInfo[port][slot].open == 0) return 0;
     pad = padGetDmaStr(port, slot);
     if (pad->currentTask != PAD_TASK_STABLE) return 0;
     if (pad->modeConfig < 2) return 0;
@@ -379,7 +373,7 @@ int scePadInfoMode(int port, int slot, int term, int offs)
 {
     PadDmaData *pad;
 
-    if (padState[port][slot].open == 0) return 0;
+    if (PadInfo[port][slot].open == 0) return 0;
     pad = padGetDmaStr(port, slot);
     if (pad->currentTask != PAD_TASK_STABLE) return 0;
     if (pad->reqState == PAD_RSTAT_BUSY) return 0;
@@ -404,14 +398,14 @@ int scePadInfoMode(int port, int slot, int term, int offs)
 
 int scePadSetMainMode(int port, int slot, int offs, int lock)
 {
-    padRpcBuffer[0] = PAD_RPC_SET_MAIN_MODE;
-    padRpcBuffer[1] = port;
-    padRpcBuffer[2] = slot;
-    padRpcBuffer[3] = offs;
-    padRpcBuffer[4] = lock;
-    if (sceSifCallRpc(&padClient[0], 1, 0, padRpcBuffer, 128, padRpcBuffer, 128, 0, 0) < 0) return 0;
-    if (padRpcBuffer[5] == 1) scePadSetReqState(port, slot, PAD_RSTAT_BUSY);
-    return padRpcBuffer[5];
+    buffer[0] = PAD_RPC_SET_MAIN_MODE;
+    buffer[1] = port;
+    buffer[2] = slot;
+    buffer[3] = offs;
+    buffer[4] = lock;
+    if (sceSifCallRpc(&padsif[0], 1, 0, buffer, 128, buffer, 128, 0, 0) < 0) return 0;
+    if (buffer[5] == 1) scePadSetReqState(port, slot, PAD_RSTAT_BUSY);
+    return buffer[5];
 }
 
 int scePadSetActDirect(int port, int slot, const unsigned char *data)
@@ -420,7 +414,7 @@ int scePadSetActDirect(int port, int slot, const unsigned char *data)
     PadIopCommand *command;
 
     if (padGetDmaStr(port, slot)->currentTask != PAD_TASK_STABLE) return 0;
-    command = padState[port][slot].command;
+    command = PadInfo[port][slot].command;
     for (i = 0; i < 6; i++) command->data[i] = data[i];
     command->command = PAD_IOP_SET_ACT_DIRECT;
     command->size = 6;
@@ -431,25 +425,25 @@ int scePadSetActDirect(int port, int slot, const unsigned char *data)
 int scePadSetActAlign(int port, int slot, const unsigned char *data)
 {
     int i;
-    int *buffer;
+    int *args;
     unsigned char *align;
 
-    buffer = padRpcBuffer;
-    buffer[0] = PAD_RPC_SET_ACT_ALIGN;
-    buffer[1] = port;
-    buffer[2] = slot;
-    align = (unsigned char *)&buffer[3];
+    args = buffer;
+    args[0] = PAD_RPC_SET_ACT_ALIGN;
+    args[1] = port;
+    args[2] = slot;
+    align = (unsigned char *)&args[3];
     for (i = 0; i < 6; i++) align[i] = data[i];
-    if (sceSifCallRpc(&padClient[0], 1, 0, buffer, 128, buffer, 128, 0, 0) < 0) return 0;
-    if (buffer[5] == 1) scePadSetReqState(port, slot, PAD_RSTAT_BUSY);
-    return buffer[5];
+    if (sceSifCallRpc(&padsif[0], 1, 0, args, 128, args, 128, 0, 0) < 0) return 0;
+    if (args[5] == 1) scePadSetReqState(port, slot, PAD_RSTAT_BUSY);
+    return args[5];
 }
 
 int scePadGetButtonMask(int port, int slot)
 {
     PadDmaData *pad;
 
-    if (padState[port][slot].open == 0) return 0;
+    if (PadInfo[port][slot].open == 0) return 0;
     pad = padGetDmaStr(port, slot);
     if (pad->currentTask != PAD_TASK_STABLE) return 0;
     if (pad->modeConfig < 2) return 0;
@@ -460,31 +454,31 @@ int scePadGetButtonMask(int port, int slot)
 
 int scePadSetButtonInfo(int port, int slot, int info)
 {
-    padRpcBuffer[0] = PAD_RPC_SET_BUTTON_INFO;
-    padRpcBuffer[1] = port;
-    padRpcBuffer[2] = slot;
-    padRpcBuffer[3] = info;
-    if (sceSifCallRpc(&padClient[0], 1, 0, padRpcBuffer, 128, padRpcBuffer, 128, 0, 0) < 0) return 0;
-    if (padRpcBuffer[4] == 1) scePadSetReqState(port, slot, PAD_RSTAT_BUSY);
-    return padRpcBuffer[4];
+    buffer[0] = PAD_RPC_SET_BUTTON_INFO;
+    buffer[1] = port;
+    buffer[2] = slot;
+    buffer[3] = info;
+    if (sceSifCallRpc(&padsif[0], 1, 0, buffer, 128, buffer, 128, 0, 0) < 0) return 0;
+    if (buffer[4] == 1) scePadSetReqState(port, slot, PAD_RSTAT_BUSY);
+    return buffer[4];
 }
 
 /* The twelve pressure-sensitive buttons report pressure when all of the mask's low 18 bits are set. */
 int scePadInfoPressMode(int port, int slot)
 {
-    if (padState[port][slot].open == 0) return 0;
+    if (PadInfo[port][slot].open == 0) return 0;
     return scePadGetButtonMask(port, slot) == 0x3ffff;
 }
 
 int scePadEnterPressMode(int port, int slot)
 {
-    if (padState[port][slot].open == 0) return 0;
+    if (PadInfo[port][slot].open == 0) return 0;
     return scePadSetButtonInfo(port, slot, 0xfff);
 }
 
 int scePadExitPressMode(int port, int slot)
 {
-    if (padState[port][slot].open == 0) return 0;
+    if (PadInfo[port][slot].open == 0) return 0;
     return scePadSetButtonInfo(port, slot, 0);
 }
 
@@ -494,44 +488,44 @@ typedef struct PadVrefParam {
 
 int scePadSetVrefParam(int port, int slot, const PadVrefParam *param)
 {
-    int *buffer;
+    int *args;
 
-    buffer = padRpcBuffer;
-    buffer[0] = PAD_RPC_SET_VREF_PARAM;
-    buffer[1] = port;
-    buffer[2] = slot;
-    *(PadVrefParam *)&buffer[3] = *param;
-    if (sceSifCallRpc(&padClient[0], 1, 0, buffer, 128, buffer, 128, 0, 0) < 0) return 0;
-    if (buffer[7] == 1) scePadSetReqState(port, slot, PAD_RSTAT_BUSY);
-    return buffer[7];
+    args = buffer;
+    args[0] = PAD_RPC_SET_VREF_PARAM;
+    args[1] = port;
+    args[2] = slot;
+    *(PadVrefParam *)&args[3] = *param;
+    if (sceSifCallRpc(&padsif[0], 1, 0, args, 128, args, 128, 0, 0) < 0) return 0;
+    if (args[7] == 1) scePadSetReqState(port, slot, PAD_RSTAT_BUSY);
+    return args[7];
 }
 
 int scePadGetPortMax(void)
 {
-    padRpcBuffer[0] = PAD_RPC_GET_PORT_MAX;
-    if (sceSifCallRpc(&padClient[0], 1, 0, padRpcBuffer, 128, padRpcBuffer, 128, 0, 0) < 0) return 0;
-    return padRpcBuffer[3];
+    buffer[0] = PAD_RPC_GET_PORT_MAX;
+    if (sceSifCallRpc(&padsif[0], 1, 0, buffer, 128, buffer, 128, 0, 0) < 0) return 0;
+    return buffer[3];
 }
 
 int scePadGetSlotMax(int port)
 {
-    padRpcBuffer[0] = PAD_RPC_GET_SLOT_MAX;
-    padRpcBuffer[1] = port;
-    if (sceSifCallRpc(&padClient[0], 1, 0, padRpcBuffer, 128, padRpcBuffer, 128, 0, 0) < 0) return 0;
-    return padRpcBuffer[3];
+    buffer[0] = PAD_RPC_GET_SLOT_MAX;
+    buffer[1] = port;
+    if (sceSifCallRpc(&padsif[0], 1, 0, buffer, 128, buffer, 128, 0, 0) < 0) return 0;
+    return buffer[3];
 }
 
 int scePadGetModVersion(void)
 {
-    padRpcBuffer[0] = PAD_RPC_GET_MOD_VERSION;
-    if (sceSifCallRpc(&padClient[0], 1, 0, padRpcBuffer, 128, padRpcBuffer, 128, 0, 0) < 0) return 0;
-    return padRpcBuffer[3];
+    buffer[0] = PAD_RPC_GET_MOD_VERSION;
+    if (sceSifCallRpc(&padsif[0], 1, 0, buffer, 128, buffer, 128, 0, 0) < 0) return 0;
+    return buffer[3];
 }
 
 int scePadSetWarningLevel(int level)
 {
-    padRpcBuffer[0] = PAD_RPC_SET_WARNING_LEVEL;
-    padRpcBuffer[1] = level;
-    if (sceSifCallRpc(&padClient[0], 1, 0, padRpcBuffer, 128, padRpcBuffer, 128, 0, 0) < 0) return 0;
-    return padRpcBuffer[2];
+    buffer[0] = PAD_RPC_SET_WARNING_LEVEL;
+    buffer[1] = level;
+    if (sceSifCallRpc(&padsif[0], 1, 0, buffer, 128, buffer, 128, 0, 0) < 0) return 0;
+    return buffer[2];
 }

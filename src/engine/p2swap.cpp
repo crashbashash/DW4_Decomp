@@ -66,34 +66,42 @@ int swapbuffersPredicate(long long frame);
 void p2QueueDisplayPacket(void);
 }
 
-extern p2DmaTag p2DisplayPacketTag;
+unsigned long long p2FrameTimeMin = 0xFFFFFFFF;
 
-extern p2FinishFunc *p2FinishTail;
-extern p2FinishFunc *p2FinishHead;
+p2DmaTag p2DisplayPacketTag = { 0, 0, 0, P2_DMA_TAG_REF };
 
-extern int p2LastDrawBuffer;
-extern long long p2FramesSwapped;
-extern int p2FinishFuncSema;
-extern long long p2VsyncsWaited;
-extern p2DisplayPacketData *p2DisplayPacket;
-extern int p2DisplayPacketQwc;
-extern int p2FinishSequence;
-extern unsigned int p2FinishSequenceDone;
-extern int p2SwapLatency;
-extern int p2SwapOnVsync;
-extern int p2FinishesPending;
-extern long long p2FrameStartTime;
-extern int p2SwapInterval;
-extern int p2VsyncsSinceSwap;
-extern int p2GsSignalCount;
+int p2PreviousFinishFuncDone;
+p2FinishFunc *p2FinishTail;
+p2FinishFunc *p2FinishHead;
+p2FinishFunc *p2FreeFinishFuncs;
 
-extern int p2FinishSema;
-extern int p2SwapSema;
-/* The vertical-blank handler counts these while thread code waits on the count. */
-extern volatile long long p2FramesShown;
 /* Set by the vertical-blank and FINISH handlers and cleared by thread code. */
-extern volatile int p2VsyncSwapPending;
-extern volatile int p2FrameDrawn;
+volatile int p2VsyncSwapPending;
+volatile int p2FrameDrawn;
+int p2LastDrawBuffer;
+
+/* The vertical-blank handler counts these while thread code waits on the count. */
+volatile long long p2FramesShown;
+long long p2FramesSwapped;
+int p2FinishSema;
+int p2FinishFuncSema;
+int p2SwapSema;
+long long p2VsyncsWaited;
+long long p2Vsyncs;
+p2DisplayPacketData *p2DisplayPacket;
+int p2DisplayPacketQwc;
+int p2FinishSequence;
+unsigned int p2FinishSequenceDone;
+int p2SwapLatency;
+int p2SwapOnVsync;
+int p2FinishesPending;
+long long p2FrameStartTime;
+long long p2FramesTimed;
+long long p2FrameTimeTotal;
+unsigned long long p2FrameTimeMax;
+int p2SwapInterval;
+int p2VsyncsSinceSwap;
+int p2GsSignalCount;
 
 /* Queued at the end of a frame: the GS has drawn it. */
 void p2RecordFrameTime(p2FinishFunc *finish, int arg) {
@@ -406,7 +414,7 @@ void p2SwapBuffers(void) {
             p2ReadClock(&start);
             p2BlockOnSema(p2SwapSema);
             p2ReadClock(&end);
-            p2SwapWaitTime += (int)(end - start);
+            p2WaitTimes[P2_WAIT_SWAP] += (int)(end - start);
         }
         p2SwapLatency = 2;
         DIntr();
@@ -622,7 +630,7 @@ void p2WaitFinishSequence(unsigned int sequence) {
         p2ReadClock(&start);
         p2BlockOnSema(p2FinishSema);
         p2ReadClock(&end);
-        p2FinishWaitTime += (int)(end - start);
+        p2WaitTimes[P2_WAIT_FINISH] += (int)(end - start);
     }
     DIntr();
     p2DmaWatchFlags.busy &= ~P2_WATCH_FINISH_SEQUENCE;

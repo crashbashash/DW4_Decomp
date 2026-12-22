@@ -172,7 +172,7 @@ public:
 
 void beNDMWShinkaCtrl_Setup(beNDMWShinkaCtrl *self, int insight, int playerNo) {
     self->_playerNo = playerNo;
-    self->_messenger = (int)((Gap::Insight::igInsightCore *)insight)->getManagerByType(g_beMessenger_metaObject);
+    self->_messenger = (int)((Gap::Insight::igInsightCore *)insight)->getManagerByType(Gap::Bec::beMessenger::getClassMeta());
     self->_gameRam = (int)((Gap::Insight::igInsightCore *)insight)->getManagerByType(g_beNDMWGameRam_metaObject);
     beMessenger_SendNamed((beMessenger *)self->_messenger, DATABASE_12, shinka_6, 0, GETDATABASE_11);
     AssignReference(self->_dBShinka, (igObject *)beMessenger_GetObject((beMessenger *)self->_messenger, 0));

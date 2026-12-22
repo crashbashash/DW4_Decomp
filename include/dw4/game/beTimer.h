@@ -8,9 +8,7 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beTimer *beTimer_CreateInstance(int allocator);
 
-extern struct igMetaObject *g_beTimer_metaObject;
 
 #ifdef __cplusplus
 }

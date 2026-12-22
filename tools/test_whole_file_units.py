@@ -718,8 +718,8 @@ class StaticInitializer(unittest.TestCase):
     its table entry and exception record, and linked from the file."""
     OWNER, INITIALIZER, ENTRY, RECORD = 0x370780, 0x5216e0, 0x522468, 0x554840
     SOURCE = Path(verify.ROOT) / "src/game/be.cpp"
-    HOOKS = ("static LuaStartupHook beLuaStartupHook(beLuaWrapper_Create, 0);\n"
-             "static LuaStartupHook BecLuaStartupHook(BecLuaWrapper_Create, 0);\n")
+    HOOKS = ("static igLuaGlue::Registrar beLuaRegistrar(beLuaWrapper_Create);\n"
+             "static igLuaGlue::Registrar BecLuaRegistrar(BecLuaWrapper_Create);\n")
 
     def setUp(self):
         self.elf = Path(verify.ROOT) / "orig/SLUS-20836/SLUS_208.36"
@@ -916,6 +916,7 @@ class ProfileTwin(unittest.TestCase):
     the group holder's destructor, a copy the file places at 0x38d7a0 under its own profile."""
     OWNER, NAME, COPY, DESTRUCTOR = 0x38d560, "beMessenger_RegisterReceiver", 0x130720, "__dt__11igStringRefFv"
     HOLDER = "__dt__34igSmartPointer<16beMessengerGroup>Fv"
+    LIST_APPEND = "append__Q33Gap4Core15igStringRefListF11igStringRef"     # inline in the class, called by the member
     SOURCE = Path(verify.ROOT) / "src/game/beMessenger.cpp"
     CONFIG = Path(verify.ROOT) / "config/SLUS-20836"
 
@@ -963,7 +964,8 @@ class ProfileTwin(unittest.TestCase):
         found = self.duplicates()
         self.assertEqual(found[self.DESTRUCTOR], self.COPY)
         emitted = dict(unitobjects.group_for(self.OWNER).emitted)
-        self.assertEqual(found, {self.DESTRUCTOR: self.COPY, self.HOLDER: emitted[self.HOLDER]})
+        self.assertEqual(found, {self.DESTRUCTOR: self.COPY, self.HOLDER: emitted[self.HOLDER],
+                                 self.LIST_APPEND: 0x1CA620})
 
     def test_a_copy_under_the_files_profile_is_not_recompiled(self):
         with self.assertRaisesRegex(SystemExit, "0x130720, which holds other code"):

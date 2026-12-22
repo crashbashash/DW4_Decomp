@@ -1,11 +1,9 @@
 # Metadata lookup and deferred callback services
 
-Six complete bodies / **568 code bytes** all have matching
-source. Four new exact functions add **468 bytes**: string-field lookup 160,
-metadata name lookup 20, callback-array destruction 96 and append 192. Constructor 20
-and finalize/replace 80 retain existing matches with explicit interfaces.
+Six functions, 568 bytes: string-field lookup 160,
+metadata name lookup 20, callback-array construction 20, append 192 and destruction 96, and finalize/replace 80.
 
-## Corrected string-field lookup
+## String-field lookup
 
 The interpretation of `2ea780` as a list of byte offsets into another object's
 buffer is **refuted**. Actual list-specialization callbacks pass a field
@@ -29,8 +27,7 @@ descriptor, then invokes retaining replacement in the current metadata field lis
 The callee retains new/releases old before its final store. The wrapper does not
 release the incoming factory/clone-owned reference; its caller does that. Real
 `igIntList` and `igObjectList` specialization callbacks call both helpers to locate
-and replace inherited `_data` descriptors. Their whole callback bodies and copy
-protocol remain recovery work.
+and replace inherited `_data` descriptors ([list descriptor copy](list-descriptor-copy.md)).
 
 ## Three-word callback array
 
@@ -89,6 +86,4 @@ instructions, specialization call sites and original registrar callback literals
 plus the original Work dependency table. Two reviewed helper roots expose this
 path without inventing generic indirect-call edges.
 
-[Descriptor copy](list-descriptor-copy.md) covers both native
-specialization bodies and the complete cold memory-descriptor copy chain. The
-full child registrar/inherited schema and element-provider paths remain open.
+[Descriptor copy](list-descriptor-copy.md) covers both specialization functions and the memory-descriptor copy chain.

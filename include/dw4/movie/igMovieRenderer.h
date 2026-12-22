@@ -1,15 +1,14 @@
 #ifndef DW4_IGMOVIERENDERER_H
 #define DW4_IGMOVIERENDERER_H
 
-struct igMetaObject;
+#include "dw4/support/reflected.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+namespace Gap {
 
-
-#ifdef __cplusplus
+/* igMovieManager holds an igMovieRenderer and comes after it. */
+inline void igMovieRenderer::setMovieManager(igMovieManager *movieManagerParam) {
+    _movieManager = movieManagerParam;
 }
-#endif
+}
 
 #endif

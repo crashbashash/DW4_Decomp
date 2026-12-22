@@ -148,39 +148,6 @@ static inline void StringToken_Release(char *token) {
     }
 }
 
-/* Owning stack reference to a pooled string token; releases the token on scope exit. */
-class StringRef {
-public:
-    char *p;
-    char *const *ref() const { return &p; }
-    StringRef(char *s) : p(s) {}
-    /* takes an extra share of a token already owned elsewhere */
-    StringRef(char *s, int retain) : p(s) { if (p != 0) ((int *)p)[-1] = ((int *)p)[-1] + 1; }
-    ~StringRef() { StringToken_Release(p); }
-};
-
-/* Appends a pooled copy of `text` to a window string list; a null text appends a null token. */
-#define INTERN_APPEND(list, text) { \
-    char *token; \
-    if ((text) == 0) { \
-        token = 0; \
-    } else { \
-        token = StringPool_Intern((StringPool *)StringPool_Get(), (text)); \
-    } \
-    StringRef held(token); \
-    StringList_AppendRetained((igStringRefList *)(list), &held.p); }
-
-/* A pooled copy of `text`; a null text gives a null token. */
-static inline char *StringPool_InternText(const char *text) {
-    char *token;
-    if (text == 0) {
-        token = 0;
-    } else {
-        token = StringPool_Intern((StringPool *)StringPool_Get(), text);
-    }
-    return token;
-}
-
 /* Interns `name` as the window's SELECTCTRL receiver name, dropping the previous one. */
 #define SET_INFO_NAME(self, name) { \
     char *fresh = StringPool_Intern((StringPool *)StringPool_Get(), (name)); \
@@ -189,12 +156,12 @@ static inline char *StringPool_InternText(const char *text) {
 
 void beNDMWShopSelect00_Setup(beNDMWShopSelect00 *self) {
     if (self->_entCode > 0) {
-        INTERN_APPEND(self->_textCloseTypeList, STWINFONT29_4)
-        if (self->_panelName == 0) {
-            INTERN_APPEND(self->_textCloseNameList, font000_4)
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
+        const igStringRef &panelName = *(const igStringRef *)&self->_panelName;
+        if (panelName == 0) {
+            ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000_4);
         } else {
-            StringRef held((char *)self->_panelName, 1);
-            StringList_AppendRetained((igStringRefList *)self->_textCloseNameList, (char *const *)&held.p);
+            ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(panelName);
         }
         beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, self->_entCode);
     }
@@ -211,20 +178,20 @@ void beNDMWShopSelect01_Setup(beNDMWShopSelect01 *self) {
     switch (self->_entCode) {
     case 0x48B: case 0x48E: case 0x493: case 0x4E7: case 0x4EA: case 0x4F8: case 0x54B:
     case 0x614: case 0x678: case 0x6DC: case 0x740: case 0x61A: case 0x5AD: case 0x7AA:
-        INTERN_APPEND(self->_textCloseTypeList, STWINFONT29_4)
-        INTERN_APPEND(self->_textCloseNameList, font000_4)
-        INTERN_APPEND(self->_textCloseTypeList, STWINFONT29_4)
-        INTERN_APPEND(self->_textCloseNameList, font001_4)
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000_4);
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font001_4);
         beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, self->_entCode);
         self->_selectMax = 2;
         break;
     case 0x47E: case 0x546: case 0x60E: case 0x672: case 0x6D6: case 0x73A: case 0x79E:
-        INTERN_APPEND(self->_textCloseTypeList, STWINFONT29_4)
-        INTERN_APPEND(self->_textCloseNameList, font000_4)
-        INTERN_APPEND(self->_textCloseTypeList, STWINFONT29_4)
-        INTERN_APPEND(self->_textCloseNameList, font001_4)
-        INTERN_APPEND(self->_textCloseTypeList, STWINFONT29_4)
-        INTERN_APPEND(self->_textCloseNameList, font002_3)
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000_4);
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font001_4);
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font002_3);
         beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, self->_entCode);
         self->_selectMax = 3;
         break;
@@ -263,33 +230,33 @@ void beNDMWShopSelect02_Setup(beNDMWShopSelect02 *self) {
         break;
     }
     case 1262: case 1268: case 2003: case 2005: case 2008:
-        StringList_AppendRetained((igStringRefList *)self->_textCloseTypeList, StringRef(StringPool_InternText(TALKFONT01_2)).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseNameList, StringRef(StringPool_InternText(text_font01)).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseTypeList, StringRef(StringPool_InternText(TALKFONT01_2)).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseNameList, StringRef(StringPool_InternText(text_font02)).ref());
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font01);
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font02);
         beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, self->_entCode);
         self->_selectMax = 2;
         break;
     case 2: case 3: case 4:
         self->_selectMax = 4;
-        StringList_AppendRetained((igStringRefList *)self->_textCloseTypeList, StringRef(StringPool_InternText(TALKFONT01_2)).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseNameList, StringRef(StringPool_InternText(text_font01)).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseTypeList, StringRef(StringPool_InternText(TALKFONT01_2)).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseNameList, StringRef(StringPool_InternText(text_font02)).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseTypeList, StringRef(StringPool_InternText(TALKFONT01_2)).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseNameList, StringRef(StringPool_InternText(text_font03)).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseTypeList, StringRef(StringPool_InternText(TALKFONT01_2)).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseNameList, StringRef(StringPool_InternText(text_font04)).ref());
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font01);
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font02);
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font03);
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font04);
         beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, 2030);
         break;
     case 1:
         self->_selectMax = 3;
-        StringList_AppendRetained((igStringRefList *)self->_textCloseTypeList, StringRef(StringPool_InternText(TALKFONT01_2)).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseNameList, StringRef(StringPool_InternText(text_font01)).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseTypeList, StringRef(StringPool_InternText(TALKFONT01_2)).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseNameList, StringRef(StringPool_InternText(text_font02)).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseTypeList, StringRef(StringPool_InternText(TALKFONT01_2)).ref());
-        StringList_AppendRetained((igStringRefList *)self->_textCloseNameList, StringRef(StringPool_InternText(text_font03)).ref());
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font01);
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font02);
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(text_font03);
         beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, 2034);
         break;
     }
@@ -307,8 +274,8 @@ void beNDMWShopSelect02_Setup(beNDMWShopSelect02 *self) {
 
 void beNDMWShopSelect03_Setup(beNDMWShopSelect03 *self) {
     if (self->_entCode > 0) {
-        INTERN_APPEND(self->_textCloseTypeList, TALKFONT01_2)
-        INTERN_APPEND(self->_textCloseNameList, font00)
+        ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(TALKFONT01_2);
+        ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font00);
         beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, self->_entCode);
     }
     SET_INFO_NAME(self, i_messky)
@@ -322,28 +289,28 @@ void beNDMWShopSelect03_Setup(beNDMWShopSelect03 *self) {
 
 void beNDMWShopSelect11_Setup(beNDMWShopSelect11 *self) {
     beNDMWWindow_PresentModelAtOrigin((beNDMWWindow *)self, j_shwin_2, 0, SQ_XDATASTATUSOPEN, SQ_CLOSE_8);
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT29_4)
-    INTERN_APPEND(self->_textCloseNameList, font100_4)
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font100_4);
     beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, 0x481);
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT13_3)
-    INTERN_APPEND(self->_textCloseNameList, font000_4)
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT35_2)
-    INTERN_APPEND(self->_textCloseNameList, font001_4)
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT13_3);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000_4);
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT35_2);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font001_4);
     beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, 0x44D);
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT14_3)
-    INTERN_APPEND(self->_textCloseNameList, font000_4)
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT14_3)
-    INTERN_APPEND(self->_textCloseNameList, font001_4)
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT14_3)
-    INTERN_APPEND(self->_textCloseNameList, font002_3)
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT14_3)
-    INTERN_APPEND(self->_textCloseNameList, font003_3)
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT14_3)
-    INTERN_APPEND(self->_textCloseNameList, font004_2)
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT14_3)
-    INTERN_APPEND(self->_textCloseNameList, font005_2)
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT14_3)
-    INTERN_APPEND(self->_textCloseNameList, font006_2)
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT14_3);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000_4);
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT14_3);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font001_4);
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT14_3);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font002_3);
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT14_3);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font003_3);
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT14_3);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font004_2);
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT14_3);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font005_2);
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT14_3);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font006_2);
     beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, 0x44F);
     beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT19, font000_4, space_3, RIGHT_4);
     beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT19, font001_4, space_3, RIGHT_4);
@@ -603,10 +570,10 @@ void beNDMWShopSelect52_Setup(beNDMWShopSelect52 *self) {
 
 void beNDMWShopSelectA0_Setup(beNDMWShopSelectA0 *self) {
     beNDMWWindow_PresentModelAtOrigin((beNDMWWindow *)self, j_shcardwin_2, 0, SQ_OPEN_7, SQ_CLOSE_8);
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT34)
-    INTERN_APPEND(self->_textCloseNameList, font000_4)
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT34)
-    INTERN_APPEND(self->_textCloseNameList, font001_4)
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT34);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000_4);
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT34);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font001_4);
     beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, 0x7D1);
     beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT33_2, font000_4, space_3, CENTER_3);
     beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT33_2, font001_4, space_3, CENTER_3);
@@ -623,12 +590,12 @@ void beNDMWShopSelectA0_Setup(beNDMWShopSelectA0 *self) {
 static inline igDataList *beNDMWShopSelectB0_DecideFlags(const beNDMWShopSelectB0 *self) { return (igDataList *)self->_decideList; }
 
 void beNDMWShopSelectB0_Setup(beNDMWShopSelectB0 *self) {
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT29_4)
-    INTERN_APPEND(self->_textCloseNameList, font100_4)
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT29_4)
-    INTERN_APPEND(self->_textCloseNameList, font000_4)
-    INTERN_APPEND(self->_textCloseTypeList, STWINFONT29_4)
-    INTERN_APPEND(self->_textCloseNameList, font001_4)
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font100_4);
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font000_4);
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(STWINFONT29_4);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(font001_4);
     beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_shop_lua_3, 0x625);
     if (self->_decideList != 0) {
         int i;

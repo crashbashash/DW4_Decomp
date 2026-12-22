@@ -1,8 +1,9 @@
 #ifndef DW4_IGGENERICATTRDEFAULTMANAGER_H
 #define DW4_IGGENERICATTRDEFAULTMANAGER_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 struct igGenericAttrDefaultManager;
-struct igMemoryPoolView;
 
 #ifdef __cplusplus
 extern "C" {

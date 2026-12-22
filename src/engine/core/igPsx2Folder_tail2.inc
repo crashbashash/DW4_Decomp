@@ -12,8 +12,7 @@ igSmartPointer<igStringRefList> igPsx2Folder::getFilesAndSubFolders() const
     }
     igSmartPointer<igStringRefList> list((igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
     while (sceDread(handle, &entry) != 0) {
-        igStringRef text(entry.bytes + 64);
-        StringList_AppendRetained((::igStringRefList *)list.p, (char *const *)&text);
+        list->append(entry.bytes + 64);
     }
     sceDclose(handle);
     return list;
@@ -68,15 +67,15 @@ char *igPsx2_ResolveModulePath(char *name, int kind) {
             char *dir = (char *)((igStringObj *)path.p)->_buffer;
             dir = (dir == 0) ? g_stringObjEmptyText : dir;
             igMemoryPoolView *allocator = currentAllocator();
-            joined = (char *)allocator->Allocate(strlen(dir) + strlen(name) + 2);
+            joined = (char *)allocator->malloc(strlen(dir) + strlen(name) + 2);
             sprintf(joined, (const char *)"%s/%s", dir, name);
         } else if (g_igPsx2_useCdrom != 0) {
             igMemoryPoolView *allocator = currentAllocator();
-            joined = (char *)allocator->Allocate(strlen(name) + 10);
+            joined = (char *)allocator->malloc(strlen(name) + 10);
             sprintf(joined,"\\MODULES\\%s", name);
         } else {
             igMemoryPoolView *allocator = currentAllocator();
-            char *candidate = (char *)allocator->Allocate(strlen(name) + 40);
+            char *candidate = (char *)allocator->malloc(strlen(name) + 40);
             int i;
             if (kind == 1) {
                 dirs[0] ="/usr/local/sce/iop/modules";
@@ -253,7 +252,7 @@ igResult igPsx2_SetAtfilePrefix(const char *text) {
         strncpy((char *)g_igPsx2_atfilePrefix, text, length);
         *(char *)(g_igPsx2_atfilePrefix + length) = 0;
         Gap::Core::igPsx2File::defaultPrefix = (const char *)g_igPsx2_atfilePrefix;
-        igPsx2Media_SetDevicePrefix(g_igPsx2_atfilePrefix);
+        Gap::Core::igPsx2Media::setDevicePrefix((const char *)g_igPsx2_atfilePrefix);
         return g_resultSuccess;
     } else {
         return g_resultFailure;

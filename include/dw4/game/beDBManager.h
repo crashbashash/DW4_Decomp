@@ -18,7 +18,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beDBManager *beDBManager_CreateInstance(int allocator);
 struct igMetaEnum *beDBManager_GetMsgActionEnum(void);
 struct beDataObjInt *igProperty_GetRecord(struct igObject *container, const char *key);
 struct beDataObjBoolList *igProperty_GetRecordArray(struct igObject *container, const char *key);
@@ -29,7 +28,6 @@ struct beDataObjIntList *igProperty_GetRecordIntList(struct igObject *container,
 struct beDataObjString *igProperty_GetRecordString(struct igObject *container, const char *key);
 struct beDataObjStringList *igProperty_GetRecordStringList(struct igObject *container, const char *key);
 
-extern struct igMetaObject *g_beDBManager_metaObject;
 
 #ifdef __cplusplus
 }

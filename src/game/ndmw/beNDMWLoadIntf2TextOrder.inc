@@ -39,7 +39,7 @@ void beNDMWLoadIntf2TextOrder::arkRegister()
 
 CallbackArray *beNDMWLoadIntf2TextOrder::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { beMessenger_EnsureRegistered, beLua_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beMessenger::arkRegister, beLua_EnsureRegistered, 0 };
 
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -78,7 +78,7 @@ void beNDMWLoadIntf2TextOrder::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beMessenger::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {

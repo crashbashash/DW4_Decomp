@@ -40,7 +40,7 @@ void beNDMWTitle2Option::arkRegister()
 
 CallbackArray *beNDMWTitle2Option::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { beMessenger_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beMessenger::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -79,7 +79,7 @@ void beNDMWTitle2Option::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beMessenger::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

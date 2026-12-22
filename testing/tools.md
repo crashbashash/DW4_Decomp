@@ -76,10 +76,9 @@ python3 scripts/lua_decompile.py ../local/extracted/NDMW.AFS \
 python3 scripts/build_lua_tree.py          # files the chunks by stage into lua/
 ```
 Key facts it relies on (all verified against the reference Lua 4.0.1
-compiler in `/tmp/lua-4.0.1`):
+compiler):
 - instruction layout `OP(6) | B(9 @6) | A(17 @15)`
-- **jump target = `pc + s + 2`** (NOT stock `pc + 1 + s`; the game's jump
-  offset is encoded one less)
+- jump target = `pc + 1 + s`, as in stock Lua 4.0.1
 - `OP_CALL`: A = stack position of function, B = nresults
 - opcodes 38/39 = stock `JMPT`/`JMPF` (pop variants); `JMPONT`/`JMPONF` are
   never emitted, so there is no `and`/`or` short-circuit
@@ -120,7 +119,7 @@ with a diagnostic. `python3 testing/test_story_state.py` checks this behavior of
 | `scripts/decompile_funcs.py` | **PyGhidra decompile by address**. Run as `ghidra-post <elf> --project-path <project-dir> --project-name dw4 --no-analysis -postScript scripts/decompile_funcs.py`. **Run `ghidra-post` calls sequentially**; concurrent calls fail with a project `LockException`. |
 | `scripts/p2s_ram.py` | Extract `eeMemory.bin` (and other entries) from a PCSX2 2.x `.p2s` **offline**, without the emulator. A 2.x `.p2s` is a zip whose entries are **zstd** (method 93), and `unzip` rejects it (`rc=81`), so the script walks the zip by hand and calls libzstd via ctypes. EEK addresses are identical to `pi-pine` addresses. |
 | `scripts/xrefs_multi.py` | Dump incoming xrefs for several addresses in one Ghidra session. |
-| `scripts/live_skin.py` | **Export a skinned character mesh (bind + posed) from a paused EE RAM dump.** The per-vertex blend stream is runtime-only, so it is not in the model pack: reads `igVertexArray1_1._blendWeights` (+0x20) / `_blendIndices` (+0x24), the `igBlendMatrixSelect._blendMatrixIndices` bone→slot map and the `igBlendMatricesAttr._matrixCache` palette, and skins `v' = M[slot[bone]] * v` (row-major, translation in elements 12..14). |
+| `scripts/live_skin.py` | **Export a skinned character mesh (bind + posed) from a paused EE RAM dump.** Reads `igVertexArray1_1._blendWeights` (+0x20) / `_blendIndices` (+0x24), the `igBlendMatrixSelect._blendMatrixIndices` bone→slot map and the `igBlendMatricesAttr._matrixCache` palette, and skins `v' = M[slot[bone]] * v` (row-major, translation in elements 12..14). |
 
 Read a savestate offline where possible: it is far faster and safer than
 PINE reads, and the emulator cannot get stuck.
@@ -154,7 +153,7 @@ before a dynamic session.
 | **Live model probing needs a PAUSED VM** | The heap mutates every frame, so reads taken while running are not reproducible (an object's fields move between two reads of the same address). `pi-emu pause` first; `pi-emu resume` after. Both live scripts assume this. |
 | **Never chase pointers with one PINE read each** | A `name_live_models.py` that does that (~tens of thousands of round trips over 826 `M_*Shape` objects) never finishes. Read EE RAM once into a local buffer and resolve offline. `--dump`/`--from` exist for exactly this, so a dump also survives the emulator being torn down. |
 | **Model names are DCC names, not game names** | Geometry is named after its art source: `M_BK17v1_barrelmShape`, `pCylinderShape3`, `barrelbody`. They hang off a `M_*Shape` object (vtable `0x00528e70`, name at `+0x08`), which owns its geometry attr via the **single** `+0x20` `igAttrList`, not a chain (the lists are a packed shared arena). The `+0x1c` wrapper attr is only a fallback. Full chain: `docs/engine/model-format.md`. |
-| Live model extraction needs the vertex buffer walked **in order** | There is no index array (1 of 1,006 live attributes has one): `_primType` 4 walks a strip-length array (`sum(L) == numVerts`), `_primType` 3 walks the buffer in triples (`3*numPrims == numVerts`). `igVertexArray._vdata` is a `{positions, normals}` pair, **not** a `{start,end}` descriptor; size the read from `_numVerts`; `_vdata[1]` is 0 on the 539 unlit/2D meshes, and the 8-byte `{u,v}` UV pair follows the last 12-byte stream at `align8((normals or positions) + 12*numVerts)`. See `docs/engine/model-format.md`. |
+| Live model extraction needs the vertex buffer walked **in order** | There is no index array (1 of 1,006 live attributes has one): `_primType` 4 walks a strip-length array (`sum(L) == numVerts`), `_primType` 3 walks the buffer in triples (`3*numPrims == numVerts`). `igVertexArray._vdata` is a block of 20 stream pointers, **not** a `{start,end}` descriptor: positions at 0, normals at 1 (0 on the 539 unlit/2D meshes), colours at 2, `{u,v}` pairs at 11. Size the read from `_numVerts`. See `docs/engine/model-format.md`. |
 | **`pi-emu step` does not process pad input** | FrameAdvance (F5) advances the world but does **not** poll the controller, so you cannot walk frame-by-frame. Use real-time `pi-input stick … --ms N` for movement. Frame-stepping still works for **autonomous** processes (area loads, cutscenes). |
 | Real-time stick needs a settle + a long enough burst | `resume; sleep 0.2; stick --ms 800; pause` moves the player; `resume; stick --ms 300; pause` (no delay) often does not. |
 | `pi-state load` needs **resume first** | Loading while paused is flaky (`pi-emu pause` may report "already paused"). Resume, then load, then pause. |

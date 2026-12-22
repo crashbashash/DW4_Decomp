@@ -29,10 +29,10 @@ void igPsx2AudioContext_OnStreamRequest(void *packet) {
     g_streamingSemaphore->releaseResourceFromInterrupt();
 }
 
-void igPsx2AudioContext_StreamingThread(int (*callback)(int)) {
+void *igPsx2AudioContext_StreamingThread(void *callback) {
     for (;;) {
         g_streamingSemaphore->obtainResource(true);
-        callback(g_pendingIopCallbackValue);
+        ((int (*)(int))callback)(g_pendingIopCallbackValue);
     }
 }
 
@@ -42,7 +42,7 @@ namespace Audio {
 void igPsx2AudioContext::close()
 {
     if (_connection != 0) {
-        igPsx2IopRpcConnection_CallNoData((igPsx2IopRpcConnectionView *)_connection.p, kSoundCommandClose, 1);
+        _connection->callNoData(kSoundCommandClose, true);
         _connection = 0;
     }
     if (_batchMemory != 0) {
@@ -66,8 +66,8 @@ igResult igPsx2AudioContext::open()
     }
     igMemoryPoolView *pool = getMemoryPool();
     _connection.release();
-    _connection.p = (igPsx2IopRpcConnection *)igPsx2IopRpcConnection_Create((int)pool);
-    igPsx2IopRpcConnection_Bind((igPsx2IopRpcConnectionView *)_connection.p, 0x12111);
+    _connection.p = Gap::Core::igPsx2IopRpcConnection::_instantiateFromPool(pool);
+    _connection->bind(0x12111);
     int *settings = (int *)mallocAligned(16, 16);
     settings[0] = _sdInitValue;
     settings[1] = _maxWavCount;
@@ -75,10 +75,10 @@ igResult igPsx2AudioContext::open()
     g_audioSources->setCapacity(_maxWavCount + _maxVagCount);
     g_audioSources->setCount(_maxWavCount + _maxVagCount);
     g_audioSources->clearAll();
-    igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, kSoundCommandInit, settings, 16, 0, 0, 0);
+    _connection->call(kSoundCommandInit, settings, 16, 0, 0, false);
     free(settings);
-    igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, kSoundCommandSetMasterVolume0, 0x3FFF3FFF, 0, 0);
-    igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, kSoundCommandSetMasterVolume1, 0x3FFF3FFF, 0, 0);
+    _connection->callWithData(kSoundCommandSetMasterVolume0, 0x3FFF3FFF, 0, false);
+    _connection->callWithData(kSoundCommandSetMasterVolume1, 0x3FFF3FFF, 0, false);
     _batchMemory = (int *)mallocAligned(0x2000, 16);
     DIntr();
     sceSifAddCmdHandler(3, (void (*)(void *, void *))igPsx2AudioContext_OnSourceEnd, 0);
@@ -86,9 +86,9 @@ igResult igPsx2AudioContext::open()
     return g_resultSuccess;
 }
 
-void igPsx2AudioContext::vfunc_61(int index, int value)
+void igPsx2AudioContext::setSourceOption(int index, int value)
 {
-    g_audioSources->get(index)._flag8_4 = value;
+    g_audioSources->get(index)._option = value;
     g_audioSources->get(index)._dirty = 1;
 }
 
@@ -120,37 +120,35 @@ igResult igPsx2AudioContext::destroySource(int index)
     int partner = source->_partner;
     if (partner >= 0)
         g_audioSources->get(partner)._partner = -1;
-    igPsx2IopRpcConnection_CallNoData((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandDestroy, 0);
+    _connection->callNoData(index | kSoundCommandDestroy, false);
     source->_used = 0;
     return g_resultSuccess;
 }
 
-/* matching construct: a small sweep of spellings */
-void igPsx2AudioContext::setSourceFormat(int index, PlayRequest *request)
+void igPsx2AudioContext::setSourceFormat(int index, igWaveFormat *format)
 {
     igPsx2AudioSource *source = &g_audioSources->get(index);
-    if (request->channels > 1)
+    if (format->_channels > 1)
         source->_stereo = 1;
-    switch (request->mode) {
-    case kPlayResidentPaused:
-        source->_startPaused = 1;
-        source->_resident = 1;
+    switch (format->_dataType) {
+    case igWaveFormat::MS_WAV:
+        source->_hasHeader = 1;
+        source->_wav = 1;
         break;
-    case kPlayResident:
-        source->_resident = 1;
-        source->_startPlaying = 1;
+    case igWaveFormat::RAW_PCM:
+        source->_wav = 1;
+        source->_formatGiven = 1;
         break;
-    case kPlayStreamedPaused:
-        source->_streamed = 1;
-        source->_startPaused = 1;
+    case igWaveFormat::PSX2_VAG:
+        source->_vag = 1;
+        source->_hasHeader = 1;
         break;
-    case kPlayStreamed:
-        source->_streamed = 1;
-        source->_startPosition = (unsigned int)floor(request->start);
-        source->_startPlaying = 1;
+    case igWaveFormat::PSX2_ADPCM:
+        source->_vag = 1;
+        source->_sampleRate = (unsigned int)floor(format->_sampleRate);
+        source->_formatGiven = 1;
         break;
-    case 0:
-        return;
+    case igWaveFormat::UNKNOWN:
     default:
         return;
     }
@@ -167,7 +165,7 @@ igResult igPsx2AudioContext::setSourceData(int index, void *data, int parameter,
     return uploadSource(index, data, parameter, size, false, 0, true);
 }
 
-igResult igPsx2AudioContext::uploadSource(int index, void *data, int parameter, int size, bool async, int callback, bool streamed)
+igResult igPsx2AudioContext::uploadSource(int index, void *data, int parameter, int size, bool async, int callback, bool vag)
 {
     if ((int)data & 0xF)
         return g_resultFailure;
@@ -177,38 +175,38 @@ igResult igPsx2AudioContext::uploadSource(int index, void *data, int parameter, 
     int *message = (int *)mallocAligned(16, 16);
     int *reply = (int *)mallocAligned(16, 16);
     unsigned char flags;
-    if (source->_streamed)
-        flags = kSoundLoadStreamed;
-    else if (source->_resident)
-        flags = kSoundLoadResident;
+    if (source->_vag)
+        flags = kSoundLoadVag;
+    else if (source->_wav)
+        flags = kSoundLoadWav;
     else
-        flags = kSoundLoadAuto | kSoundLoadPaused;
-    if (source->_startPaused)
-        flags |= kSoundLoadPaused;
+        flags = kSoundLoadAuto | kSoundLoadHeader;
+    if (source->_hasHeader)
+        flags |= kSoundLoadHeader;
     message[0] = (source->_streamBufferSize << 8) | flags;
     message[1] = size;
     message[2] = parameter;
     message[3] = (int)data & 0xDFFFFFFF;
     SyncDCache(data, (char *)data + size);
     if (async) {
-        igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandLoadData, message, 16, 0, 0, 0);
-        if (streamed)
-            *reply = kSoundReplyStreamed;
+        _connection->call(index | kSoundCommandLoadData, message, 16, 0, 0, false);
+        if (vag)
+            *reply = kSoundReplyVag;
         else
-            *reply = kSoundReplyResident;
+            *reply = kSoundReplyWav;
     } else {
-        igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandLoadData, message, 16, reply, 16, 0);
+        _connection->call(index | kSoundCommandLoadData, message, 16, reply, 16, false);
     }
     free(message);
     source->_dirty = 1;
     int result = *reply;
     if (result != kSoundReplyFailed) {
-        if (result == kSoundReplyStreamed) {
-            source->_streamed = 1;
-            if (source->_startPosition != 0)
-                igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandSetStartPosition, source->_startPosition, 0, 0);
+        if (result == kSoundReplyVag) {
+            source->_vag = 1;
+            if (source->_sampleRate != 0)
+                _connection->callWithData(index | kSoundCommandSetSampleRate, source->_sampleRate, 0, false);
         } else {
-            source->_resident = 1;
+            source->_wav = 1;
         }
         free(reply);
         return g_resultSuccess;
@@ -217,9 +215,9 @@ igResult igPsx2AudioContext::uploadSource(int index, void *data, int parameter, 
     return g_resultFailure;
 }
 
-/* Has the IOP sound module load the sound file `name` for source `index`, held the way `request` asks or, without one, as
- * the module chooses. */
-igResult igPsx2AudioContext::loadSoundFile(int index, char *name, PlayRequest *request)
+/* Has the IOP sound module load the sound file `name` for source `index`, which holds what `format` says or, without one, what
+ * the module finds in its header. */
+igResult igPsx2AudioContext::loadSoundFile(int index, char *name, igWaveFormat *format)
 {
     int *reply;
     int size;
@@ -235,19 +233,19 @@ igResult igPsx2AudioContext::loadSoundFile(int index, char *name, PlayRequest *r
         return g_resultFailure;
     }
     message = (LoadFileMessage *)mallocAligned(size, 16);
-    if (request != 0) {
-        switch (request->mode) {
-        case kPlayResidentPaused:
-            message->flags = kSoundLoadResident | kSoundLoadPaused;
+    if (format != 0) {
+        switch (format->_dataType) {
+        case igWaveFormat::MS_WAV:
+            message->flags = kSoundLoadWav | kSoundLoadHeader;
             break;
-        case kPlayResident:
-            message->flags = kSoundLoadResident;
+        case igWaveFormat::RAW_PCM:
+            message->flags = kSoundLoadWav;
             break;
-        case kPlayStreamedPaused:
-            message->flags = kSoundLoadStreamed | kSoundLoadPaused;
+        case igWaveFormat::PSX2_VAG:
+            message->flags = kSoundLoadVag | kSoundLoadHeader;
             break;
-        case kPlayStreamed:
-            message->flags = kSoundLoadStreamed;
+        case igWaveFormat::PSX2_ADPCM:
+            message->flags = kSoundLoadVag;
             break;
         case 0:
             return g_resultFailure;
@@ -255,7 +253,7 @@ igResult igPsx2AudioContext::loadSoundFile(int index, char *name, PlayRequest *r
             return g_resultFailure;
         }
     } else {
-        message->flags = kSoundLoadAuto | kSoundLoadPaused;
+        message->flags = kSoundLoadAuto | kSoundLoadHeader;
     }
     unsigned int bufferSize = source->_streamBufferSize;
     message->bufferSize[0] = bufferSize;
@@ -264,24 +262,24 @@ igResult igPsx2AudioContext::loadSoundFile(int index, char *name, PlayRequest *r
     sprintf(message->path, "%s", path);
     Memory_FreeBuffer(path);
     reply = (int *)mallocAligned(16, 16);
-    igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandLoadFile, message, size, reply, 16, 0);
+    _connection->call(index | kSoundCommandLoadFile, message, size, reply, 16, false);
     free(message);
     source->_dirty = 1;
     if (*reply != kSoundReplyFailed) {
-        if (request != 0) {
-            source->_startPlaying = 1;
-            if (request->mode == kPlayStreamedPaused || request->mode == kPlayResidentPaused) {
-                source->_startPaused = 1;
+        if (format != 0) {
+            source->_formatGiven = 1;
+            if (format->_dataType == igWaveFormat::PSX2_VAG || format->_dataType == igWaveFormat::MS_WAV) {
+                source->_hasHeader = 1;
             }
         }
-        if (*reply == kSoundReplyStreamed) {
-            source->_streamed = 1;
-            if (request != 0) {
-                igPsx2IopRpcConnectionView *connection = (igPsx2IopRpcConnectionView *)_connection.p;
-                igPsx2IopRpcConnection_CallWithData(connection, index | kSoundCommandSetStartPosition, (unsigned int)floor(request->start), 0, 0);
+        if (*reply == kSoundReplyVag) {
+            source->_vag = 1;
+            if (format != 0) {
+                Gap::Core::igPsx2IopRpcConnection *connection = _connection;
+                connection->callWithData(index | kSoundCommandSetSampleRate, (unsigned int)floor(format->_sampleRate), 0, false);
             }
         } else {
-            source->_resident = 1;
+            source->_wav = 1;
         }
         free(reply);
         return g_resultSuccess;
@@ -294,23 +292,23 @@ igResult igPsx2AudioContext::loadSoundFile(int index, char *name, PlayRequest *r
 igResult igPsx2AudioContext::isSourceDataLoaded(int index, int request)
 {
     int status;
-    igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandGetLoadStatus, request, &status, 1);
+    _connection->callWithData(index | kSoundCommandGetLoadStatus, request, &status, true);
     if (status == 2)
         return g_resultSuccess;
     return g_resultFailure;
 }
 
-void *igPsx2AudioContext::vfunc_51()
+void *igPsx2AudioContext::getModuleInfo()
 {
-    void *reply = ((igMemoryPoolView *)getMemoryPool())->AllocateAligned(0x20, 0x10);
-    igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, 0x10000, 0, 0, reply, 0x20, 0);
+    void *reply = ((igMemoryPoolView *)getMemoryPool())->mallocAligned(0x20, 0x10);
+    _connection->call(kSoundCommandGetModuleInfo, 0, 0, reply, 0x20, false);
     return reply;
 }
 
-void igPsx2AudioContext::vfunc_52(int *first, int *second, int *third, int *fourth)
+void igPsx2AudioContext::getModuleStatus(int *first, int *second, int *third, int *fourth)
 {
     int reply[4];
-    igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, 0xE0000, 0, 0, reply, 0x20, 0);
+    _connection->call(kSoundCommandGetModuleStatus, 0, 0, reply, 0x20, false);
     if (first != 0)
         *first = reply[0];
     if (second != 0)
@@ -326,8 +324,8 @@ igResult igPsx2AudioContext::setSourceVolume(int index, float volume)
     igPsx2AudioSource *source = &g_audioSources->get(index);
     source->_volume = volume;
     if (_immediateMode) {
-        igPsx2IopRpcConnectionView *connection = (igPsx2IopRpcConnectionView *)_connection.p;
-        igPsx2IopRpcConnection_CallWithData(connection, index | kSoundCommandSetVolume, packVolume(source), 0, 0);
+        Gap::Core::igPsx2IopRpcConnection *connection = _connection;
+        connection->callWithData(index | kSoundCommandSetVolume, packVolume(source), 0, false);
     } else
         source->_changed._volume = 1;
     return g_resultSuccess;
@@ -347,8 +345,8 @@ igResult igPsx2AudioContext::setSourcePan(int index, float pan)
         source->_leftGain = 1.0f - pan;
     }
     if (_immediateMode) {
-        igPsx2IopRpcConnectionView *connection = (igPsx2IopRpcConnectionView *)_connection.p;
-        igPsx2IopRpcConnection_CallWithData(connection, index | kSoundCommandSetVolume, packVolume(source), 0, 0);
+        Gap::Core::igPsx2IopRpcConnection *connection = _connection;
+        connection->callWithData(index | kSoundCommandSetVolume, packVolume(source), 0, false);
     } else
         source->_changed._volume = 1;
     return g_resultSuccess;
@@ -357,14 +355,14 @@ igResult igPsx2AudioContext::setSourcePan(int index, float pan)
 igResult igPsx2AudioContext::setSourcePitch(int index, float pitch)
 {
     igPsx2AudioSource *source = &g_audioSources->get(index);
-    if (source->_resident)
+    if (source->_wav)
         return g_resultFailure;
     int whole = (int)floor(pitch);
     pitch = pitch - (float)floor(pitch);
     int fixedPitch = (whole << 16) | (int)((double)0xffff * pitch);
     source->_pitch = fixedPitch;
     if (_immediateMode)
-        igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandSetPitch, fixedPitch, 0, 0);
+        _connection->callWithData(index | kSoundCommandSetPitch, fixedPitch, 0, false);
     else
         source->_changed._pitch = 1;
     return g_resultSuccess;
@@ -373,7 +371,7 @@ igResult igPsx2AudioContext::setSourcePitch(int index, float pitch)
 void igPsx2AudioContext::setSourceLoop(int index, unsigned char loop)
 {
     igPsx2AudioSource *source = &g_audioSources->get(index);
-    if (source->_loop != loop && (!source->_flag9_1 || source->_dirty)) {
+    if (source->_loop != loop && (!source->_streamed || source->_dirty)) {
         source->_loop = loop;
         source->_dirty = 1;
     }
@@ -383,7 +381,7 @@ void igPsx2AudioContext::linkSources(int first, int second)
 {
     g_audioSources->get(first)._partner = second;
     g_audioSources->get(second)._partner = first;
-    igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, first | kSoundCommandLink, second, 0, 1);
+    _connection->callWithData(first | kSoundCommandLink, second, 0, true);
 }
 
 void igPsx2AudioContext::updateSource(int index)
@@ -393,8 +391,8 @@ void igPsx2AudioContext::updateSource(int index)
         source->_changed._source = 1;
         return;
     }
-    igPsx2IopRpcConnectionView *connection = (igPsx2IopRpcConnectionView *)_connection.p;
-    igPsx2IopRpcConnection_CallWithData(connection, index | kSoundCommandSetFlags, packSourceFlags(source), 0, 1);
+    Gap::Core::igPsx2IopRpcConnection *connection = _connection;
+    connection->callWithData(index | kSoundCommandSetFlags, packSourceFlags(source), 0, true);
     source->_dirty = 0;
 }
 
@@ -419,11 +417,11 @@ void igPsx2AudioContext::playSource(int index)
         command[1] = source->_pitch;
         if (source->_dirty) {
             command[2] = packSourceFlags(source);
-            igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandPlayWithFlags, command, 0x10, 0, 0, 0);
+            _connection->call(index | kSoundCommandPlayWithFlags, command, 0x10, 0, 0, false);
             source->_dirty = 0;
             return;
         }
-        igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandPlay, command, 0x10, 0, 0, 0);
+        _connection->call(index | kSoundCommandPlay, command, 0x10, 0, 0, false);
     }
 }
 
@@ -437,7 +435,7 @@ void igPsx2AudioContext::stopSource(int index)
         linked->_playing = 0;
     }
     if (_immediateMode) {
-        igPsx2IopRpcConnection_CallNoData((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandStop, 0);
+        _connection->callNoData(index | kSoundCommandStop, false);
         return;
     }
     source->_changed._play = 1;
@@ -446,7 +444,8 @@ void igPsx2AudioContext::stopSource(int index)
 void igPsx2AudioContext::pauseSource(int index)
 {
     igPsx2AudioSource *source = &g_audioSources->get(index);
-    /* matching construct: spelling sweep — the redundant !_playing test keeps retail's second branch on the same flag */
+    /* matching construct: retail tests _playing a second time; `_playing || _changed._play`, also through a local, gives
+     * 24 bytes less */
     if (!(source->_playing || (!source->_playing && source->_changed._play)))
         return;
     source->_paused = 1;
@@ -456,7 +455,7 @@ void igPsx2AudioContext::pauseSource(int index)
         linked->_paused = 1;
     }
     if (_immediateMode)
-        igPsx2IopRpcConnection_CallNoData((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandPause, 0);
+        _connection->callNoData(index | kSoundCommandPause, false);
     else
         source->_changed._stop = 1;
 }
@@ -474,35 +473,16 @@ void igPsx2AudioContext::startStreamingThread(int (*callback)(int))
         g_streamingSemaphore = semaphore;
         semaphore->activate();
         g_streamingSemaphore->obtainResource(true);
-        _streamingThread = (igThread *)igThread_Create(0);
-        ((igPsx2ThreadCalls *)_streamingThread.p)->setFunction((void *)&igPsx2AudioContext_StreamingThread);
-        ((igPsx2ThreadCalls *)_streamingThread.p)->setArg((void *)callback);
-        ((igPsx2ThreadCalls *)_streamingThread.p)->start();
+        _streamingThread = Gap::Core::igThread::_instantiateFromPool(0);
+        _streamingThread->setFunction(&igPsx2AudioContext_StreamingThread);
+        _streamingThread->setFunctionArgument((void *)callback);
+        _streamingThread->activate();
         DIntr();
         sceSifAddCmdHandler(0, (void (*)(void *, void *))&igPsx2AudioContext_OnStreamRequest, (void *)&g_pendingIopCallbackValue);
         EIntr();
     }
 }
 }
-}
-
-/* The argument and the function of a thread are settled before it starts. */
-igResult igPsx2Thread_SetArg(igPsx2Thread *self, void *arg)
-{
-    if (!((igPsx2ThreadCalls *)self)->isRunning()) {
-        self->_arg = (int)arg;
-        return g_resultSuccess;
-    }
-    return g_resultFailure;
-}
-
-igResult igPsx2Thread_SetFunction(igPsx2Thread *self, void *function)
-{
-    if (!((igPsx2ThreadCalls *)self)->isRunning()) {
-        self->_function = (int)function;
-        return g_resultSuccess;
-    }
-    return g_resultFailure;
 }
 
 namespace Gap {
@@ -523,54 +503,54 @@ void igPsx2AudioContext::freeStreamMemory(int address)
     free((void *)(address & 0xDFFFFFFF));
 }
 
-void igPsx2AudioContext::vfunc_57(int index)
+void igPsx2AudioContext::setSourceTakesNoData(int index)
 {
     g_audioSources->get(index)._takesNoData = 1;
     g_audioSources->get(index)._dirty = 1;
 }
 
-void igPsx2AudioContext::vfunc_58(int index)
+void igPsx2AudioContext::setSourceStreamed(int index)
 {
-    g_audioSources->get(index)._flag9_1 = 1;
+    g_audioSources->get(index)._streamed = 1;
     g_audioSources->get(index)._dirty = 1;
 }
 
-void igPsx2AudioContext::vfunc_59(int index, int value)
+void igPsx2AudioContext::setSourceCore(int index, int core)
 {
-    g_audioSources->get(index)._flag9_2 = value;
+    g_audioSources->get(index)._core = core;
     g_audioSources->get(index)._dirty = 1;
-    g_audioSources->get(index)._flag9_5 = 1;
+    g_audioSources->get(index)._voiceGiven = 1;
 }
 
-void igPsx2AudioContext::vfunc_60(int index, int first, int second)
+void igPsx2AudioContext::setSourceVoice(int index, int core, int voice)
 {
     int offset = index;
-    g_audioSources->get(offset)._flag9_2 = first;
-    g_audioSources->get(offset)._flag10 = second;
-    g_audioSources->get(offset)._flag9_5 = 1;
+    g_audioSources->get(offset)._core = core;
+    g_audioSources->get(offset)._voice = voice;
+    g_audioSources->get(offset)._voiceGiven = 1;
     g_audioSources->get(offset)._dirty = 1;
 }
 
-igResult igPsx2AudioContext::vfunc_37(int index, int value)
+igResult igPsx2AudioContext::setSourcePosition(int index, int position)
 {
     igPsx2AudioSource *source = &g_audioSources->get(index);
-    if (source->_flag9_1)
+    if (source->_streamed)
         return g_resultSuccess;
     if (_immediateMode) {
-        igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, index | kSoundCommandSetValue28, value, 0, 0);
+        _connection->callWithData(index | kSoundCommandSetPosition, position, 0, false);
     } else {
-        source->_value28 = value;
-        source->_changed._value28 = 1;
+        source->_position = position;
+        source->_changed._position = 1;
     }
     return g_resultSuccess;
 }
 
-void igPsx2AudioContext::vfunc_44()
+void igPsx2AudioContext::beginUpdates()
 {
 
 }
 
-void igPsx2AudioContext::vfunc_45()
+void igPsx2AudioContext::endUpdates()
 {
     flush();
 }
@@ -607,10 +587,10 @@ void igPsx2AudioContext::flush()
             sent++;
             command += 4;
         }
-        if (source->_changed._value28) {
+        if (source->_changed._position) {
             sent++;
-            command[0] = i | kSoundCommandSetValue28;
-            command[1] = source->_value28;
+            command[0] = i | kSoundCommandSetPosition;
+            command[1] = source->_position;
             command += 4;
         }
         if (source->_changed._stop) {
@@ -640,15 +620,15 @@ void igPsx2AudioContext::flush()
         source->_pending = 0;
     }
     if (sent <= 256 && sent != 0) {
-        igPsx2IopRpcConnection_Call((igPsx2IopRpcConnectionView *)_connection.p, kSoundCommandBatch, _batchMemory + _batchOffset, sent * 16, 0, 0, 0);
+        _connection->call(kSoundCommandBatch, _batchMemory + _batchOffset, sent * 16, 0, 0, false);
         _batchOffset = 1024 - _batchOffset;
     }
 }
 
-int igPsx2AudioContext::vfunc_38(int index)
+int igPsx2AudioContext::getSourcePosition(int index)
 {
     int reply;
-    igPsx2IopRpcConnection_CallWithData((igPsx2IopRpcConnectionView *)_connection.p, index | 0xB0000, 0, &reply, 0);
+    _connection->callWithData(index | kSoundCommandGetPosition, 0, &reply, false);
     return reply;
 }
 
@@ -669,15 +649,15 @@ unsigned igPsx2AudioContext::packVolume(const igPsx2AudioSource *source) const
 int igPsx2AudioContext::packSourceFlags(const igPsx2AudioSource *source) const
 {
     SourceFlagWord word;
-    word.flags.startPlaying = source->_startPlaying;
+    word.flags.formatGiven = source->_formatGiven;
     word.flags.stereo = source->_stereo;
     word.flags.loop = source->_loop;
-    word.flags.flag3 = source->_flag8_4;
+    word.flags.option = source->_option;
     word.flags.takesNoData = source->_takesNoData;
-    word.flags.flag5 = source->_flag9_1;
-    word.flags.flag6 = source->_flag9_5;
-    word.flags.flag7 = source->_flag9_2;
-    word.flags.value8 = source->_flag10;
+    word.flags.streamed = source->_streamed;
+    word.flags.voiceGiven = source->_voiceGiven;
+    word.flags.core = source->_core;
+    word.flags.voice = source->_voice;
     return word.word;
 }
 

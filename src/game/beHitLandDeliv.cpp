@@ -8,13 +8,6 @@
 #include "dw4/maths/igMatrix44f.h"
 #include <math.h>
 
-extern "C" void beHitLandDeliv_Prepare(void);
-extern "C" igMetaObject *beHitLandDeliv_GetInfoMeta(void);
-extern "C" void beHitLandDeliv_UpdateRam(void);
-extern "C" igMetaObject *beHitLandDeliv_GetMeta(void);
-extern "C" void beHitLandDeliv_OnAddRam(beHitLandDeliv *self, int ram, char *unused);
-extern "C" int beHitLandDeliv_OnMessageText(beHitLandDeliv *self, Gap::Bec::beHitLandDelivInfoRam *ram, const char *message);
-
 enum beHitLandDelivMessage {
     HITWALL,
     HITWALLFULL,
@@ -23,22 +16,27 @@ enum beHitLandDelivMessage {
     HITFLOOR
 };
 
-void beHitLandDeliv_Prepare(void)
+namespace Gap {
+namespace Bec {
+
+void beHitLandDeliv::prepare()
 {
 }
 
-igMetaObject *beHitLandDeliv_GetInfoMeta(void)
+igMetaObject *beHitLandDeliv::getInfoMeta()
 {
-    return Gap::Bec::beHitLandDelivInfo::getClassMeta();
+    return beHitLandDelivInfo::getClassMeta();
 }
 
-void beHitLandDeliv_OnAddRam(beHitLandDeliv *self, int ram, char *unused)
+void beHitLandDeliv::onAddRam(beBaseInfoRam *ramArg)
 {
-    beMessenger_RegisterReceiverFromInfo((beMessenger *)self->_messenger, (beBaseInfoRam *)ram, "HITLANDDELIVER");
+    beMessenger_RegisterReceiverFromInfo((::beMessenger *)_messenger, (::beBaseInfoRam *)ramArg, "HITLANDDELIVER");
 }
 
-void beHitLandDeliv_UpdateRam(void)
+void beHitLandDeliv::updateRam(beBaseInfoRam *ram)
 {
+}
+}
 }
 
 static inline float *TransformMatrix(Gap::Bec::beHitLandDelivInfoRam *ram)
@@ -76,28 +74,33 @@ static inline void SetTouching(Gap::Bec::beHitLandDelivInfoRam *ram, unsigned ch
     ram->_pos = touching;
 }
 
-int beHitLandDeliv_OnMessageText(beHitLandDeliv *self, Gap::Bec::beHitLandDelivInfoRam *ram, const char *message)
+namespace Gap {
+namespace Bec {
+
+int beHitLandDeliv::onMessageText(beBaseInfoRam *ramArg, const char *message)
 {
-    unsigned kind = beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beHitLandDelivInfo_GetMessageEnum(), message);
+    ::beHitLandDeliv *self = (::beHitLandDeliv *)this;
+    Gap::Bec::beHitLandDelivInfoRam *ram = (Gap::Bec::beHitLandDelivInfoRam *)ramArg;
+    unsigned kind = beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beHitLandDelivInfo_GetMessageEnum(), message);
     switch (kind) {
     case HITWALL: {
         unsigned char hitWall = 0;
         igVec3f position;
         igMatrix44f_GetTranslation(TransformMatrix(ram), (float *)&position);
         if (ram->_oldPos[0] != position[0] || ram->_oldPos[2] != position[2]) {
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, "HITLANDMODEL");
-            beMessenger_AppendVec3((beMessenger *)self->_messenger, position);
+            beMessenger_SelectGroup((::beMessenger *)_messenger, "HITLANDMODEL");
+            beMessenger_AppendVec3((::beMessenger *)_messenger, position);
             igVec3f direction(position[0] - ram->_oldPos[0], 0.0f, position[2] - ram->_oldPos[2]);
             float inv = 1.0f / sqrtf(direction[0] * direction[0] + direction[1] * direction[1] + direction[2] * direction[2]);
             direction[0] *= inv;
             direction[1] *= inv;
             direction[2] *= inv;
-            beMessenger_AppendVec3((beMessenger *)self->_messenger, direction);
+            beMessenger_AppendVec3((::beMessenger *)_messenger, direction);
             AppendRayRange(self, ram);
             AppendTouching(self, ram);
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "CHECKWALL");
-            if (beMessenger_GetBoolCount((beMessenger *)self->_messenger) != 0) {
-                hitWall = beMessenger_GetBool((beMessenger *)self->_messenger, 0);
+            beMessenger_DispatchSelected((::beMessenger *)_messenger, "CHECKWALL");
+            if (beMessenger_GetBoolCount((::beMessenger *)_messenger) != 0) {
+                hitWall = beMessenger_GetBool((::beMessenger *)_messenger, 0);
             } else {
                 hitWall = 0;
             }
@@ -105,73 +108,73 @@ int beHitLandDeliv_OnMessageText(beHitLandDeliv *self, Gap::Bec::beHitLandDelivI
         }
         unsigned char moved = 0;
         unsigned char wallHit = 0;
-        if (beMessenger_GetVec3Count((beMessenger *)self->_messenger) != 0) {
+        if (beMessenger_GetVec3Count((::beMessenger *)_messenger) != 0) {
             if (hitWall == 1) {
                 moved = true;
                 wallHit = moved;
                 float *matrix = TransformMatrix(ram);
-                igMatrix44f_SetTranslation(matrix, beMessenger_GetVec3((beMessenger *)self->_messenger, 0).vec);
+                igMatrix44f_SetTranslation(matrix, beMessenger_GetVec3((::beMessenger *)_messenger, 0).vec);
             }
-            ram->_oldPos = beMessenger_GetVec3((beMessenger *)self->_messenger, 0);
+            ram->_oldPos = beMessenger_GetVec3((::beMessenger *)_messenger, 0);
         }
-        beMessenger_ResizeBool((beMessenger *)self->_messenger, 3);
-        beMessenger_SetBool((beMessenger *)self->_messenger, 0, moved);
-        beMessenger_SetBool((beMessenger *)self->_messenger, 1, wallHit);
-        beMessenger_SetBool((beMessenger *)self->_messenger, 2, 0);
+        beMessenger_ResizeBool((::beMessenger *)_messenger, 3);
+        beMessenger_SetBool((::beMessenger *)_messenger, 0, moved);
+        beMessenger_SetBool((::beMessenger *)_messenger, 1, wallHit);
+        beMessenger_SetBool((::beMessenger *)_messenger, 2, 0);
         break;
     }
     case HITWALLFULL: {
         igVec3f position;
         igMatrix44f_GetTranslation(TransformMatrix(ram), (float *)&position);
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, "HITLANDMODEL");
-        beMessenger_AppendVec3((beMessenger *)self->_messenger, position);
-        beMessenger_AppendVec3((beMessenger *)self->_messenger, position);
+        beMessenger_SelectGroup((::beMessenger *)_messenger, "HITLANDMODEL");
+        beMessenger_AppendVec3((::beMessenger *)_messenger, position);
+        beMessenger_AppendVec3((::beMessenger *)_messenger, position);
         AppendRayRange(self, ram);
         AppendTouching(self, ram);
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "CHECKWALLFULL");
+        beMessenger_DispatchSelected((::beMessenger *)_messenger, "CHECKWALLFULL");
         unsigned char hitWall;
-        if (beMessenger_GetBoolCount((beMessenger *)self->_messenger) != 0) {
-            hitWall = beMessenger_GetBool((beMessenger *)self->_messenger, 0);
+        if (beMessenger_GetBoolCount((::beMessenger *)_messenger) != 0) {
+            hitWall = beMessenger_GetBool((::beMessenger *)_messenger, 0);
         } else {
             hitWall = 0;
         }
         SetTouching(ram, hitWall);
         unsigned char moved = 0;
         unsigned char wallHit = 0;
-        if (beMessenger_GetVec3Count((beMessenger *)self->_messenger) != 0) {
+        if (beMessenger_GetVec3Count((::beMessenger *)_messenger) != 0) {
             if (hitWall == 1) {
                 moved = true;
                 wallHit = moved;
                 float *matrix = TransformMatrix(ram);
-                igMatrix44f_SetTranslation(matrix, beMessenger_GetVec3((beMessenger *)self->_messenger, 0).vec);
+                igMatrix44f_SetTranslation(matrix, beMessenger_GetVec3((::beMessenger *)_messenger, 0).vec);
             }
-            ram->_oldPos = beMessenger_GetVec3((beMessenger *)self->_messenger, 0);
+            ram->_oldPos = beMessenger_GetVec3((::beMessenger *)_messenger, 0);
         }
-        beMessenger_ResizeBool((beMessenger *)self->_messenger, 3);
-        beMessenger_SetBool((beMessenger *)self->_messenger, 0, moved);
-        beMessenger_SetBool((beMessenger *)self->_messenger, 1, wallHit);
-        beMessenger_SetBool((beMessenger *)self->_messenger, 2, 0);
+        beMessenger_ResizeBool((::beMessenger *)_messenger, 3);
+        beMessenger_SetBool((::beMessenger *)_messenger, 0, moved);
+        beMessenger_SetBool((::beMessenger *)_messenger, 1, wallHit);
+        beMessenger_SetBool((::beMessenger *)_messenger, 2, 0);
         break;
     }
     case HITFLOOR:
     case HITFLOORCHECK: {
         igVec3f position;
         igMatrix44f_GetTranslation(TransformMatrix(ram), (float *)&position);
-        beMessenger_SelectGroup((beMessenger *)self->_messenger, "HITLANDMODEL");
-        beMessenger_AppendVec3((beMessenger *)self->_messenger, position);
+        beMessenger_SelectGroup((::beMessenger *)_messenger, "HITLANDMODEL");
+        beMessenger_AppendVec3((::beMessenger *)_messenger, position);
         AppendRayRange(self, ram);
-        beMessenger_DispatchSelected((beMessenger *)self->_messenger, "CHECKLAND");
+        beMessenger_DispatchSelected((::beMessenger *)_messenger, "CHECKLAND");
         unsigned char landed = 0;
         unsigned char floorHit = 0;
         unsigned char landPosOK = 0;
         igVec3f floor;
-        if (beMessenger_GetBoolCount((beMessenger *)self->_messenger) < 3 || beMessenger_GetVec3Count((beMessenger *)self->_messenger) < 1) {
+        if (beMessenger_GetBoolCount((::beMessenger *)_messenger) < 3 || beMessenger_GetVec3Count((::beMessenger *)_messenger) < 1) {
             floor.set(0.0f, -1.0f, 0.0f);
         } else {
-            floor = beMessenger_GetVec3((beMessenger *)self->_messenger, 0);
-            landed = beMessenger_GetBool((beMessenger *)self->_messenger, 0);
-            floorHit = beMessenger_GetBool((beMessenger *)self->_messenger, 1);
-            landPosOK = beMessenger_GetBool((beMessenger *)self->_messenger, 2);
+            floor = beMessenger_GetVec3((::beMessenger *)_messenger, 0);
+            landed = beMessenger_GetBool((::beMessenger *)_messenger, 0);
+            floorHit = beMessenger_GetBool((::beMessenger *)_messenger, 1);
+            landPosOK = beMessenger_GetBool((::beMessenger *)_messenger, 2);
         }
         if (floor[1] < 1.0f) {
             igVec3f current;
@@ -192,9 +195,9 @@ int beHitLandDeliv_OnMessageText(beHitLandDeliv *self, Gap::Bec::beHitLandDelivI
             ram->_oldPos = floor;
             ram->_landPosOK = landPosOK;
         }
-        beMessenger_ResizeBool((beMessenger *)self->_messenger, 2);
-        beMessenger_SetBool((beMessenger *)self->_messenger, 0, landed);
-        beMessenger_SetBool((beMessenger *)self->_messenger, 1, floorHit);
+        beMessenger_ResizeBool((::beMessenger *)_messenger, 2);
+        beMessenger_SetBool((::beMessenger *)_messenger, 0, landed);
+        beMessenger_SetBool((::beMessenger *)_messenger, 1, floorHit);
         if (kind != HITFLOOR) {
             break;
         }
@@ -209,10 +212,7 @@ int beHitLandDeliv_OnMessageText(beHitLandDeliv *self, Gap::Bec::beHitLandDelivI
     }
     return 1;
 }
-
-igMetaObject *beHitLandDeliv_GetMeta(void)
-{
-    return g_beHitLandDeliv_metaObject;
+}
 }
 
 #pragma pop

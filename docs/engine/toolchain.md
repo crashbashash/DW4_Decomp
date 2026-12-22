@@ -1,13 +1,10 @@
 # Original Compiler (Metrowerks CodeWarrior for PS2)
 
-Status: **identified, running, and reproducing the retail code byte-for-byte.**
-The default matching compiler reproduces thousands of recovered functions, but
-its identity is not proof of the exact original compiler build. The complete
-combat Lua run also needs a content-pinned alternate compiler for thirteen
-of its bodies, and many other units build under a pinned alternate. See
-[per-unit requirements](unit-compilers.md) and [build profiles](build-profiles.md).
-No single original build is established; [what each library was built with](build-profiles.md#what-each-library-was-built-with)
-says what the available builds can and cannot explain.
+The compilers are identified and running, and every function of the game matches under them: MWCCPS2 3.0b52 (build
+`030722`) for the game, its engine, Lua and the C++ runtime, 3.0b38 (`030307`) for zlib and libpng, and two builds of
+Sony EE GCC for the libraries Metrowerks did not compile. Which unit takes which, and the flags, are in
+[build profiles](build-profiles.md#what-each-library-was-built-with). Builds next to b52 that behave alike on
+everything measured (b50) are not ruled out.
 
 ## Summary
 
@@ -41,13 +38,15 @@ therefore necessary-but-not-sufficient evidence; see "Fingerprinting" below.
 local/
 ├── wibo                                    ← the Win32 loader that works
 └── mwcps2/
-    ├── 3.0-011126/mwccps2.exe   CRC32 C82F0A93   <- default matching compiler
-    ├── 2.4/       mwccps2.exe   CRC32 D37D90D4   <- near miss (.comment matches, codegen does not)
-    ├── 2.3.3/     mwccps2.exe
-    └── mwcps2-{2.4-001213,2.3.3-000906}.tar.gz
+    ├── 3.0b52-030722/mwccps2.exe               <- the game and its engine
+    ├── combat/    mwccps2.exe                  <- 3.0b38, zlib and libpng
+    ├── 3.0-011126/mwccps2.exe   CRC32 C82F0A93   <- the tools' default outside every unit
+    ├── 3.0.3-020716/mwccps2.exe
+    ├── 2.4/       mwccps2.exe   CRC32 D37D90D4   <- .comment matches, code generation does not
+    └── 2.3.3/     mwccps2.exe
 ```
 
-Source (GitHub releases of `decompme/compilers`):
+`python3 tools/download_tools.py` fetches the pinned builds. Source of the older ones (GitHub releases of `decompme/compilers`):
 ```
 https://github.com/decompme/compilers/releases/download/compilers/mwcps2-3.0-011126.tar.gz
 https://github.com/decompme/compilers/releases/download/compilers/mwcps2-2.4-001213.tar.gz
@@ -82,14 +81,14 @@ compiling a fingerprint function and diffing `.comment`:
 The register-move comparison rejects incompatible candidates for this source
 spelling: the retail ELF contains **zero** `paddub v0,a0,zero` and 413
 `daddu v0,a0,zero` (what `move` encodes as). A compiler that emits the former for
-the simple identity function fails this fingerprint. Agreement alone cannot
-prove original provenance; the complete combat bodies demonstrate the limit.
+the simple identity function fails this fingerprint. Agreement alone does not identify the build: 3.0
+(011126) passes it and is still not the build the game was compiled with.
 
 ## Running it
 
 ```sh
 # wibo is the transport that works; Wine fails on the FLEXlm license check
-local/wibo local/mwcps2/3.0-011126/mwccps2.exe -c -O3 -Iinclude f.c -o f.o
+local/wibo local/mwcps2/3.0b52-030722/mwccps2.exe -c -O4,p -sdatathreshold 2 -Iinclude f.c -o f.o
 
 # or via the harness (compares against the retail ELF in one step)
 python3 scripts/match_func.py 0x151090 cand.c f1
@@ -109,35 +108,16 @@ written to: with about 178,000 files there, one small compile took up to 2.7 s a
 a near-empty folder, mostly in the kernel's `iterate_dir`. The tools therefore keep temporary
 files in one private folder per process, removed at exit (`tools/cc.py`).
 
-## Verified matches
+## Telling builds apart
 
-First three targets, all byte-identical at `-O4,p` (see `scripts/match_func.py`):
+Compile a function whose code differs between the candidates and compare it with the ELF: `scripts/match_func.py` does it for
+one file and one address (`--flags`, `--mwcc`, `--wibo`). `0x151090` with `int f1(int a){return a;}` is the move test above. A
+differing result rules a build out for that spelling only, and a trivial leaf says nothing about the flags, since every
+level compiles it alike; whole files settle it.
 
-| Target | Source | Result |
-| --- | --- | --- |
-| `0x151090` | `int f1(int a) { return a; }` | MATCH |
-| `0x10b5c8` | `int f1(void) { return -1; }` | MATCH |
-| `0x124d40` | `void f1(void) { return; }` | MATCH |
-
-These are deliberately trivial leaf functions, and `-O3` produces the same code for them, so
-they do not pin the level. The project default is `wibo` + `3.0-011126` with `-O3 -Iinclude`
-(`FLAGS` in the Makefile); each unit's compiler and flags are its profile in
-`config/SLUS-20836/units.tsv` ([build profiles](build-profiles.md)). `-O4,p` remains in a few
-units under the alternate compiler, mostly the third-party zlib and libpng units.
-`scripts/match_func.py` still defaults to `-O4,p`, so pass `--flags` for anything else.
-
-## Fingerprinting: reproducible, with an incomplete provenance conclusion
-
-The original comparison: compile a function whose codegen differs between
-candidates and diff it against the ELF. `scripts/match_func.py` automates it
-(`--flags`, `--mwcc`, `--wibo`). To test another candidate build, point `--mwcc` at it
-and use `0x151090` with `int f1(int a){return a;}`. A differing move idiom rules
-out that build for this source spelling; agreement does not uniquely identify
-the original toolchain. Complete-function comparisons remain necessary.
-
-Still open: the `main`-section merge. The `.init`/`.ctor` static-init emission is reproduced: `b52` emits a file's
-initialiser into `.init` and its table entry into `.ctor`, as retail laid them out
-([static initialisers](emitted-functions.md#static-initialisers)).
+The `.init`/`.ctor` static-initialiser layout is reproduced: b52 emits a file's initialiser into `.init` and its table entry
+into `.ctor`, as retail laid them out ([static initialisers](emitted-functions.md#static-initialisers)). How the original
+linker merged everything into the one `main` section is not.
 
 ## Legal note
 

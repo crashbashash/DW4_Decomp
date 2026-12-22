@@ -58,7 +58,6 @@ typedef igPsx2HandlePool<p2Light> igPsx2LightPool;
 #include "dw4/cri/cri_adxt.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/core/igStringRef.h"
-#include "dw4/game/ParticleArray.h"
 #include <math.h>
 #include "dw4/core/igMemoryRefMetaField.h"
 #include "dw4/maths/igMatrix44fMetaField.h"
@@ -96,7 +95,6 @@ typedef void (*igMetaObjectCallback)();
 #include "dw4/core/igResource.h"
 #include "dw4/core/igShortList.h"
 #include "dw4/core/igUnsignedCharList.h"
-#include "dw4/core/igUnsignedIntList.h"
 #include "dw4/core/igUnsignedShortList.h"
 #include "dw4/maths/igVec3fList.h"
 #include "dw4/maths/igVec3ucList.h"
@@ -168,8 +166,7 @@ static inline igMemoryPoolView *poolOf(const Gap::Core::igObject *object, const 
 }
 
 struct ImageBlock16 { long long low; long long high; };
-/* Copies a compressed image's 16-byte blocks into tile order (2x2 groups of blocks, the lower row's halves
- * swapped), for igImage::makeTiledFormat. */
+/* Copies a compressed image's 16-byte blocks into tile order (2x2 groups of blocks), for igImage::makeTiledFormat. */
 extern "C" void igImage_MakeTiledCompressedFormat(const Gap::Gfx::igImage *self, ImageBlock16 *out);
 
 /* Clears `record`; the second corner's texture coordinates become (1, 1). */
@@ -236,9 +233,6 @@ typedef struct ImagePalette {
 } ImagePalette;
 extern "C" void igPsx2VisualContext_ResetLight(p2Light *light);
 extern igMatrix44f g_gfxIdentityMatrix;
-
-/* A matrix stack read as the list of matrices it is (kit igUtils/igMatrixStack.h: an igTDataStack<igMatrix44f>). */
-typedef igTDataList<igMatrix44f> MatrixList;
 
 extern "C" void igPsx2VisualContext_ResetMaterial(p2Material *material);
 #include "dw4/p2/psx2ParticleFormat.h"

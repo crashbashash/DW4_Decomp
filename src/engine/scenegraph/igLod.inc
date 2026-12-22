@@ -102,7 +102,7 @@ void igLod::userPostLoad()
 void igLod::transform(const igMatrix44f &matrix)
 {
     igGroup::transform(matrix);
-    Vec3f_TransformProjective(_center.vec, _center.vec, matrix.m);
+    _center.transformPoint(_center, matrix);
 }
 }
 }

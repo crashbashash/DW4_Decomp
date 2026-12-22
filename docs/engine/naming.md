@@ -1,20 +1,15 @@
 # Naming: the committed name overlay and the module loop
 
-Many functions in `config/SLUS-20836/symbols.txt` are still `FUN_<addr>` (the live counts are in
-[`../../PROGRESS.md`](../../PROGRESS.md)). This page is how a name gets recovered and
-applied, why the project does it a module at a time, and the rules a finished module
-has to meet: one profile per translation unit, shared headers, decimal `fNN` members
-and evidence-named strings.
+How a name is recovered and applied, and the rules a readable file meets: shared headers, decimal `fNN` members and
+evidence-named strings. A few functions, variables and virtual slots still carry an address or a number; the live counts are
+in [`../../PROGRESS.md`](../../PROGRESS.md).
 
-**End state.** A module is complete only when every `DAT_`/`FUN_` reference inside it is
-named, from the strongest evidence there is. Doubt about a name goes in the open questions of its topic document, not the source.
-`FUN_`/`DAT_` names are a work-in-progress form, not a permanent one.
+A file is finished only when every `DAT_`/`FUN_` reference inside it is named, from the strongest evidence there is. Doubt about a name
+goes in the open questions of its topic document, not the source.
 
 ## Where a name lives
 
-A name has to reach three things that all key off it: the C unit's filename, the
-definition and call sites inside `src/`, and the `asm/<name>.s` unit that links the
-undecompiled remainder. The build reads the layout from `config/SLUS-20836/symbols.txt`, which
+A name has to reach the definition and call sites inside `src/`, the unit rows and `asm/<name>.s`. The build reads the layout from `config/SLUS-20836/symbols.txt`, which
 `tools/split.py` regenerates from `data/functions.json`, a dump of the Ghidra
 project. So a name that only exists in Ghidra is invisible to the repository: it
 cannot be reviewed, and re-dumping is a manual round-trip.
@@ -24,7 +19,7 @@ per module**, that `tools/split.py` merges *over* the dump:
 
 ```
 config/SLUS-20836/names/Lua.tsv      # the Lua native API
-config/SLUS-20836/names/GapCore.tsv  # (future) a Gap::Core module
+config/SLUS-20836/names/CoreNames.tsv  # the Alchemy core library
 ```
 
 ```
@@ -35,8 +30,7 @@ config/SLUS-20836/names/GapCore.tsv  # (future) a Gap::Core module
   modules disagreeing is an error rather than a silent last-wins).
 - `name`: the recovered name. `::` is allowed and sanitised to `__` for C/as, so
   `Gap::Core::Foo` becomes the C identifier `Gap__Core__Foo`.
-- `module`: the `src/` folder the unit belongs in (`Lua`, `Gap/Core`, …). Unnamed
-  units are `unmatched`.
+- `module`: the group the name belongs to (`Lua`, `Gap/Core`, …).
 - `confidence` and `evidence` (optional fourth and fifth columns; `tools/split.py` reads the first three): the
   overlays written from decompiler evidence (`CoreNames.tsv`, `AlchemyCallees.tsv`, `GameBehaviour.tsv`,
   `GamePropagated.tsv`) carry `high` or `medium` and the sentence that justifies the name. Nothing lower is written.
@@ -62,16 +56,11 @@ adding an overlay never reduces coverage: it is merged, not substituted.
    the function names in the subject documents of `docs/` (those `config/doc-subjects.txt` lists, which
    `scripts/check_doc_function_names.py` holds to the symbol table); a method document names no function, so
    one naming an old name is left as it is and listed, for its author to describe the shape instead;
-   moves a one-function unit to `src/<module>/`, removes the stale `asm/<old>.s`,
+   removes the stale `asm/<old>.s`,
    regenerates `config/SLUS-20836/symbols.txt` + `asm/`, and then runs `make check` and
    `make link`. Renaming one function by hand is a multi-file edit; a whole module
    at once is one verified commit. The dry run lists the files it would rewrite, the files it
    leaves because they already use the new names, and every refusal; a refused batch writes nothing.
-
-A one-function file's **filename is its symbol**; a named function is resolved at
-any depth, so moving it between modules never touches a build tool. One-function files are
-legacy drafts: a function now lands inside its whole file, and the one-function files of a
-range go when the range is folded.
 
 ### How a rename is applied
 
@@ -103,65 +92,12 @@ The tool refuses the batch when:
 | a file mixes old-only and new-only names around a reused one | it was half renamed by hand | finish it by hand, or `--assume-old`/`--assume-new` |
 | a rewritten reference would fall in the scope of a local, parameter or C++ member of the new name, or a C++ file has a member of the old name used unqualified | the name would bind to the other entity | rename the local, or qualify the use |
 
-### Folding a module into a translation unit
+### Files that are one function long
 
-An automated match is banked one function per file, but the repository's source is
-translation units (`src/game/be.cpp`, `src/engine/*.c`), the way the original was
-built. Once a module is named, fold it:
-
-```sh
-python3 tools/merge_units.py --out src/<module>/<Unit>.c \
-    --title "<what the unit holds>" --remove <the per-function files>
-```
-
-Functions are written in **retail address order** (the order the original compiler
-saw, which is why the original file can be recovered from the binary at all), and
-declarations every user agrees on are hoisted. A symbol two functions declare
-differently (m2c guesses `int[4]` in one and `char[]` in another) is kept inside
-each user as a block-scope `extern` instead, since a declaration has no effect on
-the code being matched.
-
-### Placing units that are already named
-
-The RTTI/vtable names (`Gap::Bec::beCameraMode::vfunc_20`) are real but carry no
-folder, so those units sat flat in `src/` root. Their name does say where they
-belong, so one command places and folds them:
-
-```sh
-python3 tools/place_named.py            # dry run: what would move where
-python3 tools/place_named.py --apply
-```
-
-It groups by class and folds each group with `merge_units.py`:
-
-```
-Gap__Bec__Class__vfunc_NN.c Gap__Bec__Class__vfunc_MM.c  ->  src/game/Class.c
-```
-
-Folders come from the namespace: `Gap::Bec::*` → `src/game/`, `Gap::Core::*` →
-`src/engine/`, `Gap::igAdx*` → `src/audio/`, `Gap::igMovie*`/`igCriMovie*` →
-`src/movie/`, `Gap::Gui::*` → `src/menu/`. A class whose methods need both C mode
-and C++ mode keeps two files (`Foo.c` and `Foo.cpp`): a C-mode method compiled as
-C++ does **not** match (measured 0 of 25 mixed classes), so that split is real.
-
-`tools/units.py` keeps all of this compatible with the per-function build: it
-scans a file for its definitions and hands `check.py`, `linkgen.py` and `verify.py`
-one function at a time by blanking the others. `make check` and `make link` are the
-gate, as always.
-
-### One translation unit, one profile
-
-The original build compiled a class or a source file once, with one compiler and one
-flag set, so a folded unit must verify that way too. **Every method of a class, and
-every function of a folded unit, verifies under the same compiler and flags**: the
-rows in `config/SLUS-20836/unit-compilers.tsv` and `config/SLUS-20836/unit-flags.tsv` are per unit, not per
-function. A per-function row that disagrees with its siblings (one method pinned to
-the alternate compiler inside a class the pinned compiler builds, or `-O3,p` beside
-`-O4`) is **provisional**: it stays banked, but its row is marked `provisional` and
-names the sibling profile it failed under, it is re-attempted under that
-profile before the unit is called complete, and reports count it separately until it
-is resolved. A unit whose functions genuinely need two compilers is two source files
-(as `.c`/`.cpp` already are), never one file with mixed rows.
+In another version of the game a draft may start as a file of its own. `tools/merge_units.py` folds such files into one, in retail address order, and
+`tools/place_named.py` moves those a class name places into their folder. The result has to match as a whole file, under one compiler and one flag
+set ([build profiles](build-profiles.md)); a declaration two functions wrote differently becomes a block-scope `extern` in each until its real type is
+known.
 
 ### Offset members: `fNN` is decimal and temporary
 
@@ -320,22 +256,12 @@ registrars and field initialisers, MetaObject accessors / vtable getters, RTTI
 [`../../PROGRESS.md`](../../PROGRESS.md); this
 page does not repeat them because they change with every batch.
 
-The *denominator* is not fixed: `tools/split.py` passes recover functions Ghidra had
-only labelled. `promote_gap_labels` promotes a gap label with a frame prologue;
-`promote_data_labels` promotes a gap label a vtable points at whose
-bytes form a leaf body. Both only add entries in unclaimed gaps and
-never change an existing symbol's size, so the relink stays byte-identical, but each
-one lowers the coverage *percentage* by growing the denominator while the matched
-count is unchanged. A commit that changes the denominator (a split pass, an extent
+The number of functions is not fixed: `tools/split.py` finds functions Ghidra had only labelled
+([the function inventory](function-inventory.md)). A commit that changes it (a split pass, an extent
 override, a symbol split or merge) says so in its message with the before/after
 counts, as `CLAUDE.md` requires.
 
-## Not yet nameable
-
-The 116 Lua **stubs** are branch targets *inside* the single function at
-`0x00370780` (auto-analysis made the dispatcher and its stub table one function),
-so there is no symbol to name. Naming them needs that function split first, which
-is a layout change, not a naming one.
+The 116 Lua stubs behind the script API are cases of the one dispatcher at `0x00370780`, not functions, so there is nothing to name.
 
 ## What didn't work
 

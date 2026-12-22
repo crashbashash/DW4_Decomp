@@ -42,8 +42,8 @@ CallbackArray *beNDMWStatusTitle04_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWStatusTitle04_metaObject,
-        beNDMWWindowTitle_Register,
-        beNDMWWindowTitle_GetPublishedMetaObject,
+        Gap::Bec::beNDMWWindowTitle::arkRegisterInternal,
+        Gap::Bec::beNDMWWindowTitle::getClassMeta,
         beNDMWStatusTitle04_GetMetaObjectFunction,
         "beNDMWStatusTitle04",
         0x50, /* instance size */

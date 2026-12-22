@@ -1,0 +1,113 @@
+# The viewer library (src/engine/viewer): the names of the kit's own source, sources/lib/viewer.
+# Columns: <va>  <name>  <module>  <confidence>  <evidence>.
+0x0045eda0	igViewerGuiFactory_CreateCursor	engine	high	the kit viewer library's igViewerGuiFactory::createCursor: body, callers or vtable slot agree
+0x0045edd0	igViewerGuiFactory_ResetFields	engine	high	the kit viewer library's igViewerGuiFactory::resetFields: body, callers or vtable slot agree
+0x0045f200	igViewerRenderer_ObjectsTraverseNodeSelectFunction	engine	high	the kit viewer library's igViewerRenderer::ObjectsTraverseNodeSelectFunction: body, callers or vtable slot agree
+0x0045f780	igViewerRenderer_Draw	engine	high	the kit viewer library's igViewerRenderer::draw: body, callers or vtable slot agree
+0x0045f930	igViewerRenderer_ResetParameters	engine	high	the kit viewer library's igViewerRenderer::resetParameters: body, callers or vtable slot agree
+0x0045fd70	igViewerRenderer_ResetFields	engine	high	the kit viewer library's igViewerRenderer::resetFields: body, callers or vtable slot agree
+0x004601e0	igViewerRenderer_UpdatePerspective	engine	high	the kit viewer library's igViewerRenderer::updatePerspective: body, callers or vtable slot agree
+0x004602c0	igViewerRenderer_UpdateSorterParameters	engine	high	the kit viewer library's igViewerRenderer::updateSorterParameters: body, callers or vtable slot agree
+0x004608a0	igViewerRenderer_UpdateLightState	engine	high	the kit viewer library's igViewerRenderer::updateLightState: body, callers or vtable slot agree
+0x00460ac0	igViewerRenderer_UpdateLocalAttrs	engine	high	the kit viewer library's igViewerRenderer::updateLocalAttrs: body, callers or vtable slot agree
+0x00460f80	igViewerRenderer_TerminateDrawing	engine	high	the kit viewer library's igViewerRenderer::terminateDrawing: body, callers or vtable slot agree
+0x00460f90	igViewerSceneInfoManagerController_Notify	engine	high	the kit viewer library's igViewerSceneInfoManagerController::notify: body, callers or vtable slot agree
+0x004612a0	igViewerSceneInfoManager_ComputeTimeFactor	engine	high	the kit viewer library's igViewerSceneInfoManager::computeTimeFactor: body, callers or vtable slot agree
+0x004612b0	igViewerSceneInfoManager_UpdateDrawTime	engine	high	the kit viewer library's igViewerSceneInfoManager::updateDrawTime: body, callers or vtable slot agree
+0x004614b0	igViewerSceneInfoManager_ResetFields	engine	high	the kit viewer library's igViewerSceneInfoManager::resetFields: body, callers or vtable slot agree
+0x00461c70	igViewerSceneInfoManager_RegisterToInsight	engine	high	the kit viewer library's igViewerSceneInfoManager::registerToInsight: body, callers or vtable slot agree
+0x00462090	igViewerSceneInfoManager_UnRegisterFromInsight	engine	high	the kit viewer library's igViewerSceneInfoManager::unRegisterFromInsight: body, callers or vtable slot agree
+0x004622a0	igViewerSceneInfoManager_RemoveAllInfos	engine	high	the kit viewer library's igViewerSceneInfoManager::removeAllInfos: body, callers or vtable slot agree
+0x00462670	igViewerSceneInfoManager_AppendInfo	engine	high	the kit viewer library's igViewerSceneInfoManager::appendInfo: body, callers or vtable slot agree
+0x004629c0	igViewerSceneInfoManager_UpdateGuiVisibility	engine	high	the kit viewer library's igViewerSceneInfoManager::updateGuiVisibility: body, callers or vtable slot agree
+0x00462a10	igViewerSceneInfoManager_UpdateNormalsVisibility	engine	high	the kit viewer library's igViewerSceneInfoManager::updateNormalsVisibility: body, callers or vtable slot agree
+0x00462a20	igViewerSceneInfoManager_UpdateBBoxVisibility	engine	high	the kit viewer library's igViewerSceneInfoManager::updateBBoxVisibility: body, callers or vtable slot agree
+0x00462a30	igViewerSceneInfoManager_UpdateFlushFrames	engine	high	the kit viewer library's igViewerSceneInfoManager::updateFlushFrames: body, callers or vtable slot agree
+0x00462a40	igViewerSceneInfoManager_SelectObject	engine	high	the kit viewer library's igViewerSceneInfoManager::selectObject: body, callers or vtable slot agree
+0x00462a50	igViewerSceneInfoManager_ResetView	engine	high	the kit viewer library's igViewerSceneInfoManager::resetView: body, callers or vtable slot agree
+0x00462ac0	igViewerSceneInfoManager_ResetParams	engine	high	the kit viewer library's igViewerSceneInfoManager::resetParams: body, callers or vtable slot agree
+0x00462cf0	igViewerSceneInfoManager_SaveHomeView	engine	high	the kit viewer library's igViewerSceneInfoManager::saveHomeView: body, callers or vtable slot agree
+0x00462d00	igViewerSceneInfoManager_RestoreHomeView	engine	high	the kit viewer library's igViewerSceneInfoManager::restoreHomeView: body, callers or vtable slot agree
+0x00462d10	igViewerSceneInfoManager_ResetPlanes	engine	high	the kit viewer library's igViewerSceneInfoManager::resetPlanes: body, callers or vtable slot agree
+0x00462d80	igViewerSceneInfoManager_Stop	engine	high	the kit viewer library's igViewerSceneInfoManager::stop: body, callers or vtable slot agree
+0x00462dc0	igViewerSceneInfoManager_SwitchToRotate	engine	high	the kit viewer library's igViewerSceneInfoManager::switchToRotate: body, callers or vtable slot agree
+0x00462e10	igViewerSceneInfoManager_SwitchToTranslate	engine	high	the kit viewer library's igViewerSceneInfoManager::switchToTranslate: body, callers or vtable slot agree
+0x00462e20	igViewerSceneInfoManager_SwitchToPick	engine	high	the kit viewer library's igViewerSceneInfoManager::switchToPick: body, callers or vtable slot agree
+0x00462e30	igViewerSceneInfoManager_SwitchToMaya	engine	high	the kit viewer library's igViewerSceneInfoManager::switchToMaya: body, callers or vtable slot agree
+0x00462e40	igViewerSceneInfoManager_ToggleWireframe	engine	high	the kit viewer library's igViewerSceneInfoManager::toggleWireframe: body, callers or vtable slot agree
+0x00462e50	igViewerSceneInfoManager_StopCaptureStatisticMaximums	engine	high	the kit viewer library's igViewerSceneInfoManager::stopCaptureStatisticMaximums: body, callers or vtable slot agree
+0x00462e60	igViewerSceneInfoManager_CenterOnObject	engine	high	the kit viewer library's igViewerSceneInfoManager::centerOnObject: body, callers or vtable slot agree
+0x00462e70	igViewerSceneInfoManager_FitToObject	engine	high	the kit viewer library's igViewerSceneInfoManager::fitToObject: body, callers or vtable slot agree
+0x00462e80	igViewerSceneInfoManager_DumpViewMatrix	engine	high	the kit viewer library's igViewerSceneInfoManager::dumpViewMatrix: body, callers or vtable slot agree
+0x00462e90	igViewerSceneInfoManager_ToggleGuiVisibility	engine	high	the kit viewer library's igViewerSceneInfoManager::toggleGuiVisibility: body, callers or vtable slot agree
+0x00462fa0	igViewerSceneInfoManager_UpdateDisable	engine	high	the kit viewer library's igViewerSceneInfoManager::updateDisable: body, callers or vtable slot agree
+0x00462fb0	igViewerSceneInfoManager_UpdateOperationMode	engine	high	the kit viewer library's igViewerSceneInfoManager::updateOperationMode: body, callers or vtable slot agree
+0x004633d0	igViewerSceneInfoManager_Begin	engine	high	the kit viewer library's igViewerSceneInfoManager::begin: body, callers or vtable slot agree
+0x004633e0	igViewerSceneInfoManager_End	engine	high	the kit viewer library's igViewerSceneInfoManager::end: body, callers or vtable slot agree
+0x004633f0	igViewerSceneInfoManager_GenerateGui	engine	high	the kit viewer library's igViewerSceneInfoManager::generateGui: body, callers or vtable slot agree
+0x00463400	igViewerSceneInfoManager_UpdateCameraMenu	engine	high	the kit viewer library's igViewerSceneInfoManager::updateCameraMenu: body, callers or vtable slot agree
+0x00463410	igViewerAction_DoIt	engine	high	the kit viewer library's igViewerAction::doIt: body, callers or vtable slot agree
+0x00463490	igStatisticsItem_Notify	engine	high	the kit viewer library's igStatisticsItem::notify: body, callers or vtable slot agree
+0x004634a0	igViewerStatisticsManager_ConstructFields	engine	high	the kit viewer library's igViewerStatisticsManager::constructFields: body, callers or vtable slot agree
+0x004634b0	igViewerStatisticsManager_DestructFields	engine	high	the kit viewer library's igViewerStatisticsManager::destructFields: body, callers or vtable slot agree
+0x00463560	igViewerWrapper_Construct	engine	high	the kit viewer library's igViewerWrapper::igViewerWrapper: body, callers or vtable slot agree
+0x00463910	igViewerWrapper_Destruct	engine	high	the kit viewer library's igViewerWrapper::~igViewerWrapper: body, callers or vtable slot agree
+0x00463b30	igViewerWrapper_InitializeDrawing	engine	high	the kit viewer library's igViewerWrapper::initializeDrawing: body, callers or vtable slot agree
+0x00463b70	igViewerWrapper_TerminateDrawing	engine	high	the kit viewer library's igViewerWrapper::terminateDrawing: body, callers or vtable slot agree
+0x00463bb0	igViewerWrapper_DrawFrame	engine	high	the kit viewer library's igViewerWrapper::drawFrame: body, callers or vtable slot agree
+0x00463bc0	igViewerWrapper_HandleEvents	engine	high	the kit viewer library's igViewerWrapper::handleEvents: body, callers or vtable slot agree
+0x00463c70	igViewerWrapper_ResetParams	engine	high	the kit viewer library's igViewerWrapper::resetParams: body, callers or vtable slot agree
+0x00463c80	igViewerWrapper_RemoveAllInfos	engine	high	the kit viewer library's igViewerWrapper::removeAllInfos: body, callers or vtable slot agree
+0x00463c90	igViewManager_AttachToViewerParameters	engine	high	the kit viewer library's igViewManager::attachToViewerParameters: body, callers or vtable slot agree
+0x00464080	igViewManager_Transform	engine	high	the kit viewer library's igViewManager::transform: body, callers or vtable slot agree
+0x00464100	igViewMode_Transform	engine	high	the kit viewer library's igViewMode::transform: body, callers or vtable slot agree
+0x00464110	igViewManager_SetUpVector	engine	high	the kit viewer library's igViewManager::setUpVector: body, callers or vtable slot agree
+0x00464370	igViewManager_KeyEvent	engine	high	the kit viewer library's igViewManager::keyEvent: body, callers or vtable slot agree
+0x004643a0	igViewManager_ResetView	engine	high	the kit viewer library's igViewManager::resetView: body, callers or vtable slot agree
+0x00464540	igViewManager_ResetProjection	engine	high	the kit viewer library's igViewManager::resetProjection: body, callers or vtable slot agree
+0x00464760	igViewManager_CenterOnSelected	engine	high	the kit viewer library's igViewManager::centerOnSelected: body, callers or vtable slot agree
+0x004648b0	igViewManager_FitSelected	engine	high	the kit viewer library's igViewManager::fitSelected: body, callers or vtable slot agree
+0x00464af0	igViewManager_Sharpen	engine	high	the kit viewer library's igViewManager::sharpen: body, callers or vtable slot agree
+0x00464c60	igViewManager_DumpMatrix	engine	high	the kit viewer library's igViewManager::dumpMatrix: body, callers or vtable slot agree
+0x00464f70	igViewManager_ResetFields	engine	high	the kit viewer library's igViewManager::resetFields: body, callers or vtable slot agree
+0x00464fa0	igViewMode_Notify	engine	high	the kit viewer library's igViewMode::notify: body, callers or vtable slot agree
+0x00465080	igViewMode_Stop	engine	high	the kit viewer library's igViewMode::stop: body, callers or vtable slot agree
+0x00465090	igViewMode_Start	engine	high	the kit viewer library's igViewMode::start: body, callers or vtable slot agree
+0x004650a0	igViewMode_ComputeInverseMatrix	engine	high	the kit viewer library's igViewMode::computeInverseMatrix: body, callers or vtable slot agree
+0x004650d0	igViewMode_ComputePositionAndAxis	engine	high	the kit viewer library's igViewMode::computePositionAndAxis: body, callers or vtable slot agree
+0x004651e0	igViewMode_ComputeViewMatrixFromAxis	engine	high	the kit viewer library's igViewMode::computeViewMatrixFromAxis: body, callers or vtable slot agree
+0x00465380	igCameraMode_Stop	engine	high	the kit viewer library's igCameraMode::stop: body, callers or vtable slot agree
+0x004653c0	igCameraMode_Start	engine	high	the kit viewer library's igCameraMode::start: body, callers or vtable slot agree
+0x004654d0	igCameraMode_Transform	engine	high	the kit viewer library's igCameraMode::transform: body, callers or vtable slot agree
+0x004655a0	igFlyMode_KeyEvent	engine	high	the kit viewer library's igFlyMode::keyEvent: body, callers or vtable slot agree
+0x004657b0	igFlyMode_MouseButtonEvent	engine	high	the kit viewer library's igFlyMode::mouseButtonEvent: body, callers or vtable slot agree
+0x00465870	igFlyMode_MouseMotionEvent	engine	high	the kit viewer library's igFlyMode::mouseMotionEvent: body, callers or vtable slot agree
+0x00465880	igFlyMode_ControllerMotionEvent	engine	high	the kit viewer library's igFlyMode::controllerMotionEvent: body, callers or vtable slot agree
+0x004658c0	igFlyMode_ResetAiming	engine	high	the kit viewer library's igFlyMode::resetAiming: body, callers or vtable slot agree
+0x004658d0	igFlyMode_Translate	engine	high	the kit viewer library's igFlyMode::translate: body, callers or vtable slot agree
+0x00465a40	igFlyMode_Rotate	engine	high	the kit viewer library's igFlyMode::rotate: body, callers or vtable slot agree
+0x00465b90	igFlyMode_Aim	engine	high	the kit viewer library's igFlyMode::aim: body, callers or vtable slot agree
+0x00465cc0	igFlyMode_Transform	engine	high	the kit viewer library's igFlyMode::transform: body, callers or vtable slot agree
+0x00465d40	igFlyMode_Start	engine	high	the kit viewer library's igFlyMode::start: body, callers or vtable slot agree
+0x00465dc0	igFlyMode_Stop	engine	high	the kit viewer library's igFlyMode::stop: body, callers or vtable slot agree
+0x00465df0	igRotateMode_KeyEvent	engine	high	the kit viewer library's igRotateMode::keyEvent: body, callers or vtable slot agree
+0x00465e40	igRotateMode_MouseButtonEvent	engine	high	the kit viewer library's igRotateMode::mouseButtonEvent: body, callers or vtable slot agree
+0x00465e90	igRotateMode_MouseMotionEvent	engine	high	the kit viewer library's igRotateMode::mouseMotionEvent: body, callers or vtable slot agree
+0x00465ff0	igRotateMode_MouseMotionNormal	engine	high	the kit viewer library's igRotateMode::mouseMotionNormal: body, callers or vtable slot agree
+0x004660f0	igRotateMode_MouseMotionMaya	engine	medium	the variant mouseMotionEvent calls when _maya is set, beside the kit's mouseMotionNormal
+0x004661e0	igRotateMode_ControllerMotionEvent	engine	high	the kit viewer library's igRotateMode::controllerMotionEvent: body, callers or vtable slot agree
+0x00466220	igRotateMode_Start	engine	high	the kit viewer library's igRotateMode::start: body, callers or vtable slot agree
+0x004662c0	igRotateMode_Transform	engine	high	the kit viewer library's igRotateMode::transform: body, callers or vtable slot agree
+0x004665e0	igPickMode_HitFunction	engine	medium	the traversal calls it for each hit; it hands the hit to the running mode
+0x00466610	igPickMode_Transform	engine	high	the kit viewer library's igPickMode::transform: body, callers or vtable slot agree
+0x004666c0	igPickMode_ControllerMotionEvent	engine	high	the kit viewer library's igPickMode::controllerMotionEvent: body, callers or vtable slot agree
+0x004666e0	igPickMode_MouseButtonEvent	engine	high	the kit viewer library's igPickMode::mouseButtonEvent: body, callers or vtable slot agree
+0x004667a0	igPickMode_ControllerButtonEvent	engine	high	the kit viewer library's igPickMode::controllerButtonEvent: body, callers or vtable slot agree
+0x004667d0	igPickMode_Start	engine	high	the kit viewer library's igPickMode::start: body, callers or vtable slot agree
+0x004669d0	igPickMode_Stop	engine	high	the kit viewer library's igPickMode::stop: body, callers or vtable slot agree
+0x00466a10	igPickMode_Hit	engine	medium	takes one hit, as the kit pick mode's hit takes a node
+0x0037aa70	igViewMode_KeyEvent	engine	high	the kit viewer library's igViewMode::keyEvent: the empty default, by its vtable slot
+0x0037aa80	igViewMode_MouseMotionEvent	engine	high	the kit viewer library's igViewMode::mouseMotionEvent: the empty default, by its vtable slot
+0x0037aa90	igViewMode_MouseButtonEvent	engine	high	the kit viewer library's igViewMode::mouseButtonEvent: the empty default, by its vtable slot
+0x0037aaa0	igViewMode_ControllerMotionEvent	engine	high	the kit viewer library's igViewMode::controllerMotionEvent: the empty default, by its vtable slot
+0x0037aab0	igViewMode_ControllerButtonEvent	engine	high	the kit viewer library's igViewMode::controllerButtonEvent: the empty default, by its vtable slot

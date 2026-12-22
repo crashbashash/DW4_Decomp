@@ -109,7 +109,7 @@ CvFsVtbl *htCiGetInterface(void)
 void htci_wait(void)
 {
     int count;
-    /* matching construct: hand search — GCC deletes this empty loop when the test is `count >= 0` */
+    /* matching construct: with `count >= 0` the compiler removes the loop */
     for (count = 0x1FFF; count > -1; count -= 32) {
     }
 }
@@ -853,7 +853,6 @@ int close_file_all(void)
     return 1;
 }
 
-/* matching construct: 16-variant sweep — the address sum */
 void get_fstate(HtCiFileLoc *out, const char *name, HtCiFileLoc *entries, int n)
 {
     int i;
@@ -923,19 +922,14 @@ int htCiIsExistFcache(const char *name)
     return loc.size != 0;
 }
 
-/* matching construct: switch — retail tests mode 0 separately before mode 1, which an if/else does not emit. */
 void htCiSetOpenMode(int mode)
 {
-    switch (mode) {
-    case 0:
+    if (mode == 0) {
         htci_open_mode = 0x8001;
-        break;
-    case 1:
-        htci_open_mode = mode;
-        break;
-    default:
+    } else if (mode == 1) {
+        htci_open_mode = 1;
+    } else {
         htci_open_mode = 0x8001;
-        break;
     }
 }
 

@@ -10,7 +10,8 @@ function. Background: [register allocation](../../docs/engine/register-allocatio
 
 `regalloc_trace.py` traces the pinned compiler's graph colouring (last big pass) and reports the receiver colour and the last
 pushed nodes; with `--adj/--ctx` it also dumps the interference graph, which `regalloc_sim.py` replays exactly for what-if
-experiments.  `ALLOCATION.md` explains the rules and how the receiver was brought to `s4`.
+experiments.
+
 ## Small functions
 
     python3 tools/dispatcher/regalloc.py FUNCTION_OR_VA CANDIDATE.c[pp] [--as MEMBER] [--flags "..."] [--compiler EXE] [--max-pool N]
@@ -38,10 +39,9 @@ the nodes the coalescer merged into it, or the best partial edits of each kind w
 aligned (difflib), so one missing `nop` does not turn the rest into differences; in a whole-file candidate the colouring
 pass that fits the function is chosen.  Exit status 0 = match, 1 = still different, 2 = tool error.
 
-Typical loop: `python3 tools/m2c_batch.py --only NAME --keep-all --max-size 4096` writes the draft to `build/m2c/NAME.c`;
-copy it, make the instruction sequence match first (anything marked "not a register difference"), then run the tool and apply
+Make the instruction sequence match first (anything marked "not a register difference"), then run the tool and apply
 the suggested id order by moving declarations (the id rules are in the tool's docstring and in
-`docs/engine/register-allocation.md`); repeat.
+[register allocation](../../docs/engine/register-allocation.md)); repeat.
 
 The tool is built on the modules above: `regalloc_trace.py` (`trace()`: profiles for the two compilers the tree uses, selected
 by the SHA-256 of the executable), `regalloc_sim.py` (replay) and the IR dump added to the trace helper.

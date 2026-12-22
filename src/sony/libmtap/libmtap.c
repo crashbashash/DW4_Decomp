@@ -17,7 +17,7 @@ static sceSifClientData close_client;
 static sceSifClientData connection_client;
 static sceSifClientData priority_client;
 static sceSifClientData version_client;
-static int rpc_buffer[32] __attribute__((aligned(64)));
+static int sif_buffer[32] __attribute__((aligned(64)));
 
 static void debug_printf(const char *format, ...)
 {
@@ -86,53 +86,53 @@ int sceMtapInit(void)
 
 int sceMtapPortOpen(int port)
 {
-    rpc_buffer[0] = port;
-    if (sceSifCallRpc(&open_client, 1, 0, rpc_buffer, sizeof(rpc_buffer), rpc_buffer, sizeof(rpc_buffer), 0, 0) < 0) {
+    sif_buffer[0] = port;
+    if (sceSifCallRpc(&open_client, 1, 0, sif_buffer, sizeof(sif_buffer), sif_buffer, sizeof(sif_buffer), 0, 0) < 0) {
         debug_printf("sceMtapPortOpen: rpc error\n");
         return 0;
     }
-    return rpc_buffer[1];
+    return sif_buffer[1];
 }
 
 int sceMtapPortClose(int port)
 {
-    rpc_buffer[0] = port;
-    if (sceSifCallRpc(&close_client, 1, 0, rpc_buffer, sizeof(rpc_buffer), rpc_buffer, sizeof(rpc_buffer), 0, 0) < 0) {
+    sif_buffer[0] = port;
+    if (sceSifCallRpc(&close_client, 1, 0, sif_buffer, sizeof(sif_buffer), sif_buffer, sizeof(sif_buffer), 0, 0) < 0) {
         debug_printf("sceMtapPortClose: rpc error\n");
         return 0;
     }
-    return rpc_buffer[1];
+    return sif_buffer[1];
 }
 
 int sceMtapGetConnection(int port)
 {
-    rpc_buffer[0] = port;
-    if (sceSifCallRpc(&connection_client, 1, 0, rpc_buffer, sizeof(rpc_buffer), rpc_buffer, sizeof(rpc_buffer), 0,
+    sif_buffer[0] = port;
+    if (sceSifCallRpc(&connection_client, 1, 0, sif_buffer, sizeof(sif_buffer), sif_buffer, sizeof(sif_buffer), 0,
                      0) < 0) {
         debug_printf("sceMtapGetConnection: rpc error\n");
         return 0;
     }
-    return rpc_buffer[1];
+    return sif_buffer[1];
 }
 
 int sceMtapChangeThreadPriority(int high_priority, int low_priority)
 {
-    rpc_buffer[0] = high_priority;
-    rpc_buffer[1] = low_priority;
-    if (sceSifCallRpc(&priority_client, 1, 0, rpc_buffer, sizeof(rpc_buffer), rpc_buffer, sizeof(rpc_buffer), 0, 0)
+    sif_buffer[0] = high_priority;
+    sif_buffer[1] = low_priority;
+    if (sceSifCallRpc(&priority_client, 1, 0, sif_buffer, sizeof(sif_buffer), sif_buffer, sizeof(sif_buffer), 0, 0)
         < 0) {
         debug_printf("sceMtapChangeThreadPriority: rpc error\n");
         return 0;
     }
-    return rpc_buffer[2];
+    return sif_buffer[2];
 }
 
 int sceMtapGetModVersion(void)
 {
-    if (sceSifCallRpc(&version_client, 1, 0, rpc_buffer, sizeof(rpc_buffer), rpc_buffer, sizeof(rpc_buffer), 0, 0)
+    if (sceSifCallRpc(&version_client, 1, 0, sif_buffer, sizeof(sif_buffer), sif_buffer, sizeof(sif_buffer), 0, 0)
         < 0) {
         debug_printf("sceMtapGetModVersion: rpc error\n");
         return 0;
     }
-    return rpc_buffer[0];
+    return sif_buffer[0];
 }

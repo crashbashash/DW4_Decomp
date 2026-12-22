@@ -10,3 +10,22 @@ igAdxAudio	44	igRawRefMetaField	_adxt	CRI ADXT playback handle at +44, inside th
 igPsx2VisualContext	1552	igRawRefMetaField	_statisticCaptures	head of the statistics-capture list at +1552, in the registered instance's unreflected tail after _ditherMatrix: the constructor's startup code (0x16b2e0) clears it, the capture setup (0x177930 region) pushes each new StatisticsCapture on it (`n->next = list; list = n`), and BeginDraw (0x16dbe0) and EndDraw (0x16dca0) walk it through the capture's +952 link
 igPsx2Controller	91	igUnsignedCharArrayMetaField	_actuatorData	six actuator bytes at +91 in the registered instance after _userResetAnalogOnly (+90): vfunc_37 (0x147f60) stores 255*level in byte 91+motor and passes &+91 to scePadSetActDirect; resetFields (0x1479b0) clears 91..96
 igPsx2Controller	97	igUnsignedCharArrayMetaField	_lastPressure	last reported pressure per button at +97 (12 used, the instance ends at 112): FUN_00148160 compares each scePadRead pressure byte against byte 97+i, stores the new value there after notifying, and resetFields (0x1479b0) clears 97..108
+beHitLandResultData	16	igStructMetaField	_hit	the hit handed to the hit function, copied whole to +16 of the result by beHitLandModelOrder's slot 22 (0x00388c30) through a 72-byte copy assignment (0x00388e60) of igHit's size and fields; the 88-byte registered instance ends with it. The identifier is descriptive
+beSaveApi	60	igIntMetaField	_retryCount	the word at +60 every request's update counts its attempts in (below three the request is issued again)
+beSvUseCheckApi	64	igIntMetaField	_cardType	sceMcGetInfo's card type output
+beSvUseCheckApi	72	igIntMetaField	_format	sceMcGetInfo's format flag output
+beSvGetFreeSizeApi	76	igIntMetaField	_cardType	sceMcGetInfo's card type output
+beSvGetFreeSizeApi	80	igIntMetaField	_freeKb	sceMcGetInfo's free cluster count output
+beSvGetFreeSizeApi	84	igIntMetaField	_format	sceMcGetInfo's format flag output
+beSvConnectCheck	64	igIntArrayMetaField	_freeSizes	per-slot free size poll() stores from _free and fillDeliver() lists
+beSvConnectCheck	96	igIntArrayMetaField	_formats	per-slot format flag poll() stores from _format and fillDeliver() lists
+beSvConnectCheck	128	igIntMetaField	_slot	the card slot being probed
+beSvConnectCheck	136	igIntMetaField	_free	sceMcGetInfo's free cluster count output
+beSvConnectCheck	140	igIntMetaField	_format	sceMcGetInfo's format flag output
+beSvFileMakeApi	72	igIntMetaField	_imagePass	which of the save file's two copies update() writes
+beSvFileMakeApi	76	igIntMetaField	_entryCount	sceMcGetDir's entry count of the save directory
+beSvFileMakeApi	80	igIntMetaField	_fileIndex	the directory entry being deleted, then the icon file being written
+beSvFileMakeApi	84	igStructMetaField	_iconSys	the icon.sys record update() builds and writes (libmc sceMcIconSys, 964 bytes)
+beSvFileFindApi	68	igIntMetaField	_stage	the file being looked for: 0 icon.sys, 1-3 the icon files, 4 the save file
+beSvReadMediaApi	84	igIntMetaField	_readPass	which of the save file's two copies update() reads
+beSvWriteMediaApi	72	igIntMetaField	_imagePass	which of the save file's two copies update() writes

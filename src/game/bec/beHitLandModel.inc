@@ -1,128 +1,97 @@
-igMetaObject *g_beHitLandModel_metaObject;
-igMetaField *g_beHitLandModel_orderMetaField;
-igMetaField *g_beHitLandModel_hitTraversalMetaField;
-igMetaField *g_beHitLandModel_probeMetaField;
-igMetaField *g_beHitLandModel_isHitWallMetaField;
-igMetaField *g_beHitLandModel_mat90MetaField;
+namespace Gap {
+namespace Bec {
 
-beHitLandModel *beHitLandModel_CreateInstance(int allocator) {
-    beHitLandModel_EnsureRegistered();
-    return (beHitLandModel *)igMetaObject_CreateInstance(g_beHitLandModel_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beHitLandModel::_Meta;
+igMetaField *beHitLandModel::k_order;
+igMetaField *beHitLandModel::k_hitTraversal;
+igMetaField *beHitLandModel::k_probe;
+igMetaField *beHitLandModel::k_isHitWall;
+igMetaField *beHitLandModel::k_mat90;
 
-igMetaObject *beHitLandModel_GetOrCreateMetaObject(void) {
-    if (g_beHitLandModel_metaObject == 0) {
-        g_beHitLandModel_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beHitLandModel_metaObject;
-}
-
-void *beHitLandModel_GetMetaObject(void) {
-    igMetaObject *g = g_beHitLandModel_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beHitLandModel_EnsureRegistered();
-    }
-    return g_beHitLandModel_metaObject;
-}
-
-int beHitLandModel_GetVTable(void) {
-    HitLandModelView model;
-    return *(int *)((char *)&model + g_objectSystem->vtableProbeOffset);
-}
-
-igSmartPointer<igObject> *igSmartPointer_beHitLandModelOrder_Destruct(igSmartPointer<igObject> *self, int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beHitLandModelTraversal_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beHitLandModel_EnsureRegistered(void)
+beHitLandModel *beHitLandModel::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beHitLandModel_Register);
+    arkRegister();
+    return (beHitLandModel *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beHitLandModel_callbackList[] = { beHitLandModelOrder_EnsureRegistered, beHitLandModelTraversal_EnsureRegistered, Gap::Sg::igProbe::arkRegister, 0 };
+igMetaObject *beHitLandModel::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beHitLandModel_Register(void) {
+igMetaObject *beHitLandModel::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beHitLandModel::retrieveVTablePointer()
+{
+    beHitLandModel temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
+
+namespace Gap {
+namespace Bec {
+
+void beHitLandModel::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beHitLandModel::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beHitLandModelOrder::arkRegister, Gap::Bec::beHitLandModelTraversal::arkRegister, Gap::Sg::igProbe::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beHitLandModel_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beHitLandModel_GetMetaObjectFunction,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beHitLandModel",
-        0x70, /* instance size */
-        beHitLandModel_GetVTable,
-        beHitLandModel_InitFields,
-        0, /* extra callback item */
-        g_beHitLandModel_callbackList /* callback list */
+        sizeof(beHitLandModel),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beHitLandModel_GetMetaObjectFunction(void)
+void beHitLandModel::arkRegisterInitialize()
 {
-    beHitLandModel_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool };
+    static const char *names[] = { "_order", "_hitTraversal", "_probe", "_isHitWall", "_mat90" };
+    static igMetaField **enumStorage[] = { &k_order, &k_hitTraversal, &k_probe, &k_isHitWall, &k_mat90 };
+    static int offsets[] = { 32, 36, 40, 44, 48 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 5);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beHitLandModelOrder::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beHitLandModelTraversal::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Sg::igProbe::getClassTypeLazy();
+    }
+    {
+        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->setDefault(1);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beHitLandModel_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igBoolMetaField_Create,
-    (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool,
-};
-static const char *g_beHitLandModel_fieldTable[] = {
-    "_order",
-    "_hitTraversal",
-    "_probe",
-    "_isHitWall",
-    "_mat90",
-};
-static igMetaField **g_beHitLandModel_fieldHandles[] = {
-    &g_beHitLandModel_orderMetaField,
-    &g_beHitLandModel_hitTraversalMetaField,
-    &g_beHitLandModel_probeMetaField,
-    &g_beHitLandModel_isHitWallMetaField,
-    &g_beHitLandModel_mat90MetaField,
-};
-static int g_beHitLandModel_fieldOffsets[] = {
-    32,
-    36,
-    40,
-    44,
-    48,
-};
-
-void beHitLandModel_InitFields(void) {
-    int base;
-    void *order;
-    void *hitTraversal;
-    void *probe;
-    igMetaObject *meta;
-
-    meta = g_beHitLandModel_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beHitLandModel_ctorTable, 5);
-    order = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)order)->_metaObject = (int)beHitLandModelOrder_GetOrCreateMetaObject();
-    hitTraversal = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)hitTraversal)->_metaObject = (int)beHitLandModelTraversal_GetOrCreateMetaObject();
-    probe = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)probe)->_metaObject = (int)Gap::Sg::igProbe::getClassTypeLazy();
-    ((Gap::Core::igBoolMetaField *)(igMetaObject_GetFieldAt(meta, base + 3)))->setDefault(1);
-    igMetaObject_NameFields(meta, g_beHitLandModel_fieldTable, g_beHitLandModel_fieldHandles, g_beHitLandModel_fieldOffsets, base);
+}
 }
 

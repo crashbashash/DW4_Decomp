@@ -5,11 +5,10 @@
 
 typedef void (*SfdTcFn)(int rate, SfdTimeCode *tc, int *time, int *unit);
 
-extern SfdTcFn sftim_tc2time[][2];
-extern long sftim_as_pts;
-extern int sftim_a_sample;
-extern int sftim_v_time;
-extern int sftim_v_sample;
+static long sftim_as_pts = 0;
+static int sftim_a_sample = 0;
+static int sftim_v_time = 0;
+static int sftim_v_sample = 0;
 
 void SFTIM_InitTcode(SfdTimeCode *tc);
 void sftim_HnVbIn(SfdPly *hn);
@@ -33,8 +32,30 @@ void sftim_AddExtClock(SfdPly *hn, int pos, int rate);
 void SFTIM_IsExecTime(SfdPly *hn, int time, int unit, int *decision, int delay);
 void sftim_IsTakeOffExecTime(SfdPly *hn, int time, int unit, int *decision);
 void sftim_IsGrExecTime(SfdPly *hn, int *decision, float t, float ref);
+void sftim_Tc2Time23N(int rate, SfdTimeCode *tc, int *ticks, int *out_rate);
+void sftim_Tc2Time29N(int rate, SfdTimeCode *tc, int *ticks, int *out_rate);
+void sftim_Tc2Time59N(int rate, SfdTimeCode *tc, int *ticks, int *out_rate);
+void sftim_Tc2Time23D(int rate, SfdTimeCode *tc, int *ticks, int *out_rate);
+void sftim_Tc2Time29D(int rate, SfdTimeCode *tc, int *ticks, int *out_rate);
+void sftim_Tc2Time59D(int rate, SfdTimeCode *tc, int *ticks, int *out_rate);
 
-/* matching construct: hand search — an empty statement macro at entry is a scheduling barrier: the first store stays first and the argument's store moves ahead of the second clear */
+/* The frame rates of the MPEG frame-rate codes, in frames per 1000 seconds. */
+const int SFTIM_prate[9] = {1, 23976, 24000, 25000, 29970, 30000, 50000, 59940, 60000};
+
+/* By frame-rate code: the time of a time code without and with dropped frames. */
+static const SfdTcFn sftim_tc2time[9][2] = {
+    {0, 0},
+    {sftim_Tc2Time23N, sftim_Tc2Time23D},
+    {(SfdTcFn)sftim_Tc2TimeN, (SfdTcFn)sftim_Tc2TimeN},
+    {(SfdTcFn)sftim_Tc2TimeN, (SfdTcFn)sftim_Tc2TimeN},
+    {sftim_Tc2Time29N, sftim_Tc2Time29D},
+    {(SfdTcFn)sftim_Tc2TimeN, (SfdTcFn)sftim_Tc2TimeN},
+    {(SfdTcFn)sftim_Tc2TimeN, (SfdTcFn)sftim_Tc2TimeN},
+    {sftim_Tc2Time59N, sftim_Tc2Time59D},
+    {(SfdTcFn)sftim_Tc2TimeN, (SfdTcFn)sftim_Tc2TimeN}
+};
+
+/* matching construct: without the empty macro no order of the three stores matches */
 #define EMPTY_MACRO() do { } while (0)
 void SFTIM_Init(SfdTimLib *lib, int vrate)
 {
@@ -224,7 +245,6 @@ void sftim_CntupHnVbIn(SfdPly *hn)
 
 int sftim_IsTimeIncre(SfdPly *hn)
 {
-    /* matching construct: manual — taking the sub-block address up front and testing with early returns gives retail's register use */
     SfdPlyInf *inf = &hn->plyInf;
     if (hn->stat != 4) {
         return 0;
@@ -330,7 +350,6 @@ int SFTIM_GetVideoStartSample(SfdTim *tim, int scale, int *valid)
 
 void SFTIM_SetStartTime(SfdTim *tim, int a, int b)
 {
-    /* matching construct: variant search — stmt order [1, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     tim->astart_smpl = a;
     tim->astart_sfreq = b;
 }
@@ -600,9 +619,9 @@ void sftim_UpdateTime(SfdPly *hn)
 void SFTIM_SetTimeFn(void *sfd, SfdTimeFn fn, int index)
 {
     SfdPly *hn = sfd;
-    /* matching construct: manual — stepping the object pointer by `index` words (a0 += index*4) is retail's address order */
-    hn = (SfdPly *)((int *)hn + index);
-    hn->tim.timefn[0] = fn;
+    SfdTim *tim = &hn->tim;
+
+    tim->timefn[index] = fn;
 }
 
 void SFTIM_Tc2Time(SfdTimeCode *tc, int *time, int *unit)
@@ -619,7 +638,7 @@ void SFTIM_Tc2Time(SfdTimeCode *tc, int *time, int *unit)
     handler(context, tc, time, unit);
 }
 
-/* matching construct: permuter — `rate` unsigned and the hour/minute products in locals fix the multiply order */
+/* matching construct: the products in locals and `rate` unsigned; the sum in one expression multiplies in another order */
 void sftim_Tc2TimeN(unsigned int rate, SfdTimeCode *tc, int *ticks, int *out_rate)
 {
     int hours = tc->hour * rate;

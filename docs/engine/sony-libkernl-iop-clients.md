@@ -26,7 +26,7 @@ SIF types from `include/dw4/sony/sif.h`. Each file defines its own `.data`, `.bs
   from `_sceFs_q` (`0x481e78`) to `_fswildcard` (`0x481f10`), then `iopheap`'s `_ih_bind` (`0x481f18`),
   then `eeloadfile`'s `_bind_check` and `_lfwildcard` (`0x481f20`); `.bss` from `rcv_adr`
   (`0x557a40`) through `sceCbPoff_Gp` (`0x559240`), `_ih_cd` (`0x559280`) through `_lih_data`, and
-  `_lf_senddata` (`0x559440`) through `_lfversion` (`0x559668`). `.rodata`: `filestub`'s
+  `_senddata` (`0x559440`) through `_lfversion` (`0x559668`). `.rodata`: `filestub`'s
   `_sceFs_Rcv_Intr` switch table and wildcard `"...."` end at `0x4d2690`, `eeloadfile`'s wildcard and
   `"all"` follow. Every one of these is the file's own definition: the switch table is the file's
   `.rodata` because `_sceFs_Rcv_Intr`'s `switch` is compiled in it.

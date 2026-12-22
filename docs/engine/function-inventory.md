@@ -4,7 +4,8 @@
 cannot be decompiled, counted or missed. The relink proves every byte, but it proves bytes, not
 the inventory: code with no symbol links as a `data` unit of `config/SLUS-20836/layout.txt` and is counted
 by nobody. This page states the rules that put a function into the inventory, the reviewed extent
-corrections, the scan that keeps unowned code from growing back, and the before/after numbers.
+corrections, and the scan that keeps unowned code from growing back. For another version of the game it is the
+first thing to get right: a function with a wrong extent cannot match.
 
 ## 1. Where the inventory comes from
 
@@ -53,7 +54,7 @@ a switch dispatch owns the data words that point into it (its own jump table).
 
 ## 2. The promotion rules
 
-| rule | candidates | shape | evidence | count (this table) |
+| rule | candidates | shape | evidence | count |
 | --- | --- | --- | --- | --- |
 | 2 | `LAB_` labels in gaps, referenced by a data word | leaf: exactly one `j`/`jr` end, no frame, every word code-shaped | Ghidra saw it and a table points at it | 1,781 |
 | 1 | `LAB_` labels in gaps that open a frame (`addiu sp,sp,-N`) | `_sweep_extent` | Ghidra saw it; the frame | 1,113 |
@@ -73,15 +74,17 @@ rule 6 does not look. Its bodies are unreferenced static functions the linker ke
 only through tables the scan cannot form, and the syscall stubs between the named ones. The gap after
 the last function (the global constructor at `0x521790`, 2.7 KB) is scanned like every other.
 
-What changed against the earlier rules: rule 1 bounded a candidate at the next label *of any kind*
-and only accepted `jr ra`, so a function with an internal branch-target label or a tail-call
-ending was dropped (106 + 76 cases in the inventory audit); rule 2 never ran on the last gap;
-nothing promoted an unreferenced `jal`/`j` target (47 tail-call and 11 call targets, the cause of
-the 33 `inventory-gap` units); nothing promoted a vtable-referenced body with a frame (`0x3236a0`,
-3.6 KB, 272-byte `sq` frame, 34 calls, sat in a gap). Rule 2 now also refuses a label right after
-a switch dispatch (`jr v1; nop`): it had turned the first case body of four switch functions into
-"functions" of their own, which cut the real function short (`igPsx2VisualContext_SetMaterialColorMode`,
-`igPsx2VisualContext::vfunc_37`, `igPsx2DisableExt::vfunc_30/31`).
+Four traps the rules avoid:
+
+- **A label is not a boundary.** A function with an internal branch-target label or a tail-call ending is one body, so a
+  candidate is walked to its end, not cut at the next label.
+- **A gap after a function may be more of it.** Ghidra stops at a `switch`'s indirect `jr` and leaves the case bodies
+  unclaimed, and it often drops the delay slot of the last jump. The extent repairs take both back, so a label right after
+  a switch dispatch (`jr v1; nop`) is a case body, never a function.
+- **A function reached only through a table has no label at all** when Ghidra never disassembled it, so rules 3 to 6 start
+  from references and gap words, not from labels.
+- **`lui` and its `addiu` can sit 11 instructions apart**, as in a class registrar that builds nine arguments at once. The
+  literal search looks 16 instructions ahead.
 
 ## 3. Reviewed extents (`config/SLUS-20836/extent-overrides.tsv`)
 
@@ -101,30 +104,21 @@ Four keywords go further, each reviewed against the bytes:
   its words are no references (`strong_reference_starts`, `scripts/inventory_scan.py`).
   `check_data_rows` fails the run if a function still lies inside one.
 
-The rows this pass added, by evidence class:
+The rows, by evidence class:
 
 | class | rows | what the bytes show |
 | --- | --- | --- |
 | epilogue growth | 159 (all functions of the EE GCC blocks) + `SetT2` (`eret` then `jr ra; nop`) | the dump stopped 3–5 words before `ld ra; jr ra; addiu sp,+N`; the walk from the symbol start ends there |
 | `cut`: tail-call wrapper + framed body | 20 (`_getpid_r`, `ADXSJE_SetConfigSfa`, `MWSFD_SetColAdj`, `mwPlyFxSetOutZscale`, `igPsx2VisualContext_SetTextureFuncAndColorComponent`, `ADXF_LoadPartition`, `SFMPS_ExecServer`, `_sequenceHeader`, `vfiprintf`, `igPsx2VisualContext_CopyRenderDestinationToMemory`, `mwPlyReleaseLp`, `MWSST_SetStmNo`, `SFADXT_ExecServer`, `SFMPV_ExecServer`, `SFXA_Init`, `SFX_MakeTable`, `SFXZ_Init`, …) | the head ends in `j <body>` to a fresh frame prologue under the same symbol (a function never jumps to its own frame-opening word) |
 | `cut`: wrapper + leaf body | 12 (`ADXF_GetPtStatEx`, `M2VERR_Init`, `M2V_Init`, `mwPlyGetFrmSync`, `mwply_IsCurPicItemTypeThree/8b8/938`, `sfsee_CnvTimeToPos`, `sfsee_CnvPosToTime`, `sfxcnv_MakeCcirTbl`, `sfxzmv_MakeOrgZTbl`, `Memory_AllocateBufferViaSharedTail`) | the head's walk ends at its `j` to a fresh start that follows after padding; the body is claimed by rule 3 |
-| `cut`: span reached a referenced leaf | 5 (`Gap__Core__igCallStackTable__findCallStack`, `igVisualContext_GetShaderConstantMeta`, `igImage_EstimateImageSize`, `igMemoryFile::vfunc_23`, `igFlyMode_OnMouseButton`) | `data/function-extents.json` ran to a vtable-referenced leaf after the function's own `jr ra` |
+| `cut`: span reached a referenced leaf | 5 (`Gap__Core__igCallStackTable__findCallStack`, `igVisualContext_GetShaderConstantMeta`, `igImage_EstimateImageSize`, `igMemoryFile::vfunc_23`, `igFlyMode_MouseButtonEvent`) | `data/function-extents.json` ran to a vtable-referenced leaf after the function's own `jr ra` |
 | `cut`: verifier extent corrections | `igCartoonShader_Shade` (7296 → 7276: `DAT_001b68b0` is a 16-byte wrapper, `move a1,a0; lui; j 0x1b68c0; lw`, after the function's `jr ra` and a nop; `igCommonTraversal_StaticInitCallback` now passes it as a function pointer), `ADXSJD_GetDataId` (96 → 88: `ADXSJD_GetHdrLen` is the 8-byte getter `jr ra; lw v0,152(a0)` that `ADXT_GetHdrLen` calls), `igBoxComponent_AppendChild` (8-byte `j` wrapper + referenced 12-byte leaf at `0x453a30`), `igVolume_RegisterClass` (1768 → 1576: twelve 8-byte default stubs at `0x18f3e0..0x18f490`, 16-byte aligned after its `jr ra`, whose addresses it builds with `lui`/`addiu` and stores into its tables; claimed by rule 4) | the inner address is a fresh start after the container's return |
 | `merge` | `igMetaObject_IsOfType` (44 bytes) | `thunk_FUN_002fe2ac` (`b 0x2fe2ac; nop`) was the entry of a list-search loop whose other half Ghidra called `FUN_002fe2ac`; one leaf, its callers now name `igMetaObject_IsOfType` |
 | `start` | `_root` (8), `_copyRefImage` (96), `_kTLBException` (284), `_kExitTLBHandler` (244), `_kDebugException` (288), `igFrustCullTraversal_TraversePlanarShadowShader` (36), `ADXRNA_GetStat` (52) | bodies the sweep cannot end: a thread entry whose `syscall` (ExitThread) does not return; an MMI clamp loop that a `j` from `_doMC` enters, with its 16-byte `lq` constant inline (each word writes `$zero`, so falling through is harmless) before `jr ra`; three kernel exception handlers ending in `eret`, `syscall` and `break` (the syscall table at `0x4822a8` installs `0x113d00` as call 0x54); a tail call through `jr v0`; an error call followed by an idle `b` loop |
 | `data` | `tlbsrc` (816), `osdsrc` (1,960), `srcfile` (1,856) | libkernl's kernel patches: byte arrays that `tlbfunc.c`, `libosd.c` and `alarm.c` copy to `0x80075000`, `0x80074000` and `0x80076000` (`TLB_PATCH_SIZE`, `OSD_PATCH_SIZE`, `ALARM_PATCH_SIZE`) and the kernel runs there, so their calls and literals point at `0x8007xxxx` and no EE code calls into them. The dump had made nine functions of their bytes; without the rows, rule 5 takes one of them back |
 | plain shrink | `_outputFrame` (312 → 272), `igCompressVec4fList` (584 → 248) | the dump's extent ran into the next symbol; both now end at their own transfer. `igCompressVec4fList` remains a block of an earlier function (its `j 0x1e5fe0` lands inside `igCompressVec3fList`), a matter for the EE GCC blocks |
 
-`mwsfsvr_VsyncEnd` (56 → 20) is not a row: it is a rule-1 promotion whose walk now stops at its tail
-call; the framed body after it (`0x29a228`) is a rule-5 promotion. `_ri0_000` (64 → 148) is the
-SDK-descriptor split piece that now takes the walk's extent. `abort` keeps its 24 bytes: it
-ends in a call to a non-returning function and has no epilogue. `p2DebugBreak` and `__throw`
-keep their extents.
-
-A function whose extent changed and that has no C source links from the retail image at its
-reviewed extent; the repository keeps no asm bodies ([asm-body matches](asm-body-matches.md)). Three units were renamed because the stub rule now reaches
-them before the leaf rule (`igFileImagePng_ReleaseDefaults`, `igPsx2Image_ReleaseDefaults`, `igOptInterface_InitDefaults` → `thunk_…` after their
-targets); ten units that called `thunk_FUN_002fe2ac` call `igMetaObject_IsOfType`.
+`abort` keeps its 24 bytes: it ends in a call to a non-returning function and has no epilogue.
 
 ## 4. The scan and the debt counter
 
@@ -141,36 +135,7 @@ Residual: **none.** The scan skips the `data` rows of section 3, libkernl's kern
 code is linked for kernel memory. Below `CODE_HI` every non-zero word belongs to a symbol; the
 `data` units left there are zero padding.
 
-## 5. Before and after
-
-| | before (`ed33b3b4d`) | after |
-| --- | --- | --- |
-| functions in `config/SLUS-20836/symbols.txt` | 19,293 | 20,584 |
-| code bytes in `config/SLUS-20836/symbols.txt` | 3,377,884 | 3,475,412 |
-| code bytes laid out (`config/SLUS-20836/layout.txt`) | 3,377,372 in 19,293 units | 3,475,412 in 20,584 units |
-| truncated layout units (symbol overlapping the next) | 4 | 0 |
-| symbols ending without a return (audit) | 167 | 1 (`abort`, non-returning callee) |
-| symbols holding two functions (audit + the `j`-to-fresh-start scan) | 11 + 26 | 0 |
-| unsymbolised instruction-shaped bytes (scan, same tool on both trees) | 88,352 in 1,348 bodies | 1,020 in 14 bodies |
-| `inventory-gap` units | 33 | see the `make check` summary in the commit |
-
-Net: 1,283 functions added (104,416 bytes), 6 removed (`FUN_002fe2ac` merged; `FUN_00172184`,
-`FUN_0016c598`, `FUN_0016ce28`, `FUN_0016ceb4`, `FUN_00177918` were switch case bodies the leaf
-rule had mistaken for functions; their switch functions now own them), 203 resized, 4 renamed.
-The denominator grew by the code that was always there; no byte moved.
-
-A side effect on matched units: 104 units pass the address of a promoted function as a `DAT_<va>`
-(a callback, a field adder, a static-initializer item). The verifier flags a data name that points
-into code (`name-defect`), so those units now declare the function and pass it by name (an `(int *)`
-cast or a function-pointer parameter where the callee's prototype demanded it). Four units keep a
-data alias on purpose: `DAT_`/`g_` spellings of one address next to its `FUN_` name defeat the
-compiler's address CSE, a matching construct the m2c pass used (`igTextureFunctionAttr_InitFields`,
-`igStencilFunctionAttr_InitFields`, `igBlendFunctionAttr_InitFields`, `igMovieInfo_InitFields`);
-naming the function there changes the bytes. The
-real reason the original did not keep the address live is unproven ([open questions](#open-questions)). `igEnbayaAnimationState_SetEnbayaEnabled` passes the function
-by name (`src/engine/scenegraph/igEnbayaAnimationState.inc`).
-
-## 6. Replaying and checking
+## 5. Replaying and checking
 
 ```
 python3 tools/split.py --symbols --symbols-only     # prints every rule's count; reproduces config/SLUS-20836/symbols.txt
@@ -178,10 +143,3 @@ python3 tools/layout.py --report                    # truncated : 0
 python3 scripts/inventory_scan.py --write           # refresh data/inventory-scan.tsv after a symbol change
 make inventory-check                                # stale table or grown debt fails
 ```
-
-## Open questions
-
-- Unproven: `igTextureFunctionAttr_InitFields`, `igStencilFunctionAttr_InitFields` and
-  `igBlendFunctionAttr_InitFields` materialise one function address through two symbols. `FUN_` naming for
-  all uses merges the `lui`/`addiu` loads (relocations 41 to 39) and shrinks the frame. Identical-code folding
-  of the callbacks by the retail linker is the likely reason.

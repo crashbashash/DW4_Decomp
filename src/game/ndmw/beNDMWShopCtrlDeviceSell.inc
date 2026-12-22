@@ -47,8 +47,8 @@ CallbackArray *beNDMWShopCtrlDeviceSell_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWShopCtrlDeviceSell_metaObject,
-        beNDMWListCtrl_Register,
-        beNDMWListCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWListCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWListCtrl::getClassMeta,
         beNDMWShopCtrlDeviceSell_GetMetaObjectFunction,
         "beNDMWShopCtrlDeviceSell",
         0x64, /* instance size */

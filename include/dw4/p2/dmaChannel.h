@@ -23,10 +23,9 @@ extern long long p2StatGifDmaCount;
 extern long long p2StatGifPartialPackets;
 extern long long p2StatGifDmaTime;
 extern long long p2StatDmaOverlapTime;
-/* Statistics the visual context reports as VIF1 and GIF interrupt counts and DMA sizes (in
+/* Statistics the visual context reports: the interrupts of each channel and the DMA sizes (in
  * quadwords). No code in this build writes them. */
-extern int p2StatVif1InterruptCount;
-extern int p2StatGifInterruptCount;
+extern int p2StatDmaInterruptCount[P2_DMA_RENDER_CHANNELS];
 extern long long p2StatVif1DmaQuadwords;
 extern long long p2StatGifDmaQuadwords;
 void p2AddDmaCompletion(int channel, void (*func)(void *), void *arg);

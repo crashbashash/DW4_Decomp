@@ -1,66 +1,49 @@
-igMetaObject *g_beSvUseCheckApi_metaObject;
+namespace Gap {
+namespace Bec {
 
-beSvUseCheckApi *beSvUseCheckApi_Create(int allocator) {
-    beSvUseCheckApi_EnsureRegistered();
-    return (beSvUseCheckApi *)igMetaObject_CreateInstance(g_beSvUseCheckApi_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beSvUseCheckApi::_Meta;
 
-void *beSvUseCheckApi_GetMetaObject(void) {
-    igMetaObject *g = g_beSvUseCheckApi_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beSvUseCheckApi_EnsureRegistered();
-    }
-    return g_beSvUseCheckApi_metaObject;
-}
-
-int beSvUseCheckApi_GetVTable(void) {
-    beSvUseCheckApi obj;
-    int vtable;
-    igObject **iconWorkSlot;
-    igObject **mountWorkSlot;
-    igObject **imageWorkSlot;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beSaveApi_vtable[0];
-    imageWorkSlot = (igObject **)&obj._imageWork;
-    *imageWorkSlot = 0;
-    mountWorkSlot = (igObject **)&obj._mountWork;
-    *mountWorkSlot = 0;
-    iconWorkSlot = (igObject **)&obj._iconWork;
-    *iconWorkSlot = 0;
-    obj._vtable = (int)&g_beSvUseCheckApi_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beSaveApi_vtable[0];
-    igObjectRef_Release(iconWorkSlot);
-    igObjectRef_Release(mountWorkSlot);
-    igObjectRef_Release(imageWorkSlot);
-    return vtable;
-}
-
-void beSvUseCheckApi_EnsureRegistered(void)
+beSvUseCheckApi *beSvUseCheckApi::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beSvUseCheckApi_Register);
+    arkRegister();
+    return (beSvUseCheckApi *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beSvUseCheckApi_Register(void) {
+igMetaObject *beSvUseCheckApi::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beSvUseCheckApi::retrieveVTablePointer()
+{
+    beSvUseCheckApi temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beSvUseCheckApi::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beSvUseCheckApi::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSvUseCheckApi_metaObject,
-        beSaveApi_Register,
-        beSaveApi_GetPublishedMetaObject,
-        beSvUseCheckApi_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Bec::beSaveApi::arkRegisterInternal,
+        Gap::Bec::beSaveApi::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSvUseCheckApi",
-        0x4c, /* instance size */
-        beSvUseCheckApi_GetVTable,
+        sizeof(beSvUseCheckApi),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beSvUseCheckApi_GetMetaObjectFunction(void)
-{
-    beSvUseCheckApi_GetMetaObject();
+}
 }
 

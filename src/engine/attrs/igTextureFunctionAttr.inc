@@ -1,117 +1,87 @@
 namespace Gap {
 namespace Attrs {
 
-igMetaObject *igTextureFunctionAttr::_Meta;
-igMetaField *igTextureFunctionAttr::k_mode;
-igMetaField *igTextureFunctionAttr::k_unitID;
-igMetaField *igTextureFunctionAttr::k_arg0;
-igMetaField *igTextureFunctionAttr::k_arg1;
-igMetaField *igTextureFunctionAttr::k_type;
-igMetaField *igTextureFunctionAttr::k_call_state;
-igMetaField *igTextureFunctionAttr::k_functionType;
+igMultiTextureExt *igTextureFunctionAttr::_extension;
 
-igTextureFunctionAttr *igTextureFunctionAttr::_instantiateFromPool(igMemoryPoolView *pool)
+void igTextureFunctionAttr::synchronizeCachedUnitID(igObject *obj)
 {
-    arkRegister();
-    return (igTextureFunctionAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    igTextureFunctionAttr *attr = (igTextureFunctionAttr *)obj;
+
+    attr->setCachedUnitID(attr->_unitID);
 }
 
-igMetaObject *igTextureFunctionAttr::getClassTypeLazy()
+void igTextureFunctionAttr::setUnitID(short id)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    _unitID = id;
+    igAttr::setUnitID(id);
 }
 
-igMetaObject *igTextureFunctionAttr::getClassTypeSafe()
+void igTextureFunctionAttr::userPostLoad()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    igVisualAttribute::userPostLoad();
+    igAttr::setUnitID((short)_unitID);
 }
 
-void *igTextureFunctionAttr::retrieveVTablePointer()
+/* The PlayStation 2 takes the modes of its own texture functions. */
+void igTextureFunctionAttr::userRegister()
 {
-    igTextureFunctionAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    ((igEnumMetaField *)k_mode)->_getMetaEnumFunction = (int)(&Gap::Gfx::igPsx2MultiTextureExt::getTEXTURE_FUNCTION_PSX2MetaEnum);
 }
 
-void igTextureFunctionAttr::arkRegister()
+void igTextureFunctionAttr::initDefaults()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igVisualAttribute::initDefaults();
+    _arg0 = 3;
+    _arg1 = 0;
+    _type = 2;
+    _functionType = 2;
 }
 
-CallbackArray *igTextureFunctionAttr::arkRegisterInternal()
+void igTextureFunctionAttr::releaseDefaults()
 {
-    AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igTextureFunctionAttr",
-        sizeof(igTextureFunctionAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        FUN_00131f70,
-        0
-    );
-}
-}
+    if (igMetaObject_CountInstances(getMeta(), 1) == 0)
+        _extension = 0;
+    igVisualAttribute::releaseDefaults();
 }
 
-int g_igTextureFunctionAttr_modeDefault = 1;
-
-namespace Gap {
-namespace Attrs {
-
-void igTextureFunctionAttr::arkRegisterInitialize()
+void igTextureFunctionAttr::synchronizeDefault(igVisualContext *vc)
 {
-    static FieldFactory instFuncs[] = { igEnumMetaField_Create, igIntMetaField_Create, igEnumMetaField_Create, igEnumMetaField_Create, igEnumMetaField_Create, (FieldFactory)Gap::Core::igUnsignedCharMetaField::_instantiateFromPool, igEnumMetaField_Create };
-    static const char *names[] = { "_mode", "_unitID", "_arg0", "_arg1", "_type", "_call_state", "_functionType" };
-    static igMetaField **enumStorage[] = { &k_mode, &k_unitID, &k_arg0, &k_arg1, &k_type, &k_call_state, &k_functionType };
-    static int offsets[] = { 12, 16, 20, 24, 28, 32, 36 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 7);
-    {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->setDefault(1);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())igMetaEnum_GetEmpty;
-    }
-    {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igTextureFunctionAttr::synchronizeCachedUnitID;
-    }
-    {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())TEXTURE_ARGUMENT_GetMetaEnum;
-    }
-    {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())TEXTURE_ARGUMENT_GetMetaEnum;
-    }
-    {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())TEXTURE_STAGE_TYPE_GetMetaEnum;
-    }
-    {
-        igUnsignedCharMetaField *metaField = (igUnsignedCharMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->setDefault(2);
-    }
-    {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())TEXTURE_FUNCTION_TYPE_GetMetaEnum;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    _mode = vc->getTextureStageFunc(_unitID);
+    if (_extension == 0)
+        _extension = (igMultiTextureExt *)vc->getExt("igMultiTextureExt");
 }
 
-void FUN_00131f70(void) {
-    FUN_001412a0();
+int igTextureFunctionAttr::getUnitCount(igCapabilityManager *capabilityManager)
+{
+    return ((igCapabilityManagerDispatchView *)capabilityManager)->getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES_PSX2);
 }
 
+/* Setter for `_type`; it also clears `_call_state`, the attribute's per-call state byte, so the
+ * new type is applied afresh on the next apply. */
+
+void igTextureFunctionAttr::setStageType(int type)
+{
+    _type = type;
+    _call_state = 0;
+}
+
+void igTextureFunctionAttr::apply(igVisualContext *vc)
+{
+    if (_extension != 0) {
+        int functionType = _functionType;
+
+        if (_call_state == 2) {
+            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTextureStageFunc(_unitID, _mode);
+            return;
+        }
+        if (_unitID > 0)
+            _extension->setTextureStageFunction(_unitID, (igMultiTextureExt::TEXTURE_FUNCTION_TYPE)functionType,
+                                                (igMultiTextureExt::TEXTURE_FUNCTION)_mode);
+        _extension->setTextureStageType(_unitID, (igMultiTextureExt::TEXTURE_FUNCTION_TYPE)functionType,
+                                        (igMultiTextureExt::TEXTURE_STAGE_TYPE)_type);
+        return;
+    }
+    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTextureStageFunc(_unitID, _mode);
+}
+}
+}

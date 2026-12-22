@@ -15,10 +15,6 @@
 #include <stdio.h>
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/support/list-services.h"
-#define INTERN_APPEND(field, text) { \
-    igStringRef held((char *)(text)); \
-    StringList_AppendRetained((igStringRefList *)(field), held.ref()); }
-
 extern "C" void beNDMWWindow_ClearTextElement(beNDMWWindow *self, int *textType, int *textName);
 struct Clr { static inline void ClearList(igStringRefList *l) {
     int n = l->_count;
@@ -58,8 +54,8 @@ void beNDMWWindow_QueueText(beNDMWWindow *self, const char *textType, const char
     beMessenger_AppendString((beMessenger *)self->_messenger, textName);
     beMessenger_AppendString((beMessenger *)self->_messenger, "SET");
     beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SWITCH");
-    INTERN_APPEND(self->_textCloseTypeList, textType)
-    INTERN_APPEND(self->_textCloseNameList, textName)
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(textType);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(textName);
 }
 
 void beNDMWWindow_QueueNumberText(beNDMWWindow *self, const char *textType, const char *textName, int number, const char *align) {
@@ -84,8 +80,8 @@ void beNDMWWindow_QueueObjectText(beNDMWWindow *self, const char *textType, cons
     beMessenger_AppendString((beMessenger *)self->_messenger, textName);
     beMessenger_AppendString((beMessenger *)self->_messenger, "SET");
     beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SWITCH");
-    INTERN_APPEND(self->_textCloseTypeList, textType)
-    INTERN_APPEND(self->_textCloseNameList, textName)
+    ((Gap::Core::igStringRefList *)self->_textCloseTypeList)->append(textType);
+    ((Gap::Core::igStringRefList *)self->_textCloseNameList)->append(textName);
 }
 
 static inline igObject *castToLuaManager(igObject *object) {
@@ -116,8 +112,8 @@ void beNDMWWindow_ClearQueuedText(beNDMWWindow *self) {
     int *name;
     n = ((igStringRefList *)self->_textCloseTypeList)->_count;
     for (i = 0; i < n; i++) {
-        type = (int *)StringList_CopyRetained((igStringRefList *)self->_textCloseTypeList, i).p;
-        name = (int *)StringList_CopyRetained((igStringRefList *)self->_textCloseNameList, i).p;
+        type = (int *)((Gap::Core::igStringRefList *)self->_textCloseTypeList)->get(i).p;
+        name = (int *)((Gap::Core::igStringRefList *)self->_textCloseNameList)->get(i).p;
         beNDMWWindow_ClearTextElement(self, type, name);
     }
     Clr::ClearList((igStringRefList *)self->_textCloseTypeList);
@@ -141,14 +137,14 @@ void beNDMWWindow_PresentModel(beNDMWWindow *self, const char *model, int id, co
         beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GENERATE");
     }
     if (close != 0) {
-        INTERN_APPEND(self->_modelCloseInfoNameList, model)
+        ((Gap::Core::igStringRefList *)self->_modelCloseInfoNameList)->append(model);
         {
             int n; igDataList *l = (igDataList *)self->_modelCloseRamNoList;
             n = l->_count;
             if (n < l->_capacity) l->_count = count(l) + 1; else ((Gap::Core::igDataList *)l)->resizeAndSetCount(n + 1, 4);
             ((int *)l->_data)[n] = id;
         }
-        INTERN_APPEND(self->_modelCloseSeqNameList, close)
+        ((Gap::Core::igStringRefList *)self->_modelCloseSeqNameList)->append(close);
     }
 }
 
@@ -174,9 +170,9 @@ void beNDMWWindow_PlayQueuedModelClose(beNDMWWindow *w) {
     if (0 < n) {
         off = 0;
         do {
-            s = (int)StringList_CopyRetained((igStringRefList *)w->_modelCloseInfoNameList, i).p;
+            s = (int)((Gap::Core::igStringRefList *)w->_modelCloseInfoNameList)->get(i).p;
             m = *(int *)((char *)((igIntList *)w->_modelCloseRamNoList)->_data + off);
-            t = (int)StringList_CopyRetained((igStringRefList *)w->_modelCloseSeqNameList, i).p;
+            t = (int)((Gap::Core::igStringRefList *)w->_modelCloseSeqNameList)->get(i).p;
             beNDMWWindow_SendModelSequence(w, (const char *)s, m, (const char *)t);
             i++;
             off += 4;
@@ -192,9 +188,9 @@ int beNDMWWindow_PollCloseComplete(beNDMWWindow *self) {
     int *sequence;
     n = ((igStringRefList *)self->_modelCloseInfoNameList)->_count;
     for (i = 0; i < n; i++) {
-        model = (int *)StringList_CopyRetained((igStringRefList *)self->_modelCloseInfoNameList, i).p;
+        model = (int *)((Gap::Core::igStringRefList *)self->_modelCloseInfoNameList)->get(i).p;
         id = ((int *)((igStringRefList *)self->_modelCloseRamNoList)->_data)[i];
-        sequence = (int *)StringList_CopyRetained((igStringRefList *)self->_modelCloseSeqNameList, i).p;
+        sequence = (int *)((Gap::Core::igStringRefList *)self->_modelCloseSeqNameList)->get(i).p;
         beMessenger_SendNamed((beMessenger *)self->_messenger, "MODELCTRL", (const char *)model, id, "ISRUN");
         if (beMessenger_GetBoolCount((beMessenger *)self->_messenger) > 0 && beMessenger_GetBool((beMessenger *)self->_messenger, 0)) return 0;
     }
@@ -230,8 +226,8 @@ void beNDMWWindow_BindContext(beNDMWWindow *self, igObject *mother, int insight,
     igObject::release(old);
     self->_mother = (int)mother;
     self->_insight = insight;
-    self->_messenger = (int)((Gap::Insight::igInsightCore *)insight)->getManagerByType(g_beMessenger_metaObject);
-    self->_padManager = (int)((Gap::Insight::igInsightCore *)insight)->getManagerByType(g_bePadManager_metaObject);
+    self->_messenger = (int)((Gap::Insight::igInsightCore *)insight)->getManagerByType(Gap::Bec::beMessenger::getClassMeta());
+    self->_padManager = (int)((Gap::Insight::igInsightCore *)insight)->getManagerByType(Gap::Bec::bePadManager::getClassMeta());
     self->_playerNo = playerNo;
     self->_entCode = entCode;
 }

@@ -5,9 +5,7 @@ allocation/readiness, publication callbacks, vtable access, initializer forwardi
 registrar tuples, the three inherited schema callbacks and default element selectors.
 The two specialization bodies are those of the [descriptor copy page](list-descriptor-copy.md).
 
-The four vtable getters of 60 bytes,
-the RAM-list allocation getter 68 and ready getter 76 are in per-function files
-under `src/unmatched/`. Registrar/public-accessor wrappers return
+Registrar and public-accessor wrappers return
 the callback state or metadata pointer consumed by their callers.
 
 The two twelve-byte parent accessors come from a recovery script. It
@@ -96,13 +94,5 @@ no further allocation.
 registrar callback arguments and unsigned-byte selector identity. These extend
 explicit roots without inventing edges through generic dispatch.
 
-Remaining boundaries include scalar singleton publication and wider type-system
-initialization, type-query services, feature initialization, allocator/owner/byte
-services, the parent child-list factory and beBaseInfoRam's gameplay schema. Actual
-Work/list instance construction and complete teardown, memory/array value methods
-and other Lua-dependent gameplay receivers remain active work.
-
-The [memory-value follow-up](memory-field-values.md) now connects this metadata
-to actual Work and child-list instances, populates strings/integers/retained
-references and executes original final release. Array allocation and wider
-allocator/type/publication services are outside it.
+[Memory-field values](memory-field-values.md) follows the metadata into actual Work and child-list instances and
+their release.

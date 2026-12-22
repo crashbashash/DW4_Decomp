@@ -38,15 +38,6 @@ void *igAnimationModifier::retrieveVTablePointer()
 }
 }
 
-igSmartPointer<igObject> *igSmartPointer_igTransform_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
-}
-
 namespace Gap {
 namespace Sg {
 

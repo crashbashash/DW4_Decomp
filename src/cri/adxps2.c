@@ -11,61 +11,6 @@ typedef struct AdxmCallback {
 
 #define ADXPS2_MWIDLE_PRIO 25
 
-extern int adxm_usridle_mode;
-extern int adxm_setup_count;
-extern AdxmThreadPrmEx adxm_tprm;
-extern int adxm_lock_level;
-extern volatile int adxm_border_request;
-extern volatile int adxm_vsync_busy;
-extern volatile int adxm_fs_busy;
-extern volatile int adxm_mwidle_busy;
-extern volatile int adxm_usridle_busy;
-extern volatile int adxm_usrvsync_busy;
-extern volatile int adxm_vsync_waiting;
-extern long long adxm_usrvsync_count;
-extern long long adxm_safe_loop_count;
-extern volatile long long adxm_vsync_count;
-extern volatile long long adxm_fs_count;
-extern volatile long long adxm_mwidle_count;
-extern long long adxm_usridle_count;
-extern volatile int adxm_safe_thid;
-extern volatile int adxm_usrvsync_thid;
-extern volatile int adxm_vsync_thid;
-extern volatile int adxm_fs_thid;
-extern volatile int adxm_main_thid;
-extern volatile int adxm_mwidle_thid;
-extern volatile int adxm_usridle_thid;
-extern volatile long long adxm_safe_exit_request;
-extern volatile long long adxm_safe_exited;
-extern volatile long long adxm_usrvsync_exit_request;
-extern volatile long long adxm_usrvsync_exited;
-extern volatile long long adxm_vsync_exit_request;
-extern volatile long long adxm_vsync_exited;
-extern volatile long long adxm_fs_exit_request;
-extern volatile long long adxm_fs_exited;
-extern volatile long long adxm_mwidle_exit_request;
-extern volatile long long adxm_mwidle_exited;
-extern volatile long long adxm_usridle_exit_request;
-extern volatile long long adxm_usridle_exited;
-extern int adxps2_server_busy;
-extern unsigned short adxm_fs_bgcolor;
-extern volatile int adxm_mwidle_slept;
-extern char adxm_safe_stack[];
-extern char adxm_usrvsync_stack[];
-extern char adxm_vsync_stack[];
-extern char adxm_fs_stack[];
-extern char adxm_mwidle_stack[];
-extern char adxm_usridle_stack[];
-extern int adxm_lock_saved_prio;
-extern int adxm_lock_thid;
-extern int adxm_main_init_prio;
-extern char text_1060102_Internal_Error_adxm_goto[];
-extern char ADXM_UsrVsyncThread_Stack_pointe[];
-extern char ADXM_UsrIdleThread_Stack_pointer[];
-extern AdxmCallback adxm_vsync_frame_cb;
-extern AdxmCallback adxm_mwidle_sleep_cb;
-extern char *volatile adxps2_build;
-
 
 void adxm_WakeupThread(int threadId);
 int adxm_ResumeThread(int threadId);
@@ -76,13 +21,67 @@ void adxm_call_mwidle_sleep_cb(void);
 void adxm_call_vsync_frame_cb(void);
 /* adxtinit.c's V-sync count, read volatile here and in adxtsvr.c, plain in adxt.c */
 extern volatile int adxt_vsync_cnt;
-extern volatile int adxps2_exec_vint;
-extern long long adxm_vint_cnt;
-extern int (*adxm_old_cbf)(int arg);
+static char *volatile adxps2_build = "\nADXPS2 Ver.2.57 Build:Oct  6 2004 11:47:32\n";
+static int adxm_setup_count = 0;
+static int adxm_usridle_mode = 0;
+static AdxmThreadPrmEx adxm_tprm = {0};
+static int adxm_lock_level = 0;
+static volatile int adxm_border_request = 0;
+static volatile int adxm_vsync_busy = 0;
+static volatile int adxm_usrvsync_busy = 0;
+static volatile int adxm_fs_busy = 0;
+static volatile int adxm_mwidle_busy = 0;
+static volatile int adxm_usridle_busy = 0;
+static volatile int adxm_vsync_waiting = 0;
+static long long adxm_safe_loop_count = 0;
+static long long adxm_usrvsync_count = 0;
+static volatile long long adxm_vsync_count = 0;
+static volatile long long adxm_fs_count = 0;
+static volatile long long adxm_mwidle_count = 0;
+static long long adxm_usridle_count = 0;
+static long long adxm_vint_cnt = 0;
+static volatile int adxm_safe_thid = 0;
+static volatile int adxm_usrvsync_thid = 0;
+static volatile int adxm_vsync_thid = 0;
+static volatile int adxm_fs_thid = 0;
+static volatile int adxm_main_thid = 0;
+static volatile int adxm_mwidle_thid = 0;
+static volatile int adxm_usridle_thid = 0;
+static volatile long long adxm_safe_exit_request = 0;
+static volatile long long adxm_safe_exited = 0;
+static volatile long long adxm_usrvsync_exit_request = 0;
+static volatile long long adxm_usrvsync_exited = 0;
+static volatile long long adxm_vsync_exit_request = 0;
+static volatile long long adxm_vsync_exited = 0;
+static volatile long long adxm_fs_exit_request = 0;
+static volatile long long adxm_fs_exited = 0;
+static volatile long long adxm_mwidle_exit_request = 0;
+static volatile long long adxm_mwidle_exited = 0;
+static volatile long long adxm_usridle_exit_request = 0;
+static volatile long long adxm_usridle_exited = 0;
+static int adxps2_server_busy = 0;
+static volatile int adxps2_exec_vint = 0;
+static int (*adxm_old_cbf)(int arg) = 0;
+static unsigned short adxm_fs_bgcolor = 0;
+static volatile int adxm_mwidle_slept = 0;
+static char adxm_safe_stack[2048] = {0};
+static char adxm_usrvsync_stack[4096] = {0};
+static char adxm_vsync_stack[4096] = {0};
+static char adxm_fs_stack[4096] = {0};
+static char adxm_mwidle_stack[8192] = {0};
+static char adxm_usridle_stack[8192] = {0};
+static int adxm_lock_saved_prio = 0;
+static int adxm_lock_thid = 0;
+static int adxm_main_init_prio = 0;
+static AdxmCallback adxm_vsync_frame_cb;
+static AdxmCallback adxm_mwidle_sleep_cb;
 void adxm_ShutdownMwIdleThrd(void);
 void adxm_ShutdownVsyncThrd(void);
 void adxm_ShutdownFsThrd(void);
 void adxm_ShutdownSafeThrd(void);
+
+/* The check of a thread id after a thread call, whose report is not compiled: only the read of the id is left. */
+#define ADXM_CHECK_THID(id) if ((id) < 0) { }
 
 void _adxm_lock(void *obj) {
     int threadId;
@@ -91,7 +90,7 @@ void _adxm_lock(void *obj) {
         adxm_lock_saved_prio = ChangeThreadPriority(threadId, adxm_tprm.lockPrio);
         adxm_lock_thid = threadId;
         adxm_ResumeThread(adxm_safe_thid);
-        adxm_safe_thid; /* matching construct: retail re-reads the thread id after the call (dead load) */
+        ADXM_CHECK_THID(adxm_safe_thid);
     }
     adxm_lock_level++;
 }
@@ -99,7 +98,7 @@ void _adxm_lock(void *obj) {
 void _adxm_unlock(void *obj) {
     if (--adxm_lock_level == 0) {
         adxm_SuspendThread(adxm_safe_thid);
-        adxm_safe_thid; /* matching construct: retail re-reads the thread id after the call (dead load) */
+        ADXM_CHECK_THID(adxm_safe_thid);
         ChangeThreadPriority(GetThreadId(), adxm_lock_saved_prio);
     }
     if (adxm_lock_level < 0) {
@@ -122,7 +121,7 @@ void adxm_goto_svr_border(int threadId, int priority)
             break;
         }
         if (i > 199999999) {
-            SVM_CallErr1(text_1060102_Internal_Error_adxm_goto);
+            SVM_CallErr1("1060102: Internal Error: adxm_goto_svr_border");
             break;
         }
     }
@@ -149,8 +148,6 @@ void adxm_safe_proc(void *arg) {
     ExitDeleteThread();
 }
 
-/* matching construct: hand search — setting the busy flag is a statement macro; its loop notes are a
- * scheduling barrier that keeps the tick count's ld/daddu/sd ahead of the flag store and the call */
 #define ADXM_SET_BUSY(flag) do { (flag) = 1; } while (0)
 
 void adxm_usrvsync_proc(void *arg) {
@@ -307,15 +304,15 @@ void adxm_SetupSafeThrd(void) {
     struct ThreadParam param;
     param.entry = adxm_safe_proc;
     param.stack = adxm_safe_stack;
-    param.stackSize = 2048;
+    param.stackSize = sizeof(adxm_safe_stack);
     param.initPriority = adxm_main_init_prio;
     param.gpReg = _gp;
     adxm_safe_thid = CreateThread(&param);
-    adxm_safe_thid; /* matching construct: retail re-reads the thread id after each use (dead load) */
+    ADXM_CHECK_THID(adxm_safe_thid);
     _StartThread(adxm_safe_thid, 0);
     if (adxm_safe_thid != 0) {
         adxm_SuspendThread(adxm_safe_thid);
-        adxm_safe_thid; /* matching construct: dead re-read, as above */
+        ADXM_CHECK_THID(adxm_safe_thid);
     }
     ChangeThreadPriority(adxm_safe_thid, adxm_tprm.safePrio);
 }
@@ -325,16 +322,16 @@ void adxm_create_usrvsync_thrd(void *stack, int stackSize) {
     param.entry = adxm_usrvsync_proc;
     if (stack == 0) {
         param.stack = adxm_usrvsync_stack;
-        param.stackSize = 4096;
+        param.stackSize = sizeof(adxm_usrvsync_stack);
     } else {
         param.stack = stack;
         param.stackSize = stackSize;
-        ADXMSG_PrintErr(ADXM_UsrVsyncThread_Stack_pointe, stack, stackSize);
+        ADXMSG_PrintErr("ADXM: UsrVsyncThread Stack pointer = 0x%08x, size = %d\r\n", stack, stackSize);
     }
     param.initPriority = adxm_main_init_prio;
     param.gpReg = _gp;
     adxm_usrvsync_thid = CreateThread(&param);
-    adxm_usrvsync_thid; /* matching construct: retail re-reads the thread id after each use (dead load) */
+    ADXM_CHECK_THID(adxm_usrvsync_thid);
     _StartThread(adxm_usrvsync_thid, 0);
     ChangeThreadPriority(adxm_usrvsync_thid, adxm_tprm.usrVsyncPrio);
 }
@@ -343,11 +340,11 @@ void adxm_SetupVsyncThrd(void) {
     struct ThreadParam param;
     param.entry = adxm_vsync_proc;
     param.stack = adxm_vsync_stack;
-    param.stackSize = 4096;
+    param.stackSize = sizeof(adxm_vsync_stack);
     param.initPriority = adxm_main_init_prio;
     param.gpReg = _gp;
     adxm_vsync_thid = CreateThread(&param);
-    adxm_vsync_thid; /* matching construct: retail re-reads the thread id after each use (dead load) */
+    ADXM_CHECK_THID(adxm_vsync_thid);
     _StartThread(adxm_vsync_thid, 0);
     ChangeThreadPriority(adxm_vsync_thid, adxm_tprm.vsyncPrio);
 }
@@ -356,11 +353,11 @@ void adxm_SetupFsThrd(void) {
     struct ThreadParam param;
     param.entry = adxm_fs_proc;
     param.stack = adxm_fs_stack;
-    param.stackSize = 4096;
+    param.stackSize = sizeof(adxm_fs_stack);
     param.initPriority = adxm_main_init_prio;
     param.gpReg = _gp;
     adxm_fs_thid = CreateThread(&param);
-    adxm_fs_thid; /* matching construct: retail re-reads the thread id after each use (dead load) */
+    ADXM_CHECK_THID(adxm_fs_thid);
     _StartThread(adxm_fs_thid, 0);
     ChangeThreadPriority(adxm_fs_thid, adxm_tprm.fsPrio);
 }
@@ -369,15 +366,15 @@ void adxm_SetupMwIdleThrd(void) {
     struct ThreadParam param;
     param.entry = adxm_mwidle_thrd;
     param.stack = adxm_mwidle_stack;
-    param.stackSize = 8192;
+    param.stackSize = sizeof(adxm_mwidle_stack);
     param.initPriority = adxm_main_init_prio;
     param.gpReg = _gp;
     adxm_mwidle_thid = CreateThread(&param);
-    adxm_mwidle_thid; /* matching construct: retail re-reads the thread id after each use (dead load) */
+    ADXM_CHECK_THID(adxm_mwidle_thid);
     _StartThread(adxm_mwidle_thid, 0);
     ChangeThreadPriority(adxm_mwidle_thid, adxm_tprm.mwIdlePrio);
     adxm_SuspendThread(adxm_mwidle_thid);
-    adxm_mwidle_thid; /* matching construct: dead re-read, as above */
+    ADXM_CHECK_THID(adxm_mwidle_thid);
 }
 
 void adxm_create_usridle_thrd(void *stack, int stackSize) {
@@ -385,20 +382,20 @@ void adxm_create_usridle_thrd(void *stack, int stackSize) {
     param.entry = adxm_usridle_thrd;
     if (stack == 0) {
         param.stack = adxm_usridle_stack;
-        param.stackSize = 8192;
+        param.stackSize = sizeof(adxm_usridle_stack);
     } else {
         param.stack = stack;
         param.stackSize = stackSize;
-        ADXMSG_PrintErr(ADXM_UsrIdleThread_Stack_pointer, stack, stackSize);
+        ADXMSG_PrintErr("ADXM: UsrIdleThread Stack pointer = 0x%08x, size = %d\r\n", stack, stackSize);
     }
     param.initPriority = adxm_main_init_prio;
     param.gpReg = _gp;
     adxm_usridle_thid = CreateThread(&param);
-    adxm_usridle_thid; /* matching construct: retail re-reads the thread id after each use (dead load) */
+    ADXM_CHECK_THID(adxm_usridle_thid);
     _StartThread(adxm_usridle_thid, 0);
     ChangeThreadPriority(adxm_usridle_thid, adxm_tprm.usrIdlePrio);
     adxm_SuspendThread(adxm_usridle_thid);
-    adxm_mwidle_thid; /* matching construct: retail re-reads the other thread's id here (dead load) */
+    ADXM_CHECK_THID(adxm_mwidle_thid);
 }
 
 int adxm_IsSetupThrdEx(void) {
@@ -679,7 +676,6 @@ void ADXPS2_SetupThrd(Adxps2ThreadPrm *prm) {
     AdxmThreadPrm tprm;
     AdxmThreadPrm *tprmp;
     if (prm != 0) {
-        /* matching construct: permuter — the copy of the main priority is written first */
         tprm.mainPrio = prm->mainPrio;
         tprm.lockPrio = prm->lockPrio;
         tprm.safePrio = prm->safePrio;

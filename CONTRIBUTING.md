@@ -1,15 +1,18 @@
 # Contributing
 
-The decompilation is a work in progress and there's plenty left to do, so you're more than welcome
-to help! You don't need to know the whole project. Making one small function read well is a real
-contribution.
+Every function of the game is compiled from source here and matches the original. What's left is making
+that source as good as the original's, and writing the data that still comes from your own copy of the
+game. You're more than welcome to help, and you don't need to know the whole project: making one small
+function read well is a real contribution.
 
 There are a few ways to help:
 
-1. Decompile a function that has no C yet. `tools/m2c_batch.py` drafts a starting point
-   ([how that works](docs/engine/m2c-bulk.md)).
-2. Tidy up code that already matches. Renaming a mystery function or giving a struct real fields
-   helps everyone who reads it next. [PROGRESS.md](PROGRESS.md) shows what's left.
+1. Tidy up the code. Renaming a mystery function, giving a struct real fields or turning a free
+   function into the member it was helps everyone who reads it next. [PROGRESS.md](PROGRESS.md) shows
+   what's left.
+2. Write a piece of data: a table or constant that a source file only declares `extern`
+   ([what the data is](docs/engine/data-regions.md),
+   [how a file owns its data](docs/engine/emitted-functions.md#a-units-own-data)).
 3. Open an issue if you've found something wrong or worked out how part of the game behaves.
 
 ## Before you start
@@ -20,13 +23,14 @@ planning something big, open an issue first so two people don't end up on the sa
 
 ## Writing code
 
-The code has to match the original byte for byte. If you can't get a function into C yet, leave it
-out. Please don't wrap its instructions in `asm`.
+The code has to match the original byte for byte, and it has to keep matching when you change it. If a
+change makes a function differ, [understanding a resisting shape](docs/engine/understanding-shapes.md) lists
+the causes found so far. Please don't get around it by wrapping instructions in `asm`.
 
 The game is compiled the way it was originally built: one whole source file at a time, not one function
-at a time. A function goes into its file (`src/<module>/<file>.c`), in the order the functions sit in the
-game, and it only counts once the whole file still matches. A function compiles differently next to its
-neighbours, so check it inside its file.
+at a time. The functions stand in their file in the order they sit in the game, and a function only counts
+when the whole file matches. A function compiles differently next to its neighbours, so check it inside its
+file.
 
 Declare a symbol once, in a header, with its real type, and include that header where the symbol is
 defined and used ([rules](docs/engine/debt-ratchet.md#declarations)).
@@ -47,7 +51,7 @@ rows with `tools/whole_file_rows.py` (its help text gives the command).
 
 While you work, `python3 tools/check.py --changed-since main` checks only the files your change reaches: each
 source that differs from `main` and each one that includes a changed header, however indirectly, so a header
-edit no longer means checking the whole game. It is not one of the four checks below, and it names any changed
+edit does not mean checking the whole game. It is not one of the four checks below, and it names any changed
 `config/` table or checking tool it cannot follow; those need `make check`.
 
 For a side-by-side view, run `make objdiff` and open the folder in

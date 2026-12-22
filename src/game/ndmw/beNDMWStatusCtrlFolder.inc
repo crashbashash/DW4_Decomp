@@ -46,8 +46,8 @@ CallbackArray *beNDMWStatusCtrlFolder_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWStatusCtrlFolder_metaObject,
-        beNDMWWindowCtrl_Register,
-        beNDMWWindowCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWWindowCtrl::getClassMeta,
         beNDMWStatusCtrlFolder_GetMetaObjectFunction,
         "beNDMWStatusCtrlFolder",
         0x58, /* instance size */

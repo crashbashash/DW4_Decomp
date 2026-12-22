@@ -9,7 +9,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct igIntersectTraversal *igIntersectTraversal_Destroy(struct igIntersectTraversal *self, short deleteFlag);
 
 
 #ifdef __cplusplus

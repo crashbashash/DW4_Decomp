@@ -60,8 +60,7 @@ the normal runtime vs bootstrap switch. Cold construction runs the existing base
 reference-field constructor, stamps `532a50`, clears the two derived pointer cells
 and performs the initializer chain. Memory initialization sets ref-counting and
 release flags, zero memory size/type, reset method 3, alignment -1 and shallow-copy
-method 2. The [concrete factory module](field-factories.md) spans 24 bodies /
-2,368 bytes, all matching.
+method 2 ([field factories](field-factories.md)).
 
 Cold `igMemoryRefMetaField_Clone` uses default raw allocation (`2ff800`) for 80 bytes
 and invokes the complete copy chain when allocation is non-null. A null allocation
@@ -72,9 +71,7 @@ With the object system active, the clone first runs the memory-field registratio
 guard and delegates to `igObject_CloneViaMetadata`. That helper re-reads the current
 source vtable's metadata getter, selects the source object allocator, creates an
 instance and calls the existing contents-copy routine with source and flag. It
-returns the instance. This checkpoint preserves that delegation, not a complete
-recovery of the contents-copy/instance machinery below it. Flag enum meanings and
-a new allocation-failure policy are not inferred.
+returns the instance. The meanings of the flag's values are not known.
 
 ## Actual inherited `_data` specialization
 
@@ -98,25 +95,7 @@ The parent retains the original descriptor; the child owns the clone, which has 
 default buffer with matching bytes and shares the name token. This avoids
 mutating the shared parent's element information. Later generic layout finalization
 is responsible for updating field parent/index information where appropriate.
-The element-provider implementations and full inherited `igDataList` schema remain
-required recovery work.
 
-## Verification and remaining work
-
-```sh
-python3 testing/test_lua_engine_dependencies.py
-make check
-make link
-make typed-check
-```
-
-Element descriptor providers, type queries, interning, allocator/owner services,
-runtime CreateInstance and generic copy contents are outside this page.
-`testing/test_lua_engine_dependencies.py` checks reviewed callback
-extents and the original memory-clone/copy-chain instruction targets. Full
-child-list bootstrap and Work instance creation remain active work.
-
-The [list registration follow-up](list-registration.md) now composes these callbacks
-with the original three-field `igDataList` schema and all four list registrars under
-Work dependency dispatch. Scalar singleton publication and wider type/instance
-services remain explicit boundaries.
+`testing/test_lua_engine_dependencies.py` checks the callbacks' extents and the clone and copy chain's targets.
+[List registration](list-registration.md) shows these callbacks with the three-field `igDataList` schema and the four
+list registrars.

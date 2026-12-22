@@ -8,15 +8,15 @@ void beNDMWShopJunk_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWShopJunk_Register);
 }
 
-static igMetaObjectCallback g_beNDMWShopJunk_callbackList[] = { beNDMWItemBaseList_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWShopJunk_callbackList[] = { Gap::Bec::beNDMWItemBaseList::arkRegister, 0 };
 
 CallbackArray *beNDMWShopJunk_Register(void) {
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWShopJunk_metaObject,
-        beNDMWWindowCtrl_Register,
-        beNDMWWindowCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWWindowCtrl::getClassMeta,
         beNDMWShopJunk_GetMetaObjectFunction,
         "beNDMWShopJunk",
         0x60, /* instance size */

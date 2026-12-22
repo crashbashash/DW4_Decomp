@@ -669,10 +669,10 @@
 0x0023aa60	igBoundingSphereMaker_GetVTable	engine
 0x0023c460	igLuaState_GetMetaObject	engine
 0x0023c4b0	igLuaState_GetVTable	engine
-0x0023c620	thunk_igLuaState_GetMetaObject	engine
+0x0023c620	igLuaState_GetMetaObjectFunction	engine
 0x0023c710	igLuaGlue_GetMetaObject	engine
 0x0023c760	igLuaGlue_GetVTable	engine
-0x0023c820	thunk_igLuaGlue_GetMetaObject	engine
+0x0023c820	igLuaGlue_GetMetaObjectFunction	engine
 0x002b5da0	igVirtualCFuncMetaField_GetMetaObject	engine
 0x002b5df0	igVirtualCFuncMetaField_GetVTable	engine
 0x002b6100	igUnsignedShortMetaField_GetMetaObject	engine
@@ -1632,7 +1632,6 @@
 0x0045ab90	igViewerRenderer_GetVTable	engine
 0x0045b470	igViewerParameters_GetMetaObject	engine
 0x0045b4c0	igViewerParameters_GetVTable	engine
-0x0045b620	thunk_igViewerParameters_GetMetaObject	engine
 0x0045b920	igViewerGuiFactory_GetMetaObject	engine
 0x0045b970	igViewerGuiFactory_GetVTable	engine
 0x0045be70	igViewerDataPumpManager_GetMetaObject	engine
@@ -1655,7 +1654,6 @@
 0x0045d8d0	igNormalsRenderer_GetVTable	engine
 0x0045dc20	igLogoRenderer_GetMetaObject	engine
 0x0045dc70	igLogoRenderer_GetVTable	engine
-0x0045ddb0	thunk_igLogoRenderer_GetMetaObject	engine
 0x0045dee0	igBoundingBoxRenderer_GetMetaObject	engine
 0x0045df30	igBoundingBoxRenderer_GetVTable	engine
 0x0045e270	igActorManager_GetMetaObject	engine

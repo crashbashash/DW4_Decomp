@@ -22,7 +22,7 @@ weakening that rule (see docs/engine/emitted-functions.md):
   both with retail and the link places them. A translation unit has at most one.
 * a **data-only** row is a whole file the retail linker kept no function of, only data: it is
   keyed by the retail address of its first datum (one of its own ``data`` rows), names the
-  dropped functions in ``stripped`` and its ``source``, the file's path under `src/`, since no function
+  dropped functions in ``stripped`` (an empty list when the original file has none) and its ``source``, the file's path under `src/`, since no function
   definition can locate the file.
 """
 from dataclasses import dataclass
@@ -176,8 +176,9 @@ def load(path=None):
             if set(row) - {"whole_file", "data", "anon", "stripped", "externals", "source"}:
                 raise ValueError(f"data-only row {key} places no function: it takes no emitted, duplicates, "
                                  "exceptions or symbol")
-            if not stripped:
-                raise ValueError(f"data-only row {key} names the functions the retail linker dropped in stripped")
+            if "stripped" not in row:
+                raise ValueError(f"data-only row {key} names the functions the retail linker dropped in stripped, "
+                                 "an empty list when the original file has none")
             if (not isinstance(source, str) or Path(source).is_absolute() or ".." in Path(source).parts
                     or Path(source).suffix not in (".c", ".cpp")):
                 raise ValueError(f"data-only row {key} needs its .c or .cpp source, a path under src/")
@@ -266,6 +267,14 @@ def is_whole_file(name, symbols="config/SLUS-20836/symbols.txt", path=None):
     return bool(group and group.whole_file)
 
 
+def defined_name(name, symbols="config/SLUS-20836/symbols.txt", path=None):
+    """The unqualified name a source defines `name` by: the member's when its row's `symbol` is a mangled one."""
+    by_name, _ = names(str(symbols))
+    group = group_for(by_name[name][0], path) if name in by_name else None
+    member = _MANGLED_NAME.match(group.symbol) if group and group.symbol else None
+    return member.group(1) if member else name
+
+
 def is_shared_static(name, symbols="config/SLUS-20836/symbols.txt", path=None):
     """True when several sources may define `name`: retail has no such symbol, or a whole-file
     row owns it and places it in one of them."""
@@ -273,32 +282,16 @@ def is_shared_static(name, symbols="config/SLUS-20836/symbols.txt", path=None):
     return name not in by_name or is_whole_file(name, symbols, path)
 
 
-_SPECIAL_MANGLED = re.compile(r"__(ct|dt)__(\d+)")
+_MANGLED_NAME = re.compile(r"(__ct|__dt|[A-Za-z][A-Za-z0-9_]*?)__(?=Q\d|\d)")
 
 
-def special_member(symbol):
-    """`Class::Class` / `Class::~Class` for MWCC's mangled constructor or destructor name, else None:
-    the name tools/units.py gives such a definition, since it has no plain name of its own."""
-    m = _SPECIAL_MANGLED.match(symbol or "")
+def _member_scope(symbol):
+    """(name, (class or namespace, ...)) of MWCC's mangled name of a function in a scope, else None. A template
+    class is spelled without its arguments, as its members' one definition is found."""
+    m = _MANGLED_NAME.match(symbol or "")
     if not m:
         return None
-    cls = symbol[m.end():m.end() + int(m.group(2))]
-    if len(cls) != int(m.group(2)) or not re.fullmatch(r"[A-Za-z_]\w*", cls):
-        return None
-    return "%s::%s%s" % (cls, "~" if m.group(1) == "dt" else "", cls)
-
-
-_MEMBER_MANGLED = re.compile(r"([A-Za-z][A-Za-z0-9_]*?)__(?=Q\d|\d)")
-
-
-def member_name(symbol):
-    """`Class::method` for MWCC's mangled name of an ordinary member function, else None: the key
-    tools/units.py also files a member definition under, since every class defining a method of that
-    name shares its bare one."""
-    m = _MEMBER_MANGLED.match(symbol or "")
-    if not m:
-        return None
-    at, count, cls = m.end(), 1, None
+    at, count, scope = m.end(), 1, []
     if symbol[at] == "Q":
         count, at = int(symbol[at + 1]), at + 2
     for _ in range(count):
@@ -306,10 +299,38 @@ def member_name(symbol):
         if not length:
             return None
         at += length.end()
-        cls, at = symbol[at:at + int(length.group())], at + int(length.group())
-    if not cls or not re.fullmatch(r"[A-Za-z_]\w*", cls):
+        part = symbol[at:at + int(length.group())]
+        at += int(length.group())
+        if len(part) != int(length.group()) or not re.fullmatch(r"[A-Za-z_]\w*(?:<.*>)?", part):
+            return None
+        scope.append(part.partition("<")[0])
+    return m.group(1), tuple(scope)
+
+
+def special_member(symbol):
+    """`Class::Class` / `Class::~Class` for MWCC's mangled constructor or destructor name, else None:
+    the name tools/units.py gives such a definition, since it has no plain name of its own."""
+    found = _member_scope(symbol)
+    if not found or found[0] not in ("__ct", "__dt"):
         return None
-    return "%s::%s" % (cls, m.group(1))
+    return "%s::%s%s" % (found[1][-1], "~" if found[0] == "__dt" else "", found[1][-1])
+
+
+def member_name(symbol):
+    """`Class::method` for MWCC's mangled name of an ordinary member function, else None: the key
+    tools/units.py also files a member definition under, since every class defining a method of that
+    name shares its bare one."""
+    found = _member_scope(symbol)
+    if not found or found[0] in ("__ct", "__dt"):
+        return None
+    return "%s::%s" % (found[1][-1], found[0])
+
+
+def _namespace_function(symbol):
+    """The bare name of a function of `Gap` or `Gap::<library>`, else None: its mangled name does not tell a library
+    from a class of `Gap`, so its caller asks for the member first."""
+    found = _member_scope(symbol)
+    return found[0] if found and found[1][0] == "Gap" and len(found[1]) <= 2 else None
 
 
 def data_only_units(path=None):
@@ -334,9 +355,12 @@ def augment_sources(index, symbols="config/SLUS-20836/symbols.txt", path=None, o
             # defining its members
             places = ({index[special]} if special in index else set()) if special is not None else (
                 {index[symbol] for symbol, _ in group.emitted if symbol in index} if group.whole_file else set())
-            if not places and member_name(group.symbol) in index:
-                # an ordinary member owner of a file of members alone, under its `Class::method` key
-                places = {index[member_name(group.symbol)]}
+            if not places:
+                # an ordinary member owner of a file of members alone, under its `Class::method` key, or a
+                # function of a namespace, under its own name
+                key = next((key for key in (member_name(group.symbol), _namespace_function(group.symbol))
+                            if key in index), None)
+                places = {index[key]} if key else set()
             if len(places) != 1:
                 continue
             index[owner] = places.pop()

@@ -3,8 +3,5 @@
 
 struct beNDMWItemBaseList;
 
-extern "C" {
-beNDMWItemBaseList *beNDMWItemBaseList_Create(int allocator);
-}
 
 #endif

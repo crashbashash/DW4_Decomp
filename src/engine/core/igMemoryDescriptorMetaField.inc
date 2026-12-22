@@ -1,92 +1,62 @@
-igMetaObject *g_igMemoryDescriptorMetaField_metaObject;
-void *g_igMemoryDescriptorMetaField_descriptor;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igMemoryDescriptorMetaField_GetMetaObject(void)
+igMetaObject *igMemoryDescriptorMetaField::_Meta;
+igMemoryDescriptorMetaField *igMemoryDescriptorMetaField::_MetaField;
+
+igMetaObject *igMemoryDescriptorMetaField::getClassTypeSafe()
 {
-    igMetaObject *g = g_igMemoryDescriptorMetaField_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igMemoryDescriptorMetaField_EnsureRegistered();
-    return g_igMemoryDescriptorMetaField_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igMemoryDescriptorMetaField_GetVTable(void) {
-    igMemoryDescriptorMetaField field;
-    int result;
-    igObject *fieldList;
-    char *fieldName;
-    int *name;
-    int *header;
-    int refs;
-
-    igMetaField_Init((igMetaField *)&field);
-    field._vtable = (int)&g_igCompoundMetaField_vtable[0];
-    fieldList = (igObject *)&field._fieldList;
-    *(int *)fieldList = 0;
-    field._vtable = (int)&g_igMemoryDescriptorMetaField_vtable[0];
-    result = *(int *)((char *)&field + g_objectSystem->vtableProbeOffset);
-    field._vtable = (int)&g_igCompoundMetaField_vtable[0];
-    if (fieldList != 0) {
-        fieldList = *(igObject **)fieldList;
-        igObject::release(fieldList);
-    }
-    fieldName = (char *)&field._fieldName;
-    field._vtable = (int)&g_igMetaField_vtable[0];
-    if (fieldName != 0) {
-        name = *(int **)fieldName;
-        if (name != 0) {
-            header = name - 2;
-            refs = name[-1] - 1;
-            name[-1] = refs;
-            if (refs == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)(*header), (StringTokenHeader *)header);
-            }
-        }
-    }
-    return result;
-}
-
-void igMemoryDescriptorMetaField_EnsureRegistered(void)
+void *igMemoryDescriptorMetaField::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igMemoryDescriptorMetaField_Register);
+    igMemoryDescriptorMetaField temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_igMemoryDescriptorMetaField_callbackList[] = { igMemoryDescriptorMetaField_CreateDefaultDescriptor, 0 };
+void igMemoryDescriptorMetaField::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *igMemoryDescriptorMetaField_Register(void) {
+CallbackArray *igMemoryDescriptorMetaField::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { arkRegisterMetaValidate, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igMemoryDescriptorMetaField_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igCompoundMetaField::arkRegisterInternal,
-        (igMetaObjectGetFunction)igCompoundMetaField_GetPublishedMetaObject,
-        igMemoryDescriptorMetaField_GetMetaObjectFunction,
+        Gap::Core::igCompoundMetaField::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igMemoryDescriptorMetaField",
-        0x38,
-        igMemoryDescriptorMetaField_GetVTable,
+        sizeof(igMemoryDescriptorMetaField),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
         0,
-        g_igMemoryDescriptorMetaField_callbackList
+        regFunctions
     );
 }
 
-void igMemoryDescriptorMetaField_GetMetaObjectFunction(void) {
-    igMemoryDescriptorMetaField_GetMetaObject();
-}
+void igMemoryDescriptorMetaField::arkRegisterMetaValidate()
+{
+    igMemoryDescriptorMetaField *metaField;
 
-void igMemoryDescriptorMetaField_CreateDefaultDescriptor(void) {
-    void *descriptor;
-
-    if (g_igMemoryDescriptorMetaField_descriptor == 0) {
-        g_igMemoryDescriptorMetaField_descriptor = (void *)(((void *)igMetaObject_CreateInstance((igMetaObject *)g_igMemoryDescriptorMetaField_metaObject, Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData))));
-        descriptor = (void *)(g_igMemoryDescriptorMetaField_descriptor);
-        if (descriptor != 0) {
-            Gap::Core::igMetaField::getMetaFieldTypes()->append((Gap::Core::igObject *)descriptor);
+    if (_MetaField == 0) {
+        _MetaField = (igMemoryDescriptorMetaField *)igMetaObject_CreateInstance(_Meta, Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        metaField = _MetaField;
+        if (metaField != 0) {
+            getMetaFieldTypes()->append(metaField);
             {
-                void *held = (void *)g_igMemoryDescriptorMetaField_descriptor;
-                ((igObject *)held)->release();
+                ::igObject *held = (::igObject *)_MetaField;
+                held->release();
             }
-            ((igMetaField *)g_igMemoryDescriptorMetaField_descriptor)->_internalIndex = (short) (Gap::Core::igMetaField::getMetaFieldTypes()->_count - 1);
-            ((Gap::Core::igMetaField *)g_igMemoryDescriptorMetaField_descriptor)->validate();
+            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
+            _MetaField->validate();
         }
     }
 }
@@ -95,48 +65,30 @@ void igMemoryDescriptorMetaField_CreateDefaultDescriptor(void) {
  * metafields return `_num * element size` from this slot (truncated to the reflected 16-bit
  * `_size`); a memory descriptor stores a single 32-bit reference, so it returns 4. The receiver is
  * not touched, hence no parameters. */
-int igMemoryDescriptorMetaField_GetSize(void) {
-    return 4;
+unsigned short igMemoryDescriptorMetaField::computeSize()
+{
+    return sizeof(unsigned int);
 }
 
-void igMemoryDescriptorMetaField_InitDefaults(void *self) {
-    igMemoryDescriptorMetaField_AddSubFields(((igCompoundMetaField *)self)->_fieldList);
+void igMemoryDescriptorMetaField::initDefaults()
+{
+    arkRegisterCompoundFields(_fieldList);
 }
 
-void igMemoryDescriptorMetaField_AddSubFields(int fieldList) {
-    void *fieldName;
-    int *header;
-    int refs;
-    int pool;
-    void *field;
-    void *name;
-
-    field = (void *)(((void *)igUnsignedIntMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData))));
-    if ("_sizeAndStatus" == 0) {
-        name = (void *)(0);
-    } else {
-        if (g_stringPool == 0) {
-            pool = ((int)StringPool_Allocate(0x10));
-            if (pool != 0) {
-                pool = ((int)StringPool_Construct((StringPool *)pool));
-            }
-            g_stringPool = (StringPool *)pool;
+void igMemoryDescriptorMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldList)
+{
+    {
+        igMetaField *field = igUnsignedIntMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        {
+            igStringRef name("_sizeAndStatus");
+            field->setFieldName((void **)&name.p);
         }
-        name = (void *)(((void *)StringPool_Intern((StringPool *)g_stringPool, (const char *)"_sizeAndStatus")));
+        field->_offset = 0;
+        field->validate();
+        ((igObjectList *)fieldList)->append(field);
+        field->release();
     }
-    fieldName = (void *)(name);
-    ((Gap::Core::igMetaField *)field)->setFieldName(&fieldName);
-    if (fieldName != 0) {
-        header = (int *)((char *)fieldName - 8);
-        refs = *(int *)((char *)(fieldName) - 4) - 1;
-        *(int *)((char *)(fieldName) - 4) = refs;
-        if (refs == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)(*header), (StringTokenHeader *)header);
-        }
-    }
-    ((igMetaField *)field)->_offset = 0;
-    ((Gap::Core::igMetaField *)field)->validate();
-    ((Gap::Core::igObjectList *)fieldList)->append((Gap::Core::igObject *)field);
-    ((igObject *)field)->release();
+}
+}
 }
 

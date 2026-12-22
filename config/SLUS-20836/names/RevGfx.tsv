@@ -83,3 +83,5 @@
 0x001810c0	igPsx2LongList_GetElementSize	engine	high	igTDataList<long long>::getElementSize, slot 21 of igPsx2LongList's vtable: returns 8
 0x002daab0	igDriverDatabase_ApplyInternalSettings	engine	high	the kit's igDriverDatabase::applyInternalSettings(destination, defaultSectionHandle, replaceDuplicates): applySettings' signature, called after it by loadDefaultDriverDatabase; applies nothing and returns true
 0x0015db90	igComponentEditInfo_Construct	engine	high	the constructor of the kit struct igComponentEditInfo (igGfx/igVertexArray.h): seven words cleared, declared where a caller opens a vertex component for editing
+0x00304e60	igQueue_ServiceThread	engine	high	igQueue::addServiceFunction gives it to every thread it starts: removes items from the queue and hands them to the service function until that fails
+0x00330830	igPsx2Thread_GetStackSizeDivisibility	engine	high	slot 43 of igThread, the kit's getRequiredStackSizeDivisibility (igCore/igThread.h), after getRequiredStackAlignment: returns 16

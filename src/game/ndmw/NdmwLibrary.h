@@ -5,9 +5,6 @@
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/support/ClassRegistration.h"
 #include "dw4/game/ndmw/beLoadIntf2ComMdlData.h"
-#include "dw4/game/ndmw/beNDMWAfsSetup.h"
-#include "dw4/game/ndmw/beNDMWAfsSetupInfo.h"
-#include "dw4/game/ndmw/beNDMWAfsStageLoad.h"
 #include "dw4/game/ndmw/beNDMWDegiData.h"
 #include "dw4/game/ndmw/beNDMWGameRam.h"
 #include "dw4/game/ndmw/beNDMWGameRamInfo.h"
@@ -44,9 +41,6 @@
 #include "dw4/game/ndmw/beNDMWLogo.h"
 #include "dw4/game/ndmw/beNDMWLogoCtrlData.h"
 #include "dw4/game/ndmw/beNDMWLogoInfo.h"
-#include "dw4/game/ndmw/beNDMWMcSlotGC.h"
-#include "dw4/game/ndmw/beNDMWMcSlotPS2.h"
-#include "dw4/game/ndmw/beNDMWMcSlotXbox.h"
 #include "dw4/game/ndmw/beNDMWMcUtilCtrl.h"
 #include "dw4/game/ndmw/beNDMWMdlEBullet.h"
 #include "dw4/game/ndmw/beNDMWMdlEffect.h"
@@ -144,7 +138,6 @@
 #include "dw4/game/ndmw/beNDMWWindowList.h"
 #include "dw4/game/ndmw/beNDMWWindowSelect.h"
 #include "dw4/game/ndmw/beNDMWWindowTitle.h"
-#include "dw4/game/ndmw/libNdmwRuntimePlugin.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/game/beBaseInfo.h"
 #include "dw4/game/beBaseInfoData.h"
@@ -159,7 +152,6 @@
 #include "dw4/game/beModelCtrl.h"
 #include "dw4/game/beModelCtrlInfoWork.h"
 #include "dw4/game/bePadManager.h"
-#include "dw4/game/beSaveDataDeliver.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/core/igBoolList.h"
 #include "dw4/core/igDataLists.h"
@@ -196,42 +188,6 @@
 static inline int isValid(igMetaObject *m) { return (m->_validity & 4) != 0; }
 
 extern "C" void NdmwLibrary_MarkRegistered(void);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWStageCtl_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWTitle2_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWLoadIntf2_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWGameRam_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWStatus_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlPlayer_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlPBullet_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlEBullet_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlObject_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlEffect_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlMapCursor_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlMapBase_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlEffect_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlItem_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlObject_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlEBullet_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlEnemy_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlPBullet_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlPlayer2_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlPlayer_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWStatus_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWGameRam_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWSaveIntf_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWSaveCtrl_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWLoadIntf2_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWLoadCtrl2_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWTitle2_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWLogo_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWPanelWaza_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWStageCtl_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWAfsSetup_Construct(igSmartPointer<igObject> *self);
-extern "C" void libNdmwRuntimePlugin_EnsureRegistered(void);
-extern "C" int libNdmwRuntimePlugin_GetVTable(void);
-extern "C" CallbackArray *libNdmwRuntimePlugin_Register(void);
-extern "C" void libNdmwRuntimePlugin_GetMetaObjectFunction(void);
-extern "C" void libNdmwRuntimePlugin_InitFields(void);
 /* igInsightPlugin, constructed out of line; its vtable pointer is where igObject keeps _vtable. */
 struct InsightPluginView { virtual void firstSlot(); unsigned int refCount; InsightPluginView(); };
 /* The object references of libNdmwRuntimePlugin, one class per referenced type. */
@@ -281,27 +237,9 @@ struct NdmwRuntimePluginView : InsightPluginView {
     MdlMapCursorField        mdlMapCursor;       /* +88  _mdlMapCursor */
     virtual void firstSlot();
 };
-extern "C" igMetaObject *beNDMWWindowList_GetOrCreateMetaObject(void);
-extern "C" int beNDMWWindowList_GetVTable(void);
-extern "C" void beNDMWWindowList_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWWindowList_Register(void);
-extern "C" void beNDMWWindowList_GetMetaObjectFunction(void);
 /* kept local: no include/dw4 home; the definition still returns a placeholder view. */
-extern "C" igMetaObject *beNDMWWindow_GetOrCreateMetaObject(void);
-extern "C" void *beNDMWWindow_GetMetaObject(void);
-extern "C" void beNDMWWindow_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWWindow_Register(void);
-extern "C" void beNDMWWindow_GetMetaObjectFunction(void);
 /* kept local: no include/dw4 home declares it. */
-extern "C" void beNDMWWindow_InitFields(void);
 /* kept local: no include/dw4 home declares it. */
-extern "C" igMetaObject *beNDMWTitle2_GetOrCreateMetaObject(void);
-extern "C" void *beNDMWTitle2_GetMetaObject(void);
-extern "C" int beNDMWTitle2_GetVTable(void);
-extern "C" void beNDMWTitle2_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWTitle2_Register(void);
-extern "C" void beNDMWTitle2_GetMetaObjectFunction(void);
-extern "C" void beNDMWTitle2_InitFields(void);
 extern "C" void *beNDMWShopTitle03_GetMetaObject(void);
 extern "C" int beNDMWShopTitle03_GetVTable(void);
 extern "C" igSmartPointer<igObject> *beNDMWWindow_igSmartPointer_beNDMWWindow_Destruct(igSmartPointer<igObject> *self,int delete_storage);
@@ -310,7 +248,6 @@ extern "C" beNDMWWindowTitle *beNDMWWindowTitle_Destroy(beNDMWWindowTitle *self,
 extern "C" void beNDMWShopTitle03_EnsureRegistered(void);
 extern "C" CallbackArray *beNDMWShopTitle03_Register(void);
 extern "C" void beNDMWShopTitle03_GetMetaObjectFunction(void);
-extern "C" igMetaObject *beNDMWWindowTitle_GetPublishedMetaObject(void);
 extern "C" void *beNDMWShopTitle01_GetMetaObject(void);
 extern "C" int beNDMWShopTitle01_GetVTable(void);
 extern "C" void beNDMWShopTitle01_EnsureRegistered(void);
@@ -344,16 +281,11 @@ extern "C" int beNDMWStatusTitle00_GetVTable(void);
 extern "C" void beNDMWStatusTitle00_EnsureRegistered(void);
 extern "C" CallbackArray *beNDMWStatusTitle00_Register(void);
 extern "C" void beNDMWStatusTitle00_GetMetaObjectFunction(void);
-extern "C" void beNDMWWindowTitle_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWWindowTitle_Register(void);
-extern "C" void beNDMWWindowTitle_GetMetaObjectFunction(void);
-extern "C" igMetaObject *beNDMWWindow_GetPublishedMetaObject(void);
 extern "C" void *beNDMWShopSelectB0_GetMetaObject(void);
 extern "C" int beNDMWShopSelectB0_GetVTable(void);
 extern "C" void beNDMWShopSelectB0_EnsureRegistered(void);
 extern "C" CallbackArray *beNDMWShopSelectB0_Register(void);
 extern "C" void beNDMWShopSelectB0_GetMetaObjectFunction(void);
-extern "C" igMetaObject *beNDMWWindowSelect_GetPublishedMetaObject(void);
 extern "C" void *beNDMWShopSelectA0_GetMetaObject(void);
 extern "C" int beNDMWShopSelectA0_GetVTable(void);
 extern "C" void beNDMWShopSelectA0_EnsureRegistered(void);
@@ -413,10 +345,6 @@ extern "C" int beNDMWStatusSelect00_GetVTable(void);
 extern "C" void beNDMWStatusSelect00_EnsureRegistered(void);
 extern "C" CallbackArray *beNDMWStatusSelect00_Register(void);
 extern "C" void beNDMWStatusSelect00_GetMetaObjectFunction(void);
-extern "C" void beNDMWWindowSelect_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWWindowSelect_Register(void);
-extern "C" void beNDMWWindowSelect_GetMetaObjectFunction(void);
-extern "C" void beNDMWWindowSelect_InitFields(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWItemBaseList_Destruct(igSmartPointer<igObject> *self,int delete_storage);
 extern "C" void *beNDMWShopJunk_GetMetaObject(void);
 extern "C" int beNDMWShopJunk_GetVTable(void);
@@ -431,7 +359,6 @@ extern "C" beNDMWListCtrl *beNDMWListCtrl_Destroy(beNDMWListCtrl *self, short fl
 extern "C" void beNDMWShopDevice_EnsureRegistered(void);
 extern "C" CallbackArray *beNDMWShopDevice_Register(void);
 extern "C" void beNDMWShopDevice_GetMetaObjectFunction(void);
-extern "C" igMetaObject *beNDMWListCtrl_GetPublishedMetaObject(void);
 extern "C" void beNDMWShopDevice_InitFields(void);
 extern "C" void *beNDMWShopCtrlXdataChip_GetMetaObject(void);
 extern "C" int beNDMWShopCtrlXdataChip_GetVTable(void);
@@ -599,30 +526,6 @@ extern "C" void beNDMWStatusCtrl00_EnsureRegistered(void);
 extern "C" CallbackArray *beNDMWStatusCtrl00_Register(void);
 extern "C" void beNDMWStatusCtrl00_GetMetaObjectFunction(void);
 extern "C" void beNDMWStatusCtrl00_InitFields(void);
-extern "C" void *beNDMWListCtrl_GetMetaObject(void);
-extern "C" void beNDMWListCtrl_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWListCtrl_Register(void);
-extern "C" void beNDMWListCtrl_GetMetaObjectFunction(void);
-extern "C" void beNDMWListCtrl_InitFields(void);
-extern "C" igMetaObject *beNDMWWindowCtrl_GetOrCreateMetaObject(void);
-extern "C" void *beNDMWWindowCtrl_GetMetaObject(void);
-extern "C" void beNDMWWindowCtrl_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWWindowCtrl_Register(void);
-extern "C" void beNDMWWindowCtrl_GetMetaObjectFunction(void);
-extern "C" void beNDMWWindowCtrl_InitFields(void);
-extern "C" igMetaObject *beNDMWStatus_GetOrCreateMetaObject(void);
-extern "C" void *beNDMWStatus_GetMetaObject(void);
-extern "C" int beNDMWStatus_GetVTable(void);
-extern "C" void beNDMWStatus_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWStatus_Register(void);
-extern "C" void beNDMWStatus_GetMetaObjectFunction(void);
-extern "C" void beNDMWStatus_InitFields(void);
-extern "C" igMetaObject *beNDMWStageCtl_GetOrCreateMetaObject(void);
-extern "C" int beNDMWStageCtl_GetVTable(void);
-extern "C" void beNDMWStageCtl_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWStageCtl_Register(void);
-extern "C" void beNDMWStageCtl_GetMetaObjectFunction(void);
-extern "C" void beNDMWStageCtl_InitFields(void);
 extern "C" igMetaObject *beNDMWSaveIntf_GetOrCreateMetaObject(void);
 extern "C" void *beNDMWSaveIntf_GetMetaObject(void);
 extern "C" int beNDMWSaveIntf_GetVTable(void);
@@ -630,13 +533,6 @@ extern "C" void beNDMWSaveIntf_EnsureRegistered(void);
 extern "C" CallbackArray *beNDMWSaveIntf_Register(void);
 extern "C" void beNDMWSaveIntf_GetMetaObjectFunction(void);
 extern "C" void beNDMWSaveIntf_InitFields(void);
-extern "C" igMetaObject *beNDMWSaveCtrl_GetOrCreateMetaObject(void);
-extern "C" void *beNDMWSaveCtrl_ResolveMetaObject(void);
-extern "C" int beNDMWSaveCtrl_GetVTable(void);
-extern "C" void beNDMWSaveCtrl_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWSaveCtrl_Register(void);
-extern "C" void beNDMWSaveCtrl_GetMetaObject(void);
-extern "C" void beNDMWSaveCtrl_InitFields(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWPanelObjectItem_Destruct(igSmartPointer<igObject> *self,int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWPanelObjectStat_Destruct(igSmartPointer<igObject> *self,int delete_storage);
 extern "C" igMetaObject *beNDMWPanelObjectStat_GetOrCreateMetaObject(void);
@@ -662,13 +558,6 @@ extern "C" void beNDMWPanelObject_EnsureRegistered(void);
 extern "C" CallbackArray *beNDMWPanelObject_Register(void);
 extern "C" void beNDMWPanelObject_GetMetaObject(void);
 extern "C" void beNDMWPanelObject_InitFields(void);
-extern "C" igMetaObject *beNDMWPanelWaza_GetOrCreateMetaObject(void);
-extern "C" void *beNDMWPanelWaza_ResolveMetaObject(void);
-extern "C" int beNDMWPanelWaza_GetVTable(void);
-extern "C" void beNDMWPanelWaza_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWPanelWaza_Register(void);
-extern "C" void beNDMWPanelWaza_GetMetaObject(void);
-extern "C" void beNDMWPanelWaza_InitFields(void);
 extern "C" igMetaObject *beNDMWMdlPlayer2_GetOrCreateMetaObject(void);
 extern "C" void *beNDMWMdlPlayer2_ResolveMetaObject(void);
 extern "C" int beNDMWMdlPlayer2_GetVTable(void);
@@ -768,13 +657,6 @@ extern "C" int beNDMWMdlEBullet_GetVTable(void);
 extern "C" void beNDMWMdlEBullet_EnsureRegistered(void);
 extern "C" CallbackArray *beNDMWMdlEBullet_Register(void);
 extern "C" void beNDMWMdlEBullet_GetMetaObject(void);
-extern "C" igMetaObject *beNDMWLogo_GetOrCreateMetaObject(void);
-extern "C" void *beNDMWLogo_GetReadyMetaObject(void);
-extern "C" int beNDMWLogo_GetVTable(void);
-extern "C" void beNDMWLogo_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWLogo_Register(void);
-extern "C" void beNDMWLogo_GetMetaObject(void);
-extern "C" void beNDMWLogo_InitFields(void);
 extern "C" igMetaObject *beNDMWLoadIntf2_GetOrCreateMetaObject(void);
 extern "C" void *beNDMWLoadIntf2_ResolveMetaObject(void);
 extern "C" int beNDMWLoadIntf2_GetVTable(void);
@@ -784,104 +666,12 @@ extern "C" void beNDMWLoadIntf2_GetMetaObject(void);
 extern "C" void beNDMWLoadIntf2_InitFields(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWDegiDataList_Destruct(igSmartPointer<igObject> *self,int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWLoadSavePlWorkList_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igMetaObject *beNDMWMcSlotList_GetOrCreateMetaObject(void);
-extern "C" void *beNDMWMcSlotList_GetReadyMetaObject(void);
-extern "C" int beNDMWMcSlotList_GetVTable(void);
-extern "C" void beNDMWMcSlotList_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWMcSlotList_Register(void);
-extern "C" void beNDMWMcSlotList_GetMetaObject(void);
-extern "C" int beNDMWMcSlotXbox_GetVTable(void);
-extern "C" void beNDMWMcSlotXbox_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWMcSlotXbox_Register(void);
-extern "C" void beNDMWMcSlotXbox_GetMetaObject(void);
-extern "C" igMetaObject *beNDMWMcSlot_GetPublishedMetaObject(void);
-extern "C" void beNDMWMcSlotXbox_InitFields(void);
-extern "C" int beNDMWMcSlotGC_GetVTable(void);
-extern "C" void beNDMWMcSlotGC_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWMcSlotGC_Register(void);
-extern "C" void beNDMWMcSlotGC_GetMetaObject(void);
-extern "C" void beNDMWMcSlotGC_InitFields(void);
-extern "C" int beNDMWMcSlotPS2_GetVTable(void);
-extern "C" void beNDMWMcSlotPS2_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWMcSlotPS2_Register(void);
-extern "C" void beNDMWMcSlotPS2_GetMetaObject(void);
-extern "C" void *beNDMWMcSlot_GetReadyMetaObject(void);
-extern "C" void beNDMWMcSlot_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWMcSlot_Register(void);
-extern "C" void beNDMWMcSlot_GetMetaObject(void);
-extern "C" void beNDMWMcSlot_InitFields(void);
 extern "C" igMetaObject *beNDMWLoadCtrl2_GetOrCreateMetaObject(void);
 extern "C" int beNDMWLoadCtrl2_GetVTable(void);
 extern "C" void beNDMWLoadCtrl2_EnsureRegistered(void);
 extern "C" CallbackArray *beNDMWLoadCtrl2_Register(void);
 extern "C" void beNDMWLoadCtrl2_GetMetaObject(void);
 extern "C" void beNDMWLoadCtrl2_InitFields(void);
-extern "C" int beNDMWItemWaza_GetVTable(void);
-extern "C" void beNDMWItemWaza_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWItemWaza_Register(void);
-extern "C" void beNDMWItemWaza_GetMetaObject(void);
-extern "C" igMetaObject *beNDMWItemBase_GetPublishedMetaObject(void);
-extern "C" void beNDMWItemWaza_InitFields(void);
-extern "C" int beNDMWItemImportant_GetVTable(void);
-extern "C" void beNDMWItemImportant_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWItemImportant_Register(void);
-extern "C" void beNDMWItemImportant_GetMetaObject(void);
-extern "C" int beNDMWItemInstant_GetVTable(void);
-extern "C" void beNDMWItemInstant_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWItemInstant_Register(void);
-extern "C" void beNDMWItemInstant_GetMetaObject(void);
-extern "C" void beNDMWItemInstant_InitFields(void);
-extern "C" igMetaObject *beNDMWItemDisk_GetOrCreateMetaObject(void);
-extern "C" void *beNDMWItemDisk_GetReadyMetaObject(void);
-extern "C" int beNDMWItemDisk_GetVTable(void);
-extern "C" void beNDMWItemDisk_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWItemDisk_Register(void);
-extern "C" void beNDMWItemDisk_GetMetaObject(void);
-extern "C" void beNDMWItemDisk_InitFields(void);
-extern "C" void *beNDMWItemAbilityChip_GetReadyMetaObject(void);
-extern "C" int beNDMWItemAbilityChip_GetVTable(void);
-extern "C" void beNDMWItemAbilityChip_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWItemAbilityChip_Register(void);
-extern "C" void beNDMWItemAbilityChip_GetMetaObject(void);
-extern "C" void *beNDMWItemYellowArmor_GetReadyMetaObject(void);
-extern "C" int beNDMWItemYellowArmor_GetVTable(void);
-extern "C" void beNDMWItemYellowArmor_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWItemYellowArmor_Register(void);
-extern "C" void beNDMWItemYellowArmor_GetMetaObject(void);
-extern "C" igMetaObject *beNDMWItemRevisionBase_GetPublishedMetaObject(void);
-extern "C" void *beNDMWItemBlueArmor_GetReadyMetaObject(void);
-extern "C" int beNDMWItemBlueArmor_GetVTable(void);
-extern "C" void beNDMWItemBlueArmor_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWItemBlueArmor_Register(void);
-extern "C" void beNDMWItemBlueArmor_GetMetaObject(void);
-extern "C" igMetaObject *beNDMWItemRevisionPocketBase_GetPublishedMetaObject(void);
-extern "C" void *beNDMWItemWeapon_GetReadyMetaObject(void);
-extern "C" int beNDMWItemWeapon_GetVTable(void);
-extern "C" void beNDMWItemWeapon_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWItemWeapon_Register(void);
-extern "C" void beNDMWItemWeapon_GetMetaObject(void);
-extern "C" void *beNDMWItemRevisionPocketBase_GetReadyMetaObject(void);
-extern "C" void beNDMWItemRevisionPocketBase_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWItemRevisionPocketBase_Register(void);
-extern "C" void beNDMWItemRevisionPocketBase_GetMetaObject(void);
-extern "C" void beNDMWItemRevisionPocketBase_InitFields(void);
-extern "C" void *beNDMWItemRevisionBase_GetReadyMetaObject(void);
-extern "C" void beNDMWItemRevisionBase_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWItemRevisionBase_Register(void);
-extern "C" void beNDMWItemRevisionBase_GetMetaObject(void);
-extern "C" void beNDMWItemRevisionBase_InitFields(void);
-extern "C" igMetaObject *beNDMWItemBaseList_GetOrCreateMetaObject(void);
-extern "C" void *beNDMWItemBaseList_GetReadyMetaObject(void);
-extern "C" int beNDMWItemBaseList_GetVTable(void);
-extern "C" void beNDMWItemBaseList_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWItemBaseList_Register(void);
-extern "C" void beNDMWItemBaseList_GetMetaObject(void);
-extern "C" igMetaObject *beNDMWItemBase_GetOrCreateMetaObject(void);
-extern "C" void *beNDMWItemBase_ResolveMetaObject(void);
-extern "C" void beNDMWItemBase_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWItemBase_Register(void);
-extern "C" void beNDMWItemBase_GetMetaObject(void);
-extern "C" void beNDMWItemBase_InitFields(void);
 extern "C" igMetaObject *beNDMWGameRam_GetOrCreateMetaObject(void);
 extern "C" int beNDMWGameRam_GetVTable(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beDataObjListList_Destruct(igSmartPointer<igObject> *self,int delete_storage);
@@ -890,55 +680,12 @@ extern "C" CallbackArray *beNDMWGameRam_Register(void);
 extern "C" void beNDMWGameRam_GetMetaObject(void);
 extern "C" void beNDMWGameRam_InitFields(void);
 extern "C" int igSmartPointer_igAdxAfsFileList_Destruct(void *, int);
-extern "C" int beNDMWAfsStageLoad_GetVTable(void);
-extern "C" void beNDMWAfsStageLoad_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWAfsStageLoad_Register(void);
-extern "C" void beNDMWAfsStageLoad_GetMetaObject(void);
-extern "C" void beNDMWAfsStageLoad_InitFields(void);
-extern "C" igMetaObject *beNDMWAfsSetup_GetOrCreateMetaObject(void);
-extern "C" void *beNDMWAfsSetup_ResolveMetaObject(void);
-extern "C" int beNDMWAfsSetup_GetVTable(void);
-extern "C" void beNDMWAfsSetup_EnsureRegistered(void);
-extern "C" CallbackArray *beNDMWAfsSetup_Register(void);
-extern "C" void beNDMWAfsSetup_GetMetaObject(void);
-extern "C" void beNDMWAfsSetup_InitFields(void);
-extern "C" igMetaObject *beNDMWItemBaseList_GetMeta(void);
-extern "C" igMetaObject *beNDMWItemBaseList_GetElementMeta(void);
-extern "C" int beNDMWItemBase_Use(void);
-extern "C" int beNDMWItemBase_Pack(void);
-extern "C" void beNDMWItemBase_Unpack(void);
-extern "C" igMetaObject *beNDMWMcSlotPS2_GetMeta(void);
-extern "C" igMetaObject *beNDMWMcSlotGC_GetMeta(void);
-extern "C" igMetaObject *beNDMWMcSlotXbox_GetMeta(void);
-extern "C" igMetaObject *beNDMWMcSlotList_GetMeta(void);
-extern "C" igMetaObject *beNDMWMcSlotList_GetElementMeta(void);
 extern "C" igMetaObject *beNDMWMdlEnemyInfoWork_GetMeta(void);
 extern "C" igMetaObject *beNDMWMdlItemInfoWork_GetMeta(void);
 extern "C" igMetaObject *beNDMWMdlPlayerInfoWork_GetMeta(void);
 extern "C" igMetaObject *beNDMWMdlPlayer2InfoWork_GetMeta(void);
 extern "C" igMetaObject *beNDMWPanelObject_GetMeta(void);
 extern "C" int *beNDMWPanelWazaInfoWork_igStringRef_ConstructFromText(int *ref, int text);
-extern "C" igMetaObject *beNDMWWindowCtrl_GetMeta(void);
-extern "C" igMetaObject *beNDMWWindow_GetMeta(void);
-extern "C" igMetaObject *beNDMWWindowList_GetMeta(void);
-extern "C" igMetaObject *beNDMWWindowList_GetElementMeta(void);
-extern "C" igMetaObject *libNdmwRuntimePlugin_GetMetaObject(void);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWAfsSetup_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWPanelWaza_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWLogo_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWLoadCtrl2_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWSaveCtrl_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWSaveIntf_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlPlayer2_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlEnemy_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlItem_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlMapBase_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMdlMapCursor_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igMetaObject *g_beNDMWWindowList_metaObject;
-extern "C" igMetaObject *beNDMWWindowList_GetMetaObject(void);
-extern "C" int g_beNDMWWindowList_vtable[4];
-extern "C" igMetaObject *g_beNDMWWindow_metaObject;
-extern "C" int g_beNDMWTitle2_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWMcUtilCtrl_Destruct(igSmartPointer<igObject> *self,int delete_storage);
 extern "C" int g_beNDMWShopTitle03_vtable[4];
 extern "C" int g_beNDMWWindow_vtable[4];
@@ -954,7 +701,6 @@ extern "C" igMetaObject *beNDMWStatusTitle01_GetMetaObject(void);
 extern "C" int g_beNDMWStatusTitle01_vtable[4];
 extern "C" igMetaObject *beNDMWStatusTitle00_GetMetaObject(void);
 extern "C" int g_beNDMWStatusTitle00_vtable[4];
-extern "C" igMetaObject *beNDMWWindowTitle_GetMetaObject(void);
 extern "C" int g_beNDMWShopSelectB0_vtable[4];
 extern "C" int g_beNDMWWindowSelect_vtable[4];
 extern "C" void *beNDMWWindowSelect_Destroy(beNDMWWindowSelect *self, short flags);
@@ -973,7 +719,6 @@ extern "C" igMetaObject *beNDMWStatusSelect01_GetMetaObject(void);
 extern "C" int g_beNDMWStatusSelect01_vtable[4];
 extern "C" igMetaObject *beNDMWStatusSelect00_GetMetaObject(void);
 extern "C" int g_beNDMWStatusSelect00_vtable[4];
-extern "C" igMetaObject *beNDMWWindowSelect_GetMetaObject(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWStatusInfoWork_Destruct(igSmartPointer<igObject> *self,int delete_storage);
 extern "C" int g_beNDMWShopJunk_vtable[4];
 extern "C" int g_beNDMWWindowCtrl_vtable[4];
@@ -984,8 +729,6 @@ extern "C" beNDMWWindowCtrl *beNDMWWindowCtrl_Destroy(beNDMWWindowCtrl *self, lo
  * registered lazily and the instance comes from igMetaObject_CreateInstance, not a C++
  * constructor. */
 
-extern "C" igMetaObject *g_beNDMWWindowCtrl_metaObject;
-extern "C" igMetaObject *beNDMWWindowCtrl_GetPublishedMetaObject();
 extern "C" igMetaObject *beNDMWShopCtrl00_ResolveMetaObject();
 extern "C" igMetaObject *beNDMWShopCtrl00_GetMetaObject();
 extern "C" int g_beNDMWShopDevice_vtable[4];
@@ -1035,12 +778,8 @@ extern "C" int g_beNDMWStatusPowerSocket_vtable[4];
 extern "C" int g_beNDMWStatusCtrlEquip_vtable[4];
 extern "C" int g_beNDMWStatusCtrlD0_vtable[4];
 extern "C" int g_beNDMWStatusCtrl00_vtable[4];
-extern "C" int g_beNDMWStatus_vtable[4];
-extern "C" igMetaObject *beNDMWStageCtl_GetMetaObject(void);
-extern "C" int g_beNDMWStageCtl_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beSaveIntfComMdlDataList_Destruct(igSmartPointer<igObject> *self,int delete_storage);
 extern "C" int g_beNDMWSaveIntf_vtable[4];
-extern "C" int g_beNDMWSaveCtrl_vtable[4];
 typedef struct WazaInfoRamRefHeader { char pad4[4]; int f4; } WazaInfoRamRefHeader;
 extern "C" igSmartPointer<igObject> *beNDMWPanelWazaInfoRam_igSmartPointer_igObject_Destruct(igSmartPointer<igObject> *self,int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWPanelObjectWaza_Destruct(igSmartPointer<igObject> *self,int delete_storage);
@@ -1055,7 +794,6 @@ extern "C" int g_beNDMWPanelObjectItem_vtable[4];
 extern "C" igMetaObject *beNDMWPanelObjectWaza_ResolveMetaObject(void);
 extern "C" int g_beNDMWPanelObjectWaza_vtable[4];
 extern "C" igMetaObject *beNDMWPanelObject_ResolveMetaObject(void);
-extern "C" int g_beNDMWPanelWaza_vtable[4];
 extern "C" int g_beNDMWMdlPlayer2_vtable[4];
 extern "C" int g_beModelCtrl_vtable[4];
 extern "C" beModelCtrl *beModelCtrl_Destroy(beModelCtrl *self, short flags);
@@ -1225,41 +963,12 @@ extern "C" int beNDMWMdlPEBaseInfoWork_Construct(beNDMWMdlPEBaseInfoWork *);
 extern "C" int g_beNDMWMdlEnemyInfoWork_vtable[4];
 extern "C" int g_beNDMWMdlEffect_vtable[4];
 extern "C" int g_beNDMWMdlEBullet_vtable[4];
-extern "C" int g_beNDMWLogo_vtable[4];
 extern "C" int g_beNDMWLoadIntf2_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWLoadSlotPlayerList_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igMetaObject *g_beNDMWMcSlotList_metaObject;
-extern "C" int g_beNDMWMcSlotList_vtable[4];
-extern "C" igMetaObject *g_beNDMWMcSlotXbox_metaObject;
-extern "C" igMetaObject *beNDMWMcSlotXbox_GetReadyMetaObject(void);
-extern "C" int g_beNDMWMcSlotXbox_vtable[4];
-extern "C" igMetaObject *g_beNDMWMcSlotGC_metaObject;
-extern "C" igMetaObject *beNDMWMcSlotGC_GetReadyMetaObject(void);
 /* Stack object, vtable slot read through the object plus a runtime offset. */
-extern "C" int g_beNDMWMcSlotGC_vtable[4];
-extern "C" igMetaObject *g_beNDMWMcSlotPS2_metaObject;
-extern "C" igMetaObject *beNDMWMcSlotPS2_GetReadyMetaObject(void);
-extern "C" int g_beNDMWMcSlotPS2_vtable[4];
-extern "C" igMetaObject *g_beNDMWMcSlot_metaObject;
 extern "C" igSmartPointer<igObject> *igSmartPointer_beLoadIntf2ComMdlDataList_Destruct(igSmartPointer<igObject> *self,int delete_storage);
 extern "C" igMetaObject *beNDMWLoadCtrl2_GetReadyMetaObject(void);
 extern "C" int g_beNDMWLoadCtrl2_vtable[4];
-extern "C" igMetaObject *beNDMWItemWaza_GetReadyMetaObject(void);
-extern "C" int g_beNDMWItemWaza_vtable[4];
-extern "C" igMetaObject *beNDMWItemImportant_GetReadyMetaObject(void);
-extern "C" int g_beNDMWItemImportant_vtable[4];
-extern "C" igMetaObject *beNDMWItemInstant_GetReadyMetaObject(void);
-extern "C" int g_beNDMWItemInstant_vtable[4];
-extern "C" int g_beNDMWItemDisk_vtable[4];
-extern "C" int g_beNDMWItemAbilityChip_vtable[4];
-extern "C" int g_beNDMWItemYellowArmor_vtable[4];
-extern "C" int g_beNDMWItemBlueArmor_vtable[4];
-extern "C" int g_beNDMWItemWeapon_vtable[4];
-extern "C" igMetaObject *g_beNDMWItemRevisionPocketBase_metaObject;
-extern "C" igMetaObject *g_beNDMWItemRevisionBase_metaObject;
-extern "C" igMetaObject *g_beNDMWItemBaseList_metaObject;
-extern "C" int g_beNDMWItemBaseList_vtable[4];
-extern "C" igMetaObject *g_beNDMWItemBase_metaObject;
 /* Cached FightCom metadata enum: 22 command names built once and cached. */
 
 extern "C" igMetaObject *beNDMWGameRam_ResolveMetaObject(void);
@@ -1267,9 +976,6 @@ extern "C" int g_beNDMWGameRam_vtable[4];
 /* kept local: no include/dw4 home; the definition still takes a placeholder view. */
 extern "C" igSmartPointer<igObject> *igSmartPointer_beNDMWAfsSetupDataList_Destruct(igSmartPointer<igObject> *self,int delete_storage);
 /* Stack object, vtable slot read through the object plus a runtime offset. */
-extern "C" igMetaObject *beNDMWAfsStageLoad_ResolveMetaObject(void);
-extern "C" int g_beNDMWAfsStageLoad_vtable[4];
-extern "C" int g_beNDMWAfsSetup_vtable[4];
 /* kept local: no include/dw4 home declares it. */
 /* Owning stack reference to a pooled string token it is handed (reference count at p[-1], chunk header at
  * p[-2]); releases the token on scope exit, inline. */

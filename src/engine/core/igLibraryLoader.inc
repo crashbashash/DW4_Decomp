@@ -1,43 +1,44 @@
-igMetaObject *g_igLibraryLoader_metaObject;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igLibraryLoader_GetOrCreateMetaObject(void) {
-    if (g_igLibraryLoader_metaObject == 0) {
-        g_igLibraryLoader_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igLibraryLoader_metaObject;
-}
+igMetaObject *igLibraryLoader::_Meta;
 
-igMetaObject *igLibraryLoader_GetMetaObject(void)
+igMetaObject *igLibraryLoader::getClassTypeLazy()
 {
-    igMetaObject *g = g_igLibraryLoader_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igLibraryLoader_EnsureRegistered();
-    return g_igLibraryLoader_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-void igLibraryLoader_EnsureRegistered(void)
+igMetaObject *igLibraryLoader::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igLibraryLoader_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igLibraryLoader_Register(void) {
+void igLibraryLoader::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igLibraryLoader::arkRegisterInternal()
+{
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1,
-        &g_igLibraryLoader_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igLibraryLoader_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igLibraryLoader",
-        8,
+        sizeof(igLibraryLoader),
         0,
         0,
         0,
         0
     );
 }
-
-void igLibraryLoader_GetMetaObjectFunction(void) {
-    igLibraryLoader_GetMetaObject();
+}
 }
 

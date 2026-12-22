@@ -44,7 +44,7 @@ void beSound::arkRegister()
 
 CallbackArray *beSound::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { beCri_EnsureRegistered, Gap::Bec::bePlaySEList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beCri::arkRegister, Gap::Bec::bePlaySEList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -74,7 +74,7 @@ void beSound::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 3);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)beCri_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beCri::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);

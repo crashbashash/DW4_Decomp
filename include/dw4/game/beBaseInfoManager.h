@@ -14,7 +14,6 @@ int beBaseInfoManager_AddInfo(struct beBaseInfoManager *self, struct beBaseInfo 
 struct beBaseInfoManager *beBaseInfoManager_Destroy(struct beBaseInfoManager *self, short delete_storage);
 struct igMetaObject *beBaseInfoManager_GetPublishedMetaObject(void);
 void beBaseInfoManager_Start(struct beBaseInfoManager *self);
-void beBaseInfoManager_Stop(struct beBaseInfoManager *self);
 
 extern int g_beBaseInfoManager_vtable[4];
 

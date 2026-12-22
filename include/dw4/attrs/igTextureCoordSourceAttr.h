@@ -1,8 +1,9 @@
 #ifndef DW4_IGTEXTURECOORDSOURCEATTR_H
 #define DW4_IGTEXTURECOORDSOURCEATTR_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 struct igTextureCoordSourceAttr;
-struct igMemoryPoolView;
 
 #ifdef __cplusplus
 extern "C" {

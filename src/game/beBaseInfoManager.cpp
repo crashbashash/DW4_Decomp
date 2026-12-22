@@ -6,7 +6,6 @@
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igObject.h"
 
-extern "C" igMetaObject *beBaseInfoManager_GetMeta(void);
 
 namespace Gap {
 namespace Bec {
@@ -21,8 +20,8 @@ void beBaseInfoManager::unRegisterFromInsight()
 
 void beBaseInfoManager::begin() {
     prepare();
-    _system = (beSystem *)_insight->getManagerByType(g_beSystem_metaObject);
-    _messenger = (beMessenger *)_insight->getManagerByType(g_beMessenger_metaObject);
+    _system = (Gap::Bec::beSystem *)_insight->getManagerByType(Gap::Bec::beSystem::getClassMeta());
+    _messenger = (Gap::Bec::beMessenger *)_insight->getManagerByType(Gap::Bec::beMessenger::getClassMeta());
 }
 
 void beBaseInfoManager::end()
@@ -76,7 +75,7 @@ void beBaseInfoManager::removeAllInfos() {
 }
 
 void beBaseInfoManager::update() {
-    if (beSystem_IsRunning(_system) && _isUpdateRun != 0 && _system->_isFrameSkip == 0) {
+    if (beSystem_IsRunning((::beSystem *)_system) && _isUpdateRun != 0 && _system->_isFrameSkip == 0) {
         int infoCount = _infoList->getCount();
         for (int infoIndex = 0; infoIndex < infoCount; infoIndex++) {
             beBaseInfoRamList *rams = _infoList->get(infoIndex)->_ramList;
@@ -89,9 +88,3 @@ void beBaseInfoManager::update() {
 }
 }
 }
-
-igMetaObject *beBaseInfoManager_GetMeta(void)
-{
-    return Gap::Bec::beBaseInfoManager::getClassMeta();
-}
-

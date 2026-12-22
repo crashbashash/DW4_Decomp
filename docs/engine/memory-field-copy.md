@@ -92,7 +92,5 @@ reference rewriting visits both halves of same-basename C/C++ pairs.
 `python3 testing/test_apply_names.py` covers both cases in an isolated naming batch.
 Existing string delete wrappers keep their exact alias targets.
 
-The [allocator registry](allocator-registry.md) covers
-owner traversal and encoding plus complete allocation wrappers. Registry bootstrap,
-allocator virtual implementations/slot240, object cloning,
-per-object print, scalar/type publication and broader gameplay remain open.
+The [allocator registry](allocator-registry.md) covers the search for an owner, the encoding and the allocation
+wrappers. What slot 240 does is not established.

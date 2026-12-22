@@ -22,7 +22,7 @@ void igStackMemoryPool_Reset(igStackMemoryPool *s) {
 }
 
 void igStackMemoryPool_Deactivate(igStackMemoryPool *self) {
-    ((igMemoryPoolView *)self)->Reset();
+    ((igMemoryPoolView *)self)->reset();
     self->_isActive = 0;
 }
 
@@ -118,7 +118,7 @@ long long igStackMemoryPool_GetLocalNetAllocated(igStackMemoryPool *self) {
 }
 
 long long igStackMemoryPool_GetLocalNetAllocatedWithOverhead(igStackMemoryPool *self) {
-    return self->_totalSize - ((igMemoryPoolView *)self)->GetFreeSize();
+    return self->_totalSize - ((igMemoryPoolView *)self)->getTotalFreeSize();
 }
 
 long long igStackMemoryPool_GetFreeSize(igStackMemoryPool *self) {
@@ -247,19 +247,19 @@ int igStackMemoryPool_Reallocate(void **self, int memory, unsigned int size) {
     unsigned int copySize;
 
     if (size != 0) {
-        result = (int)((igMemoryPoolView *)self)->Allocate(size);
+        result = (int)((igMemoryPoolView *)self)->malloc(size);
     } else {
         result = 0;
     }
     if (memory != 0) {
         if (result != 0) {
-            oldSize = ((igMemoryPoolView *)self)->GetAllocationSize((void *)memory);
+            oldSize = ((igMemoryPoolView *)self)->getMemorySize((void *)memory);
             copySize = (oldSize < size) ? oldSize : size;
             if (result != 0) {
                 memcpy((void *)result, (void *)memory, copySize);
             }
         }
-        ((igMemoryPoolView *)self)->Free((void *)memory);
+        ((igMemoryPoolView *)self)->free((void *)memory);
     }
     return result;
 }
@@ -270,19 +270,19 @@ int igStackMemoryPool_ReallocateAligned(void **self, int memory, unsigned int si
     unsigned int copySize;
 
     if (size != 0) {
-        result = (int)((igMemoryPoolView *)self)->AllocateAligned(size, alignment);
+        result = (int)((igMemoryPoolView *)self)->mallocAligned(size, alignment);
     } else {
         result = 0;
     }
     if (memory != 0) {
         if (result != 0) {
-            oldSize = ((igMemoryPoolView *)self)->GetAllocationSize((void *)memory);
+            oldSize = ((igMemoryPoolView *)self)->getMemorySize((void *)memory);
             copySize = (oldSize < size) ? oldSize : size;
             if (result != 0) {
                 memcpy((void *)result, (void *)memory, copySize);
             }
         }
-        ((igMemoryPoolView *)self)->Free((void *)memory);
+        ((igMemoryPoolView *)self)->free((void *)memory);
     }
     return result;
 }
@@ -407,7 +407,7 @@ int igStackMemoryPool_GetAllocationSize(igStackMemoryPool *self, unsigned int me
     StackBlockRecord *record;
     unsigned int start;
     unsigned int blockSize;
-    if (((igMemoryPoolView *)self)->OwnsAllocation((void *)memory) == 0) {
+    if (((igMemoryPoolView *)self)->contains((void *)memory) == 0) {
         return 0;
     }
     record = (StackBlockRecord *)self->_nextInt + 1;
@@ -471,7 +471,7 @@ void igStackMemoryPool_Free(igStackMemoryPool *self, unsigned block) {
     unsigned avail;
     unsigned top;
     unsigned v;
-    if (block != 0 && ((igMemoryPoolView *)self)->OwnsAllocation((void *)block) != 0) {
+    if (block != 0 && ((igMemoryPoolView *)self)->contains((void *)block) != 0) {
         e = (unsigned *)self->_nextInt + 1;
         top = self->_stackPtr;
         v = *e;
@@ -526,7 +526,7 @@ void igStackMemoryPool_CollectMemoryRegions(igStackMemoryPool *self, igDataList 
     DumpRegion *entry;
     DumpRegion *created;
 
-    if (((igMemoryPoolView *)self)->IsActive() != 0) {
+    if (((igMemoryPoolView *)self)->isActive() != 0) {
         created = DumpRegion_Allocate(sizeof(DumpRegion));
         if (created != 0) {
             created = DumpRegion_Init(created);

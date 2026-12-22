@@ -1,14 +1,7 @@
 # Generic shop-root factory and metadata
 
-The complete contiguous six-body **3b8d90..3b8f4c** `beNDMWShopCtrl00` metadata block
-(404 code bytes) and its 12-byte published parent accessor at 3b65b0 are recovered:
-**104 instruction addresses** across the seven bodies /416 bytes.
-
-The 76-byte lazy
-accessor uses the existing project padding convention. The factory52, registration wrapper32,
-Register100 and GetMetaObject28 make up 212 bytes; the parent
-getter is 12. The vtable getter116 is in [beNDMWShopCtrl00.inc](../../src/game/ndmw/beNDMWShopCtrl00.inc).
-This is metadata recovery, not working shop transactions.
+The shop root's class metadata: factory, accessors and registrar of `beNDMWShopCtrl00` (`3b8d90..3b8f4c`) in
+[beNDMWShopCtrl00.inc](../../src/game/ndmw/beNDMWShopCtrl00.inc), and the accessor of its parent's metadata at `3b65b0`.
 
 ## Factory and published metadata
 
@@ -28,12 +21,7 @@ and registrar own repetition/validity policy.
 
 The published parent accessor3b65b0 returns the current word58b010 directly.
 It does not register or resolve the parent. The registrar's literal argument3
-points to this three-instruction body. It was previously unclaimed data;
-[scripts/recover_shop_root_callback.py](../../scripts/recover_shop_root_callback.py)
-checks the exact leaf words and registrar argument instructions, rejects overlaps,
-creates the function transactionally in the analyzed Ghidra project, and is
-idempotent. Function/symbol snapshots are regenerated without analysis. This
-adds12 classified code bytes and one function without changing any image bytes.
+points to this three-instruction body.
 
 The descriptive Create/ResolveMetaObject/EnsureRegistered/GetPublishedMetaObject
 names come from body and registrar evidence through the
@@ -57,18 +45,14 @@ this full eleven-argument tuple to `igMetaObject_RegisterClass`:
 | 7 | 3b8e20, vtable getter |
 | 8–10 | Zero: no own field-adder or extra callback vector |
 
-The first eight arguments use EE registers; the remaining three are64-bit stack
-slots0/8/16. The
-registrar returns the shared callback-state address rather than discarding it;
-the corrected C signature retains exact original bytes.
+The first eight arguments use EE registers; the remaining three are 64-bit stack
+slots 0/8/16. The registrar returns the shared callback-state address.
 
 The [shared registrar contract](reflection-registration.md) establishes that
-arguments2/3 are base registrar/accessor. In particular **3bb630 is not an instance
-constructor**. The earlier private handoff used that incorrect label; source and
-tracked documentation here follow the actual registration contract. Reflection
+arguments 2/3 are base registrar/accessor. In particular **3bb630 is not an instance
+constructor**. Reflection
 records no own ShopCtrl00 fields and identifies WindowCtrl as its parent. WindowCtrl
-has inherited window fields plus `_nowProcKazu`80. Its own field-adder remains a
-separate dependency, not a shop-root transaction implementation.
+has inherited window fields plus `_nowProcKazu`80.
 
 ## Temporary vtable object
 
@@ -106,12 +90,5 @@ without claiming the original C++ source spelling. The116-byte vtable getter is 
 [beNDMWShopCtrl00.inc](../../src/game/ndmw/beNDMWShopCtrl00.inc). It retains its
 original no-op within readable C++ under the established project convention.
 
-Actual shop subcontrollers, price/item services and transaction results lie beyond these metadata bytes and the
-[root runtime and common window tree](window-tree-and-shop-root.md). The
-[full hub goal](../systems/hub-recovery.md), dedicated LABO/CARD roots and separate
-Save Keeper stagIS12 route remain open.
-
-A separate 192-byte body is that base-controller
-cleanup dependency. Its seven member helper calls and signed deletion flag are
-readable source; it contains one explicit return-register copy and original NOP.
-It sits outside the seven-body metadata block. Header and member-cell services remain open boundaries.
+The root's runtime is in [window tree and shop root](window-tree-and-shop-root.md), the base controller's cleanup in
+[window object cleanup](window-object-lifetime.md).

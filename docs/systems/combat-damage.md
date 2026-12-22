@@ -6,76 +6,17 @@ including the critical bonus. Recovered from the retail ELF and checked live aga
 [`techniques.md`](techniques.md), the enemy columns in [`enemy-data.md`](enemy-data.md), and the
 property system in [`../engine/property-system.md`](../engine/property-system.md).
 
-## Matching recovery boundary
+## Where the rules sit
 
-FIGHTCALC is a nested command family of `beNDMWGameRam_OnMessage`, not a
-standalone function. Its setup and cases occupy the contiguous physical region
-`0x003fde30..0x00406ad0` (36,000 bytes), sharing the enclosing 41,864-byte
-dispatcher's frame and return. The original name table is `FightCom`, with 22
-commands covering both directions of hit/damage/status calculations, EXP,
-skill growth, player-to-player magic and player attack element lookup.
-The [generated inventory](combat-inventory.md) records the switch targets,
-direct calls, unresolved indirect call sites and actual source coverage.
-The [three immediate helpers](combat-helpers.md) are
-the 128-byte deleting destructor, 132-byte technique-row lookup and 652-byte
-nearby query, totaling 912 bytes.
-The [26 contiguous BLT/BLP Lua helpers](combat-lua-api.md) total 5,372 bytes.
-The calculation dispatcher itself is
-`src/game/beNDMWGameRam.cpp`.
-The [draft recovery notes](combat-draft-recovery.md) describe its reviewed
-argument slots, byte/word access widths, address units and protected repairs.
-Its three [reference-ownership helpers](combat-reference-helpers.md) total
-316 bytes, with explicit release/assignment call slots in the
-generated analysis context.
+FIGHTCALC is a nested command family of `beNDMWGameRam_OnMessage` ([the dispatcher](combat-dispatcher.md)), not a function of its own. Its
+cases occupy `0x003fde30..0x00406ad0` (36,000 bytes) of the 41,864-byte dispatcher and share its frame and return, so the case addresses below
+are labels inside it. The name table is `FightCom`, with 22 commands for hits, damage and statuses in both directions, experience, skill growth,
+player-to-player magic and the attack's element. Around it:
 
-The 26 contiguous BLT/BLP Lua helpers are
-wrappers separate from the calculation rules. Five status-duration
-helpers had disjoint Ghidra bodies whose byte counts truncated their epilogues.
-Reviewed spans restore eight bytes apiece without changing retail bytes. The full dispatcher's reviewed
-span ends at `0x00406d98`, before eight padding bytes.
-
-The initial whole-dispatcher m2c draft references undefined incoming
-`saved_reg_s0`/`saved_reg_s3`. Known accessor signatures remove spurious call
-arguments containing `MULT_HI` in a later draft.
-The initial report that only one switch table was emitted is refuted: the
-compiler emits two different sections both named `.rodata`. Verification and
-linking now preserve their section indices, individual relocations and separate
-retail placements, including the raw padding between tables. Six
-regressions cover an independent GNU link, both table contents, corrupt/missing
-tables, unresolved relocations and preserved layout gaps.
-These drafts remain private, outside `src/`; removing
-or initializing incoming registers requires the path checks below. The per-case
-addresses below are interior labels, not independently
-bankable functions.
-
-The full callback also needs its unused middle ABI argument preserved: receiver
-is `a0`, command object is `a2`, and omitting the `a1` slot shifts the command to
-the wrong register. Its seven matrix and fifteen vector scratch buffers cannot
-remain m2c's guessed four-byte integers: known callees write 64 and 12 bytes
-respectively. Correcting widths alone does not match the original frame; the
-diagnostic grows from 720 to 1,328 bytes versus the original 1,200.
-Using the reviewed call slots and aggregate types together now reproduces the
-original 1,200-byte frame in a diagnostic; the instructions still differ.
-Generate the flat decompiler context with
-`python3 scripts/gen_combat_context.py`, then pass
-`--context build/combat-context.c` to the m2c pipeline. It reuses the generated
-reflected receiver and models four-byte reference words, scalar calls, `f12`
-float append, matrices/vectors and the skill/resistance tables. Resulting drafts
-still need standalone declarations, pointer-stride cleanup and full verification.
-
-Attack-category recovery also required a decompiler arithmetic correction:
-signed multiply-high by `0x68db8bad`, arithmetic shift by 12 and addition of the
-logical sign bit form one signed division by 10000. Upstream m2c retained an
-extra sign correction after prematurely folding the product. The constrained
-compatibility rule and full-domain integer proof are in
-[`tools/m2c_compat.py`](../../tools/m2c_compat.py) and
-[`testing/test_m2c_compat.py`](../../testing/test_m2c_compat.py).
-The correction now covers eleven reviewed reciprocal/shift pairs for divisors
-3, 5, 10, 20, 40, 50, 80, 100, 400, 1000 and 10000, each proved over the complete
-signed 32-bit domain. The unshifted `/3` case needs separate
-positive and negative endpoint bounds. Partial expressions separated by control-flow
-merges can remain `MULT_HI`; they need an actual signed high-product expression,
-not an undeclared helper call or a premature truncating division.
+- the [three helpers](combat-helpers.md) it calls first: the technique-row lookup, the nearby query and a destructor;
+- the [26 BLT and BLP Lua helpers](combat-lua-api.md), which send the commands;
+- the [reference-ownership helpers](combat-reference-helpers.md) and the [other direct callees](combat-callees.md);
+- the [generated inventory](combat-inventory.md) of switch targets and direct calls.
 
 ## Incoming register and return checks
 
@@ -106,12 +47,9 @@ are outside the proof and can exhaust the search without assigning the index;
 do not add a zero initialization to conceal that path. Six regression checks
 cover original instructions, the nonzero-damage counterfactual, all 999 level
 caps, a lowered final search boundary, unsupported opcodes and changed switches.
-This constrained analysis does not establish complete callback equivalence.
 
-The enclosing `CTRLITEM` case also needs its acknowledged return preserved:
-its paths return one through `0x3fde08`/`0x3fde10`, even for an unhandled
-subgroup/action. The draft's outer-switch `break` followed by falling off an
-integer function loses that result.
+The enclosing `CTRLITEM` case returns one through `0x3fde08`/`0x3fde10` on every path, also for an unhandled
+subgroup or action.
 
 ## Where the code is
 

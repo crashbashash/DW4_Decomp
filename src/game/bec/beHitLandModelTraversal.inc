@@ -1,100 +1,76 @@
-igMetaObject *g_beHitLandModelTraversal_metaObject;
-igMetaField *g_beHitLandModelTraversal_orderMetaField;
+namespace Gap {
+namespace Bec {
 
-beHitLandModelTraversal *beHitLandModelTraversal_Create(int allocator) {
-    beHitLandModelTraversal_EnsureRegistered();
-    return (beHitLandModelTraversal *)igMetaObject_CreateInstance(g_beHitLandModelTraversal_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beHitLandModelTraversal::_Meta;
+igMetaField *beHitLandModelTraversal::k_order;
 
-igMetaObject *beHitLandModelTraversal_GetOrCreateMetaObject(void) {
-    if (g_beHitLandModelTraversal_metaObject == 0) {
-        g_beHitLandModelTraversal_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beHitLandModelTraversal_metaObject;
-}
-
-void *beHitLandModelTraversal_GetMetaObject(void) {
-    igMetaObject *g = g_beHitLandModelTraversal_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beHitLandModelTraversal_EnsureRegistered();
-    }
-    return g_beHitLandModelTraversal_metaObject;
-}
-
-int beHitLandModelTraversal_GetVTable(void) {
-    beHitLandModelTraversal obj;
-    int vtable;
-    char *orderSlot;
-
-    igObject_InitHeader(&obj);
-    obj._travProcs = 0;
-    obj._matStack = 0;
-    obj._nodeStack = 0;
-    obj._probe = 0;
-    obj._volumes = 0;
-    obj._ray = 0;
-    obj._vtable = (int)&g_beHitLandModelTraversal_vtable[0];
-    orderSlot = (char *)&obj._order;
-    *(int *)orderSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beHitLandModelTraversal_vtable[0];
-    igSmartPointer_beHitLandModelOrder_Destruct((igSmartPointer<igObject> *)orderSlot, -1);
-    igIntersectTraversal_Destroy((igIntersectTraversal *)&obj, 0);
-    return vtable;
-}
-
-void beHitLandModelTraversal_EnsureRegistered(void)
+beHitLandModelTraversal *beHitLandModelTraversal::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beHitLandModelTraversal_Register);
+    arkRegister();
+    return (beHitLandModelTraversal *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beHitLandModelTraversal_callbackList[] = { beHitLandModelOrder_EnsureRegistered, 0 };
+igMetaObject *beHitLandModelTraversal::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beHitLandModelTraversal_Register(void) {
+igMetaObject *beHitLandModelTraversal::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beHitLandModelTraversal::retrieveVTablePointer()
+{
+    beHitLandModelTraversal temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beHitLandModelTraversal::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beHitLandModelTraversal::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beHitLandModelOrder::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beHitLandModelTraversal_metaObject,
+        false,
+        &_Meta,
         Gap::Sg::igIntersectTraversal::arkRegisterInternal,
         Gap::Sg::igIntersectTraversal::getClassMeta,
-        beHitLandModelTraversal_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beHitLandModelTraversal",
-        0x48, /* instance size */
-        beHitLandModelTraversal_GetVTable,
-        beHitLandModelTraversal_InitFields,
-        0, /* extra callback item */
-        g_beHitLandModelTraversal_callbackList /* callback list */
+        sizeof(beHitLandModelTraversal),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beHitLandModelTraversal_GetMetaObjectFunction(void)
+void beHitLandModelTraversal::arkRegisterInitialize()
 {
-    beHitLandModelTraversal_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_order" };
+    static igMetaField **enumStorage[] = { &k_order };
+    static int offsets[] = { 64 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beHitLandModelOrder::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beHitLandModelTraversal_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beHitLandModelTraversal_fieldTable[] = {
-    "_order",
-};
-static igMetaField **g_beHitLandModelTraversal_fieldHandles[] = {
-    &g_beHitLandModelTraversal_orderMetaField,
-};
-static int g_beHitLandModelTraversal_fieldOffsets[] = {
-    64,
-};
-
-void beHitLandModelTraversal_InitFields(void) {
-    int base;
-    void *order;
-    igMetaObject *meta;
-
-    meta = g_beHitLandModelTraversal_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beHitLandModelTraversal_ctorTable, 1);
-    order = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)order)->_metaObject = (int)beHitLandModelOrder_GetOrCreateMetaObject();
-    igMetaObject_NameFields(meta, g_beHitLandModelTraversal_fieldTable, g_beHitLandModelTraversal_fieldHandles, g_beHitLandModelTraversal_fieldOffsets, base);
+}
 }
 

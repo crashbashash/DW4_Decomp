@@ -12,9 +12,9 @@ void igGuiSystemModel::resetFields(int persistent)
 {
     igObject::resetFields(persistent);
     if (persistent) {
-        igMatrix44f_SetIdentity(_viewMatrix.m);
+        _viewMatrix.makeIdentity();
         igVec3f texelCenter(0.375f, 0.375f, -0.5f);
-        igMatrix44f_SetTranslation(_viewMatrix.m, texelCenter.vec);
+        _viewMatrix.setTranslation(texelCenter);
         notifyAllViews(igNotifyEvent(k_viewMatrix));
     }
 }
@@ -45,11 +45,11 @@ void igMousePosObserver::notify(const igNotifyEvent &event)
     igMetaField *field = event._field;
     if (field == igGuiSystemModel::k_mousePosition) {
         igVec3f position(model->_mousePosition[0], model->_mousePosition[1], 0.0f);
-        Vec3f_TransformProjective((float *)&position, (const float *)&position, (const float *)&_inverseProjectionMatrix);
+        position.transformPoint(position, _inverseProjectionMatrix);
         _guiSystem->updateMouseCursorPosition(position);
         setComponentUnderCursor(model);
     } else if (field == igGuiSystemModel::k_projectionMatrix) {
-        igMatrix44f_Invert(_inverseProjectionMatrix.m, model->_projectionMatrix.m);
+        _inverseProjectionMatrix.invert(model->_projectionMatrix);
     } else if (field == igGuiSystemModel::k_mousePressed) {
         igGuiComponent *under = model->_componentUnderMouse;
         if (model->_focusedComponent != under)
@@ -60,7 +60,7 @@ void igMousePosObserver::notify(const igNotifyEvent &event)
             model->_pushedComponent = 0;
         model->notifyAllViews(igNotifyEvent(igGuiSystemModel::k_pushedComponent));
     } else if (event._eventType == igNotifyEvent::ATTACH) {
-        igMatrix44f_Invert(_inverseProjectionMatrix.m, model->_projectionMatrix.m);
+        _inverseProjectionMatrix.invert(model->_projectionMatrix);
     }
 }
 
@@ -239,7 +239,7 @@ void igGuiSystem::updateMouseCursorPosition(igVec3f position)
         position[0] -= offsetX;
         position[1] -= offsetY;
         position[2] -= offsetZ;
-        igMatrix44f_SetTranslation(matrix.m, position.vec);
+        matrix.setTranslation(position);
         _mouseCursorTransform->setMatrix(&matrix);
     }
 }

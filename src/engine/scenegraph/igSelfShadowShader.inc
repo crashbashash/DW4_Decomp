@@ -1,3 +1,7 @@
+/* by _shadowTexFormat, the format the shadow is copied back in */
+const int g_shadowTexFormats[3] = { 7, 7, 7 };
+int g_maxLightStateCount = -1;
+
 /* Two triangles over the whole viewport. */
 int igSelfShadowShader_BuildQuad(Gap::Attrs::igGeometryAttr **out) {
     float positions[18];
@@ -210,16 +214,12 @@ void igSelfShadowShader::initAttrs()
  * into a colour: the light's own when the map is drawn, and the light's as seen from the viewer, a bias behind it. */
 void igSelfShadowShader::updateMatrices(const igMatrix44f &inverseViewMatrix)
 {
-    float lightView[16];
-    float lightProj[16];
-    float toTexture[16];
-    float depthToColor[16];
+    igMatrix44f lightView(0);
+    igMatrix44f lightProj(0);
     igVec3f target;
-    igVec3f scale;
-    igVec3f offset;
-    float *viewToLight;
-    float *lightDepth;
-    float *viewDepth;
+    igMatrix44f *viewToLight;
+    igMatrix44f *lightDepth;
+    igMatrix44f *viewDepth;
     float range;
     if (_light != 0) {
         _lightPos = _light->_cachedPosition;
@@ -229,37 +229,37 @@ void igSelfShadowShader::updateMatrices(const igMatrix44f &inverseViewMatrix)
     target[0] = _lightPos[0] + _lightDir[0];
     target[1] = _lightPos[1] + _lightDir[1];
     target[2] = _lightPos[2] + _lightDir[2];
-    ((igMatrix44f *)lightView)->makeLookAt(_lightPos, target, _upVector);
+    lightView.makeLookAt(_lightPos, target, _upVector);
     if (_useOrthographic) {
-        ((igMatrix44f *)lightProj)->makeOrthographicProjection(_left, _right, _bottom, _top, _zNear, _zFar);
+        lightProj.makeOrthographicProjection(_left, _right, _bottom, _top, _zNear, _zFar);
     } else {
         const float fieldOfView = 0.0174532924f * (2.0f * _cutoff);
-        ((igMatrix44f *)lightProj)->makePerspectiveProjectionRadians(fieldOfView, fieldOfView, 1.0f, _zNear, _zFar);
+        lightProj.makePerspectiveProjectionRadians(fieldOfView, fieldOfView, 1.0f, _zNear, _zFar);
     }
-    _lightMVMAttr->setMatrix((const igMatrix44f &)lightView);
-    _lightProjAttr->setMatrix((const igMatrix44f &)lightProj);
-    viewToLight = _viewToProjectedLightTextureMatrix->getMatrix()->m;
-    igMatrix44f_Copy(viewToLight, inverseViewMatrix.m);
-    igMatrix44f_Multiply(viewToLight, viewToLight, lightView);
-    igMatrix44f_Multiply(viewToLight, viewToLight, lightProj);
-    igMatrix44f_SetIdentity(toTexture);
-    scale.set(0.5f, -0.5f, 0.0f);
-    ((igMatrix44f *)toTexture)->makeScale(scale);
-    offset.set(0.5f, 0.5f, 0.0f);
-    igMatrix44f_SetTranslation(toTexture, offset.vec);
-    igMatrix44f_Multiply(viewToLight, viewToLight, toTexture);
-    lightDepth = _lightDepthTexGenMatrix->getMatrix()->m;
-    viewDepth = _viewDepthTexGenMatrix->getMatrix()->m;
-    igMatrix44f_Copy(viewDepth, inverseViewMatrix.m);
-    igMatrix44f_Multiply(viewDepth, viewDepth, lightView);
+    _lightMVMAttr->setMatrix(lightView);
+    _lightProjAttr->setMatrix(lightProj);
+    viewToLight = _viewToProjectedLightTextureMatrix->getMatrix();
+    *viewToLight = inverseViewMatrix;
+    viewToLight->multiply(*viewToLight, lightView);
+    viewToLight->multiply(*viewToLight, lightProj);
+    igMatrix44f toTexture;
+    igVec3f scale(0.5f, -0.5f, 0.0f);
+    toTexture.makeScale(scale);
+    igVec3f offset(0.5f, 0.5f, 0.0f);
+    toTexture.setTranslation(offset);
+    viewToLight->multiply(*viewToLight, toTexture);
+    lightDepth = _lightDepthTexGenMatrix->getMatrix();
+    viewDepth = _viewDepthTexGenMatrix->getMatrix();
+    *viewDepth = inverseViewMatrix;
+    viewDepth->multiply(*viewDepth, lightView);
     range = _zFar - _zNear;
-    igMatrix44f_Copy(depthToColor, g_matrix44Zero.m);
-    depthToColor[11] = 128.0f / range;
-    depthToColor[15] = 128.0f + (128.0f * (_depthBias + _zNear)) / range;
-    igMatrix44f_Multiply(viewDepth, viewDepth, depthToColor);
-    depthToColor[11] = -128.0f / range;
-    depthToColor[15] = (128.0f * -_zNear) / range;
-    igMatrix44f_Copy(lightDepth, depthToColor);
+    igMatrix44f depthToColor(g_matrix44Zero);
+    depthToColor.m[11] = 128.0f / range;
+    depthToColor.m[15] = 128.0f + (128.0f * (_depthBias + _zNear)) / range;
+    viewDepth->multiply(*viewDepth, depthToColor);
+    depthToColor.m[11] = -128.0f / range;
+    depthToColor.m[15] = (128.0f * -_zNear) / range;
+    *lightDepth = depthToColor;
 }
 
 void igSelfShadowShader::initTraversalFunctions()
@@ -316,13 +316,6 @@ void igSelfShadowShader::setShadowColor(const igVec4f &color)
  * last the shadow colour over that. */
 void igSelfShadowShader::shade(igCommonTraversal *ct)
 {
-    /* matching construct: declaration-order search — the order of these locals */
-    igTraversalFunctionList *receiverFunctions;
-    int count;
-    int drawnCount;
-    int drawn;
-    int i;
-    igAttrStackManager *manager;
     if (!_inited) {
         initStaticAttrs();
         initAttrs();
@@ -365,10 +358,10 @@ void igSelfShadowShader::shade(igCommonTraversal *ct)
         ct->_sorter->endCompoundRenderPackage();
     }
     igCommonTraversal::_setTraversalFunctions(_receiverFunctions);
-    manager = ct->_attrStack;
+    igAttrStackManager *manager = ct->_attrStack;
     ct->_sorter->beginCompoundRenderPackage(false);
-    count = getChildCount();
-    for (i = 0; i < count; i++) {
+    int count = getChildCount();
+    for (int i = 0; i < count; i++) {
         ct->dispatch(getChild(i));
     }
     manager->pushOverride(_fogDisable);
@@ -389,7 +382,7 @@ void igSelfShadowShader::shade(igCommonTraversal *ct)
         quadManager->popOverride(_quadProjAttr);
     }
     manager->popOverride(_opaqueBlack);
-    receiverFunctions = igCommonTraversal::_getTraversalFunctions();
+    igTraversalFunctionList *receiverFunctions = igCommonTraversal::_getTraversalFunctions();
     igCommonTraversal::_setTraversalFunctions(_casterFunctions);
     manager->pushOverride(_pTexStage0On);
     manager->pushOverride(_textureFunction0);
@@ -398,8 +391,8 @@ void igSelfShadowShader::shade(igCommonTraversal *ct)
     manager->pushOverride(_viewToProjectedLightTextureMatrix);
     manager->pushOverride(_textureMatrixEnable0);
     manager->pushOverride(_viewDepthTexGenMatrix);
-    drawnCount = getChildCount();
-    for (drawn = 0; drawn < drawnCount; drawn++) {
+    int drawnCount = getChildCount();
+    for (int drawn = 0; drawn < drawnCount; drawn++) {
         ct->dispatch(getChild(drawn));
     }
     manager->popOverride(_viewDepthTexGenMatrix);

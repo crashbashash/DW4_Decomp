@@ -42,5 +42,3 @@ switches to the trace markers are declared `volatile`, except the destroy count
   `SRD_SetLockHost`, `SRD_GetLockHost`, `SRD_SetDvdSeekPos`. Medium from behaviour: the four spindle-control
   accessors after `srd_check_dvd_error` (`SRD_SetSpindlCtrl`, `SRD_SetSpindlCtrlSw`, `SRD_GetSpindlCtrl`,
   `SRD_GetSpindlCtrlSw`, after the `sceCdRMode` member; alternative `SRD_SetSpindleCtrl`), which 3rd Strike lacks.
-- The seek wrapper at `0x272780` hoists the 32-bit offset conversion of its second branch above the
-  branch and keeps the mode word in `a3`; no spelling tried reproduces that.

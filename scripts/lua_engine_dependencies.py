@@ -124,13 +124,11 @@ def render(data):
         row = by_va[root["address"]]
         source = f"[`{row['source']}`](../../{row['source']})" if row['source'] else "assembly only"
         lines.append(f"| {root['id']} | `{root['api']}` | `0x{row['address']:08x}` | {source} |")
-    lines += ["", "## Direct engine dependencies still in assembly", "",
-              "This address-ordered queue covers the game/engine region from the documented",
-              "module map, not arbitrary byte-yield targets. Recover contiguous modules and",
-              "their indirect frontiers before claiming a subsystem complete.", "",
-              "| Address | Symbol | Bytes | Indirect sites |", "| --- | --- | ---: | ---: |"]
-    for row in rows:
-        if row["address"] >= 0x334000 and not row["source"]:
+    missing = [row for row in rows if row["address"] >= 0x334000 and not row["source"]]
+    if missing:
+        lines += ["", "## Direct dependencies without source", "",
+                  "| Address | Symbol | Bytes | Indirect sites |", "| --- | --- | ---: | ---: |"]
+        for row in missing:
             lines.append(f"| `0x{row['address']:08x}` | `{row['name']}` | {row['size']} | {len(row['indirect'])} |")
     return "\n".join(lines) + "\n"
 

@@ -98,25 +98,7 @@ decrements. Both paths balance object references around assignment and list
 ownership. These bodies assume usable spare contexts and have no bounds check or
 overflow fallback.
 
-## Validation and remaining dependencies
+## Open questions
 
-Run from the repository root:
-
-```sh
-make check
-make typed-check
-make link
-```
-
-The messenger file `38bee0..38f960` builds under b52 `-O3,p -sdatathreshold 2 -Iinclude` with
-exceptions on, the clear functions `38ca40..38cff0` included. Under the Bec profile
-(`-O4,p -sdatathreshold 2 -inline level=8,bottomup`) `38d860` and `38e8f0` choose other registers for the
-inlined list-insert temporary, and `38e8f0` also schedules the delay multiply and assigns its two
-saved references differently.
-
-Concrete
-virtual receiver implementations and group registry behavior remain recovery
-work, together with broader
-Lua dependencies. A real wall-clock unit for the delay constant and any concurrency
-contract are not established. [Messenger memory](messenger-memory.md) covers
+The wall-clock unit of the delay constant is not established. [Messenger memory](messenger-memory.md) covers
 initialization and reset.

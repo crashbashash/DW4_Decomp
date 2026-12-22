@@ -8,9 +8,7 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beWeapon *beWeapon_CreateInstance(int allocator);
 
-extern struct igMetaObject *g_beWeapon_metaObject;
 
 #ifdef __cplusplus
 }

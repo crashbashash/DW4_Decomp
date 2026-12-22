@@ -36,7 +36,7 @@ void beNDMWShinkaCtrl::arkRegister()
 
 CallbackArray *beNDMWShinkaCtrl::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { beMessenger_EnsureRegistered, beNDMWGameRam_EnsureRegistered, Gap::Bec::beDataObjList::arkRegister, Gap::Bec::beDataBase::arkRegister, Gap::Bec::beNDMWShinkaObjectList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beMessenger::arkRegister, beNDMWGameRam_EnsureRegistered, Gap::Bec::beDataObjList::arkRegister, Gap::Bec::beDataBase::arkRegister, Gap::Bec::beNDMWShinkaObjectList::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -66,7 +66,7 @@ void beNDMWShinkaCtrl::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 6);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beMessenger::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {

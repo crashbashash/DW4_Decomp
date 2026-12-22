@@ -1,16 +1,12 @@
-# The guard family: the missing `sltu`
+# The guard family: the `sltu` in a flag test
 
-**The 72-byte variant has 550 functions; the 76-byte variant (507 functions)
-has a source form under each compiler (§5).**
-
-The family is ~1,057 small
-functions whose retail code has an `andi ; sltu v0,zero,v0 ; bnez` flag test, where
-the `sltu` is a value conversion of the flag test, so it needs a source form that converts it (§2).
+About 1,057 small functions test a flag as `andi ; sltu v0,zero,v0 ; bnez`. The `sltu` is the conversion of the flag test to
+a `bool` value, so it takes a source form that converts it. The motif also appears inside larger functions: 1,083 times in 1,071
+functions of the image.
 
 ## 1. What the functions are
 
-They are per-object accessors with an "initialise if not ready" guard, and they
-call message-specific wrappers around a logging/init routine. An example:
+They are the metaobject accessors igen generates, with an "initialise if not ready" guard:
 
 ```
 addiu sp,sp,-16          ; lui at,%hi(DAT_0055ebc0)
@@ -24,154 +20,60 @@ nop                      ; nop
          lw v0,%lo(DAT_0055ebc0)(at) ; jr ra ; addiu sp,sp,16
 ```
 
-Semantics: `if (!g || !(g->f36 & 4)) X(); return g;`. The global is loaded exactly
-twice (null test, return) and the flag test is *materialised*.
+`if (!g || !(g->_validity & 4)) X(); return g;`: the global is loaded exactly twice (null test, return), and the flag test is
+materialised.
 
-A census over the whole image finds the motif `andi + sltu rd,zero,rs + bnez rd`
-**1,083 times in 1,071 functions** (the rest are larger functions that embed it).
-
-## 2. The answer
+## 2. The source form
 
 ```cpp
-struct G *g = DAT_0055ebc0[0];
-bool t;
-if (!g || !(t = g->f & 4))
-    X();
-return DAT_0055ebc0[0];
-```
-
-Three details are all load-bearing:
-
-1. **The flag test must be an assignment to a *named* `bool` inside the
-   short-circuit condition.** `!(t = g->f & 4)` forces MWCC to convert the `int`
-   expression to `bool`, a *value* conversion, which is exactly the
-   `sltu v0,zero,v0`, while the pointer test stays a plain `beqz` and the global
-   is still loaded only twice. The test has to be spelled as a value:
-   * under 3.0b52, `bool t; ... !(t = g->f & 4)` differs, and `((g->f & 4) != 0) == false` or
-     `int t; ... !(t = (g->f & 4) != 0)` gives the bytes; all three give them under the default compiler;
-   * a bare condition (`!(g->f & 4)`) compiles to `andi` + a branch, no `sltu`;
-   * a `bool` *cast* (`(bool)(g->f & 4)`) is folded away;
-   * a `bool` initialised in its declaration (`bool t = g->f & 4;`) loads the
-     global before the null test, so the prologue order is wrong;
-   * `bool t = g && (g->f & 4);` materialises *both* operands: a second `sltu`
-     on the pointer, 76 bytes with `v1`.
-2. **C++ mode.** Only C++ has `bool`, and MWCC picks the language from the file
-   *extension*.
-3. **The global must be declared as a 16-byte array** (`extern struct G *DAT_x[4]`,
-   declaration only). As a plain pointer it is small data and MWCC emits
-   gp-relative `lw v0,-N(gp)`; retail uses absolute `lui at` + `lw`.
-
-Each member of this variant is 72 bytes with 5 relocations. Check one with
-`tools/verify.py`, or all of them with `tools/automatch.py --only guard`.
-
-## 3. Generating the family
-
-`tools/automatch.py`'s **`guard`** template recognises the 18-instruction shape and
-writes the `.cpp` above. `CPP_TEMPLATES` in that file records which templates need
-C++ and why. Three build pieces treat `src/<name>.cpp` as a source unit:
-
-| Where | Change |
-| --- | --- |
-| `Makefile` | `CPP_SRC` glob + a `$(BUILD)/src/%.o: $(SRC)/%.cpp` rule |
-| `tools/check.py` | coverage looks for `src/<name>.c` then `.cpp` |
-| `tools/linkgen.py` | the relink compiles whichever of the two exists |
-
-## 4. The two variants of the family
-
-The family is **not uniform**: it is the same source idiom compiled in two
-*contiguous regions*, so the split is per-file, not per-function:
-
-| Variant | Count | Size | Regions (in address order) | The dead `nop` |
-| --- | --- | --- | --- | --- |
-| **A** | 550 | 72 B (18 insns) | `0x130060` ×501, `0x44b8d0` ×49 | none |
-| **B** | 507 | 76 B (19 insns) | `0x334460` ×483, `0x4586f0` ×24 | one, at index 11 |
-
-B is A with one extra `nop` immediately before the merged `jal`, and both branch
-displacements one word larger (`beqz +7`/`bnez +4` instead of `+6`/`+3`). It is
-**dead code on the fall-through path**, and it is skipped by the null-test branch
-(which targets the `jal`, not the `nop`).
-
-The variant correlates with the shape of the *callee*: the A guards call 3-instruction
-`j` tail-call wrappers, the B guards call 32-byte frame-keeping wrappers (§6).
-
-## 5. The 76-byte variant
-
-Under the default compiler the dead `nop` is written: `asm { nop }` after the flag
-branch inside `if (g) { ... }`, with the call outside it and a `goto` to the return.
-Under b52 the comparison with `false` gives the same bytes with no `asm`:
-
-```cpp
-struct G *g = DAT_00587628[0];
-if (!g || ((g->f & 4) != 0) == false) {
+if (!g || ((g->_validity & 4) != 0) == false) {
     X();
 }
-return DAT_00587628[0];
+return g;
 ```
 
-Under combat and 3.0.3, `-O3` and `-O3,p` keep the `sltu` for an `unsigned char` flag
-compared with 0 and pad the branch target themselves, so no `asm` statement is needed.
-The alternate compiler at `-O3,p` also matches from C++ that assigns the flag test to
-an `int` or `bool` temporary.
+The comparison of a `bool` with `false` is the conversion. This form matches under every MWCC build measured (3.0, 3.0.3, 3.0b38, 3.0b50
+and 3.0b52). What the other spellings give:
 
-`tools/guard_b_gen.py` generates the source from the retail words and skips functions
-off the retail shape. Generate for all 76-byte symbols, verify each row and keep only
-the passes. Other 76-byte rows are different shapes (`sd` prologues, lazy-singleton
-get/release pairs).
+* a bare condition, `!(g->f & 4)`, compiles to `andi` and a branch, without the `sltu`;
+* a `bool` *cast*, `(bool)(g->f & 4)`, is folded away;
+* a `bool` initialised in its declaration loads the global before the null test;
+* `bool t = g && (g->f & 4);` materialises both operands, with a second `sltu` on the pointer;
+* an assignment to a named `bool` inside the condition, `!(t = g->f & 4)`, matches under 3.0 and 3.0.3 and differs under 3.0b52;
+* under 3.0b38 and 3.0.3 an `unsigned char` flag compared with 0 keeps the `sltu` too.
 
-## 6. Bonus: the one-call wrapper family, also cracked
+It has to be C++: only C++ has `bool`, and MWCC takes the language from the file extension. The global must not be small data: retail
+reaches it with `lui`/`lw`, and a plain pointer of four bytes goes through `gp` unless the unit's data threshold is below that.
 
-The 28-byte and 32-byte "keep the frame for a single call" wrappers resisted for a
-*related* reason, and the reason turns out to be **the same extension switch**:
+## 3. The two variants
 
-> MWCC's **C** front end turns `void f(void){ X(); }` into a 2-instruction `j` tail
-> call. Its **C++** front end keeps the frame. The retail wrappers are C++.
+| Variant | Functions | Size | Where | The dead `nop` |
+| --- | --- | --- | --- | --- |
+| **A** | 550 | 72 bytes (18 instructions) | `0x130060` ×501, `0x44b8d0` ×49 | none |
+| **B** | 507 | 76 bytes (19 instructions) | `0x334460` ×483, `0x4586f0` ×24 | one, just before the merged `jal` |
 
-That is not visible from the source alone; it is a language-mode codegen difference.
-1,085 functions are 28/32-byte single-call frame-keeping wrappers, and two
-`automatch` templates cover their plain shapes:
+B is A with one `nop` more on the fall-through path. The two sit in separate stretches of the image because the difference is the
+library's flags: `,s` for A and `,p` for B. Under `,p` the scheduler pads the branch target, so the same source gives both, and no `asm { nop }`
+is needed. The callees differ in the same way: A's are three-instruction tail jumps, B's are 32-byte wrappers that keep their frame.
 
-| Template | Shape | Source (written to `.cpp`) |
+## 4. The one-call wrappers
+
+> MWCC's **C** front end turns `void f(void) { X(); }` into a two-instruction `j`. Its **C++** front end keeps the frame.
+
+Retail's wrappers of one call are C++, 1,085 functions of 28 or 32 bytes:
+
+| Size | Shape | Source |
 | --- | --- | --- |
-| `wcall` | 28 B: `addiu sp,-16 ; sd ra ; jal X ; nop ; ld ra ; jr ra ; addiu sp,sp,16` | `void f(void) { X(); }` |
-| `wload` | 32 B: the same, with `lui aX,HI` before and `addiu aX,aX,LO` in the `jal` delay slot | `void f(void) { X(DAT_arg); }` |
+| 28 | `addiu sp,-16 ; sd ra ; jal X ; nop ; ld ra ; jr ra ; addiu sp,sp,16` | `void f(void) { X(); }` |
+| 32 | the same, with `lui aX` before and `addiu aX` in the `jal` delay slot | `void f(void) { X(DAT_arg); }` |
 
-Other members have different shapes: 19 of the 28-byte ones return a constant
-(`li` in the `jal` delay slot), and 46 of the 32-byte ones have a `sync` barrier or
-a `beq` in the body. This is a *language-mode* gap. `-O3` C++ is the setting.
-
-**The same shape with arguments.** `wcall`/`wload` only cover a
-call with no argument or one constant address; the rest of the family also sets up
-argument registers (a constant, a pass-through of the enclosing parameter, a field
-load, a global or parameter address). `automatch`'s **`wargs`** template decodes
-that setup from the retail instructions and emits the wrapper as C++. The decode depends on the R5900 calling
-convention, which passes the first **eight** integer arguments in `a0-a3` then
-`t0-t3`, so a wrapper's `t`-register setup is an argument too, not a temporary.
+Others return a constant (`li` in the delay slot), hold a `sync` barrier or a `beq`, or set up more arguments: the EE convention passes
+the first eight integer arguments in `a0`-`a3` and `t0`-`t3`, so a `t` register set before the call is an argument too.
 
 ## What didn't work
 
-None of these produces the 76-byte form under the default compiler:
-
-* **An optimisation level.** The same source at `-O1`/`-O2` *does* produce 19
-  instructions with the pad, but with the *unscheduled* prologue (`sd ra,0(sp)` before
-  `lui at`) and an unscheduled epilogue; retail B has the `-O3` schedule (`lui at`
-  **before** `sd ra`). `-O3` deletes the pad. No `-O` level, `-opt` keyword or
-  `-inline`/`-intrinsics` setting produces retail B.
-* **C mode.** The idiom in C mode (`unsigned char t; if (!g || !(t = (g->f & 4) != 0))`)
-  emits the same `sltu` and the same 72-byte shape.
-* **Address alignment.** Every guard in both variants starts 16-byte aligned, and the
-  address mod 8/16 of the function has no correlation with the variant. The
-  inter-function gaps (0, 8, 12 bytes) do not correlate either.
-* **Source forms without `asm`.** ~500 hand-written forms plus a 590-case grammar sweep
-  (declaration × condition × statement-wrapping × dead-statement insertion, including
-  `switch`/`goto`/`do-while` spellings and the materialising forms) found nothing at
-  76 bytes.
-* **One translation unit with the callee.** Compiling a guard with its callee, in either
-  order, does not produce the pad.
-* **The permuter.** A harness under `tools/permuter/` (the same shape as the A harness) ran to ~1.65 M iterations at ~900/s with base score 105 and produced exactly
-  one output, `output-65-1/` (score 65), which is a reward hack. That candidate inserts
-  dead code, `if ((!g) && (!g)) { g++; g--; }`, which MWCC emits as a single `nop`,
-  **but at index 4** (between the global load and the null test), not at index 11:
-  76 bytes with 7 wrong instructions. MWCC does emit a `nop` for a dead or empty block,
-  but the `nop` lands *where the dead construct sits*, and every placement that would
-  land it at index 11 (inside the `if` body, or at the top of an explicit `call:` block
-  reached by `goto`) is folded away by the `-O3` optimiser.
+Under MWCC 3.0-011126, which does not pad the branch target, no source without `asm` gives variant B: about 500 hand-written forms and a
+590-case grammar sweep, every `-O` level and `-opt` keyword, C mode, compiling the guard with its callee, and 1.65 million permuter iterations.
+`-O1` and `-O2` give 19 instructions with the pad but an unscheduled prologue. A dead statement does produce a `nop`, at the place where it
+stands, and at the one place that would match the optimiser folds it away. A family that resists every spelling under one compiler is a
+sign that the compiler or its flags are wrong.

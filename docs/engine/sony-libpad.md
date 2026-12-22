@@ -7,12 +7,12 @@ side of padman.irx: two SIF RPC clients, a per-port/slot state table, and the pa
 ## Extent and evidence
 
 * Every function of the range reaches the same `.bss` block, `0x55d240..0x55d500`, laid out in
-  declaration order: the two `sceSifClientData` clients (`padClient`, servers `0x80000100`/`0x80000101`),
-  `padState[2][4]`, the 64-byte aligned `padCommand[2][4]` command buffers and the 64-byte aligned
-  128-byte RPC buffer `padRpcBuffer`.
+  declaration order: the two `sceSifClientData` clients (`padsif`, servers `0x80000100`/`0x80000101`),
+  `PadInfo[2][4]`, the 64-byte aligned `dma_iop_data[2][4]` command buffers and the 64-byte aligned
+  128-byte RPC buffer `buffer`.
 * `.data` is one run from the `PsIIlibpad  2800` descriptor at `0x4850f8`: the descriptor, the
-  `padInitialised` flag, the `padDebugPrint` switch that gates every `libpad:` message, and the
-  `padStateString` / `padReqStateString` tables. libsdr's descriptor follows at `0x485148`.
+  `isInit` flag, the `isWarning` switch that gates every `libpad:` message, and the
+  `PadStateStr` / `ReqStateStr` tables. libsdr's descriptor follows at `0x485148`.
 * The `libpad:` strings run in code order from `0x4d2950`, then the status names; the status-name strings
   follow the functions that print, which places the two tables just before `scePadStateIntToStr`, and they
   share one `""` with `scePadStateIntToStr` / `scePadReqIntToStr` (whose `strcpy(str, "")` GCC expands
@@ -38,19 +38,19 @@ reply as that pointer. Every type is local to the file.
 `dmaId`) and two reads of the reply. Their order in the object is the scheduler's, and it follows from the
 types, because EE GCC orders two memory accesses only when they may alias:
 
-* Before register allocation the bases are known (`padState`, `padCommand` and `padRpcBuffer` are different
-  symbols), so only two stores into `padState` of one type are ordered: `open` before `dmaId` (both `int`),
+* Before register allocation the bases are known (`PadInfo`, `dma_iop_data` and `buffer` are different
+  symbols), so only two stores into `PadInfo` of one type are ordered: `open` before `dmaId` (both `int`),
   and `iopCommand` before `command` (one pointer type). With an integer `iopCommand` that second order is
   gone: the block is scheduled differently before allocation and comes out with other registers.
 * After reload every base is a hard register set more than once, so any two accesses of one alias set are
   ordered. The `int` accesses (`open`, `count`, `dmaId`, the result read) make one chain; the reply's
   pointer read belongs to the pointer stores' set, so no `int` store waits on it, its priority is low and
-  it is issued just before the first store. Read as an `int` (`(PadIopCommand *)padRpcBuffer[5]`) it heads
+  it is issued just before the first store. Read as an `int` (`(PadIopCommand *)buffer[5]`) it heads
   the `int` chain and is issued four instructions earlier.
-* `count` is cleared through the pointer just stored (`padState[port][slot].command->count`): GCC forwards
-  the stored value, so one address computation serves both. `padCommand[port][slot].count` computes the
+* `count` is cleared through the pointer just stored (`PadInfo[port][slot].command->count`): GCC forwards
+  the stored value, so one address computation serves both. `dma_iop_data[port][slot].count` computes the
   element's address again in another association, one instruction more.
-* Each store names `padState[port][slot]` itself. The five address sums survive combine as five registers;
+* Each store names `PadInfo[port][slot]` itself. The five address sums survive combine as five registers;
   after reload three of them become copies of the first, and the `padData` one, whose sum has its operands
   the other way round because its offset is 0, stays an `addu`.
 
@@ -71,7 +71,7 @@ table with priorities and the ready list of every cycle, to `<file>.sched` (befo
   unknown.
 * `PadDmaData` bytes `108..111`, `115..120` and the `PadPortState` words at `20`/`24` (cleared by
   `padPortInit`) are not read on the EE side.
-* The open reply's pointer could as well be read through a reply structure laid over `padRpcBuffer`; the
+* The open reply's pointer could as well be read through a reply structure laid over `buffer`; the
   bytes are the same, and nothing tells the two spellings apart.
 
 ## Neighbours

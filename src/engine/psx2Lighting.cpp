@@ -25,58 +25,86 @@ enum {
     P2_NORMAL_ARRAYS = 0xE180
 };
 
-extern char p2LightingEnabled;
-extern char p2LightsNeedTransform;
-extern int p2LightsChanged;
-extern float p2LightingColor[4];
-extern int p2DirectionalLightCount;
-extern unsigned char p2DirectionalLights[P2_LIGHT_SLOTS];
-extern p2Light *p2Lights[P2_LIGHT_SLOTS];
-extern p2Material *p2Materials[P2_MATERIAL_SLOTS];
-extern int p2LightSpecular;
-extern float p2LightMatrix[16];
-/* p2UpdateLights' own packet words: the DMA tag, the VIF codes that wait for the last program, unpack three- and
- * four-float vectors, mark the packet and pad it. */
-extern p2DmaTag p2LightsTag;
-extern p2VifCode p2LightsFlush;
-extern p2VifCode p2LightsUnpackVec3;
-extern p2VifCode p2LightsUnpackVec4;
-extern p2VifCode p2LightsMark;
-extern p2VifCode p2LightsNop;
-extern p2DmaTag p2LightingTag;
-extern p2VifCode p2LightingFlush;
-extern p2VifCode p2LightingUnpack;
-extern p2VifCode p2LightingMark;
-extern p2VifCode p2LightingNop;
-extern unsigned short p2MatrixAddresses[8];
-extern p2VifCode p2MatrixFlush;
-extern p2DmaTag p2MatrixTag;
-extern p2VifCode p2MatrixUnpack;
-extern p2VifCode p2MatrixMark;
-extern p2VifCode p2MatrixNop;
-extern float p2NormalMatrix[16];
-/* p2RefreshLightState's light classification: whether the four-infinite-light program lights the
- * draw, how many local (point and spot) lights there are, whether one of them has an ambient colour,
- * how many of them attenuate linearly only, and which local-light programs are selected (1 local,
- * 2 local with infinite lights, 3 spot, 4 spot with infinite lights). */
-extern int p2UseInfiniteLightProgram;
-extern int p2LocalLightCount;
-extern int p2LocalLightAmbient;
-extern int p2LinearAttenuationLightCount;
-extern char p2UseLocalLightProgram[5];
-/* The slots of the local lights, and whether the light records carry a spot cone and an attenuation:
- * some light has one, or the general program that takes both lights the draw. */
-extern unsigned char p2LocalLights[P2_LIGHT_SLOTS];
-extern int p2LightSpotCone;
-extern int p2LightAttenuation;
+/* p2RefreshLightState's light classification: which programs and light record fields the draw takes. */
+typedef struct p2LightClassification {
+    int useInfiniteProgram;             /* the four-infinite-light program lights the draw */
+    int localLightCount;                /* point and spot lights */
+    int spotCone;                       /* the light records carry a spot cone, */
+    int specular;                       /* a specular colour, */
+    int attenuation;                    /* an attenuation */
+    int localAmbient;                   /* a local light has an ambient colour */
+    int linearAttenuationCount;         /* the local lights that attenuate linearly only */
+    char useLocalProgram[5];            /* 1 local, 2 local with infinite lights, 3 spot, 4 spot with infinite lights */
+} p2LightClassification;
+
+char p2LightingEnabled;
+char p2LightsNeedTransform;
+float p2NormalMatrix[16] = {
+    1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f
+};
+
 /* The variant of each lighting feature, indexed by the colour-material mode (bits 0-2) and: for the
  * infinite lights, specular lighting (bit 3); for the local lights, more than one light (bit 3) and
  * linear attenuation only (bit 4); for the spot lights, one spot light alone (bit 3). */
-extern int p2InfiniteLightVariants[16];
-extern int p2LocalObjectLightVariants[32];
-extern int p2LocalLightVariants[32];
-extern int p2SpotLightVariants[16];
-extern int p2SpotInfiniteLightVariants[8];
+int p2InfiniteLightVariants[16] = { 0, 2, 1, 0, 3, 4, 0, 0, 5, 7, 6, 10, 8, 9, 5, 5 };
+int p2LocalObjectLightVariants[32] = {
+    0, 2, 1, 0, 3, 4, 0, 0, 5, 7, 6, 5, 8, 9, 5, 5, 10, 12, 11, 10, 13, 14, 10, 10, 15, 17, 16, 15,
+    18, 19, 15, 15
+};
+int p2LocalLightVariants[32] = {
+    1, 3, 2, 1, 4, 5, 1, 1, 7, 9, 8, 7, 10, 11, 7, 7, 12, 14, 13, 12, 15, 16, 12, 12, 17, 19, 18,
+    17, 20, 21, 17, 17
+};
+int p2SpotLightVariants[16] = { 0, 2, 1, 0, 3, 4, 0, 0, 6, 8, 7, 6, 9, 10, 6, 6 };
+int p2SpotInfiniteLightVariants[8] = { 11, 13, 12, 11, 14, 15, 11, 11 };
+
+int p2LightsChanged = 1;
+int p2MaterialSpecularState = 1;
+
+/* p2UpdateLights' own packet words: the DMA tag, the VIF codes that wait for the last program, unpack three- and
+ * four-float vectors, mark the packet and pad it. */
+p2DmaTag p2LightsTag = { 0, 0, 0, P2_DMA_TAG_CNT };
+p2VifCode p2LightsFlush = { 0, 0, P2_VIF_FLUSHE };
+p2VifCode p2LightsUnpackVec3 = { 0, 0, P2_VIF_UNPACK_V3 };
+p2VifCode p2LightsUnpackVec4 = { 0, 0, P2_VIF_UNPACK_V4 };
+p2VifCode p2LightsMark = { 9, 0, P2_VIF_MARK };
+
+p2DmaTag p2LightingTag = { 0, 0, 0, P2_DMA_TAG_CNT };
+p2VifCode p2LightingFlush = { 0, 0, P2_VIF_FLUSHE };
+p2VifCode p2LightingUnpack = { 0, 0, P2_VIF_UNPACK_V4 };
+p2VifCode p2LightingMark = { 9, 0, P2_VIF_MARK };
+
+unsigned short p2MatrixAddresses[8] = { 0, 4, 6, 0xC, 0x10, 0x14, 0, 0 };
+p2VifCode p2MatrixFlush = { 0, 0, P2_VIF_FLUSHE };
+p2DmaTag p2MatrixTag = { 5, 0, 0, P2_DMA_TAG_CNT };
+p2VifCode p2MatrixUnpack = { 0, 4, P2_VIF_UNPACK_V4 };
+p2VifCode p2MatrixMark = { 7, 0, P2_VIF_MARK };
+
+int p2LightingMode;
+float p2LightingColor[4];
+int p2ActiveLightCount;
+int p2ActivePointLightCount;
+int p2DirectionalLightCount;
+long long p2StatLightingSwitches;
+long long p2StatMaterialSets;
+long long p2StatLightingModeSets;
+long long p2StatLightSets;
+long long p2StatLightSwitches;
+unsigned char p2DirectionalLights[P2_LIGHT_SLOTS];
+
+/* The slots of the local lights. */
+unsigned char p2LocalLights[P2_LIGHT_SLOTS];
+p2Light *p2Lights[P2_LIGHT_SLOTS];
+p2Material *p2Materials[P2_MATERIAL_SLOTS];
+int p2NormalArraySource;
+int p2NormalArrayMask;
+
+p2LightClassification p2LightState;
+p2VifCode p2LightsNop;
+p2VifCode p2LightingNop;
+int p2MatricesChanged;
+float p2LightMatrix[16];
+p2VifCode p2MatrixNop;
 
 void p2InitLighting(void) {
     int i;
@@ -186,13 +214,13 @@ static inline bool p2IsMode45(void) {
 }
 
 static inline bool p2NoLocalAmbient(void) {
-    return !p2LocalLightAmbient;
+    return !p2LightState.localAmbient;
 }
 
 /* Every local light attenuates linearly only and none has an ambient colour: the LINEAR_ATT programs
  * take two records per light instead of four. */
 static inline bool p2AllLinearAttenuation(void) {
-    return p2LinearAttenuationLightCount == p2LocalLightCount && !p2LocalLightAmbient;
+    return p2LightState.linearAttenuationCount == p2LightState.localLightCount && !p2LightState.localAmbient;
 }
 
 /* Rebuilds the light tables when a light, the material or the mode changed: the slots of the
@@ -229,12 +257,12 @@ void p2RefreshLightState(void) {
     if (p2LightsChanged == 0) {
         return;
     }
-    p2LocalLightCount = 0;
-    p2LightSpotCone = 0;
-    p2LightSpecular = colorMaterial && p2LightingMode == 3 && p2MaterialSpecularState;
-    p2LightAttenuation = 0;
-    p2LinearAttenuationLightCount = 0;
-    p2LocalLightAmbient = 0;
+    p2LightState.localLightCount = 0;
+    p2LightState.spotCone = 0;
+    p2LightState.specular = colorMaterial && p2LightingMode == 3 && p2MaterialSpecularState;
+    p2LightState.attenuation = 0;
+    p2LightState.linearAttenuationCount = 0;
+    p2LightState.localAmbient = 0;
     p2DirectionalLightCount = 0;
     for (slot = 0, found = 0; slot < P2_LIGHT_SLOTS && found < p2ActiveLightCount; slot++) {
         light = p2Lights[slot];
@@ -249,48 +277,48 @@ void p2RefreshLightState(void) {
                 break;
             case P2_LIGHT_SPOT:
                 if (light->flags & P2_LIGHT_SPOT_CONE) {
-                    p2LightSpotCone = 1;
+                    p2LightState.spotCone = 1;
                 }
                 /* fall through: a spot light is a local light */
             case P2_LIGHT_POINT:
-                p2LocalLights[p2LocalLightCount] = slot;
-                p2LocalLightCount++;
+                p2LocalLights[p2LightState.localLightCount] = slot;
+                p2LightState.localLightCount++;
                 if (light->flags & P2_LIGHT_LINEAR_ATTENUATION) {
-                    p2LinearAttenuationLightCount++;
+                    p2LightState.linearAttenuationCount++;
                 }
                 if (light->flags & P2_LIGHT_AMBIENT) {
-                    p2LocalLightAmbient = 1;
+                    p2LightState.localAmbient = 1;
                 }
                 break;
             }
             if (light->flags & P2_LIGHT_ATTENUATED) {
-                p2LightAttenuation = 1;
+                p2LightState.attenuation = 1;
             }
             if ((light->flags & P2_LIGHT_SPECULAR) && (p2Materials[0]->flags & P2_MATERIAL_SPECULAR) &&
                 p2MaterialSpecularState != 0) {
-                p2LightSpecular = 1;
+                p2LightState.specular = 1;
             }
         }
     }
     p2LightingProgramBits = 0;
-    p2UseInfiniteLightProgram = 0;
-    p2UseLocalLightProgram[1] = 0;
-    p2UseLocalLightProgram[2] = 0;
-    p2UseLocalLightProgram[3] = 0;
-    p2UseLocalLightProgram[4] = 0;
-    p2UseLocalLightProgram[0] = 0;
+    p2LightState.useInfiniteProgram = 0;
+    p2LightState.useLocalProgram[1] = 0;
+    p2LightState.useLocalProgram[2] = 0;
+    p2LightState.useLocalProgram[3] = 0;
+    p2LightState.useLocalProgram[4] = 0;
+    p2LightState.useLocalProgram[0] = 0;
     p2VertexArrayMask &= ~P2_NORMAL_ARRAYS;
-    if (p2LocalLightCount != 0) {
+    if (p2LightState.localLightCount != 0) {
         eyeLocalLight = (p2ProgramFlags[p2CurrentProgram] >> 20) & 1;
-        if (found == 1 && p2LightSpecular == 0 && p2LightSpotCone == 0) {
+        if (found == 1 && p2LightState.specular == 0 && p2LightState.spotCone == 0) {
             colorMode = colorMaterial != 0 ? p2LightingMode : 0;
-            linearOnly = p2NoLocalAmbient() && p2LinearAttenuationLightCount == p2LocalLightCount;
+            linearOnly = p2NoLocalAmbient() && p2LightState.linearAttenuationCount == p2LightState.localLightCount;
             if (linearOnly) {
                 variant = colorMode | 0x10;
             } else {
                 variant = colorMode;
             }
-            p2UseLocalLightProgram[1] = 1;
+            p2LightState.useLocalProgram[1] = 1;
             if (eyeLocalLight == 0) {
                 p2VertexArrayMask |= 1 << P2_FEATURE_LOCAL_OBJECT_LIGHTS;
                 p2VariantSlots[P2_FEATURE_LOCAL_OBJECT_LIGHTS].index = p2LocalObjectLightVariants[variant];
@@ -302,16 +330,16 @@ void p2RefreshLightState(void) {
                 p2VertexArrayMask |= 1 << P2_FEATURE_LOCAL_LIGHTS;
                 p2VariantSlots[P2_FEATURE_LOCAL_LIGHTS].index = p2LocalLightVariants[variant];
             }
-        } else if (p2LocalLightCount < 9 && p2LightSpotCone == 0 && p2LightSpecular == 0) {
+        } else if (p2LightState.localLightCount < 9 && p2LightState.spotCone == 0 && p2LightState.specular == 0) {
             colorMode = colorMaterial != 0 ? p2LightingMode : 0;
-            linearOnly = p2NoLocalAmbient() && p2LinearAttenuationLightCount == p2LocalLightCount;
+            linearOnly = p2NoLocalAmbient() && p2LightState.linearAttenuationCount == p2LightState.localLightCount;
             if (linearOnly) {
                 variant = colorMode | 0x18;
             } else {
                 variant = colorMode | 8;
             }
-            p2UseLocalLightProgram[1] = 1;
-            p2UseLocalLightProgram[2] = 1;
+            p2LightState.useLocalProgram[1] = 1;
+            p2LightState.useLocalProgram[2] = 1;
             if (eyeLocalLight == 0) {
                 p2VertexArrayMask |= 1 << P2_FEATURE_LOCAL_OBJECT_LIGHTS;
                 p2VariantSlots[P2_FEATURE_LOCAL_OBJECT_LIGHTS].index = p2LocalObjectLightVariants[variant];
@@ -323,46 +351,46 @@ void p2RefreshLightState(void) {
                 p2VertexArrayMask |= 1 << P2_FEATURE_LOCAL_LIGHTS;
                 p2VariantSlots[P2_FEATURE_LOCAL_LIGHTS].index = p2LocalLightVariants[variant];
             }
-        } else if (fastSpotLight && p2LightSpotCone != 0) {
+        } else if (fastSpotLight && p2LightState.spotCone != 0) {
             p2VertexArrayMask |= 1 << P2_FEATURE_SPOT_LIGHTS;
-            if (p2LocalLightCount == 1 && p2DirectionalLightCount == 0) {
+            if (p2LightState.localLightCount == 1 && p2DirectionalLightCount == 0) {
                 p2VariantSlots[P2_FEATURE_SPOT_LIGHTS].index = p2SpotLightVariants[p2LightingMode | 8];
             } else {
                 p2VariantSlots[P2_FEATURE_SPOT_LIGHTS].index = p2SpotInfiniteLightVariants[p2LightingMode];
-                p2UseLocalLightProgram[4] = 1;
+                p2LightState.useLocalProgram[4] = 1;
             }
-            p2LightSpecular = 0;
-            p2UseLocalLightProgram[3] = 1;
-            p2LightAttenuation = 0;
+            p2LightState.specular = 0;
+            p2LightState.useLocalProgram[3] = 1;
+            p2LightState.attenuation = 0;
         } else if (colorMaterial != 0) {
             p2VertexArrayMask |= 1 << P2_FEATURE_SPOT_LIGHTS;
             p2VariantSlots[P2_FEATURE_SPOT_LIGHTS].index = p2SpotLightVariants[p2LightingMode];
-            p2LightSpecular = 1;
-            p2LightAttenuation = 1;
-        } else if (p2LightSpotCone != 0) {
+            p2LightState.specular = 1;
+            p2LightState.attenuation = 1;
+        } else if (p2LightState.spotCone != 0) {
             p2VariantSlots[P2_FEATURE_SPOT_LIGHTS].index = 0;
-            p2LightSpecular = 1;
-            p2LightAttenuation = 1;
+            p2LightState.specular = 1;
+            p2LightState.attenuation = 1;
             p2VertexArrayMask |= 1 << P2_FEATURE_SPOT_LIGHTS;
         } else {
             p2VariantSlots[P2_FEATURE_LOCAL_LIGHTS].index = 0;
-            p2LightSpecular = 1;
-            p2LightAttenuation = 1;
-            p2LightSpotCone = 1;
+            p2LightState.specular = 1;
+            p2LightState.attenuation = 1;
+            p2LightState.spotCone = 1;
             p2VertexArrayMask |= 1 << P2_FEATURE_LOCAL_LIGHTS;
         }
     } else if (found < 5) {
-        p2UseInfiniteLightProgram = 1;
+        p2LightState.useInfiniteProgram = 1;
         p2VertexArrayMask |= 1 << P2_FEATURE_INFINITE_LIGHTS;
         p2VariantSlots[P2_FEATURE_INFINITE_LIGHTS].index =
-            p2InfiniteLightVariants[(p2LightSpecular << 3) | (colorMaterial != 0 ? p2LightingMode : 0)];
+            p2InfiniteLightVariants[(p2LightState.specular << 3) | (colorMaterial != 0 ? p2LightingMode : 0)];
         if (cpuLightLoading == 0) {
-            p2LightingProgramBits = p2LightSpecular != 0 ? 0x800 : 0x400;
+            p2LightingProgramBits = p2LightState.specular != 0 ? 0x800 : 0x400;
             p2DirtyFlags |= 2;
         }
     } else {
         p2VertexArrayMask |= 1 << P2_FEATURE_DIRECTIONAL_LIGHTS;
-        if (p2LightSpecular != 0) {
+        if (p2LightState.specular != 0) {
             p2VariantSlots[P2_FEATURE_DIRECTIONAL_LIGHTS].index = 1;
         } else {
             p2VariantSlots[P2_FEATURE_DIRECTIONAL_LIGHTS].index = 0;
@@ -413,8 +441,8 @@ void p2UpdateLights(void) {
         return;
     }
     cursor = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-    p2LightsNeedTransform = p2UseInfiniteLightProgram || (p2UseLocalLightProgram[1] && !eyeLocalLight);
-    if (p2UseInfiniteLightProgram != 0) {
+    p2LightsNeedTransform = p2LightState.useInfiniteProgram || (p2LightState.useLocalProgram[1] && !eyeLocalLight);
+    if (p2LightState.useInfiniteProgram != 0) {
         int i;
         float *diffuse;
         int fullBits;
@@ -426,7 +454,7 @@ void p2UpdateLights(void) {
         colorIsAmbient = p2LightingMode == 1 || p2LightingMode == 5;
         colorIsDiffuse = p2LightingMode == 4 || p2LightingMode == 5;
         colorIsEmission = p2LightingMode == 2;
-        colorIsSpecular = p2LightingMode == 3 && p2LightSpecular;
+        colorIsSpecular = p2LightingMode == 3 && p2LightState.specular;
         tag = cursor;
         *p2NextTag(cursor) = p2LightsTag;
         if (colorMaterial && (colorIsAmbient || colorIsEmission)) {
@@ -539,7 +567,7 @@ void p2UpdateLights(void) {
                 cursor += 4;
             }
         }
-        if (p2LightSpecular != 0) {
+        if (p2LightState.specular != 0) {
             p2LightsUnpackVec3.num = 6;
             p2LightsUnpackVec3.immediate = p2VuBuffers.lighting + 10;
             *(p2VifCode *)cursor++ = p2LightsUnpackVec3;
@@ -578,7 +606,7 @@ void p2UpdateLights(void) {
             *(float *)cursor++ = 0.0f;
             *(float *)cursor++ = 0.0f;
         }
-        if (p2LightSpecular != 0) {
+        if (p2LightState.specular != 0) {
             /* the shininess blended between the four exponents 2, 4, 8 and 16 */
             float shininess = material->shininess;
             float weight2 = 0.0f;
@@ -612,16 +640,16 @@ void p2UpdateLights(void) {
         }
         *(unsigned short *)tag = ((int)cursor - (int)tag) / 16 - 1;
         p2EndVif1Write(cursor);
-    } else if (p2UseLocalLightProgram[1] != 0) {
+    } else if (p2LightState.useLocalProgram[1] != 0) {
         p2AppendLightingPacket(0);
-    } else if (p2UseLocalLightProgram[3] != 0) {
+    } else if (p2LightState.useLocalProgram[3] != 0) {
         int i;
         float *out;
 
         colorIsAmbient = p2LightingMode == 1 || p2LightingMode == 5;
-        p2LightsTag.qwc = p2LocalLightCount * 5 + 5;
-        p2LightsUnpackVec4.num = p2LocalLightCount * 5 + 4;
-        if (p2UseLocalLightProgram[4] != 0) {
+        p2LightsTag.qwc = p2LightState.localLightCount * 5 + 5;
+        p2LightsUnpackVec4.num = p2LightState.localLightCount * 5 + 4;
+        if (p2LightState.useLocalProgram[4] != 0) {
             p2LightsTag.qwc += 7;
             p2LightsUnpackVec4.num += 7;
             if (colorMaterial && colorIsAmbient) {
@@ -637,8 +665,8 @@ void p2UpdateLights(void) {
         *(p2VifCode *)cursor++ = p2LightsUnpackVec4;
         out = (float *)cursor;
         *(__int128 *)out = *(__int128 *)material->emission;
-        ((int *)out)[3] = p2LocalLightCount;
-        if (p2UseLocalLightProgram[4] != 0 && (!colorMaterial || !colorIsAmbient)) {
+        ((int *)out)[3] = p2LightState.localLightCount;
+        if (p2LightState.useLocalProgram[4] != 0 && (!colorMaterial || !colorIsAmbient)) {
             for (i = 0; i < p2DirectionalLightCount; i++) {
                 light = p2Lights[p2DirectionalLights[i]];
                 if (light != 0) {
@@ -662,7 +690,7 @@ void p2UpdateLights(void) {
         out += 4;
         *(__int128 *)out = *(__int128 *)p2LightingColor;
         out += 4;
-        for (i = 0; i < p2LocalLightCount; i++) {
+        for (i = 0; i < p2LightState.localLightCount; i++) {
             light = p2Lights[p2LocalLights[i]];
             if (light != 0) {
                 float falloff = 0.01f;
@@ -711,11 +739,11 @@ void p2UpdateLights(void) {
                 out += 4;
             }
         }
-        if (p2UseLocalLightProgram[4] != 0) {
+        if (p2LightState.useLocalProgram[4] != 0) {
             p2WriteDirectionalLightColors(&out, colorIsAmbient);
         }
         p2EndVif1Write((unsigned int *)out);
-    } else if (colorMaterial && p2LocalLightCount != 0) {
+    } else if (colorMaterial && p2LightState.localLightCount != 0) {
         p2DmaTag *header;
         int lightSize;
         int count;
@@ -747,7 +775,7 @@ void p2UpdateLights(void) {
         *(float *)cursor++ = 255.0f * material->diffuse[1];
         *(float *)cursor++ = 255.0f * material->diffuse[2];
         *(float *)cursor++ = 128.0f * material->diffuse[3];
-        if (p2LightSpecular != 0) {
+        if (p2LightState.specular != 0) {
             *(float *)cursor++ = 255.0f * material->specular[0];
             *(float *)cursor++ = 255.0f * material->specular[1];
             *(float *)cursor++ = 255.0f * material->specular[2];
@@ -815,17 +843,17 @@ void p2UpdateLights(void) {
         int count;
         int i;
 
-        if (p2LightSpotCone != 0 || p2LightAttenuation != 0) {
+        if (p2LightState.spotCone != 0 || p2LightState.attenuation != 0) {
             recordSize++;
         }
         recordSize++;
-        if (p2LightSpecular != 0) {
+        if (p2LightState.specular != 0) {
             recordSize += 3;
         }
-        if (p2LightSpotCone != 0) {
+        if (p2LightState.spotCone != 0) {
             recordSize += 2;
         }
-        if (p2LightAttenuation != 0) {
+        if (p2LightState.attenuation != 0) {
             recordSize += 1;
         }
         header = p2NextTag(cursor);
@@ -849,7 +877,7 @@ void p2UpdateLights(void) {
         ((float *)cursor)[0] = material->emission[0] + material->ambient[0] * p2LightingColor[0];
         ((float *)cursor)[1] = material->emission[1] + material->ambient[1] * p2LightingColor[1];
         ((float *)cursor)[2] = material->emission[2] + material->ambient[2] * p2LightingColor[2];
-        if (p2LightAttenuation == 0 && p2LightSpotCone == 0) {
+        if (p2LightState.attenuation == 0 && p2LightState.spotCone == 0) {
             for (i = 0, count = 0; i < P2_LIGHT_SLOTS && count < p2ActiveLightCount; i++) {
                 light = p2Lights[i];
                 if (light != 0) {
@@ -880,19 +908,19 @@ void p2UpdateLights(void) {
                     *(float *)cursor++ = light->direction[2];
                     *(float *)cursor++ = 0.0f;
                 }
-                if (p2LightAttenuation != 0 || p2LightSpotCone != 0) {
+                if (p2LightState.attenuation != 0 || p2LightState.spotCone != 0) {
                     *(float *)cursor++ = material->ambient[0] * light->ambient[0];
                     *(float *)cursor++ = material->ambient[1] * light->ambient[1];
                     *(float *)cursor++ = material->ambient[2] * light->ambient[2];
                     *(float *)cursor++ = 0.0f;
                 }
-                if (p2LightAttenuation != 0) {
+                if (p2LightState.attenuation != 0) {
                     *(float *)cursor++ = light->attenuation[0];
                     *(float *)cursor++ = light->attenuation[1];
                     *(float *)cursor++ = light->attenuation[2];
                     *(float *)cursor++ = 1.0f;
                 }
-                if (p2LightSpotCone != 0) {
+                if (p2LightState.spotCone != 0) {
                     *(float *)cursor++ = light->direction[0];
                     *(float *)cursor++ = light->direction[1];
                     *(float *)cursor++ = light->direction[2];
@@ -914,7 +942,7 @@ void p2UpdateLights(void) {
                 *(float *)cursor++ = material->diffuse[1] * light->diffuse[1];
                 *(float *)cursor++ = material->diffuse[2] * light->diffuse[2];
                 *(float *)cursor++ = material->diffuse[3];
-                if (p2LightSpecular != 0) {
+                if (p2LightState.specular != 0) {
                     if (p2MaterialSpecularState != 0) {
                         *(float *)cursor++ = material->specular[0] * light->specular[0];
                         *(float *)cursor++ = material->specular[1] * light->specular[1];
@@ -947,7 +975,6 @@ void p2UpdateLights(void) {
     }
 }
 
-
 int p2LightingBlockQuadwords(void) {
     unsigned int flags;
     int colorMaterial;
@@ -962,46 +989,47 @@ int p2LightingBlockQuadwords(void) {
     colorMaterial = (flags >> 12) & 1;
     if ((p2VertexFormat & P2_FORMAT_RECORDING) || unlit) {
         size = 78;
-    } else if (p2UseInfiniteLightProgram != 0) {
+    } else if (p2LightState.useInfiniteProgram != 0) {
         size = 17;
-    } else if (p2UseLocalLightProgram[1] != 0) {
+    } else if (p2LightState.useLocalProgram[1] != 0) {
         linearAttenuation = p2AllLinearAttenuation();
-        /* matching construct: dead read - a second use of the flag beside the product numbers it before the light count */
+        /* matching construct: the unused perLight numbers the flag before the light count. Without it the function is 4 bytes
+         * shorter, or, with the flag an int, loads the light count to the flag's register */
         perLight = linearAttenuation ? 2 : 4;
         size = 4;
-        size += p2LocalLightCount * (linearAttenuation ? 2 : 4);
-        if (p2UseLocalLightProgram[2] != 0) {
+        size += p2LightState.localLightCount * (linearAttenuation ? 2 : 4);
+        if (p2LightState.useLocalProgram[2] != 0) {
             mode51 = p2IsMode51();
             size += 7;
             if (colorMaterial && mode51) {
                 size += 1;
             }
         }
-    } else if (p2UseLocalLightProgram[3] != 0) {
+    } else if (p2LightState.useLocalProgram[3] != 0) {
         size = 4;
-        size += p2LocalLightCount * 5;
-        if (p2UseLocalLightProgram[4] != 0) {
+        size += p2LightState.localLightCount * 5;
+        if (p2LightState.useLocalProgram[4] != 0) {
             mode51 = p2IsMode51();
             size += 7;
             if (colorMaterial && mode51) {
                 size += 1;
             }
         }
-    } else if (colorMaterial && p2LocalLightCount != 0) {
+    } else if (colorMaterial && p2LightState.localLightCount != 0) {
         size = p2ActiveLightCount * 6 + 6;
     } else {
         perLight = 1;
-        if (p2LightSpotCone != 0 || p2LightAttenuation != 0) {
+        if (p2LightState.spotCone != 0 || p2LightState.attenuation != 0) {
             perLight++;
         }
         perLight++;
-        if (p2LightSpecular != 0) {
+        if (p2LightState.specular != 0) {
             perLight += 3;
         }
-        if (p2LightSpotCone != 0) {
+        if (p2LightState.spotCone != 0) {
             perLight += 2;
         }
-        if (p2LightAttenuation != 0) {
+        if (p2LightState.attenuation != 0) {
             perLight += 1;
         }
         size = p2ActiveLightCount * perLight + 2;
@@ -1033,7 +1061,7 @@ unsigned int *p2AppendLightingPacket(unsigned int *cursor) {
         mode51 = p2IsMode51();
         linearAttenuation = p2AllLinearAttenuation();
         if ((refresh && (p2DirtyFlags & P2_DIRTY_LIGHTS)) ||
-            (p2UseInfiniteLightProgram == 0 && p2UseLocalLightProgram[1] == 0)) {
+            (p2LightState.useInfiniteProgram == 0 && p2LightState.useLocalProgram[1] == 0)) {
             return 0;
         }
         if (newPacket) {
@@ -1041,11 +1069,11 @@ unsigned int *p2AppendLightingPacket(unsigned int *cursor) {
             tag = cursor;
             cursor += 4;
         }
-        if (p2UseLocalLightProgram[1] != 0) {
-            p2LightingTag.qwc = p2LocalLightCount * (linearAttenuation ? 2 : 4) + 5;
-            p2LightingUnpack.num = p2LocalLightCount * (linearAttenuation ? 2 : 4) + 4;
+        if (p2LightState.useLocalProgram[1] != 0) {
+            p2LightingTag.qwc = p2LightState.localLightCount * (linearAttenuation ? 2 : 4) + 5;
+            p2LightingUnpack.num = p2LightState.localLightCount * (linearAttenuation ? 2 : 4) + 4;
             words = p2LightingUnpack.num * 4;
-            if (p2UseLocalLightProgram[2] != 0) {
+            if (p2LightState.useLocalProgram[2] != 0) {
                 p2LightingTag.qwc += 7;
                 p2LightingUnpack.num += 7;
                 words += 28;
@@ -1063,7 +1091,7 @@ unsigned int *p2AppendLightingPacket(unsigned int *cursor) {
             p2WriteLights(cursor, linearAttenuation);
             cursor += words;
         } else {
-            if (p2LightSpecular != 0) {
+            if (p2LightState.specular != 0) {
                 p2LightingUnpack.num = 6;
                 p2LightingTag.qwc = 7;
                 words = 24;
@@ -1117,7 +1145,7 @@ void p2WriteDirectionalLights(float rows[][4]) {
                 column[0] = tx * scale;
                 column[4] = ty * scale;
                 column[8] = tz * scale;
-                if (p2LightSpecular != 0) {
+                if (p2LightState.specular != 0) {
                     float hx, hy, hz, length2, halfScale;
                     z = z + 1.0f;
                     hx = x * m[0] + y * m[1] + z * m[2];
@@ -1133,7 +1161,7 @@ void p2WriteDirectionalLights(float rows[][4]) {
                 column[0] = light->direction[0];
                 column[4] = light->direction[1];
                 column[8] = light->direction[2];
-                if (p2LightSpecular != 0) {
+                if (p2LightState.specular != 0) {
                     column[12] = light->direction[0];
                     column[16] = light->direction[1];
                     column[20] = 1.0f + light->direction[2];
@@ -1143,7 +1171,7 @@ void p2WriteDirectionalLights(float rows[][4]) {
             column[0] = 0.0f;
             column[4] = 0.0f;
             column[8] = 0.0f;
-            if (p2LightSpecular != 0) {
+            if (p2LightState.specular != 0) {
                 column[12] = 0.0f;
                 column[16] = 0.0f;
                 column[20] = 0.0f;
@@ -1179,8 +1207,8 @@ float *p2WriteLights(unsigned int *packet, int linearAttenuation) {
     cursor = (float *)packet;
 
     *(__int128 *)cursor = *(__int128 *)material->emission;
-    ((int *)cursor)[3] = p2LocalLightCount;
-    if (p2UseLocalLightProgram[2] && (!colorMaterial || !mode51)) {
+    ((int *)cursor)[3] = p2LightState.localLightCount;
+    if (p2LightState.useLocalProgram[2] && (!colorMaterial || !mode51)) {
         for (i = 0; i < p2DirectionalLightCount; i++) {
             light = p2Lights[p2DirectionalLights[i]];
             if (light != 0) {
@@ -1207,14 +1235,14 @@ float *p2WriteLights(unsigned int *packet, int linearAttenuation) {
     cursor += 4;
     *(__int128 *)cursor = *(__int128 *)p2LightingColor;
     cursor += 4;
-    if (!eyeLocalLight && p2LocalLightCount != 0) {
+    if (!eyeLocalLight && p2LightState.localLightCount != 0) {
         if (cpuLightLoading) {
             p2InvertMatrix(p2LightMatrix, inverse);
         } else {
             p2LightCalcPending = 1;
         }
     }
-    for (i = 0; i < p2LocalLightCount; i++) {
+    for (i = 0; i < p2LightState.localLightCount; i++) {
         light = p2Lights[p2LocalLights[i]];
         if (light != 0) {
             if (!linearAttenuation) {
@@ -1267,7 +1295,7 @@ float *p2WriteLights(unsigned int *packet, int linearAttenuation) {
             cursor += 4;
         }
     }
-    if (p2UseLocalLightProgram[2]) {
+    if (p2LightState.useLocalProgram[2]) {
         p2WriteDirectionalLightColors(&cursor, (char)mode51);
     }
     return cursor;
@@ -1413,7 +1441,8 @@ void p2SetMatrix(int slot, const float *matrix) {
 }
 
 float p2AdjointMatrix(const float *m, float *adjoint) {
-    /* matching construct: declaration-order search — MWCC hands out the float registers in this order */
+    /* matching construct: MWCC hands out the float registers in the order of the declarations; with the elements set where
+     * they are declared, the loads of m11 and m13 swap */
     float m0;
     float m4;
     float m8;

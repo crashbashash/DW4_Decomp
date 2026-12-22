@@ -9,8 +9,6 @@ extern "C" {
 #endif
 
 /* Core */
-void igDependencyMetaField_EnsureRegistered(void);
-void igMemoryDescriptorMetaField_EnsureRegistered(void);
 void igObjectStringMap_EnsureRegistered(void);
 
 /* Maths */
@@ -18,7 +16,6 @@ void igObjectStringMap_EnsureRegistered(void);
 /* Gfx */
 
 /* Attrs */
-void igParticleAttr_EnsureRegistered(void);
 
 /* SceneGraph */
 

@@ -1,87 +1,77 @@
-igMetaObject *g_igThreadManager_metaObject;
-igMetaField *g_igThreadManager_threadListMetaField;
-igMetaField *g_igThreadManager_semaMetaField;
-int g_igThread_priorityMetaEnum;
-int g_igThread_stateMetaEnum;
-int g_igThread_scopeMetaEnum;
-int g_igThread_typeMetaEnum;
+namespace Gap {
+namespace Core {
 
-void * igThreadManager_Create(int allocator) {
-    igThreadManager_EnsureRegistered();
-    return (void *)(igMetaObject_CreateInstance(g_igThreadManager_metaObject, (igMemoryPoolView *)allocator));
-}
+igMetaObject *igThreadManager::_Meta;
+igMetaField *igThreadManager::k_threadList;
+igMetaField *igThreadManager::k_sema;
+igMetaEnum *igThread::Priority_Meta;
+igMetaEnum *igThread::State_Meta;
+igMetaEnum *igThread::Scope_Meta;
+igMetaEnum *igThread::Type_Meta;
 
-igMetaObject *igThreadManager_GetMetaObject(void)
+igThreadManager *igThreadManager::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igThreadManager_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igThreadManager_EnsureRegistered();
-    return g_igThreadManager_metaObject;
+    arkRegister();
+    return (igThreadManager *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-void igThreadManager_EnsureRegistered(void)
+igMetaObject *igThreadManager::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igThreadManager_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igThreadManager_callbackList[] = { igNonRefCountedThreadList_EnsureRegistered, Gap::Core::igSemaphore::arkRegister, 0 };
+void igThreadManager::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *igThreadManager_Register(void) {
+CallbackArray *igThreadManager::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igNonRefCountedThreadList::arkRegister, Gap::Core::igSemaphore::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1,
-        &g_igThreadManager_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igThreadManager_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igThreadManager",
-        0x10,
+        sizeof(igThreadManager),
         0,
-        igThreadManager_InitFields,
-        igThreadManager_StaticInitCallback,
-        g_igThreadManager_callbackList
+        &arkRegisterInitialize,
+        (igMetaObjectCallback)Gap::Core::igThreadManager::arkRegisterUser,
+        regFunctions
     );
 }
 
-void igThreadManager_GetMetaObjectFunction(void) {
-    igThreadManager_GetMetaObject();
+void igThreadManager::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_threadList", "_sema" };
+    static igMetaField **enumStorage[] = { &k_threadList, &k_sema };
+    static int offsets[] = { 8, 12 };
+    _Meta->_volatile = 1;
+    igMetaObject *metaObject = _Meta;
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Core::igNonRefCountedThreadList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Core::igSemaphore::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    _Meta->_abstractProxy = (int)Gap::Core::igPsx2ThreadManager::getClassMetaSafe;
+    igMetaObject_AddExitCallback((int)_classDestructor);
 }
-
-static FieldFactory g_igThreadManager_ctorTable[] = {
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-};
-static const char *g_igThreadManager_fieldTable[] = {
-    "_threadList",
-    "_sema",
-};
-static igMetaField **g_igThreadManager_fieldDescriptors[] = {
-    &g_igThreadManager_threadListMetaField,
-    &g_igThreadManager_semaMetaField,
-};
-static int g_igThreadManager_fieldOffsets[] = {
-    8,
-    12,
-};
-
-void igThreadManager_InitFields(void) {
-    int base;
-    void *semaField;
-    void *threadListField;
-    void *meta;
-
-    ((igMetaObject *)(g_igThreadManager_metaObject))->_volatile = 1;
-    meta = (void *)(g_igThreadManager_metaObject);
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igThreadManager_ctorTable, 2);
-    threadListField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base)));
-    ((igObjectRefMetaField *)threadListField)->_metaObject = (int)igNonRefCountedThreadList_GetOrCreateMetaObject();
-    ((igRefMetaField *)threadListField)->_construct = 1;
-    semaField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1)));
-    ((igObjectRefMetaField *)semaField)->_metaObject = (int)Gap::Core::igSemaphore::getClassTypeLazy();
-    ((igRefMetaField *)semaField)->_construct = 1;
-    igMetaObject_NameFields((igMetaObject *)meta, g_igThreadManager_fieldTable, g_igThreadManager_fieldDescriptors, g_igThreadManager_fieldOffsets, base);
-    ((igMetaObject *)(g_igThreadManager_metaObject))->_abstractProxy = (int)igPsx2ThreadManager_GetMetaObjectFunction;
-    igMetaObject_AddExitCallback((int)igThreadManager_ExitCallback);
+}
 }
 

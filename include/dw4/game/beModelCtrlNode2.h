@@ -8,8 +8,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-long long beModelCtrlNode2_LocalTime(struct beModelCtrlNode2 *node, long long now);
-void beModelCtrlNode2_RegisterTraversalFunction(void);
 
 #ifdef __cplusplus
 }

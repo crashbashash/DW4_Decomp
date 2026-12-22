@@ -53,7 +53,7 @@ CallbackArray *beModelCtrlNode2::arkRegisterInternal()
         sizeof(beModelCtrlNode2),
         (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         &arkRegisterInitialize,
-        beModelCtrlNode2_StaticInitCallback,
+        arkRegisterUser,
         regFunctions
     );
 }
@@ -79,11 +79,11 @@ void beModelCtrlNode2::arkRegisterInitialize()
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-}
-}
 
-void beModelCtrlNode2_StaticInitCallback(void)
+void beModelCtrlNode2::arkRegisterUser()
 {
-    beModelCtrlNode2_RegisterTraversalFunction();
+    userRegister();
+}
+}
 }
 

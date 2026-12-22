@@ -8,7 +8,6 @@
 0x001b1dc0	igBitMask_ClearAll	engine
 0x001c5990	igGraphPath_GetTail	engine
 0x00462d20	igViewerSceneInfoManager_DebugZoomOut	engine
-0x00462dc0	igViewerSceneInfoManager_ResetOperationMode	engine
 0x00463fd0	igViewManager_SetViewMode	engine
 0x003689f0	beCameraMode_Create	game
 0x003694a0	beCameraCtrlInfoRamShake_Create	game

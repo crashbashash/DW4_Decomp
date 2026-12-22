@@ -26,15 +26,15 @@ void beNDMWStatusCtrlBaseEquip_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWStatusCtrlBaseEquip_Register);
 }
 
-static igMetaObjectCallback g_beNDMWStatusCtrlBaseEquip_callbackList[] = { Gap::Bec::beDataObjList::arkRegister, beNDMWItemBaseList_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWStatusCtrlBaseEquip_callbackList[] = { Gap::Bec::beDataObjList::arkRegister, Gap::Bec::beNDMWItemBaseList::arkRegister, 0 };
 
 CallbackArray *beNDMWStatusCtrlBaseEquip_Register(void) {
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
         1, /* abstract */
         &g_beNDMWStatusCtrlBaseEquip_metaObject,
-        beNDMWWindowCtrl_Register,
-        beNDMWWindowCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWWindowCtrl::getClassMeta,
         beNDMWStatusCtrlBaseEquip_GetMetaObjectFunction,
         "beNDMWStatusCtrlBaseEquip",
         0x7c, /* instance size */
@@ -117,17 +117,17 @@ void beNDMWStatusCtrlBaseEquip_InitFields(void) {
     playerList = (void *)(igMetaObject_GetFieldAt(meta, base + 3));
     ((igObjectRefMetaField *)playerList)->_metaObject = (int)Gap::Bec::beDataObjList::getClassTypeLazy();
     powerSocket = (void *)(igMetaObject_GetFieldAt(meta, base + 4));
-    ((igObjectRefMetaField *)powerSocket)->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)powerSocket)->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
     mainSlot = (void *)(igMetaObject_GetFieldAt(meta, base + 5));
-    ((igObjectRefMetaField *)mainSlot)->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)mainSlot)->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
     subSlot = (void *)(igMetaObject_GetFieldAt(meta, base + 6));
-    ((igObjectRefMetaField *)subSlot)->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)subSlot)->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
     wpuPocket = (void *)(igMetaObject_GetFieldAt(meta, base + 7));
-    ((igObjectRefMetaField *)wpuPocket)->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)wpuPocket)->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
     apuPocket = (void *)(igMetaObject_GetFieldAt(meta, base + 8));
-    ((igObjectRefMetaField *)apuPocket)->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)apuPocket)->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
     deviceFolder = (void *)(igMetaObject_GetFieldAt(meta, base + 9));
-    ((igObjectRefMetaField *)deviceFolder)->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)deviceFolder)->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
     igMetaObject_NameFields(meta, g_beNDMWStatusCtrlBaseEquip_fieldTable, g_beNDMWStatusCtrlBaseEquip_fieldHandles, g_beNDMWStatusCtrlBaseEquip_fieldOffsets, base);
 }
 

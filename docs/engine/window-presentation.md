@@ -1,26 +1,9 @@
 # Window presentation, close queues and shared titles
 
-This page covers the complete seven-body presentation run
-**3f59b0..3f6348 /2,420 code bytes**, plus the complete shared title update
-**424160..424230 /208 bytes**: **657 instruction addresses**, of which
-four words are zero padding and two belong to a branch that can never be taken
-under the callee-save ABI.
-
-The eight bodies are 2,628 bytes. ClearTextElement136's five receiver accesses
-use the recovered Window layout. The
-[model forwards](../../src/game/beNDMWWindow.cpp) are **116
-bytes**: default-origin64 and model-sequence52. The other five bodies /2,376 bytes
-are `src/game/beNDMWWindow.cpp`,
-`src/game/beNDMWWindow.cpp`,
-`src/game/beNDMWWindow.cpp`,
-`src/game/beNDMWWindow.cpp` and
-`src/game/beNDMWWindowTitle.cpp`.
-This does not establish shop transactions or UI operation.
-
-The run extends backward with the 144-byte
-[message-script dispatcher](xdata-controller.md#script-call-number-and-pack-ownership)
-at3f5920. The current presentation/title boundary is nine bodies /2,772 bytes;
-the added body is `src/game/beNDMWWindow.cpp`.
+How a window shows its texts and models, queues what has to be closed again, and polls until everything is gone. The
+functions are at `3f5410..3f6348` in [beNDMWWindow.cpp](../../src/game/beNDMWWindow.cpp), beside the
+[message-script dispatcher](xdata-controller.md#script-call-number-and-pack-ownership); the shared title update
+(`424160..424230`) is in [beNDMWWindowTitle.cpp](../../src/game/beNDMWWindowTitle.cpp).
 
 ## Text requests
 
@@ -91,8 +74,7 @@ PresentModelAtOrigin3f5f00 supplies the three original zero float constants at
 4e1058/105c/1060 in its32-byte private frame and forwards all five incoming values.
 SendModelSequence3f5f40 forwards MODELCTRL/name/id/sequence through SendNamed.
 Both exact bodies retain full-width argument registers and the original framed
-calls. A brace-initialized array candidate emitted extra initialization data/code;
-explicit component assignments reproduce all64 retail bytes without substitutions.
+calls. The three components are assigned one by one; a brace-initialised array adds initialisation data and code.
 
 PlayQueuedModelClose3f5f80 captures the signed model-name count. It gets/releases
 the current name token, reloads the ram-number list, gets/releases the sequence
@@ -146,9 +128,6 @@ Byte 96 is vtable slot 22, which the source calls `Setup`. The rest of
 - `beNDMWStatusTitle04`: the `i_sttitle` title plate; queues STWINFONT12 font000 and runs
   `txt_status.lua` with the window's `_entCode` as the call number.
 
-Concrete text/model receiver services are separate dependencies, as are real rendering, animation,
-input and transactions.
-
 Open questions:
 
 - The two close-list clears in `beNDMWStatusTitle01_ShowDigimonFace` open-code the string-pool
@@ -156,43 +135,10 @@ Open questions:
   an inline list-clear or assignment operator not yet recovered.
 - The Digimon behind each DIGIMONNO is read from its sequence name only.
 
-## Span evidence
-
-The title's old200-byte occupied-size split lost the final return/delay words.
-Its actual208-byte span now includes both. Reviewing the selected service
-controllers also removes trailing alignment padding formerly absorbed by the
-jump-dispatcher growth heuristic:
-
-| Body | Old classified size | Reviewed span |
-| --- | ---: | ---: |
-| Shared title424160 | 200 | 208 |
-| Ctrl10 4270a0 | 5488 | 5484 |
-| Ctrl30 428790 | 3616 | 3608 |
-| Ctrl40 429630 | 3248 | 3240 |
-| Ctrl50 42a2e0 | 5408 | 5400 |
-| ShopDevice43cc20 | 1168 | 1168 |
-| ShopJunk42bc70 | 2848 | 2844 |
-
-These seven spans total21,952 bytes, a net24 fewer classified code bytes, with
-retail contents unchanged. Generated Ghidra ranges own the symbols/layout/assembly;
-independent tests check every final return against the ELF. The remaining six
-service updates total21,744 bytes before their dependencies.
+## Unreachable words
 
 The two never-run nonzero words at3f5e54/5e58 are an inner null-close-sequence
 branch. Entry moves the argument to callee-saved s2; the outer zero test skips the
 whole tracking block, and the inner nonzero test therefore always skips those
 words. A register-write scan verifies that s2 is written only at entry and final
 restore.
-
-```sh
-python3 testing/test_lua_engine_dependencies.py
-python3 tools/test_function_extents.py
-make check
-make link
-make typed-check
-```
-
-The 208-byte title matches as
-`src/game/beNDMWWindowTitle.cpp`. Recover
-the selected XDATA/BANK/CNOS/DISK/ShopDevice/JUNK controllers and their actual
-record transactions against the [full hub contract](../systems/hub-recovery.md).

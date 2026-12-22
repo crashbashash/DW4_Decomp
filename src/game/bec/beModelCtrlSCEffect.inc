@@ -1,116 +1,73 @@
-igMetaObject *g_beModelCtrlSCEffect_metaObject;
-igMetaField *g_beModelCtrlSCEffect_geneRamNoMetaField;
-igMetaField *g_beModelCtrlSCEffect_modelNameMetaField;
-igMetaField *g_beModelCtrlSCEffect_seqNameMetaField;
-igMetaField *g_beModelCtrlSCEffect_offsetMetaField;
-igMetaField *g_beModelCtrlSCEffect_rotationMetaField;
-igMetaField *g_beModelCtrlSCEffect_isSeqDeadMetaField;
-igMetaField *g_beModelCtrlSCEffect_isPositionLockMetaField;
+namespace Gap {
+namespace Bec {
 
-beModelCtrlSCEffect *beModelCtrlSCEffect_Create(int allocator) {
-    beModelCtrlSCEffect_EnsureRegistered();
-    return (beModelCtrlSCEffect *)igMetaObject_CreateInstance(g_beModelCtrlSCEffect_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beModelCtrlSCEffect::_Meta;
+igMetaField *beModelCtrlSCEffect::k_geneRamNo;
+igMetaField *beModelCtrlSCEffect::k_modelName;
+igMetaField *beModelCtrlSCEffect::k_seqName;
+igMetaField *beModelCtrlSCEffect::k_offset;
+igMetaField *beModelCtrlSCEffect::k_rotation;
+igMetaField *beModelCtrlSCEffect::k_isSeqDead;
+igMetaField *beModelCtrlSCEffect::k_isPositionLock;
 
-void *beModelCtrlSCEffect_GetMetaObject(void) {
-    igMetaObject *g = g_beModelCtrlSCEffect_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beModelCtrlSCEffect_EnsureRegistered();
-    }
-    return g_beModelCtrlSCEffect_metaObject;
-}
-
-int beModelCtrlSCEffect_GetVTable(void) {
-    beModelCtrlSCEffect obj;
-    int vtable;
-    char **seqNameSlot;
-    char **modelNameSlot;
-
-    igObject_InitHeader(&obj);
-    modelNameSlot = (char **)&obj._modelName;
-    seqNameSlot = (char **)&obj._seqName;
-    obj._vtable = (int)&g_beModelCtrlSCEffect_vtable[0];
-    *modelNameSlot = 0;
-    *seqNameSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beModelCtrlSCEffect_vtable[0];
-    igStringRef_Release(seqNameSlot);
-    igStringRef_Release(modelNameSlot);
-    return vtable;
-}
-
-void beModelCtrlSCEffect_EnsureRegistered(void)
+beModelCtrlSCEffect *beModelCtrlSCEffect::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beModelCtrlSCEffect_Register);
+    arkRegister();
+    return (beModelCtrlSCEffect *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beModelCtrlSCEffect_Register(void) {
+igMetaObject *beModelCtrlSCEffect::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beModelCtrlSCEffect::retrieveVTablePointer()
+{
+    beModelCtrlSCEffect temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beModelCtrlSCEffect::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beModelCtrlSCEffect::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beModelCtrlSCEffect_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beModelCtrlSubComBase::arkRegisterInternal,
         Gap::Bec::beModelCtrlSubComBase::getClassMeta,
-        beModelCtrlSCEffect_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beModelCtrlSCEffect",
-        0x3c, /* instance size */
-        beModelCtrlSCEffect_GetVTable,
-        beModelCtrlSCEffect_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beModelCtrlSCEffect),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beModelCtrlSCEffect_GetMetaObjectFunction(void)
+void beModelCtrlSCEffect::arkRegisterInitialize()
 {
-    beModelCtrlSCEffect_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igStringMetaField_Create, igStringMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, igBoolMetaField_Create, igBoolMetaField_Create };
+    static const char *names[] = { "_geneRamNo", "_modelName", "_seqName", "_offset", "_rotation", "_isSeqDead", "_isPositionLock" };
+    static igMetaField **enumStorage[] = { &k_geneRamNo, &k_modelName, &k_seqName, &k_offset, &k_rotation, &k_isSeqDead, &k_isPositionLock };
+    static int offsets[] = { 20, 24, 28, 32, 44, 56, 57 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 7);
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(-1);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beModelCtrlSCEffect_ctorTable[] = {
-    igIntMetaField_Create,
-    igStringMetaField_Create,
-    igStringMetaField_Create,
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-};
-static const char *g_beModelCtrlSCEffect_fieldTable[] = {
-    "_geneRamNo",
-    "_modelName",
-    "_seqName",
-    "_offset",
-    "_rotation",
-    "_isSeqDead",
-    "_isPositionLock",
-};
-static igMetaField **g_beModelCtrlSCEffect_fieldHandles[] = {
-    &g_beModelCtrlSCEffect_geneRamNoMetaField,
-    &g_beModelCtrlSCEffect_modelNameMetaField,
-    &g_beModelCtrlSCEffect_seqNameMetaField,
-    &g_beModelCtrlSCEffect_offsetMetaField,
-    &g_beModelCtrlSCEffect_rotationMetaField,
-    &g_beModelCtrlSCEffect_isSeqDeadMetaField,
-    &g_beModelCtrlSCEffect_isPositionLockMetaField,
-};
-static int g_beModelCtrlSCEffect_fieldOffsets[] = {
-    20,
-    24,
-    28,
-    32,
-    44,
-    56,
-    57,
-};
-
-void beModelCtrlSCEffect_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beModelCtrlSCEffect_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beModelCtrlSCEffect_ctorTable, 7);
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base)))->setDefault(-1);
-    igMetaObject_NameFields(meta, g_beModelCtrlSCEffect_fieldTable, g_beModelCtrlSCEffect_fieldHandles, g_beModelCtrlSCEffect_fieldOffsets, base);
+}
 }
 

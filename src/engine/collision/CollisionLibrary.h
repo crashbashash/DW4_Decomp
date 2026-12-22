@@ -6,12 +6,12 @@
 #include "dw4/support/ClassRegistration.h"
 
 #include "dw4/core/igMetaObject.h"
-class igMemoryPoolView;
 #include "dw4/core/igBoolMetaField.h"
 #include "dw4/core/igFloatMetaField.h"
 #include "dw4/core/igIntMetaField.h"
 #include "dw4/core/igObjectRefMetaField.h"
 #include "dw4/core/igStringMetaField.h"
+#include "dw4/core/igMemoryPoolType.h"
 extern "C" unsigned char g_CollisionLibrary_registered;
 extern "C" void CollisionLibrary_MarkRegistered(void);
 #include "dw4/core/igObject.h"

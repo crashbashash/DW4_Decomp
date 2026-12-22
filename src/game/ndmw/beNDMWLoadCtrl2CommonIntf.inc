@@ -56,7 +56,7 @@ void beNDMWLoadCtrl2CommonIntf::arkRegister()
 
 CallbackArray *beNDMWLoadCtrl2CommonIntf::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { beMessenger_EnsureRegistered, beSystem_EnsureRegistered, Gap::Bec::beBaseInfoRam::arkRegister, Gap::Insight::igInsightCore::arkRegister, Gap::Bec::beNDMWLoadSlotPlayerList::arkRegister, Gap::Bec::beNDMWDegiDataList::arkRegister, Gap::Bec::beNDMWLoadSavePlWorkList::arkRegister, Gap::Bec::beNDMWMcUtilCtrl::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beMessenger::arkRegister, Gap::Bec::beSystem::arkRegister, Gap::Bec::beBaseInfoRam::arkRegister, Gap::Insight::igInsightCore::arkRegister, Gap::Bec::beNDMWLoadSlotPlayerList::arkRegister, Gap::Bec::beNDMWDegiDataList::arkRegister, Gap::Bec::beNDMWLoadSavePlWorkList::arkRegister, Gap::Bec::beNDMWMcUtilCtrl::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -95,12 +95,12 @@ void beNDMWLoadCtrl2CommonIntf::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beMessenger::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)beSystem_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beSystem::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {

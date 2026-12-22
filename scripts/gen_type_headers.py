@@ -117,10 +117,10 @@ KIT_VECTOR = {
 # drive their target shader through igSimpleShaderDispatchView (dw4/scenegraph/igSimpleShader.h), a struct since the
 # kit's igSimpleShader has no registered class. igItemBase's slots name the kit's parameter sets, which DW4 has no
 # class of.
-FORWARD_TYPES = ("MwsfdPly", "AdxtObj", "AdxfHandle", "igMatrix44f", "igParticleRecord", "Psx2ParticleFormat", "igCapabilityManager", "igComponentEditInfo",
+FORWARD_TYPES = ("MediaIoRequest", "MediaHandlePool", "MediaRpcCompletion", "_sif_client_data", "MwsfdPly", "AdxtObj", "AdxfHandle", "igMatrix44f", "igParticleRecord", "Psx2ParticleFormat", "igCapabilityManager", "igComponentEditInfo",
                  "igComponentEditInfo2", "igPsx2TextureRecord", "igPsx2ClutRecord", "p2Light", "p2Material",
                  "StatisticsCapture", "igSimpleShaderDispatchView", "igCharMetrics", "igHit",
-                 "ConfigNode", "igPsx2AudioSource", "PlayRequest", "igParameterSet", "igParameterSetConstraintList", "lua_State")
+                 "ConfigNode", "igPsx2AudioSource", "igWaveFormat", "igParameterSet", "igParameterSetConstraintList", "lua_State")
 # Kit headers reflected.h reads under C++ for the types converted classes name: the kit's enums (igGfx/igGfx.h:
 # IG_GFX_ALPHA_FUNCTION, ...) the attributes' accessors take and return while their fields keep the reflected
 # `int` storage (the kit's igEnum), igMatrix44f for a typed matrix field, igVertexComponentFilter, the mask
@@ -132,13 +132,15 @@ FORWARD_TYPES = ("MwsfdPly", "AdxtObj", "AdxfHandle", "igMatrix44f", "igParticle
 # take (igRenderDestinationFormat, igVideoFormat), and igNotifyEvent.h, the event igView's notify slot takes, and
 # dw4/scenegraph/igSg.h, the scene graph library's IG_TRAVERSAL_RETURN that the shader processors' shade slot returns,
 # dw4/windowinput/igInputEnums.h, the key codes the event receivers' handlers take, and
-# dw4/gui/igGui.h, the GUI library's IG_DIRECTION that igGuiSystem moves focus by.
+# dw4/gui/igGui.h, the GUI library's IG_DIRECTION that igGuiSystem moves focus by, and
+# dw4/viewer/igViewerFunction.h, the member function an igViewerAction calls.
 KIT_TYPE_HEADERS = ("dw4/gfx/GfxMetaEnums.h", "dw4/maths/igMatrix44f.h", "dw4/gfx/igVertexComponentFilter.h",
                     "dw4/gfx/igVertexFormat.h", "dw4/gfx/igVertexData.h", "dw4/gfx/png.h",
                     "dw4/gfx/igComponentEditInfo.h", "dw4/gfx/igVisualContextTypes.h",
                     "dw4/gfx/igParticleUpdateFunction.h",
-                    "dw4/gui/igNotifyEvent.h", "dw4/enbaya/PgAnimationContext.h", "dw4/scenegraph/igTraversal.h", "dw4/scenegraph/igSg.h",
-                    "dw4/windowinput/igInputEnums.h", "dw4/gui/igGui.h", "dw4/maths/igVec4uc.h")
+                    "dw4/core/igThread.h", "dw4/gui/igNotifyEvent.h", "dw4/enbaya/PgAnimationContext.h", "dw4/scenegraph/igHit.h", "dw4/scenegraph/igTraversal.h", "dw4/scenegraph/igSg.h",
+                    "dw4/windowinput/igInputEnums.h", "dw4/gui/igGui.h", "dw4/maths/igVec4uc.h",
+                    "dw4/sony/sceMcIconSys.h", "dw4/viewer/igViewerFunction.h")
 
 # The folder under include/dw4 of a library whose namespace names it otherwise.
 LIBRARY_FOLDER = {"opt": "base", "utils": "datapump", "sg": "scenegraph", "math": "maths"}
@@ -320,12 +322,12 @@ def member_lines(decls, access):
     return out, access
 
 
-_ENUM_ROW = re.compile(r"^(?:public\s*:\s*)?(enum\s+\w+\s*\{[^}]*\};)$")
+_ENUM_ROW = re.compile(r"^(?:public\s*:\s*)?(enum\s+\w+\s*\{[^}]*\};|typedef\s[^;()]*\(\*\w+\)\([^;]*\);)$")
 
 
 def split_enum_rows(decls):
-    """([enum declaration], other rows): a class's `enum Name { ... };` rows come before its fields, so a field
-    can be of the enum's type (the kit's `OpenMode _openMode`); they are public and affect no layout."""
+    """([enum declaration], other rows): a class's `enum Name { ... };` rows and function pointer typedefs come before
+    its fields, so a field can be of the type (the kit's `OpenMode _openMode`); they are public and affect no layout."""
     enums, rest = [], []
     for decl in decls:
         m = _ENUM_ROW.match(decl.strip())
@@ -491,6 +493,8 @@ def converted_classes(converted, parent, layouts, members, bases=None):
         out.append("#include \"dw4/core/igCore.h\"")
     if any(re.search(r"\bva_list\b", decl) for cls in order for decl in members.get(cls, [])):
         out.append("#include <stdarg.h>")
+    if any(re.search(r"\bmemset\b", decl) for cls in order for decl in members.get(cls, [])):
+        out.append("#include <string.h>")
     if any(re.search(r"\bigResult\b", decl) for cls in order for decl in members.get(cls, [])):
         # a member returning a status returns the core library's result class
         out.append("#include \"dw4/core/igResult.h\"")

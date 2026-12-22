@@ -195,7 +195,7 @@
       "address": "0x001908f0",
       "name": "igMatrix44f_Copy",
       "size": 188,
-      "source": null,
+      "source": "src/engine/maths/MathsLibrary.cpp",
       "sites": [
         "0x00405a9c"
       ]
@@ -260,7 +260,7 @@
     },
     {
       "address": "0x0033e9c0",
-      "name": "ObjectRef_Destruct_0033e9c0",
+      "name": "beWeaponInfoRam_igSmartPointer_igObject_Destruct",
       "size": 128,
       "source": "src/game/bec/BecLibrary.cpp",
       "sites": [
@@ -1214,7 +1214,7 @@
     },
     {
       "address": "0x003e9090",
-      "name": "DataList_GetData_003e9090",
+      "name": "beNDMWLoadIntf2_igIntList_GetData",
       "size": 8,
       "source": "src/game/beNDMWLoadIntf2.cpp",
       "sites": [
@@ -1262,7 +1262,7 @@
     },
     {
       "address": "0x003e9110",
-      "name": "ObjectRef_Release_003e9110",
+      "name": "beNDMWLoadIntf2_igObject_Release",
       "size": 68,
       "source": "src/game/beNDMWLoadIntf2.cpp",
       "sites": [
@@ -1291,7 +1291,7 @@
     },
     {
       "address": "0x003e9260",
-      "name": "ObjectList_GetAt_003e9260",
+      "name": "beNDMWLoadIntf2_igObjectList_Get",
       "size": 20,
       "source": "src/game/beNDMWLoadIntf2.cpp",
       "sites": [
@@ -1326,7 +1326,7 @@
     },
     {
       "address": "0x003e9280",
-      "name": "DataList_FindProperty_003e9280",
+      "name": "beNDMWLoadIntf2_beBaseInfoDataList_FindProperty",
       "size": 28,
       "source": "src/game/beNDMWLoadIntf2.cpp",
       "sites": [
@@ -1335,7 +1335,7 @@
     },
     {
       "address": "0x003e92a0",
-      "name": "ObjectRef_Get_003e92a0",
+      "name": "beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref",
       "size": 8,
       "source": "src/game/beNDMWLoadIntf2.cpp",
       "sites": [
@@ -1344,7 +1344,7 @@
     },
     {
       "address": "0x003e92b0",
-      "name": "ObjectRef_Assign_003e92b0",
+      "name": "beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Assign",
       "size": 124,
       "source": "src/game/beNDMWLoadIntf2.cpp",
       "sites": [
@@ -1353,7 +1353,7 @@
     },
     {
       "address": "0x003e9360",
-      "name": "AllocatorValue_Make_003e9360",
+      "name": "beNDMWLoadIntf2_beBaseInfoDataList_MakeAllocatorValue",
       "size": 8,
       "source": "src/game/beNDMWLoadIntf2.cpp",
       "sites": [
@@ -1362,7 +1362,7 @@
     },
     {
       "address": "0x003e9370",
-      "name": "Memory_SelectAllocator_003e9370",
+      "name": "beNDMWLoadIntf2_Memory_SelectAllocator",
       "size": 56,
       "source": "src/game/beNDMWLoadIntf2.cpp",
       "sites": [
@@ -1371,7 +1371,7 @@
     },
     {
       "address": "0x003e93b0",
-      "name": "ObjectRef_Get_003e93b0",
+      "name": "beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get",
       "size": 8,
       "source": "src/game/beNDMWLoadIntf2.cpp",
       "sites": [
@@ -1468,7 +1468,7 @@
     },
     {
       "address": "0x00406dc0",
-      "name": "ObjectRef_Get_00406dc0",
+      "name": "beNDMWGameRam_igSmartPointer_igIntList_Deref",
       "size": 8,
       "source": "src/game/beNDMWGameRam.cpp",
       "sites": [
@@ -1479,7 +1479,7 @@
     },
     {
       "address": "0x00406dd0",
-      "name": "DataList_GetWordAt_00406dd0",
+      "name": "beNDMWGameRam_beModelCtrlMoveObjectList_Get",
       "size": 20,
       "source": "src/game/beNDMWGameRam.cpp",
       "sites": [
@@ -1488,7 +1488,7 @@
     },
     {
       "address": "0x00406df0",
-      "name": "ObjectRef_Get_00406df0",
+      "name": "beNDMWGameRam_igSmartPointer_beModelCtrlMoveObjectList_Get",
       "size": 8,
       "source": "src/game/beNDMWGameRam.cpp",
       "sites": [
@@ -1497,7 +1497,7 @@
     },
     {
       "address": "0x00406e00",
-      "name": "ObjectRef_Get_00406e00",
+      "name": "beNDMWGameRam_igSmartPointer_beModelCtrlInfoWork_Get",
       "size": 8,
       "source": "src/game/beNDMWGameRam.cpp",
       "sites": [
@@ -1506,7 +1506,7 @@
     },
     {
       "address": "0x00406e10",
-      "name": "DataListRef_Construct_00406e10",
+      "name": "beNDMWGameRam_CreateDataListRef",
       "size": 48,
       "source": "src/game/beNDMWGameRam.cpp",
       "sites": [
@@ -1515,7 +1515,7 @@
     },
     {
       "address": "0x00406e40",
-      "name": "PropertyRecord_GetValue_00406e40",
+      "name": "beNDMWGameRam_beDataObjIntList_GetData",
       "size": 8,
       "source": "src/game/beNDMWGameRam.cpp",
       "sites": [
@@ -1528,7 +1528,7 @@
     },
     {
       "address": "0x00406e50",
-      "name": "ObjectRef_Get_00406e50",
+      "name": "beNDMWGameRam_igSmartPointer_igRandomNumber_Get",
       "size": 8,
       "source": "src/game/beNDMWGameRam.cpp",
       "sites": [
@@ -1565,7 +1565,7 @@
     },
     {
       "address": "0x00406e60",
-      "name": "ObjectRef_AssignObject_00406e60",
+      "name": "beNDMWGameRam_igSmartPointer_beDataBase_Assign",
       "size": 124,
       "source": "src/game/beNDMWGameRam.cpp",
       "sites": [
@@ -1688,7 +1688,7 @@
     },
     {
       "address": "0x00406ee0",
-      "name": "ObjectRef_Get_00406ee0",
+      "name": "beNDMWGameRam_igSmartPointer_beDataBase_Get",
       "size": 8,
       "source": "src/game/beNDMWGameRam.cpp",
       "sites": [
@@ -1926,7 +1926,7 @@
     },
     {
       "address": "0x00406ef0",
-      "name": "ObjectRef_Get_00406ef0",
+      "name": "beNDMWGameRam_igSmartPointer_igIntList_Get",
       "size": 8,
       "source": "src/game/beNDMWGameRam.cpp",
       "sites": [
@@ -1965,7 +1965,7 @@
     },
     {
       "address": "0x00406fa0",
-      "name": "StringRef_Release_00406fa0",
+      "name": "beNDMWGameRam_igStringRef_Release",
       "size": 60,
       "source": "src/game/beNDMWGameRam.cpp",
       "sites": [
@@ -1995,7 +1995,7 @@
     },
     {
       "address": "0x00407030",
-      "name": "ObjectRef_Get_00407030",
+      "name": "beNDMWGameRam_igSmartPointer_beDataObjListList_Get",
       "size": 8,
       "source": "src/game/beNDMWGameRam.cpp",
       "sites": [
@@ -2030,7 +2030,7 @@
     },
     {
       "address": "0x00407040",
-      "name": "ObjectRef_Get_00407040",
+      "name": "beNDMWGameRam_igSmartPointer_beDataObjList_Get",
       "size": 8,
       "source": "src/game/beNDMWGameRam.cpp",
       "sites": [
@@ -2039,7 +2039,7 @@
     },
     {
       "address": "0x00407050",
-      "name": "ObjectRef_Get_00407050",
+      "name": "beNDMWGameRam_igStringRef_Get",
       "size": 8,
       "source": "src/game/beNDMWGameRam.cpp",
       "sites": [

@@ -1,128 +1,78 @@
-igMetaObject *g_igPsx2Thread_metaObject;
-igMetaField *g_igPsx2Thread_threadIDField;
-igMetaField *g_igPsx2Thread_threadDoneSemaMetaField;
-igMetaField *g_igPsx2Thread_resultMetaField;
-igMetaField *g_igPsx2Thread_isDeferredMetaField;
-igMetaField *g_igPsx2Thread_stopRequestedMetaField;
-igMetaField *g_igPsx2Thread_atStoppingPointMetaField;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igPsx2Thread_GetMetaObject(void)
+igMetaObject *igPsx2Thread::_Meta;
+igMetaField *igPsx2Thread::k_threadID;
+igMetaField *igPsx2Thread::k_threadDoneSema;
+igMetaField *igPsx2Thread::k_result;
+igMetaField *igPsx2Thread::k_isDeferred;
+igMetaField *igPsx2Thread::k_stopRequested;
+igMetaField *igPsx2Thread::k_atStoppingPoint;
+
+igMetaObject *igPsx2Thread::getClassTypeSafe()
 {
-    igMetaObject *g = g_igPsx2Thread_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igPsx2Thread_EnsureRegistered();
-    return g_igPsx2Thread_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igPsx2Thread_GetVTable(void) {
-    igPsx2Thread thread;
-    int t;
-    char *o;
-    int *a1;
-    int v0;
-    igObject *p0, *p1;
-    igObject_InitHeader((igObject *)&thread);
-    p0 = (igObject *)&thread._name;
-    *(int *)p0 = 0;
-    thread._vtable = (int)&g_igPsx2Thread_vtable[0];
-    p1 = (igObject *)&thread._threadDoneSema;
-    *(int *)p1 = 0;
-    t = *(int *)((char *)&thread + g_objectSystem->vtableProbeOffset);
-    thread._vtable = (int)&g_igPsx2Thread_vtable[0];
-    if (p1 != 0) {
-        p1 = *(igObject **)p1;
-        igObject::release(p1);
-    }
-    thread._vtable = (int)&g_igNamedObject_vtable[0];
-    if (p0 != 0) {
-        o = *(char **)p0;
-        if (o != 0) {
-            a1 = (int *)(o - 8);
-            v0 = *(int *)(o - 4) - 1;
-            *(int *)(o - 4) = v0;
-            if (v0 == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)(*a1), (StringTokenHeader *)a1);
-            }
-        }
-    }
-    return t;
-}
-
-void igPsx2Thread_EnsureRegistered(void)
+void *igPsx2Thread::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igPsx2Thread_Register);
+    igPsx2Thread temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_igPsx2Thread_callbackList[] = { Gap::Core::igSemaphore::arkRegister, 0 };
+void igPsx2Thread::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *igPsx2Thread_Register(void) {
+CallbackArray *igPsx2Thread::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igSemaphore::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igPsx2Thread_metaObject,
-        igThread_Register,
-        igThread_GetPublishedMetaObject,
-        igPsx2Thread_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Core::igThread::arkRegisterInternal,
+        Gap::Core::igThread::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPsx2Thread",
-        0x40,
-        igPsx2Thread_GetVTable,
-        igPsx2Thread_InitFields,
+        sizeof(igPsx2Thread),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
-        g_igPsx2Thread_callbackList
+        regFunctions
     );
 }
 
-igMetaObject *igThread_GetPublishedMetaObject(void) {
-    return g_igThread_metaObject;
+void igPsx2Thread::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igRawRefMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create };
+    static const char *names[] = { "_threadID", "_threadDoneSema", "_result", "_isDeferred", "_stopRequested", "_atStoppingPoint" };
+    static igMetaField **enumStorage[] = { &k_threadID, &k_threadDoneSema, &k_result, &k_isDeferred, &k_stopRequested, &k_atStoppingPoint };
+    static int offsets[] = { 60, 48, 52, 56, 57, 58 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 6);
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(-1);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Core::igSemaphore::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->setDefault(1);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    *(void (**)())&_Meta->_writeProxy = (void (*)())Gap::Core::igThread::getClassMetaSafe;
 }
-
-static FieldFactory g_igPsx2Thread_ctorTable[] = {
-    (FieldFactory)igIntMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-    (FieldFactory)igRawRefMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-};
-static const char *g_igPsx2Thread_fieldTable[] = {
-    "_threadID",
-    "_threadDoneSema",
-    "_result",
-    "_isDeferred",
-    "_stopRequested",
-    "_atStoppingPoint",
-};
-static igMetaField **g_igPsx2Thread_fieldDescriptors[] = {
-    &g_igPsx2Thread_threadIDField,
-    &g_igPsx2Thread_threadDoneSemaMetaField,
-    &g_igPsx2Thread_resultMetaField,
-    &g_igPsx2Thread_isDeferredMetaField,
-    &g_igPsx2Thread_stopRequestedMetaField,
-    &g_igPsx2Thread_atStoppingPointMetaField,
-};
-static int g_igPsx2Thread_fieldOffsets[] = {
-    60,
-    48,
-    52,
-    56,
-    57,
-    58,
-};
-
-void igPsx2Thread_InitFields(void) {
-    int base;
-    igObjectRefMetaField *field;
-    void *meta;
-
-    meta = (void *)(g_igPsx2Thread_metaObject);
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igPsx2Thread_ctorTable, 6);
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base)))->setDefault(-1);
-    field = (igObjectRefMetaField *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1)));
-    field->_metaObject = (int)Gap::Core::igSemaphore::getClassTypeLazy();
-    field->_construct = 1;
-    ((Gap::Core::igBoolMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3)))->setDefault(1);
-    igMetaObject_NameFields((igMetaObject *)meta, g_igPsx2Thread_fieldTable, g_igPsx2Thread_fieldDescriptors, g_igPsx2Thread_fieldOffsets, base);
-    *(int *)((char *)(g_igPsx2Thread_metaObject) + 64) = (int)(&igThread_GetMetaObjectFunction);
+}
 }
 

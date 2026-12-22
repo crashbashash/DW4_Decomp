@@ -13,10 +13,15 @@ igSmartPointer<igAnimation> igAnimationCombiner::pausedDummyAnim;
 }
 }
 igVec3f g_unitScale(1.0f, 1.0f, 1.0f);
-igSmartPointer<Gap::Sg::igEnbayaContextPool> Gap::Sg::igEnbayaAnimationState::_contextPool;
+namespace Gap {
+namespace Sg {
+
+igSmartPointer<igEnbayaContextPool> igEnbayaAnimationState::_contextPool;
+}
+}
 igSmartPointer<Gap::Attrs::igAlphaStateAttr> Gap::Sg::igEnvironmentMapShader2::_alphaTestDisable(0, kRetainReference);
 igSmartPointer<Gap::Core::igFolder> Gap::Sg::igIniShaderManager::_shaderFolder(0, kRetainReference);
-igMatrix44fView g_projectiveShadowViewportMatrix;
+igMatrix44f g_projectiveShadowViewportMatrix;
 igSmartPointer<Gap::Attrs::igMatrixOptStateAttr> g_envMapMatrixOptStateAttr(0, kRetainReference);
 igSmartPointer<Gap::Attrs::igTextureMatrixStateAttr> g_envMapTextureMatrixStateAttr(0, kRetainReference);
 igSmartPointer<Gap::Attrs::igTextureStateAttr> g_envMapTextureUnit1On(0, kRetainReference);

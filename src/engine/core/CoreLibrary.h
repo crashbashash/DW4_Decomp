@@ -10,6 +10,7 @@
 #include "dw4/core/igObjectDispatchView.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/core/igMemoryPoolView.h"
+#include "dw4/core/igMemoryPoolList.h"
 #include "dw4/support/ClassRegistration.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObjectSystem.h"
@@ -21,10 +22,8 @@
 #include "dw4/core/igMemory.h"
 #include "dw4/core/igRegistry.h"
 #include "dw4/core/igResult.h"
-#include "dw4/core/igPsx2IopRpcConnection.h"
 #include "dw4/core/igReport.h"
 #include "dw4/core/igPsx2File.h"
-#include "dw4/core/igThread.h"
 #include "dw4/core/igTimer.h"
 #include "dw4/core/igFolder.h"
 #include "dw4/core/igDataLists.h"
@@ -35,6 +34,7 @@
 #include "dw4/core/igCharMetaField.h"
 #include "dw4/core/igCompoundMetaField.h"
 #include "dw4/core/igDependencyOrderedList.h"
+#include "dw4/core/igPsx2MediaFile.h"
 #include "dw4/core/igDirEntry.h"
 #include "dw4/core/igDirectory.h"
 #include "dw4/core/igDoubleMetaField.h"
@@ -58,7 +58,6 @@
 #include "dw4/core/igStringRefList.h"
 #include "dw4/core/igStringRefListList.h"
 #include "dw4/core/igUnsignedCharMetaField.h"
-#include "dw4/core/igUnsignedIntList.h"
 #include "dw4/core/igUnsignedIntMetaField.h"
 #include "dw4/core/igUnsignedLongMetaField.h"
 #include "dw4/core/igUnsignedShortMetaField.h"
@@ -186,33 +185,6 @@ extern "C" void CoreLibrary_MarkRegistered(void);
 #include "dw4/core/igSemaphore.h"
 #include "dw4/core/igMetaFieldList.h"
 #include "dw4/core/igContextList.h"
-#include "dw4/core/igPluginHelper.h"
-extern "C" void * igThreadManager_Create(int arg0);
-extern "C" void igThreadManager_EnsureRegistered(void);
-extern "C" CallbackArray *igThreadManager_Register(void);
-extern "C" void igThreadManager_GetMetaObjectFunction(void);
-extern "C" void igThreadManager_InitFields(void);
-extern "C" void igPsx2ThreadManager_GetMetaObjectFunction(void);
-extern "C" void igThreadManager_StaticInitCallback(void);
-extern "C" void igThreadManager_ExitCallback(void);
-extern "C" int igThread_GetPriorityMetaEnum(void);
-extern "C" int igThread_GetStateMetaEnum(void);
-extern "C" int igThread_GetScopeMetaEnum(void);
-extern "C" int igThread_GetTypeMetaEnum(void);
-extern "C" CallbackArray *igThread_Register(void);
-extern "C" void igThread_GetMetaObjectFunction(void);
-extern "C" void igThread_InitFields(void);
-extern "C" void igPsx2Thread_GetMetaObjectFunction(void);
-extern "C" igMetaObject *igNonRefCountedThreadList_GetOrCreateMetaObject(void);
-extern "C" int igNonRefCountedThreadList_GetVTable(void);
-extern "C" void igNonRefCountedThreadList_EnsureRegistered(void);
-extern "C" CallbackArray *igNonRefCountedThreadList_Register(void);
-extern "C" void igNonRefCountedThreadList_GetMetaObjectFunction(void);
-extern "C" igMetaObject *igThreadList_GetOrCreateMetaObject(void);
-extern "C" int igThreadList_GetVTable(void);
-extern "C" void igThreadList_EnsureRegistered(void);
-extern "C" CallbackArray *igThreadList_Register(void);
-extern "C" void igThreadList_GetMetaObjectFunction(void);
 extern "C" void * igSymbolTable_Create(int arg0);
 extern "C" int igSymbolTable_GetVTable(void);
 extern "C" void **igSmartPointer_igIntListNoClean_Destruct(void **arg0, short arg1);
@@ -248,33 +220,6 @@ extern "C" void igStringObj_GetMetaObjectFunction(void);
 extern "C" void igStringObj_InitFields(void);
 extern "C" void **igSmartPointer_igLocationTable_Destruct(void **arg0, int arg1);
 extern "C" void **igSmartPointer_igCallStackTable_Destruct(void **arg0, short arg1);
-extern "C" void * igQueue_Create(int arg0);
-extern "C" igMetaObject *igQueue_GetOrCreateMetaObject(void);
-extern "C" void igQueue_EnsureRegistered(void);
-extern "C" CallbackArray *igQueue_Register(void);
-extern "C" void igQueue_GetMetaObjectFunction(void);
-extern "C" void igQueue_InitFields(void);
-extern "C" void igStandardQueue_GetMetaObjectFunction(void);
-extern "C" void *igPluginHelper_Create(int pool);
-extern "C" int igPluginHelper_GetVTable(void);
-extern "C" void **igSmartPointer_igPluginRepositoryList_Destruct(void **arg0, long long arg1);
-extern "C" void **igSmartPointer_igLibraryLoader_Destruct(void **arg0, short arg1);
-extern "C" void igPluginHelper_EnsureRegistered(void);
-extern "C" CallbackArray *igPluginHelper_Register(void);
-extern "C" void igPluginHelper_GetMetaObjectFunction(void);
-extern "C" void igPluginHelper_InitFields(void);
-extern "C" igMetaObject *igPluginRepositoryList_GetOrCreateMetaObject(void);
-extern "C" int igPluginRepositoryList_GetVTable(void);
-extern "C" void igPluginRepositoryList_EnsureRegistered(void);
-extern "C" CallbackArray *igPluginRepositoryList_Register(void);
-extern "C" void igPluginRepositoryList_GetMetaObjectFunction(void);
-extern "C" int igPluginRepository_GetLocationTypeMetaEnum(void);
-extern "C" int igPluginRepository_Create(int arg0);
-extern "C" int igPluginRepository_GetVTable(void);
-extern "C" void igPluginRepository_EnsureRegistered(void);
-extern "C" CallbackArray *igPluginRepository_Register(void);
-extern "C" void igPluginRepository_GetMetaObjectFunction(void);
-extern "C" void igPluginRepository_InitFields(void);
 extern "C" int igObjectStringMap_GetVTable(void);
 extern "C" CallbackArray *igObjectStringMap_Register(void);
 extern "C" void igObjectStringMap_GetMetaObjectFunction(void);
@@ -302,17 +247,12 @@ extern "C" void igMemoryDictionary_EnsureRegistered(void);
 extern "C" CallbackArray *igMemoryDictionary_Register(void);
 extern "C" void igMemoryDictionary_GetMetaObjectFunction(void);
 extern "C" void igMemoryDictionary_InitFields(void);
-extern "C" void igPsx2Media_GetMetaObjectFunction(void);
 extern "C" igMetaObject *igLocationTable_GetOrCreateMetaObject(void);
 extern "C" int igLocationTable_GetVTable(void);
 extern "C" void igLocationTable_EnsureRegistered(void);
 extern "C" CallbackArray *igLocationTable_Register(void);
 extern "C" void igLocationTable_GetMetaObjectFunction(void);
 extern "C" void igLocationTable_InitFields(void);
-extern "C" igMetaObject *igLibraryLoader_GetOrCreateMetaObject(void);
-extern "C" void igLibraryLoader_EnsureRegistered(void);
-extern "C" CallbackArray *igLibraryLoader_Register(void);
-extern "C" void igLibraryLoader_GetMetaObjectFunction(void);
 extern "C" int *igSmartPointer_igMemoryPool_Construct(int *p);
 extern "C" int *igSmartPointer_igMetaField_Construct(int *p);
 extern "C" int *igSmartPointer_igMetaFieldList_Construct(int *p);
@@ -325,12 +265,6 @@ extern "C" CallbackArray *igEventTracker_Register(void);
 extern "C" void igEventTracker_GetMetaObjectFunction(void);
 extern "C" void igEventTracker_InitFields(void);
 extern "C" int igErrorHandler_Create(int arg0);
-extern "C" int igErrorHandler_GetVTable(void);
-extern "C" void igErrorHandler_EnsureRegistered(void);
-extern "C" CallbackArray *igErrorHandler_Register(void);
-extern "C" void igErrorHandler_GetMetaObjectFunction(void);
-extern "C" void igErrorHandler_RegisterExitCallback(void);
-extern "C" void igErrorHandler_StaticInitCallback(void);
 extern "C" void igErrorHandler_ExitCallback(void);
 extern "C" int igDriverDatabase_GetSectionOverrideModeMetaEnum(void);
 extern "C" int igDriverDatabase_GetVTable(void);
@@ -338,14 +272,6 @@ extern "C" void igDriverDatabase_EnsureRegistered(void);
 extern "C" CallbackArray *igDriverDatabase_Register(void);
 extern "C" void igDriverDatabase_GetMetaObjectFunction(void);
 extern "C" void igDriverDatabase_InitFields(void);
-extern "C" int igDependencyMetaField_GetVTable(void);
-extern "C" CallbackArray *igDependencyMetaField_Register(void);
-extern "C" void igDependencyMetaField_GetMetaObjectFunction(void);
-extern "C" void igDependencyMetaField_CreateDefaultDescriptor(void);
-extern "C" int igDependencyMetaField_GetDefaultDescriptor(void);
-extern "C" int igDependencyMetaField_GetSize(void);
-extern "C" void igDependencyMetaField_InitDefaults(void *arg0);
-extern "C" void igDependencyMetaField_AddSubFields(int arg0);
 extern "C" void * igUnsignedIntListNoClean_Create(int arg0);
 extern "C" void igUnsignedIntList_Create(int arg0);
 extern "C" void * igIntListNoClean_Create(int arg0);
@@ -399,49 +325,12 @@ extern "C" void igMallocMemoryPool_EnsureRegistered(void);
 extern "C" CallbackArray *igMallocMemoryPool_Register(void);
 extern "C" void igMallocMemoryPool_GetMetaObjectFunction(void);
 extern "C" void igMallocMemoryPool_InitFields(void);
-extern "C" int igMemoryDescriptorMetaField_GetVTable(void);
-extern "C" CallbackArray *igMemoryDescriptorMetaField_Register(void);
-extern "C" void igMemoryDescriptorMetaField_GetMetaObjectFunction(void);
-extern "C" void igMemoryDescriptorMetaField_CreateDefaultDescriptor(void);
-extern "C" int igMemoryDescriptorMetaField_GetSize(void);
-extern "C" void igMemoryDescriptorMetaField_InitDefaults(void *arg0);
-extern "C" void igMemoryDescriptorMetaField_AddSubFields(int arg0);
-extern "C" int igProgramFile_GetVTable(void);
-extern "C" void igProgramFile_EnsureRegistered(void);
-extern "C" CallbackArray *igProgramFile_Register(void);
-extern "C" void igProgramFile_GetMetaObjectFunction(void);
-extern "C" void igProgramFile_InitFields(void);
 extern "C" void igElfFile_GetMetaObjectFunction(void);
 extern "C" void * igElfFile_Create(int arg0);
 extern "C" int igElfFile_GetVTable(void);
 extern "C" void igElfFile_EnsureRegistered(void);
 extern "C" CallbackArray *igElfFile_Register(void);
-extern "C" int igProgramFile_GetPublishedMetaObject(void);
 extern "C" void igElfFile_InitFields(void);
-extern "C" int igStandardQueue_GetVTable(void);
-extern "C" void igStandardQueue_EnsureRegistered(void);
-extern "C" CallbackArray *igStandardQueue_Register(void);
-extern "C" igMetaObject *igQueue_GetPublishedMetaObject(void);
-extern "C" void igStandardQueue_InitFields(void);
-extern "C" int igPsx2ThreadManager_GetVTable(void);
-extern "C" void igPsx2ThreadManager_EnsureRegistered(void);
-extern "C" CallbackArray *igPsx2ThreadManager_Register(void);
-extern "C" int igThreadManager_GetPublishedMetaObject(void);
-extern "C" void igPsx2ThreadManager_SetWriteProxy(void);
-extern "C" int igPsx2Thread_GetVTable(void);
-extern "C" void igPsx2Thread_EnsureRegistered(void);
-extern "C" CallbackArray *igPsx2Thread_Register(void);
-extern "C" igMetaObject *igThread_GetPublishedMetaObject(void);
-extern "C" void igPsx2Thread_InitFields(void);
-extern "C" void *igPsx2Media_Create(int pool);
-extern "C" int igPsx2Media_GetVTable(void);
-extern "C" void igPsx2Media_EnsureRegistered(void);
-extern "C" CallbackArray *igPsx2Media_Register(void);
-extern "C" void igPsx2Media_InitFields(void);
-extern "C" int igPsx2IopRpcConnection_GetVTable(void);
-extern "C" CallbackArray *igPsx2IopRpcConnection_Register(void);
-extern "C" void igPsx2IopRpcConnection_GetMetaObjectFunction(void);
-extern "C" void igPsx2IopRpcConnection_InitFields(void);
 extern "C" int igPsx2CallStackTracer_GetVTable(void);
 extern "C" void igPsx2CallStackTracer_EnsureRegistered(void);
 extern "C" CallbackArray *igPsx2CallStackTracer_Register(void);
@@ -534,9 +423,6 @@ extern "C" void *igDriverDatabase_Setting_Construct(void *arg0);
 extern "C" void *igDriverDatabase_SettingsNode_Construct(void *arg0);
 extern "C" void *igDriverDatabase_PropertyNode_Construct(void *arg0, int arg1);
 extern "C" int **igEnumMetaField_Construct(int **arg0, int extra1);
-extern "C" int igErrorHandler_GetInstanceAlias();
-extern "C" void igErrorHandler_ReleaseInstance(void);
-extern "C" int igErrorHandler_GetInstance(void);
 extern "C" void igEventTracker_CodeReference(void);
 extern "C" void igEventTracker_SetCapacity(int a0, int a1);
 extern "C" int igEventTracker_GetCount(int *p);
@@ -574,8 +460,6 @@ extern "C" int igLocationTable_IsInitialized(void *arg0);
 extern "C" void igLocationTable_Resize(int *result, igLocationTable *self, int count);
 class igMediaFileView;
 extern "C" void *Memory_AllocateAligned(unsigned int size, unsigned short alignment);
-extern "C" void *Memory_Callocate(unsigned int size, unsigned int alignment);
-extern "C" void *Memory_ReallocateBuffer(void *buffer, unsigned int size);
 extern "C" void *Memory_DuplicateBuffer(void *source);
 extern "C" void Memory_FreeOwnedBufferUnchecked(void *buffer);
 extern "C" void Memory_DumpMemory(unsigned int size, unsigned int perLine, unsigned int digits, unsigned int addr, long long length, const char *name);
@@ -664,8 +548,6 @@ extern "C" int igMemoryPoolContextInfo_GetMemoryPoolInfo(void *arg0, int arg1);
 extern "C" void igMemoryPoolContextInfo_AdoptMemoryPoolInfo(void *arg0, void *arg1);
 extern "C" void igMemoryPoolContextInfo_AddMemoryPoolInfo(igMemoryPoolContextInfo *self, int poolInfo);
 extern "C" void igMemoryPoolContextInfo_ClearMemoryPoolInfos(void *arg0);
-extern "C" void *igMemoryPoolInfoList_Allocate(unsigned int size);
-extern "C" void igMemoryPoolInfoList_Delete(void *block);
 class igMetaFieldView;
 class igMetaFieldView;
 extern "C" void igMetaField_ConstructCopy(igMetaField *self, igObject *dst, const igObject *src);
@@ -684,9 +566,6 @@ extern "C" void igReport_VPrintf(const char *arg0, int arg1);
 extern "C" void igReport_ErrorPrintf(int arg0, ...);
 extern "C" void igReport_VErrorPrintf(int arg0, int arg1);
 extern "C" void igReport_FlushError(void);
-extern "C" void igPluginHelper_LoadPluginsFromRegistry(void *self);
-extern "C" void **igQueue_StartServiceThread(void *arg0, int arg1, unsigned stackSize);
-extern "C" void igQueue_ReleaseDefaults(int extra0);
 extern "C" int **igRawRefMetaField_Construct(int **arg0, int extra1);
 extern "C" char *igRefMetaField_SkipPastChar(char *s, char ch);
 extern "C" bool igRegistry_ParseEnumFlags(char *text, int *value, int metaEnum, char *format);
@@ -721,8 +600,6 @@ extern "C" void igSymbolTable_SetCapacity(int a0, int a1);
 extern "C" void igSymbolTable_SetHashCapacity(int a0, int a1);
 class igSymbolTableView;
 extern "C" void igSymbolTable_ReserveStorage(igSymbolTableView *arg0);
-extern "C" void igPsx2ThreadManager_CreateGlobal(void);
-extern "C" void igPsx2ThreadManager_DestroyGlobal(void);
 extern "C" int **igUnsignedLongMetaField_Construct(int **arg0, int extra1);
 extern "C" int **igUnsignedShortMetaField_Construct(int **arg0, int extra1);
 extern "C" void igArenaMemoryPool_CheckInUseBlock(void *arg0, unsigned char *arg1, int extra2);
@@ -818,9 +695,6 @@ extern "C" void igPageMemoryPool_PrintStatistics(int extra0, int extra1);
 extern "C" void igPageMemoryPool_CollectMemoryRegions(void);
 class ProgramFileView;
 extern "C" void igProgramFile_Close(int *result, ProgramFileView *self);
-extern "C" void igProgramFile_LoadSymbols(int *status_out);
-extern "C" void igProgramFile_LoadSymbolTable(int *status_out);
-extern "C" void igProgramFile_Demangle(int *status_out);
 extern "C" igResult igStackMemoryPool_Configure(igStackMemoryPool *self, Gap::Core::igMemoryPoolInfo *info);
 extern "C" void igStackMemoryPool_SetSize(int *status_out);
 extern "C" void igStackMemoryPool_SetRawMemory(int *result, igStackMemoryPool *self, int memory, long long size, char isAlchemyMemory);
@@ -831,8 +705,6 @@ extern "C" void igStackMemoryPool_Dump(int *a, int a1, int a2, int a3, int a4);
 extern "C" int igStackMemoryPool_GetPoolIndex(igStackMemoryPool *self);
 extern "C" void igStackMemoryPool_SetPoolIndex(igStackMemoryPool *self, int index);
 extern "C" void igStackMemoryPool_CollectMemoryRegions(igStackMemoryPool *self, igDataList *list);
-class igStandardQueueView;
-extern "C" void igStandardQueue_ReleaseDefaults(igStandardQueueView *self);
 extern "C" int **SystemAllocatorBase_Construct(int **arg0);
 class SystemAllocator;
 extern "C" void SystemAllocatorBase_ReleasePageTables(SystemAllocator *self);
@@ -882,52 +754,22 @@ extern "C" void FUN_0032d070(void);
 extern "C" void igPsx2_RebootIop(void);
 extern "C" void igPsx2_InitializeIop(void);
 extern "C" void igPsx2_SetupOutputFiles(void);
-extern "C" void igPsx2IopRpcConnection_RpcEndCallback(void *sema);
-extern "C" void Gap__Core__igPsx2Media__userConstruct(int arg0);
-extern "C" void igPsx2Media_SetDevicePrefix(int arg0);
-extern "C" int igPsx2Media_HandlesDevice(void);
 extern "C" int iPollSema(int);
 extern "C" void SystemAllocator_Activate(void);
 extern "C" void SystemAllocator_Deactivate(void);
 extern "C" int FUN_0032f370(void);
 extern "C" int SystemAllocator_Sbrk(int arg0, int arg1);
-extern "C" void igPsx2Thread_ThreadEntry(void *thread);
 extern "C" int iResumeThread(int);
 extern "C" int iChangeThreadPriority(int, int);
-extern "C" int igPsx2Thread_IsEqual(void *arg0, void *arg1);
-class igPsx2ThreadView;
-class igPsx2ThreadManagerView;
-extern "C" void igPsx2Thread_InitDefaults(igPsx2ThreadView *self);
-extern "C" void igPsx2Thread_Sleep(int *result, int self, unsigned long long nanoseconds);
-extern "C" void igPsx2Thread_Exit(void *arg0, int arg1);
-extern "C" void igPsx2Thread_WaitForWakeup(int *arg0);
-extern "C" void igPsx2Thread_Wakeup(int *arg0, void *arg1);
-extern "C" void igPsx2Thread_IWakeup(int *arg0, void *arg1);
-extern "C" void igPsx2Thread_EnterStoppingPoint(void *arg0);
-extern "C" void igPsx2Thread_LeaveStoppingPoint(void *arg0);
 extern "C" int Memory_GetAllocatorOrDefault(int extra0);
-extern "C" int igPsx2ThreadManager_GetMeta(void);
-extern "C" int igPsx2Thread_GetMeta(void);
-extern "C" int igPsx2Thread_GetStackAlignment(void);
-extern "C" int Gap__Core__igPsx2Thread__vfunc_43(void);
-extern "C" void igPsx2Thread_ReleaseDefaults(igPsx2Thread *self);
-extern "C" void Gap__Core__igPsx2Thread__vfunc_52(int *result);
-extern "C" void Gap__Core__igPsx2Thread__vfunc_53(int *result);
-extern "C" void Gap__Core__igPsx2Thread__vfunc_54(int *result);
-extern "C" int igPsx2Media_GetMeta(void);
-extern "C" int igPsx2IopRpcConnection_GetMeta(void);
 extern "C" int igPsx2CallStackTracer_GetMeta(void);
-extern "C" int igStandardQueue_GetMeta(void);
 extern "C" igMetaObject *igStackMemoryPool_GetMeta(void);
 extern "C" unsigned char igStackMemoryPool_IsAlchemyMemory(igStackMemoryPool *self);
 extern "C" void igStackMemoryPool_SetMaxSize(int *status_out);
 extern "C" int Gap__Core__igStackMemoryPool__vfunc_83(void);
-extern "C" int igProgramFile_GetMeta(void);
 extern "C" int igElfFile_GetMeta(void);
 extern "C" int igSymbolTable_GetMeta(void);
 extern "C" int igStringTable_GetMeta(void);
-extern "C" igMetaObject *igQueue_GetMeta(void);
-extern "C" int igPluginHelper_GetMeta(void);
 extern "C" igMetaObject *igMemoryPoolContextInfo_GetMeta(void);
 extern "C" int MemoryContext_GetMeta(void);
 extern "C" int igMemoryDictionary_GetMeta(void);
@@ -936,8 +778,6 @@ extern "C" int igEventTracker_GetMeta(void);
 extern "C" int igDriverDatabase_GetMeta(void);
 extern "C" int igCallStackTracer_GetMeta(void);
 extern "C" igMetaObject *igCallStackTable_GetMeta(void);
-extern "C" int igMemoryDescriptorMetaField_GetMeta(void);
-extern "C" int igMemoryDescriptorMetaField_GetDescriptor(void);
 extern "C" int igMallocMemoryPool_GetMeta(void);
 extern "C" void igMallocMemoryPool_ReleaseDefaults(igMemoryPoolView *self);
 extern "C" void igMallocMemoryPool_Reset(void);
@@ -949,30 +789,10 @@ extern "C" int igArenaMemoryPool_GetMeta(void);
 extern "C" int igPageMemoryPool_GetMeta(void);
 extern "C" int igAliasMemoryPool_GetMeta(void);
 extern "C" int Gap__Core__igAliasMemoryPool__vfunc_83(void);
-extern "C" igMetaObject *igDependencyMetaField_GetMeta(void);
-extern "C" int igDependencyMetaField_GetDescriptor(void);
-extern "C" int igErrorHandler_GetMeta(void);
 extern "C" int igObjectStringMap_GetMeta(void);
-extern "C" int igPluginRepository_GetMeta(void);
-extern "C" igMetaObject *igPluginRepositoryList_GetMeta(void);
 extern "C" int igStringObj_GetMeta(void);
 extern "C" igMetaObject *igStringObjList_GetMeta(void);
-extern "C" igMetaObject *igThreadList_GetMeta(void);
-extern "C" igMetaObject *igNonRefCountedThreadList_GetMeta(void);
-extern "C" igMetaObject *igNonRefCountedThreadList_GetElementMeta(void);
-extern "C" int igPluginRepositoryList_GetElementMeta(void);
 extern "C" igMetaObject *igStringObjList_GetElementMeta(void);
-extern "C" igMetaObject *igThreadList_GetElementMeta(void);
-extern "C" igMetaObject *g_igThreadManager_metaObject;
-extern "C" igMetaObject *igThreadManager_GetMetaObject(void);
-extern "C" igMetaObject *g_igThread_metaObject;
-extern "C" igMetaObject *igThread_GetMetaObject(void);
-extern "C" igMetaObject *g_igNonRefCountedThreadList_metaObject;
-extern "C" igMetaObject *igNonRefCountedThreadList_GetMetaObject(void);
-extern "C" int g_igNonRefCountedThreadList_vtable[4];
-extern "C" igMetaObject *g_igThreadList_metaObject;
-extern "C" igMetaObject *igThreadList_GetMetaObject(void);
-extern "C" int g_igThreadList_vtable[4];
 extern "C" igMetaObject *g_igSymbolTable_metaObject;
 extern "C" igMetaObject *igSymbolTable_GetMetaObject(void);
 extern "C" int g_igSymbolTable_vtable[4];
@@ -994,19 +814,7 @@ extern "C" int text_shallowCopyMethod[4];
 extern "C" int text_destruct[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_igCallStackTracer_Destruct(igSmartPointer<igObject> *self,int delete_storage);
 extern "C" void **igSmartPointer_igSemaphore_Destruct(igObject **self, short flag);
-extern "C" igMetaObject *g_igQueue_metaObject;
-extern "C" igMetaObject *igQueue_GetMetaObject(void);
-extern "C" igMetaObject *g_igPluginHelper_metaObject;
-extern "C" igMetaObject *igPluginHelper_GetMetaObject(void);
-extern "C" int g_igPluginHelper_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_igLibraryList_Destruct(igSmartPointer<igObject> *self,int delete_storage);
-extern "C" igMetaObject *g_igPluginRepositoryList_metaObject;
-extern "C" igMetaObject *igPluginRepositoryList_GetMetaObject(void);
-extern "C" int g_igPluginRepositoryList_vtable[4];
-extern "C" igMetaObject *g_igPluginRepository_metaObject;
-extern "C" igMetaObject *igPluginRepository_GetMetaObject(void);
-extern "C" int g_igPluginRepository_vtable[4];
-extern "C" igMetaObject *g_igPluginRepository_metaObject;
 extern "C" igMetaObject *g_igObjectStringMap_metaObject;
 extern "C" igMetaObject *igObjectStringMap_GetMetaObject(void);
 extern "C" int g_igObjectStringMap_vtable[4];
@@ -1026,8 +834,6 @@ extern "C" int g_igMemoryDictionary_vtable[4];
 extern "C" igMetaObject *g_igLocationTable_metaObject;
 extern "C" igMetaObject *igLocationTable_GetMetaObject(void);
 extern "C" int g_igLocationTable_vtable[4];
-extern "C" igMetaObject *g_igLibraryLoader_metaObject;
-extern "C" igMetaObject *igLibraryLoader_GetMetaObject(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_igShortListList_Destruct(igSmartPointer<igObject> *self,int delete_storage);
 
 extern "C" int g_igObjectListBase_vtable[4];
@@ -1037,16 +843,10 @@ extern "C" int text_count[4];
 extern "C" igMetaObject *g_igEventTracker_metaObject;
 extern "C" igMetaObject *igEventTracker_GetMetaObject(void);
 extern "C" int g_igEventTracker_vtable[4];
-extern "C" igMetaObject *g_igErrorHandler_metaObject;
-extern "C" igMetaObject *igErrorHandler_GetMetaObject(void);
 struct igErrorHandler : public igObject { };
-extern "C" int g_igErrorHandler_vtable[4];
 extern "C" igMetaObject *g_igDriverDatabase_metaObject;
 extern "C" igMetaObject *igDriverDatabase_GetMetaObject(void);
 extern "C" int g_igDriverDatabase_vtable[4];
-extern "C" igMetaObject *g_igDependencyMetaField_metaObject;
-extern "C" igMetaObject *igDependencyMetaField_GetMetaObject(void);
-extern "C" int g_igDependencyMetaField_vtable[4];
 extern "C" igMetaObject *g_igCallStackTracer_metaObject;
 extern "C" igMetaObject *igCallStackTracer_GetMetaObject(void);
 extern "C" int g_igCallStackTracer_vtable[4];
@@ -1074,32 +874,10 @@ extern "C" int g_igStackMemoryPool_vtable[4];
 extern "C" igMetaObject *g_igMallocMemoryPool_metaObject;
 extern "C" igMetaObject *igMallocMemoryPool_GetMetaObject(void);
 extern "C" int g_igMallocMemoryPool_vtable[4];
-extern "C" igMetaObject *g_igMemoryDescriptorMetaField_metaObject;
-extern "C" igMetaObject *igMemoryDescriptorMetaField_GetMetaObject(void);
-extern "C" int g_igMemoryDescriptorMetaField_vtable[4];
-extern "C" igMetaObject *g_igProgramFile_metaObject;
-extern "C" igMetaObject *igProgramFile_GetMetaObject(void);
 extern "C" int g_igProgramFile_vtable[4];
 extern "C" igMetaObject *g_igElfFile_metaObject;
 extern "C" igMetaObject *igElfFile_GetMetaObject(void);
 extern "C" int g_igElfFile_vtable[4];
-extern "C" igMetaObject *g_igStandardQueue_metaObject;
-extern "C" igMetaObject *igStandardQueue_GetMetaObject(void);
-extern "C" int g_igStandardQueue_vtable[4];
-extern "C" int g_igQueue_vtable[4];
-extern "C" void *igQueue_Destroy(igQueue *arg0, short arg1);
-extern "C" igMetaObject *g_igPsx2ThreadManager_metaObject;
-extern "C" igMetaObject *igPsx2ThreadManager_GetMetaObject(void);
-extern "C" int g_igPsx2ThreadManager_vtable[4];
-extern "C" igMetaObject *g_igPsx2Thread_metaObject;
-extern "C" igMetaObject *igPsx2Thread_GetMetaObject(void);
-extern "C" int g_igPsx2Thread_vtable[4];
-extern "C" igMetaObject *g_igPsx2Media_metaObject;
-extern "C" igMetaObject *igPsx2Media_GetMetaObject(void);
-extern "C" int g_igPsx2Media_vtable[4];
-extern "C" igMetaObject *g_igPsx2IopRpcConnection_metaObject;
-extern "C" igMetaObject *igPsx2IopRpcConnection_GetMetaObject(void);
-extern "C" int g_igPsx2IopRpcConnection_vtable[4];
 extern "C" igMetaObject *g_igPsx2CallStackTracer_metaObject;
 extern "C" igMetaObject *igPsx2CallStackTracer_GetMetaObject(void);
 extern "C" int g_igPsx2CallStackTracer_vtable[4];
@@ -1108,14 +886,14 @@ extern "C" void igAliasMemoryPool_AssignAlias(igAliasMemoryPool *self, igMemoryP
 extern "C" void igAliasMemoryPool_Activate(igAliasMemoryPool *self);
 extern "C" void igAliasMemoryPool_Reset(igAliasMemoryPool *self);
 /* igAliasMemoryPool's virtuals: the igMemoryPool table, then the alias pool's own slots 97-101
- * (GetAliasedMemoryPool, AssignAlias, GetLocalNetAllocatedHigh, GetLocalNetAllocatedWithOverheadHigh, ManageAllocation). */
+ * (getAliasedMemoryPool, setAliasedMemoryPool, getTotalAllocatedSizeHigh, getTotalAllocatedSizeHighWithOverhead, memoryOperation). */
 class igAliasMemoryPoolView : public igMemoryPoolView {
 public:
-    virtual int GetAliasedMemoryPool();                                                      /* slot 97, byte 396: the aliased pool */
-    virtual void AssignAlias(igMemoryPool *aliased);                               /* slot 98, byte 400 */
-    virtual long long GetLocalNetAllocatedHigh();                                /* slot 99, byte 404 */
-    virtual long long GetLocalNetAllocatedWithOverheadHigh();                    /* slot 100, byte 408 */
-    virtual int ManageAllocation(int block, int size, unsigned short alignment); /* slot 101, byte 412 */
+    virtual int getAliasedMemoryPool();                                                      /* slot 97, byte 396: the aliased pool */
+    virtual void setAliasedMemoryPool(igMemoryPool *aliased);                               /* slot 98, byte 400 */
+    virtual long long getTotalAllocatedSizeHigh();                                /* slot 99, byte 404 */
+    virtual long long getTotalAllocatedSizeHighWithOverhead();                    /* slot 100, byte 408 */
+    virtual int memoryOperation(int block, int size, unsigned short alignment); /* slot 101, byte 412 */
 };
 extern "C" void igAliasMemoryPool_Deactivate(igAliasMemoryPool *self);
 extern "C" unsigned char igAliasMemoryPool_IsActive(igAliasMemoryPool *self);
@@ -1299,7 +1077,6 @@ public:
     unsigned int *_data;
 };
 extern "C" void igCallStackTracer_FormatAddress(igResult *result, igCallStackTracerView *self, int addr, int format, long long output, long long outputSize);
-extern "C" igResult igThread_SetPriority(igPsx2Thread *self, int priority);
 extern "C" igResult igCallStackTracer_LookupAddress(void *self, int addr, char *buf, int size, int *offset, char *name, int nameSize, int *line);
 extern "C" int percent_d_7[4];
 /* igContextExt's own virtual functions past igObject's (slot n at vtable byte offset 4 * n): IsSupported
@@ -1754,9 +1531,6 @@ extern "C" char DAT_00580000[];
 /* Allocator registry index lookup and encoded-index publication. An allocator is identified in
  * saved data by "registry index << 1 | which-registry": the primary list gives an even code, the
  * secondary list an odd one. */
-/* Growable pointer list of allocators: data, signed count, capacity (same layout as igMemoryPoolInfoList). */
-struct AllocatorRegistry {igMemoryPoolView **data;int count;int capacity;};
-extern "C" int igMemoryPoolInfoList_IndexOf(AllocatorRegistry *list,igMemoryPoolView *allocator);
 extern "C" int igAllocator_EncodeIndex(igMemoryPoolView *allocator);
 extern "C" void igMemoryPool_PrintStatistics(igMemoryPool *arg0, char *arg1);
 extern "C" void *igMemoryPool_AllocateFromSystem(igMemoryPoolView *self, unsigned int size);
@@ -1888,9 +1662,6 @@ extern "C" void igMemoryPoolContextInfo_Print(igMemoryPoolContextInfoView *self)
 /* The growable pointer list shared by the allocator registries (igMemoryPoolInfoList): data,
  * signed count, capacity. Initial capacity 64 entries, growing four at a time. The allocator used
  * for the storage is the object system's bootstrap pool. */
-extern "C" AllocatorRegistry *igMemoryPoolInfoList_Init(AllocatorRegistry *list);
-extern "C" AllocatorRegistry *igMemoryPoolInfoList_Release(AllocatorRegistry *list,int deleteFlag);
-extern "C" void igMemoryPoolInfoList_Append(AllocatorRegistry *list,igMemoryPoolView *entry);
 /* Allocates the backing array of a memory-reference field. The element descriptor (_memType)
  * supplies the element size and alignment through its virtual methods; the allocator is asked for
  * count * size bytes at that alignment and the pointer is published into the owning object at the
@@ -1913,7 +1684,7 @@ public:
 };
 
 /* A memory pool's virtuals: slot 31 is igMemoryPool's IsActive() (returns _isActive);
- * slot 32 is EnableAllocationLock(enable) (igArenaMemoryPool and igAliasMemoryPool create
+ * slot 32 is setAutoLockAllocationState(enable) (igArenaMemoryPool and igAliasMemoryPool create
  * or drop the pool's _allocationLock semaphore); slot 52 allocates. The callers take IsActive's
  * result at full width: declared unsigned char or bool, the `== 0` test in igMemoryPoolContextInfo_Activate gains the
  * `andi 0xff` of a byte-returning callee (156 bytes against retail's 152). */
@@ -1967,19 +1738,6 @@ extern "C" void *igObjectRefMetaField_Construct(igObjectRefMetaField *self, int 
 typedef igTDataList<igObject *> FieldList;
 extern "C" void igReport_SetOutputFile(Gap::Core::igFile *arg0);
 extern "C" void igReport_SetErrorFile(Gap::Core::igFile *arg0);
-extern "C" void igPluginHelper_AddRepositoryFromConfig(igPluginHelper *self, int name, const char *path);
-/* igPluginHelper::_libraryLoader; the helper's destructor hands it each loaded igLibrary in turn. */
-class igLibraryLoaderView : public igVirtualObject {
-public:
-    virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8();
-    virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16();
-    virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21();
-    virtual int UnloadLibrary(igLibrary **library);
-};
-extern "C" void Gap__Core__igPluginHelper__userDestruct(igPluginHelper *self);
-struct Args { igResult (*fn)(int); igStandardQueueView *queue; };
-extern "C" int igPluginHelper_ThreadLoop(Args *args);
-extern "C" void igStandardQueue_StopServiceThreads(igStandardQueueView *queue);
 extern "C" void *igStringMetaField_Construct(igStringMetaField *self, int extra1);
 extern "C" void *igUnsignedIntMetaField_Construct(igMetaField *self, int extra1);
 extern "C" char DAT_004d3d11[16];
@@ -2095,7 +1853,6 @@ extern "C" void igSymbolTable_AddSymbolIfMissing(igSymbolTableView *o, int a, in
 extern "C" unsigned int igSymbolTable_HashAddress(igSymbolTable *arg0, int arg1);
 extern "C" int igSymbolTable_InsertHashEntry(igSymbolTableView *self, int key, int key2, int value);
 extern "C" void igSymbolTable_RebuildHashIndex(igSymbolTableView *self, int n);
-extern "C" void igPsx2ThreadManager_InitDefaults(igPsx2ThreadManagerView *self);
 extern "C" int percent_u[4];
 extern "C" int text_0x_08x[4];
 extern "C" int (*g_arenaTriggerHandler[4])(void *, int, int, int, int, int, int);
@@ -2171,17 +1928,17 @@ struct ArenaState {
 class igArenaMemoryPoolView : public igMemoryPoolView {
 public:
     virtual void d97();
-    virtual unsigned long long GetLocalNetAllocatedWithOverheadHigh();                                      /* slot 98, byte 400 */
+    virtual unsigned long long getTotalAllocatedSizeHighWithOverhead();                                      /* slot 98, byte 400 */
     virtual void d99();
-    virtual igResult CheckHeapLocked();                                                /* slot 100, byte 408 */
-    virtual igResult VerifyHeap();                                                /* slot 101, byte 412 */
-    virtual void *MemoryOperation(void *block, int size, unsigned short alignment); /* slot 102, byte 416 */
-    virtual unsigned int SystemAllocate(int address, int size);                       /* slot 103, byte 420 */
-    virtual igResult SystemFree(char *address, int size);                         /* slot 104, byte 424 */
+    virtual igResult checkHeap();                                                /* slot 100, byte 408 */
+    virtual igResult checkHeapInternal();                                                /* slot 101, byte 412 */
+    virtual void *memoryOperation(void *block, int size, unsigned short alignment); /* slot 102, byte 416 */
+    virtual unsigned int arenaAllocate(int address, int size);                       /* slot 103, byte 420 */
+    virtual igResult arenaDeallocate(char *address, int size);                         /* slot 104, byte 424 */
     virtual void d105(); virtual void d106();
-    virtual char *GetLowestAddress();                                            /* slot 107, byte 436: vfunc_109 */
-    virtual char *GetHighestAddress();                                           /* slot 108, byte 440: vfunc_110 */
-    virtual void UpdateBlockList(char *address, int size);                             /* slot 109, byte 444 */
+    virtual char *getLowestAddress();                                            /* slot 107, byte 436: vfunc_109 */
+    virtual char *getHighestAddress();                                           /* slot 108, byte 440: vfunc_110 */
+    virtual void arenaBlockManagement(char *address, int size);                             /* slot 109, byte 444 */
     unsigned int _refCount;
     long long _localAllocated;
     long long _localFreed;
@@ -2352,7 +2109,7 @@ extern "C" long long igMallocMemoryPool_GetFreeSize(igMallocMemoryPool *arg0);
 class igMallocMemoryPoolView : public igMemoryPoolView {
 public:
     virtual void d97(); virtual void d98();
-    virtual void *MemoryOperation(void *block, unsigned int size, unsigned short alignment);
+    virtual void *memoryOperation(void *block, unsigned int size, unsigned short alignment);
     unsigned int _refCount;
     long long _localAllocated;
     long long _localFreed;
@@ -2444,7 +2201,7 @@ static inline int chunkPoolIndex(TaggedBlockHeader *h) {
 }
 /* Whether a pointer can be one of this arena's chunks: inside the pool's address range, tagged with
  * its pool index, and of a size that ends inside the range. */
-#define IS_ARENA_CHUNK(self, p) ((char *)(p) >= (self)->GetLowestAddress() && (char *)(p) < (self)->GetHighestAddress() && chunkPoolIndex(p) == (self)->_poolIndex && payloadSize(p) < 0x20000000 && (char *)(p) + payloadSize(p) <= (self)->GetHighestAddress())
+#define IS_ARENA_CHUNK(self, p) ((char *)(p) >= (self)->getLowestAddress() && (char *)(p) < (self)->getHighestAddress() && chunkPoolIndex(p) == (self)->_poolIndex && payloadSize(p) < 0x20000000 && (char *)(p) + payloadSize(p) <= (self)->getHighestAddress())
 /* dlmalloc's largebin_index: the bin of a chunk of 256 bytes or more. */
 static inline unsigned int largeBinIndex(unsigned int size) {
     unsigned int x = size >> 8;
@@ -2640,8 +2397,8 @@ extern "C" void igArenaMemoryPool_InitMallocState(igArenaMemoryPoolView *self);
  * points make one at integrity level 3. */
 struct ArenaHeapCheck {
     igArenaMemoryPoolView *pool;
-    ArenaHeapCheck(igArenaMemoryPoolView *p) : pool(p) { pool->VerifyHeap(); }
-    ~ArenaHeapCheck() { pool->VerifyHeap(); }
+    ArenaHeapCheck(igArenaMemoryPoolView *p) : pool(p) { pool->checkHeapInternal(); }
+    ~ArenaHeapCheck() { pool->checkHeapInternal(); }
 };
 extern "C" void *igMallocMemoryPool_AllocateBlock(igMallocMemoryPoolView *self, unsigned size);
 extern "C" void igMallocMemoryPool_FreeBlock(igMallocMemoryPoolView *self, unsigned char *p);
@@ -2679,7 +2436,7 @@ static inline int roundUp8(int bytes) { return (bytes + 7) & ~7; }
  * block's byte count when the caller knows it, else 0 and the header's own bytes are added to the
  * rounded payload. Gang members are `marked`. */
 static inline void initBlockHeader(igMemoryPoolView *self, TaggedBlockHeader *h, unsigned size, unsigned total, bool marked, bool external) {
-    int id = self->GetPoolIndex() >> 1;
+    int id = self->getMemoryPoolIndex() >> 1;
     h->poolLow = id;
     h->relocated = 0;
     h->marked = marked;
@@ -2739,10 +2496,10 @@ extern "C" int igPageMemoryPool_AllocateElement(igPageMemoryPool *self);
 class igPageMemoryPoolView : public igMemoryPoolView {
 public:
     virtual void d97(); virtual void d98(); virtual void d99();
-    virtual void *MemoryOperation(void *block, int size, unsigned short alignment);
-    virtual int IsPageAllocated(void *block);
-    virtual void MarkPages(unsigned int address, int size, int set);
-    virtual unsigned GetBlockSize(void *block);
+    virtual void *memoryOperation(void *block, int size, unsigned short alignment);
+    virtual int getPageState(void *block);
+    virtual void setPageState(unsigned int address, int size, int set);
+    virtual unsigned getBlockSize(void *block);
     unsigned int refCount;
     long long localAllocated, localFreed, localNetAllocated, localNetAllocatedHigh;
     long long localAllocatedWithOverhead, localFreedWithOverhead, localNetAllocatedWithOverhead, localNetAllocatedWithOverheadHigh;
@@ -2772,10 +2529,6 @@ extern "C" unsigned igPageMemoryPool_GetBlockSize(igPageMemoryPoolView *self, vo
 extern "C" void igPageMemoryPool_DisplayOutstandingAllocations(igPageMemoryPoolView *self);
 extern "C" void igProgramFile_Reset(igProgramFile *arg0);
 extern "C" igResult igProgramFile_Open(igProgramFile *self, const char *path);
-extern "C" void igProgramFile_Load(int *result, ProgramFileView *self, int offset, int size, void **dest);
-extern "C" void igProgramFile_PrintHeader(igProgramFile *self);
-extern "C" void igProgramFile_PrintSectionHeaders(igProgramFile *self);
-extern "C" void igProgramFile_PrintSymbols(igProgramFile *self);
 extern "C" void igStackMemoryPool_Activate(igStackMemoryPool *p);
 extern "C" void igStackMemoryPool_Reset(igStackMemoryPool *s);
 /* Disable step of the stack pool: run virtual slot 124 (vfunc_31, which copies +116 to +132 and
@@ -2810,94 +2563,6 @@ extern "C" bool igStackMemoryPool_OwnsAllocation(igStackMemoryPool *s, unsigned 
 extern "C" void igStackMemoryPool_GangFree(igStackMemoryPool *self, unsigned count, unsigned *ptrs);
 extern "C" void igStackMemoryPool_Free(igStackMemoryPool *self, unsigned block);
 extern "C" void igStackMemoryPool_SetEventTracker(igStackMemoryPool *arg0, igObject *arg1);
-extern "C" void igStandardQueue_InitDefaults(igStandardQueueView *self);
-extern "C" void igStandardQueue_Create(igStandardQueue *self);
-extern "C" void igStandardQueue_Destroy(igStandardQueue *self);
-extern "C" int igStandardQueue_IsCreated(igStandardQueue *self);
-class igPsx2ThreadView;
-/* igPsx2Thread with the virtuals its callers use: slot 22 waits for another thread to finish, 23
- * sleeps for a number of nanoseconds, 30 tells whether the thread is running, 40 gives the stack
- * alignment, 42 terminates the thread and 48 sets its priority. */
-class igPsx2ThreadView : public igVirtualObject {
-public:
-    virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8();
-    virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16();
-    virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21();
-    virtual igResult Join(igPsx2ThreadView *thread);
-    virtual igResult Sleep(int nanoseconds);
-    virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27();
-    virtual igResult Start();
-    virtual void d29();
-    virtual int IsRunning();
-    virtual igResult SetFunction(int (*function)(...));
-    virtual void d32();
-    virtual igResult SetArg(int arg);
-    virtual void d34(); virtual void d35(); virtual void d36();
-    virtual igResult SetStackSize(unsigned int stackSize);
-    virtual void d38();
-    virtual void d39();
-    virtual int GetStackAlignment();
-    virtual void d41();
-    virtual igResult Terminate();
-    virtual void d43(); virtual void d44(); virtual void d45(); virtual void d46(); virtual void d47();
-    virtual igResult SetPriority(int priority);
-    virtual void d49(); virtual void d50();
-    virtual void d51(); virtual void d52();
-    virtual void AdoptCurrentThread();
-    int _name;
-    int _type;
-    int _scope;
-    int _state;
-    int _priority;
-    int _arg;
-    int _stack;
-    unsigned int _stackSize;
-    int (*_function)(int arg);
-    unsigned char _isMaster;
-    unsigned char _userStack;
-    char _pad46[2];
-    Gap::Core::igSemaphore *_threadDoneSema;
-    int _result;
-    unsigned char _isDeferred;
-    unsigned char _stopRequested;
-    unsigned char _atStoppingPoint;
-    char _pad59[1];
-    int _threadID;
-};
-/* igStandardQueue with the virtuals its callers use: slots 21 to 23 create, destroy and test the
- * element storage, 24 and 25 insert and remove an element, 26 counts the queued elements and 27
- * tells whether the queue is full. */
-class igStandardQueueView : public igVirtualObject {
-public:
-    virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8();
-    virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16();
-    virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20();
-    virtual void Create();
-    virtual void Destroy();
-    virtual int IsCreated();
-    virtual igResult Insert(int value, bool block);
-    virtual igResult Remove(int *value, bool block);
-    virtual unsigned int GetCount();
-    virtual int IsFull();
-    int _serviceThreads;
-    Gap::Core::igSemaphore *_insertLock;
-    Gap::Core::igSemaphore *_removeLock;
-    Gap::Core::igSemaphore *_queueSema;
-    unsigned int _capacity;
-    unsigned int _insertElement;
-    unsigned int _removeElement;
-    int *_data;
-    unsigned int _maxCapacity;
-};
-extern "C" igResult igStandardQueue_Insert(igStandardQueueView *self, int val, bool block);
-extern "C" int igStandardQueue_IsFull(igStandardQueueView *self);
-extern "C" igResult igStandardQueue_Remove(igStandardQueueView *self, int *out, bool block);
-extern "C" int igStandardQueue_GetCount(igStandardQueueView *self);
-extern "C" void igStandardQueue_Resize(igStandardQueueView *queue, int capacity);
-extern "C" igResult igStandardQueue_SetCapacity(igStandardQueueView *self, unsigned n);
-extern "C" int igStandardQueue_GetCapacity(igStandardQueue *self);
-extern "C" void igStandardQueue_SetMaxCapacity(int *out, igStandardQueueView *self, unsigned a);
-extern "C" int igStandardQueue_GetMaxCapacity(igStandardQueue *self);
 extern "C" int g_vtable[4];
 /* Pages counted by state (the two-bit page-table values the memory map prints as "Heap: Unknown",
  * "Free", "Blocked" and "Allocated"). */
@@ -2941,53 +2606,7 @@ struct FolderEntry { FolderFileStat stat; char name[256]; void *reserved; };
 enum { SCE_STM_FMT = 0xF000, SCE_STM_FDIR = 0x1000 };
 struct FolderEntryWide { char bytes[328]; };
 struct FolderSearchList;
-/* igPsx2IopRpcConnection: a bound SIF RPC client, its transfer memory and the semaphore that
- * serialises calls. */
-struct igPsx2IopRpcConnectionView : public igObject { sceSifClientData *_sifData; char *_dataMemory; int _sema; };
-extern "C" void igPsx2IopRpcConnection_InitDefaults(igPsx2IopRpcConnectionView *self);
-extern "C" void igPsx2IopRpcConnection_ReleaseDefaults(igPsx2IopRpcConnectionView *arg0);
-typedef struct MediaRpcShared { char pad[8]; char *buffer; } MediaRpcShared;
-typedef struct MediaRpcCompletion {
-    char pad[12];
-    int kind;
-    union {
-        struct { int headSize; int tailSize; char *head; char *tail; } read;
-        struct { void (*callback)(int, int); int thread; int value; int *slot; } wait;
-    } request;
-} MediaRpcCompletion;
-extern "C" void igPsx2Media_RpcCompletionHandler(MediaRpcCompletion *c);
-/* One open-file slot of igPsx2Media's handle table. */
-struct MediaHandleRow { char *name; unsigned int mode; int fd; };
-/* igPsx2Media's handle table: rows[limit] and a stack of free row indices. */
-struct MediaHandlePool { unsigned short limit; unsigned short capacity; unsigned short count; short pad; unsigned short *freeList; MediaHandleRow *rows; };
-/* An IOP file request in igPsx2Media's command buffer; the IOP writes its result to reply. */
-struct MediaIoRequest { int fd; int buffer; int size; int reserved; int kind; int callback; int context; int extra; int reply; };
-/* igPsx2Media: the PS2 igMedia device, forwarding file requests to the igFileIO IOP module over RPC. */
-class igPsx2MediaView : public igMediaView { public:
-    char *_headAndTailBuffer;
-    igPsx2IopRpcConnectionView *_connection;
-    Gap::Core::igSemaphore *_sema;
-    MediaIoRequest *_commandBuffer;
-    char *_writeBuffer;
-    MediaHandlePool *_handlePool;
-    igStringObj *_conversionString;
-    unsigned char _initialized;
-};
-extern "C" void Gap__Core__igPsx2Media__constructFields(igPsx2MediaView *arg0, int extra1);
-extern "C" void Gap__Core__igPsx2Media__destructFields(igPsx2MediaView *arg0);
-extern "C" void Gap__Core__igPsx2Media__resetFields(igPsx2MediaView *self, int extra1);
-extern "C" unsigned short igPsx2Media_AllocateHandle(igPsx2MediaView *self);
-extern "C" void igPsx2Media_FreeHandle(igPsx2MediaView *media, int handle);
 extern "C" char *g_igPsx2Media_deviceNames[];
-extern "C" void igPsx2Media_MakeDevicePath(igPsx2MediaView *self, int index, char **path);
-extern "C" void igPsx2Media_Open(int *arg0, igPsx2MediaView *arg1, int arg2, int **arg3, unsigned int arg4);
-extern "C" void igPsx2Media_Close(igPsx2MediaView *self, int slot);
-extern "C" int igPsx2Media_Write(igPsx2MediaView *self, int slot, char *data, int size);
-extern "C" int igPsx2Media_SendIoRequest(igPsx2MediaView *arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int *arg7);
-extern "C" int igPsx2Media_Read(igPsx2MediaView *self, int slot, int buffer, int size);
-extern "C" void igPsx2Media_ReadAsync(igPsx2MediaView *arg0, int arg1, int arg2, int arg3, int arg4, int arg5);
-extern "C" int igPsx2Media_Seek(igPsx2MediaView *self, int slot, int offset, int whence);
-extern "C" int igPsx2Media_Tell(igPsx2MediaView *self, int slot);
 extern "C" int DAT_0052d8b0[4];
 extern "C" char _stack_size[];
 extern "C" char __code_start__[];
@@ -3009,33 +2628,6 @@ extern "C" char text_Section_Small_Data[];
 #include "dw4/runtime/exception.h"
 extern "C" char __small_data_start__[];
 extern "C" char __small_data_size__[];
-extern "C" void igPsx2Thread_AdoptCurrentThread(igPsx2Thread *self);
-extern "C" void igPsx2Thread_Join(int *arg0, void *arg1, igPsx2ThreadView *thread);
-extern "C" void igPsx2Thread_Terminate(int *arg0, igPsx2ThreadView *arg1);
-extern "C" void igPsx2Thread_Suspend(int *status, igPsx2Thread *self);
-extern "C" void igPsx2Thread_Resume(int *status, igPsx2Thread *self);
-extern "C" void igPsx2Thread_SetPriority(int *status, igPsx2Thread *self, int priority);
-extern "C" igResult igPsx2Thread_ITerminate(igPsx2ThreadView *self);
-extern "C" void igPsx2Thread_ISuspend(int *status, igPsx2Thread *thread);
-extern "C" void igPsx2Thread_IResume(int *status, igPsx2Thread *self);
-extern "C" void igPsx2Thread_ISetPriority(int *status, igPsx2Thread *self, int priority);
-extern "C" void igPsx2Thread_Start(int *out, igPsx2ThreadView *thread);
-extern "C" unsigned char igPsx2Thread_IsRunning(igPsx2Thread *self);
-extern "C" igResult igPsx2Thread_Stop(igPsx2ThreadView *self);
-extern "C" igResult igPsx2Thread_GetResult(igPsx2ThreadView *self, bool block, int *result);
-extern "C" void igPsx2Thread_SetDeferred(int *arg0, igPsx2Thread *self, int arg2);
-extern "C" void igPsx2Thread_TestStop(igPsx2ThreadView *self);
-extern "C" void igPsx2Thread_Finish(igPsx2ThreadView *thread, int result);
-extern "C" igMetaField *g_igPsx2Thread_threadIDField;
-extern "C" int igPsx2ThreadManager_GetCurrentThread(igPsx2ThreadManager *arg0);
-extern "C" void igPsx2ThreadManager_FinishThread(igPsx2ThreadManagerView *manager, igPsx2ThreadView *thread);
-extern "C" void igPsx2ThreadManager_AddThread(igPsx2ThreadManagerView *self, igPsx2ThreadView *thread);
-extern "C" void igPsx2ThreadManager_RemoveThread(igPsx2ThreadManagerView *self, igPsx2ThreadView *thread);
-extern "C" int igPsx2Thread_GetFunction(igPsx2Thread *self);
-extern "C" int igPsx2Thread_GetArg(igPsx2Thread *self);
-extern "C" igResult igPsx2Thread_SetStack(igPsx2ThreadView *self, int stack, int size);
-extern "C" int igPsx2Thread_GetStack(igPsx2Thread *self);
-extern "C" int igPsx2Thread_GetStackSize(igPsx2Thread *self);
 /* The virtuals of the long timer its own methods call, placed at their retail vtable bytes: two
  * header words come first, so vfunc_N sits at byte 4 * N. */
 class igLongTimerView {

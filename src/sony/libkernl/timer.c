@@ -86,7 +86,7 @@ void SetT2(unsigned int addr, unsigned int value);
 int cbTimerHandler(int cause, void *arg, void *addr);
 
 static TimerState g_Timer = {0, -1, 1, 0, 0, 0, -1};
-static Counter timerCounters[TIMER_COUNTERS] __attribute__((aligned(64)));
+static Counter g_CounterBuf[TIMER_COUNTERS] __attribute__((aligned(64)));
 
 /* Writes a timer-2 register, which user mode cannot reach: interrupts off, kernel mode through the
  * error level, the store, then eret back to the caller. */
@@ -138,12 +138,12 @@ int InitTimer(int clock)
     }
     g_Timer.overflows = 0;
     g_Timer.usedCounters = 0;
-    memset(timerCounters, 0, sizeof(timerCounters));
-    g_Timer.freeList = timerCounters;
+    memset(g_CounterBuf, 0, sizeof(g_CounterBuf));
+    g_Timer.freeList = g_CounterBuf;
     for (i = TIMER_COUNTERS - 1; i >= 0; i--) {
-        timerCounters[i].next = &timerCounters[i + 1];
+        g_CounterBuf[i].next = &g_CounterBuf[i + 1];
     }
-    timerCounters[TIMER_COUNTERS - 1].next = 0;
+    g_CounterBuf[TIMER_COUNTERS - 1].next = 0;
     _sceTimerAlarmInit();
     handler = AddIntcHandler2(INTC_TIM2, (int (*)(int))cbTimerHandler, 0, 0);
     if (handler < 0) {

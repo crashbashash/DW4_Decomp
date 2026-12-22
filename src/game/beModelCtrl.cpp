@@ -114,18 +114,18 @@ public:
 };
 /* The matrix of a transform node held as a plain reference field. */
 static inline float *NodeMatrix(int node) { return ((igTransform *)node)->_m; }
-extern "C" igMetaObject *beModelCtrl_GetInfoMeta(void);
-extern "C" void beModelCtrl_OnWaitCheck(void);
-extern "C" void beModelCtrl_OnUpdateRam(void);
-extern "C" void beModelCtrl_OnAction1(void);
-extern "C" void beModelCtrl_OnSequenceChange(void);
-extern "C" void beModelCtrl_OnErase(void);
-extern "C" void beModelCtrl_OnFreeze(void);
-extern "C" void beModelCtrl_OnControlOff(void);
-extern "C" void beModelCtrl_OnRemove(void);
-extern "C" int beModelCtrl_OnPreMessage(void);
+extern "C" igMetaObject *beModelCtrl_GetInfoMeta(beModelCtrl *self);
+extern "C" void beModelCtrl_OnWaitCheck(beModelCtrl *self, beBaseInfoRam *ram);
+extern "C" void beModelCtrl_OnUpdateRam(beModelCtrl *self, beBaseInfoRam *ram);
+extern "C" void beModelCtrl_OnAction1(beModelCtrl *self, beBaseInfoRam *ram);
+extern "C" void beModelCtrl_OnSequenceChange(beModelCtrl *self, beBaseInfoRam *ram);
+extern "C" void beModelCtrl_OnErase(beModelCtrl *self, beBaseInfoRam *ram);
+extern "C" void beModelCtrl_OnFreeze(beModelCtrl *self, beBaseInfoRam *ram);
+extern "C" void beModelCtrl_OnControlOff(beModelCtrl *self, beBaseInfoRam *ram);
+extern "C" void beModelCtrl_OnRemove(beModelCtrl *self, beBaseInfoRam *ram);
+extern "C" int beModelCtrl_OnPreMessage(beModelCtrl *self, beBaseInfoRam *ram, const char *message);
 extern "C" int beModelCtrl_AddInfo(beModelCtrl *self, beModelCtrlInfo *info);
-extern "C" void beModelCtrl_RegisterReceiver(void);
+extern "C" void beModelCtrl_RegisterReceiver(beModelCtrl *self, beBaseInfoRam *ram);
 extern "C" igMetaObject *beModelCtrlInfoRideOn2_GetMeta(void);
 
 extern "C" void beModelCtrl_UpdateMuteki(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work);
@@ -386,10 +386,10 @@ int beMeterCtrlNode_Traverse(void *node, igCommonTraversal *traversal, void *dat
         }
     } else {
         firstChild = ((void **)((igObjectList *)((beMeterCtrlNode *)data)->_childList)->_data)[0];
-        igMatrix44f_SetIdentity(modelView);
+        igMatrix44f_MakeIdentity(modelView);
         matrixAttr = ((Gap::Sg::igModelViewMatrixAttrPool *)traversal->_matrixPool)->allocate();
         depth = matrices->_count - 1;
-        igMatrix44f_Copy(modelView, (const float *)((char *)((void **)matrices->_data)[depth] + 12));
+        igMatrix44f_CopyMatrix(modelView, (const float *)((char *)((void **)matrices->_data)[depth] + 12));
         igMatrix44f_GetTranslation((const float *)modelView, (float *)&translation);
         clock = (igTimeAttr *)((Gap::Sg::igTimeAttrPool *)traversal->_timePool)->allocate();
         count = ((igObjectList *)meter->_timeList)->_count;
@@ -517,12 +517,12 @@ void beModelCtrl_Prepare(beModelCtrl *self) {
         self->_luaManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
     }
     if (self->_targetObj == 0) {
-        self->_targetObj = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beTargetObj_metaObject);
+        self->_targetObj = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beTargetObj::getClassMeta());
     }
 }
 
 /* Slot 30 default: first word of the beModelCtrlInfo MetaObject record. */
-igMetaObject *beModelCtrl_GetInfoMeta(void)
+igMetaObject *beModelCtrl_GetInfoMeta(beModelCtrl *self)
 {
     return Gap::Bec::beModelCtrlInfo::getClassMeta();
 }
@@ -559,7 +559,7 @@ void beModelCtrl_OnAddRam(beModelCtrl *self, beBaseInfoRam *ram) {
     ((beModelCtrlDispatchView *)self)->RegisterReceiver(ram);
 }
 
-void beModelCtrl_RegisterReceiver(void)
+void beModelCtrl_RegisterReceiver(beModelCtrl *self, beBaseInfoRam *ram)
 {
 }
 
@@ -941,7 +941,7 @@ void beModelCtrlInfoRideOn_SetModel(beModelCtrlInfoRideOn *self, int modelName, 
     igObject *oldNode;
     beMessenger_SendNamed((beMessenger *)messenger, MODELCTRL_7, (const char *)modelName, ramNo, GETMATRIX_2);
     node = beMessenger_GetObject((beMessenger *)messenger, 0);
-    igMatrix44f_Copy((float *)matrix, (const float *)NodeMatrix((int)node));
+    igMatrix44f_CopyMatrix((float *)matrix, (const float *)NodeMatrix((int)node));
     if (g_stringPool == 0) {
         value = (int)StringPool_Allocate(16);
         if (value != 0) {
@@ -965,7 +965,7 @@ void beModelCtrlInfoRideOn_SetModel(beModelCtrlInfoRideOn *self, int modelName, 
     oldNode = (igObject *)self->_modelNode;
     igObject::release(oldNode);
     self->_modelNode = (int)node;
-    igMatrix44f_Copy((float *)&self->_oldMatrix, (const float *)matrix);
+    igMatrix44f_CopyMatrix((float *)&self->_oldMatrix, (const float *)matrix);
 }
 
 unsigned char beModelCtrlInfoRideOn_IsModel(beModelCtrlInfoRideOn *self, int modelName, int ramNo) {
@@ -1342,7 +1342,7 @@ void beModelCtrl_ApplyMoves(beModelCtrl *self, beBaseInfo *info, beBaseInfoRam *
                 }
             }
             ramData = ((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3));
-            igMatrix44f_Copy(matrix, NodeMatrix(ramData->_node));
+            igMatrix44f_CopyMatrix(matrix, NodeMatrix(ramData->_node));
             step[0] = beModelCtrlMoveObject_Step(MoveObjects(work)[0], frames);
             step[1] = beModelCtrlMoveObject_Step(MoveObjects(work)[1], frames);
             step[2] = beModelCtrlMoveObject_Step(MoveObjects(work)[2], frames);
@@ -1371,7 +1371,7 @@ unsigned char beModelCtrl_RunMove(beModelCtrl *self, beBaseInfoRam *ram, beModel
             igObject *pool, *old;
             Locals::CreateDataList(ram, allocator, pool, old);
         }
-        Vec3f_TransformDirection(&forward[0], g_vec3ZAxis.vec, NodeMatrix(((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3))->_node));
+        igVec3f_TransformVector(&forward[0], g_vec3ZAxis.vec, NodeMatrix(((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3))->_node));
         {
             float angle = atan2f(forward[0], forward[2]);
             work->_direction[1] = angle;
@@ -1555,19 +1555,18 @@ unsigned char beModelCtrl_RunPdMove(beModelCtrl *self, beBaseInfoRam *ram, beMod
     return 1;
 }
 
-static inline int intListCount(const igIntList *list) { return list->_count; }
 /* Holder of the label lists created on first use; the table names its own out-of-line destructor copy. */
 struct LabelListRef { igObject *p; LabelListRef() { p = 0; } ~LabelListRef() { igObject *o = p; igObject::release(o); } };
 
 void beModelCtrlInfoWork_SetSeqLabel(beModelCtrl *self, beBaseInfoRam *ram, beModelCtrlInfoWork *work, const char *seqName, const char *labelName) {
-    igStringRefList *seqList, *labelList;
-    igIntList *offsetList;
-    int base, allocator, idx, count, k;
+    Gap::Core::igStringRefList *seqList, *labelList;
+    Gap::Core::igIntList *offsetList;
+    int base, allocator, idx;
     igObject *released, *created;
 
-    seqList = (igStringRefList *)work->_labelSeqList;
-    labelList = (igStringRefList *)work->_labelNameList;
-    offsetList = (igIntList *)work->_labelOffsetList;
+    seqList = (Gap::Core::igStringRefList *)work->_labelSeqList;
+    labelList = (Gap::Core::igStringRefList *)work->_labelNameList;
+    offsetList = (Gap::Core::igIntList *)work->_labelOffsetList;
     if (seqList == 0) {
         LabelListRef listRef;
         igSmartPointer<igIntList> intListRef;
@@ -1585,7 +1584,7 @@ void beModelCtrlInfoWork_SetSeqLabel(beModelCtrl *self, beBaseInfoRam *ram, beMo
         released = (igObject *)work->_labelSeqList;
         igObject::release(released);
         work->_labelSeqList = (int)created;
-        seqList = (igStringRefList *)listRef.p;
+        seqList = (Gap::Core::igStringRefList *)listRef.p;
 
         base = (int)((Gap::Core::igObject *)self)->getMemoryPool();
         if (g_useOwnerAllocator != 0) {
@@ -1601,7 +1600,7 @@ void beModelCtrlInfoWork_SetSeqLabel(beModelCtrl *self, beBaseInfoRam *ram, beMo
         released = (igObject *)work->_labelNameList;
         igObject::release(released);
         work->_labelNameList = (int)created;
-        labelList = (igStringRefList *)listRef.p;
+        labelList = (Gap::Core::igStringRefList *)listRef.p;
 
         base = (int)((Gap::Core::igObject *)self)->getMemoryPool();
         if (g_useOwnerAllocator != 0) {
@@ -1617,47 +1616,17 @@ void beModelCtrlInfoWork_SetSeqLabel(beModelCtrl *self, beBaseInfoRam *ram, beMo
         released = (igObject *)work->_labelOffsetList;
         igObject::release(released);
         work->_labelOffsetList = (int)created;
-        offsetList = (igIntList *)intListRef.p;
+        offsetList = (Gap::Core::igIntList *)intListRef.p;
     }
-    {
-        igStringRef key((char *)seqName);
-        idx = igStringRefList_IndexOf(seqList, &key.p, 0);
-    }
+    idx = seqList->find(seqName);
     if (idx != -1) {
-        {
-        igStringRef seqToken((char *)seqName);
-        count = seqList->_count;
-        if (count != 0 && idx >= 0 && idx < count) {
-            ((igStringRef *)seqList->_data)[idx] = seqToken;
-        }
-        }
-        {
-        igStringRef labelToken((char *)labelName);
-        count = labelList->_count;
-        if (count != 0 && idx >= 0 && idx < count) {
-            ((igStringRef *)labelList->_data)[idx] = labelToken;
-        }
-        }
-        count = offsetList->_count;
-        if (count != 0 && idx >= 0 && idx < count) {
-            ListStoreAt((int *)offsetList->_data, idx, -1);
-        }
+        seqList->set(idx, seqName);
+        labelList->set(idx, labelName);
+        offsetList->set(idx, -1);
     } else {
-        {
-            igStringRef newSeq((char *)seqName);
-            StringList_AppendRetained(seqList, &newSeq.p);
-        }
-        {
-            igStringRef newLabel((char *)labelName);
-            StringList_AppendRetained(labelList, &newLabel.p);
-        }
-        k = intListCount(offsetList);
-        if (k < offsetList->_capacity) {
-            offsetList->_count = offsetList->_count + 1;
-        } else {
-            ((Gap::Core::igDataList *)offsetList)->resizeAndSetCount(k + 1, 4);
-        }
-        ListStoreAt((int *)offsetList->_data, k, -1);
+        seqList->append(seqName);
+        labelList->append(labelName);
+        offsetList->append(-1);
     }
 }
 
@@ -1889,7 +1858,7 @@ void beModelCtrl_UpdateWaitCheck(beModelCtrl *self, beModelCtrlInfo *info, beBas
 #undef END_WAIT
 
 /* Slot 39 default: empty. */
-void beModelCtrl_OnWaitCheck(void)
+void beModelCtrl_OnWaitCheck(beModelCtrl *self, beBaseInfoRam *ram)
 {
 }
 
@@ -1905,7 +1874,7 @@ unsigned char beModelCtrl_RunHitBox(beModelCtrl *self, beBaseInfoRam *ram, beMod
         mode = ((char *)emptyString);
     }
     if (strcmp(mode, AllClear) == 0) {
-        beModelCtrlSubCom_StopType((beModelCtrlSubCom *)work->_subCommand, (beBaseInfoRam *)ram, g_beModelCtrlSCHitBox_metaObject);
+        ((Gap::Bec::beModelCtrlSubCom *)work->_subCommand)->stopType((Gap::Bec::beBaseInfoRam *)ram, Gap::Bec::beModelCtrlSCHitBox::getClassMeta());
     } else {
         name = (char *)command->_name;
         if (name != 0) {
@@ -1914,7 +1883,7 @@ unsigned char beModelCtrl_RunHitBox(beModelCtrl *self, beBaseInfoRam *ram, beMod
             mode2 = ((char *)emptyString);
         }
         if (strcmp(mode2, Set) == 0) {
-            beModelCtrlSubCom_AddHitBox((beModelCtrlSubCom *)work->_subCommand, command);
+            ((Gap::Bec::beModelCtrlSubCom *)work->_subCommand)->addHitBox((Gap::Bec::beModelCtrlHITBOX *)command);
         }
     }
     return 1;
@@ -2159,7 +2128,7 @@ void beModelCtrl_UpdateRam(beModelCtrl *self, beBaseInfoRam *ram) {
             beModelCtrl_ApplyMoves(self, info, ram, work);
         } else {
             if (work->_posLockNode != 0) {
-                igMatrix44f_Copy(lockMatrix, NodeMatrix(work->_posLockNode));
+                igMatrix44f_CopyMatrix(lockMatrix, NodeMatrix(work->_posLockNode));
                 ((igMatrix44f *)lockMatrix)->preTranslation(work->_posLockOffset);
                 ((igTransformDispatchView *)ramData->_node)->SetMatrix(lockMatrix);
             } else if (work->_posLockTrc != 0) {
@@ -2188,22 +2157,22 @@ void beModelCtrl_UpdateRam(beModelCtrl *self, beBaseInfoRam *ram) {
             delta[0] = newPos[0] - oldPos[0];
             delta[1] = newPos[1] - oldPos[1];
             delta[2] = newPos[2] - oldPos[2];
-            igMatrix44f_Copy((float *)oldRotation, rideOn->_oldMatrix);
-            igMatrix44f_Copy((float *)offset, (const float *)NodeMatrix(ramData->_node));
+            igMatrix44f_CopyMatrix((float *)oldRotation, rideOn->_oldMatrix);
+            igMatrix44f_CopyMatrix((float *)offset, (const float *)NodeMatrix(ramData->_node));
             igMatrix44f_SetTranslation((float *)oldRotation, g_vec3Zero.vec);
             igMatrix44f_Invert((float *)oldRotation, (const float *)oldRotation);
             igMatrix44f_SetTranslation((float *)offset, (const float *)delta);
-            igMatrix44f_SetIdentity((float *)local);
+            igMatrix44f_MakeIdentity((float *)local);
             igMatrix44f_Multiply((float *)local, (const float *)offset, (const float *)oldRotation);
-            igMatrix44f_SetIdentity(world);
+            igMatrix44f_MakeIdentity(world);
             igMatrix44f_Multiply(world, (const float *)local, (const float *)NodeMatrix(rideOn->_modelNode));
             ((igTransformDispatchView *)ramData->_node)->SetMatrix(world);
-            igMatrix44f_Copy(rideOn->_oldMatrix, NodeMatrix(rideOn->_modelNode));
+            igMatrix44f_CopyMatrix(rideOn->_oldMatrix, NodeMatrix(rideOn->_modelNode));
             work->_isHitCheck = 1;
         }
         if (work->_wCheckName != 0) beModelCtrl_UpdateWaitCheck(self, (beModelCtrlInfo *)info, ram, work);
         beModelCtrl_UpdateMuteki(self, ram, work);
-        beModelCtrlSubCom_Update((beModelCtrlSubCom *)work->_subCommand, ram);
+        ((Gap::Bec::beModelCtrlSubCom *)work->_subCommand)->update((Gap::Bec::beBaseInfoRam *)ram);
         if (work->_isHitCheck != 0) beModelCtrl_CheckWallAndFloor(self, info, ram, work);
         rideOn = (beModelCtrlInfoRideOn4 *)work->_rideOnData;
         if (rideOn != 0 && rideOn->_modelRamNo == 0x68) {
@@ -2216,7 +2185,7 @@ void beModelCtrl_UpdateRam(beModelCtrl *self, beBaseInfoRam *ram) {
 }
 
 /* Slot 46 default: empty. */
-void beModelCtrl_OnUpdateRam(void)
+void beModelCtrl_OnUpdateRam(beModelCtrl *self, beBaseInfoRam *ram)
 {
 }
 
@@ -2224,10 +2193,7 @@ int beModelCtrlInfoWork_FindSeqLabel(beModelCtrl *self, beModelCtrlInfoWork *wor
     int index = 0;
     if (work->_labelSeqList != 0) {
         int slot;
-        {
-            igStringRef key((char *)work->_seqCodeName);
-            slot = igStringRefList_IndexOf((igStringRefList *)work->_labelSeqList, &key.p, 0);
-        }
+        slot = ((Gap::Core::igStringRefList *)work->_labelSeqList)->find((char *)work->_seqCodeName);
         if (slot != -1) {
             index = ((int *)((igIntList *)work->_labelOffsetList)->_data)[slot];
             if (index == -1) {
@@ -2235,7 +2201,7 @@ int beModelCtrlInfoWork_FindSeqLabel(beModelCtrl *self, beModelCtrlInfoWork *wor
                 beModelCtrlData *commands;
                 int count, i;
                 /* the copied token is a temporary: only the pointer outlives it (the list keeps its share) */
-                labelName = (int)StringList_CopyRetained((igStringRefList *)work->_labelNameList, slot).p;
+                labelName = (int)((Gap::Core::igStringRefList *)work->_labelNameList)->get(slot).p;
                 commands = (beModelCtrlData *)work->_comData;
                 count = ((igObjectList *)commands->_comList)->_count;
                 for (i = 0; i < count; i++) {
@@ -2327,9 +2293,9 @@ void beModelCtrl__OnGenerateFromParent(beModelCtrl *self, beBaseInfoRam *ram) {
         work->_posLockOffset[2] = offset[2];
         work->_isPosLock = 1;
     }
-    igMatrix44f_SetIdentity(matrix);
+    igMatrix44f_MakeIdentity(matrix);
     beMessenger_GetMatrix(parentMatrix, (beMessenger *)self->_messenger, 0);
-    igMatrix44f_Copy(matrix, parentMatrix);
+    igMatrix44f_CopyMatrix(matrix, parentMatrix);
     ((igMatrix44f *)matrix)->preTranslation(offset);
     if (rotation[0] != 0.0f) ((igMatrix44f *)matrix)->preRotationRadians(rotation[0], g_vec3XAxis);
     if (rotation[1] != 0.0f) ((igMatrix44f *)matrix)->preRotationRadians(rotation[1], g_vec3YAxis);
@@ -2361,7 +2327,7 @@ void beModelCtrl__OnGenerate(beModelCtrl *self, beBaseInfoRam *ram) {
     }
     ramData = (beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3);
     if (beMessenger_GetVec3Count((beMessenger *)self->_messenger) != 0) {
-        igMatrix44f_Copy(matrix, NodeMatrix(ramData->_node));
+        igMatrix44f_CopyMatrix(matrix, NodeMatrix(ramData->_node));
         igMatrix44f_SetTranslation(matrix, beMessenger_GetVec3((beMessenger *)self->_messenger, 0).vec);
         if (beMessenger_GetVec3Count((beMessenger *)self->_messenger) == 2) {
             igVec3f rotation = beMessenger_GetVec3((beMessenger *)self->_messenger, 1);
@@ -2450,7 +2416,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
         beModelCtrlNode2 *modelNode = MODEL_NODE;
         RELEASE(modelNode->_bound)
         modelNode->_bound = 0;
-        Vec3f_TransformDirection((float *)&startForward, g_vec3ZAxis.vec, MODEL_NODE->_m);
+        igVec3f_TransformVector((float *)&startForward, g_vec3ZAxis.vec, MODEL_NODE->_m);
         float ang = atan2f(startForward[0], startForward[2]);
         started->_direction[1] = ang;
         started->_targetDirection[1] = ang;
@@ -2478,7 +2444,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
             int id = ram->_ramNo;
             INFO_NAME(n)
             beMessenger_SendNamed((beMessenger *)MESSENGER, ((char *)ACTION_2), n, id, NDSP_2);
-            if (work != 0) beModelCtrlSubCom_StopAll((beModelCtrlSubCom *)work->_subCommand, ram);
+            if (work != 0) ((Gap::Bec::beModelCtrlSubCom *)work->_subCommand)->stopAll((Gap::Bec::beBaseInfoRam *)ram);
             RELEASE(ramData->_work)
             ramData->_work = 0;
             beModelCtrlNode2 *modelNode = MODEL_NODE;
@@ -2507,7 +2473,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
         return 1;
     case MSG_SETEFFECT:
         if (ram->_isRun != 0 && work != 0) {
-            beModelCtrlSubCom_AddEffect(SubCommands(work), beMessenger_GetString((beMessenger *)MESSENGER, 0), beMessenger_GetString((beMessenger *)MESSENGER, 1),
+            ((Gap::Bec::beModelCtrlSubCom *)(SubCommands(work)))->addEffect(beMessenger_GetString((beMessenger *)MESSENGER, 0), beMessenger_GetString((beMessenger *)MESSENGER, 1),
                 beMessenger_GetFloat((beMessenger *)MESSENGER, 0), beMessenger_GetVec3((beMessenger *)MESSENGER, 0),
                 beMessenger_GetVec3Count((beMessenger *)MESSENGER) == 2 ? beMessenger_GetVec3((beMessenger *)MESSENGER, 1) : g_vec3Zero,
                 beMessenger_GetBool((beMessenger *)MESSENGER, 0), beMessenger_GetBool((beMessenger *)MESSENGER, 1));
@@ -2517,7 +2483,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
         if (ram->_isRun != 0 && work != 0) {
             int sub = work->_subCommand;
             const char *s0 = beMessenger_GetString((beMessenger *)MESSENGER, 0);
-            beModelCtrlSubCom_AddSound((beModelCtrlSubCom *)sub, s0, beMessenger_GetFloat((beMessenger *)MESSENGER, 0));
+            ((Gap::Bec::beModelCtrlSubCom *)sub)->addSound(s0, beMessenger_GetFloat((beMessenger *)MESSENGER, 0));
         }
         return 1;
     case MSG_GETSEQNAMELIST: {
@@ -2557,7 +2523,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
             beMessenger_GetMatrix(setMatrix, (beMessenger *)MESSENGER, 0);
             ((igTransformDispatchView *)ramData->_node)->SetMatrix(setMatrix);
             if (work != 0) {
-                Vec3f_TransformDirection((float *)&setForward, g_vec3ZAxis.vec, setMatrix);
+                igVec3f_TransformVector((float *)&setForward, g_vec3ZAxis.vec, setMatrix);
                 float ang = atan2f(setForward[0], setForward[2]);
                 work->_direction[1] = ang;
                 work->_targetDirection[1] = ang;
@@ -2647,7 +2613,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
         if (ram->_isRun != 0 && work != 0) {
             igVec3f movePosition = beMessenger_GetVec3((beMessenger *)MESSENGER, 0);
             igVec3f moveRotation = beMessenger_GetVec3((beMessenger *)MESSENGER, 1);
-            igMatrix44f_SetIdentity(moveMatrix);
+            igMatrix44f_MakeIdentity(moveMatrix);
             ((igMatrix44f *)moveMatrix)->makeTranslation(movePosition);
             if (moveRotation[0] != 0.0f) ((igMatrix44f *)moveMatrix)->preRotationRadians(0.017453292f * moveRotation[0], g_vec3XAxis);
             if (moveRotation[1] != 0.0f) ((igMatrix44f *)moveMatrix)->preRotationRadians(0.017453292f * moveRotation[1], g_vec3YAxis);
@@ -2764,7 +2730,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
                 int id = ram->_ramNo;
                 INFO_NAME(n)
                 beMessenger_SendNamed((beMessenger *)MESSENGER, ((char *)ACTION_2), n, id, NDSP_2);
-                if (work != 0) beModelCtrlSubCom_StopAll((beModelCtrlSubCom *)work->_subCommand, ram);
+                if (work != 0) ((Gap::Bec::beModelCtrlSubCom *)work->_subCommand)->stopAll((Gap::Bec::beBaseInfoRam *)ram);
                 beModelCtrlNode2 *modelNode = MODEL_NODE;
                 RELEASE(modelNode->_bound)
                 modelNode->_bound = 0;
@@ -2789,7 +2755,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
                 work->_ctrlSt1 = 0;
                 ((igDataList *)work->_pdMoveDataList)->_count = 0;
                 SET_WORK_STRING(_wCheckName, 0)
-                beModelCtrlSubCom_StopAll((beModelCtrlSubCom *)work->_subCommand, ram);
+                ((Gap::Bec::beModelCtrlSubCom *)work->_subCommand)->stopAll((Gap::Bec::beBaseInfoRam *)ram);
                 SET_WORK_STRING(_luaBHit, 0)
                 SET_WORK_STRING(_luaWHit, 0)
                 SET_WORK_STRING(_luaFHit, 0)
@@ -2831,7 +2797,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
                         RELEASE(held->_modelNode)
                         held->_modelNode = (int)node2;
                     }
-                    igMatrix44f_Copy(((beModelCtrlInfoRideOn2 *)r.p)->_oldMatrix, mt);
+                    igMatrix44f_CopyMatrix(((beModelCtrlInfoRideOn2 *)r.p)->_oldMatrix, mt);
                     ((beModelCtrlInfoRideOn2 *)r.p)->_vector = beMessenger_GetVec3((beMessenger *)MESSENGER, 0);
                     {
                         igObject *s = r.p;
@@ -2854,7 +2820,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
                     ObjRef<3> r((igObject *)beModelCtrlInfoRideOn3_Create(a));
                     igVec3f quicksandPos;
                     igMatrix44f_GetTranslation((const float *)MODEL_NODE->_m, (float *)&quicksandPos);
-                    igMatrix44f_Copy(quicksandMatrix, g_matrix44Identity.m);
+                    igMatrix44f_CopyMatrix(quicksandMatrix, g_matrix44Identity.m);
                     igMatrix44f_SetTranslation((float *)quicksandMatrix, (const float *)&quicksandPos);
                     {
                         ALLOCATOR(b, self)
@@ -2866,7 +2832,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
                         RELEASE(held->_modelNode)
                         held->_modelNode = (int)node2;
                     }
-                    igMatrix44f_Copy(((beModelCtrlInfoRideOn3 *)r.p)->_oldMatrix, quicksandMatrix);
+                    igMatrix44f_CopyMatrix(((beModelCtrlInfoRideOn3 *)r.p)->_oldMatrix, quicksandMatrix);
                     ((beModelCtrlInfoRideOn3 *)r.p)->_worldPosition = beMessenger_GetVec3((beMessenger *)MESSENGER, 0);
                     ((beModelCtrlInfoRideOn3 *)r.p)->_minKyori = beMessenger_GetFloat((beMessenger *)MESSENGER, 0);
                     ((beModelCtrlInfoRideOn3 *)r.p)->_maxKyori = beMessenger_GetFloat((beMessenger *)MESSENGER, 1);
@@ -2893,7 +2859,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
                     ObjRef<4> r((igObject *)beModelCtrlInfoRideOn4_Create(a));
                     igVec3f floorPos;
                     igMatrix44f_GetTranslation((const float *)MODEL_NODE->_m, (float *)&floorPos);
-                    igMatrix44f_Copy(floorMatrix, g_matrix44Identity.m);
+                    igMatrix44f_CopyMatrix(floorMatrix, g_matrix44Identity.m);
                     igMatrix44f_SetTranslation((float *)floorMatrix, (const float *)&floorPos);
                     {
                         ALLOCATOR(b, self)
@@ -2905,7 +2871,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
                         RELEASE(held->_modelNode)
                         held->_modelNode = (int)node2;
                     }
-                    igMatrix44f_Copy(((beModelCtrlInfoRideOn4 *)r.p)->_oldMatrix, floorMatrix);
+                    igMatrix44f_CopyMatrix(((beModelCtrlInfoRideOn4 *)r.p)->_oldMatrix, floorMatrix);
                     ((int *)&floorPos)[1] = 0;
                     { beModelCtrlInfoRideOn4 *f4 = (beModelCtrlInfoRideOn4 *)r.p; f4->_oldPlayerPos[0] = floorPos[0]; f4->_oldPlayerPos[1] = floorPos[1]; f4->_oldPlayerPos[2] = floorPos[2]; }
                     { beModelCtrlInfoRideOn4 *f4 = (beModelCtrlInfoRideOn4 *)r.p; f4->_vector[0] = g_vec3Zero[0]; f4->_vector[1] = g_vec3Zero[1]; f4->_vector[2] = g_vec3Zero[2]; }
@@ -2938,37 +2904,37 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
 #undef ALLOCATOR
 
 /* Slot 45 default: empty. */
-void beModelCtrl_OnAction1(void)
+void beModelCtrl_OnAction1(beModelCtrl *self, beBaseInfoRam *ram)
 {
 }
 
 /* Slot 44 default: empty. */
-void beModelCtrl_OnSequenceChange(void)
+void beModelCtrl_OnSequenceChange(beModelCtrl *self, beBaseInfoRam *ram)
 {
 }
 
 /* Slot 43 default: empty. */
-void beModelCtrl_OnErase(void)
+void beModelCtrl_OnErase(beModelCtrl *self, beBaseInfoRam *ram)
 {
 }
 
 /* Slot 41 default: empty. */
-void beModelCtrl_OnFreeze(void)
+void beModelCtrl_OnFreeze(beModelCtrl *self, beBaseInfoRam *ram)
 {
 }
 
 /* Slot 40 default: empty. */
-void beModelCtrl_OnControlOff(void)
+void beModelCtrl_OnControlOff(beModelCtrl *self, beBaseInfoRam *ram)
 {
 }
 
 /* Slot 42 default: empty. */
-void beModelCtrl_OnRemove(void)
+void beModelCtrl_OnRemove(beModelCtrl *self, beBaseInfoRam *ram)
 {
 }
 
 /* Slot 47 default: always 0. */
-int beModelCtrl_OnPreMessage(void) {
+int beModelCtrl_OnPreMessage(beModelCtrl *self, beBaseInfoRam *ram, const char *message) {
     return 0;
 }
 

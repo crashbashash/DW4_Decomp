@@ -45,8 +45,8 @@ CallbackArray *beNDMWShopCtrlEditBit_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWShopCtrlEditBit_metaObject,
-        beNDMWWindowCtrl_Register,
-        beNDMWWindowCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWWindowCtrl::getClassMeta,
         beNDMWShopCtrlEditBit_GetMetaObjectFunction,
         "beNDMWShopCtrlEditBit",
         0x5c, /* instance size */

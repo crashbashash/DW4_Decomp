@@ -63,15 +63,6 @@ void *beNDMWWindow_Destroy(beNDMWWindowCtrl *self, short flags) {
     return self;
 }
 
-igSmartPointer<igObject> *beNDMWWindow_igSmartPointer_beNDMWWindow_Destruct(igSmartPointer<igObject> *self,int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
 igSmartPointer<igObject> *igSmartPointer_beNDMWWindowList_Destruct(igSmartPointer<igObject> *self,int delete_storage) {
     if (self) {
         igObject *object = self->p;
@@ -111,8 +102,8 @@ CallbackArray *beNDMWShopTitle03_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWShopTitle03_metaObject,
-        beNDMWWindowTitle_Register,
-        beNDMWWindowTitle_GetPublishedMetaObject,
+        Gap::Bec::beNDMWWindowTitle::arkRegisterInternal,
+        Gap::Bec::beNDMWWindowTitle::getClassMeta,
         beNDMWShopTitle03_GetMetaObjectFunction,
         "beNDMWShopTitle03",
         0x50, /* instance size */
@@ -126,9 +117,5 @@ CallbackArray *beNDMWShopTitle03_Register(void) {
 void beNDMWShopTitle03_GetMetaObjectFunction(void)
 {
     beNDMWShopTitle03_GetMetaObject();
-}
-
-igMetaObject *beNDMWWindowTitle_GetPublishedMetaObject(void) {
-    return g_beNDMWWindowTitle_metaObject;
 }
 

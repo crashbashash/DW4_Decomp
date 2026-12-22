@@ -71,14 +71,14 @@ void * StringPool_Allocate(int size) {
     void **allocator;
 
     allocator = (void **)(((void **)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)));
-    return ((igMemoryPoolView *)allocator)->Allocate(size);
+    return ((igMemoryPoolView *)allocator)->malloc(size);
 }
 
 void StringPool_OperatorDelete(int pool) {
     void **allocator;
 
     allocator = (void **)(((void **)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)));
-    ((igMemoryPoolView *)(allocator))->Free((void *)pool);
+    ((igMemoryPoolView *)(allocator))->free((void *)pool);
 }
 
 void StringPool_SetBlockSize(int pool, int chunkSize)

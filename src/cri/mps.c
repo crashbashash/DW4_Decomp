@@ -1,11 +1,11 @@
 /* The MPS library: its handles, initialisation, header queries and error reporting. */
 #include "dw4/cri/mps.h"
 
-extern char cri_mps_version[];          /* "\nCRI MPS/PS2EE Ver.1.924 Build:..." */
-extern MpsHn *mps_curhn;
-extern unsigned char mps_endian_mark[4];
-extern char *volatile mps_version_ptr;
-extern MpsWork *mps_work;
+static const char mps_version[] = "\nCRI MPS/PS2EE Ver.1.924 Build:Oct  6 2004 11:36:19\n\0Append: GCC2096 SCE2810\n";
+static MpsWork *mps_work = 0;
+static const int mps_endian_mark = 0x01020304;
+static const char *volatile mps_version_ptr;
+static MpsHn *mps_curhn;
 
 int MPS_GetPackHd(MpsHn *mps, MpsPackHd *out) {
     int result = MPSLIB_CheckHn(mps);
@@ -47,15 +47,15 @@ int MPS_GetPesInf(MpsHn *mps, MpsPesInf *out) {
     return result;
 }
 
-char *MPS_GetVersionStr(void) {
-    return cri_mps_version;
+const char *MPS_GetVersionStr(void) {
+    return mps_version;
 }
 
 int MPS_Init(int nhn, MpsWork *work) {
     int result;
 
-    mps_version_ptr = cri_mps_version;
-    if (mps_endian_mark[0] != 4) {
+    mps_version_ptr = mps_version;
+    if (*(unsigned char *)&mps_endian_mark != 4) {
         for (;;) {
             ((void (*)(void))-1)();
         }

@@ -16,11 +16,11 @@ private:
     typedef igDataList Parent;
     inline T *getArrayInternal() const { return (T *)_data; }
 public:
+    inline int getCapacity() const { return _capacity; }
     inline void setCapacity(int newCapacity) {
-        if (!(newCapacity >= getCount())) {
-            return;
+        if (newCapacity >= _count) {
+            Parent::setCapacity(newCapacity, sizeof(T));
         }
-        Parent::setCapacity(newCapacity, sizeof(T));
     }
     inline void setCapacityToCount() {
         if (_capacity > _count) {

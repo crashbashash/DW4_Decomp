@@ -11,6 +11,8 @@
 #define MPV_HN_USED 2
 #define MPV_HN_SIZE 1016  /* the part of a pool entry a handle uses */
 #define MPV_POOL_SIZE 7136
+/* the work of MPV_Init for n handles: the 64-byte alignment, the handles, the tables and the pool */
+#define MPV_WORK_SIZE(n) (64 + (n) * 1024 + 0x420 + MPV_POOL_SIZE)
 
 /* the header level the user data that follows belongs to */
 typedef enum MpvUdLevel {
@@ -138,6 +140,7 @@ int MPV_Init(int count, void *work);
 void MPV_Finish(void);
 MpvHn *MPV_Create(void);
 int MPV_Destroy(MpvHn *hn);
+void MPV_MbCbFn(void);
 int MPV_SetCond(MpvHn *hn, int no, int value);
 int MPV_GetCond(MpvHn *hn, int no, int *value);
 int MPVLIB_CheckHn(MpvHn *hn);
@@ -183,7 +186,7 @@ void mpvhook_GetPicAtr(M2vObj *lower, M2vPicAtr *picatr);
 void mpvhook_GetBitRate(M2vObj *lower, int *bit_rate);
 void mpvhook_GetVbvBufSiz(M2vObj *lower, int *vbv_size, int *vbv_delay, int *reserved);
 void mpvhook_GetLinkFlg(M2vObj *lower, int *closed_gop, int *broken_link);
-char *mpvhook_GetVersionStr(void);
+const char *mpvhook_GetVersionStr(void);
 int mpvhook_IsDecodable(char *buf, int size);
 void mpvhook_MbCbFn(void);
 void mpvhook_SetErrFunc(M2vObj *lower, int (*func)(void *obj), void *obj);

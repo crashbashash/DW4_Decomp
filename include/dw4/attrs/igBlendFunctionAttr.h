@@ -1,9 +1,10 @@
 #ifndef DW4_IGBLENDFUNCTIONATTR_H
 #define DW4_IGBLENDFUNCTIONATTR_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 struct igMetaObject;
 struct igBlendFunctionAttr;
-struct igMemoryPoolView;
 
 #ifdef __cplusplus
 extern "C" {

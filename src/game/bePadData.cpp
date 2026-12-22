@@ -1,71 +1,74 @@
 #include "dw4/support/reflected.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
-#include "dw4/game/beLoadingNode.h"
-#include "dw4/game/beNodeAnim.h"
 #include "dw4/game/bePadData.h"
 #include "dw4/core/igObject.h"
 #include "dw4/support/softfloat.h"
+#include "dw4/attrs/igTimeAttr.h"
+#include "dw4/core/igTDataList.h"
+#include "dw4/scenegraph/igAttrStackManager.h"
+#include "dw4/scenegraph/igTObjectPool.h"
 #include <math.h>
-
-typedef void (*TraversalFunction)(void);
 
 extern "C" {
 
 void bePadData_StickDirections(bePadData *pad, int *directions, igVec2f stick);
 }
 
+namespace Gap {
+namespace Bec {
+
 #define CLOCK_TICK_SHIFT 18
 #define NODE_ANIM_MAX_STEP_NS 33333333
 
-extern "C" int beNodeAnim_TraversalFunction(igCommonTraversal *trav, beNodeAnim *node)
+int beNodeAnim::traversalFunction(igTraversal *traversal, igObject *node)
 {
-    return beNodeAnim_Traverse(node, trav);
+    return ((beNodeAnim *)node)->traverse((igCommonTraversal *)traversal);
 }
 
 /* Moves the time bias so that the clock reads `time` at the traversal clock `now`. */
-extern "C" void beNodeAnim_SetTime(beNodeAnim *node, long long time, long long now)
+void beNodeAnim::setTime(long long time, long long now)
 {
     float scaled = (float)(unsigned int)(int)(now >> CLOCK_TICK_SHIFT);
-    scaled = scaled * node->_timeScale;
+    scaled = scaled * _timeScale;
     long long ticks = __fixsfdi(scaled);
-    node->_timeBias = time - (ticks << CLOCK_TICK_SHIFT);
+    _timeBias = time - (ticks << CLOCK_TICK_SHIFT);
 }
 
 /* Advances the play clock to `now` and returns the node time, wrapped into the loop. */
-extern "C" long long beNodeAnim_UpdateTime(beNodeAnim *node, long long now)
+long long beNodeAnim::updateTime(long long now)
 {
     float scaledTicks;
     const long long savedNow = now;
     long long loopEnd;
     long long time;
 
-    time = node->_stopTime;
+    time = _stopTime;
     switch (time) {
     default:
         break;
     case 0: {
-        const long long play = node->_playTime;
-        now = savedNow - node->_beforeTime;
-        node->_playTime = now + play;
+        const long long play = _playTime;
+        now = savedNow - _beforeTime;
+        _playTime = now + play;
         if (NODE_ANIM_MAX_STEP_NS < now) {
-            node->_timeBias = node->_timeBias - (now - NODE_ANIM_MAX_STEP_NS);
+            _timeBias = _timeBias - (now - NODE_ANIM_MAX_STEP_NS);
         }
-        node->_beforeTime = savedNow;
+        _beforeTime = savedNow;
         scaledTicks = (float)(unsigned int)(int)(savedNow >> CLOCK_TICK_SHIFT);
-        scaledTicks = scaledTicks * node->_timeScale;
+        scaledTicks = scaledTicks * _timeScale;
         time = __fixsfdi(scaledTicks);
-        loopEnd = node->_loop2Time;
+        loopEnd = _loop2Time;
         time <<= CLOCK_TICK_SHIFT;
-        time += node->_timeBias;
+        time += _timeBias;
         if (time >= loopEnd) {
             if (loopEnd < time) {
                 do {
                     time -= loopEnd;
                 } while (loopEnd < time);
             }
-            time += node->_loop1Time;
-            beNodeAnim_SetTime(node, time, savedNow);
+            time += _loop1Time;
+            setTime(time, savedNow);
         }
     }
     }
@@ -75,39 +78,60 @@ extern "C" long long beNodeAnim_UpdateTime(beNodeAnim *node, long long now)
 #undef NODE_ANIM_MAX_STEP_NS
 #undef CLOCK_TICK_SHIFT
 
-extern "C" void beNodeAnim_RegisterTraversalFunction(void)
+int beNodeAnim::traverse(igCommonTraversal *traversal)
 {
-    igMetaObject *meta = (igMetaObject *)beNodeAnim_ResolveMetaObject();
-    Gap::Sg::igTraversal::_setFunction(Gap::Sg::igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)beNodeAnim_TraversalFunction);
+    igAttrStackManager *manager = traversal->_attrStack;
+    long long now = traversal->getTime();
+    if (_isFirstTime != 0) {
+        setTime(_startTime, now);
+        _beforeTime = now;
+        _isFirstTime = 0;
+    }
+    long long time = updateTime(now);
+    igTimeAttrPool *pool = traversal->_timePool;
+    igTimeAttr *attr = pool->allocate();
+    attr->_time = time;
+    traversal->pushTime(time);
+    manager->fastPushAttr(attr);
+    int result = igTraversal_TraverseChildren(traversal, this);
+    manager->fastPopAttr(attr);
+    traversal->popTime();
+    if (result == 2) {
+        return 2;
+    }
+    return 0;
 }
 
-extern "C" int beLoadingNode_TraversalFunction(igCommonTraversal *trav, beNodeAnim *node)
+void beNodeAnim::userRegister()
 {
-    return beNodeAnim_Traverse(node, trav);
+    igMetaObject *meta = getClassTypeSafe();
+    igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)traversalFunction);
 }
 
-extern "C" void beLoadingNode_Lock(beLoadingNode *node)
+int beLoadingNode::traversalFunction(igTraversal *traversal, igObject *node)
 {
-    node->_stopTime = node->_lockTime;
+    return ((beNodeAnim *)node)->traverse((igCommonTraversal *)traversal);
 }
 
-extern "C" unsigned char beLoadingNode_IsPastPlayLimit(beLoadingNode *node)
+void beLoadingNode::lock()
 {
-    return node->_playTime > node->_playLimitTime;
+    _stopTime = _lockTime;
 }
 
-extern "C" void beLoadingNode_RegisterTraversalFunction(void)
+bool beLoadingNode::isPastPlayLimit() const
 {
-    igMetaObject *meta = (igMetaObject *)beLoadingNode_ResolveMetaObject();
-    Gap::Sg::igTraversal::_setFunction(Gap::Sg::igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)beLoadingNode_TraversalFunction);
+    return _playTime > _playLimitTime;
 }
 
-namespace Gap {
-namespace Bec {
+void beLoadingNode::userRegister()
+{
+    igMetaObject *meta = getClassTypeSafe();
+    igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)traversalFunction);
+}
 
 void bePadData::userConstruct(int flag)
 {
-    Gap__Core__igObject__userConstruct((::igObject *)this);
+    igObject::userConstruct(flag);
     /* the dead zone is the length of the vector (0.4, 0) */
     _enaLen = 0.4f;
     float x = _enaLen;
@@ -124,7 +148,7 @@ void bePadData::userConstruct(int flag)
 
 void bePadData::userDestruct()
 {
-    Gap__Core__igObject__userDestruct((::igObject *)this);
+    igObject::userDestruct();
 }
 }
 }

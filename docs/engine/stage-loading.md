@@ -129,11 +129,7 @@ node-runtime behavior.
 
 Physical EE rounding of the clock conversion is not established.
 
-FileListInfoManager and LayerCtl were decompiled for the relevant load and layer
-contracts and checked against their original assembly. Their full runtime
-modules are not covered here. Stage
-streaming, shutdown cancellation inside decoders, other stage transitions and
-retail visual comparison remain separate work.
+Stage streaming and the other stage transitions are not described here.
 
 ## Open questions
 

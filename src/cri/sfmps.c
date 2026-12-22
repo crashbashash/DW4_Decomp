@@ -2,6 +2,7 @@
 #include "dw4/cri/mps.h"
 #include "dw4/cri/mcp.h"
 #include "dw4/cri/sfd.h"
+#include "dw4/cri/sfdmods.h"
 
 enum {
     SFD_STAT_PLAYING = 2
@@ -15,15 +16,11 @@ enum {
     SFMPS_NO_CH = 8
 };
 
-/* What the application's audio-data callback is told about a write. */
-typedef struct SfmpsWrInf {
-    long pts;
-    int len;
-} SfmpsWrInf;
-
-extern MpsWork sfmps_mps_work;
-extern int sfmps_short_writes;
-extern int (*sfmps_audio_fn)(void *obj, SfmpsWrInf *inf);
+static int sfmps_short_writes = 0;
+static struct {
+    MpsWork lib;
+    MpsHn more[7];            /* the handles after the first of MPS_Init's eight */
+} sfmps_mps_work;
 
 
 int sfmps_ChkFatal(void);
@@ -71,7 +68,7 @@ int sfmps_PutAndNotify(SfdSj *sj, int (*cb)(void *obj, int arg), void *obj, int 
 
 /* The copy function of each PES stream kind (MPS_PES_*): audio, video, private, padding. */
 typedef int (*SfmpsCopyFn)(SfdPly *hn, int stm, unsigned char *data, int len, long pts);
-extern const SfmpsCopyFn sfmps_CopyPketFn[4];
+static const SfmpsCopyFn sfmps_CopyPketFn[4];
 
 /* Attaches an object to stream id 0xBC..0xFF in the handle's stream table, with the callback run
  * on its data. */
@@ -114,7 +111,7 @@ int SFMPS_Init(void) {
         for (;;) {
         }
     }
-    ret = MPS_Init(8, &sfmps_mps_work);
+    ret = MPS_Init(8, &sfmps_mps_work.lib);
     if (ret != 0) {
         return sfd_ReportError(0, 0xFF000D01);
     }
@@ -1063,3 +1060,25 @@ int sfmps_IsPrepEnd(SfdPly *hn, int ch) {
     if (SFBUF_GetWTot(hn, 0) >= prep) return 1;
     return 0;
 }
+
+/* the module's entries (sftrn) */
+const SfdTrnFn sfmps_handler[14] = {
+    (SfdTrnFn)SFMPS_Init,
+    (SfdTrnFn)SFMPS_Finish,
+    (SfdTrnFn)SFMPS_ExecServer,
+    (SfdTrnFn)SFMPS_Create,
+    (SfdTrnFn)SFMPS_Destroy,
+    (SfdTrnFn)SFMPS_Standby,
+    (SfdTrnFn)SFMPS_Start,
+    (SfdTrnFn)SFMPS_Stop,
+    (SfdTrnFn)SFMPS_Pause,
+    (SfdTrnFn)SFMPS_GetWrite,
+    (SfdTrnFn)SFMPS_AddWrite,
+    (SfdTrnFn)SFMPS_GetRead,
+    (SfdTrnFn)SFMPS_AddRead,
+    (SfdTrnFn)SFMPS_Seek
+};
+
+static const SfmpsCopyFn sfmps_CopyPketFn[4] = {
+    sfmps_CopyAudio, sfmps_CopyVideo, (SfmpsCopyFn)sfmps_CopyPrvate, (SfmpsCopyFn)sfmps_CopyPadding
+};

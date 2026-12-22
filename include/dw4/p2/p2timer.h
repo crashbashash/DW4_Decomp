@@ -20,11 +20,23 @@ void p2ReadNanoseconds(long long *time);
 void p2Sleep(int seconds);
 void p2SleepMilliseconds(int milliseconds);
 
-extern int p2DmaWaitTime;
-extern int p2SwapWaitTime;
-extern int p2FinishWaitTime;
-extern int p2SleepTime;
-extern int p2Vu0LockWaitTime;
+/* What a thread's time was lost to; p2GetStatistics reports all but the last two. */
+enum p2WaitKind {
+    P2_WAIT_UNUSED_0,
+    P2_WAIT_UNUSED_1,
+    P2_WAIT_UNUSED_2,
+    P2_WAIT_DMA,
+    P2_WAIT_SWAP,
+    P2_WAIT_FINISH,
+    P2_WAIT_UNUSED_3,
+    P2_WAIT_SLEEP,
+    P2_WAIT_UNUSED_4,
+    P2_WAIT_VU0_LOCK,
+    P2_WAIT_KINDS
+};
+
+/* The time waited so far, in ticks of p2ReadClock, by p2WaitKind. */
+extern int p2WaitTimes[P2_WAIT_KINDS];
 
 #ifdef __cplusplus
 }

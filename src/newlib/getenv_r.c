@@ -4,7 +4,7 @@
 
 #define ENV_LOCK __env_lock(reent_ptr)
 #define ENV_UNLOCK __env_unlock(reent_ptr)
-extern char ***p_environ;
+static char ***p_environ = &environ;
 
 char *
 _findenv_r(struct _reent *reent_ptr, register const char *name, int *offset)

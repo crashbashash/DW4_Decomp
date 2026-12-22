@@ -1,79 +1,64 @@
-igMetaObject *g_beNDMWMcSlotGC_metaObject;
-igMetaField *g_beNDMWMcSlotGC_fileKazMetaField;
-igMetaField *g_beNDMWMcSlotGC_detailMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWMcSlotGC *beNDMWMcSlotGC_Create(int allocator) {
-    beNDMWMcSlotGC_EnsureRegistered();
-    return (beNDMWMcSlotGC *)igMetaObject_CreateInstance(g_beNDMWMcSlotGC_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWMcSlotGC::_Meta;
+igMetaField *beNDMWMcSlotGC::k_fileKaz;
+igMetaField *beNDMWMcSlotGC::k_detail;
 
-igMetaObject *beNDMWMcSlotGC_GetReadyMetaObject(void) {
-    igMetaObject *g = g_beNDMWMcSlotGC_metaObject;
-    int t;
-    if (!g || !(t = (g->_validity & 4) != 0))
-        beNDMWMcSlotGC_EnsureRegistered();
-    return g_beNDMWMcSlotGC_metaObject;
-}
-
-int beNDMWMcSlotGC_GetVTable(void) {
-    beNDMWMcSlotGC obj;
-
-    igObject_InitHeader(&obj);
-    *(int **)&obj._vtable = &g_beNDMWMcSlotGC_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beNDMWMcSlotGC_EnsureRegistered(void)
+beNDMWMcSlotGC *beNDMWMcSlotGC::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWMcSlotGC_Register);
+    arkRegister();
+    return (beNDMWMcSlotGC *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWMcSlotGC_Register(void) {
+igMetaObject *beNDMWMcSlotGC::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWMcSlotGC::retrieveVTablePointer()
+{
+    beNDMWMcSlotGC temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWMcSlotGC::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWMcSlotGC::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWMcSlotGC_metaObject,
-        beNDMWMcSlot_Register,
-        beNDMWMcSlot_GetPublishedMetaObject,
-        beNDMWMcSlotGC_GetMetaObject,
+        false,
+        &_Meta,
+        Gap::Bec::beNDMWMcSlot::arkRegisterInternal,
+        Gap::Bec::beNDMWMcSlot::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWMcSlotGC",
-        0x20, /* instance size */
-        beNDMWMcSlotGC_GetVTable,
-        beNDMWMcSlotGC_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beNDMWMcSlotGC),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beNDMWMcSlotGC_GetMetaObject(void)
+void beNDMWMcSlotGC::arkRegisterInitialize()
 {
-    beNDMWMcSlotGC_GetReadyMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_fileKaz", "_detail" };
+    static igMetaField **enumStorage[] = { &k_fileKaz, &k_detail };
+    static int offsets[] = { 24, 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWMcSlotGC_ctorTable[] = {
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWMcSlotGC_fieldTable[] = {
-    "_fileKaz",
-    "_detail",
-};
-static igMetaField **g_beNDMWMcSlotGC_fieldHandles[] = {
-    &g_beNDMWMcSlotGC_fileKazMetaField,
-    &g_beNDMWMcSlotGC_detailMetaField,
-};
-static int g_beNDMWMcSlotGC_fieldOffsets[] = {
-    24,
-    28,
-};
-
-void beNDMWMcSlotGC_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beNDMWMcSlotGC_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWMcSlotGC_ctorTable, 2);
-    igMetaObject_NameFields(meta, g_beNDMWMcSlotGC_fieldTable, g_beNDMWMcSlotGC_fieldHandles, g_beNDMWMcSlotGC_fieldOffsets, base);
+}
 }
 

@@ -50,13 +50,24 @@ class DemangleMember(unittest.TestCase):
         self.assertIsNone(progress.demangle_member("igSmartPointer_igObjectList_Destruct"))
 
 
+class EmittedNames(unittest.TestCase):
+    def test_a_unit_owner_is_named_by_its_rows_symbol(self):
+        rows = {"0x00200000": {"symbol": "prepare__3FooFv", "emitted": {"update__3FooFv": "0x00200010"}}}
+        with mock.patch.dict(progress._EMITTED_NAMES, clear=True), \
+                mock.patch.object(progress.json, "load", return_value=rows):
+            self.assertEqual(progress._emitted_names(0x200000), ["prepare__3FooFv"])
+            self.assertEqual(progress._emitted_names(0x200010), ["update__3FooFv"])
+
+
 class MethodShaped(unittest.TestCase):
     def test_a_function_defined_as_a_member_is_no_free_method(self):
-        # igLuaState_RunString is defined as `Gap::Lua::igLuaState::runString` (its unit-objects.json name
-        # runString__Q33Gap3Lua10igLuaStateFPCc); igCommonTraversal_TraverseAttrSet is still a free function
-        syms = [(0x246620, 0x54, "igLuaState_RunString"), (0x1b9320, 0x210, "igCommonTraversal_TraverseAttrSet"),
-                (0x13b900, 0x12c, "Gap__Attrs__igAttrDefaultManager__vfunc_23")]
+        # a symbol whose unit-objects.json name is a member's (`Gap::Lua::igLuaState::runString`), a free function, a slot
+        syms = [(0x100, 0x54, "igLuaState_RunString"), (0x200, 0x210, "igCommonTraversal_TraverseAttrSet"),
+                (0x500, 0x12c, "Gap__Attrs__igAttrDefaultManager__vfunc_23")]
         paths = {name: "src/engine/unit.cpp" for _va, _n, name in syms}
+        compiled = {"igLuaState_RunString": "runString__Q33Gap3Lua10igLuaStateFPCc"}
+        self.enterContext(mock.patch.object(progress.units.unitobjects, "source_name",
+                                            side_effect=lambda name: compiled.get(name, name)))
         self.assertEqual(progress.method_shaped(syms, paths, {"igLuaState", "igCommonTraversal"}), (1, 0x210, 1))
 
     def test_member_class(self):

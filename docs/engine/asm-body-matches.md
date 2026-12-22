@@ -1,25 +1,12 @@
 # Asm-body matches
 
-**Asm bodies are not kept in the repository (owner decision).** An asm body is a
-function's retail instructions wrapped in an MWCC `asm` function. It recovers no source, no types and
-no behaviour, and it is the retail code as text, which the repository does not publish
-([assets rule](../../CLAUDE.md#hard-rules)). There is no `src/asmbody/` tree, and no matched or
-decompiled figure counts an asm body.
+**Asm bodies are not kept in the repository (owner decision).** An asm body is a function's retail instructions
+wrapped in an MWCC `asm` function. It recovers no source, no types and no behaviour, and it is the retail code as
+text, which the repository does not publish ([assets rule](../../CLAUDE.md#hard-rules)). No matched or decompiled
+figure counts one.
 
-What a function without C looks like:
-
-* It has **no file in `src/`**. The relink places its bytes from the retail image
-  (`tools/linkgen.py` builds that unit from the layout), so `make link` is unaffected.
-* It reads from **`asm/<name>.s`**, the per-function split `tools/split.py` generates from your own
-  executable. `asm/` is gitignored; `make check` and `make asm` write it when it is
-  missing or stale.
-* It is in the **work queue**: every symbol of `config/SLUS-20836/symbols.txt` without a definition in
-  `src/`. `python3 tools/m2c_batch.py` drafts from that queue (gcc target for Sony EE GCC units).
-* In `objdiff.json` it is a target-only unit, so it reads as unmatched.
-
-C/C++ stays the goal. When a new compiler or compiler version is wired into the verifier (as the Sony
-EE GCC was for the SDK/CRI blocks), the functions without source in the blocks that compiler plausibly
-built are re-attempted as C first.
+The retail instructions of any function are in `asm/<name>.s`, which `tools/split.py` generates from your own
+executable. `asm/` is gitignored; `make check` and `make asm` write it when it is missing or stale.
 
 ## An `asm` function the original was written as
 
@@ -53,9 +40,7 @@ python3 tools/asm_body_gen.py FUN_XXXXXXXX -o <a scratch folder outside the repo
 The generator reads the retail bytes, disassembles them with `objdump -M no-aliases` (canonical
 mnemonics) and writes an `asm void NAME(void) { ... }` body with labels for in-function branch targets,
 `extern` declarations and symbols for `jal`/`j` targets (so relocations are recorded), and
-`#pragma optimization_level 0`. It is useful as a starting point for a C draft or to see how the pinned
-assembler treats a sequence; the notes below were measured that way and stay as reference.
-
+`#pragma optimization_level 0`. It shows how MWCC's assembler treats a sequence; the notes below were measured that way.
 
 ## What the pinned assembler does to an asm body (all measured)
 
@@ -79,92 +64,3 @@ assembler treats a sequence; the notes below were measured that way and stay as 
   expression" (only the pointer sum is accepted), and tables must be emitted in ascending address order (the checker pairs sections
   with recorded tables by order; `jumptables.txt` lists some functions' tables descending). A table entry that leaves the function
   is rejected by the generator.
-* **Truncated extents**: 30 functions whose symbol extent overlaps the next function (`config/SLUS-20836/layout.txt`
-  marks them `truncated`) stay retained assembly units until a reviewed
-  row in `data/function-extents.json` corrects the extent.
-
-## Large functions
-
-The largest functions have jump tables: `beNDMWLoadIntf2::Update`, 18,616 bytes, two tables; `beNDMWSaveIntf::vfunc_31`, 16,352 bytes,
-two tables.
-
-### The rows they need
-
-Each function is verified independently under its own build profile.
-
-Functions with a reflected receiver class and no jump table nearly all need the alternate combat compiler and `-O3,p` (some with
-`-Cpp_exceptions off`), and the C++ ones an entry in `config/SLUS-20836/unit-objects.json` for an empty-destructor duplicate; the rows are in
-`config/SLUS-20836/unit-compilers.tsv`, `config/SLUS-20836/unit-flags.tsv` and `config/SLUS-20836/unit-objects.json`.
-
-A unit that emits an
-empty-destructor duplicate (`__dt__2RPFv` at 0x002e2300, `__dt__3RefFv` at 0x003d9bd0 or 0x00130140, `__dt__9LuaStrRefFv`) matches only
-with that duplicate named in its unit-objects entry.
-
-### Source shapes that fix near-misses
-
-General shapes:
-
-* a real `switch` instead of an if-chain (it changes where the delay-slot nops fall);
-* a separate local per loop and per list element (saved-register colouring);
-* local declaration order (stack slot and s-register order), and the declaration order and `&x->a; &x->b;` order of address locals;
-* `if (a == 0) b = X; else b = a;` null fallbacks;
-* a C++ class with enough dummy virtuals for `lw t9,0(s4); lw t9,N(t9); jalr t9`;
-* an empty-destructor `struct RP` holder for stack smart-pointer slots;
-* a pointer loop counter under the alternate compiler makes the materialised `slt` colour the counter v1 and the count v0: turn it into
-  an `int` counter with the loop flag materialised in its own local (`r = a > i; } while (r);`) so the `slt` colours as retail. A plain
-  `while (a > i)` gives the fused `slt at` form instead, so the flag needs its own local. When the pointer is still needed elsewhere, make
-  the counter an `int` member of a union with it;
-* a dummy `l2 = l;` re-read at the bottom of a loop, so strength reduction cannot make a pointer induction
-  variable and the base load hoists late;
-* explicit byte-offset variables (`jo += 4`) with `j = 0; if (j < n) { jo = 0; do { } while
-  (j < n); }` replacing compiler offset webs whose vreg ids sit above anything a declaration can reach. Under
-  `b52` both of these stand in for a list walked with its inline `const` accessors
-  ([matching decompilation](matching-decomp.md)), which is the form to try first;
-* the converse: an indexed loop (`list[i]`, `flags[page * 6 + i]`) in place of a draft's explicit byte offset and
-  running row counter, so the optimiser creates both as induction variables numbered after an inlined helper's
-  locals; the two inductions take s-registers in the order of their first uses in the loop body (`0x42e330`);
-* `#pragma opt_strength_reduction off` (kept in the source file);
-* a harmless `li = (int)lst;` between a diamond and its loop test;
-* `tools/dispatcher/regalloc.py` to read off which node ids must sit below which.
-
-Shapes found on one function:
-
-* `beNDMWStatusCtrlSendBit::vfunc_21`: the dispatch needs `case 1: default:` as one arm.
-* `beNDMWLoadCtrl2::Update`: a loop-carried base reload and a goto-form count loop with the preheader written after the return.
-* `beNDMWShopCtrlDeviceSell::vfunc_21`: `default: return;` first in the outer switch. In `-O3,p` the scheduler stops hoisting
-  successor instructions into delay slots for the whole function once the post-RA jump optimiser deletes a jump to the next block.
-  The effect needs a default with a real body, laid out first so the compare chain falls into it: `default: return;` triggers it,
-  `default: break;` does not. Nop-filled delay slots across the ShopCtrl/StatusCtrl `vfunc_21` family are its symptom.
-* `beFileListInfoManager::vfunc_27`: when both arms of an if/else assign the same local the front end turns it into a high-numbered
-  IR temp, which flips the v0/v1 colouring; any harmless statement such as `li = (int)lst;` between the diamond and the test that
-  reads it keeps the declared variable.
-* `beNDMWShopCtrlDiskSell::vfunc_21`: per-branch block-local copies of the list-append locals fix s-register swaps.
-
-### The system update, the node-clock timer and the LoadIntf2 update
-
-* The beSystem update (`0x003a0020`, 1,300 bytes): see
-  [system update recovery](system-clock.md#complete-besystem-update-recovery).
-* The node-clock timer is in `src/game/bePadData.cpp`.
-  A `const` timestamp snapshot, a `const` play-count load before subtraction,
-  and reuse of the incoming parameter for the elapsed delta preserve the original
-  parameter web and operand order. No inline assembly, fake arguments or compiler modification is used.
-  A draft whose elapsed delta occupies `a0` instead of retail's `a1`, with
-  one addition also using the commutative operands in the opposite order, differs
-  at four words, and around 400 spellings of that draft do not resolve it. The traced need for an invisible
-  interference node describes that draft, not every possible source form, so it does not make the
-  function impossible in source.
-  See [the clock recovery](stage-loading.md#clock-update).
-* `beNDMWLoadIntf2::Update`: the complete 18,616-byte update
-  is in `src/game/beNDMWLoadIntf2.cpp`, including the out-of-line
-  helper copies it emits, nine jump tables, exception index and sixteen cleanup
-  ranges/actions. See [the full recovery](load-intf2.md#matched-source).
-
-## Counting and verifying
-
-`extern "C" { }` wrappers: `definitions()` in `tools/units.py` treats `extern "C" { ... }` as transparent (its definitions are top-level
-ones; the wrapper stays in place when `extract` blanks the others), so functions inside a linkage block are counted like any other.
-Skipping a linkage block as a "bare block" leaves such functions matched under `verify.py`
-yet counted as unmatched in every tool.
-
-A verifier must use the unit's own build profile: forcing `-O3 -Iinclude` on a function that needs the alternate compiler reports
-`DIFFER` for source that matches. A recovery's result is the source *and* the config rows it needs.

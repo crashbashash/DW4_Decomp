@@ -31,7 +31,7 @@ void beParticleCtrl2InfoRam::arkRegister()
 
 CallbackArray *beParticleCtrl2InfoRam::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igTransform::arkRegister, ParticleTimer_EnsureRegistered, Gap::Bec::beParticleCtrl2InfoWork::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igTransform::arkRegister, Gap::Bec::ParticleTimer::arkRegister, Gap::Bec::beParticleCtrl2InfoWork::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -65,7 +65,7 @@ void beParticleCtrl2InfoRam::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)ParticleTimer_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::ParticleTimer::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);

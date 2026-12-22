@@ -1,15 +1,10 @@
-# Combat Lua API: complete matching run
+# Combat Lua API
 
-All **26 functions / 5,372 code bytes** at `0x00374800..0x00375d8c`
-now rebuild byte-for-byte from readable C. The functions are in
-[`src/game/be.cpp`](../../src/game/be.cpp), in retail address order. The [generated inventory](combat-inventory.md) lists every body,
-its reviewed size and source.
-
+The 26 functions at `0x00374800..0x00375d8c` are in [`src/game/be.cpp`](../../src/game/be.cpp); the
+[generated inventory](combat-inventory.md) lists them.
 This is the caller API, not the calculation dispatcher. It assembles messenger
-arguments, reads results and handles a few local decisions. The complete
-41,864-byte GAMERAM callback containing FIGHTCALC matches as
-`src/game/beNDMWGameRam.cpp`.
-Its [calculation rules and recovery blockers](combat-damage.md) remain separate.
+arguments, reads results and handles a few local decisions. The rules are in the
+[dispatcher](combat-dispatcher.md), described in [damage and critical hits](combat-damage.md).
 
 ## Recovered behavior
 
@@ -55,22 +50,9 @@ than reusing the player-to-enemy order. `BLPgetDamageRank` raises a returned
 zero to one when the cached flag equals one. Full source and exact instruction
 comparison are the authority for each wrapper's argument order.
 
-## Matching and remaining scope
-
-Thirteen bodies in this run use the content-pinned alternate compiler; the other
-thirteen keep their existing compiler. See
-[compiler requirements](../engine/unit-compilers.md). All code words, including
-interior zeros, and every relocation must match; close sizes are insufficient.
-`make check` verifies each complete body, and `make link` verifies the rebuilt
-retail section.
-
-The callback's post-module string-pool accessor is 76 bytes of
-C at [`StringPool_GetInstance`](../../src/game/beNDMWGameRam.cpp).
-It lazily allocates 16 bytes and calls `StringPool_Construct`; failed
-allocation leaves the cache null so a later call retries. The semantic name is
-generated with the other combat dependency names. Neither that helper nor the
-Lua API closes the calculation dispatcher. The callback itself is
-`src/game/beNDMWGameRam.cpp`.
+The string-pool accessor behind the callback, [`StringPool_GetInstance`](../../src/game/beNDMWGameRam.cpp), lazily
+allocates 16 bytes and calls `StringPool_Construct`; a failed allocation leaves the cache null, so a later call tries
+again.
 
 ## The rest of `be.cpp`
 

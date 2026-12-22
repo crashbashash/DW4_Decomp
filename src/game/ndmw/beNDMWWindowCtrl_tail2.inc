@@ -1,70 +1,65 @@
-igMetaObject *g_beNDMWWindowCtrl_metaObject;
-igMetaField *g_beNDMWWindowCtrl_nowProcKazuMetaField;
+namespace Gap {
+namespace Bec {
+
+igMetaObject *beNDMWWindowCtrl::_Meta;
+igMetaField *beNDMWWindowCtrl::k_nowProcKazu;
+}
+}
 igMetaEnum *g_beNDMWWindowCtrl_messageMetaEnum;
 
-igMetaObject *beNDMWWindowCtrl_GetOrCreateMetaObject(void) {
-    if (g_beNDMWWindowCtrl_metaObject == 0) {
-        g_beNDMWWindowCtrl_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beNDMWWindowCtrl_metaObject;
-}
+namespace Gap {
+namespace Bec {
 
-void *beNDMWWindowCtrl_GetMetaObject(void) {
-    igMetaObject *g = g_beNDMWWindowCtrl_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWWindowCtrl_EnsureRegistered();
-    }
-    return g_beNDMWWindowCtrl_metaObject;
-}
-
-void beNDMWWindowCtrl_EnsureRegistered(void)
+igMetaObject *beNDMWWindowCtrl::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beNDMWWindowCtrl_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-CallbackArray *beNDMWWindowCtrl_Register(void) {
+igMetaObject *beNDMWWindowCtrl::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void beNDMWWindowCtrl::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWWindowCtrl::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_beNDMWWindowCtrl_metaObject,
-        beNDMWWindow_Register,
-        beNDMWWindow_GetPublishedMetaObject,
-        beNDMWWindowCtrl_GetMetaObjectFunction,
+        true,
+        &_Meta,
+        Gap::Bec::beNDMWWindow::arkRegisterInternal,
+        Gap::Bec::beNDMWWindow::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWWindowCtrl",
-        0x54, /* instance size */
+        sizeof(beNDMWWindowCtrl),
         0,
-        beNDMWWindowCtrl_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beNDMWWindowCtrl_GetMetaObjectFunction(void)
+void beNDMWWindowCtrl::arkRegisterInitialize()
 {
-    beNDMWWindowCtrl_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_nowProcKazu" };
+    static igMetaField **enumStorage[] = { &k_nowProcKazu };
+    static int offsets[] = { 80 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWWindowCtrl_ctorTable[] = {
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWWindowCtrl_fieldTable[] = {
-    "_nowProcKazu",
-};
-static igMetaField **g_beNDMWWindowCtrl_fieldHandles[] = {
-    &g_beNDMWWindowCtrl_nowProcKazuMetaField,
-};
-static int g_beNDMWWindowCtrl_fieldOffsets[] = {
-    80,
-};
-
-void beNDMWWindowCtrl_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beNDMWWindowCtrl_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWWindowCtrl_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_beNDMWWindowCtrl_fieldTable, g_beNDMWWindowCtrl_fieldHandles, g_beNDMWWindowCtrl_fieldOffsets, base);
+}
 }
 
 static const char *g_beNDMWWindowCtrl_messageNames[] = {

@@ -43,7 +43,7 @@ void SFCON_UpdateConcatTime(void *sfd, int amount) {
     sfd_Lock(guard);
     total = tim->tally.total + amount;
     count = tim->tally.count;
-    count++; /* matching construct: manual — separate increment stops count + 1 + 31 folding into + 32 */
+    count++;
     tim->tally.total = total;
     tim->tally.history[count % 32] = total;
     tim->tally.count = count;

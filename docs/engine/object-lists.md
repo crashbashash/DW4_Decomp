@@ -2,8 +2,7 @@
 
 The separate [unchecked entry-word getter](../../src/game/beNDMWLoadIntf2.cpp)
 at `0x3e9260` uses the declaring base `igDataList::_data` and retains its exact
-20 bytes. A LoadIntf2 `_system` receiver association for it is refuted;
-see [GAMERAM ABI recovery](../systems/combat-draft-recovery.md).
+20 bytes.
 
 The complete contiguous twelve-body group at `301c90..302540` contains 2,160
 code bytes. Together with the 148-byte name setter at `2fecb0`, that makes thirteen
@@ -92,17 +91,5 @@ Messenger group lookup uses this descriptor-based search, reached through
 [dispatch](messenger-dispatch.md) and [lifecycle](messenger-lifecycle.md). A lookup miss
 creates and registers another group in the registry list, and reset empties that list.
 
-## Remaining boundaries
-
-Run from the repository root:
-
-```sh
-make check
-make typed-check
-make link
-```
-
 [Generic list operations](list-services.md) and
-[pool/table/chunk interning](string-pool.md) are described separately. Concrete class
-descriptors/fields/receivers and lower service contracts remain work; naming and recovery
-do not establish complete Lua-dependent engine recovery.
+[pool/table/chunk interning](string-pool.md) are described separately.

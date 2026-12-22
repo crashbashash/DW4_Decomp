@@ -1,7 +1,3 @@
-void igPsx2Media_GetMetaObjectFunction(void) {
-    igPsx2Media_GetMetaObject();
-}
-
 namespace Gap {
 namespace Core {
 

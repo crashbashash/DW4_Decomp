@@ -11,9 +11,7 @@ typedef struct SfxZLib {
     SfxZHn hn[8];
 } SfxZLib;
 
-extern SfxZLib sfxz_work;
-
-
+static SfxZLib sfxz_work = {0};
 
 void sfxzmv_InitLibWork(void);
 SfxZHn *sfxzmv_SearchFreeHn(void);
@@ -73,7 +71,6 @@ SfxZHn *sfxzmv_SearchFreeHn(void) {
     return 0;
 }
 
-/* matching construct: variant search — statement order; the unit compiler (Sony EE GCC 2.96 -O2 -G0) schedules the last independent store of the body into the return delay slot and keeps the rest in source order, so the stores are written in retail's emitted order */
 void sfxzmv_InitHn(SfxZHn *zhn) {
     zhn->zmin = 0;
     zhn->zmax = 0;

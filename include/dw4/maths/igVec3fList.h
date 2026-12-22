@@ -1,7 +1,8 @@
 #ifndef DW4_IGVEC3FLIST_H
 #define DW4_IGVEC3FLIST_H
 
-struct igMemoryPoolView;
+#include "dw4/core/igMemoryPoolType.h"
+
 struct igMetaObject;
 struct igVec3fList;
 

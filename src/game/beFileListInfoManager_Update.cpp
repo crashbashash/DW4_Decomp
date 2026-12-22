@@ -2,7 +2,6 @@
 #include "dw4/core/igObjectDispatchView.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/game/beFileListInfoManager.h"
-#include "dw4/game/beLoadingNode.h"
 #include "dw4/game/beLua.h"
 #include "dw4/game/beMessenger.h"
 #include "dw4/core/igDataLists.h"
@@ -44,16 +43,6 @@ extern char text_stagIS09[];
 extern char text_stagIS10[];
 extern char text_stagIS12[];
 
-/* Retained interned-string share. The stage-name object share (cases 0 and 1) and the interned
- * file-name shares (cases 1, 102, 9) are RAII locals. The copy constructor takes the extra share
- * that StringList_AppendRetained hands to the list. */
-struct StringRef {
-    char *p;
-    char *const *ref() const { return &p; }
-    StringRef(char *s) : p(s) {}
-    StringRef(const StringRef &o) : p(o.p) { if (p != 0) ((int *)p)[-1] = ((int *)p)[-1] + 1; }
-    ~StringRef() { char *s = p; if (s != 0) { int *hd = (int *)s - 2; int cnt = ((int *)s)[-1] - 1; ((int *)s)[-1] = cnt; if (cnt == 0) StringChunk_ReleaseHeader((StringChunk *)*hd, (StringTokenHeader *)hd); } }
-};
 /* Retained share of the stage-name string object. */
 
 
@@ -71,8 +60,8 @@ static inline const char *igStringObj_Text(const igStringObj *s) { return (char 
 #define REL_OBJ(o) { \
     int *q = (int *)(o); \
     if (q != 0) { \
-        ((igObject *)q)->_refCount = (int)((igObject *)q)->_refCount - 1; \
-        if (((unsigned long long)((long long)(int)((igObject *)q)->_refCount << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)q); \
+        ((::igObject *)q)->_refCount = (int)((::igObject *)q)->_refCount - 1; \
+        if (((unsigned long long)((long long)(int)((::igObject *)q)->_refCount << 0x29) >> 0x29) == 0) igObject_Destroy((::igObject *)q); \
     } }
 #define POOL() { \
     if (g_stringPool == 0) { \
@@ -97,13 +86,17 @@ static inline const char *igStringObj_Text(const igStringObj *s) { return (char 
     } \
     l->_count = 0; }
 
-extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
-    beSystem *sys;
+namespace Gap {
+namespace Bec {
+
+void beFileListInfoManager::update() {
+    ::beFileListInfoManager *self = (::beFileListInfoManager *)this;
+    ::beSystem *sys;
     int bootScriptPath[8];
     int startScriptPath[8];
     int firstScriptPath[8];
 
-    sys = (beSystem *)self->_system;
+    sys = (::beSystem *)self->_system;
     if (sys->_execDvdErr <= 0) {
         switch (self->_proc) {
         default:
@@ -116,21 +109,21 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
             int *v;
             int *s1;
             int x0;
-            beFileListInfo *info;
-            beSystem *s0;
-            if (((igInfoList *)self->_infoList)->_count <= 0) {
+            ::beFileListInfo *info;
+            ::beSystem *s0;
+            if (((::igInfoList *)self->_infoList)->_count <= 0) {
                 self->_proc = -1;
                 break;
             }
             sys->_isActive = 0;
-            info = ((beFileListInfo **)((igInfoList *)self->_infoList)->_data)[0];
+            info = ((::beFileListInfo **)((::igInfoList *)self->_infoList)->_data)[0];
             s1 = (int *)info->_name;
             if (s1 != 0) { v = s1; } else { v = EMPTY; }
             if (v != 0) {
                 int *nw;
                 int *old;
                 s1 = s1 ? s1 : EMPTY;
-                s0 = (beSystem *)self->_system;
+                s0 = (::beSystem *)self->_system;
                 POOL()
                 nw = (int *)StringPool_Intern(g_stringPool, (const char *)s1);
                 old = (int *)s0->_stageName;
@@ -139,7 +132,7 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
             } else {
                 int *old;
                 int *nw;
-                s0 = (beSystem *)self->_system;
+                s0 = (::beSystem *)self->_system;
                 POOL()
                 nw = (int *)StringPool_Intern(g_stringPool, text_notDefined);
                 old = (int *)s0->_stageName;
@@ -148,12 +141,12 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
             }
             g_globalContext->enableAsynchronousLoading();
             {
-            igSmartPointer<igStringObj> stageObj((igStringObj *)((beSystem *)self->_system)->_globalStrObj, kRetainReference);
-            igStringObj_Set(stageObj.p, (const char *)((beSystem *)self->_system)->_stageName);
+            igSmartPointer< ::igStringObj> stageObj((::igStringObj *)((::beSystem *)self->_system)->_globalStrObj, kRetainReference);
+            igStringObj_Set(stageObj.p, (const char *)((::beSystem *)self->_system)->_stageName);
             igStringObj_Erase(stageObj.p, 0, 2);
-            t0 = (int *)stageObj.p; igStringObj_Insert((igStringObj *)t0, text_ld, 0, strlen(text_ld));
-            { int *ta = (int *)stageObj.p; int xa = ta[3]; igStringObj_Insert((igStringObj *)ta, text_igb_3, (unsigned int)xa, strlen(text_igb_3)); }
-            t0 = (int *)stageObj.p; igStringObj_Insert((igStringObj *)t0, text_loadingUSA, 0, strlen(text_loadingUSA));
+            t0 = (int *)stageObj.p; igStringObj_Insert((::igStringObj *)t0, text_ld, 0, strlen(text_ld));
+            { int *ta = (int *)stageObj.p; int xa = ta[3]; igStringObj_Insert((::igStringObj *)ta, text_igb_3, (unsigned int)xa, strlen(text_igb_3)); }
+            t0 = (int *)stageObj.p; igStringObj_Insert((::igStringObj *)t0, text_loadingUSA, 0, strlen(text_loadingUSA));
             {
                 int a1 = ((int *)stageObj.p)[2];
                 int r;
@@ -168,57 +161,43 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
         }
         case 1: {
             unsigned char found;
-            igObjectList *s4;
+            ::igObjectList *s4;
             int i;
             int idx;
             int k;
             int *s1;
             int j;
-            igObjectList *s5;
-            s1 = ((int **)((igDirectoryList *)self->_dirList)->_data)[0];
+            ::igObjectList *s5;
+            s1 = ((int **)((::igDirectoryList *)self->_dirList)->_data)[0];
             if (g_globalContext->isLoadFinished((Gap::Core::igDirectory *)s1) == 0) {
                 break;
             }
-            s4 = (igObjectList *)s1[7];
+            s4 = (::igObjectList *)s1[7];
             for (k = 0; k < s4->_count; k++) {
                 ((Gap::Insight::igInsightCore *)self->_insight)->appendInfo((Gap::Core::igInfo *)((int *)s4->_data)[k]);
             }
             g_globalContext->unload((const char *)s1[5]);
             CLEAR(igDirectoryList, self->_dirList)
-            s5 = (igObjectList *)((beFileListInfo **)((igInfoList *)self->_infoList)->_data)[0]->_fnames;
+            s5 = (::igObjectList *)((::beFileListInfo **)((::igInfoList *)self->_infoList)->_data)[0]->_fnames;
             if (self->_isReadOnetime == 0) {
-                int *v;
-                if ((char *)text_BecText_igb == 0) { v = 0; } else {
-                    POOL()
-                    v = (int *)StringPool_Intern(g_stringPool, text_BecText_igb);
-                }
-                StringRef firstName((char *)v);
-                StringList_AppendRetained((igStringRefList *)self->_fnames, StringRef(firstName).ref());
-                if ((char *)text_common_sbiallse_igb == 0) { v = 0; } else {
-                    POOL()
-                    v = (int *)StringPool_Intern(g_stringPool, text_common_sbiallse_igb);
-                }
-                StringRef secondName((char *)v);
-                StringList_AppendRetained((igStringRefList *)self->_fnames, StringRef(secondName).ref());
+                igStringRef firstName(text_BecText_igb);
+                ((Gap::Core::igStringRefList *)self->_fnames)->append(firstName);
+                igStringRef secondName(text_common_sbiallse_igb);
+                ((Gap::Core::igStringRefList *)self->_fnames)->append(secondName);
                 self->_isReadOnetime = 1;
                 self->_onetimeCount = 2;
             }
-            igSmartPointer<igStringObj> stageObj((igStringObj *)((beSystem *)self->_system)->_globalStrObj, kRetainReference);
+            igSmartPointer< ::igStringObj> stageObj((::igStringObj *)((::beSystem *)self->_system)->_globalStrObj, kRetainReference);
             found = 0;
             i = 0;
             if (0 < s5->_count) {
                 do {
                     unsigned int lim;
-                    int *tmp;
                     int *s4n;
-                    s4n = (int *)((beFileListInfo **)s5->_data)[i]->_name;
+                    s4n = (int *)((::beFileListInfo **)s5->_data)[i]->_name;
                     s4n = s4n ? s4n : EMPTY;
-                    if (s4n == 0) { tmp = 0; } else {
-                        POOL()
-                        tmp = (int *)StringPool_Intern(g_stringPool, (const char *)s4n);
-                    }
                     {
-                    StringRef entryName((char *)tmp);
+                    igStringRef entryName((const char *)s4n);
                     idx = -1;
                     igStringObj_Set(stageObj.p, entryName.p);
                     for (j = 0; (unsigned int)j < igStringObj_Length(stageObj); j++) {
@@ -228,13 +207,13 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
                     if (idx == -1) { idx = 0; }
                     { int *t10 = (int *)entryName.p;
                     if (((char *)t10)[idx + 1] == 0x73) {
-                        StringList_AppendRetained((igStringRefList *)self->_fnames, StringRef(entryName).ref());
+                        ((Gap::Core::igStringRefList *)self->_fnames)->append(entryName);
                         {
                             int *o = ((int **)s5->_data)[i];
                             found = 1;
                             REL_OBJ(o)
                         }
-                        List_RemoveWordAt((igDataList *)s5, i);
+                        List_RemoveWordAt((::igDataList *)s5, i);
                         i -= 1;
                         ((int *)s5->_data)[s5->_count] = 0;
                     } }
@@ -246,16 +225,16 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
             break;
         }
         case 100: {
-            igStringRefList *s6;
+            ::igStringRefList *s6;
             int n;
             int k;
-            if (!beFileListInfoManager_LoadNextFile(self, (igStringRefList *)self->_fnames)) {
+            if (!beFileListInfoManager_LoadNextFile(self, (::igStringRefList *)self->_fnames)) {
                 break;
             }
             beFileListInfoManager_AddReadInfos(self);
             CLEAR(igInfoList, self->_readInfoList)
             self->_loaded = 0;
-            s6 = (igStringRefList *)self->_fnames;
+            s6 = (::igStringRefList *)self->_fnames;
             n = s6->_count;
             k = 0;
             if (0 < n) {
@@ -276,40 +255,35 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
                 } while (k < n);
             }
             s6->_count = 0;
-            beMessenger_SendGroup((beMessenger *)self->_messenger, SOUND_11, SEARCH_2);
-            if (beMessenger_GetBool((beMessenger *)self->_messenger, 0)) {
+            beMessenger_SendGroup((::beMessenger *)self->_messenger, SOUND_11, SEARCH_2);
+            if (beMessenger_GetBool((::beMessenger *)self->_messenger, 0)) {
                 self->_proc = 0x65;
-                beMessenger_SendGroup((beMessenger *)self->_messenger, SOUND_11, MAKEBINLIST);
+                beMessenger_SendGroup((::beMessenger *)self->_messenger, SOUND_11, MAKEBINLIST);
                 break;
             }
             self->_proc = 0x66;
             break;
         }
         case 101:
-            beMessenger_SendGroup((beMessenger *)self->_messenger, SOUND_11, ISDONETRANS);
-            if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == 1) {
+            beMessenger_SendGroup((::beMessenger *)self->_messenger, SOUND_11, ISDONETRANS);
+            if (beMessenger_GetBool((::beMessenger *)self->_messenger, 0) == 1) {
                 self->_proc = 0x66;
                 break;
             }
             break;
         case 102: {
-            igObjectList *s3;
+            ::igObjectList *s3;
             int i;
-            s3 = (igObjectList *)((beFileListInfo **)((igInfoList *)self->_infoList)->_data)[0]->_fnames;
+            s3 = (::igObjectList *)((::beFileListInfo **)((::igInfoList *)self->_infoList)->_data)[0]->_fnames;
             i = 0;
             if (0 < s3->_count) {
                 do {
                     int *s4n;
-                    int *tmp;
-                    s4n = (int *)((beFileListInfo **)s3->_data)[i]->_name;
+                    s4n = (int *)((::beFileListInfo **)s3->_data)[i]->_name;
                     s4n = s4n ? s4n : EMPTY;
-                    if (s4n == 0) { tmp = 0; } else {
-                        POOL()
-                        tmp = (int *)StringPool_Intern(g_stringPool, (const char *)s4n);
-                    }
                     {
-                    StringRef entryName((char *)tmp);
-                    StringList_AppendRetained((igStringRefList *)self->_fnames, StringRef(entryName).ref());
+                    igStringRef entryName((const char *)s4n);
+                    ((Gap::Core::igStringRefList *)self->_fnames)->append(entryName);
                     }
                     i += 1;
                 } while (i < s3->_count);
@@ -318,7 +292,7 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
             break;
         }
         case 2:
-            if (beFileListInfoManager_LoadNextFile(self, (igStringRefList *)self->_fnames)) {
+            if (beFileListInfoManager_LoadNextFile(self, (::igStringRefList *)self->_fnames)) {
                 self->_loaded = 0;
                 self->_proc = 3;
                 break;
@@ -327,10 +301,10 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
         case 3: {
             int s0 = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
             if (s0 != 0) {
-                sprintf((char *)bootScriptPath, text_s_lua_2, ((beSystem *)self->_system)->_stageName);
-                beLua_ResetLuaState((beLua *)s0);
-                beLua__RunNamedChunk((beLua *)s0, text_func_lua, (const char *)bootScriptPath);
-                beLua__RunNamedChunk((beLua *)s0, text_boot_lua, (const char *)bootScriptPath);
+                sprintf((char *)bootScriptPath, text_s_lua_2, ((::beSystem *)self->_system)->_stageName);
+                beLua_ResetLuaState((::beLua *)s0);
+                beLua__RunNamedChunk((::beLua *)s0, text_func_lua, (const char *)bootScriptPath);
+                beLua__RunNamedChunk((::beLua *)s0, text_boot_lua, (const char *)bootScriptPath);
             }
             self->_proc = 4;
             break;
@@ -346,31 +320,31 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
             s0 = sys->_readFileList;
             lst = (int *)*(int *)(*(int *)(*(int *)(self->_sceneInfoManager + 20) + 12) + 28);
             s1 = 0;
-            if (lst != 0) { cnt = ((igInfoList *)lst)->_count; } else { cnt = 0; }
+            if (lst != 0) { cnt = ((::igInfoList *)lst)->_count; } else { cnt = 0; }
             li = (int)lst;
             if (cnt > 0) {
-                igInfoList *il = (igInfoList *)li; int *ob = *(int **)il->_data;
-                if (ob != 0 && ((Gap::Core::igObject *)ob)->isOfType(g_beLoadingNode_metaObject) != 0) { s1 = (int)ob; } else { s1 = 0; }
-                if (s1 != 0) { s3 = beLoadingNode_IsPastPlayLimit((beLoadingNode *)s1); } else { s3 = 1; }
+                ::igInfoList *il = (::igInfoList *)li; int *ob = *(int **)il->_data;
+                if (ob != 0 && ((Gap::Core::igObject *)ob)->isOfType(Gap::Bec::beLoadingNode::getClassMeta()) != 0) { s1 = (int)ob; } else { s1 = 0; }
+                if (s1 != 0) { s3 = ((Gap::Bec::beLoadingNode *)s1)->isPastPlayLimit(); } else { s3 = 1; }
             } else {
                 s3 = 1;
             }
-            v1 = beFileListInfoManager_LoadNextFile(self, (igStringRefList *)s0);
+            v1 = beFileListInfoManager_LoadNextFile(self, (::igStringRefList *)s0);
             if (s3 && v1) {
                 self->_loaded = 0;
                 self->_proc = 0x14;
                 if (s1 != 0) {
-                    beLoadingNode_Lock((beLoadingNode *)s1);
+                    ((Gap::Bec::beLoadingNode *)s1)->lock();
                 }
-                while (((igInfoList *)self->_importantInfoList)->_count > 0) {
-                    igInfoList *l;
+                while (((::igInfoList *)self->_importantInfoList)->_count > 0) {
+                    ::igInfoList *l;
                     int *o;
-                    l = (igInfoList *)self->_importantInfoList;
+                    l = (::igInfoList *)self->_importantInfoList;
                     ((Gap::Core::igObjectList *)self->_readInfoList)->append((Gap::Core::igObject *)*(int *)l->_data);
-                    l = (igInfoList *)self->_importantInfoList;
+                    l = (::igInfoList *)self->_importantInfoList;
                     o = *(int **)l->_data;
                     REL_OBJ(o)
-                    List_RemoveWordAt((igDataList *)l, 0);
+                    List_RemoveWordAt((::igDataList *)l, 0);
                     ((int *)l->_data)[l->_count] = 0;
                 }
                 g_globalContext->disableAsynchronousLoading();
@@ -393,30 +367,30 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
             break;
         case 6: {
             int i;
-            igInfoList *il;
-            beMessenger_SendGroup((beMessenger *)self->_messenger, LAYERCTL_6, ORDER);
-            if (beMessenger_GetBoolCount((beMessenger *)self->_messenger) > 0) {
-                beMessenger_SelectGroup((beMessenger *)self->_messenger, LAYERCTL_6);
-                beMessenger_AppendString((beMessenger *)self->_messenger, LOADING);
-                beMessenger_AppendString((beMessenger *)self->_messenger, SET_3);
-                beMessenger_DispatchSelected((beMessenger *)self->_messenger, SWITCH_11);
-                if (((igInfoList *)self->_infoList)->_count > 1) {
-                    for (i = 1; i < ((igInfoList *)self->_infoList)->_count; i++) {
+            ::igInfoList *il;
+            beMessenger_SendGroup((::beMessenger *)self->_messenger, LAYERCTL_6, ORDER);
+            if (beMessenger_GetBoolCount((::beMessenger *)self->_messenger) > 0) {
+                beMessenger_SelectGroup((::beMessenger *)self->_messenger, LAYERCTL_6);
+                beMessenger_AppendString((::beMessenger *)self->_messenger, LOADING);
+                beMessenger_AppendString((::beMessenger *)self->_messenger, SET_3);
+                beMessenger_DispatchSelected((::beMessenger *)self->_messenger, SWITCH_11);
+                if (((::igInfoList *)self->_infoList)->_count > 1) {
+                    for (i = 1; i < ((::igInfoList *)self->_infoList)->_count; i++) {
                         int *obj;
                         int *s4;
-                        igMetaObject *sceneInfoMeta;
+                        ::igMetaObject *sceneInfoMeta;
                         int *nm;
                         sceneInfoMeta = Gap::Sg::igSceneInfo::getClassMeta();
-                        s4 = ((int **)((igInfoList *)self->_infoList)->_data)[i];
-                        if (sceneInfoMeta == ((igObjectDispatchView *)s4)->GetMeta()) {
+                        s4 = ((int **)((::igInfoList *)self->_infoList)->_data)[i];
+                        if (sceneInfoMeta == ((::igObjectDispatchView *)s4)->GetMeta()) {
                             obj = (int *)s4[5];
-                            beMessenger_SelectGroup((beMessenger *)self->_messenger, LAYERCTL_6);
+                            beMessenger_SelectGroup((::beMessenger *)self->_messenger, LAYERCTL_6);
                             nm = (int *)obj[2];
                             nm = nm ? nm : EMPTY;
-                            beMessenger_AppendString((beMessenger *)self->_messenger, (const char *)nm);
-                            beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETLAYERNODE_2);
-                            if (beMessenger_GetObjectCount((beMessenger *)self->_messenger) > 0) {
-                                ((Gap::Sg::igGroup *)(beMessenger_GetObject((beMessenger *)self->_messenger, 0)))->appendChild((Gap::Sg::igNode *)obj);
+                            beMessenger_AppendString((::beMessenger *)self->_messenger, (const char *)nm);
+                            beMessenger_DispatchSelected((::beMessenger *)self->_messenger, GETLAYERNODE_2);
+                            if (beMessenger_GetObjectCount((::beMessenger *)self->_messenger) > 0) {
+                                ((Gap::Sg::igGroup *)(beMessenger_GetObject((::beMessenger *)self->_messenger, 0)))->appendChild((Gap::Sg::igNode *)obj);
                             }
                         }
                     }
@@ -427,11 +401,11 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
         }
         case 7: {
             int s0;
-            beMessenger_SendGroup((beMessenger *)self->_messenger, TEXTCTL_11, INITIALIZE);
+            beMessenger_SendGroup((::beMessenger *)self->_messenger, TEXTCTL_11, INITIALIZE);
             s0 = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
             if (s0 != 0) {
-                sprintf((char *)startScriptPath, text_s_lua_2, ((beSystem *)self->_system)->_stageName);
-                beLua__RunNamedChunk((beLua *)s0, text_start_lua, (const char *)startScriptPath);
+                sprintf((char *)startScriptPath, text_s_lua_2, ((::beSystem *)self->_system)->_stageName);
+                beLua__RunNamedChunk((::beLua *)s0, text_start_lua, (const char *)startScriptPath);
             }
             self->_proc = 8;
             break;
@@ -442,47 +416,23 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
             break;
         case 9: {
             int s0 = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
-            int *nm;
-            int *rv;
             if (s0 != 0) {
-                sprintf((char *)firstScriptPath, text_s_lua_2, ((beSystem *)self->_system)->_stageName);
-                beLua__RunNamedChunk((beLua *)s0, text_first_lua, (const char *)firstScriptPath);
+                sprintf((char *)firstScriptPath, text_s_lua_2, ((::beSystem *)self->_system)->_stageName);
+                beLua__RunNamedChunk((::beLua *)s0, text_first_lua, (const char *)firstScriptPath);
             }
             self->_proc = -1;
-            if ((char *)text_stagIS08 == 0) { rv = 0; } else {
-                POOL()
-                rv = (int *)StringPool_Intern(g_stringPool, text_stagIS08);
-            }
-            StringRef resetName0((char *)rv);
-            if ((char *)text_stagIS09 == 0) { rv = 0; } else {
-                POOL()
-                rv = (int *)StringPool_Intern(g_stringPool, text_stagIS09);
-            }
-            StringRef resetName1((char *)rv);
-            if ((char *)text_stagIS10 == 0) { rv = 0; } else {
-                POOL()
-                rv = (int *)StringPool_Intern(g_stringPool, text_stagIS10);
-            }
-            StringRef resetName2((char *)rv);
-            if ((char *)text_stagIS12 == 0) { rv = 0; } else {
-                POOL()
-                rv = (int *)StringPool_Intern(g_stringPool, text_stagIS12);
-            }
-            StringRef resetName3((char *)rv);
-            nm = (int *)((beSystem *)self->_system)->_stageName;
-            if (nm == 0) { rv = 0; } else {
-                POOL()
-                rv = (int *)StringPool_Intern(g_stringPool, (const char *)nm);
-            }
-            StringRef curName((char *)rv);
-            {
-                int *c = (int *)curName.p;
-                if ((c != (int *)resetName0.p) && (c != (int *)resetName1.p) && (c != (int *)resetName2.p) && (c != (int *)resetName3.p)) {
-                    ((beSystem *)self->_system)->_isSResetEnable = 1;
-                }
+            igStringRef resetName0(text_stagIS08);
+            igStringRef resetName1(text_stagIS09);
+            igStringRef resetName2(text_stagIS10);
+            igStringRef resetName3(text_stagIS12);
+            igStringRef stageName((const char *)((beSystem *)self->_system)->_stageName);
+            if (stageName.p != resetName0.p && stageName.p != resetName1.p && stageName.p != resetName2.p && stageName.p != resetName3.p) {
+                ((beSystem *)self->_system)->_isSResetEnable = 1;
             }
             break;
         }
         }
     }
+}
+}
 }

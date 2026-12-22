@@ -7,7 +7,7 @@
 #include "dw4/cri/m2v.h"
 
 extern int mpvhook_installed;
-extern char *(*mpvhook_fn_GetVersionStr)(void);
+extern const char *(*mpvhook_fn_GetVersionStr)(void);
 extern int (*mpvhook_fn_IsDecodable)(char *buf, int size);
 extern void (*mpvhook_fn_Init)(int nobj, char *work, unsigned int size);
 extern void (*mpvhook_fn_Finish)(void);

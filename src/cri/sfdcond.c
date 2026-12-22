@@ -79,7 +79,6 @@ int SFD_GetCond(void *sfd, int index, int *out)
     if (hn == 0) {
         *out = sfd_lib.cond[index];
     } else {
-        /* matching construct: manual — both paths fall through to one `return 0` */
         if (SFLIB_CheckHn(hn) != 0) {
             return sfd_ReportError(0, 0xFF000113);
         }

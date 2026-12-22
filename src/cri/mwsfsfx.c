@@ -125,7 +125,6 @@ int mwsfsfx_SetNfrm(MwsfdFrm *frm, SfxFrame *prm)
 
 void mwsfsfx_SetSfxBufInf(SfxPlane *plane, int addr, int pitch, int height)
 {
-    /* matching construct: variant search — stmt order [1, 2, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     plane->addr = addr;
     plane->pitch = pitch;
     plane->height = height;

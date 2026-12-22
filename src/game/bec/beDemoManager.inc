@@ -1,155 +1,102 @@
-igMetaObject *g_beDemoManager_metaObject;
-igMetaField *g_beDemoManager_messengerMetaField;
-igMetaField *g_beDemoManager_luaMetaField;
-igMetaField *g_beDemoManager_buildDataMetaField;
-igMetaField *g_beDemoManager_activeDataListMetaField;
-igMetaField *g_beDemoManager_turningOKMetaField;
-igMetaField *g_beDemoManager_disableRemoveAllMetaField;
-igMetaField *g_beDemoManager_calledRemoveAllMetaField;
+namespace Gap {
+namespace Bec {
 
-beDemoManager *beDemoManager_CreateInstance(int allocator) {
-    beDemoManager_EnsureRegistered();
-    return (beDemoManager *)igMetaObject_CreateInstance(g_beDemoManager_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beDemoManager::_Meta;
+igMetaField *beDemoManager::k_messenger;
+igMetaField *beDemoManager::k_lua;
+igMetaField *beDemoManager::k_buildData;
+igMetaField *beDemoManager::k_activeDataList;
+igMetaField *beDemoManager::k_turningOK;
+igMetaField *beDemoManager::k_disableRemoveAll;
+igMetaField *beDemoManager::k_calledRemoveAll;
 
-igMetaObject *beDemoManager_GetOrCreateMetaObject(void) {
-    if (g_beDemoManager_metaObject == 0) {
-        g_beDemoManager_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beDemoManager_metaObject;
-}
-
-void *beDemoManager_GetMetaObject(void) {
-    igMetaObject *g = g_beDemoManager_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beDemoManager_EnsureRegistered();
-    }
-    return g_beDemoManager_metaObject;
-}
-
-int beDemoManager_GetVTable(void) {
-    beDemoManager obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beDemoManager_vtable[0];
-    obj._name = 0;
-    obj._buildData = 0;
-    obj._activeDataList = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beDemoManager_vtable[0];
-    igSmartPointer_beDemoManagerWorkList_Destruct((igSmartPointer<igObject> *)&obj._activeDataList, (short)(-1));
-    igSmartPointer_beDemoManagerWork_Destruct((igSmartPointer<igObject> *)&obj._buildData, -1);
-    igInfoManager_Destroy((igInfoManager *)&obj, 0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beDemoManagerWork_Destruct(igSmartPointer<igObject> *self, int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beDemoManagerWorkList_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beDemoManager_EnsureRegistered(void)
+beDemoManager *beDemoManager::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beDemoManager_Register);
+    arkRegister();
+    return (beDemoManager *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beDemoManager_callbackList[] = { beMessenger_EnsureRegistered, beLua_EnsureRegistered, Gap::Bec::beDemoManagerWork::arkRegister, Gap::Bec::beDemoManagerWorkList::arkRegister, 0 };
+igMetaObject *beDemoManager::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beDemoManager_Register(void) {
+igMetaObject *beDemoManager::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beDemoManager::retrieveVTablePointer()
+{
+    beDemoManager temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
+
+namespace Gap {
+namespace Bec {
+
+void beDemoManager::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beDemoManager::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beMessenger::arkRegister, beLua_EnsureRegistered, Gap::Bec::beDemoManagerWork::arkRegister, Gap::Bec::beDemoManagerWorkList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beDemoManager_metaObject,
+        false,
+        &_Meta,
         Gap::Insight::igInfoManager::arkRegisterInternal,
         Gap::Insight::igInfoManager::getClassMeta,
-        beDemoManager_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beDemoManager",
-        0x24, /* instance size */
-        beDemoManager_GetVTable,
-        beDemoManager_InitFields,
-        0, /* extra callback item */
-        g_beDemoManager_callbackList /* callback list */
+        sizeof(beDemoManager),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beDemoManager_GetMetaObjectFunction(void)
+void beDemoManager::arkRegisterInitialize()
 {
-    beDemoManager_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create };
+    static const char *names[] = { "_messenger", "_lua", "_buildData", "_activeDataList", "_turningOK", "_disableRemoveAll", "_calledRemoveAll" };
+    static igMetaField **enumStorage[] = { &k_messenger, &k_lua, &k_buildData, &k_activeDataList, &k_turningOK, &k_disableRemoveAll, &k_calledRemoveAll };
+    static int offsets[] = { 16, 20, 24, 28, 32, 33, 34 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 7);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beMessenger::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)beLua_GetOrCreateMetaObject();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Bec::beDemoManagerWork::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Bec::beDemoManagerWorkList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beDemoManager_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-};
-static const char *g_beDemoManager_fieldTable[] = {
-    "_messenger",
-    "_lua",
-    "_buildData",
-    "_activeDataList",
-    "_turningOK",
-    "_disableRemoveAll",
-    "_calledRemoveAll",
-};
-static igMetaField **g_beDemoManager_fieldHandles[] = {
-    &g_beDemoManager_messengerMetaField,
-    &g_beDemoManager_luaMetaField,
-    &g_beDemoManager_buildDataMetaField,
-    &g_beDemoManager_activeDataListMetaField,
-    &g_beDemoManager_turningOKMetaField,
-    &g_beDemoManager_disableRemoveAllMetaField,
-    &g_beDemoManager_calledRemoveAllMetaField,
-};
-static int g_beDemoManager_fieldOffsets[] = {
-    16,
-    20,
-    24,
-    28,
-    32,
-    33,
-    34,
-};
-
-void beDemoManager_InitFields(void) {
-    int base;
-    void *messenger;
-    void *lua;
-    void *buildData;
-    void *activeDataList;
-    igMetaObject *meta;
-
-    meta = g_beDemoManager_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beDemoManager_ctorTable, 7);
-    messenger = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)messenger)->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)messenger)->_refCounted = 0;
-    lua = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)lua)->_metaObject = (int)beLua_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)lua)->_refCounted = 0;
-    buildData = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)buildData)->_metaObject = (int)Gap::Bec::beDemoManagerWork::getClassTypeLazy();
-    activeDataList = (void *)(igMetaObject_GetFieldAt(meta, base + 3));
-    ((igObjectRefMetaField *)activeDataList)->_metaObject = (int)Gap::Bec::beDemoManagerWorkList::getClassTypeLazy();
-    ((igRefMetaField *)activeDataList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beDemoManager_fieldTable, g_beDemoManager_fieldHandles, g_beDemoManager_fieldOffsets, base);
+}
 }
 

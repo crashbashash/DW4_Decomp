@@ -2,8 +2,7 @@
 
 `src/game/beModelCtrlSC.cpp` (unit `bec_beModelCtrlSC`, `0x398e50`-`0x39a930`) holds two things: the
 traversal of a `beModelCtrlNode2`, and the timed sub-commands (`beModelCtrlSCHitBox`, `beModelCtrlSCEffect`,
-`beModelCtrlSCSound`) a model command list queues on a `beModelCtrlSubCom`. Every function in it matches
-under the unit profile.
+`beModelCtrlSCSound`) a model command list queues on a `beModelCtrlSubCom`.
 
 ## The node traversal
 

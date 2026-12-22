@@ -13,7 +13,6 @@ extern "C" {
 
 extern int g_igNamedObject_vtable[4];
 
-struct igMetaObject *igNamedObject_GetPublishedMetaObject(void);
 struct igNamedObject *igNamedObject_Destroy(struct igNamedObject *self, short deleteFlag);
 
 #ifdef __cplusplus

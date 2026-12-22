@@ -183,12 +183,8 @@ It reproduces the `sd` callee-saved prologue, so the functions above are matchab
   statement counts as one however many lines it holds, so the pad count tells how many statements a loop had.
 * Locals spaced 8 bytes apart on the stack are `long long`. A struct of ints assigned whole gives
   the `ldl`/`ldr` copy.
-* Three symbols used to count the alignment `nop`
-  after their return. The object's 8-byte alignment supplies that word.
 * Fixed-table loops are count-up `for` loops; varargs use `__builtin_va_list`.
 * The SDK libc follows newlib's source order.
-
-`tools/m2c_batch.py` with the gcc target drafts these units.
 
 ### The assembler's overlapping copy
 

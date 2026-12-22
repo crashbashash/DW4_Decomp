@@ -14,8 +14,6 @@ enum { kMacroblockSize = 16 };
 #include <string.h>
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igReport.h"
-#include "dw4/movie/igMovieCodecList.h"
-#include "dw4/movie/igMovieInfoList.h"
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/scenegraph/igAttrSet.h"
 #include "dw4/scenegraph/igGeometry.h"
@@ -26,7 +24,6 @@ enum { kMacroblockSize = 16 };
 #include "dw4/attrs/igTextureAttr.h"
 #include "dw4/attrs/igTextureBindAttr.h"
 #include "dw4/attrs/igTextureList.h"
-#include "dw4/movie/igTextureBindAttrList.h"
 #include "dw4/attrs/igBlendStateAttr.h"
 #include "dw4/attrs/igTextureStateAttr.h"
 #include "dw4/attrs/igGeometryAttr.h"
@@ -36,37 +33,13 @@ enum { kMacroblockSize = 16 };
 #include <stdio.h>
 #include "dw4/cri/cri_adxt.h"
 
-#include "dw4/movie/igMovieManager.h"
 #include "dw4/movie/igMovieRenderer.h"
-#include "dw4/movie/igMovieCodec.h"
 #include "dw4/scenegraph/igPlanarShadowShader.h"
-#include "dw4/support/emptyString.h"
 
 /* The pool the manager creates objects in: its own, unless the user pool is selected. */
 static inline igMemoryPoolView *MovieAllocator(Gap::igMovieManager *self) {
     igMemoryPoolView *pool = self->getMemoryPool();
     return g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-}
-
-/* Gives the movie renderer its reference to the manager. */
-static inline void SetMovieManager(Gap::igMovieRenderer *renderer, Gap::igMovieManager *manager) {
-    renderer->_movieManager = manager;
-}
-
-static inline void SetVertexArray(Gap::Attrs::igGeometryAttr *attr, Gap::Gfx::igVertexArray *vertices) {
-    attr->_vertexArray = vertices;
-}
-
-/* A movie's name for a report: the empty string when it has none. */
-static inline const char *MovieName(Gap::igMovieInfo *movie) {
-    const char *name = movie->_name.p;
-    const char *shown;
-    if (name != 0) {
-        shown = name;
-    } else {
-        shown = emptyString;
-    }
-    return shown;
 }
 
 /* The smallest power of two at least n (1 for n below 2): the size of the texture a tile goes in. */
@@ -123,7 +96,7 @@ void igMovieManager::unRegisterFromInsight() {
 void igMovieManager::initializeDrawing(igSmartPointer<igVisualContext> visualContext) {
     for (int i = 0; i < _movieList->getCount(); i++) {
         igMovieInfo *movie = _movieList->get(i);
-        movie->_codec->initializeDrawing(movie, visualContext);
+        movie->getCodec()->initializeDrawing(movie, visualContext);
     }
 }
 
@@ -131,7 +104,7 @@ void igMovieManager::initializeDrawing(igSmartPointer<igVisualContext> visualCon
 void igMovieManager::releaseDrawing() {
     for (int i = 0; i < _movieList->getCount(); i++) {
         igMovieInfo *movie = _movieList->get(i);
-        movie->_codec->releaseDrawing(movie);
+        movie->getCodec()->releaseDrawing(movie);
     }
 }
 
@@ -151,7 +124,7 @@ bool igMovieManager::appendInfo(igInfo *info) {
     int i;
     igMovieInfo *movie = igMovieInfo::dynamicCast(info);
     if (movie != 0) {
-        const char *codecType = movie->_codecType.p;
+        const char *codecType = movie->getCodecType();
         if (codecType != 0) {
             if (_movieList != 0) {
                 if (_movieList->find(movie, 0) != -1) return false;
@@ -185,14 +158,14 @@ bool igMovieManager::appendInfo(igInfo *info) {
             movie->_codec = codec;
             if (!_audioDisabled && _audio == 0) {
                 _audio = Gap::Audio::igAudioContext::_instantiateRefFromPool(MovieAllocator(this));
-                _audio->setWindow(_insight->_window);
+                _audio->setWindow(_insight->getWindow());
                 _audio->open();
             }
-            codec->setContext(_insight->_window->getVisualContext(), _audio);
+            codec->setContext(_insight->getWindow()->getVisualContext(), _audio);
             if (codec->loadMovie(movie)) {
                 if (movie->getType() == igMovieInfo::IG_MOVIE_TYPE_AUDIO || buildScene(movie)) {
                     if (!codec->playMovie(movie)) {
-                        IG_REPORT_ALWAYS(ERROR, ("Failed to start movie \"%s\".", MovieName(movie)));
+                        IG_REPORT_ALWAYS(ERROR, ("Failed to start movie \"%s\".", movie->getName()));
                         return false;
                     }
                     if (_movieList == 0) {
@@ -200,24 +173,24 @@ bool igMovieManager::appendInfo(igInfo *info) {
                     }
                     _movieList->append(movie);
                     _insight->schedule(this);
-                    SetMovieManager(_movieRenderer, this);
+                    _movieRenderer->setMovieManager(this);
                     if (_rendererList == 0) {
                         _rendererList = Gap::Gui::igRendererOrderedList::_instantiateRefFromPool(MovieAllocator(this));
                     }
                     {
-                        int n = _insight->_rendererList->getCount();
+                        int n = _insight->getRendererList()->getCount();
                         for (i = 0; i < n; i++) {
-                            _rendererList->append(_insight->_rendererList->get(i));
+                            _rendererList->append(_insight->getRendererList()->get(i));
                         }
                     }
-                    _insight->_rendererList->removeAll();
+                    _insight->getRendererList()->removeAll();
                     _insight->appendRenderer(_movieRenderer);
                     return true;
                 }
-                IG_REPORT_ALWAYS(ERROR, ("Failed to create the scene for movie \"%s\".", MovieName(movie)));
+                IG_REPORT_ALWAYS(ERROR, ("Failed to create the scene for movie \"%s\".", movie->getName()));
                 return false;
             }
-            IG_REPORT_ALWAYS(ERROR, ("Failed to play movie info \"%s\".", MovieName(movie)));
+            IG_REPORT_ALWAYS(ERROR, ("Failed to play movie info \"%s\".", movie->getName()));
             return false;
         }
     }
@@ -233,8 +206,8 @@ bool igMovieManager::removeInfo(igInfo *info) {
     if (_movieList != 0 && movie != 0) {
         index = _movieList->find(movie, 0);
         if (index != -1) {
-            movie->_codec->pauseMovie(movie);
-            movie->_codec->unloadMovie(movie);
+            movie->getCodec()->pauseMovie(movie);
+            movie->getCodec()->unloadMovie(movie);
             _movieList->remove(index);
             if (_movieList->getCount() == 0) {
                 _insight->unschedule(this);
@@ -243,12 +216,12 @@ bool igMovieManager::removeInfo(igInfo *info) {
             if (_codecList != 0) {
                 _codecList = 0;
             }
-            _insight->_rendererList->removeAll();
+            _insight->getRendererList()->removeAll();
             {
                 int n = _rendererList->getCount();
                 int i;
                 for (i = 0; i < n; i++) {
-                    _insight->_rendererList->append(_rendererList->get(i));
+                    _insight->getRendererList()->append(_rendererList->get(i));
                 }
             }
             _rendererList->removeAll();
@@ -286,25 +259,25 @@ bool igMovieManager::buildScene(igMovieInfo *mi) {
         int textureWidth = NextPowerOfTwo(tileWidth);
         int textureHeight = NextPowerOfTwo(tileHeight);
 
-        if (mi->_sceneInfo != 0) {
+        if (mi->getSceneInfo() != 0) {
             bool found = false;
             for (int i = 0; i < _insight->_infoList->getCount(); i++) {
-                igSmartPointer<igSceneInfo> info(igSceneInfo::dynamicCast(_insight->_infoList->get(i)), kRetainReference);
-                if (info != 0 && info == mi->_sceneInfo) {
+                igSmartPointer<igSceneInfo> info(igSceneInfo::dynamicCast(_insight->getInfoList()->get(i)), kRetainReference);
+                if (info != 0 && info == mi->getSceneInfo()) {
                     found = true;
                     break;
                 }
             }
             if (!found) {
-                mi->_sceneInfo = 0;
+                mi->setSceneInfo(0);
             }
         }
 
-        igTextureBindAttrList *videoTextures = mi->_videoTextures;
+        igTextureBindAttrList *videoTextures = mi->getVideoTextures();
         if (videoTextures != 0 && videoTextures->getCount() != 0) {
             binds = videoTextures;
-        } else if (mi->_sceneInfo != 0) {
-            igSmartPointer<igAttrSet> root(igAttrSet::dynamicCast(mi->_sceneInfo->_sceneGraph), kRetainReference);
+        } else if (mi->getSceneInfo() != 0) {
+            igSmartPointer<igAttrSet> root(igAttrSet::dynamicCast(mi->getSceneInfo()->getSceneGraph()), kRetainReference);
             igSmartPointer<igTextureBindAttr> bind;
             igSmartPointer<igAttrSet> child;
             if (root == 0) {
@@ -395,7 +368,7 @@ bool igMovieManager::buildScene(igMovieInfo *mi) {
                         vertices->setNormal(edge * 2 + 1, g_vec3ZAxis);
                         vertices->setTextureCoord(0, edge * 2 + 1, igVec2f(minU + (float)edge * maxU, minV + maxV));
                     }
-                    SetVertexArray(geometryAttr, vertices);
+                    geometryAttr->configureVertexArray(vertices);
                     geometryAttr->configurePrimitive(IG_GFX_DRAW_TRIANGLE_STRIP, 1, 0);
                     geometryAttr->setPrimitiveLength(0, 4);
                     bind = igTextureBindAttr::_instantiateRefFromPool(MovieAllocator(this));
@@ -412,24 +385,24 @@ bool igMovieManager::buildScene(igMovieInfo *mi) {
 
             igMatrix44f view;
             view.makeTranslation(igVec3f(0.0f, 0.0f, -1.2f));
-            igMatrix44f_Invert(view.m, view.m);
+            view.invert(view);
             igSmartPointer<igCamera> camera(igCamera::_instantiateRefFromPool(MovieAllocator(this)));
             camera->setName("Movie camera");
-            camera->_nearPlane = 0.0f;
-            camera->_farPlane = 1.2f;
+            camera->setNearPlane(0.0f);
+            camera->setFarPlane(1.2f);
             igSmartPointer<igTransform> transform(igTransform::_instantiateRefFromPool(MovieAllocator(this)));
             transform->setName("Default primitive camera");
             transform->setMatrix(&view);
             transform->appendChild(camera);
             root->appendChild(transform);
             char name[256];
-            snprintf(name, sizeof(name), "%s Scene", mi->_name.p != 0 ? (const char *)mi->_name.p : (const char *)emptyString);
+            snprintf(name, sizeof(name), "%s Scene", mi->getName());
             sceneInfo = igSceneInfo::_instantiateRefFromPool(MovieAllocator(this));
             sceneInfo->setName(name);
             sceneInfo->_sceneGraph = root;
             sceneInfo->updateCameraList();
             _insight->appendInfo(sceneInfo);
-            mi->_sceneInfo = sceneInfo;
+            mi->setSceneInfo(sceneInfo);
         }
 
         if (textures == 0) {
@@ -441,34 +414,34 @@ bool igMovieManager::buildScene(igMovieInfo *mi) {
             image = Gap::Gfx::igImage::_instantiateRefFromPool(MovieAllocator(this));
             image->setWidth(textureWidth);
             image->setHeight(textureHeight);
-            image->setPixelFormat(mi->_imageFormat);
+            image->setPixelFormat(mi->getImageFormat());
             image->setComponentOrder(IG_GFX_IMAGE_ORDER_PSX2);
             image->allocateImageMemory();
-            memset(image->_pImage, 0, image->_imageSize);
+            memset(image->getData(), 0, image->getImageSize());
             texture = igTextureAttr::_instantiateRefFromPool(MovieAllocator(this));
-            texture->_source = 2;
-            texture->_videoBuffer = (int)image->_pImage;
-            texture->setMinificationFilter(mi->_minificationFilter);
-            texture->setMagnificationFilter(mi->_magnificationFilter);
+            texture->setSource(IG_GFX_TEXTURE_SOURCE_VIDEO);
+            texture->setVideoBuffer(image->getData());
+            texture->setMinificationFilter(mi->getMinificationFilter());
+            texture->setMagnificationFilter(mi->getMagnificationFilter());
             texture->setImage(image, 0);
             binds->get(i)->setTexture(texture);
             textures->append(texture);
         }
-        mi->_runtimeTextures = textures;
+        mi->setRuntimeTextures(textures);
         if (binds->getCount() == 1) {
             image = binds->get(0)->getTexture()->getImage(0);
         } else {
             image = Gap::Gfx::igImage::_instantiateRefFromPool(MovieAllocator(this));
             image->setWidth(mi->getWidth());
             image->setHeight(mi->getHeight());
-            image->setPixelFormat(mi->_imageFormat);
+            image->setPixelFormat(mi->getImageFormat());
             image->setComponentOrder(IG_GFX_IMAGE_ORDER_PSX2);
             if (tileWidth != kMacroblockSize || tileHeight != mi->getHeight()) {
                 image->allocateImageMemory();
-                memset(image->_pImage, 0, image->_imageSize);
+                memset(image->getData(), 0, image->getImageSize());
             }
         }
-        mi->_runtimeImage = image;
+        mi->setRuntimeImage(image);
         return true;
     }
     IG_REPORT_ALWAYS(ERROR, ("Failed to build the scene for a movie info (need a width, a height, or type as IG_MOVIE_TYPE_AUDIO)."));
@@ -484,7 +457,7 @@ void igMovieManager::updateMovies() {
     if (_movieList != 0) {
         for (int i = 0; i < _movieList->getCount(); i++) {
             igMovieInfo *movie = _movieList->get(i);
-            movie->_codec->nextFrame(movie);
+            movie->getCodec()->nextFrame(movie);
         }
     }
 }

@@ -1,84 +1,74 @@
-igMetaObject *g_beSaveMemoryObj_metaObject;
-igMetaField *g_beSaveMemoryObj_memMetaField;
+namespace Gap {
+namespace Bec {
 
-beSaveMemoryObj *beSaveMemoryObj_CreateInstance(int allocator) {
-    beSaveMemoryObj_EnsureRegistered();
-    return (beSaveMemoryObj *)igMetaObject_CreateInstance(g_beSaveMemoryObj_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beSaveMemoryObj::_Meta;
+igMetaField *beSaveMemoryObj::k_mem;
 
-igMetaObject *beSaveMemoryObj_GetOrCreateMetaObject(void) {
-    if (g_beSaveMemoryObj_metaObject == 0) {
-        g_beSaveMemoryObj_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beSaveMemoryObj_metaObject;
-}
-
-igMetaObject *beSaveMemoryObj_GetMetaObject(void) {
-    igMetaObject *g = g_beSaveMemoryObj_metaObject;
-    int t;
-    if (!g || !(t = (g->_validity & 4) != 0))
-        beSaveMemoryObj_EnsureRegistered();
-    return g_beSaveMemoryObj_metaObject;
-}
-
-int beSaveMemoryObj_GetVTable(void) {
-    beSaveMemoryObj obj;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beSaveMemoryObj_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beSaveMemoryObj_EnsureRegistered(void)
+beSaveMemoryObj *beSaveMemoryObj::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beSaveMemoryObj_Register);
+    arkRegister();
+    return (beSaveMemoryObj *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beSaveMemoryObj_Register(void) {
+igMetaObject *beSaveMemoryObj::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
+
+igMetaObject *beSaveMemoryObj::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beSaveMemoryObj::retrieveVTablePointer()
+{
+    beSaveMemoryObj temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beSaveMemoryObj::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beSaveMemoryObj::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSaveMemoryObj_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        beSaveMemoryObj_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSaveMemoryObj",
-        0xc, /* instance size */
-        beSaveMemoryObj_GetVTable,
-        beSaveMemoryObj_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beSaveMemoryObj),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beSaveMemoryObj_GetMetaObjectFunction(void)
+void beSaveMemoryObj::arkRegisterInitialize()
 {
-    beSaveMemoryObj_GetMetaObject();
+    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create };
+    static const char *names[] = { "_mem" };
+    static igMetaField **enumStorage[] = { &k_mem };
+    static int offsets[] = { 8 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_memType = (int)Gap::Core::igCharMetaField::getMetaField();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beSaveMemoryObj_ctorTable[] = {
-    igMemoryRefMetaField_Create,
-};
-static const char *g_beSaveMemoryObj_fieldTable[] = {
-    "_mem",
-};
-static igMetaField **g_beSaveMemoryObj_fieldHandles[] = {
-    &g_beSaveMemoryObj_memMetaField,
-};
-static int g_beSaveMemoryObj_fieldOffsets[] = {
-    8,
-};
-
-void beSaveMemoryObj_InitFields(void) {
-    int base;
-    void *mem;
-    igMetaObject *meta;
-
-    meta = g_beSaveMemoryObj_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beSaveMemoryObj_ctorTable, 1);
-    mem = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igMemoryRefMetaField *)mem)->_memType = (int)Gap::Core::igCharMetaField::getMetaField();
-    igMetaObject_NameFields(meta, g_beSaveMemoryObj_fieldTable, g_beSaveMemoryObj_fieldHandles, g_beSaveMemoryObj_fieldOffsets, base);
+}
 }
 

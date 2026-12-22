@@ -34,73 +34,25 @@ enum AdxtTmode {
 
 /* adxtinit.c's V-sync count, read volatile in adxtsvr.c and adxps2.c, plain here */
 extern int adxt_vsync_cnt;
-extern int adxt_time_mode;
 /* The server's phase: 0 idle, 1 entered, 2 handles, 3 renderer; read and written through a full address. */
-extern volatile int adxt_svr_phase;
-extern int adxt_def_svrfreq;
-extern int adxt_svrfreq;
-extern AdxtHookFunc adxt_detach_ahx;
-extern AdxtHookFunc adxt_detach_mpa;
-extern AdxtHookFunc adxt_stop_func;
-extern int adxt_time_resync_cnt;
-extern int adxt_dbg_time_sw;
-extern int adxt_time_unit;  /* V-syncs per 100 seconds */
-extern float adxt_time_diff;
-extern char adxt_hdr_dataid[];
+static int adxt_time_mode = 0;
+static volatile int adxt_svr_phase = 0;
+static int adxt_def_svrfreq = 0;
+static int adxt_svrfreq = 0;
+static AdxtHookFunc adxt_detach_ahx = 0;
+static AdxtHookFunc adxt_detach_mpa = 0;
+static AdxtHookFunc adxt_stop_func = 0;
+AdxtHookFunc adxt_detach_pl2 = 0;
+static int adxt_time_resync_cnt = 0;
+static int adxt_dbg_time_sw = 1;
+/* nothing reads this */
+static int adxt_dbg_time_reserved[9] = {0};
 
-extern char ntmp0_4d_ntmp2_4d_sum_4d[];
-extern char niop0_4d_niop2_4d_sum_4d[];
-extern char stat_4d_ttl_4d[];
-extern char E02080804_ADXT_Create_parameter_error[];
-extern char E03100801_ADXT_Create_Too_many_handles[];
-extern char E02080805_ADXT_Destroy_parameter_error[];
-extern char E02080812_ADXT_StartSj_parameter_error[];
-extern char E02080813_ADXT_Stop_parameter_error[];
-extern char E02080814_ADXT_GetStat_parameter_error[];
-extern char E02080815_ADXT_GetTime_parameter_error[];
-extern char E02080817_ADXT_GetNumSmpl_parameter_error[];
-extern char E02080819_ADXT_GetSfreq_parameter_error[];
-extern char E02080820_ADXT_GetNumChan_parameter_error[];
-extern char E02080822_ADXT_GetHdrLen_parameter_error[];
-extern char E02080821_ADXT_GetFmtBps_parameter_error[];
-extern char E02080825_ADXT_SetOutPan_parameter_error[];
-extern char E8101208_ADXT_SetOutPan_parameter_error[];
-extern char E02080826_ADXT_GetOutPan_parameter_error[];
-extern char E02080870_ADXT_SetOutBalance_parameter_error[];
-extern char E02080871_ADXT_GetOutBalance_parameter_error[];
-extern char E02080823_ADXT_SetOutVol_parameter_error[];
-extern char E02080824_ADXT_GetOutVol_parameter_error[];
-extern char E02080840_ADXT_SetSvrFreq_parameter_error[];
-extern char E02080838_ADXT_SetReloadTime_parameter_error[];
-extern char E03111501_ADXT_ResetReloadTime_parameter_error[];
-extern char E02080839_ADXT_SetReloadSct_parameter_error[];
-extern char E02080834_ADXT_GetNumSctIbuf_parameter_error[];
-extern char E02080837_ADXT_GetNumSmplObuf_parameter_error[];
-extern char E02080835_ADXT_GetIbufRemainTime_parameter_error[];
-extern char E02080836_ADXT_IsIbufSafety_parameter_error[];
-extern char E02080802_ADXT_IsCompleted_parameter_error[];
-extern char E02080843_ADXT_GetErrCode_parameter_error[];
-extern char E02080844_ADXT_ClearErrCode_parameter_error[];
-extern char E02080829_ADXT_GetLpCnt_parameter_error[];
-extern char E02080828_ADXT_SetLpFlg_parameter_error[];
-extern char E02080833_ADXT_GetInputSj_parameter_error[];
-extern char E02080830_ADXT_SetWaitPlayStart_parameter_error[];
-extern char E02080831_ADXT_IsReadyPlayStart_parameter_error[];
-extern char E02080846_ADXT_Pause_parameter_error[];
-extern char E02080847_ADXT_GetStatPause_parameter_error[];
-extern char E02080818_ADXT_GetDecNumSmpl_parameter_error[];
-extern char E04041901_ADXT_GetDecDtLen_parameter_error[];
-extern char E02080860_ADXT_SetKeyString_parameter_error[];
-extern char E02080811_ADXT_StartAfs_parameter_error[];
-extern char E8101202_ADXT_StartAfs_can_t_open[];
-extern char E02080807_ADXT_StartFnameRange_parameter_error[];
-extern char E02080809_ADXT_StartMem2_parameter_error[];
-extern char E8101207_can_t_create_sj_ADXT_StartMem[];
-extern char E02080810_ADXT_StartMemIdx_parameter_error[];
-extern char E8101207_can_t_create_sj_ADXT_StartMemIdx[];
+static int adxt_time_unit = 0;  /* V-syncs per 100 seconds */
+static float adxt_time_diff = 0;
+static char adxt_hdr_dataid[16];
 
 void ADXSJD_EntryDecFunc(AdxSjdObj *sjd, AdxtDecFunc func, void *obj);
-
 
 /* Prints how much of channel 0's output sits in the EE-side SJ and in the IOP-side SJ. */
 void adxt_disp_rna_stat(AdxtObj *adxt)
@@ -113,12 +65,11 @@ void adxt_disp_rna_stat(AdxtObj *adxt)
     int niop1 = SJRMT_GetNumData(sjrmt, SJ_LIN_DATA);
     int niop0 = SJRMT_GetNumData(sjrmt, SJ_LIN_FREE);
 
-    scePrintf(ntmp0_4d_ntmp2_4d_sum_4d, ntmp1, ntmp0, ntmp1 + ntmp0);
-    scePrintf(niop0_4d_niop2_4d_sum_4d, niop1, niop0, niop1 + niop0);
-    scePrintf(stat_4d_ttl_4d, adxt->stat, ntmp1 + ntmp0 + niop1 + niop0);
+    scePrintf("ntmp0=%4d, ntmp2=%4d, sum=%4d\n", ntmp1, ntmp0, ntmp1 + ntmp0);
+    scePrintf("niop0=%4d, niop2=%4d, sum=%4d\n", niop1, niop0, niop1 + niop0);
+    scePrintf("stat=%4d, ttl=%4d\n", adxt->stat, ntmp1 + ntmp0 + niop1 + niop0);
 }
 
-/* matching construct: brute-force store-order search (AdxGrpB) — ibuf/obuf/obufsize/obufdist/ibufbsize/ibufxsize/fnbuf store order */
 AdxtObj *ADXT_Create(int maxnch, char *work, int worksize)
 {
     AdxtObj *adxt;
@@ -130,7 +81,7 @@ AdxtObj *ADXT_Create(int maxnch, char *work, int worksize)
     buf = (char *)(((int)work + 63) & ~63);
     rest = worksize - (buf - work);
     if (maxnch < 0 || work == 0 || worksize < 0) {
-        ADXERR_CallErrFunc1(E02080804_ADXT_Create_parameter_error);
+        ADXERR_CallErrFunc1("E02080804 ADXT_Create: parameter error");
         return 0;
     }
     for (id = 0; id < ADXT_MAX_OBJ; id++) {
@@ -139,7 +90,7 @@ AdxtObj *ADXT_Create(int maxnch, char *work, int worksize)
         }
     }
     if (id == ADXT_MAX_OBJ) {
-        ADXERR_CallErrFunc1(E03100801_ADXT_Create_Too_many_handles);
+        ADXERR_CallErrFunc1("E03100801 ADXT_Create: Too many handles.\n");
         return 0;
     }
     adxt = &adxt_obj[id];
@@ -248,7 +199,7 @@ void ADXT_Destroy(AdxtObj *adxt)
     int i;
 
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080805_ADXT_Destroy_parameter_error);
+        ADXERR_CallErrFunc1("E02080805 ADXT_Destroy: parameter error");
         return;
     }
     ADXT_DetachAhx(adxt);
@@ -338,7 +289,6 @@ void adxt_start_sj(AdxtObj *adxt, SfdSj *sji)
     ADXSJD_SetInSj(adxt->sjd, sji);
     adxt->sji = sji;
     ADXSJD_Start(adxt->sjd);
-    /* matching construct: statement-order sweep — lesct is written before trpnsmpl */
     adxt->stat = ADXT_STAT_DECINFO;
     adxt->lesct = 0x7fffffff;
     adxt->trpnsmpl = -1;
@@ -369,7 +319,7 @@ void adxt_start_stm(AdxtObj *adxt, char *fname, void *dir, int ofst, int nsct)
 void ADXT_StartSj(AdxtObj *adxt, SfdSj *sj)
 {
     if (adxt == 0 || sj == 0) {
-        ADXERR_CallErrFunc1(E02080812_ADXT_StartSj_parameter_error);
+        ADXERR_CallErrFunc1("E02080812 ADXT_StartSj: parameter error");
         return;
     }
     ADXT_Stop(adxt);
@@ -409,7 +359,7 @@ void ADXT_StopWithoutLsc(AdxtObj *adxt)
 void ADXT_Stop(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080813_ADXT_Stop_parameter_error);
+        ADXERR_CallErrFunc1("E02080813 ADXT_Stop: parameter error");
         return;
     }
     if (adxt_stop_func != 0) {
@@ -431,7 +381,7 @@ void ADXT_Stop(AdxtObj *adxt)
 int ADXT_GetStat(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080814_ADXT_GetStat_parameter_error);
+        ADXERR_CallErrFunc1("E02080814 ADXT_GetStat: parameter error");
         return -1;
     }
     return adxt->stat;
@@ -501,7 +451,7 @@ void ADXT_GetTime(AdxtObj *adxt, int *ncount, int *tscale)
     float diff;
 
     if (adxt == 0 || ncount == 0 || tscale == 0) {
-        ADXERR_CallErrFunc1(E02080815_ADXT_GetTime_parameter_error);
+        ADXERR_CallErrFunc1("E02080815 ADXT_GetTime: parameter error");
         return;
     }
     if (adxt_time_mode == ADXT_TMODE_STD) {
@@ -555,7 +505,7 @@ int ADXT_GetTimeReal(AdxtObj *adxt)
 int ADXT_GetNumSmpl(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080817_ADXT_GetNumSmpl_parameter_error);
+        ADXERR_CallErrFunc1("E02080817 ADXT_GetNumSmpl: parameter error");
         return -1;
     }
     if (adxt->stat >= ADXT_STAT_PREP) {
@@ -567,7 +517,7 @@ int ADXT_GetNumSmpl(AdxtObj *adxt)
 int ADXT_GetSfreq(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080819_ADXT_GetSfreq_parameter_error);
+        ADXERR_CallErrFunc1("E02080819 ADXT_GetSfreq: parameter error");
         return -1;
     }
     if (adxt->stat >= ADXT_STAT_PREP) {
@@ -579,7 +529,7 @@ int ADXT_GetSfreq(AdxtObj *adxt)
 int ADXT_GetNumChan(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080820_ADXT_GetNumChan_parameter_error);
+        ADXERR_CallErrFunc1("E02080820 ADXT_GetNumChan: parameter error");
         return -1;
     }
     if (adxt->stat >= ADXT_STAT_PREP) {
@@ -591,7 +541,7 @@ int ADXT_GetNumChan(AdxtObj *adxt)
 int ADXT_GetHdrLen(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080822_ADXT_GetHdrLen_parameter_error);
+        ADXERR_CallErrFunc1("E02080822 ADXT_GetHdrLen: parameter error");
         return -1;
     }
     if (adxt->stat >= ADXT_STAT_PREP) {
@@ -603,7 +553,7 @@ int ADXT_GetHdrLen(AdxtObj *adxt)
 int ADXT_GetFmtBps(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080821_ADXT_GetFmtBps_parameter_error);
+        ADXERR_CallErrFunc1("E02080821 ADXT_GetFmtBps: parameter error");
         return -1;
     }
     if (adxt->stat >= ADXT_STAT_PREP) {
@@ -619,7 +569,7 @@ void ADXT_SetOutPan(AdxtObj *adxt, int ch, int pan)
     int outpan;
 
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080825_ADXT_SetOutPan_parameter_error);
+        ADXERR_CallErrFunc1("E02080825 ADXT_SetOutPan: parameter error");
         return;
     }
     defpan = ADXSJD_GetDefPan(adxt->sjd, ch);
@@ -644,14 +594,14 @@ void ADXT_SetOutPan(AdxtObj *adxt, int ch, int pan)
     if (ch < adxt->maxnch) {
         ADXRNA_SetOutPan(adxt->rna, ch, outpan);
     } else {
-        ADXERR_CallErrFunc1(E8101208_ADXT_SetOutPan_parameter_error);
+        ADXERR_CallErrFunc1("E8101208 ADXT_SetOutPan: parameter error");
     }
 }
 
 int ADXT_GetOutPan(AdxtObj *adxt, int ch)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080826_ADXT_GetOutPan_parameter_error);
+        ADXERR_CallErrFunc1("E02080826 ADXT_GetOutPan: parameter error");
         return 0;
     }
     return adxt->outpan[ch];
@@ -660,7 +610,7 @@ int ADXT_GetOutPan(AdxtObj *adxt, int ch)
 void ADXT_SetOutBalance(AdxtObj *adxt, int balance)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080870_ADXT_SetOutBalance_parameter_error);
+        ADXERR_CallErrFunc1("E02080870 ADXT_SetOutBalance: parameter error");
         return;
     }
     if (balance < -15) {
@@ -680,7 +630,7 @@ void ADXT_SetOutBalance(AdxtObj *adxt, int balance)
 int ADXT_GetOutBalance(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080871_ADXT_GetOutBalance_parameter_error);
+        ADXERR_CallErrFunc1("E02080871 ADXT_GetOutBalance: parameter error");
         return 0;
     }
     return adxt->outbalance;
@@ -692,7 +642,7 @@ void ADXT_SetOutVol(AdxtObj *adxt, int vol)
     Ps2Rna *rna;
 
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080823_ADXT_SetOutVol_parameter_error);
+        ADXERR_CallErrFunc1("E02080823 ADXT_SetOutVol: parameter error");
         return;
     }
     adxt->outvol = vol;
@@ -703,7 +653,7 @@ void ADXT_SetOutVol(AdxtObj *adxt, int vol)
 int ADXT_GetOutVol(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080824_ADXT_GetOutVol_parameter_error);
+        ADXERR_CallErrFunc1("E02080824 ADXT_GetOutVol: parameter error");
         return 0;
     }
     return adxt->outvol;
@@ -746,7 +696,7 @@ void ADXT_SetDefSvrFreq(int freq)
 void ADXT_SetSvrFreq(AdxtObj *adxt, int freq)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080840_ADXT_SetSvrFreq_parameter_error);
+        ADXERR_CallErrFunc1("E02080840 ADXT_SetSvrFreq: parameter error");
         return;
     }
     adxt->svrfreq = freq;
@@ -759,7 +709,7 @@ void ADXT_SetReloadTime(AdxtObj *adxt, float time, int nch, int sfreq)
     int nsct;
 
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080838_ADXT_SetReloadTime_parameter_error);
+        ADXERR_CallErrFunc1("E02080838 ADXT_SetReloadTime: parameter error");
         return;
     }
     nsct = (int)(time * (float)sfreq) / 32 * nch * 18 / ADXT_SCT_LEN;
@@ -775,7 +725,7 @@ void ADXT_ResetReloadTime(AdxtObj *adxt)
     AdxStmObj *stm;
 
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E03111501_ADXT_ResetReloadTime_parameter_error);
+        ADXERR_CallErrFunc1("E03111501 ADXT_ResetReloadTime: parameter error");
         return;
     }
     maxsct = adxt->maxsct;
@@ -787,11 +737,10 @@ void ADXT_ResetReloadTime(AdxtObj *adxt)
     }
 }
 
-/* matching construct: int parameter — retail narrows the 16-bit count only where it is scaled, not on entry */
 void ADXT_SetReloadSct(AdxtObj *adxt, int minsct)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080839_ADXT_SetReloadSct_parameter_error);
+        ADXERR_CallErrFunc1("E02080839 ADXT_SetReloadSct: parameter error");
         return;
     }
     adxt->minsct = minsct;
@@ -810,7 +759,7 @@ int ADXT_GetNumSctIbuf(AdxtObj *adxt)
     SfdSj *sji;
 
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080834_ADXT_GetNumSctIbuf_parameter_error);
+        ADXERR_CallErrFunc1("E02080834 ADXT_GetNumSctIbuf: parameter error");
         return -1;
     }
     sji = adxt->sji;
@@ -825,7 +774,7 @@ int ADXT_GetNumSmplObuf(AdxtObj *adxt, int ch)
     SfdSj *sjo;
 
     if (adxt == 0 || ch < 0) {
-        ADXERR_CallErrFunc1(E02080837_ADXT_GetNumSmplObuf_parameter_error);
+        ADXERR_CallErrFunc1("E02080837 ADXT_GetNumSmplObuf: parameter error");
         return -1;
     }
     sjo = adxt->sjo[ch];
@@ -844,7 +793,7 @@ float ADXT_GetIbufRemainTime(AdxtObj *adxt)
 
     time = 0.0f;
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080835_ADXT_GetIbufRemainTime_parameter_error);
+        ADXERR_CallErrFunc1("E02080835 ADXT_GetIbufRemainTime: parameter error");
         return -1.0f;
     }
     if (ADXT_GetStat(adxt) >= ADXT_STAT_PREP && adxt->sji != 0) {
@@ -861,7 +810,7 @@ int ADXT_IsIbufSafety(AdxtObj *adxt)
     SfdSj *sji;
 
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080836_ADXT_IsIbufSafety_parameter_error);
+        ADXERR_CallErrFunc1("E02080836 ADXT_IsIbufSafety: parameter error");
         return -1;
     }
     sji = adxt->sji;
@@ -882,7 +831,7 @@ void ADXT_SetAutoRcvr(AdxtObj *adxt, int rmode)
 int ADXT_IsCompleted(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080802_ADXT_IsCompleted_parameter_error);
+        ADXERR_CallErrFunc1("E02080802 ADXT_IsCompleted: parameter error");
         return -1;
     }
     return adxt->stat == ADXT_STAT_PLAYEND;
@@ -925,7 +874,7 @@ void ADXT_ExecSvr(void)
 int ADXT_GetErrCode(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080843_ADXT_GetErrCode_parameter_error);
+        ADXERR_CallErrFunc1("E02080843 ADXT_GetErrCode: parameter error");
         return -1;
     }
     return adxt->ercode;
@@ -934,7 +883,7 @@ int ADXT_GetErrCode(AdxtObj *adxt)
 void ADXT_ClearErrCode(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080844_ADXT_ClearErrCode_parameter_error);
+        ADXERR_CallErrFunc1("E02080844 ADXT_ClearErrCode: parameter error");
         return;
     }
     adxt->ercode = ADXT_ERR_OK;
@@ -946,7 +895,7 @@ void ADXT_ClearErrCode(AdxtObj *adxt)
 int ADXT_GetLpCnt(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080829_ADXT_GetLpCnt_parameter_error);
+        ADXERR_CallErrFunc1("E02080829 ADXT_GetLpCnt: parameter error");
         return -1;
     }
     return adxt->lpcnt;
@@ -955,7 +904,7 @@ int ADXT_GetLpCnt(AdxtObj *adxt)
 void ADXT_SetLpFlg(AdxtObj *adxt, int flg)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080828_ADXT_SetLpFlg_parameter_error);
+        ADXERR_CallErrFunc1("E02080828 ADXT_SetLpFlg: parameter error");
         return;
     }
     adxt->lpflg = flg;
@@ -964,7 +913,7 @@ void ADXT_SetLpFlg(AdxtObj *adxt, int flg)
 SfdSj *ADXT_GetInputSj(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080833_ADXT_GetInputSj_parameter_error);
+        ADXERR_CallErrFunc1("E02080833 ADXT_GetInputSj: parameter error");
         return 0;
     }
     return adxt->sji;
@@ -973,7 +922,7 @@ SfdSj *ADXT_GetInputSj(AdxtObj *adxt)
 void ADXT_SetWaitPlayStart(AdxtObj *adxt, int flg)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080830_ADXT_SetWaitPlayStart_parameter_error);
+        ADXERR_CallErrFunc1("E02080830 ADXT_SetWaitPlayStart: parameter error");
         return;
     }
     adxt->pstwait_flag = flg;
@@ -982,7 +931,7 @@ void ADXT_SetWaitPlayStart(AdxtObj *adxt, int flg)
 int ADXT_IsReadyPlayStart(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080831_ADXT_IsReadyPlayStart_parameter_error);
+        ADXERR_CallErrFunc1("E02080831 ADXT_IsReadyPlayStart: parameter error");
         return -1;
     }
     return adxt->pstready_flag;
@@ -997,7 +946,7 @@ void ADXT_Pause(AdxtObj *adxt, int sw)
     int tscale;
 
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080846_ADXT_Pause_parameter_error);
+        ADXERR_CallErrFunc1("E02080846 ADXT_Pause: parameter error");
         return;
     }
     stat = adxt->stat;
@@ -1025,7 +974,7 @@ void ADXT_Pause(AdxtObj *adxt, int sw)
 int ADXT_GetStatPause(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080847_ADXT_GetStatPause_parameter_error);
+        ADXERR_CallErrFunc1("E02080847 ADXT_GetStatPause: parameter error");
         return 0;
     }
     return adxt->pause_flag;
@@ -1149,7 +1098,7 @@ void ADXT_EntryFltFunc(AdxtObj *adxt, AdxtFltFunc func, void *obj)
 int ADXT_GetDecNumSmpl(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080818_ADXT_GetDecNumSmpl_parameter_error);
+        ADXERR_CallErrFunc1("E02080818 ADXT_GetDecNumSmpl: parameter error");
         return -1;
     }
     return ADXSJD_GetDecNumSmpl(adxt->sjd);
@@ -1158,7 +1107,7 @@ int ADXT_GetDecNumSmpl(AdxtObj *adxt)
 int ADXT_GetDecDtLen(AdxtObj *adxt)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E04041901_ADXT_GetDecDtLen_parameter_error);
+        ADXERR_CallErrFunc1("E04041901 ADXT_GetDecDtLen: parameter error");
         return -1;
     }
     return ADXSJD_GetDecDtLen(adxt->sjd);
@@ -1168,7 +1117,7 @@ int ADXT_GetDecDtLen(AdxtObj *adxt)
 void ADXT_EntryDecFunc(AdxtObj *adxt, AdxtDecFunc func, void *obj)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E04041901_ADXT_GetDecDtLen_parameter_error);
+        ADXERR_CallErrFunc1("E04041901 ADXT_GetDecDtLen: parameter error");
         return;
     }
     ADXSJD_EntryDecFunc(adxt->sjd, func, obj);
@@ -1275,7 +1224,7 @@ void ADXT_SetOutputMono(int flag)
 void ADXT_SetKeyString(AdxtObj *adxt, char *str)
 {
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080860_ADXT_SetKeyString_parameter_error);
+        ADXERR_CallErrFunc1("E02080860 ADXT_SetKeyString: parameter error");
         return;
     }
     ADXSJD_SetExtString(adxt->sjd, str);
@@ -1305,7 +1254,7 @@ void ADXT_StartAfs(AdxtObj *adxt, int ptid, int flid)
     int nsct;
 
     if (adxt == 0) {
-        ADXERR_CallErrFunc1(E02080811_ADXT_StartAfs_parameter_error);
+        ADXERR_CallErrFunc1("E02080811 ADXT_StartAfs: parameter error");
         return;
     }
     ADXT_Stop(adxt);
@@ -1314,7 +1263,7 @@ void ADXT_StartAfs(AdxtObj *adxt, int ptid, int flid)
     }
     if (adxt->stm == 0) {
         ADXERR_ItoA2(ptid, flid, idstr, 16);
-        ADXERR_CallErrFunc2(E8101202_ADXT_StartAfs_can_t_open, idstr);
+        ADXERR_CallErrFunc2("E8101202 ADXT_StartAfs: can't open ", idstr);
         adxt->ercode = ADXT_ERR_SHRTBUF;
         adxt->stat = ADXT_STAT_ERROR;
     } else {
@@ -1333,7 +1282,7 @@ void ADXT_StartAfs(AdxtObj *adxt, int ptid, int flid)
 void ADXT_StartFnameRange(AdxtObj *adxt, char *fname, int ofst, int nsct)
 {
     if (adxt == 0 || fname == 0) {
-        ADXERR_CallErrFunc1(E02080807_ADXT_StartFnameRange_parameter_error);
+        ADXERR_CallErrFunc1("E02080807 ADXT_StartFnameRange: parameter error");
         return;
     }
     ADXT_Stop(adxt);
@@ -1353,7 +1302,6 @@ void ADXT_StartFname(AdxtObj *adxt, char *fname)
     ADXT_StartFnameRange(adxt, fname, 0, 0xfffff);
 }
 
-
 void ADXT_StartMem(AdxtObj *adxt, char *data)
 {
     ADXT_StartMem2(adxt, data, ADXT_MEM_SIZE);
@@ -1364,7 +1312,7 @@ void ADXT_StartMem2(AdxtObj *adxt, char *data, int size)
     SfdSj *sj;
 
     if (adxt == 0 || data == 0 || size < 0) {
-        ADXERR_CallErrFunc1(E02080809_ADXT_StartMem2_parameter_error);
+        ADXERR_CallErrFunc1("E02080809 ADXT_StartMem2: parameter error");
         return;
     }
     ADXT_Stop(adxt);
@@ -1372,7 +1320,7 @@ void ADXT_StartMem2(AdxtObj *adxt, char *data, int size)
     sj = SJMEM_Create(data, size);
     if (sj == 0) {
         ADXCRS_Unlock();
-        ADXERR_CallErrFunc1(E8101207_can_t_create_sj_ADXT_StartMem);
+        ADXERR_CallErrFunc1("E8101207: can't create sj (ADXT_StartMem)\n");
         return;
     }
     adxt_start_sj(adxt, sj);
@@ -1387,7 +1335,7 @@ void ADXT_StartMemIdx(AdxtObj *adxt, AcxHeader *acx, int no)
     SfdSj *sj;
 
     if (adxt == 0 || acx == 0 || no < 0) {
-        ADXERR_CallErrFunc1(E02080810_ADXT_StartMemIdx_parameter_error);
+        ADXERR_CallErrFunc1("E02080810 ADXT_StartMemIdx: parameter error");
         return;
     }
     ADXT_Stop(adxt);
@@ -1398,7 +1346,7 @@ void ADXT_StartMemIdx(AdxtObj *adxt, AcxHeader *acx, int no)
     sj = SJMEM_Create((char *)acx + BSWAP32((acx->ent + no)->ofst), ADXT_MEM_SIZE);
     if (sj == 0) {
         ADXCRS_Unlock();
-        ADXERR_CallErrFunc1(E8101207_can_t_create_sj_ADXT_StartMemIdx);
+        ADXERR_CallErrFunc1("E8101207: can't create sj (ADXT_StartMemIdx)");
         return;
     }
     adxt_start_sj(adxt, sj);

@@ -16,37 +16,9 @@ const char *const g_registrySectionNames[11] = {
 
 static inline char *listValueText(igStringObj *s) { char *t = (char *)s->_buffer; if (t == 0) { return g_stringObjEmptyText; } return t; }
 
-static inline int *intern(char *s) {
-    if (s == 0) {
-        return 0;
-    }
-    return (int *)StringPool_Intern(InternedStrings::get(), (const char *)s);
-}
-
-static inline void releaseRef(int *old) {
-    int *hd;
-    int rc;
-    if (old != 0) {
-        hd = old - 2;
-        rc = old[-1] - 1;
-        old[-1] = rc;
-        if (rc == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)(*hd), (StringTokenHeader *)hd);
-        }
-    }
-}
-
-static inline void setStringAt(Gap::Core::igStringRefList *l, int i, int **v) {
-    int n = l->_count;
-    if (n != 0 && i >= 0 && i < n) {
-        int **slot = &((int **)l->_data)[i];
-        int *w = *v;
-        if (w != 0) {
-            w[-1] = w[-1] + 1;
-        }
-        releaseRef(*slot);
-        *slot = *v;
-    }
+static inline void appendValueText(igStringObj *string, const char *text) {
+    int length = string->_length;
+    igStringObj_Insert(string, (char *)text, length, strlen(text));
 }
 
 static inline int enumValueText(void *o) { int a = *(int *)((char *)(*(int *)((char *)(o) + 12)) + 8); if (a == 0) { return (*(int *)&g_stringObjEmptyText); } return a; }
@@ -232,49 +204,30 @@ bool igRegistry::getValue(int sectionHandle, const char *valueName, igStringRef 
     return value != 0;
 }
 
-bool igRegistry::getValue(int sectionHandle, const char *valueName, igStringRefList *strListVal, unsigned char createValue) {
-    igStringObj *a;
-    igStringObj *b;
-    const char *saved;
-    int i; igRegistryValue *p; int n; int j; igStringObj *c; char *s2; igStringObj *held; igStringObj *c2; int at; int at2;
-
-    saved = valueName;
-    p = findValue(sectionHandle, valueName, false);
-    if (p != 0) {
-        igStringObj_Split(p->_value, 0x2C, (::igTDataList<char *> *)strListVal);
-        *(igStringObj **)&a = (igStringObj *)igStringObj_Create((int)getMemoryPool());
-        for (i = 0; i < strListVal->_count; i++) {
-            {
-                igStringRef r1 = StringList_CopyRetained((::igStringRefList *)strListVal, i);
-                igStringObj_Set(a, r1.p);
-            }
-            igStringObj_Trim(a);
-            int *tmp;
-            *(int **)&tmp = intern(listValueText(a));
-            setStringAt(strListVal, i, &tmp);
-            releaseRef(tmp);
+bool igRegistry::getValue(int sectionHandle, const char *valueName, igStringRefList *strListVal, unsigned char createValue)
+{
+    igRegistryValue *value = findValue(sectionHandle, valueName, false);
+    if (value != 0) {
+        igStringObj_Split(value->_value, ',', (::igTDataList<char *> *)strListVal);
+        igStringObjRef text((igStringObj *)igStringObj_Create((int)getMemoryPool()));
+        for (int i = 0; i < strListVal->getCount(); i++) {
+            igStringObj_Set(text, strListVal->get(i));
+            igStringObj_Trim(text);
+            strListVal->set(i, listValueText(text));
         }
-        held = a;
-        ::igObject::release(held);
     } else if (createValue) {
-        *(igStringObj **)&b = (igStringObj *)igStringObj_Create((int)getMemoryPool());
-        n = strListVal->_count;
-        if (n != 0) {
-            igStringRef r2 = StringList_CopyRetained((::igStringRefList *)strListVal, 0);
-            igStringObj_Set(b, r2.p);
+        igStringObjRef text((igStringObj *)igStringObj_Create((int)getMemoryPool()));
+        int count = strListVal->getCount();
+        if (count != 0) {
+            igStringObj_Set(text, strListVal->get(0));
         }
-        for (j = 1; j < n; j++) {
-            c = b; at = c->_length;
-            igStringObj_Insert(c, (char *)",", at, strlen(","));
-            igStringRef r3 = StringList_CopyRetained((::igStringRefList *)strListVal, j);
-            /* matching construct: the word is read through the holder's address; r3.p swaps s0 and s6 */
-            c2 = b; s2 = *(char **)&r3; at2 = c2->_length; igStringObj_Insert(c2, s2, at2, strlen(s2));
+        for (int i = 1; i < count; i++) {
+            appendValueText(text, ",");
+            appendValueText(text, strListVal->get(i));
         }
-        setValue(sectionHandle, saved, (const char *)listValueText(b));
-        held = b;
-        ::igObject::release(held);
+        setValue(sectionHandle, valueName, (const char *)listValueText(text));
     }
-    return p != 0;
+    return value != 0;
 }
 
 /* Read a boolean value; when it is missing or unreadable, `defaultVal` is returned through `boolVal`

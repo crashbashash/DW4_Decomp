@@ -2,7 +2,7 @@
 
 Two units carry the item records. [beDBManager.cpp](../../src/game/beDBManager.cpp) holds the
 `beDataBase` lookups, and [beNDMWItemBase.cpp](../../src/game/beNDMWItemBase.cpp) holds the
-`beNDMWItem*` classes, which read their own record through them. Both are byte-identical to retail.
+`beNDMWItem*` classes, which read their own record through them.
 `beNDMWItemBase.cpp` is one C++ translation unit of 48 functions (`0x447bc0..0x448fd0`) built with
 exceptions on; it reproduces its 21 retail exception records and its one table.
 

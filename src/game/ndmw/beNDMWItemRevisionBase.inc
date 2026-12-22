@@ -1,61 +1,51 @@
-igMetaObject *g_beNDMWItemRevisionBase_metaObject;
-igMetaField *g_beNDMWItemRevisionBase_revisionMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beNDMWItemRevisionBase_GetReadyMetaObject(void) {
-    igMetaObject *g = g_beNDMWItemRevisionBase_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWItemRevisionBase_EnsureRegistered();
-    }
-    return g_beNDMWItemRevisionBase_metaObject;
-}
+igMetaObject *beNDMWItemRevisionBase::_Meta;
+igMetaField *beNDMWItemRevisionBase::k_revision;
 
-void beNDMWItemRevisionBase_EnsureRegistered(void)
+igMetaObject *beNDMWItemRevisionBase::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNDMWItemRevisionBase_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beNDMWItemRevisionBase_Register(void) {
+void beNDMWItemRevisionBase::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWItemRevisionBase::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_beNDMWItemRevisionBase_metaObject,
-        beNDMWItemBase_Register,
-        beNDMWItemBase_GetPublishedMetaObject,
-        beNDMWItemRevisionBase_GetMetaObject,
+        true,
+        &_Meta,
+        Gap::Bec::beNDMWItemBase::arkRegisterInternal,
+        Gap::Bec::beNDMWItemBase::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWItemRevisionBase",
-        0x18, /* instance size */
+        sizeof(beNDMWItemRevisionBase),
         0,
-        beNDMWItemRevisionBase_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beNDMWItemRevisionBase_GetMetaObject(void)
+void beNDMWItemRevisionBase::arkRegisterInitialize()
 {
-    beNDMWItemRevisionBase_GetReadyMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_revision" };
+    static igMetaField **enumStorage[] = { &k_revision };
+    static int offsets[] = { 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWItemRevisionBase_ctorTable[] = {
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWItemRevisionBase_fieldTable[] = {
-    "_revision",
-};
-static igMetaField **g_beNDMWItemRevisionBase_fieldHandles[] = {
-    &g_beNDMWItemRevisionBase_revisionMetaField,
-};
-static int g_beNDMWItemRevisionBase_fieldOffsets[] = {
-    20,
-};
-
-void beNDMWItemRevisionBase_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beNDMWItemRevisionBase_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWItemRevisionBase_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_beNDMWItemRevisionBase_fieldTable, g_beNDMWItemRevisionBase_fieldHandles, g_beNDMWItemRevisionBase_fieldOffsets, base);
+}
 }
 

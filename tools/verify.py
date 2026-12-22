@@ -1130,7 +1130,7 @@ def literal_error(address, data, img):
     return None
 
 
-def fold_literals(obj, bodies, img, gp, dead=()):
+def fold_literals(obj, bodies, img, gp, dead=(), taken=None):
     """Point the `R_MIPS_LITERAL` references of `bodies` ({name: retail address}) at the retail pool.
 
     MWCC gives each object its own `.lit4`/`.lit8`. The retail linker built one shared pool and gave
@@ -1139,7 +1139,8 @@ def fold_literals(obj, bodies, img, gp, dead=()):
     a new entry): one literal of one object can be read at several pool addresses. The retail
     instruction names the entry, so each reference takes its address from there, and the value must
     be the one retail holds at that address. The immediate is written into the object and the
-    relocation cleared; the pool itself stays retail data. An object is rewritten only when every
+    relocation cleared; `taken`, a dictionary, gets {pool address: the object's bytes}, from which
+    tools/linkgen.py builds the pool. An object is rewritten only when every
     reference is proven and every entry of its literal sections is referenced, so nothing else can
     ride along. `dead` holds the sections the link drops (a whole-file unit's stripped bodies and the
     data only they reach): their references are not folded and their literals need no reference.
@@ -1199,6 +1200,8 @@ def fold_literals(obj, bodies, img, gp, dead=()):
                 errors.append(f"{error} (+0x{offset:x})")
                 continue
             used.add((index, entry))
+            if taken is not None:
+                taken[address] = bytes(data[source:source + width])
             patches.append((word_at, (word & ~0xffff) | imm))
             cleared.append(at)
     for index, width in literal_sections.items():
@@ -1654,12 +1657,14 @@ class Records(dict):
     initializer whose `.ctor` word equals its retail table entry,
     `data`: {compiler_name: retail address} of a whole-file unit's data, its named rows and
     the anonymous data bound to its `anon` addresses, and `data_placements`: {section: (retail
-    address, size, label, nobits)} for every data section of a whole-file unit that compared
-    equal to retail, which linkgen places from the source (`isolate_unit_data`)."""
+    address, size, label, nobits, alignment)} for every data section of a whole-file unit that compared
+    equal to retail, which linkgen places from the source (`isolate_unit_data`), and `literals`:
+    {pool address: bytes} of the float and double literals the unit's bodies read."""
     exception_placements = {}
     ctor_placements = {}
     data = {}
     data_placements = {}
+    literals = {}
 
 
 def duplicate_tables(group, jumptables):
@@ -1764,10 +1769,11 @@ def verify_emitted_object(obj, group, elf, symbols, gp_override=None, verbose=Fa
         aliases = dict(group.externals)
         if any(address not in by_va for address in group.members + tuple(aliases.values())):
             raise ValueError("emitted body or external alias has no retail function")
+        literals = {}
         def fold(dead=()):
             folded, errors = fold_literals(
                 obj, {member: address for member, address in members if member not in deferred}, image,
-                gp_override if gp_override is not None else reginfo_gp(elf), dead)
+                gp_override if gp_override is not None else reginfo_gp(elf), dead, literals)
             if errors:
                 raise ValueError(errors[0])
             return folded
@@ -1986,7 +1992,10 @@ def verify_emitted_object(obj, group, elf, symbols, gp_override=None, verbose=Fa
         retail = (loaded_bytes if nobits else va_bytes)(image, address, length + pad)
         good = (patched is not None and not unresolved and len(raw) == length
                 and patched == retail[:length] and not any(retail[length:]))
-        reports.append(f"{'MATCH' if good else 'DIFFER'} {label} 0x{address:x} {length}B")
+        # a matching datum's line carries its section's alignment: tools/check.py records it with the span,
+        # since the zeros between two data are explained by the second one's
+        reports.append(f"MATCH {label} 0x{address:x} {length}B align {headers[section][1][8]}" if good
+                       else f"DIFFER {label} 0x{address:x} {length}B")
         for offset, name in unresolved:
             reports.append(f"  unresolved relocation {name!r} at +0x{offset:x}")
         if patched is not None and not good:
@@ -2010,9 +2019,12 @@ def verify_emitted_object(obj, group, elf, symbols, gp_override=None, verbose=Fa
     for section, address in sorted(data_sections.items()):
         label, header = headers[section]
         if compare_data(f"data {label}", section, label, address, header[5]):
-            data_placements[section] = (address, header[5], label, header[1] == 8)
+            data_placements[section] = (address, header[5], label, header[1] == 8, header[8])
         else:
             success = False
+    # each was proven equal to its pool entry as it was folded
+    reports += [f"MATCH literal 0x{address:x} {len(value)}B align {len(value)}"
+                for address, value in sorted(literals.items())]
     ctor_placements = {}
     if ctor_section is not None:
         if compare_data("static-initializer table entry", ctor_section, ".ctor", ctor_slot, 4):
@@ -2086,6 +2098,7 @@ def verify_emitted_object(obj, group, elf, symbols, gp_override=None, verbose=Fa
     result.data_sections = set(data_sections) | dead | twin_data
     result.data = {**dict(group.data), **anon_bound}
     result.data_placements = data_placements
+    result.literals = literals
     return kind == "match", report + "\n".join(reports), result if success else None
 
 

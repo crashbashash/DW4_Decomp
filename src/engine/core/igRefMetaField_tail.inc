@@ -116,7 +116,7 @@ igStringRef igRefMetaField::convertMemoryToString(const void *mem, int num, igDi
     sprintf(itemFormat, "%%-%ds", fieldIndent);
     a = (igMemoryPoolView *)getMemoryPool();
     a = g_useOwnerAllocator ? a : ((igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary));
-    buf = (char *)a->Allocate(num * (strlen(itemFormat) + 0x80));
+    buf = (char *)a->malloc(num * (strlen(itemFormat) + 0x80));
     w = buf;
     for (i = 0; i < num; i++) {
         sprintf(item, itemFormat, hdr);
@@ -145,7 +145,7 @@ block12:
     igStringRef text(buf);
     a = (igMemoryPoolView *)getMemoryPool();
     a = g_useOwnerAllocator ? a : ((igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary));
-    a->Free(buf);
+    a->free(buf);
     return text;
 }
 

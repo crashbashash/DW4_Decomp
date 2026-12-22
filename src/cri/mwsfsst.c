@@ -26,10 +26,7 @@ typedef struct MwsfdInputCb {
     int nInit;
 } MwsfdInputCb;
 
-extern MwsfdInputCb mwsfd_input_cb_tbl;
-extern char E303111_MWSST_Create_worksize_is_short[];       /* "E303111: MWSST_Create: worksize is short." */
-extern char E303112_MWSST_Create_cant_create_SJ[];          /* "E303112: MWSST_Create: can't create SJ." */
-extern char E303112_MWSST_Create_cant_create_corehn[];      /* "E303112: MWSST_Create: can't create corehn." */
+static MwsfdInputCb mwsfd_input_cb_tbl = {0};
 
 
 void SFD_SetStmObject(void *sfd, int stmId, SfdSj *sj, int a3, int t0);
@@ -161,8 +158,6 @@ void mwsst_DestroyExt(int hn)
     }
 }
 
-/* matching construct: in the functions below the handle is read before the table checks
- * (retail loads it in the first branch's delay slot) */
 void mwsst_Start(MwsfdSst *sst)
 {
     MwsfdInputCbTbl *tbl;
@@ -283,7 +278,7 @@ int MWSST_Create(MwsfdPly *ply, char *work, int size, int stmNo)
     int extSize;
     int ringSize;
     int ringXSize;
-    int hn; /* matching construct: declaration-order search — hn declared before sj gives retail its saved registers */
+    int hn;
     SfdSj *sj;
 
     if (mwsst_GetCbTbl() == 0) {
@@ -295,18 +290,18 @@ int MWSST_Create(MwsfdPly *ply, char *work, int size, int stmNo)
     sst->work = work;
     sst->stmNo = stmNo;
     if (size < mwsst_CalcWork(&extSize, &ringSize, &ringXSize)) {
-        MWSFSVM_Error(E303111_MWSST_Create_worksize_is_short);
+        MWSFSVM_Error("E303111: MWSST_Create: worksize is short.");
         return 0;
     }
     sj = SJRBF_Create(work + extSize, ringSize, ringXSize);
     if (sj == 0) {
-        MWSFSVM_Error(E303112_MWSST_Create_cant_create_SJ);
+        MWSFSVM_Error("E303112: MWSST_Create: can't create SJ.");
         return 0;
     }
     sst->sj = sj;
     hn = mwsst_CreateExt(work, extSize);
     if (hn == 0) {
-        MWSFSVM_Error(E303112_MWSST_Create_cant_create_corehn);
+        MWSFSVM_Error("E303112: MWSST_Create: can't create corehn.");
         return 0;
     }
     sst->extHn = hn;

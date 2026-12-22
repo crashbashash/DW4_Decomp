@@ -1,8 +1,9 @@
 #ifndef DW4_IGFRUSTCULLTRAVERSAL_H
 #define DW4_IGFRUSTCULLTRAVERSAL_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 struct igFrustCullTraversal;
-struct igMemoryPoolView;
 struct igMetaObject;
 
 #ifdef __cplusplus

@@ -372,8 +372,7 @@ void sjuni_PutChunk(SjUniObj *sj, unsigned int line, SfdSjChunk *ck)
     node = 0;
     next = *link;
     if (next != 0) {
-        /* matching construct: hand search — a backward goto: retail leaves the walk's head unaligned,
-           where ee-gcc aligns the head of every for, while and do loop */
+        /* matching construct: a do loop aligns its head, which retail's is not */
 again:
         node = next;
         next = node->next;

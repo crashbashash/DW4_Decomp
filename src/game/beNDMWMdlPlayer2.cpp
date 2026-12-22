@@ -82,7 +82,7 @@ extern "C" void beNDMWMdlPlayer2_UpdateControl(beNDMWMdlPlayer2 *self, beBaseInf
  * 23. */
 void beNDMWMdlPlayer2_Start(beNDMWMdlPlayer2 *self) {
     beBaseInfoManager_Start((beBaseInfoManager *)self);
-    self->_padManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
+    self->_padManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::bePadManager::getClassMeta());
 }
 
 unsigned char beNDMWMdlPlayer2_IsKind(int dummy0, int kind) {
@@ -254,8 +254,8 @@ int beNDMWMdlPlayer2_OnPreMessage(beNDMWMdlPlayer2 *self, beBaseInfoRam *ram, co
         igStringRefList *stages = getData(igProperty_GetRecordStringList((igObject *)common, BKCHIPSTAGE));
         igFloatList *positions = (igFloatList *)igProperty_GetRecordFloatList((igObject *)common, BKCHIPPOS)->_data;
         int ramNo = getRamNo(ram);
-        if (StringList_CopyRetained(stages, ramNo).p != 0
-            && strcmp((const char *)((beSystem *)self->_system)->_stageName, (const char *)StringList_CopyRetained(stages, ramNo).p) == 0) {
+        if (((Gap::Core::igStringRefList *)stages)->get(ramNo).p != 0
+            && strcmp((const char *)((beSystem *)self->_system)->_stageName, (const char *)((Gap::Core::igStringRefList *)stages)->get(ramNo).p) == 0) {
             float x = floatAt(positions, ramNo * 3);
             float y = floatAt(positions, ramNo * 3 + 1);
             float z = floatAt(positions, ramNo * 3 + 2);
@@ -314,7 +314,7 @@ int beNDMWMdlPlayer2_OnPreMessage(beNDMWMdlPlayer2 *self, beBaseInfoRam *ram, co
             ListSet(chips, bitIndex, 0);
         }
         const char *digimon = (const char *)igProperty_GetRecordString((igObject *)player, DIGIMONNAME_4)->_data;
-        const char *chipName = (const char *)StringList_CopyRetained(getData(igProperty_GetRecordStringList((igObject *)common, BKCHIPNAME_2)), getRamNo(ram)).p;
+        const char *chipName = (const char *)((Gap::Core::igStringRefList *)(getData(igProperty_GetRecordStringList((igObject *)common, BKCHIPNAME_2))))->get(getRamNo(ram)).p;
         if (strcmp(digimon, chipName) == 0) {
             int expIndex = getRamNo(ram) * 2 + 1;
             chipData = (int *)((igIntList *)igProperty_GetRecordIntList((igObject *)common, BKCHIPDATA_2)->_data)->_data;

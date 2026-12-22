@@ -31,7 +31,6 @@ python3 testing/test_gs_framebuffer.py
 python3 testing/test_lua_engine_dependencies.py
 python3 testing/test_m2c_compat.py
 python3 testing/test_combat_initialization.py
-python3 testing/test_combat_draft_repairs.py
 python3 testing/test_combat_unwind.py
 python3 testing/test_apply_names.py
 python3 testing/test_hub_recovery_inventory.py
@@ -44,13 +43,13 @@ python3 -m unittest discover -s tools -p 'test_*.py'
 - The framebuffer test checks PSMCT32 block/column addresses against primary tables, including block
   interiors and double-buffer bases.
 - The Lua dependency test checks direct/indirect transfer classification and the seven retail MAT wrapper
-  edges, the eight alias-runtime boundaries, vtable bindings, reflection fields and critical backend
+  edges, vtable bindings, reflection fields and critical backend
   width/sign instructions.
 - Story-state checks cover raw saves, card-entry error/closure handling, optional dependencies, ordered
   CLI reports and source preservation.
 - `test_apply_names.py` checks explicit thunk naming precedence and same-basename C/C++ reference rewriting.
 - `test_hub_recovery_inventory.py` checks source call parsing, actual shop/central mode prefixes and closed
-  direct-edge accounting. Generate and check the [hub inventory](../docs/systems/hub-recovery.md) separately.
+  direct-edge accounting. Generate and check the [hub inventory](../docs/systems/hub-inventory.md) separately.
 - `test_savekeeper_script_retail.py` reads the private NDMW.AFS without extraction or writes, resolves the
   actual Lua-info list/data-object/memory graph and checks the original delayed stagIS12 instruction sequence.
   No save UI or persistence is established. See

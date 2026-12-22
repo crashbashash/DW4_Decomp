@@ -107,6 +107,8 @@ typedef igGetCenterFunction *igGetCenterFunctionPtr;
 #define IGMAXFLOAT 3.402823466e+38f
 #define IGMINVALUE 5e-7f
 
+#define IGPIf (3.141592654f)
+
 #define IGMIN(a, b) ((a) < (b) ? (a) : (b))
 #define IGMAX(a, b) ((a) > (b) ? (a) : (b))
 
@@ -130,6 +132,7 @@ static inline float igAbsf(float value) {
 }
 
 static inline float igAsinf(float a) { return asinf(IGMIN(IGMAX(a, -1.0f), 1.0f)); }
+static inline float igDegreesToRadiansf(float angle) { return 0.017453293f * angle; }
 static inline float degToRad(const float degrees) { return 0.0174532924f * degrees; }
 static inline float radToDeg(const float radians) { return radians * 57.29578f; }
 

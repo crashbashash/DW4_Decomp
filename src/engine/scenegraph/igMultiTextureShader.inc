@@ -58,14 +58,12 @@ int igMultiTextureShader::processFunction(igTextureFunctionAttr *multitextureFun
  * function, coordinate source, texture and texture state, with an optional mipmap attribute after them. */
 void igMultiTextureShader::optimizePasses()
 {
-    /* matching construct: tools/dispatcher/regalloc.py — the counters, the result and the end are declared ahead of the
-     * loops that use them, in this order; it settles their saved registers and the first spill slot */
+    int start = 0;
     int index = 0;
     int stage;
     int result;
     int passStage;
     int end;
-    int start = 0;
     igSmartPointer<igAttrList> attrs = igSmartPointer<igAttrList>(igAttrList::_instantiateFromPool(getMemoryPool()));
     bool blending = false;
     _numTotalPasses = getPassCount();

@@ -117,7 +117,7 @@ void mwPlySetAudioCh(MwsfdPly *ply, int ch) {
     }
     if (SFD_SetAudioCh(ply->sfd, ch) != 0) {
         MWSFSVM_Error("E10911A mwPlySetAudioCh: Invalid ch no.");
-        return; /* matching construct: manual — the explicit return makes this call a tail jump */
+        return;
     }
 }
 
@@ -143,7 +143,7 @@ void mwPlySetVideoCh(MwsfdPly *ply, int ch) {
     }
     if (SFD_SetVideoCh(ply->sfd, ch) != 0) {
         MWSFSVM_Error("E2080602 mwPlySetVideoCh: Invalid ch no.");
-        return; /* matching construct: manual — the explicit return makes this call a tail jump */
+        return;
     }
 }
 
@@ -478,8 +478,7 @@ void mwPlySetNeverSkip(MwsfdPly *ply, int on) {
     SFD_SetCond(sfd, 39, 0);
 }
 
-/* matching construct: manual — retail reads ply->sfd before the NULL test (load in the branch
- * delay slot); testing first and loading inside the branch does not match. */
+/* ply->sfd is read before the NULL test */
 void mwPlyEntryDecExecCb(MwsfdPly *ply, int value) {
     void *sfd = ply->sfd;
 
@@ -488,7 +487,6 @@ void mwPlyEntryDecExecCb(MwsfdPly *ply, int value) {
     }
 }
 
-/* matching construct: manual — as mwPlyEntryDecExecCb. */
 void mwPlyEntryDecSkipCb(MwsfdPly *ply, int value) {
     void *sfd = ply->sfd;
 

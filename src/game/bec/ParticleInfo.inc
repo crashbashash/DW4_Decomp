@@ -1,4 +1,7 @@
-igMetaEnum *g_ParticleInfo_particleTimeTypeMetaEnum;
+namespace Gap {
+namespace Bec {
+
+igMetaEnum *ParticleInfo::IG_PARTICLE_TIME_TYPE_Meta;
 static const char *g_ParticleInfo_particleTimeTypeNames[] = {
     "IG_PARTICLE_TIME_NORMAL", "IG_PARTICLE_TIME_LOOP", "IG_PARTICLE_TIME_CONTINUOUS",
 };
@@ -6,14 +9,14 @@ static int g_ParticleInfo_particleTimeTypeValues[] = {
     0, 1, 2,
 };
 
-igMetaEnum *ParticleInfo_GetParticleTimeTypeMetaEnum(void) {
-    if (g_ParticleInfo_particleTimeTypeMetaEnum == 0) {
-        g_ParticleInfo_particleTimeTypeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_PARTICLE_TIME_TYPE", g_ParticleInfo_particleTimeTypeNames, g_ParticleInfo_particleTimeTypeValues, 3);
+igMetaEnum *ParticleInfo::getIG_PARTICLE_TIME_TYPEMetaEnum() {
+    if (IG_PARTICLE_TIME_TYPE_Meta == 0) {
+        IG_PARTICLE_TIME_TYPE_Meta = igMetaEnum::createMetaEnum("IG_PARTICLE_TIME_TYPE", g_ParticleInfo_particleTimeTypeNames, g_ParticleInfo_particleTimeTypeValues, 3);
     }
-    return g_ParticleInfo_particleTimeTypeMetaEnum;
+    return IG_PARTICLE_TIME_TYPE_Meta;
 }
 
-igMetaEnum *g_ParticleInfo_particleAlphaFunctionMetaEnum;
+igMetaEnum *ParticleInfo::IG_PARTICLE_ALPHA_FUNCTION_Meta;
 static const char *g_ParticleInfo_particleAlphaFunctionNames[] = {
     "IG_PARTICLE_ALPHA_BLEND", "IG_PARTICLE_ALPHA_ADDITIVE",
 };
@@ -21,14 +24,14 @@ static int g_ParticleInfo_particleAlphaFunctionValues[] = {
     0, 1,
 };
 
-igMetaEnum *ParticleInfo_GetParticleAlphaFunctionMetaEnum(void) {
-    if (g_ParticleInfo_particleAlphaFunctionMetaEnum == 0) {
-        g_ParticleInfo_particleAlphaFunctionMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_PARTICLE_ALPHA_FUNCTION", g_ParticleInfo_particleAlphaFunctionNames, g_ParticleInfo_particleAlphaFunctionValues, 2);
+igMetaEnum *ParticleInfo::getIG_PARTICLE_ALPHA_FUNCTIONMetaEnum() {
+    if (IG_PARTICLE_ALPHA_FUNCTION_Meta == 0) {
+        IG_PARTICLE_ALPHA_FUNCTION_Meta = igMetaEnum::createMetaEnum("IG_PARTICLE_ALPHA_FUNCTION", g_ParticleInfo_particleAlphaFunctionNames, g_ParticleInfo_particleAlphaFunctionValues, 2);
     }
-    return g_ParticleInfo_particleAlphaFunctionMetaEnum;
+    return IG_PARTICLE_ALPHA_FUNCTION_Meta;
 }
 
-igMetaEnum *g_ParticleInfo_particleAlphaTypeMetaEnum;
+igMetaEnum *ParticleInfo::IG_PARTICLE_ALPHA_TYPE_Meta;
 static const char *g_ParticleInfo_particleAlphaTypeNames[] = {
     "IG_PARTICLE_ALPHA_NONE", "IG_PARTICLE_ALPHA_1BIT", "IG_PARTICLE_ALPHA_FULL",
 };
@@ -36,14 +39,14 @@ static int g_ParticleInfo_particleAlphaTypeValues[] = {
     0, 1, 2,
 };
 
-igMetaEnum *ParticleInfo_GetParticleAlphaTypeMetaEnum(void) {
-    if (g_ParticleInfo_particleAlphaTypeMetaEnum == 0) {
-        g_ParticleInfo_particleAlphaTypeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_PARTICLE_ALPHA_TYPE", g_ParticleInfo_particleAlphaTypeNames, g_ParticleInfo_particleAlphaTypeValues, 3);
+igMetaEnum *ParticleInfo::getIG_PARTICLE_ALPHA_TYPEMetaEnum() {
+    if (IG_PARTICLE_ALPHA_TYPE_Meta == 0) {
+        IG_PARTICLE_ALPHA_TYPE_Meta = igMetaEnum::createMetaEnum("IG_PARTICLE_ALPHA_TYPE", g_ParticleInfo_particleAlphaTypeNames, g_ParticleInfo_particleAlphaTypeValues, 3);
     }
-    return g_ParticleInfo_particleAlphaTypeMetaEnum;
+    return IG_PARTICLE_ALPHA_TYPE_Meta;
 }
 
-igMetaEnum *g_ParticleInfo_particleEmitterTypeMetaEnum;
+igMetaEnum *ParticleInfo::IG_PARTICLE_EMITTER_TYPE_Meta;
 static const char *g_ParticleInfo_particleEmitterTypeNames[] = {
     "IG_PARTICLE_EMITTER_RECTANGLE", "IG_PARTICLE_EMITTER_SPHERE", "IG_PARTICLE_EMITTER_XY_CYLINDER", "IG_PARTICLE_EMITTER_XZ_CYLINDER",
     "IG_PARTICLE_EMITTER_YZ_CYLINDER",
@@ -52,208 +55,140 @@ static int g_ParticleInfo_particleEmitterTypeValues[] = {
     0, 1, 2, 3, 4,
 };
 
-igMetaEnum *ParticleInfo_GetParticleEmitterTypeMetaEnum(void) {
-    if (g_ParticleInfo_particleEmitterTypeMetaEnum == 0) {
-        g_ParticleInfo_particleEmitterTypeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_PARTICLE_EMITTER_TYPE", g_ParticleInfo_particleEmitterTypeNames, g_ParticleInfo_particleEmitterTypeValues, 5);
+igMetaEnum *ParticleInfo::getIG_PARTICLE_EMITTER_TYPEMetaEnum() {
+    if (IG_PARTICLE_EMITTER_TYPE_Meta == 0) {
+        IG_PARTICLE_EMITTER_TYPE_Meta = igMetaEnum::createMetaEnum("IG_PARTICLE_EMITTER_TYPE", g_ParticleInfo_particleEmitterTypeNames, g_ParticleInfo_particleEmitterTypeValues, 5);
     }
-    return g_ParticleInfo_particleEmitterTypeMetaEnum;
+    return IG_PARTICLE_EMITTER_TYPE_Meta;
 }
 
-igMetaObject *g_ParticleInfo_metaObject;
-igMetaField *g_ParticleInfo_pointsMetaField;
-igMetaField *g_ParticleInfo_numControlsMetaField;
-igMetaField *g_ParticleInfo_lifetimeMetaField;
-igMetaField *g_ParticleInfo_countMetaField;
-igMetaField *g_ParticleInfo_textureMetaField;
-igMetaField *g_ParticleInfo_alphaTypeMetaField;
-igMetaField *g_ParticleInfo_alphaFunctionMetaField;
-igMetaField *g_ParticleInfo_sizeLockMetaField;
-igMetaField *g_ParticleInfo_sizeWorldMetaField;
-igMetaField *g_ParticleInfo_timeTypeMetaField;
-igMetaField *g_ParticleInfo_particleSceneMetaField;
-igMetaField *g_ParticleInfo_shapeMetaField;
-igMetaField *g_ParticleInfo_maximizeMetaField;
-igMetaField *g_ParticleInfo_xImageCountMetaField;
-igMetaField *g_ParticleInfo_yImageCountMetaField;
-igMetaField *g_ParticleInfo_resizeCurvesMetaField;
-igMetaField *g_ParticleInfo_startOffsetMetaField;
-igMetaField *g_ParticleInfo_geometryMetaField;
+igMetaObject *ParticleInfo::_Meta;
+igMetaField *ParticleInfo::k_points;
+igMetaField *ParticleInfo::k_numControls;
+igMetaField *ParticleInfo::k_lifetime;
+igMetaField *ParticleInfo::k_count;
+igMetaField *ParticleInfo::k_texture;
+igMetaField *ParticleInfo::k_alphaType;
+igMetaField *ParticleInfo::k_alphaFunction;
+igMetaField *ParticleInfo::k_sizeLock;
+igMetaField *ParticleInfo::k_sizeWorld;
+igMetaField *ParticleInfo::k_timeType;
+igMetaField *ParticleInfo::k_particleScene;
+igMetaField *ParticleInfo::k_shape;
+igMetaField *ParticleInfo::k_maximize;
+igMetaField *ParticleInfo::k_xImageCount;
+igMetaField *ParticleInfo::k_yImageCount;
+igMetaField *ParticleInfo::k_resizeCurves;
+igMetaField *ParticleInfo::k_startOffset;
+igMetaField *ParticleInfo::k_geometry;
 
-igMetaObject *ParticleInfo_GetMetaObject(void) {
-    igMetaObject *g = g_ParticleInfo_metaObject;
-    int t;
-    if (!g || !(t = (g->_validity & 4) != 0))
-        ParticleInfo_EnsureRegistered();
-    return g_ParticleInfo_metaObject;
-}
-
-int ParticleInfo_GetVTable(void) {
-    ParticleInfo obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._sceneGraph = 0;
-    obj._textures = 0;
-    obj._cameras = 0;
-    obj._sceneGraphList = 0;
-    obj._vtable = (int)&g_ParticleInfo_vtable[0];
-    obj._texture = 0;
-    obj._geometry = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_ParticleInfo_vtable[0];
-    igSmartPointer_igGeometry_Destruct((igSmartPointer<igObject> *)&obj._geometry, -1);
-    igSmartPointer_igImage_Destruct((igSmartPointer<igObject> *)&obj._texture, -1);
-    igSceneInfo_Destroy((igSceneInfo *)&obj, 0);
-    return vtable;
-}
-
-void ParticleInfo_EnsureRegistered(void)
+igMetaObject *ParticleInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(ParticleInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_ParticleInfo_callbackList[] = { Gap::Gfx::igImage::arkRegister, Gap::Sg::igGeometry::arkRegister, 0 };
+void *ParticleInfo::retrieveVTablePointer()
+{
+    ParticleInfo temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *ParticleInfo_Register(void) {
+void ParticleInfo::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *ParticleInfo::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igImage::arkRegister, Gap::Sg::igGeometry::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_ParticleInfo_metaObject,
+        false,
+        &_Meta,
         Gap::Sg::igSceneInfo::arkRegisterInternal,
         Gap::Sg::igSceneInfo::getClassMeta,
-        ParticleInfo_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "ParticleInfo",
-        0x400, /* instance size */
-        ParticleInfo_GetVTable,
-        ParticleInfo_InitFields,
-        0, /* extra callback item */
-        g_ParticleInfo_callbackList /* callback list */
+        sizeof(ParticleInfo),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void ParticleInfo_GetMetaObjectFunction(void)
+void ParticleInfo::arkRegisterInitialize()
 {
-    ParticleInfo_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatArrayMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntArrayMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igEnumMetaField_Create, igEnumMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igEnumMetaField_Create, igBoolMetaField_Create, igEnumMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static const char *names[] = { "_points", "_numControls", "_lifetime", "_count", "_texture", "_alphaType", "_alphaFunction", "_sizeLock", "_sizeWorld", "_timeType", "_particleScene", "_shape", "_maximize", "_xImageCount", "_yImageCount", "_resizeCurves", "_startOffset", "_geometry" };
+    static igMetaField **enumStorage[] = { &k_points, &k_numControls, &k_lifetime, &k_count, &k_texture, &k_alphaType, &k_alphaFunction, &k_sizeLock, &k_sizeWorld, &k_timeType, &k_particleScene, &k_shape, &k_maximize, &k_xImageCount, &k_yImageCount, &k_resizeCurves, &k_startOffset, &k_geometry };
+    static int offsets[] = { 64, 832, 960, 964, 968, 972, 976, 980, 981, 984, 988, 992, 996, 1000, 1004, 1008, 1012, 1016 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 18);
+    {
+        igFloatArrayMetaField *metaField = (igFloatArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_num = 192;
+        metaField->_resetMethod = 3;
+    }
+    {
+        igIntArrayMetaField *metaField = (igIntArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_num = 32;
+        metaField->_resetMethod = 3;
+    }
+    {
+        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->setDefault(10.0f);
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->setDefault(10);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->_metaObject = (int)Gap::Gfx::igImage::getClassTypeLazy();
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->setDefault(0);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Bec::ParticleInfo::getIG_PARTICLE_ALPHA_TYPEMetaEnum;
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        metaField->setDefault(0);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Bec::ParticleInfo::getIG_PARTICLE_ALPHA_FUNCTIONMetaEnum;
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
+        metaField->setDefault(0);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Bec::ParticleInfo::getIG_PARTICLE_TIME_TYPEMetaEnum;
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 11);
+        metaField->setDefault(0);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Bec::ParticleInfo::getIG_PARTICLE_EMITTER_TYPEMetaEnum;
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 13);
+        metaField->setDefault(1);
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 14);
+        metaField->setDefault(1);
+    }
+    {
+        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 16);
+        metaField->setDefault(0.0f);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 17);
+        metaField->_metaObject = (int)Gap::Sg::igGeometry::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_ParticleInfo_ctorTable[] = {
-    igFloatArrayMetaField_Create,
-    igIntArrayMetaField_Create,
-    igFloatMetaField_Create,
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-    igEnumMetaField_Create,
-    igEnumMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igEnumMetaField_Create,
-    igBoolMetaField_Create,
-    igEnumMetaField_Create,
-    igBoolMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igBoolMetaField_Create,
-    igFloatMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_ParticleInfo_fieldTable[] = {
-    "_points",
-    "_numControls",
-    "_lifetime",
-    "_count",
-    "_texture",
-    "_alphaType",
-    "_alphaFunction",
-    "_sizeLock",
-    "_sizeWorld",
-    "_timeType",
-    "_particleScene",
-    "_shape",
-    "_maximize",
-    "_xImageCount",
-    "_yImageCount",
-    "_resizeCurves",
-    "_startOffset",
-    "_geometry",
-};
-static igMetaField **g_ParticleInfo_fieldHandles[] = {
-    &g_ParticleInfo_pointsMetaField,
-    &g_ParticleInfo_numControlsMetaField,
-    &g_ParticleInfo_lifetimeMetaField,
-    &g_ParticleInfo_countMetaField,
-    &g_ParticleInfo_textureMetaField,
-    &g_ParticleInfo_alphaTypeMetaField,
-    &g_ParticleInfo_alphaFunctionMetaField,
-    &g_ParticleInfo_sizeLockMetaField,
-    &g_ParticleInfo_sizeWorldMetaField,
-    &g_ParticleInfo_timeTypeMetaField,
-    &g_ParticleInfo_particleSceneMetaField,
-    &g_ParticleInfo_shapeMetaField,
-    &g_ParticleInfo_maximizeMetaField,
-    &g_ParticleInfo_xImageCountMetaField,
-    &g_ParticleInfo_yImageCountMetaField,
-    &g_ParticleInfo_resizeCurvesMetaField,
-    &g_ParticleInfo_startOffsetMetaField,
-    &g_ParticleInfo_geometryMetaField,
-};
-static int g_ParticleInfo_fieldOffsets[] = {
-    64,
-    832,
-    960,
-    964,
-    968,
-    972,
-    976,
-    980,
-    981,
-    984,
-    988,
-    992,
-    996,
-    1000,
-    1004,
-    1008,
-    1012,
-    1016,
-};
-
-
-void ParticleInfo_InitFields(void) {
-    int base;
-    void *f;
-    igMetaObject *meta;
-
-    meta = g_ParticleInfo_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_ParticleInfo_ctorTable, 0x12);
-    f = igMetaObject_GetFieldAt(meta, base);
-    ((igFloatArrayMetaField *)f)->_num = 0xC0;
-    ((igFloatArrayMetaField *)f)->_resetMethod = 3;
-    f = igMetaObject_GetFieldAt(meta, base + 1);
-    ((igIntArrayMetaField *)f)->_num = 0x20;
-    ((igIntArrayMetaField *)f)->_resetMethod = 3;
-    ((Gap::Core::igFloatMetaField *)(igMetaObject_GetFieldAt(meta, base + 2)))->setDefault(10.0f);
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 3)))->setDefault(0xA);
-    f = igMetaObject_GetFieldAt(meta, base + 4);
-    ((igObjectRefMetaField *)f)->_metaObject = (int)Gap::Gfx::igImage::getClassTypeLazy();
-    f = igMetaObject_GetFieldAt(meta, base + 5);
-    ((Gap::Core::igEnumMetaField *)f)->setDefault(0);
-    ((igEnumMetaField *)f)->_getMetaEnumFunction = (int)&ParticleInfo_GetParticleAlphaTypeMetaEnum;
-    f = igMetaObject_GetFieldAt(meta, base + 6);
-    ((Gap::Core::igEnumMetaField *)f)->setDefault(0);
-    ((igEnumMetaField *)f)->_getMetaEnumFunction = (int)&ParticleInfo_GetParticleAlphaFunctionMetaEnum;
-    f = igMetaObject_GetFieldAt(meta, base + 9);
-    ((Gap::Core::igEnumMetaField *)f)->setDefault(0);
-    ((igEnumMetaField *)f)->_getMetaEnumFunction = (int)&ParticleInfo_GetParticleTimeTypeMetaEnum;
-    f = igMetaObject_GetFieldAt(meta, base + 0xB);
-    ((Gap::Core::igEnumMetaField *)f)->setDefault(0);
-    ((igEnumMetaField *)f)->_getMetaEnumFunction = (int)&ParticleInfo_GetParticleEmitterTypeMetaEnum;
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 0xD)))->setDefault(1);
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 0xE)))->setDefault(1);
-    ((Gap::Core::igFloatMetaField *)(igMetaObject_GetFieldAt(meta, base + 0x10)))->setDefault(0.0f);
-    f = igMetaObject_GetFieldAt(meta, base + 0x11);
-    ((igObjectRefMetaField *)f)->_metaObject = (int)Gap::Sg::igGeometry::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_ParticleInfo_fieldTable, g_ParticleInfo_fieldHandles, g_ParticleInfo_fieldOffsets, base);
 }
-
+}

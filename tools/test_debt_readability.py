@@ -112,7 +112,7 @@ class Publishing(unittest.TestCase):
         bytes_ = dict(fully_matched=1, total=4, matched=2, assembly=0, functions_assembly=0, functions_asm_body=0,
                       asm_body=0)
         d = {"functions": dict(fully_matched=1, total=2, matched=1), "code_bytes": bytes_,
-             "link": {"from_c_pct": 50.0}, "categories": {"recorded": True}}
+             "link": {"from_c_pct": 50.0, "alignment_pct": 5.0}, "data_bytes": {"matched_pct": 40.0, "alignment_pct": 10.0}, "categories": {"recorded": True}}
         with mock.patch.multiple(progress, collect=lambda: d, render_md=lambda d: "page\n",
                                  readme_block=lambda d: "<!-- progress:start -->new<!-- progress:end -->",
                                  PROGRESS_MD=paths["PROGRESS.md"], PROGRESS_JSON=paths["progress.json"],

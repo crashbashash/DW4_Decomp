@@ -1,75 +1,45 @@
 namespace Gap {
 namespace Attrs {
 
-igMetaObject *igTextureStateAttr::_Meta;
-igMetaField *igTextureStateAttr::k_enabled;
-igMetaField *igTextureStateAttr::k_unitID;
-
-igTextureStateAttr *igTextureStateAttr::_instantiateFromPool(igMemoryPoolView *pool)
+void igTextureStateAttr::synchronizeCachedUnitID(igObject *obj)
 {
-    arkRegister();
-    return (igTextureStateAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    igTextureStateAttr *attr = (igTextureStateAttr *)obj;
+
+    attr->setCachedUnitID(attr->_unitID);
 }
 
-igMetaObject *igTextureStateAttr::getClassTypeLazy()
+void igTextureStateAttr::apply(igVisualContext *vc)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTextureStageState(_unitID, _enabled);
 }
 
-igMetaObject *igTextureStateAttr::getClassTypeSafe()
+void igTextureStateAttr::userPostLoad()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    igVisualAttribute::userPostLoad();
+    igAttr::setUnitID((short)_unitID);
 }
 
-void *igTextureStateAttr::retrieveVTablePointer()
+void igTextureStateAttr::setUnitID(short id)
 {
-    igTextureStateAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    _unitID = id;
+    igAttr::setUnitID(id);
 }
 
-void igTextureStateAttr::arkRegister()
+void igTextureStateAttr::synchronizeDefault(igVisualContext *vc)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    setState(vc->getTextureStageState(_unitID));
 }
 
-CallbackArray *igTextureStateAttr::arkRegisterInternal()
+/* Setter for the reflected bool field _enabled. */
+
+void igTextureStateAttr::setState(bool enb)
 {
-    AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igTextureStateAttr",
-        sizeof(igTextureStateAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        0
-    );
+    _enabled = enb;
 }
 
-void igTextureStateAttr::arkRegisterInitialize()
+int igTextureStateAttr::getUnitCount(igCapabilityManager *capabilityManager)
 {
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igIntMetaField_Create };
-    static const char *names[] = { "_enabled", "_unitID" };
-    static igMetaField **enumStorage[] = { &k_enabled, &k_unitID };
-    static int offsets[] = { 12, 16 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igTextureStateAttr::synchronizeCachedUnitID;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    return ((igCapabilityManagerDispatchView *)capabilityManager)->getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES_PSX2);
 }
 }
 }
-

@@ -30,12 +30,30 @@ The parent command switch uses the 22-name table at `0x4cc410` and the jump tabl
 | 20 | BKCHIPBITEXP |
 | 21 | CTRLPLAYER |
 
-The source is a **model that reproduces the bytes**, not a claim of the original spelling: cleaned m2c output with reviewed ABI
-repairs ([draft recovery](combat-draft-recovery.md)), RAII reference locals whose destructors reproduce the retail unwind table
-([exception unwind](../engine/exception-unwind.md)), `volatile` reads where retail reloads, ternaries where an if/else adds alignment
-nops, and declarations placed where the register colouring needs them ([register allocation](../engine/register-allocation.md)).
+The source reproduces the bytes; it does not claim the original spelling. Its reference locals are holder classes whose destructors
+give the retail unwind table ([exception unwind](../engine/exception-unwind.md)), and its declarations stand where the register
+colouring needs them ([register allocation](../engine/register-allocation.md)).
 
-## What it takes to bank a function this size
+## Facts the source rests on
+
+* **The command object is the third argument.** The receiver is `a0`, the command object `a2`; the argument between them is unused, and
+  leaving it out shifts the command to the wrong register.
+* **The frame is 1,200 bytes** and holds fifteen three-float vectors and seven matrices, the results of messenger calls.
+* **Widths that differ from their neighbours.** A property record's value at +12 is one byte for byte properties. The two item `_isEquip` tests
+  read a byte at +16. The rank override's entry has a byte at +8, where its list has the count word at +8.
+* **Table `0x4cf5c0`** holds the six skill-growth labels BLUNT_GROW, SLASH_GROW, STAB_GROW, BASH_GROW, SHOT_GROW and CRUSH_GROW, read as
+  `table[index]` with no bound. The technique parameters at `0x4cf538` and `0x4cf558` are signed words indexed by the row the row helper returns, with
+  neither a bound nor a fallback for a miss.
+* **Effect names.** The `KOUKA` field (`0x5191f0`) of a technique gives the string commands 9 to 12 compare with `sleep`, `ashidome`, `freeze` and
+  `powerdown`.
+* **Rolls.** At `0x403b68`, `0x4043c0` and `0x404bd8` the RNG is drawn (vtable slot +96, remainder of 10000) before the ratio it is compared with is
+  computed.
+* **Branch order of the last command.** It tests the technique codes 40/45, 55/60 and 50/-50, then 65, 80 and 75, as an `if` ladder; a `switch` tests
+  them together and in reverse.
+* **Divisions are signed and complete.** The category is `code / 10000` rounded toward zero, the damage spread divides by 1000, and the experience
+  branches by 3 and 5, each in its own branch. In command 5 one remainder is of 1000, not 10000.
+
+## How a function this size is built
 
 * **Compiler:** the unit's Ndmw profile, b52 `-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude` with exceptions on, and
   no pragma. Under bottom-up inlining the compiler stops expanding nested inline calls once a function passes
@@ -72,11 +90,8 @@ hit geometry, actor programs, spawning, progression) is outside this page.
 
 ## Typed members
 
-The dispatcher's offset accesses are written as typed members, and the full verify (code, tables, exception data) is a
-match with them: 61 `(char *)` occurrences remain and raw `*(int *)((char *)` loads **0**. Of the 61 left, 58 are casts on string-returning calls
-(`beMessenger_GetString`, `beDataBase_GetRecordString`, `StringPool_Intern`, ...), not offsets; the three offset-style accesses that stay raw are
-`(char *)arg2 + 0x14` (the callback's message argument has no recovered class) and two `(char *)obj + 0x28` member addresses of an object whose class is
-not determined (passed to `DW4Fresh::Assign` and `beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref`). The property records (`+12` value), `igDataList` (`_count`), the byte list, the folder-list slots (`+20`
+The dispatcher's offset accesses are written as typed members, but for `(char *)arg2 + 0x14` (the callback's message argument has no
+recovered class) and two `(char *)obj + 0x28` member addresses of an object whose class is not determined. The property records (`+12` value), `igDataList` (`_count`), the byte list, the folder-list slots (`+20`
 value) and `beSystem._random` (`+0x30`) are written as members. Several small identical record views (`DW4Property`, `DW4PropRec`,
 `DW4IntProperty`, ...) exist side by side and can be merged into one when the shared types are promoted to
 `include/dw4/support/reflected.h`.

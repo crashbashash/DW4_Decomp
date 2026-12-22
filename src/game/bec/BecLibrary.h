@@ -28,11 +28,9 @@
 #include "dw4/game/beBkColor.h"
 #include "dw4/game/beBkColorInfo.h"
 #include "dw4/game/beCameraBoxData.h"
-#include "dw4/game/beCameraCtrl.h"
 #include "dw4/game/beCameraCtrlInfo.h"
 #include "dw4/game/beCameraCtrlInfoRamShake.h"
 #include "dw4/game/beCameraDemoData.h"
-#include "dw4/game/beCameraMode.h"
 #include "dw4/game/beChangePosTransform.h"
 #include "dw4/game/beChangePosTransformInfo.h"
 #include "dw4/game/beCopyModelCtrl2.h"
@@ -72,16 +70,12 @@
 #include "dw4/game/beHitLandDelivInfo.h"
 #include "dw4/game/beHitLandModel.h"
 #include "dw4/game/beHitLandModelInfo.h"
-#include "dw4/game/beHitLandModelOrder.h"
-#include "dw4/game/beHitLandModelTraversal.h"
 #include "dw4/game/beHitLandResultData.h"
-#include "dw4/game/beKeyboardReceiver.h"
 #include "dw4/game/beLayerCtl.h"
 #include "dw4/game/beLayerInfo.h"
 #include "dw4/game/beLightCtrl.h"
 #include "dw4/game/beLightCtrlInfo.h"
 #include "dw4/game/beLOA.h"
-#include "dw4/game/beLoadingNode.h"
 #include "dw4/game/beLua.h"
 #include "dw4/game/beLuaInfo.h"
 #include "dw4/game/beLuaState.h"
@@ -129,7 +123,6 @@
 #include "dw4/game/beMovie.h"
 #include "dw4/game/beMovieInfo.h"
 #include "dw4/game/beMovieInfoData.h"
-#include "dw4/game/beNodeAnim.h"
 #include "dw4/game/beNumberCtrl.h"
 #include "dw4/game/beNumberCtrlInfo.h"
 #include "dw4/game/beNumberCtrlInfoWork.h"
@@ -142,9 +135,6 @@
 #include "dw4/game/bePoint01.h"
 #include "dw4/game/bePoint01Info.h"
 #include "dw4/game/beResetNode.h"
-#include "dw4/game/beSaveApi.h"
-#include "dw4/game/beSaveDataDeliver.h"
-#include "dw4/game/beSaveMemoryObj.h"
 #include "dw4/game/beSaveUtil.h"
 #include "dw4/game/beSaveUtilInfo.h"
 #include "dw4/game/beSeCtl.h"
@@ -158,16 +148,6 @@
 #include "dw4/game/beSoundInfo.h"
 #include "dw4/game/beStaticInfo.h"
 #include "dw4/game/beStaticInfoCtl.h"
-#include "dw4/game/beSvConnectCheck.h"
-#include "dw4/game/beSvEndApi.h"
-#include "dw4/game/beSvFileFindApi.h"
-#include "dw4/game/beSvFileMakeApi.h"
-#include "dw4/game/beSvFormatApi.h"
-#include "dw4/game/beSvGetFreeSizeApi.h"
-#include "dw4/game/beSvReadMediaApi.h"
-#include "dw4/game/beSvStartApi.h"
-#include "dw4/game/beSvUseCheckApi.h"
-#include "dw4/game/beSvWriteMediaApi.h"
 #include "dw4/game/beSwitchCtrl.h"
 #include "dw4/game/beSwitchCtrlInfo.h"
 #include "dw4/game/beTargetObj.h"
@@ -183,10 +163,6 @@
 #include "dw4/game/beWeaponAttachDataList.h"
 #include "dw4/game/beWeaponInfo.h"
 #include "dw4/game/beWeaponSeqData.h"
-#include "dw4/game/libBecRuntimePlugin.h"
-#include "dw4/game/ParticleArray.h"
-#include "dw4/game/ParticleInfo.h"
-#include "dw4/game/ParticleTimer.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/scenegraph/igActorList.h"
 #include "dw4/scenegraph/igAnimationDatabase.h"
@@ -217,12 +193,10 @@
 #include "dw4/scenegraph/igLightSet.h"
 #include "dw4/attrs/igLightingStateAttr.h"
 #include "dw4/lua/igLuaGlue.h"
-#include "dw4/lua/igLuaState.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igMetaObject.h"
-#include "dw4/movie/igMovieManager.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/scenegraph/igNode.h"
 #include "dw4/scenegraph/igNodeList.h"
@@ -289,71 +263,8 @@ static inline int isValid(igMetaObject *m) { return (m->_validity & 4) != 0; }
 #include "dw4/core/igLongList.h"
 
 extern "C" void BecLibrary_MarkRegistered(void);
-extern "C" void *libBecRuntimePlugin_GetMetaObject(void);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beLua_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beWaterPlain_Destruct(igSmartPointer<igObject> *self, long long delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beAction2_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beMeterCtrl_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beWeapon_Destruct(igSmartPointer<igObject> *self, long long delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_bePoint01_Destruct(igSmartPointer<igObject> *self, long long delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beBkColor_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beShadow01_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSound_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSeCtl_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beLayerCtl_Destruct(igSmartPointer<igObject> *self, long long delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beLightCtrl_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beStaticInfoCtl_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beTextureCtrl_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beSystem_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beFileListInfoManager_Destruct(igSmartPointer<igObject> *self, long long delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beCri_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_be_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beTimer_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beMemory_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beTimer_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beDemoManager_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_be_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beCri_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_bePadManager_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beFileListInfoManager_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beMessenger_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSystem_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beTextureCtrl_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSaveUtil_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beDBManager_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beMovie_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beStaticInfoCtl_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNumberCtrl_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beLightCtrl_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSwitchCtrl_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beFont_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beLayerCtl_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beActionStarter_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSeCtl_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSound_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beHitLandDeliv_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beHitLandModel_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beGenerater_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beShadow01_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beChangePosTransform_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beBkColor_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_bePoint01_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beCameraCtrl_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beWeapon_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beTargetObj_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beMeterCtrl_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beAction2_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beWaterPlain_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSelectCtrl_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beMatCtrl_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beLua_Construct(igSmartPointer<igObject> *self);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beParticleCtrl2_Construct(igSmartPointer<igObject> *self);
-extern "C" igObject *igInsightPlugin_Construct(igObject *self);
-extern "C" void libBecRuntimePlugin_EnsureRegistered(void);
-extern "C" int libBecRuntimePlugin_GetVTable(void);
-extern "C" CallbackArray *libBecRuntimePlugin_Register(void);
-extern "C" void libBecRuntimePlugin_GetMetaObjectFunction(void);
-extern "C" void libBecRuntimePlugin_InitFields(void);
 /* The destructor inlined for an object reference field: releases what the field points at. */
 static inline void igObjectRef_Release(igObject **slot) {
     if (slot) {
@@ -379,15 +290,8 @@ static inline void igStringRef_Release(char **slot) {
         }
     }
 }
-extern "C" igMetaObject *beWeapon_GetOrCreateMetaObject(void);
-extern "C" void *beWeapon_GetMetaObject(void);
-extern "C" int beWeapon_GetVTable(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beBaseInfoList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *beBaseInfoManager_igSmartPointer_igObject_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" void beWeapon_EnsureRegistered(void);
-extern "C" CallbackArray *beWeapon_Register(void);
-extern "C" void beWeapon_GetMetaObjectFunction(void);
-extern "C" void beWeapon_InitFields(void);
 extern "C" igMetaObject *beWeaponAttachDataList_GetOrCreateMetaObject(void);
 extern "C" int beWeaponAttachDataList_GetVTable(void);
 extern "C" void beWeaponAttachDataList_EnsureRegistered(void);
@@ -410,181 +314,13 @@ extern "C" int beWaterPlain_GetVTable(void);
 extern "C" void beWaterPlain_EnsureRegistered(void);
 extern "C" CallbackArray *beWaterPlain_Register(void);
 extern "C" void beWaterPlain_GetMetaObjectFunction(void);
-extern "C" void *beTransformSync_GetMetaObject(void);
-extern "C" int beTransformSync_GetVTable(void);
-extern "C" void beTransformSync_EnsureRegistered(void);
-extern "C" CallbackArray *beTransformSync_Register(void);
-extern "C" void beTransformSync_GetMetaObjectFunction(void);
-extern "C" void beTransformSync_InitFields(void);
-extern "C" igMetaObject *beTimer_GetOrCreateMetaObject(void);
-extern "C" void *beTimer_GetMetaObject(void);
-extern "C" int beTimer_GetVTable(void);
-extern "C" void beTimer_EnsureRegistered(void);
-extern "C" CallbackArray *beTimer_Register(void);
-extern "C" void beTimer_GetMetaObjectFunction(void);
-extern "C" void beTimer_InitFields(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beTextureCtrlWork_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igMetaObject *beTargetObj_GetOrCreateMetaObject(void);
-extern "C" void *beTargetObj_GetMetaObject(void);
-extern "C" int beTargetObj_GetVTable(void);
-extern "C" void beTargetObj_EnsureRegistered(void);
-extern "C" CallbackArray *beTargetObj_Register(void);
-extern "C" void beTargetObj_GetMetaObjectFunction(void);
-extern "C" void beTargetObj_InitFields(void);
-extern "C" void *beSystem_GetMetaObject(void);
-extern "C" int beSystem_GetVTable(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_igRandomNumber_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" CallbackArray *beSystem_Register(void);
-extern "C" void beSystem_GetMetaObjectFunction(void);
-extern "C" void beSystem_InitFields(void);
-extern "C" igMetaObject *beSwitchCtrl_GetOrCreateMetaObject(void);
-extern "C" void *beSwitchCtrl_GetMetaObject(void);
-extern "C" int beSwitchCtrl_GetVTable(void);
-extern "C" void beSwitchCtrl_EnsureRegistered(void);
-extern "C" CallbackArray *beSwitchCtrl_Register(void);
-extern "C" void beSwitchCtrl_GetMetaObjectFunction(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_bePlaySEList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igMetaObject *beSelectCtrl_GetOrCreateMetaObject(void);
-extern "C" void *beSelectCtrl_GetMetaObject(void);
-extern "C" int beSelectCtrl_GetVTable(void);
-extern "C" void beSelectCtrl_EnsureRegistered(void);
-extern "C" CallbackArray *beSelectCtrl_Register(void);
-extern "C" void beSelectCtrl_GetMetaObjectFunction(void);
-extern "C" void beSelectCtrl_InitFields(void);
-extern "C" igMetaObject *beSeCtl_GetOrCreateMetaObject(void);
-extern "C" int beSeCtl_GetVTable(void);
-extern "C" void beSeCtl_EnsureRegistered(void);
-extern "C" CallbackArray *beSeCtl_Register(void);
-extern "C" void beSeCtl_GetMetaObjectFunction(void);
-extern "C" void beSeCtl_InitFields(void);
-extern "C" igMetaObject *beSaveUtil_GetOrCreateMetaObject(void);
-extern "C" void *beSaveUtil_GetMetaObject(void);
-extern "C" int beSaveUtil_GetVTable(void);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSaveApi_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSvConnectCheck_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" void beSaveUtil_EnsureRegistered(void);
-extern "C" CallbackArray *beSaveUtil_Register(void);
-extern "C" void beSaveUtil_GetMetaObjectFunction(void);
-extern "C" void beSaveUtil_InitFields(void);
-extern "C" igMetaObject *beSvConnectCheck_GetOrCreateMetaObject(void);
-extern "C" void *beSvConnectCheck_GetMetaObject(void);
-extern "C" int beSvConnectCheck_GetVTable(void);
-extern "C" void beSvConnectCheck_EnsureRegistered(void);
-extern "C" CallbackArray *beSvConnectCheck_Register(void);
-extern "C" void beSvConnectCheck_GetMetaObjectFunction(void);
-extern "C" igMetaObject *beSaveApi_GetPublishedMetaObject(void);
-extern "C" void *beSvEndApi_GetMetaObject(void);
-extern "C" int beSvEndApi_GetVTable(void);
-extern "C" void beSvEndApi_EnsureRegistered(void);
-extern "C" CallbackArray *beSvEndApi_Register(void);
-extern "C" void beSvEndApi_GetMetaObjectFunction(void);
-extern "C" void beSvEndApi_InitFields(void);
-extern "C" int beSvStartApi_GetVTable(void);
-extern "C" void beSvStartApi_EnsureRegistered(void);
-extern "C" CallbackArray *beSvStartApi_Register(void);
-extern "C" void beSvStartApi_GetMetaObjectFunction(void);
-extern "C" void beSvStartApi_InitFields(void);
-extern "C" int beSvGetFreeSizeApi_GetVTable(void);
-extern "C" void beSvGetFreeSizeApi_EnsureRegistered(void);
-extern "C" CallbackArray *beSvGetFreeSizeApi_Register(void);
-extern "C" void beSvGetFreeSizeApi_GetMetaObjectFunction(void);
-extern "C" void beSvGetFreeSizeApi_InitFields(void);
-extern "C" int beSvWriteMediaApi_GetVTable(void);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSvPlatBaseData_Destruct(igSmartPointer<igObject> *self, long long delete_storage);
-extern "C" void beSvWriteMediaApi_EnsureRegistered(void);
-extern "C" CallbackArray *beSvWriteMediaApi_Register(void);
-extern "C" void beSvWriteMediaApi_GetMetaObjectFunction(void);
-extern "C" void beSvWriteMediaApi_InitFields(void);
-extern "C" int beSvReadMediaApi_GetVTable(void);
-extern "C" void beSvReadMediaApi_EnsureRegistered(void);
-extern "C" CallbackArray *beSvReadMediaApi_Register(void);
-extern "C" void beSvReadMediaApi_GetMetaObjectFunction(void);
-extern "C" void beSvReadMediaApi_InitFields(void);
-extern "C" void *beSvUseCheckApi_GetMetaObject(void);
-extern "C" int beSvUseCheckApi_GetVTable(void);
-extern "C" void beSvUseCheckApi_EnsureRegistered(void);
-extern "C" CallbackArray *beSvUseCheckApi_Register(void);
-extern "C" void beSvUseCheckApi_GetMetaObjectFunction(void);
-extern "C" void *beSvFormatApi_GetMetaObject(void);
-extern "C" int beSvFormatApi_GetVTable(void);
-extern "C" void beSvFormatApi_EnsureRegistered(void);
-extern "C" CallbackArray *beSvFormatApi_Register(void);
-extern "C" void beSvFormatApi_GetMetaObjectFunction(void);
-extern "C" void *beSvFileFindApi_GetMetaObject(void);
-extern "C" int beSvFileFindApi_GetVTable(void);
-extern "C" void beSvFileFindApi_EnsureRegistered(void);
-extern "C" CallbackArray *beSvFileFindApi_Register(void);
-extern "C" void beSvFileFindApi_GetMetaObjectFunction(void);
-extern "C" void *beSvFileMakeApi_GetMetaObject(void);
-extern "C" int beSvFileMakeApi_GetVTable(void);
-extern "C" void beSvFileMakeApi_EnsureRegistered(void);
-extern "C" CallbackArray *beSvFileMakeApi_Register(void);
-extern "C" void beSvFileMakeApi_GetMetaObjectFunction(void);
-extern "C" void beSvFileMakeApi_InitFields(void);
-extern "C" igMetaObject *beSaveApi_GetOrCreateMetaObject(void);
-extern "C" void *beSaveApi_GetMetaObject(void);
-extern "C" void beSaveApi_EnsureRegistered(void);
-extern "C" CallbackArray *beSaveApi_Register(void);
-extern "C" void beSaveApi_GetMetaObjectFunction(void);
-extern "C" void beSaveApi_InitFields(void);
-extern "C" igMetaObject *beSaveMemoryObj_GetOrCreateMetaObject(void);
-extern "C" int beSaveMemoryObj_GetVTable(void);
-extern "C" void beSaveMemoryObj_EnsureRegistered(void);
-extern "C" CallbackArray *beSaveMemoryObj_Register(void);
-extern "C" void beSaveMemoryObj_GetMetaObjectFunction(void);
-extern "C" void beSaveMemoryObj_InitFields(void);
 extern "C" void beResetNode_StaticInitCallback(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_ParticleTimer_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igMetaObject *beParticleCtrl2_GetOrCreateMetaObject(void);
-extern "C" void *beParticleCtrl2_GetMetaObject(void);
-extern "C" int beParticleCtrl2_GetVTable(void);
-extern "C" void beParticleCtrl2_EnsureRegistered(void);
-extern "C" CallbackArray *beParticleCtrl2_Register(void);
-extern "C" void beParticleCtrl2_GetMetaObjectFunction(void);
-extern "C" void *bePadManager_GetMetaObject(void);
-extern "C" int bePadManager_GetVTable(void);
-extern "C" CallbackArray *bePadManager_Register(void);
-extern "C" void bePadManager_GetMetaObjectFunction(void);
-extern "C" void bePadManager_InitFields(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beNumVerDataList_Destruct(igSmartPointer<igObject> *self, long long delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beNumberCtrlInfoWork_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" igMetaObject *beNumberCtrl_GetOrCreateMetaObject(void);
-extern "C" void *beNumberCtrl_GetMetaObject(void);
-extern "C" int beNumberCtrl_GetVTable(void);
-extern "C" void beNumberCtrl_EnsureRegistered(void);
-extern "C" CallbackArray *beNumberCtrl_Register(void);
-extern "C" void beNumberCtrl_GetMetaObjectFunction(void);
-extern "C" int beLoadingNode_GetVTable(void);
-extern "C" beNodeAnim *beNodeAnim_Destroy(beNodeAnim *self, long long delete_storage);
-extern "C" void beLoadingNode_EnsureRegistered(void);
-extern "C" CallbackArray *beLoadingNode_Register(void);
-extern "C" void beLoadingNode_GetMetaObject(void);
-extern "C" igMetaObject *beNodeAnim_GetPublishedMetaObject(void);
-extern "C" void beLoadingNode_InitFields(void);
-extern "C" void beLoadingNode_StaticInitCallback(void);
-extern "C" int beNodeAnim_GetVTable(void);
-extern "C" void beNodeAnim_EnsureRegistered(void);
-extern "C" CallbackArray *beNodeAnim_Register(void);
-extern "C" void beNodeAnim_GetMetaObject(void);
-extern "C" void beNodeAnim_InitFields(void);
-extern "C" void beNodeAnim_StaticInitCallback(void);
-extern "C" int beModelCtrlSCSound_GetVTable(void);
-extern "C" void beModelCtrlSCSound_EnsureRegistered(void);
-extern "C" CallbackArray *beModelCtrlSCSound_Register(void);
-extern "C" void beModelCtrlSCSound_GetMetaObjectFunction(void);
-extern "C" void beModelCtrlSCSound_InitFields(void);
-extern "C" int beModelCtrlSCHitBox_GetVTable(void);
-extern "C" void beModelCtrlSCHitBox_EnsureRegistered(void);
-extern "C" CallbackArray *beModelCtrlSCHitBox_Register(void);
-extern "C" void beModelCtrlSCHitBox_GetMetaObjectFunction(void);
-extern "C" void beModelCtrlSCHitBox_InitFields(void);
-extern "C" void *beModelCtrlSCEffect_GetMetaObject(void);
-extern "C" int beModelCtrlSCEffect_GetVTable(void);
-extern "C" void beModelCtrlSCEffect_EnsureRegistered(void);
-extern "C" CallbackArray *beModelCtrlSCEffect_Register(void);
-extern "C" void beModelCtrlSCEffect_GetMetaObjectFunction(void);
-extern "C" void beModelCtrlSCEffect_InitFields(void);
-extern "C" void beModelCtrlNode2_StaticInitCallback(void);
 extern "C" igMetaObject *beModelCtrlInfoWork_GetOrCreateMetaObject(void);
 extern "C" void *beModelCtrlInfoWork_GetMetaObject(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beModelCtrlSubCom_Construct(igSmartPointer<igObject> *self);
@@ -632,36 +368,11 @@ extern "C" void beModelCtrl_GetMetaObjectFunction(void);
 extern "C" void beModelCtrl_InitFields(void);
 extern "C" void beMeterCtrlNode_StaticInitCallback(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beMeterCtrlNode_Destruct(igSmartPointer<igObject> *self, long long delete_storage);
-extern "C" igMetaObject *beMeterCtrl_GetOrCreateMetaObject(void);
-extern "C" void *beMeterCtrl_GetMetaObject(void);
-extern "C" int beMeterCtrl_GetVTable(void);
-extern "C" void beMeterCtrl_EnsureRegistered(void);
-extern "C" CallbackArray *beMeterCtrl_Register(void);
-extern "C" void beMeterCtrl_GetMetaObjectFunction(void);
-extern "C" void *beMessenger_GetMetaObject(void);
-extern "C" int beMessenger_GetVTable(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beMessengerGroupList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beMessengerWorkList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beMessengerArgDataList_Destruct(igSmartPointer<igObject> *self, long long delete_storage);
-extern "C" CallbackArray *beMessenger_Register(void);
-extern "C" void beMessenger_GetMetaObjectFunction(void);
-extern "C" void beMessenger_InitFields(void);
-extern "C" igMetaObject *beMemory_GetOrCreateMetaObject(void);
-extern "C" void *beMemory_GetMetaObject(void);
-extern "C" int beMemory_GetVTable(void);
-extern "C" void beMemory_EnsureRegistered(void);
-extern "C" CallbackArray *beMemory_Register(void);
-extern "C" void beMemory_GetMetaObjectFunction(void);
-extern "C" void beMemory_InitFields(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beMatCtrlDataList_Destruct(igSmartPointer<igObject> *self, long long delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beMatCtrlSearchList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igMetaObject *beMatCtrl_GetOrCreateMetaObject(void);
-extern "C" void *beMatCtrl_GetMetaObject(void);
-extern "C" int beMatCtrl_GetVTable(void);
-extern "C" void beMatCtrl_EnsureRegistered(void);
-extern "C" CallbackArray *beMatCtrl_Register(void);
-extern "C" void beMatCtrl_GetMetaObjectFunction(void);
-extern "C" void beMatCtrl_InitFields(void);
 extern "C" igMetaObject *beLuaState_GetOrCreateMetaObject(void);
 extern "C" void *beLuaState_GetMetaObject(void);
 extern "C" int beLuaState_GetVTable(void);
@@ -675,95 +386,11 @@ extern "C" igSmartPointer<igObject> *igSmartPointer_beLuaState_Destruct(igSmartP
 extern "C" CallbackArray *beLua_Register(void);
 extern "C" void beLua_GetMetaObjectFunction(void);
 extern "C" void beLua_InitFields(void);
-extern "C" igMetaObject *beLightCtrl_GetOrCreateMetaObject(void);
-extern "C" void *beLightCtrl_GetMetaObject(void);
-extern "C" int beLightCtrl_GetVTable(void);
-extern "C" void beLightCtrl_EnsureRegistered(void);
-extern "C" CallbackArray *beLightCtrl_Register(void);
-extern "C" void beLightCtrl_GetMetaObjectFunction(void);
-extern "C" igMetaObject *beLayerCtl_GetOrCreateMetaObject(void);
-extern "C" void *beLayerCtl_GetMetaObject(void);
-extern "C" int beLayerCtl_GetVTable(void);
-extern "C" void beLayerCtl_EnsureRegistered(void);
-extern "C" CallbackArray *beLayerCtl_Register(void);
-extern "C" void beLayerCtl_GetMetaObjectFunction(void);
-extern "C" void beLayerCtl_InitFields(void);
 extern "C" void beLOA_StaticInitCallback(void);
-extern "C" igMetaObject *beKeyboardReceiver_GetOrCreateMetaObject(void);
-extern "C" int beKeyboardReceiver_GetVTable(void);
-extern "C" void beKeyboardReceiver_EnsureRegistered(void);
-extern "C" CallbackArray *beKeyboardReceiver_Register(void);
-extern "C" void beKeyboardReceiver_GetMetaObjectFunction(void);
-extern "C" void beKeyboardReceiver_InitFields(void);
-extern "C" igMetaObject *beHitLandModel_GetOrCreateMetaObject(void);
-extern "C" void *beHitLandModel_GetMetaObject(void);
-extern "C" int beHitLandModel_GetVTable(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beHitLandModelOrder_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beHitLandModelTraversal_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" void beHitLandModel_EnsureRegistered(void);
-extern "C" CallbackArray *beHitLandModel_Register(void);
-extern "C" void beHitLandModel_GetMetaObjectFunction(void);
-extern "C" void beHitLandModel_InitFields(void);
-extern "C" igMetaObject *beHitLandModelTraversal_GetOrCreateMetaObject(void);
-extern "C" void *beHitLandModelTraversal_GetMetaObject(void);
-extern "C" int beHitLandModelTraversal_GetVTable(void);
-extern "C" void beHitLandModelTraversal_EnsureRegistered(void);
-extern "C" CallbackArray *beHitLandModelTraversal_Register(void);
-extern "C" void beHitLandModelTraversal_GetMetaObjectFunction(void);
-extern "C" void beHitLandModelTraversal_InitFields(void);
-extern "C" igMetaObject *beHitLandModelOrder_GetOrCreateMetaObject(void);
-extern "C" void *beHitLandModelOrder_GetMetaObject(void);
-extern "C" int beHitLandModelOrder_GetVTable(void);
-extern "C" void beHitLandModelOrder_EnsureRegistered(void);
-extern "C" CallbackArray *beHitLandModelOrder_Register(void);
-extern "C" void beHitLandModelOrder_GetMetaObjectFunction(void);
-extern "C" void beHitLandModelOrder_InitFields(void);
-extern "C" igMetaObject *beHitLandDeliv_GetOrCreateMetaObject(void);
-extern "C" void *beHitLandDeliv_GetMetaObject(void);
-extern "C" int beHitLandDeliv_GetVTable(void);
-extern "C" void beHitLandDeliv_EnsureRegistered(void);
-extern "C" CallbackArray *beHitLandDeliv_Register(void);
-extern "C" void beHitLandDeliv_GetMetaObjectFunction(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beGeneraterDataList_Destruct(igSmartPointer<igObject> *self, long long delete_storage);
-extern "C" igMetaObject *beGenerater_GetOrCreateMetaObject(void);
-extern "C" void *beGenerater_GetMetaObject(void);
-extern "C" int beGenerater_GetVTable(void);
-extern "C" void beGenerater_EnsureRegistered(void);
-extern "C" CallbackArray *beGenerater_Register(void);
-extern "C" void beGenerater_GetMetaObjectFunction(void);
-extern "C" void beGenerater_InitFields(void);
-extern "C" igMetaObject *beFontImageList_GetOrCreateMetaObject(void);
-extern "C" int beFontImageList_GetVTable(void);
-extern "C" void beFontImageList_EnsureRegistered(void);
-extern "C" CallbackArray *beFontImageList_Register(void);
-extern "C" void beFontImageList_GetMetaObjectFunction(void);
-extern "C" igMetaObject *beFont_GetOrCreateMetaObject(void);
-extern "C" void *beFont_GetMetaObject(void);
-extern "C" int beFont_GetVTable(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beFontGeomAttrPairList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" void beFont_EnsureRegistered(void);
-extern "C" CallbackArray *beFont_Register(void);
-extern "C" void beFont_GetMetaObjectFunction(void);
-extern "C" void beFont_InitFields(void);
-extern "C" igMetaObject *beFileListInfoManager_GetOrCreateMetaObject(void);
-extern "C" void *beFileListInfoManager_GetMetaObject(void);
-extern "C" int beFileListInfoManager_GetVTable(void);
-extern "C" void beFileListInfoManager_EnsureRegistered(void);
-extern "C" CallbackArray *beFileListInfoManager_Register(void);
-extern "C" void beFileListInfoManager_GetMetaObjectFunction(void);
-extern "C" void beFileListInfoManager_InitFields(void);
-extern "C" igMetaObject *beDemoManager_GetOrCreateMetaObject(void);
-extern "C" void *beDemoManager_GetMetaObject(void);
-extern "C" int beDemoManager_GetVTable(void);
-extern "C" void beDemoManager_EnsureRegistered(void);
-extern "C" CallbackArray *beDemoManager_Register(void);
-extern "C" void beDemoManager_GetMetaObjectFunction(void);
-extern "C" void beDemoManager_InitFields(void);
-extern "C" igMetaObject *beDBManager_GetOrCreateMetaObject(void);
-extern "C" int beDBManager_GetVTable(void);
-extern "C" void beDBManager_EnsureRegistered(void);
-extern "C" CallbackArray *beDBManager_Register(void);
-extern "C" void beDBManager_GetMetaObjectFunction(void);
 extern "C" void beCriSfpData_StaticInitCallback(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beCriFxXbData_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igMetaObject *beCriAudio_GetOrCreateMetaObject(void);
@@ -773,146 +400,28 @@ extern "C" void beCriAudio_EnsureRegistered(void);
 extern "C" CallbackArray *beCriAudio_Register(void);
 extern "C" void beCriAudio_GetMetaObjectFunction(void);
 extern "C" void beCriAudio_InitFields(void);
-extern "C" igMetaObject *beCri_GetOrCreateMetaObject(void);
-extern "C" void *beCri_GetMetaObject(void);
-extern "C" int beCri_GetVTable(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beCriHandle_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" void beCri_EnsureRegistered(void);
-extern "C" CallbackArray *beCri_Register(void);
-extern "C" void beCri_GetMetaObjectFunction(void);
-extern "C" void beCri_InitFields(void);
 extern "C" void beCopyTransform_StaticInitCallback(void);
 extern "C" void beCopyModelCtrl2_StaticInitCallback(void);
-extern "C" igMetaObject *beCameraMode_GetOrCreateMetaObject(void);
-extern "C" void *beCameraMode_GetMetaObject(void);
-extern "C" int beCameraMode_GetVTable(void);
-extern "C" void beCameraMode_EnsureRegistered(void);
-extern "C" CallbackArray *beCameraMode_Register(void);
-extern "C" void beCameraMode_GetMetaObjectFunction(void);
-extern "C" void beCameraMode_InitFields(void);
-extern "C" igMetaObject *beCameraCtrl_GetOrCreateMetaObject(void);
-extern "C" void *beCameraCtrl_GetMetaObject(void);
-extern "C" int beCameraCtrl_GetVTable(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beCameraMode_Destruct(igSmartPointer<igObject> *self, long long delete_storage);
-extern "C" void beCameraCtrl_EnsureRegistered(void);
-extern "C" CallbackArray *beCameraCtrl_Register(void);
-extern "C" void beCameraCtrl_GetMetaObjectFunction(void);
-extern "C" void beCameraCtrl_InitFields(void);
-extern "C" void *beBaseInfoRamTimer_GetMetaObject(void);
-extern "C" int beBaseInfoRamTimer_GetVTable(void);
-extern "C" void beBaseInfoRamTimer_EnsureRegistered(void);
-extern "C" CallbackArray *beBaseInfoRamTimer_Register(void);
-extern "C" void beBaseInfoRamTimer_GetMetaObjectFunction(void);
-extern "C" void beBaseInfoRamTimer_InitFields(void);
-extern "C" igMetaObject *beActionStarter_GetOrCreateMetaObject(void);
-extern "C" void *beActionStarter_GetMetaObject(void);
-extern "C" int beActionStarter_GetVTable(void);
-extern "C" void beActionStarter_EnsureRegistered(void);
-extern "C" CallbackArray *beActionStarter_Register(void);
-extern "C" void beActionStarter_GetMetaObjectFunction(void);
 extern "C" int igSmartPointer_igTextureStateAttr_Destruct(char *, int);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beAction2Data_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beAction2InfoWork_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igMetaObject *beAction2_GetOrCreateMetaObject(void);
-extern "C" void *beAction2_GetMetaObject(void);
-extern "C" int beAction2_GetVTable(void);
-extern "C" void beAction2_EnsureRegistered(void);
-extern "C" CallbackArray *beAction2_Register(void);
-extern "C" void beAction2_GetMetaObjectFunction(void);
-extern "C" igMetaObject *be_GetOrCreateMetaObject(void);
-extern "C" void *be_GetMetaObject(void);
-extern "C" int be_GetVTable(void);
-extern "C" CallbackArray *be_Register(void);
-extern "C" void be_GetMetaObjectFunction(void);
-extern "C" void be_InitFields(void);
-extern "C" void *ParticleArray_GetMetaObject(void);
-extern "C" int ParticleArray_GetVTable(void);
-extern "C" void ParticleArray_EnsureRegistered(void);
-extern "C" CallbackArray *ParticleArray_Register(void);
-extern "C" void ParticleArray_GetMetaObjectFunction(void);
-extern "C" void ParticleArray_InitFields(void);
-extern "C" igMetaObject *ParticleTimer_GetOrCreateMetaObject(void);
-extern "C" int ParticleTimer_GetVTable(void);
-extern "C" void ParticleTimer_EnsureRegistered(void);
-extern "C" CallbackArray *ParticleTimer_Register(void);
-extern "C" void ParticleTimer_GetMetaObjectFunction(void);
-extern "C" void ParticleTimer_InitFields(void);
-extern "C" void ParticleTimer_StaticInitCallback(void);
-extern "C" igMetaEnum *ParticleInfo_GetParticleTimeTypeMetaEnum(void);
-extern "C" igMetaEnum *ParticleInfo_GetParticleAlphaFunctionMetaEnum(void);
-extern "C" igMetaEnum *ParticleInfo_GetParticleAlphaTypeMetaEnum(void);
-extern "C" igMetaEnum *ParticleInfo_GetParticleEmitterTypeMetaEnum(void);
-extern "C" int ParticleInfo_GetVTable(void);
-extern "C" void ParticleInfo_EnsureRegistered(void);
-extern "C" CallbackArray *ParticleInfo_Register(void);
-extern "C" void ParticleInfo_GetMetaObjectFunction(void);
-extern "C" void ParticleInfo_InitFields(void);
-extern "C" igMetaObject *beAction2InfoList_GetElementMeta(void);
-extern "C" igMetaObject *beAsTargetModelDataList_GetElementMeta(void);
-extern "C" igMetaObject *beBaseInfoList_GetElementMeta(void);
-extern "C" igMetaObject *beBaseInfoManagerList_GetElementMeta(void);
-extern "C" igMetaObject *beBaseInfoRamTimer_GetMeta(void);
-extern "C" igMetaObject *beBaseInfoRamList_GetElementMeta(void);
 extern "C" igMetaObject *beCriAudio_GetMeta(void);
-extern "C" igMetaObject *beCriHandleList_GetElementMeta(void);
-extern "C" igMetaObject *beDataObjListList_GetElementMeta(void);
-extern "C" igMetaObject *beFontImageList_GetMeta(void);
-extern "C" igMetaObject *beFontImageList_GetElementMeta(void);
-extern "C" igMetaObject *beGeneraterItemDataList_GetElementMeta(void);
-extern "C" igMetaObject *beGeneraterDataList_GetElementMeta(void);
-extern "C" igMetaObject *beGroupKeepList_GetElementMeta(void);
-extern "C" igMetaObject *beHitLandModelTraversal_GetMeta(void);
-extern "C" igMetaObject *beLuaDataObjectist_GetElementMeta(void);
-extern "C" igMetaObject *beLuaDataList_GetElementMeta(void);
-extern "C" igMetaObject *beMatCtrlDataList_GetElementMeta(void);
-extern "C" igMetaObject *beMessengerGroupList_GetElementMeta(void);
-extern "C" igMetaObject *beMeterCtrlInfoList_GetElementMeta(void);
-extern "C" igMetaObject *beModelCtrlDataList_GetElementMeta(void);
-extern "C" igMetaObject *beModelCtrlAIMapList_GetElementMeta(void);
-extern "C" igMetaObject *beModelCtrlInfoList_GetElementMeta(void);
 extern "C" igMetaObject *beModelCtrlInfoRideOn_GetMeta(void);
 extern "C" void beModelCtrlInfoRideOn_Move(void);
 extern "C" igMetaObject *beModelCtrlInfoWork_GetMeta(void);
-extern "C" int beModelCtrlSubComBase_Update(void);
-extern "C" void beModelCtrlSCHitBox_Stop(void);
-extern "C" igMetaObject *beLoadingNode_GetMeta(void);
-extern "C" igMetaObject *beNodeAnim_GetMeta(void);
-extern "C" igMetaObject *beNumberCtrlInfoList_GetElementMeta(void);
 extern "C" void **igSmartPointer_beNumVerInsideData_Destruct(void **arg0, short arg1);
-extern "C" igMetaObject *beShadow01InfoList_GetElementMeta(void);
-extern "C" igMetaObject *beTextureCtrlInfoList_GetElementMeta(void);
-extern "C" igMetaObject *beTransformSync_GetMeta(void);
 extern "C" igMetaObject *igModelViewMatrixBoneSelectList_GetMeta(void);
 extern "C" igMetaObject *beWeaponAttachData_GetMeta(void);
 extern "C" igMetaObject *beWeaponAttachDataList_GetMeta(void);
 extern "C" igMetaObject *beWeaponAttachDataList_GetElementMeta(void);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beMessengerArgData_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 /* Deleting destructor; the deletion flag is a signed short. */
-extern "C" igSmartPointer<igObject> *igSmartPointer_beParticleCtrl2_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beMatCtrl_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 struct R { int vt; unsigned int rc; };
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSelectCtrl_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beTargetObj_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beCameraCtrl_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beChangePosTransform_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beGenerater_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beHitLandModel_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beHitLandDeliv_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beActionStarter_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beFont_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSwitchCtrl_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beNumberCtrl_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beMovie_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beDBManager_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSaveUtil_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beMessenger_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beDemoManager_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beMemory_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" int g_igInsightPlugin_vtable[4];
 extern "C" igSmartPointer<igObject> *beWeaponInfoRam_igSmartPointer_igObject_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beBaseInfoRamList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beWeaponSeqDataList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" int g_beWeapon_vtable[4];
 extern "C" igMetaObject *g_beWeaponAttachDataList_metaObject;
 extern "C" igMetaObject *beWeaponAttachDataList_GetMetaObject(void);
 extern "C" int g_beWeaponAttachDataList_vtable[4];
@@ -924,7 +433,6 @@ extern "C" igMetaObject *igModelViewMatrixBoneSelectListBec_GetMetaObject(void);
 extern "C" int g_igModelViewMatrixBoneSelectListBec_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_igFloatListList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" int g_beWaterPlain_vtable[4];
-extern "C" igMetaObject *g_beTransformSync_metaObject;
 extern "C" int g_beTransformSync_vtable[4];
 /* igObject, constructed by igObject_InitHeader. */
 struct igObjectView { int *vtable; unsigned int refCount; igObjectView(); };
@@ -1013,7 +521,7 @@ struct BecRuntimePluginView : InsightPluginView {
     MemoryField              memory;           /* +160 _memory */
     virtual void firstSlot();
 };
-/* igMatrix44f, constructed by igMatrix44f_SetIdentity. */
+/* igMatrix44f, constructed by igMatrix44f_MakeIdentity. */
 struct igMatrix44fView { float m[16]; igMatrix44fView(); };
 /* _syncTransformList (igObjectRefMetaField). */
 struct SyncTransformListField { int *p; SyncTransformListField() { p = 0; } ~SyncTransformListField(); };
@@ -1037,16 +545,11 @@ struct TransformSyncView : igTransformView, TransformSyncVtable {
     ~TransformSyncView() { vtable = g_beTransformSync_vtable; }
 };
 extern "C" igSmartPointer<igObject> *igSmartPointer_igTransformList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" int g_beTimer_vtable[4];
-extern "C" int g_beTargetObj_vtable[4];
-extern "C" int g_beSystem_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_igSwitch_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" int g_beSwitchCtrl_vtable[4];
 /* Stack object, vtable slot read through the object plus a runtime offset. */
 extern "C" igSmartPointer<igObject> *igSmartPointer_igProjectiveShadowShader_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beShadow01InfoList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beSelectCtrlInfoWork_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" int g_beSelectCtrl_vtable[4];
 /* matching construct: the retail unit inlines the release of each string handle (header at -8/-4 of the string) */
 struct SeDataLocal : beSeData {
     inline void relSound() {
@@ -1078,44 +581,10 @@ struct SeDataLocal : beSeData {
         }
     }
 };
-extern "C" igMetaObject *beSeCtl_GetMetaObject(void);
-extern "C" int g_beSeCtl_vtable[4];
-extern "C" int g_beSaveUtil_vtable[4];
-extern "C" int g_beSvConnectCheck_vtable[4];
-extern "C" int g_beSaveApi_vtable[4];
-extern "C" void *beSaveApi_Destroy(beSaveApi *self, short delete_storage);
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSaveMemoryObj_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" int g_beSvEndApi_vtable[4];
-extern "C" igMetaObject *beSvStartApi_GetMetaObject(void);
-extern "C" int g_beSvStartApi_vtable[4];
-extern "C" igMetaObject *beSvGetFreeSizeApi_GetMetaObject(void);
-extern "C" int g_beSvGetFreeSizeApi_vtable[4];
-extern "C" igMetaObject *beSvWriteMediaApi_GetMetaObject(void);
-extern "C" int g_beSvWriteMediaApi_vtable[4];
-extern "C" igMetaObject *beSvReadMediaApi_GetMetaObject(void);
-extern "C" int g_beSvReadMediaApi_vtable[4];
-extern "C" igSmartPointer<igObject> *igSmartPointer_beSaveDataDeliver_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" int g_beSvUseCheckApi_vtable[4];
-extern "C" int g_beSvFormatApi_vtable[4];
-extern "C" int g_beSvFileFindApi_vtable[4];
-extern "C" int g_beSvFileMakeApi_vtable[4];
-extern "C" igMetaObject *beSaveMemoryObj_GetMetaObject(void);
-extern "C" int g_beSaveMemoryObj_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beGroupKeepList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beParticleCtrl2InfoWork_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" int g_beParticleCtrl2_vtable[4];
-extern "C" int g_bePadManager_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_bePadDataList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beKeyboardReceiver_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" int g_beNumberCtrl_vtable[4];
-extern "C" int g_beLoadingNode_vtable[4];
-extern "C" int g_beNodeAnim_vtable[4];
-extern "C" igMetaObject *g_beNodeAnim_metaObject;
-extern "C" igMetaObject *beModelCtrlSCSound_GetMetaObject(void);
-extern "C" int g_beModelCtrlSCSound_vtable[4];
-extern "C" igMetaObject *beModelCtrlSCHitBox_GetMetaObject(void);
-extern "C" int g_beModelCtrlSCHitBox_vtable[4];
-extern "C" int g_beModelCtrlSCEffect_vtable[4];
 extern "C" int g_beModelCtrlNode2_vtable[4];
 /* _overrideAttrList (igObjectRefMetaField). */
 struct OverrideAttrListField { int *p; OverrideAttrListField() { p = 0; } ~OverrideAttrListField(); };
@@ -1248,8 +717,6 @@ extern "C" igMetaObject *g_beModelCtrlInfoRideOn_metaObject;
 extern "C" igSmartPointer<igObject> *igSmartPointer_beModelCtrlInfoWork_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beModelCtrlAIDataList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" igMetaObject *beModelCtrl_GetMetaObject(void);
-extern "C" int g_beMeterCtrl_vtable[4];
-extern "C" int g_beMessenger_vtable[4];
 /* The insight object's clock (+80, 64 bits). */
 struct Insight {
     static long long Get(igInsightCore *i) { return i->_worldTime; }
@@ -1316,9 +783,7 @@ extern "C" igSmartPointer<igObject> *igSmartPointer_beMessengerDelayList_Destruc
 
 /* Structural ABI view of the static-init callback list the registrars return; never defined here. */
 struct StaticInitCallbacks;
-extern "C" int g_beMemory_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beMatCtrlInfoWork_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" int g_beMatCtrl_vtable[4];
 extern "C" int g_beLuaState_vtable[4];
 extern "C" int g_igLuaState_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beLuaDataList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
@@ -1326,11 +791,7 @@ extern "C" igSmartPointer<igObject> *igSmartPointer_beLuaDataList_Destruct(igSma
 extern "C" int g_beLua_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_igLuaGlue_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_igLightSetList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" int g_beLightCtrl_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beLayerGroupList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" int g_beLayerCtl_vtable[4];
-extern "C" igMetaObject *beKeyboardReceiver_GetMetaObject(void);
-extern "C" int g_beKeyboardReceiver_vtable[4];
 extern "C" int g_beHitLandModel_vtable[4];
 struct HitLandOrderField { int *p; HitLandOrderField() { p = 0; } ~HitLandOrderField(); };
 struct HitTraversalField { int *p; HitTraversalField() { p = 0; } ~HitTraversalField(); };
@@ -1351,28 +812,15 @@ struct HitLandModelView : ControllerBaseView, HitLandModelVtable {
     HitLandModelView() : HitLandModelVtable(&vtable) { }
     ~HitLandModelView() { vtable = g_beHitLandModel_vtable; }
 };
-extern "C" int g_beHitLandModelTraversal_vtable[4];
-extern "C" int g_beHitLandModelOrder_vtable[4];
-extern "C" int g_beHitLandDeliv_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beGeneraterInfoWork_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beGeneraterPlayerDataList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" int g_beGenerater_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beUnicodeObjList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" igMetaObject *g_beFontImageList_metaObject;
-extern "C" igMetaObject *beFontImageList_GetMetaObject(void);
-extern "C" int g_beFontImageList_vtable[4];
-extern "C" int g_beFont_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beFontImageList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" int g_beFileListInfoManager_vtable[4];
-extern "C" int g_beDemoManager_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beDemoManagerWork_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" igSmartPointer<igObject> *igSmartPointer_beDemoManagerWorkList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 /* Stack object, vtable slot read through the object plus a runtime offset. */
-extern "C" igMetaObject *beDBManager_GetMetaObject(void);
-extern "C" int g_beDBManager_vtable[4];
 extern "C" igMetaObject *g_beCriAudio_metaObject;
 extern "C" int g_beCriAudio_vtable[4];
-extern "C" int g_beCri_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beCriHandleList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
 extern "C" int g_beCopyTransform_vtable[4];
 /* _srcTransform (igObjectRefMetaField). */
@@ -1392,7 +840,6 @@ struct CopyModelCtrl2View : igTransformView, CopyModelCtrl2Vtable {
     CopyModelCtrl2View() : CopyModelCtrl2Vtable(&vtable) { }
     ~CopyModelCtrl2View() { vtable = g_beCopyModelCtrl2_vtable; }
 };
-extern "C" int g_beCameraMode_vtable[4];
 extern "C" int g_beCameraCtrl_vtable[4];
 /* _cameraMode (igObjectRefMetaField). */
 struct CameraModeField { int *p; CameraModeField() { p = 0; } ~CameraModeField(); };
@@ -1413,17 +860,16 @@ struct CameraCtrlView : ControllerBaseView, CameraCtrlVtable {
     CameraCtrlView() : CameraCtrlVtable(&vtable) { }
     ~CameraCtrlView() { vtable = g_beCameraCtrl_vtable; }
 };
+extern "C" void *beBaseInfoRamTimer_GetMetaObject(void);
+extern "C" int beBaseInfoRamTimer_GetVTable(void);
+extern "C" void beBaseInfoRamTimer_EnsureRegistered(void);
+extern "C" CallbackArray *beBaseInfoRamTimer_Register(void);
+extern "C" void beBaseInfoRamTimer_GetMetaObjectFunction(void);
+extern "C" void beBaseInfoRamTimer_InitFields(void);
+extern "C" igMetaObject *beBaseInfoRamTimer_GetMeta(void);
 extern "C" int g_beBaseInfoRamTimer_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beAsTargetModelDataList_Destruct(igSmartPointer<igObject> *self, short delete_storage);
-extern "C" int g_beActionStarter_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beAction2DataList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
-extern "C" int g_beAction2_vtable[4];
-extern "C" int g_be_vtable[4];
-extern "C" int g_ParticleArray_vtable[4];
-extern "C" int g_ParticleTimer_vtable[4];
-extern "C" igMetaObject *ParticleInfo_GetMetaObject(void);
-extern "C" int g_ParticleInfo_vtable[4];
 // clang-format off
-extern "C" void beTransformSync_SetMatrix(beTransformSync *self, const float *matrix);
 
 #endif

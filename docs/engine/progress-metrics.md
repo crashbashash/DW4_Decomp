@@ -15,17 +15,11 @@ python3 tools/datamap.py              # the data breakdown
 
 ## Code
 
-A function counts as decompiled when a definition for it exists in `src/`. Every such file was
-written only after `tools/verify.py` proved its compiled bytes identical to retail, so the
-number is a *record* of verification rather than a re-verification; `make check` re-proves it.
+A function counts when a definition for it exists in `src/` and `make check` found its compiled bytes identical to retail
+(`data/check-categories.tsv`).
 
 * denominator: the sum of the function sizes in `config/SLUS-20836/symbols.txt` (the retail split);
-* numerator: those functions whose name is defined in `src/` (which is why a filename count
-  is wrong: a folded translation unit is one file for many functions; `tools/units.py` reads
-  the definitions).
-
-Coverage is quoted in bytes rather than functions, because the function count is flattered by
-small functions: the matched ones have a median size of ~28 bytes against ~128 for the rest.
+* numerator: the functions whose name is defined in `src/` (`tools/units.py` reads the definitions).
 
 ## Data
 
@@ -37,7 +31,7 @@ There are **no data sections to divide** here: retail is a single merged section
 unit defines and `make check` compared byte for byte with retail, relocations applied. A whole-file
 unit gives each datum it defines a retail address (its `data` and `anon` rows,
 [emitted functions](emitted-functions.md)); `tools/verify.py` compares every such section, `tools/check.py`
-writes the compared spans to `data/check-data.tsv` with the owning unit's category, and
+writes the compared spans to `data/check-data.tsv` with the owning unit's category and the section's alignment, and
 `tools/linkgen.py` places them from the object, so `make link` proves them too. A datum the source only
 declares `extern` at a retail address counts nothing, however well its type is known: data progress is
 moving a definition into the unit. Fully matched has the code headline's meaning, units classified
@@ -51,10 +45,11 @@ to a function figure.
 | kind | source | extent |
 | --- | --- | --- |
 | `code` | `config/SLUS-20836/layout.txt` | the function extents from `config/SLUS-20836/symbols.txt` |
-| `source` | `data/check-data.tsv` (fully matched units) and the `jtbl` units of fully matched owners | the compared sections |
+| `source` | `data/check-data.tsv` (fully matched units: their data, the exception metadata of the functions they place, their static-initializer table entries, the pool entries their float and double literals are read at) and the `jtbl` units of fully matched owners | the compared sections |
+| `align` | zeros between two neighbours that are `source` or fully matched functions | exactly what the retail linker's placement rule puts there |
 | `jtbl` | the other `jtbl` units of `config/SLUS-20836/layout.txt` | `config/SLUS-20836/jumptables.txt` |
-| `exc` | `config/SLUS-20836/exceptions.txt` and the static-initializer table | 12-byte index records, the recorded table sizes |
-| `literal` | the float and double pool reached through `gp` | `0x554880`–`0x554974` |
+| `exc` | `config/SLUS-20836/exceptions.txt` and the static-initializer table: what no fully matched unit reproduces | 12-byte index records, the recorded table sizes |
+| `literal` | the float and double pool reached through `gp`: the entries no fully matched unit reads | `0x554880`–`0x554974` |
 | `vtable` | `data/vtables.json` (RTTI), `data/vtables-getvtable.json` (each class's `GetVTable`) and the `vtable` rows of `data/data-layout.tsv` (the vtable section only: from a recorded vtable, a referenced `[0 or pointer, 0]` header or a 16-aligned header before two function starts, to the next) | `8 + 4 × len(vfuncs)`; the rows run over zero slots to the next vtable |
 | `str` | `data/strings.json`, and the `str` rows of `data/data-layout.tsv`: short ASCII or Shift-JIS strings a pointer table names | `length + 1`, for strings actually in the image |
 | `handle` | `data/reflection.json` | 4 bytes per class handle (they live in the `.bss` tail) |
@@ -66,8 +61,13 @@ to a function figure.
 | `ptr` | `ptr` rows: an address only a pointer word in the data holds | to the next start or the end of a sized datum |
 | `?` | the remainder | what no evidence reaches |
 
-Two numbers are published: **data bytes** (`source` / all data) and **data identified** (every kind
-but `?` / all data). The second says how much of the data is understood; it does not move with
+Two numbers are published: **data bytes** (`source` and `align` / all data) and **data identified** (every kind
+but `?` / all data). The first is always shown with its two parts apart: what the source writes or its compile
+emits, and the alignment between that. Nobody writes the alignment, but a link of owned data produces it: a gap
+counts when both neighbours are `source` or fully matched functions, its bytes are zero, nothing starts in it, and the second neighbour starts
+exactly where its own alignment puts it (`datamap.alignment_spans`): the object's for a datum; for a function 16
+under MWCC and 8 under the Sony EE GCC, which every placed function's section has, or an assembly source's own. A gap beside a datum
+nobody owns stays `pad`. The second says how much of the data is understood; it does not move with
 decompilation and is not progress.
 
 `named`, `ref` and `ptr` record where a datum starts, not where it ends. Such a datum, with its padding,
@@ -92,7 +92,7 @@ not its contents, and it is never linked (the link emits only the file image).
 
 A matched datum must also be compiled into the section kind retail's region holds (`.data` from
 `0x481c00`, `.rodata` from `0x4d1c00` as `config/SLUS-20836/regions.tsv` records it, `.vtables` from
-`0x522440`, `.sdata` from `0x554880`, `.sbss` from `0x554b00`, `.bss` from `0x554f00`;
+`0x522480`, `.exception` from `0x542ae0`, `.exceptix` from `0x546fb0`, `.sdata` from `0x554974`, `.sbss` from `0x554b00`, `.bss` from `0x554f00`;
 [data regions](data-regions.md)). A literal compiled into `.data` at a
 read-only address (the unit lacks read-only strings) or a zero global in `.bss` at a `.data` address
 compares equal and links, since the link places by address, but its source still differs from the
@@ -100,33 +100,15 @@ original. Such bytes are published apart and not counted.
 
 ### The third number: typed coverage
 
-**Typed coverage is the share of field accesses that use a recovered type**, measured by
-`tools/typed_coverage.py` and carried into `PROGRESS.md` and `docs/progress.json` beside the other
-two. It counts accesses written as a member of a recovered class (`igMetaObject *g; g->_validity`)
-against accesses written as an offset cast (`*(int *)((char *)p + 36)`), and it is the *inward*
-metric: matched bytes say how much of the binary is verified, this says how much of it is
-**typed**. m2c's C matches retail while encoding 4-byte pointers and hand-computed offsets, which
-is exactly what another compiler cannot use (see [`typed-coverage.md`](typed-coverage.md)).
-
-It was measured **neutral for matching**: it buys nothing in the matched-byte percentage. The number also has a ceiling:
-only a small share of accesses is typeable from the receiver class alone, because most
-matched C is address-named, so **typed coverage advances with naming**: the two loops are the same
-work seen from two sides.
+**Typed coverage is the share of field accesses that use a recovered type**, measured by `tools/typed_coverage.py` and carried into
+`PROGRESS.md` and `docs/progress.json` beside the other two. It counts accesses written as a member of a recovered class
+(`igMetaObject *g; g->_validity`) against accesses written as an offset cast (`*(int *)((char *)p + 36)`): matched bytes say how much of the
+binary is reproduced, this says how much of the source is typed ([typed coverage](typed-coverage.md)).
 
 ## Fully linked
 
-Two headlines matter, *decompiled* and *fully linked*, and for a
-translation-unit build they differ: Twilight Princess reports 12.07 % decompiled against
-8.12 % fully linked, and was announced as *"100 % decompiled, but not fully linked yet"*. The
-reason is granularity: such a build links either the unit's C or the unit's asm stub, so the
-stub can only be dropped once the **whole translation unit** is decompiled, and a matched
-function inside a half-finished unit does not move the linked figure.
-
-**Here the two numbers coincide for code, by construction.** `tools/layout.py` tiles the
-section **per function**, and `tools/linkgen.py` decides per unit, so a matched function's C
-replaces those retail bytes immediately and the rest of its original translation unit stays
-in `asm/`. `make link` proves the result (the whole section compares byte-identical), and it
-prints the accounting from the link itself:
+How much of the image `make link` places from compiled source, code and data together. All code links from the source; what keeps the figure
+below the whole is data no source file defines. The link prints its own accounting:
 
 ```
 linkgen: linked from C        N units     B bytes    P % of the section
@@ -134,16 +116,13 @@ linkgen: asm bodies           N units     B bytes    P %  (not counted)
 linkgen: linked from asm      N units     B bytes    P %
 linkgen: compiler tables                  B bytes    P %
 linkgen: data from C          N sections  B bytes placed at their retail addresses from U units (…)
+linkgen: data from retail     N objects   B bytes that no unit defines; B bytes of alignment …
 ```
 
-The headline is the same accounting against the **whole image**
-(code + data): the matched code plus the data the link places from C, the units' verified data
-sections and the jump tables the compiler regenerates. That is the number `PROGRESS.md` shows as the
-`fully linked` bar, with the code-only reading (equal to matched) explained next to it.
-
-Because nothing decompiled is ever *waiting* to be
-linked, "matched" and "fully linked" cannot drift apart later. The risk a TU-based project
-carries (a large backlog of matched-but-unlinked code) is structurally absent here.
+`PROGRESS.md` shows it as the `fully linked` bar: the code plus the data the link places from C (the units' verified data
+sections, their exception metadata and float literals, and the jump tables the compiler regenerates), and, shown apart, the alignment
+between them, which the link's own fill makes. `data from retail` is what the link still copies, the counter `link.retail_data.bytes`: the
+VU1 microcode is in it, since nothing under `src/` gives it, and at 0 the link takes no retail data at all.
 
 ## Publishing
 

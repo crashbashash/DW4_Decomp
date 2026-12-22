@@ -245,12 +245,6 @@
 # 32-byte wrappers are the list's allocator/deallocator, both calling the context
 # memory pool at 0x586dc8+0x30 through its +0xd8 (allocate) and +0x108 (release)
 # slots.
-0x002fa4d0	igMemoryPoolInfoList_Init	engine
-0x002fa540	igMemoryPoolInfoList_Release	engine
-0x002fa5c0	igMemoryPoolInfoList_IndexOf	engine
-0x002fa610	igMemoryPoolInfoList_Append	engine
-0x002fa6c0	igMemoryPoolInfoList_Allocate	engine
-0x002fa6e0	igMemoryPoolInfoList_Delete	engine
 #
 # igMetaEnum (handle 0x585d60, vtable 0x532b50): the named value/flag table the
 # engine's enum fields and "pool option" tables are built from.  reflection.json

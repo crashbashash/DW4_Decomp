@@ -1,79 +1,72 @@
-igMetaObject *g_igQueue_metaObject;
-igMetaField *g_igQueue_serviceThreadsMetaField;
+namespace Gap {
+namespace Core {
 
-void * igQueue_Create(int pool) {
-    igQueue_EnsureRegistered();
-    return (void *)(igMetaObject_CreateInstance(g_igQueue_metaObject, (igMemoryPoolView *)pool));
-}
+igMetaObject *igQueue::_Meta;
+igMetaField *igQueue::k_serviceThreads;
 
-igMetaObject *igQueue_GetOrCreateMetaObject(void) {
-    if (g_igQueue_metaObject == 0) {
-        g_igQueue_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igQueue_metaObject;
-}
-
-igMetaObject *igQueue_GetMetaObject(void)
+igQueue *igQueue::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igQueue_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igQueue_EnsureRegistered();
-    return g_igQueue_metaObject;
+    arkRegister();
+    return (igQueue *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-void igQueue_EnsureRegistered(void)
+igMetaObject *igQueue::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(igQueue_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igQueue_callbackList[] = { igThreadList_EnsureRegistered, 0 };
+igMetaObject *igQueue::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *igQueue_Register(void) {
+void igQueue::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igQueue::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igThreadList::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1,
-        &g_igQueue_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igQueue_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igQueue",
-        0xC,
+        sizeof(igQueue),
         0,
-        igQueue_InitFields,
+        &arkRegisterInitialize,
         0,
-        g_igQueue_callbackList
+        regFunctions
     );
 }
 
-void igQueue_GetMetaObjectFunction(void) {
-    igQueue_GetMetaObject();
+void igQueue::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_serviceThreads" };
+    static igMetaField **enumStorage[] = { &k_serviceThreads };
+    static int offsets[] = { 8 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Core::igThreadList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Core::igStandardQueue::getClassMetaSafe;
 }
-
-static FieldFactory g_igQueue_ctorTable[] = {
-    (FieldFactory)igObjectRefMetaField_Create,
-};
-static const char *g_igQueue_fieldTable[] = {
-    "_serviceThreads",
-};
-static igMetaField **g_igQueue_fieldDescriptors[] = {
-    &g_igQueue_serviceThreadsMetaField,
-};
-static int g_igQueue_fieldOffsets[] = {
-    8,
-};
-
-void igQueue_InitFields(void) {
-    int base;
-    igObjectRefMetaField *threads;
-    igMetaObject *meta;
-
-    meta = g_igQueue_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_igQueue_ctorTable, 1);
-    threads = (igObjectRefMetaField *)igMetaObject_GetFieldAt(meta, base);
-    threads->_metaObject = (int)igThreadList_GetOrCreateMetaObject();
-    threads->_construct = 1;
-    igMetaObject_NameFields(meta, g_igQueue_fieldTable, g_igQueue_fieldDescriptors, g_igQueue_fieldOffsets, base);
-    g_igQueue_metaObject->_abstractProxy = (int)igStandardQueue_GetMetaObjectFunction;
+}
 }
 

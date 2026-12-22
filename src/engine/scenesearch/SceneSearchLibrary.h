@@ -9,7 +9,7 @@
 #include "dw4/core/igMetaObject.h"
 
 typedef void (*igMetaObjectCallback)();
-typedef igMetaField *(*FieldFactory)(struct igMemoryPoolView *pool);
+typedef igMetaField *(*FieldFactory)(igMemoryPoolView *pool);
 
 extern "C" void SceneSearchLibrary_MarkRegistered(void);
 

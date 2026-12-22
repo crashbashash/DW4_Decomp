@@ -45,8 +45,8 @@ CallbackArray *beNDMWShopCtrlA2_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWShopCtrlA2_metaObject,
-        beNDMWWindowCtrl_Register,
-        beNDMWWindowCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWWindowCtrl::getClassMeta,
         beNDMWShopCtrlA2_GetMetaObjectFunction,
         "beNDMWShopCtrlA2",
         0x54, /* instance size */

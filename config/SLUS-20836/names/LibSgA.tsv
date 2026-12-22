@@ -110,7 +110,7 @@
 0x001ceab0	igIntersectTraversal_Intersect	engine	high	alchemy-kit_202309 igSg/igIntersectTraversal.h intersect: tests a node, fills an igHit and calls _hitProc
 0x001cef70	igIntersectTraversal_IntersectRay	engine	high	alchemy-kit_202309 igSg/igIntersectTraversal.h intersectRay: ray against the polygons of a geometry attribute
 0x001d0130	igJoint_TraverseJoint	engine	high	alchemy-kit_202309 igSg/igJoint.h traverseJoint; the same work on the same members
-0x001d0520	igLod_Select	engine	medium	the child for a squared distance, kept in _lastRange; called by igCommonTraversal_TraverseLod
+0x001d0520	igLod_Select	engine	high	kit alchemy-kit_202309 igSg/igLod.h declares igNode *select(igFloat rangeValue): the child for a squared distance (setRange stores squares), kept in _lastRange; called by igCommonTraversal_TraverseLod
 0x001d23a0	igMultiTextureShader_OptimizePasses	engine	medium	alchemy-kit_202309 igSg/igMultiTextureShader.h optimizePasses: makes the platform passes when _isOptimized is off
 0x001d3c00	igPlanarShadowShader_AppendGeometry	engine	high	the member igPlanarShadowShader::appendGeometry its body is in this library
 0x001d3e20	igPlanarShadowShader_Shade	engine	high	the member igPlanarShadowShader::shade its body is in this library

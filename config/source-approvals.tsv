@@ -317,8 +317,8 @@ asm	p2SoftwareBlendFourWeights	1	#alchemy-vu0-macro
 asm	p2SoftwareBlendThreeWeights	1	#alchemy-vu0-macro
 asm	p2SoftwareBlendTwoWeights	1	#alchemy-vu0-macro
 asm	p2SoftwareBlendOneWeight	1	#alchemy-vu0-macro
-asm	igMatrix44f_MultiplyAligned	1	#alchemy-vu0-macro
-volatile	igMatrix44f_MultiplyAligned	1	#alchemy-vu0-macro
+asm	igMatrix44f_MultiplyAlignedPs2	1	#alchemy-vu0-macro
+volatile	igMatrix44f_MultiplyAlignedPs2	1	#alchemy-vu0-macro
 asm	igFrustCullTraversal_ClassifyBoxAgainstMatrix	3	#alchemy-vu0-macro
 volatile	igFrustCullTraversal_ClassifyBoxAgainstMatrix	3	#alchemy-vu0-macro
 asm	igVectorMorphing_MorphVu0	3	#alchemy-vu0-macro
@@ -345,7 +345,7 @@ asm	p2UpdateLights	8	#alchemy-vu0-macro
 volatile	p2UpdateLights	8	#alchemy-vu0-macro
 asm	igPsx2VisualContext_SoftwareBlendVertex	3	#alchemy-vu0-macro
 volatile	igPsx2VisualContext_SoftwareBlendVertex	3	#alchemy-vu0-macro
-asm	igMatrix44f_Copy	1	#quadword-copy-registers
+asm	igMatrix44f_CopyMatrix	1	#quadword-copy-registers
 asm	p2SetMatrix	1	#quadword-copy-registers
 asm	igTraversal_Apply	2	#scratchpad-traversal-stack
 asm-function	p2DebugBreak	1	#p2-debug-breakpoint
@@ -422,9 +422,7 @@ volatile	sftim_GetVtimeTmr	2	#sfd-time-counts
 volatile	sftim_GetTimeExtClock	4	#sfd-time-counts
 volatile	sftim_IsTakeOffExecTime	1	#sfd-time-counts
 local-decl	adxt_vsync_cnt	3	#local-decl-vsync-counts
-local-decl	mwsfsvr_vsync_cnt2	2	#local-decl-vsync-counts
-local-decl	sfadxt_stat	2	#local-decl-sfd-header-codegen
-local-decl	MEM_Copy	1	#local-decl-sfd-header-codegen
+local-decl	mwsfsvr_vsync_cnt2	1	#local-decl-vsync-counts
 local-decl	SFXA_Destroy	1	#local-decl-sfx-unprototyped
 local-decl	SFXZ_Destroy	1	#local-decl-sfx-unprototyped
 local-decl	_ctype_	2	#local-decl-libc-types

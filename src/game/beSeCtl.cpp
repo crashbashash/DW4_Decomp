@@ -18,21 +18,15 @@
 #include "dw4/support/emptyString.h"
 
 extern "C" int beResetNode_TraverseCallback(void *node, void *traversal);
-extern "C" igMetaObject *beSeCtl_GetInfoMeta(void);
-extern "C" void beSeCtl_UpdateRam(void);
-extern "C" igMetaObject *beSeCtl_GetMeta(void);
 struct AttrStackOps {
     static inline igAttrStack *stackFor(igAttrStackManager *mgr, int index) {
         return ((igAttrStack **)((igAttrStackList *)mgr->_attrStacks)->_data)[((int *)mgr->_attrStackIndexTable)[index]];
     }
 };
 extern "C" int beResetNode_Traverse(beResetNode *node, igCommonTraversal *trav);
-extern "C" void beSeCtl_Prepare(beSeCtl *self);
 extern "C" char ACTION_BROADCAST_3[];
-extern "C" void beSeCtl_OnAddRam(beSeCtl * p0, int p1, char * p2, int p3, int p4);
 extern "C" char MODELCTRL_13[];
 extern "C" char SETSOUND[];
-extern "C" int beSeCtl_OnMessage(beSeCtl *self, beBaseInfoRam *ram, beMessengerWork *work);
 
 int beResetNode_TraverseCallback(void *node, void *traversal) {
     return beResetNode_Traverse((beResetNode *)traversal, (igCommonTraversal *)node);
@@ -46,10 +40,10 @@ int beResetNode_Traverse(beResetNode *node, igCommonTraversal *trav) {
     Gap::Attrs::igTimeAttr *timeAttr;
     igAttrStackManager *mgr = (igAttrStackManager *)trav->_attrStack;
     igObjectList *mvStack = (igObjectList *)AttrStackOps::stackFor(mgr, Gap::Attrs::igModelViewMatrixAttr::getClassMeta()->_id);
-    igMatrix44f_SetIdentity(m);
+    igMatrix44f_MakeIdentity(m);
     matAttr = 0;
     if (node->_isResetRotAndScale) {
-        igMatrix44f_Copy(m, trav->_viewMat);
+        igMatrix44f_CopyMatrix(m, trav->_viewMat);
         int lastIdx = mvStack->_count - 1;
         igMatrix44f_GetTranslation((float *)((int *)mvStack->_data)[lastIdx] + 3, t);
         igMatrix44f_SetTranslation(m, t);
@@ -91,53 +85,58 @@ void beResetNode_RegisterTraversal(void) {
     Gap::Sg::igTraversal::_setFunction(Gap::Sg::igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)beResetNode_TraverseCallback);
 }
 
-void beSeCtl_Prepare(beSeCtl *self) {
-    if (self->_sndMng == 0) {
-        self->_sndMng = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beSound::getClassMeta());
+namespace Gap {
+namespace Bec {
+
+void beSeCtl::prepare() {
+    if (_sndMng == 0) {
+        _sndMng = (beSound *)_insight->getManagerByType(Gap::Bec::beSound::getClassMeta());
     }
 }
 
-void beSeCtl_OnAddRam(beSeCtl * p0, int p1, char * p2, int p3, int p4)
+void beSeCtl::onAddRam(beBaseInfoRam *ram)
 {
-    beMessenger_RegisterReceiver((beMessenger *)p0->_messenger, (beBaseInfoRam *)p1, ACTION_BROADCAST_3, 0, -1);
+    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, ACTION_BROADCAST_3, 0, -1);
 }
 
-igMetaObject *beSeCtl_GetInfoMeta(void)
+igMetaObject *beSeCtl::getInfoMeta()
 {
-    return Gap::Bec::beSeInfo::getClassMeta();
+    return beSeInfo::getClassMeta();
 }
 
-void beSeCtl_UpdateRam(void)
+void beSeCtl::updateRam(beBaseInfoRam *ram)
 {
 }
 
-int beSeCtl_OnMessage(beSeCtl *self, beBaseInfoRam *ram, beMessengerWork *work) {
+int beSeCtl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
+    ::beBaseInfoRam *ram = (::beBaseInfoRam *)ramArg;
+    ::beMessengerWork *work = (::beMessengerWork *)workArg;
     int modelIndex;
     int modelName;
-    beSeDataList *actions;
+    ::beSeDataList *actions;
     int j;
     long long delay;
-    beBaseInfoDataList *models;
-    beSeInfo *info;
-    beSeInfoData *model;
+    ::beBaseInfoDataList *models;
+    ::beSeInfo *info;
+    ::beSeInfoData *model;
     int i;
     int off;
     int actionName;
     int ramNo;
-    beSeData *action;
+    ::beSeData *action;
     const char *p;
 
     modelIndex = -1;
     actionName = work->_message;
     modelName = work->_infoName;
     ramNo = work->_ramNo;
-    info = (beSeInfo *)ram->_parentInfo;
-    models = (beBaseInfoDataList *)info->_dataList;
+    info = (::beSeInfo *)ram->_parentInfo;
+    models = (::beBaseInfoDataList *)info->_dataList;
     i = 0;
     if (0 < models->_count) {
         off = 0;
         do {
-            model = (beSeInfoData *)*(int *)((char *)models->_data + off);
+            model = (::beSeInfoData *)*(int *)((char *)models->_data + off);
             p = (const char *)model->_name;
             if (strcmp(p != 0 ? p : emptyString, (const char *)modelName) == 0) {
                 modelIndex = i;
@@ -149,20 +148,20 @@ int beSeCtl_OnMessage(beSeCtl *self, beBaseInfoRam *ram, beMessengerWork *work) 
     if (modelIndex == -1) {
         return 1;
     }
-    model = ((beSeInfoData **)models->_data)[modelIndex];
-    actions = (beSeDataList *)model->_actionList;
+    model = ((::beSeInfoData **)models->_data)[modelIndex];
+    actions = (::beSeDataList *)model->_actionList;
     j = 0;
     if (0 < actions->_count) {
         off = 0;
         do {
-            action = *(beSeData **)((char *)actions->_data + off);
+            action = *(::beSeData **)((char *)actions->_data + off);
             p = (const char *)action->_name;
             if (strcmp(p != 0 ? p : emptyString, (const char *)actionName) == 0) {
                 delay = action->_delay;
-                beMessenger_SelectReceivers((beMessenger *)self->_messenger, (const char *)MODELCTRL_13, (const char *)modelName, ramNo);
-                beMessenger_AppendString((beMessenger *)self->_messenger, (const char *)action->_sound);
-                beMessenger_AppendFloat((beMessenger *)self->_messenger, (float)delay);
-                beMessenger_DispatchSelected((beMessenger *)self->_messenger, (const char *)SETSOUND);
+                beMessenger_SelectReceivers((::beMessenger *)_messenger, (const char *)MODELCTRL_13, (const char *)modelName, ramNo);
+                beMessenger_AppendString((::beMessenger *)_messenger, (const char *)action->_sound);
+                beMessenger_AppendFloat((::beMessenger *)_messenger, (float)delay);
+                beMessenger_DispatchSelected((::beMessenger *)_messenger, (const char *)SETSOUND);
             }
             j += 1;
             off += 4;
@@ -170,8 +169,5 @@ int beSeCtl_OnMessage(beSeCtl *self, beBaseInfoRam *ram, beMessengerWork *work) 
     }
     return 1;
 }
-
-igMetaObject *beSeCtl_GetMeta(void)
-{
-    return g_beSeCtl_metaObject;
+}
 }

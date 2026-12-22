@@ -251,8 +251,14 @@ void igSymbolTable_RebuildHashIndex(igSymbolTableView *self, int n) {
     }
 }
 
-igResult igThread_SetPriority(igPsx2Thread *self, int priority) {
-    self->_priority = priority;
+namespace Gap {
+namespace Core {
+
+igResult igThread::setPriority(int priority)
+{
+    _priority = priority;
     return g_resultSuccess;
+}
+}
 }
 

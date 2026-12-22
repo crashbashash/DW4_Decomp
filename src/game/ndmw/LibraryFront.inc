@@ -1,12 +1,12 @@
 void NdmwLibrary_RegisterClasses(void) {
-    libNdmwRuntimePlugin_EnsureRegistered();
-    beNDMWWindow_EnsureRegistered();
-    beNDMWWindowList_EnsureRegistered();
+    Gap::Bec::libNdmwRuntimePlugin::arkRegister();
+    Gap::Bec::beNDMWWindow::arkRegister();
+    Gap::Bec::beNDMWWindowList::arkRegister();
     Gap::Bec::beNDMWTitle2CtrlData::arkRegister();
     Gap::Bec::beNDMWTitle2Option::arkRegister();
     Gap::Bec::beNDMWTitle2Info::arkRegister();
-    beNDMWTitle2_EnsureRegistered();
-    beNDMWWindowTitle_EnsureRegistered();
+    Gap::Bec::beNDMWTitle2::arkRegister();
+    Gap::Bec::beNDMWWindowTitle::arkRegister();
     beNDMWStatusTitle00_EnsureRegistered();
     beNDMWStatusTitle01_EnsureRegistered();
     beNDMWStatusTitle02_EnsureRegistered();
@@ -15,7 +15,7 @@ void NdmwLibrary_RegisterClasses(void) {
     beNDMWShopTitle00_EnsureRegistered();
     beNDMWShopTitle01_EnsureRegistered();
     beNDMWShopTitle03_EnsureRegistered();
-    beNDMWWindowSelect_EnsureRegistered();
+    Gap::Bec::beNDMWWindowSelect::arkRegister();
     beNDMWStatusSelect00_EnsureRegistered();
     beNDMWStatusSelect01_EnsureRegistered();
     beNDMWStatusSelectE0_EnsureRegistered();
@@ -32,8 +32,8 @@ void NdmwLibrary_RegisterClasses(void) {
     Gap::Bec::beNDMWStatusInfoWork::arkRegister();
     Gap::Bec::beNDMWStatusInfoRam::arkRegister();
     Gap::Bec::beNDMWStatusInfo::arkRegister();
-    beNDMWWindowCtrl_EnsureRegistered();
-    beNDMWListCtrl_EnsureRegistered();
+    Gap::Bec::beNDMWWindowCtrl::arkRegister();
+    Gap::Bec::beNDMWListCtrl::arkRegister();
     beNDMWStatusCtrl00_EnsureRegistered();
     beNDMWStatusCtrlD0_EnsureRegistered();
     beNDMWStatusCtrlEquip_EnsureRegistered();
@@ -66,10 +66,10 @@ void NdmwLibrary_RegisterClasses(void) {
     beNDMWShopCtrlXdataChip_EnsureRegistered();
     beNDMWShopDevice_EnsureRegistered();
     beNDMWShopJunk_EnsureRegistered();
-    beNDMWStatus_EnsureRegistered();
+    Gap::Bec::beNDMWStatus::arkRegister();
     Gap::Bec::beNDMWStageCtlInfoRam::arkRegister();
     Gap::Bec::beNDMWStageCtlInfo::arkRegister();
-    beNDMWStageCtl_EnsureRegistered();
+    Gap::Bec::beNDMWStageCtl::arkRegister();
     Gap::Bec::beNDMWSaveIntfCtrlData::arkRegister();
     Gap::Bec::beSaveIntfComMdlData::arkRegister();
     Gap::Bec::beSaveIntfComMdlDataList::arkRegister();
@@ -78,7 +78,7 @@ void NdmwLibrary_RegisterClasses(void) {
     beNDMWSaveIntf_EnsureRegistered();
     Gap::Bec::beNDMWSaveCtrlCtrlData::arkRegister();
     Gap::Bec::beNDMWSaveCtrlInfo::arkRegister();
-    beNDMWSaveCtrl_EnsureRegistered();
+    Gap::Bec::beNDMWSaveCtrl::arkRegister();
     beNDMWPanelObject_EnsureRegistered();
     beNDMWPanelObjectWaza_EnsureRegistered();
     beNDMWPanelObjectItem_EnsureRegistered();
@@ -86,7 +86,7 @@ void NdmwLibrary_RegisterClasses(void) {
     Gap::Bec::beNDMWPanelWazaInfoWork::arkRegister();
     Gap::Bec::beNDMWPanelWazaInfoRam::arkRegister();
     Gap::Bec::beNDMWPanelWazaInfo::arkRegister();
-    beNDMWPanelWaza_EnsureRegistered();
+    Gap::Bec::beNDMWPanelWaza::arkRegister();
     beNDMWMdlPlayer2InfoWork_EnsureRegistered();
     beNDMWMdlPlayer2_EnsureRegistered();
     beNDMWMdlPlayerInfoWork_EnsureRegistered();
@@ -105,7 +105,7 @@ void NdmwLibrary_RegisterClasses(void) {
     beNDMWMdlEBullet_EnsureRegistered();
     Gap::Bec::beNDMWLogoCtrlData::arkRegister();
     Gap::Bec::beNDMWLogoInfo::arkRegister();
-    beNDMWLogo_EnsureRegistered();
+    Gap::Bec::beNDMWLogo::arkRegister();
     Gap::Bec::beNDMWLoadIntf2CtrlData::arkRegister();
     Gap::Bec::beNDMWLoadIntf2MakeChr::arkRegister();
     Gap::Bec::beNDMWLoadIntf2DegiState::arkRegister();
@@ -128,29 +128,29 @@ void NdmwLibrary_RegisterClasses(void) {
     Gap::Bec::beNDMWDegiDataList::arkRegister();
     Gap::Bec::beNDMWLoadSlotPlayer::arkRegister();
     Gap::Bec::beNDMWLoadSlotPlayerList::arkRegister();
-    beNDMWMcSlot_EnsureRegistered();
-    beNDMWMcSlotPS2_EnsureRegistered();
-    beNDMWMcSlotGC_EnsureRegistered();
-    beNDMWMcSlotXbox_EnsureRegistered();
-    beNDMWMcSlotList_EnsureRegistered();
+    Gap::Bec::beNDMWMcSlot::arkRegister();
+    Gap::Bec::beNDMWMcSlotPS2::arkRegister();
+    Gap::Bec::beNDMWMcSlotGC::arkRegister();
+    Gap::Bec::beNDMWMcSlotXbox::arkRegister();
+    Gap::Bec::beNDMWMcSlotList::arkRegister();
     Gap::Bec::beNDMWLoadSavePlWork::arkRegister();
     Gap::Bec::beNDMWLoadSavePlWorkList::arkRegister();
     Gap::Bec::beNDMWMcUtilCtrl::arkRegister();
     Gap::Bec::beNDMWLoadCtrl2CommonIntf::arkRegister();
     Gap::Bec::beNDMWLoadCtrl2Info::arkRegister();
     beNDMWLoadCtrl2_EnsureRegistered();
-    beNDMWItemBase_EnsureRegistered();
-    beNDMWItemBaseList_EnsureRegistered();
-    beNDMWItemRevisionBase_EnsureRegistered();
-    beNDMWItemRevisionPocketBase_EnsureRegistered();
-    beNDMWItemWeapon_EnsureRegistered();
-    beNDMWItemBlueArmor_EnsureRegistered();
-    beNDMWItemYellowArmor_EnsureRegistered();
-    beNDMWItemAbilityChip_EnsureRegistered();
-    beNDMWItemDisk_EnsureRegistered();
-    beNDMWItemInstant_EnsureRegistered();
-    beNDMWItemImportant_EnsureRegistered();
-    beNDMWItemWaza_EnsureRegistered();
+    Gap::Bec::beNDMWItemBase::arkRegister();
+    Gap::Bec::beNDMWItemBaseList::arkRegister();
+    Gap::Bec::beNDMWItemRevisionBase::arkRegister();
+    Gap::Bec::beNDMWItemRevisionPocketBase::arkRegister();
+    Gap::Bec::beNDMWItemWeapon::arkRegister();
+    Gap::Bec::beNDMWItemBlueArmor::arkRegister();
+    Gap::Bec::beNDMWItemYellowArmor::arkRegister();
+    Gap::Bec::beNDMWItemAbilityChip::arkRegister();
+    Gap::Bec::beNDMWItemDisk::arkRegister();
+    Gap::Bec::beNDMWItemInstant::arkRegister();
+    Gap::Bec::beNDMWItemImportant::arkRegister();
+    Gap::Bec::beNDMWItemWaza::arkRegister();
     Gap::Bec::beNDMWShinkaObject::arkRegister();
     Gap::Bec::beNDMWShinkaObjectList::arkRegister();
     Gap::Bec::beNDMWShinkaCtrl::arkRegister();
@@ -160,8 +160,8 @@ void NdmwLibrary_RegisterClasses(void) {
     Gap::Bec::beNDMWAfsSetupData::arkRegister();
     Gap::Bec::beNDMWAfsSetupDataList::arkRegister();
     Gap::Bec::beNDMWAfsSetupInfo::arkRegister();
-    beNDMWAfsSetup_EnsureRegistered();
-    beNDMWAfsStageLoad_EnsureRegistered();
+    Gap::Bec::beNDMWAfsSetup::arkRegister();
+    Gap::Bec::beNDMWAfsStageLoad::arkRegister();
 }
 
 void NdmwLibrary_MarkRegistered(void) {

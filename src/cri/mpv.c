@@ -5,17 +5,15 @@
 #include "dw4/cri/uty.h"
 #include "dw4/support/softfloat.h"
 
-extern char cri_mpv_version[];
-extern char *volatile mpv_version_ptr;
-extern MpvBuildInf mpv_build_inf;
-extern unsigned char mpv_endian_mark[4]; /* 4, 3, 2, 1 */
-extern int mpv_default_cond[MPV_COND_MAX];
-extern MpvLib mpv_lib;
-extern MpvHn *mpv_cur_hn;               /* the handle last given to MPVLIB_CheckHn */
-extern char mpv_lower_work[];            /* 0x3840 bytes for the lower layer */
-extern unsigned char mpv_clamp_table[1024];
-extern unsigned char *mpv_clamp;        /* mpv_clamp_table + 384 */
+#define MPV_VERSION "\nCRI MPV/PS2EE Ver.1.933 Build:Oct  6 2004 11:36:22\n\0Append: GCC2096 SCE2810\n"
 
+static char *volatile mpv_version_ptr;
+static MpvLib mpv_lib;
+static MpvHn *mpv_cur_hn;               /* the handle last given to MPVLIB_CheckHn */
+static char mpv_lower_work[0x3840];     /* for the lower layer */
+static int mpv_reserved = 0;            /* no function reads it */
+static unsigned char *mpv_clamp = 0;    /* mpv_clamp_table + 384 */
+static unsigned char mpv_clamp_table[1024] __attribute__((aligned(16))) = {0};
 
 int mpv_IsLowerReady(void);
 void mpv_BuildClampTable(void);
@@ -28,7 +26,6 @@ M2vObj *mpvcmc_OneMakeMbTa(MpvHn *hn);
 void mpv_BindHnBuffers(MpvHn *hn);
 void mpv_ResetPicInf(M2vPicAtr *inf);
 void mpvcmc_BiMakeMbTa(MpvHn *hn);
-void MPV_MbCbFn(void);
 void mpvlib_SetCondAll(int no, int value);
 void mpv_SetLowerCond(MpvHn *hn, int no, int value);
 void mpv_GetLowerInf(MpvHn *hn);
@@ -44,8 +41,14 @@ void mpvlib_InitWork(int nhn, char *work);
 int mpvlib_ChkFatal(void);
 
 char *MPV_GetVersionStr(void) {
-    return cri_mpv_version;
+    return MPV_VERSION;
 }
+
+static const int mpv_default_cond[MPV_COND_MAX] = {
+    0, 1, 1, 0, 0, 0, 2, 0x7fffffff, (int)MPV_MbCbFn
+};
+static const MpvBuildInf mpv_build_inf = {0x5a5a5a5a, sizeof(MpvLib), MPV_HN_SIZE, MPV_POOL_SIZE};
+static const unsigned char mpv_endian_mark[4] = {4, 3, 2, 1};
 
 /* whether MPV can play a stream: the sequence header (MPV_CheckDelim kind 64) is found and, unless the M2V
  * lower layer is installed, the start code after it is not an extension (kind 16), so the stream is MPEG-1 */
@@ -77,7 +80,7 @@ int MPV_Init(int count, void *work) {
     int result;
     MpvPool *pool;
 
-    mpv_version_ptr = cri_mpv_version;
+    mpv_version_ptr = MPV_VERSION;
     result = mpvlib_ChkFatal();
     if (result != 0) {
         if (result != 0xFF03FF05) {
@@ -176,7 +179,6 @@ void mpv_BindHnBuffers(MpvHn *hn) {
 void mpv_InitHw(MpvPool *pool) {
 }
 
-/* matching construct: 72-variant sweep — store order and declarations */
 void mpvlib_InitWork(int nhn, char *work) {
     char *base;
     char *tables;
@@ -187,7 +189,7 @@ void mpvlib_InitWork(int nhn, char *work) {
     tables = base + (nhn << 10);
     pool = tables + 0x420;
     mpvlib_AllocLc(pool, MPV_POOL_SIZE);
-    UTY_MemcpyDword(&mpv_lib, mpv_default_cond, MPV_COND_MAX);
+    UTY_MemcpyDword(&mpv_lib, (int *)mpv_default_cond, MPV_COND_MAX);
     mpv_lib.tables = tables;
     mpv_lib.pool = (MpvPool *)pool;
     mpv_lib.nhn = nhn;
@@ -382,7 +384,7 @@ int mpv_IsLowerReady(void) {
 
 void mpv_InitLower(void) {
     mpv_InstallHooks();
-    mpvhook_Init(8, mpv_lower_work, 0x3840);
+    mpvhook_Init(8, mpv_lower_work, sizeof(mpv_lower_work));
 }
 
 void mpv_FinishLower(void) {
@@ -428,7 +430,6 @@ int mpv_StartLower(MpvHn *hn, SfdSj *sj) {
     return -1;
 }
 
-/* matching construct: 120-order sweep of the five field stores */
 void mpv_GetLowerInf(MpvHn *hn) {
     M2vPicAtr inf;
     int bitRate;

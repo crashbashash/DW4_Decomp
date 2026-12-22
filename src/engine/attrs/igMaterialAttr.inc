@@ -1,78 +1,58 @@
 namespace Gap {
 namespace Attrs {
 
-igMetaObject *igMaterialAttr::_Meta;
-igMetaField *igMaterialAttr::k_shininess;
-igMetaField *igMaterialAttr::k_diffuse;
-igMetaField *igMaterialAttr::k_ambient;
-igMetaField *igMaterialAttr::k_emission;
-igMetaField *igMaterialAttr::k_specular;
-igMetaField *igMaterialAttr::k_flags;
-
-igMetaObject *igMaterialAttr::getClassTypeSafe()
+/* Setter for the material's reflected _shininess field. */
+void igMaterialAttr::setShininess(float sh)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    _shininess = sh;
 }
 
-void *igMaterialAttr::retrieveVTablePointer()
+void igMaterialAttr::setDiffuse(const igVec4f &d)
 {
-    igMaterialAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    _diffuse = d;
+    _diffuse.makeMax(g_vec4Zero);
+    _diffuse.makeMin(g_vec4One);
 }
 
-void igMaterialAttr::arkRegister()
+void igMaterialAttr::setSpecular(const igVec4f &s)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    _specular = s;
+    _specular.makeMax(g_vec4Zero);
+    _specular.makeMin(g_vec4One);
 }
 
-CallbackArray *igMaterialAttr::arkRegisterInternal()
+void igMaterialAttr::setAmbient(const igVec4f &a)
 {
-    AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igMaterialAttr",
-        sizeof(igMaterialAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        0
-    );
+    _ambient = a;
+    _ambient.makeMax(g_vec4Zero);
+    _ambient.makeMin(g_vec4One);
 }
 
-void igMaterialAttr::arkRegisterInitialize()
+void igMaterialAttr::setEmissive(const igVec4f &e)
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, igUnsignedIntMetaField_Create };
-    static const char *names[] = { "_shininess", "_diffuse", "_ambient", "_emission", "_specular", "_flags" };
-    static igMetaField **enumStorage[] = { &k_shininess, &k_diffuse, &k_ambient, &k_emission, &k_specular, &k_flags };
-    static int offsets[] = { 12, 16, 32, 48, 64, 80 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 6);
-    {
-        igVec4fMetaField *metaField = (igVec4fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->setDefault(igVec4f(0.0f, 0.0f, 0.0f, 1.0f));
-    }
-    {
-        igVec4fMetaField *metaField = (igVec4fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->setDefault(igVec4f(0.0f, 0.0f, 0.0f, 1.0f));
-    }
-    {
-        igVec4fMetaField *metaField = (igVec4fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->setDefault(igVec4f(0.0f, 0.0f, 0.0f, 1.0f));
-    }
-    {
-        igVec4fMetaField *metaField = (igVec4fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->setDefault(igVec4f(0.0f, 0.0f, 0.0f, 1.0f));
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    _emission = e;
+    _emission.makeMax(g_vec4Zero);
+    _emission.makeMin(g_vec4One);
 }
 
+void igMaterialAttr::apply(igVisualContext *rc)
+{
+    ((igPsx2VisualContext *)rc)->igPsx2VisualContext::setMaterial(_ambient, _diffuse, _specular, _emission, _shininess);
+}
+
+void igMaterialAttr::synchronizeDefault(igVisualContext *vc)
+{
+    igVec4f color;
+
+    vc->getMaterialAmbient(color);
+    setAmbient(color);
+    vc->getMaterialDiffuse(color);
+    setDiffuse(color);
+    vc->getMaterialSpecular(color);
+    setSpecular(color);
+    vc->getMaterialEmissive(color);
+    setEmissive(color);
+    setShininess(vc->getMaterialShininess());
+}
+}
+}

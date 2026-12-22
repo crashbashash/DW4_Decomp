@@ -1,109 +1,78 @@
+int *igVertexArray2_GetPositionListMetas(void) {
+    static int listMetaObjects[5] = { (int)Gap::Math::igVec3fList::getClassMeta(), (int)Gap::Core::igCharList::getClassMeta(), (int)Gap::Core::igUnsignedCharList::getClassMeta(), (int)Gap::Core::igShortList::getClassMeta(), (int)Gap::Core::igUnsignedShortList::getClassMeta() };
+    return listMetaObjects;
+}
+
+int *igVertexArray2_GetColorListMetas(void) {
+    static int listMetaObjects[2] = { (int)Gap::Core::igUnsignedIntList::getClassMeta(), (int)Gap::Math::igVec4ucList::getClassMeta() };
+    return listMetaObjects;
+}
+
+int *igVertexArray2_GetNormalListMetas(void) {
+    static int listMetaObjects[5] = { (int)Gap::Math::igVec3fList::getClassMeta(), (int)Gap::Core::igCharList::getClassMeta(), (int)Gap::Core::igUnsignedCharList::getClassMeta(), (int)Gap::Core::igShortList::getClassMeta(), (int)Gap::Core::igUnsignedShortList::getClassMeta() };
+    return listMetaObjects;
+}
+
+int *igVertexArray2_GetTexCoordListMetas(void) {
+    static int listMetaObjects[5] = { (int)Gap::Math::igVec2fList::getClassMeta(), (int)Gap::Core::igCharList::getClassMeta(), (int)Gap::Core::igUnsignedCharList::getClassMeta(), (int)Gap::Core::igShortList::getClassMeta(), (int)Gap::Core::igUnsignedShortList::getClassMeta() };
+    return listMetaObjects;
+}
+
+int *igVertexArray2_GetWeightListMetas(void) {
+    static int listMetaObjects[8] = { (int)Gap::Core::igFloatList::getClassMeta(), (int)Gap::Math::igVec2fList::getClassMeta(), (int)Gap::Math::igVec3fList::getClassMeta(), (int)g_igVec4fList_metaObject, (int)Gap::Core::igCharList::getClassMeta(), (int)Gap::Core::igUnsignedCharList::getClassMeta(), (int)Gap::Core::igShortList::getClassMeta(), (int)Gap::Core::igUnsignedShortList::getClassMeta() };
+    return listMetaObjects;
+}
+
+int *igVertexArray2_GetIndexListMetas(void) {
+    static int listMetaObjects[3] = { (int)Gap::Core::igUnsignedCharList::getClassMeta(), (int)g_igVec3ucList_metaObject, (int)Gap::Math::igVec4ucList::getClassMeta() };
+    return listMetaObjects;
+}
+
+int *igVertexArray2_GetBinormalListMetas(void) {
+    static int listMetaObjects[1] = { (int)Gap::Math::igVec3fList::getClassMeta() };
+    return listMetaObjects;
+}
+
+int *igVertexArray2_GetTangentListMetas(void) {
+    static int listMetaObjects[1] = { (int)Gap::Math::igVec3fList::getClassMeta() };
+    return listMetaObjects;
+}
+
+int *igVertexArray2_GetSizeListMetas(void) {
+    static int listMetaObjects[6] = { (int)Gap::Core::igFloatList::getClassMeta(), (int)Gap::Math::igVec2fList::getClassMeta(), (int)Gap::Core::igCharList::getClassMeta(), (int)Gap::Core::igUnsignedCharList::getClassMeta(), (int)Gap::Core::igShortList::getClassMeta(), (int)Gap::Core::igUnsignedShortList::getClassMeta() };
+    return listMetaObjects;
+}
+
+int *igVertexArray2_GetCustomListMetas(void) {
+    return g_customListMetaObjects;
+}
+
 namespace Gap {
 namespace Gfx {
 
-igMetaObject *igVertexData::_Meta;
-igMetaField *igVertexData::k_data;
-igMetaField *igVertexData::k_componentType;
-igMetaField *igVertexData::k_componentIndex;
-igMetaField *igVertexData::k_componentSize;
-igMetaField *igVertexData::k_userID;
-igMetaField *igVertexData::k_componentFraction;
-}
-}
-
-static const char *g_igVertexData_vertexComponentTypeNames[] = {
-    "IG_VERTEX_COMPONENT_NONE", "IG_VERTEX_COMPONENT_POSITION", "IG_VERTEX_COMPONENT_COLOR", "IG_VERTEX_COMPONENT_NORMAL",
-    "IG_VERTEX_COMPONENT_TEXCOORD", "IG_VERTEX_COMPONENT_WEIGHT", "IG_VERTEX_COMPONENT_INDEX", "IG_VERTEX_COMPONENT_BINORMAL",
-    "IG_VERTEX_COMPONENT_TANGENT", "IG_VERTEX_COMPONENT_SIZE", "IG_VERTEX_COMPONENT_CUSTOM",
-};
-static int g_igVertexData_vertexComponentTypeValues[] = {
-    0, 1, 2, 3, 4, 5, 6, 7,
-    8, 9, 0xa,
-};
-namespace Gap {
-namespace Gfx {
-
-igMetaEnum *igVertexData::IG_VERTEX_COMPONENT_TYPE_Meta;
-
-igMetaEnum *igVertexData::getIG_VERTEX_COMPONENT_TYPEMetaEnum()
+bool igVertexArray2::isVertexDataSupported(const Gap::Gfx::igVertexData *vertexData) const
 {
-    if (IG_VERTEX_COMPONENT_TYPE_Meta == 0) {
-        IG_VERTEX_COMPONENT_TYPE_Meta = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum(
-            "IG_VERTEX_COMPONENT_TYPE", g_igVertexData_vertexComponentTypeNames,
-            g_igVertexData_vertexComponentTypeValues, 11);
+    int *metas = 0;
+    int meta;
+    switch (vertexData->_componentType) {
+    case IG_VERTEX_COMPONENT_POSITION: metas = igVertexArray2_GetPositionListMetas(); break;
+    case IG_VERTEX_COMPONENT_COLOR: metas = igVertexArray2_GetColorListMetas(); break;
+    case IG_VERTEX_COMPONENT_NORMAL: metas = igVertexArray2_GetNormalListMetas(); break;
+    case IG_VERTEX_COMPONENT_TEXCOORD: metas = igVertexArray2_GetTexCoordListMetas(); break;
+    case IG_VERTEX_COMPONENT_WEIGHT: metas = igVertexArray2_GetWeightListMetas(); break;
+    case IG_VERTEX_COMPONENT_INDEX: metas = igVertexArray2_GetIndexListMetas(); break;
+    case IG_VERTEX_COMPONENT_BINORMAL: metas = igVertexArray2_GetBinormalListMetas(); break;
+    case IG_VERTEX_COMPONENT_TANGENT: metas = igVertexArray2_GetTangentListMetas(); break;
+    case IG_VERTEX_COMPONENT_SIZE: metas = igVertexArray2_GetSizeListMetas(); break;
+    case IG_VERTEX_COMPONENT_CUSTOM: metas = igVertexArray2_GetCustomListMetas(); break;
     }
-    return IG_VERTEX_COMPONENT_TYPE_Meta;
-}
-
-igVertexData *igVertexData::_instantiateFromPool(igMemoryPoolView *pool)
-{
-    arkRegister();
-    return (igVertexData *)igMetaObject_CreateInstance(_Meta, pool);
-}
-
-igMetaObject *igVertexData::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igVertexData::retrieveVTablePointer()
-{
-    igVertexData temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-
-void igVertexData::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igVertexData::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igDataList::arkRegister, 0 };
-
-    GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igVertexData",
-        sizeof(igVertexData),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igVertexData::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igEnumMetaField_Create, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igUnsignedIntMetaField_Create };
-    static const char *names[] = { "_data", "_componentType", "_componentIndex", "_componentSize", "_userID", "_componentFraction" };
-    static igMetaField **enumStorage[] = { &k_data, &k_componentType, &k_componentIndex, &k_componentSize, &k_userID, &k_componentFraction };
-    static int offsets[] = { 12, 16, 20, 24, 28, 32 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 6);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Core::igDataList::getClassTypeLazy();
+    while ((meta = *metas) != 0) {
+        if (meta == (int)((igDataList *)vertexData->_data)->getMeta()) {
+            return true;
+        }
+        metas++;
     }
-    {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Gfx::igVertexData::getIG_VERTEX_COMPONENT_TYPEMetaEnum;
-    }
-    {
-        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->setDefault(1);
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    return false;
 }
 }
 }
-

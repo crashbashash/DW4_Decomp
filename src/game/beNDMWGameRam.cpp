@@ -49,15 +49,12 @@
 #include "dw4/core/igMetaEnum.h"
 #define RELEASE_REF(T, q) { T *rr = (q); if (rr) { --rr->_refCount; if (!(rr->_refCount & 0x7fffff)) igObject_Destroy(rr); } }
 #define ALLOC(owner, var) { void *got = ((void *)((Gap::Core::igObject *)(owner))->getMemoryPool()); if (g_useOwnerAllocator) var = got; else var = ((void *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0)); }
-#define RESERVE(LT, h, SZ) { LT *l = (LT *)(h)->_data; if (!(entry->count < l->_count)) ((Gap::Core::igDataList *)l)->setCapacity(entry->count, SZ); }
-#define RESIZE(LT, h, SZ) { int n = entry->count; LT *l = (LT *)(h)->_data; if (n >= 0) { if (n <= l->_capacity) l->_count = n; else ((Gap::Core::igDataList *)l)->resizeAndSetCount(n, SZ); } }
 /* Sentinel for the `absolute` argument of the HP update: apply `delta` instead. */
 #define NO_ABSOLUTE_HP (-1)
 #define NEARBY_RADIUS_SQUARED 900.0f
 #define REFERENCE_COUNT_MASK 0x7fffffULL
 #define CLAMP_ATTR(v) if ((v) <= 0) (v) = 1; if ((v) > 9999) (v) = 9999;
 
-class StringRef;
 /* The property records Gap::Core::igObjectList::search returns: the value sits after a 12-byte header. */
 struct IntListProperty { char header[12]; igIntList *list; };
 struct DataListProperty { char header[12]; igDataList *list; };
@@ -103,7 +100,6 @@ extern "C" AllocatorValue beNDMWGameRam_beNDMWItemYellowArmor_MakeAllocatorValue
 extern "C" AllocatorValue beNDMWGameRam_beNDMWItemBlueArmor_MakeAllocatorValue(int value);
 extern "C" AllocatorValue beNDMWGameRam_beNDMWItemWeapon_MakeAllocatorValue(int value);
 extern "C" int beNDMWGameRam_igSmartPointer_igObjectList_Get(int *p);
-extern "C" int StringPool_GetInstance(void);
 extern "C" int beNDMWGameRam_igSmartPointer_beDataObjListList_Get(int *p);
 extern "C" int beNDMWGameRam_igSmartPointer_beDataObjList_Get(int *p);
 extern "C" int beNDMWGameRam_igStringRef_Get(int *p);
@@ -261,43 +257,7 @@ unsigned char g_initialBaseFlag960 = 1;
 unsigned char g_speciesUsedMark = 1;
 unsigned char g_boolListSetValue = 1;
 }
-/* Owning stack reference to a pooled string token (reference count at p[-1], chunk header at
- * p[-2]); releases the token on scope exit. */
-class StringRef {
-public:
-    char *p;
-    char *const *ref() const { return &p; }
-    StringRef(int s) : p((char *)s) {}
-    StringRef(const char *s) : p((char *)s) {}
-    StringRef(void *s) : p((char *)s) {}
-    static void release(char **slot) {
-        char *token = *slot;
-        if (token) {
-            int *header = (int *)(token - 8);
-            if (--header[1] == 0) StringChunk_ReleaseHeader((StringChunk *)header[0], (StringTokenHeader *)header);
-        }
-    }
-    ~StringRef() { release(&p); }
-};
 struct Fill {
-    /* Clears every slot of the string list to the empty token.
-     * matching construct: the empty-token holder is a temporary of the call statement (passed by const reference), which
-     * takes the lowest frame slot (retail slot 140) below the case holders, and the loop counters stay the caller's
-     * variables. Written in place in the case the function is 12 bytes long; with the counters local to this inline
-     * the registers differ. */
-    static inline void emptyStrings(beDataObjStringList *h5, const StringRef &str, int &n5, int **&d5, int &i5) {
-        igStringRefList *l5 = (igStringRefList *)h5->_data;
-        n5 = l5->_count;
-        d5 = (int **)l5->_data;
-        for (i5 = 0; i5 < n5; i5++) {
-            int *cur = (int *)str.p;
-            if (cur) ++cur[-1];
-            int *old = *d5;
-            if (old) { int *hd = old - 2; int rc = old[-1] - 1; old[-1] = rc; if (rc == 0) StringChunk_ReleaseHeader((StringChunk *)*hd, (StringTokenHeader *)hd); }
-            *d5 = (int *)str.p;
-            d5++;
-        }
-    }
 };
 extern "C" void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const DataLayoutEntry *layout);
 /* Owning stack reference to one new item record, released at the end of each loop pass. */
@@ -352,7 +312,7 @@ extern "C" void beNDMWGameRam_GiveInitialWeapons(beNDMWGameRam *self, int index)
 extern "C" void beNDMWGameRam_EquipWeapon(beNDMWGameRam *self, int index, int apply);
 extern "C" unsigned char beNDMWGameRam_HasUsableWeapon(beNDMWGameRam *self, int index, int species);
 extern "C" void beNDMWGameRam_JoinPlayer(beNDMWGameRam *self, int index, const char *modelName);
-extern "C" void beNDMWGameRam_JoinPlayerWithName(beNDMWGameRam *self, int index, void *modelName, StringRef name);
+extern "C" void beNDMWGameRam_JoinPlayerWithName(beNDMWGameRam *self, int index, void *modelName, igStringRef name);
 extern "C" void beNDMWGameRam_JoinPlayerWithUnicodeName(beNDMWGameRam *self, int index, void *modelName, RecoveryRef<0> name);
 extern "C" void beNDMWGameRam_LeavePlayer(beNDMWGameRam *self, int index);
 /* The flat field is const: its read is created before the *out reload so the register colouring puts
@@ -491,7 +451,6 @@ struct RecomputeHelpers {
 };
 extern "C" void beNDMWGameRam_RecomputeStats(beNDMWGameRam *self, int index, unsigned char apply);
 extern "C" void beNDMWGameRam_FindTechniqueRow(beNDMWGameRam *receiver, void *player, int base_no, int *output);
-extern "C" int beNDMWGameRam_igStringRefList_GetData(igDataList *p);
 extern "C" int beNDMWGameRam_beModelCtrlMoveObjectList_Get(igDataList *list, int index);
 typedef struct ObjectRefTarget { int word0; int references; } ObjectRefTarget;
 extern "C" ObjectRefTarget **beNDMWGameRam_igSmartPointer_beDataBase_Assign(ObjectRefTarget **destination,ObjectRefTarget *incoming);
@@ -500,13 +459,25 @@ extern "C" int beNDMWGameRam_beDataObjInt_GetData(beDataObjInt *p);
 
 static inline int countOf(const igObjectList *l) { return l->_count; }
 
+/* igTDataList::setAll.
+ * matching construct: hand search — the loop's variables are the caller's; as this function's own they take the registers of
+ * the caller's entry pointer */
+template <class T> static inline void setAll(Gap::Core::igTDataList<T> *list, const T &value, int &count, T *&array, int &i) {
+    count = list->getCount();
+    array = (T *)list->_data;
+    for (i = 0; i < count; i++) {
+        array[i] = value;
+    }
+}
+
 void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const DataLayoutEntry *layout)
 {
-    int n1;
-    int i1;
-    int n5;
-    int **d5;
-    int i5;
+    int intCount;
+    int *ints;
+    int intIndex;
+    int stringCount;
+    igStringRef *strings;
+    int stringIndex;
     const DataLayoutEntry *entry = layout;
     unsigned char done = 0;
     void *alloc;
@@ -524,14 +495,9 @@ void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const D
             ALLOC(self, alloc)
             igSmartPointer<beDataObjIntList> s1((beDataObjIntList *)Gap::Bec::beDataObjIntList::_instantiateFromPool((igMemoryPoolView *)alloc));
             ((Gap::Core::igNamedObject *)s1.p)->setName((const char *)entry->name);
-            RESERVE(igIntList, s1.p, 4)
-            RESIZE(igIntList, s1.p, 4)
-            {
-                igIntList *l1 = (igIntList *)s1.p->_data;
-                n1 = l1->_count;
-                int *d1 = (int *)l1->_data;
-                for (i1 = 0; i1 < n1; i1++) ListStoreAt(d1, i1, 0);
-            }
+            ((Gap::Core::igIntList *)s1->_data)->setCapacity(entry->count);
+            ((Gap::Core::igIntList *)s1->_data)->setCount(entry->count);
+            setAll<int>((Gap::Core::igIntList *)s1->_data, 0, intCount, ints, intIndex);
             ((Gap::Core::igObjectList *)out)->append((Gap::Core::igObject *)s1.p);
             break;
         }
@@ -546,14 +512,9 @@ void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const D
             ALLOC(self, alloc)
             igSmartPointer<beDataObjBoolList> s3((beDataObjBoolList *)Gap::Bec::beDataObjBoolList::_instantiateFromPool((igMemoryPoolView *)alloc));
             ((Gap::Core::igNamedObject *)s3.p)->setName((const char *)entry->name);
-            RESERVE(igBoolList, s3.p, 1)
-            RESIZE(igBoolList, s3.p, 1)
-            {
-                igBoolList *l3 = (igBoolList *)s3.p->_data;
-                int n3 = l3->_count;
-                unsigned char *d3 = (unsigned char *)l3->_data;
-                for (int i3 = 0; i3 < n3; i3++) ListStoreAt(d3, i3, (unsigned char)0);
-            }
+            ((Gap::Core::igBoolList *)s3->_data)->setCapacity(entry->count);
+            ((Gap::Core::igBoolList *)s3->_data)->setCount(entry->count);
+            ((Gap::Core::igBoolList *)s3->_data)->setAll(false);
             ((Gap::Core::igObjectList *)out)->append((Gap::Core::igObject *)s3.p);
             break;
         }
@@ -568,9 +529,9 @@ void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const D
             ALLOC(self, alloc)
             igSmartPointer<beDataObjStringList> s5((beDataObjStringList *)Gap::Bec::beDataObjStringList::_instantiateFromPool((igMemoryPoolView *)alloc));
             ((Gap::Core::igNamedObject *)s5.p)->setName((const char *)entry->name);
-            RESERVE(igStringRefList, s5.p, 4)
-            ((Gap::Core::igStringRefList *)((igTDataList<char *> *)(void *)s5.p->_data))->setCount(entry->count);
-            Fill::emptyStrings(s5.p, StringRef(0), n5, d5, i5);
+            ((Gap::Core::igStringRefList *)s5->_data)->setCapacity(entry->count);
+            ((Gap::Core::igStringRefList *)s5->_data)->setCount(entry->count);
+            setAll<igStringRef>((Gap::Core::igStringRefList *)s5->_data, 0, stringCount, strings, stringIndex);
             ((Gap::Core::igObjectList *)out)->append((Gap::Core::igObject *)s5.p);
             break;
         }
@@ -578,9 +539,9 @@ void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const D
             ALLOC(self, alloc)
             igSmartPointer<beDataObjObjectList> s6((beDataObjObjectList *)Gap::Bec::beDataObjObjectList::_instantiateFromPool((igMemoryPoolView *)alloc));
             ((Gap::Core::igNamedObject *)s6.p)->setName((const char *)entry->name);
-            RESERVE(igObjectList, s6.p, 4)
-            ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)(void *)s6.p->_data))->setCount(entry->count);
-            ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)(void *)s6.p->_data))->setAll(0);
+            ((Gap::Core::igObjectList *)s6->_data)->setCapacity(entry->count);
+            ((Gap::Core::igObjectList *)s6->_data)->setCount(entry->count);
+            ((Gap::Core::igObjectList *)s6->_data)->setAll(0);
             ((Gap::Core::igObjectList *)out)->append((Gap::Core::igObject *)s6.p);
             break;
         }
@@ -588,14 +549,9 @@ void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const D
             ALLOC(self, alloc)
             igSmartPointer<beDataObjFloatList> s7((beDataObjFloatList *)Gap::Bec::beDataObjFloatList::_instantiateFromPool((igMemoryPoolView *)alloc));
             ((Gap::Core::igNamedObject *)s7.p)->setName((const char *)entry->name);
-            RESERVE(igFloatList, s7.p, 4)
-            RESIZE(igFloatList, s7.p, 4)
-            {
-                igFloatList *l7 = (igFloatList *)s7.p->_data;
-                int n7 = l7->_count;
-                float *d7 = (float *)l7->_data;
-                for (int i7 = 0; i7 < n7; i7++) ListStoreAt(d7, i7, 0.0f);
-            }
+            ((Gap::Core::igFloatList *)s7->_data)->setCapacity(entry->count);
+            ((Gap::Core::igFloatList *)s7->_data)->setCount(entry->count);
+            ((Gap::Core::igFloatList *)s7->_data)->setAll(0.0f);
             ((Gap::Core::igObjectList *)out)->append((Gap::Core::igObject *)s7.p);
             break;
         }
@@ -605,10 +561,7 @@ void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const D
         }
         entry++;
     } while (done == 0);
-    {
-        int n = out->_count;
-        if (!(n < countOf(out))) ((Gap::Core::igDataList *)out)->setCapacity(n, 4);
-    }
+    ((Gap::Core::igObjectList *)out)->setCapacity(((Gap::Core::igObjectList *)out)->getCount());
 }
 
 static inline int count(const igObjectList *list) { return list->_count; }
@@ -679,7 +632,7 @@ void beNDMWGameRam_ResetPlayer(beNDMWGameRam *self, int player) {
         } else {
             diskAllocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
         }
-        ItemRef item(beNDMWItemDisk_Create(diskAllocator));
+        ItemRef item((igObject *)Gap::Bec::beNDMWItemDisk::_instantiateFromPool((igMemoryPoolView *)diskAllocator));
         beNDMWItemDisk_Set((beNDMWItemDisk *)item.p, disk);
         playerData = data.p;
         diskItem = item.p;
@@ -837,13 +790,7 @@ void beNDMWGameRam_UpdateRam(void)
 int beNDMWGameRam_FindSpecies(beNDMWGameRam *self, const char *modelName) {
     int species;
     char *interned;
-    char *pooled;
-    if (modelName == 0) {
-        pooled = 0;
-    } else {
-        pooled = StringPool_Intern((StringPool *)(SharedStringPool::get()), modelName);
-    }
-    StringRef name(pooled);
+    igStringRef name(modelName);
     species = 0;
     for (;;) {
         interned = name.p;
@@ -1036,7 +983,7 @@ void beNDMWGameRam_GiveInitialWeapons(beNDMWGameRam *self, int index) {
         allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
         allocator = (g_useOwnerAllocator != 0) ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
         {
-        RecoveryRef<1> weaponRef(beNDMWItemWeapon_Create(allocator), false);
+        RecoveryRef<1> weaponRef((igObject *)Gap::Bec::beNDMWItemWeapon::_instantiateFromPool((igMemoryPoolView *)allocator), false);
         weapon = weaponRef.value;
         if (self->_dBShinka == 0) {
             beMessenger_SendNamed((beMessenger *)self->_messenger, DATABASE_3, shinka_2, 0, GETDATABASE_3);
@@ -1095,13 +1042,7 @@ void beNDMWGameRam_EquipWeapon(beNDMWGameRam *self, int index, int apply)
             if (item->_kindNo == 0) {
                 ((Gap::Core::igObjectList *)sockets)->append((Gap::Core::igObject *)item);
                 const char *model = beNDMWItemBase_GetRecordString(item, (beNDMWStatus *)self, "MODEL");
-                char *interned;
-                if (!model) {
-                    interned = 0;
-                } else {
-                    interned = StringPool_Intern((StringPool *)(SharedStringPool::get()), model);
-                }
-                StringList_AppendRetained((igStringRefList *)names, StringRef(interned).ref());
+                ((Gap::Core::igStringRefList *)names)->append(model);
                 item->_isEquip = 1;
             }
         }
@@ -1161,13 +1102,7 @@ void beNDMWGameRam_EquipWeapon(beNDMWGameRam *self, int index, int apply)
             int zero = 0;
             if (sc != 0 && zero < sc) ((beNDMWItemBase **)sockets->_data)[0] = chosen;
             const char *model = beNDMWItemBase_GetRecordString(chosen, (beNDMWStatus *)self, "MODEL");
-            char *interned;
-            if (!model) {
-                interned = 0;
-            } else {
-                interned = StringPool_Intern((StringPool *)(SharedStringPool::get()), model);
-            }
-            StringList_AppendRetained((igStringRefList *)names, StringRef(interned).ref());
+            ((Gap::Core::igStringRefList *)names)->append(model);
             chosen->_isEquip = 1;
         }
     }
@@ -1243,7 +1178,7 @@ void beNDMWGameRam_JoinPlayer(beNDMWGameRam *self, int index, const char *modelN
     (igProperty_GetRecord((igObject *)common, "NINZU"))->_data = joined;
 }
 
-void beNDMWGameRam_JoinPlayerWithName(beNDMWGameRam *self, int index, void *modelName, StringRef name) {
+void beNDMWGameRam_JoinPlayerWithName(beNDMWGameRam *self, int index, void *modelName, igStringRef name) {
     int player;
     int allocator;
     igObjectList *names;
@@ -1261,7 +1196,7 @@ void beNDMWGameRam_JoinPlayerWithName(beNDMWGameRam *self, int index, void *mode
     beUnicodeObj_AllocateBuffer(unicodeName.p, 8);
     {
         const char *text = (const char *)name.p;
-        beFont *font = (beFont *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beFont_metaObject);
+        beFont *font = (beFont *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beFont::getClassMeta());
         igSmartPointer<beUnicodeObj> converted(beFont_ConvertToUnicode(font, text));
         k = 0;
         src = (unsigned short *)converted->_buffer;
@@ -1679,7 +1614,7 @@ void beNDMWGameRam_RecomputeStats(beNDMWGameRam *self, int index, unsigned char 
             if (beDataBase_GetRecordInt((beDataBase *)(RecomputeHelpers::shinka(self)), species, g_techniqueLevelFields[slot]) <= level) {
                 for (int rank = 4; rank >= 0; rank--) {
                     if (beDataBase_GetRecordInt((beDataBase *)(RecomputeHelpers::shinka(self)), species, g_techniqueSkillFields[slot][rank]) <= skillVal) {
-                        IntListRef waza((IntList *)beNDMWItemWaza_Create(RecomputeHelpers::select_allocator((int)((Gap::Core::igObject *)self)->getMemoryPool())));
+                        IntListRef waza((IntList *)Gap::Bec::beNDMWItemWaza::_instantiateFromPool((igMemoryPoolView *)RecomputeHelpers::select_allocator((int)((Gap::Core::igObject *)self)->getMemoryPool())));
                         beNDMWItemWaza_Set((beNDMWItemWaza *)(igObject *)waza.value, tech + rank, tech);
                         ((Gap::Core::igObjectList *)list)->append((Gap::Core::igObject *)waza.value);
                         break;
@@ -1806,14 +1741,7 @@ void beNDMWGameRam_RecomputeStats(beNDMWGameRam *self, int index, unsigned char 
             beNDMWItemBase *item = ((beNDMWItemBase **)sockets->_data)[i];
             if (item) {
                 const char *model = beNDMWItemBase_GetRecordString(item, (beNDMWStatus *)self, "MODEL");
-                char *interned;
-                if (!model) {
-                    interned = 0;
-                } else {
-                    interned = StringPool_Intern((StringPool *)(SharedStringPool::get()), model);
-                }
-                StringRef token(interned);
-                StringList_AppendRetained((igStringRefList *)names, &token.p);
+                ((Gap::Core::igStringRefList *)names)->append(model);
             }
         }
     }
@@ -1902,7 +1830,6 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
  * in this inline's own scope it lies where retail has it. */
 struct ObjectRefAssigner { static int *Assign(void *obj, int alloc) { RecoveryCopiedRef c(beNDMWLoadIntf2_beBaseInfoDataList_MakeAllocatorValue(beNDMWLoadIntf2_Memory_SelectAllocator(&kIGMemoryPoolHandleUser1, alloc))); return (int *)beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Assign((ObjectRefTarget **)obj, (ObjectRefTarget **)&c); } };
 /* Stores a retained copy of `v` at list[idx] when idx is in range: the bounds-checked setter of a string list. */
-struct StringListStore { static void SetAt(igStringRefList *list, int idx, const StringRef &v) { if (list->_count != 0 && idx >= 0 && idx < list->_count) ((igStringRef *)beNDMWGameRam_igStringRefList_GetData((igDataList *)list))[idx] = (const igStringRef &)v; } };
 /* Appends to an int list, growing it when full; the element buffer is read through the out-of-line accessor. */
 class IntListAppend { public:
  struct Header { int word0; int word1; int count; int capacity; };
@@ -2443,8 +2370,6 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
     char *e2pDmgRatioElementName;
     const char *chipName;
     char *elementName;
-    char *eAtkInternedMode;
-    char *ePowInternedMode;
     unsigned int stunRoll;
     unsigned int e2pDmgCritRoll;
     unsigned int e2pHitRoll;
@@ -2631,7 +2556,7 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
         } else {
             if (beMessenger_GetStringCount((beMessenger *)self->_messenger) == 2) {
                 char *displayName = (char *)beMessenger_GetString((beMessenger *)self->_messenger, 1);
-                beNDMWGameRam_JoinPlayerWithName(self, playerIndex, (char *)playerName, StringRef(displayName == 0 ? (char *)0 : (char *)StringPool_Intern((StringPool *)StringPool_GetInstance(), displayName)));
+                beNDMWGameRam_JoinPlayerWithName(self, playerIndex, (char *)playerName, displayName);
             }
         }
         return 1;
@@ -2808,7 +2733,7 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                         case ITEMSLOT_WEAPON: {
                             int allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
                             int pooledAllocator = beNDMWLoadIntf2_Memory_SelectAllocator(&kIGMemoryPoolHandleUser0, allocator);
-                            void *created = (void *)(beNDMWItemWeapon_Create(beNDMWGameRam_beNDMWItemWeapon_MakeAllocatorValue(pooledAllocator).v));
+                            void *created = (void *)(Gap::Bec::beNDMWItemWeapon::_instantiateFromPool((igMemoryPoolView *)beNDMWGameRam_beNDMWItemWeapon_MakeAllocatorValue(pooledAllocator).v));
                             { RecoveryRef<1> item(created, false);
                             beNDMWItemWeapon_Set((beNDMWItemWeapon *)item.value, recNo, pocketOrAmount, revision);
                             ((Gap::Core::igObjectList *)items)->append((Gap::Core::igObject *)item.value);
@@ -2818,7 +2743,7 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                         case ITEMSLOT_ARMOR1: {
                             int allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
                             int pooledAllocator = beNDMWLoadIntf2_Memory_SelectAllocator(&kIGMemoryPoolHandleUser0, allocator);
-                            void *created = (void *)(beNDMWItemBlueArmor_Create(beNDMWGameRam_beNDMWItemBlueArmor_MakeAllocatorValue(pooledAllocator).v));
+                            void *created = (void *)(Gap::Bec::beNDMWItemBlueArmor::_instantiateFromPool((igMemoryPoolView *)beNDMWGameRam_beNDMWItemBlueArmor_MakeAllocatorValue(pooledAllocator).v));
                             { RecoveryRef<2> item(created, false);
                             beNDMWItemBlueArmor_Set((beNDMWItemBlueArmor *)item.value, recNo, pocketOrAmount, revision);
                             ((Gap::Core::igObjectList *)items)->append((Gap::Core::igObject *)item.value);
@@ -2828,7 +2753,7 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                         case ITEMSLOT_ARMOR2: {
                             int allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
                             int pooledAllocator = beNDMWLoadIntf2_Memory_SelectAllocator(&kIGMemoryPoolHandleUser0, allocator);
-                            void *created = (void *)(beNDMWItemYellowArmor_Create(beNDMWGameRam_beNDMWItemYellowArmor_MakeAllocatorValue(pooledAllocator).v));
+                            void *created = (void *)(Gap::Bec::beNDMWItemYellowArmor::_instantiateFromPool((igMemoryPoolView *)beNDMWGameRam_beNDMWItemYellowArmor_MakeAllocatorValue(pooledAllocator).v));
                             { RecoveryRef<3> item(created, false);
                             beNDMWItemYellowArmor_Set((beNDMWItemYellowArmor *)item.value, recNo, revision);
                             ((Gap::Core::igObjectList *)items)->append((Gap::Core::igObject *)item.value);
@@ -2838,7 +2763,7 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
                         case ITEMSLOT_ABCHIP: {
                             int allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
                             int pooledAllocator = beNDMWLoadIntf2_Memory_SelectAllocator(&kIGMemoryPoolHandleUser0, allocator);
-                            void *created = (void *)(beNDMWItemAbilityChip_Create(beNDMWGameRam_beNDMWItemAbilityChip_MakeAllocatorValue(pooledAllocator).v));
+                            void *created = (void *)(Gap::Bec::beNDMWItemAbilityChip::_instantiateFromPool((igMemoryPoolView *)beNDMWGameRam_beNDMWItemAbilityChip_MakeAllocatorValue(pooledAllocator).v));
                             { RecoveryRef<4> item(created, false);
                             beNDMWItemAbilityChip_Set((beNDMWItemAbilityChip *)item.value, recNo);
                             ((Gap::Core::igObjectList *)items)->append((Gap::Core::igObject *)item.value);
@@ -3035,7 +2960,7 @@ done:
         return 1;
     case GAMERAM_FIGHTCALC: {
         const char *commandText = beMessenger_GetString((beMessenger *)self->_messenger, 0);
-        { StringRef commandName(commandText == 0 ? (char *)0 : (char *)StringPool_Intern((StringPool *)StringPool_GetInstance(), commandText));
+        { igStringRef commandName(commandText);
         void *fightComEnum = (void *)(FightCom_GetMetaEnum());
         const char *commandString = (const char *)beNDMWGameRam_igStringRef_Get((int *)&commandName.p);
         unsigned int fightCommand;
@@ -3565,7 +3490,7 @@ loop_449:
             break; }
         case FIGHTCOM_P2EPOISONTIME:
             poisonMode = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 1));
-            { StringRef mode(poisonMode == 0 ? (char *)0 : (char *)StringPool_Intern((StringPool *)StringPool_GetInstance(), poisonMode));
+            { igStringRef mode(poisonMode);
             poisonPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
             poisonEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
             poisonAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
@@ -3703,7 +3628,7 @@ loop_449:
             break;
         case FIGHTCOM_P2EATKDWNTIME:
             atkDownMode = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 1));
-            { StringRef mode(atkDownMode == 0 ? (char *)0 : (char *)StringPool_Intern((StringPool *)StringPool_GetInstance(), atkDownMode));
+            { igStringRef mode(atkDownMode);
             atkDownPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
             atkDownEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
             atkDownAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
@@ -3798,7 +3723,7 @@ loop_449:
             break;
         case FIGHTCOM_P2EPOWDWNTIME:
             powDownMode = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 1));
-            { StringRef mode(powDownMode == 0 ? (char *)0 : (char *)StringPool_Intern((StringPool *)StringPool_GetInstance(), powDownMode));
+            { igStringRef mode(powDownMode);
             powDownPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
             powDownEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
             powDownAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
@@ -4262,7 +4187,7 @@ loop_449:
             break; }
         case FIGHTCOM_E2PPOISONTIME:
             ePoisonMode = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 1));
-            { StringRef mode((char *)(ePoisonMode == 0 ? (char *)0 : (char *)StringPool_Intern((StringPool *)(void *)StringPool_GetInstance(), ePoisonMode)));
+            { igStringRef mode(ePoisonMode);
             ePoisonPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
             ePoisonAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
             ePoisonPlayer = (void *)MessageAccess::Player(self, ePoisonPlayerIndex);
@@ -4369,12 +4294,7 @@ loop_449:
             break; }
         case FIGHTCOM_E2PATKDWNTIME: {
             eAtkMode = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 1));
-            if (eAtkMode == 0) {
-                eAtkInternedMode = (char *)(0);
-            } else {
-                eAtkInternedMode = (char *)StringPool_Intern((StringPool *)StringPool_GetInstance(), eAtkMode);
-            }
-            { StringRef mode((char *)(eAtkInternedMode));
+            { igStringRef mode(eAtkMode);
             eAtkPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
             eAtkEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
             eAtkAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
@@ -4445,12 +4365,7 @@ loop_449:
             break; }
         case FIGHTCOM_E2PPOWDWNTIME: {
             ePowMode = (char *)(beMessenger_GetString((beMessenger *)self->_messenger, 1));
-            if (ePowMode == 0) {
-                ePowInternedMode = (char *)(0);
-            } else {
-                ePowInternedMode = (char *)StringPool_Intern((StringPool *)StringPool_GetInstance(), ePowMode);
-            }
-            { StringRef mode((char *)(ePowInternedMode));
+            { igStringRef mode(ePowMode);
             ePowPlayerIndex = beMessenger_GetInt((beMessenger *)self->_messenger, 0);
             ePowEnemyRecNo = beMessenger_GetInt((beMessenger *)self->_messenger, 1);
             ePowAttackId = beMessenger_GetInt((beMessenger *)self->_messenger, 2);
@@ -4633,10 +4548,10 @@ loop_449:
                         raiseFirst = g_raiseFirstValue[0];
                         raiseSecondValue = g_raiseSecondValue[0];
                     }
-                    igMatrix44f_SetIdentity((float *)&raiseMatrix);
+                    igMatrix44f_MakeIdentity((float *)&raiseMatrix);
                     beMessenger_SendNamed((beMessenger *)self->_messenger, "PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
                     beMessenger_GetMatrix(&raiseSourceMatrix, (beMessenger *)self->_messenger, 0);
-                    igMatrix44f_Copy((float *)&raiseMatrix, (const float *)&raiseSourceMatrix);
+                    igMatrix44f_CopyMatrix((float *)&raiseMatrix, (const float *)&raiseSourceMatrix);
                     igMatrix44f_GetTranslation((const float *)&raiseMatrix, (float *)&raiseCenter);
                     { NearbyListRef nearby = beNDMWGameRam_CollectNearbyNonzeroHp(self, "PLAYER2", -1, &raiseCenter);
                     raiseCount = ((igIntList *)nearby.value)->_count;
@@ -4815,7 +4730,7 @@ loop_449:
         bkPlayer = (void *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)playerList, chipIndex);
                 digimonNameProp = (igProperty_GetRecordString((igObject *)bkPlayer, "DIGIMONNAME"));
         chipName = (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)digimonNameProp)->_data);
-        StringListStore::SetAt((igStringRefList *)beNDMWGameRam_beDataObjStringList_GetData((int *)(igProperty_GetRecordStringList((igObject *)bkCommon, "BKCHIPNAME"))), chipIndex, StringRef(chipName == 0 ? (char *)0 : (char *)StringPool_Intern((StringPool *)StringPool_GetInstance(), chipName)));
+        ((Gap::Core::igStringRefList *)beNDMWGameRam_beDataObjStringList_GetData((int *)(igProperty_GetRecordStringList((igObject *)bkCommon, "BKCHIPNAME"))))->set(chipIndex, chipName);
         bitSlot = chipIndex * 2;
         bitProp = (igProperty_GetRecord((igObject *)bkPlayer, "BIT"));
         savedBit = bitProp->_data;
@@ -4858,12 +4773,6 @@ loop_449:
     return 1;
 }
 
-/* igDataList, the base of every typed list, holds the igMemoryRef _data at +16. */
-
-int beNDMWGameRam_igStringRefList_GetData(igDataList *p)
-{
-    return p->_data;
-}
 
 int beNDMWGameRam_beDataObjStringList_GetData(int *p)
 {
@@ -4970,19 +4879,6 @@ int beNDMWGameRam_igSmartPointer_igObjectList_Get(int *p)
 int beNDMWGameRam_beDataObjInt_GetData(beDataObjInt *p)
 {
     return p->_data;
-}
-
-int StringPool_GetInstance(void) {
-    int pool;
-
-    if (g_stringPool == 0) {
-        pool = (int)StringPool_Allocate(0x10);
-        if (pool != 0) {
-            pool = (int)StringPool_Construct((StringPool *)pool);
-        }
-        g_stringPool = (StringPool *)pool;
-    }
-    return (int)g_stringPool;
 }
 
 int beNDMWGameRam_igSmartPointer_beDataObjListList_Get(int *p)

@@ -1,7 +1,6 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/beModelCtrlDispatchView.h"
-#include "dw4/game/ndmw/beNDMWItemBaseDispatchView.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/game/be.h"
 #include "dw4/game/beBaseInfoDataList.h"
@@ -67,8 +66,6 @@ extern "C" void beNDMWMdlItem_OnSequenceChange(beNDMWMdlItem *self, beBaseInfoRa
 extern "C" { unsigned char g_flagFolderSetValue = 1; }
 extern "C" void beNDMWMdlItem_OnAction1(beNDMWMdlItem *self, beNDMWGameRamInfoRam *ram);
 extern "C" void beNDMWMdlItem_UpdateControl(beNDMWMdlItem *self, beBaseInfoRam *ram);
-extern "C" { beBaseInfoRam *g_mdlEntity; }
-extern "C" { float *g_mdlMatrix; }
 #pragma push
 #pragma readonly_strings on
 
@@ -188,28 +185,28 @@ void beNDMWMdlItem_OnGenerate(beNDMWMdlItem *self, beBaseInfoRam *info) {
     switch ((unsigned int)work.p->_dbId) {
     case 0: {
         ALLOC(alloc, kIGMemoryPoolHandleUser0)
-        igSmartPointer<beNDMWItemDisk> h((beNDMWItemDisk *)beNDMWItemDisk_Create((int)alloc));
+        igSmartPointer<beNDMWItemDisk> h((beNDMWItemDisk *)Gap::Bec::beNDMWItemDisk::_instantiateFromPool(alloc));
         { beNDMWMdlItemInfoWork *w = work.p; beNDMWItemDisk_Set(h.p, w->_recNo); }
         storeItem(work, h);
         break;
     }
     case 1: {
         ALLOC(alloc, kIGMemoryPoolHandleUser0)
-        igSmartPointer<beNDMWItemInstant> h((beNDMWItemInstant *)beNDMWItemInstant_Create((int)alloc));
+        igSmartPointer<beNDMWItemInstant> h((beNDMWItemInstant *)Gap::Bec::beNDMWItemInstant::_instantiateFromPool(alloc));
         { beNDMWMdlItemInfoWork *w = work.p; beNDMWItemInstant_Set(h.p, w->_recNo); }
         storeItem(work, h);
         break;
     }
     case 2: {
         ALLOC(alloc, kIGMemoryPoolHandleUser0)
-        igSmartPointer<beNDMWItemImportant> h((beNDMWItemImportant *)beNDMWItemImportant_Create((int)alloc));
+        igSmartPointer<beNDMWItemImportant> h((beNDMWItemImportant *)Gap::Bec::beNDMWItemImportant::_instantiateFromPool(alloc));
         { beNDMWMdlItemInfoWork *w = work.p; beNDMWItemImportant_Set(h.p, w->_recNo); }
         storeItem(work, h);
         break;
     }
     case 6: {
         ALLOC(alloc, kIGMemoryPoolHandleUser0)
-        igSmartPointer<beNDMWItemAbilityChip> h((beNDMWItemAbilityChip *)beNDMWItemAbilityChip_Create((int)alloc));
+        igSmartPointer<beNDMWItemAbilityChip> h((beNDMWItemAbilityChip *)Gap::Bec::beNDMWItemAbilityChip::_instantiateFromPool(alloc));
         { beNDMWMdlItemInfoWork *w = work.p; beNDMWItemAbilityChip_Set(h.p, w->_recNo); }
         storeItem(work, h);
         break;
@@ -223,21 +220,21 @@ void beNDMWMdlItem_OnGenerate(beNDMWMdlItem *self, beBaseInfoRam *info) {
         switch ((unsigned int)work.p->_dbId) {
         case 3: {
             ALLOC(alloc, kIGMemoryPoolHandleUser0)
-            igSmartPointer<beNDMWItemWeapon> h((beNDMWItemWeapon *)beNDMWItemWeapon_Create((int)alloc));
+            igSmartPointer<beNDMWItemWeapon> h((beNDMWItemWeapon *)Gap::Bec::beNDMWItemWeapon::_instantiateFromPool(alloc));
             { beNDMWMdlItemInfoWork *w = work.p; beNDMWItemWeapon_SetRandom(h.p, w->_recNo, (beNDMWStatus *)self, roll); }
             storeItem(work, h);
             break;
         }
         case 4: {
             ALLOC(alloc, kIGMemoryPoolHandleUser0)
-            igSmartPointer<beNDMWItemBlueArmor> h((beNDMWItemBlueArmor *)beNDMWItemBlueArmor_Create((int)alloc));
+            igSmartPointer<beNDMWItemBlueArmor> h((beNDMWItemBlueArmor *)Gap::Bec::beNDMWItemBlueArmor::_instantiateFromPool(alloc));
             { beNDMWMdlItemInfoWork *w = work.p; beNDMWItemBlueArmor_SetRandom(h.p, w->_recNo, (beNDMWStatus *)self, roll); }
             storeItem(work, h);
             break;
         }
         case 5: {
             ALLOC(alloc, kIGMemoryPoolHandleUser0)
-            igSmartPointer<beNDMWItemYellowArmor> h((beNDMWItemYellowArmor *)beNDMWItemYellowArmor_Create((int)alloc));
+            igSmartPointer<beNDMWItemYellowArmor> h((beNDMWItemYellowArmor *)Gap::Bec::beNDMWItemYellowArmor::_instantiateFromPool(alloc));
             { beNDMWMdlItemInfoWork *w = work.p; beNDMWItemYellowArmor_SetRandom(h.p, w->_recNo, (beNDMWStatus *)self, roll); }
             storeItem(work, h);
             break;
@@ -308,7 +305,7 @@ void beNDMWMdlItem_UpdateControl(beNDMWMdlItem *self, beBaseInfoRam *ram) {
     }
     if (work->_isNamed == 0) {
         if (isNear) {
-            ((beNDMWItemBaseDispatchView *)work->_itemObject)->Use((igObject *)self, ramNo);
+            ((Gap::Bec::beNDMWItemBase *)work->_itemObject)->use((beNDMWGameRam *)self, ramNo);
             {
                 char *token;
                 int *old;
@@ -432,16 +429,16 @@ void beNDMWMdlItem_UpdateControl(beNDMWMdlItem *self, beBaseInfoRam *ram) {
         if (distSq < 64.0f) {
             float screenX, screenY;
             igViewerParameters *params;
-            igMatrix44f_SetIdentity(view);
-            igMatrix44f_SetIdentity(projection);
+            igMatrix44f_MakeIdentity(view);
+            igMatrix44f_MakeIdentity(projection);
             params = (igViewerParameters *)((igViewerSceneInfoManager *)self->_viewerSIManager)->_parameters;
-            igMatrix44f_Copy(view, params->_viewMatrix);
+            igMatrix44f_CopyMatrix(view, params->_viewMatrix);
             params = (igViewerParameters *)((igViewerSceneInfoManager *)self->_viewerSIManager)->_parameters;
-            igMatrix44f_Copy(projection, params->_projectionMatrix);
+            igMatrix44f_CopyMatrix(projection, params->_projectionMatrix);
             igMatrix44f_GetTranslation((const float *)((char *)ramData->_node + 32), pos);
             pos[1] += 10.0f;
-            Vec3f_TransformProjective(eye, pos, view);
-            Vec3f_TransformProjective(pos, eye, projection);
+            igVec3f_TransformPoint(eye, pos, view);
+            igVec3f_TransformPoint(pos, eye, projection);
             ((Gap::Gfx::igVisualContext *)((igInsightCore *)self->_insight)->_visualContext)->getViewport(x, y, w, h);
             screenX = x + ((1.0f + pos[0]) * w) / 2.0f;
             screenY = h - (y + ((1.0f + pos[1]) * h) / 2.0f);

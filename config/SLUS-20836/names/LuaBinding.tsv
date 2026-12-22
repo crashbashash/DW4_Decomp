@@ -1,159 +1,166 @@
-# Lua binding (Alchemy's script glue): the whole-file units LuaBinding.cpp and LuaState.cpp
-# (src/engine/lua). Names from the binding's error strings, its script function names and the
-# tables each function walks; constructors and destructors are <Class>_Construct/_Destruct.
-0x0023c860	LuaBinding_SetGlobalUserdata	engine
-0x0023c8e0	LuaStartupHook_Construct	engine
-0x0023c920	LuaType_ConstructFromCode	engine
-0x0023c9a0	LuaType_Construct	engine
-0x0023cb40	LuaType_UpdateAccepted	engine
-0x0023cd00	LuaType_IsNumber	engine
-0x0023cd40	LuaType_MatchesUserdata	engine
-0x0023cf10	LuaType_PushObject	engine
-0x0023d070	LuaType_PushString	engine
-0x0023d0b0	LuaType_PushPointer	engine
-0x0023d110	LuaType_Accepts	engine
-0x0023d300	LuaType_FromMetaField	engine
-0x0023d5f0	LuaValue_Construct	engine
-0x0023d9d0	LuaValue_StoreInTable	engine
-0x0023dbc0	LuaObject_PushField	engine
-0x0023deb0	LuaObject_StoreField	engine
-0x0023e160	LuaFunction_Construct	engine
-0x0023e4c0	LuaFunction_Resolve	engine
-0x0023e7c0	LuaFunctionTable_LinkOverloads	engine
-0x0023ec50	LuaFunction_Call	engine
-0x0023ee00	LuaClass_SetOperator	engine
-0x0023eed0	LuaFunction_SetField	engine
-0x0023f4f0	LuaClass_BindFunctions	engine
-0x0023f6a0	LuaFunctionTable_Clear	engine
-0x0023f830	LuaPropertyTable_Find	engine
-0x0023f9b0	LuaPropertyTable_Clear	engine
-0x0023fb30	LuaConstantTable_Find	engine
-0x0023fcc0	LuaEnumTable_Clear	engine
-0x0023fe50	LuaConstantTable_Clear	engine
-0x0023ffd0	LuaBinding_GetGlobal	engine
-0x002400a0	LuaBinding_SetGlobal	engine
-0x00240160	LuaObject_New	engine
-0x00240360	LuaFieldIterator_IsValid	engine
-0x00240370	LuaFieldIterator_Advance	engine
-0x00240390	LuaFieldIterator_Destruct	engine
-0x00240420	LuaMetaField_GetName	engine
-0x00240430	LuaFieldIterator_Get	engine
-0x00240440	LuaFieldIterator_Construct	engine
-0x002404b0	LuaFieldTable_Key	engine
-0x00240530	LuaObject_Collect	engine
-0x00240610	LuaFunction_CallMember	engine
-0x002406a0	LuaFunction_CallUpvalue	engine
-0x002406e0	LuaFunction_CallOverload	engine
-0x002407c0	LuaClass_GetMember	engine
-0x00240900	LuaClass_GetIndexed	engine
-0x00240990	LuaClass_GetTable	engine
-0x00240a40	LuaClass_SetTable	engine
-0x00240bc0	LuaObject_GetTable	engine
-0x00240de0	LuaObject_SetTable	engine
-0x00240fd0	LuaPeer_GetTable	engine
-0x002410f0	LuaPeer_NoteSetError	engine
-0x00241100	LuaPeer_SetTable	engine
-0x00241210	LuaObject_SetField	engine
-0x002412a0	LuaFunction_CallOperator	engine
-0x00241390	LuaFunction_CallUnaryOperator	engine
-0x002413f0	LuaClass_FindByName	engine
-0x00241550	LuaClass_FindByTag	engine
-0x00241700	LuaClass_FindForMeta	engine
-0x00241750	LuaClass_DistanceToBase	engine
-0x00241790	LuaClassTable_Clear	engine
-0x00241930	igLuaGlue::Class_Construct	engine
-0x00241f70	LuaClass_SetTagMethod	engine
-0x00241fe0	LuaClass_SetTableHandlers	engine
-0x00242050	LuaClass_Register	engine
-0x002423f0	LuaClass_SetBase	engine
-0x00242430	LuaClass_HasTag	engine
-0x002424d0	LuaBinding_GetClassTags	engine
-0x00242560	LuaCharArray_Delete	engine
-0x00242590	LuaCharArray_Get	engine
-0x00242630	LuaCharArray_Set	engine
-0x00242710	LuaCharArray_New	engine
-0x00242790	LuaUnsignedCharArray_Delete	engine
-0x002427c0	LuaUnsignedCharArray_Get	engine
-0x00242860	LuaUnsignedCharArray_Set	engine
-0x00242940	LuaUnsignedCharArray_New	engine
-0x002429c0	LuaShortArray_Delete	engine
-0x002429f0	LuaShortArray_Get	engine
-0x00242aa0	LuaShortArray_Set	engine
-0x00242b80	LuaShortArray_New	engine
-0x00242c00	LuaUnsignedShortArray_Delete	engine
-0x00242c30	LuaUnsignedShortArray_Get	engine
-0x00242ce0	LuaUnsignedShortArray_Set	engine
-0x00242dc0	LuaUnsignedShortArray_New	engine
-0x00242e40	LuaIntArray_Delete	engine
-0x00242e70	LuaIntArray_Get	engine
-0x00242f20	LuaIntArray_Set	engine
-0x00243000	LuaIntArray_New	engine
-0x00243080	LuaUnsignedIntArray_Delete	engine
-0x002430b0	LuaUnsignedIntArray_Get	engine
-0x00243160	LuaUnsignedIntArray_Set	engine
-0x00243240	LuaUnsignedIntArray_New	engine
-0x002432c0	LuaLongArray_Delete	engine
-0x002432f0	LuaLongArray_Get	engine
-0x002433a0	LuaLongArray_Set	engine
-0x00243480	LuaLongArray_New	engine
-0x00243500	LuaUnsignedLongArray_Delete	engine
-0x00243530	LuaUnsignedLongArray_Get	engine
-0x002435e0	LuaUnsignedLongArray_Set	engine
-0x002436c0	LuaUnsignedLongArray_New	engine
-0x00243740	LuaBoolArray_Delete	engine
-0x00243770	LuaBoolArray_Get	engine
-0x00243810	LuaBoolArray_New	engine
-0x00243890	LuaFloatArray_Delete	engine
-0x002438c0	LuaFloatArray_Get	engine
-0x00243970	LuaFloatArray_Set	engine
-0x00243a50	LuaFloatArray_New	engine
-0x00243ad0	LuaDoubleArray_Delete	engine
-0x00243b00	LuaDoubleArray_Get	engine
-0x00243ba0	LuaDoubleArray_Set	engine
-0x00243c80	LuaDoubleArray_New	engine
-0x002442c0	igLuaGlue::Class::registerConstants	engine
-0x002442d0	igLuaGlue::Class::registerFunctions	engine
-0x002442e0	LuaBoolArray_Set	engine
-0x002444c0	LuaFieldWalker_Destruct	engine
-0x00244550	LuaFieldWalker_IsValid	engine
-0x00244560	LuaFieldEntry_Destruct	engine
-0x002445d0	LuaFieldWalker_Advance	engine
-0x00244640	LuaFieldWalker_Get	engine
-0x00244650	LuaFieldWalker_Construct	engine
-0x002446e0	LuaGlue_OpenLibrary	engine
-0x00244a50	LuaBinding_GetPeer	engine
-0x00244ad0	LuaBinding_New	engine
-0x00244c80	LuaBinding_Cast	engine
-0x00244dd0	LuaFieldTable_Insert	engine
-0x00244e30	LuaFieldTable_Link	engine
-0x00244e70	LuaFieldTable_Resize	engine
-0x00245020	LuaFunctionTable_Insert	engine
-0x00245080	LuaFunctionTable_Link	engine
-0x002450c0	LuaFunctionTable_Resize	engine
-0x00245270	LuaClassTable_Insert	engine
-0x002452d0	LuaClassTable_Link	engine
-0x00245310	LuaClassTable_Resize	engine
-0x002454c0	LuaPropertyTable_Link	engine
-0x00245520	LuaPropertyTable_Resize	engine
-0x002456d0	LuaConstantTable_Link	engine
-0x00245710	LuaConstantTable_Resize	engine
-0x002458c0	LuaEnumTable_Link	engine
-0x00245900	LuaEnumTable_Resize	engine
-0x00245ab0	LuaEnumTable_Remove	engine
-0x00245b50	LuaConstantTable_Remove	engine
-0x00245bf0	LuaPropertyTable_Remove	engine
-0x00245ca0	LuaClassTable_Remove	engine
-0x00245d40	LuaFunctionTable_Remove	engine
-0x00245de0	LuaFieldTable_Remove	engine
+# The Lua binding (src/engine/lua): the members of the kit's igLuaGlue, igLuaState and Hashed (alchemy-kit_202309
+# igLua), and the binding's file functions. Columns: <va>  <name>  <module>  <confidence>  <evidence>.
+0x0023c860	Lua_SetGlobalUserdata	engine	medium	file function of the binding: stores an object as tagged userdata under a global name
 0x00245e80	ThreadLocalEntry_Construct	engine
+0x0023c8e0	igLuaGlue_Registrar_Construct	engine	high	kit igLua/igLuaGlue.h constructor: what the member does is what this body does
+0x0023c920	igLuaGlue_Type_ConstructFromCode	engine	high	kit igLua/igLuaGlue.h constructor: what the member does is what this body does
+0x0023c9a0	igLuaGlue_Type_Construct	engine	high	kit igLua/igLuaGlue.h constructor: what the member does is what this body does
+0x0023cb40	igLuaGlue_Type_Init	engine	high	kit igLua/igLuaGlue.h init: what the member does is what this body does
+0x0023cd00	igLuaGlue_Type_IsNumber	engine	high	kit igLua/igLuaGlue.h isNumber: what the member does is what this body does
+0x0023cd40	igLuaGlue_Type_CheckTagType	engine	high	kit igLua/igLuaGlue.h checkTagType: what the member does is what this body does
+0x0023cf10	igLuaGlue_Type_PushUserTag	engine	high	kit igLua/igLuaGlue.h pushUserTag: what the member does is what this body does
+0x0023d070	igLuaGlue_Type_StringToLua	engine	high	kit igLua/igLuaGlue.h toLua: what the member does is what this body does
+0x0023d0b0	igLuaGlue_Type_ToLua	engine	high	kit igLua/igLuaGlue.h toLua: what the member does is what this body does
+0x0023d110	igLuaGlue_Type_MatchType	engine	high	kit igLua/igLuaGlue.h matchType: what the member does is what this body does
+0x0023d300	igLuaGlue_Type_GetMetaFieldType	engine	high	kit igLua/igLuaGlue.h getMetaFieldType: what the member does is what this body does
+0x0023d5f0	igLuaGlue_Value_Construct	engine	high	kit igLua/igLuaGlue.h constructor: what the member does is what this body does
+0x0023d9d0	igLuaGlue_Value_SetTableRef	engine	high	kit igLua/igLuaGlue.h setTableRef: what the member does is what this body does
+0x0023dbc0	igLuaGlue_Value_ToLua	engine	high	kit igLua/igLuaGlue.h toLua: what the member does is what this body does
+0x0023deb0	igLuaGlue_Value_FromLua	engine	high	kit igLua/igLuaGlue.h fromLua: what the member does is what this body does
+0x0023e160	igLuaGlue_Method_Construct	engine	high	kit igLua/igLuaGlue.h constructor: what the member does is what this body does
+0x0023e310	igLuaGlue_Method_FindMethod	engine	high	kit igLua/igLuaGlue.h findMethod: what the member does is what this body does
+0x0023e4c0	igLuaGlue_Method_FindOverload	engine	high	kit igLua/igLuaGlue.h findMethod: what the member does is what this body does
+0x0023e7c0	igLuaGlue_Method_UpdateUniqueness	engine	high	kit igLua/igLuaGlue.h updateUniqueness: what the member does is what this body does
+0x0023ec50	igLuaGlue_Method_Call	engine	high	kit igLua/igLuaGlue.h call: what the member does is what this body does
+0x0023ee00	Lua_SetOperator	engine	medium	file function of the binding; named by what it does
+0x0023eed0	Lua_SetMethod	engine	medium	file function of the binding; named by what it does
+0x0023ef80	igLuaGlue_Method_RegisterWithLua	engine	high	kit igLua/igLuaGlue.h registerWithLua: what the member does is what this body does
+0x0023f4f0	igLuaGlue_Method_CreateMethods	engine	high	kit igLua/igLuaGlue.h createMethods: what the member does is what this body does
+0x0023f6a0	igLuaGlue_Method_DeleteMethods	engine	high	kit igLua/igLuaGlue.h deleteMethods: what the member does is what this body does
+0x0023f830	igLuaGlue_Field_FindClassField	engine	high	kit igLua/igLuaGlue.h findClassField: what the member does is what this body does
+0x0023f9b0	igLuaGlue_Field_DeleteFields	engine	high	kit igLua/igLuaGlue.h deleteFields: what the member does is what this body does
+0x0023fb30	igLuaGlue_EnumValue_FindValue	engine	high	kit igLua/igLuaGlue.h findValue: what the member does is what this body does
+0x0023fcc0	igLuaGlue_Enum_DeleteEnums	engine	high	kit igLua/igLuaGlue.h deleteEnums: what the member does is what this body does
+0x0023fe50	igLuaGlue_EnumValue_DeleteValues	engine	high	kit igLua/igLuaGlue.h deleteValues: what the member does is what this body does
+0x0023ffd0	igLuaGlue_Getglobal	engine	high	kit igLua/igLuaGlue.h getglobal: what the member does is what this body does
+0x002400a0	igLuaGlue_Setglobal	engine	high	kit igLua/igLuaGlue.h setglobal: what the member does is what this body does
+0x00240160	igLuaGlue_IgObject_constructor	engine	high	kit igLua/igLuaGlue.h igObject_constructor: what the member does is what this body does
+0x00240360	Hashed_MetaFieldEntry_Iterator_IsValid	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00240370	Hashed_MetaFieldEntry_Iterator_Next	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00240390	Hashed_MetaFieldEntry_Iterator_Destruct	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00240420	igMetaField_GetFieldName	engine	high	kit igMetaField::getFieldName, left out of line here
+0x00240430	Hashed_MetaFieldEntry_Iterator_Get	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00240440	Hashed_MetaFieldEntry_Iterator_Construct	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x002404b0	Lua_HashVoidString	engine	medium	file function of the binding; named by what it does
+0x00240530	igLuaGlue_IgObject_gc	engine	high	kit igLua/igLuaGlue.h igObject_gc: what the member does is what this body does
+0x00240610	igLuaGlue_Non_igObject_constructor	engine	high	kit igLua/igLuaGlue.h non_igObject_constructor: what the member does is what this body does
+0x002406a0	igLuaGlue_UniqueMethod	engine	high	kit igLua/igLuaGlue.h uniqueMethod: what the member does is what this body does
+0x002406e0	igLuaGlue_ResolveMethod	engine	high	kit igLua/igLuaGlue.h resolveMethod: what the member does is what this body does
+0x002407c0	Lua_GetMember	engine	medium	file function of the binding; named by what it does
+0x00240900	Lua_GetIndexed	engine	medium	file function of the binding; named by what it does
+0x00240990	igLuaGlue_Non_igObject_gettable	engine	high	kit igLua/igLuaGlue.h non_igObject_gettable: what the member does is what this body does
+0x00240a40	igLuaGlue_Non_igObject_settable	engine	high	kit igLua/igLuaGlue.h non_igObject_settable: what the member does is what this body does
+0x00240bc0	igLuaGlue_IgObject_gettable	engine	high	kit igLua/igLuaGlue.h igObject_gettable: what the member does is what this body does
+0x00240de0	igLuaGlue_IgObject_settable	engine	high	kit igLua/igLuaGlue.h igObject_settable: what the member does is what this body does
+0x00240fd0	igLuaGlue_Peer_gettable	engine	high	kit igLua/igLuaGlue.h peer_gettable: what the member does is what this body does
+0x002410f0	Lua_NotePeerSetError	engine	medium	file function of the binding; named by what it does
+0x00241100	igLuaGlue_Peer_settable	engine	high	kit igLua/igLuaGlue.h peer_settable: what the member does is what this body does
+0x00241210	igLuaGlue_SetMetaField	engine	high	kit igLua/igLuaGlue.h setMetaField: what the member does is what this body does
+0x002412a0	igLuaGlue_DoOperator	engine	high	kit igLua/igLuaGlue.h doOperator: what the member does is what this body does
+0x00241390	igLuaGlue_Unm	engine	high	kit igLua/igLuaGlue.h unm: what the member does is what this body does
+0x002413f0	igLuaGlue_Class_FindClass	engine	high	kit igLua/igLuaGlue.h findClass: what the member does is what this body does
+0x00241550	igLuaGlue_Class_FindClassByTag	engine	high	kit igLua/igLuaGlue.h findClass: what the member does is what this body does
+0x00241700	igLuaGlue_Class_FindClassByMeta	engine	high	kit igLua/igLuaGlue.h findClass: what the member does is what this body does
+0x00241750	igLuaGlue_Class_GetInheritanceDepth	engine	high	kit igLua/igLuaGlue.h getInheritanceDepth: what the member does is what this body does
+0x00241790	igLuaGlue_Class_DeleteClasses	engine	high	kit igLua/igLuaGlue.h deleteClasses: what the member does is what this body does
+0x00241930	igLuaGlue_Class_Construct	engine	high	kit igLua/igLuaGlue.h constructor: what the member does is what this body does
+0x00241f70	Lua_SetTagMethod	engine	medium	file function of the binding; named by what it does
+0x00241fe0	Lua_SetTableMethods	engine	medium	file function of the binding; named by what it does
+0x00242050	igLuaGlue_Class_RegisterWithLua	engine	high	kit igLua/igLuaGlue.h registerWithLua: what the member does is what this body does
+0x002423f0	igLuaGlue_Class_SetParent	engine	high	kit igLua/igLuaGlue.h setParent: what the member does is what this body does
+0x00242430	igLuaGlue_Class_IsBaseOfInstance	engine	high	kit igLua/igLuaGlue.h isBaseOfInstance: what the member does is what this body does
+0x002424d0	Lua_GetClassTags	engine	medium	file function of the binding; named by what it does
+0x00242560	NumberArray_Char_Gc	engine	medium	a tag method of the array class initialize names for this number type
+0x00242590	NumberArray_Char_Gettable	engine	medium	a tag method of the array class initialize names for this number type
+0x00242630	NumberArray_Char_Settable	engine	medium	a tag method of the array class initialize names for this number type
+0x00242710	NumberArray_Char_Constructor	engine	medium	a tag method of the array class initialize names for this number type
+0x00242790	NumberArray_UnsignedChar_Gc	engine	medium	a tag method of the array class initialize names for this number type
+0x002427c0	NumberArray_UnsignedChar_Gettable	engine	medium	a tag method of the array class initialize names for this number type
+0x00242860	NumberArray_UnsignedChar_Settable	engine	medium	a tag method of the array class initialize names for this number type
+0x00242940	NumberArray_UnsignedChar_Constructor	engine	medium	a tag method of the array class initialize names for this number type
+0x002429c0	NumberArray_Short_Gc	engine	medium	a tag method of the array class initialize names for this number type
+0x002429f0	NumberArray_Short_Gettable	engine	medium	a tag method of the array class initialize names for this number type
+0x00242aa0	NumberArray_Short_Settable	engine	medium	a tag method of the array class initialize names for this number type
+0x00242b80	NumberArray_Short_Constructor	engine	medium	a tag method of the array class initialize names for this number type
+0x00242c00	NumberArray_UnsignedShort_Gc	engine	medium	a tag method of the array class initialize names for this number type
+0x00242c30	NumberArray_UnsignedShort_Gettable	engine	medium	a tag method of the array class initialize names for this number type
+0x00242ce0	NumberArray_UnsignedShort_Settable	engine	medium	a tag method of the array class initialize names for this number type
+0x00242dc0	NumberArray_UnsignedShort_Constructor	engine	medium	a tag method of the array class initialize names for this number type
+0x00242e40	NumberArray_Int_Gc	engine	medium	a tag method of the array class initialize names for this number type
+0x00242e70	NumberArray_Int_Gettable	engine	medium	a tag method of the array class initialize names for this number type
+0x00242f20	NumberArray_Int_Settable	engine	medium	a tag method of the array class initialize names for this number type
+0x00243000	NumberArray_Int_Constructor	engine	medium	a tag method of the array class initialize names for this number type
+0x00243080	NumberArray_UnsignedInt_Gc	engine	medium	a tag method of the array class initialize names for this number type
+0x002430b0	NumberArray_UnsignedInt_Gettable	engine	medium	a tag method of the array class initialize names for this number type
+0x00243160	NumberArray_UnsignedInt_Settable	engine	medium	a tag method of the array class initialize names for this number type
+0x00243240	NumberArray_UnsignedInt_Constructor	engine	medium	a tag method of the array class initialize names for this number type
+0x002432c0	NumberArray_Long_Gc	engine	medium	a tag method of the array class initialize names for this number type
+0x002432f0	NumberArray_Long_Gettable	engine	medium	a tag method of the array class initialize names for this number type
+0x002433a0	NumberArray_Long_Settable	engine	medium	a tag method of the array class initialize names for this number type
+0x00243480	NumberArray_Long_Constructor	engine	medium	a tag method of the array class initialize names for this number type
+0x00243500	NumberArray_UnsignedLong_Gc	engine	medium	a tag method of the array class initialize names for this number type
+0x00243530	NumberArray_UnsignedLong_Gettable	engine	medium	a tag method of the array class initialize names for this number type
+0x002435e0	NumberArray_UnsignedLong_Settable	engine	medium	a tag method of the array class initialize names for this number type
+0x002436c0	NumberArray_UnsignedLong_Constructor	engine	medium	a tag method of the array class initialize names for this number type
+0x00243740	NumberArray_Bool_Gc	engine	medium	a tag method of the array class initialize names for this number type
+0x00243770	NumberArray_Bool_Gettable	engine	medium	a tag method of the array class initialize names for this number type
+0x00243810	NumberArray_Bool_Constructor	engine	medium	a tag method of the array class initialize names for this number type
+0x00243890	NumberArray_Float_Gc	engine	medium	a tag method of the array class initialize names for this number type
+0x002438c0	NumberArray_Float_Gettable	engine	medium	a tag method of the array class initialize names for this number type
+0x00243970	NumberArray_Float_Settable	engine	medium	a tag method of the array class initialize names for this number type
+0x00243a50	NumberArray_Float_Constructor	engine	medium	a tag method of the array class initialize names for this number type
+0x00243ad0	NumberArray_Double_Gc	engine	medium	a tag method of the array class initialize names for this number type
+0x00243b00	NumberArray_Double_Gettable	engine	medium	a tag method of the array class initialize names for this number type
+0x00243ba0	NumberArray_Double_Settable	engine	medium	a tag method of the array class initialize names for this number type
+0x00243c80	NumberArray_Double_Constructor	engine	medium	a tag method of the array class initialize names for this number type
+0x00243d00	igLuaGlue_Initialize	engine	high	kit igLua/igLuaGlue.h initialize: what the member does is what this body does
+0x002442c0	igLuaGlue_Class_RegisterFields	engine	high	kit igLua/igLuaGlue.h registerFields: what the member does is what this body does
+0x002442d0	igLuaGlue_Class_RegisterMethods	engine	high	kit igLua/igLuaGlue.h registerMethods: what the member does is what this body does
+0x002442e0	NumberArray_Bool_Settable	engine	medium	a tag method of the array class initialize names for this number type
+0x002443c0	igLuaGlue_Shutdown	engine	high	kit igLua/igLuaGlue.h shutdown: what the member does is what this body does
+0x002444c0	Hashed_MetaFieldEntry_AllIterator_Destruct	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00244550	Hashed_MetaFieldEntry_AllIterator_IsValid	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00244560	MetaFieldEntry_Destruct	engine	medium	file function of the binding; named by what it does
+0x002445d0	Hashed_MetaFieldEntry_AllIterator_Next	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00244640	Hashed_MetaFieldEntry_AllIterator_Get	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00244650	Hashed_MetaFieldEntry_AllIterator_Construct	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x002446e0	igLuaGlue_InitializeLuaState	engine	high	kit igLua/igLuaGlue.h initializeLuaState: what the member does is what this body does
+0x00244a50	igLuaGlue_IsPeer	engine	high	kit igLua/igLuaGlue.h isPeer: what the member does is what this body does
+0x00244ad0	igLuaGlue_NewPeer	engine	high	kit igLua/igLuaGlue.h newPeer: what the member does is what this body does
+0x00244c80	igLuaGlue_Cast	engine	high	kit igLua/igLuaGlue.h cast: what the member does is what this body does
+0x00244dd0	Hashed_MetaFieldEntry_AddToTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00244e30	Hashed_MetaFieldEntry_AddToGivenTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00244e70	Hashed_MetaFieldEntry_CheckSize	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00245020	Hashed_igLuaGlue_Method_AddToTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00245080	Hashed_igLuaGlue_Method_AddToGivenTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x002450c0	Hashed_igLuaGlue_Method_CheckSize	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00245270	Hashed_igLuaGlue_Class_AddToTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x002452d0	Hashed_igLuaGlue_Class_AddToGivenTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00245310	Hashed_igLuaGlue_Class_CheckSize	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x002454c0	Hashed_igLuaGlue_Field_AddToGivenTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00245520	Hashed_igLuaGlue_Field_CheckSize	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x002456d0	Hashed_igLuaGlue_EnumValue_AddToGivenTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00245710	Hashed_igLuaGlue_EnumValue_CheckSize	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x002458c0	Hashed_igLuaGlue_Enum_AddToGivenTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00245900	Hashed_igLuaGlue_Enum_CheckSize	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00245ab0	Hashed_igLuaGlue_Enum_RemoveFromTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00245b50	Hashed_igLuaGlue_EnumValue_RemoveFromTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00245bf0	Hashed_igLuaGlue_Field_RemoveFromTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00245ca0	Hashed_igLuaGlue_Class_RemoveFromTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00245d40	Hashed_igLuaGlue_Method_RemoveFromTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00245de0	Hashed_MetaFieldEntry_RemoveFromTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
 0x00245ef0	ThreadLocalEntry_Destruct	engine
-0x00245f50	ThreadLocal_Set	engine
-0x00245fa0	ThreadLocal_SetForThread	engine
-0x00246130	ThreadLocal_NewSlot	engine
-0x00246230	ThreadLocal_FreeSlot	engine
-0x002464c0	igLuaState_MakeCurrent	engine
-0x00246500	igLuaState_Open	engine
-0x002465f0	igLuaState_Close	engine
-0x00246760	LuaBinding_SetErrorHandler	engine
-0x00246780	LuaBinding_GetErrorHandler	engine
-0x002467a0	LuaError	engine
+0x00245f50	Lua_SetThreadLocal	engine	medium	file function of the binding; named by what it does
+0x00245fa0	Lua_SetThreadLocalOfThread	engine	medium	file function of the binding; named by what it does
+0x00246130	Lua_NewThreadLocal	engine	medium	file function of the binding; named by what it does
+0x00246230	Lua_DeleteThreadLocal	engine	medium	file function of the binding; named by what it does
+0x002464c0	igLuaState_SetThreadLuaState	engine	high	kit igLua/igLuaState.h setThreadLuaState
+0x00246500	igLuaState_UserConstruct	engine	high	kit igLua/igLuaState.h userConstruct
+0x002465f0	igLuaState_UserDestruct	engine	high	kit igLua/igLuaState.h userDestruct
+0x00246760	igLuaState_SetErrorHandler	engine	high	kit igLua/igLuaState.h setErrorHandler
+0x00246780	igLuaState_GetErrorHandler	engine	high	kit igLua/igLuaState.h getErrorHandler
+0x002467a0	igLuaState_ReportError	engine	high	kit igLua/igLuaState.h reportError
+0x00246840	Hashed_ThreadLocalEntry_AddToTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x002468a0	Hashed_ThreadLocalEntry_AddToGivenTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x002468e0	Hashed_ThreadLocalEntry_CheckSize	engine	high	kit igLua/Hashed.h: the table's template member for this entry class
+0x00246a90	Hashed_ThreadLocalEntry_RemoveFromTable	engine	high	kit igLua/Hashed.h: the table's template member for this entry class

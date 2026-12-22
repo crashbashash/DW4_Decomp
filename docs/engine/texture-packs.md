@@ -40,8 +40,7 @@ igImage   class 10, 104|108 bytes   igClut  class 11, 28 bytes
 | `_pNameString` | +88 (`{u32 len}{bytes}`) | | | |
 
 So an igImage record carries its own **name**, **size** (`_px`/`_py`, `_bytesPerRow` repeats the
-width), its **grid block id** (`_pImage`) and its **palette reference** (`_pClut`). The run earlier
-work read as a separate "descriptor entry" (`[1, 0, C, bitsIdx, DIM, 0, 0, namelen, name]`) is
+width), its **grid block id** (`_pImage`) and its **palette reference** (`_pClut`). What looks like a separate "descriptor entry" (`[1, 0, C, bitsIdx, DIM, 0, 0, namelen, name]`) is
 just this record's own tail (`_localImage`, `_bitsInt`, `_pClut`, `_bitsIdx`, `_bytesPerRow`, …,
 `_pNameString`), which is why the record can look 60 bytes long.
 

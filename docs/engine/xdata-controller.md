@@ -106,8 +106,7 @@ add a rollback of the debit. There are no transaction guards.
 
 It then sends RECALCPLAYER, resolves the player again, copies current MHP/MMP to
 HP/MP, sends SUBWND UPDATE with the current player number and creates the success
-notice /1165. Actual recalculation formulas are not implemented by this body;
-the recalculation receiver remains part of the full hub dependency frontier.
+notice /1165. The recalculation itself is GAMERAM's ([the game RAM](game-ram.md)).
 
 ## Script call number and pack ownership
 
@@ -140,7 +139,7 @@ This proves pack-local ownership and specific raw control-flow prefixes. Runtime
 collection ordering, lookup winners across infos, filesystem fallback, all text
 branches and real localized display remain dependencies to close.
 
-## Undefined selector, padding and remaining work
+## Undefined selector and padding
 
 The controller's valid cached parameters0..6 select a stat key. The original
 out-of-range confirmation path instead consumes the incoming saved s0 register;
@@ -151,27 +150,10 @@ lui/addiu loads a fixed nonzero address immediately before bnez, which makes twe
 words unreachable. Thirty-two Ghidra-excluded zero words in the controller and the
 script helper's padding at3f5974 account for the remaining non-code addresses.
 
-```sh
-python3 testing/test_xdata_script_retail.py
-python3 testing/test_lua_engine_dependencies.py
-make check
-make link
-make typed-check
-```
+`testing/test_xdata_script_retail.py` checks the script's bytecode against the archive.
 
-The three adjacent scoped-reference cleanup helpers are byte-identical: each returns
-its wrapper, releases with the low23-bit rule and tests signed low16-bit delete flags.
-Their original template types are not guessed.
+The three adjacent reference cleanup helpers each return their wrapper, release with the low 23-bit rule and test
+signed 16-bit delete flags. Their original template types are not known.
 
-The [shared selector and three initializers](shop-selectors.md), including stat
-cost refresh, are described separately. The actual SELECTCTRL receiver/input, XdataChip43aae0 and inherited
-ListCtrl40dae0/40dbf0/40dd30 remain explicitly reviewed callback dependencies.
-Recover them alongside RECALCPLAYER. The other five primary service updates total16,260 reviewed
-bytes before their dependencies; BANK/CNOS/DISK/ShopDevice/JUNK, LABO/CARD, saving
-and the [full hub script/dispatch closure](../systems/hub-recovery.md) remain open.
-
-The complete inherited ListCtrl paging block and chip-specific page-count/text helpers are
-recovered: [five bodies /2,196 bytes](list-controller-chip-view.md).
-The chip text helper's return span is 1,072 bytes, and the primary chip transaction
-update43aae0 is 7,232 bytes; cost/stat/property
-services and actual upgrade outcomes remain open.
+The choices are the [shop selectors](shop-selectors.md), the lists' paging and text the
+[list controller](list-controller-chip-view.md), and the chip service the [chip controller](chip-controller.md).

@@ -84,7 +84,9 @@ def _match_brace(clean, i):
     return n
 
 
-_SPECIAL_MEMBER = re.compile(r"\b([A-Za-z_]\w*)\s*::\s*(~?)\s*\1\s*\(")
+# The template arguments between a class template's name and `::` in the head of a member's definition.
+_TEMPLATE_ARGS = r"(?:\s*<[^<>(){};]*>)?"
+_SPECIAL_MEMBER = re.compile(r"\b([A-Za-z_]\w*)" + _TEMPLATE_ARGS + r"\s*::\s*(~?)\s*\1\s*\(")
 
 
 def _declarator_name(sig):
@@ -297,7 +299,8 @@ def scan(src_dir="src", symbols="config/SLUS-20836/symbols.txt", unit_objects=No
                 # function of that name (newlib's malloc) is the symbol, so it keeps the name
                 head = text[_s:text.find("{", _s)] if _s != _e else ""
                 member = _s != _e and re.search(r"::\s*%s\s*\(" % re.escape(name), head) is not None
-                owner_class = re.search(r"([A-Za-z_]\w*)\s*::\s*%s\s*\(" % re.escape(name), head) if member else None
+                owner_class = re.search(r"([A-Za-z_]\w*)%s\s*::\s*%s\s*\(" % (_TEMPLATE_ARGS, re.escape(name)),
+                                        head) if member else None
                 if owner_class:
                     qualified.setdefault("%s::%s" % (owner_class.group(1), name), set()).add(path)
                 if out.get(name, path) != path and member != (name in members):
@@ -398,5 +401,5 @@ def standalone(path, name, symbols="config/SLUS-20836/symbols.txt", unit_objects
     # characters, which a symbol-named temp easily exceeds (`Gap__Bec__…`).
     tmp = os.path.join(os.path.dirname(path),
                        "%s%d_%d%s" % (TMP_PREFIX, os.getpid(), next(_SEQ), ext))
-    open(tmp, "w").write(extract(text, name))
+    open(tmp, "w").write(extract(text, unitobjects.defined_name(name, symbols, unit_objects)))
     return tmp, tmp

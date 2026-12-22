@@ -7,15 +7,25 @@
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/cri_adxt.h"
 #include "dw4/cri/sfdply.h"
+#include "dw4/cri/sfadxt.h"
 
-/* kept here: with this declaration in sfd.h, sfmpv.c (which includes it) schedules sfmpv_SetDecTtu differently */
-extern int sfadxt_stat;
+int sfadxt_stat = 0;
 
-extern char sfadx_silent_block[];
-extern SfdAdxCfg sfadxt_para;
-extern int sfadxt_adxterr;
-extern AdxtObj *sfadxt_save_hn;
+static SfdAdxCfg sfadxt_para;
+static int sfadxt_adxterr;
 
+int SFADXT_Init(void);
+int SFADXT_Finish(void);
+void SFADXT_ExecServer(SfdPly *h);
+int SFADXT_Destroy(SfdPly *h);
+int SFADXT_Standby(void);
+int SFADXT_Start(SfdPly *h);
+int SFADXT_Pause(SfdPly *h, unsigned int mode);
+void SFADXT_GetWrite(SfdPly *h);
+void SFADXT_AddWrite(SfdPly *h);
+void SFADXT_GetRead(SfdPly *h);
+void SFADXT_AddRead(SfdPly *h);
+int SFADXT_Seek(SfdPly *h);
 
 void SFADXT_SetOutPan(SfdPly *h, int ch, int pan);
 int SFADXT_GetOutPan(SfdPly *h, int ch);
@@ -63,6 +73,26 @@ void sfadxt_DoPause(SfdPly *h, int value);
 void sfadxt_WtPause(AdxtObj *adxt, SfdTst *blk, int value);
 void sfadxt_GetTimeOneFrmAudio(void *blk, int *result, int target);
 SfdRecAudio *sfadxt_GetHd(SfdPly *h);
+
+const SfdTrnFn sfadx_handler[14] = {
+    SFADXT_Init,
+    SFADXT_Finish,
+    (SfdTrnFn)SFADXT_ExecServer,
+    SFADXT_Create,
+    SFADXT_Destroy,
+    SFADXT_Standby,
+    SFADXT_Start,
+    SFADXT_Stop,
+    SFADXT_Pause,
+    (SfdTrnFn)SFADXT_GetWrite,
+    (SfdTrnFn)SFADXT_AddWrite,
+    (SfdTrnFn)SFADXT_GetRead,
+    (SfdTrnFn)SFADXT_AddRead,
+    SFADXT_Seek
+};
+
+/* a silent ADX frame */
+static const char sfadx_silent_block[18] = {0};
 
 int SFADXT_IsHeader(unsigned char *header, int length, int *headerSize) {
     *headerSize = 288;
@@ -189,7 +219,6 @@ int sfadxt_ExecServerSub(SfdPly *h) {
 void sfadxt_PrepSupply(SfdPly *h) {
 }
 
-/* matching construct: permuter, reduced by hand: the field read as an int and cast to the handler */
 int sfadxt_SupplyData(SfdPly *h, int *out) {
     char *addr;
     int size;
@@ -354,7 +383,6 @@ char *sfadxt_SearchAlign(SfdPly *h, char *buf, int size) {
     char *p;
     char *bestBase = 0;
     int found = 0;
-    /* matching construct: declaration permutation — best declared after found */
     char *best = 0;
     for (base = buf; base < buf + 36; base += 2) {
         found = 0;
@@ -640,7 +668,7 @@ AdxtObj *sfadxt_CreateEx(SfdAdxCfg *cfg) {
 }
 
 AdxtObj *sfadxt_RestoreAdxtHn(void) {
-    return sfadxt_save_hn;
+    return sfd_lib.reset.adxt;
 }
 
 void sfadxt_SetTimeFn(SfdPly *h) {
@@ -660,10 +688,8 @@ int sfadxt_GetTime(void *sfd, int *time, int *unit) {
     if (h->stat == 4) {
         sfadxt_GetTimeTst(blk, adxt, &nowTime, &nowUnit);
         if (ctx->time < nowTime) {
-            /* matching construct: variant search — the unit read before the time store */
-            int newUnit = nowUnit;
             ctx->time = nowTime;
-            ctx->unit = newUnit;
+            ctx->unit = nowUnit;
         }
     }
     *time = ctx->time;
@@ -713,7 +739,7 @@ int sfadxt_DestroySub(AdxtObj *adxt) {
 }
 
 int sfadxt_SaveAdxtHn(AdxtObj *adxt) {
-    sfadxt_save_hn = adxt;
+    sfd_lib.reset.adxt = adxt;
     return 0;
 }
 
@@ -731,7 +757,6 @@ int SFADXT_Stop(SfdPly *h) {
     return 0;
 }
 
-/* matching construct: permuter, reduced by hand: the carry stored last */
 int SFADXT_Pause(SfdPly *h, unsigned int mode) {
     SfdAdxCtx *ctx;
     AdxtObj *adxt;

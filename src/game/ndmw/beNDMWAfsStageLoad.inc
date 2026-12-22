@@ -1,97 +1,70 @@
-igMetaObject *g_beNDMWAfsStageLoad_metaObject;
-igMetaField *g_beNDMWAfsStageLoad_insightMetaField;
-igMetaField *g_beNDMWAfsStageLoad_stageMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beNDMWAfsStageLoad_ResolveMetaObject(void)
+igMetaObject *beNDMWAfsStageLoad::_Meta;
+igMetaField *beNDMWAfsStageLoad::k_insight;
+igMetaField *beNDMWAfsStageLoad::k_stage;
+
+igMetaObject *beNDMWAfsStageLoad::getClassTypeSafe()
 {
-    unsigned char ready;
-    if (g_beNDMWAfsStageLoad_metaObject != 0) {
-        ready = (g_beNDMWAfsStageLoad_metaObject->_validity & 4) != 0;
-        if (ready != 0) goto done;
-    }
-    beNDMWAfsStageLoad_EnsureRegistered();
-done:
-    return g_beNDMWAfsStageLoad_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beNDMWAfsStageLoad_GetVTable(void) {
-    beNDMWAfsStageLoad obj;
-    int vtable;
-    int *stageRef;
-
-    igObject_InitHeader(&obj);
-    *(int **)&obj._vtable = &g_beNDMWAfsStageLoad_vtable[0];
-    stageRef = &obj._stage;
-    *stageRef = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWAfsStageLoad_vtable[0];
-    if (stageRef != 0) {
-        igObject::release((igObject *)*stageRef);
-    }
-    return vtable;
-}
-
-void beNDMWAfsStageLoad_EnsureRegistered(void)
+void *beNDMWAfsStageLoad::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(beNDMWAfsStageLoad_Register);
+    beNDMWAfsStageLoad temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_beNDMWAfsStageLoad_callbackList[] = { Gap::Insight::igInsightCore::arkRegister, Gap::Core::igNamedObject::arkRegister, 0 };
+void beNDMWAfsStageLoad::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *beNDMWAfsStageLoad_Register(void) {
+CallbackArray *beNDMWAfsStageLoad::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Insight::igInsightCore::arkRegister, Gap::Core::igNamedObject::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWAfsStageLoad_metaObject,
+        false,
+        &_Meta,
         Gap::Gui::igAction::arkRegisterInternal,
         Gap::Gui::igAction::getClassMeta,
-        beNDMWAfsStageLoad_GetMetaObject,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWAfsStageLoad",
-        0x10, /* instance size */
-        beNDMWAfsStageLoad_GetVTable,
-        beNDMWAfsStageLoad_InitFields,
-        0, /* extra callback item */
-        g_beNDMWAfsStageLoad_callbackList /* callback list */
+        sizeof(beNDMWAfsStageLoad),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWAfsStageLoad_GetMetaObject(void)
+void beNDMWAfsStageLoad::arkRegisterInitialize()
 {
-    beNDMWAfsStageLoad_ResolveMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_insight", "_stage" };
+    static igMetaField **enumStorage[] = { &k_insight, &k_stage };
+    static int offsets[] = { 8, 12 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Insight::igInsightCore::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Core::igNamedObject::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWAfsStageLoad_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWAfsStageLoad_fieldTable[] = {
-    "_insight",
-    "_stage",
-};
-static igMetaField **g_beNDMWAfsStageLoad_fieldHandles[] = {
-    &g_beNDMWAfsStageLoad_insightMetaField,
-    &g_beNDMWAfsStageLoad_stageMetaField,
-};
-static int g_beNDMWAfsStageLoad_fieldOffsets[] = {
-    8,
-    12,
-};
-
-void beNDMWAfsStageLoad_InitFields(void) {
-    int base;
-    void *insight;
-    void *stage;
-    igMetaObject *meta;
-
-    meta = g_beNDMWAfsStageLoad_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWAfsStageLoad_ctorTable, 2);
-    insight = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)insight)->_metaObject = (int)Gap::Insight::igInsightCore::getClassTypeLazy();
-    ((igObjectRefMetaField *)insight)->_refCounted = 0;
-    stage = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)stage)->_metaObject = (int)Gap::Core::igNamedObject::getClassTypeLazy();
-    ((igRefMetaField *)stage)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beNDMWAfsStageLoad_fieldTable, g_beNDMWAfsStageLoad_fieldHandles, g_beNDMWAfsStageLoad_fieldOffsets, base);
+}
 }
 

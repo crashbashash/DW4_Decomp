@@ -1,8 +1,9 @@
 #ifndef DW4_IGMATRIX44FMETAFIELD_H
 #define DW4_IGMATRIX44FMETAFIELD_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 /* igMatrix44fMetaField: the metafield class's metaobject and descriptor calls. */
-struct igMemoryPoolView;
 struct igMetaField;
 struct igMetaObject;
 

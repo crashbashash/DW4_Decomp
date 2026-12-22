@@ -222,7 +222,7 @@ int igIntersectTraversal::intersect(igNode *node)
 {
     igHit volumeHit;
     igHit boundHit;
-    float inverse[16];
+    igMatrix44f inverse(0);
     igHit polygonHit;
     igVolume *bound = node->_bound;
     if (bound == 0) {
@@ -295,7 +295,7 @@ int igIntersectTraversal::intersect(igNode *node)
             const int depth = stack->_count;
             matrix = &stack->get(depth - 1);
             if (depth > 1) {
-                igMatrix44f_Invert(inverse, matrix->m);
+                inverse.invert(*matrix);
             }
             attrs = ((igGeometry *)node)->_attributes;
             attrCount = attrs->_count;
@@ -307,7 +307,7 @@ int igIntersectTraversal::intersect(igNode *node)
                 unsigned int a;
                 if (_matStack->_count > 1) {
                     _ray->copy(ray, 1);
-                    _ray->transform((const igMatrix44f &)inverse);
+                    _ray->transform(inverse);
                     ray = _ray;
                 }
                 for (a = 0; a < attrCount; a++) {
@@ -323,7 +323,7 @@ int igIntersectTraversal::intersect(igNode *node)
                             polygonHit._modelMat = matrix;
                             polygonHit._ray = own;
                             polygonHit._probe = _probe;
-                            Vec3f_TransformProjective((float *)&polygonHit._pos, (const float *)&polygonHit._geomPos, matrix->m);
+                            polygonHit._pos.transformPoint(polygonHit._geomPos, *matrix);
                             {
                                 float dx = own->_pos[0] - polygonHit._pos[0];
                                 float dy = own->_pos[1] - polygonHit._pos[1];
@@ -391,10 +391,7 @@ int igIntersectTraversal_TraverseTransform(Gap::Sg::igIntersectTraversal *traver
     if (result == 0) {
         traversal->_matStack->pushPreMultiply(transform->_m);
         result = igTraversal_TraverseChildren(traversal, transform);
-        Gap::Utils::igMatrixStack *matrices = traversal->_matStack;
-        float popped[16];
-        matrices->_count--;
-        igMatrix44f_Copy(popped, ((igMatrix44f *)matrices->_data)[matrices->_count].m);
+        traversal->_matStack->pop();
     }
     Gap::Sg::igNodeList *stack = traversal->_nodeStack;
     stack->remove(stack->_count - 1);
@@ -481,7 +478,7 @@ int igIntersectTraversal_TraverseGeometry(Gap::Sg::igIntersectTraversal *self, G
             }
         }
         if (found) {
-            igSmartPointer<Gap::Math::igAABox> box(Gap::Math::igAABox::_instantiateFromPool(self->getMemoryPool()));
+            igSmartPointer<Gap::Math::igAABox> box = Gap::Math::igAABox::_instantiateRefFromPool(self->getMemoryPool());
             box->_min = boundMin;
             box->_max = boundMax;
             geometry->_bound = (Gap::Math::igVolume *)box.p;

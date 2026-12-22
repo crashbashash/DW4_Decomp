@@ -1,50 +1,49 @@
-igMetaObject *g_beNDMWItemAbilityChip_metaObject;
+namespace Gap {
+namespace Bec {
 
-beNDMWItemAbilityChip *beNDMWItemAbilityChip_Create(int allocator) {
-    beNDMWItemAbilityChip_EnsureRegistered();
-    return (beNDMWItemAbilityChip *)igMetaObject_CreateInstance(g_beNDMWItemAbilityChip_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWItemAbilityChip::_Meta;
 
-void *beNDMWItemAbilityChip_GetReadyMetaObject(void) {
-    igMetaObject *g = g_beNDMWItemAbilityChip_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWItemAbilityChip_EnsureRegistered();
-    }
-    return g_beNDMWItemAbilityChip_metaObject;
-}
-
-int beNDMWItemAbilityChip_GetVTable(void) {
-    beNDMWItemAbilityChip obj;
-
-    igObject_InitHeader(&obj);
-    *(int **)&obj._vtable = &g_beNDMWItemAbilityChip_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beNDMWItemAbilityChip_EnsureRegistered(void)
+beNDMWItemAbilityChip *beNDMWItemAbilityChip::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWItemAbilityChip_Register);
+    arkRegister();
+    return (beNDMWItemAbilityChip *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWItemAbilityChip_Register(void) {
+igMetaObject *beNDMWItemAbilityChip::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWItemAbilityChip::retrieveVTablePointer()
+{
+    beNDMWItemAbilityChip temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWItemAbilityChip::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWItemAbilityChip::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWItemAbilityChip_metaObject,
-        beNDMWItemBase_Register,
-        beNDMWItemBase_GetPublishedMetaObject,
-        beNDMWItemAbilityChip_GetMetaObject,
+        false,
+        &_Meta,
+        Gap::Bec::beNDMWItemBase::arkRegisterInternal,
+        Gap::Bec::beNDMWItemBase::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWItemAbilityChip",
-        0x14, /* instance size */
-        beNDMWItemAbilityChip_GetVTable,
+        sizeof(beNDMWItemAbilityChip),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beNDMWItemAbilityChip_GetMetaObject(void)
-{
-    beNDMWItemAbilityChip_GetReadyMetaObject();
+}
 }
 

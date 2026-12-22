@@ -1,5 +1,4 @@
 unsigned char g_arenaBlockListNoticeIgnored;
-unsigned char g_arenaBlockListGrowNoticeIgnored;
 
 void igArenaMemoryPool_UpdateBlockList(igArenaMemoryPool *o, unsigned int lo, int len) {
     ArenaState *r;
@@ -17,9 +16,8 @@ void igArenaMemoryPool_UpdateBlockList(igArenaMemoryPool *o, unsigned int lo, in
         unsigned int *h;
         if (lo >= a && (h = e + 1, lo <= e[1])) {
             if (found) {
-                if (o->_messageLevel >= 2 && g_arenaBlockListNoticeIgnored == 0) {
-                    int rc = igReportNotice("igArenaMemoryPool(E67): Block list is invalid.", r->blocks, h, a);
-                    if (rc != 1 && rc == 2) g_arenaBlockListNoticeIgnored = 1;
+                if (o->_messageLevel >= 2) {
+                    IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool(E67): Block list is invalid.", r->blocks, h, a));
                 }
                 return;
             } else {
@@ -53,10 +51,7 @@ if (r->blockCount >= cap) {
             } else {
                 if (o->_messageLevel > 0) {
                     Memory_PrintPoolStatistics(0, o);
-                    if (g_arenaBlockListGrowNoticeIgnored == 0) {
-                        int rc = igReportNotice("igArenaMemoryPool(E68): Unable to allocate new block list.");
-                        if (rc != 1 && rc == 2) g_arenaBlockListGrowNoticeIgnored = 1;
-                    }
+                    IG_REPORT_ALWAYS(NOTICE, ("igArenaMemoryPool(E68): Unable to allocate new block list."));
                 }
                 return;
             }
@@ -90,8 +85,8 @@ void igArenaMemoryPool_DisplayOutstandingAllocations(void *self0) {
  * (its successor's previous-in-use bit is set); a bad block bound or chunk size stops the walk with a
  * message. */
 void igArenaMemoryPool_DisplayOutstandingAllocationsBlock(igArenaMemoryPoolView *self, int index, char *cur, char *end) {
-    char *hi = self->GetHighestAddress();
-    char *lo = self->GetLowestAddress();
+    char *hi = self->getHighestAddress();
+    char *lo = self->getLowestAddress();
     TaggedBlockHeader *n;
     unsigned int size = 0;
     int count = 0;

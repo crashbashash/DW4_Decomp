@@ -99,14 +99,6 @@ typedef struct CvFsOptPrm {
     void *prm[5];
 } CvFsOptPrm;
 
-extern CvFsErrFn cvfs_errfn;
-extern void *cvfs_errobj;
-extern int cvfs_init_cnt;
-extern CvFsHandle cvfs_handles[CVFS_MAX_HANDLES];
-extern CvFsDevice cvfs_devices[CVFS_MAX_DEVICES];
-extern char cvfs_defdev[CVFS_DEF_DEV_SIZE];
-extern char cvfs_path_work[];
-
 void cvFsCallUsrErrFn(void *obj, const char *msg, int code);
 void cvFsError(const char *msg);
 void cvFsInit(void);

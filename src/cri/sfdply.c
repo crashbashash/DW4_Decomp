@@ -8,16 +8,24 @@
 typedef void (*SfdCntFn)(SfdPly *h, int arg, int *counter);
 typedef void (*SfdTmrFn)(SfdPly *h, int arg, SfdPlyInf *tmr);
 
-extern int SFPLY_cond_dfl_guard[];
-extern void (*sfply_vbin_nest)(SfdPly *h, SfdFrameInfo *frm);
-extern SfdPly *sfply_handles[8];
-extern int sfply_sys_stat;
-extern unsigned int sfply_last_hnctrl_wksiz;
+void (*SFPLY_ResetPtsm)(SfdPtsm *ptsm) = 0;
+int (*sfmps_audio_fn)(void *obj, SfmpsWrInf *inf) = 0;
+static unsigned int sfply_last_hnctrl_wksiz = 0;
+static void (*sfply_vbin_nest)(SfdPly *h, SfdFrameInfo *frm) = 0;
 
-
-extern int sfply_reset_flg;
-extern void (*SFPLY_ResetPtsm)(SfdPtsm *ptsm);
-
+/* The default conditions, by SFD_COND number. The mark that ends them stands at 97, but sfply_ChkCondDfl looks at 96. */
+const int SFPLY_cond_dfl[SFD_COND_NUM + 4] = {
+    /*  0 */ 1, 1, 1, 1, 1, 1, 1, 0, 0, 0,
+    /* 10 */ 0, 0, 1, 1, 0, 1, 0, 1, -3, 1,
+    /* 20 */ -4, 1, 0, 3, 4096, 0, 1, 60, 1, -1,
+    /* 30 */ -1, 0, 0, 0, 0, 0, 0, 0, 1, 1,
+    /* 40 */ -30000, -14000, 8000, 59940, 4000, 4000, 41, 0, 0, 0,
+    /* 50 */ 0, 5, 0, 5, 35820000, 0, 0, 0, 0x7FFFFFFF, 0,
+    /* 60 */ 0, 1, 10, 16683, 200000, 0, 0, 1, 66732, 133464,
+    /* 70 */ 512000, 1, 1, 0, 0, 0, 0, 0, 0, 1,
+    /* 80 */ 1, -1, -1, 0, 0, 0, 0, 0, 0, 0,
+    /* 90 */ 0, 0, 0, 0, 0, 0, 0, 0x5A5A5A5A, 0, 0
+};
 
 int SFPL2_Pause(SfdPly *h, unsigned int mode);
 int sfpl2_PauseExec(SfdPly *h, int mode);
@@ -178,7 +186,7 @@ void sfmpvps2_Init(void) {
 }
 
 void sfply_ChkCondDfl(void) {
-    if (SFPLY_cond_dfl_guard[0] != 0x5A5A5A5A) {
+    if (SFPLY_cond_dfl[96] != 0x5A5A5A5A) {
         sfd_ReportError(0, 0xFF000201);
     }
 }
@@ -197,7 +205,7 @@ int SFD_IsHnSvrWait(void *sfd) {
 }
 
 int SFD_IsSvrDone(void) {
-    SfdPly **slot = sfply_handles;
+    SfdPly **slot = sfd_lib.hn;
     int i;
     for (i = 0; i < 8; i++) {
         SfdPly *h = *slot++;
@@ -218,7 +226,7 @@ int SFD_ExecOne(void *sfd) {
 }
 
 void SFD_ExecServer(void) {
-    SfdPly **slot = sfply_handles;
+    SfdPly **slot = sfd_lib.hn;
     int i;
     for (i = 0; i < 8; i++) {
         SfdPly *h = *slot++;
@@ -616,7 +624,7 @@ int SFPLY_DecideSvrStat(void) {
     count[0] = 0;
     count[1] = 0;
     count[2] = 0;
-    slot = sfply_handles;
+    slot = sfd_lib.hn;
     for (i = 0; i < 8; i++) {
         SfdPly *h = *slot++;
         if (h != 0) {
@@ -638,13 +646,13 @@ int SFPLY_DecideSvrStat(void) {
     } else {
         kind = 0;
     }
-    sfply_sys_stat = kind;
+    sfd_lib.sysStat = kind;
     sfd_Unlock(&lock);
     return kind;
 }
 
 void *SFD_Create(SfdCrePrm *prm, int arg) {
-    SfdPly **handles = sfply_handles;
+    SfdPly **handles = sfd_lib.hn;
     int slot;
     SfdPly *h;
     if (sfply_ChkCrePara(prm) != 0) {
@@ -671,7 +679,7 @@ int sfply_ChkCrePara(SfdCrePrm *prm) {
 }
 
 int sfply_SearchFreeHn(void) {
-    SfdPly **slot = sfply_handles;
+    SfdPly **slot = sfd_lib.hn;
     int i;
     for (i = 0; i < 8; i++) {
         if (*slot++ == 0) {
@@ -759,7 +767,6 @@ void sfply_InitPlyInf(SfdPlyInf *inf) {
 }
 
 void sfply_InitFlowCnt(long long *cnt) {
-    /* matching construct: variant search — stmt order [1, 2, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     cnt[0] = 0;
     cnt[1] = 0;
     cnt[2] = 0;
@@ -804,6 +811,7 @@ int sfply_TrCreate(SfdPly *h) {
 int SFD_Destroy(void *sfd) {
     SfdPly *h = sfd;
     int result;
+    SfdPly **handles;
     int i;
     if (SFLIB_CheckHn(h) != 0) {
         return sfd_ReportError(0, 0xFF000131);
@@ -812,9 +820,10 @@ int SFD_Destroy(void *sfd) {
     SFHDS_FinishFhd(&h->hdr);
     SFBUF_DestroySj(h);
     result = sfply_TrDestroy(h);
+    handles = sfd_lib.hn;
     for (i = 0; i < 8; i++) {
-        if (sfply_handles[i] == h) {
-            sfply_handles[i] = 0;
+        if (handles[i] == h) {
+            handles[i] = 0;
         }
     }
     return result;
@@ -884,11 +893,11 @@ int SFPLY_Stop(void *sfd) {
 }
 
 void SFPLY_SetResetFlg(int on) {
-    sfply_reset_flg = on;
+    sfd_lib.reset.active = on;
 }
 
 int SFPLY_GetResetFlg(void) {
-    return sfply_reset_flg;
+    return sfd_lib.reset.active;
 }
 
 int sfply_TrStop(SfdPly *h) {

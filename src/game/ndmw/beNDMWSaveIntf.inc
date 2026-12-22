@@ -44,7 +44,7 @@ void beNDMWSaveIntf_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWSaveIntf_Register);
 }
 
-static igMetaObjectCallback g_beNDMWSaveIntf_callbackList[] = { bePadManager_EnsureRegistered, beSystem_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWSaveIntf_callbackList[] = { Gap::Bec::bePadManager::arkRegister, Gap::Bec::beSystem::arkRegister, 0 };
 
 CallbackArray *beNDMWSaveIntf_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -99,9 +99,9 @@ void beNDMWSaveIntf_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beNDMWSaveIntf_ctorTable, 3);
     padManager = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)padManager)->_metaObject = (int)bePadManager_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)padManager)->_metaObject = (int)Gap::Bec::bePadManager::getClassTypeLazy();
     system = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)system)->_metaObject = (int)beSystem_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)system)->_metaObject = (int)Gap::Bec::beSystem::getClassTypeLazy();
     ((igObjectRefMetaField *)system)->_refCounted = 0;
     igMetaObject_NameFields(meta, g_beNDMWSaveIntf_fieldTable, g_beNDMWSaveIntf_fieldHandles, g_beNDMWSaveIntf_fieldOffsets, base);
 }

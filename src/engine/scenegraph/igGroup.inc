@@ -2,7 +2,8 @@ namespace Gap {
 namespace Sg {
 
 /* matching construct: the two counting loops keep retail's entry test, which sits after the function's exit
- * (a guard block each: `0 < count`, then the loop's own test); no for/while spelling tried produces it */
+ * (a guard block each: `0 < count`, then the loop's own test); for loops have none and are 8 bytes shorter, with the counting
+ * in an inline function 44 */
 void igGroup::userPostLoad()
 {
     int n;
@@ -86,15 +87,7 @@ bool igGroup::insertChild(int i, igNode *child)
         return false;
     }
     if (child->addParent(this)) {
-        /* matching construct: the element is held in a record whose address escapes to the insert, so the
-         * reference count is taken through a reload of it */
-        struct {
-            igNode *p;
-        } item;
-        item.p = child;
-        ::igDataList *list = (::igDataList *)_childList.p;
-        igObject::ref(item.p);
-        List_InsertWords(list, i, 1, &item);
+        _childList->insert(i, child);
         propagateFlagsUp(child->getFlags());
         return true;
     }
@@ -147,8 +140,8 @@ int igGroup::removeChild(igNode *child)
 
 void igGroup::removeFlagsUp(unsigned int flags)
 {
-    /* matching construct: declaration order (the register assignment follows it) and the parameter reused as
-     * the parent counter */
+    /* matching construct: the order of the declarations, and the parameter reused as the parent counter; with loop
+     * variables of their own and locals declared at first use, notInherent takes t1 for a2 */
     int childFlags;
     int i;
     igNodeList *children;

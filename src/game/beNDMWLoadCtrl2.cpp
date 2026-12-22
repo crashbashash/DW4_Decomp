@@ -22,9 +22,7 @@
 #include "dw4/game/ndmw/beNDMWLoadCtrl2Info.h"
 #include "dw4/game/ndmw/beNDMWLoadSavePlWork.h"
 #include "dw4/game/ndmw/beNDMWLoadSlotPlayer.h"
-#include "dw4/game/ndmw/beNDMWMcSlotGC.h"
-#include "dw4/game/ndmw/beNDMWMcSlotPS2.h"
-#include "dw4/game/ndmw/beNDMWMcSlotXbox.h"
+#include "dw4/game/beMemoryPool.h"
 #include "dw4/game/bePadManager.h"
 #include "dw4/game/beSystem.h"
 #include "dw4/game/beUnicodeObj.h"
@@ -47,7 +45,6 @@
 #define PLW_AT(list, off) (*(beNDMWLoadSavePlWork **)((char *)((beNDMWLoadSavePlWorkList *)(list))->_data + (off)))
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igTDataList.h"
-#include "dw4/game/ndmw/beNDMWItemBaseDispatchView.h"
 #include "dw4/support/list-services.h"
 #define IDS(DST, REC, CAP, RESIZE) { igObjectList *l = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, REC)->_data); int i; if (RESIZE) { if (l->_count > CAP) ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)l))->setCount(CAP); } i = 0; if (0 < l->_count) { do { DST[i] = ((IdObject **)l->_data)[i]->GetId(); i++; } while (i < l->_count); } if (i < CAP) { do { DST[i] = -1; i++; } while (i < CAP); } }
 #define BYTES(DST, FN, REC) { igTDataList<unsigned char> *l = (igTDataList<unsigned char> *)FN((igObject *)props, REC)->_data; int i = 0; if (0 < l->_count) { do { DST[i] = l->_data[i]; i++; } while (i < l->_count); } }
@@ -599,14 +596,6 @@ struct ObjectListOps {
 extern "C" ItemRef beNDMWDegiData__CreateItem(void *owner, int id);
 extern "C" void beNDMWLoadSlotPlayer__WriteToBuffer(beNDMWLoadSlotPlayer *slotPlayer, int buffer, int replaceIndex, beNDMWDegiData *replacement);
 extern "C" void beNDMWLoadSlotPlayer__ReadFromBuffer(beNDMWLoadSlotPlayer *slotPlayer, int buffer);
-/* Owning stack reference to a new slot window of one of the three slot classes (kind 0..2 follows
- * kindHard), released on scope exit (reference count in the low 23 bits of _refCount). */
-template <int kind> class SlotRef {
-public:
-    igObject *p;
-    SlotRef(igObject *o) : p(o) {}
-    ~SlotRef() { igObject *o = p; igObject::release(o); }
-};
 extern "C" void beNDMWLoadCtrl2_Prepare(beNDMWLoadCtrl2 *self);
 extern "C" void beNDMWLoadCtrl2_OnAddRam(beNDMWLoadCtrl2 *self, int info);
 extern "C" void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram);
@@ -1377,7 +1366,7 @@ int beNDMWLoadCtrl2CommonIntf__StepReadMedia(beNDMWLoadCtrl2CommonIntf *intf, in
                     if (degi.p != 0) REFS(degi.p) = REFS(degi.p) + 1;
                     if (DEGI(degi.p)->_isUse == 1 && DNAME(DEGI(degi.p))[0] != 0xFFFF) {
                         digimonName = (unsigned short *)DEGI(degi.p)->_dmName;
-                        beFont *font = (beFont *)((Gap::Insight::igInsightCore *)intf->_insight)->getManagerByType(g_beFont_metaObject);
+                        beFont *font = (beFont *)((Gap::Insight::igInsightCore *)intf->_insight)->getManagerByType(Gap::Bec::beFont::getClassMeta());
                         igSmartPointer<beUnicodeObj> str(beFont_ConvertToUnicode(font, (const char *)digimonName));
                         unicodeText = (unsigned short *)str->_buffer;
                         for (charIndex = 0; ; ) {
@@ -1777,32 +1766,32 @@ ItemRef beNDMWDegiData__CreateItem(void *owner, int id) {
     int kind = (id >> 12) & 0xF;
     if (kind == 0) {
         {
-            CreatedItemRef<1> item((igObject *)beNDMWItemWeapon_Create(itemAllocator(owner)));
-            ((beNDMWItemBaseDispatchView *)item.p)->Unpack(id);
+            CreatedItemRef<1> item((igObject *)Gap::Bec::beNDMWItemWeapon::_instantiateFromPool((igMemoryPoolView *)itemAllocator(owner)));
+            ((Gap::Bec::beNDMWItemBase *)item.p)->unpack(id);
             return ItemRef((RefCounted *)item.p, kRetainReference);
         }
     } else if (kind == 1) {
         {
-            CreatedItemRef<2> item((igObject *)beNDMWItemBlueArmor_Create(itemAllocator(owner)));
-            ((beNDMWItemBaseDispatchView *)item.p)->Unpack(id);
+            CreatedItemRef<2> item((igObject *)Gap::Bec::beNDMWItemBlueArmor::_instantiateFromPool((igMemoryPoolView *)itemAllocator(owner)));
+            ((Gap::Bec::beNDMWItemBase *)item.p)->unpack(id);
             return ItemRef((RefCounted *)item.p, kRetainReference);
         }
     } else if (kind == 2) {
         {
-            CreatedItemRef<3> item((igObject *)beNDMWItemYellowArmor_Create(itemAllocator(owner)));
-            ((beNDMWItemBaseDispatchView *)item.p)->Unpack(id);
+            CreatedItemRef<3> item((igObject *)Gap::Bec::beNDMWItemYellowArmor::_instantiateFromPool((igMemoryPoolView *)itemAllocator(owner)));
+            ((Gap::Bec::beNDMWItemBase *)item.p)->unpack(id);
             return ItemRef((RefCounted *)item.p, kRetainReference);
         }
     } else if (kind == 3) {
         {
-            CreatedItemRef<4> item((igObject *)beNDMWItemAbilityChip_Create(itemAllocator(owner)));
-            ((beNDMWItemBaseDispatchView *)item.p)->Unpack(id);
+            CreatedItemRef<4> item((igObject *)Gap::Bec::beNDMWItemAbilityChip::_instantiateFromPool((igMemoryPoolView *)itemAllocator(owner)));
+            ((Gap::Bec::beNDMWItemBase *)item.p)->unpack(id);
             return ItemRef((RefCounted *)item.p, kRetainReference);
         }
     } else if (kind == 4) {
         {
-            CreatedItemRef<5> item((igObject *)beNDMWItemDisk_Create(itemAllocator(owner)));
-            ((beNDMWItemBaseDispatchView *)item.p)->Unpack(id);
+            CreatedItemRef<5> item((igObject *)Gap::Bec::beNDMWItemDisk::_instantiateFromPool((igMemoryPoolView *)itemAllocator(owner)));
+            ((Gap::Bec::beNDMWItemBase *)item.p)->unpack(id);
             return ItemRef((RefCounted *)item.p, kRetainReference);
         }
     } else {
@@ -2074,26 +2063,23 @@ void beNDMWMcUtilCtrl__Init(beNDMWMcUtilCtrl *util, int messenger, int kindHard)
     switch (kindHard) {
     case 0:
         for (i = 0; i < 5; i++) {
-            int owner = (int)((Gap::Core::igObject *)util)->getMemoryPool();
-            int alloc = g_useOwnerAllocator ? owner : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-            SlotRef<0> slot(beNDMWMcSlotPS2_Create(alloc));
-            ((Gap::Core::igObjectList *)util->_slot)->append((Gap::Core::igObject *)slot.p);
+            igSmartPointer<Gap::Bec::beNDMWMcSlotPS2> slot(
+                Gap::Bec::beNDMWMcSlotPS2::_instantiateFromPool(userPool((Gap::Core::igObject *)util)));
+            ((Gap::Core::igObjectList *)util->_slot)->append(slot);
         }
         return;
     case 1:
         for (i = 0; i < 2; i++) {
-            int owner = (int)((Gap::Core::igObject *)util)->getMemoryPool();
-            int alloc = g_useOwnerAllocator ? owner : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-            SlotRef<1> slot(beNDMWMcSlotGC_Create(alloc));
-            ((Gap::Core::igObjectList *)util->_slot)->append((Gap::Core::igObject *)slot.p);
+            igSmartPointer<Gap::Bec::beNDMWMcSlotGC> slot(
+                Gap::Bec::beNDMWMcSlotGC::_instantiateFromPool(userPool((Gap::Core::igObject *)util)));
+            ((Gap::Core::igObjectList *)util->_slot)->append(slot);
         }
         return;
     case 2:
         for (i = 0; i < 9; i++) {
-            int owner = (int)((Gap::Core::igObject *)util)->getMemoryPool();
-            int alloc = g_useOwnerAllocator ? owner : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-            SlotRef<2> slot(beNDMWMcSlotXbox_Create(alloc));
-            ((Gap::Core::igObjectList *)util->_slot)->append((Gap::Core::igObject *)slot.p);
+            igSmartPointer<Gap::Bec::beNDMWMcSlotXbox> slot(
+                Gap::Bec::beNDMWMcSlotXbox::_instantiateFromPool(userPool((Gap::Core::igObject *)util)));
+            ((Gap::Core::igObjectList *)util->_slot)->append(slot);
         }
         break;
     }
@@ -2304,7 +2290,7 @@ void beNDMWLoadCtrl2_Prepare(beNDMWLoadCtrl2 *self) {
     igObject *found;
     igObject *previous;
     if (self->_padManager == 0) {
-        found = (igObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
+        found = (igObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::bePadManager::getClassMeta());
         igObject::ref(found);
         previous = (igObject *)self->_padManager;
         igObject::release(previous);
@@ -2633,7 +2619,7 @@ int beNDMWLoadCtrl2_OnMessage(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram, beBaseI
             OWNER_ALLOCATOR(a, self);
             {
             CommonIntfRef common((igObject *)Gap::Bec::beNDMWLoadCtrl2CommonIntf::_instantiateFromPool((igMemoryPoolView *)a));
-            ((beNDMWLoadCtrl2CommonIntf *)common.p)->_system = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject);
+            ((beNDMWLoadCtrl2CommonIntf *)common.p)->_system = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beSystem::getClassMeta());
             ((beNDMWLoadCtrl2CommonIntf *)common.p)->_inforam = (int)ram;
             ((beNDMWLoadCtrl2CommonIntf *)common.p)->_insight = self->_insight;
             if (message == 1) {

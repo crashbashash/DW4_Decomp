@@ -70,7 +70,6 @@
 #include <math.h>
 #include "dw4/support/softfloat.h"
 #include "dw4/gfx/igVisualContext.h"
-#include "dw4/attrs/igVertexBlendMatrixListAttr.h"
 #include "dw4/attrs/igMipMapAttr.h"
 #include "dw4/attrs/igVertexBlendMatrixAttr.h"
 #include "dw4/attrs/igTimeAttr.h"
@@ -115,11 +114,7 @@
 #include "dw4/cri/sndf.h"
 #include "dw4/cri/cri_adxt.h"
 #include "dw4/game/beModelCtrlInfo.h"
-#include "dw4/game/beHitLandModelTraversal.h"
 #include "dw4/core/StringPool.h"
-#include "dw4/game/ParticleTimer.h"
-#include "dw4/game/ParticleInfo.h"
-#include "dw4/core/igUnsignedIntList.h"
 #include "dw4/core/igObjectRefMetaField.h"
 #include "dw4/core/igMetaObjectList.h"
 #include "dw4/maths/igMathConstants.h"
@@ -216,67 +211,11 @@ typedef void (*igMetaObjectCallback)();
 extern igMetaObject *g_igOverrideAttrSet_metaObject;
 extern igMetaObject *g_igProjectiveShadowShader_metaObject;
 
-struct igMatrix44fView { float m[16]; igMatrix44fView(); };
-
-typedef struct { int p[2]; int cnt; int p2; void **arr; } I;
-
-typedef struct X_1ad5c0 { char p0[12]; int w12; } X_1ad5c0;
-typedef struct It { int p0; int refs; char p8[4]; X_1ad5c0 *x; char p16[32]; int prio; } It;
-typedef struct Ls { int p0, p1; int count; int cap; It **data; } Ls;
-
-struct Retained {
-    It *p;
-    Retained(It *object) : p(object) {
-        It *o = p;
-        if (o != 0) {
-            o->refs += 1;
-        }
-    }
-};
-
-class igPoolObject {
-public:
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20();
-    virtual void slot21();
-    virtual int reset();
-    unsigned int _refCount;
-};
-struct CombinerBoneInfo { char pad[8]; int _lastKeyframe; igAnimationState *_animationState; int _transformSource; float _q[4]; float _t[3]; int _priority; unsigned char _useTranslation; char pad53[3]; int _reflect; };
-struct CombinerBoneRow { char pad[8]; int _count; int _capacity; CombinerBoneInfo **_data; };
-struct CombinerBoneRows { char pad[16]; CombinerBoneRow **_data; };
-struct CombinerIntList { char pad[8]; int _count; int _capacity; int *_data; };
-
-struct CombinerPool { char pad[8]; int _capacity; int pad12; igPoolObject **_data; int _used; };
-
-struct CombinerBitMask { char pad[16]; unsigned int *_data; };
-struct CombinerTrack { igPoolObject _base; int _name; igPoolObject *_source; float _q[4]; float _t[3]; };
-struct CombinerTrackList { char pad[16]; CombinerTrack **_data; };
-struct CombinerAnimation { igPoolObject _base; int _name; int _priority; int _bindingList; CombinerTrackList *_trackList; char pad24[32]; CombinerBitMask *_useTrans; };
-
-struct CombinerStateList_1ae2d0 { char pad[8]; int _count; int _capacity; igPoolObject **_data; };
-struct CombinerStateView {
-    char pad0[12];
-    igPoolObject *_animHierarchy;
-    char pad16[32];
-    CombinerBoneRows *_boneInfoListList;
-    CombinerIntList *_boneInfoListBase;
-    CombinerStateList_1ae2d0 *_animationStateList;
-    char pad60[20];
-    unsigned char _cacheValid;
-};
 
 /* The live attribute stack managers, and the registered attribute types each new manager builds stacks for. */
 extern Gap::Sg::igNonRefCountedAttrStackManagerList *g_attrStackManagers; /* every manager there is */
 
 extern Gap::Core::igObjectList *g_attrStackManagerAttrMetas; /* the registered concrete attribute classes */
-
-struct AttrObj : igObject { int _id; };
-
-struct AttrList { char pad[8]; int _count; int _capacity; igObject **_data; };
 
 /* An igAttrStack seen as its object stack. The pushes follow the stack classes' layering: the
  * override push marks where the overrides start, the object stack's push hands the object to the
@@ -304,16 +243,10 @@ struct AttrObjectStack : igTDataList<igObject *> {
     }
 };
 
-
-struct L_1b1490 { char pad[8]; int n; int cap; int *arr; };
-
 extern unsigned int g_bitMaskNewWord;
 extern "C" void igGeometryAttr_GetBound(Gap::Attrs::igGeometryAttr *geometry, igVec3f *min, igVec3f *max);
 extern "C" igMetaObject *g_igGeometryAttr2_metaObject;
 class igGeometryAttr2;
-
-struct TravObject { int _vtable; unsigned int _refCount; int _id; };
-struct TravObjectList { char pad[8]; int _count; int _capacity; TravObject **_data; };
 
 extern "C" igMetaObject *g_igTimeTransform_metaObject;
 extern "C" igMetaObject *g_igTimeSwitch_metaObject;
@@ -333,92 +266,6 @@ extern "C" igMetaObject *g_igBumpMapShader_metaObject;
 
 struct igBumpMapShader;
 
-typedef struct R_1b7010 : public igObject { struct R_1b7010 *f8; } R_1b7010;
-
-class igAttrStackOps {
-public:
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
-    virtual void push(int attr);
-};
-struct AttrStackView { char pad[20]; igAttrStackOps *_ops; };
-struct AttrStackListView { char pad[16]; AttrStackView **_data; };
-struct AttrManagerView { char pad[16]; AttrStackListView *_attrStacks; char pad2[48]; int *_firstUnit; };
-
-struct L_1b75b0 { int p0; int p1; int size; int cap; long long *data; };
-
-struct SegmentStackList { char pad8[8]; int _count; int _capacity; igObject **_data; int count() const { return _count; } };
-
-struct ActorMatrixEntry { char _pad0[12]; float _matrix[16]; };
-struct ActorMatrixStack { int _pad0[2]; int _count; int _pad0c; ActorMatrixEntry **_data; };
-
-struct ActorCountedList { int _pad0[2]; int _count; };
-
-class ActorAnimationHolder {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19();
-    virtual void slot20();
-    virtual void updateNodes(void *t, void *actor, int status, float *bones, float *blend, void *list);
-};
-class ActorAnimationStateSlots {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19();
-    virtual void slot20();
-    virtual void slot21();
-    virtual int update(void *t, void *actor);
-    virtual int isReady();
-    virtual void setReady(int v);
-    virtual float *bones();
-    virtual void slot26();
-    virtual float *blends();
-};
-struct ActorAnimationState : ActorAnimationStateSlots { int _pad4[2]; ActorAnimationHolder *_holder; };
-struct ActorChildren { char _pad[8]; };
-struct ActorView {
-    char _pad0[32]; ActorAnimationState *_animationState; float *_bones; float *_blends; ActorChildren _children; ActorCountedList *_nodes;
-    char _pad38[64]; unsigned char _forced; unsigned char _useCached; char _pad7a[2]; float _world[16]; float _view[16];     unsigned char _animate; unsigned char _traverse;
-};
 /* The matrix fields of two classes the game does not register. */
 extern "C" igMetaField *g_igInverseKinematicsHandle_matrixField;
 extern "C" igMetaField *g_igInverseKinematicsJoint_matrixField;
@@ -431,48 +278,12 @@ struct TransformStackList { int _pad0[4]; TransformStackView **_data; };
 struct TransformStateView { char _pad0[16]; TransformStackList *_stacks; char _pad14[48]; int *_slotOfIndex; };
 struct AttrClassView { int _pad0[2]; int _stackIndex; };
 struct TraversalStateHolder { char _pad0[52]; TransformStateView *_state; };
-typedef struct CullMatrixEntry { char _pad0[12]; float _matrix[16]; } CullMatrixEntry;
-typedef struct CullMatrixStack { int _pad0[2]; int _count; int _pad0c; CullMatrixEntry **_data; CullMatrixEntry *_default; int _current; } CullMatrixStack;
-typedef struct CullStackList { int _pad0[4]; CullMatrixStack **_data; } CullStackList;
-typedef struct CullAttrState { char _pad0[16]; CullStackList *_stacks; char _pad14[48]; int *_slotOfIndex; } CullAttrState;
-typedef struct CullMeta { int _pad0[2]; int _index; } CullMeta;
-
-
-
-typedef struct MatrixArrayList { int _pad0[2]; int _count; int _pad0c; char **_data; } MatrixArrayList;
-
-
-typedef struct RefCountedEntry { int w0; int ref; } RefCountedEntry;
-typedef struct RefCountedEntryList { char pad0[8]; int cnt; int pad12; RefCountedEntry **data; } RefCountedEntryList;
 
 extern "C" int igCompileTraversal_TraverseGeometry(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igGeometry *geometry);
 
-extern "C" float *igTransform_CompilePushMatrix(Gap::Sg::igTransform *self, Gap::Sg::igCompileTraversal *traversal);
+extern "C" igMatrix44f *igTransform_CompilePushMatrix(Gap::Sg::igTransform *self, Gap::Sg::igCompileTraversal *traversal);
 extern "C" igMetaField *g_igVertexBlendMatrixAttr_mField[4];
 
-
-
-struct M_1bfc70 { int pad[2]; int count; };
-struct O_1bfc70 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual long long v40(int);
- int p0[3]; M_1bfc70 *m; int p1[8]; int cur; };
-
-
-
-typedef struct EnbayaIntList { int _pad0[2]; int _count; int _capacity; int *_data; int count() const { return _count; } } EnbayaIntList;
-
-class Obj_1c20b0;
-
-class Obj_1c20b0 : public igVirtualObject {
-public:
-  virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22();
-  virtual void configure(int);        /* +100 */
-  virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29();
-  virtual void setKind(int);          /* +128 */
-  virtual void setValue(int);         /* +132 */
-  
-  int field8;
-  int field12;
-};
 extern "C" void igCreateSphereMap(Gap::Attrs::igTextureCubeAttr *texture);
 extern "C" int igFrustCullTraversal_TraverseClassified(Gap::Sg::igFrustCullTraversal *traversal, Gap::Sg::igNode *node, int result);
 
@@ -481,15 +292,6 @@ extern "C" int igFrustCullTraversal_TraverseNode(Gap::Sg::igFrustCullTraversal *
 extern "C" int igFrustCullTraversal_ClassifyBoxAgainstMatrix(const float *matrix, const float *boxMin, const float *boxMax);
 extern "C" float g_outerFrustCullScaleInverse;
 extern "C" float g_fullFrustCullScale;
-typedef struct ObjectRefFieldView { int _vtable; int _refCount; char _pad8[30]; unsigned char _flag38; char _pad27[13]; unsigned char _flag52; char _pad35[3]; int _metaObject; } ObjectRefFieldView;
-
-extern "C" void *DAT_00562768[4];
-
-struct FieldHolder { ObjectRefFieldView *p; ~FieldHolder() {} };
-
-typedef struct { char pad[8]; int f8; char pad2[4]; int *f10; } L_1c58c0;
-
-
 
 extern "C" int igIniShaderFactory_SetFieldValue(Gap::Sg::igIniShaderFactory *self, Gap::Core::igObject *target, Gap::Core::igMetaField *field,
                             Gap::Core::igObject *value, Gap::Utils::igDataPumpInterface *source);
@@ -500,51 +302,6 @@ struct IniConfigSetting { igStringObj *name; igStringObj *value; };
 struct IniConfigNode { int type; char pad0[4]; igTDataList<IniConfigSetting *> *settings; char pad1[4]; igTDataList<ConfigNode *> *children; };
 extern "C" int text_system[4];
 
-typedef struct MatrixStackEntry { float f[16]; } MatrixStackEntry;
-typedef struct MatrixStackList { int pad0, pad4; int n; int cap; MatrixStackEntry *data; } MatrixStackList;
-
-struct HitMetaView { char pad0[8]; int index; };
-struct HitMatrix { float m[16]; };
-class HitBound {
-public:
-    virtual void d0();    virtual void d1();    virtual void d2();    virtual void d3();    virtual void d4();    virtual void d5();    virtual void d6();    virtual void d7();    virtual void d8();    virtual void d9();    virtual void d10();    virtual void d11();    virtual void d12();    virtual void d13();    virtual void d14();    virtual void d15();    virtual void d16();    virtual void d17();    virtual void d18();    virtual void d19();
-    virtual HitMetaView *getMeta();
-};
-struct HitBoundList { char pad0[16]; HitBound **data; };
-struct HitMatrixStack { char pad0[8]; int count; char pad1[4]; HitMatrix *data; };
-struct HitSegment { char pad0[8]; float x, y, z; };
-struct HitSegmentList { char pad0[8]; unsigned int count; char pad1[4]; HitSegment **data; };
-struct HitQuery { char pad0[8]; void *volume; HitSegmentList *segments; Gap::Core::igIntList *_intersectFaceType; };
-struct HitAttr;
-struct HitAttrList { char pad0[8]; unsigned int count; char pad1[4]; HitAttr **data; };
-struct HitNode { char pad0[12]; HitBound *bound; char pad1[16]; HitAttrList *attrs; };
-struct HitReport {
-    int type;
-    HitQuery *query;
-    int context;
-    HitMatrix *matrix;
-    void *object;
-    float distance;
-    igVec3f local;
-    igVec3f point;
-    igVec3f normal;
-    int index;
-    int first;
-    int second;
-    int pad0;
-};
-struct HitTraversal;
-typedef int (*HitCallback)(HitTraversal *, HitNode *, HitReport *);
-struct HitTraversal {
-    char pad0[32];
-    HitMatrixStack *matrices;
-    int context;
-    HitQuery *query;
-    unsigned int flags;
-    HitCallback callback;
-    HitBoundList *cache;
-    HitBound *scratch;
-};
 /* The geometry attribute that keeps its vertices in an igVertexArray2 (meta-object DAT_0055f158); this build
  * has no reflected record for it, and nothing reads the word at +20. */
 class igGeometryAttr2 : public Gap::Attrs::igVisualAttribute {
@@ -563,20 +320,6 @@ public:
     static igMetaObject *getClassMeta() { return g_igGeometryAttr2_metaObject; }
 };
 
-struct RangeRefObject { int pad0; int _refCount; };
-struct RangeFloatList { char pad0[8]; int count; char pad1[4]; float *data; };
-struct RangeRefList { char pad0[8]; int count; char pad1[4]; RangeRefObject **data; };
-struct RangeLookup {
-    char pad0[28];
-    RangeRefList *refs;
-    RangeFloatList *times;
-    RangeRefObject *current;
-    int index;
-    float start;
-    float end;
-    char pad1[12];
-    RangeFloatList *blends;
-};
 static inline float keyLerp(float a, float b, float t) { return a + t * (b - a); }
 /* The cubic Bezier curve through p0 and p3 with control points p1 and p2, by repeated interpolation. */
 static inline float keyBezier(float p0, float p1, float p2, float p3, float t) {
@@ -585,26 +328,9 @@ static inline float keyBezier(float p0, float p1, float p2, float p3, float t) {
     float q2 = keyLerp(p2, p3, t);
     return keyLerp(keyLerp(q0, q1, t), keyLerp(q1, q2, t), t);
 }
-struct L1d { int a; int b; int count; int cap; int *data; };
-
-struct NodeParentListView { int _vtable; unsigned int _refCount; int _count; int _capacity; void **_data; };
-class NodeSlots {
-public:
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20();
-    virtual int getChildCount();
-    virtual class GroupChild *getChild(int);
-    virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
-    virtual void s32();
-    virtual void replaceChild(int index, void *with);
-    int _refCount;
-};
-class GroupChild : public NodeSlots { public: char pad[20]; NodeParentListView *_parents; };
 
 /* Row `row` of a 4x4 matrix held as 16 floats. */
 static inline igVec4f &matrixRow(float *matrix, int row) { return *(igVec4f *)&matrix[row * 4]; }
-class ShadowRefObj { public: virtual void s0(); int refCount; };
 
 class Gfx;
 /* Generic render-state object: select() is +100, set() +128. */
@@ -628,21 +354,10 @@ public:
 };
 
 /* The formats of a self-shadow map, by _shadowTexFormat. */
-extern "C" const int g_shadowTexFormats[];
-static inline void addRef(ShadowRefObj *o) { if (o) { o->refCount++; } }
-static inline void releaseRef(ShadowRefObj *o) {
-    if (o) {
-        --o->refCount;
-        if (((unsigned long long)(long long)o->refCount & 0x7fffffULL) == 0)
-            igObject_Destroy((igObject *)o);
-    }
-}
-typedef struct ShaderTraversalPair { void *_meta; void *_function; } ShaderTraversalPair;
-typedef struct ShaderTraversalPairs { ShaderTraversalPair _pairs[4]; } ShaderTraversalPairs;
-extern "C" ShaderTraversalPairs g_selfShadowReceiverFunctions;
+extern "C" const int g_shadowTexFormats[3];
+
 extern "C" int g_maxLightStateCount;
 
-typedef struct SkeletonBitListView { int _vtable; unsigned int _refCount; int _count; int _capacity; unsigned int *_data; int _bitCount; } SkeletonBitListView;
 /* igTransform's slot 37 evaluates its source at a time and stores the result in its matrix. ABI view only: never instantiated. */
 class igTransformUpdateView : public igObjectDispatchView {
 public:
@@ -652,41 +367,6 @@ public:
 };
 
 extern Gap::Sg::igRenderPackageList *g_sortedPackages; /* the packages whose indices are being sorted */
-
-typedef struct L_1db500 { char pad[8]; int count; int cap; int *data; } L_1db500;
-struct L_1dc400 { char p0[8]; int cnt; int cap; int *data; };
-
-struct SeqData {
-    char pad0[4];
-    int refCount;
-    int count;
-    int capacity;
-};
-struct SeqTempRef {
-    SeqData *p;
-    SeqTempRef(SeqData *x) : p(x) {}
-    ~SeqTempRef() {
-        if (p) {
-            --p->refCount;
-            if (((unsigned long long)(long long)p->refCount & 0x7fffffULL) == 0)
-                igObject_Destroy((igObject *)p);
-        }
-    }
-};
-
-struct EnvMapAttr { char pad[4]; int f4; };
-class EnvMapAttrOps { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(int); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void vX(int); virtual void vY(int); };
-struct EnvMapTempRef {
-    EnvMapAttr *p;
-    EnvMapTempRef(EnvMapAttr *x) : p(x) {}
-    ~EnvMapTempRef() {
-        if (p) {
-            --p->f4;
-            if (((unsigned long long)(long long)p->f4 & 0x7fffffULL) == 0)
-                igObject_Destroy((igObject *)p);
-        }
-    }
-};
 
 extern "C" void SceneGraphLibrary_MarkRegistered(void);
 
@@ -772,13 +452,11 @@ static inline void appendText(igStringObj *string, const char *text) {
 /* The kit's igObject::isNotOfType. */
 static inline bool isNotOfType(const Gap::Core::igObject *object, const igMetaObject *meta) { return !object->isOfType(meta); }
 
-extern "C" igStringRef StringList_GetFirst(igStringRefList *list);
 extern "C" igSmartPointer<igStringRefList> igFolder_ListDirectories(const Gap::Core::igFolder *folder);
 extern "C" igSmartPointer<Gap::Gfx::igIndexArray> igGeometryAttr2_GetIndexArray(igGeometryAttr2 *attr);
 extern "C" int igIntersectTraversal_TraverseGroup(Gap::Sg::igIntersectTraversal *traversal, Gap::Sg::igGroup *group);
 extern "C" int igIntersectTraversal_TraverseTransform(Gap::Sg::igIntersectTraversal *traversal, Gap::Sg::igTransform *transform);
 extern "C" int igIntersectTraversal_TraverseGeometry(Gap::Sg::igIntersectTraversal *self, Gap::Sg::igGeometry *geometry);
-extern "C" void igNode_userConstruct(void **arg0, int arg1);
 extern "C" void igSceneInfo_AppendCameraPaths(Gap::Sg::igSceneInfo *info, Gap::Sg::igNode *node, Gap::Sg::igGraphPath *path);
 extern "C" int getSgMaxLightStateCount(void);
 extern "C" int igAttrStackManager_GetLightStackCount(igMetaObject *meta);
@@ -786,20 +464,16 @@ extern "C" void igSimpleShader_SetPassState(igSimpleShaderDispatchView *shader, 
 extern "C" int igSorter_ComparePackageDistance(const void *a, const void *b);
 extern "C" int igSorter_ComparePackageTexture(const void *a, const void *b);
 extern "C" int igSorter_ComparePackageTextureDistance(const void *a, const void *b);
-/* Eight-sample jitter offsets, in unit coordinates. */
-extern "C" igVec2f g_blurTapOffsets[8];
+extern "C" const float g_blurTapOffsets[8][2];
 extern "C" int igProjectiveShadowShader_BuildBlurQuads(Gap::Attrs::igGeometryAttr **out, int width, int height, int *border);
 
 extern "C" int igCommonTraversal_TraverseMultiTextureShader(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igMultiTextureShader *shader);
-
-extern "C" int igUnsignedIntList_GetMeta(void);
 
 extern "C" int igDoubleList_GetMeta(void);
 extern "C" int igDoubleList_GetElementSize(void);
 extern "C" int igIntList_BinaryInsert(igIntList *list, int *value);
 
 extern "C" void igDoubleList_TrimCapacity(Gap::Core::igDoubleList *list);
-
 
 extern "C" int igCommonTraversal_TraverseActor(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igActor *actor);
 extern "C" int igCommonTraversal_TraverseProjectiveShadowShader(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igProjectiveShadowShader *shader);
@@ -808,148 +482,10 @@ extern "C" int igSelfShadowShader_BuildQuad(Gap::Attrs::igGeometryAttr **out);
 extern "C" int igFrustCullTraversal_TraversePlanarShadowShader(Gap::Sg::igFrustCullTraversal *traversal, Gap::Sg::igPlanarShadowShader *shader);
 extern "C" int igIntersectTraversal_TraverseNode(Gap::Sg::igTraversal *traversal, Gap::Core::igObject *object);
 extern "C" int igTraversal_TraverseLeaf(void);
-static int igEnbayaAnimationSource_GetCycleTime(float *arg0, float fparg0, float fparg1);
-static inline void insertRetained(Ls *list, int index, It *object) {
-    Retained retained(object);
-    List_InsertWords((igDataList *)list, index, 1, &retained.p);
-}
-static inline void releaseWord(igPoolObject *o) {
-    if (o != 0) {
-        o->_refCount = o->_refCount - 1;
-        if (((unsigned long long)((long long)(int)o->_refCount << 0x29) >> 0x29) == 0) {
-            igObject_Destroy((igObject *)o);
-        }
-    }
-}
-static inline igPoolObject *poolTake(CombinerPool *pool, void *ctor) {
-    int i;
-    if (pool->_used >= pool->_capacity) {
-        ((Gap::Sg::igObjectPool *)pool)->grow((Gap::Core::igObject *(*)(igMemoryPoolView *))ctor);
-    }
-    i = pool->_used;
-    pool->_used = i + 1;
-    return pool->_data[i];
-}
-static inline int useTranslation(CombinerAnimation *a, unsigned int i) {
-    CombinerBitMask *m = a->_useTrans;
-    if (m != 0) {
-        return ((1 << (i & 31)) & m->_data[i >> 5]) != 0;
-    }
-    return 0;
-}
-static inline void retain(igPoolObject *o) {
-    if (o != 0) {
-        o->_refCount = o->_refCount + 1;
-    }
-}
-static inline void setState(CombinerBoneInfo *b, igPoolObject *s) {
-    retain(s);
-    releaseWord((igPoolObject *)b->_animationState);
-    b->_animationState = (igAnimationState *)s;
-}
-static inline void setBase(CombinerStateView *c, int bone, int value) {
-    CombinerIntList *s = c->_boneInfoListBase;
-    int n = s->_count;
-    if (n != 0 && bone >= 0 && bone < n) {
-        s->_data[bone] = value;
-    }
-    c->_cacheValid = 0;
-}
 static inline int overrideName(igStringObjList *names, int i) {
     int text = ((igStringObj **)names->_data)[i]->_buffer;
     text = text == 0 ? ((int)g_stringObjEmptyText) : text;
     return text;
-}
-static inline void attrRelease(igObject *o) {
-    if (o != 0) {
-        o->_refCount = o->_refCount - 1;
-        if ((o->_refCount & 0x7FFFFF) == 0) {
-            igObject_Destroy(o);
-        }
-    }
-}
-static inline void attrRetain(igObject *o) {
-    if (o != 0) {
-        o->_refCount = o->_refCount + 1;
-    }
-}
-static inline void attrListSet(AttrList *l, int i, igObject *o) {
-    attrRetain(o);
-    attrRelease(l->_data[i]);
-    {
-        int n = l->_count;
-        if (n != 0 && i >= 0 && i < n) {
-            l->_data[i] = o;
-        }
-    }
-}
-static inline void attrFieldSet(AttrObj **slot, AttrObj *v) {
-    attrRetain(v);
-    attrRelease(*slot);
-    *slot = v;
-}
-static inline int n_of_1b1490(const struct L_1b1490 *list) { return list->n; }
-static inline void clearRetained(TravObjectList *l) {
-    int n = l->_count;
-    int i;
-    for (i = 0; i < n; i++) {
-        TravObject *o = l->_data[i];
-        if (o != 0) {
-            o->_refCount = o->_refCount - 1;
-            if (((unsigned long long)((long long)(int)o->_refCount << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((igObject *)o);
-            }
-        }
-    }
-    {
-        int total = l->_count;
-        for (i = 0; i < total; i++) {
-            l->_data[i] = 0;
-        }
-    }
-    l->_count = 0;
-}
-static inline void retain_1b7010(R_1b7010 *object) {
-    if (object != 0) {
-        object->_refCount = object->_refCount + 1;
-    }
-}
-static inline void release(R_1b7010 *object) {
-    if (object != 0) {
-        object->_refCount = object->_refCount - 1;
-        if ((object->_refCount & 0x7FFFFF) == 0) {
-            igObject_Destroy(object);
-        }
-    }
-}
-static inline void pushAttr(AttrManagerView *m, igMetaObject *meta, int attr) {
-    m->_attrStacks->_data[m->_firstUnit[meta->_id]]->_ops->push(attr);
-}
-static inline int size_of(const struct L_1b75b0 *list) { return list->size; }
-static inline void removeRetained(SegmentStackList *list, int i) {
-    igObject *o = list->_data[i];
-    if (o != 0) {
-        o->_refCount = o->_refCount - 1;
-        if (((unsigned long long)((long long)(int)o->_refCount << 0x29) >> 0x29) == 0) {
-            igObject_Destroy((igObject *)o);
-        }
-    }
-    List_RemoveWordAt((igDataList *)list, i);
-    list->_data[list->_count] = 0;
-}
-static inline ActorMatrixEntry *entryAt(ActorMatrixStack *s, int i) { return s->_data[i]; }
-static inline ActorMatrixEntry *lastEntry(ActorMatrixStack *s) {
-    int n = s->_count;
-    if (n == 0) return 0;
-    return entryAt(s, n - 1);
-}
-static inline float *bonesOf(ActorView *o) {
-    if (o->_useCached) return o->_bones;
-    return o->_animationState->bones();
-}
-static inline float *blendsOf(ActorView *o) {
-    if (o->_useCached) return o->_blends;
-    return o->_animationState->blends();
 }
 static inline TransformAttrView *attrAt(TransformStackView *s, int i) { return s->_data[i]; }
 static inline TransformAttrView *topOf(TransformStackView *s) {
@@ -964,86 +500,6 @@ static inline TransformAttrView *topOf(TransformStackView *s) {
 static inline TransformStackView *stackOf(TransformStateView *st) {
     return st->_stacks->_data[st->_slotOfIndex[((AttrClassView *)Gap::Attrs::igModelViewMatrixAttr::getClassMeta())->_stackIndex]];
 }
-static inline CullMatrixEntry *entryAt_1b9d90(CullMatrixStack *s, int i) { return s->_data[i]; }
-static inline CullMatrixEntry *currentEntry(CullMatrixStack *s) {
-    int cur = s->_current;
-    int n;
-    if (cur >= 0) return entryAt_1b9d90(s, cur);
-    n = s->_count;
-    if (n != 0) return entryAt_1b9d90(s, n - 1);
-    return s->_default;
-}
-static inline CullMatrixStack *stackOf_1b9d90(CullAttrState *st, CullMeta *meta) {
-    return st->_stacks->_data[st->_slotOfIndex[meta->_index]];
-}
-static inline CullMatrixEntry *entryAt_1ba080(CullMatrixStack *s, int i) { return s->_data[i]; }
-static inline CullMatrixEntry *currentEntry_1ba080(CullMatrixStack *s) {
-    int cur = s->_current;
-    int n;
-    if (cur >= 0) return entryAt_1ba080(s, cur);
-    n = s->_count;
-    if (n != 0) return entryAt_1ba080(s, n - 1);
-    return s->_default;
-}
-static inline char *paletteAt(MatrixArrayList *l, int i) { return l->_data[i]; }
-static inline void clearEntries(RefCountedEntryList *l) {
-    int n;
-    int m;
-    int i;
-    int j;
-    n = l->cnt;
-    for (i = 0; i < n; i++) {
-        RefCountedEntry *o = l->data[i];
-        if (o) {
-            o->ref = o->ref - 1;
-            if (((unsigned long long)((long long)o->ref << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)o);
-        }
-    }
-    m = l->cnt;
-    for (j = 0; j < m; j++) l->data[j] = 0;
-    l->cnt = 0;
-}
-template <class T> static inline void releaseRefCounted(T *p) {
-    p->_refCount = (int)p->_refCount - 1;
-    if (((unsigned long long)((long long)(int)p->_refCount << 0x29) >> 0x29) == 0) {
-        igObject_Destroy((igObject *)p);
-    }
-}
-template <class T> static inline void retainRefCounted(T *p) {
-    if (p != 0) {
-        p->_refCount = p->_refCount + 1;
-    }
-}
-static inline int findIndex(EnbayaIntList *l0, int n0, int boneCount, int &i) {
-    for (i = 0; i < n0; i++) {
-        if (boneCount == l0->_data[i]) return i;
-    }
-    i = -1;
-    return -1;
-}
-static inline void release_1c20b0(Obj_1c20b0 *o) {
-  if (o != 0) {
-    o->_refCount = o->_refCount - 1;
-    if ((o->_refCount & 0x7FFFFF) == 0) igObject_Destroy(o);
-  }
-}
-static inline void assign(Obj_1c20b0 *&field, Obj_1c20b0 *value) {
-  if (value) value->_refCount = value->_refCount + 1;
-  release_1c20b0(field);
-  field = value;
-}
-static inline CullMatrixEntry *entryAt_1c4ac0(CullMatrixStack *s, int i) { return s->_data[i]; }
-static inline CullMatrixEntry *currentEntry_1c4ac0(CullMatrixStack *s) {
-    int cur = s->_current;
-    int n;
-    if (cur >= 0) return entryAt_1c4ac0(s, cur);
-    n = s->_count;
-    if (n != 0) return entryAt_1c4ac0(s, n - 1);
-    return s->_default;
-}
-static inline CullMatrixStack *stackOf_1c4ac0(CullAttrState *st, CullMeta *meta) {
-    return st->_stacks->_data[st->_slotOfIndex[meta->_index]];
-}
 static inline char *internText(const char *text) {
     int pool;
     if (text == 0) return 0;
@@ -1056,139 +512,11 @@ static inline char *internText(const char *text) {
     }
     return ((char *)StringPool_Intern(g_stringPool, text));
 }
-static inline int f8_of(const L_1c58c0 *list) { return list->f8; }
-static inline char *releaseText(char *s) {
-    if (s != 0) {
-        int *header = (int *)s - 2;
-        int count = ((int *)s)[-1] - 1;
-        ((int *)s)[-1] = count;
-        if (count == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-        }
-    }
-    return 0;
-}
-static inline void releaseString(char *s) {
-    if (s != 0) {
-        int *h = (int *)s - 2;
-        int c = ((int *)s)[-1] - 1;
-        ((int *)s)[-1] = c;
-        if (c == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)*h, (StringTokenHeader *)h);
-        }
-    }
-}
-static inline int n_of_1ce970(const MatrixStackList *list) { return list->n; }
-static inline HitMatrix *topMatrix(HitTraversal *self) {
-    HitMatrixStack *s = self->matrices;
-    return &s->data[s->count - 1];
-}
 static inline int passStop(int r) {
     if (r == 2) {
         return 2;
     }
     return 0;
-}
-static inline void dropCurrent(RangeLookup *self) {
-    RangeRefObject *o = self->current;
-    if (o != 0) {
-        o->_refCount = o->_refCount - 1;
-        if (((unsigned long long)((long long)(int)o->_refCount << 0x29) >> 0x29) == 0) {
-            igObject_Destroy((igObject *)o);
-        }
-    }
-}
-static inline int count_of(const struct L1d *list) { return list->count; }
-static inline int findParent(NodeParentListView *l, int *x) {
-    int n = l->_count;
-    for (int i = 0; i < n; i++) {
-        if (x[0] == (int)l->_data[i]) { return i; }
-    }
-    return -1;
-}
-static inline void retain_1d3410(int *slot) {
-    NodeSlots *x = (NodeSlots *)*slot;
-    if (x != 0) { x->_refCount = x->_refCount + 1; }
-}
-static inline void release_1d3410(int *slot) {
-    if (*slot != 0) {
-        ((NodeSlots *)*slot)->_refCount = ((NodeSlots *)*slot)->_refCount - 1;
-        if ((((NodeSlots *)*slot)->_refCount & 0x7fffff) == 0) { igObject_Destroy((igObject *)*slot); }
-    }
-}
-static inline void clearBytes(char *p, unsigned int n) {
-    if (p != 0) {
-        do {
-            *p = 0;
-            n--;
-            p++;
-        } while (n != 0);
-    }
-}
-static inline void setBit(SkeletonBitListView *l, int i) {
-    unsigned int mask = 1 << (i & 31);
-    int w = (unsigned int)i >> 5;
-    unsigned int *p = &l->_data[w];
-    int c = l->_count;
-    unsigned int v = mask | *p;
-    if (c != 0 && w >= 0 && c > w) { *p = v; }
-}
-static inline void clearBit(SkeletonBitListView *l, int i) {
-    unsigned int mask = ~(1 << (i & 31));
-    int w = (unsigned int)i >> 5;
-    unsigned int *p = &l->_data[w];
-    int c = l->_count;
-    unsigned int v = mask & *p;
-    if (c != 0 && w >= 0 && c > w) { *p = v; }
-}
-static inline int count_of_1db500(const L_1db500 *list) { return list->count; }
-static inline int cnt_of(const struct L_1dc400 *list) { return list->cnt; }
-static inline void releaseRef_1de040(SeqData *old) {
-    if (old) {
-        --old->refCount;
-        if (((unsigned long long)(long long)old->refCount & 0x7fffffULL) == 0)
-            igObject_Destroy((igObject *)old);
-    }
-}
-static inline void assignRef(SeqData *&field, const SeqTempRef &r) {
-    SeqData *o = r.p;
-    if (o) { o->refCount++; }
-    releaseRef_1de040(field);
-    field = o;
-}
-static inline void setCount_1de040(SeqData *list, int n, int size) {
-    if (n >= 0) {
-        if (n <= list->capacity) { list->count = n; } else { ((Gap::Core::igDataList *)list)->resizeAndSetCount(n, size); }
-    }
-}
-static inline void releaseRef_1de4e0(SeqData *old) {
-    if (old) {
-        --old->refCount;
-        if (((unsigned long long)(long long)old->refCount & 0x7fffffULL) == 0)
-            igObject_Destroy((igObject *)old);
-    }
-}
-static inline void assignRef_1de4e0(SeqData *&field, const SeqTempRef &r) {
-    SeqData *o = r.p;
-    if (o) { o->refCount++; }
-    releaseRef_1de4e0(field);
-    field = o;
-}
-static inline void setCount_1de4e0(SeqData *list, int n, int size) {
-    if (n >= 0) {
-        if (n <= list->capacity) { list->count = n; } else { ((Gap::Core::igDataList *)list)->resizeAndSetCount(n, size); }
-    }
-}
-static inline void assignRef_1e22c0(EnvMapAttrOps *&field, const EnvMapTempRef &r) {
-    EnvMapAttr *o = r.p;
-    if (o) { o->f4++; }
-    EnvMapAttr *old = (EnvMapAttr *)field;
-    if (old) {
-        --old->f4;
-        if (((unsigned long long)(long long)old->f4 & 0x7fffffULL) == 0)
-            igObject_Destroy((igObject *)old);
-    }
-    field = (EnvMapAttrOps *)o;
 }
 
 typedef igTDataList<AttrObjectStack *> AttrObjectStackList;
@@ -1210,13 +538,12 @@ static inline igObject *takePooled(igObjectPool *pool, void *create) {
     return ((igObject **)pool->_data)[i];
 }
 
-
-extern "C" float *igTransform_PushMatrix(Gap::Sg::igTransform *self, Gap::Sg::igCommonTraversal *traversal);
-extern "C" int igTransform_TraverseChildrenAndPopMatrix(float *matrix, Gap::Sg::igTransform *self, Gap::Sg::igCommonTraversal *traversal);
+extern "C" igMatrix44f *igTransform_PushMatrix(Gap::Sg::igTransform *self, Gap::Sg::igCommonTraversal *traversal);
+extern "C" int igTransform_TraverseChildrenAndPopMatrix(igMatrix44f *matrix, Gap::Sg::igTransform *self, Gap::Sg::igCommonTraversal *traversal);
 extern "C" int igCommonTraversal_TraverseOverrideAttrSet(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igOverrideAttrSet *set);
 extern "C" int igCommonTraversal_TraverseAttrSet(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igAttrSet *set);
 extern "C" int igCommonTraversal_TraverseSelfShadowShader(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igSelfShadowShader *shader);
-extern "C" int igTransform_CompileChildrenAndPopMatrix(float *matrix, Gap::Sg::igTransform *self, Gap::Sg::igCompileTraversal *traversal);
+extern "C" int igTransform_CompileChildrenAndPopMatrix(igMatrix44f *matrix, Gap::Sg::igTransform *self, Gap::Sg::igCompileTraversal *traversal);
 extern "C" int igCompileTraversal_TraverseJointTransform(Gap::Sg::igTraversal *base, Gap::Sg::igJoint *joint);
 
 #endif

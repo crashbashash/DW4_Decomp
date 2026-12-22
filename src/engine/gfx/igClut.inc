@@ -1,110 +1,201 @@
 namespace Gap {
 namespace Gfx {
 
-igMetaObject *igClut::_Meta;
-igMetaField *igClut::k_fmt;
-igMetaField *igClut::k_numEntries;
-igMetaField *igClut::k_stride;
-igMetaField *igClut::k_pData;
-igMetaField *igClut::k_clutSize;
-igMetaField *igClut::k_clutDirty;
-igMetaField *igClut::k_isAlphaScaled;
-
-igClut *igClut::_instantiateFromPool(igMemoryPoolView *pool)
+bool igClut::loadBuffer(IG_GFX_TEXTURE_FORMAT fmt, unsigned int numEntries, unsigned char *clutData)
 {
-    arkRegister();
-    return (igClut *)igMetaObject_CreateInstance(_Meta, pool);
-}
+    int clutSize;
+    int stride;
 
-igMetaObject *igClut::getClassTypeLazy()
-{
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
-}
-
-igMetaObject *igClut::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igClut::retrieveVTablePointer()
-{
-    igClut temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-
-void igClut::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igClut::arkRegisterInternal()
-{
-    GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igClut",
-        sizeof(igClut),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        0
-    );
-}
-}
-}
-
-static int g_igClut_fmtDefault = -1;
-
-namespace Gap {
-namespace Gfx {
-
-void igClut::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igEnumMetaField_Create, igUnsignedIntMetaField_Create, igIntMetaField_Create, igMemoryRefMetaField_Create, igIntMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create };
-    static const char *names[] = { "_fmt", "_numEntries", "_stride", "_pData", "_clutSize", "_clutDirty", "_isAlphaScaled" };
-    static igMetaField **enumStorage[] = { &k_fmt, &k_numEntries, &k_stride, &k_pData, &k_clutSize, &k_clutDirty, &k_isAlphaScaled };
-    static int offsets[] = { 8, 12, 16, 20, 24, 28, 29 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 7);
-    {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->setDefault(-1);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())igMetaEnum_GetEmpty;
+    if (clutData != 0 && _pData == clutData && fmt == _fmt && fmt != IG_GFX_TEXTURE_FORMAT_INVALID) {
+        resize(numEntries);
+        return true;
     }
-    {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->setDefault(-1);
+    if (_pData != 0) {
+        free(_pData);
     }
-    {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_memType = (int)Gap::Core::igUnsignedCharMetaField::getMetaField();
+    _fmt = fmt;
+    _numEntries = numEntries;
+    estimateClutSizeAndStride(fmt, numEntries, clutSize, stride);
+    _clutSize = clutSize;
+    _stride = stride;
+    _pData = (unsigned char *)mallocAligned(_clutSize, 0x80);
+    if (clutData != 0) {
+        memcpy(_pData, clutData, getSize());
+    } else {
+        memset(_pData, 0, getSize());
     }
-    {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->setDefault(-1);
-    }
-    {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->setDefault(1);
-        metaField->_persistent = 0;
-    }
-    {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_persistent = 0;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Gfx::igPsx2Clut::getClassMetaSafe;
-}
-}
+    return true;
 }
 
+bool igClut::load(IG_GFX_TEXTURE_FORMAT fmt, unsigned int numEntries, unsigned char *clutData)
+{
+    bool result;
+
+    result = loadBuffer(fmt, numEntries, clutData);
+    scaleAlpha();
+    return result;
+}
+
+bool igClut::unScaleAlphaWork()
+{
+    unsigned int i;
+    unsigned char *entry;
+    bool done = false;
+
+    if (_fmt == IG_GFX_TEXTURE_FORMAT_RGBA_8888_32) {
+        entry = _pData;
+        for (i = 0; i < _numEntries; i++) {
+            entry[3] = (entry[3] & 0x80) ? ~(entry[3] & 0xFF) << 1 : entry[3] << 1;
+            entry += 4;
+        }
+        done = true;
+    } else if (_fmt != IG_GFX_TEXTURE_FORMAT_RGB_888_24) {
+        return false;
+    }
+    return done;
+}
+
+int igClut::unScaleAlpha()
+{
+    int result;
+
+    if (_isAlphaScaled) {
+        result = unScaleAlphaWork();
+        _isAlphaScaled = false;
+        return result;
+    }
+    return true;
+}
+
+int igClut::estimateClutSizeAndStride(IG_GFX_TEXTURE_FORMAT pfmt, unsigned int nEntries, int &clutSize, int &stride)
+{
+    switch (pfmt) {
+    case IG_GFX_TEXTURE_FORMAT_L_8: stride = 1; break;
+    case IG_GFX_TEXTURE_FORMAT_A_8: stride = 1; break;
+    case IG_GFX_TEXTURE_FORMAT_LA_44_8: stride = 1; break;
+    case IG_GFX_TEXTURE_FORMAT_LA_88_16: stride = 2; break;
+    case IG_GFX_TEXTURE_FORMAT_RGB_332_8: stride = 1; break;
+    case IG_GFX_TEXTURE_FORMAT_RGB_888_24: stride = 3; break;
+    case IG_GFX_TEXTURE_FORMAT_RGBA_2222_8: stride = 1; break;
+    case IG_GFX_TEXTURE_FORMAT_RGBA_8888_32: stride = 4; break;
+    case IG_GFX_TEXTURE_FORMAT_RGBA_5551_16: stride = 2; break;
+    case IG_GFX_TEXTURE_FORMAT_X_8: stride = 1; break;
+    case IG_GFX_TEXTURE_FORMAT_X_4: stride = 1; break;
+    default:
+        clutSize = -2;
+        stride = -2;
+        return clutSize;
+    }
+    clutSize = nEntries * stride;
+    return clutSize;
+}
+
+void igClut::copy(const igClut *src, bool copy)
+{
+    if (this != src) {
+        if (_pData != 0) {
+            free(_pData);
+            _pData = 0;
+        }
+        _fmt = src->_fmt;
+        _numEntries = src->_numEntries;
+        _stride = src->_stride;
+        _clutSize = src->_clutSize;
+        _isAlphaScaled = src->_isAlphaScaled;
+        if (copy) {
+            _pData = (unsigned char *)mallocAligned(_clutSize, 0x80);
+            memcpy(_pData, src->_pData, (unsigned int)_clutSize);
+        }
+    }
+}
+
+int igClut::scaleAlpha()
+{
+    int result;
+
+    if (!_isAlphaScaled) {
+        result = scaleAlphaWork();
+        _isAlphaScaled = true;
+        return result;
+    }
+    return true;
+}
+
+bool igClut::scaleAlphaWork()
+{
+    unsigned int i;
+    unsigned char *entry;
+    bool done = false;
+
+    if (_fmt == IG_GFX_TEXTURE_FORMAT_RGBA_8888_32) {
+        entry = _pData;
+        for (i = 0; i < _numEntries; i++) {
+            entry[3] = (entry[3] >> 1) + (entry[3] & 1);
+            entry += 4;
+        }
+        done = true;
+    } else if (_fmt != IG_GFX_TEXTURE_FORMAT_RGB_888_24) {
+        return false;
+    }
+    return done;
+}
+
+void igClut::releaseDefaults()
+{
+    if (_pData != 0) {
+        free(_pData);
+        _pData = 0;
+    }
+}
+
+void igClut::resize(int numClutEntries)
+{
+    if (numClutEntries != _numEntries) {
+        _pData = (unsigned char *)reallocAligned(_pData, numClutEntries * _stride, 0x80);
+        _numEntries = numClutEntries;
+        _clutSize = numClutEntries * _stride;
+    }
+}
+
+bool igClut::load(const char *fileName)
+{
+    const char *extension;
+
+    extension = Gap::Gfx::igImageUtils::getExt(fileName);
+    if (extension != 0 && (strcmp(extension, ".act") == 0 || strcmp(extension, ".ACT") == 0)) {
+        return loadAct(fileName);
+    }
+    return false;
+}
+
+bool igClut::loadAct(const char *fileName)
+{
+    int i;
+    unsigned char *entry;
+
+    igSmartPointer<igFile> file(igFile::_instantiateFromPool(poolOf(this, kIGMemoryPoolHandleTemporary)), kRetainReference);
+    file->release();
+    if (_pData != 0) free(_pData);
+    _pData = 0;
+    if (file->fopen(fileName, "rb") == 0) {
+        return false;
+    }
+    _pData = (unsigned char *)mallocAligned(0x400, 0x80);
+    entry = _pData;
+    i = 0;
+    do {
+        file->fread(entry, 1, 3);
+        i++;
+        entry[3] = 0xff;
+        entry += 4;
+    } while ((unsigned)i < 0x100);
+    if ((unsigned)i < 0x100) memset(entry, 0, (0x100 - i) * 4);
+    _clutSize = 0x400;
+    _stride = 4;
+    _numEntries = 0x100;
+    _fmt = IG_GFX_TEXTURE_FORMAT_RGBA_8888_32;
+    file->fclose();
+    return true;
+}
+}
+}

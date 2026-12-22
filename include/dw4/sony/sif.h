@@ -14,6 +14,7 @@
 
 /* sceSifBindRpc/sceSifCallRpc/sceSifGetOtherData mode: return without waiting for the reply */
 #define SIF_RPCM_NOWAIT 0x01
+#define SIF_RPCM_NOWBDC 0x02
 /* the packet's rec_id: in use, and the reply goes to a client-table packet */
 #define SIF_RPC_PKT_USED 0x01
 #define SIF_RPC_PKT_CLIENT 0x04

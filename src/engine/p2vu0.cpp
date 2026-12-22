@@ -50,7 +50,7 @@ void p2InitVu0(void) {
 }
 
 /* Waits for the VU0 lock, takes it for `owner` (a trace tag such as "p2lighting") and adds the time
- * waited to p2Vu0LockWaitTime. */
+ * waited to p2WaitTimes. */
 void p2LockVu0(const char *owner) {
     long long start;
     long long end;
@@ -59,7 +59,7 @@ void p2LockVu0(const char *owner) {
     p2BlockOnSema(p2Vu0LockState.sema);
     p2ReadClock(&end);
     p2Vu0LockState.owner = owner;
-    p2Vu0LockWaitTime += (int)(end - start);
+    p2WaitTimes[P2_WAIT_VU0_LOCK] += (int)(end - start);
 }
 
 void p2UnlockVu0(void) {

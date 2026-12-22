@@ -1,8 +1,9 @@
 #ifndef DW4_IGCOLORMASKATTR_H
 #define DW4_IGCOLORMASKATTR_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 struct igColorMaskAttr;
-struct igMemoryPoolView;
 
 #ifdef __cplusplus
 extern "C" {

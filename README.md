@@ -1,7 +1,7 @@
 # Digimon World 4 decompilation
 
-A work-in-progress matching decompilation of *Digimon World 4* for the PS2 (USA, `SLUS-20836`). The goal is
-readable source that rebuilds the retail executable byte for byte.
+A matching decompilation of *Digimon World 4* for the PS2 (USA, `SLUS-20836`): readable source code that
+rebuilds the retail executable byte for byte.
 
 <!-- progress:start -->
 | Region | Size | Matched |
@@ -18,12 +18,14 @@ readable source that rebuilds the retail executable byte for byte.
 | Metrowerks runtime | 10 KB | 100.0 % |
 | **Total** | **3391 KB** | **100.0 %** |
 
-The full figures and the verification debt are in [PROGRESS.md](PROGRESS.md).
+The table is the code. Of the data, 70.6 % is written or emitted by the source and 15.7 % is the alignment between it.
+The full figures, and what is left to do, are in [PROGRESS.md](PROGRESS.md).
 <!-- progress:end -->
 
-Functions that haven't been decompiled yet are assembled from your own copy of the game, so the build always
-comes out identical to retail. A byte-identical build does not mean the decompilation is finished; the table
-above shows how far it has got.
+Every function of the game is compiled from the source in this repository and matches the original, and the
+relinked game is byte-identical to retail. Part of the game's data (tables, constants and similar) still comes
+from your own copy ([what the data is](docs/engine/data-regions.md)). The work that remains is that data, and
+bringing the source closer to the original's shape: its classes, names and files.
 
 The build produces `build/SLUS-20836/main.bin`, the game's load image (4,541,184 bytes at `0x00100000`,
 SHA-1 `ffad4dab663cb290190bdfa34a8016d616a1652a`).
@@ -82,7 +84,7 @@ python3 tools/download_tools.py
 **4. Build and check.**
 
 ```sh
-make check       # compile every decompiled function and compare it with retail
+make check       # compile every source file and compare each function with retail
 make link        # relink the executable and compare it with retail
 ```
 
@@ -112,12 +114,12 @@ puts these into `local/`:
 | Path | What |
 |---|---|
 | `local/wibo` | wibo 1.2.0 |
-| `local/mwcps2/<build>/mwccps2.exe` | the Metrowerks CodeWarrior for PS2 builds the game was compiled with (3.0b52 for most of the engine and game, plus 3.0, 3.0.3, 3.0b38 and 2.4) |
-| `local/ee-gcc2.96/` | Sony EE GCC 2.96, for the Sony SDK and CRI middleware |
+| `local/mwcps2/<build>/mwccps2.exe` | Metrowerks CodeWarrior for PS2: 3.0b52 compiles the game and its engine, 3.0b38 compiles zlib and libpng; the other builds are there for comparison |
+| `local/ee-gcc2.96/`, `local/ee-gcc2.9-991111-01*/` | Sony EE GCC: 2.96 compiles the CRI middleware, newlib and libgcc, 2.9 the Sony SDK libraries |
 | `local/lua-4.0.1/bin/luac` | a host `luac` built from stock Lua 4.0.1, for `make lua-roundtrip` (the decompiled `lua/` recompiled against the game's bytecode) |
 
 Each source file is compiled with the compiler and flags recorded for it in `config/SLUS-20836/units.tsv`
-([build profiles](docs/engine/build-profiles.md), [unit compilers](docs/engine/unit-compilers.md)). A missing
+([build profiles](docs/engine/build-profiles.md)). A missing
 or changed compiler stops the build instead of falling back to another one. To keep the toolchains
 somewhere else, set `DW4_WIBO`, `DW4_MWCC` and the other `DW4_*` variables; each tool's `--help` lists them.
 
@@ -141,7 +143,7 @@ Nothing from the game is committed. These folders are generated or ignored:
 ```sh
 make                      # build and compare (same as make check)
 make link                 # relink the executable and compare it with retail
-make verify VA=0x246780 SRC=src/unmatched/FUN_00246780.c    # one function, with an instruction diff
+make verify VA=0x39fc30 SRC=src/game/beSwitchCtrl.cpp      # one source file, with the instructions
 make report               # coverage only
 make asm                  # regenerate asm/
 make iso                  # a disc image with the built executable
@@ -168,8 +170,9 @@ See [build system](docs/build-system.md) for how the build works.
 	└── docker     container build environment
 
 `src/` is laid out the way the game was built: one file per original source file wherever that is known
-(for example `src/game/beCameraCtrl.cpp`, or the engine libraries as unity builds in `src/engine/<library>/`),
-in retail address order. Functions whose file isn't known yet live in `src/unmatched/`. See the
+(for example `src/game/beCameraCtrl.cpp`; an engine library is one file, `src/engine/<library>/<Library>.cpp`,
+which includes a fragment for each original source file),
+in retail address order. See the
 [source layout](src/README.md) and [architecture](docs/engine/architecture.md).
 
 Names come from the game's own RTTI and strings where possible and are recorded in

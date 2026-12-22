@@ -1,140 +1,92 @@
-void igProgramFile_Reset(igProgramFile *self) {
-    int *header;
-    int count;
-    int pool;
-    char *oldName;
-    Gap::Core::igFile *file;
-    char *name;
+namespace Gap {
+namespace Core {
 
-    if (g_stringPool == 0) {
-        pool = ((int)StringPool_Allocate(0x10));
-        if (pool != 0) {
-            pool = ((int)StringPool_Construct((StringPool *)pool));
-        }
-        g_stringPool = (StringPool *)pool;
-    }
-    name = (char *)StringPool_Intern((StringPool *)g_stringPool, (const char *)0);
-    oldName = (char *)self->_fileName;
-    if (oldName != 0) {
-        header = (int *)(oldName - 8);
-        count = *(int *)(oldName - 4) - 1;
-        *(int *)(oldName - 4) = count;
-        if (count == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)(*header), (StringTokenHeader *)header);
-        }
-    }
-    self->_fileName = (int)name;
-    file = (Gap::Core::igFile *)self->_file;
-    if (file != 0) {
-        file->release();
-    }
-    self->_file = 0;
+void igProgramFile::reset()
+{
+    _fileName = 0;
+    _file = 0;
 }
 
-igResult igProgramFile_Open(igProgramFile *self, const char *path) {
-    ProgramFileView *file = (ProgramFileView *)self;
-    int pool;
-    int allocator;
-    int *old;
-    int *header;
-    int name;
-    Gap::Core::igFile *stream;
-    int refs;
-    file->Reset();
-    if (g_stringPool == 0) {
-        pool = (int)StringPool_Allocate(0x10);
-        if (pool != 0) {
-            pool = (int)StringPool_Construct((StringPool *)pool);
-        }
-        g_stringPool = (StringPool *)pool;
-    }
-    name = (int)StringPool_Intern((StringPool *)g_stringPool, path);
-    old = (int *)file->path;
-    if (old != 0) {
-        header = old - 2;
-        refs = old[-1] - 1;
-        old[-1] = refs;
-        if (refs == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-        }
-    }
-    file->path = (const char *)name;
-    allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-    stream = file->stream;
-    if (stream != 0) {
-        stream->release();
-    }
-    file->stream = Gap::Core::igFile::_instantiateFromPool((igMemoryPoolView *)allocator);
-    file->stream->setFileName(file->path);
-    if (file->stream->open(Gap::Core::igFile::kReadBinary) == g_resultFailure) {
-        igReport_Printf((const char *)"Unable to open: %s\n", (int)file->path);
+igResult igProgramFile::open(const char *fileName)
+{
+    reset();
+    _fileName = fileName;
+    _file = igFile::_instantiateRefFromPool(getMemoryPool());
+    _file->setFileName(_fileName);
+    if (_file->open(igFile::kReadBinary) == g_resultFailure) {
+        igReport_Printf("Unable to open: %s\n", _fileName.p);
         igReport_Flush();
         return g_resultFailure;
     }
     return g_resultSuccess;
 }
 
-void igProgramFile_Close(int *result, ProgramFileView *self) {
-    self->stream->close();
-    self->Reset();
-    *result = g_resultSuccess.v;
+igResult igProgramFile::close()
+{
+    _file->close();
+    reset();
+    return g_resultSuccess;
 }
 
-void igProgramFile_Load(int *result, ProgramFileView *self, int offset, int size, void **dest) {
-    Gap::Core::igFile *stream;
-    stream = self->stream;
-    if (stream->fseek(offset, 0) == -1) {
-        igReport_Printf("Error seeking to offset 0x%x in: %s\n", offset, self->path);
+/* Reads `size` bytes at `offset` into `*buffer`, which it allocates when it is null. */
+igResult igProgramFile::readBlock(unsigned int offset, unsigned int size, void **buffer)
+{
+    if (_file->fseek(offset, 0) == -1) {
+        igReport_Printf("Error seeking to offset 0x%x in: %s\n", offset, _fileName.p);
         igReport_Flush();
-        self->Close();
-        *result = g_resultFailure.v;
-        return;
+        close();
+        return g_resultFailure;
     }
-    if (*dest == 0) {
-        *dest = (void *)((Gap::Core::igObject *)self)->malloc(size);
-        if (*dest == 0) {
-            igReport_Printf("Error allocating buffer size 0x%x in: %s\n", size, self->path);
+    if (*buffer == 0) {
+        *buffer = malloc(size);
+        if (*buffer == 0) {
+            igReport_Printf("Error allocating buffer size 0x%x in: %s\n", size, _fileName.p);
             igReport_Flush();
-            self->Close();
-            *result = g_resultFailure.v;
-            return;
+            close();
+            return g_resultFailure;
         }
     }
-    memset(*dest, 0, size);
-    stream = self->stream;
-    if (stream->fread(*dest, size, 1) != 1) {
-        igReport_Printf("Error reading: %s\n", self->path);
+    memset(*buffer, 0, size);
+    if (_file->fread(*buffer, size, 1) != 1) {
+        igReport_Printf("Error reading: %s\n", _fileName.p);
         igReport_Flush();
-        self->Close();
-        *result = g_resultFailure.v;
-        return;
+        close();
+        return g_resultFailure;
     }
-    *result = g_resultSuccess.v;
+    return g_resultSuccess;
 }
 
 /* igProgramFile vtable slot 27: status leaf. Ignores the object and writes the engine's current
  * failure-status word (the one an allocation failure publishes) through the output-first argument;
  * the same leaf as igPsx2Window slot 40. */
-void igProgramFile_LoadSymbols(int *status_out) {
-    *status_out = g_resultFailure.v;
+igResult igProgramFile::loadSymbols()
+{
+    return g_resultFailure;
 }
 
 /* igProgramFile vtable slot 28: status leaf, the same body as slot 27. */
-void igProgramFile_LoadSymbolTable(int *status_out) {
-    *status_out = g_resultFailure.v;
+igResult igProgramFile::loadSymbolTable(igSymbolTable *symbolTable, bool globalFunctionsOnly)
+{
+    return g_resultFailure;
 }
 
 /* igProgramFile vtable slot 29: status leaf, the same body as slot 27. */
-void igProgramFile_Demangle(int *status_out) {
-    *status_out = g_resultFailure.v;
+igResult igProgramFile::demangle(const char *input, char *output, int outputMax, int options)
+{
+    return g_resultFailure;
 }
 
-void igProgramFile_PrintHeader(igProgramFile *self) {
+void igProgramFile::dumpHeader()
+{
 }
 
-void igProgramFile_PrintSectionHeaders(igProgramFile *self) {
+void igProgramFile::dumpSectionHeaders()
+{
 }
 
-void igProgramFile_PrintSymbols(igProgramFile *self) {
+void igProgramFile::dumpSymbols()
+{
+}
+}
 }
 

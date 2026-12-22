@@ -1,11 +1,11 @@
 # DW4_Decomp — matching-decompilation build
 #
-# Goal: rebuild the retail `game.elf` from C, using the ORIGINAL compiler, and
-# verify every function byte-for-byte. Where a function has no C yet, its retail
-# bytes come from the retail image (the "Ship of Theseus" build), so the tree always
-# compiles as a whole while functions are decompiled one at a time. `asm/` is the
-# per-function view of those bytes: generated from your executable by tools/split.py
-# and never committed (`asm-ensure` below writes it when it is missing or stale).
+# Rebuilds the retail `game.elf` from source with the ORIGINAL compilers and compares
+# every function byte for byte. Data no source file defines yet comes from the retail
+# image, so the relinked section is always complete. `asm/` is the retail code as one
+# assembly file per function, to read and to compare with: generated from your executable
+# by tools/split.py and never committed (`asm-ensure` below writes it when it is missing
+# or stale).
 #
 # The compiler is proprietary and NOT in this repo. Put your copies under `local/`
 # (gitignored) or point the build at wherever you keep them:
@@ -15,7 +15,8 @@
 #   DW4_ELF=orig/SLUS-20836/SLUS_208.36 \
 #   make check
 #
-# Toolchain identity: MWCCPS2 3.0 (build 011126), driven by wibo (NOT Wine —
+# Each unit's compiler and flags are its row in config/<GAMEID>/units.tsv; MWCC and FLAGS
+# below are the defaults for a file outside every unit. MWCC runs under wibo (NOT Wine —
 # Wine dies on the FLEXlm license check). See docs/engine/toolchain.md.
 
 WIBO   ?= local/wibo
@@ -36,13 +37,10 @@ SRC    := src
 CONFIG := config/$(GAMEID)
 
 ASM_SRC := $(wildcard $(ASM)/*.s)
-# .cpp units exist for the templates that need C++ mode (only C++ has `bool`);
-# MWCC picks the language from the extension, so no extra flag is needed. A
-# function never has both a .c and a .cpp — automatch writes exactly one.
-# A function's file may live in any module folder under `src/` (and unnamed ones
-# under `src/unmatched/`), so the unit list is the recursive walk, not `src/*.c`.
-# A unit's symbol is its filename; tools/srctree.py owns that rule on the Python
-# side, and the object path mirrors the source path so two modules keep two objects.
+# MWCC picks the language from the extension, so a .cpp file needs no extra flag.
+# A file may live in any module folder under `src/`, so the list is the recursive
+# walk, not `src/*.c`; the object path mirrors the source path, so two modules keep
+# two objects.
 C_SRC   := $(shell find $(SRC) -name '*.c')
 CPP_SRC := $(shell find $(SRC) -name '*.cpp')
 ASM_OBJ := $(patsubst $(ASM)/%.s,$(BUILD)/asm/%.o,$(ASM_SRC))
@@ -68,9 +66,9 @@ help:
 	@echo "make asm      — (re)generate the retail split in $(ASM)/  (generated, never committed; check and report do this when it is stale)"
 	@echo "make objs     — assemble $(ASM)/ and compile $(SRC)/ into $(BUILD)/"
 	@echo "make check    — verify the split round-trips AND every C function matches retail"
-	@echo "make verify VA=0x... SRC=src/<name>.c  — one function, relocation-aware, verbose"
+	@echo "make verify VA=0x... SRC=src/<module>/<file>  — one source file (VA: its first function), relocation-aware, verbose"
 	@echo "make objdiff  — objdiff.json and the objects for the objdiff diff tool"
-	@echo "make report   — coverage only (how much is decompiled)"
+	@echo "make report   — split round-trip and coverage only, nothing is compiled"
 	@echo "make progress — regenerate PROGRESS.md + docs/progress.json (no game or compiler needed)"
 	@echo "make typed    — typed-coverage report: how much of src/ speaks in recovered structs"
 	@echo "make typed-check — fail if typed coverage differs from config/typed-coverage.json (CI runs this)"
@@ -78,7 +76,7 @@ help:
 	@echo "make reflected-check — compile include/dw4/support/reflected.h with the host compiler and verify every field offset, struct size and field type"
 	@echo "make vtable-slots-check — fail if a local dummy-vtable view names a slot vfunc_NN at a position other than NN"
 	@echo "make struct-report — report (not a gate) local struct views that disagree with each other or with reflected.h"
-	@echo "make link     — relink the whole section (C + retail remainder) and compare"
+	@echo "make link     — relink the whole section (the compiled source, and retail bytes for data no source defines) and compare"
 	@echo "make iso [DISC=path] — publishing step, not part of the build: the relinked executable in a copy of your disc, in build/$(GAMEID)/"
 	@echo "make hygiene — fail on host-identifying details in the tree (docs/host-details-policy.md), function names in method documents, or a stale data/levers.jsonl or config/SLUS-20836/compiler-names.tsv"
 	@echo "make inventory-check — fail if code the symbol map does not own grew past the recorded debt, or data/inventory-scan.tsv is stale"
@@ -190,8 +188,8 @@ rules:
 	python3 scripts/vu1_microcode.py --check
 	python3 scripts/gen_platform_seam.py --check
 
-# one function, with relocation handling and a per-instruction diff
-#   make verify VA=0x246780 SRC=src/FUN_00246780.c
+# one source file, with relocation handling and a per-instruction diff
+#   make verify VA=0x39fc30 SRC=src/game/beSwitchCtrl.cpp
 verify:
 	python3 tools/verify.py $(VA) $(SRC) --flags="$(FLAGS)" --verbose
 
@@ -241,8 +239,7 @@ progress:
 
 # Typed coverage: the inward metric. `typed-check` compares against
 # the recorded baseline in config/typed-coverage.json -- the gate is on the *count* of recovered
-# accesses, never the percentage, because the m2c loop keeps adding matched (and so untyped) C and
-# the ratio can fall while the count only grows. After a batch that adds coverage, re-record it:
+# accesses, not the percentage. After a batch that adds coverage, re-record it:
 #   make typed-baseline && git add config/typed-coverage.json
 typed:
 	python3 tools/typed_coverage.py --by-class

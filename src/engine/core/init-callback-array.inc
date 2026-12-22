@@ -132,10 +132,10 @@ void igObjectSystem_Initialize(ObjectSystemView *self) {
     bool useFileIO = true;
     ((Gap::Core::igRegistry *)self->configRegistry)->getValue(2,"useFileIO", *(unsigned char *)&useFileIO, 1, 0);
     if (useFileIO) {
-        igSmartPointer<igObject> media((igObject *)igPsx2Media_Create((int)ownerOrSystemPool()));
-        if (((igPsx2Media *)media.p)->_initialized == 1) {
-            Gap::Core::igMedia::registerMedia((Gap::Core::igMedia *)media.p);
-            Gap::Core::igMedia::setDefaultMedia((Gap::Core::igMedia *)media.p);
+        igSmartPointer<Gap::Core::igPsx2Media> media(Gap::Core::igPsx2Media::_instantiateFromPool(ownerOrSystemPool()));
+        if (media->_initialized == 1) {
+            Gap::Core::igMedia::registerMedia(media);
+            Gap::Core::igMedia::setDefaultMedia(media);
             Gap::Core::igMediaFile::arkRegister();
             Gap::Core::igFile::getClassMeta()->_abstractProxy = (int)Gap::Core::igMediaFile::getClassMeta;
         }
@@ -148,9 +148,9 @@ void igObjectSystem_Initialize(ObjectSystemView *self) {
     self->driverDatabase = (igDriverDatabase *)igDriverDatabase_Create((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleBootstrap));
     igDriverDatabase_GatherProperties(self->driverDatabase, 0);
     Gap::Core::igIGBFile::arkRegister();
-    self->pluginHelper = (igPluginHelper *)igPluginHelper_Create((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleBootstrap));
-    igPluginHelper_LoadPluginsFromRegistry(self->pluginHelper);
-    igPluginHelper_AddRepository(self->pluginHelper, (int)"Alchemy", (int)"plugins", 1);
+    self->pluginHelper = Gap::Core::igPluginHelper::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleBootstrap));
+    self->pluginHelper->loadDefaultRepositories();
+    self->pluginHelper->appendRepository("Alchemy", "plugins", Gap::Core::igPluginRepository::ALCHEMY_BASE);
     self->metaObjectCount = ((__internalObjectList *)self->metaRegistry)->_count;
     self->metaFieldCount = g_metaFieldList->_count;
     igReport_ReadSettings();
@@ -173,15 +173,15 @@ void igObjectSystem_Initialize(ObjectSystemView *self) {
         self->resourceTempPool = (igMemoryPoolView *)igStackMemoryPool_Create(0);
         int memory = (int)Memory_AllocateDefaultBuffer(self->resourceTempPoolSize);
         memset((void *)memory, 0, self->resourceTempPoolSize);
-        self->resourceTempPool->SetRawMemory(memory, self->resourceTempPoolSize, 1);
-        self->resourceTempPool->SetSize(self->resourceTempPool->GetMaxSize());
+        self->resourceTempPool->setRawMemoryForPool(memory, self->resourceTempPoolSize, 1);
+        self->resourceTempPool->setPoolSize(self->resourceTempPool->getMaxSize());
         if (self->useGlobalEventTracker && self->saveEventTrackerOnExit) {
             igEventTrackerView *tracker = (igEventTrackerView *)igEventTracker_Create(Memory_GetNonTrackedAllocator());
             igEventTracker_SetCapacity((int)tracker, 0x4000);
             tracker->Initialize();
-            self->resourceTempPool->SetEventTracker(tracker);
+            self->resourceTempPool->setEventTracker(tracker);
         }
-        self->resourceTempPool->Activate();
+        self->resourceTempPool->activate();
         self->resource->setTemporaryMemoryPool((igMemoryPool *)self->resourceTempPool);
     }
     ((Gap::Core::igRegistry *)self->configRegistry)->getValue(2,"stringPoolStatisticsLevel", *(int *)(&self->stringPoolStatisticsLevel), 0, 0);
@@ -236,8 +236,8 @@ static inline void releaseObject(igObject *object) {
     object->release();
 }
 
-AllocatorRegistry *g_primaryAllocatorList;
-AllocatorRegistry *g_secondaryAllocatorList;
+Gap::Core::igInternalMemoryPoolList *g_primaryAllocatorList;
+Gap::Core::igInternalMemoryPoolList *g_secondaryAllocatorList;
 
 /* Undo igObjectSystem_Initialize: stop the resource manager, run the exit callbacks, drop the classes
  * registered since the set-up, and release the configuration registry, the resource manager and the
@@ -259,23 +259,23 @@ void igObjectSystem_Finalize(ObjectSystemView *self) {
     resource = self->resource;
     resource->_dataMemoryPool.clear();
     StringTable_SetSynchronization(0);
-    count = g_secondaryAllocatorList->count;
+    count = g_secondaryAllocatorList->getCount();
     for (i = 0; i < count; i++) {
-        pool = g_secondaryAllocatorList->data[i];
+        pool = g_secondaryAllocatorList->get(i);
         if (pool != 0) {
-            pool->EnableAllocationLock(0);
-            tracker = (igEventTrackerView *)pool->GetEventTracker();
+            pool->setAutoLockAllocationState(0);
+            tracker = (igEventTrackerView *)pool->getEventTracker();
             if (tracker != 0) {
                 igEventTracker_SetThreadSafe(tracker, 0);
             }
         }
     }
-    count = g_primaryAllocatorList->count;
+    count = g_primaryAllocatorList->getCount();
     for (i = 0; i < count; i++) {
-        pool = g_primaryAllocatorList->data[i];
+        pool = g_primaryAllocatorList->get(i);
         if (pool != 0) {
-            pool->EnableAllocationLock(0);
-            tracker = (igEventTrackerView *)pool->GetEventTracker();
+            pool->setAutoLockAllocationState(0);
+            tracker = (igEventTrackerView *)pool->getEventTracker();
             if (tracker != 0) {
                 igEventTracker_SetThreadSafe(tracker, 0);
             }
@@ -301,10 +301,10 @@ void igObjectSystem_Finalize(ObjectSystemView *self) {
     releaseObject((igObject *)self->pluginHelper);
     self->pluginHelper = 0;
     if (self->resourceTempPool != 0) {
-        self->resourceTempPool->Deactivate();
-        int memory = self->resourceTempPool->GetRawMemory();
+        self->resourceTempPool->deactivate();
+        int memory = self->resourceTempPool->getRawMemoryForPool();
         if (memory != 0) {
-            self->resourceTempPool->SetRawMemory(0, 0, 0);
+            self->resourceTempPool->setRawMemoryForPool(0, 0, 0);
             Memory_FreeBuffer((void *)memory);
         }
         resource = self->resource;

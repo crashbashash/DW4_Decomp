@@ -4,7 +4,7 @@
 void M2VERR_InitErrInf(M2vErrInf *inf);
 int m2verr_SetCodeSub(M2vErrInf *inf, int code);
 
-M2vErrInf m2verrinf;
+static M2vErrInf m2verrinf = {0};
 
 void M2VERR_Init(void)
 {

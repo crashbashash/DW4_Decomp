@@ -106,6 +106,6 @@ stores an `igGraphPath` as `_cameraPath` and its last node (`igGraphPath_GetTail
   `igDOFShader`; it overrides 33 to set the shader's `_bEnabled` and load it with the camera's `_blurriness`,
   `_focusDistance`, field of view and clip planes, and 34 to clear `_bEnabled`. The spelling is inferred from
   that behaviour; `Enable`/`Disable` would fit it equally.
-- `igViewerSceneInfoManager_ResetOperationMode` sets the viewer parameters' `_operationMode` to 1 and posts a change;
+- `igViewerSceneInfoManager_SwitchToRotate` sets the viewer parameters' `_operationMode` to 1 and posts a change;
   what mode 1 is has not been traced.
 - `igQuaternionf_Lerp` has no square root or trigonometry; whether it normalises its result is not checked.

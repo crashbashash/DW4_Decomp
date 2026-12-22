@@ -1,70 +1,56 @@
-igMetaObject *g_beActionStarter_metaObject;
+namespace Gap {
+namespace Bec {
 
-beActionStarter *beActionStarter_CreateInstance(int allocator) {
-    beActionStarter_EnsureRegistered();
-    return (beActionStarter *)igMetaObject_CreateInstance(g_beActionStarter_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beActionStarter::_Meta;
 
-igMetaObject *beActionStarter_GetOrCreateMetaObject(void) {
-    if (g_beActionStarter_metaObject == 0) {
-        g_beActionStarter_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beActionStarter_metaObject;
-}
-
-void *beActionStarter_GetMetaObject(void) {
-    igMetaObject *g = g_beActionStarter_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beActionStarter_EnsureRegistered();
-    }
-    return g_beActionStarter_metaObject;
-}
-
-int beActionStarter_GetVTable(void) {
-    beActionStarter obj;
-    int vtable;
-    igObject **infoListSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    infoListSlot = (igObject **)&obj._infoList;
-    *infoListSlot = 0;
-    obj._vtable = (int)&g_beActionStarter_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    igObjectRef_Release(infoListSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beActionStarter_EnsureRegistered(void)
+beActionStarter *beActionStarter::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beActionStarter_Register);
+    arkRegister();
+    return (beActionStarter *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beActionStarter_Register(void) {
+igMetaObject *beActionStarter::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
+
+igMetaObject *beActionStarter::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beActionStarter::retrieveVTablePointer()
+{
+    beActionStarter temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beActionStarter::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beActionStarter::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beActionStarter_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beActionStarter_GetMetaObjectFunction,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beActionStarter",
-        0x20, /* instance size */
-        beActionStarter_GetVTable,
+        sizeof(beActionStarter),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beActionStarter_GetMetaObjectFunction(void)
-{
-    beActionStarter_GetMetaObject();
+}
 }
 

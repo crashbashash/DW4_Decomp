@@ -71,5 +71,4 @@ hardware locking are outside these ten bodies.
 The [alias-pool runtime](alias-pool-runtime.md) composes init1500/constructor1540,
 factory, lock/event services and backend2d1210, and classifies the vtable
 targets listed in the [alias pool backend trace](allocator-builder.md#alias-pool-backend-trace).
-It covers54 bodies and carries their matching status.
-The [hub recovery objective](../systems/hub-recovery.md) remains open.
+It covers 54 bodies.

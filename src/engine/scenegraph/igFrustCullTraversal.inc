@@ -1,6 +1,9 @@
 namespace Gap {
 namespace Sg {
 
+float g_outerFrustCullScaleInverse = 1.0f;
+float g_fullFrustCullScale = 0.5f;
+
 void igFrustCullTraversal::registerClass(igMetaObject *meta) {
     _registerClass(travProcs, meta);
 }
@@ -47,7 +50,7 @@ void igFrustCullTraversal::end(igNode *root)
 }
 
 void igFrustCullTraversal::computeCompositeMatrix(const igMatrix44f *mat, const igMatrix44f *proj) {
-    igMatrix44f_Multiply(_compMat.m, mat->m, proj->m);
+    _compMat.multiply(*mat, *proj);
     _curMVMat = mat;
     _curProjectionMat = proj;
 }

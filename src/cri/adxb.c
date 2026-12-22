@@ -56,7 +56,6 @@ void adxb_DefAddWr(void *adxb, int a, int b)
     obj->total_ndecsmpl += b;
 }
 
-/* matching construct: store-order search over the eight stores, 117 of 150 steps */
 AdxbObj *ADXB_Create(int maxnch, short *pcmbuf, int pcmbsize, int pcmbdist)
 {
     AdxbObj *p;
@@ -237,7 +236,6 @@ int ADXB_DecodeHeader(AdxbObj *dec, unsigned char *hdr, int size)
 
 void ADXB_EntryGetWrFunc(AdxbObj *obj, AdxbGetWrFunc cb, void *arg)
 {
-    /* matching construct: variant search — stmt order [1, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     obj->getwrfunc = cb;
     obj->getwrobj = arg;
 }
@@ -490,7 +488,6 @@ int ADXB_GetDecNumSmpl(AdxbObj *obj)
 
 void ADXB_EntryDecFunc(AdxbObj *obj, void (*cb)(void *context, int count, int bytes), void *context)
 {
-    /* matching construct: variant search — stmt order [1, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
     obj->decfunc = cb;
     obj->decobj = context;
 }
@@ -603,7 +600,6 @@ void ADXB_CopyExtraBufMono(short *buffer, int offset, int unused, int count)
     memcpy2(buffer, buffer + offset, count);
 }
 
-/* matching construct: statement-order search, first step */
 void ADXB_EndDecode(AdxbObj *d)
 {
     AdxDecPara *b = &d->dp;
@@ -701,7 +697,7 @@ void adxb_dec_cb_proc(AdxbObj *block)
 {
     int frames;
     int count = block->ndeclen - block->cb_ndeclen;
-    frames = block->ndecsmpl; /* matching construct: permuter — ndecsmpl read into a local before the wrap test */
+    frames = block->ndecsmpl;
     if (count < 0) {
         count += 0x7fffffff;
     }

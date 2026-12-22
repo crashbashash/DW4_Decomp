@@ -11,7 +11,6 @@
 #include "dw4/core/igObject.h"
 #include "dw4/scenegraph/igProjectiveShadowShader.h"
 
-extern "C" igMetaObject *beShadow01_GetMeta(void);
 struct ReleaseRef { static inline void go(igObject *object) {
     igObject::release(object);
 } };
@@ -126,9 +125,4 @@ void beShadow01::updateRam(beBaseInfoRam *ram) {
     }
 }
 }
-}
-
-igMetaObject *beShadow01_GetMeta(void)
-{
-    return Gap::Bec::beShadow01::getClassMeta();
 }

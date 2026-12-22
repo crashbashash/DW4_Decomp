@@ -11,13 +11,5 @@
 0x00308320	igReportError	engine
 0x00337920	igCriMovieCodec_InitializeDrawing	movie
 0x00337a50	igCriMovieCodec_ReleaseDrawing	movie
-0x00337b80	Gap__igCriMovieData__resetFields	movie
-0x00337bb0	Gap__igCriMovieCodec__constructFields	movie
-0x00337bf0	Gap__igCriMovieCodec__destructFields	movie
-0x00337c10	igCriMovieCodec_IsReusable	movie
-0x00338850	igCriMovieCodec_Close	movie
-0x00338920	igCriMovieCodec_Play	movie
-0x00338a00	igCriMovieCodec_Pause	movie
-0x00338ae0	igCriMovieCodec_SyncPauseState	movie
 0x00338e30	igCriMovieCodec_GetMeta	movie
 0x00338e40	igCriMovieData_GetMeta	movie

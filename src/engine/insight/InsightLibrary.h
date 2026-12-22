@@ -8,7 +8,6 @@
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/insight/igInfoManager.h"
 
-class igMemoryPoolView;
 #include "dw4/core/igIntMetaField.h"
 #include "dw4/core/igLongMetaField.h"
 #include "dw4/core/igObjectRefMetaField.h"
@@ -18,8 +17,8 @@ class igMemoryPoolView;
 #include "dw4/core/igInfoList.h"
 #include "dw4/core/igTimer.h"
 #include "dw4/core/igReport.h"
-#include "dw4/core/igPluginHelper.h"
 #include "dw4/gfx/igVisualContext.h"
+#include "dw4/core/igMemoryPoolType.h"
 extern "C" void InsightLibrary_MarkRegistered(void);
 #include "dw4/gui/igRenderer.h"
 #include "dw4/core/StringPool.h"
@@ -40,7 +39,6 @@ extern "C" igMetaObject *igInfoManager_GetPublishedMetaObject(void);
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/core/igFolder.h"
 #include "dw4/core/igStringObj.h"
-#include "dw4/viewer/ViewerSetup.h"
 #include "dw4/core/igResult.h"
 #include "dw4/core/igRegistry.h"
 #include "dw4/attrs/igAttrPool.h"

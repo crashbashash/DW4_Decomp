@@ -1,15 +1,6 @@
 # Gap::Viewer view modes (igViewMode, igCameraMode, igFlyMode, igRotateMode, igPickMode) and the
 # matrix, ray, graph-path and GUI helpers they call; from reflected field layouts and the code.
-0x004650a0	igViewMode_UpdateInverseMatrix	engine
-0x004650d0	igViewMode_UpdateModelVectors	engine
-0x004651e0	igViewMode_UpdateViewMatrix	engine
 0x00465260	igCameraMode_SetCameraPath	engine
-0x004658c0	igFlyMode_AimingChanged	engine
-0x004658d0	igFlyMode_ApplyTranslation	engine
-0x00465a40	igFlyMode_ApplyRotation	engine
-0x00465b90	igFlyMode_ApplyAim	engine
-0x004665e0	igPickMode_HitProc	engine
-0x00466a10	igPickMode_RecordHit	engine
 0x00466b20	igPickMode_Pick	engine
 0x00466cb0	igPickMode_GetMeta	engine
 0x00466cc0	igRotateMode_GetMeta	engine

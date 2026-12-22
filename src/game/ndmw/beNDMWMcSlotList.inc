@@ -1,54 +1,52 @@
-igMetaObject *g_beNDMWMcSlotList_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beNDMWMcSlotList_GetOrCreateMetaObject(void) {
-    if (g_beNDMWMcSlotList_metaObject == 0) {
-        g_beNDMWMcSlotList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beNDMWMcSlotList_metaObject;
-}
+igMetaObject *beNDMWMcSlotList::_Meta;
 
-void *beNDMWMcSlotList_GetReadyMetaObject(void) {
-    igMetaObject *g = g_beNDMWMcSlotList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWMcSlotList_EnsureRegistered();
-    }
-    return g_beNDMWMcSlotList_metaObject;
-}
-
-int beNDMWMcSlotList_GetVTable(void) {
-    beNDMWMcSlotList obj;
-
-    igObject_InitHeader(&obj);
-    *(int **)&obj._vtable = &g_beNDMWMcSlotList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beNDMWMcSlotList_EnsureRegistered(void)
+igMetaObject *beNDMWMcSlotList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beNDMWMcSlotList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beNDMWMcSlotList_callbackList[] = { beNDMWMcSlot_EnsureRegistered, 0 };
+igMetaObject *beNDMWMcSlotList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWMcSlotList_Register(void) {
+void *beNDMWMcSlotList::retrieveVTablePointer()
+{
+    beNDMWMcSlotList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWMcSlotList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWMcSlotList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWMcSlot::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWMcSlotList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        beNDMWMcSlotList_GetMetaObject,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWMcSlotList",
-        0x14, /* instance size */
-        beNDMWMcSlotList_GetVTable,
+        sizeof(beNDMWMcSlotList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beNDMWMcSlotList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beNDMWMcSlotList_GetMetaObject(void)
-{
-    beNDMWMcSlotList_GetReadyMetaObject();
+}
 }
 

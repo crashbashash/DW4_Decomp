@@ -47,6 +47,4 @@ the allocator helper gets alignment from the element descriptor's virtual method
 and fallback-load evidence. The allocator is reachable through the
 reviewed memory-construction root.
 
-The subsequent [memory-copy/buffer checkpoint](memory-field-copy.md) recovers
-copying, size and free dispatch. Allocator internals, owner registry search, type
-queries/publication, object cloning and other gameplay receivers remain open.
+Copying, size and free dispatch are in [memory-field copying](memory-field-copy.md).

@@ -8,7 +8,7 @@ form this family. These fifteen bodies account for 2,228 code bytes. Four bodies
 and the table and its chunks in [StringTable.inc](../../src/engine/core/StringTable.inc).
 
 The combat unwind table also identifies the complete 116-byte
-[deleting string-wrapper cleanup](../../src/engine/attrs/igViewportAttr.inc):
+[deleting string-wrapper cleanup](../../src/engine/attrs/odl/igViewportAttr.inc):
 it preserves both owner and header arguments to the final-release bridge.
 See [cleanup identities](../systems/combat-reference-helpers.md).
 
@@ -95,12 +95,3 @@ protects its layout. The matching C projection retains an unspecified-parameter
 byte-move declaration. The observed call still supplies destination, source and
 byte count; this is not a claim about the original SDK prototype. A typed
 three-parameter declaration emits an extra temporary and does not match.
-No forced instruction padding or binary patching is used.
-
-All fifteen bodies in this family match (2,228 bytes). Validate matching, typed coverage and relink with:
-
-```sh
-make check
-make link
-make typed-check
-```

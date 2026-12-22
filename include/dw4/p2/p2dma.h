@@ -17,7 +17,8 @@ enum p2DmaChannel {
     P2_DMA_VIF0,
     P2_DMA_VIF1,
     P2_DMA_GIF,
-    P2_DMA_CHANNEL_COUNT
+    P2_DMA_RENDER_CHANNELS,             /* how many of them the renderer drives */
+    P2_DMA_CHANNEL_COUNT = 10           /* the EE's DMA channels */
 };
 
 /* A condition a packet waits for before it may start: test(arg) must return nonzero. */
@@ -92,7 +93,8 @@ enum {
     P2_DMA_TAG_NEXT = 2,                /* sends the quadwords behind it; the next tag is at addr */
     P2_DMA_TAG_REF = 3,                 /* sends the quadwords at addr */
     P2_DMA_TAG_CALL = 5,                /* goes on at addr until a RET */
-    P2_DMA_TAG_RET = 6
+    P2_DMA_TAG_RET = 6,
+    P2_DMA_TAG_END = 7                  /* sends the quadwords behind it and ends the transfer */
 };
 
 typedef struct p2VifCode {
@@ -131,6 +133,7 @@ enum {
     P2_VIF_MSCNT = 0x17,
     P2_VIF_STMASK = 0x20,
     P2_VIF_STROW = 0x30,
+    P2_VIF_MPG = 0x4A,                  /* loads microcode */
     P2_VIF_DIRECT = 0x50,
     P2_VIF_UNPACK_S = 0x60,
     P2_VIF_UNPACK_V2 = 0x64,
@@ -147,8 +150,8 @@ enum {
 
 /* One quadword of a packet. */
 typedef union p2PacketQuad {
-    p2DmaTag tag;
     p2GifTag gif;
+    p2DmaTag tag;
     p2VifCode code[4];
     unsigned int word[4];
     float real[4];

@@ -14,6 +14,7 @@ Parser: `scripts/igb_parse.py` for the header, string table and file references,
 descriptors.
 
 ## Fixed preamble (confirmed across 4+ files)
+
 Every igBinary blob shares an identical tail and string table:
 
 | field | value |
@@ -38,6 +39,7 @@ header[0] differs per file (only NDMW.IGB holds `0x100`); header[1..7] are the
 per-file sizes and counts of the sections that follow the string table.
 
 ## Header (12 × u32, 0x30 bytes)
+
 The words mean the same in every blob. The values below are NDMW.IGB's.
 
 ```
@@ -59,6 +61,7 @@ Note: `AREA.AFS` entry 9 has the **same** `0x20..0x2c` tail
 (`{0x656, 0x30, 0xfada, 0xf0000006}`); the head (8 u32s) is file-specific.
 
 ## NDMW.IGB = the asset manifest
+
 `NDMW.IGB` is a master list of every sub-IGB asset file. Extracted `.igb`
 names (~1000+, from a full ASCII scan) include:
 - `w_*.igb`: weapon models (`w_arm01..07`, `w_axe01..06`, `w_katana01..06`,
@@ -76,6 +79,7 @@ inside `NDMW.AFS` / `AREA.AFS` entries (the manifest maps logical `.igb` names
 to AFS locations).
 
 ## String table
+
 Immediately after the 0x30-byte header:
 ```
 count × { u32 len, u32=1, u32=0 }     // 12-byte descriptors (len = strlen+1)
@@ -86,9 +90,9 @@ then  count concatenated null-terminated strings
 `igStringArrayMetaField`, …, `igInterfaceDeclarationField`).
 
 ## Type directory
+
 A list of `{null-terminated type name}{6-byte field descriptors}` records (**not**
-`u32` descriptors; see §"Field descriptor encoding" below. The earlier "small
-u32s" reading was one half of the mis-parse). Names
+`u32` descriptors; see §"Field descriptor encoding" below). Names
 seen: `igObjectDirEntry`, `igMemoryDirEntry`, `igExternalDirEntry`,
 `igExternalImageEntry`, `igExternalIndexedEntry`, `igExternalInfoEntry`,
 `beNDMWAfsSetupData`, `igInfo`, `beNDMWAfsSetupInfo`, `igFileName`,
@@ -114,7 +118,7 @@ all 2,272 igBinary blobs of the two archives.
 
 ### Field descriptor encoding: structure and semantics recovered
 
-The old reading (`{u8 a, 0x00, u8 b, 0x00}` = two u16 `{X,Y}`) was a mis-parse. The
+The
 type directory is `{ NUL-terminated type name }{ u16 descriptors… }`, with the
 descriptor block starting at the **next even offset after the NUL** (not 4-byte
 aligned) and each descriptor being **three u16 = 6 bytes**:
@@ -166,9 +170,7 @@ type-name pool (46 names: `Bootstrap`, `Default`, `Current`, `NonTracked`, `Syst
 `Application`, `World`, `Actor`, … , `User0`…`User15`); after that comes a table of
 32-byte records `<u32 kind, u32 0x20|0x14, u32 0, u32 value, u32 flags, u32 1,
 0xffffffff, 0xffffffff>`. Those pool names are identifier-shaped, so a walk that
-does **not** validate its triples reads them as records and swallows them: that is
-how an earlier version of this page reported 141 records with 45 bad triples, and a
-still earlier one reported 179. `scripts/igb_dir.py --verify` validates as it walks
+does **not** validate its triples reads them as records and swallows them. `scripts/igb_dir.py --verify` validates as it walks
 and reports the real boundary.
 
 ### `ordinal` → byte offset (resolved)
@@ -228,9 +230,7 @@ Descriptors with `ordinal <= K` match no declared field of the class by
 construction: they are **inherited-slot markers**, not unknown fields; the slot
 belongs to a base class, whose own declaration already describes it. There are 203
 of them in the verified chain: `igObjectRef` 53, `igString` 50, `igInt` 44, `igBool`
-24, `igShort` 23, then a scatter of vectors and longs. (An earlier revision of this
-page called them "overwhelmingly `igShortMetaField`"; that was an artefact of
-matching before excluding inherited slots, which left `igShort` as the residue.) The
+24, `igShort` 23, then a scatter of vectors and longs. The
 `(17, 2, 2)` triple does specifically head `igLightAttr`, `igViewportAttr`,
 `igColorAttr`, `igTextureAttr`, …, pointing at one common base class declaring an
 `igShort`. This is the loader's `"fakeField"`/`"Generated"`
@@ -256,6 +256,7 @@ have size 1 and 1-byte strides (12,13,14,15). Stride comes from the class's decl
 layout, which is why the declared reflection offsets are the layout of record.
 
 ## File references
+
 Records shaped like `{ … u32 strlen, u32=0x28, u32=0x10, "name.igb\0", … }`,
 naming the sub-IGB files referenced by the manifest.
 
@@ -314,10 +315,8 @@ directory order**), so the record names its own class. No name lookup is needed.
   reads `{classIndex}{recordSize}{strLen}{name bytes}…` and the word that looks like a
   third header word is simply **that string's length**. Classes whose slot 2 is an
   `igInt` (the list/data families: `igVec3fList`, `igFloatList`, `igDataList`, the
-  `be*List` types) have no name at all. (An earlier reading of this page treated the
-  word as a header `nameLen` and stored only descriptors with `ordinal > K`; that
-  rejected every list record. Storage needs no `K`; the `K` of §"`ordinal` → byte
-  offset" is only for *naming* fields.)
+  `be*List` types) have no name at all. Storage needs no `K`; the `K` of §"`ordinal` → byte
+  offset" is only for *naming* fields.
 * a declared field with no descriptor is simply absent.
 * a record's fields are read **by ordinal, not by byte offset**, whenever the class
   serialises a string before them: a long name shifts every later value.
@@ -369,13 +368,8 @@ real spawn point; entry 621 accounts for all 3,554,920 bytes; entry 179 for all 
 pool is therefore **fully** accounted for, and a geometry or texture buffer lands on its own block
 start. `scripts/igb_pool.py` reads a block by id (`--id`, `--list`, `--check`, `--image`).
 
-**Two superseded readings, kept because they were believed:** the plain sum left the big model packs
-“short by ~141 bytes (621) / ~58 (179)”, read first as a **trailing normal buffer** and then
-as a per-id **drift** (`p` rising `15/16 → 20 → 45 → 59 → 141`). Both are the same thing: the
-alignment padding. 141 bytes is exactly `Σ(align4 − size)` on 621 (120 from block type 3 (61 blocks),
-16 from type 10 (8), 5 from type 8 (3)), and it is *scattered* along the pool as 1-3 byte pads, not a
-short tail. Doing the arithmetic without `align4` is what made the offsets drift; the bytes either side
-of `pool + Σ_memSize` being continuous is a stream crossing the padded end.
+Without `align4` the offsets drift along the pool and it seems to end short (by 141 bytes on 621, 58 on 179). The
+missing bytes are the 1–3 byte pads scattered between the blocks; no trailing normal buffer is there.
 The texture packs declare only multiples of 4 (1024-byte palettes, `W*H` grids), so their layout is
 unaffected.
 
@@ -400,8 +394,7 @@ id  ->  the k-th object entry  ->  section-2 record k
 ```
 
 and every reference in a pack resolves inside that pack's own table. `id = recordIndex + (memory
-blocks before it in the table)`, exactly the deterministic-but-not-per-class `id - recordIndex` curve
-the earlier passes measured:
+blocks before it in the table)`, per pack:
 
 | entry | table | ids | objects | memory blocks |
 | --- | --- | --- | --- | --- |
@@ -419,9 +412,8 @@ target class. Entry 622: 304 refs, `beGeneraterData._genePosList` -> `igVec3fLis
 GENE-00 (record 846, `_pos` `(-117, 72, 609)`) reads `_genePosList` 916, and id 916 is record 845, an
 `igVec3fList` whose pool content is exactly that triple.
 
-**What this corrects.** The ids *did* reach ~1,430 against 1,206 records, but the gap is the
-pack's own memory blocks, not earlier packs: the id space is pack-local and 0-based. So no load replay,
-manifest or section list is needed. The conversion mechanism is unchanged: `igObjectRef`'s `0xcc`
+Ids reach past the record count (1,434 ids against 1,206 records) because the pack's own memory blocks have ids too.
+The id space is pack-local and 0-based, so no load replay, manifest or section list is needed. `igObjectRef`'s `0xcc`
 reader (`igObjectRefMetaField_ReadRawFieldMem` -> `igRefMetaField_ReadRawFieldMem`) resolves the id with `igDirectory_GetEntry(list, id) =
 *(*(list+0x10) + id*4)` and takes `+0x18`, and `igIGBFile_ReadObjectIndex` is where the loader builds that list from
 the table. `scripts/igb_ids.py` reads it (`--id N`, `--check-refs`).
@@ -429,10 +421,8 @@ the table. `scripts/igb_ids.py` reads it (`--id N`, `--check-refs`).
 An object id cannot be told from an arena handle by range (ids reach 50,497 in a 5 MB arena), so a
 reader must know which of the two it holds.
 
-**Method note for the earlier failures.** What looked like a "load-wide creation ordinal" was the table
-read as if it were the record order: the object entries *are* the record order, but the interleaved
-memory entries shift every id. That is why a constant base, a rotation, a live rank and an arena offset
-all missed, and why the "extras" grew with position: they are the memory blocks, in table order.
+**The table is not the record order.** The object entries are in record order, but the memory entries between them shift every id,
+more the further into the pack.
 
 ### The loader side: where the ids are built
 
@@ -504,20 +494,18 @@ and the live world has 72 live `beGeneraterData` instances, so it is `stag0102`'
 packs come in triples of identical size (183/184/185, 622/623/624, …): the row-tier variants of a stage's
 generator pack, not language copies; see [`enemy-spawn-system.md`](../systems/enemy-spawn-system.md).
 
-### Looking back at the load-level replay: closed
+### No replay of the load is needed
 
-The replay is not needed. The ids resolve from the pack's own remap table (§*References are pack-local
-ids*), so a pack's generator rows, drop rows, spawn positions/rotations **and now every object-to-object
-binding** read offline. The load-level facts recovered on the way stay true: the two object
+The ids resolve from the pack's own remap table (§*References are pack-local
+ids*), so a pack's generator rows, drop rows, spawn positions/rotations **and every object-to-object
+binding** read offline. About the load itself: the two object
 sections (`hdr[1]` directory / `hdr[5]` objects), the loader's header->context map, `beFileListInfo`
-(entry 140) naming a stage's pack pair, `igIGBFile_ReadObjectSection`/`igIGBFile_ReadObjectIndex`. But the "section list and its
-order" and the manifest were only ever a route to a base that the table already states.
+(entry 140) naming a stage's pack pair, `igIGBFile_ReadObjectSection`/`igIGBFile_ReadObjectIndex`.
+
 ### Why it reads as a small-integer stream
 
 Records start at a **2-mod-4** file offset, so a u32 read from the section start shows
-every value left-shifted by 16 bits. That is the whole of the previous "AREA's stream is
-one byte late" and "NDMW opens with a small-integer run" notes: those regions are
-record runs read at the wrong alignment, not a different format.
+every value left-shifted by 16 bits.
 
 The parity is **per pack, not global**. The stage packs (`NDMW.AFS` 614/621, the AREA packs)
 place their records at `2 mod 4`, but the **character model packs** (`common/p_*.igb`, e.g.
@@ -600,9 +588,7 @@ model spawn in a stage it was not authored for therefore means copying its recor
 that pack: a content edit (copy the subgraph, or overwrite a resident model's assets), not
 a spawn-row change.
 
-#### Decoding the big model packs: three corrections to the walker
-
-The model packs are where the earlier decoder silently stopped early; each fix is general:
+#### Three rules a walker needs for the big model packs
 
 1. **The width of a value is the descriptor's, not a global table's.** The type directory
    states `{type, ordinal, size}` per descriptor, and `size` varies per pack for at least
@@ -624,46 +610,20 @@ The model packs are where the earlier decoder silently stopped early; each fix i
 **exactly against their own headers**: 621 is a single chain of **38,135 records / 1,354,896 bytes**
 (= `hdr[5]`/`hdr[4]`), 642 of **35,144 / 1,239,672**.
 
-### Still unread
+### What is not known
 
-Nothing structural. Every record's fields decode, every list's contents decode, and
+Every record's fields decode, every list's contents decode, and
 every `igObjectRef` resolves through the pack's own remap table. What is left is
 semantic: naming the classes and fields that are not in `reflection.json`, and the
 pack-to-stage mapping (`beFileListInfo`, entry 140).
 
-## Next steps (to reach the item/enemy stats)
+## Reading the records
 
-Steps 1 and 2 are done. What remains is the object data.
-
-1. ~~Map `ordinal` → byte offset.~~ **Resolved**: the offset is
-   the class's declared offset from `data/reflection.json`; `ordinal` is the
-   flattened slot index and `ordinal = i + K + 1` for declared field `f[i]`.
-2. ~~Explain the omitted fields.~~ **Resolved**: a descriptor with no declared
-   field is an inherited-slot marker (203 of them, all with `ordinal <= K`, and set
-   out by type in §"Descriptors that match no declared field"); a declared field with no descriptor is just a slot the
-   directory does not re-state. Omitting one leaves a hole and does not shift later
-   ordinals.
-3. ~~Walk the object graph~~ **Resolved**; see §"The instance encoding": the
-   section at `hdr[4]` is `{classIndex, recordSize, nameLen}{name}{fields in descriptor
-   order}`, decoded and size-verified by `scripts/igb_inst.py`. Still unread: the
-   `igObjectRef` reference encoding that reaches the sub-objects.
-
-   *How the region was misread before (kept as the record of a wrong turn).* The reads
-   looked shifted because **records begin at a 2-mod-4 offset**, so a u32 read from the
-   section start shows each value 16 bits too high. "AREA's stream is one byte late" was
-   that, read at `+1`; "NDMW opens with a small-integer run" was the same record stream
-   read at the wrong alignment, which is why the `0x7f30..0x815f` values looked
-   unexplained (they are a record's `classIndex`/`recordSize` words). No alignment tag
-   and no non-u32 section were involved. `hdr[5]` is a record count, not an offset to
-   such a section.
-4. **Locate and validate** the databases (`beBaseInfoData` ×667 in `AREA.AFS`,
-   `beNDMWStatusInfo` ×88 in `NDMW.AFS`). Goburimon HP ≈ 200–600 is the anchor
-   (see [`../systems/enemy-data.md`](../systems/enemy-data.md)).
-   **Caveat:** these two classes carry no usable field list in
-   `data/reflection.json` (`beNDMWStatusInfo` has 0 fields, `beBaseInfoData` only
-   `_version` @12), and their igBinary directory records list a couple of
-   descriptors each, so the hp/mhp/… layout must be recovered from the stat-name
-   xrefs or by fitting the instances, **not** from the reflection dump.
+- Records begin at a 2-mod-4 offset, so a u32 read from the section start shows each value 16 bits too high. A stream that looks
+  one byte late, or opens with a run of small integers, is the record stream read at the wrong alignment.
+- `hdr[5]` is a record count, not an offset.
+- `beBaseInfoData` and `beNDMWStatusInfo` carry no usable field list in `data/reflection.json`. The enemies' stats are not in them but in
+  the stat table ([enemy data](../systems/enemy-data.md)).
 
 ## What didn't work
 

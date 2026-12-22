@@ -2,10 +2,8 @@
 
 The **nine** techniques (**blunt, slash, stab, bash, shot, crush, blast, heal,
 force**) and their levels are stored in the save as part of the per-**species**
-`BASE_*` arrays. This doc supersedes the earlier guess that `+0x470..+0x48b` was
-a "technique-level table" (that region is just a stretch of `BASE_FLAG` bytes).
-The original prompt listed only six styles; the three extra slots (6/7/8) turned
-out to be real techniques (blast/heal/force), confirmed by dynamic probing.
+`BASE_*` arrays (`+0x470..+0x48b`, which looks like a level table, is a stretch of `BASE_FLAG` bytes).
+Slots 6 to 8 are blast, heal and force, confirmed by dynamic probing.
 
 ## Where the data actually lives (confirmed by disassembly)
 
@@ -115,6 +113,7 @@ Dorumon is **species 3** (its `BASE_LEVEL[3]`/`BASE_EXP[3]` are the ones that
 advance); pass `--species` if the tester evolves.
 
 ### Level cap / display colour (dynamic)
+
 - **Type is signed int32**: `0xFFFFFFFF` displays as **−1**, and a +1 gain
   wraps −1 → 0. So the full range is **`-0x80000000 .. 0x7FFFFFFF`**
   (−2,147,483,648 .. 2,147,483,647); the usable maximum is **`0x7FFFFFFF`**.
@@ -130,6 +129,7 @@ advance); pass `--species` if the tester evolves.
   range goes at least to 2500 (full functional cap still TBD).
 
 ### Damage effect (UNRESOLVED, testing paused)
+
 - `0x7FFFFFFF` at level 1 **overflows the damage calc**: bash-katana hit fell
   back to baseline (4–5), same as a level-1 character.
 - Level 99 + tech 9 = 9–10 dmg (bash katana); level 1 + tech 1 ≈ 4–5 dmg.

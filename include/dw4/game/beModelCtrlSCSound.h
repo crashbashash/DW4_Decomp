@@ -8,9 +8,7 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beModelCtrlSCSound *beModelCtrlSCSound_Create(int allocator);
 
-extern struct igMetaObject *g_beModelCtrlSCSound_metaObject;
 
 #ifdef __cplusplus
 }

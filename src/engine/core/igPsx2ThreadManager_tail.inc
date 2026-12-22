@@ -1,48 +1,50 @@
-igMetaObject *g_igPsx2ThreadManager_metaObject;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igPsx2ThreadManager_GetMetaObject(void)
+igMetaObject *igPsx2ThreadManager::_Meta;
+
+igMetaObject *igPsx2ThreadManager::getClassTypeSafe()
 {
-    igMetaObject *g = g_igPsx2ThreadManager_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igPsx2ThreadManager_EnsureRegistered();
-    return g_igPsx2ThreadManager_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igPsx2ThreadManager_GetVTable(void) {
-    igPsx2ThreadManager manager;
-
-    igObject_InitHeader((igObject *)&manager);
-    manager._vtable = (int)&g_igPsx2ThreadManager_vtable[0];
-    return *(int *)((char *)&manager + g_objectSystem->vtableProbeOffset);
-}
-
-void igPsx2ThreadManager_EnsureRegistered(void)
+void *igPsx2ThreadManager::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igPsx2ThreadManager_Register);
+    igPsx2ThreadManager temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igPsx2ThreadManager_Register(void) {
+void igPsx2ThreadManager::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igPsx2ThreadManager::arkRegisterInternal()
+{
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igPsx2ThreadManager_metaObject,
-        igThreadManager_Register,
-        (igMetaObjectGetFunction)igThreadManager_GetPublishedMetaObject,
-        igPsx2ThreadManager_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Core::igThreadManager::arkRegisterInternal,
+        Gap::Core::igThreadManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPsx2ThreadManager",
-        0x10,
-        igPsx2ThreadManager_GetVTable,
-        igPsx2ThreadManager_SetWriteProxy,
+        sizeof(igPsx2ThreadManager),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
         0
     );
 }
 
-int igThreadManager_GetPublishedMetaObject(void) {
-    return (int)g_igThreadManager_metaObject;
-}
+void igPsx2ThreadManager::arkRegisterInitialize()
+{
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
 
-void igPsx2ThreadManager_SetWriteProxy(void) {
-    *(int *)((char *)(g_igPsx2ThreadManager_metaObject) + 64) = (int)(&igThreadManager_GetMetaObjectFunction);
+    *(void (**)())&metaObject->_writeProxy = (void (*)())Gap::Core::igThreadManager::getClassMetaSafe;
+}
+}
 }
 

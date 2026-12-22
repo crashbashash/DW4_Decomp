@@ -8,7 +8,6 @@
 #include "dw4/p2/psx2ParticleFormat.h"
 
 /* The retail name of igParticleArray's implicit destructor, which the flat ParticleArray still calls. */
-extern "C" void *igParticleArray_Destroy(struct igParticleArray *self, short flags);
 
 /* One record of igParticleArray::_particleArray (144 bytes): each attribute's start value with its velocity and
  * acceleration, the texture coordinates of the sprite's two corners, and the particle's own time. */

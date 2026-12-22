@@ -5,18 +5,17 @@ Content, save format, and the data-driven systems. Index: [`../README.md`](../RE
 | File | Topic |
 |---|---|
 | `game-content.md` | Content inventory: Digimon, enemies, bosses, missions, stages, scripts |
-| [Hub recovery](hub-recovery.md) · [generated inventory](hub-inventory.md) | Full Terminal/Central/Shop/Commander recovery contract, script call sites and direct dependency frontier |
+| [The lobby hub](hub-recovery.md) · [generated inventory](hub-inventory.md) | The Terminal, Central, Shop and Commander areas: scripts, services and where each is described |
 | `save-format.md` | Save byte map, checksum, level formula, save-editor recipe |
 | `open-questions.md` | Unresolved items and how to close them |
 | `items.md` | Item/device database, name table, weapon/armor/core/mod IDs |
 | `techniques.md` | Technique/skill/X-Data storage |
-| [Combat calculations](combat-damage.md) · [generated inventory](combat-inventory.md) | FIGHTCALC rules, recovery boundary, switch commands and direct dependencies |
-| [Combat helper recovery](combat-helpers.md) | Three immediate helpers / 912 bytes; row/query behavioral comparisons and compiler-owned destructor |
-| [Combat draft recovery](combat-draft-recovery.md) | Reviewed call interfaces, guarded byte/word/stride repairs, corrected list receiver and matching parent Message enum |
-| [Combat Lua API](combat-lua-api.md) | All 26 BLT/BLP helpers / 5,372 bytes; messaging, local rank/category rules and remaining dispatcher scope |
-| [Combat reference helpers](combat-reference-helpers.md) | Fifteen ownership/string/allocator bodies / 1,732 bytes; retail unwind identities, retain/release order and packed reference word |
-| [FIGHTCALC direct callees](combat-callees.md) | 19 callee bodies (4,356 bytes) plus one emitted destructor; five harder callees and their blockers |
-| [GAMERAM combat dispatcher](combat-dispatcher.md) | `vfunc_34` (41,864 bytes, 22 FIGHTCALC commands); ownership, switch tables, exception data and the register-colouring method |
+| [Combat calculations](combat-damage.md) · [generated inventory](combat-inventory.md) | The FIGHTCALC rules: critical hits, damage, spread |
+| [Combat helpers](combat-helpers.md) | Technique-row lookup and the query for nearby targets |
+| [Combat Lua API](combat-lua-api.md) | The 26 BLT and BLP functions the scripts call |
+| [Combat reference helpers](combat-reference-helpers.md) | Who owns an object during a combat command: retain and release, and the cleanup table |
+| [FIGHTCALC direct callees](combat-callees.md) | The functions the combat commands call, and what the hardest three needed |
+| [GAMERAM combat dispatcher](combat-dispatcher.md) | The 41,864-byte command callback: its commands, tables, and how it is built |
 | `enemy-data.md` | Enemy roster, model namespaces, the 649-row stat DB |
 | `digivolution-and-sidequests.md` | Digivolution unlocks and side-quest gating |
 | `dev-stage-debug-menu.md` | Dev stage `stag0000` + the engine's stage-select warp recipe |

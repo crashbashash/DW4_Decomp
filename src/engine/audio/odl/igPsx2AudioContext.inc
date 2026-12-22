@@ -33,7 +33,7 @@ void igPsx2AudioContext::arkRegister()
 
 CallbackArray *igPsx2AudioContext::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igPsx2IopRpcConnection_EnsureRegistered, igThread_EnsureRegistered, Gap::Display::igWindow::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igPsx2IopRpcConnection::arkRegister, Gap::Core::igThread::arkRegister, Gap::Display::igWindow::arkRegister, 0 };
 
     AudioLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -63,11 +63,11 @@ void igPsx2AudioContext::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 10);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)igPsx2IopRpcConnection_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igPsx2IopRpcConnection::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)igThread_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Core::igThread::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);

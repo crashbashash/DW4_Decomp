@@ -12,13 +12,13 @@
 # `Class::method` against the function containing each of their `PARAM` xrefs.
 #
 # <va>	<name>	<module>
-0x00246620	igLuaState_RunString	engine
-0x00246680	igLuaState_RunFile	engine
-0x002466f0	igLuaState_RunBuffer	engine
 # references both `igObject::internalRelease` and `igObject::release` — the merged
 # release path.
 # the 1,608-byte body; a second function (0x2e25a0, 264 B) shares the assert and is
 # left unnamed rather than guessing which is which.
+0x00246620	igLuaState_RunString	engine
+0x00246680	igLuaState_RunFile	engine
+0x002466f0	igLuaState_RunBuffer	engine
 0x002e95e0	igIGBFile_ReadFile	engine
 0x00311d10	igArenaMemoryPool_DisplayOutstandingAllocationsBlock	engine
 0x003125d0	igArenaMemoryPool_CheckHeap	engine

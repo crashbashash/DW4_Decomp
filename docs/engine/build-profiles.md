@@ -2,14 +2,8 @@
 
 The retail ELF was linked from
 translation units, and a compiler, a flag set and an exception mode belong to a unit,
-never to one function: every function of a unit was compiled by the same command.
-Recording those settings only **per function**
-(`config/SLUS-20836/unit-compilers.tsv`, `config/SLUS-20836/unit-flags.tsv`) allows what the build-settings audit
-measured: 58 % of the address-contiguous class runs mixing compilers in
-ways no single build could produce, 349 rows pinning a profile the function also
-matches without, and 1,684 `.cpp` units emitting exception metadata retail never had
-because the exception mode is not a recorded setting at all. The unit table is what the gate in
-[CLAUDE.md](../../CLAUDE.md) ("One translation unit, one profile") stands on.
+never to one function: every function of a unit was compiled by the same command. The unit table
+is what the rule in [CLAUDE.md](../../CLAUDE.md) ("One translation unit, one profile") stands on.
 
 ## The model
 
@@ -52,7 +46,9 @@ invalidates exactly the functions it touches.
 ### Per-function rows are overrides, and overrides are provisional
 
 `config/SLUS-20836/unit-flags.tsv` (`va  flags  status  reason`) and `config/SLUS-20836/unit-compilers.tsv`
-(`va  executable  SHA-256  status  reason`) survive as **override** tables. Where a
+(`va  executable  SHA-256  status  reason`) are **override** tables, and both are empty: every
+function matches under its unit's profile. They serve a function that does not yet, such as one of
+another version. Where a
 unit covers the function a row is accepted only with `status = provisional`
 (`tools/unitprofiles.resolve` raises otherwise, and the function reports
 `compile failed`). The verifier compiles the function under its unit profile first and
@@ -80,7 +76,9 @@ other map, when there is one.
 
 ## Where the unit boundaries come from
 
-`tools/gen_unit_profiles.py` draws them from evidence, in this priority order (a unit
+Each row covers one original source file, whose extent comes from its strings, its data and its calls
+([whole-file units](emitted-functions.md#whole-file-units)). For a version whose files are not known,
+`tools/gen_unit_profiles.py` draws a first division from evidence, in this priority order (a unit
 never crosses a function):
 
 1. **Library and Sony blocks.** The six Sony EE GCC blocks of
@@ -101,14 +99,11 @@ never crosses a function):
    pins change. Such a unit never claims a conflict it cannot see; its `source` says
    so.
 
-The audit's grouping script (`groups2.py`, address-contiguous class runs as the unit
-proxy) is what rule 2 implements.
-
 ## How a unit's profile is chosen
 
-The candidates are the members' current pins plus, for a unit whose pins disagree, the
-3.0.3 build (`local/mwcps2/3.0.3-020716`): the audit found it reproduces the engine's
-"default-only" members where the 2003 betas do not. A candidate is scored by the
+This is what `tools/gen_unit_profiles.py` does for a version whose profiles are not known. The
+candidates are the members' current pins plus, for a unit whose pins disagree, the
+3.0.3 build (`local/mwcps2/3.0.3-020716`). A candidate is scored by the
 members it reproduces. The evidence is the result files the generator is given
 (`--results`: JSON lines with `va`, `compiler`, `flags`, `ok` and, when present,
 `cat`), read conservatively:
@@ -117,7 +112,7 @@ members it reproduces. The evidence is the result files the generator is given
 * a result whose category is `match`, `code-only`, `name-defect` or `inventory-gap`
   reproduces the code bytes under that compiler, flags and exception mode;
 * a `mismatch` or `compile` category is a definite no;
-* a bare `ok = false` (the audit's older result files) is a no only when the metadata
+* a bare `ok = false` is a no only when the metadata
   could have passed, i.e. the function is fully verified under its pin and, for C++,
   the exception mode agrees: a `.cpp` with exceptions on in an exceptions-off unit
   fails verification on its `.exceptix` record whatever its code did.
@@ -132,8 +127,7 @@ marked `provisional`. An emitted body or duplicate of a compiler unit
 that differs from its unit's profile is kept as an untested override.
 
 A stub cannot decide a unit's profile, since a 12-byte `vfunc_20` matches under both
-compilers. The `beNDMWShopDevice` unit (`0x43cc20`-`0x43d0bc`) looks like default `-O3` on
-its stub alone; `vfunc_21` reproduces only under the 2003 beta at `-O3,p` with exceptions on.
+compilers; a function with a loop, a call and a filled delay slot does.
 
 ## Reviewing a provisional unit
 
@@ -191,59 +185,22 @@ after, and writes the three tables. The sweep result files are evidence, not
 configuration; they live outside the repository, and the `source` column carries their
 conclusions.
 
-## First-generation measurements
-
-`make check` and `tools/progress.py` carry the current numbers. The first generation of the
-table measured `config/SLUS-20836/units.tsv` at **4,987 units**
-(154 library/Sony pieces, 2,143 class runs, 2,690 unlabeled runs), of which **554 are
-provisional**. 1,678 units compile with exceptions on and 3,309 off (957 of those are
-undetermined: frameless leaves only). Profiles: 2,933 × default `-O3`, 877 × combat
-`-O3,p`, 623 × combat `-O3`, **400 × 3.0.3 `-O3`** (328 `ig*` engine classes, 71 `be*`
-classes and one `lib*` run where the 3.0.3 build reproduces members the default and the
-2003 builds split between them), 134 × Sony EE GCC `-O2 -G0` (`-Iinclude`/`-g` variants),
-and a dozen others (`-O3,p` default, combat `-O4`/`-O4,p`, 2.4, b52 for Lua's
-`luaV_execute`, `-bool off`). The per-function tables hold 673 flag rows and 605
-compiler rows (all provisional); 699 functions keep an override.
-
-The `foreign-profile` set has three sources: the pins
-that disagree with their class run (combat `-O3`/`-O3,p` members in default or 3.0.3
-units and vice versa), compiler-unit owners that match only with exceptions off while
-their unit carries retail exception records, and C leaves inside Sony `sd`-prologue
-pieces that MWCC reproduces and the Sony compiler does not.
-
 ## What each library was built with
 
 `scripts/analysis/profile_sweep.py` compiles every matched MWCC function under each candidate profile
-with the unit tables disabled. Functions that all candidates reproduce say nothing, so these figures
+with the unit tables disabled. Functions that all candidates reproduce say nothing, so its figures
 are over the ones where candidates disagree.
 
-**The optimisation flags split by library.** Metrowerks' runtime, `main`, AdxMovie, Bec, Ndmw and
-Viewer are `-O3,p`; every other Alchemy library is `-O3`. Of 8,700 functions in the `-O3` libraries, 5
-reproduce only with `,p`; of 5,870 in the `-O3,p` libraries, 1 reproduces only without it.
+**A spelling can favour one build.** A generated function can match only under a build other than the game's when its
+spelling hides the right one: `!(t = g->_validity & 4)` matches only under 3.0 and 3.0.3, where
+`((g->_validity & 4) != 0) == false` matches under 3.0, 3.0.3, b38, b50 and b52 alike, and a `_GetVTable` accessor that
+differs as a `union` matches as a `struct`. So a function that matches under one build only says something about its
+spelling, not about the build. `combat` is the 3.0b38 build; b50, b52 and 3.0b22-020926 behave like it on these
+functions, and every 3.0.1 build from b51 to b151 reproduces none of them.
 
-**The compilers split by kind of function, not by library.**
-
-| Kind | `-O3` libraries: 3.0 / 3.0.3 / b38 | `-O3,p` libraries: 3.0 / 3.0.3 / b38 |
-| --- | --- | --- |
-| `_GetVTable` | 0 / 69 / 100 | 0 / 58 / 100 |
-| `_GetMetaObject` | 100 / 100 / 4 | 60 / 60 / 40 |
-| `_InitFields` | 93 / 93 / 7 | 63 / 63 / 37 |
-| methods | 63 / 70 / 91 | 18 / 19 / 82 |
-
-`combat` is the 3.0b38 build; b50, b52 and 3.0b22-020926 behave like it, and every 3.0.1 build from b51
-to b151 reproduces none of the three generated kinds. The table measures the source as written, not
-the compilers: these files were spelled against the build that first matched them.
-
-**`_GetMetaObject` has three retail shapes, and they follow the source.** All 550 in the `-O3` Alchemy
-libraries test the validity bit with an `sltu`. Viewer's 24 are the same with one more `nop`. Bec, Ndmw
-and AdxMovie's 483 are a bare call: the game's macro, not Alchemy's. So Viewer is Alchemy source built
-with the game's flags, and AdxMovie was written alongside the game.
-
-**The kinds split by spelling.** The `sltu` comes from comparing a `bool` with `false`:
-`((g->_validity & 4) != 0) == false` matches under 3.0, 3.0.3, b38, b50 and b52 alike, where
-`!(t = g->_validity & 4)` matches only under 3.0 and 3.0.3. `_GetVTable` is the same:
-One `_GetVTable` accessor differs under 3.0.3 by two swapped registers as a `union`, and matches under
-3.0.3 and b38 as a `struct`.
+**`_GetMetaObject` shows the flags.** All 550 in the `-O4,s` Alchemy libraries test the validity bit with an `sltu`; the 507 in
+the `-O4,p` libraries (Bec, Ndmw, AdxMovie and Viewer) are the same with one more `nop`
+([the guard family](guard-family.md)). So Viewer is Alchemy source built with the game's flags.
 
 **Two EE GCC builds.** CRI, newlib and libgcc are 2.96-ee-001003-1 (`ee-gcc`); the Sony runtime
 libraries are 2.9-ee-991111-01 (`ee-gcc-2.9`; libmpeg with the 2.96 kit's assembler, `ee-gcc-2.9-as210`),
@@ -265,13 +222,11 @@ it calls stays out of line, while the small out-of-line copies of the same destr
 inlining has no such limit. In bottom-up mode an inline helper whose own inline callees would take it past
 `inline_max_size` (256 by default) is expanded with those callees left as calls, all of them (the next
 paragraph). The runtime, `main` and AdxMovie match the same with or without `level=8`, so their setting is
-undetermined. 4,810 of the 4,840 MWCC units are on
-b52, 13 of them at `-O3` or `-O3,p` because their members pass only there. Viewer starts at `0x4583f0`, not at
+undetermined. Viewer starts at `0x4583f0`, not at
 its registrar: four out-of-line holder destructors come first, called only from Viewer and matching
 only Viewer's `-O4,p`. At the other library boundaries such copies also sit just before the next
-registrar, but both sides there share a profile, so those boundaries are not moved. A unit moved only when every member matched under it, so the rest keep their earlier profile;
-`profile_split.units` in the debt ratchet counts them.
-zlib and libpng are the exception that is settled: they build with `combat` and fail under `b52`.
+registrar, but both sides there share a profile, so those boundaries are not moved.
+zlib and libpng are the exception: they build with `combat` (3.0b38) and fail under `b52`.
 
 **The Attrs library was built without the float accumulator.** Its unit (`0x130000`) has the `-O4,s` Alchemy
 profile, but retail's attrs code has no `madd.s`, `adda.s` or `mula.s`: `igGeometryAttr1_5::transformVectors`
@@ -355,8 +310,8 @@ its type records, base lists and class-name strings as `data` rows too.
 **The data threshold comes from the stock libraries and the small-data block.** zlib, libpng and Lua are
 the only code with its original declarations, and they verify at thresholds 1 and 2 and fail at 4 and
 above. Retail's small data, `0x554880`-`0x554e80`, holds one-byte objects and one `short` in `.sbss`
-(`0x554b04`), which a threshold of 1 cannot place. The game's own sources cannot separate thresholds: all 11,871
-matched functions pass at 1, 2, 4, 8 and with no flag, because their `[4]` declarations hide the size.
+(`0x554b04`), which a threshold of 1 cannot place. The game's own sources cannot separate thresholds: the functions
+pass at 1, 2, 4, 8 and with no flag, because their `[4]` declarations hide the size.
 
 **Every 4- and 8-byte gp-relative object is a compiler literal.** `0x554880`-`0x554970` holds floats and
 doubles such as π, 2π, `FLT_MAX`, `0.01` and `1e20`. Written as a literal, b52 emits the same
@@ -364,12 +319,12 @@ doubles such as π, 2π, `FLT_MAX`, `0.01` and `1e20`. Written as a literal, b52
 `extern float` naming one of these addresses compiles to `lui`/`lwc1` instead and does not match, so
 the source writes the value ([literals](compiler-object-verification.md#compiler-literals)).
 
-These respellings carry a unit across:
+These spellings carry a unit from an older build to b52:
 
 * A parameter may be reassigned: a function can take a second argument only to overwrite it, which is why its pointer sits in `a1`.
 * A float constant is a literal, not `extern float`, and a chain such as `a = b = c = 1.0f` keeps its order.
 * `_GetMetaObject`, and every accessor of the same shape, compares the validity test with `false`, as
-  above. The `asm { nop }` the older spelling needed goes away.
+  above.
 * `_InitFields` declares the meta pointer last, which puts it in `s0`.
 * A library's registered flag is a scalar byte: the threshold keeps one-byte data gp-relative, so a
   `[4]` declaration no longer reaches it.
@@ -409,22 +364,18 @@ twice, the first read ahead of the comparison. That is how MWCC compiles the pla
 ([understanding shapes](understanding-shapes.md#loads-shared-or-kept-apart-b52)). It needs the constant read as
 the result class itself: a view of it through a cast to another class shares the two reads.
 
+## Where the compilers come from
+
+Every `@compiler` row pins an executable by SHA-256, and a missing or changed one stops the build.
+`python3 tools/download_tools.py` fetches them from the public
+[decomp.me compiler distribution](https://github.com/decompme/compilers/releases/tag/compilers) into `local/`; `combat` is
+`local/mwcps2/combat/mwccps2.exe`. No compiler binary is committed.
+
+An unfilled delay slot or an extra `nop` in a small function is first a sign of the wrong compiler or flags, and only then of a
+source shape.
+
 ## Open questions
 
-* **The remaining units.** Some units sit off their library's profile (`profile_split.units`): MWCC
-  units on 3.0, 3.0.3 or combat, b52 units at the wrong optimisation level, and Sony units still on
-  2.96 because a member is spelled for it or for an MWCC stand-in. Each holds a member that still differs
-  under its library's profile. A unit holding the retail copy of a shared inline
-  destructor also needs every other unit's copy of it to match under the new profile: the copy at
-  `0x130140` is in the Attrs library unit, and the movie renderer's exception table refers to it, so
-  the movie unit's own copy was most likely discarded at link time in favour of the Attrs one;
-  `tools/check.py` compares that copy under the Attrs profile.
-  `tools/roll_profile.py` lists the members. Respelling for b52 moved the rest: most members differed
-  only in register order, because b52 gives the first-declared local the higher register.
-* **Why an `asm { nop }` stood in.** An empty true arm before `else { x = 0; }` was an inlined cast: `static inline void *cast(void *o) { if (o != 0 && igObject_IsKindOf(o, meta) != 0) { return o; } return 0; }`, with the meta read inside it.
-* **`-O3` or `-O4`.** Neither level fits every function. Some functions pass only at `-O4` and others
-  only at `-O3`, in spite of
-  the same search at the other level. Descending load orders in some of them suggest struct copies or
-  inlined vector methods, which that search cannot write. b50 and b52 are not separated.
+* **b50 or b52.** Nothing found so far separates the two builds.
 * **Why Viewer takes `,p`.** Its build settings are the game's, not Alchemy's, though nothing in the image
   says why.

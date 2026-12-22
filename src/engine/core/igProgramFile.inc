@@ -1,105 +1,72 @@
-igMetaObject *g_igProgramFile_metaObject;
-igMetaField *g_igProgramFile_fileNameMetaField;
-igMetaField *g_igProgramFile_fileMetaField;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igProgramFile_GetMetaObject(void)
+igMetaObject *igProgramFile::_Meta;
+igMetaField *igProgramFile::k_fileName;
+igMetaField *igProgramFile::k_file;
+
+igMetaObject *igProgramFile::getClassTypeSafe()
 {
-    igMetaObject *g = g_igProgramFile_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igProgramFile_EnsureRegistered();
-    return g_igProgramFile_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igProgramFile_GetVTable(void) {
-    igProgramFile obj;
-    char *o;
-    int *a1;
-    int v0;
-    int t;
-    igObject_InitHeader((igObject *)&obj);
-    *(int **)&obj._vtable = &g_igProgramFile_vtable[0];
-    obj._fileName = 0;
-    obj._file = 0;
-    t = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_igProgramFile_vtable[0];
-    if (&obj._file != 0) {
-        o = (char *)obj._file;
-        igObject::release(((igObject *)o));
-    }
-    if (&obj._fileName != 0) {
-        o = (char *)obj._fileName;
-        if (o != 0) {
-            a1 = (int *)(o - 8);
-            v0 = *(int *)(o - 4) - 1;
-            *(int *)(o - 4) = v0;
-            if (v0 == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)(*a1), (StringTokenHeader *)a1);
-            }
-        }
-    }
-    return t;
-}
-
-void igProgramFile_EnsureRegistered(void)
+void *igProgramFile::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igProgramFile_Register);
+    igProgramFile temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_igProgramFile_callbackList[] = { Gap::Core::igFile::arkRegister, 0 };
+void igProgramFile::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *igProgramFile_Register(void) {
+CallbackArray *igProgramFile::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igFile::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igProgramFile_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igProgramFile_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igProgramFile",
-        0x10,
-        igProgramFile_GetVTable,
-        igProgramFile_InitFields,
+        sizeof(igProgramFile),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
-        g_igProgramFile_callbackList
+        regFunctions
     );
 }
 
-void igProgramFile_GetMetaObjectFunction(void) {
-    igProgramFile_GetMetaObject();
+void igProgramFile::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igStringMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_fileName", "_file" };
+    static igMetaField **enumStorage[] = { &k_fileName, &k_file };
+    static int offsets[] = { 8, 12 };
+    _Meta->_persistent = 0;
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_persistent = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Core::igFile::getClassTypeLazy();
+        metaField->_construct = 0;
+        metaField->_persistent = 0;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    _Meta->_abstractProxy = (int)igElfFile_GetMetaObjectFunction;
 }
-
-static FieldFactory g_igProgramFile_ctorTable[] = {
-    (FieldFactory)igStringMetaField_Create,
-    (FieldFactory)igObjectRefMetaField_Create,
-};
-static const char *g_igProgramFile_fieldTable[] = {
-    "_fileName",
-    "_file",
-};
-static igMetaField **g_igProgramFile_fieldDescriptors[] = {
-    &g_igProgramFile_fileNameMetaField,
-    &g_igProgramFile_fileMetaField,
-};
-static int g_igProgramFile_fieldOffsets[] = {
-    8,
-    12,
-};
-
-void igProgramFile_InitFields(void) {
-    int base;
-    void *fileField;
-    void *meta;
-
-    ((igMetaObject *)(g_igProgramFile_metaObject))->_persistent = 0;
-    meta = (void *)(g_igProgramFile_metaObject);
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igProgramFile_ctorTable, 2);
-    ((igMetaField *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base))))->_persistent = 0;
-    fileField = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1)));
-    ((igObjectRefMetaField *)fileField)->_metaObject = (int)Gap::Core::igFile::getClassTypeLazy();
-    ((igObjectRefMetaField *)fileField)->_construct = 0;
-    ((igObjectRefMetaField *)fileField)->_persistent = 0;
-    igMetaObject_NameFields((igMetaObject *)meta, g_igProgramFile_fieldTable, g_igProgramFile_fieldDescriptors, g_igProgramFile_fieldOffsets, base);
-    ((igMetaObject *)(g_igProgramFile_metaObject))->_abstractProxy = (int)igElfFile_GetMetaObjectFunction;
+}
 }
 

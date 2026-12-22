@@ -1,133 +1,97 @@
-igMetaObject *g_beNDMWAfsSetup_metaObject;
-igMetaField *g_beNDMWAfsSetup_infoListMetaField;
-igMetaField *g_beNDMWAfsSetup_customMenuMetaField;
-igMetaField *g_beNDMWAfsSetup_subMenuMetaField;
-igMetaField *g_beNDMWAfsSetup_subMenuHolderMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWAfsSetup *beNDMWAfsSetup_CreateInstance(int allocator) {
-    beNDMWAfsSetup_EnsureRegistered();
-    return (beNDMWAfsSetup *)igMetaObject_CreateInstance(g_beNDMWAfsSetup_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWAfsSetup::_Meta;
+igMetaField *beNDMWAfsSetup::k_infoList;
+igMetaField *beNDMWAfsSetup::k_customMenu;
+igMetaField *beNDMWAfsSetup::k_subMenu;
+igMetaField *beNDMWAfsSetup::k_subMenuHolder;
 
-igMetaObject *beNDMWAfsSetup_GetOrCreateMetaObject(void) {
-    if (g_beNDMWAfsSetup_metaObject == 0) {
-        g_beNDMWAfsSetup_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beNDMWAfsSetup_metaObject;
-}
-
-void *beNDMWAfsSetup_ResolveMetaObject(void) {
-    igMetaObject *g = g_beNDMWAfsSetup_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWAfsSetup_EnsureRegistered();
-    }
-    return g_beNDMWAfsSetup_metaObject;
-}
-
-int beNDMWAfsSetup_GetVTable(void) {
-    beNDMWAfsSetup obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    *(int **)&obj._vtable = &g_beNDMWAfsSetup_vtable[0];
-    obj._infoList = 0;
-    obj._customMenu = 0;
-    obj._subMenu = 0;
-    obj._subMenuHolder = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWAfsSetup_vtable[0];
-    igSmartPointer_igGuiComponent_Destruct((igSmartPointer<igObject> *)&obj._subMenuHolder, -1);
-    GameMain_igSmartPointer_igObject_Destruct((igSmartPointer<igObject> *)&obj._subMenu, -1);
-    GameMain_igSmartPointer_igObject_Destruct((igSmartPointer<igObject> *)&obj._customMenu, -1);
-    igSmartPointer_igInfoList_Destruct((igSmartPointer<igObject> *)&obj._infoList, -1);
-    igInfoManager_Destroy((igInfoManager *)&obj, 0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_igGuiComponent_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beNDMWAfsSetup_EnsureRegistered(void)
+beNDMWAfsSetup *beNDMWAfsSetup::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWAfsSetup_Register);
+    arkRegister();
+    return (beNDMWAfsSetup *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beNDMWAfsSetup_callbackList[] = { Gap::Core::igInfoList::arkRegister, Gap::Gui::igBoxComponent::arkRegister, Gap::Gui::igGuiComponent::arkRegister, 0 };
+igMetaObject *beNDMWAfsSetup::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beNDMWAfsSetup_Register(void) {
+igMetaObject *beNDMWAfsSetup::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWAfsSetup::retrieveVTablePointer()
+{
+    beNDMWAfsSetup temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
+
+namespace Gap {
+namespace Bec {
+
+void beNDMWAfsSetup::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWAfsSetup::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igInfoList::arkRegister, Gap::Gui::igBoxComponent::arkRegister, Gap::Gui::igGuiComponent::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWAfsSetup_metaObject,
+        false,
+        &_Meta,
         Gap::Insight::igInfoManager::arkRegisterInternal,
         Gap::Insight::igInfoManager::getClassMeta,
-        beNDMWAfsSetup_GetMetaObject,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWAfsSetup",
-        0x20, /* instance size */
-        beNDMWAfsSetup_GetVTable,
-        beNDMWAfsSetup_InitFields,
-        0, /* extra callback item */
-        g_beNDMWAfsSetup_callbackList /* callback list */
+        sizeof(beNDMWAfsSetup),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWAfsSetup_GetMetaObject(void)
+void beNDMWAfsSetup::arkRegisterInitialize()
 {
-    beNDMWAfsSetup_ResolveMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
+    static const char *names[] = { "_infoList", "_customMenu", "_subMenu", "_subMenuHolder" };
+    static igMetaField **enumStorage[] = { &k_infoList, &k_customMenu, &k_subMenu, &k_subMenuHolder };
+    static int offsets[] = { 16, 20, 24, 28 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Core::igInfoList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Gui::igBoxComponent::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Gui::igBoxComponent::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Gui::igGuiComponent::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWAfsSetup_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_beNDMWAfsSetup_fieldTable[] = {
-    "_infoList",
-    "_customMenu",
-    "_subMenu",
-    "_subMenuHolder",
-};
-static igMetaField **g_beNDMWAfsSetup_fieldHandles[] = {
-    &g_beNDMWAfsSetup_infoListMetaField,
-    &g_beNDMWAfsSetup_customMenuMetaField,
-    &g_beNDMWAfsSetup_subMenuMetaField,
-    &g_beNDMWAfsSetup_subMenuHolderMetaField,
-};
-static int g_beNDMWAfsSetup_fieldOffsets[] = {
-    16,
-    20,
-    24,
-    28,
-};
-
-void beNDMWAfsSetup_InitFields(void) {
-    int base;
-    void *subMenuHolder;
-    void *subMenu;
-    void *customMenu;
-    void *infoList;
-    igMetaObject *meta;
-
-    meta = g_beNDMWAfsSetup_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWAfsSetup_ctorTable, 4);
-    infoList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)infoList)->_metaObject = (int)Gap::Core::igInfoList::getClassTypeLazy();
-    ((igRefMetaField *)infoList)->_construct = 1;
-    customMenu = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)customMenu)->_metaObject = (int)Gap::Gui::igBoxComponent::getClassTypeLazy();
-    subMenu = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)subMenu)->_metaObject = (int)Gap::Gui::igBoxComponent::getClassTypeLazy();
-    subMenuHolder = (void *)(igMetaObject_GetFieldAt(meta, base + 3));
-    ((igObjectRefMetaField *)subMenuHolder)->_metaObject = (int)Gap::Gui::igGuiComponent::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beNDMWAfsSetup_fieldTable, g_beNDMWAfsSetup_fieldHandles, g_beNDMWAfsSetup_fieldOffsets, base);
+}
 }
 

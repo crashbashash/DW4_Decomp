@@ -1,4 +1,5 @@
 """Unity-built units: tools read a unit's `#include "src/..."` fragments as the compiler does."""
+import json
 import os
 import sys
 import tempfile
@@ -6,6 +7,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import srctext  # noqa: E402
+import unitobjects  # noqa: E402
 import units  # noqa: E402
 
 
@@ -113,6 +115,47 @@ class ScanThroughUnits(unittest.TestCase):
             finally:
                 srctext.ROOT = old
             self.assertEqual(table.get("fflush"), stock)
+
+    def scan_unit(self, text, functions, owner):
+        """The index of a tree of one whole-file unit: `functions` are its retail names, `owner` the first one's
+        compiler name."""
+        with tempfile.TemporaryDirectory() as root:
+            unit = write(root, "src/engine/lib/Lib.cpp", text)
+            symbols = write(root, "symbols.txt", "".join("%08x 000010 %s\n" % (0x100000 + 16 * i, name)
+                                                         for i, name in enumerate(functions)))
+            rows = write(root, "unit-objects.json", json.dumps({"0x00100000": {
+                "whole_file": True, "symbol": owner,
+                "emitted": {"f%d__Fv" % i: hex(0x100000 + 16 * i) for i in range(1, len(functions))}}}))
+            old = srctext.ROOT
+            srctext.ROOT = root
+            unitobjects.load.cache_clear()
+            try:
+                table = units.scan(os.path.join(root, "src"), symbols=symbols, unit_objects=rows)
+            finally:
+                srctext.ROOT = old
+                unitobjects.load.cache_clear()
+        return {name for name, path in table.items() if path == unit}
+
+    def test_a_unit_whose_first_function_is_a_namespaces_own(self):
+        found = self.scan_unit("namespace Gap {\nnamespace Lua {\nstatic void setGlobal(int tag) {\n}\n}\n}\n",
+                               ["Lua_SetGlobal", "Lua_GetGlobal"], "setGlobal__Q23Gap3LuaFi")
+        self.assertLessEqual({"Lua_SetGlobal", "Lua_GetGlobal"}, found)
+
+    def test_a_unit_whose_first_function_is_a_nested_classs_member(self):
+        for definition, owner in (("void igLuaGlue::Type::init() {\n}\n", "init__Q43Gap3Lua9igLuaGlue4TypeFv"),
+                                  ("igLuaGlue::Type::Type(int type) : _type(type) {\n}\n",
+                                   "__ct__Q43Gap3Lua9igLuaGlue4TypeFi")):
+            found = self.scan_unit("namespace Gap {\nnamespace Lua {\n%s}\n}\n" % definition,
+                                   ["Type_First", "Type_IsNumber"], owner)
+            self.assertLessEqual({"Type_First", "Type_IsNumber"}, found)
+
+    def test_a_unit_whose_first_function_is_a_class_templates_member(self):
+        for definition, owner in (("void Hashed<T, pow>::checkSize() {\n}\n", "checkSize__23Hashed<Q23Gap5Entry,10>Fv"),
+                                  ("Hashed<T, pow>::Hashed(int hash) : _hash(hash) {\n}\n",
+                                   "__ct__23Hashed<Q23Gap5Entry,10>Fi")):
+            found = self.scan_unit("template <class T, unsigned int pow>\n" + definition,
+                                   ["Hashed_First", "Hashed_AddToTable"], owner)
+            self.assertLessEqual({"Hashed_First", "Hashed_AddToTable"}, found)
 
 
 if __name__ == "__main__":

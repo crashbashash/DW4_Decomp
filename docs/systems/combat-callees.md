@@ -4,10 +4,8 @@ The [generated inventory](combat-inventory.md) lists 68 distinct bodies called d
 the size-1,228-and-up messenger bodies and the 6,872-byte stat recomputation, with the compiler-emitted destructors they own.
 The 26-body BLT/BLP helper run is in [Combat Lua API](combat-lua-api.md).
 
-Almost all of these need the content-pinned alternate compiler (`-O3,p`, see [unit compilers](../engine/unit-compilers.md)); the
-stock compiler differs only in delay-slot fill and one alignment `nop`. Where a form looks odd (`volatile` reads, comma-ordered
-reads, a separate local for a reference slot) it is a matching construct recorded in the file header, not a claim about the
-original source.
+Where a form looks odd (`volatile` reads, comma-ordered reads, a separate local for a reference slot) it is a matching construct,
+not a claim about the original source.
 
 | Address | Bytes | Function | Source |
 | --- | ---: | --- | --- |
@@ -43,20 +41,10 @@ original source.
   is written in this unit and both bodies are verified together.
   Helpers are struct static members because `tools/units.py` blanks free top-level helpers.
 
-## Not reproducible from plain source
+## The two that are not plain C
 
-`strcmp` was written in assembly and is built from its `.S` source. `igMatrix44f_Copy` does not yield to the
-register-colouring lessons above and needs inline assembly to reproduce, which is not recovered source.
-
-- **`strcmp` (324 bytes).** newlib's R5900 `strcmp.S`, built from `src/newlib/strcmp.S` as owner-approved
-  hand-written assembly ([assembly sources](../engine/assembly-sources.md)).
-- **`igMatrix44f_Copy` (188 bytes).** The scalar path and the alignment test match. The aligned path differs only in the four-quad block:
-  retail loads `lq a2,0 / a3,16 / t0,32 / t1,48` and stores `sq a2 / a3 / t0`, branches, then `sq t1`; the best C (`__int128` temporaries,
-  all 576 load/store orders, struct copies, pointer increments, volatile, pragmas, 2.3.3 to 3.0 builds) loads the first-stored quad last
-  into `v1`. The compiler colours in virtual-register order and tries `v1` and `a1` first; retail's `a2, a3, t0, t1` only appears if the
-  quads stay live across the alignment test, and then the loads hoist above the branch. The neighbouring `igMatrix44f_Multiply` and
-  `igMatrix44f_PreMultiply` are plainly hand-written (VU0 macro mode, `mtsab`/`qfsrv`), and the register choice looks human-picked too.
-  Only a candidate with an `asm` block reproduces it.
-
-The dispatcher itself (`0x3fca10`, 41,864 bytes), which contains the 22 FIGHTCALC commands, is
-`src/game/beNDMWGameRam.cpp`.
+- **`strcmp` (324 bytes)** is newlib's R5900 `strcmp.S`, built from `src/newlib/strcmp.S` ([assembly sources](../engine/assembly-sources.md)).
+- **`igMatrix44f_CopyMatrix` (188 bytes)** is C except for the quadword loads and stores of its aligned path, which are an owner-approved `asm` statement.
+  Retail loads `a2, a3, t0, t1` with lower registers free, which no colouring gives, so they were picked by hand
+  ([source approvals](../engine/source-approvals.md)).
+The dispatcher itself is in [its own document](combat-dispatcher.md).

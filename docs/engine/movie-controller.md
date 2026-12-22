@@ -19,8 +19,8 @@
 ## Per-frame update
 
 Nothing happens while `_playingName` is null. Otherwise player 0's pressed buttons (`bePadData._trigger`)
-are read, and Start (`0x0008`) or Cross (`0x4000`) calls the movie manager's slot 26 (`igMovieManager_RemoveAllInfo`),
-which runs the manager's slot 28 (`igMovieManager_StopMovie`) over its movie list. The movie counts as finished when
+are read, and Start (`0x0008`) or Cross (`0x4000`) calls the movie manager's slot 26 (`igMovieManager_RemoveAllInfos`),
+which runs the manager's slot 28 (`igMovieManager_RemoveInfo`) over its movie list. The movie counts as finished when
 there is no manager or its slot 30 (`igMovieManager_GetMovieState`) returns 2 for the playing name (it also returns 2
 for a name it does not hold). Once finished, the controller walks the `beMovieInfoData` list of the
 ram's `beMovieInfo` (`ram->_parentInfo->_dataList`), runs the Lua chunk named by `_callLuaName` of the entry whose

@@ -55,6 +55,7 @@ void SJRBF_PutChunk(SjRbfObj *sj, int line, SfdSjChunk *ck);
 void SJRBF_UngetChunk(SjRbfObj *sj, int line, SfdSjChunk *ck);
 int SJRBF_IsGetChunk(SjRbfObj *sj, int line, int nbyte, int *rbyte);
 
+static char sj_build[] = "\nSJ/PS2EE Ver.6.28 Build:Oct  6 2004 11:47:20\n";
 static SjRbfVtbl sjrbf_vtbl = {
     {0, 0, 0},
     SJRBF_Destroy, SJRBF_GetUuid, SJRBF_Reset, SJRBF_GetChunk, SJRBF_UngetChunk,

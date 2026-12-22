@@ -317,7 +317,7 @@ mis-attributes:
 The generated `GetSize` overrides corroborate the rule by returning their element
 sizes: Vec2f 8, Vec3f 12, Vec4f 16, Matrix44f 64.
 
-So the RTTI-less vtables are not a blind spot: their unmatched unique slot
+So the RTTI-less vtables are not a blind spot: their unique slot
 bodies are named `<Namespace>::<Class>::vfunc_N` by
 `scripts/seed_names_getvtable_slots.py` in
 `config/SLUS-20836/names/GetVTableSlots.tsv`, all `ig*` engine classes (no `be*`; the game's

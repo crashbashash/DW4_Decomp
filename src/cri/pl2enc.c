@@ -4,19 +4,28 @@
 #include <string.h>
 #include "dw4/cri/svm.h"
 
-
-extern int pl2enc_init_cnt;
-extern volatile char pl2enc_ver_str[45];   /* the build string, read so it is linked */
-extern Pl2EncErrFunc pl2enc_err_func;
-extern void *pl2enc_err_obj;
-extern int pl2enc_gain_tbl[];   /* 4.12 fixed point, by gain index */
-extern char E03090101_NULL_pointer_is_specified[];
-extern char E03090102_Work_size_is_too_short[];
-extern char E03091001_Work_size_is_too_short[];
-extern char E03090306_NULL_pointer_is_specified[];
-extern char E03090307_Illegal_parameter_is_specified[];
-extern char E03091601_NULL_pointer_is_specified[];
-extern char E03091602_Illegal_parameter_is_specified[];
+/* the build string, read so that it is linked */
+static volatile char pl2enc_ver_str[45] = "\nPL2ENC Ver.1.01 Build:Oct  6 2004 11:47:17\n";
+static int pl2enc_init_cnt = 0;
+static Pl2EncErrFunc pl2enc_err_func = 0;
+static void *pl2enc_err_obj = 0;
+/* The gains of a pan in 4.12 fixed point: a quarter cosine over 0 to 254; -1 ends it. */
+static const int pl2enc_gain_tbl[256] = {
+    4096, 4096, 4096, 4095, 4095, 4094, 4093, 4092, 4091, 4090, 4088, 4087, 4085, 4083, 4081, 4078, 4076, 4073, 4071,
+    4068, 4065, 4062, 4058, 4055, 4051, 4047, 4043, 4039, 4035, 4030, 4026, 4021, 4016, 4011, 4006, 4000, 3995, 3989,
+    3983, 3977, 3971, 3965, 3959, 3952, 3945, 3938, 3931, 3924, 3917, 3909, 3902, 3894, 3886, 3878, 3870, 3861, 3853,
+    3844, 3835, 3826, 3817, 3808, 3799, 3789, 3779, 3770, 3760, 3749, 3739, 3729, 3718, 3707, 3697, 3686, 3675, 3663,
+    3652, 3640, 3629, 3617, 3605, 3593, 3581, 3568, 3556, 3543, 3530, 3517, 3504, 3491, 3478, 3464, 3451, 3437, 3423,
+    3409, 3395, 3381, 3367, 3352, 3337, 3323, 3308, 3293, 3278, 3262, 3247, 3232, 3216, 3200, 3184, 3168, 3152, 3136,
+    3120, 3103, 3086, 3070, 3053, 3036, 3019, 3002, 2984, 2967, 2950, 2932, 2914, 2896, 2878, 2860, 2842, 2824, 2805,
+    2787, 2768, 2750, 2731, 2712, 2693, 2674, 2654, 2635, 2616, 2596, 2576, 2557, 2537, 2517, 2497, 2477, 2456, 2436,
+    2416, 2395, 2375, 2354, 2333, 2312, 2291, 2270, 2249, 2228, 2207, 2185, 2164, 2142, 2121, 2099, 2077, 2055, 2033,
+    2011, 1989, 1967, 1945, 1922, 1900, 1878, 1855, 1832, 1810, 1787, 1764, 1741, 1718, 1695, 1672, 1649, 1626, 1603,
+    1579, 1556, 1532, 1509, 1485, 1462, 1438, 1414, 1390, 1366, 1343, 1319, 1295, 1271, 1246, 1222, 1198, 1174, 1150,
+    1125, 1101, 1076, 1052, 1027, 1003, 978, 954, 929, 904, 880, 855, 830, 805, 780, 756, 731, 706, 681, 656, 631,
+    606, 581, 556, 530, 505, 480, 455, 430, 405, 379, 354, 329, 304, 278, 253, 228, 203, 177, 152, 127, 101, 76, 51,
+    25, 0, -1
+};
 
 void pl2enc_Reset(Pl2Enc *pl2);
 void pl2enc_CallErr(const char *message);
@@ -109,11 +118,11 @@ Pl2Enc *pl2enc_Create(void *work, int wksize)
 
     pl2enc_ver_str;
     if (work == 0) {
-        pl2enc_CallErr(E03090101_NULL_pointer_is_specified);
+        pl2enc_CallErr("E03090101 : NULL pointer is specified.");
         return 0;
     }
     if (wksize < 1024) {
-        pl2enc_CallErr(E03090102_Work_size_is_too_short);
+        pl2enc_CallErr("E03090102 : Work size is too short.");
         return 0;
     }
     p = (unsigned int)work;
@@ -132,7 +141,7 @@ Pl2Enc *pl2enc_Create(void *work, int wksize)
     pl2->dly_r = (int *)(p + PL2ENC_MAX_DELAY * sizeof(int));
     pl2enc_Reset(pl2);
     if (p + 2 * PL2ENC_MAX_DELAY * sizeof(int) > (unsigned int)work + wksize) {
-        pl2enc_CallErr(E03091001_Work_size_is_too_short);
+        pl2enc_CallErr("E03091001 : Work size is too short.");
         return 0;
     }
     return pl2;
@@ -272,11 +281,11 @@ void PL2ENC_SetPos(Pl2Enc *pl2, int x, int y)
 void pl2enc_SetPos(Pl2Enc *pl2, int x, int y)
 {
     if (pl2 == 0) {
-        pl2enc_CallErr(E03090306_NULL_pointer_is_specified);
+        pl2enc_CallErr("E03090306 : NULL pointer is specified.");
         return;
     }
     if (x < -PL2ENC_POS_MAX || x > PL2ENC_POS_MAX || y < -PL2ENC_POS_MAX || y > PL2ENC_POS_MAX) {
-        pl2enc_CallErr(E03090307_Illegal_parameter_is_specified);
+        pl2enc_CallErr("E03090307 : Illegal parameter is specified.");
         return;
     }
     pl2->gain_l = ABS(x + PL2ENC_POS_MAX);
@@ -299,11 +308,11 @@ void pl2enc_SetSfreq(Pl2Enc *pl2, int sfreq)
     int len;
 
     if (pl2 == 0) {
-        pl2enc_CallErr(E03091601_NULL_pointer_is_specified);
+        pl2enc_CallErr("E03091601 : NULL pointer is specified.");
         return;
     }
     if (sfreq <= 0) {
-        pl2enc_CallErr(E03091602_Illegal_parameter_is_specified);
+        pl2enc_CallErr("E03091602 : Illegal parameter is specified.");
         return;
     }
     len = sfreq / 750;

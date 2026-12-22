@@ -1,57 +1,19 @@
 namespace Gap {
 namespace Attrs {
 
-igMetaObject *igFogStateAttr::_Meta;
-igMetaField *igFogStateAttr::k_enabled;
-
-igMetaObject *igFogStateAttr::getClassTypeSafe()
+void igFogStateAttr::apply(igVisualContext *vc)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setFogState(_enabled);
 }
 
-void *igFogStateAttr::retrieveVTablePointer()
+void igFogStateAttr::synchronizeDefault(igVisualContext *vc)
 {
-    igFogStateAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    setState(vc->getFogState());
 }
 
-void igFogStateAttr::arkRegister()
+void igFogStateAttr::setState(bool enabled)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igFogStateAttr::arkRegisterInternal()
-{
-    AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igFogStateAttr",
-        sizeof(igFogStateAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        0
-    );
-}
-
-void igFogStateAttr::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igBoolMetaField_Create };
-    static const char *names[] = { "_enabled" };
-    static igMetaField **enumStorage[] = { &k_enabled };
-    static int offsets[] = { 12 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    _enabled = enabled;
 }
 }
 }
-

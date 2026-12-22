@@ -2,21 +2,21 @@
 #include "dw4/cri/sfdply.h"
 
 
-int sftrn_CallTrEntry(SfdTrnModules *modules, int k);
-void sftrn_InitTrData(SfdTrnSlot *slot, SfdTrnFn *fns);
-int sftrn_BuildAll(SfdPly *hn, SfdTrnConfig *config);
-void sftrn_BuildSystem(SfdPly *hn, SfdTrnConfig *config);
-void sftrn_BuildVideo(SfdPly *hn, SfdTrnConfig *config);
-void sftrn_BuildAudio(SfdPly *hn, SfdTrnConfig *config);
-void sftrn_BuildUsr(SfdPly *hn, SfdTrnConfig *config);
+int sftrn_CallTrEntry(const SfdTrnModules *modules, int k);
+void sftrn_InitTrData(SfdTrnSlot *slot, const SfdTrnFn *fns);
+int sftrn_BuildAll(SfdPly *hn, const SfdTrnConfig *config);
+void sftrn_BuildSystem(SfdPly *hn, const SfdTrnConfig *config);
+void sftrn_BuildVideo(SfdPly *hn, const SfdTrnConfig *config);
+void sftrn_BuildAudio(SfdPly *hn, const SfdTrnConfig *config);
+void sftrn_BuildUsr(SfdPly *hn, const SfdTrnConfig *config);
 void sftrn_ConnTrnBuf0(SfdPly *hn, int from, int to);
 void sftrn_ConnTrnBufV(SfdPly *hn, int from, int to);
 void sftrn_ConnTrnBufA(SfdPly *hn, int from, int to);
 void sftrn_ConnTrnBufU(SfdPly *hn, int from, int to);
-void sftrn_ConnTrnBuf(char *ctx, int from, int slot, int to);
-void sftrn_ConnBufTrn(char *ctx, int from, int to);
+void sftrn_ConnTrnBuf(SfdPly *hn, int from, int slot, int to);
+void sftrn_ConnBufTrn(SfdPly *hn, int from, int to);
 
-int SFTRN_Init(SfdTrnModules *dst, SfdTrnModules *src)
+int SFTRN_Init(SfdTrnModules *dst, const SfdTrnModules *src)
 {
     *dst = *src;
     return sftrn_CallTrEntry(src, 0);
@@ -27,13 +27,13 @@ int SFTRN_Finish(SfdTrnModules *modules)
     return sftrn_CallTrEntry(modules, 1);
 }
 
-int sftrn_CallTrEntry(SfdTrnModules *modules, int k)
+int sftrn_CallTrEntry(const SfdTrnModules *modules, int k)
 {
-    SfdTrnFn **tbl = modules->fns;
+    const SfdTrnFn *const *tbl = modules->fns;
     int i;
     int r = 0;
     for (i = 0; i < 15; i++) {
-        SfdTrnFn *t = *tbl++;
+        const SfdTrnFn *t = *tbl++;
         if (t == 0) break;
         r = t[k](0, 0, 0, 0);
         if (r != 0) break;
@@ -44,7 +44,7 @@ int sftrn_CallTrEntry(SfdTrnModules *modules, int k)
 void SFTRN_InitHn(void *sfd, SfdTrnSlot *s, SfdCrePrm *prm, int arg)
 {
     SfdPly *hn = sfd;
-    SfdTrnConfig *config = prm->trnConfig;
+    const SfdTrnConfig *config = prm->trnConfig;
     int i;
     for (i = 0; i < 9; i++) {
         s[i].hn.obj = 0;
@@ -55,7 +55,7 @@ void SFTRN_InitHn(void *sfd, SfdTrnSlot *s, SfdCrePrm *prm, int arg)
     }
 }
 
-void sftrn_InitTrData(SfdTrnSlot *slot, SfdTrnFn *fns)
+void sftrn_InitTrData(SfdTrnSlot *slot, const SfdTrnFn *fns)
 {
     int i;
     slot->termFlg = 0;
@@ -69,7 +69,7 @@ void sftrn_InitTrData(SfdTrnSlot *slot, SfdTrnFn *fns)
     slot->readTot = -1;
 }
 
-int sftrn_BuildAll(SfdPly *hn, SfdTrnConfig *config)
+int sftrn_BuildAll(SfdPly *hn, const SfdTrnConfig *config)
 {
     if (config->fns[1] != 0) {
         sftrn_ConnTrnBuf0(hn, 0, 0);
@@ -97,9 +97,9 @@ int sftrn_BuildAll(SfdPly *hn, SfdTrnConfig *config)
     return 0;
 }
 
-void sftrn_BuildSystem(SfdPly *hn, SfdTrnConfig *config)
+void sftrn_BuildSystem(SfdPly *hn, const SfdTrnConfig *config)
 {
-    sftrn_ConnBufTrn((char *)hn, 0, 1);
+    sftrn_ConnBufTrn(hn, 0, 1);
     if (config->fns[2] != 0) {
         sftrn_ConnTrnBufV(hn, 1, 1);
         sftrn_BuildVideo(hn, config);
@@ -120,73 +120,73 @@ void sftrn_BuildSystem(SfdPly *hn, SfdTrnConfig *config)
     }
 }
 
-void sftrn_BuildVideo(SfdPly *hn, SfdTrnConfig *config)
+void sftrn_BuildVideo(SfdPly *hn, const SfdTrnConfig *config)
 {
-    sftrn_ConnBufTrn((char *)hn, 1, 2);
+    sftrn_ConnBufTrn(hn, 1, 2);
     sftrn_ConnTrnBuf0(hn, 2, 3);
     if (config->fns[4] != 0) {
-        sftrn_ConnBufTrn((char *)hn, 3, 4);
+        sftrn_ConnBufTrn(hn, 3, 4);
         sftrn_ConnTrnBuf0(hn, 4, 5);
-        sftrn_ConnBufTrn((char *)hn, 5, 6);
+        sftrn_ConnBufTrn(hn, 5, 6);
         return;
     }
-    sftrn_ConnBufTrn((char *)hn, 3, 6);
+    sftrn_ConnBufTrn(hn, 3, 6);
 }
 
-void sftrn_BuildAudio(SfdPly *hn, SfdTrnConfig *config)
+void sftrn_BuildAudio(SfdPly *hn, const SfdTrnConfig *config)
 {
-    sftrn_ConnBufTrn((char *)hn, 2, 3);
+    sftrn_ConnBufTrn(hn, 2, 3);
     sftrn_ConnTrnBuf0(hn, 3, 4);
     if (config->fns[5] != 0) {
-        sftrn_ConnBufTrn((char *)hn, 4, 5);
+        sftrn_ConnBufTrn(hn, 4, 5);
         sftrn_ConnTrnBuf0(hn, 5, 6);
-        sftrn_ConnBufTrn((char *)hn, 6, 7);
+        sftrn_ConnBufTrn(hn, 6, 7);
         return;
     }
-    sftrn_ConnBufTrn((char *)hn, 4, 7);
+    sftrn_ConnBufTrn(hn, 4, 7);
 }
 
-void sftrn_BuildUsr(SfdPly *hn, SfdTrnConfig *config)
+void sftrn_BuildUsr(SfdPly *hn, const SfdTrnConfig *config)
 {
-    sftrn_ConnBufTrn((char *)hn, 7, 8);
+    sftrn_ConnBufTrn(hn, 7, 8);
 }
 
 void sftrn_ConnTrnBuf0(SfdPly *hn, int from, int to)
 {
-    sftrn_ConnTrnBuf((char *)hn, from, 0, to);
+    sftrn_ConnTrnBuf(hn, from, 0, to);
 }
 
 void sftrn_ConnTrnBufV(SfdPly *hn, int from, int to)
 {
-    sftrn_ConnTrnBuf((char *)hn, from, 0, to);
+    sftrn_ConnTrnBuf(hn, from, 0, to);
 }
 
 void sftrn_ConnTrnBufA(SfdPly *hn, int from, int to)
 {
-    sftrn_ConnTrnBuf((char *)hn, from, 1, to);
+    sftrn_ConnTrnBuf(hn, from, 1, to);
 }
 
 void sftrn_ConnTrnBufU(SfdPly *hn, int from, int to)
 {
-    sftrn_ConnTrnBuf((char *)hn, from, 2, to);
+    sftrn_ConnTrnBuf(hn, from, 2, to);
 }
 
-void sftrn_ConnTrnBuf(char *ctx, int from, int slot, int to)
+void sftrn_ConnTrnBuf(SfdPly *hn, int from, int slot, int to)
 {
-    int off44 = from * 0x44;
-    ((SfdPly *)(ctx + off44))->trn[0].bufOut[slot] = to;
-    /* matching construct: manual — advancing ctx in place reproduces retail's register reuse */
-    ctx += to * 0x74;
-    ((SfdPly *)ctx)->buf[0].inTr = from;
+    SfdTrnSlot *trn = hn->trn;
+    SfdBufEnt *ents = hn->buf;
+
+    trn[from].bufOut[slot] = to;
+    ents[to].inTr = from;
 }
 
-void sftrn_ConnBufTrn(char *ctx, int from, int to)
+void sftrn_ConnBufTrn(SfdPly *hn, int from, int to)
 {
-    /* matching construct: manual — byte offsets in int temporaries keep ctx as the first addu operand */
-    int off44 = to * 0x44;
-    int off74 = from * 0x74;
-    ((SfdPly *)(ctx + off44))->trn[0].bufIn = from;
-    ((SfdPly *)(ctx + off74))->buf[0].outTr = to;
+    SfdTrnSlot *trn = hn->trn;
+    SfdBufEnt *ents = hn->buf;
+
+    trn[to].bufIn = from;
+    ents[from].outTr = to;
 }
 
 int SFTRN_CallTrSetup(void *sfd, int k)
@@ -196,7 +196,7 @@ int SFTRN_CallTrSetup(void *sfd, int k)
     int r = 0;
     SfdTrnSlot *s = hn->trn;
     for (i = 0; i < 9; i++) {
-        SfdTrnFn *t = (s++)->fns;
+        const SfdTrnFn *t = (s++)->fns;
         if (t == 0) continue;
         r = t[k](hn, 0, 0, 0);
         if (r != 0) break;
@@ -208,7 +208,7 @@ int SFTRN_CallTrtTrif(void *sfd, int index, int k, int a, int b)
 {
     SfdPly *hn = sfd;
     SfdPly *p = (SfdPly *)((char *)hn + index * 0x44);
-    SfdTrnFn *fns = p->trn[0].fns;
+    const SfdTrnFn *fns = p->trn[0].fns;
     if (fns == 0) {
         return 0;
     }

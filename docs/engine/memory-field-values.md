@@ -74,8 +74,7 @@ Afterwards Work, both children, all retained elements and replaced/final list bu
 are freed, all corresponding metadata instance counters are back to zero, the holder is
 null and an assigned string token has no remaining reference.
 
-The slot204 builder remains external; see [allocator contracts](allocator-registry.md).
-The beBaseInfoRam gameplay schema and other unexecuted content paths remain open.
+The slot 204 builder is in [the allocator builder](allocator-builder.md).
 
 ## Verification
 

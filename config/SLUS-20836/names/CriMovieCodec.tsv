@@ -13,9 +13,6 @@
 0x003378e0	CriMovie_BuildFrameUpload	movie
 0x00337aa0	CriMovie_SubmitFrame	movie
 0x003387d0	__dt__32igSmartPointer<14igCriMovieData>Fv	movie
-0x00338d60	CriMovie_Allocate	movie
-0x00338da0	CriMovie_AllocateAligned	movie
-0x00338df0	CriMovie_Free	movie
 0x0026b728	ADXT_Destroy	cri
 0x0026bc60	ADXT_Stop	cri
 0x0026ce40	ADXT_Pause	cri

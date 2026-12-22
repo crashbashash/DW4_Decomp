@@ -13,23 +13,23 @@ enum {
     P2_VIF_ERR_MASK_DMATAG = 0x2
 };
 
-extern float p2VifRowScale;
-extern int p2VifMask;
-extern p2VifCode p2VifNop;
+p2DmaTag p2VifInitTag = { 0, 0, 0, P2_DMA_TAG_CNT };
+p2DmaTag p2VifInitRefTag = { 0, 0, 0, P2_DMA_TAG_REF };
+p2VifCode p2VifInitMark = { 0, 0, P2_VIF_MARK };
+p2VifCode p2VifInitMpg = { 0, 0, P2_VIF_MPG };
+p2VifCode p2VifInitStcycl = { 0, 0, P2_VIF_STCYCL };
+p2VifCode p2VifInitMskpath3 = { 0, 0, P2_VIF_MSKPATH3 };
+p2VifCode p2VifInitBase = { 0xA9, 0, P2_VIF_BASE };
+p2VifCode p2VifInitOffset = { 0xE9, 0, P2_VIF_OFFSET };
+p2VifCode p2VifInitUnpack = { 0x49, 1, P2_VIF_UNPACK_V4 };
+p2VifCode p2VifInitUnpackVector3 = { 0x1C, 1, P2_VIF_UNPACK_V3 };
+p2VifCode p2VifInitStrow = { 0, 0, P2_VIF_STROW };
+p2VifCode p2VifInitStmask = { 0, 0, P2_VIF_STMASK };
+p2VifCode p2VifInitUnpackMasked = { 0x49, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_MASKED };
 
-extern p2DmaTag p2VifInitTag;
-extern p2DmaTag p2VifInitRefTag;
-extern p2VifCode p2VifInitMark;
-extern p2VifCode p2VifInitMpg;
-extern p2VifCode p2VifInitStcycl;
-extern p2VifCode p2VifInitMskpath3;
-extern p2VifCode p2VifInitBase;
-extern p2VifCode p2VifInitOffset;
-extern p2VifCode p2VifInitUnpack;
-extern p2VifCode p2VifInitUnpackVector3;
-extern p2VifCode p2VifInitStrow;
-extern p2VifCode p2VifInitStmask;
-extern p2VifCode p2VifInitUnpackMasked;
+float p2VifRowScale;
+int p2VifMask;
+p2VifCode p2VifNop;
 
 /* Puts VIF1 into a known state: the cycle, base and offset registers, the VU1 constants the
  * programs expect, then the row and mask registers. */

@@ -34,7 +34,7 @@ void beNDMWMdlPEBaseInfoWork_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWMdlPEBaseInfoWork_Register);
 }
 
-static igMetaObjectCallback g_beNDMWMdlPEBaseInfoWork_callbackList[] = { Gap::Core::igIntList::arkRegister, Gap::Core::igBoolList::arkRegister, beMessenger_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWMdlPEBaseInfoWork_callbackList[] = { Gap::Core::igIntList::arkRegister, Gap::Core::igBoolList::arkRegister, Gap::Bec::beMessenger::arkRegister, 0 };
 
 CallbackArray *beNDMWMdlPEBaseInfoWork_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -136,7 +136,7 @@ void beNDMWMdlPEBaseInfoWork_InitFields(void) {
     upDataList = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 8));
     ((igObjectRefMetaField *)upDataList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
     messenger = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 9));
-    ((igObjectRefMetaField *)messenger)->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)messenger)->_metaObject = (int)Gap::Bec::beMessenger::getClassTypeLazy();
     ((igObjectRefMetaField *)messenger)->_refCounted = 0;
     igMetaObject_NameFields((igMetaObject *)meta, g_beNDMWMdlPEBaseInfoWork_fieldTable, g_beNDMWMdlPEBaseInfoWork_fieldHandles, g_beNDMWMdlPEBaseInfoWork_fieldOffsets, base);
 }

@@ -14,18 +14,6 @@
 #define SFD_CB_PICUSR 0x4B    /* the picture user data callback */
 #define SFD_CB_PICUSR_OBJ 0x4C
 
-extern char E1122614_mwPlyGetCurFrm_inv_hn[]; /* "E1122614: mwPlyGetCurFrm: handle is invalid." */
-extern char E201301_mwply_SetFrmInf_GetFps_failed[]; /* "E201301: MWSFD: GetFps failed." */
-extern char E1122629_mwPlySetFrmSync_inv_hn[]; /* "E1122629: mwPlySetFrmSync: handle is invalid." */
-extern char E2010801_mwPlyGetFrmSync_inv_hn[]; /* "E2010801: mwPlyGetFrmSync: handle is invalid." */
-extern char mwl_convPtypeFromSFD_Invalid_Ptype[]; /* "mwl_convPtypeFromSFD : Invalid Ptype" */
-extern char E301271_mwsffrm_DecideFrmType_Invalid_Pstruct[]; /* "E301271: mwsffrm_DecideFrmType() : Invalid Pstruct" */
-extern char mwl_convPtypeToSFD_Invalid_Ptype[]; /* "mwl_convPtypeToSFD : Invalid Ptype" */
-extern char E1122615_mwPlyRelCurFrm_inv_hn[]; /* "E1122615: mwPlyRelCurFrm: handle is invalid." */
-extern char E1122618_mwPlyIsNextFrmReady_inv_hn[]; /* "E1122618: mwPlyIsNextFrmReady: handle is invalid." */
-extern char E3122201_mwPlyGetNextPicUsr_inv_hn[]; /* "E3122201: mwPlyGetNextPicUsr: handle is invalid." */
-extern char E202231_mwPlyGetNumSkipDisp_inv_hn[]; /* "E202231: mwPlyGetNumSkipDisp: handle is invalid." */
-extern char E409171_mwPlyGetNumRemainFrm_inv_hn[]; /* "E409171: mwPlyGetNumRemainFrm: handle is invalid." */
 
 void mwply_UpdateUsrLen(MwsfdPly *ply, MwsfdFrm *frm);
 void mwply_SetFrmInf(MwsfdPly *ply, SfdFrameInfo *frm, MwsfdFrm *out);
@@ -60,7 +48,7 @@ int mwsffrm_DecideFrmType(MwsfdPly *ply, SfdFrameInfo *frm);
 void mwPlySetFrmSync(MwsfdPly *ply, int frmSync)
 {
     if (MWSFD_IsEnableHndl(ply) == 0) {
-        MWSFSVM_Error(E1122629_mwPlySetFrmSync_inv_hn);
+        MWSFSVM_Error("E1122629: mwPlySetFrmSync: handle is invalid.");
         return;
     }
     ply->frmSync = frmSync;
@@ -69,7 +57,7 @@ void mwPlySetFrmSync(MwsfdPly *ply, int frmSync)
 int mwPlyGetFrmSync(MwsfdPly *ply)
 {
     if (MWSFD_IsEnableHndl(ply) == 0) {
-        MWSFSVM_Error(E2010801_mwPlyGetFrmSync_inv_hn);
+        MWSFSVM_Error("E2010801: mwPlyGetFrmSync: handle is invalid.");
         return 0;
     }
     return MWSFD_GetFrmSync(ply);
@@ -90,7 +78,7 @@ void mwPlyGetCurFrm(MwsfdPly *ply, MwsfdFrm *out)
     int skip;
 
     if (MWSFD_IsEnableHndl(ply) == 0) {
-        MWSFSVM_Error(E1122614_mwPlyGetCurFrm_inv_hn);
+        MWSFSVM_Error("E1122614: mwPlyGetCurFrm: handle is invalid.");
         out->bufadr = 0;
         return;
     }
@@ -139,14 +127,19 @@ void mwply_UpdateUsrLen(MwsfdPly *ply, MwsfdFrm *frm)
 
 void mwply_ApplyItemType3(MwsfdPly *ply)
 {
-    int on = 1; /* matching construct: manual — retail keeps this 1 in a saved register */
     int flag;
-    int has;
 
-    flag = mwply_IsCurPicItemTypeThree(ply) == on;
-    has = MWSFD_IsEnablePicUsr(ply);
-    if (has == on) {
-        flag = MWSFSFX_IsFrmCcs(ply) == has;
+    if (mwply_IsCurPicItemTypeThree(ply) == 1) {
+        flag = 1;
+    } else {
+        flag = 0;
+    }
+    if (MWSFD_IsEnablePicUsr(ply) == 1) {
+        if (MWSFSFX_IsFrmCcs(ply) == 1) {
+            flag = 1;
+        } else {
+            flag = 0;
+        }
     }
     MWSFD_SetColAdj(ply, flag);
 }
@@ -174,7 +167,7 @@ void mwply_SetFrmInf(MwsfdPly *ply, SfdFrameInfo *frm, MwsfdFrm *out)
     int fno_per_file;
 
     if (SFD_GetFps(sfd, &fps) != 0) {
-        MWSFSVM_Error(E201301_mwply_SetFrmInf_GetFps_failed);
+        MWSFSVM_Error("E201301: MWSFD: GetFps failed.");
     }
     fno = mwply_MulDivMs(time, fps, tunit);
     fno_per_file = mwply_MulDivMs(time_per_file, fps, tunit);
@@ -265,7 +258,7 @@ int mwl_convPtypeFromSFD(unsigned int ptype)
         result = 4;
         break;
     default:
-        MWSFSVM_Error(mwl_convPtypeFromSFD_Invalid_Ptype);
+        MWSFSVM_Error("mwl_convPtypeFromSFD : Invalid Ptype");
         result = 1;
         break;
     }
@@ -287,7 +280,7 @@ int mwsffrm_DecideFrmType(MwsfdPly *ply, SfdFrameInfo *frm)
         break;
     case 0:
     default:
-        MWSFSVM_Error(E301271_mwsffrm_DecideFrmType_Invalid_Pstruct);
+        MWSFSVM_Error("E301271: mwsffrm_DecideFrmType() : Invalid Pstruct");
         break;
     }
     if (MWSFD_GetUsePicUsr() == 1 && MWSFD_IsFrmDivField(ply) == 1)
@@ -436,7 +429,7 @@ int mwl_convPtypeToSFD(unsigned int ptype)
         result = 4;
         break;
     default:
-        MWSFSVM_Error(mwl_convPtypeToSFD_Invalid_Ptype);
+        MWSFSVM_Error("mwl_convPtypeToSFD : Invalid Ptype");
         result = 1;
         break;
     }
@@ -463,7 +456,7 @@ void mwPlyRelCurFrm(MwsfdPly *ply)
     void *sfd;
 
     if (MWSFD_IsEnableHndl(ply) == 0) {
-        MWSFSVM_Error(E1122615_mwPlyRelCurFrm_inv_hn);
+        MWSFSVM_Error("E1122615: mwPlyRelCurFrm: handle is invalid.");
         return;
     }
     limit = ply->limit;
@@ -479,7 +472,7 @@ void mwPlyRelCurFrm(MwsfdPly *ply)
 int mwPlyIsNextFrmReady(MwsfdPly *ply)
 {
     if (MWSFD_IsEnableHndl(ply) == 0) {
-        MWSFSVM_Error(E1122618_mwPlyIsNextFrmReady_inv_hn);
+        MWSFSVM_Error("E1122618: mwPlyIsNextFrmReady: handle is invalid.");
         return 0;
     }
     return SFD_IsNextFrmReady(mwPlyGetSfdHn(ply));
@@ -492,7 +485,7 @@ void mwPlyGetNextPicUsr(MwsfdPly *ply, char **addr, int *size)
     char *a;
 
     if (MWSFD_IsEnableHndl(ply) == 0) {
-        MWSFSVM_Error(E3122201_mwPlyGetNextPicUsr_inv_hn);
+        MWSFSVM_Error("E3122201: mwPlyGetNextPicUsr: handle is invalid.");
         *addr = 0;
         *size = 0;
     } else {
@@ -525,7 +518,7 @@ int MWSFD_GetLastFrmCnt(MwsfdPly *ply)
 int mwPlyGetNumSkipDisp(MwsfdPly *ply)
 {
     if (MWSFD_IsEnableHndl(ply) == 0) {
-        MWSFSVM_Error(E202231_mwPlyGetNumSkipDisp_inv_hn);
+        MWSFSVM_Error("E202231: mwPlyGetNumSkipDisp: handle is invalid.");
         return 0;
     }
     return ply->numSkipDisp;
@@ -750,7 +743,7 @@ int mwply_GetLogPos(MwsfdPly *ply)
 int mwPlyGetNumRemainFrm(MwsfdPly *ply)
 {
     if (MWSFD_IsEnableHndl(ply) == 0) {
-        MWSFSVM_Error(E409171_mwPlyGetNumRemainFrm_inv_hn);
+        MWSFSVM_Error("E409171: mwPlyGetNumRemainFrm: handle is invalid.");
         return 0;
     }
     return SFD_GetNumRemainFrm(mwPlyGetSfdHn(ply));

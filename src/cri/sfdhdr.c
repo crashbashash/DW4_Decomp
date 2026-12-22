@@ -37,7 +37,6 @@ void SFHDS_Finish(void) {
     SFH_Finish();
 }
 
-/* matching construct: variant search — statement order; the unit compiler (Sony EE GCC 2.96 -O2 -G0) schedules the last independent store of the body into the return delay slot and keeps the rest in source order, so the stores are written in retail's emitted order */
 void SFHDS_InitFhd(SfdHdrInf *hdr) {
     hdr->valid = 0;
     hdr->verMajor = 0;
@@ -46,7 +45,6 @@ void SFHDS_InitFhd(SfdHdrInf *hdr) {
     hdr->size = 0;
 }
 
-/* matching construct: variant search — stmt order [1, 2, 0]; the unit compiler (Sony EE GCC 2.96 -O2 -G0) keeps independent stores in source order, so the statements follow the retail store order */
 void SFHDS_FinishFhd(SfdHdrInf *hdr) {
     hdr->valid = 0;
     hdr->muxRate = 0;

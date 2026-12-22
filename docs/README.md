@@ -3,8 +3,10 @@
 How *Digimon World 4* (USA, `SLUS-20836`) works under the hood: the engine, the data formats and the
 game systems, as recovered from the binary and from the game's own Lua.
 
-The repository is a matching decompilation: recovered source that rebuilds the retail executable byte
-for byte. The [build system](build-system.md) covers the layout (config/<GAMEID>/, orig/<GAMEID>/) and objdiff.
+The repository is a matching decompilation: every function of the game has its source in `../src/`, and it
+rebuilds the retail executable byte for byte. What still comes from the retail executable is part of the
+[data](engine/data-regions.md). The [build system](build-system.md) covers the layout (`config/<GAMEID>/`,
+`orig/<GAMEID>/`) and objdiff.
 
 Everything here is a recovery. The retail game shipped without symbols, so each page says what is
 known and how sure it is. Anything unproven is marked as an open question, and approaches that failed
@@ -15,26 +17,13 @@ New to the project? [`engine/architecture.md`](engine/architecture.md) is the ov
 and how it was built. [`../PROGRESS.md`](../PROGRESS.md) is the state of the work, and
 [`systems/open-questions.md`](systems/open-questions.md) is what nobody has worked out yet.
 
-The [combat Lua API run](systems/combat-lua-api.md) covers the BLT/BLP helpers.
-The [reference ownership dependencies](systems/combat-reference-helpers.md)
-include fifteen complete bodies and retail unwind identities.
-Content-pinned [per-unit compiler requirements](engine/unit-compilers.md) cover
-its alternate-compiler bodies without changing unlisted units' compiler.
-[Explicit emitted-function ownership](engine/emitted-functions.md) verifies and
-places both bodies of the nearby-query compiler unit.
-[The arena allocator](engine/arena-allocator.md) is dlmalloc 2.7 with a repacked chunk header.
-[Retail unwind recovery](engine/exception-unwind.md) decodes the complete combat
-cleanup table and constrains automatic-object lifetimes.
-[Dispatcher draft recovery](systems/combat-draft-recovery.md) records the
-reviewed call interfaces and memory repairs applied to the callback's m2c draft.
-
 ## The game at a glance
 
 | | |
 |---|---|
 | Game | *Digimon World 4* (USA), `SLUS_208.36` / `BASLUS-20836`, v1.01 |
 | Binary | ELF32, MIPS R5900 (Emotion Engine), little-endian, entry `0x00100008`, one 4.5 MB section at `0x00100000` |
-| Matching toolchain | Metrowerks CodeWarrior for PS2 (MWCCPS2 3.0 build `011126`) under wibo for the game and engine code; an alternate MWCC build, content-pinned per unit, for the bodies the default build cannot reproduce ([per-unit compiler requirements](engine/unit-compilers.md)); and Sony EE GCC 2.96 (`local/ee-gcc2.96`, via `tools/cc.py` / `tools/eegcc_compile.py`) for the ~100 Sony-built SDK/CRI units ([sd prologue](engine/sd-prologue.md)). CRI audio/video and the Sony SDK are statically linked in retail |
+| Toolchain | Metrowerks CodeWarrior for PS2 (MWCCPS2 3.0b52) under wibo for the game, its engine, Lua and the C++ runtime; MWCCPS2 3.0b38 for zlib and libpng; Sony EE GCC 2.96 for CRI's middleware, newlib and libgcc; Sony EE GCC 2.9 for the Sony SDK libraries ([build profiles](engine/build-profiles.md), [the `sd` prologue](engine/sd-prologue.md)) |
 | Scripting | Lua 4.0.1, with 116 C++ functions exposed to scripts; see [`engine/script-engine-lua.md`](engine/script-engine-lua.md) |
 | Data archives | `NDMW.AFS` (972 entries) and `AREA.AFS` (1,382 entries); see [`engine/afs-archives.md`](engine/afs-archives.md) |
 | Save file | 80 KB, two mirrored 40 KB blocks, per-block SUM checksum, level formula `n³ + 137n² − 77n − 61`; see [`systems/save-format.md`](systems/save-format.md) |
@@ -56,12 +45,14 @@ Each folder also has its own `README.md` listing what is in it.
 
 | Looking for | Read |
 |---|---|
-| What is done and what is left | [`../PROGRESS.md`](../PROGRESS.md) |
-| Full lobby, Central Area and shops recovery | [Hub completion contract](systems/hub-recovery.md), [generated dependency inventory](systems/hub-inventory.md) |
+| How much of the data is written, and how readable the source is | [`../PROGRESS.md`](../PROGRESS.md) |
+| The lobby hub: its scripts, services and the native code they reach | [Hub](systems/hub-recovery.md), [generated inventory](systems/hub-inventory.md) |
 | Original hub menu selection and pad handling | [SELECTCTRL manager](engine/selectctrl.md), [shared shop selector widgets](engine/shop-selectors.md) |
 | Shared shop page controls and chip-list text | [ListCtrl/chip-list helper recovery](engine/list-controller-chip-view.md) |
 | Original allocation and cleanup behind hub controllers | [Object creation/destruction](engine/object-creation.md), [window object cleanup](engine/window-object-lifetime.md) |
-| How much is done: the code and data numbers | [`engine/progress-metrics.md`](engine/progress-metrics.md), [`../PROGRESS.md`](../PROGRESS.md) |
+| What the progress numbers mean | [`engine/progress-metrics.md`](engine/progress-metrics.md) |
+| Why a function stopped matching after a change | [`engine/understanding-shapes.md`](engine/understanding-shapes.md), [`engine/matching-decomp.md`](engine/matching-decomp.md) |
+| Drafting functions that have no source, as in another version of the game | [`engine/m2c-bulk.md`](engine/m2c-bulk.md) |
 | The debt ratchet: the counters that may only go down, and how to re-record them | [`engine/debt-ratchet.md`](engine/debt-ratchet.md) (`tools/progress.py --debt-check`, `config/debt-baseline.json`) |
 | What all the non-code bytes are | [`engine/data-regions.md`](engine/data-regions.md) |
 | Which code is the Sony SDK | [`engine/platform-boundary.md`](engine/platform-boundary.md) |
@@ -74,16 +65,16 @@ Each folder also has its own `README.md` listing what is in it.
 | Host dynamic-testing instructions and tools | [Testing](../testing/README.md) |
 | The overall engine, and its two state systems | [`engine/architecture.md`](engine/architecture.md) |
 | How the game boots to the title menu | [`engine/front-end-boot.md`](engine/front-end-boot.md), [`engine/engine-boot.md`](engine/engine-boot.md) |
-| Complete matching title/menu/options controller and remaining engine boundaries | [`engine/title-menu-controller.md`](engine/title-menu-controller.md), [`engine/common-model-controller.md`](engine/common-model-controller.md) |
+| The title, menu and options controller | [`engine/title-menu-controller.md`](engine/title-menu-controller.md), [`engine/common-model-controller.md`](engine/common-model-controller.md) |
 | The Game Start slot/character/name/difficulty/card controller family | [`engine/load-intf2.md`](engine/load-intf2.md) |
 | When a model-controller ACTION completes: WAIT/WAITCHECK, the named timer, JOINTSET completion, the node clock and the EE float arithmetic under them | [`engine/system-clock.md`](engine/system-clock.md), [`engine/action2-timing.md`](engine/action2-timing.md), [`engine/action2-jointset.md`](engine/action2-jointset.md), [`engine/model-sequence-waits.md`](engine/model-sequence-waits.md) |
 | How the binary was built, or how to import it into Ghidra | [`engine/binary.md`](engine/binary.md), [`engine/toolchain.md`](engine/toolchain.md) |
 | A kernel syscall, its number, or a `libkernel` stub | [`engine/binary.md`](engine/binary.md) §Kernel syscall stubs, `../config/SLUS-20836/syscalls.txt` |
-| Corrected Lua numeric recovery and affected progression evidence | [Lua numeric audit](engine/lua-numeric-audit.md) |
+| Number literals in the decompiled Lua, and the flag evidence they affect | [Lua numeric audit](engine/lua-numeric-audit.md) |
 | The Lua native API and its calling convention | [`engine/script-engine-lua.md`](engine/script-engine-lua.md) |
-| Engine code required by Lua and unresolved indirect dependencies | [Dependency inventory](engine/lua-dependencies.md), [material-contact recovery](engine/material-contact.md) |
+| Engine code the Lua API reaches | [Dependency inventory](engine/lua-dependencies.md), [material-contact recovery](engine/material-contact.md) |
 | Messenger byte/int/float/long/vector/matrix/object/string channels | [Result-channel recovery](engine/messenger-results.md) |
-| Matrix copying, alignment/aliasing and translation | [Matrix primitive recovery](engine/matrix-primitives.md) |
+| The matrix class: layout, order of products, aliasing, inverses | [The matrix class](engine/matrix-primitives.md) |
 | List capacity/growth, mutation/search and string/object ownership | [List service recovery](engine/list-services.md) |
 | Pooled token interning, ordered lookup and final release | [String pool/table recovery](engine/string-pool.md) |
 | Packed string-chunk storage, growth and coalescing | [String chunk recovery](engine/string-chunks.md) |
@@ -104,8 +95,8 @@ Each folder also has its own `README.md` listing what is in it.
 | Items, their inventory word and database record lookup | [Items and database lookup](engine/item-database.md) |
 | An item, weapon, core or mod ID | [`systems/items.md`](systems/items.md) |
 | A technique, skill or X-Data slot | [`systems/techniques.md`](systems/techniques.md) |
-| Combat calculation rules and matching-source coverage | [Damage/critical recovery](systems/combat-damage.md), [generated combat inventory](systems/combat-inventory.md) |
-| Technique-row lookup and nearby target collection | [Immediate combat helper recovery](systems/combat-helpers.md) |
+| Combat calculation rules | [Damage and critical hits](systems/combat-damage.md), [generated combat inventory](systems/combat-inventory.md) |
+| Technique-row lookup and nearby target collection | [Combat helpers](systems/combat-helpers.md) |
 | Enemy models, the stat table, bosses | [`systems/enemy-data.md`](systems/enemy-data.md) |
 | How enemies spawn (`GENERATER` / `GENE-xx`) | [`systems/enemy-spawn-system.md`](systems/enemy-spawn-system.md) |
 | What enemies and boxes drop, and how the roll works | [`systems/drop-tables.md`](systems/drop-tables.md) |
@@ -140,33 +131,10 @@ retail. Both take `--help`.
 | `lua_roundtrip.py` | Recompile every `../lua/` chunk with stock Lua 4.0.1 `luac` and compare it with the game's bytecode; fails below `../config/lua-roundtrip-baseline.json` (`make lua-roundtrip`) |
 | `flag_xref.py`, `flag_meanings.py` | Every flag operation in the decompiled Lua → `systems/flags/` |
 | `dw4_rng.py`, `p2s_ram.py` | MT19937 identification and draw sites; reading a savestate's RAM without the emulator |
-| `match_func.py` | One-off matching harness: compile a candidate, diff it against the target |
 | `same_file_calls.py` | Retail calls that keep a caller-saved register across the call: the callee was compiled earlier in the caller's file, so both belong in one [whole-file unit](engine/emitted-functions.md#whole-file-units) |
 | `sync_data.sh` | Refresh the committed `../data/` snapshot |
-| `progress.py` | Count what is committed (symbols vs `../src/`) into `../PROGRESS.md`, `progress.json` and the block at the top of `../README.md`; run by `make progress` and by CI on every push |
-| `datamap.py` | Classify the image's data bytes (jump tables, RTTI vtables, strings, class handles, unclassified) for the data half of the progress numbers; see [`engine/progress-metrics.md`](engine/progress-metrics.md) |
 
-`tools/`: method, measured yields and the approaches already ruled out are in
-[`engine/m2c-bulk.md`](engine/m2c-bulk.md):
-
-| Tool | Purpose |
-|---|---|
-| `split.py` | Write `../config/SLUS-20836/symbols.txt` and emit `../asm/`, the retail split |
-| `layout.py`, `linkgen.py`, `linkcheck.py` | The relink: disjoint tiling → objects and a linker script → comparison with retail |
-| `check.py` | Split round-trip and coverage; backs `make check` |
-| `verify.py` | The oracle: compile one candidate and diff it against retail, relocation-aware |
-| `pack.py` | A function's context pack: its unity file with every other body elided plus the declarations the kept code uses, to `build/packs/<function>/`; `--notes-dir`, `--near-misses` and repeatable `--ref-dir` add optional pointers; pack.md lists the retail assembly and the callees without a prototype |
-| `region_board.py` | Per-0x100-byte scoreboard of one function of a candidate unit against retail (EXACT or `n/m words differ` per region); `--record <label>` keeps the best draft per region under `build/regions/<function>/` (`--board-dir`), `--show <function>` prints the board |
-| `automatch.py` | Bulk decompilation by instruction-shape template |
-| `m2c_one.py`, `m2c_batch.py`, `m2c_context.py` | The bulk m2c pass: assembly in, cleaned C out, verified before writing |
-| `m2c_loop.py`, `args_search.py` | The per-function loop: one candidate plus its aligned instruction diff, and the automatic leading-call-argument correction; see [`engine/m2c-bulk.md`](engine/m2c-bulk.md) §The per-function loop |
-| `m2c_errors.py` | Triage a tier's compile failures: regenerate each candidate and bucket MWCC's first error message; see [`engine/m2c-bulk.md`](engine/m2c-bulk.md) §What blocks the rest |
-| `queue_diag.py` | Cluster a worklist tier by *why* each function misses (the retail shape plus the per-instruction `retail -> ours` signature) instead of by diff count, and flag size-truncated rows whose diff count under-reports; see [`engine/m2c-bulk.md`](engine/m2c-bulk.md) §The queue, measured before it is worked |
-| `platform_map.py` | Resolve the addresses the code forms and classify them against the EE's register blocks: which functions are platform code, and the game's call surface into the SDK; see [`engine/platform-boundary.md`](engine/platform-boundary.md) |
-| `sdk_bindings.py` | Decode the eight SDK library descriptors at `0x481000+` (name, ASCII version, and whatever each library actually stores: register bases, function tables, DCT tables, string tables) into `data/sdk-bindings.json`, and report the function starts their tables imply; see [`engine/platform-boundary.md`](engine/platform-boundary.md) |
-| `jumptables.py` | Recover the `switch`es' `.rodata` tables → `../config/SLUS-20836/jumptables.txt` |
-| `syscalls.py` | Recover the EE kernel syscall stubs → `../config/SLUS-20836/syscalls.txt` (number per stub; the pipeline skips them) |
-| `permuter_one.py`, `permuter/` | The `decomp-permuter` harness; see [`../tools/permuter/README.md`](../tools/permuter/README.md) |
+The tools are listed in [`../tools/README.md`](../tools/README.md).
 
 Ghidra work needs the analysed project (`../ghidra-projects/dw4/`) and **one Ghidra process at a
 time**: a second one against the same project fails with a project lock error.
@@ -180,7 +148,7 @@ Committed files, and the gitignored working directories the analysis writes to. 
 |---|---|---|
 | [`../lua/`](../lua) | Every game Lua chunk decompiled, filed by stage with descriptive names; a stage folder's `_e<N>` is the pack entry and a file's numeric prefix its chunk index (`scripts/lua_tree.py`). Index: [`engine/lua-tree-layout.md`](engine/lua-tree-layout.md) | `scripts/lua_decompile.py` (with `lua_names.py`), `build_lua_tree.py` |
 | [`../data/`](../data) | A snapshot of the Ghidra dumps and derived tables (`functions.json`, `strings.json`, `vtables.json`, `script_api.json`, item and enemy tables) | `scripts/dump_*.py`, refreshed by `scripts/sync_data.sh` |
-| `../config/*.txt` | The build's generated tables: `symbols.txt` (the split), `layout.txt`, `jumptables.txt` (the `switch` tables), `syscalls.txt` (the 80 kernel syscall stubs and their numbers) | `tools/{split,layout,jumptables,syscalls}.py` |
+| `../config/<GAMEID>/*.txt` | The build's generated tables: `symbols.txt` (the split), `layout.txt`, `jumptables.txt` (the `switch` tables), `syscalls.txt` (the 80 kernel syscall stubs and their numbers) | `tools/{split,layout,jumptables,syscalls}.py` |
 | `../local/` *(local)* | Your copies of what cannot be committed: `wibo`, `mwcps2/`, `m2c/`, `decomp-permuter/`, `permuter-venv/`, `lua-4.0.1/` (the host `luac`). The `DW4_*` variables default here | you |
 | `../ghidra-projects/dw4/` *(local)* | The analysed Ghidra project and the live dump outputs | the `dump_*` scripts |
 | `../orig/<GAMEID>/` *(local)* | Your own copy of the game: the disc image and the extracted executable | `make` |
@@ -194,8 +162,8 @@ Committed files, and the gitignored working directories the analysis writes to. 
 - **A document states the current state.** No dated sections, update notes or accounts of how a result was
   reached (Git keeps the history); when something changes, rewrite the passage that describes it. Keep each
   document with its topic and index it from the owning folder's README.
-- **No match tallies in prose.** A document never records which functions match or lack source, nor counts
-  of matched functions or bytes: `../data/check-categories.tsv` and `../PROGRESS.md` own that. Describe
+- **No match tallies in prose.** Every function matches, so no document says of one that it does, nor counts
+  matched functions or bytes: `../data/check-categories.tsv` and `../PROGRESS.md` own that. Describe
   behaviour, layout and why a shape compiles as it does. Output generated from those tables is fine.
 - **Method documents name no function.** A document on how to match or check code, rather than what a part
   of the game does, gives the source shape and its instructions, with `FUN_XXXXXXXX` and `0xVA` as

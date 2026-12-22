@@ -87,14 +87,11 @@ unowned section.
   `.exception` bytes, with every cleanup pointer relocated to the member or external
   that retail names, must equal the retail bytes; the table region may end in up to
   three zero bytes of padding, which must be zero. The data stays in the normal
-  retail layout (it is not relinked); the comparison is what ties the draft to it,
+  retail layout (it is not relinked); the comparison is what ties the source to it,
   and the index record carries the code size, so it cannot match at a wrong length.
   Without the declaration the sections are rejected as before.
 
-Example overlay entry (the dispatcher draft's is `wip/dispatcher/unit-objects.json`;
-it moves into `config/SLUS-20836/unit-objects.json` when the function is banked, together with
-a `config/SLUS-20836/unit-flags.tsv` row `-O3,p -Iinclude` and a `config/SLUS-20836/unit-compilers.tsv`
-row for the pinned combat compiler):
+Example entry:
 
 ```json
 {"0x003fca10": {"emitted": {},
@@ -146,10 +143,8 @@ The owner is the file's first retail function and `emitted` names the others; th
 `config/SLUS-20836/units.tsv` row, so every member shares its profile. `tools/whole_file_rows.py`
 measures the rows from retail and stops if a retail function in its range has no compiled copy; its
 docstring gives the command, and [`src/third_party/`](../../src/third_party/README.md) holds the
-sources. A recovered source file that still lacks some of its functions is measured with `--partial`:
-the retail functions it does not define keep linking from the retail image between its members, and
-each gains its place in the file when its C is written; `--write` keeps the rows of such a function
-that still builds from its own source. The tool follows what `verify` keeps live: each member's body
+sources. For another version of the game, a file that still lacks some of its functions is measured with
+`--partial`: the retail functions it does not define link from the retail image between its members. The tool follows what `verify` keeps live: each member's body
 and retail exception table, then every datum and function they reach in turn. A function out of the
 range that is reached this way, whether a member calls it, passes its address, a kept vtable names
 it or an exception table names it, becomes a `duplicates` row at the address the retail field holds
@@ -331,6 +326,7 @@ functions at the end.
 |---|---|
 | `odl/<Library>.inc`, `odl/<Class>.inc` | igen's `ODLSource.cpp`: the library's registration latch, then each class's metadata, field handles, accessors and registration, one fragment per class because the whole is long |
 | `<File>.inc` | the bodies of `<File>.cpp`, under the name the kit gives the file: that of the `.igo` which declares the class. A small class often lives in the file of a larger one: `igColorChanger` and `igDefaultAspectElement` in `igDefaultAspect.inc` |
+| `psx2/<File>.inc` | in the gfx library, the files of the platform's folder. They split the visual context by topic, as the kit's folders for other platforms do (`buffer`, `context`, `lighting`, `texture`, `vertexBlending`), so their names say nothing without the folder |
 | `HeaderInlines.inc` | the inline functions of the headers that the compiler wrote out at the end of the object |
 
 - A body goes into the fragment whose range holds its address, in address order inside it. Names that run in the
@@ -365,14 +361,15 @@ decompiled. Moving a definition into the unit is what the data headline counts. 
   5 to 15, otherwise the type's own. A block with no gap under that rule is complete.
 - **Section kind, b52:** initialised → `.data`, `const` → `.rodata`, uninitialised or zero-initialised →
   `.bss`, two bytes or less → `.sdata`/`.sbss` (`-sdatathreshold 2`), a local aggregate's initialiser → an
-  anonymous `.data` datum. Retail's literals are all read-only, short ones included, so a unit's functions
+  anonymous `.data` datum. Retail's literals are all read-only, short ones included. Every unit of the game's
+  libraries (AdxMovie, Bec, Ndmw) carries `-str readonly` in its profile row for that; in a unit whose row does not, the functions
   sit inside `#pragma push` / `#pragma readonly_strings on` / `#pragma pop` ([MWCC pragmas](mwcc-pragmas.md));
   without it a one-byte literal goes to `.sdata`, is reached through `gp`, and changes the code. Literals
   MWCC emits at the end of the translation unit (RTTI type names, the strings of a `__sinit` initialiser, the
   literals of a last function that instantiates a template) take the setting in force at the end of the file, so
-  the closing `pop` leaves them in `.data`, a kind mismatch. No source spelling reaches them; the unit's profile
-  row carries `-str readonly` instead and the unit has no `readonly_strings` pragma (LuaBinding, LuaRuntime,
-  be.cpp, igViewerSceneInfoManager, New, NMWException, ExceptionHandler). The setting is a per-library build
+  the closing `pop` leaves them in `.data`, a kind mismatch. No source spelling reaches them: only `-str readonly` in
+  the unit's row does (igViewerSceneInfoManager, New, NMWException, ExceptionHandler, and the game's units). A pragma
+  under that flag changes nothing. The setting is a per-library build
   flag, not source text: the GameCube build of the same Alchemy source keeps its Gui, Gfx and Lua literals in
   `.data` and the game's and runtime's in `.rodata`. A stock file has no place for the pragma either, so its
   library's rows carry `-str readonly` (zlib, libpng). Zero data retail keeps in `.data`/`.sdata` needs no
@@ -383,9 +380,7 @@ decompiled. Moving a definition into the unit is what the data headline counts. 
 - **Order and naming in the object:** file-scope data in definition order; a function's literals, local
   statics and switch tables directly before its code; one object per distinct literal per translation
   unit, placed by its first use. A named datum is a `data` row and its `data-names.tsv` row goes, and each
-  other whole-file unit that uses the name gets a `data` row for it; the row stays only while a function
-  not yet folded into its file still names it (verify accepts a definition its own rows place at the
-  address the name spells). `@N` and `name$N` are `anon` addresses. `tools/whole_file_rows.py` measures both.
+  other unit that uses the name gets a `data` row for it. `@N` and `name$N` are `anon` addresses. `tools/whole_file_rows.py` measures both.
 - **Sony EE GCC 2.96:** an explicitly zero-initialised global stays in `.data`, which is why the CRI and Sony
   blocks hold so many zero words; an uninitialised one goes to `.bss`. An uninitialised non-`static` global
   becomes a COMMON symbol, which has no section of the unit for verify to place, so the `.bss` data a unit owns
@@ -409,7 +404,8 @@ names it. Such a file is a whole-file unit like any other, with one difference i
 of it is in retail, so the row is keyed by the retail address of its first datum, one of its own `data` rows.
 That is what marks it data-only (`Group.data_only`). `stripped` names the functions the file had and the
 linker dropped, and `source` the file's path under `src/`, since no function definition can lead a tool to
-it:
+it. A file that defines data alone in the original, such as newlib's `ctype_.c`, says so with an empty
+`stripped`; a function its source defines then rejects it:
 
 ```json
 {
@@ -445,7 +441,8 @@ The `config/SLUS-20836/units.tsv` row gives the file's profile and covers its fi
   a name the section defines; a section nothing reaches went with the code, and a file none of whose data is
   reached was dropped whole. `--reference <stem>=<object>` gives the file's library object (an SDK archive
   member): its functions, and any the source compiles, are searched for in the whole retail code, relocated
-  words masked, and a copy stops the run. They are the `stripped` names. The units.tsv row goes after the
+  words masked, and a copy stops the run. They are the `stripped` names; `--no-functions <stem>` says the
+  original has none. The units.tsv row goes after the
   code rows.
 
 **A data-only unit carries only its data definitions.** Retail holds no byte of the dropped functions, so
@@ -692,6 +689,14 @@ Implementation: `tools/unitobjects.py`, `tools/units.py`, `tools/verify.py`, `to
 `tools/demangle.py`, `tools/check.py` and `tools/linkgen.py`. The full byte-identical retail relink
 remains the integration oracle.
 
+## Cleanup tables of member objects
+
+A class with several non-trivial members whose constructor is inlined gives an exception table with tag `0x07`/`0x87` (`0x86` for
+the base) entries whose location is the frame size, and every member address is a constant `addiu a0,sp,N`; retail's are at
+`0x350100`, `0x3b0a80`, `0x33c950`, `0x3c0120`, `0x3c0640`, `0x3bfd60` and `0x3c1480`. b52 emits it from the class itself, a temporary with its
+real members. The 3.0b38 build uses tag `0x27`/`0xa7` with a register in the location field and keeps `this` in a saved register, so a
+table of that kind says which build compiled a file.
+
 ## Open questions
 
 - **Read-only literal order in the beNDMW game units.** LoadIntf2, GameRam, MdlPlayer, WindowTitle, MdlItem and
@@ -722,26 +727,12 @@ remains the integration oracle.
   mechanism are best guesses: the original may have used a separate function or another overload.
 - **Helpers holding only an empty tag.** Some inline factories exist to hold an empty tag object for its `sb zero`, and
   some take one. The bytes show the object, not these helpers or their names, which need a later pass.
-- **A unit's profile and its pragma.** One member of a `-O3,p` unit needs no pragma under `-O4,p -inline level=8`, but
-  another member then gains a code difference. Which profile the unit was built with is open.
-- **Limits of the unit-objects model.** Two class symbols cannot alias one retail destructor address:
-`0x41acf0` needs direct-p and single-load shapes at different sites of one class.
-- **Member-subobject tables at the frame size.** `0x350100`, `0x3b0a80`, `0x33c950`, `0x3c0120`, `0x3c0640`,
-  `0x3bfd60` and `0x3c1480` are the only retail functions with tag `0x07`/`0x87` (`0x86` for the base) tables
-  whose location field equals the frame size, and they never materialise an inlined `this`: every member
-  address is a constant `addiu a0,sp,N`. The construct is a class with N non-trivial members whose constructor
-is inlined. A spelling reproduces the tables of `0x3bfd60` and `0x3c1480`. For the other five,
-no available compiler emits the construct: the combat family uses tag `0x27`/`0xa7`
-  with a register in the location field and keeps `this` in a saved register (712 bytes against 784 for
-  `0x350100`); the stack family uses tag `0x07`/`0x87` with frame-4 and stores and reloads `this`. About 25
-  spellings and every pragma and flag variant failed. Unproven: retail's compiler build treats the tracked
-  `this` as a dead variable at the default location, a build not available here.
 - **Names from the reflection accessors.** Unproven: `0x195a90` is the `igNode` destructor
   (`igTransform_GetVTable` ends with a call to it), `0x1962d0` the `igTransform` destructor, and `0x33f5e0` the
   destructor of an unnamed controller base shared by `beLayerCtl`, `beFont`, `beMovie`,
   `beNDMWLogo`/`SaveCtrl`/`SaveIntf`/`GameRam` and `beShadow01`.
 - **Owners resting on position.** `0x521150` (a 16-colour palette nothing reads) is scene-search's by its place
-  in `.rodata`, and `0x5223f0` (two colours nothing reads) is `beCameraMode`'s or `igViewManager`'s: the bytes are
+  in `.rodata`, and `0x5223f0` (two colours nothing reads) is `igViewMode.cpp`'s: the bytes are
   the same either way.
 - **Names of the library initialisers' objects.** A defined object needs a name that spells no address, but most
   of these names are inferred:

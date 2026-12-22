@@ -7,8 +7,8 @@ void igJoint::traverseJoint(igCommonTraversal *traversal, const igMatrix44f &com
 {
     update(time);
     igMatrix44f world;
-    igMatrix44f_Multiply(world.m, _m.m, combinedTransform.m);
-    igMatrix44f_Multiply(_blendingMatrix->getMatrix()->m, _inverseOriginalTransform.m, world.m);
+    world.multiply(_m, combinedTransform);
+    _blendingMatrix->getMatrix()->multiply(_inverseOriginalTransform, world);
     const int count = getChildCount();
     for (int i = 0; i < count; i++) {
         igNode *child = getChild(i);

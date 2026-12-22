@@ -235,7 +235,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    its field adder replaces the inherited `_resetMethod` by a new `igEnumMetaField`, which the generator
    writes. `igStringMetaField` (bootstrap; the kit's inline `set(igObject *, igStringRef)` behind its copy,
    reset and destruct slots: retail keeps the out-of-line copy scenegraph emits at 0x1c8c00, which stays a C
-   definition there until its not-yet-decompiled caller is, and core's copy is a `duplicates` row) and the
+   definition there, and core's copy is a `duplicates` row) and the
    arrays `igStringArrayMetaField`, `igMemoryRefArrayMetaField` and `igObjectRefArrayMetaField` (the kit's
    `IG_ARRAY_IMPL`, raw readers looping through the element class's, the ObjectRef array's out-of-line
    `set(obj, index, val)`) are converted. The whole isAlike family is the kit's `igBool` (`bool`): igObject's
@@ -545,10 +545,8 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
      gone, and the compiler emits the out-of-line destructors of igGeometryAttr (0x137530) and of
      `igSmartPointer<igPrimLengthArray>` (0x137260) that the class's vtable probe calls. The vector helper at 0x13dbb0
      (normals, binormals and tangents of a locked vertex component through the matrix, renormalised above 5e-7) is the
-     protected static `igGeometryAttr1_5::transformVectors`, declared and linked from retail: the best source
-     (lock, the library's direction transform per vector, `length = sqrtf(dot(v, v))`, scale by `1.0f / length` above
-     the epsilon) differs by two instructions: retail adds the three squares unfused where MWCC fuses them into
-     `adda.s`/`madd.s`;
+     protected static `igGeometryAttr1_5::transformVectors`; retail adds the three squares unfused, a flag of the whole library
+     ([build profiles](build-profiles.md#what-each-library-was-built-with));
    - `igParticleAttr` (its array is a Gap::Bec class) and `igVertexBlendMatrixListAttr` (whose probe stamps
      igVisualAttribute's vtable from its matrix members' destructor chain) are not started;
    - igAttrPool's list fields (`_metaList`, `_nonSharableMetaList`, `_attributeList`) stay flat smart pointers: its
@@ -597,7 +595,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    size unset). The compiler emits those constructors and smart-pointer destructors (0x150eb0-0x1510d0) where the
    old C helpers sat. Its boolean state flags are typed `bool`, its state enums the kit's igGfx enums.
    `setTextureComponentSize` and `setTextureComponentSizeIntensityAlpha` return `bool` in DW4's revision (retail
-   returns 0 or 1). One slot is declared and links from retail, `softwareBlendVertex` (0x16de00); the first virtual it declares (`constructFields`) is defined, so gfx keeps its vtable. Its PS2-only
+   returns 0 or 1). The first virtual it declares (`constructFields`) is defined, so gfx keeps its vtable. Its PS2-only
    members are non-virtual: `callDmaChain`, `isDisplayingFirstBuffer`, `setMatrixPsx2`/`getMatrixPsx2` (stack 14,
    the texgen matrix), `setMatrixOptimizationState`/`getMatrixOptimizationState` and
    `setTextureMatrixProjectiveState`/`getTextureMatrixProjectiveState`. Attrs and the movie codec call the class's
@@ -670,12 +668,10 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    platformLoad/platformSave/platformConvert hooks, correctBytesPerRow, oldLoad and the pure toggleComponentOrder; the
    hook and slot-45 names are DW4's own); the hooks and `convert` return `unsigned char` as retail's callers mask them;
    `_pClut` is `igSmartPointer<igClut>`, `_pNameString` an `igStringRef`; `setName` takes the string as the kit does;
-   igImageMipMapList's element meta is now the Gap class's. The tile copy at 0x15a750 has no source
-   yet. `igFileImage` (abstract, no members), `igFileImagePng` (typed `_file` `igSmartPointer<igFile>`;
+   igImageMipMapList's element meta is now the Gap class's. `igFileImage` (abstract, no members), `igFileImagePng` (typed `_file` `igSmartPointer<igFile>`;
    overrides `releaseDefaults`, `copy`, `load(const char *)` and `toggleComponentOrder`; retail's `copy` calls
    `src->getMeta()` after igImage's, as igPsx2Image's does and the bare call is what igFileImagePng spells (the Xbox
-   build's igFileImagePng does not override `copy`, so no shape is known for it); the PNG reader at 0x167860 is not
-   decompiled, its callees `cleanup`,
+   build's igFileImagePng does not override `copy`, so no shape is known for it); the PNG reader's (0x167860) callees `cleanup`,
    `estimatePixelFormat` and `setReadTransforms` are members over libpng's types, dw4/gfx/png.h, which reflected.h
    reads) and `igExternalImageEntry` (kit igGfx/igExternalImageEntry.h: `load`, `loadWork`, `initDefaults`) are
    converted. The image readers (`load`, `oldLoad`, `newLoad`, `platformLoad`, `platformSave`) call igFile's members
@@ -714,13 +710,12 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    the string object its caller builds) and `igTgaLoader` (typed `_file`, `_palette`, `_tempMap` and `_tempRow`; the
    kit's `cleanup`, `cGetPixel`, `estimateImageFormat`, which returns the format as retail's does, `fillBuffer`,
    `isBufEmpty` and `getNextChar`; slot 10 `releaseDefaults` is the kit's `userRelease`; spec
-   scratch/ImageConvert/specs/tga.py) are converted. The reader `load` (0x1686e0) is not decompiled: it is declared
-   after `releaseDefaults` and links from retail, because MWCC emits a class's vtable, and so igTgaLoader's `getMeta`
-   copy, in the unit that defines its first non-inline virtual (a declared-only `load` first leaves both to retail).
+   scratch/ImageConvert/specs/tga.py) are converted. MWCC emits a
+   class's vtable, and so igTgaLoader's `getMeta` copy, in the unit that defines its first non-inline virtual.
    `igVertexStream`/`igPsx2VertexStream` are converted (enum `_accessMode` of the kit's
    `IG_VERTEX_ACCESS_MODE`, four values, with the inline `getAccessMode()`, which the stream's flat callers read). `igVertexArray2Helper` is converted (DW4's older virtual form of
    igGfx/igVertexArray2Helper.h: slots 21-59 in retail's order, vtable 0x5262a0, the inline `reset` at 0x180e40, the
-   statics `getWeightCount`/`getIndexCount`; `compressVertexData`, 0x163810, is declared and links from retail).
+   statics `getWeightCount`/`getIndexCount`).
    `igPrimLengthArray` (alchemy-kit_202309 igGfx/igPrimLengthArray.h, abstract) and `igPrimLengthArray1_1` are
    converted: retail has no vtable for the abstract base (registered with a null vtable probe), so its slots 21
    configure, 22 getEditablePrimLength, 23 commitPrimLengthEdits, 24 setPrimLength and 25 getPrimLength are pure
@@ -866,8 +861,8 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    `igQuaternionf`, `igMatrix44f` and `igMatrix44d` stay outside `Gap`, with the kit's functions as members;
    `igIntersect`, which DW4 does not register, holds the ray and triangle test. A `float[16]` local that is set to the
    identity is an `igMatrix44f`, declared where the call stood; one its user fills takes the kit's `igMatrix44f(int)`
-   constructor, which writes nothing. Still free functions, since most callers hold a `float *`: `igMatrix44f`'s
-   identity, transpose, inverse, translation, copy and products, and `igVec3f`'s transformVector and transformPoint.
+   constructor, which writes nothing. The C names of `igMatrix44f` and of `igVec3f`'s two transforms are left for
+   `src/game` alone.
 7. the game's `be*` classes last. Started with the leaf data rows and their lists (sixteen classes: nine rows,
    `beTimerData`, `bePlaySE`, `beWaterMoveData`, `beNumVerInsideData`, `beDemoKeepMes`, `beMessengerDelay`,
    `beHitLandResultData`, `beCriVolume` and `beCountry`, and seven of their lists). The patterns for Bec:

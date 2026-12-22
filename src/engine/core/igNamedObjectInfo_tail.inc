@@ -17,7 +17,6 @@ bool igNamedObjectInfo::attemptResolve(igDirectory *parentDir, void *ref)
 }
 
 /* The listed object of the given name, else the base class's lookup among the reference fields. */
-/* The listed object of the given name, else the base class's lookup among the reference fields. */
 void *igNamedObjectInfo::resolve(const char *key)
 {
     if (key == 0) {

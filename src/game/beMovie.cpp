@@ -18,8 +18,6 @@
 #include "dw4/scenegraph/igGroup.h"
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/core/igMemoryPoolContext.h"
-#include "dw4/movie/igMovieInfo.h"
-#include "dw4/movie/igMovieManager.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/scenegraph/igPlanarShadowShader.h"
@@ -51,7 +49,6 @@ extern "C" void beCriAudio_ReportError(beCriAudio *self, int code, char *where);
 extern "C" float beCriVolume_StepFade(beCriVolume *self);
 extern "C" long long beBaseInfoRam_GetTimerElapsed(beBaseInfoRam *self, const char *name);
 extern "C" void beBaseInfoRam_SetTimerScale(beBaseInfoRam *self, int name, float scale);
-extern "C" igMetaObject *beMovie_GetMeta(void);
 
 static inline bool isSndfVoice(beCriAudio *s) { return s->_sndf != 0 && s->_audioType == kAudioSndf; }
 static inline bool isAdxFileVoice(beCriAudio *s) { return s->_adxt != 0 && s->_audioType == kAudioAdxFile; }
@@ -629,12 +626,12 @@ void beMovie::prepare() {
 
 void beMovie::onAddRam(beBaseInfoRam *ram)
 {
-    beMessenger_RegisterReceiver(_messenger, (::beBaseInfoRam *)ram, MOVIE, 0, -1);
+    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, MOVIE, 0, -1);
 }
 
 igMetaObject *beMovie::getInfoMeta()
 {
-    return Gap::Bec::beMovieInfo::getClassMeta();
+    return beMovieInfo::getClassMeta();
 }
 }
 }
@@ -681,7 +678,7 @@ namespace Bec {
  * beMovieInfoData names runs and the playing name is cleared. */
 void beMovie::updateRam(beBaseInfoRam *ram) {
     if (_playingName != 0) {
-        ::bePadData *pad = bePadManager_GetPadForPlayer((bePadManager *)_insight->getManagerByType(g_bePadManager_metaObject), 0);
+        ::bePadData *pad = bePadManager_GetPadForPlayer((::bePadManager *)_insight->getManagerByType(Gap::Bec::bePadManager::getClassMeta()), 0);
         int pressed = pad->_trigger;
         if ((pressed & kButtonStart) || (pressed & kButtonCross)) {
             igMovieManager *player = _movie;
@@ -712,9 +709,9 @@ void beMovie::updateRam(beBaseInfoRam *ram) {
 /* A message to the movie controller: names a movie of its beMovieInfo and has it played in a layer. */
 int beMovie::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
     beBaseInfo *info = ram->_parentInfo;
-    switch (beMessenger_ResolveEnumValue(_messenger, beMovie_GetMessageEnum(), (const char *)work->_message)) {
+    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beMovie_GetMessageEnum(), (const char *)work->_message)) {
     case 1: {
-        const char *movieName = beMessenger_GetString(_messenger, 0);
+        const char *movieName = beMessenger_GetString((::beMessenger *)_messenger, 0);
         if (_playingName != 0) return 1;
         beBaseInfoDataList *list = info->_dataList;
         for (int i = 0; i < list->getCount(); i++) {
@@ -727,11 +724,11 @@ int beMovie::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
                 setMovieString(movie, &igMovieInfo::_codecType, "igCriMovieCodec");
                 setMovieString(movie, &igMovieInfo::_path, data->getName());
                 _insight->appendInfo(movie);
-                beMessenger_SelectGroup(_messenger, "LAYERCTL");
-                beMessenger_AppendString(_messenger, data->_parentLayer.p);
-                beMessenger_DispatchSelected(_messenger, "GETLAYERNODE");
-                if (beMessenger_GetBoolCount(_messenger) <= 0) return 1;
-                igGroup *layer = igGroup::dynamicCast((igObject *)beMessenger_GetObject(_messenger, 0));
+                beMessenger_SelectGroup((::beMessenger *)_messenger, "LAYERCTL");
+                beMessenger_AppendString((::beMessenger *)_messenger, data->_parentLayer.p);
+                beMessenger_DispatchSelected((::beMessenger *)_messenger, "GETLAYERNODE");
+                if (beMessenger_GetBoolCount((::beMessenger *)_messenger) <= 0) return 1;
+                igGroup *layer = igGroup::dynamicCast((igObject *)beMessenger_GetObject((::beMessenger *)_messenger, 0));
                 if (layer == 0) return 1;
                 igAttrSet *layerNode = igAttrSet::dynamicCast(layer->_childList->get(0));
                 if (layerNode == 0) return 1;
@@ -759,8 +756,4 @@ int beMovie::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
 }
 }
 
-igMetaObject *beMovie_GetMeta(void)
-{
-    return Gap::Bec::beMovie::getClassMeta();
-}
 #pragma pop

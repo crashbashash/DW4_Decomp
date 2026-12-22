@@ -181,10 +181,9 @@ These are conditional clock-model results, not measured console timings.
 
 ## Unverified
 
-- **Clock scheduling and resets.** The source chain and nanosecond quantization are
-  now supported by static code and two independently checked logo savestates; see
-  [system clock](system-clock.md). The handoff reports variable steps near 60 Hz.
-  Normal scheduler order and timer reset/pause methods are now verified.
+- **Clock scheduling and resets.** The source chain and nanosecond quantization rest on
+  static code and two logo savestates; see
+  [system clock](system-clock.md).
   Game-pause/stage routing, allocation defaults, message-driven starts and the exact
   displayed completion frame remain open.
 - **The full EE FPU model** (truncation, denormal flush, saturation, `div` by zero)
@@ -198,8 +197,8 @@ These are conditional clock-model results, not measured console timings.
   unless another writer says otherwise.
 - **The `R` WAITCHECK mode's** purpose (a beat-aligned wait is the arithmetic's shape)
   is a hypothesis.
-- FADESET presentation, action replacement/sequence dispatch and other models remain
-  outside this recovery.
+- FADESET presentation, action replacement/sequence dispatch and other models are
+  not described here.
   The duration was checked in stock-emulator savestates; complete timing equivalence was not.
 
 ## Logo components

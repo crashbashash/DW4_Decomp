@@ -1,5 +1,6 @@
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/sfdply.h"
+#include "dw4/cri/sfdmods.h"
 
 
 int sfaoap_OutputServer(SfdPly *h);
@@ -165,3 +166,21 @@ void SFAOAP_AddRead(SfdPly *h) {
 int SFAOAP_Seek(void) {
     return 0;
 }
+
+/* the module's entries (sftrn) */
+const SfdTrnFn sfaoap_handler[14] = {
+    (SfdTrnFn)SFAOAP_Init,
+    (SfdTrnFn)SFAOAP_Finish,
+    (SfdTrnFn)SFAOAP_ExecServer,
+    (SfdTrnFn)SFAOAP_Create,
+    (SfdTrnFn)SFAOAP_Destroy,
+    (SfdTrnFn)SFAOAP_Standby,
+    (SfdTrnFn)SFAOAP_Start,
+    (SfdTrnFn)SFAOAP_Stop,
+    (SfdTrnFn)SFAOAP_Pause,
+    (SfdTrnFn)SFAOAP_GetWrite,
+    (SfdTrnFn)SFAOAP_AddWrite,
+    (SfdTrnFn)SFAOAP_GetRead,
+    (SfdTrnFn)SFAOAP_AddRead,
+    (SfdTrnFn)SFAOAP_Seek
+};

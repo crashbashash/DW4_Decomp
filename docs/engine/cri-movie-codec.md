@@ -22,20 +22,20 @@ slot 28, and the renderer's slots 24 and 22 run slot 27 and slot 29 on every mov
 
 | slot | function | what it does |
 | --- | --- | --- |
-| 1 | `Gap__igCriMovieCodec__constructFields` | after igObject's hook, installs `CriMovie_Allocate` / `CriMovie_Free` with the codec as context through `mwPlySetMallocFn`, so MWSFD's work areas come from the codec's pool |
-| 2 | `Gap__igCriMovieCodec__destructFields` | igObject's hook only |
-| 11 | `Gap__igCriMovieData__resetFields` | `igCriMovieData`'s: after igObject's hook, clears `_mwply`, `_adxt` and `_macroFunction` |
+| 1 | `igCriMovieCodec_ConstructFields` | after igObject's hook, installs `igCriMovieCodec_CriMalloc` / `igCriMovieCodec_CriFree` with the codec as context through `mwPlySetMallocFn`, so MWSFD's work areas come from the codec's pool |
+| 2 | `igCriMovieCodec_DestructFields` | igObject's hook only |
+| 11 | `igCriMovieData_ResetFields` | `igCriMovieData`'s: after igObject's hook, clears `_mwply`, `_adxt` and `_macroFunction` |
 | 20 | `igCriMovieCodec_GetMeta` / `igCriMovieData_GetMeta` | the class's meta object |
-| 21 | `igCriMovieCodec_IsReusable` | returns 1; the manager keeps a codec in its list, for later movies naming the same codec, only when this slot says so |
-| 22 | `igCriMovieCodec_Initialize` | takes the visual and audio contexts the movies play through and, on the first call only, initialises MWSFD (`mwPlyInitSfdFx`) for the display's refresh rate: 59.94 Hz for an NTSC video mode, 50 Hz for PAL and 60 Hz when the visual context reports neither |
-| 23 | `igCriMovieCodec_Open` | opens a movie: finds its file (an AFS entry through `igAdx_FindAfsFile`, otherwise a plain path), reads the first ten sectors to tell a Sofdec stream from an ADX one (`mwPlyGetHdrInf`, then `ADXT_GetHdrInfo`; an AHX or unknown file is refused with a report) and takes a Sofdec stream's size, creates the MWPLY handle with its work area and, for ADX, the ADXT handle, sets the audio channel and volume, starts the stream (a looping movie through the `Lp` entry points) and keeps the handles in a new `igCriMovieData` in `_userdata`; returns 0 when the movie cannot be opened |
-| 24 | `igCriMovieCodec_Close` | closes a movie: stops and destroys the ADXT handle if there is one, destroys the MWPLY handle, frees both work areas through `CriMovie_Free` and clears the fields |
-| 25 | `igCriMovieCodec_Play` | starts or resumes: sets `_state` to 0, then releases the ADXT pause (`ADXT_GetStatPause` / `ADXT_Pause`) or the MWPLY pause (`mwPlyIsPause`, then the handle's pause entry) |
-| 26 | `igCriMovieCodec_Pause` | stores the requested `_state`, then pauses whichever player is running |
-| 27 | `igCriMovieCodec_Update` | per-frame update (`mwPlyGetCurFrm` / `mwPlyRelCurFrm`) |
+| 21 | `igCriMovieCodec_IsReentrant` | returns 1; the manager keeps a codec in its list, for later movies naming the same codec, only when this slot says so |
+| 22 | `igCriMovieCodec_SetContext` | takes the visual and audio contexts the movies play through and, on the first call only, initialises MWSFD (`mwPlyInitSfdFx`) for the display's refresh rate: 59.94 Hz for an NTSC video mode, 50 Hz for PAL and 60 Hz when the visual context reports neither |
+| 23 | `igCriMovieCodec_LoadMovie` | opens a movie: finds its file (an AFS entry through `igAdx_FindAfsFile`, otherwise a plain path), reads the first ten sectors to tell a Sofdec stream from an ADX one (`mwPlyGetHdrInf`, then `ADXT_GetHdrInfo`; an AHX or unknown file is refused with a report) and takes a Sofdec stream's size, creates the MWPLY handle with its work area and, for ADX, the ADXT handle, sets the audio channel and volume, starts the stream (a looping movie through the `Lp` entry points) and keeps the handles in a new `igCriMovieData` in `_userdata`; returns 0 when the movie cannot be opened |
+| 24 | `igCriMovieCodec_UnloadMovie` | closes a movie: stops and destroys the ADXT handle if there is one, destroys the MWPLY handle, frees both work areas through `igCriMovieCodec_CriFree` and clears the fields |
+| 25 | `igCriMovieCodec_PlayMovie` | starts or resumes: sets `_state` to 0, then releases the ADXT pause (`ADXT_GetStatPause` / `ADXT_Pause`) or the MWPLY pause (`mwPlyIsPause`, then the handle's pause entry) |
+| 26 | `igCriMovieCodec_PauseMovie` | stores the requested `_state`, then pauses whichever player is running |
+| 27 | `igCriMovieCodec_NextFrame` | per-frame update (`mwPlyGetCurFrm` / `mwPlyRelCurFrm`) |
 | 28 | `igCriMovieCodec_InitializeDrawing` | allocates the upload packet for the movie's size and takes a reference to the `igPsx2VisualContext` it is sent through |
 | 29 | `igCriMovieCodec_ReleaseDrawing` | frees the upload packet |
-| 30 | `igCriMovieCodec_SyncPauseState` | reconciles the player with `_state`: a movie marked paused whose player runs goes through slot 26, a movie marked playing whose player is paused through slot 25 |
+| 30 | `igCriMovieCodec_CheckState` | reconciles the player with `_state`: a movie marked paused whose player runs goes through slot 26, a movie marked playing whose player is paused through slot 25 |
 
 `igMovieInfo::_type` 2 selects the ADXT path; `_state` 1 is paused and 0 playing. Both pools (the packet's and
 the work areas') are the codec's own when `g_useOwnerAllocator` is set and the `kIGMemoryPoolHandleUser0` pool

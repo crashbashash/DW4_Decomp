@@ -27,8 +27,8 @@ template <class T> struct igPsx2HandlePool {
         name = poolName;
         if (count == 0) count = 1;
         owner = Memory_FindBufferOwner(this);
-        elements = (T *)owner->CallocateAligned(count, sizeof(T), 0x10);
-        freeHandles = (unsigned short *)owner->Callocate(count, 2);
+        elements = (T *)owner->callocAligned(count, sizeof(T), 0x10);
+        freeHandles = (unsigned short *)owner->calloc(count, 2);
         freeCapacity = count;
         capacity = count;
         freeCount = count;
@@ -50,7 +50,7 @@ template <class T> struct igPsx2HandlePool {
             memset(elements + capacity, 0, 4 * sizeof(T));
             if (freeCapacity < 4) {
                 igMemoryPoolView *owner = Memory_FindBufferOwner(this);
-                freeHandles = (unsigned short *)owner->Reallocate(freeHandles, 8);
+                freeHandles = (unsigned short *)owner->realloc(freeHandles, 8);
                 freeCapacity = 4;
             }
             int i = 0;
@@ -72,7 +72,7 @@ template <class T> struct igPsx2HandlePool {
             if (freeCount >= freeCapacity) {
                 igMemoryPoolView *owner = Memory_FindBufferOwner(this);
                 freeCapacity = freeCapacity + 8;
-                freeHandles = (unsigned short *)owner->Reallocate(freeHandles, freeCapacity * 2);
+                freeHandles = (unsigned short *)owner->realloc(freeHandles, freeCapacity * 2);
             }
             freeHandles[freeCount] = handle;
             freeCount = freeCount + 1;

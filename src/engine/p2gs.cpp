@@ -19,23 +19,72 @@ int p2GsInterruptHandler(int cause);
 void p2UploadDirtyGsRegisters(void);
 }
 
-extern int p2UnusedWaitTime0[4];
-extern int p2UnusedWaitTime1[4];
-extern int p2UnusedWaitTime2[4];
-extern int p2UnusedWaitTime3[4];
-extern const char text_GS_csr_id_d_csr_rev_d[];
+p2DmaTag p2ColourTag = { 1, 0, 0, P2_DMA_TAG_CNT };
+p2VifCode p2ColourFlushe = { 0, 0, P2_VIF_FLUSHE };
+p2VifCode p2ColourUnpack = { 0, 1, P2_VIF_UNPACK_V4 | P2_VIF_UNPACK_BYTES };
+
+p2DmaTag p2SpriteSizeTag = { 2, 0, 0, P2_DMA_TAG_CNT };
+p2VifCode p2SpriteSizeFlushe = { 0, 0, P2_VIF_FLUSHE };
+p2VifCode p2SpriteSizeUnpack = { 0x1C, 1, P2_VIF_UNPACK_S | P2_VIF_UNPACK_MASKED };
+p2VifCode p2SpriteSizeStmask = { 0, 0, P2_VIF_STMASK };
+
+p2PacketQuad p2GsRegisterGifTag = { { 1, 1, 0, 0, 0, 0, 0, 0, 0xEEEEEEEEEEEEEEEEULL } };
+p2DmaTag p2GsRegisterDmaTag = { 0, 0, 0, P2_DMA_TAG_CNT };
+
+/* The DMA and GIF tags of the packets p2UploadDirtyGsRegisters builds, a pair of their own. */
+p2PacketQuad p2DirtyGsRegisterGifTag = { { 1, 1, 0, 0, 0, 0, 0, 0, 0xEEEEEEEEEEEEEEEEULL } };
+p2DmaTag p2DirtyGsRegisterDmaTag = { 0, 0, 0, P2_DMA_TAG_CNT };
+
+p2DmaTag p2FinishPacketTag = { 0, 0, 0, P2_DMA_TAG_CNT };
+p2VifCode p2FinishPacketUnpack = { P2_VIF_UNPACK_RELATIVE, 0, P2_VIF_UNPACK_V4 };
+p2VifCode p2FinishPacketMark = { 0, 0, P2_VIF_MARK };
+p2VifCode p2FinishPacketMscal = { 0, 0, P2_VIF_MSCAL };
+p2VifCode p2FinishPacketFlusha = { 0, 0, P2_VIF_FLUSHA };
+p2GifTag p2FinishPacketGifTag = { 1, 1 };
+
+p2DmaTag p2RestartPacketTag = { 3, 0, 0, P2_DMA_TAG_CNT };
+p2VifCode p2RestartPacketUnpack = { P2_VIF_UNPACK_RELATIVE, 1, P2_VIF_UNPACK_V4 };
+p2VifCode p2RestartPacketMark = { 2, 0, P2_VIF_MARK };
+p2VifCode p2RestartPacketMscal = { 0, 0, P2_VIF_MSCAL };
+p2GifTag p2RestartPacketGifTag = { 1, 1, 0, 0, 1, 0, 0, 1, 0xFFFFFFFFFFFFFFFFULL };
+
+p2DmaTag p2GifCallTag = { 0, 0, 0, P2_DMA_TAG_CALL };
+
+p2DmaTag p2GsRegisterGifDmaTag = { 0, 0, 0, P2_DMA_TAG_CNT };
+p2GifTag p2GsRegisterGifBatchTag = { 1, 1 };
+
+p2VifCode p2ColourNop;
+p2VifCode p2SpriteSizeNop;
+int p2CurrentProgram;
+p2GsRegisterSet p2GsRegisterSets[15];
+p2GsRegisterSet *p2CurrentGsRegisters;
+p2GsBgcolorImage p2GsBgcolor;
+long long p2GsBusdir;
+p2GsCsrImage p2GsCsr;
+p2GsDispfbImage p2GsDispfb1;
+p2GsDispfbImage p2GsDispfb2;
+p2GsDisplayImage p2GsDisplay1;
+p2GsDisplayImage p2GsDisplay2;
+long long p2GsExtbuf;
+long long p2GsExtwrite;
+p2GsImrImage p2GsImr;
+p2GsPmodeImage p2GsPmode;
+long long p2GsSiglblid;
+p2GsSmode2Image p2GsSmode2;
+long long p2GsExtdata;
+int p2GsSignalInterrupts;
+int p2GsVsyncInterrupts;
+
 /* The newest VIF1 sequence the GS has finished drawing, as p2RecordFinishedSequence records it. */
-extern long long p2FinishedSequence[4];
-extern p2DmaTag p2GifCallTag;
-
-extern p2VifCode p2GsRegisterPacketMscal;
-extern p2DmaTag p2GsRegisterDmaTag;
-extern p2PacketQuad p2GsRegisterGifTag;
-extern p2PacketQuad p2GsRegisterPacketHead;
-extern p2PacketQuad p2GsRegisterPacketTail;
-extern unsigned char p2GsRegisterAddresses[];
-
-extern char text_p2readGSPrivRegister[];
+long long p2FinishedSequence;
+int p2GsRegisterProgram;
+long long p2GsDirtyRegisters;
+unsigned char p2GsRegisterAddresses[57];
+int p2GsInterrupts;
+p2PacketQuad p2GsRegisterPacketHead;
+p2PacketQuad p2GsRegisterPacketTail;
+p2VifCode p2FinishPacketNop;
+p2VifCode p2RestartPacketNop;
 
 /* Memory-mapped 64-bit registers. */
 #define GS_PMODE    (*(long long *)0x12000000)
@@ -65,8 +114,8 @@ void p2GetStatistics(void *statistics) {
     stats->textureMemoryUsed = p2StatTextureMemoryUsed;
     p2GetTextureBase(&textureSpace);
     textureSpace = (0x4000 - textureSpace) << 8;
-    stats->vif1InterruptCount = p2StatVif1InterruptCount;
-    stats->gifInterruptCount = p2StatGifInterruptCount;
+    stats->vif1InterruptCount = p2StatDmaInterruptCount[P2_DMA_VIF1];
+    stats->gifInterruptCount = p2StatDmaInterruptCount[P2_DMA_GIF];
     stats->textureMemoryFree = (textureSpace - p2StatTextureMemoryUsed);
     stats->framesTimed = p2FramesTimed;
     stats->vsyncs = p2Vsyncs;
@@ -100,14 +149,14 @@ void p2GetStatistics(void *statistics) {
     stats->frameTimeTotal = p2FrameTimeTotal;
     stats->frameTimeMin = p2FrameTimeMin;
     stats->frameTimeMax = p2FrameTimeMax;
-    stats->unusedWaitTime0 = p2UnusedWaitTime0[0];
-    stats->unusedWaitTime1 = p2UnusedWaitTime1[0];
-    stats->unusedWaitTime2 = p2UnusedWaitTime2[0];
-    stats->dmaWaitTime = p2DmaWaitTime;
-    stats->swapWaitTime = p2SwapWaitTime;
-    stats->finishWaitTime = p2FinishWaitTime;
-    stats->unusedWaitTime3 = p2UnusedWaitTime3[0];
-    stats->sleepTime = p2SleepTime;
+    stats->unusedWaitTime0 = p2WaitTimes[P2_WAIT_UNUSED_0];
+    stats->unusedWaitTime1 = p2WaitTimes[P2_WAIT_UNUSED_1];
+    stats->unusedWaitTime2 = p2WaitTimes[P2_WAIT_UNUSED_2];
+    stats->dmaWaitTime = p2WaitTimes[P2_WAIT_DMA];
+    stats->swapWaitTime = p2WaitTimes[P2_WAIT_SWAP];
+    stats->finishWaitTime = p2WaitTimes[P2_WAIT_FINISH];
+    stats->unusedWaitTime3 = p2WaitTimes[P2_WAIT_UNUSED_3];
+    stats->sleepTime = p2WaitTimes[P2_WAIT_SLEEP];
     stats->fastPathVertices = p2StatVertexCount1;
     stats->fastLitPathVertices = p2StatVertexCount4;
     stats->litPathVertices = p2StatVertexCount2;
@@ -121,11 +170,6 @@ void p2GetStatistics(void *statistics) {
 
 /* The VU1 data address of the current colour. */
 #define P2_VU1_COLOUR 0x1B
-
-extern p2DmaTag p2ColourTag;
-extern p2VifCode p2ColourFlushe;
-extern p2VifCode p2ColourUnpack;
-extern p2VifCode p2ColourNop;
 
 /* Sends the current colour, packed RGBA, to VU1 data memory. */
 void p2SetColour(unsigned int colour) {
@@ -154,12 +198,6 @@ int p2GetSpriteSizeMode(void)
     return p2SpriteSizeMode;
 }
 
-extern p2DmaTag p2SpriteSizeTag;
-extern p2VifCode p2SpriteSizeFlushe;
-extern p2VifCode p2SpriteSizeUnpack;
-extern p2VifCode p2SpriteSizeStmask;
-extern p2VifCode p2SpriteSizeNop;
-
 /* Sends half the size of a sprite to the first word of its VU1 vector; the STMASK keeps the other three. */
 void p2SetSpriteHalfSize(float halfSize) {
     unsigned int *p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
@@ -187,31 +225,22 @@ void p2PrintGsRevision(void) {
 
     id = (csr >> 0x18) & 0xFF;
     revision = (csr >> 0x10) & 0xFF;
-    printf(text_GS_csr_id_d_csr_rev_d, id, revision);
+    printf("GS csr.id = %d, csr.rev = %d\n", id, revision);
 }
 
 int p2SequenceFinishedPredicate(long long sequence)
 {
-    return p2FinishedSequence[0] >= sequence;
+    return p2FinishedSequence >= sequence;
 }
 
 void p2RecordFinishedSequence(p2FinishFunc *finish, int arg) {
     long long sequence;
 
     sequence = finish->sequence;
-    if (p2FinishedSequence[0] < sequence) {
-        p2FinishedSequence[0] = sequence;
+    if (p2FinishedSequence < sequence) {
+        p2FinishedSequence = sequence;
     }
 }
-
-
-extern long long p2GsExtbuf;
-extern long long p2GsExtdata;
-extern long long p2GsExtwrite;
-extern long long p2GsSiglblid;
-extern int p2GsInterrupts;
-extern int p2GsVsyncInterrupts;
-extern int p2GsSignalInterrupts;
 
 int p2GsInterruptHandler(int cause) {
     long long status;
@@ -254,7 +283,7 @@ void p2UploadGsRegisters(int count, int *regs) {
     int n;
 
     if (p2CurrentProgram == 0) {
-        p2GsRegisterPacketMscal.immediate = p2GetVuProgramAddress(p2GsRegisterProgram);
+        p2GsRegisterPacketTail.code[2].immediate = p2GetVuProgramAddress(p2GsRegisterProgram);
         for (; count > 0; count -= n, regs += n) {
             int i;
             unsigned __int128 *p;
@@ -286,10 +315,6 @@ void p2UploadGsRegisters(int count, int *regs) {
     }
 }
 
-/* The DMA and GIF tags of the packets p2UploadDirtyGsRegisters builds, a pair of their own. */
-extern p2PacketQuad p2DirtyGsRegisterGifTag;
-extern p2DmaTag p2DirtyGsRegisterDmaTag;
-
 /*
  * Sends every register marked in p2GsDirtyRegisters, highest index first, at most 16 to a packet, clearing
  * each mark as it goes. The scan finds the highest set bit with the EE's plzcw (leading sign bits of each
@@ -312,7 +337,7 @@ void p2UploadDirtyGsRegisters(void) {
 
     more = 1;
     if (p2CurrentProgram == 0) {
-        p2GsRegisterPacketMscal.immediate = p2GetVuProgramAddress(p2GsRegisterProgram);
+        p2GsRegisterPacketTail.code[2].immediate = p2GetVuProgramAddress(p2GsRegisterProgram);
         do {
             n = 0;
             asm {
@@ -373,21 +398,6 @@ void p2FlushGsRegisters(void) {
     }
 }
 
-extern p2DmaTag p2RestartPacketTag;
-extern p2VifCode p2RestartPacketUnpack;
-extern p2VifCode p2RestartPacketMark;
-extern p2VifCode p2RestartPacketMscal;
-extern p2GifTag p2RestartPacketGifTag;
-extern p2VifCode p2RestartPacketNop;
-
-extern p2DmaTag p2FinishPacketTag;
-extern p2VifCode p2FinishPacketUnpack;
-extern p2VifCode p2FinishPacketMark;
-extern p2VifCode p2FinishPacketMscal;
-extern p2VifCode p2FinishPacketFlushe;
-extern p2GifTag p2FinishPacketGifTag;
-extern p2VifCode p2FinishPacketNop;
-
 /* The addresses of the two registers in a GIF register write. */
 enum {
     P2_GS_ADDRESS_FINISH = 0x61,
@@ -409,7 +419,7 @@ void p2AppendGsFinish(void) {
     *p.tag++ = p2FinishPacketTag;
     p2FinishPacketMark.immediate = 2;
     p2FinishPacketUnpack.num = 3;
-    p.code[0] = p2FinishPacketFlushe;
+    p.code[0] = p2FinishPacketFlusha;
     p.code[1] = p2FinishPacketNop;
     p.code[2] = p2FinishPacketMark;
     p.code[3] = p2FinishPacketUnpack;
@@ -425,7 +435,7 @@ void p2AppendGsFinish(void) {
     write.code[0] = p2FinishPacketMark;
     write.code[1] = p2FinishPacketMscal;
     write.code[2] = p2FinishPacketNop;
-    write.code[3] = p2FinishPacketFlushe;
+    write.code[3] = p2FinishPacketFlusha;
     p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)(write.code + 4);
 }
 
@@ -464,9 +474,6 @@ void p2CallGifChain(unsigned int chain, int unused, int flush) {
         }
     }
 }
-
-extern p2DmaTag p2GsRegisterGifDmaTag;
-extern p2GifTag p2GsRegisterGifBatchTag;
 
 /* Writes the GS registers listed in regs, in batches of at most 16, through the GIF channel: a DMA tag
  * and a GIF tag in A+D mode, then each register as its data and address doublewords. The tag's
@@ -550,7 +557,7 @@ long long p2readGSPrivRegister(int registerIndex) {
     case GSPRIV_SIGLBLID:
         return GS_SIGLBLID;
     default:
-        printf(text_p2readGSPrivRegister, registerIndex);
+        printf("p2readGSPrivRegister(%d)\n", registerIndex);
         return 0;
     }
 }
@@ -615,13 +622,13 @@ void p2InitGsInterrupt(void) {
     p2VifCode mscal = { 0, 0, 0x14 };
     p2VifCode flusha = { 0, 0, 0x13 };
 
-    p2GsIntcHandlerId = AddIntcHandler(0, p2GsInterruptHandler, 0);
+    p2IntcHandlerIds[P2_INTC_GS] = AddIntcHandler(P2_INTC_GS, p2GsInterruptHandler, 0);
     if (p2FirstOpen != 0) {
         p2PrintGsRevision();
     }
     EnableIntc(0);
     *(int *)0x10003010 = 4;
-    p2FinishedSequence[0] = 0;
+    p2FinishedSequence = 0;
     p2GsRegisterPacketHead.code[0] = nop;
     p2GsRegisterPacketHead.code[1] = nop;
     p2GsRegisterPacketHead.code[2] = mark;

@@ -71,30 +71,30 @@ void igDefaultAspectElement::setSize(const igVec3f &size)
     float y = (size[1] - geometry[1]) / 2.0f;
     switch (_fitMode) {
     case LEFT_ALIGN: {
-        igMatrix44f_SetIdentity(matrix.m);
+        matrix.makeIdentity();
         igVec3f translation(_hMargin, y, 0.0f);
-        igMatrix44f_SetTranslation(matrix.m, translation.vec);
+        matrix.setTranslation(translation);
         _transform->setMatrix(&matrix);
         break;
     }
     case RIGHT_ALIGN: {
-        igMatrix44f_SetIdentity(matrix.m);
+        matrix.makeIdentity();
         igVec3f translation(size[0] - width, y, 0.0f);
-        igMatrix44f_SetTranslation(matrix.m, translation.vec);
+        matrix.setTranslation(translation);
         _transform->setMatrix(&matrix);
         break;
     }
     case CENTER: {
-        igMatrix44f_SetIdentity(matrix.m);
+        matrix.makeIdentity();
         igVec3f translation((size[0] - width) / 2.0f, y, 0.0f);
-        igMatrix44f_SetTranslation(matrix.m, translation.vec);
+        matrix.setTranslation(translation);
         _transform->setMatrix(&matrix);
         break;
     }
     case FIT_TO_PARENT: {
-        igMatrix44f_SetIdentity(matrix.m);
+        matrix.makeIdentity();
         igVec3f translation(_hMargin, _vMargin, 0.0f);
-        igMatrix44f_SetTranslation(matrix.m, translation.vec);
+        matrix.setTranslation(translation);
         _transform->setMatrix(&matrix);
         float areaWidth = size[0];
         igVec3f area(areaWidth - 2.0f * _hMargin, size[1] - 2.0f * _vMargin, size[2]);

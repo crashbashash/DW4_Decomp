@@ -2,16 +2,14 @@
 #include <string.h>
 #include "dw4/cri/uty.h"
 #include "dw4/cri/sfd.h"
+#include "dw4/cri/sfadxt.h"
 
-/* kept here: with this declaration in sfd.h, sfmpv.c (which includes it) schedules sfmpv_SetDecTtu differently */
-extern int sfadxt_stat;
 
-extern int sftst_debout_siz;
-extern char *sftst_debout_buf;
-extern char *sftst_debout_write;
-extern char *sftst_debout_round;
-extern SfdTst *sftst_last;
-
+static int sftst_debout_siz = 0;
+static char *sftst_debout_buf = 0;
+static SfdTst *sftst_last = 0;
+static char *sftst_debout_write = 0;
+static char *sftst_debout_round = 0;
 
 void sftst_ResetHist(SfdTst *tst);
 int sftst_UpdateMovAve(SfdTst *tst, int value);

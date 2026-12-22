@@ -2,12 +2,13 @@
 #include "dw4/newlib/newlib_math.h"
 #include <math.h>
 
-#define tiny 1.0e-300
-#define zero 0.0
-#define pi_o_4 7.8539816339744827900E-01
-#define pi_o_2 1.5707963267948965580E+00
-#define pi 3.1415926535897931160E+00
-#define pi_lo 1.2246467991473531772E-16
+static const double
+    tiny = 1.0e-300,
+    zero = 0.0,
+    pi_o_4 = 7.8539816339744827900E-01,
+    pi_o_2 = 1.5707963267948965580E+00,
+    pi = 3.1415926535897931160E+00,
+    pi_lo = 1.2246467991473531772E-16;
 
 double __ieee754_atan2(double y, double x)
 {

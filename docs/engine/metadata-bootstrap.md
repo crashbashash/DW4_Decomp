@@ -21,7 +21,7 @@ vtable `532bb0`, clears name and pool-name cells, invokes its initializer for a
 non-null receiver, then creates the field-pointer container with factory
 `2c2670(0)` and stores it at +40. It does not add a retain to that factory result.
 
-This identifies a previously unresolved container: factory `2c2670` uses metadata
+The container behind the field list: factory `2c2670` uses metadata
 handle `5860d0`, decoded as reflection class **`__internalObjectList`**. Its cold
 constructor `2eab70` stamps vtable `5327d0`; its allocation size is 16 bytes.
 Independent retail opcode/table checks connect that factory to the metadata
@@ -79,19 +79,10 @@ returns the first equal pointer's index, or -1 for empty/negative/missing ranges
 The final vector append/growth primitive is described in
 [internal pointer lists](internal-object-lists.md).
 
-## Verification and remaining work
-
-```sh
-python3 testing/test_lua_engine_dependencies.py
-make check
-make link
-make typed-check
-```
+## Result of a registration
 
 Registering Work produces a pooled class name, version 1, persistence 1, an assigned
 registry index, one registry entry and exactly one final metadata reference.
 
 The internal field-list factory, constructor, buffer allocation and growth are
-described in [internal pointer lists](internal-object-lists.md). Full object-system
-bootstrap, further schemas, memory/array fields and gameplay receivers remain
-required work.
+described in [internal pointer lists](internal-object-lists.md).

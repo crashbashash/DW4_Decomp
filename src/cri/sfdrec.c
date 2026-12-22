@@ -6,7 +6,6 @@
 
 void sfsee_InitSeekInf(SfdRec *rec);
 void sfsee_InitHeadInf(SfdRec *rec);
-/* matching construct: declared void here — an int prototype moves the flag load from v0 to v1 */
 void sfsee_IsHeadAnalyEnd(SfdRec *record, int *running);
 void sfsee_ExecHeadAnaly(SfdPly *hn);
 int sfsee_IsAudioAnalyzing(SfdPly *hn, SfdRecAudio *rate, int *status);
@@ -18,7 +17,7 @@ void sfsee_SearchTimeToPos(int delegate, int scale, int divisor, int *out);
 void sfsee_CnvPosToTime(SfdRec *record, int value, int *out, int *out_scale);
 void sfsee_SearchPosToTime(int delegate, int value, int *out, int *out_scale);
 void sfsee_ExecFinAnaly(SfdPly *hn);
-int sfsee_GetInSjReadTot(char *ctx);
+int sfsee_GetInSjReadTot(SfdPly *hn);
 int sfsee_UpdateEByteRate(SfdPly *hn);
 
 void SFSEE_InitHn(SfdRecSlot *slot)
@@ -80,7 +79,7 @@ void sfsee_InitHeadInf(SfdRec *rec) {
     c->nch = 0;
     c->sfreq = 0;
     c->nsmpl = 0;
-    c->unit = 1; /* matching construct: manual — this store written last keeps retail's store order */
+    c->unit = 1;
 }
 
 int SFD_EntrySeek(void *sfd, SfdRec *rec) {
@@ -264,19 +263,18 @@ void sfsee_IsSeekAble(SfdRec *record, int *ready)
 
 int SFD_CnvTimeToPos(SfdPly *hn, int scale, int divisor, int *out)
 {
-    SfdRec **timing;
+    SfdRecSlot *see;
     int ready;
     *out = 0;
     if (SFLIB_CheckHn(hn) != 0) {
         return sfd_ReportError(0, 0xFF000156);
     }
-    /* matching construct: the record address is taken after the guard */
-    timing = &hn->see.rec;
-    sfsee_IsSeekAble(*timing, &ready);
+    see = &hn->see;
+    sfsee_IsSeekAble(see->rec, &ready);
     if (ready == 0) {
         return 0;
     }
-    sfsee_CnvTimeToPos(*timing, scale, divisor, out);
+    sfsee_CnvTimeToPos(see->rec, scale, divisor, out);
     return 0;
 }
 
@@ -297,20 +295,19 @@ void sfsee_SearchTimeToPos(int delegate, int scale, int divisor, int *out)
 
 int SFD_CnvPosToTime(SfdPly *hn, int value, int *out, int *pending)
 {
-    SfdRec **timing;
+    SfdRecSlot *see;
     int ready;
     *out = 0;
     *pending = 1;
     if (SFLIB_CheckHn(hn) != 0) {
         return sfd_ReportError(0, 0xFF000157);
     }
-    /* matching construct: the record address is taken after the guard */
-    timing = &hn->see.rec;
-    sfsee_IsSeekAble(*timing, &ready);
+    see = &hn->see;
+    sfsee_IsSeekAble(see->rec, &ready);
     if (ready == 0) {
         return 0;
     }
-    sfsee_CnvPosToTime(*timing, value, out, pending);
+    sfsee_CnvPosToTime(see->rec, value, out, pending);
     return 0;
 }
 
@@ -319,7 +316,6 @@ void sfsee_CnvPosToTime(SfdRec *record, int value, int *out, int *out_scale)
     int delegate = record->delegate;
     int divisor;
     if (delegate != 0) {
-        /* matching construct: manual — forwarding all arguments keeps a2/a3 live, so value is copied to t0 as in retail */
         sfsee_SearchPosToTime(delegate, value, out, out_scale);
         return;
     }
@@ -438,7 +434,7 @@ void sfsee_ExecFinAnaly(SfdPly *hn)
         base = 0;
         if (settings->time != -3) base = s->seekpos;
         if (base >= 0) {
-            t = sfsee_GetInSjReadTot((char *)hn);
+            t = sfsee_GetInSjReadTot(hn);
             if (t != -1) {
                 changed = 1;
                 s->default_value = base + t;
@@ -454,14 +450,15 @@ void sfsee_ExecFinAnaly(SfdPly *hn)
     }
 }
 
-int sfsee_GetInSjReadTot(char *ctx)
+int sfsee_GetInSjReadTot(SfdPly *hn)
 {
-    char *table = (char *)((SfdPly *)ctx)->trn;
+    SfdTrnSlot *trn = hn->trn;
+    SfdBufEnt *ent = hn->buf;
     int value;
-    /* matching construct: manual — advancing the two base pointers in place reproduces retail's register reuse */
-    ctx += ((SfdTrnSlot *)table)->bufOut[0] * 0x74;
-    table += ((SfdPly *)ctx)->buf[0].outTr * 0x44;
-    value = ((SfdTrnSlot *)table)->readTot;
+
+    ent += trn->bufOut[0];
+    trn += ent->outTr;
+    value = trn->readTot;
     if (value < 0) {
         value = -1;
     }

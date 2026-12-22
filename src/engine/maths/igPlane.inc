@@ -28,8 +28,8 @@ void igPlane::transform(const igMatrix44f &matrix)
     igVec3f point;
 
     point.scale(_offset, _norm);
-    Vec3f_TransformDirection(_norm.vec, _norm.vec, matrix.m);
-    Vec3f_TransformProjective(point.vec, point.vec, matrix.m);
+    _norm.transformVector(_norm, matrix);
+    point.transformPoint(point, matrix);
     _norm.normalize();
     _offset = _norm.dot(point);
     _octant = _norm.getOctant();

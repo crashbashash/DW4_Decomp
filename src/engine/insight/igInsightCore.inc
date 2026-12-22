@@ -6,7 +6,7 @@ void igInsightCore::userRegister()
     igSmartPointer<igFolder> folder = igFolder::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
     folder->setFolderName("plugins");
     folder->appendRelativePath("insight");
-    igPluginHelper_AddRepository(((ObjectSystemView *)g_objectSystem)->pluginHelper, (int)"Insight", (int)folder->getFolderName(), 1);
+    ((ObjectSystemView *)g_objectSystem)->pluginHelper->appendRepository("Insight", folder->getFolderName(), igPluginRepository::ALCHEMY_BASE);
 }
 
 static inline void describeBits(const igSmartPointer<igStringObj> &text, int bits)

@@ -31,33 +31,66 @@ int p2AllocTextureMemory(P2Texture *texture);
 void p2FenceTexture(P2Texture *texture);
 }
 
-/* The VRAM block list, in address order, and where the next search for space starts. */
-extern P2Texture *p2TextureBlocks;
-extern P2Texture *p2TextureSearchStart;
-/* The stages p2MarkTextureStage has marked this frame. */
-extern unsigned int p2TextureStageMask;
+/* Nibbles per pixel of each texture format: in the transfer and VRAM, and in the image, whose 24-bit pixels are packed. */
+unsigned int p2TextureFormatNibbles[] = { 8, 8, 4, 4, 2, 1, 2, 1, 1, 8, 8, 4, 4, 8, 8 };
+unsigned int p2TextureFormatImageNibbles[] = { 8, 6, 4, 4, 2, 1, 2, 1, 1, 8, 6, 4, 4, 8, 8 };
 
-extern const char text_textureLoadedPredicate[];
-extern const char text_textureDeferredPredicate[];
-/* The VRAM block range textures are placed in. */
-extern int p2TextureMemoryEnd[4];
-extern int p2TextureMemoryBase[4];
 /* The GS pixel storage mode of each texture format. */
-extern int p2TextureFormatPsm[4];
+int p2TextureFormatPsm[13] = {
+    P2_PSM_CT32, P2_PSM_CT24, P2_PSM_CT16, P2_PSM_CT16S, P2_PSM_T8, P2_PSM_T4, P2_PSM_T8H,
+    P2_PSM_T4HL, P2_PSM_T4HH, P2_PSM_Z32, P2_PSM_Z24, P2_PSM_Z16, P2_PSM_Z16S
+};
+
+p2DmaTag p2UploadDmaTag = { 1, 0, 0, P2_DMA_TAG_CNT };
+p2DmaTag p2UploadImageRef = { 0, 0, 0, P2_DMA_TAG_REF };
+p2GifTag p2UploadGifTag = { 0, 1, 0, 0, 0, 0, 2 };
+int p2UploadRegisters[] = { P2_GS_BITBLTBUF, P2_GS_TRXPOS, P2_GS_TRXREG, P2_GS_TRXDIR };
+
+/* The register lists p2UploadGsRegisters sends to set up a copy by sprites, and to draw one sprite corner. */
+int p2CopySetupRegisters[9] = {
+    P2_GS_PRIM, P2_GS_PRMODE, P2_GS_XYOFFSET_1, P2_GS_TEX0_1, P2_GS_TEST_1, P2_GS_ZBUF_1,
+    P2_GS_FRAME_1, P2_GS_SCISSOR_1, P2_GS_TEXTURE_30
+};
+int p2CopySpriteRegisters[2] = { P2_GS_UV, P2_GS_XYZ2 };
+
 /* The register lists p2UploadGsRegisters sends for a screen copy, a texture copy, a render target
  * (context 1 then context 2) and its restore. */
-extern int p2ScreenCopyRegisters[4];
-/* The register lists p2UploadGsRegisters sends to set up a copy by sprites, and to draw one sprite corner. */
-extern int p2CopySetupRegisters[4];
-extern int p2CopySpriteRegisters[4];
-extern int p2RestoreTargetRegisters[4];
-extern int p2RestoreTargetContext2Registers[4];
-/* FRAME, ZBUF and XYOFFSET of the display, saved by the first p2SetRenderTarget. */
-extern int p2SavedFrame[4];
-extern int p2SavedZbuf[4];
-extern long long p2SavedScanmsk[4];
+int p2ScreenCopyRegisters[4] = { P2_GS_BITBLTBUF, P2_GS_TRXPOS, P2_GS_TRXREG, P2_GS_TRXDIR };
+
+int p2TextureCopyRegisters[4] = { P2_GS_BITBLTBUF, P2_GS_TRXPOS, P2_GS_TRXREG, P2_GS_TRXDIR };
+
+int p2RenderTargetRegisterList[4] = { P2_GS_FRAME_1, P2_GS_XYOFFSET_1, P2_GS_SCANMSK, P2_GS_ZBUF_1 };
+int p2RenderTargetContext2RegisterList[3] = { P2_GS_FRAME_2, P2_GS_XYOFFSET_2, P2_GS_ZBUF_2 };
+
+int p2RestoreTargetRegisters[4] = { P2_GS_FRAME_1, P2_GS_XYOFFSET_1, P2_GS_SCANMSK, P2_GS_ZBUF_1 };
+int p2RestoreTargetContext2Registers[3] = { P2_GS_FRAME_2, P2_GS_XYOFFSET_2, P2_GS_ZBUF_2 };
+
+int p2TextureCombineMode[P2_PROGRAM_COUNT];
+
+/* The VRAM block range textures are placed in. */
+int p2TextureMemoryEnd;
+long long p2StatTextureBinds;
+long long p2StatTextureMemoryUsed;
+int p2TextureMemoryBase;
+int p2TextureFunction[P2_PROGRAM_COUNT];
+int p2TextureLoadFailures;
+P2Texture *p2FreeTextures;
+
+/* The VRAM block list, in address order, and where the next search for space starts. */
+P2Texture *p2TextureBlocks;
+P2Texture *p2TextureSearchStart;
+P2Texture *p2TextureStages[17];
+
+/* The stages p2MarkTextureStage has marked this frame. */
+unsigned int p2TextureStageMask;
+
 /* 1: a texture that has to wait for VRAM waits for the GS to finish drawing, else for the DMA. */
-extern int p2TextureWaitMode[4];
+int p2TextureWaitMode;
+
+/* FRAME, ZBUF and SCANMSK of the display, saved by the first p2SetRenderTarget. */
+int p2SavedFrame;
+int p2SavedZbuf;
+long long p2SavedScanmsk;
 
 void p2SetTextureCombineMode(int mode) {
     int idx;
@@ -115,7 +148,7 @@ void p2InitTextures(void) {
 
     i = 0;
     p2FreeTextures = 0;
-    p2TextureMemoryEnd[0] = 0x4000;
+    p2TextureMemoryEnd = 0x4000;
     do {
         p2TextureStages[i] = 0;
         i += 1;
@@ -127,12 +160,12 @@ void p2InitTextures(void) {
     head->next = 0;
     p2TextureBlocks->prev = 0;
     p2GetTextureBase(&head->address);
-    head->blocks = p2TextureMemoryEnd[0] - head->address;
+    head->blocks = p2TextureMemoryEnd - head->address;
     p2TextureSearchStart = p2TextureBlocks;
-    p2TextureMemoryBase[0] = head->address;
+    p2TextureMemoryBase = head->address;
     if (p2FirstOpen != 0) {
-        p2RegisterPredicateName(textureLoadedPredicate, text_textureLoadedPredicate);
-        p2RegisterPredicateName(textureDeferredPredicate, text_textureDeferredPredicate);
+        p2RegisterPredicateName(textureLoadedPredicate, "textureLoadedPredicate");
+        p2RegisterPredicateName(textureDeferredPredicate, "textureDeferredPredicate");
     }
     j = 0;
     do {
@@ -212,7 +245,7 @@ void p2SetTextureMipmapLevels(P2Texture **levels, int palettedStages) {
     limit = 6;
     if (p2CurrentGsRegisters->tex1[0].field.mmin == 4 || p2CurrentGsRegisters->tex1[0].field.mmin == 5) {
         for (i = 0; i < 6; i++) {
-            /* matching construct: hand search — the level pointer is tested as a signed value */
+            /* matching construct: the level pointer is tested as a signed value (blez); `!= 0` gives beqz */
             if ((int)levels[i] > 0 && (levels[i]->width < 8 || levels[i]->height < 8)) {
                 limit = i;
                 break;
@@ -518,12 +551,6 @@ struct p2TransferRegisters {
     unsigned short rrh:12; char trxdirLow[2]; unsigned char xdir:2;
 };
 void p2UploadTextures(P2Texture **list, int count) {
-    extern unsigned int p2TextureFormatBits[];
-    extern unsigned int p2TextureFormatHalfBytes[];
-    extern int p2UploadRegisters[];
-    extern p2DmaTag p2UploadDmaTag;
-    extern p2DmaTag p2UploadImageRef;
-    extern p2GifTag p2UploadGifTag;
     P2Texture *t;
     p2DmaPredicate *n;
     p2PacketQuad *q;
@@ -569,20 +596,19 @@ void p2UploadTextures(P2Texture **list, int count) {
         w = t->width;
         addr = (int)t->image;
         rows = t->height;
-        max = 0xfffe0 / (w * p2TextureFormatBits[fmt]);
+        max = 0xfffe0 / (w * p2TextureFormatNibbles[fmt]);
         y = 0;
         while (rows > 0) {
             h = rows < max ? rows : max;
-            qwc = (p2TextureFormatBits[fmt] * (w * h) + 31) >> 5;
+            qwc = (p2TextureFormatNibbles[fmt] * (w * h) + 31) >> 5;
             ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dbp = t->address;
             ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dsax = 0;
             ((struct p2TransferRegisters *)p2CurrentGsRegisters)->dsay = y;
             ((struct p2TransferRegisters *)p2CurrentGsRegisters)->rrh = h;
             p2UploadGsRegistersGif(4, p2UploadRegisters, 0);
-            /* matching construct: statement-order search — y += h placed before the GIF tag NLOOP store */
             y += h;
-            p2UploadGifTag.nloop = qwc;
             rows -= h;
+            p2UploadGifTag.nloop = qwc;
             p2UploadImageRef.qwc = p2UploadGifTag.nloop;
             q = (p2PacketQuad *)p2DmaCurrentPacket[P2_DMA_GIF]->cursor;
             p2UploadImageRef.addr = addr;
@@ -596,7 +622,7 @@ void p2UploadTextures(P2Texture **list, int count) {
             t = *list;
             fmt = t->format;
             w = t->width;
-            addr += (p2TextureFormatHalfBytes[fmt] * (w * h)) >> 1;
+            addr += (p2TextureFormatImageNibbles[fmt] * (w * h)) >> 1;
         }
         t->uploadSequence = p2DmaCurrentPacket[P2_DMA_GIF]->sequence;
         p2AddDmaCompletion(2, p2TextureLoadDone, *list);
@@ -728,7 +754,7 @@ void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int
     p2CurrentGsRegisters->uv.field.u = x * 16;
     p2CurrentGsRegisters->uv.field.v = (sourceHeight - y) * 16;
     p2CurrentGsRegisters->xyz2.field.x = p2CurrentGsRegisters->xyoffset[0].field.ofx;
-    /* matching construct: hand search — the sprite extents held in locals keep retail's load order */
+    /* matching construct: the sprite extents are held in locals; written in the sums, the two loads swap registers */
     spriteY = target->height * 16;
     p2CurrentGsRegisters->xyz2.field.y = spriteY + p2CurrentGsRegisters->xyoffset[0].field.ofy;
     p2CurrentGsRegisters->xyz2.field.z = 0;
@@ -740,7 +766,8 @@ void p2DrawFramebufferToTexture(P2Texture *source, P2Texture *target, int x, int
     p2CurrentGsRegisters->xyz2.field.y = p2CurrentGsRegisters->xyoffset[0].field.ofy;
     p2CurrentGsRegisters->xyz2.field.z = 0;
     p2UploadGsRegisters(2, p2CopySpriteRegisters);
-    /* matching construct: hand search — the register set is fetched again for each register restored */
+    /* matching construct: the register set is fetched again for each register restored; without the local the restore is
+     * 64 bytes longer, and with the registers saved as whole structures the function is 116 bytes shorter */
     registers = p2CurrentGsRegisters;
     registers->xyoffset[0].field.ofx = ofx;
     registers->xyoffset[0].field.unused0 = offsetUnused0;
@@ -806,13 +833,12 @@ void p2CopyFramebufferToTexture(P2Texture *texture, int sourceX, int sourceY, in
     ((struct p2TransferRegisters *)p2CurrentGsRegisters)->rrw = width;
     ((struct p2TransferRegisters *)p2CurrentGsRegisters)->rrh = height;
     ((struct p2TransferRegisters *)p2CurrentGsRegisters)->xdir = 2;
-    p2UploadGsRegisters(4, &p2ScreenCopyRegisters[0]);
+    p2UploadGsRegisters(4, p2ScreenCopyRegisters);
 }
 
-/* matching construct: hand-tried — the records arrive as void * and are copied to typed locals, which keeps retail's register assignment */
+/* matching construct: the records arrive as void * and are copied to typed locals, which keeps retail's registers */
 void p2CopyTexture(void *source, int sourceX, int sourceY, void *destination, int destinationX,
                    int destinationY, int width, int height) {
-    extern int p2TextureCopyRegisters[4];
     int xdir;
     int ydir;
     P2Texture *dst;
@@ -859,7 +885,7 @@ void p2CopyTexture(void *source, int sourceX, int sourceY, void *destination, in
     ((struct p2TransferRegisters *)p2CurrentGsRegisters)->rrw = width;
     ((struct p2TransferRegisters *)p2CurrentGsRegisters)->rrh = height;
     ((struct p2TransferRegisters *)p2CurrentGsRegisters)->xdir = 2;
-    p2UploadGsRegisters(4, &p2TextureCopyRegisters[0]);
+    p2UploadGsRegisters(4, p2TextureCopyRegisters);
 }
 
 /* XYOFFSET, FRAME and ZBUF of the register set, with their context-2 copies. */
@@ -883,8 +909,6 @@ typedef struct p2TextureTex0Halfword {
     unsigned short tex0Bits26 : 6;
 } p2TextureTex0Halfword;
 int p2SetRenderTarget(P2Texture *colour, P2Texture *depth) {
-    extern int p2RenderTargetRegisterList[4];
-    extern int p2RenderTargetContext2RegisterList[4];
     int multipass;
     p2RenderTargetRegisters *registers;
 
@@ -912,9 +936,9 @@ int p2SetRenderTarget(P2Texture *colour, P2Texture *depth) {
     ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->xyoffset.offset.ofy = (0x800 - (colour->height >> 1)) * 0x10;
     if (p2Display.renderTarget == -1) {
         p2Display.renderTarget = (int)colour;
-        p2SavedFrame[0] = ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->frame.low;
-        p2SavedZbuf[0] = ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->zbuf.low;
-        p2SavedScanmsk[0] = ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->scanmsk.word;
+        p2SavedFrame = ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->frame.low;
+        p2SavedZbuf = ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->zbuf.low;
+        p2SavedScanmsk = ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->scanmsk.word;
     }
     if (depth != 0) {
         p2DepthTarget = (int)depth;
@@ -937,9 +961,9 @@ int p2SetRenderTarget(P2Texture *colour, P2Texture *depth) {
         registers->frameContext2 = registers->frame.word;
         registers->xyoffsetContext2 = registers->xyoffset.word;
         registers->zbufContext2 = registers->zbuf.word;
-        p2UploadGsRegisters(3, &p2RenderTargetContext2RegisterList[0]);
+        p2UploadGsRegisters(3, p2RenderTargetContext2RegisterList);
     }
-    p2UploadGsRegisters(4, &p2RenderTargetRegisterList[0]);
+    p2UploadGsRegisters(4, p2RenderTargetRegisterList);
     return 1;
 }
 
@@ -952,10 +976,10 @@ void p2RestoreRenderTarget(void) {
     multipass = ((unsigned int) p2ProgramFlags[p2CurrentProgram] >> 0x17) & 1;
     antialiased = (p2GetDisplayFlags() & 2) != 0;
     if (p2Display.renderTarget != -1) {
-        ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->frame.low = p2SavedFrame[0];
-        ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->zbuf.low = p2SavedZbuf[0];
+        ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->frame.low = p2SavedFrame;
+        ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->zbuf.low = p2SavedZbuf;
         registers = (p2RenderTargetRegisters *)p2CurrentGsRegisters;
-        registers->scanmsk.word = p2SavedScanmsk[0];
+        registers->scanmsk.word = p2SavedScanmsk;
         if (antialiased != 0) size = p2Display.antialiasWidth; else size = p2Display.width;
         registers->xyoffset.offset.ofx = (0x800 - (size >> 1)) * 0x10;
         if (antialiased != 0) size = p2Display.antialiasHeight; else size = p2Display.height;
@@ -965,9 +989,9 @@ void p2RestoreRenderTarget(void) {
             registers->frameContext2 = registers->frame.word;
             registers->xyoffsetContext2 = registers->xyoffset.word;
             registers->zbufContext2 = registers->zbuf.word;
-            p2UploadGsRegisters(3, &p2RestoreTargetContext2Registers[0]);
+            p2UploadGsRegisters(3, p2RestoreTargetContext2Registers);
         }
-        p2UploadGsRegisters(4, &p2RestoreTargetRegisters[0]);
+        p2UploadGsRegisters(4, p2RestoreTargetRegisters);
         p2Display.renderTarget = -1;
         p2DepthTarget = -1;
     }
@@ -1176,7 +1200,7 @@ int p2AllocTextureMemory(P2Texture *texture) {
     } else {
         block = (int)p2FindTextureSpace(texture, &address, 0, &drawn);
         if (address >= 0) {
-            if (p2TextureWaitMode[0] == 1) {
+            if (p2TextureWaitMode == 1) {
                 p2AddFinishFunc(p2RecordFinishedSequence, 0);
                 drawn = p2DmaCurrentPacket[P2_DMA_VIF1]->sequence;
                 p2SubmitDmaPacket(1);
@@ -1459,15 +1483,13 @@ int p2BindTexture(void *list, int program, int deferred) {
 }
 
 P2Texture *p2LoadTexture(void *image, int width, int height, int format, int deferred) {
-    extern int p2TextureLoadFailures[4];
-    extern unsigned int p2TextureFormatBits[];
     P2Texture *t;
     int w;
     int h;
 
     t = p2AllocTextureRecord();
     if (t == 0) {
-        p2TextureLoadFailures[0]++;
+        p2TextureLoadFailures++;
         return 0;
     }
     t->source = deferred;
@@ -1536,7 +1558,7 @@ P2Texture *p2LoadTexture(void *image, int width, int height, int format, int def
             printf("Unsupported texture format in p2LoadTexture: %d\n", format);
             return (P2Texture *)-1;
         }
-        t->blocks = (p2TextureFormatBits[format] * (w * h)) >> 9;
+        t->blocks = (p2TextureFormatNibbles[format] * (w * h)) >> 9;
         t->blocks = (t->blocks == 0) ? 1 : t->blocks;
         t->alignMask = t->blocks - 1;
         if (t->alignMask >= 32 || image == 0) t->alignMask = 31;
@@ -1605,7 +1627,7 @@ void p2FenceUsedTexture(P2Texture *texture) {
 }
 
 void p2SetTextureWaitMode(int mode) {
-    p2TextureWaitMode[0] = mode;
+    p2TextureWaitMode = mode;
 }
 
 void p2FreeTexture(P2Texture *texture) {

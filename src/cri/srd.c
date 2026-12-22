@@ -23,23 +23,25 @@ struct SrdObj {
     int error;               /* 0x34 */
 };
 
-extern SrdObj srd_obj;
-extern char *volatile srd_build;
-extern int srd_enter_fg;
-extern volatile int srd_dvd_exec_locked;
-extern volatile int srd_hst_exec_locked;
-extern volatile int srd_geterror_locked;
-extern volatile int srd_geterror_call;
-extern volatile unsigned int srd_wait_svr_cnt;
-extern volatile int srd_debug_geterror;
-extern volatile int srd_debug_rdbg_cnt;
-extern volatile int srd_debug_rded_cnt;
-extern volatile int srd_create_cnt;
-extern int srd_destroy_cnt;
-extern volatile int srd_history_pre;
-extern volatile int srd_history;
-extern int srd_filesystem64;
-extern int srd_host_lock;
+static SrdObj srd_obj = {0};
+static char *volatile srd_build = "\nSRD/PS2EE Ver.2.22 Build:Oct  6 2004 11:47:44\n";
+static int srd_enter_fg = 0;
+static volatile int srd_dvd_exec_locked = 0;
+static volatile int srd_hst_exec_locked = 0;
+static volatile int srd_geterror_locked = 0;
+static volatile int srd_geterror_call = 1;
+static volatile unsigned int srd_wait_svr_cnt = 0;
+static volatile int srd_debug_geterror = 0;
+static volatile int srd_debug_rdbg_cnt = 0;
+static volatile int srd_debug_rded_cnt = 0;
+static volatile int srd_create_cnt = 0;
+static int srd_destroy_cnt = 0;
+static volatile int srd_history_pre = 0;
+static volatile int srd_history = 0;
+static int srd_filesystem64 = 0;
+static int srd_host_lock = 0;
+int srd_spindlctrl_sw = 0;
+unsigned char srd_spindlctrl = 0;
 
 void srd_sw_lock(void);
 void srd_sw_unlock(void);
@@ -116,7 +118,6 @@ int SRD_ReqRdHst(SrdObj *srd, int fd, long long sector, long long size, void *bu
     int queued = 0;
 
     SVM_LockVar();
-    /* matching construct: permuter — the request store follows the state bytes (register allocation) */
     if (srd->stat == 0 || srd->stat == 3 || srd->stat == 9) {
         srd->devtype = 2;
         srd->stat = 1;

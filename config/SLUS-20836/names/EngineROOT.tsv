@@ -73,7 +73,6 @@
 0x0020c800	p2InvalidateTexture	engine	medium	marks a loaded record (state != 1) for reload (state 6)
 0x0020c840	p2SetTextureImage	engine	medium	stores a new image pointer and marks the record for reload like p2InvalidateTexture
 0x0020c9f0	p2FreeTexture	engine	medium	releases a record's VRAM block, waits for its upload, merges it with free neighbours and frees the record
-0x0045f200	igViewerRenderer_ObjectsTraverseNodeSelect	engine	medium	kit igViewerRenderer.cpp ObjectsTraverseNodeSelectFunction: ignores hidden transforms and light sets, traverses the rest (alchemy-kit_202309)
 0x0045f2b0	igViewerRenderer_PushLightStates	engine	medium	kit igViewerRenderer::pushLightStates: pushes the headlight state on the attr stack manager, then each light state unless simple light management or scene lights
 0x0045f370	igViewerRenderer_PopLightStates	engine	medium	kit igViewerRenderer::popLightStates, the same walk popping
 0x004601c0	igViewerRenderer_ViewportResized	engine	medium	kit igViewerRenderer::viewportResized: sets up the scene traversal's attr stack for igViewportAttr with its default and capability managers
@@ -83,11 +82,7 @@
 0x00460d90	igViewerRenderer_TransferAttrFromType	engine	medium	kit static transferAttrFromType: moves the attr of that type from one set to the other
 0x00460e00	igViewerRenderer_UpdateAttr	engine	medium	kit igViewerRenderer::updateAttr: updates the override set, else the attr set, else appends the shared attr
 0x00460f20	igViewerRenderer_SetOverride	engine	medium	kit igViewerRenderer::setOverride: transfers the attr between the attr set and the override set
-0x00463560	ViewerSetup_Construct	engine	high	unit-objects compiler name __ct__11ViewerSetupFP8igObject
-0x00463910	ViewerSetup_Destruct	engine	high	unit-objects compiler name __dt__11ViewerSetupFv
 0x00464170	igViewManager_GetObjectProps	engine	medium	kit igViewManager::getObjectProps: an igBoundingBoxesMaker (whole animation when asked) bounds the node and gives its centre and size
-0x00464af0	igViewManager_ApplyDeadZone	engine	medium	moves both stick axes toward zero by the dead-zone width, clamping inside it; used by the controller motion handler
-0x004660f0	igRotateMode_MouseMotionNormal	engine	medium	kit igRotateMode::mouseMotionNormal(delta): zooms, rotates head/pitch or translates by the normalised mouse delta per button state
 0x00467030	igActorManager_AddUniqueActor	engine	medium	appends the actor to _actors (+24) unless the list already holds it
 0x001f74e0	p2SequenceFinishedPredicate	engine	medium	DMA predicate p2AllocTextureMemory adds to the GIF channel: true once the recorded finished VIF1 sequence reaches its argument
 0x001f7500	p2RecordFinishedSequence	engine	medium	finish function p2AllocTextureMemory queues with p2AddFinishFunc: keeps the newest finished VIF1 sequence (p2FinishFunc.sequence) that p2SequenceFinishedPredicate tests

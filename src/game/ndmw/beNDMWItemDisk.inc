@@ -1,81 +1,70 @@
-igMetaObject *g_beNDMWItemDisk_metaObject;
-igMetaField *g_beNDMWItemDisk_kazuMetaField;
+namespace Gap {
+namespace Bec {
 
-beNDMWItemDisk *beNDMWItemDisk_Create(int allocator) {
-    beNDMWItemDisk_EnsureRegistered();
-    return (beNDMWItemDisk *)igMetaObject_CreateInstance(g_beNDMWItemDisk_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beNDMWItemDisk::_Meta;
+igMetaField *beNDMWItemDisk::k_kazu;
 
-igMetaObject *beNDMWItemDisk_GetOrCreateMetaObject(void) {
-    if (g_beNDMWItemDisk_metaObject == 0) {
-        g_beNDMWItemDisk_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beNDMWItemDisk_metaObject;
-}
-
-void *beNDMWItemDisk_GetReadyMetaObject(void) {
-    igMetaObject *g = g_beNDMWItemDisk_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWItemDisk_EnsureRegistered();
-    }
-    return g_beNDMWItemDisk_metaObject;
-}
-
-int beNDMWItemDisk_GetVTable(void) {
-    beNDMWItemDisk obj;
-
-    igObject_InitHeader(&obj);
-    *(int **)&obj._vtable = &g_beNDMWItemDisk_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beNDMWItemDisk_EnsureRegistered(void)
+beNDMWItemDisk *beNDMWItemDisk::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beNDMWItemDisk_Register);
+    arkRegister();
+    return (beNDMWItemDisk *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-CallbackArray *beNDMWItemDisk_Register(void) {
+igMetaObject *beNDMWItemDisk::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
+
+igMetaObject *beNDMWItemDisk::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beNDMWItemDisk::retrieveVTablePointer()
+{
+    beNDMWItemDisk temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beNDMWItemDisk::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWItemDisk::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWItemDisk_metaObject,
-        beNDMWItemBase_Register,
-        beNDMWItemBase_GetPublishedMetaObject,
-        beNDMWItemDisk_GetMetaObject,
+        false,
+        &_Meta,
+        Gap::Bec::beNDMWItemBase::arkRegisterInternal,
+        Gap::Bec::beNDMWItemBase::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWItemDisk",
-        0x18, /* instance size */
-        beNDMWItemDisk_GetVTable,
-        beNDMWItemDisk_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beNDMWItemDisk),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beNDMWItemDisk_GetMetaObject(void)
+void beNDMWItemDisk::arkRegisterInitialize()
 {
-    beNDMWItemDisk_GetReadyMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_kazu" };
+    static igMetaField **enumStorage[] = { &k_kazu };
+    static int offsets[] = { 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWItemDisk_ctorTable[] = {
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWItemDisk_fieldTable[] = {
-    "_kazu",
-};
-static igMetaField **g_beNDMWItemDisk_fieldHandles[] = {
-    &g_beNDMWItemDisk_kazuMetaField,
-};
-static int g_beNDMWItemDisk_fieldOffsets[] = {
-    20,
-};
-
-void beNDMWItemDisk_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beNDMWItemDisk_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWItemDisk_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_beNDMWItemDisk_fieldTable, g_beNDMWItemDisk_fieldHandles, g_beNDMWItemDisk_fieldOffsets, base);
+}
 }
 

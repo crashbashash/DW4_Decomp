@@ -52,21 +52,18 @@ namespace Sg {
 
 /* Turns the billboard to face the camera: `matrix` gets the billboard's rotation for its mode and the
  * model-view position moved by the billboard's origin. */
-void igBillboard::computeTransform(igMatrix44f *result, const igMatrix44f *modelMat, const igMatrix44f *viewMatInv) {
-    float *matrix = (float *)result;
-    const float *modelView = (const float *)modelMat;
-    const float *view = (const float *)viewMatInv;
+void igBillboard::computeTransform(igMatrix44f *matrix, const igMatrix44f *modelMat, const igMatrix44f *viewMatInv) {
     igVec3f position;
     igVec3f up;
     igVec3f origin;
-    igMatrix44f_GetTranslation(modelView, position.vec);
-    Vec3f_TransformDirection(origin.vec, _origin.vec, modelView);
+    modelMat->getTranslation(position);
+    origin.transformVector(_origin, *modelMat);
     position.add(origin);
-    igVec3f viewPosition(view[12], view[13], view[14]);
+    igVec3f viewPosition(viewMatInv->m[12], viewMatInv->m[13], viewMatInv->m[14]);
     igVec3f direction = viewPosition - position;
     switch (_mode) {
     case 1:
-        Vec3f_TransformDirection(up.vec, _axis.vec, modelView);
+        up.transformVector(_axis, *modelMat);
         break;
     case 2: {
         igVec3f side;
@@ -78,13 +75,13 @@ void igBillboard::computeTransform(igMatrix44f *result, const igMatrix44f *model
         break;
     }
     case 3:
-        if (view != 0) {
+        if (viewMatInv != 0) {
             igVec3f viewUp;
             igVec3f side;
             viewUp[0] = 0.0f;
             viewUp[1] = 1.0f;
             viewUp[2] = 0.0f;
-            Vec3f_TransformDirection(viewUp.vec, viewUp.vec, view);
+            viewUp.transformVector(viewUp, *viewMatInv);
             side.cross(viewUp, direction);
             side.scale(1.0f / sqrtf(side.dot(side)));
             up.cross(direction, side);
@@ -98,8 +95,8 @@ void igBillboard::computeTransform(igMatrix44f *result, const igMatrix44f *model
         up[2] = 0.0f;
         break;
     }
-    igBillboard_BuildRotation(matrix, up.vec, direction.vec);
-    igMatrix44f_SetTranslation(matrix, position.vec);
+    igBillboard_BuildRotation(matrix->m, up.vec, direction.vec);
+    matrix->setTranslation(position);
 }
 }
 }

@@ -9,7 +9,6 @@
 #include "dw4/core/igObject.h"
 #include "dw4/support/emptyString.h"
 
-extern "C" igMetaObject *beStaticInfoCtl_GetMeta(void);
 extern "C" char STATICINFO_2[];
 
 namespace Gap {
@@ -22,7 +21,7 @@ void beStaticInfoCtl::end() {
 
 void beStaticInfoCtl::prepare() {
     if (_messenger == 0) {
-        _messenger = (beMessenger *)_insight->getManagerByType(g_beMessenger_metaObject);
+        _messenger = (Gap::Bec::beMessenger *)_insight->getManagerByType(Gap::Bec::beMessenger::getClassMeta());
     }
 }
 
@@ -44,14 +43,14 @@ void beStaticInfoCtl::onAddRam(beBaseInfoRam *ram) {
     }
     beMessenger *messenger = _messenger;
     int ramNo = ram->_ramNo;
-    beMessenger_RegisterReceiver(messenger, (::beBaseInfoRam *)ram, STATICINFO_2, info->getName(), ramNo);
+    beMessenger_RegisterReceiver((::beMessenger *)messenger, (::beBaseInfoRam *)ram, STATICINFO_2, info->getName(), ramNo);
     _staticInfoList->append(info);
 }
 
 int beStaticInfoCtl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
-    switch (beMessenger_ResolveEnumValue(_messenger, beStaticInfoCtl_GetMessageEnum(), (const char *)work->_message)) {
+    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beStaticInfoCtl_GetMessageEnum(), (const char *)work->_message)) {
     case 0:
-        beMessenger_AppendObject(_messenger, (::igObject *)_staticInfoList.get());
+        beMessenger_AppendObject((::beMessenger *)_messenger, (::igObject *)_staticInfoList.get());
         break;
     default:
         return 0;
@@ -59,9 +58,4 @@ int beStaticInfoCtl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
     return 1;
 }
 }
-}
-
-igMetaObject *beStaticInfoCtl_GetMeta(void)
-{
-    return Gap::Bec::beStaticInfoCtl::getClassMeta();
 }

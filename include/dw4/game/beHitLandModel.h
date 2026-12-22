@@ -9,10 +9,8 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct beHitLandModel *beHitLandModel_CreateInstance(int allocator);
 struct igMetaEnum *beHitLandModel_GetMessageEnum(void);
 
-extern struct igMetaObject *g_beHitLandModel_metaObject;
 
 #ifdef __cplusplus
 }

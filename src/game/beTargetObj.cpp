@@ -31,59 +31,64 @@ int g_targetRamNo;
 
 extern "C" float beTargetObj_GetOriginHeading(beTargetObj *self);
 
-extern "C" void beTargetObj_Activate(beTargetObj *self, int unused)
+namespace Gap {
+namespace Bec {
+
+void beTargetObj::registerToInsight()
 {
-    ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self);
+    ((Gap::Insight::igInsightCore *)_insight)->schedule((Gap::Insight::igInfoManager *)this);
 }
 
-extern "C" void beTargetObj_Deactivate(beTargetObj *self, int unused)
+void beTargetObj::unRegisterFromInsight()
 {
-    ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self);
+    ((Gap::Insight::igInsightCore *)_insight)->unschedule((Gap::Insight::igInfoManager *)this);
 }
 
-extern "C" void beTargetObj_Start(beTargetObj *self)
+void beTargetObj::begin()
 {
-    g_targetObj = (beTargetObj *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beTargetObj_metaObject);
-    g_targetMessenger = (beMessenger *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beMessenger_metaObject);
+    g_targetObj = (::beTargetObj *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(_Meta);
+    g_targetMessenger = (::beMessenger *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beMessenger::getClassMeta());
 }
 
-extern "C" void beTargetObj_Stop(void)
+void beTargetObj::end()
 {
 }
 
-extern "C" int beTargetObj_AddInfo(void)
+bool beTargetObj::appendInfo(igInfo *info)
 {
     return 0;
 }
 
-extern "C" void beTargetObj_RemoveAllInfo(beTargetObj *self)
+void beTargetObj::removeAllInfos()
 {
-    igVec3fList *playerPositions;
-    igIntList *playerRamNos;
-    igVec3fList *enemyPositions;
+    ::igVec3fList *playerPositions;
+    ::igIntList *playerRamNos;
+    ::igVec3fList *enemyPositions;
 
-    ((igVec3fList *)self->_playerPosList)->_count = 0;
-    playerPositions = (igVec3fList *)self->_playerPosList;
+    ((::igVec3fList *)_playerPosList.p)->_count = 0;
+    playerPositions = (::igVec3fList *)_playerPosList.p;
     if (!(0 < playerPositions->_count)) {
         ((Gap::Core::igDataList *)playerPositions)->setCapacity(0, sizeof(igVec3f));
     }
-    ((igIntList *)self->_playerRamNoList)->_count = 0;
-    playerRamNos = (igIntList *)self->_playerRamNoList;
+    ((::igIntList *)_playerRamNoList.p)->_count = 0;
+    playerRamNos = (::igIntList *)_playerRamNoList.p;
     if (!(0 < playerRamNos->_count)) {
         ((Gap::Core::igDataList *)playerRamNos)->setCapacity(0, sizeof(int));
     }
-    ((igVec3fList *)self->_enemyPosList)->_count = 0;
-    enemyPositions = (igVec3fList *)self->_enemyPosList;
+    ((::igVec3fList *)_enemyPosList.p)->_count = 0;
+    enemyPositions = (::igVec3fList *)_enemyPosList.p;
     if (!(0 < enemyPositions->_count)) {
         ((Gap::Core::igDataList *)enemyPositions)->setCapacity(0, sizeof(igVec3f));
     }
 }
 
-extern "C" void beTargetObj_Update(beTargetObj *self)
+void beTargetObj::update()
 {
-    ((igVec3fList *)self->_playerPosList)->_count = 0;
-    ((igIntList *)self->_playerRamNoList)->_count = 0;
-    ((igVec3fList *)self->_enemyPosList)->_count = 0;
+    ((::igVec3fList *)_playerPosList.p)->_count = 0;
+    ((::igIntList *)_playerRamNoList.p)->_count = 0;
+    ((::igVec3fList *)_enemyPosList.p)->_count = 0;
+}
+}
 }
 
 /* Sends `message` to the actor group and appends the translation of every matrix the actors answer
@@ -307,7 +312,7 @@ extern "C" unsigned char beTargetObj_SelectTarget(float *matrix, const char *gro
     igVec3f enemyFrom;
     int nearest;
 
-    igMatrix44f_Copy(g_targetOriginMatrix.m, matrix);
+    igMatrix44f_CopyMatrix(g_targetOriginMatrix.m, matrix);
     igMatrix44f_GetTranslation(matrix, (float *)&origin);
     g_targetOrigin[0] = origin[0];
     g_targetOrigin[1] = origin[1];
@@ -339,7 +344,7 @@ extern "C" unsigned char beTargetObj_SetTarget(float *matrix, float *position)
     g_targetOrigin[0] = origin[0];
     g_targetOrigin[1] = origin[1];
     g_targetOrigin[2] = origin[2];
-    igMatrix44f_Copy(g_targetOriginMatrix.m, matrix);
+    igMatrix44f_CopyMatrix(g_targetOriginMatrix.m, matrix);
     g_targetOriginHeading = TARGET_HEADING_UNSET;
     g_targetPosition[0] = position[0];
     g_targetPosition[1] = position[1];
@@ -363,7 +368,7 @@ extern "C" float beTargetObj_GetOriginHeading(beTargetObj *self)
     float forward[4];
 
     if (g_targetOriginHeading == TARGET_HEADING_UNSET) {
-        Vec3f_TransformDirection(forward, g_vec3ZAxis.vec, g_targetOriginMatrix.m);
+        igVec3f_TransformVector(forward, g_vec3ZAxis.vec, g_targetOriginMatrix.m);
         g_targetOriginHeading = atan2f(forward[0], forward[2]);
     }
     return g_targetOriginHeading;
@@ -392,7 +397,7 @@ extern "C" int beTargetObj_GetTargetRamNo(void)
 
 extern "C" igMetaObject *beTargetObj_GetMeta(void)
 {
-    return g_beTargetObj_metaObject;
+    return Gap::Bec::beTargetObj::getClassMeta();
 }
 
 #pragma pop

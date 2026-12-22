@@ -30,18 +30,17 @@ typedef struct SudStats {
 } SudStats;
 
 
-extern int sud_init_cnt;
-extern long long utytmr_unit;
-extern volatile int utytmr_init_cnt;
-extern int utytmr_ch;
-extern int utytmr_save_mode;
+static int sud_init_cnt = 0;
+static long long utytmr_unit = 0;
+static volatile int utytmr_init_cnt = 0;
+static int utytmr_ch = 0;
+static int utytmr_save_mode = 0;
 
-/* matching construct: manual — a volatile store target gives retail's la + sw 0(reg) and keeps the counter load ahead of it */
-extern char *volatile sud_version_ptr;
-extern volatile SudClock utytmr_main;
-extern volatile SudClock utytmr_sub;
-extern volatile SudClock *volatile utytmr_ptr;
-extern volatile int utytmr_lock;
+static char *volatile sud_version_ptr;
+static volatile SudClock utytmr_main;
+static volatile SudClock utytmr_sub;
+static volatile SudClock *volatile utytmr_ptr;
+static volatile int utytmr_lock;
 
 char *sud_GetVersionStr(void);
 void utytmr_SetUnit(long long rate);

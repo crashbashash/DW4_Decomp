@@ -12,14 +12,23 @@
 #include "dw4/p2/psx2ParticleFormat.h"
 #include "dw4/p2/renderState.h"
 
+p2VifCode p2StateCacheFlushe = { 0, 0, P2_VIF_FLUSHE };
+p2DmaTag p2StateCacheTag = { 0, 0, 0, P2_DMA_TAG_CNT };
+
+int p2StatMask;
+p2StateCacheEntry *p2StateCache[P2_STATE_CACHE_BUCKETS];
+p2StateCacheEntry *p2CurrentStateCacheEntry;
+p2StateCacheEntry *p2FreeStateCacheEntries;
+
 /* A bit for each bucket whose entries are to be marked stale before they are looked at again. */
-extern long long p2StaleStateBuckets[P2_STATE_CACHE_BUCKETS / 64];
+long long p2StaleStateBuckets[P2_STATE_CACHE_BUCKETS / 64];
+int p2VifOffset;
+int p2VifBase;
+int p2StateCachePacketsUsed;
+
 /* The block multipass setup packets are taken from, and how many of its quadwords are taken. */
-extern __int128 *p2StateCachePacketArena;
-extern int p2StateCachePacketsUsed;
-extern p2VifCode p2StateCacheFlushe;
-extern p2DmaTag p2StateCacheTag;
-extern p2VifCode p2StateCacheNop;
+__int128 *p2StateCachePacketArena;
+p2VifCode p2StateCacheNop;
 
 void p2InitStateCache(void) {
     int bucket;
@@ -62,24 +71,14 @@ static inline int p2StateCacheBucket(unsigned int programFlags) {
 /* Packs what the VU1 programs depend on besides the capabilities into the two halves of a key: the draw
  * state into the first, the lights into the second. */
 static inline void p2MakeStateKey(long long *key) {
-    /* matching construct: register order of retail — the order of the declarations */
-    int textured;
-    int fog;
-    int sprite;
-    int combine;
-    int lighting;
-    int arrayFormat;
-    int vertexBlend;
-    unsigned int flags;
-
-    flags = p2ProgramFlags[p2CurrentProgram];
-    textured = (flags >> P2_CAP_TEXTURE) & 1;
-    sprite = p2CurrentPrimitive == P2_PRIM_SPRITE;
-    fog = (flags >> P2_CAP_FOG) & 1;
-    combine = (flags >> P2_CAP_TEXTURE_COMBINE) & 1;
-    arrayFormat = (flags >> P2_CAP_ARRAY_FORMAT) & 1;
-    lighting = (flags >> P2_CAP_LIGHTING) & 1;
-    vertexBlend = (flags >> P2_CAP_VERTEX_BLEND) & 1;
+    unsigned int flags = p2ProgramFlags[p2CurrentProgram];
+    int textured = (flags >> P2_CAP_TEXTURE) & 1;
+    int fog = (flags >> P2_CAP_FOG) & 1;
+    int sprite = p2CurrentPrimitive == P2_PRIM_SPRITE;
+    int combine = (flags >> P2_CAP_TEXTURE_COMBINE) & 1;
+    int arrayFormat = (flags >> P2_CAP_ARRAY_FORMAT) & 1;
+    int lighting = (flags >> P2_CAP_LIGHTING) & 1;
+    int vertexBlend = (flags >> P2_CAP_VERTEX_BLEND) & 1;
     key[0] = (long long)(p2PolygonMode & 3) << 15;
     key[0] |= (long long)(p2CurrentPrimitive & 0xF);
     key[0] |= (long long)(p2ColorScalerState & 3) << 37;
@@ -298,12 +297,6 @@ void p2StoreStateCacheEntry(void) {
     if (p2CurrentStateCacheEntry != 0) {
         if (p2CurrentStateCacheEntry->state == P2_STATE_CACHE_MISS) {
             int count;
-            /* matching construct: register order of retail — the order of the four flags */
-            int separatePrograms;
-            int lighting;
-            int normals;
-            int vertexBlend;
-            unsigned int flags;
 
             p2CurrentStateCacheEntry->programFlags = p2GetProgramFlags();
             p2MakeStateKey((long long *)&p2CurrentStateCacheEntry->key);
@@ -324,12 +317,12 @@ void p2StoreStateCacheEntry(void) {
             for (i = 0; i < 2; i++) {
                 p2CurrentStateCacheEntry->gifTags[i] = p2SentGifTags[i].quad;
             }
-            flags = p2GetProgramFlags();
-            normals = p2VertexArrayMask & 0x180;
-            vertexBlend = p2VertexArrayMask & 4;
+            unsigned int flags = p2GetProgramFlags();
+            int separatePrograms = (flags >> P2_CAP_SEPARATE_PROGRAMS) & 1;
+            int lighting = (flags >> P2_CAP_LIGHTING) & 1;
+            int normals = p2VertexArrayMask & 0x180;
+            int vertexBlend = p2VertexArrayMask & 4;
             p2CurrentStateCacheEntry->statMask = 0;
-            separatePrograms = (flags >> P2_CAP_SEPARATE_PROGRAMS) & 1;
-            lighting = (flags >> P2_CAP_LIGHTING) & 1;
             if (!((flags >> P2_CAP_VIEWPORT_CLIPPING) & 1) && !separatePrograms) {
                 p2CurrentStateCacheEntry->statMask |= 1;
             }

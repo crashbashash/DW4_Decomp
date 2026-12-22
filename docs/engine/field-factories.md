@@ -95,25 +95,10 @@ If the provider also returns null, the libc allocation fallback receives the tot
 size and its result is returned **without adding the prefix**. There is no uniform
 allocation policy across the branches.
 
-## Verification and remaining boundaries
+## Checking
 
-```sh
-python3 testing/test_lua_engine_dependencies.py
-make check
-make link
-make typed-check
-```
+`testing/test_lua_engine_dependencies.py` checks the addresses, vtable slots and literals this page rests on against the
+retail executable.
 
-Allocator virtual methods, allocator table population, interning, type/size/alignment
-queries, metadata factory/base registration, callback vectors and object-system
-services are outside this module. Full original object-system bootstrap, live Work
-instance creation, memory/array fields, further class schemas and gameplay receivers
-remain required.
-
-The [base bootstrap page](object-base.md) adds the
-`igUnsignedIntMetaField` factory/constructor/initializer (276 exact bytes), making
-21 bodies / 2,028 bytes, all matching.
-
-The [memory descriptor page](list-descriptor-copy.md) adds its factory,
-constructor and initializer (340 exact bytes), making 24 bodies / 2,368 bytes, all
-matching.
+The [object base](object-base.md) adds the `igUnsignedIntMetaField` factory, constructor and initializer, and the
+[list descriptor copy](list-descriptor-copy.md) those of the memory descriptor.

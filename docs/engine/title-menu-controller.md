@@ -1,9 +1,7 @@
-# Title-menu controller recovery
+# Title-menu controller
 
-The title controller is `beNDMWTitle2`. Its complete contiguous runtime block is
-byte-matched: **nine functions / 9,876 code bytes**.
-The 8,992-byte update is in [`src/game/beNDMWTitle2.cpp`](../../src/game/beNDMWTitle2.cpp),
-including initialization and reference lifetimes.
+The title controller is `beNDMWTitle2`, nine functions in
+[`src/game/beNDMWTitle2.cpp`](../../src/game/beNDMWTitle2.cpp).
 
 The title scene and its asset graphs are described in
 [front-end boot](front-end-boot.md). The state machine supplies the missing
@@ -25,27 +23,8 @@ block `0x003f2d50..0x003f540c`; its metadata/constructors live separately around
 | `0x003f5350` | 168 | RUN/GAMESTART message handler |
 | `0x003f5400` | 12 | Controller MetaObject return |
 
-The update's 8,700-byte Ghidra body count is the sum of
-its disjoint address ranges. The build's 8,992-byte contiguous span also includes
-internal gaps. These are different measures; the matching oracle compares the
-entire 8,992-byte span.
-
-## Complete matching unit
-
-The update is one 8,992-byte C++ function. Its content-pinned compiler and `-O3,p`
-profile are recorded in `config/SLUS-20836/unit-compilers.tsv` and `config/SLUS-20836/unit-flags.tsv`;
-`config/SLUS-20836/unit-objects.json` checks the complete compiler object:
-
-- the primary body, including all 520 relocations;
-- three switch tables at `0x518640`, `0x518660`, `0x518680` (7 / 7 / 10 entries);
-- five complete 128-byte reference-destructor copies;
-- the 12-byte exception index at `0x5538e0` and the exception table at `0x544d74`.
-
-The standalone cleanup sources remain owners of their retail addresses.
-The update's five compiler copies are declared as `duplicates`: each is compared
-byte-for-byte, then discarded during placement. They receive no additional
-matched-byte credit. The source-side `TitleRef` names and role tags distinguish
-the cleanup identities; they are not recovered original template names.
+The update has three switch tables at `0x518640`, `0x518660`, `0x518680` (7, 7 and 10 entries), an exception index at `0x5538e0` and an exception table
+at `0x544d74`. The compiler also emits five copies of the reference destructors in it, whose kept retail copies belong to other files.
 
 The exception table occupies `0x544d74..0x544df4`: **127 payload bytes and one
 zero padding byte**. The next external-table index record at `0x55391c`
@@ -65,32 +44,9 @@ The outer work-list and CTRL references enclose the three short-lived child
 references during initialization. Later ensure-list temporaries have their own
 short scopes.
 
-Relative to a raw m2c draft, the source restores seven inert cases to their nested
-switches and uses word-sized reference-count reads, byte-sized `OPTION._isOK` accesses
-and the actual queue-helper signatures. The Options state read belongs after property
-lookup. Matching constructs retain fresh state-increment reads, a common exit,
-the CTRL/model/text/OPTION declaration order and distinct camera/light values.
-Boolean conditions avoid integer promotion; signed clamp tests written as
-`n > k-1` produce the retail branch-condition registers. The destructor's
-low-23-bit AND form preserves the retail receiver/deletion-flag colours.
-
-Verification:
-
-```sh
-make verify VA=0x3f2ef0 SRC=src/game/beNDMWTitle2.cpp
-make check
-make link
-make typed-check
-make hygiene
-```
-
-The complete build relinks byte-identically; the live function figures are in
-[`PROGRESS.md`](../../PROGRESS.md).
-Two negative ownership configurations are rejected: selecting the adjacent
-exception-index record, and redirecting CTRL cleanup to the byte-identical
-`0x3f2bc0` body. In the latter test all code bodies still match, but the exception
-table correctly fails its cleanup-identity comparison. Engine outcomes,
-rendering and timing retain their separate verification boundaries.
+The Options state is read after the property lookup. Boolean conditions avoid integer promotion; signed clamp tests written as `n > k-1` produce
+the retail branch-condition registers. Which cleanup function an exception entry names is part of the match: two destructors with the same bytes are
+not interchangeable there.
 
 ## The four state fields
 
@@ -263,24 +219,17 @@ The update (`beNDMWLoadCtrl2_UpdateRam`) is the `beNDMWLoadCtrl2CtrlData` state 
 The sub-controller driven at `+0x34` (`beNDMWMcUtilCtrl__Generate`/`_12f0`/`_1380`/`_13d0`) is
 the next module down: `beNDMWLoadIntf2`.
 
-## Remaining main-menu family
+## Neighbouring controllers
 
-The title runtime is closed. The logo controller's update (`beNDMWLogo_UpdateRam`, 6,076 bytes at `0x449030`) is C++
-in [`src/game/beNDMWLogo.cpp`](../../src/game/beNDMWLogo.cpp).
-The downstream 18,616-byte `beNDMWLoadIntf2` update at `0x3e4750` matches as
-[`src/game/beNDMWLoadIntf2.cpp`](../../src/game/beNDMWLoadIntf2.cpp); its message handler at `0x3e9430`
-has matching C++. See [asm-body matches](asm-body-matches.md)
-and [the load-interface contracts](load-intf2.md).
+The logo controller's update (`beNDMWLogo_UpdateRam`, `0x449030`) is in [`src/game/beNDMWLogo.cpp`](../../src/game/beNDMWLogo.cpp). The load interface
+that runs after Game Start (`beNDMWLoadIntf2`) has [its own document](load-intf2.md).
 
 ### Common-model boundary
 
 The shared `0x003e3b80..0x003e46a4` helper group is described in
 [common-model request queues](common-model-controller.md).
-The action interpreter, exact sequence/running predicates, timing, rendering and
-audio are outside that description. See `load-intf2.md` for the
-master and slot controllers.
 
 ### Logo sequence
 
-[Model-sequence waits](model-sequence-waits.md) recover the next contiguous
-JUMP/WCHECK group. Action2 timing remains an unverified boundary.
+[Model-sequence waits](model-sequence-waits.md) describe the JUMP and WCHECK commands, [action timing](action2-timing.md) when an
+action completes.

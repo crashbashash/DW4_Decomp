@@ -1,61 +1,67 @@
-igMetaObject *g_igErrorHandler_metaObject;
+namespace Gap {
+namespace Core {
+
+igMetaObject *igErrorHandler::_Meta;
+}
+}
 
 int igErrorHandler_Create(int allocator) {
-    igErrorHandler_EnsureRegistered();
-    return (int)igMetaObject_CreateInstance(g_igErrorHandler_metaObject, (igMemoryPoolView *)allocator);
+    Gap::Core::igErrorHandler::arkRegister();
+    return (int)igMetaObject_CreateInstance(Gap::Core::igErrorHandler::getClassMeta(), (igMemoryPoolView *)allocator);
 }
 
-igMetaObject *igErrorHandler_GetMetaObject(void)
+namespace Gap {
+namespace Core {
+
+igMetaObject *igErrorHandler::getClassTypeSafe()
 {
-    igMetaObject *g = g_igErrorHandler_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igErrorHandler_EnsureRegistered();
-    return g_igErrorHandler_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igErrorHandler_GetVTable(void) {
-    igErrorHandler handler;
-
-    igObject_InitHeader((igObject *)&handler);
-    handler._vtable = (int)&g_igErrorHandler_vtable[0];
-    return *(int *)((char *)&handler + g_objectSystem->vtableProbeOffset);
-}
-
-void igErrorHandler_EnsureRegistered(void)
+void *igErrorHandler::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igErrorHandler_Register);
+    igErrorHandler temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igErrorHandler_Register(void) {
-    CoreLibrary_MarkRegistered();  /* Set-once guard that first runs the sibling registrars it chains to. */
+void igErrorHandler::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igErrorHandler::arkRegisterInternal()
+{
+    CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igErrorHandler_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igErrorHandler_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igErrorHandler",
-        8,
-        igErrorHandler_GetVTable,
-        igErrorHandler_RegisterExitCallback,
-        igErrorHandler_StaticInitCallback,
+        sizeof(igErrorHandler),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        (igMetaObjectCallback)Gap::Core::igErrorHandler::arkRegisterUser,
         0
     );
 }
 
-void igErrorHandler_GetMetaObjectFunction(void) {
-    igErrorHandler_GetMetaObject();
+void igErrorHandler::arkRegisterInitialize()
+{
+    igMetaObject_AddExitCallback((int)igErrorHandler_ExitCallback);
 }
 
-void igErrorHandler_RegisterExitCallback(void) {
-    igMetaObject_AddExitCallback((int)&igErrorHandler_ExitCallback);
+void igErrorHandler::arkRegisterUser()
+{
+    userRegister();
 }
-
-void igErrorHandler_StaticInitCallback(void) {
-    igErrorHandler_GetInstanceAlias();
+}
 }
 
 void igErrorHandler_ExitCallback(void) {
-    igErrorHandler_ReleaseInstance();
+    Gap::Core::igErrorHandler::userUnregister();
 }
 

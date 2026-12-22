@@ -218,4 +218,17 @@ int MWSTM_GetStat(struct AdxStmObj *stm);
 }
 #endif
 
+/* the entries of the player's function table (mwply_vtbl) */
+void mwsfsvr_VsyncProc(void);
+int mwPlyExecSvrHndl(MwsfdPly *ply);
+void mwPlyStartFname(MwsfdPly *ply, char *fname);
+void mwSfdStop(MwsfdPly *ply);
+int mwSfdGetStat(MwsfdPly *ply);
+void mwSfdGetTime(MwsfdPly *ply, int *count, int *unit);
+void mwSfdSetOutVol(MwsfdPly *ply, int vol);
+int mwSfdGetOutVol(MwsfdPly *ply);
+void mwSfdSetOutPan(MwsfdPly *ply, int channel, int pan);
+int mwSfdGetOutPan(MwsfdPly *ply, int channel);
+void mwSfdStartMem(MwsfdPly *ply, char *buf, int size);
+
 #endif

@@ -54,8 +54,8 @@ its public API, begin it.
   `privateBound` (+44, the header's private stream count); `SfdPlyInf.noSupply` (+32, the alternative
   `bpaCount`: it counts the buffer pauses `sfply_ChkBpa` starts).
 - The library state `sfd_lib` (`SfdLibInf`) holds the default conditions, the init parameters, the system status
-  (`sfply_sys_stat` is its field at +408), the library error block, the time, buffer and stream-graph blocks of
-  `sftim.c`, `sfdbuf.c` and `sfdtrn.c`, and the handle table (`sfply_handles`, +516).
+  (+408), the library error block, the time, buffer and stream-graph blocks of
+  `sftim.c`, `sfdbuf.c` and `sfdtrn.c`, and the handle table (+516).
 - Conditions 75 and 76 hold the application's header callback and its object, 85 and 86 the system-header
   callback and its object: `SFSET_GetCond` returns them as `int` and the files cast them back.
 - The demultiplexer's system-header bounds (`MpsSysHd.audioBound`, `.videoBound`) decide when an output's play

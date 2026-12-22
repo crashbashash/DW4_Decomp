@@ -4,7 +4,7 @@ namespace Core {
 __internalNonRefCountedObjectList::__internalNonRefCountedObjectList(bool boot) : igObject(boot)
 {
     new (this, 0) __internalNonRefCountedObjectList;
-    _data = (igObject **)getMemoryPool()->Allocate(16);
+    _data = (igObject **)getMemoryPool()->malloc(16);
 }
 
 __internalNonRefCountedObjectList::__internalNonRefCountedObjectList()
@@ -19,7 +19,7 @@ __internalNonRefCountedObjectList::__internalNonRefCountedObjectList(const __int
     if (other._data) {
         int size = _count * sizeof(igObject *);
 
-        _data = (igObject **)getMemoryPool()->Allocate(size);
+        _data = (igObject **)getMemoryPool()->malloc(size);
         memcpy(_data, other._data, size);
     } else {
         _data = 0;
@@ -29,7 +29,7 @@ __internalNonRefCountedObjectList::__internalNonRefCountedObjectList(const __int
 void __internalNonRefCountedObjectList::__bootstrapDestruct()
 {
     if (_data != 0) {
-        getMemoryPool()->Free(_data);
+        getMemoryPool()->free(_data);
     }
     igObject::__bootstrapDestruct();
 }

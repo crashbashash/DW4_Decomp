@@ -21,15 +21,15 @@ typedef struct {
     int pad;
 } NotifyEntry;
 
-NotifyEntry *rebootNotifyTable = 0;
-unsigned int rebootNotifyCount = 0;
-static NotifyEntry rebootNotifySysTable[SYSTEM_NOTIFY_SLOTS];
+static NotifyEntry *g_pUserRebootBuf = 0;
+static unsigned int g_iUserRebootSize = 0;
+static NotifyEntry g_SysRebootBuf[SYSTEM_NOTIFY_SLOTS];
 
 void sceSifInitRebootNotify(void)
 {
-    rebootNotifyTable = 0;
-    rebootNotifyCount = 0;
-    memset(rebootNotifySysTable, 0, sizeof(rebootNotifySysTable));
+    g_pUserRebootBuf = 0;
+    g_iUserRebootSize = 0;
+    memset(g_SysRebootBuf, 0, sizeof(g_SysRebootBuf));
 }
 
 /* Gives the library the program's table of `count` handlers; returns the table it had. */
@@ -38,9 +38,9 @@ NotifyEntry *sceSifSetRebootNotifyBuffer(NotifyEntry *table, int count)
     int intr;
     NotifyEntry *old;
     intr = DIntr();
-    old = rebootNotifyTable;
-    rebootNotifyTable = table;
-    rebootNotifyCount = count;
+    old = g_pUserRebootBuf;
+    g_pUserRebootBuf = table;
+    g_iUserRebootSize = count;
     memset(table, 0, count << 4);
     if (intr) EIntr();
     return old;
@@ -53,11 +53,11 @@ int sceSifAddRebootNotifyHandler(unsigned int index, NotifyHandler func, void *d
     int intr;
     if ((int)index < 0) {
         index &= ~SCE_SIF_SYSTEM_NOTIFY;
-        table = rebootNotifySysTable;
+        table = g_SysRebootBuf;
         count = SYSTEM_NOTIFY_SLOTS;
     } else {
-        table = rebootNotifyTable;
-        count = rebootNotifyCount;
+        table = g_pUserRebootBuf;
+        count = g_iUserRebootSize;
     }
     if (index >= count) return KE_EINVAL;
     intr = DIntr();
@@ -74,11 +74,11 @@ int sceSifRemoveRebootNotifyHandler(unsigned int index)
     unsigned int count;
     if ((int)index < 0) {
         index &= ~SCE_SIF_SYSTEM_NOTIFY;
-        table = rebootNotifySysTable;
+        table = g_SysRebootBuf;
         count = SYSTEM_NOTIFY_SLOTS;
     } else {
-        table = rebootNotifyTable;
-        count = rebootNotifyCount;
+        table = g_pUserRebootBuf;
+        count = g_iUserRebootSize;
     }
     if (index >= count) return -SCE_EINVAL;
     table[index].func = 0;
@@ -93,11 +93,11 @@ void sceSifExecNotifyHandler(int system, void *arg)
     int i;
     void *savedGp;
     if (system) {
-        entry = rebootNotifySysTable;
+        entry = g_SysRebootBuf;
         count = SYSTEM_NOTIFY_SLOTS;
     } else {
-        entry = rebootNotifyTable;
-        count = rebootNotifyCount;
+        entry = g_pUserRebootBuf;
+        count = g_iUserRebootSize;
     }
     savedGp = GetGp();
     for (i = 0; i < count; i++) {

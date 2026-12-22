@@ -47,7 +47,7 @@ An owner is who reaches the data, so for those it can be the wrong library.
 | --- | ---: | --- | --- |
 | `0x521750` | 209,840 | 79 % code pointers | **the vtable region.** 6,613 runs of code pointers, most 21–23 long, each preceded by a `[rtti, 0]` header, the layout the 478 vtables in `data/vtables.json` have. That dump came from the RTTI records, so this region holds the vtables of the classes with **no** RTTI (980 class vtables are extracted in total). Its first 828 words are code, not data (§below) |
 | `0x4833c8` | 321,816 | 44 % pointers, 33 % zero | **Sony SDK library metadata + embedded VU1 microcode.** Strings: `PsIIlibcdvd 2800`, `PsIIlibpad 2800`, `PsIIlibsdr 2800`, `PsIIlibmc 2810`, plus VU program metadata (`EXECUTE_PATH;1073741824;;131077;;;;.EXECUTE_RENDERLIST;…`, `vu1_entry_UCODE_BEGIN;0;vu1_entry_EXECUTE_PATH;16;vu1_end_EXECUTE_PATH`) and `Error decoding compressed text` |
-| `0x467108` | 110,536 | packed records: 4,465 words of `0x2ff`, 3,515 of `0x8000033c` | **the VU1 microcode** from `0x467178` to `0x481bf8`, the 109,184 bytes `UCODE_END` gives; those two words are the VU's upper and lower nops. The Sony library descriptors follow it: `PsIIlibgraph2800`, `PsIIlibdma  2800`, `PsIIlibipu  2800`, `PsIIlibkernl2800` |
+| `0x467108` | 110,536 | packed records: 4,465 words of `0x2ff`, 3,515 of `0x8000033c` | **the VU1 microcode** from `0x467180` to `0x481c00`, the 109,184 bytes `UCODE_END` gives, behind 96 zero bytes that align it to 128; those two words are the VU's upper and lower nops. The Sony library descriptors follow it: `PsIIlibgraph2800`, `PsIIlibdma  2800`, `PsIIlibipu  2800`, `PsIIlibkernl2800` |
 | `0x50005c` | 54,724 | 11 % pointers, 1,688 ASCII runs | **reflection metadata**: the class and field name/descriptor arrays behind the MetaObject field tables (`Gap::igAdxFile`, `Gap::Core::igNamedObject`, `_ptNumber`, `_fileNumber`) |
 | `0x4d7020` | 30,720 | 31 % floats, 893 ASCII runs | **the engine string table plus IOP module names**: `sio2man.irx`, `padman.irx`, `mtapman.irx`, `supportMultitap`, `IG_GFX_INDEX_SIZE_16_BIT`, `error creating visual context` |
 
@@ -63,7 +63,8 @@ Two consequences worth stating:
   datum by datum, like every other region: strings, pointer tables and vtables by their extents, the
   rest from the addresses code and pointers name (`data/data-layout.tsv`, `scripts/data_layout.py`).
   The microcode, the descriptors and the kernel patch arrays are `config/SLUS-20836/regions.tsv` rows
-  and count as whole regions. Identifying a region does not decompile it: its bytes count as matched
+  and count as whole regions. The VU1 microcode is data like any other in the denominator: nothing under `src/`
+  gives it, so its 109,280 bytes are published as not from source, and the link copies them. Identifying a region does not decompile it: its bytes count as matched
   only once the unit that owns them defines them.
 
 `make check` compares the data the source defines, so a table written shorter than it is passes.
@@ -72,9 +73,8 @@ before the next known start.
 
 ## The bytes between identified data
 
-At commit `1a005257b` the classification left 277 spans, 6,742 bytes, as `?`. They fall into a handful of
-patterns, each now a rule of `scripts/data_layout.py` or `tools/datamap.py`; 451 bytes in 13 spans stay
-`?` because no rule reaches them.
+The rest follows a handful of patterns, each a rule of `scripts/data_layout.py` or `tools/datamap.py`; a few hundred
+bytes stay `?` because no rule reaches them.
 
 * **The vtable section holds only vtables.** MWCC compiles each class's vtable into its own section, and
   retail's runs from the static-initializer table at `0x522440` to the exception metadata at `0x542ae0`.
@@ -107,9 +107,9 @@ CRI Sofdec's blank-padded version string and the M2V decoder's default-condition
 (`0x4f2850`, `0x4f2948`); the tail of `mpv_build_inf` behind a misread string; an MPEG frame-rate table at
 `0x4f5060`; and two 16-byte `.bss` datums in Gfx's block that its source does not define.
 
-## Unclaimed code hiding inside the "data" regions
+## Code inside the "data" regions
 
-Two of the biggest regions **start with code**. `0x521750` disassembles cleanly (a
+A region can start with code. `0x521750` disassembles cleanly (a
 `lui at,0x59 / sw zero,-14736(at)` guard, then a tail `j 0x100c20` with its arguments set, the
 static-initialiser idiom) and is `__sinit_GuiLibrary.cpp` in `config/SLUS-20836/symbols.txt`, directly after
 `__sinit_beTargetObj.cpp`.
@@ -130,8 +130,4 @@ all. A function reachable only through a pointer table is therefore invisible to
 
 `promote_referenced_starts` in `tools/split.py` closes that gap: it is keyed on table-context data words
 and code literals rather than on Ghidra's labels, and the body may be a leaf or open a frame. The
-reference is the signal instead of the label, and all the functions above now have symbols. The 80
-known SDK syscall stubs are a separate case: they are deliberately excluded from the split.
-
-Promoting a function *lowers* the published coverage percentage until it is decompiled, so the matched
-count is the number that matters.
+reference is the signal instead of the label ([the function inventory](function-inventory.md)).

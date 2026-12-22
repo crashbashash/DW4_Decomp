@@ -53,7 +53,7 @@ void beNDMWMcUtilCtrl::arkRegister()
 
 CallbackArray *beNDMWMcUtilCtrl::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { beMessenger_EnsureRegistered, Gap::Bec::beSaveDataDeliver::arkRegister, beNDMWMcSlotList_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beMessenger::arkRegister, Gap::Bec::beSaveDataDeliver::arkRegister, Gap::Bec::beNDMWMcSlotList::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -83,7 +83,7 @@ void beNDMWMcUtilCtrl::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 17);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)beMessenger_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beMessenger::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
@@ -93,7 +93,7 @@ void beNDMWMcUtilCtrl::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 12);
-        metaField->_metaObject = (int)beNDMWMcSlotList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Bec::beNDMWMcSlotList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

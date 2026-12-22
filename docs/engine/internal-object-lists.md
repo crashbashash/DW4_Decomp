@@ -1,6 +1,6 @@
 # Internal pointer lists and retained ownership
 
-**22 complete bodies / 2,324 code bytes**: the full contiguous
+22 functions, 2,324 bytes: the contiguous
 raw/retaining list run `2ea4f0..2eade8` and factory `2c2670`. Sizes include copy 160,
 slack clearing 104, insertion 188, erase 84, append 136, retained destruction 48
 and retained resize 164. Growth 232 and pointer-index lookup 68 are in the list's run of the Core library unit,
@@ -102,11 +102,8 @@ make typed-check
 ```
 
 Allocator virtual methods/capacity queries, byte operations, destruction callbacks and
-class/type queries are outside this module. Retail allocator rounding is not inferred.
-Full instance composition, concrete memory/array fields and gameplay receivers
-remain required.
+class/type queries are outside this module.
 
-**Append return hypothesis:** a matching `int` implementation returns the
+**Append return hypothesis:** the `int` implementation returns the
 old count left physically in `v0`. The direct call sites examined do not explicitly consume that value (two lead
-straight to an epilog); no consuming caller establishes the original public return signature. Matching
-source labels this as a compiler/ABI candidate; the public return type remains unconfirmed.
+straight to an epilog), so the public return type is unconfirmed.

@@ -1,0 +1,244 @@
+#include "dw4/support/reflected.h"
+#include "dw4/core/igSmartPointer.h"
+#include "dw4/core/igDataLists.h"
+#include "dw4/core/igReport.h"
+#include "dw4/insight/igCommandLine.h"
+#include "dw4/maths/igMatrix44f.h"
+
+#pragma push
+#pragma readonly_strings on
+
+namespace Gap {
+namespace Viewer {
+
+/* Keeps each field of the view model and the parameters' field of the same name equal. */
+void igViewManager::attachToViewerParameters(igViewerParameters *vp)
+{
+    igSmartPointer<Gui::igFieldSynchronizer> synchronizer;
+    synchronizer = Gui::igFieldSynchronizer::_instantiateRef();
+    synchronizer->appendModelAndField(_viewModel, igViewModel::k_viewMatrix);
+    synchronizer->appendModelAndField(vp, igViewerParameters::k_viewMatrix);
+    _synchronizers->append(synchronizer);
+    synchronizer = Gui::igFieldSynchronizer::_instantiateRef();
+    synchronizer->appendModelAndField(_viewModel, igViewModel::k_ratio);
+    synchronizer->appendModelAndField(vp, igViewerParameters::k_ratio);
+    _synchronizers->append(synchronizer);
+    synchronizer = Gui::igFieldSynchronizer::_instantiateRef();
+    synchronizer->appendModelAndField(_viewModel, igViewModel::k_hfov);
+    synchronizer->appendModelAndField(vp, igViewerParameters::k_hfov);
+    _synchronizers->append(synchronizer);
+    synchronizer = Gui::igFieldSynchronizer::_instantiateRef();
+    synchronizer->appendModelAndField(_viewModel, igViewModel::k_nearPlane);
+    synchronizer->appendModelAndField(vp, igViewerParameters::k_nearPlane);
+    _synchronizers->append(synchronizer);
+    synchronizer = Gui::igFieldSynchronizer::_instantiateRef();
+    synchronizer->appendModelAndField(_viewModel, igViewModel::k_farPlane);
+    synchronizer->appendModelAndField(vp, igViewerParameters::k_farPlane);
+    _synchronizers->append(synchronizer);
+    synchronizer = Gui::igFieldSynchronizer::_instantiateRef();
+    synchronizer->appendModelAndField(_viewModel, igViewModel::k_drawTime);
+    synchronizer->appendModelAndField(vp, igViewerParameters::k_drawTime);
+    _synchronizers->append(synchronizer);
+}
+
+void igViewManager::setViewMode(igViewMode *viewMode)
+{
+    if (_viewMode) _viewMode->setModel(0);
+    _viewMode = viewMode;
+    if (viewMode) viewMode->setModel(_viewModel);
+}
+
+static const int TIME_FACTOR = 1 << 18;
+
+void igViewManager::transform(long long deltaTime)
+{
+    int scaledDelta = (int)(deltaTime / TIME_FACTOR);
+    float delta = ((float)scaledDelta) * 1.e-9f * TIME_FACTOR;
+    _viewMode->transform(delta);
+}
+
+void igViewMode::transform(float deltaTime)
+{
+}
+
+void igViewManager::setUpVector(const igVec3f &vector)
+{
+    _viewModel->_sceneUpVector = vector;
+    _viewModel->notifyAllViews(igNotifyEvent(igViewModel::k_sceneUpVector));
+}
+
+/* The centre of `geometry`'s bounding box and the length of its diagonal, over every sequence or at `time`. */
+void igViewManager::getObjectProps(igNode *geometry, igVec3f *center, float *len, bool allSequences, long long time)
+{
+    igSmartPointer<Sg::igBoundingBoxesMaker> helper = Sg::igBoundingBoxesMaker::_instantiateRef();
+    if (allSequences) helper->setUseWholeAnimation();
+    else helper->setTime(time);
+    igSmartPointer<Math::igAABox> box(helper->getBoundingBox(geometry), kRetainReference);
+    /* The maker hands the box over with a reference of its own. */
+    box->release();
+    if (box->isEmpty()) {
+        center->set(0.0f, 0.0f, 0.0f);
+        *len = 0.0f;
+    } else {
+        box->getCenter(*center);
+        igVec3f diagonal;
+        diagonal.subtract(box->_max, box->_min);
+        *len = diagonal.length();
+    }
+}
+
+bool igViewManager::keyEvent(Display::igKey::KEY_VALUES key, bool status)
+{
+    _viewMode->keyEvent(key, status);
+    return true;
+}
+
+/* Looks at the scene from one and a half of its sizes away, across its up vector. */
+void igViewManager::resetView(igNode *sceneRoot)
+{
+    igVec3f center(0.0f, 0.0f, 0.0f);
+    float length = 0.0f;
+    getObjectProps(sceneRoot, &center, &length, true, -1);
+    if (length == 0.0f) length = 1.0f;
+    length *= 1.5f;
+    igVec3f position;
+    igVec3f up = _viewModel->_sceneUpVector;
+    position.set(up[2], up[0], up[1]);
+    position *= length;
+    position.add(center);
+
+    _viewModel->_viewMatrix.makeLookAt(position, center, up);
+    _viewModel->notifyAllViews(igNotifyEvent(igViewModel::k_viewMatrix));
+    _viewModel->_selectedCenter = center;
+    _viewModel->_selectedLength = length;
+}
+
+void igViewManager::resetProjection(igNode *sceneRoot)
+{
+    igVec3f center;
+    float l;
+    getObjectProps(sceneRoot, &center, &l, true, -1);
+    Insight::igViewerDefaults *vd = Insight::igViewerDefaults::getInstance();
+    if ((l > 0.0f) && (vd->autoPlanes)) {
+        _viewModel->_nearPlane = l / 100.0f;
+        _viewModel->_farPlane = l * 3.0f;
+    } else {
+        _viewModel->_nearPlane = vd->nearPlane;
+        _viewModel->_farPlane = vd->farPlane;
+    }
+    _viewModel->notifyAllViews(igNotifyEvent(igViewModel::k_nearPlane));
+    _viewModel->notifyAllViews(igNotifyEvent(igViewModel::k_farPlane));
+    _viewModel->_hfov = vd->hfov;
+    _viewModel->notifyAllViews(igNotifyEvent(igViewModel::k_hfov));
+    Insight::igViewerDefaults::releaseInstance();
+}
+
+/* Looks at the selection's centre from where the view is, or (`resetPosition`) from one and a half of its sizes away. */
+void igViewManager::centerOnSelected(bool resetPosition)
+{
+    igVec3f center = _viewModel->_selectedCenter;
+    if (resetPosition) {
+        igVec3f position;
+        igVec3f up;
+        up = _viewModel->_sceneUpVector;
+        float distance = 1.5f * _viewModel->_selectedLength;
+        position.set(up[2], up[0], up[1]);
+        position.scale(distance);
+        position.add(center);
+        _viewModel->_viewMatrix.makeLookAt(position, center, up);
+    } else {
+        _viewModel->_viewMatrix.makeLookAt(_viewModel->_position, center, _viewModel->_viewUpVector);
+    }
+    _viewModel->notifyAllViews(igNotifyEvent(igViewModel::k_viewMatrix));
+}
+
+/* Moves the view along its line to the selection's centre until the selection fills it. */
+void igViewManager::fitSelected()
+{
+    igVec3f center = _viewModel->_selectedCenter;
+    igVec3f position = _viewModel->_position;
+    position.subtract(center);
+    float l = position.length();
+    if (l == 0.0) {
+        position = _viewModel->_direction;
+        l = 1;
+    }
+    position.scale(1.5f * _viewModel->_selectedLength / l);
+    position.add(center);
+    _viewModel->_viewMatrix.makeLookAt(position, center, _viewModel->_viewUpVector);
+    _viewModel->notifyAllViews(igNotifyEvent(igViewModel::k_viewMatrix));
+}
+
+bool igViewManager::mouseMotionEvent(float x, float y)
+{
+    _viewMode->mouseMotionEvent(x, y);
+    return true;
+}
+
+bool igViewManager::mouseButtonEvent(Display::igMouse::MOUSE_BUTTON button, bool status)
+{
+    _viewMode->mouseButtonEvent(button, status);
+    return true;
+}
+
+/* Pulls each stick axis `trigger` towards zero, and to zero inside it. */
+static void sharpen(float &x, float &y, float trigger)
+{
+    if (x > trigger) x -= trigger;
+    else if (x < -trigger) x += trigger;
+    else x = 0.0f;
+    if (y > trigger) y -= trigger;
+    else if (y < -trigger) y += trigger;
+    else y = 0.0f;
+}
+
+bool igViewManager::controllerMotionEvent(int controllerNum, unsigned short joystick, float x, float y)
+{
+    sharpen(x, y, 0.3f);
+    _viewMode->controllerMotionEvent(controllerNum, joystick, x, y);
+    return true;
+}
+
+bool igViewManager::controllerButtonEvent(int controllerNum, Display::igController::BUTTONS button, bool status)
+{
+    _viewMode->controllerButtonEvent(controllerNum, button, status);
+    return true;
+}
+
+bool igViewManager::windowResizeEvent(int width, int height)
+{
+    _viewModel->_ratio = float(width) / float(height);
+    _viewModel->notifyAllViews(igNotifyEvent(igViewModel::k_ratio));
+    return false;
+}
+
+void igViewManager::dumpMatrix()
+{
+    const float *mat = _viewModel->_viewMatrix.m;
+    IG_REPORT_ALWAYS(INFO, ("current view matrix :\n"
+                            "%.8f,\t%.8f,\t%.8f,\t%.8f,\n"
+                            "%.8f,\t%.8f,\t%.8f,\t%.8f,\n"
+                            "%.8f,\t%.8f,\t%.8f,\t%.8f,\n"
+                            "%.8f,\t%.8f,\t%.8f,\t%.8f\n",
+                            mat[0], mat[1], mat[2], mat[3], mat[4], mat[5], mat[6], mat[7],
+                            mat[8], mat[9], mat[10], mat[11], mat[12], mat[13], mat[14], mat[15]));
+
+    igMatrix44f inverseView;
+    inverseView.invert(_viewModel->_viewMatrix);
+    mat = inverseView.m;
+    IG_REPORT_ALWAYS(INFO, ("current inverse view matrix :\n"
+                            "%.8f,\t%.8f,\t%.8f,\t%.8f,\n"
+                            "%.8f,\t%.8f,\t%.8f,\t%.8f,\n"
+                            "%.8f,\t%.8f,\t%.8f,\t%.8f,\n"
+                            "%.8f,\t%.8f,\t%.8f,\t%.8f\n",
+                            mat[0], mat[1], mat[2], mat[3], mat[4], mat[5], mat[6], mat[7],
+                            mat[8], mat[9], mat[10], mat[11], mat[12], mat[13], mat[14], mat[15]));
+}
+
+void igViewManager::resetFields(int persistent)
+{
+    _viewMode->setModel(_viewModel);
+}
+}
+}
+#pragma pop

@@ -350,30 +350,11 @@ e.g. row 5 → 649 at `0x17ff7a0`, row 386 → 3200 for a pink-crown `e_goburi`
 (1, 5, and the 379-393 crown ladder), so a single "Goburimon HP" does not exist, which
 is why an "HP ≈ 200–600" anchor is unreliable.
 
-## Next steps
+## Where the stats are not
 
-> **The stats themselves are answered.** The 649-row table is decoded
-> and the live read path is proven. Do not hunt for another stat table:
-> an "88-record `beNDMWStatusInfo` definition table" is
-> **refuted**, and the `×667`/`×88` counts are a miscount of the 665 copies.
-> Following the MDL block is not a route to the stats either: it is a cache whose
-> producing chain resolves to 0.
-
-The open work here is the igBinary **object graph** (below), not the stats.
-The descriptor structure and the `ordinal` → byte offset rule are not part of it
-(§"Field descriptor encoding"):
-
-1. **Walk the object instances** at `hdr[4]` (`0x34420` here) using the type
-   directory, reading each field per its resolved type. The instance encoding at
-   `hdr[4]` is described in [`../engine/igbinary-format.md`](../engine/igbinary-format.md)
-   §"The instance encoding".
-2. **Recover the `beBaseInfoData`/`beNDMWStatusInfo` layout.** These two classes
-   have no usable field list in `data/reflection.json`, so this is
-   a prerequisite for the dump below, not a given. Start from the xrefs to the
-   `hp`/`mhp`/`powerdown` strings in `data/strings.json`.
-3. Dump all 88 `beNDMWStatusInfo` instances and the `beBaseInfoData` records into a
-   spreadsheet, validated against a named stat-table row (§"Validation anchor"), not
-   a single "Goburimon HP" figure.
+There is no second stat table: no 88-record `beNDMWStatusInfo` definition table exists, and the `×667`/`×88` counts are a miscount of
+the 665 copies. The MDL block is a cache whose producing chain resolves to 0. The object instances of a pack are read with
+`scripts/igb_inst.py` ([the instance encoding](../engine/igbinary-format.md)).
 
 ## Open questions
 

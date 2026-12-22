@@ -15,7 +15,9 @@ to, `R` reference to, `C`/`V` const/volatile, `A<n>_` array of n, `F<parameters>
 `M<scope><type>` pointer to member. A template class's identifier carries its arguments in angle brackets,
 each a type in this encoding or an integer: `25igSmartPointer<8igObject>`, `9ObjRef<5>`. An empty parameter list
 is `v`. The mangled name records the scope, not whether each part of it is a namespace or a class; `demangle`
-reads `std`, `Gap` and `Gap::<library>` as namespaces and the rest as classes.
+reads `std`, `Gap` and `Gap::<library>` as namespaces and the rest as classes: a library's name is capitalised
+(`Gap::Core`), and what stands in `Gap` with a small first letter is a class of the kit's add-on libraries
+(`Gap::igMovieInfo`).
 
 The C++ form of a type is the spelling a declaration would use for it: `igVisualContext *`, `const char *`,
 `int (*)(lua_State *)`, `igSmartPointer<igObject>`; `mangle` accepts any such spelling (including `void` for an
@@ -504,11 +506,12 @@ def encode_type(text):
 # ---- names -------------------------------------------------------------------------------------------------
 
 def _is_namespace(prefix):
-    """Whether the scope parts `prefix` name a namespace: `std`, `Gap` and `Gap::<library>`."""
+    """Whether the scope parts `prefix` name a namespace: `std`, `Gap` and `Gap::<Library>`, not the class
+    `Gap::igMovieInfo`."""
     names = [identifier for identifier, _args in prefix]
     if any(args is not None for _identifier, args in prefix):
         return False
-    return names == ["std"] or names == ["Gap"] or (len(names) == 2 and names[0] == "Gap")
+    return names == ["std"] or names == ["Gap"] or (len(names) == 2 and names[0] == "Gap" and names[1][:1].isupper())
 
 
 @dataclass(frozen=True)

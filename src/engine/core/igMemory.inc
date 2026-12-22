@@ -5,35 +5,35 @@ void *Memory_AllocateBufferViaSharedTail(unsigned int size, igMemoryPoolView *po
 
 void *Memory_AllocateFromPool(int, unsigned int size, igMemoryPoolView *pool)
 {
-    return pool->Allocate(size);
+    return pool->malloc(size);
 }
 
 void *Memory_AllocateDefaultBuffer(unsigned int size)
 {
     igMemoryPoolView *allocator = ((igMemoryPoolView *)Memory_GetDefaultAllocator());
-    return allocator->Allocate(size);
+    return allocator->malloc(size);
 }
 
 void *Memory_AllocateBufferDirect(unsigned int size, igMemoryPoolView *pool)
 {
-    return pool->Allocate(size);
+    return pool->malloc(size);
 }
 
 void *Memory_AllocateAligned(unsigned int size, unsigned short alignment)
 {
     igMemoryPoolView *allocator = ((igMemoryPoolView *)Memory_GetDefaultAllocator());
-    return allocator->AllocateAligned(size, alignment);
+    return allocator->mallocAligned(size, alignment);
 }
 
 void *Memory_AllocateAlignedWithAllocator(unsigned int size, unsigned short alignment, igMemoryPoolView *pool)
 {
-    return pool->AllocateAligned(size, alignment);
+    return pool->mallocAligned(size, alignment);
 }
 
 void *Memory_Callocate(unsigned int size, unsigned int alignment)
 {
     igMemoryPoolView *allocator = ((igMemoryPoolView *)Memory_GetDefaultAllocator());
-    return allocator->Callocate(size, alignment);
+    return allocator->calloc(size, alignment);
 }
 
 void *Memory_ReallocateBuffer(void *buffer, unsigned int size)
@@ -45,7 +45,7 @@ void *Memory_ReallocateBuffer(void *buffer, unsigned int size)
     }
     owner = ((igMemoryPoolView *)Memory_FindOwningAllocator((int)buffer));
     if (owner != 0) {
-        return owner->Reallocate(buffer, size);
+        return owner->realloc(buffer, size);
     }
     return 0;
 }
@@ -59,7 +59,7 @@ void *Memory_ReallocateAligned(void *buffer, unsigned int size, unsigned short a
     }
     owner = ((igMemoryPoolView *)Memory_FindOwningAllocator((int)buffer));
     if (owner != 0) {
-        return owner->ReallocateAligned(buffer, size, alignment);
+        return owner->reallocAligned(buffer, size, alignment);
     }
     return 0;
 }
@@ -81,7 +81,7 @@ void Memory_FreeBuffer(void *buffer)
     if (buffer != 0) {
         allocator = ((igMemoryPoolView *)Memory_FindOwningAllocator((int)buffer));
         if (allocator != 0) {
-            allocator->Free(buffer);
+            allocator->free(buffer);
         }
     }
 }
@@ -93,13 +93,13 @@ void Memory_FreeBufferAliasA(void *buffer)
 
 void Memory_FreeBufferWithAllocator(void *block, igMemoryPoolView *pool)
 {
-    pool->Free(block);
+    pool->free(block);
 }
 
 unsigned int Memory_GetBufferSize(void *buffer)
 {
     igMemoryPoolView *owner = ((igMemoryPoolView *)Memory_FindOwningAllocator((int)buffer));
-    return owner->GetAllocationSize(buffer);
+    return owner->getMemorySize(buffer);
 }
 
 igMemoryPoolView *Memory_FindBufferOwner(void *buffer)
@@ -120,7 +120,7 @@ void *Memory_DuplicateBuffer(void *source)
 
 int Memory_Reallocate(void *block, igMemoryPoolView *pool)
 {
-    return pool->StrDup(block);
+    return pool->strdup(block);
 }
 
 void Memory_FreeBufferAliasB(void *buffer)
@@ -131,7 +131,7 @@ void Memory_FreeBufferAliasB(void *buffer)
 void Memory_FreeOwnedBufferUnchecked(void *buffer)
 {
     igMemoryPoolView *owner = Memory_FindBufferOwner(buffer);
-    owner->Free(buffer);
+    owner->free(buffer);
 }
 
 /* Hex dump of memory: `size` bytes (1..8) per value, `perLine` values per line, each line headed by

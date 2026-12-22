@@ -25,15 +25,15 @@ typedef struct Alarm {
 int SetTimerHandler(int id, u_long schedule, int (*handler)(int, int, int, Alarm *), Alarm *arg);
 int iSetTimerHandler(int id, u_long schedule, int (*handler)(int, int, int, Alarm *), Alarm *arg);
 
-static Alarm timerAlarms[TIMER_ALARMS];
-static Alarm *freeAlarms;
+static Alarm g_AlarmBuf[TIMER_ALARMS];
+static Alarm *g_pFreeAlarm;
 
 int _sceTimerAlarmInit(void)
 {
     int i;
-    freeAlarms = timerAlarms;
-    for (i = TIMER_ALARMS - 1; i >= 0; i--) timerAlarms[i].next = &timerAlarms[i + 1];
-    timerAlarms[TIMER_ALARMS - 1].next = 0;
+    g_pFreeAlarm = g_AlarmBuf;
+    for (i = TIMER_ALARMS - 1; i >= 0; i--) g_AlarmBuf[i].next = &g_AlarmBuf[i + 1];
+    g_AlarmBuf[TIMER_ALARMS - 1].next = 0;
     return 0;
 }
 
@@ -44,8 +44,8 @@ static int AlarmHandler(int counter, int schedule, int actual, Alarm *alarm)
     int next;
     next = alarm->callback(ALARM_ID(alarm, counter), schedule, actual, alarm->arg);
     if (next == 0) {
-        alarm->next = freeAlarms;
-        freeAlarms = alarm;
+        alarm->next = g_pFreeAlarm;
+        g_pFreeAlarm = alarm;
         alarm->counter = 0;
         return -1;
     }
@@ -60,8 +60,8 @@ int SetTimerAlarm(u_long clocks, AlarmCallback callback, void *arg)
     int intr;
     if (callback == 0) return KE_ILLEGAL_HANDLER;
     intr = DIntr();
-    head = freeAlarms;
-    if (head) freeAlarms = head->next;
+    head = g_pFreeAlarm;
+    if (head) g_pFreeAlarm = head->next;
     alarm = head;
     if (alarm == 0) {
         if (intr) EIntr();
@@ -69,8 +69,8 @@ int SetTimerAlarm(u_long clocks, AlarmCallback callback, void *arg)
     }
     counter = AllocTimerCounter();
     if (counter < 0) {
-        alarm->next = freeAlarms;
-        freeAlarms = alarm;
+        alarm->next = g_pFreeAlarm;
+        g_pFreeAlarm = alarm;
         alarm->counter = 0;
         if (intr) EIntr();
         return counter;
@@ -90,14 +90,14 @@ int iSetTimerAlarm(u_long clocks, AlarmCallback callback, void *arg)
     Alarm *head;
     int counter;
     if (callback == 0) return KE_ILLEGAL_HANDLER;
-    head = freeAlarms;
-    if (head) freeAlarms = head->next;
+    head = g_pFreeAlarm;
+    if (head) g_pFreeAlarm = head->next;
     alarm = head;
     if (alarm == 0) return KE_NO_ALARM;
     counter = iAllocTimerCounter();
     if (counter < 0) {
-        alarm->next = freeAlarms;
-        freeAlarms = alarm;
+        alarm->next = g_pFreeAlarm;
+        g_pFreeAlarm = alarm;
         alarm->counter = 0;
         return counter;
     }
@@ -120,8 +120,8 @@ int ReleaseTimerAlarm(int id)
         return KE_ILLEGAL_ID;
     }
     FreeTimerCounter(alarm->counter);
-    alarm->next = freeAlarms;
-    freeAlarms = alarm;
+    alarm->next = g_pFreeAlarm;
+    g_pFreeAlarm = alarm;
     alarm->counter = 0;
     if (intr) EIntr();
     return 0;
@@ -135,8 +135,8 @@ int iReleaseTimerAlarm(int id)
     if (id < 0 || ((id ^ alarm->counter) & 0xff) != 0) return KE_ILLEGAL_ID;
     result = iFreeTimerCounter(alarm->counter);
     if (result == 0) {
-        alarm->next = freeAlarms;
-        freeAlarms = alarm;
+        alarm->next = g_pFreeAlarm;
+        g_pFreeAlarm = alarm;
         alarm->counter = 0;
     }
     return result;

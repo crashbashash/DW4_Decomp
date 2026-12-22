@@ -1,191 +1,115 @@
-igMetaObject *g_beFont_metaObject;
-igMetaField *g_beFont_rootMetaField;
-igMetaField *g_beFont_fontsMetaField;
-igMetaField *g_beFont_fontIdxMetaField;
-igMetaField *g_beFont_gaPairListMetaField;
-igMetaField *g_beFont_lineFeedListMetaField;
-igMetaField *g_beFont_alignListMetaField;
-igMetaField *g_beFont_convertDataMetaField;
-igMetaField *g_beFont_condition00MetaField;
-igMetaField *g_beFont_condition01MetaField;
-igMetaField *g_beFont_historyMetaField;
+namespace Gap {
+namespace Bec {
 
-beFont *beFont_CreateInstance(int allocator) {
-    beFont_EnsureRegistered();
-    return (beFont *)igMetaObject_CreateInstance(g_beFont_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beFont::_Meta;
+igMetaField *beFont::k_root;
+igMetaField *beFont::k_fonts;
+igMetaField *beFont::k_fontIdx;
+igMetaField *beFont::k_gaPairList;
+igMetaField *beFont::k_lineFeedList;
+igMetaField *beFont::k_alignList;
+igMetaField *beFont::k_convertData;
+igMetaField *beFont::k_condition00;
+igMetaField *beFont::k_condition01;
+igMetaField *beFont::k_history;
 
-igMetaObject *beFont_GetOrCreateMetaObject(void) {
-    if (g_beFont_metaObject == 0) {
-        g_beFont_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beFont_metaObject;
-}
-
-void *beFont_GetMetaObject(void) {
-    igMetaObject *g = g_beFont_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beFont_EnsureRegistered();
-    }
-    return g_beFont_metaObject;
-}
-
-int beFont_GetVTable(void) {
-    beFont obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._infoList = 0;
-    obj._vtable = (int)&g_beFont_vtable[0];
-    obj._root = 0;
-    obj._fonts = 0;
-    obj._gaPairList = 0;
-    obj._lineFeedList = 0;
-    obj._alignList = 0;
-    obj._convertData = 0;
-    obj._condition00 = 0;
-    obj._condition01 = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beFont_vtable[0];
-    igStringRef_Destruct((igStringRef *)&obj._condition01, -1);
-    igStringRef_Destruct((igStringRef *)&obj._condition00, -1);
-    igSmartPointer_igStringObj_Destruct((igSmartPointer<igObject> *)&obj._convertData, -1);
-    igSmartPointer_igFloatList_Destruct((igSmartPointer<igObject> *)&obj._alignList, -1);
-    igSmartPointer_igIntList_Destruct((igSmartPointer<igObject> *)&obj._lineFeedList, -1);
-    igSmartPointer_beFontGeomAttrPairList_Destruct((igSmartPointer<igObject> *)&obj._gaPairList, (short)(-1));
-    igSmartPointer_beFontImageList_Destruct((igSmartPointer<igObject> *)&obj._fonts, -1);
-    igSmartPointer_igAttrSet_Destruct((igSmartPointer<igObject> *)&obj._root, -1);
-    beBaseInfoManager_Destroy((beBaseInfoManager *)&obj, (short)0);
-    return vtable;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beFontImageList_Destruct(igSmartPointer<igObject> *self, int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-igSmartPointer<igObject> *igSmartPointer_beFontGeomAttrPairList_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (delete_storage > 0) operator delete(self);
-    }
-    return self;
-}
-
-void beFont_EnsureRegistered(void)
+beFont *beFont::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beFont_Register);
+    arkRegister();
+    return (beFont *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beFont_callbackList[] = { Gap::Sg::igAttrSet::arkRegister, beFontImageList_EnsureRegistered, Gap::Bec::beFontGeomAttrPairList::arkRegister, Gap::Core::igIntList::arkRegister, Gap::Core::igFloatList::arkRegister, igStringObj_EnsureRegistered, 0 };
+igMetaObject *beFont::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beFont_Register(void) {
+igMetaObject *beFont::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beFont::retrieveVTablePointer()
+{
+    beFont temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
+}
+
+namespace Gap {
+namespace Bec {
+
+void beFont::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beFont::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igAttrSet::arkRegister, Gap::Bec::beFontImageList::arkRegister, Gap::Bec::beFontGeomAttrPairList::arkRegister, Gap::Core::igIntList::arkRegister, Gap::Core::igFloatList::arkRegister, igStringObj_EnsureRegistered, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beFont_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beFont_GetMetaObjectFunction,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beFont",
-        0x48, /* instance size */
-        beFont_GetVTable,
-        beFont_InitFields,
-        0, /* extra callback item */
-        g_beFont_callbackList /* callback list */
+        sizeof(beFont),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beFont_GetMetaObjectFunction(void)
+void beFont::arkRegisterInitialize()
 {
-    beFont_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igStringMetaField_Create, igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_root", "_fonts", "_fontIdx", "_gaPairList", "_lineFeedList", "_alignList", "_convertData", "_condition00", "_condition01", "_history" };
+    static igMetaField **enumStorage[] = { &k_root, &k_fonts, &k_fontIdx, &k_gaPairList, &k_lineFeedList, &k_alignList, &k_convertData, &k_condition00, &k_condition01, &k_history };
+    static int offsets[] = { 32, 36, 40, 44, 48, 52, 56, 60, 64, 68 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 10);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Sg::igAttrSet::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)Gap::Bec::beFontImageList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->_metaObject = (int)Gap::Bec::beFontGeomAttrPairList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->_metaObject = (int)Gap::Core::igFloatList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        metaField->_metaObject = (int)igStringObj_GetOrCreateMetaObject();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beFont_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igStringMetaField_Create,
-    igStringMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_beFont_fieldTable[] = {
-    "_root",
-    "_fonts",
-    "_fontIdx",
-    "_gaPairList",
-    "_lineFeedList",
-    "_alignList",
-    "_convertData",
-    "_condition00",
-    "_condition01",
-    "_history",
-};
-static igMetaField **g_beFont_fieldHandles[] = {
-    &g_beFont_rootMetaField,
-    &g_beFont_fontsMetaField,
-    &g_beFont_fontIdxMetaField,
-    &g_beFont_gaPairListMetaField,
-    &g_beFont_lineFeedListMetaField,
-    &g_beFont_alignListMetaField,
-    &g_beFont_convertDataMetaField,
-    &g_beFont_condition00MetaField,
-    &g_beFont_condition01MetaField,
-    &g_beFont_historyMetaField,
-};
-static int g_beFont_fieldOffsets[] = {
-    32,
-    36,
-    40,
-    44,
-    48,
-    52,
-    56,
-    60,
-    64,
-    68,
-};
-
-void beFont_InitFields(void) {
-    void *root;
-    void *fonts;
-    void *gaPairList;
-    void *lineFeedList;
-    void *alignList;
-    void *convertData;
-    void *meta;
-    int base;
-
-    meta = (void *)g_beFont_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beFont_ctorTable, 0xA);
-    root = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base));
-    ((igObjectRefMetaField *)root)->_metaObject = (int)Gap::Sg::igAttrSet::getClassTypeLazy();
-    fonts = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1));
-    ((igObjectRefMetaField *)fonts)->_metaObject = (int)beFontImageList_GetOrCreateMetaObject();
-    ((igRefMetaField *)fonts)->_construct = 1;
-    gaPairList = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3));
-    ((igObjectRefMetaField *)gaPairList)->_metaObject = (int)Gap::Bec::beFontGeomAttrPairList::getClassTypeLazy();
-    ((igRefMetaField *)gaPairList)->_construct = 1;
-    lineFeedList = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 4));
-    ((igObjectRefMetaField *)lineFeedList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
-    ((igRefMetaField *)lineFeedList)->_construct = 1;
-    alignList = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 5));
-    ((igObjectRefMetaField *)alignList)->_metaObject = (int)Gap::Core::igFloatList::getClassTypeLazy();
-    ((igRefMetaField *)alignList)->_construct = 1;
-    convertData = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 6));
-    ((igObjectRefMetaField *)convertData)->_metaObject = (int)igStringObj_GetOrCreateMetaObject();
-    ((igRefMetaField *)convertData)->_construct = 1;
-    igMetaObject_NameFields((igMetaObject *)meta, g_beFont_fieldTable, g_beFont_fieldHandles, g_beFont_fieldOffsets, base);
+}
 }
 

@@ -115,6 +115,10 @@ enum {
     SFH_STM_PRIVATE = 0xBD
 };
 
+/* nothing reads these two; the date is the name of a macro that was not defined */
+const char sfh_version[] = " SFH Version 1.19SFH_VER_DATE";
+const char sfh_copyright[] = "Copyright (c) 1999-2004 CRI-MW";
+
 static char *sfh_verstr_ptr;
 static SfhPool sfh_pool;
 static int sfh_init_cnt;
@@ -153,7 +157,7 @@ void SFH_Init(int maxHn, SfhHn *hns) {
         return;
     }
     sfh_init_cnt++;
-    /* matching construct: the result address is taken into a local before the call */
+    /* matching construct: a plain assignment takes the address after the call */
     verstr = &sfh_verstr_ptr;
     *verstr = SFH_GetSbverStr();
     initLibWork(maxHn, hns);
@@ -321,27 +325,17 @@ int SFH_IsEffFtrInf(SfhHn *hn, unsigned char id, int *avail) {
 }
 
 SfhStm *searchStmId(SfhHdr *hdr, int id) {
-    SfhStm *stm = &hdr->stm[0];
     SfhStm *found = 0;
-    int stmId = stm->id;
-    int i = 0;
+    SfhStm *stm;
+    int i;
 
-    /* matching construct: manual — a goto loop: retail recomputes &stm[i] each pass (no
-     * loop strength reduction) and loads the id at the end of the body, which a for/while loop does not give */
-    goto test;
-next:
-    i++;
-    if (i >= 26) {
-        goto done;
+    for (i = 0; i < 26; i++) {
+        stm = &hdr->stm[i];
+        if (stm->id == id) {
+            found = stm;
+            break;
+        }
     }
-    stm = &hdr->stm[i];
-    stmId = stm->id;
-test:
-    if (stmId != id) {
-        goto next;
-    }
-    found = stm;
-done:
     return found;
 }
 
@@ -938,25 +932,31 @@ int getPicRate(int code) {
 }
 
 int isEnableAudFtr(int id, SfhAudioStm *stm) {
+    int ret = 0;
     unsigned char avail;
 
     if (chkStmId(id) != SFH_STM_AUDIO) {
         return 0;
     }
     avail = stm->avail;
-    /* matching construct: manual — the range-then-nonzero ternary (avail == 1) is the shape that gives retail's sltu/sltiu/movz */
-    return (avail < 2) ? (avail != 0) : 0;
+    if (avail < 2) {
+        ret = avail != 0;
+    }
+    return ret;
 }
 
 int isEnableVidFtr(int id, SfhVideoStm *stm) {
+    int ret = 0;
     unsigned char avail;
 
     if (chkStmId(id) != SFH_STM_VIDEO) {
         return 0;
     }
     avail = stm->avail;
-    /* matching construct: manual — the range-then-nonzero ternary (avail == 1) is the shape that gives retail's sltu/sltiu/movz */
-    return (avail < 2) ? (avail != 0) : 0;
+    if (avail < 2) {
+        ret = avail != 0;
+    }
+    return ret;
 }
 
 /* Audio streams 0xC0-0xDF, video streams 0xE0-0xEF, private streams 0xBD and 0xBF. */

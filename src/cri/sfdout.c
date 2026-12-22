@@ -3,6 +3,7 @@
  * supported (0xFF000701). */
 #include "dw4/cri/sfd.h"
 #include "dw4/cri/sfdply.h"
+#include "dw4/cri/sfdmods.h"
 
 
 #define SFOUT_SLOT 6
@@ -121,3 +122,21 @@ void SFVOM_AddRead(SfdPly *hn, SfdFrameInfo *frm) {
 int SFVOM_Seek(void) {
     return 0;
 }
+
+/* the module's entries (sftrn) */
+const SfdTrnFn sfvom_handler[14] = {
+    (SfdTrnFn)SFVOM_Init,
+    (SfdTrnFn)SFVOM_Finish,
+    (SfdTrnFn)SFVOM_ExecServer,
+    (SfdTrnFn)SFVOM_Create,
+    (SfdTrnFn)SFVOM_Destroy,
+    (SfdTrnFn)SFVOM_Standby,
+    (SfdTrnFn)SFVOM_Start,
+    (SfdTrnFn)SFVOM_Stop,
+    (SfdTrnFn)SFVOM_Pause,
+    (SfdTrnFn)SFVOM_GetWrite,
+    (SfdTrnFn)SFVOM_AddWrite,
+    (SfdTrnFn)SFVOM_GetRead,
+    (SfdTrnFn)SFVOM_AddRead,
+    (SfdTrnFn)SFVOM_Seek
+};

@@ -31,8 +31,7 @@ Three CRI ADX files after the SPSD and WAV readers, each compiled as one whole f
 - ADXF's init (`0x260a60`) reads its build-string pointer through a `const volatile`-compatible word and discards
   it: retail performs the discarded read in the PS2, GameCube and Xbox builds alike, and the keyword is approved
   ([source approvals](source-approvals.md#build-string-reads)). Its six stores follow retail's order, which is
-  also the GameCube build's. The three ADPCM block decoders (`0x25fdf0`, `0x25ffd0`, `0x260398`) have drafts
-  whose control flow is right but whose register allocation is not.
+  also the GameCube build's.
 - The partition information's fields take the 2002 SDK's `ADXF_PTINFO` names (`cri_adxf.h` and the STABS of
   `adx_fini.o` in `libadxe.a`, [recvx-decomp-cri](https://github.com/SkeletonPicture/recvx-decomp-cri)):
   `nentry` at 12, `type` at 14 (original or appended partition), `rev` at 15 (reserved), `curdir` at 272. The

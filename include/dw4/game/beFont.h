@@ -16,13 +16,11 @@ extern "C" {
 
 void beFont_AddFontImages(struct beFont *self, struct igNamedObjectInfo *info);
 igSmartPointer<struct beUnicodeObj> beFont_ConvertToUnicode(struct beFont *self, const char *text);
-struct beFont *beFont_CreateInstance(int allocator);
 struct igMetaEnum *beFont_GetAlignEnum(void);
 struct igMetaEnum *beFont_GetMessageEnum(void);
 struct igMetaEnum *beFont_GetSwitchEnum(void);
 void beFont_Prepare(struct beFont *self);
 
-extern struct igMetaObject *g_beFont_metaObject;
 
 #ifdef __cplusplus
 }

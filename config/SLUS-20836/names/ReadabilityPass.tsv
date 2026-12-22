@@ -6,7 +6,6 @@
 0x00138ee0	igColorAttr_CreateInstance	engine
 0x00139600	igBlendStateAttr_CreateInstance	engine
 0x0015f580	igVertexArray2::FindVertexData	engine
-0x00190380	igMatrix44f_SetIdentity	engine
 0x001adf70	igAnimationCombiner_RemoveAllStates	engine
 0x001ae1a0	Vec3f_Set	engine
 0x001ae660	igAnimationCombiner_AddAnimationBlend	engine
@@ -235,12 +234,6 @@
 0x0023c590	igLuaState_EnsureRegistered	engine
 0x0023c6c0	igLuaGlue_GetOrCreateMetaObject	engine
 0x0023c7a0	igLuaGlue_EnsureRegistered	engine
-0x00243d00	LuaGlue_Initialize	engine
-0x002443c0	LuaGlue_Shutdown	engine
-0x00246840	ThreadLocalTable_Insert	engine
-0x002468a0	ThreadLocalTable_Link	engine
-0x002468e0	ThreadLocalTable_Resize	engine
-0x00246a90	ThreadLocalTable_Remove	engine
 0x00246b30	lua_dofile	engine
 0x00250200	luaM_realloc	engine
 0x00253170	lua_close	engine

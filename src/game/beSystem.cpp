@@ -13,32 +13,29 @@ extern "C" {
 
 extern int ndmw_igb[4];
 
-void beSystem_Activate(beSystem *self, int unusedArg);
-void beSystem_Deactivate(beSystem *self, int unusedArg);
-void beSystem_Start(beSystem *self);
-void beSystem_Stop(void);
-int beSystem_AddInfo(void);
-void beSystem_RemoveAllInfo(beSystem *self);
-void beSystem_Update(beSystem *self);
 igMetaObject *beSystem_GetMetaObject_Virtual(void);
 }
 
+namespace Gap {
+namespace Bec {
+
 /* Hands the system to the insight scheduler unless it already holds it. */
-void beSystem_Activate(beSystem *self, int unusedArg)
+void beSystem::registerToInsight()
 {
-    ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self); /* matching construct: char * parameter on FUN_00236*, receiver passed as a byte pointer */
+    ((Gap::Insight::igInsightCore *)_insight)->schedule((Gap::Insight::igInfoManager *)this); /* matching construct: char * parameter on FUN_00236*, receiver passed as a byte pointer */
 }
 
 /* Takes the system back out of the insight scheduler when it holds it. */
-void beSystem_Deactivate(beSystem *self, int unusedArg)
+void beSystem::unRegisterFromInsight()
 {
-    ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self); /* matching construct: char * parameter on FUN_00236*, receiver passed as a byte pointer */
+    ((Gap::Insight::igInsightCore *)_insight)->unschedule((Gap::Insight::igInfoManager *)this); /* matching construct: char * parameter on FUN_00236*, receiver passed as a byte pointer */
 }
 
 /* Activates the system with the ndmw.igb boot scene queued as the next stage, the resource's
  * per-directory memory pool assignments off and the ndmw allocators behind its memory pools. */
-void beSystem_Start(beSystem *self)
+void beSystem::begin()
 {
+    ::beSystem *self = (::beSystem *)this;
     int newPool;
     int *stageToken;
     int *oldToken;
@@ -70,7 +67,7 @@ void beSystem_Start(beSystem *self)
         }
     }
     self->_nextStage = (int)stageToken;
-    igObject::release((igObject *)self->_bootDirectory);
+    ::igObject::release((::igObject *)self->_bootDirectory);
     self->_bootDirectory = 0;
     Gap::Core::igResource::_asynchronousLoadingThreadStackSize = 100000;
     g_globalContext->_useMemoryPoolAssignmentsState = 0;
@@ -78,32 +75,32 @@ void beSystem_Start(beSystem *self)
     objectPool = ((Gap::Core::igObject *)self)->getMemoryPool();
     objectPool = g_useOwnerAllocator != 0 ? objectPool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
     objectResource = g_globalContext;
-    objectResource->setObjectMemoryPool((igMemoryPool *)objectPool);
+    objectResource->setObjectMemoryPool((::igMemoryPool *)objectPool);
 
     pool = ((Gap::Core::igObject *)self)->getMemoryPool();
     pool = g_useOwnerAllocator != 0 ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
     dataResource = g_globalContext;
-    dataResource->setDataMemoryPool((igMemoryPool *)pool);
+    dataResource->setDataMemoryPool((::igMemoryPool *)pool);
 
     pool = ((Gap::Core::igObject *)self)->getMemoryPool(); /* matching construct: manual — the temporary pool reuses the data pool's variable */
     pool = g_useOwnerAllocator != 0 ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
     temporaryResource = g_globalContext;
-    temporaryResource->setTemporaryMemoryPool((igMemoryPool *)pool);
+    temporaryResource->setTemporaryMemoryPool((::igMemoryPool *)pool);
 }
 
-void beSystem_Stop(void)
+void beSystem::end()
 {
 }
 
 /* The system takes none of the infos the insight core offers its managers. */
-int beSystem_AddInfo(void)
+bool beSystem::appendInfo(igInfo *info)
 {
     return 0;
 }
 
-void beSystem_RemoveAllInfo(beSystem *self)
+void beSystem::removeAllInfos()
 {
-    self->_isFirstTime = 1;
+    _isFirstTime = 1;
 }
 
 /* Once per frame: sample the insight clock into the frame delta, then drive
@@ -113,8 +110,9 @@ void beSystem_RemoveAllInfo(beSystem *self)
  * place.  Once the directory has finished loading, each of its infos is
  * offered to the insight core and the directory is released.  Finally the
  * first-frame flag is cleared while the system is active. */
-void beSystem_Update(beSystem *self)
+void beSystem::update()
 {
+    ::beSystem *self = (::beSystem *)this;
     long long now;
     void *ndmwObjectPool;
     void *ndmwDataPool;
@@ -124,9 +122,9 @@ void beSystem_Update(beSystem *self)
     Gap::Core::igResource *ndmwDataResource;
     Gap::Core::igResource *defaultObjectResource;
     Gap::Core::igResource *defaultDataResource;
-    igObject *oldRef;
+    ::igObject *oldRef;
     Gap::Core::igDirectory *directory;
-    igObjectList *infos;
+    ::igObjectList *infos;
     int index;
     int byteOffset;
     int newPool;
@@ -135,7 +133,7 @@ void beSystem_Update(beSystem *self)
     int *oldToken;
     StringTokenHeader *tokenHeader;
 
-    now = ((igInsightCore *)self->_insight)->_worldTime;
+    now = ((::igInsightCore *)self->_insight)->_worldTime;
     self->_frameTimeL = now - self->_svWorldTimeL;
     self->_frameTimeF = __floatdisf(self->_frameTimeL) / 1.6666667e7f;
     self->_svWorldTimeL = now;
@@ -145,25 +143,25 @@ void beSystem_Update(beSystem *self)
                 ndmwObjectPool = ((Gap::Core::igObject *)self)->getMemoryPool();
                 ndmwObjectPool = g_useOwnerAllocator != 0 ? ndmwObjectPool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
                 ndmwObjectResource = g_globalContext;
-                ndmwObjectResource->setObjectMemoryPool((igMemoryPool *)ndmwObjectPool);
+                ndmwObjectResource->setObjectMemoryPool((::igMemoryPool *)ndmwObjectPool);
                 ndmwDataPool = ((Gap::Core::igObject *)self)->getMemoryPool();
                 ndmwDataPool = g_useOwnerAllocator != 0 ? ndmwDataPool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
                 ndmwDataResource = g_globalContext;
-                ndmwDataResource->setDataMemoryPool((igMemoryPool *)ndmwDataPool);
+                ndmwDataResource->setDataMemoryPool((::igMemoryPool *)ndmwDataPool);
             } else {
                 defaultObjectPool = ((Gap::Core::igObject *)self)->getMemoryPool();
                 defaultObjectPool = g_useOwnerAllocator != 0 ? defaultObjectPool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
                 defaultObjectResource = g_globalContext;
-                defaultObjectResource->setObjectMemoryPool((igMemoryPool *)defaultObjectPool);
+                defaultObjectResource->setObjectMemoryPool((::igMemoryPool *)defaultObjectPool);
                 defaultDataPool = ((Gap::Core::igObject *)self)->getMemoryPool();
                 defaultDataPool = g_useOwnerAllocator != 0 ? defaultDataPool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
                 defaultDataResource = g_globalContext;
-                defaultDataResource->setDataMemoryPool((igMemoryPool *)defaultDataPool);
+                defaultDataResource->setDataMemoryPool((::igMemoryPool *)defaultDataPool);
             }
             g_globalContext->enableAsynchronousLoading();
             directory = g_globalContext->load((const char *)self->_nextStage);
             Gap::Core::igObject::ref(directory);
-            igObject::release((igObject *)self->_bootDirectory);
+            ::igObject::release((::igObject *)self->_bootDirectory);
             self->_bootDirectory = (int)directory;
             if (g_stringPool == 0) {
                 newPool = (int)StringPool_Allocate(16);
@@ -185,7 +183,7 @@ void beSystem_Update(beSystem *self)
             self->_nextStage = (int)emptyToken;
         } else if (self->_bootDirectory != 0) {
             if (g_globalContext->isLoadFinished((Gap::Core::igDirectory *)self->_bootDirectory)) {
-                infos = (igObjectList *)((igDirectory *)self->_bootDirectory)->_infoList;
+                infos = (::igObjectList *)((::igDirectory *)self->_bootDirectory)->_infoList;
                 index = 0;
                 if (0 < infos->_count) {
                     byteOffset = 0;
@@ -195,8 +193,8 @@ void beSystem_Update(beSystem *self)
                         byteOffset += 4;
                     } while (index < infos->_count);
                 }
-                g_globalContext->unload((const char *)((igDirectory *)self->_bootDirectory)->_name);
-                igObject::release((igObject *)self->_bootDirectory);
+                g_globalContext->unload((const char *)((::igDirectory *)self->_bootDirectory)->_name);
+                ::igObject::release((::igObject *)self->_bootDirectory);
                 self->_bootDirectory = 0;
                 g_globalContext->disableAsynchronousLoading();
             }
@@ -220,13 +218,15 @@ void beSystem_Update(beSystem *self)
                 }
             }
             self->_stageName = (int)emptyToken;
-            igObject::release((igObject *)self->_bootDirectory);
+            ::igObject::release((::igObject *)self->_bootDirectory);
             self->_bootDirectory = 0;
         }
     }
     if (self->_isActive != 0 && self->_isFirstTime != 0) {
         self->_isFirstTime = 0;
     }
+}
+}
 }
 
 /* Active and past its first frame: the gate every manager checks before updating. */
@@ -237,5 +237,5 @@ unsigned char beSystem_IsRunning(beSystem *self)
 
 igMetaObject *beSystem_GetMetaObject_Virtual(void)
 {
-    return g_beSystem_metaObject;
+    return Gap::Bec::beSystem::getClassMeta();
 }

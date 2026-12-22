@@ -36,9 +36,7 @@ then invokes its current vtable, forwarding the original arguments unchanged:
 
 The registration default-storage path calls `300e00(field, size, 1)`. This does
 not establish the general meanings of all overload arguments; uncertain overload
-names remain address symbols. Matching wrappers formerly declared void or omitted
-the receiver at the allocator lookup. Those ABI declarations are corrected without
-changing their verified bytes.
+names remain address symbols.
 
 `300f00` (`igObject_FreeStorage`) and `300f50` are identical instruction bodies:
 a null storage argument returns without allocator lookup; a non-null argument
@@ -51,17 +49,3 @@ allocates length plus one through `300d70`, copies via `12a5fc`, and returns the
 allocation. The original does not add null-input or allocation-failure handling.
 Allocator selection occurs after length evaluation, so a changed object header
 at that callback boundary takes effect.
-
-## Verification and remaining work
-
-Run from the repository root:
-
-```sh
-make check
-make link
-make typed-check
-```
-
-Concrete allocator virtual methods, capacity queries, factories, interning, type
-records, callback vectors and system services lie below these wrappers and remain
-separate work, as do other Lua-dependent engine modules.

@@ -1,6 +1,5 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/game/ndmw/beNDMWItemBaseDispatchView.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/core/igStringRef.h"
 #include "dw4/game/beBaseInfoRam.h"
@@ -25,18 +24,24 @@
 #include <string.h>
 #include "dw4/game/beDBManager.h"
 #include "dw4/support/list-services.h"
-#define REL(o) { igObject *rr = (o); if (rr != 0) { rr->_refCount = rr->_refCount - 1; if ((rr->_refCount & 0x7FFFFF) == 0) { igObject_Destroy(rr); } } }
-#define RET(o) { igObject *rt = (o); if (rt != 0) rt->_refCount = rt->_refCount + 1; }
-#define SETP(T, panel, src, field) { igObject *c = (igObject *)(src); T *pp = (T *)(panel); if (c != 0) c->_refCount = c->_refCount + 1; { igObject *o = (igObject *)pp->field; REL(o) } pp->field = (int)c; }
-#define HOOK(T, panel) SETP(T, panel, work->_textSetList, _textSetList) SETP(T, panel, work->_textColorList, _textColorList) ((T *)(panel))->_playerNo = ram->_ramNo; ((T *)(panel))->_manager = (int)self; ((T *)(panel))->_messenger = self->_messenger;
 
 extern "C" void beNDMWPanelObject_Close(beNDMWPanelObject *panel);
-extern "C" int beNDMWPanelWaza_GetInfoMeta(void);
-extern "C" int beNDMWPanelWaza_GetMeta(void);
 extern "C" int beNDMWPanelObjectStat_GetMeta(void);
 extern "C" void beNDMWPanelObjectStat_Fire(void);
 extern "C" int beNDMWPanelObjectItem_GetMeta(void);
 extern "C" int beNDMWPanelObjectWaza_GetMeta(void);
+extern "C" void beNDMWPanelObject_SetCellText(beNDMWPanelObject *self, int g, int s, int *name, int val);
+extern "C" void beNDMWPanelObject_GetBasePosition(beNDMWPanelObject *panel, igVec3f *position);
+extern "C" void beNDMWPanelObject_SendModelCommand(beNDMWPanelObject *panel, const void *target, const void *message, float *position, int sequence);
+extern "C" void beNDMWPanelObject_Open(beNDMWPanelObject *panel, int generate, int silent);
+extern "C" void beNDMWPanelObject_MoveCursorUp(beNDMWPanelObject *panel);
+extern "C" void beNDMWPanelObject_MoveCursorDown(beNDMWPanelObject *panel);
+extern "C" void beNDMWPanelObjectWaza_Refresh(beNDMWPanelObjectWaza *self);
+extern "C" void beNDMWPanelObjectWaza_Fire(beNDMWPanelObjectWaza *self, int *label, long long *wait);
+extern "C" void beNDMWPanelObjectItem_Refresh(beNDMWPanelObjectItem *self);
+extern "C" void beNDMWPanelObjectItem_Fire(beNDMWPanelObjectItem *self, int *label, long long *wait);
+extern "C" void beNDMWPanelObjectStat_Refresh(beNDMWPanelObjectStat *self);
+
 #pragma push
 #pragma readonly_strings on
 
@@ -58,19 +63,6 @@ char g_textColorRgbReady;
 float g_textColorRgb[12];
 }
 struct SetOp { static inline void go(igStringRefList *L, int idx, const igStringRef &r) { int cnt; int *slot; int *t; int *a1; int c; cnt = L->_count; if (cnt != 0 && idx >= 0 && idx < cnt) { slot = (int *)L->_data + idx; t = (int *)r.p; if (t != 0) t[-1] = t[-1] + 1; t = (int *)(*slot); if (t != 0) { a1 = t - 2; c = t[-1] - 1; t[-1] = c; if (c == 0) StringChunk_ReleaseHeader((StringChunk *)*a1, (StringTokenHeader *)a1); } *slot = (int)r.p; } } };
-extern "C" void beNDMWPanelObject_SetCellText(beNDMWPanelObject *self, int g, int s, int *name, int val);
-extern "C" void beNDMWPanelObject_GetBasePosition(beNDMWPanelObject *panel, igVec3f *position);
-extern "C" void beNDMWPanelObject_SendModelCommand(beNDMWPanelObject *panel, const void *target, const void *message, float *position, int sequence);
-extern "C" void beNDMWPanelObject_Open(beNDMWPanelObject *panel, int generate, int silent);
-extern "C" void beNDMWPanelObject_MoveCursorUp(beNDMWPanelObject *panel);
-extern "C" void beNDMWPanelObject_MoveCursorDown(beNDMWPanelObject *panel);
-struct Rel { static inline void go(igObject *object) {
-    igObject::release(object);
-} };
-extern "C" void beNDMWPanelObjectWaza_Refresh(beNDMWPanelObjectWaza *self);
-extern "C" void beNDMWPanelObjectWaza_Fire(beNDMWPanelObjectWaza *self, int *label, long long *wait);
-extern "C" void beNDMWPanelWaza_Prepare(beNDMWPanelWaza *self);
-extern "C" void beNDMWPanelWaza_OnAddRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram);
 /* An interned-string holder whose constructor and destructor this unit calls out of line (the copies kept with
  * beNDMWPanelWazaInfoWork and at 0x130720) instead of inlining igStringRef's. */
 class StringRef {
@@ -84,43 +76,6 @@ class beNDMWPanelObjectDispatchView : public igObjectDispatchView { public:
  virtual void Refresh();
  virtual void Fire(int *label, long long *result);
 };
-struct InfoWorkOps {
-static void SetLabel(beNDMWPanelWazaInfoWork *w, int str)
-{
-    int pool;
-    int fresh;
-    int old;
-    int *hd;
-    int rc;
-
-    if (g_stringPool == 0) {
-        pool = (int)StringPool_Allocate(0x10);
-        if (pool != 0) {
-            pool = (int)StringPool_Construct((StringPool *)pool);
-        }
-        g_stringPool = (StringPool *)pool;
-    }
-    fresh = (int)StringPool_Intern(g_stringPool, (const char *)str);
-    old = w->_retWazaLabel;
-    if (old != 0) {
-        hd = (int *)(old - 8);
-        rc = *(int *)(old - 4) - 1;
-        *(int *)(old - 4) = rc;
-        if (rc == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)*hd, (StringTokenHeader *)hd);
-        }
-    }
-    w->_retWazaLabel = fresh;
-}
-};
-extern "C" void beNDMWPanelWaza_UpdateRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram);
-extern "C" int beNDMWPanelWaza_FindEmergencyHealDisk(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram);
-extern "C" int beNDMWPanelWaza_FindEmergencyHealWaza(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram);
-extern "C" void beNDMWPanelWaza_OpenPanel(int self, beNDMWPanelWazaInfoRam *ram, int page, igObject *player);
-extern "C" int beNDMWPanelWaza_OnMessage(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram, beMessengerWork *message);
-extern "C" void beNDMWPanelObjectItem_Refresh(beNDMWPanelObjectItem *self);
-extern "C" void beNDMWPanelObjectItem_Fire(beNDMWPanelObjectItem *self, int *label, long long *wait);
-extern "C" void beNDMWPanelObjectStat_Refresh(beNDMWPanelObjectStat *self);
 static inline int listCount(const igIntList *list) { return list->_count; }
 
 void beNDMWPanelObject_SetCellText(beNDMWPanelObject *self, int g, int s, int *name, int val) {
@@ -149,7 +104,7 @@ void beNDMWPanelObject_SetCellText(beNDMWPanelObject *self, int g, int s, int *n
     }
     idx = s + g * 16;
     if (name != 0) {
-        if ((t = (int *)StringList_CopyRetained(((igStringRefList *)self->_textSetList), idx).p, x = true, t != 0) && (strcmp((const char *)(int *)StringList_CopyRetained(((igStringRefList *)self->_textSetList), idx).p, (const char *)name) == 0 ? (x = false, 1) : 0)) {}
+        if ((t = (int *)((Gap::Core::igStringRefList *)self->_textSetList)->get(idx).p, x = true, t != 0) && (strcmp((const char *)(int *)((Gap::Core::igStringRefList *)self->_textSetList)->get(idx).p, (const char *)name) == 0 ? (x = false, 1) : 0)) {}
         if (x) {
             SetOp::go(((igStringRefList *)self->_textSetList), idx, igStringRef((const char *)name));
             beMessenger_SelectGroup((beMessenger *)self->_messenger, "TEXTCTL");
@@ -321,16 +276,16 @@ void beNDMWPanelObjectWaza_Refresh(beNDMWPanelObjectWaza *self) {
         beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETPLAYER");
         igObject *o = (igObject *)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
         igObject::ref(o);
-        Rel::go((igObject *)self->_playerDataList);
+        igObject::release((igObject *)self->_playerDataList);
         self->_playerDataList = (int)o;
     }
-    igObjectList *wazaFolder = (igObjectList *)igProperty_GetRecordFolder((igObject *)self->_playerDataList, "WAZALIST")->_data;
+    igObjectList *wazaFolder = (igObjectList *)igProperty_GetRecordFolder((::igObject *)self->_playerDataList, "WAZALIST")->_data;
     igObjectList *list = (igObjectList *)self->_listFolder;
     int n1 = list->_count;
     int i1 = 0;
     if (0 < n1) {
         do {
-            Rel::go(((igObject **)list->_data)[i1]);
+            igObject::release(((igObject **)list->_data)[i1]);
             i1++;
         } while (i1 < n1);
     }
@@ -373,9 +328,9 @@ void beNDMWPanelObjectWaza_Refresh(beNDMWPanelObjectWaza *self) {
             if (row < folder->_count) {
                 int color = 0;
                 beNDMWItemBase *waza = ((beNDMWItemBase **)folder->_data)[row];
-                int *name = (int *)beNDMWItemBase_GetRecordString(waza, (beNDMWStatus *)self->_manager, "NAME");
-                int mp = igProperty_GetRecord((igObject *)self->_playerDataList, "MP")->_data;
-                if (mp < beNDMWItemBase_GetRecordInt(waza, (beNDMWStatus *)self->_manager, "MP")) {
+                int *name = (int *)beNDMWItemBase_GetRecordString(waza, (::beNDMWStatus *)self->_manager, "NAME");
+                int mp = igProperty_GetRecord((::igObject *)self->_playerDataList, "MP")->_data;
+                if (mp < beNDMWItemBase_GetRecordInt(waza, (::beNDMWStatus *)self->_manager, "MP")) {
                     color = 1;
                 }
                 if (self->_isNoHealing != 0) {
@@ -405,7 +360,7 @@ void beNDMWPanelObjectWaza_Refresh(beNDMWPanelObjectWaza *self) {
         }
         beNDMWPanelObject_SetCellText((beNDMWPanelObject *)self, 2, slot, (int *)0, 0);
         if (i == 0) {
-            sprintf((char *)mpText, "%d", beNDMWItemBase_GetRecordInt(((beNDMWItemBase **)((igObjectList *)self->_listFolder)->_data)[self->_cursor + self->_offset], (beNDMWStatus *)self->_manager, "MP"));
+            sprintf((char *)mpText, "%d", beNDMWItemBase_GetRecordInt(((beNDMWItemBase **)((igObjectList *)self->_listFolder)->_data)[self->_cursor + self->_offset], (::beNDMWStatus *)self->_manager, "MP"));
             beNDMWPanelObject_SetCellText((beNDMWPanelObject *)self, 1, slot / 4, (int *)mpText, 0);
         }
         i++;
@@ -424,14 +379,14 @@ void beNDMWPanelObjectWaza_Fire(beNDMWPanelObjectWaza *self, int *label, long lo
     index = self->_cursor + self->_offset;
     if (((int *)((igDataList *)self->_listColor)->_data)[index] == 0) {
         waza = ((int *)((igObjectList *)self->_listFolder)->_data)[index];
-        mp = igProperty_GetRecord((igObject *)self->_playerDataList, "MP");
-        mpCost = beNDMWItemBase_GetRecordInt((beNDMWItemBase *)waza, (beNDMWStatus *)self->_manager, "MP");
+        mp = (beDataObjInt *)igProperty_GetRecord((::igObject *)self->_playerDataList, "MP");
+        mpCost = beNDMWItemBase_GetRecordInt((beNDMWItemBase *)waza, (::beNDMWStatus *)self->_manager, "MP");
         if (mp->_data >= mpCost) {
-            *wait = (long long)beNDMWItemBase_GetRecordInt((beNDMWItemBase *)waza, (beNDMWStatus *)self->_manager, "DELAY");
+            *wait = (long long)beNDMWItemBase_GetRecordInt((beNDMWItemBase *)waza, (::beNDMWStatus *)self->_manager, "DELAY");
             *wait = __divdi3(*wait * 0x3B9ACA00LL, 0x3C);
-            *label = ((int)beNDMWItemBase_GetRecordString((beNDMWItemBase *)waza, (beNDMWStatus *)self->_manager, "LABEL"));
+            *label = ((int)beNDMWItemBase_GetRecordString((beNDMWItemBase *)waza, (::beNDMWStatus *)self->_manager, "LABEL"));
             mp->_data = mp->_data - mpCost;
-            maxMp = igProperty_GetRecord((igObject *)self->_playerDataList, "MMP")->_data;
+            maxMp = igProperty_GetRecord((::igObject *)self->_playerDataList, "MMP")->_data;
             beMessenger_PrepareDelayedSelection((beMessenger *)self->_messenger, "METERCTRL", "mpmt", self->_playerNo);
             beMessenger_AppendFloat((beMessenger *)self->_messenger, (float)(mp->_data * 100 / maxMp));
             beMessenger_EnqueueSelected((beMessenger *)self->_messenger, "SETPERCENT", 1);
@@ -459,16 +414,16 @@ void beNDMWPanelObjectItem_Refresh(beNDMWPanelObjectItem *self) {
         beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETPLAYER");
         igObject *o = (igObject *)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
         igObject::ref(o);
-        Rel::go((igObject *)self->_playerDataList);
+        igObject::release((igObject *)self->_playerDataList);
         self->_playerDataList = (int)o;
     }
-    igObjectList *diskFolder = (igObjectList *)igProperty_GetRecordFolder((igObject *)self->_playerDataList, "DISKFOLDER")->_data;
+    igObjectList *diskFolder = (igObjectList *)igProperty_GetRecordFolder((::igObject *)self->_playerDataList, "DISKFOLDER")->_data;
     igObjectList *list = (igObjectList *)self->_listFolder;
     int n1 = list->_count;
     int i1 = 0;
     if (0 < n1) {
         do {
-            Rel::go(((igObject **)list->_data)[i1]);
+            igObject::release(((igObject **)list->_data)[i1]);
             i1++;
         } while (i1 < n1);
     }
@@ -514,7 +469,7 @@ void beNDMWPanelObjectItem_Refresh(beNDMWPanelObjectItem *self) {
             igObjectList *folder = (igObjectList *)self->_listFolder;
             if (row < folder->_count) {
                 beNDMWItemDisk *disk = ((beNDMWItemDisk **)folder->_data)[row];
-                int *name = (int *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)disk, (beNDMWStatus *)self->_manager, "NAME");
+                int *name = (int *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)disk, (::beNDMWStatus *)self->_manager, "NAME");
                 int color = 0;
                 if (self->_isNoGateDisk != 0 && disk->_recNo == 8) {
                     color = 2;
@@ -565,7 +520,7 @@ void beNDMWPanelObjectItem_Fire(beNDMWPanelObjectItem *self, int *label, long lo
         disk = ((beNDMWItemDisk **)((igObjectList *)self->_listFolder)->_data)[idx];
         kazu = disk->_kazu;
         if (kazu != 0) {
-            used = ((beNDMWItemBaseDispatchView *)disk)->Use((igObject *)self->_manager, self->_playerNo);
+            used = ((Gap::Bec::beNDMWItemBase *)disk)->use((beNDMWGameRam *)self->_manager, self->_playerNo);
             if (!used) {
                 *wait = 1000000000;
             } else {
@@ -635,7 +590,7 @@ void beNDMWPanelObjectStat_Refresh(beNDMWPanelObjectStat *self) {
         beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETPLAYER");
         igObject *o = (igObject *)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
         igObject::ref(o);
-        Rel::go((igObject *)self->_playerDataList);
+        igObject::release((igObject *)self->_playerDataList);
         self->_playerDataList = (int)o;
     }
     igStringRefList *names = (igStringRefList *)self->_listFolder;
@@ -665,7 +620,7 @@ void beNDMWPanelObjectStat_Refresh(beNDMWPanelObjectStat *self) {
         beDataBase *db = (beDataBase *)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
         for (int i = 0; i < 10; i++) {
             if (((int *)((igObjectList *)((beNDMWMdlPlayerInfoWork *)self->_playerWork)->_timerList)->_data)[i] != 0) {
-                int color = beDataBase_GetRecordInt(db, i, "COLOR");
+                int color = beDataBase_GetRecordInt((::beDataBase *)db, i, "COLOR");
                 if (color >= 0) {
                     int c;
                     igIntList *colors;
@@ -673,8 +628,7 @@ void beNDMWPanelObjectStat_Refresh(beNDMWPanelObjectStat *self) {
                     c = colors->_count;
                     if (c < colors->_capacity) colors->_count = listCount(colors) + 1; else ((Gap::Core::igDataList *)colors)->resizeAndSetCount(c + 1, 4);
                     ((int *)colors->_data)[c] = color;
-                    igStringRef name(beDataBase_GetRecordString(db, i, "NAME"));
-                    StringList_AppendRetained((igStringRefList *)self->_listFolder, name.ref());
+                    ((Gap::Core::igStringRefList *)self->_listFolder)->append(beDataBase_GetRecordString(db, i, "NAME"));
                 }
             }
         }
@@ -693,7 +647,7 @@ void beNDMWPanelObjectStat_Refresh(beNDMWPanelObjectStat *self) {
         int row = (i + self->_offset) - a;
         if (a <= i) {
             if (row < ((igStringRefList *)self->_listFolder)->_count) {
-                int *name = (int *)StringList_CopyRetained((igStringRefList *)self->_listFolder, row).p;
+                int *name = (int *)((Gap::Core::igStringRefList *)self->_listFolder)->get(row).p;
                 beNDMWPanelObject_SetCellText((beNDMWPanelObject *)self, 0, slot, name, ((int *)((igIntList *)self->_listColor)->_data)[row]);
             } else {
                 beNDMWPanelObject_SetCellText((beNDMWPanelObject *)self, 0, slot, (int *)0, 0);
@@ -709,19 +663,41 @@ void beNDMWPanelObjectStat_Refresh(beNDMWPanelObjectStat *self) {
     } while (i < 4);
 }
 
-void beNDMWPanelWaza_Prepare(beNDMWPanelWaza *self) {
-    if (self->_padManager == 0) {
-        self->_padManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
+namespace Gap {
+namespace Bec {
+
+/* The panels are not classes yet: a list field of theirs is a word holding a counted reference. */
+template <class T> static inline void shareTextSets(igObject *list, T *panel) {
+    igObject::ref(list);
+    igObject::release((igObject *)panel->_textSetList);
+    panel->_textSetList = (int)list;
+}
+template <class T> static inline void shareTextColors(igObject *list, T *panel) {
+    igObject::ref(list);
+    igObject::release((igObject *)panel->_textColorList);
+    panel->_textColorList = (int)list;
+}
+/* Gives one panel the work's text lists, its player and its manager. */
+#define HOOK_PANEL(panel) \
+    shareTextSets(work->_textSetList.p, panel); \
+    shareTextColors(work->_textColorList.p, panel); \
+    panel->_playerNo = ram->_ramNo; \
+    panel->_manager = (int)this; \
+    panel->_messenger = *(int *)&_messenger;
+
+void beNDMWPanelWaza::prepare() {
+    if (_padManager == 0) {
+        _padManager = (bePadManager *)_insight->getManagerByType(Gap::Bec::bePadManager::getClassMeta());
     }
 }
 
-int beNDMWPanelWaza_GetInfoMeta(void)
+igMetaObject *beNDMWPanelWaza::getInfoMeta()
 {
-    return (int)Gap::Bec::beNDMWPanelWazaInfo::getClassMeta();
+    return beNDMWPanelWazaInfo::getClassMeta();
 }
 
-void beNDMWPanelWaza_OnAddRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram) {
-    beMessenger_RegisterReceiver((beMessenger *)self->_messenger, (beBaseInfoRam *)ram, "NDMWPANEL", 0, ram->_ramNo);
+void beNDMWPanelWaza::onAddRam(beBaseInfoRam *ram) {
+    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, "NDMWPANEL", 0, ram->_ramNo);
     ram->_isRun = 0;
 }
 
@@ -730,7 +706,7 @@ void beNDMWPanelWaza_OnAddRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram
  * both are out of line. */
 static inline int st3(const beNDMWPanelWazaInfoRam *ram) { return ram->_st3; }
 
-void beNDMWPanelWaza_UpdateRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram)
+void beNDMWPanelWaza::updateRam(beBaseInfoRam *ram)
 {
     unsigned char show;
     beNDMWPanelWazaInfoRam *ramState;
@@ -754,9 +730,9 @@ void beNDMWPanelWaza_UpdateRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ra
     int trig;
 
     if (ram->_isRun == 1) {
-        work = (beNDMWPanelWazaInfoWork *)ram->_work;
-        ramState = (beNDMWPanelWazaInfoRam *)(int)ram;
-        pad = (bePadData *)bePadManager_GetPadForPlayer((bePadManager *)self->_padManager, ramState->_ramNo);
+        work = ((beNDMWPanelWazaInfoRam *)ram)->_work.p;
+        ramState = (beNDMWPanelWazaInfoRam *)ram;
+        pad = (bePadData *)bePadManager_GetPadForPlayer((::bePadManager *)_padManager, ramState->_ramNo);
         trig = pad->_trigger;
         decide = 1;
         both = pad->_rTrg | pad->_rRpt;
@@ -770,13 +746,13 @@ void beNDMWPanelWaza_UpdateRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ra
         }
         switch (work->_page) {
         case 0:
-            panel = (beNDMWPanelObject *)work->_panelWaza;
+            panel = (beNDMWPanelObject *)work->_panelWaza.p;
             break;
         case 1:
-            panel = (beNDMWPanelObject *)work->_panelItem;
+            panel = (beNDMWPanelObject *)work->_panelItem.p;
             break;
         case 2:
-            panel = (beNDMWPanelObject *)work->_panelStat;
+            panel = (beNDMWPanelObject *)work->_panelStat.p;
             break;
         }
         prevCursor = panel->_cursor;
@@ -791,11 +767,11 @@ void beNDMWPanelWaza_UpdateRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ra
         case 0:
             {
                 StringRef empty(0);
-                beNDMWPanelWazaInfoWork_igStringRefList_SetAll((igDataList *)beNDMWPanelWazaInfoWork_GetTextSetList(work), (char **)&empty);
+                beNDMWPanelWazaInfoWork_igStringRefList_SetAll((::igDataList *)beNDMWPanelWazaInfoWork_GetTextSetList((::beNDMWPanelWazaInfoWork *)work), (char **)&empty);
             }
-            beNDMWPanelWazaInfoWork_igIntList_SetAll((igIntList *)beNDMWPanelWazaInfoWork_GetTextColorList(work), &g_textColorNoneReset);
+            beNDMWPanelWazaInfoWork_igIntList_SetAll((::igIntList *)beNDMWPanelWazaInfoWork_GetTextColorList((::beNDMWPanelWazaInfoWork *)work), &g_textColorNoneReset);
             prevKazu = idx = -1;
-            ramState->_st0 = ramState->_st0 + 1;
+            ramState->_st0++;
             ramState->_st3 = 0;
             ramState->_st2 = 0;
             ramState->_st1 = 0;
@@ -803,16 +779,16 @@ void beNDMWPanelWaza_UpdateRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ra
             emg = 1;
             switch (ramState->_st1) {
             case 0:
-                if (beBaseInfoRam_IsTimerExpired((beBaseInfoRam *)ramState, "FIRE") != 0) {
+                if (beBaseInfoRam_IsTimerExpired((::beBaseInfoRam *)ramState, "FIRE") != 0) {
                     emg = 0;
                     if (panel->_isEmg != 0 ||
                         (blocked == 0 && (trig & 0x4000) && panel->_listKazu != 0 && work->_page != 2)) {
                         if (ramState->_st3 >= 2) {
                             ((beNDMWPanelObjectDispatchView *)panel)->Fire(&refStr, &ret);
                             if (0 < ret) {
-                                InfoWorkOps::SetLabel(work, refStr);
+                                work->_retWazaLabel = (const char *)refStr;
                                 work->_retIsFire = 1;
-                                beBaseInfoRam_StartTimer((beBaseInfoRam *)ramState, "FIRE", ret);
+                                beBaseInfoRam_StartTimer((::beBaseInfoRam *)ramState, "FIRE", ret);
                                 ramState->_st1 = ramState->_st1 + 1;
                                 ramState->_st3 = 0;
                                 ramState->_st2 = 0;
@@ -823,7 +799,7 @@ void beNDMWPanelWaza_UpdateRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ra
                                 ramState->_st2 = 0;
                                 ramState->_st1 = 0;
                             } else {
-                                beBaseInfoRam_StartTimer((beBaseInfoRam *)ramState, "FIRE", 0x0FE502AA);
+                                beBaseInfoRam_StartTimer((::beBaseInfoRam *)ramState, "FIRE", 0x0FE502AA);
                                 ramState->_st1 = ramState->_st1 + 1;
                                 ramState->_st3 = 0;
                                 ramState->_st2 = 0;
@@ -841,14 +817,14 @@ void beNDMWPanelWaza_UpdateRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ra
                             ramState->_st2 = 0;
                             ramState->_st1 = 0;
                         } else {
-                            InfoWorkOps::SetLabel(work, 0);
+                            work->_retWazaLabel = (const char *)0;
                             ramState->_st0 = 2;
                             ramState->_st3 = 0;
                             ramState->_st2 = 0;
                             ramState->_st1 = 0;
-                            beMessenger_SelectGroup((beMessenger *)self->_messenger, "SOUND");
-                            beMessenger_AppendString((beMessenger *)self->_messenger, "CURSOR_CANCEL");
-                            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "PLAY");
+                            beMessenger_SelectGroup((::beMessenger *)_messenger, "SOUND");
+                            beMessenger_AppendString((::beMessenger *)_messenger, "CURSOR_CANCEL");
+                            beMessenger_DispatchSelected((::beMessenger *)_messenger, "PLAY");
                         }
                     } else if (trig & 0x400) {
                         if (work->_page != 1) {
@@ -858,14 +834,14 @@ void beNDMWPanelWaza_UpdateRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ra
                             ramState->_st2 = 0;
                             ramState->_st1 = 0;
                         } else {
-                            InfoWorkOps::SetLabel(work, 0);
+                            work->_retWazaLabel = (const char *)0;
                             ramState->_st0 = 2;
                             ramState->_st3 = 0;
                             ramState->_st2 = 0;
                             ramState->_st1 = 0;
-                            beMessenger_SelectGroup((beMessenger *)self->_messenger, "SOUND");
-                            beMessenger_AppendString((beMessenger *)self->_messenger, "CURSOR_CANCEL");
-                            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "PLAY");
+                            beMessenger_SelectGroup((::beMessenger *)_messenger, "SOUND");
+                            beMessenger_AppendString((::beMessenger *)_messenger, "CURSOR_CANCEL");
+                            beMessenger_DispatchSelected((::beMessenger *)_messenger, "PLAY");
                         }
                     } else if (trig & 0x200) {
                         if (work->_page != 2) {
@@ -875,14 +851,14 @@ void beNDMWPanelWaza_UpdateRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ra
                             ramState->_st2 = 0;
                             ramState->_st1 = 0;
                         } else {
-                            InfoWorkOps::SetLabel(work, 0);
+                            work->_retWazaLabel = (const char *)0;
                             ramState->_st0 = 2;
                             ramState->_st3 = 0;
                             ramState->_st2 = 0;
                             ramState->_st1 = 0;
-                            beMessenger_SelectGroup((beMessenger *)self->_messenger, "SOUND");
-                            beMessenger_AppendString((beMessenger *)self->_messenger, "CURSOR_CANCEL");
-                            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "PLAY");
+                            beMessenger_SelectGroup((::beMessenger *)_messenger, "SOUND");
+                            beMessenger_AppendString((::beMessenger *)_messenger, "CURSOR_CANCEL");
+                            beMessenger_DispatchSelected((::beMessenger *)_messenger, "PLAY");
                         }
                     }
                     if (st3(ramState) < 2) {
@@ -891,7 +867,7 @@ void beNDMWPanelWaza_UpdateRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ra
                 }
                 break;
             case 1:
-                if (beBaseInfoRam_IsTimerExpired((beBaseInfoRam *)ramState, "FIRE")) {
+                if (beBaseInfoRam_IsTimerExpired((::beBaseInfoRam *)ramState, "FIRE")) {
                     ramState->_st1 = 0;
                     ramState->_st3 = 0;
                     ramState->_st2 = 0;
@@ -934,9 +910,9 @@ void beNDMWPanelWaza_UpdateRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ra
             }
             break;
         case 2:
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, "SOUND");
-            beMessenger_AppendString((beMessenger *)self->_messenger, "WINDOW_CLOSE");
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "PLAY");
+            beMessenger_SelectGroup((::beMessenger *)_messenger, "SOUND");
+            beMessenger_AppendString((::beMessenger *)_messenger, "WINDOW_CLOSE");
+            beMessenger_DispatchSelected((::beMessenger *)_messenger, "PLAY");
             beNDMWPanelObject_Close(panel);
             if (work->_isCursorGenerate != 0) {
                 beNDMWPanelObject_SendModelCommand(panel, "i_wzslcursel", "SQ_CLOSE", (float *)0, 0);
@@ -954,19 +930,19 @@ void beNDMWPanelWaza_UpdateRam(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ra
     }
 }
 
-int beNDMWPanelWaza_FindEmergencyHealDisk(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram) {
+int beNDMWPanelWaza::findEmergencyHealDisk(beNDMWPanelWazaInfoRam *ram) {
     int len;
     int start;
     beNDMWPanelWazaInfoWork *work;
-    work = (beNDMWPanelWazaInfoWork *)ram->_work;
+    work = ram->_work;
     if (((beNDMWPanelObjectItem *)work->_panelItem)->_isNoHealing != 0) {
         return 0;
     }
-    beMessenger_SelectGroup((beMessenger *)self->_messenger, "GAMERAM");
-    beMessenger_AppendInt((beMessenger *)self->_messenger, ram->_ramNo);
-    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETPLAYER");
-    int o = ((int)beMessenger_GetObject((beMessenger *)self->_messenger, 0));
-    igObjectList *arr = (igObjectList *)igProperty_GetRecordFolder((igObject *)o, "DISKFOLDER")->_data;
+    beMessenger_SelectGroup((::beMessenger *)_messenger, "GAMERAM");
+    beMessenger_AppendInt((::beMessenger *)_messenger, ram->_ramNo);
+    beMessenger_DispatchSelected((::beMessenger *)_messenger, "GETPLAYER");
+    int o = ((int)beMessenger_GetObject((::beMessenger *)_messenger, 0));
+    igObjectList *arr = (igObjectList *)igProperty_GetRecordFolder((::igObject *)o, "DISKFOLDER")->_data;
     int best = -1;
     int idx = 0;
     int n = arr->_count - 2;
@@ -997,7 +973,7 @@ int beNDMWPanelWaza_FindEmergencyHealDisk(beNDMWPanelWaza *self, beNDMWPanelWaza
         } while (j < n);
     }
     if (best != -1) {
-        ((beNDMWPanelObjectDispatchView *)work->_panelItem)->Refresh();
+        ((beNDMWPanelObjectDispatchView *)work->_panelItem.p)->Refresh();
         ((beNDMWPanelObjectItem *)work->_panelItem)->_cursor = start;
         ((beNDMWPanelObjectItem *)work->_panelItem)->_offset = len;
         ((beNDMWPanelObjectItem *)work->_panelItem)->_isEmg = 1;
@@ -1006,23 +982,23 @@ int beNDMWPanelWaza_FindEmergencyHealDisk(beNDMWPanelWaza *self, beNDMWPanelWaza
     return 0;
 }
 
-int beNDMWPanelWaza_FindEmergencyHealWaza(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram) {
+int beNDMWPanelWaza::findEmergencyHealWaza(beNDMWPanelWazaInfoRam *ram) {
     igObjectList *s5 = 0;
     int s4 = 0;
     int s3 = 0;
-    beNDMWPanelWazaInfoWork *work = 0;
+    beNDMWPanelWazaInfoWork *work;
     int s1 = 0;
     int s0 = 0;
-    work = (beNDMWPanelWazaInfoWork *)ram->_work;
+    work = ram->_work.p;
     if (((beNDMWPanelObjectWaza *)work->_panelWaza)->_isNoHealing != 0) {
         return 0;
     }
-    beMessenger_SelectGroup((beMessenger *)self->_messenger, "GAMERAM");
-    beMessenger_AppendInt((beMessenger *)self->_messenger, ram->_ramNo);
-    beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETPLAYER");
-    int o = ((int)beMessenger_GetObject((beMessenger *)self->_messenger, 0));
-    s1 = igProperty_GetRecord((igObject *)o, "MP")->_data;
-    s5 = (igObjectList *)igProperty_GetRecordFolder((igObject *)o, "WAZALIST")->_data;
+    beMessenger_SelectGroup((::beMessenger *)_messenger, "GAMERAM");
+    beMessenger_AppendInt((::beMessenger *)_messenger, ram->_ramNo);
+    beMessenger_DispatchSelected((::beMessenger *)_messenger, "GETPLAYER");
+    int o = ((int)beMessenger_GetObject((::beMessenger *)_messenger, 0));
+    s1 = igProperty_GetRecord((::igObject *)o, "MP")->_data;
+    s5 = (igObjectList *)igProperty_GetRecordFolder((::igObject *)o, "WAZALIST")->_data;
     s4 = s5->_count;
     s3 = s4 - 1;
     s0 = s3 * 4;
@@ -1031,14 +1007,14 @@ int beNDMWPanelWaza_FindEmergencyHealWaza(beNDMWPanelWaza *self, beNDMWPanelWaza
             beNDMWItemBase *it = ((beNDMWItemBase **)(s5->_data + s0))[0];
             int t = it->_recNo;
             s4 -= 1;
-            if (t >= 40 && t < 50 && s1 >= beNDMWItemBase_GetRecordInt(it, (beNDMWStatus *)self, "MP")) {
+            if (t >= 40 && t < 50 && s1 >= beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)it, (::beNDMWStatus *)this, "MP")) {
                 int r = s4 - 3;
                 if (r < 0) {
                     r = 0;
                 } else {
                     s4 -= r;
                 }
-                ((beNDMWPanelObjectDispatchView *)work->_panelWaza)->Refresh();
+                ((beNDMWPanelObjectDispatchView *)work->_panelWaza.p)->Refresh();
                 ((beNDMWPanelObjectWaza *)work->_panelWaza)->_cursor = s4;
                 ((beNDMWPanelObjectWaza *)work->_panelWaza)->_offset = r;
                 ((beNDMWPanelObjectWaza *)work->_panelWaza)->_isEmg = 1;
@@ -1051,8 +1027,8 @@ int beNDMWPanelWaza_FindEmergencyHealWaza(beNDMWPanelWaza *self, beNDMWPanelWaza
     return 0;
 }
 
-void beNDMWPanelWaza_OpenPanel(int self, beNDMWPanelWazaInfoRam *ram, int page, igObject *player) {
-    beNDMWPanelWazaInfoWork *work = (beNDMWPanelWazaInfoWork *)ram->_work;
+void beNDMWPanelWaza::openPanel(beNDMWPanelWazaInfoRam *ram, int page, igObject *player) {
+    beNDMWPanelWazaInfoWork *work = ram->_work.p;
     beNDMWPanelObjectStat *stat;
     if (ram->_isRun != 0) {
         if (ram->_st0 == 3) {
@@ -1075,41 +1051,32 @@ void beNDMWPanelWaza_OpenPanel(int self, beNDMWPanelWazaInfoRam *ram, int page, 
     }
     work->_page = page;
     work->_retIsFire = 0;
-    igObject::ref(player);
-    Rel::go((igObject *)work->_playerWork);
-    work->_playerWork = (int)player;
+    work->_playerWork = (beNDMWMdlPlayerInfoWork *)player;
     stat = (beNDMWPanelObjectStat *)work->_panelStat;
     igObject::ref(player);
-    Rel::go((igObject *)stat->_playerWork);
+    igObject::release((igObject *)stat->_playerWork);
     stat->_playerWork = (int)player;
 }
 
-/* Owning stack reference to the freshly created panel work; released on scope exit (reference
- * count in the low 23 bits of _refCount). */
-
-
-
-
-
 /* matching constructs: ok is a C++ bool (daddiu); the AppendBool/SetBool bool arguments are unsigned char so
  * the byte load is scheduled like retail. */
-int beNDMWPanelWaza_OnMessage(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram, beMessengerWork *message) {
+int beNDMWPanelWaza::onMessage(beBaseInfoRam *infoRam, beMessengerWork *message) {
+    beNDMWPanelWazaInfoRam *ram = (beNDMWPanelWazaInfoRam *)infoRam;
     unsigned int kind;
     beNDMWPanelWazaInfoWork *work;
     bool ok;
-    void *alloc;
     void *obj;
-    kind = beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beNDMWPanelObject_GetMessageEnum(), (const char *)message->_message);
-    work = (beNDMWPanelWazaInfoWork *)ram->_work;
+    kind = beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beNDMWPanelObject_GetMessageEnum(), (const char *)message->_message);
+    work = ram->_work.p;
     if (work == 0) {
-        alloc = ((Gap::Core::igObject *)self)->getMemoryPool();
+        igMemoryPoolView *alloc = getMemoryPool();
         alloc = g_useOwnerAllocator ? alloc : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        igSmartPointer<igObject> created((igObject *)Gap::Bec::beNDMWPanelWazaInfoWork::_instantiateFromPool((igMemoryPoolView *)alloc));
-        { igObject *n = created.p; RET(n) { igObject *o = (igObject *)ram->_work; REL(o) } ram->_work = (int)n; }
-        work = (beNDMWPanelWazaInfoWork *)created.p;
-        HOOK(beNDMWPanelObjectWaza, work->_panelWaza)
-        HOOK(beNDMWPanelObjectItem, work->_panelItem)
-        HOOK(beNDMWPanelObjectStat, work->_panelStat)
+        igSmartPointer<beNDMWPanelWazaInfoWork> created(beNDMWPanelWazaInfoWork::_instantiateFromPool(alloc));
+        ram->_work = created;
+        work = created.p;
+        HOOK_PANEL(work->_panelWaza.p)
+        HOOK_PANEL(work->_panelItem.p)
+        HOOK_PANEL(work->_panelStat.p)
     }
     switch (kind) {
     case 1:
@@ -1117,14 +1084,14 @@ int beNDMWPanelWaza_OnMessage(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram
     case 2:
     case 3:
         ok = true;
-        beMessenger_PushArgContext((beMessenger *)self->_messenger);
-        beMessenger_SendNamed((beMessenger *)self->_messenger, "SUBWND", 0, 0, "ISRUN");
-        if (beMessenger_GetBoolCount((beMessenger *)self->_messenger) == 0) {
+        beMessenger_PushArgContext((::beMessenger *)_messenger);
+        beMessenger_SendNamed((::beMessenger *)_messenger, "SUBWND", 0, 0, "ISRUN");
+        if (beMessenger_GetBoolCount((::beMessenger *)_messenger) == 0) {
             ok = false;
-        } else if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == 0) {
+        } else if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == 0) {
             ok = false;
         }
-        beMessenger_PopArgContext((beMessenger *)self->_messenger);
+        beMessenger_PopArgContext((::beMessenger *)_messenger);
         if (ok) {
             return 1;
         }
@@ -1136,38 +1103,38 @@ int beNDMWPanelWaza_OnMessage(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram
     case 0:
     case 1:
     case 2:
-        obj = beMessenger_GetObject((beMessenger *)self->_messenger, 0);
+        obj = beMessenger_GetObject((::beMessenger *)_messenger, 0);
         switch (kind) {
         case 1:
-            beNDMWPanelWaza_OpenPanel((int)self, (beNDMWPanelWazaInfoRam *)ram, 0, (igObject *)obj);
+            openPanel(ram, 0, (igObject *)obj);
             break;
         case 0:
-            beNDMWPanelWaza_OpenPanel((int)self, (beNDMWPanelWazaInfoRam *)ram, 1, (igObject *)obj);
+            openPanel(ram, 1, (igObject *)obj);
             break;
         case 2:
-            beNDMWPanelWaza_OpenPanel((int)self, (beNDMWPanelWazaInfoRam *)ram, 2, (igObject *)obj);
+            openPanel(ram, 2, (igObject *)obj);
             break;
         }
         ((beNDMWPanelObjectWaza *)work->_panelWaza)->_isEmg = 0;
         ((beNDMWPanelObjectItem *)work->_panelItem)->_isEmg = 0;
         ((beNDMWPanelObjectStat *)work->_panelStat)->_isEmg = 0;
-        beMessenger_AppendBool((beMessenger *)self->_messenger, 1);
+        beMessenger_AppendBool((::beMessenger *)_messenger, 1);
         return 1;
     case 3:
-        obj = beMessenger_GetObject((beMessenger *)self->_messenger, 0);
-        if (beNDMWPanelWaza_FindEmergencyHealDisk((beNDMWPanelWaza *)self, (beNDMWPanelWazaInfoRam *)ram) != 0) {
-            beNDMWPanelWaza_OpenPanel((int)self, (beNDMWPanelWazaInfoRam *)ram, 1, (igObject *)obj);
-        } else if (beNDMWPanelWaza_FindEmergencyHealWaza((beNDMWPanelWaza *)self, (beNDMWPanelWazaInfoRam *)ram) != 0) {
-            beNDMWPanelWaza_OpenPanel((int)self, (beNDMWPanelWazaInfoRam *)ram, 0, (igObject *)obj);
-        } else if (beBaseInfoRam_IsTimerExpired((beBaseInfoRam *)ram, (const char *)"EMGHEAL")) {
-            beMessenger_PushArgContext((beMessenger *)self->_messenger);
-            beMessenger_SelectGroup((beMessenger *)self->_messenger, "SOUND");
-            beMessenger_AppendString((beMessenger *)self->_messenger, (const char *)(int)"CURSOR_NG");
-            beMessenger_DispatchSelected((beMessenger *)self->_messenger, "PLAY");
-            beMessenger_PopArgContext((beMessenger *)self->_messenger);
-            beBaseInfoRam_StartTimer((beBaseInfoRam *)ram, "EMGHEAL", 0x0FE502AA);
+        obj = beMessenger_GetObject((::beMessenger *)_messenger, 0);
+        if (findEmergencyHealDisk(ram) != 0) {
+            openPanel(ram, 1, (igObject *)obj);
+        } else if (findEmergencyHealWaza(ram) != 0) {
+            openPanel(ram, 0, (igObject *)obj);
+        } else if (beBaseInfoRam_IsTimerExpired((::beBaseInfoRam *)ram, (const char *)"EMGHEAL")) {
+            beMessenger_PushArgContext((::beMessenger *)_messenger);
+            beMessenger_SelectGroup((::beMessenger *)_messenger, "SOUND");
+            beMessenger_AppendString((::beMessenger *)_messenger, (const char *)(int)"CURSOR_NG");
+            beMessenger_DispatchSelected((::beMessenger *)_messenger, "PLAY");
+            beMessenger_PopArgContext((::beMessenger *)_messenger);
+            beBaseInfoRam_StartTimer((::beBaseInfoRam *)ram, "EMGHEAL", 0x0FE502AA);
         }
-        beMessenger_AppendBool((beMessenger *)self->_messenger, 1);
+        beMessenger_AppendBool((::beMessenger *)_messenger, 1);
         return 1;
     case 5:
         if (ram->_isRun == 0) {
@@ -1180,40 +1147,40 @@ int beNDMWPanelWaza_OnMessage(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram
         work->_retIsFire = 0;
         return 1;
     case 10:
-        if (beMessenger_GetBoolCount((beMessenger *)self->_messenger) == 0) {
-            beMessenger_AppendBool((beMessenger *)self->_messenger, ram->_isRun);
-        } else if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) == 0) {
-            beMessenger_SetBool((beMessenger *)self->_messenger, 0, ram->_isRun);
+        if (beMessenger_GetBoolCount((::beMessenger *)_messenger) == 0) {
+            beMessenger_AppendBool((::beMessenger *)_messenger, ram->_isRun);
+        } else if (beMessenger_GetBool((::beMessenger *)_messenger, 0) == 0) {
+            beMessenger_SetBool((::beMessenger *)_messenger, 0, ram->_isRun);
         }
         return 1;
     case 4:
-        beMessenger_AppendBool((beMessenger *)self->_messenger, ram->_isRun);
+        beMessenger_AppendBool((::beMessenger *)_messenger, ram->_isRun);
         switch (work->_page) {
         case 0:
-            beMessenger_AppendBool((beMessenger *)self->_messenger, 0);
-            beMessenger_AppendBool((beMessenger *)self->_messenger, work->_retIsFire);
-            beMessenger_AppendString((beMessenger *)self->_messenger, (const char *)work->_retWazaLabel);
+            beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+            beMessenger_AppendBool((::beMessenger *)_messenger, work->_retIsFire);
+            beMessenger_AppendString((::beMessenger *)_messenger, (const char *)work->_retWazaLabel);
             break;
         case 1:
-            beMessenger_AppendBool((beMessenger *)self->_messenger, 1);
-            beMessenger_AppendBool((beMessenger *)self->_messenger, work->_retIsFire);
+            beMessenger_AppendBool((::beMessenger *)_messenger, 1);
+            beMessenger_AppendBool((::beMessenger *)_messenger, work->_retIsFire);
             break;
         case 2:
-            beMessenger_AppendBool((beMessenger *)self->_messenger, 0);
-            beMessenger_AppendBool((beMessenger *)self->_messenger, 0);
+            beMessenger_AppendBool((::beMessenger *)_messenger, 0);
+            beMessenger_AppendBool((::beMessenger *)_messenger, 0);
             break;
         }
         work->_retIsFire = 0;
         return 1;
     case 6:
-        if (beMessenger_GetInt((beMessenger *)self->_messenger, 0) == 1) {
+        if (beMessenger_GetInt((::beMessenger *)_messenger, 0) == 1) {
             ((beNDMWPanelObjectItem *)work->_panelItem)->_isNoGateDisk = 1;
         } else {
             ((beNDMWPanelObjectItem *)work->_panelItem)->_isNoGateDisk = 0;
         }
         return 1;
     case 7:
-        if (beMessenger_GetInt((beMessenger *)self->_messenger, 0) == 1) {
+        if (beMessenger_GetInt((::beMessenger *)_messenger, 0) == 1) {
             ((beNDMWPanelObjectItem *)work->_panelItem)->_isNoHealing = 1;
             ((beNDMWPanelObjectWaza *)work->_panelWaza)->_isNoHealing = 1;
         } else {
@@ -1222,14 +1189,14 @@ int beNDMWPanelWaza_OnMessage(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram
         }
         return 1;
     case 8:
-        if (beMessenger_GetInt((beMessenger *)self->_messenger, 0) == 1) {
+        if (beMessenger_GetInt((::beMessenger *)_messenger, 0) == 1) {
             ((beNDMWPanelObjectWaza *)work->_panelWaza)->_isNoParaUp = 1;
         } else {
             ((beNDMWPanelObjectWaza *)work->_panelWaza)->_isNoParaUp = 0;
         }
         return 1;
     case 9:
-        if (beMessenger_GetInt((beMessenger *)self->_messenger, 0) == 1) {
+        if (beMessenger_GetInt((::beMessenger *)_messenger, 0) == 1) {
             ((beNDMWPanelObjectItem *)work->_panelItem)->_isNoCureling = 1;
             ((beNDMWPanelObjectWaza *)work->_panelWaza)->_isNoCureling = 1;
         } else {
@@ -1242,9 +1209,7 @@ int beNDMWPanelWaza_OnMessage(beNDMWPanelWaza *self, beNDMWPanelWazaInfoRam *ram
     }
 }
 
-int beNDMWPanelWaza_GetMeta(void)
-{
-    return (int)g_beNDMWPanelWaza_metaObject;
+}
 }
 
 int beNDMWPanelObjectStat_GetMeta(void)

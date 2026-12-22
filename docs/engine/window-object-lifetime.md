@@ -1,12 +1,8 @@
 # Base window-controller object cleanup
 
-The complete 192-byte `beNDMWWindowCtrl_Destroy` body at `0x003b6430` is recovered and
-byte-matched. It is used by shop-root and other
-GetVTable temporary cleanup. [The typed source](../../src/game/ndmw/beNDMWWindowCtrl.inc)
-uses the reflected controller's inherited window reference cells. It is a
-separate dependency of the [shop metadata block](shop-root-metadata.md);
-the metadata block's 116-byte getter matches as
-`src/game/ndmw/beNDMWShopCtrl00.inc`.
+`beNDMWWindowCtrl_Destroy` (`0x003b6430`, 192 bytes, [beNDMWWindowCtrl.inc](../../src/game/ndmw/beNDMWWindowCtrl.inc))
+releases a window controller's references. The shop root and the other window classes use it, also for the temporary their
+vtable accessor builds.
 
 ## Identity and exact operations
 

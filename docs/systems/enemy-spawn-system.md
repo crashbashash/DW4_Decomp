@@ -212,6 +212,7 @@ starts at `_geneCount − spawned` after the first wave. It fits every entry her
 present), and 14/4 for the wave spawner.
 
 ---
+
 ## 5. Native chain
 
 ```
@@ -270,8 +271,7 @@ the generator finishes). Four states:
 the facing `× 57.29578` to degrees, stamps the `MODELCTRL` command sequence
 (`FIND_SPACE` → position/facing → sequence (`_geneEnemySeq`, default `SQ_ENTR`) →
 `GENERATE`), and returns the number actually spawned: `0` when the model pool is
-full, which stops the wave rather than overrunning it. It has recovered source in `src/game/beGenerater.cpp`
-and matches inside that whole unit; its position arithmetic is spelled as a one-pass loop to reproduce the
+full, which stops the wave rather than overrunning it. It is in `src/game/beGenerater.cpp`; its position arithmetic is spelled as a one-pass loop to reproduce the
 retail block layout ([understanding a resisting shape](../engine/understanding-shapes.md)).
 
 A wave is synchronous. GENE-11's list count reaches 1, 2, 3 within 2 ms and 4 one tick

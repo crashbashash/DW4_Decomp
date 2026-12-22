@@ -51,8 +51,8 @@ CallbackArray *beNDMWShopCtrlDiskSell_Register(void) {
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWShopCtrlDiskSell_metaObject,
-        beNDMWWindowCtrl_Register,
-        beNDMWWindowCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWWindowCtrl::getClassMeta,
         beNDMWShopCtrlDiskSell_GetMetaObjectFunction,
         "beNDMWShopCtrlDiskSell",
         0x68, /* instance size */

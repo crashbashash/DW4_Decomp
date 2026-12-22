@@ -33,6 +33,11 @@ typedef struct p2PredicateName {
     const char *name;
 } p2PredicateName;
 
+typedef struct p2DmaCallback {
+    void (*func)(void *arg);
+    void *arg;
+} p2DmaCallback;
+
 extern "C" {
 int AddDmacHandler(int channel, int (*handler)(int channel), int next);
 
@@ -53,30 +58,47 @@ void p2StartDmaPacket(int channel);
 static void p2WaitDmaCondition(void);
 }
 
-extern p2DmaPacket *p2DmaActivePacket[P2_DMA_CHANNEL_COUNT];
-extern long long p2DmaStartedSequence[P2_DMA_CHANNEL_COUNT];
-extern long long p2DmaCompletedSequence[P2_DMA_CHANNEL_COUNT];
-extern long long p2DmaWaitSequence[P2_DMA_CHANNEL_COUNT];
-extern char p2DmaChannelIdle[P2_DMA_CHANNEL_COUNT];
-extern p2PredicateName p2PredicateNames[10];
-extern char p2StoreImagePending;
-extern int p2DmaWaitSema;
-extern int p2DmaFreePacketSema[P2_DMA_CHANNEL_COUNT];
-extern char p2DmaWaitingForPacket[P2_DMA_CHANNEL_COUNT];
-extern const char text_p2PreviousFinishFuncDonePredicat[];
+p2DmaPacketSize p2DmaPacketSizes[P2_DMA_CHANNEL_COUNT] = {
+    { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }, { -1, -1 }
+};
+int p2DmaPacketCount[P2_DMA_CHANNEL_COUNT] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
 
-extern p2DmaTag p2DmaEndTag;
-extern long long p2DmaOverlapStartTime;
-extern long long p2Vif1DmaStartTime;
-extern long long p2GifDmaStartTime;
-extern long long p2Vif1DmaEndTime;
-extern long long p2GifDmaEndTime;
+p2DmaTag p2DmaEndTag = { 0, 0, 0, P2_DMA_TAG_END, 1 };
 
-typedef struct p2DmaCallback {
-    void (*func)(void *arg);
-    void *arg;
-} p2DmaCallback;
-extern p2DmaCallback p2DmaCompletionCallbacks[P2_DMA_CHANNEL_COUNT];
+int p2BlockedSema;
+long long p2Vif1DmaStartTime;
+long long p2GifDmaStartTime;
+long long p2Vif1DmaEndTime;
+long long p2GifDmaEndTime;
+long long p2DmaOverlapStartTime;
+p2DmaPacket *p2DmaCurrentPacket[P2_DMA_CHANNEL_COUNT];
+p2DmaPacket *p2DmaLastPacket[P2_DMA_CHANNEL_COUNT];
+p2DmaPacket *p2DmaActivePacket[P2_DMA_CHANNEL_COUNT];
+long long p2DmaStartedSequence[P2_DMA_CHANNEL_COUNT];
+long long p2DmaCompletedSequence[P2_DMA_CHANNEL_COUNT];
+int p2DmaWaitSema;
+long long p2DmaWaitSequence[P2_DMA_CHANNEL_COUNT];
+int p2DmaFreePacketSema[P2_DMA_RENDER_CHANNELS];
+char p2DmaWaitingForPacket[P2_DMA_RENDER_CHANNELS];
+int p2StatDmaInterruptCount[P2_DMA_RENDER_CHANNELS];
+char p2DmaChannelIdle[P2_DMA_CHANNEL_COUNT];
+p2DmaCallback p2DmaCompletionCallbacks[P2_DMA_CHANNEL_COUNT];
+int p2DmaFreePackets[P2_DMA_CHANNEL_COUNT];
+long long p2StatVif1DmaCount;
+long long p2StatVif1PartialPackets;
+long long p2StatVif1DmaQuadwords;
+long long p2StatVif1DmaTime;
+long long p2StatGifDmaCount;
+long long p2StatGifPartialPackets;
+long long p2StatGifDmaQuadwords;
+long long p2StatGifDmaTime;
+long long p2StatDmaOverlapTime;
+int p2DmaHandlerIds[P2_DMA_CHANNEL_COUNT];
+p2DmaPredicate *p2DmaPredicatePool;
+p2DmaCompletion *p2DmaCompletionPool;
+p2PredicateName p2PredicateNames[10];
+
+char p2StoreImagePending;
 
 static inline int p2HasFinishPredicate(const p2DmaPacket *packet) {
     return packet->finishPredicate;
@@ -351,7 +373,7 @@ void p2InitDmaPredicatePool(void) {
     p2DmaPredicatePool = 0;
     p2GrowPool(P2_POOL_DMA_PREDICATE, &p2DmaPredicatePool);
     if (p2FirstOpen != 0) {
-        p2RegisterPredicateName(p2PreviousFinishFuncDonePredicate, text_p2PreviousFinishFuncDonePredicat);
+        p2RegisterPredicateName(p2PreviousFinishFuncDonePredicate, "p2PreviousFinishFuncDonePredicate");
     }
 }
 
@@ -623,7 +645,7 @@ void p2WaitDmaSequence(int channel, long long sequence) {
             p2ReadClock(&start);
             p2BlockOnSema(p2DmaWaitSema);
             p2ReadClock(&end);
-            p2DmaWaitTime += (int)(end - start);
+            p2WaitTimes[P2_WAIT_DMA] += (int)(end - start);
         }
         DIntr();
         p2DmaWatchFlags.busy &= ~2;

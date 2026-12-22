@@ -137,11 +137,7 @@ scripts' complete outcomes are not established here. The
 handler/update/pad lookup beneath the owner. Shop-specific initialization and XDATA
 transactions are not part of that call tree.
 
-The update (2,864 bytes) and the general handler (1,960 bytes) match.
-
-Open: actual ShopSelect initialization and XDATA transactions under the common owner, and closing the
-pad/model service dependencies. The broader chip/list/recalculation, other services,
-saving and hub script closure belong to the full lobby goal, which is unfinished.
+The widgets that use the manager are in [shop selectors](shop-selectors.md).
 
 ## Pad record update
 
@@ -187,20 +183,4 @@ as an EE 32-bit operation.
 The full three-body spans contain 1,228 words: 1,208 non-padding instructions and
 20 zero padding words. Device sampling is not covered by these bodies.
 
-A read-only matching pass scored all347 missing direct hub functions:
-zero automatic matches,265 mismatches,70 compile failures,8 SDK
-exclusions and4 decompiler failures. Eleven mismatch candidates were within
-three instruction words; this is a work queue, not decompilation credit.
-The metadata getter probe's two address words
-differ; an indexed union form uses the correct stack base but adds an instruction.
-That probe form is not in `src/`.
-
-Matching candidates should start from the measured residues, with the corrected
-byte/ref/float field types. Open: full manager/widget/XDATA composition, the
-physical pad/model services, and the remaining hub controllers and scripts.
-
-The shared268-byte `igObject_Destroy` body used by the
-retained work/list release path matches, as do192 bytes of base-window cleanup used by
-metadata temporaries. [Object destruction](object-creation.md#destruction) records
-the explicit single register-copy instruction and exact-byte validation. Those
-bodies are not matching residues.
+The 268-byte `igObject_Destroy` releases the retained work and lists ([object destruction](object-creation.md#destruction)).

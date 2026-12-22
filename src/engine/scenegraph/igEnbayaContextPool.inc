@@ -39,7 +39,7 @@ void igEnbayaContextPool::destructFields() {
         for (j = 0; j < contextCount; j++) {
             void *context = contexts->get(j);
             igMemoryPoolView *memoryPool = getMemoryPool();
-            memoryPool->Free(context);
+            memoryPool->free(context);
         }
     }
     igObject::destructFields();
@@ -51,8 +51,8 @@ PgAnimationContextImp *igEnbayaContextPool::allocate(unsigned int boneCount) {
     igDataList *list;
     int count;
     int contextIndex;
-    /* matching construct: variant sweep — one igDataList local walks the bone counts and then holds the pools for the
-     * growing call, which gives the free list the register before the pool list */
+    /* matching construct: one igDataList local walks the bone counts and then holds the pools for the growing call, which
+     * gives the free list the register before the pool list; with find() and getPool() the two swap */
     list = _boneCountList;
     count = list->_count;
     for (i = 0; i < count; i++) {
@@ -84,18 +84,13 @@ void igEnbayaContextPool::deallocate(PgAnimationContextImp *context, unsigned in
     igPointerList *contexts = getPool(poolIndex);
     int contextIndex = contexts->find(context);
     int freeIndex = _freeIndexList->get(poolIndex);
-    /* matching construct: dead read — an unused read of the pool beside the swap's: two reads of it in one block
+    /* matching construct: an unused read of the pool beside the swap's: two reads of it in one block
      * give the pool list's element array its own common-subexpression temporary in the first round, so the shared
-     * poolIndex * 4 gets the lower register (retail's t1/t0); the read itself is gone before code generation */
+     * poolIndex * 4 gets the lower register (retail's t1/t0); the read itself is gone before code generation. Without
+     * it the function is 4 to 8 bytes shorter; the swap written out is 32 bytes longer */
     igPointerList *unused = getPool(poolIndex);
     getPool(poolIndex)->swap(freeIndex - 1, contextIndex);
     _freeIndexList->set(poolIndex, freeIndex - 1);
-}
-
-/* The pool grows to hold `count` contexts: capacity first, then the count. */
-static inline void reserveContexts(igPointerList *pool, int count) {
-    pool->setCapacity(count);
-    pool->setCount(count);
 }
 
 /* Adds an empty pool for {boneCount} bones unless there is one. */
@@ -110,12 +105,13 @@ void igEnbayaContextPool::appendPool(unsigned int boneCount) {
 
 /* Grows the pool to {capacity} contexts, built in 16-byte aligned blocks. */
 void igEnbayaContextPool::setPoolCapacity(igPointerList *pool, unsigned int boneCount, unsigned int capacity) {
-    unsigned int count = pool->_count;
+    unsigned int count = pool->getCount();
     if (count < capacity) {
-        reserveContexts(pool, capacity);
+        pool->setCapacity(capacity);
+        pool->setCount(capacity);
         for (unsigned int i = count; i < capacity; i++) {
             int size = PgAnimationContextImp::getSize(boneCount);
-            PgAnimationContextImp *context = PgAnimationContextImp::create(getMemoryPool()->AllocateAligned(size, 16), boneCount);
+            PgAnimationContextImp *context = PgAnimationContextImp::create(getMemoryPool()->mallocAligned(size, 16), boneCount);
             pool->set(i, context);
         }
     }

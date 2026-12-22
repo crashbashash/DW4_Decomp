@@ -1,10 +1,11 @@
 #ifndef DW4_IGVIEWERDATAPUMPMANAGER_H
 #define DW4_IGVIEWERDATAPUMPMANAGER_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 struct igMetaObject;
 
 struct igObject;
-struct igMemoryPoolView;
 
 #ifdef __cplusplus
 extern "C" {

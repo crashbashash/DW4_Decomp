@@ -77,23 +77,3 @@ void beCameraCtrlInfoRamShake::arkRegisterInitialize()
 }
 }
 }
-
-igMetaEnum *g_beCameraCtrlInfoRamShake_msgActionMetaEnum;
-static const char *g_beCameraCtrlInfoRamShake_msgActionNames[] = {
-    "SHOWPOLYGON", "HIDEPOLYGON", "GETPOSITION", "ENABLE",
-    "DISABLE", "SETBOXCAMERA", "SETDEMOCAMERA", "GETDEMONAME",
-    "ISDEMOCAMERA", "SHAKE", "ONFREEZE", "OFFREEZE",
-    "DBGZOOMCLEAR", "DBGZOOMIN", "DBGZOOMOUT",
-};
-static int g_beCameraCtrlInfoRamShake_msgActionValues[] = {
-    0, 1, 2, 3, 4, 5, 6, 7,
-    8, 9, 0xa, 0xb, 0xc, 0xd, 0xe,
-};
-
-igMetaEnum *beCameraCtrl_GetMessageEnum(void) {
-    if (g_beCameraCtrlInfoRamShake_msgActionMetaEnum == 0) {
-        g_beCameraCtrlInfoRamShake_msgActionMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("MsgAction", g_beCameraCtrlInfoRamShake_msgActionNames, g_beCameraCtrlInfoRamShake_msgActionValues, 0xF);
-    }
-    return g_beCameraCtrlInfoRamShake_msgActionMetaEnum;
-}
-

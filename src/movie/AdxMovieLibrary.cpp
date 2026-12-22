@@ -1,56 +1,42 @@
 #include "dw4/support/reflected.h"
-#include "dw4/core/igSmartPointer.h"
-#include "dw4/support/ClassRegistration.h"
+#include "dw4/attrs/igTextureBindAttr.h"
+#include "dw4/attrs/igTextureList.h"
 #include "dw4/audio/igAdx.h"
-#include "dw4/audio/igAdxFile.h"
-#include "dw4/movie/igCriMovieCodec.h"
-#include "dw4/movie/igCriMovieData.h"
-#include "dw4/movie/igMovieCodec.h"
-#include "dw4/movie/igMovieCodecList.h"
-#include "dw4/movie/igMovieInfo.h"
-#include "dw4/movie/igMovieInfoList.h"
-#include "dw4/movie/igMovieManager.h"
-#include "dw4/movie/igMoviePlugin.h"
-#include "dw4/movie/igMovieRenderer.h"
-#include "dw4/movie/igTextureBindAttrList.h"
-
-#pragma push
-#pragma readonly_strings on
-static inline int isValid(igMetaObject *m) { return (m->_validity & 4) != 0; }
-
-class igMemoryPoolView;
+#include "dw4/core/StringPool.h"
 #include "dw4/core/igBoolMetaField.h"
 #include "dw4/core/igEnumMetaField.h"
+#include "dw4/core/igFile.h"
+#include "dw4/core/igInfo.h"
 #include "dw4/core/igIntMetaField.h"
+#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igMemoryPoolType.h"
 #include "dw4/core/igMetaEnum.h"
+#include "dw4/core/igMetaObject.h"
+#include "dw4/core/igNamedObject.h"
+#include "dw4/core/igNamedObjectList.h"
+#include "dw4/core/igObject.h"
+#include "dw4/core/igObjectList.h"
 #include "dw4/core/igObjectRefMetaField.h"
+#include "dw4/core/igObjectSystem.h"
 #include "dw4/core/igRawRefMetaField.h"
 #include "dw4/core/igShortMetaField.h"
+#include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igStringMetaField.h"
 #include "dw4/core/igStructMetaField.h"
 #include "dw4/core/igUnsignedLongMetaField.h"
-#include "dw4/gfx/igVisualContext.h"
-#include "dw4/core/igObject.h"
-
-extern "C" void AdxMovieLibrary_MarkRegistered(void);
-#include "dw4/core/igMetaObject.h"
-#include "dw4/core/igMemoryPoolContext.h"
-#include "dw4/core/igObjectList.h"
-#include "dw4/core/StringPool.h"
-#include "dw4/core/igNamedObject.h"
-#include "dw4/core/igFile.h"
-#include "dw4/attrs/igTextureList.h"
-#include "dw4/gfx/igImage.h"
-#include "dw4/scenegraph/igSceneInfo.h"
 #include "dw4/gfx/GfxMetaEnums.h"
+#include "dw4/gfx/igImage.h"
+#include "dw4/gfx/igVisualContext.h"
 #include "dw4/gui/igRenderer.h"
 #include "dw4/insight/igInfoManager.h"
-extern "C" int igInsightPlugin_GetMeta(void);
-extern "C" unsigned char g_AdxMovieLibrary_registered;
-#include "dw4/core/igObjectSystem.h"
-#include "dw4/core/igInfo.h"
-#include "dw4/attrs/igTextureBindAttr.h"
-#include "dw4/core/igNamedObjectList.h"
+#include "dw4/movie/igMovieRenderer.h"
+#include "dw4/scenegraph/igSceneInfo.h"
+#include "dw4/support/ClassRegistration.h"
+
+#pragma push
+#pragma readonly_strings on
+
+extern "C" void AdxMovieLibrary_MarkRegistered(void);
 
 unsigned char g_AdxMovieLibrary_registered;
 
@@ -432,12 +418,12 @@ void igAdxFile::arkRegisterInitialize()
 
 void igAdxFile::userArkRegister()
 {
-    igAdxFile_StaticInitialize();
+    staticInitialize();
 }
 
 void igAdxFile::userArkUnregister()
 {
-    igAdxFile_StaticFinalize();
+    staticFinalize();
 }
 
 igMetaObject *igAdxAudio::_Meta;
@@ -1344,12 +1330,6 @@ void igMoviePlugin::arkRegisterInitialize()
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-}
-
-/* Retail's out-of-line copy of igInsightPlugin::getMeta: this unit's flat igMoviePlugin stamps the plugin vtable. */
-int igInsightPlugin_GetMeta(void)
-{
-    return (int)Gap::Insight::igInsightPlugin::getClassMeta();
 }
 
 #pragma pop

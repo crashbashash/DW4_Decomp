@@ -67,12 +67,7 @@ condition is preserved literally: index==header8+1 stores index at header8. It i
 not silently replaced with a conventional shrinking-count condition.
 
 The [allocator builder](allocator-builder.md) documents the
-complete2,064-byte slot204 dispatcher. Concrete allocator/tracker factories and
-virtual methods are outside it.
-
-## Remaining work
+complete 2,064-byte slot 204 dispatcher.
 
 `testing/test_lua_engine_dependencies.py` verifies constructor/destructor sites, concrete slots100/
-180/208/212 and reviewed roots. Retail objdump confirms the complete shapes.
-Next: context configuration/stack
-control, actual allocator/tracker backends and remaining Lua gameplay receivers.
+180/208/212 and reviewed roots.

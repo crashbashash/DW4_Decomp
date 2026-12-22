@@ -42,7 +42,7 @@ void igSphere::transform(const igMatrix44f &matrix)
         maxScale = scaleZ;
     }
     _radius *= sqrtf(maxScale);
-    Vec3f_TransformProjective(_center.vec, _center.vec, matrix.m);
+    _center.transformPoint(_center, matrix);
 }
 
 bool igSphere::igSphereIntersectAABox(const igVolume *sphereVol, const igVolume *aaBoxVol)

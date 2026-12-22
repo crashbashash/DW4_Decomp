@@ -1,9 +1,10 @@
 #ifndef DW4_IGMATRIXOPTSTATEATTR_H
 #define DW4_IGMATRIXOPTSTATEATTR_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 struct igMetaObject;
 struct igMatrixOptStateAttr;
-struct igMemoryPoolView;
 
 #ifdef __cplusplus
 extern "C" {

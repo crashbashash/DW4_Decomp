@@ -1,106 +1,82 @@
-igMetaObject *g_beSelectCtrl_metaObject;
-igMetaField *g_beSelectCtrl_padManagerMetaField;
-igMetaField *g_beSelectCtrl_isEnableCtrlMetaField;
+namespace Gap {
+namespace Bec {
 
-beSelectCtrl *beSelectCtrl_CreateInstance(int allocator) {
-    beSelectCtrl_EnsureRegistered();
-    return (beSelectCtrl *)igMetaObject_CreateInstance(g_beSelectCtrl_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beSelectCtrl::_Meta;
+igMetaField *beSelectCtrl::k_padManager;
+igMetaField *beSelectCtrl::k_isEnableCtrl;
 
-igMetaObject *beSelectCtrl_GetOrCreateMetaObject(void) {
-    if (g_beSelectCtrl_metaObject == 0) {
-        g_beSelectCtrl_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beSelectCtrl_metaObject;
-}
-
-void *beSelectCtrl_GetMetaObject(void) {
-    igMetaObject *g = g_beSelectCtrl_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beSelectCtrl_EnsureRegistered();
-    }
-    return g_beSelectCtrl_metaObject;
-}
-
-int beSelectCtrl_GetVTable(void) {
-    beSelectCtrl obj;
-    int vtable;
-    igObject **infoListSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    infoListSlot = (igObject **)&obj._infoList;
-    *infoListSlot = 0;
-    obj._vtable = (int)&g_beSelectCtrl_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    igObjectRef_Release(infoListSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beSelectCtrl_EnsureRegistered(void)
+beSelectCtrl *beSelectCtrl::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beSelectCtrl_Register);
+    arkRegister();
+    return (beSelectCtrl *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beSelectCtrl_callbackList[] = { bePadManager_EnsureRegistered, 0 };
+igMetaObject *beSelectCtrl::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beSelectCtrl_Register(void) {
+igMetaObject *beSelectCtrl::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beSelectCtrl::retrieveVTablePointer()
+{
+    beSelectCtrl temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beSelectCtrl::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beSelectCtrl::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::bePadManager::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSelectCtrl_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beSelectCtrl_GetMetaObjectFunction,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSelectCtrl",
-        0x28, /* instance size */
-        beSelectCtrl_GetVTable,
-        beSelectCtrl_InitFields,
-        0, /* extra callback item */
-        g_beSelectCtrl_callbackList /* callback list */
+        sizeof(beSelectCtrl),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beSelectCtrl_GetMetaObjectFunction(void)
+void beSelectCtrl::arkRegisterInitialize()
 {
-    beSelectCtrl_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igBoolMetaField_Create };
+    static const char *names[] = { "_padManager", "_isEnableCtrl" };
+    static igMetaField **enumStorage[] = { &k_padManager, &k_isEnableCtrl };
+    static int offsets[] = { 32, 36 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::bePadManager::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    {
+        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->setDefault(1);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beSelectCtrl_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igBoolMetaField_Create,
-};
-static const char *g_beSelectCtrl_fieldTable[] = {
-    "_padManager",
-    "_isEnableCtrl",
-};
-static igMetaField **g_beSelectCtrl_fieldHandles[] = {
-    &g_beSelectCtrl_padManagerMetaField,
-    &g_beSelectCtrl_isEnableCtrlMetaField,
-};
-static int g_beSelectCtrl_fieldOffsets[] = {
-    32,
-    36,
-};
-
-void beSelectCtrl_InitFields(void) {
-    int base;
-    void *padManager;
-    igMetaObject *meta;
-
-    meta = g_beSelectCtrl_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beSelectCtrl_ctorTable, 2);
-    padManager = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)padManager)->_metaObject = (int)bePadManager_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)padManager)->_refCounted = 0;
-    ((Gap::Core::igBoolMetaField *)(igMetaObject_GetFieldAt(meta, base + 1)))->setDefault(1);
-    igMetaObject_NameFields(meta, g_beSelectCtrl_fieldTable, g_beSelectCtrl_fieldHandles, g_beSelectCtrl_fieldOffsets, base);
+}
 }
 

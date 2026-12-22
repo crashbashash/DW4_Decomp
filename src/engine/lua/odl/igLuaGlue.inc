@@ -1,48 +1,49 @@
-igMetaObject *g_igLuaGlue_metaObject;
+namespace Gap {
+namespace Lua {
 
-igMetaObject *igLuaGlue_GetOrCreateMetaObject(void) {
-    if (g_igLuaGlue_metaObject == 0) {
-        g_igLuaGlue_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igLuaGlue_metaObject;
-}
+igMetaObject *igLuaGlue::_Meta;
 
-igMetaObject *igLuaGlue_GetMetaObject(void)
+igMetaObject *igLuaGlue::getClassTypeLazy()
 {
-    igMetaObject *meta = g_igLuaGlue_metaObject;
-    if (!meta || isRegistered(meta) == false)
-        igLuaGlue_EnsureRegistered();
-    return g_igLuaGlue_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igLuaGlue_GetVTable(void) {
-    igLuaGlue glue;
-
-    return *(int *)((char *)&glue + g_objectSystem->vtableProbeOffset);
-}
-
-void igLuaGlue_EnsureRegistered(void)
+igMetaObject *igLuaGlue::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igLuaGlue_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igLuaGlue_Register(void) {
+void *igLuaGlue::retrieveVTablePointer()
+{
+    igLuaGlue temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igLuaGlue::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igLuaGlue::arkRegisterInternal()
+{
     LuaLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igLuaGlue_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        thunk_igLuaGlue_GetMetaObject,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igLuaGlue",
-        8, /* instance size */
-        igLuaGlue_GetVTable,
-        0, /* no reflected fields */
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(igLuaGlue),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        0,
+        0,
+        0
     );
 }
-
-void thunk_igLuaGlue_GetMetaObject(void) {
-    igLuaGlue_GetMetaObject();
+}
 }

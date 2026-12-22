@@ -70,8 +70,8 @@ CallbackArray *igElfFile_Register(void) {
     return igMetaObject_RegisterClass(
         0,
         &g_igElfFile_metaObject,
-        igProgramFile_Register,
-        (igMetaObjectGetFunction)igProgramFile_GetPublishedMetaObject,
+        Gap::Core::igProgramFile::arkRegisterInternal,
+        (igMetaObjectGetFunction)Gap::Core::igProgramFile::getClassMeta,
         igElfFile_GetMetaObjectFunction,
         "igElfFile",
         0x64,
@@ -80,10 +80,6 @@ CallbackArray *igElfFile_Register(void) {
         0,
         0
     );
-}
-
-int igProgramFile_GetPublishedMetaObject(void) {
-    return (int)g_igProgramFile_metaObject;
 }
 
 static FieldFactory g_igElfFile_ctorTable[] = {

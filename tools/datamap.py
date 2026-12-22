@@ -16,10 +16,11 @@ classifies each data byte, the first kind that claims it winning:
 | kind | source | size |
 | --- | --- | --- |
 | `code` | `config/SLUS-20836/layout.txt` (`code` units — the functions) | the `symbols.txt` extents |
-| `source` | `data/check-data.tsv` (data a fully matched unit defines and `make check` compared with retail, compiled into the section kind retail's region holds) and the `jtbl` units of fully matched owners | the compared sections |
+| `source` | `data/check-data.tsv` (data a fully matched unit defines or its compile emits, exception metadata and static-initializer entries included, and `make check` compared with retail, compiled into the section kind retail's region holds) and the `jtbl` units of fully matched owners | the compared sections |
+| `align` | the zeros between two `source` neighbours, or fully matched functions, that the retail linker's placement rule gives (`alignment_spans`) | from one's end to the other's start |
 | `jtbl` | `config/SLUS-20836/layout.txt` (`jtbl` units of the other owners) | from `config/SLUS-20836/jumptables.txt` |
-| `exc` | `config/SLUS-20836/exceptions.txt` and the static-initializer table | 12-byte index records, the recorded table sizes |
-| `literal` | the compiler's float and double pool | `0x554880`–`0x554974` |
+| `exc` | `config/SLUS-20836/exceptions.txt` and the static-initializer table: the metadata no fully matched unit reproduces | 12-byte index records, the recorded table sizes |
+| `literal` | the compiler's float and double pool: the entries no fully matched unit reads | `0x554880`–`0x554974` |
 | `vtable` | `data/vtables.json` (RTTI), `data/vtables-getvtable.json` (each class's `GetVTable`) and the `vtable` rows of `data/data-layout.tsv` (the vtable section, pure virtual functions' zero slots included) | `8 + 4 × len(vfuncs)`, the header and the run of function starts; the rows to the next vtable |
 | `str` | `data/strings.json` and the `str` rows of `data/data-layout.tsv` (short strings a table names) | `length + 1`, for the strings that are actually in the image |
 | `handle` | `data/reflection.json` | 4 bytes per class handle (they live in the `.bss` tail) |
@@ -32,7 +33,8 @@ classifies each data byte, the first kind that claims it winning:
 | `?` | everything else | |
 
 `source` is the data half of the decompilation: bytes compiled from `src/` and proven equal to retail,
-the counterpart of matched code. Fully matched means a unit `make check` classifies `match` or
+the counterpart of matched code. `align` is what the linker puts between two such data: it counts with them,
+and is always shown apart, since nobody writes it. Fully matched means a unit `make check` classifies `match` or
 `assembly`, as for the code headline. The other kinds say what the remaining bytes are, not that
 they are decompiled.
 
@@ -51,9 +53,13 @@ Usage:
   datamap.py --check-tails  # fail on nonzero bytes right behind a datum of the source (`make hygiene` runs it)
 """
 import argparse
+import bisect
 import json
 import os
 import sys
+
+import cc
+import unitprofiles
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAYOUT = os.path.join(ROOT, "config", "SLUS-20836", "layout.txt")
@@ -65,6 +71,7 @@ CATEGORIES = os.path.join(ROOT, "data", "check-categories.tsv")
 DATA_LAYOUT = os.path.join(ROOT, "data", "data-layout.tsv")
 EXCEPTIONS = os.path.join(ROOT, "config", "SLUS-20836", "exceptions.txt")
 REGIONS_TSV = os.path.join(ROOT, "config", "SLUS-20836", "regions.tsv")
+UNITS = os.path.join(ROOT, "config", "SLUS-20836", "units.tsv")
 DATA_OWNERS = os.path.join(ROOT, "config", "SLUS-20836", "data-owners.tsv")
 FULLY_MATCHED = ("match", "assembly")
 
@@ -73,7 +80,7 @@ FULLY_MATCHED = ("match", "assembly")
 IMG_LO, IMG_HI = 0x100000, 0x58D280
 FILE_HI = 0x554B00
 # Most specific first: an earlier kind wins a byte two sources claim.
-KINDS = ["code", "source", "jtbl", "exc", "literal", "vtable", "str", "handle", "table", "region", "pad",
+KINDS = ["code", "source", "align", "jtbl", "exc", "literal", "vtable", "str", "handle", "table", "region", "pad",
          "named", "ref", "ptr", "?"]
 DATA_NAMES = os.path.join(ROOT, "config", "SLUS-20836", "data-names.tsv")
 # kinds known by where a datum starts, not where it ends: their extent runs to the next datum
@@ -88,10 +95,14 @@ STATIC_INITIALIZERS = (0x522440, 0x522480)
 GENERIC_REGIONS = ("data", "vtables")
 # The retail linker's output sections, each from its start: the section kind a compiled datum must have to be
 # the one retail placed there. The read-only sequence starts at 0x4d1c00 (config/SLUS-20836/regions.tsv; the
-# runtime's RTTI pointer there compiles read-only), the rest as docs/engine/data-regions.md measures them. The
-# vtable section also holds the static-initializer table and the exception metadata, placed and counted apart.
-REGIONS = ((0x481C00, ".data"), (0x4D1C00, ".rodata"), (0x522440, ".vtables"), (0x554880, ".sdata"),
+# runtime's RTTI pointer there compiles read-only), the rest as docs/engine/data-regions.md measures them.
+# `literal` is the float and double pool the linker makes from the objects' .lit4 and .lit8.
+REGIONS = ((0x481C00, ".data"), (0x4D1C00, ".rodata"), (0x522440, ".ctor"), (0x522480, ".vtables"),
+           (0x542AE0, ".exception"), (0x546FB0, ".exceptix"), (0x554880, "literal"), (0x554974, ".sdata"),
            (0x554B00, ".sbss"), (0x554F00, ".bss"))
+# The retail linker starts a datum at the previous one's end rounded up to its own alignment, and to 8 at
+# least, except in the regions of single words, where 4 is enough
+WORD_REGIONS = (".ctor", ".exception", ".exceptix", "literal", ".sdata", ".sbss")
 
 
 def region_kind(address):
@@ -103,31 +114,98 @@ def region_kind(address):
     return kind if address < IMG_HI else None
 
 
-def matched_owners():
-    """Names of the functions `make check` classified fully matched (data/check-categories.tsv)."""
-    out = set()
-    if os.path.exists(CATEGORIES):
-        for ln in open(CATEGORIES):
-            p = ln.rstrip("\n").split("\t")
-            if not ln.startswith("#") and len(p) > 2 and p[2] in FULLY_MATCHED:
-                out.add(p[1])
+def categories():
+    """{function name: category} as `make check` classified them (data/check-categories.tsv)."""
+    if not os.path.exists(CATEGORIES):
+        return {}
+    rows = (ln.rstrip("\n").split("\t") for ln in open(CATEGORIES) if not ln.startswith("#"))
+    return {p[1]: p[2] for p in rows if len(p) > 2}
+
+
+def check_rows():
+    """[(lo, hi, section, category, alignment)] of data/check-data.tsv."""
+    if not os.path.exists(CHECK_DATA):
+        return []
+    out = []
+    for ln in open(CHECK_DATA):
+        p = ln.rstrip("\n").split("\t")
+        if not ln.startswith("#") and len(p) > 5:
+            lo = int(p[0], 16)
+            out.append((lo, lo + int(p[1]), p[2], p[4], int(p[5])))
+    return out
+
+
+def alignment_spans(data, zero, starts=()):
+    """[(lo, hi)] of the bytes between two neighbours of `data`, [(lo, hi, alignment)] of data and functions, that
+    the retail linker's placement rule makes: the second starts at the first one's end rounded up to its own
+    alignment, and to 8 at least (4 in WORD_REGIONS). `zero(lo, hi)` says whether the bytes are zero. A gap that one of the addresses
+    `starts` lies in holds a datum of its own, and one the rule does not give exactly stays unexplained."""
+    starts = sorted(starts)
+    out, reach = [], None
+    for lo, hi, align in sorted(data):
+        if reach is not None and lo > reach:
+            step = max(align, 4 if region_kind(lo) in WORD_REGIONS else 8)
+            i = bisect.bisect_left(starts, reach)
+            if (lo == (reach + step - 1) // step * step and zero(reach, lo)
+                    and not (i < len(starts) and starts[i] < lo)):
+                out.append((reach, lo))
+        reach = hi if reach is None else max(reach, hi)
+    return out
+
+
+def function_alignment(address, gcc, assembly):
+    """The alignment of a function's section: 16 under MWCC, 8 under the Sony EE GCC. An assembly source sets its
+    own (`.align`), which its address shows: 256 at most."""
+    return min(address & -address, 256) if assembly else 8 if gcc else 16
+
+
+def owned_functions(names):
+    """[(lo, hi, alignment)] of the functions of the layout that `names`, {name: category}, holds."""
+    table = unitprofiles.load(UNITS)
+    out = []
+    for ln in open(LAYOUT):
+        p = ln.split()
+        if not ln.startswith("#") and len(p) > 3 and p[2] == "code" and p[3] in names:
+            lo = int(p[0], 16)
+            unit = unitprofiles.unit_for(lo, table)
+            out.append((lo, lo + int(p[1], 16), function_alignment(
+                lo, bool(unit) and cc.is_eegcc(unit.compiler), names[p[3]] == "assembly")))
+    return out
+
+
+def recorded_zeros():
+    """zero(lo, hi) for alignment_spans, from the `zeros` rows of data/data-layout.tsv; past the file image
+    everything is zero."""
+    runs = sorted((va, va + size) for va, size, kind in layout_rows() if kind == "zeros")
+
+    def zero(lo, hi):
+        i = bisect.bisect_right(runs, (lo, IMG_HI)) - 1
+        return lo >= FILE_HI or (i >= 0 and runs[i][1] >= hi)
+    return zero
+
+
+def recorded_starts():
+    """The addresses a name, a code reference, a pointer or a recorded string gives a datum at."""
+    out = {va for va, _size, kind in layout_rows() if kind in ("ref", "ptr", "str", "table")}
+    out |= {int(s["address"], 16) for s in json.load(open(STRINGS))["strings"]}
+    for ln in open(DATA_NAMES):
+        p = ln.rstrip("\n").split("\t")
+        if not ln.startswith("#") and len(p) > 2 and p[2] not in NOT_DATA:
+            out.add(int(p[0], 16))
     return out
 
 
 def source_rows():
-    """(consistent, mismatched): [(lo, hi)] of the data rows of data/check-data.tsv whose unit is fully
+    """(consistent, mismatched): [(lo, hi, alignment)] of the data rows of data/check-data.tsv whose unit is fully
     matched, split by whether the compiled section is of the kind retail's region holds. A literal
     compiled into `.data` at a read-only address, or a zero global in `.bss` at a `.data` address, has
     retail's bytes but not retail's section: the source still differs from the original, so it is not
     counted as matched."""
     consistent, mismatched = [], []
-    if os.path.exists(CHECK_DATA):
-        for ln in open(CHECK_DATA):
-            p = ln.rstrip("\n").split("\t")
-            if not ln.startswith("#") and len(p) > 4 and p[4] in FULLY_MATCHED:
-                lo = int(p[0], 16)
-                kind = ".rodata" if p[2] == "jump-table" else p[2]
-                (consistent if region_kind(lo) == kind else mismatched).append((lo, lo + int(p[1])))
+    for lo, hi, section, category, align in check_rows():
+        if category in FULLY_MATCHED:
+            kind = ".rodata" if section == "jump-table" else section
+            (consistent if region_kind(lo) == kind else mismatched).append((lo, hi, align))
     return consistent, mismatched
 
 
@@ -185,7 +263,7 @@ def layout_rows():
 def known_intervals():
     """-> [(lo, hi, kind)] from every recovered source."""
     out = []
-    matched = matched_owners()
+    matched = {name: kind for name, kind in categories().items() if kind in FULLY_MATCHED}
     for ln in open(LAYOUT):
         if ln.startswith("#") or not ln.strip():
             continue
@@ -195,7 +273,8 @@ def known_intervals():
             out.append((va, va + size, "source"))
         elif kind in ("code", "jtbl"):
             out.append((va, va + size, kind))
-    out += [(lo, hi, "source") for lo, hi in source_rows()[0]]
+    source = source_rows()[0]
+    out += [(lo, hi, "source") for lo, hi, _align in source]
     vt = json.load(open(VTABLES))["vtables"]
     for addr, d in vt.items():
         a = int(addr, 16)
@@ -214,6 +293,8 @@ def known_intervals():
     out += bounded_intervals(out, [va for va, _s, kind in rows if kind == "ref"],
                              [va for va, _s, kind in rows if kind == "ptr"],
                              sorted((va, va + size) for va, size, kind in rows if kind == "zeros"))
+    out += [(lo, hi, "align") for lo, hi in alignment_spans(
+        source + owned_functions(matched), recorded_zeros(), recorded_starts())]
     return out
 
 
@@ -235,7 +316,6 @@ def bounded_intervals(known, refs, pointed, zero_runs):
     file image `zero_runs` ([(lo, hi)], the `zeros` rows) says which bytes are, and the first non-zero byte
     after a run starts a datum too.
     """
-    import bisect
     named = []
     for ln in open(DATA_NAMES):
         p = ln.rstrip("\n").split("\t")
@@ -268,7 +348,7 @@ def bounded_intervals(known, refs, pointed, zero_runs):
         if not IMG_LO <= end < IMG_HI:
             continue
         i = bisect.bisect_right(gcc, (end, IMG_HI)) - 1
-        align = 4 if region_kind(end) in (".sdata", ".sbss") or (i >= 0 and end < gcc[i][1]) else 8
+        align = 4 if region_kind(end) in WORD_REGIONS or (i >= 0 and end < gcc[i][1]) else 8
         # the next start the alignment allows: an unaligned reference or pointer names a member, or a base
         # the compiler biased by a constant index (`token2string[token - 257]`), not a datum
         i = bisect.bisect_left(starts, end)
@@ -291,7 +371,6 @@ def nonzero_tails(spans, starts, zero_runs, end=FILE_HI):
     """[(lo, hi, next start)] of the `spans` (the data the source defines) that nonzero bytes follow before the
     next start: a table written shorter than it is, or a type too narrow. The data check compares what the
     source defines, so it passes such a datum. `zero_runs` are the image's runs of zero bytes, each whole."""
-    import bisect
     starts, zero_runs = sorted(starts), sorted(zero_runs)
     run_starts = [lo for lo, _hi in zero_runs]
     out = []
@@ -309,9 +388,9 @@ def check_tails():
     """Print nonzero_tails() of the committed tables. A new datum enters it with its row of data/check-data.tsv,
     which `make check` writes."""
     known = known_intervals()
-    starts = {lo for lo, _hi, kind in known if kind != "pad"} | {s for s, _n in REGIONS} | {FILE_HI}
+    starts = {lo for lo, _hi, kind in known if kind not in ("pad", "align")} | {s for s, _n in REGIONS} | {FILE_HI}
     zero_runs = [(va, va + size) for va, size, kind in layout_rows() if kind == "zeros"]
-    tails = nonzero_tails(source_rows()[0], starts, zero_runs)
+    tails = nonzero_tails([(lo, hi) for lo, hi, _align in source_rows()[0]], starts, zero_runs)
     for lo, hi, following in tails:
         print("0x%08x: the source defines %d bytes; nonzero bytes follow at 0x%08x, before the next datum at 0x%08x"
               % (lo, hi - lo, hi, following))
@@ -346,7 +425,7 @@ def summarise(kinds):
     identified = data - counts["?"]
     start_only = sum(counts[k] for k in START_ONLY)
     mismatched, reach = 0, 0
-    for lo, hi in sorted(source_rows()[1]):
+    for lo, hi, _align in sorted(source_rows()[1]):
         lo = max(lo, reach)
         if hi > lo:
             mismatched, reach = mismatched + hi - lo, hi
@@ -355,12 +434,15 @@ def summarise(kinds):
         "code_bytes": code,
         "data_bytes": data,
         "matched_data_bytes": counts["source"],
+        "alignment_data_bytes": counts["align"],
         "kind_mismatch_bytes": mismatched,
         "identified_data_bytes": identified,
         "start_only_data_bytes": start_only,
         "unidentified_data_bytes": counts["?"],
         "kinds": counts,
         "matched_data_pct": round(100.0 * counts["source"] / data, 2) if data else 0.0,
+        "alignment_data_pct": round(100.0 * counts["align"] / data, 2) if data else 0.0,
+        "owned_data_pct": round(100.0 * (counts["source"] + counts["align"]) / data, 2) if data else 0.0,
         "identified_data_pct": round(100.0 * identified / data, 2) if data else 0.0,
         "start_only_data_pct": round(100.0 * start_only / data, 2) if data else 0.0,
     }
@@ -387,10 +469,10 @@ def main(argv=None):
     print("image  %10d bytes" % s["image_bytes"])
     print("code   %10d bytes  %5.1f %% of the image"
           % (s["code_bytes"], 100.0 * s["code_bytes"] / s["image_bytes"]))
-    print("data   %10d bytes  %5.1f %% of the image  (%5.1f %% of it matched from source, %5.1f %% identified, "
-          "%5.1f %% known only by where a datum starts)"
-          % (s["data_bytes"], 100.0 * s["data_bytes"] / s["image_bytes"],
-             s["matched_data_pct"], s["identified_data_pct"], s["start_only_data_pct"]))
+    print("data   %10d bytes  %5.1f %% of the image  (%5.1f %% of it written or emitted by the source, %5.1f %% "
+          "alignment between it, %5.1f %% identified, %5.1f %% known only by where a datum starts)"
+          % (s["data_bytes"], 100.0 * s["data_bytes"] / s["image_bytes"], s["matched_data_pct"],
+             s["alignment_data_pct"], s["identified_data_pct"], s["start_only_data_pct"]))
     for k in KINDS[1:]:
         v = s["kinds"][k]
         print("   %-7s %9d bytes  %5.1f %% of the data"

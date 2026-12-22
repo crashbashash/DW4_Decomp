@@ -8,9 +8,6 @@ enum AdxbPcmFmt {
     ADXB_PCM_4 = 2
 };
 
-extern char RIFF[];
-extern char WAVE[];
-
 /* The chunk names the header scan looks for. */
 static char *wav_fmt_chunk = "fmt ";
 static char *wav_data_chunk = "data";
@@ -257,7 +254,7 @@ void ADXB_ExecOneWav4(AdxbObj *obj)
 
 int ADXB_CheckWav(unsigned char *hdr)
 {
-    if (memcmp(hdr, RIFF, 4) == 0 && memcmp(hdr + 8, WAVE, 4) == 0) {
+    if (memcmp(hdr, "RIFF", 4) == 0 && memcmp(hdr + 8, "WAVE", 4) == 0) {
         return 1;
     }
     return 0;

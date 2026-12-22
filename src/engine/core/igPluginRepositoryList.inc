@@ -1,54 +1,53 @@
-igMetaObject *g_igPluginRepositoryList_metaObject;
-int g_locationTypeMetaEnum;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igPluginRepositoryList_GetOrCreateMetaObject(void) {
-    if (g_igPluginRepositoryList_metaObject == 0) {
-        g_igPluginRepositoryList_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igPluginRepositoryList_metaObject;
-}
+igMetaObject *igPluginRepositoryList::_Meta;
+igMetaEnum *igPluginRepository::LOCATION_TYPE_Meta;
 
-igMetaObject *igPluginRepositoryList_GetMetaObject(void)
+igMetaObject *igPluginRepositoryList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igPluginRepositoryList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igPluginRepositoryList_EnsureRegistered();
-    return g_igPluginRepositoryList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igPluginRepositoryList_GetVTable(void) {
-    igPluginRepositoryList list;
-
-    igObject_InitHeader((igObject *)&list);
-    list._vtable = (int)&g_igPluginRepositoryList_vtable[0];
-    return *(int *)((char *)&list + g_objectSystem->vtableProbeOffset);
-}
-
-void igPluginRepositoryList_EnsureRegistered(void)
+igMetaObject *igPluginRepositoryList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igPluginRepositoryList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igPluginRepositoryList_callbackList[] = { igPluginRepository_EnsureRegistered, 0 };
+void *igPluginRepositoryList::retrieveVTablePointer()
+{
+    igPluginRepositoryList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igPluginRepositoryList_Register(void) {
+void igPluginRepositoryList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igPluginRepositoryList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igPluginRepository::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0,
-        &g_igPluginRepositoryList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igPluginRepositoryList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPluginRepositoryList",
-        0x14,
-        igPluginRepositoryList_GetVTable,
+        sizeof(igPluginRepositoryList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
         0,
-        g_igPluginRepositoryList_callbackList
+        regFunctions
     );
 }
-
-void igPluginRepositoryList_GetMetaObjectFunction(void) {
-    igPluginRepositoryList_GetMetaObject();
+}
 }
 

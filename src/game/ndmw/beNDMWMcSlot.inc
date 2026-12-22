@@ -1,87 +1,55 @@
-igMetaObject *g_beNDMWMcSlot_metaObject;
-igMetaField *g_beNDMWMcSlot_isConnectMetaField;
-igMetaField *g_beNDMWMcSlot_isFileMetaField;
-igMetaField *g_beNDMWMcSlot_totalSizeMetaField;
-igMetaField *g_beNDMWMcSlot_freeSizeMetaField;
-igMetaField *g_beNDMWMcSlot_isFormatMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beNDMWMcSlot_GetReadyMetaObject(void) {
-    igMetaObject *g = g_beNDMWMcSlot_metaObject;
-    bool ready;
-    if (g) {
-        /* matching construct: the bool compared against false keeps the retail sltu normalisation under the
-         * unit profile (3.0 -O3, exceptions on); a member-function spelling matched only under the combat -O3,p override */
-        ready = g->_validity & 4;
-        if (ready != false) goto end;
-    }
-    beNDMWMcSlot_EnsureRegistered();
-end:
-    return g_beNDMWMcSlot_metaObject;
-}
+igMetaObject *beNDMWMcSlot::_Meta;
+igMetaField *beNDMWMcSlot::k_isConnect;
+igMetaField *beNDMWMcSlot::k_isFile;
+igMetaField *beNDMWMcSlot::k_totalSize;
+igMetaField *beNDMWMcSlot::k_freeSize;
+igMetaField *beNDMWMcSlot::k_isFormat;
 
-void beNDMWMcSlot_EnsureRegistered(void)
+igMetaObject *beNDMWMcSlot::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNDMWMcSlot_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beNDMWMcSlot_Register(void) {
+void beNDMWMcSlot::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWMcSlot::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_beNDMWMcSlot_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        beNDMWMcSlot_GetMetaObject,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWMcSlot",
-        0x18, /* instance size */
+        sizeof(beNDMWMcSlot),
         0,
-        beNDMWMcSlot_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beNDMWMcSlot_GetMetaObject(void)
+void beNDMWMcSlot::arkRegisterInitialize()
 {
-    beNDMWMcSlot_GetReadyMetaObject();
+    static FieldFactory instFuncs[] = { igBoolMetaField_Create, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create };
+    static const char *names[] = { "_isConnect", "_isFile", "_totalSize", "_freeSize", "_isFormat" };
+    static igMetaField **enumStorage[] = { &k_isConnect, &k_isFile, &k_totalSize, &k_freeSize, &k_isFormat };
+    static int offsets[] = { 8, 9, 12, 16, 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 5);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWMcSlot_ctorTable[] = {
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igBoolMetaField_Create,
-};
-static const char *g_beNDMWMcSlot_fieldTable[] = {
-    "_isConnect",
-    "_isFile",
-    "_totalSize",
-    "_freeSize",
-    "_isFormat",
-};
-static igMetaField **g_beNDMWMcSlot_fieldHandles[] = {
-    &g_beNDMWMcSlot_isConnectMetaField,
-    &g_beNDMWMcSlot_isFileMetaField,
-    &g_beNDMWMcSlot_totalSizeMetaField,
-    &g_beNDMWMcSlot_freeSizeMetaField,
-    &g_beNDMWMcSlot_isFormatMetaField,
-};
-static int g_beNDMWMcSlot_fieldOffsets[] = {
-    8,
-    9,
-    12,
-    16,
-    20,
-};
-
-void beNDMWMcSlot_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beNDMWMcSlot_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWMcSlot_ctorTable, 5);
-    igMetaObject_NameFields(meta, g_beNDMWMcSlot_fieldTable, g_beNDMWMcSlot_fieldHandles, g_beNDMWMcSlot_fieldOffsets, base);
+}
 }
 

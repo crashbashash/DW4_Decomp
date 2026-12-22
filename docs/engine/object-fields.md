@@ -17,8 +17,7 @@ using reflected receiver fields and explicitly documented header/virtual-slot AB
 views. The metadata count and
 index getters, in [igMetaObject_tail.inc](../../src/engine/core/igMetaObject_tail.inc), are 36 bytes.
 The four generic cleanup/persistence bodies, `2ffc10`, `2ffcb0`, `2ffd40` and
-`igObject_WritePersistentFields` (`2ffe10`, 384 bytes), are in one-function files
-under `src/unmatched/`.
+`igObject_WritePersistentFields` (`2ffe10`, 384 bytes), are in the object class's run of the Core library unit.
 
 ## Generic cleanup and field-table traversal
 
@@ -101,33 +100,16 @@ at the end rather than returning the output cursor distance. Header size, final 
 and bytes written can therefore differ when callbacks change size contributions during
 writing or persistence during the pre-write hook.
 
-## Validation and remaining work
-
-Run from the repository root:
-
-```sh
-make check
-make typed-check
-make link
-```
-
 With `_construct=1`, `_destruct=1` and `_refCounted=0`, a parent's final release through
 [object destruction](object-creation.md) frees each owned child once and zeroes the
 parent's slots.
 
-The original messenger class field tables are not established. Original
-registrar/descriptor recovery remains necessary. Serialization
-helpers, concrete string/memory fields and broader Lua gameplay receivers also
-remain open. These verified families do not establish complete Lua-dependent engine recovery.
-
-Six reviewed virtual roots are now listed in `config/SLUS-20836/lua-dependency-roots.tsv`:
+Six reviewed virtual roots are listed in `config/SLUS-20836/lua-dependency-roots.tsv`:
 size, construct, destruct, zero, clear/reset and construct-flag entries from the
 `igObjectRefMetaField` vtable at `532c80`. Messenger Work/ArgData field-constructor
 records identify this concrete MetaField class in `data/reflection.json`; the
 vtable snapshot establishes their entry addresses. The inventory treats them as
 explicit evidenced roots, not invented direct edges from generic virtual calls.
-Original runtime class-descriptor construction still requires further recovery.
 
 [String fields](string-fields.md) cover scalar string ownership and raw codecs plus
-common reset/write dispatch; original runtime class descriptors
-remain a separate recovery requirement.
+common reset/write dispatch.

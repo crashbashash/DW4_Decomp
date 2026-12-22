@@ -1,194 +1,145 @@
-static const char *g_igThread_priorityNames[] = {
-    "kFirst", "kLow", "kNormal", "kHigh",
-    "kUrgent", "kLast",
-};
-static int g_igThread_priorityValues[] = {
-    0, 0x32, 0x80, 0xc8, 0xff, 0xff,
-};
+namespace Gap {
+namespace Core {
 
-int igThread_GetPriorityMetaEnum(void) {
-    if (g_igThread_priorityMetaEnum == 0) {
-        g_igThread_priorityMetaEnum = ((int)Gap::Core::igMetaEnum::createMetaEnum((char *)"Priority", g_igThread_priorityNames, g_igThread_priorityValues, 6));
-    }
-    return g_igThread_priorityMetaEnum;
-}
-
-static const char *g_igThread_stateNames[] = {
-    "kJoinable", "kUnJoinable",
-};
-static int g_igThread_stateValues[] = {
-    0, 1,
-};
-
-int igThread_GetStateMetaEnum(void) {
-    if (g_igThread_stateMetaEnum == 0) {
-        g_igThread_stateMetaEnum = ((int)Gap::Core::igMetaEnum::createMetaEnum((char *)"State", g_igThread_stateNames, g_igThread_stateValues, 2));
-    }
-    return g_igThread_stateMetaEnum;
-}
-
-static const char *g_igThread_scopeNames[] = {
-    "kLocal", "kGlobal", "kGlobalBound",
-};
-static int g_igThread_scopeValues[] = {
-    0, 1, 2,
-};
-
-int igThread_GetScopeMetaEnum(void) {
-    if (g_igThread_scopeMetaEnum == 0) {
-        g_igThread_scopeMetaEnum = ((int)Gap::Core::igMetaEnum::createMetaEnum((char *)"Scope", g_igThread_scopeNames, g_igThread_scopeValues, 3));
-    }
-    return g_igThread_scopeMetaEnum;
-}
-
-static const char *g_igThread_typeNames[] = {
-    "kUser", "kSystem",
-};
-static int g_igThread_typeValues[] = {
-    0, 1,
-};
-
-int igThread_GetTypeMetaEnum(void) {
-    if (g_igThread_typeMetaEnum == 0) {
-        g_igThread_typeMetaEnum = ((int)Gap::Core::igMetaEnum::createMetaEnum((char *)"Type", g_igThread_typeNames, g_igThread_typeValues, 2));
-    }
-    return g_igThread_typeMetaEnum;
-}
-
-igMetaObject *g_igThread_metaObject;
-igMetaField *g_igThread_priorityMetaField;
-igMetaField *g_igThread_typeMetaField;
-igMetaField *g_igThread_scopeMetaField;
-igMetaField *g_igThread_stateMetaField;
-igMetaField *g_igThread_argMetaField;
-igMetaField *g_igThread_stackMetaField;
-igMetaField *g_igThread_stackSizeMetaField;
-igMetaField *g_igThread_functionMetaField;
-igMetaField *g_igThread_isMasterMetaField;
-igMetaField *g_igThread_userStackMetaField;
-
-igThread *igThread_Create(int allocator) {
-    igThread_EnsureRegistered();
-    return (igThread *)igMetaObject_CreateInstance(g_igThread_metaObject, (igMemoryPoolView *)allocator);
-}
-
-igMetaObject *igThread_GetOrCreateMetaObject(void) {
-    if (g_igThread_metaObject == 0) {
-        g_igThread_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igThread_metaObject;
-}
-
-igMetaObject *igThread_GetMetaObject(void)
+igMetaEnum *igThread::getPriorityMetaEnum()
 {
-    igMetaObject *g = g_igThread_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igThread_EnsureRegistered();
-    return g_igThread_metaObject;
+    static const char *names[] = { "kFirst", "kLow", "kNormal", "kHigh", "kUrgent", "kLast" };
+    static int values[] = { kFirst, kLow, kNormal, kHigh, kUrgent, kLast };
+    if (Priority_Meta == 0) {
+        Priority_Meta = igMetaEnum::createMetaEnum("Priority", names, values, 6);
+    }
+    return Priority_Meta;
 }
 
-void igThread_EnsureRegistered(void)
+igMetaEnum *igThread::getStateMetaEnum()
 {
-    igMetaObject_RunStaticInit(igThread_Register);
+    static const char *names[] = { "kJoinable", "kUnJoinable" };
+    static int values[] = { kJoinable, kUnJoinable };
+    if (State_Meta == 0) {
+        State_Meta = igMetaEnum::createMetaEnum("State", names, values, 2);
+    }
+    return State_Meta;
 }
 
-CallbackArray *igThread_Register(void) {
+igMetaEnum *igThread::getScopeMetaEnum()
+{
+    static const char *names[] = { "kLocal", "kGlobal", "kGlobalBound" };
+    static int values[] = { kLocal, kGlobal, kGlobalBound };
+    if (Scope_Meta == 0) {
+        Scope_Meta = igMetaEnum::createMetaEnum("Scope", names, values, 3);
+    }
+    return Scope_Meta;
+}
+
+igMetaEnum *igThread::getTypeMetaEnum()
+{
+    static const char *names[] = { "kUser", "kSystem" };
+    static int values[] = { kUser, kSystem };
+    if (Type_Meta == 0) {
+        Type_Meta = igMetaEnum::createMetaEnum("Type", names, values, 2);
+    }
+    return Type_Meta;
+}
+
+igMetaObject *igThread::_Meta;
+igMetaField *igThread::k_priority;
+igMetaField *igThread::k_type;
+igMetaField *igThread::k_scope;
+igMetaField *igThread::k_state;
+igMetaField *igThread::k_arg;
+igMetaField *igThread::k_stack;
+igMetaField *igThread::k_stackSize;
+igMetaField *igThread::k_function;
+igMetaField *igThread::k_isMaster;
+igMetaField *igThread::k_userStack;
+
+igThread *igThread::_instantiateFromPool(igMemoryPoolView *pool)
+{
+    arkRegister();
+    return (igThread *)igMetaObject_CreateInstance(_Meta, pool);
+}
+
+igMetaObject *igThread::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
+
+igMetaObject *igThread::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void igThread::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igThread::arkRegisterInternal()
+{
     CoreLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1,
-        &g_igThread_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igNamedObject::arkRegisterInternal,
-        (igMetaObjectGetFunction)igNamedObject_GetPublishedMetaObject,
-        igThread_GetMetaObjectFunction,
+        Gap::Core::igNamedObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igThread",
-        0x30,
+        sizeof(igThread),
         0,
-        igThread_InitFields,
+        &arkRegisterInitialize,
         0,
         0
     );
 }
-
-void igThread_GetMetaObjectFunction(void) {
-    igThread_GetMetaObject();
 }
-
-static FieldFactory g_igThread_ctorTable[] = {
-    (FieldFactory)igEnumMetaField_Create,
-    (FieldFactory)igEnumMetaField_Create,
-    (FieldFactory)igEnumMetaField_Create,
-    (FieldFactory)igEnumMetaField_Create,
-    (FieldFactory)igRawRefMetaField_Create,
-    (FieldFactory)igRawRefMetaField_Create,
-    (FieldFactory)igUnsignedIntMetaField_Create,
-    (FieldFactory)igRawRefMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-    (FieldFactory)igBoolMetaField_Create,
-};
-static const char *g_igThread_fieldTable[] = {
-    "_priority",
-    "_type",
-    "_scope",
-    "_state",
-    "_arg",
-    "_stack",
-    "_stackSize",
-    "_function",
-    "_isMaster",
-    "_userStack",
-};
-static igMetaField **g_igThread_fieldDescriptors[] = {
-    &g_igThread_priorityMetaField,
-    &g_igThread_typeMetaField,
-    &g_igThread_scopeMetaField,
-    &g_igThread_stateMetaField,
-    &g_igThread_argMetaField,
-    &g_igThread_stackMetaField,
-    &g_igThread_stackSizeMetaField,
-    &g_igThread_functionMetaField,
-    &g_igThread_isMasterMetaField,
-    &g_igThread_userStackMetaField,
-};
-static int g_igThread_fieldOffsets[] = {
-    24,
-    12,
-    16,
-    20,
-    28,
-    32,
-    36,
-    40,
-    44,
-    45,
-};
+}
 
 int g_igThread_defaultPriority = 0x80;
 
-void igThread_InitFields(void) {
-    int base;
-    void *priority;
-    void *type;
-    void *scope;
-    void *state;
-    void *meta;
+namespace Gap {
+namespace Core {
 
-    meta = (void *)((void *)g_igThread_metaObject);
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igThread_ctorTable, 0xA);
-    priority = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base)));
-    ((Gap::Core::igEnumMetaField *)priority)->setDefault(g_igThread_defaultPriority);
-    ((igEnumMetaField *)priority)->_getMetaEnumFunction = (int)(igThread_GetPriorityMetaEnum);
-    type = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1)));
-    ((Gap::Core::igEnumMetaField *)type)->setDefault(0);
-    ((igEnumMetaField *)type)->_getMetaEnumFunction = (int)(&igThread_GetTypeMetaEnum);
-    scope = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 2)));
-    ((Gap::Core::igEnumMetaField *)scope)->setDefault(0);
-    ((igEnumMetaField *)scope)->_getMetaEnumFunction = (int)(&igThread_GetScopeMetaEnum);
-    state = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3)));
-    ((Gap::Core::igEnumMetaField *)state)->setDefault(0);
-    ((igEnumMetaField *)state)->_getMetaEnumFunction = (int)(&igThread_GetStateMetaEnum);
-    ((Gap::Core::igUnsignedIntMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 6)))->setDefault(0x1000);
-    igMetaObject_NameFields((igMetaObject *)meta, g_igThread_fieldTable, g_igThread_fieldDescriptors, g_igThread_fieldOffsets, base);
-    *(int *)((char *)((void *)g_igThread_metaObject) + 60) = (int)igPsx2Thread_GetMetaObjectFunction;
+void igThread::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igEnumMetaField_Create, igEnumMetaField_Create, igEnumMetaField_Create, igEnumMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igUnsignedIntMetaField_Create, igRawRefMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create };
+    static const char *names[] = { "_priority", "_type", "_scope", "_state", "_arg", "_stack", "_stackSize", "_function", "_isMaster", "_userStack" };
+    static igMetaField **enumStorage[] = { &k_priority, &k_type, &k_scope, &k_state, &k_arg, &k_stack, &k_stackSize, &k_function, &k_isMaster, &k_userStack };
+    static int offsets[] = { 24, 12, 16, 20, 28, 32, 36, 40, 44, 45 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 10);
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(128);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Core::igThread::getPriorityMetaEnum;
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->setDefault(0);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Core::igThread::getTypeMetaEnum;
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->setDefault(0);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Core::igThread::getScopeMetaEnum;
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->setDefault(0);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Core::igThread::getStateMetaEnum;
+    }
+    {
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        metaField->setDefault(4096);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Core::igPsx2Thread::getClassMetaSafe;
+}
+}
 }
 

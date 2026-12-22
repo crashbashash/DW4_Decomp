@@ -54,7 +54,7 @@ char *_kExecArg = 0;
 
 /* the calls InitTLBFunctions installs: Copy's kernel side, the patch's lookup as call 91, the TLB handler's
  * exit, then the patch's own calls, each at the address the patch's lookup gives */
-static SyscallEntry SysEntry_tlbfunc[8] = {
+static SyscallEntry SysEntry[8] = {
     {0x5a, kCopy},
     {0x5b, TLB_PATCH_ADDR},
     {0x54, _kExitTLBHandler},
@@ -177,14 +177,14 @@ static void setup(int number, void *handler)
 void InitTLBFunctions(void)
 {
     unsigned int i;
-    setup(SysEntry_tlbfunc[0].number, SysEntry_tlbfunc[0].handler);
+    setup(SysEntry[0].number, SysEntry[0].handler);
     Copy(TLB_PATCH_ADDR, tlbsrc, TLB_PATCH_SIZE);
     FlushCache(0);
     FlushCache(2);
-    setup(SysEntry_tlbfunc[1].number, SysEntry_tlbfunc[1].handler);
-    setup(SysEntry_tlbfunc[2].number, SysEntry_tlbfunc[2].handler);
+    setup(SysEntry[1].number, SysEntry[1].handler);
+    setup(SysEntry[2].number, SysEntry[2].handler);
     for (i = 3; i < 8; i++) {
-        setup(SysEntry_tlbfunc[i].number, GetEntryAddress(SysEntry_tlbfunc[i].number));
+        setup(SysEntry[i].number, GetEntryAddress(SysEntry[i].number));
     }
     _kExecArg = GetEntryAddress(3);
 }

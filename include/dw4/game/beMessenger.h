@@ -23,10 +23,8 @@ void beMessenger_ClearBool(struct beMessenger *self);
 void beMessenger_ClearInt(struct beMessenger *self);
 void beMessenger_ClearObjects(struct beMessenger *self);
 void beMessenger_ClearVec3(struct beMessenger *self);
-struct beMessenger *beMessenger_CreateInstance(int allocator);
 void beMessenger_DispatchSelected(struct beMessenger *self, const char *message);
 void beMessenger_EnqueueSelected(struct beMessenger *self, const char *text, long long delay);
-void beMessenger_EnsureRegistered(void);
 unsigned char beMessenger_GetBool(struct beMessenger *self, int index);
 int beMessenger_GetBoolCount(struct beMessenger *self);
 float beMessenger_GetFloat(struct beMessenger *self, int index);
@@ -39,7 +37,6 @@ void beMessenger_GetMatrix(void *out, struct beMessenger *self, int index);
 int beMessenger_GetMatrixCount(struct beMessenger *self);
 struct igObject *beMessenger_GetObject(struct beMessenger *self, int index);
 int beMessenger_GetObjectCount(struct beMessenger *self);
-struct igMetaObject *beMessenger_GetOrCreateMetaObject(void);
 const char *beMessenger_GetString(struct beMessenger *self, int index);
 int beMessenger_GetStringCount(struct beMessenger *self);
 int beMessenger_GetVec3Count(struct beMessenger *self);
@@ -63,7 +60,6 @@ void beMessenger_SetFreezeTime(struct beMessenger *self, int frozen);
 void beMessenger_SetInt(struct beMessenger *self, int index, int value);
 void beMessenger_SetRunCheck(struct beMessenger *self, unsigned char enabled);
 
-extern struct igMetaObject *g_beMessenger_metaObject;
 
 #ifdef __cplusplus
 }

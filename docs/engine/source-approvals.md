@@ -1204,7 +1204,7 @@ cone and both general record formats are C. Eight `asm` and eight `volatile`, ho
   integer `0x437F0000`, since retail loads it with `lui` alone.
 
 The visual context's CPU blend (0x16de00, `igPsx2VisualContext::softwareBlendVertex`,
-`src/engine/gfx/igPsx2VisualContext_tail3.inc`) is a C++ member around three blocks, the position load, one weighted matrix
+`src/engine/gfx/psx2/drawing.inc`) is a C++ member around three blocks, the position load, one weighted matrix
 product and the store. The virtual calls, the loops and every operand are C. Three `asm` and three `volatile`.
 
 * With plain blocks it is 214 words against 208. With every block `asm volatile` it matches.
@@ -1375,19 +1375,9 @@ qualifiers in different files, which one header declaration cannot give.
   (the V-sync interrupt path and the server), and `adxt.c` declares it plain. Each keyword decides the address
   form of the files' statements and nothing else ([adxt-ready-count](#adxt-ready-count)), so a header
   declaration, volatile or plain, gives one of the forms to all of them.
-* `mwsfsvr_vsync_cnt2` is `volatile` in `mwsfd.c` and `mwsfsvr.c`, the files with the approved rows
+* `mwsfsvr_vsync_cnt2` is `volatile` in `mwsfsvr.c`, which defines it, and `mwsfd.c`, the files with the approved rows
   ([mwsfsvr-vsync-count](#mwsfsvr-vsync-count)). Declared in a header, the keyword would apply to every unit that
   includes it.
-
-### local-decl-sfd-header-codegen
-
-`sfadxt_stat` (2 copies: `sfadx.c`, `sfdtst.c`) and `MEM_Copy` (`sfmpv.c`). The header declaration changes the
-code of `sfmpv.c`.
-
-* `sfadxt_stat`: with the declaration in `sfd.h`, which `sfmpv.c` includes, `sfmpv_SetDecTtu` is scheduled
-  differently from retail. The two units that use the word declare it themselves.
-* `MEM_Copy`: `mcp.h` declares it returning `void`. `sfmpv.c` declares it returning `int`; with the `void`
-  prototype `sfmpv_SetMpvHd` allocates its registers differently from retail.
 
 ### local-decl-sfx-unprototyped
 
@@ -1406,23 +1396,15 @@ Two symbols whose libc header form differs from what the code was compiled again
 
 ## Open questions
 
-* **libcdvd's semaphore ids.** Two command pre-checks and `sceCdBreak` match only with a `volatile` on the command
-  semaphore ids (`0x483568`, `0x48356c`), which keeps a load out of a call's delay slot and gains or loses no
-  access; the ids are written only at start-up. A file-scope declaration cannot be what Sony wrote: SDK 3.0.3's
-  `cdvd000.o`, one translation unit, reads the same words with the slot filled in some functions and empty in
-  others, and declaring them `volatile` breaks the functions that fill it. Only a block-scope `extern volatile`
-  reproduces both, so what made these functions see the words as `volatile` is not known, and they have no row.
-  `sceCdBreak`'s other keyword, on the callback number (`0x483598`), which the CD interrupt callback writes, is
-  genuinely shared, but cannot be approved apart from the first.
+* **libcdvd's semaphore ids.** SDK 3.0.3's `cdvd000.o`, one translation unit, reads the same words with the delay slot filled in some
+  functions and empty in others, so a file-scope `volatile` declaration cannot be what Sony wrote there. What made only some
+  functions see the words as `volatile` is not known.
 
 * **The stack slot `volatile` stands in for.** Some inlined list searches take a value that retail stores
   to the stack and reads back. Locals, structs, arrays,
   references and conversion temporaries all fold the slot away or load a wider value, so what keeps the
   slot in the original is not known.
 
-* **`_sceFs_Poff_Intr`.** Written with Sony's header statements, `GetGp()` and a separate `__asm__ volatile("lw $28,
-  %0")`, it is one word off: the `lui` is scheduled after `move s0, gp`, because a volatile `asm` is a scheduling
-  barrier. It matches as one statement, `__asm__("move %0, $28\n\tlw $28, %1" : "=r"(gp) : "m"(sceCbPoff_Gp) :
-  "memory")`, then the call, `__asm__("move $28, %0" : : "r"(gp))`, `sync` and `ei`, which is text nobody has shown
-  Sony wrote; the SDK's `filestub.o` only shows the function is C. It stays out of `src/sony/libkernl/filestub.c`
-  until a form that Sony's header and `libtimer.c` support matches.
+* **`_sceFs_Poff_Intr`'s statement.** It matches with the save and reload of `$gp` as one `asm` statement
+  ([sony-gp-and-syscall-asm](#sony-gp-and-syscall-asm)); written with Sony's `GetGp()` and a separate load it is one word off. No text of
+  Sony's shows the joined form in this library.

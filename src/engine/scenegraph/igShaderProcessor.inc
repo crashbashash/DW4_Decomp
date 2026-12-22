@@ -16,15 +16,16 @@ void igShaderProcessor::update(igSimpleShaderDispatchView *shader, igCommonTrave
 IG_TRAVERSAL_RETURN igShaderProcessor::shade(igSimpleShaderDispatchView *shader, igCommonTraversal *ct)
 {
     /* matching construct: the declaration order (pass and the index the push and pop loops share before stop,
-     * pushCount ahead of passCount and passMask) sets retail's saved registers and spill slots. */
+     * pushCount ahead of passCount and passMask) sets retail's saved registers and spill slots;
+     * with pushCount or pass declared where they are set, two spill slots or the first saved registers change. */
     igAttrStackManager *attrStacks = ct->_attrStack;
     int pass;
     int i;
     bool stop = false;
     igShaderData *shaderData = shader->_shaderData;
     int pushCount;
-    /* matching construct: read as the field, not getPassCount(), whose return value would replace the local
-     * and take a late id (spill slot). */
+    /* matching construct: read as the field; through getPassCount() passCount and passMask swap their spill slots,
+     * whichever is set first. */
     int passCount = shaderData->_attrPushLists->_count;
     igBitMask *passMask = shader->_passMask;
 
@@ -35,14 +36,13 @@ IG_TRAVERSAL_RETURN igShaderProcessor::shade(igSimpleShaderDispatchView *shader,
             igAttr *attr = pushList->get(i);
             attrStacks->fastPushOverride(attr);
         }
-        if (((unsigned int *)passMask->_data)[(unsigned int)pass >> 5] & (1 << (pass & 31))) {
-            int j; /* matching construct: the child index is declared ahead of the child list */
+        if (passMask->isOn(pass)) {
             igNodeList *childList = shaderData->_childLists->get(pass);
             if (childList == 0) {
                 if (igTraversal_TraverseChildren(ct, (igNode *)shader) == IG_TRAVERSAL_STOP)
                     stop = true;
             } else {
-                for (j = 0; j < childList->getCount(); j++) {
+                for (int j = 0; j < childList->getCount(); j++) {
                     if (((igTraversal *)ct)->dispatch(childList->get(j)) == IG_TRAVERSAL_STOP) {
                         stop = true;
                         break;

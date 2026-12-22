@@ -70,7 +70,7 @@ void beNDMWMdlPlayer_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWMdlPlayer_Register);
 }
 
-static igMetaObjectCallback g_beNDMWMdlPlayer_callbackList[] = { Gap::Viewer::igViewerSceneInfoManager::arkRegister, bePadManager_EnsureRegistered, beNDMWGameRam_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWMdlPlayer_callbackList[] = { Gap::Viewer::igViewerSceneInfoManager::arkRegister, Gap::Bec::bePadManager::arkRegister, beNDMWGameRam_EnsureRegistered, 0 };
 
 CallbackArray *beNDMWMdlPlayer_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -133,7 +133,7 @@ void beNDMWMdlPlayer_InitFields(void) {
     ((igObjectRefMetaField *)viewerSIManager)->_metaObject = (int)Gap::Viewer::igViewerSceneInfoManager::getClassTypeLazy();
     ((igObjectRefMetaField *)viewerSIManager)->_refCounted = 0;
     padManager = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)padManager)->_metaObject = (int)bePadManager_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)padManager)->_metaObject = (int)Gap::Bec::bePadManager::getClassTypeLazy();
     ((igObjectRefMetaField *)padManager)->_refCounted = 0;
     gameRam = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
     ((igObjectRefMetaField *)gameRam)->_metaObject = (int)beNDMWGameRam_GetOrCreateMetaObject();

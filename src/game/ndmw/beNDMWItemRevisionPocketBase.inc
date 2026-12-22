@@ -1,61 +1,51 @@
-igMetaObject *g_beNDMWItemRevisionPocketBase_metaObject;
-igMetaField *g_beNDMWItemRevisionPocketBase_pocketMetaField;
+namespace Gap {
+namespace Bec {
 
-void *beNDMWItemRevisionPocketBase_GetReadyMetaObject(void) {
-    igMetaObject *g = g_beNDMWItemRevisionPocketBase_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beNDMWItemRevisionPocketBase_EnsureRegistered();
-    }
-    return g_beNDMWItemRevisionPocketBase_metaObject;
-}
+igMetaObject *beNDMWItemRevisionPocketBase::_Meta;
+igMetaField *beNDMWItemRevisionPocketBase::k_pocket;
 
-void beNDMWItemRevisionPocketBase_EnsureRegistered(void)
+igMetaObject *beNDMWItemRevisionPocketBase::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNDMWItemRevisionPocketBase_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *beNDMWItemRevisionPocketBase_Register(void) {
+void beNDMWItemRevisionPocketBase::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beNDMWItemRevisionPocketBase::arkRegisterInternal()
+{
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_beNDMWItemRevisionPocketBase_metaObject,
-        beNDMWItemRevisionBase_Register,
-        beNDMWItemRevisionBase_GetPublishedMetaObject,
-        beNDMWItemRevisionPocketBase_GetMetaObject,
+        true,
+        &_Meta,
+        Gap::Bec::beNDMWItemRevisionBase::arkRegisterInternal,
+        Gap::Bec::beNDMWItemRevisionBase::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beNDMWItemRevisionPocketBase",
-        0x1c, /* instance size */
+        sizeof(beNDMWItemRevisionPocketBase),
         0,
-        beNDMWItemRevisionPocketBase_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beNDMWItemRevisionPocketBase_GetMetaObject(void)
+void beNDMWItemRevisionPocketBase::arkRegisterInitialize()
 {
-    beNDMWItemRevisionPocketBase_GetReadyMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_pocket" };
+    static igMetaField **enumStorage[] = { &k_pocket };
+    static int offsets[] = { 24 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWItemRevisionPocketBase_ctorTable[] = {
-    igIntMetaField_Create,
-};
-static const char *g_beNDMWItemRevisionPocketBase_fieldTable[] = {
-    "_pocket",
-};
-static igMetaField **g_beNDMWItemRevisionPocketBase_fieldHandles[] = {
-    &g_beNDMWItemRevisionPocketBase_pocketMetaField,
-};
-static int g_beNDMWItemRevisionPocketBase_fieldOffsets[] = {
-    24,
-};
-
-void beNDMWItemRevisionPocketBase_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beNDMWItemRevisionPocketBase_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWItemRevisionPocketBase_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_beNDMWItemRevisionPocketBase_fieldTable, g_beNDMWItemRevisionPocketBase_fieldHandles, g_beNDMWItemRevisionPocketBase_fieldOffsets, base);
+}
 }
 

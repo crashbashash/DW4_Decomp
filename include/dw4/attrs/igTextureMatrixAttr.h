@@ -1,9 +1,10 @@
 #ifndef DW4_IGTEXTUREMATRIXATTR_H
 #define DW4_IGTEXTUREMATRIXATTR_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 struct igMetaObject;
 struct igTextureMatrixAttr;
-struct igMemoryPoolView;
 
 #ifdef __cplusplus
 extern "C" {

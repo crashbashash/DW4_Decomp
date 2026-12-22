@@ -16,8 +16,8 @@ void igRay::transform(const igMatrix44f &mat)
     igVec3f end;
 
     getEndPoint(end);
-    Vec3f_TransformProjective(_pos.vec, _pos.vec, mat.m);
-    Vec3f_TransformProjective(end.vec, end.vec, mat.m);
+    _pos.transformPoint(_pos, mat);
+    end.transformPoint(end, mat);
     _dir.subtract(end, _pos);
     _len = _dir.normalize();
 }

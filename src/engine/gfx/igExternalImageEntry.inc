@@ -1,50 +1,48 @@
 namespace Gap {
 namespace Gfx {
 
-igMetaObject *igExternalImageEntry::_Meta;
-
-igMetaObject *igExternalImageEntry::getClassTypeSafe()
+bool igExternalImageEntry::load(Core::igResolveFunction *userFunction)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    igImage *image = igImage::_instantiateFromPool(getMemoryPool());
+    if (!loadWork(image)) {
+        image->release();
+        return false;
+    }
+    setRef(image);
+    image->release();
+    return true;
 }
 
-void *igExternalImageEntry::retrieveVTablePointer()
+bool igExternalImageEntry::loadWork(igImage *image)
 {
-    igExternalImageEntry temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    char *name;
+    char *path;
+    int length;
+    int total;
+
+    if (!image->load(_entryName.p)) {
+        name = _entryName.p;
+        length = strlen(_externalFilePath.p);
+        length = length + strlen("/");
+        total = strlen(name);
+        total = total + length;
+        path = (char *)malloc(total + 1);
+        strcpy(path, _externalFilePath.p);
+        strcat(path, "/");
+        strcat(path, _entryName.p);
+        if (!image->load(path)) {
+            free(path);
+            return false;
+        }
+        free(path);
+    }
+    return true;
 }
 
-void igExternalImageEntry::arkRegister()
+void igExternalImageEntry::initDefaults()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igExternalImageEntry::arkRegisterInternal()
-{
-    GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igExternalDirEntry::arkRegisterInternal,
-        Gap::Core::igExternalDirEntry::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igExternalImageEntry",
-        sizeof(igExternalImageEntry),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        0,
-        0,
-        0
-    );
-}
-
-igMetaObject *igDisableExt::getClassTypeLazy()
-{
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    igExternalDirEntry::initDefaults();
+    setDirectoryName((const char *)text_igImageDirectory);
 }
 }
 }
-

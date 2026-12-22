@@ -51,13 +51,7 @@ typedef igSmartPointer<beMatCtrlInfoWork> WorkRef;
 #include "dw4/support/emptyString.h"
 extern "C" {
 
-void beMatCtrl_Prepare(beMatCtrl *self);
-igMetaObject *beMatCtrl_GetInfoMeta(void);
-void beMatCtrl_OnAddRam(beMatCtrl *self, beMatCtrlInfoRam *ram);
 void beMatCtrl_MarkContacts(beMatCtrl *self, igIntList *masks, beMatCtrlSearchList *nodes, int player, float *point, beMatCtrlDataList *materials);
-int beMatCtrl_OnMessage(beMatCtrl *self, beMatCtrlInfoRam *ram, beMessengerWork *message);
-igMetaObject *beMatCtrl_GetMeta(void);
-void beMatCtrl_UpdateRam(beMatCtrl *self, beMatCtrlInfoRam *ram);
 
 extern const char MATCTRL[];
 }
@@ -148,27 +142,33 @@ int beMatCtrl_GetPlayerMatStat(beMatCtrl *self, int player) {
 }
 
 /* Empties a published mask list and drops the controller's reference to it. */
-static inline void DropMaskList(int &masks) {
-    igIntList *list = (igIntList *)masks;
+static inline void DropMaskList(igSmartPointer<Gap::Core::igIntList> &masks) {
+    igIntList *list = (igIntList *)masks.p;
     if (list != 0) {
         list->_count = 0;
-        igObject::release((igObject *)masks);
-        masks = 0;
+        igObject::release((igObject *)masks.p);
+        masks.p = 0;
     }
 }
 
-void beMatCtrl_Prepare(beMatCtrl *self) {
-    self->_lua = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject));
-    DropMaskList(self->_wkMatOnList);
-    DropMaskList(self->_wkMatOldOnList);
+namespace Gap {
+namespace Bec {
+
+void beMatCtrl::prepare() {
+    _lua = (beLua *)(_insight->getManagerByType(g_beLua_metaObject));
+    DropMaskList(_wkMatOnList);
+    DropMaskList(_wkMatOldOnList);
 }
 
-igMetaObject *beMatCtrl_GetInfoMeta(void) {
-    return Gap::Bec::beMatCtrlInfo::getClassMeta();
+igMetaObject *beMatCtrl::getInfoMeta() {
+    return beMatCtrlInfo::getClassMeta();
 }
 
-void beMatCtrl_OnAddRam(beMatCtrl *self, beMatCtrlInfoRam *ram) {
-    beMessenger_RegisterReceiver((beMessenger *)self->_messenger, (beBaseInfoRam *)ram, MATCTRL, 0, -1);
+void beMatCtrl::onAddRam(beBaseInfoRam *ramArg) {
+    ::beMatCtrlInfoRam *ram = (::beMatCtrlInfoRam *)ramArg;
+    beMessenger_RegisterReceiver((::beMessenger *)_messenger, (::beBaseInfoRam *)ram, MATCTRL, 0, -1);
+}
+}
 }
 
 static inline beMatCtrlSearch *SearchNode(beMatCtrlSearchList *nodes, int i) {
@@ -260,41 +260,45 @@ static inline void SetState(beMatCtrlInfoRam *ram, int state) {
     ram->_st1 = 0;
 }
 
+namespace Gap {
+namespace Bec {
+
 /* The first update of a RAM creates its work: the current and previous mask lists and the run flag of
  * every material. Later updates rebuild the current masks from the players' positions, publish both
  * lists and run the script of each running material on which a player's bit changed; the lists then
  * swap, so this update's masks are the next one's previous masks. */
-void beMatCtrl_UpdateRam(beMatCtrl *self, beMatCtrlInfoRam *ram) {
+void beMatCtrl::updateRam(beBaseInfoRam *ramArg) {
+    ::beMatCtrlInfoRam *ram = (::beMatCtrlInfoRam *)ramArg;
     if (ram->_isRun != 0) {
-        beMatCtrlInfo *info = (beMatCtrlInfo *)ram->_parentInfo;
-        beMatCtrlInfoWork *work = (WorkRef &)ram->_work;
+        ::beMatCtrlInfo *info = (::beMatCtrlInfo *)ram->_parentInfo;
+        ::beMatCtrlInfoWork *work = (WorkRef &)ram->_work;
         switch (ram->_st0) {
         case 1:
             break;
         default: {
-            igObject::release((igObject *)ram->_work);
+            ::igObject::release((::igObject *)ram->_work);
             ram->_work = 0;
             {
-                WorkRef created((beMatCtrlInfoWork *)Gap::Bec::beMatCtrlInfoWork::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator(self)));
-                AssignRef(ram->_work, (igObject *)created.p);
-                work = (beMatCtrlInfoWork *)ram->_work;
+                WorkRef created((::beMatCtrlInfoWork *)Gap::Bec::beMatCtrlInfoWork::_instantiateFromPool((igMemoryPoolView *)OwnerAllocator((::beMatCtrl *)this)));
+                AssignRef(ram->_work, (::igObject *)created.p);
+                work = (::beMatCtrlInfoWork *)ram->_work;
             }
-            int materialCount = ((beMatCtrlDataList *)info->_dataList_)->_count;
+            int materialCount = ((::beMatCtrlDataList *)info->_dataList_)->_count;
             {
-                igSmartPointer<igIntList> masks(igIntList_Create((int)OwnerAllocator(self)));
+                igSmartPointer< ::igIntList> masks(igIntList_Create((int)OwnerAllocator((::beMatCtrl *)this)));
                 SetListCount(masks.p, materialCount, sizeof(int));
                 FillList(masks.p, 0);
                 ((Gap::Core::igObjectList *)work->_matOnPlLists)->append((Gap::Core::igObject *)masks.p);
             }
             {
-                igSmartPointer<igIntList> masks(igIntList_Create((int)OwnerAllocator(self)));
+                igSmartPointer< ::igIntList> masks(igIntList_Create((int)OwnerAllocator((::beMatCtrl *)this)));
                 SetListCount(masks.p, materialCount, sizeof(int));
                 FillList(masks.p, 0);
                 ((Gap::Core::igObjectList *)work->_matOnPlLists)->append((Gap::Core::igObject *)masks.p);
             }
-            SetListCount((igBoolList *)work->_runFlagList, materialCount, sizeof(bool));
-            FillList((igBoolList *)work->_runFlagList, true);
-            for (int player = 0; player < PLAYER_MAX; player++) self->_wkPlExist[player] = 0;
+            SetListCount((::igBoolList *)work->_runFlagList, materialCount, sizeof(bool));
+            FillList((::igBoolList *)work->_runFlagList, true);
+            for (int player = 0; player < PLAYER_MAX; player++) _wkPlExist[player] = 0;
             SetState(ram, 1);
             return;
         }
@@ -303,32 +307,32 @@ void beMatCtrl_UpdateRam(beMatCtrl *self, beMatCtrlInfoRam *ram) {
         char chunk[32];
         char trace[TRACE_ROWS][PLAYER_MAX][16];
         float matrix[16];
-        igSmartPointer<igIntList> current(MaskListAt(work, 0), kRetainReference);
-        igSmartPointer<igIntList> previous(MaskListAt(work, 1), kRetainReference);
+        igSmartPointer< ::igIntList> current(MaskListAt(work, 0), kRetainReference);
+        igSmartPointer< ::igIntList> previous(MaskListAt(work, 1), kRetainReference);
         FillList(current.p, 0);
-        beMessenger_SendGroup((beMessenger *)self->_messenger, "PLAYER", "GETMATRIX");
-        int resultCount = beMessenger_GetMatrixCount((beMessenger *)self->_messenger);
+        beMessenger_SendGroup((::beMessenger *)_messenger, "PLAYER", "GETMATRIX");
+        int resultCount = beMessenger_GetMatrixCount((::beMessenger *)_messenger);
         for (int player = 0; player < PLAYER_MAX; player++) {
-            unsigned char *exists = &self->_wkPlExist[player];
+            unsigned char *exists = &_wkPlExist[player];
             *exists = 0;
             for (int i = 0; i < resultCount; i++) {
-                if (player == beMessenger_GetInt((beMessenger *)self->_messenger, i)) {
+                if (player == beMessenger_GetInt((::beMessenger *)_messenger, i)) {
                     *exists = 1;
                     break;
                 }
             }
         }
         for (int i = 0; i < resultCount; i++) {
-            int player = beMessenger_GetInt((beMessenger *)self->_messenger, i);
-            if (self->_wkPlExist[player] != 0) {
-                beMessenger_GetMatrix(matrix, (beMessenger *)self->_messenger, i);
+            int player = beMessenger_GetInt((::beMessenger *)_messenger, i);
+            if (_wkPlExist[player] != 0) {
+                beMessenger_GetMatrix(matrix, (::beMessenger *)_messenger, i);
                 igMatrix44f_GetTranslation(matrix, point);
-                beMatCtrl_MarkContacts(self, current.p, (beMatCtrlSearchList *)info->_search, player, point, (beMatCtrlDataList *)info->_dataList_);
+                beMatCtrl_MarkContacts((::beMatCtrl *)this, current.p, (::beMatCtrlSearchList *)info->_search, player, point, (::beMatCtrlDataList *)info->_dataList_);
             }
         }
-        int materialCount = ((beMatCtrlDataList *)info->_dataList_)->_count;
-        AssignRef(self->_wkMatOnList, (igObject *)current.p);
-        AssignRef(self->_wkMatOldOnList, (igObject *)previous.p);
+        int materialCount = ((::beMatCtrlDataList *)info->_dataList_)->_count;
+        _wkMatOnList = (Gap::Core::igIntList *)current.p;
+        _wkMatOldOnList = (Gap::Core::igIntList *)previous.p;
         for (int material = 0; material < materialCount; material++) {
             unsigned char *runFlags = RunFlags(work);
             if (runFlags[material] != 0) {
@@ -337,12 +341,12 @@ void beMatCtrl_UpdateRam(beMatCtrl *self, beMatCtrlInfoRam *ram) {
                     bool now = HasPlayer((*(MaskListRef &)current)[material], mask);
                     bool was = HasPlayer((*(MaskListRef &)previous)[material], mask);
                     if (now != was) {
-                        self->_wkChkMat = material;
-                        self->_wkChgFlagNO = -1;
-                        self->_wkChgFlag = 1;
+                        _wkChkMat = material;
+                        _wkChgFlagNO = -1;
+                        _wkChgFlag = 1;
                         const char *name = MaterialName(info, material);
                         sprintf(chunk, "%s.lua", name != 0 ? name : emptyString);
-                        if (self->_isLuaCallDisp == 1) {
+                        if (_isLuaCallDisp == 1) {
                             for (int p = 0; p < PLAYER_MAX; p++) {
                                 int playerBit = 1 << p;
                                 unsigned char wasOn = HasPlayer((*(MaskListRef &)previous)[material], playerBit);
@@ -367,21 +371,23 @@ void beMatCtrl_UpdateRam(beMatCtrl *self, beMatCtrlInfoRam *ram) {
                             }
                         }
                         g_mdlEntity = 0;
-                        beLua__RunNamedChunk((beLua *)self->_lua, chunk, 0);
-                        if (self->_wkChgFlagNO != -1) ListSet((igBoolList *)work->_runFlagList, self->_wkChgFlagNO, self->_wkChgFlag);
+                        beLua__RunNamedChunk(_lua, chunk, 0);
+                        if (_wkChgFlagNO != -1) ListSet((::igBoolList *)work->_runFlagList, _wkChgFlagNO, _wkChgFlag);
                         break;
                     }
                 }
             }
         }
-        StoreListRef((igObject *)previous.p, (igObjectList *)work->_matOnPlLists, 0);
-        StoreListRef((igObject *)current.p, (igObjectList *)work->_matOnPlLists, 1);
+        StoreListRef((::igObject *)previous.p, (::igObjectList *)work->_matOnPlLists, 0);
+        StoreListRef((::igObject *)current.p, (::igObjectList *)work->_matOnPlLists, 1);
     }
 }
 
-int beMatCtrl_OnMessage(beMatCtrl *self, beMatCtrlInfoRam *ram, beMessengerWork *message) {
-    beMatCtrlInfo *info = (beMatCtrlInfo *)ram->_parentInfo;
-    switch (beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beMatCtrl_GetMessageEnum(), (const char *)message->_message)) {
+int beMatCtrl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *messageArg) {
+    ::beMatCtrlInfoRam *ram = (::beMatCtrlInfoRam *)ramArg;
+    ::beMessengerWork *message = (::beMessengerWork *)messageArg;
+    ::beMatCtrlInfo *info = (::beMatCtrlInfo *)ram->_parentInfo;
+    switch (beMessenger_ResolveEnumValue((::beMessenger *)_messenger, beMatCtrl_GetMessageEnum(), (const char *)message->_message)) {
     case MESSAGE_SHOWMAT:
         ((Gap::Sg::igSwitch *)info->_switchgraph)->activateAllChildren();
         break;
@@ -389,10 +395,10 @@ int beMatCtrl_OnMessage(beMatCtrl *self, beMatCtrlInfoRam *ram, beMessengerWork 
         ((Gap::Sg::igSwitch *)info->_switchgraph)->deactivateAllChildren();
         break;
     case MESSAGE_SHOW_LUACALL:
-        self->_isLuaCallDisp = 1;
+        _isLuaCallDisp = 1;
         break;
     case MESSAGE_HIDE_LUACALL:
-        self->_isLuaCallDisp = 0;
+        _isLuaCallDisp = 0;
         break;
     case MESSAGE_PAUSE:
         ram->_isRun = 0;
@@ -405,8 +411,7 @@ int beMatCtrl_OnMessage(beMatCtrl *self, beMatCtrlInfoRam *ram, beMessengerWork 
     }
     return 1;
 }
-
-igMetaObject *beMatCtrl_GetMeta(void) {
-    return g_beMatCtrl_metaObject;
 }
+}
+
 #pragma pop

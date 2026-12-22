@@ -2,7 +2,7 @@ namespace Gap {
 namespace Sg {
 
 void igEnvironmentMapShader2::userConstruct(int flag) {
-    igNode_userConstruct((void * *)(void * *)this, flag);
+    igNode::userConstruct(flag);
 }
 
 igTextureStateAttr *igEnvironmentMapShader2::_texEnableStage0;
@@ -287,13 +287,13 @@ void igCreateSphereMap(Gap::Attrs::igTextureCubeAttr *texture) {
     height = first->_py;
     bytesPerPixel = first->getTotalBitsPerPixel() / 8;
     size = bytesPerPixel * (width * height);
-    pixels = (unsigned char *)temporaryPool()->Allocate(size);
+    pixels = (unsigned char *)temporaryPool()->malloc(size);
     memset(pixels, 0, size);
     Gap::Sg::igEnvironmentMapShader2::GenerateSphereMapData(width, height, bytesPerPixel, faces[1].p, faces[0].p, faces[3].p, faces[2].p, faces[5].p, faces[4].p, pixels);
     igSmartPointer<Gap::Gfx::igImage> image(Gap::Gfx::igImage::_instantiateFromPool(texture->getMemoryPool()));
     image->setName("SphereImage");
     image->load(pixels, (IG_GFX_TEXTURE_FORMAT)faces[0].p->_pfmt, width, height);
-    temporaryPool()->Free(pixels);
+    temporaryPool()->free(pixels);
     texture->setImage(image.p, 0);
     texture->setSource((IG_GFX_TEXTURE_SOURCE)0);
 }
@@ -316,7 +316,7 @@ void igEnvironmentMapShader2::GenerateSphereMapData(int sphereWidth, int sphereH
     int neighbour[4];
     float sum[4];
     total = numComponents * (sphereWidth * sphereHeight);
-    mask = (unsigned char *)temporaryPool()->Allocate(sphereWidth * sphereHeight);
+    mask = (unsigned char *)temporaryPool()->malloc(sphereWidth * sphereHeight);
     memset(mask, 0, sphereWidth * sphereHeight);
     for (y = 0; y < sphereHeight; y++) {
         float fy = 2.0f * ((float)y / (float)(sphereHeight - 1) - 0.5f);
@@ -396,7 +396,7 @@ void igEnvironmentMapShader2::GenerateSphereMapData(int sphereWidth, int sphereH
             }
         }
     }
-    temporaryPool()->Free(mask);
+    temporaryPool()->free(mask);
 }
 
 /* The cube face the direction points at, or -1 when two components are the largest. */

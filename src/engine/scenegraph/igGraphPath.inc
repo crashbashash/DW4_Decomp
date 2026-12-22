@@ -28,7 +28,8 @@ igNode *igGraphPath::popNode()
     if (!isTop()) {
         igNodeList *list = _path;
         igNode *top = list->get(list->getCount() - 1);
-        /* matching construct: retail reads the count a second time, not through the inline accessor */
+        /* matching construct: retail reads the count a second time; through getCount() it is read once
+         * (12 bytes less), as with the list's remove() */
         int last = list->_count - 1;
         igObject::release(list->get(last));
         List_RemoveWordAt((::igDataList *)list, last);
@@ -58,14 +59,14 @@ void igGraphPath::getTransformMatrix(int depth, igMatrix44f *mat, long long time
     int i;
     igNode *node;
 
-    igMatrix44f_SetIdentity(mat->m);
+    mat->makeIdentity();
     for (i = 0; i < depth; i++) {
         node = _path->get(i);
         if (igMetaObject_IsOfType(node->getMeta(), igTransform::getClassMeta())) {
             igTransform *transform = (igTransform *)node;
             if (transform->_target == 0) {
                 transform->update(time);
-                igMatrix44f_PreMultiply(mat->m, transform->_m.m);
+                mat->multiply(transform->_m);
             }
         } else if (igMetaObject_IsOfType(node->getMeta(), g_igTimeTransform_metaObject)) {
             time = ((igTimeTransform *)node)->getTransformedTime(time);

@@ -1,103 +1,77 @@
-igMetaObject *g_beSeCtl_metaObject;
-igMetaField *g_beSeCtl_sndMngMetaField;
+namespace Gap {
+namespace Bec {
 
-beSeCtl *beSeCtl_CreateInstance(int allocator) {
-    beSeCtl_EnsureRegistered();
-    return (beSeCtl *)igMetaObject_CreateInstance(g_beSeCtl_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beSeCtl::_Meta;
+igMetaField *beSeCtl::k_sndMng;
 
-igMetaObject *beSeCtl_GetOrCreateMetaObject(void) {
-    if (g_beSeCtl_metaObject == 0) {
-        g_beSeCtl_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beSeCtl_metaObject;
-}
-
-igMetaObject *beSeCtl_GetMetaObject(void) {
-    igMetaObject *g = g_beSeCtl_metaObject;
-    if (g != 0) {
-        int b = !!(g->_validity & 4);
-        if (b) goto done;
-    }
-    beSeCtl_EnsureRegistered();
-done:
-    return g_beSeCtl_metaObject;
-}
-
-int beSeCtl_GetVTable(void) {
-    beSeCtl obj;
-    int vtable;
-    igObject **infoListSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    infoListSlot = (igObject **)&obj._infoList;
-    *infoListSlot = 0;
-    obj._vtable = (int)&g_beSeCtl_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beBaseInfoManager_vtable[0];
-    igObjectRef_Release(infoListSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beSeCtl_EnsureRegistered(void)
+beSeCtl *beSeCtl::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject_RunStaticInit(beSeCtl_Register);
+    arkRegister();
+    return (beSeCtl *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-static igMetaObjectCallback g_beSeCtl_callbackList[] = { Gap::Bec::beSound::arkRegister, 0 };
+igMetaObject *beSeCtl::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
 
-CallbackArray *beSeCtl_Register(void) {
+igMetaObject *beSeCtl::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beSeCtl::retrieveVTablePointer()
+{
+    beSeCtl temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void beSeCtl::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *beSeCtl::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beSound::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beSeCtl_metaObject,
+        false,
+        &_Meta,
         Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        beBaseInfoManager_GetPublishedMetaObject,
-        beSeCtl_GetMetaObjectFunction,
+        Gap::Bec::beBaseInfoManager::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beSeCtl",
-        0x24, /* instance size */
-        beSeCtl_GetVTable,
-        beSeCtl_InitFields,
-        0, /* extra callback item */
-        g_beSeCtl_callbackList /* callback list */
+        sizeof(beSeCtl),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beSeCtl_GetMetaObjectFunction(void)
+void beSeCtl::arkRegisterInitialize()
 {
-    beSeCtl_GetMetaObject();
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_sndMng" };
+    static igMetaField **enumStorage[] = { &k_sndMng };
+    static int offsets[] = { 32 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Bec::beSound::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beSeCtl_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_beSeCtl_fieldTable[] = {
-    "_sndMng",
-};
-static igMetaField **g_beSeCtl_fieldHandles[] = {
-    &g_beSeCtl_sndMngMetaField,
-};
-static int g_beSeCtl_fieldOffsets[] = {
-    32,
-};
-
-void beSeCtl_InitFields(void) {
-    int base;
-    void *sndMng;
-    igMetaObject *meta;
-
-    meta = g_beSeCtl_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beSeCtl_ctorTable, 1);
-    sndMng = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)sndMng)->_metaObject = (int)Gap::Bec::beSound::getClassTypeLazy();
-    ((igObjectRefMetaField *)sndMng)->_refCounted = 0;
-    igMetaObject_NameFields(meta, g_beSeCtl_fieldTable, g_beSeCtl_fieldHandles, g_beSeCtl_fieldOffsets, base);
+}
 }
 

@@ -531,7 +531,7 @@ int igMetaField_GetMangledName(igMetaField *self, void **pool) {
             withSeparator = strlen(g_metaFieldScopeSeparator);
             withSeparator = withSeparator + withField;
             mangled = strlen((const char *)className);
-            mangled = (int)((igMemoryPoolView *)(pool))->Allocate(mangled + withSeparator + 1);
+            mangled = (int)((igMemoryPoolView *)(pool))->malloc(mangled + withSeparator + 1);
             strcpy((char *)mangled, g_metaFieldNamePrefix);
             strcat((char *)mangled, (const char *)className);
             strcat((char *)mangled, g_metaFieldScopeSeparator);

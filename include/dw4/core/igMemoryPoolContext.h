@@ -1,7 +1,8 @@
 #ifndef DW4_IGMEMORYPOOLCONTEXT_H
 #define DW4_IGMEMORYPOOLCONTEXT_H
 
-class igMemoryPoolView;
+#include "dw4/core/igMemoryPoolType.h"
+
 
 /* The allocator selector of each memory context, in the order of g_memoryContextNames: the program
  * constructs every one at start-up. */

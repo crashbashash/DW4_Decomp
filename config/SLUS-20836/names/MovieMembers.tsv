@@ -1,0 +1,68 @@
+# The movie and ADX audio classes' functions under the names their members have.
+# <va>	<name>	<module>	<confidence>	<evidence>
+0x00331f30	igAdxAudio_UserConstruct	audio	high	igObject::userConstruct, the kit's name of the slot
+0x00331f90	igAdxAudio_UserDestruct	audio	high	igObject::userDestruct, the kit's name of the slot
+0x00332650	igAdx_ConstructFields	audio	high	igObject::constructFields, the kit's name of the slot
+0x00332670	igAdx_ResetFields	audio	high	igObject::resetFields, the kit's name of the slot
+0x00332710	igAdx_UserConstruct	audio	high	igObject::userConstruct, the kit's name of the slot
+0x00332750	igAdx_GetMeta	audio	high	igObject::getMeta, the kit's name of the slot
+0x00332760	igAdx_DestructFields	audio	high	igObject::destructFields, the kit's name of the slot
+0x00332770	igAdx_UserDestruct	audio	high	igObject::userDestruct, the kit's name of the slot
+0x00333800	igAdxFile_ConstructFields	audio	high	igObject::constructFields, the kit's name of the slot
+0x00333820	igAdxFile_ResetFields	audio	high	igObject::resetFields, the kit's name of the slot
+0x00333860	igAdxFile_UserConstruct	audio	high	igObject::userConstruct, the kit's name of the slot
+0x003338d0	igAdxFile_DestructFields	audio	high	igObject::destructFields, the kit's name of the slot
+0x00333930	igAdxFile_UserDestruct	audio	high	igObject::userDestruct, the kit's name of the slot
+0x00333a60	igAdxFile_Open	audio	high	the kit's name of the slot: igFile::open
+0x00333c90	igAdxFile_Fopen	audio	high	the kit's name of the slot: igFile::fopen
+0x00333d70	igAdxFile_Fclose	audio	high	the kit's name of the slot: igFile::fclose
+0x00333d90	igAdxFile_Fread	audio	high	the kit's name of the slot: igFile::fread
+0x003341a0	igAdxFile_Fwrite	audio	high	the kit's name of the slot: igFile::fwrite
+0x003341b0	igAdxFile_Fscanf	audio	high	the kit's name of the slot: igFile::fscanf
+0x003341e0	igAdxFile_Fprintf	audio	high	the kit's name of the slot: igFile::fprintf
+0x00334210	igAdxFile_Fflush	audio	high	the kit's name of the slot: igFile::fflush
+0x00334220	igAdxFile_Fgetc	audio	high	the kit's name of the slot: igFile::fgetc
+0x00334230	igAdxFile_Fputc	audio	high	the kit's name of the slot: igFile::fputc
+0x00334240	igAdxFile_Fgets	audio	high	the kit's name of the slot: igFile::fgets
+0x00334250	igAdxFile_Fputs	audio	high	the kit's name of the slot: igFile::fputs
+0x00334260	igAdxFile_Fseek	audio	high	the kit's name of the slot: igFile::fseek
+0x00334330	igAdxFile_Ftell	audio	high	the kit's name of the slot: igFile::ftell
+0x00334360	igAdxFile_Ungetc	audio	high	the kit's name of the slot: igFile::ungetc
+0x003345d0	igAdx_UserArkRegister	audio	high	userArkRegister, what igen's registration calls
+0x003345f0	igAdx_UserArkUnregister	audio	high	userArkUnregister, what igen's registration calls
+0x003350b0	igAdxFile_UserArkRegister	audio	high	userArkRegister, what igen's registration calls
+0x003350d0	igAdxFile_UserArkUnregister	audio	high	userArkUnregister, what igen's registration calls
+0x00336bd0	igMovieManager_Create	movie	high	igen's _instantiateFromPool, named as in every other class
+0x00337b80	igCriMovieData_ResetFields	movie	high	the kit's igCriMovieData::resetFields
+0x00337bb0	igCriMovieCodec_ConstructFields	movie	high	the kit's igCriMovieCodec::constructFields
+0x00337bf0	igCriMovieCodec_DestructFields	movie	high	the kit's igCriMovieCodec::destructFields
+0x00337c10	igCriMovieCodec_IsReentrant	movie	high	the kit's igCriMovieCodec::isReentrant
+0x00337c20	igCriMovieCodec_SetContext	movie	high	the kit's igCriMovieCodec::setContext
+0x00337df0	igCriMovieCodec_LoadMovie	movie	high	the kit's igCriMovieCodec::loadMovie
+0x00338850	igCriMovieCodec_UnloadMovie	movie	high	the kit's igCriMovieCodec::unloadMovie
+0x00338920	igCriMovieCodec_PlayMovie	movie	high	the kit's igCriMovieCodec::playMovie
+0x00338a00	igCriMovieCodec_PauseMovie	movie	high	the kit's igCriMovieCodec::pauseMovie
+0x00338ae0	igCriMovieCodec_CheckState	movie	high	the kit's igCriMovieCodec::checkState
+0x00338c00	igCriMovieCodec_NextFrame	movie	high	the kit's igCriMovieCodec::nextFrame
+0x00338d60	igCriMovieCodec_CriMalloc	movie	high	the kit's igCriMovieCodec::criMalloc
+0x00338da0	igCriMovieCodec_CriMallocAligned	movie	high	the kit's igCriMovieCodec::criMallocAligned
+0x00338df0	igCriMovieCodec_CriFree	movie	high	the kit's igCriMovieCodec::criFree
+0x00338ed0	igMovieCodec_IsReentrant	movie	high	the kit's igMovieCodec::isReentrant
+0x00338ee0	igMovieCodec_SetContext	movie	high	the kit's igMovieCodec::setContext
+0x00338ef0	igMovieCodec_LoadMovie	movie	high	the kit's igMovieCodec::loadMovie
+0x00338f00	igMovieCodec_UnloadMovie	movie	high	the kit's igMovieCodec::unloadMovie
+0x00338f10	igMovieCodec_PlayMovie	movie	high	the kit's igMovieCodec::playMovie
+0x00338f20	igMovieCodec_PauseMovie	movie	high	the kit's igMovieCodec::pauseMovie
+0x00338f30	igMovieCodec_NextFrame	movie	high	the kit's igMovieCodec::nextFrame
+0x00338f70	igMovieInfo_GetTiles	movie	high	the kit's igMovieInfo::getTiles
+0x003390d0	igMovieManager_RegisterToInsight	movie	high	the kit's igMovieManager::registerToInsight
+0x003390e0	igMovieManager_UnRegisterFromInsight	movie	high	the kit's igMovieManager::unRegisterFromInsight
+0x00339280	igMovieManager_Begin	movie	high	the kit's igMovieManager::begin
+0x00339290	igMovieManager_End	movie	high	the kit's igMovieManager::end
+0x003392a0	igMovieManager_AppendInfo	movie	high	the kit's igMovieManager::appendInfo
+0x00339bf0	igMovieManager_RemoveInfo	movie	high	the kit's igMovieManager::removeInfo
+0x00339eb0	igMovieManager_RemoveAllInfos	movie	high	the kit's igMovieManager::removeAllInfos
+0x0033be00	igMovieRenderer_Draw	movie	high	igRenderer::draw, the kit's name of the slot
+0x0033be20	igMovieRenderer_TerminateDrawing	movie	high	igRenderer::terminateDrawing, the kit's name of the slot
+0x0033be60	igMoviePlugin_RegisterPlugin	movie	high	the kit's igMoviePlugin::registerPlugin
+0x0033bf10	igMoviePlugin_UnregisterPlugin	movie	high	the kit's igMoviePlugin::unregisterPlugin

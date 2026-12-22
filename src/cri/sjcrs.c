@@ -2,10 +2,9 @@
 #include "dw4/cri/svm.h"
 #include "dw4/cri/sj.h"
 
-
-extern int sjcrs_svr_cnt;
-/* The word after the server count; only SJCRS_ClearWord touches it. */
-extern int sjcrs_word;
+static int sjcrs_svr_cnt = 0;
+static int sjcrs_reserved = 0; /* no function reads it */
+static int sjcrs_word = 0; /* only SJCRS_ClearWord touches it */
 
 void SJCRS_Init(void)
 {
@@ -32,7 +31,7 @@ void SJCRS_EndSvr(void)
 int *SJCRS_ClearWord(void)
 {
     sjcrs_word = 0;
-    return &sjcrs_word;  /* matching construct: no caller reads the result */
+    return &sjcrs_word;
 }
 
 void SJCRS_Lock(void)

@@ -1,16 +1,13 @@
 # Alias-pool method run and allocation backend
 
-The [factory/binding checkpoint](alias-pool-binding.md) extends
+The run starts with the [factory and binding](alias-pool-binding.md) and goes
 through the complete contiguous method run **2d0560..2d163c**. Together with
-factory2cd170, this is **54 bodies /4,160 bytes**, in `src/engine/` and `src/unmatched/`.
-Seven exact virtual tails
-/160 bytes use per-unit exceptions-off settings; see
-[compiler evidence](compiler-object-verification.md). Parent allocators, metadata, synchronization and file services
+factory 2cd170, this is 54 bodies, 4,160 bytes, all in the Core library unit. Parent allocators, metadata, synchronization and file services
 remain explicit dependencies.
 
 This run excludes the earlier reflection/registration block at2cd210..2cd5b8
 and inherited implementations outside the run. Those remain separate dependency
-modules;54 runtime bodies must not be read as complete reflection/allocator closure.
+modules.
 
 ## Reviewed function boundaries
 
@@ -35,10 +32,6 @@ the existing analyzed project with `-noanalysis`, dump through
 `scripts/dump_functions.py`, and refresh with `sh scripts/sync_data.sh` and
 `python3 tools/split.py --symbols`. The normal name-overlay workflow applies
 the generated slot names and body/reflection-derived names.
-
-The classified code total becomes3,374,876 bytes /19,292 functions. The retail
-image bytes are unchanged. This corrects classification of980 previously unclaimed
-bytes; it is not recovery credit for the new functions.
 
 ## Lock ownership, construction and teardown
 

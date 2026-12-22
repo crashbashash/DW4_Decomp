@@ -57,15 +57,15 @@ void beNDMWShopDevice_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWShopDevice_Register);
 }
 
-static igMetaObjectCallback g_beNDMWShopDevice_callbackList[] = { beNDMWItemBaseList_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWShopDevice_callbackList[] = { Gap::Bec::beNDMWItemBaseList::arkRegister, 0 };
 
 CallbackArray *beNDMWShopDevice_Register(void) {
     NdmwLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
         0, /* abstract */
         &g_beNDMWShopDevice_metaObject,
-        beNDMWListCtrl_Register,
-        beNDMWListCtrl_GetPublishedMetaObject,
+        Gap::Bec::beNDMWListCtrl::arkRegisterInternal,
+        Gap::Bec::beNDMWListCtrl::getClassMeta,
         beNDMWShopDevice_GetMetaObjectFunction,
         "beNDMWShopDevice",
         0x64, /* instance size */
@@ -79,10 +79,6 @@ CallbackArray *beNDMWShopDevice_Register(void) {
 void beNDMWShopDevice_GetMetaObjectFunction(void)
 {
     beNDMWShopDevice_GetMetaObject();
-}
-
-igMetaObject *beNDMWListCtrl_GetPublishedMetaObject(void) {
-    return g_beNDMWListCtrl_metaObject;
 }
 
 static FieldFactory g_beNDMWShopDevice_ctorTable[] = {
@@ -107,7 +103,7 @@ void beNDMWShopDevice_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beNDMWShopDevice_ctorTable, 1);
     salesList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)salesList)->_metaObject = (int)beNDMWItemBaseList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)salesList)->_metaObject = (int)Gap::Bec::beNDMWItemBaseList::getClassTypeLazy();
     igMetaObject_NameFields(meta, g_beNDMWShopDevice_fieldTable, g_beNDMWShopDevice_fieldHandles, g_beNDMWShopDevice_fieldOffsets, base);
 }
 

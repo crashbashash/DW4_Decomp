@@ -33,8 +33,7 @@ analysis.
 | field adder | `2ff570` |
 | extra callback / dependency list | zero / zero |
 
-The existing matching wrapper now explicitly returns shared registration's callback
-state. `igObject_EnsureRegistered` (`2ff4e0`, 12) forwards this registrar to the
+The wrapper returns shared registration's callback state. `igObject_EnsureRegistered` (`2ff4e0`, 12) forwards this registrar to the
 original static initializer runner. Its entry has no new idempotence policy; the
 shared registrar's validity flags govern repetition.
 
@@ -46,9 +45,7 @@ register another class. `2ff4a0` (8) returns null parent metadata.
 The accessors at `135530`, `155b80` and `2ff560` (12 each) all return the current
 word at `587198`, without lazy allocation. Their distinct roles are respectively
 Work's parent accessor, base object vtable byte slot 88, and the base registrar's
-own `_getMetaObjectFunction` callback. The first and last, plus the null parent
-callback, are the newly classified leaves. No original C++ declaration spelling
-is claimed by these ABI projections.
+own `_getMetaObjectFunction` callback.
 
 `igObject_GetVTable` (`2ff4b0`, 48) initializes a temporary eight-byte object header,
 then reads its table word through the object-system offset at +916.
@@ -91,14 +88,7 @@ base metadata field routines and stamp that vtable. They introduce no extra
 value flags. All three bodies are named/folded with explicit
 interfaces.
 
-## Verification and remaining work
-
-```sh
-python3 testing/test_lua_engine_dependencies.py
-make check
-make link
-make typed-check
-```
+## Result of the registration
 
 Base metadata has two descriptors with the names, handles and offsets above, cleared
 persistence, reset method3, unsigned vtables and size 8. Work registration then has
@@ -111,7 +101,3 @@ registry indexes 0/1 and Work size 32. Repeat registration creates no extra fiel
 Twelve dependency regressions independently check the classified leaf words, registrar
 literals and base vtable, supporting eight explicit callback roots without
 inventing direct edges through generic dispatch.
-
-Next dependencies include real `igIntList` metadata at
-`586880`, `beBaseInfoRamList` metadata at `589d20`, their inherited storage fields,
-and remaining type/allocator services.

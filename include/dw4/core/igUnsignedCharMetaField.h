@@ -1,8 +1,9 @@
 #ifndef DW4_IGUNSIGNEDCHARMETAFIELD_H
 #define DW4_IGUNSIGNEDCHARMETAFIELD_H
 
+#include "dw4/core/igMemoryPoolType.h"
+
 /* igUnsignedCharMetaField: the metafield class's metaobject and descriptor calls. */
-struct igMemoryPoolView;
 struct igMetaField;
 struct igMetaObject;
 
@@ -10,7 +11,7 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct igMetaField *igUnsignedCharMetaField_Create(struct igMemoryPoolView *pool);
+struct igMetaField *igUnsignedCharMetaField_Create(igMemoryPoolView *pool);
 
 #ifdef __cplusplus
 }

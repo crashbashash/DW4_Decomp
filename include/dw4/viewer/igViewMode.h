@@ -6,7 +6,6 @@ struct igMetaObject;
 #ifdef __cplusplus
 extern "C" {
 #endif
-extern int g_igViewMode_vtable[4];
 
 
 #ifdef __cplusplus

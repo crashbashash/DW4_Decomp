@@ -61,45 +61,27 @@ void igDriverDatabase_SetSubProperty(igDriverDatabase *self, DRIVER_PROPERTY_TYP
         names = existing;
         values = (igStringRefList *)((igObjectListRef &)self->_subPropertyValues)->get(property);
     }
-    int index = igStringRefList_IndexOf(names, igStringRef(subType).ref(), 0);
+    int index = ((Gap::Core::igStringRefList *)names.p)->find(subType);
     if (index >= 0) {
         ((Gap::Core::igTDataList<igStringRef> *)values.get())->set(index, igStringRef(value));
     } else {
-        StringList_AppendRetained(names, igStringRef(subType).ref());
-        StringList_AppendRetained(values, igStringRef(value).ref());
+        ((Gap::Core::igStringRefList *)names.p)->append(subType);
+        ((Gap::Core::igStringRefList *)values.p)->append(value);
     }
 }
 
 int igDriverDatabase_GetSubProperty(igDriverDatabase *self, int property, int name) {
-    igSmartPointer<igObject> names;
-    igSmartPointer<igObject> values;
-    int key, value;
-    igObject *x;
-    int idx;
-    int interned;
-    int r;
-    names.p = 0;
-    values.p = 0;
-    x = ((igObject **)((igObjectList *)self->_subPropertyNames)->_data)[property];
-    if (x == 0) return 0;
-    names = x;
-    values = ((igObject **)((igObjectList *)self->_subPropertyValues)->_data)[property];
-    if (name == 0) {
-        interned = 0;
-    } else {
-        if (g_stringPool == 0) {
-            int al = ((int)StringPool_Allocate(16));
-            if (al != 0) al = ((int)StringPool_Construct((StringPool *)al));
-            g_stringPool = (StringPool *)al;
-        }
-        interned = (int)StringPool_Intern((StringPool *)g_stringPool, (const char *)name);
+    igSmartPointer<igStringRefList> names;
+    igSmartPointer<igStringRefList> values;
+    igStringRefList *existing = (igStringRefList *)((igObjectListRef &)self->_subPropertyNames)->get(property);
+    if (existing == 0) {
+        return 0;
     }
-    key = interned;
-    idx = igStringRefList_IndexOf((igStringRefList *)names.p, (char *const *)&key, 0);
-    releaseString((const char *)key);
-    if (idx >= 0) {
-        r = (int)StringList_CopyRetained((igStringRefList *)values.p, idx).p;
-        return r;
+    names = existing;
+    values = (igStringRefList *)((igObjectListRef &)self->_subPropertyValues)->get(property);
+    int index = ((Gap::Core::igStringRefList *)names.p)->find((const char *)name);
+    if (index >= 0) {
+        return (int)((Gap::Core::igStringRefList *)values.p)->get(index).p;
     }
     return 0;
 }

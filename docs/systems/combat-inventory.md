@@ -74,13 +74,13 @@ their own recovery. Source presence does not substitute for `make check`.
 
 ## Direct callees from the FIGHTCALC region
 
-67/68 bodies have matching source definitions (18,256/18,444 bytes).
+68/68 bodies have matching source definitions (18,444/18,444 bytes).
 
 | Address | Function | Bytes | Matching source |
 | --- | --- | ---: | --- |
 | `0x0012a4a4` | `strcmp` | 324 | [src/newlib/strcmp.S](../../src/newlib/strcmp.S) |
-| `0x00190380` | `igMatrix44f_SetIdentity` | 72 | [src/engine/maths/MathsLibrary.cpp](../../src/engine/maths/MathsLibrary.cpp) |
-| `0x001908f0` | `igMatrix44f_Copy` | 188 | assembly only |
+| `0x00190380` | `igMatrix44f_MakeIdentity` | 72 | [src/engine/maths/MathsLibrary.cpp](../../src/engine/maths/MathsLibrary.cpp) |
+| `0x001908f0` | `igMatrix44f_CopyMatrix` | 188 | [src/engine/maths/MathsLibrary.cpp](../../src/engine/maths/MathsLibrary.cpp) |
 | `0x00190a30` | `igMatrix44f_GetTranslation` | 28 | [src/engine/maths/MathsLibrary.cpp](../../src/engine/maths/MathsLibrary.cpp) |
 | `0x002d6790` | `List_Resize` | 120 | [src/engine/core/CoreLibrary.cpp](../../src/engine/core/CoreLibrary.cpp) |
 | `0x002eaf60` | `StringPool_Intern` | 172 | [src/engine/core/CoreLibrary.cpp](../../src/engine/core/CoreLibrary.cpp) |

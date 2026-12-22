@@ -2,7 +2,7 @@ namespace Gap {
 namespace Sg {
 
 void igTransformSequence::setMatrix(int i, const igMatrix44f *matrix) {
-    float rotation[16];
+    igMatrix44f rotation(0);
     float inverseScale[3];
     igVec3f &translation = _xlateList->get(i);
     translation[0] = matrix->m[12];
@@ -13,7 +13,7 @@ void igTransformSequence::setMatrix(int i, const igMatrix44f *matrix) {
         const float *row = &matrix->m[axis * 4];
         scale[axis] = sqrtf(row[0] * row[0] + row[1] * row[1] + row[2] * row[2]);
     }
-    igMatrix44f_Copy(rotation, matrix->m);
+    rotation = *matrix;
     if (igMatrix44f::determinant(*matrix) < 0.0f) {
         scale[0] = -scale[0];
         scale[1] = -scale[1];
@@ -30,8 +30,8 @@ void igTransformSequence::setMatrix(int i, const igMatrix44f *matrix) {
         inverseScale[2] = z;
         inverseScale[1] = y;
     }
-    ((igMatrix44f *)rotation)->preScale(*(igVec3f *)inverseScale);
-    ((igQuaternionf &)_quatList->get(i)).setMatrix(*(igMatrix44f *)rotation);
+    rotation.preScale(*(igVec3f *)inverseScale);
+    ((igQuaternionf &)_quatList->get(i)).setMatrix(rotation);
 }
 
 void igTransformSequence::getMatrix(int i, igMatrix44f *matrix) const {
@@ -42,7 +42,7 @@ void igTransformSequence::getMatrix(int i, igMatrix44f *matrix) const {
     float z = translation[2];
     if (!(_centerOfRotation.vec[0] == 0.0f && _centerOfRotation.vec[1] == 0.0f && _centerOfRotation.vec[2] == 0.0f)) {
         igVec3f rotated;
-        Vec3f_TransformDirection(rotated.vec, _centerOfRotation.vec, matrix->m);
+        rotated.transformVector(_centerOfRotation, *matrix);
         x = x - rotated.vec[0];
         y = y - rotated.vec[1];
         z = z - rotated.vec[2];
@@ -66,7 +66,7 @@ void igTransformSequence::transform(const igMatrix44f &matrix)
     for (int i = 0; i < count; i++) {
         igMatrix44f key;
         getMatrix(i, &key);
-        igMatrix44f_Multiply(key.m, key.m, matrix.m);
+        key.multiply(key, matrix);
         setMatrix(i, &key);
         _centerOfRotation = g_vec3Zero;
     }
