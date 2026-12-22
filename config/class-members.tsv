@@ -674,6 +674,7 @@ igObjectList	inline virtual igMetaObject *getElementMeta() const { return igObje
 igObjectList	void append(igObject *object);
 igObjectList	inline void insert(int index, igObject *object) { igObject::ref(object); Parent::insert(index, object); }
 igObjectList	void concatenate(const igObjectList *list);
+igObjectList	protected: inline void insertReference(int index, igObject *const &object) { igObject::ref(object); Parent::insert(index, object); }
 igObjectList	inline void set(int index, igObject *object) { igObject::ref(object); igObject::release(get(index)); Parent::set(index, object); }
 igObjectList	void setAll(igObject *object);
 igObjectList	igObject *search(igStringMetaField *field, const char *name) const;
@@ -681,7 +682,11 @@ igObjectList	igObject *search(igObjectRefMetaField *field, const igObject *obj) 
 igObjectList	void bubbleSort(igRefMetaField *field);
 igObjectList	igObject *sortedSearch(const igRefMetaField *field, const void *val) const;
 igObjectList	int fastBinaryFind(const igRefMetaField *field, const void *val) const;
+igObjectList	inline int sortedFind(const igObject *value, igCompareFunction *compare) const { return Parent::sortedFind((igObject *const &)value, compare); }
+igObjectList	inline int sortedAdd(igObject *object, igCompareFunction *compare) { igObject::ref(object); return Parent::sortedAdd(object, compare); }
 igObjectList	inline int find(const igObject *obj, int startIndex) const { return Parent::find((igObject *const &)obj, startIndex); }
+igObjectList	inline int sortedFind(const igObject *obj) const { return Parent::sortedFind((igObject *const &)obj); }
+igObjectList	inline int sortedAdd(igObject *object) { igObject::ref(object); return Parent::sortedAdd(object); }
 igObjectList	igResult removeByValue(const igObject *obj, int startIndex);
 igObjectList	int removeAllByValue(const igObject *obj, int startIndex);
 igObjectList	int appendUnique(igObject *obj);
@@ -1022,7 +1027,7 @@ igTextureMatrixAttr	private: static igMetaField *k_isProjective;
 igTextureMatrixAttr	private: static void synchronizeCachedUnitID(igObject *obj);
 igTextureMatrixAttr	virtual void apply(igVisualContext *vc);
 igTextureMatrixAttr	virtual void setMatrix(const igMatrix44f &matrix);
-igTextureMatrixAttr	inline igMatrix44f *getMatrix() { return &_m; }
+igTextureMatrixAttr	inline igMatrix44f *getMatrix() { return (igMatrix44f *)((char *)this + k_m->_offset); }
 igTextureMatrixAttr	inline void setOutputElementCount(int n) { _outputElementCount = (short)n; }
 igTextureMatrixAttr	inline int getOutputElementCount() const { return _outputElementCount; }
 igTextureMatrixAttr	inline void setProjectiveState(bool en) { _isProjective = en; }
@@ -1038,7 +1043,7 @@ igVertexBlendMatrixAttr	private: static igMetaField *k_blendMatID;
 igVertexBlendMatrixAttr	private: static void synchronizeCachedUnitID(igObject *obj);
 igVertexBlendMatrixAttr	virtual void apply(igVisualContext *vc);
 igVertexBlendMatrixAttr	virtual void setMatrix(const igMatrix44f &matrix);
-igVertexBlendMatrixAttr	inline igMatrix44f *getMatrix() { return &_m; }
+igVertexBlendMatrixAttr	inline igMatrix44f *getMatrix() { return (igMatrix44f *)((char *)this + k_m->_offset); }
 igVertexBlendMatrixAttr	virtual void userPostLoad();
 igVertexBlendMatrixAttr	inline short getNonCachedUnitID() const { return (short)_blendMatID; }
 igVertexBlendMatrixAttr	virtual void setUnitID(short id);
@@ -1222,6 +1227,8 @@ igLightAttr	inline virtual void setVisualContext(igVisualContext *vc) { _vc = vc
 igLightAttr	inline igVisualContext *getVisualContext() { return _vc; }
 igLightAttr	virtual void reset();
 igLightAttr	friend class Gap::Sg::igLightSet;
+igLightAttr	const igVec3f &getPosition() const;
+igLightAttr	const igVec3f &getDirection() const;
 igLightStateAttr	IG_OBJECT_DEFINE(igLightStateAttr)
 igLightStateAttr	private: static igMetaField *k_internal;
 igLightStateAttr	private: static igMetaField *k_light;
@@ -1920,8 +1927,8 @@ igGeometryAttr	virtual void apply(igVisualContext *vc) = 0;
 igGeometryAttr	virtual unsigned int configureVertexArray(const igVertexFormat &vertexFormat, unsigned int vertexCount, unsigned int usage, igVisualContext *context) = 0;
 igGeometryAttr	virtual void transform(const igMatrix44f &m) = 0;
 igGeometryAttr	virtual void computeBound(igVec3f *min, igVec3f *max) = 0;
-igGeometryAttr	virtual bool intersectRay(const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, ISET_SIDES whichFaces = FRONT_SIDE);
-igGeometryAttr	virtual bool intersectRay(const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, ISET_SIDES whichFaces = FRONT_SIDE, bool findNextIntersection = false) = 0;
+igGeometryAttr	virtual bool intersectRay(const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, igRay::ISET_SIDES whichFaces = igRay::FRONT_SIDE);
+igGeometryAttr	virtual bool intersectRay(const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, igRay::ISET_SIDES whichFaces = igRay::FRONT_SIDE, bool findNextIntersection = false) = 0;
 igGeometryAttr	virtual igResult setTangents(igVec3fList *tangents) = 0;
 igGeometryAttr	virtual igResult setBinormals(igVec3fList *bn) = 0;
 igGeometryAttr	virtual bool configurePrimitive(IG_GFX_DRAW type, unsigned int num, unsigned int offset = 0) = 0;
@@ -2456,7 +2463,7 @@ igGeometryAttr1_5	public: virtual bool configurePrimitive(IG_GFX_DRAW type, unsi
 igGeometryAttr1_5	inline virtual igSmartPointer<igPrimLengthArray> getPrimLengthArray() const { return _stripLengths; }
 igGeometryAttr1_5	virtual void userMakeConcrete(igMetaObject *meta);
 igGeometryAttr1_5	virtual unsigned int configureVertexArray(const igVertexFormat &vertexFormat, unsigned int vertexCount, unsigned int usage, igVisualContext *context);
-igGeometryAttr1_5	virtual bool intersectRay(const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, ISET_SIDES whichFaces = FRONT_SIDE, bool findNextIntersection = false);
+igGeometryAttr1_5	virtual bool intersectRay(const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, igRay::ISET_SIDES whichFaces = igRay::FRONT_SIDE, bool findNextIntersection = false);
 igGeometryAttr1_5	virtual void apply(igVisualContext *vc);
 igGeometryAttr1_5	virtual void transform(const igMatrix44f &m);
 igGeometryAttr1_5	virtual void computeBound(igVec3f *min, igVec3f *max);
@@ -3642,15 +3649,15 @@ igGuiComponentModel	static igMetaField *k_childHasFocus;
 igGuiComponentModel	protected: static igMetaField *k_component;
 igGuiComponentModel	public: inline void setComponent(igGuiComponent *componentParam) { _component = componentParam; }
 igGuiComponentModel	inline igGuiComponent *getComponent() const { return _component; }
-igGuiComponentModel	inline unsigned char getEnabled() const { return _enabled; }
-igGuiComponentModel	inline unsigned char getHasFocus() const { return _hasFocus; }
-igGuiComponentModel	inline unsigned char getMouseOver() const { return _mouseOver; }
-igGuiComponentModel	inline unsigned char getPushed() const { return _pushed; }
-igGuiComponentModel	inline unsigned char getChildHasFocus() const { return _childHasFocus; }
-igGuiComponentModel	void setHasFocus(unsigned char hasFocus);
-igGuiComponentModel	void setChildHasFocus(unsigned char hasFocus);
-igGuiComponentModel	void setMouseOver(unsigned char mouseOver);
-igGuiComponentModel	void setPushed(unsigned char pushed);
+igGuiComponentModel	inline bool getEnabled() const { return _enabled; }
+igGuiComponentModel	inline bool getHasFocus() const { return _hasFocus; }
+igGuiComponentModel	inline bool getMouseOver() const { return _mouseOver; }
+igGuiComponentModel	inline bool getPushed() const { return _pushed; }
+igGuiComponentModel	inline bool getChildHasFocus() const { return _childHasFocus; }
+igGuiComponentModel	void setHasFocus(bool hasFocus);
+igGuiComponentModel	void setChildHasFocus(bool hasFocus);
+igGuiComponentModel	void setMouseOver(bool mouseOver);
+igGuiComponentModel	void setPushed(bool pushed);
 igOnOffModel	IG_OBJECT_DEFINE(igOnOffModel)
 igOnOffModel	public: static igMetaField *k_value;
 igRadioGroupModel	IG_OBJECT_DEFINE(igRadioGroupModel)
@@ -3663,8 +3670,8 @@ igRadioGroup	static igMetaField *k_alwaysSelected;
 igRadioGroup	static igMetaField *k_lastSelected;
 igRadioGroup	static igMetaField *k_defaultSelected;
 igRadioGroup	public: inline const igOnOffValueObserverList *getObserverList() const { return _observerList; }
-igRadioGroup	inline void setAlwaysSelected(unsigned char alwaysSelectedParam) { _alwaysSelected = alwaysSelectedParam; }
-igRadioGroup	inline unsigned char getAlwaysSelected() const { return _alwaysSelected; }
+igRadioGroup	inline void setAlwaysSelected(bool alwaysSelectedParam) { _alwaysSelected = alwaysSelectedParam; }
+igRadioGroup	inline bool getAlwaysSelected() const { return _alwaysSelected; }
 igRadioGroup	inline void setDefaultSelected(int defaultSelectedParam) { _defaultSelected = defaultSelectedParam; }
 igRadioGroup	inline int getDefaultSelected() const { return _defaultSelected; }
 igRadioGroup	inline int getSelected() { return _model->_selected; }
@@ -3686,7 +3693,7 @@ igOnOffValueObserver	public: inline void setGroup(igRadioGroup *groupParam) { _g
 igOnOffValueObserver	inline const igRadioGroup *getGroup() const { return _group; }
 igOnOffValueObserver	private: virtual int isCompatible(igModel *model) { return model->isOfType(igOnOffModel::getClassTypeSafe()); }
 igOnOffValueObserver	virtual void notify(const igNotifyEvent &event);
-igOnOffValueObserver	void setSelected(unsigned char selected);
+igOnOffValueObserver	void setSelected(bool selected);
 igOnOffValueObserver	friend class igRadioGroup;
 igOnOffValueObserverList	IG_OBJECT_DEFINE(igOnOffValueObserverList)
 igCapabilityManager	IG_ABSTRACT_OBJECT_DEFINE(igCapabilityManager)
@@ -3747,7 +3754,7 @@ igCommonTraversal	inline void setDefaultManager(igAttrDefaultManager *defaultMan
 igCommonTraversal	inline igAttrDefaultManager *getDefaultManager() const { return _defaultManager; }
 igCommonTraversal	virtual void setVisualContext(igVisualContext *vc);
 igCommonTraversal	inline virtual void setSorter(igSorter *so) { _sorter = so; }
-igCommonTraversal	virtual igDisplayListAttr *getOutput(SEPARATE_OUTPUT_PASS pass = DEFAULT_PASS);
+igCommonTraversal	virtual igDisplayListAttr *getOutput();
 igCommonTraversal	virtual void reset();
 igCommonTraversal	virtual void pushTime(long long t);
 igCommonTraversal	virtual void popTime();
@@ -3755,12 +3762,21 @@ igCommonTraversal	void setup(igAttrDefaultManager *defaultManager, igCapabilityM
 igCommonTraversal	void setViewMatrix(const igMatrix44f *mat);
 igCommonTraversal	void setFrustum(float left, float right, float bottom, float top, float nearval, float farval);
 igCommonTraversal	void setPerspective(float hfov, float vfov, float aspect, float zNear, float zFar);
+igCommonTraversal	igModelViewMatrixAttr *pushMatrix(igMatrix44f *m);
+igCommonTraversal	void popMatrix();
+igCommonTraversal	void pushSegmentOverride(const char *segmentName, igNode *override);
+igCommonTraversal	igNode *popSegmentOverride(const char *segmentName);
+igCommonTraversal	igNode *getSegmentOverride(const char *segmentName);
 igCommonTraversal	virtual long long getTimeAsLong();
-igCommonTraversal	private: static inline bool isTimeStackEmpty(const igLongStack *stack) { return stack->_count == 0; }
-igCommonTraversal	static inline void setTimeStackTop(igLongStack *stack, long long time) { ((long long *)stack->_data)[stack->_count - 1] = time; }
-igCommonTraversal	public: inline virtual void setTimeAsLong(long long time) { if (isTimeStackEmpty(_timeStack)) { _timeBuffered = false; _timeLong = time; } else { setTimeStackTop(_timeStack, time); } }
+igCommonTraversal	public: inline virtual void setTimeAsLong(long long time) { if (_timeStack->isEmpty()) { _timeBuffered = false; _timeLong = time; } else { _timeStack->setTop(time); } }
 igCommonTraversal	void begin(igNode *root);
 igCommonTraversal	void end(igNode *root);
+igCommonTraversal	inline void pushBoneMatrixPalette(igMatrix44f *palette) { _boneMatrixPaletteList->append((igTransform *)palette); }
+igCommonTraversal	inline void popBoneMatrixPalette() { _boneMatrixPaletteList->removeLast(); }
+igCommonTraversal	inline void pushBlendMatrixPalette(igMatrix44f *palette, int length) { _blendMatrixPaletteList->append((igTransform *)palette); _blendMatrixPaletteLengths->append(length); }
+igCommonTraversal	inline void popBlendMatrixPalette() { _blendMatrixPaletteList->removeLast(); _blendMatrixPaletteLengths->removeLast(); }
+igCommonTraversal	inline igNonRefCountedTransformList *getBoneMatrixPaletteList() { return _boneMatrixPaletteList; }
+igCommonTraversal	inline igNonRefCountedTransformList *getBlendMatrixPaletteList() { return _blendMatrixPaletteList; }
 igShaderData	IG_OBJECT_DEFINE(igShaderData)
 igShaderData	protected: static igMetaField *k_attrPushLists;
 igShaderData	protected: static igMetaField *k_attrPopLists;
@@ -3827,6 +3843,7 @@ igAppearance	private: static igMetaField *k_segmentOverrideNameList;
 igAppearance	private: static igMetaField *k_segmentOverrideGraphList;
 igAppearance	public: void attachGraph(igNode *graph);
 igAppearance	bool detachGraph(igNode *graph);
+igAppearance	int traverse(igCommonTraversal *traversal);
 igAppearanceList	IG_OBJECT_DEFINE(igAppearanceList)
 igLightSet	IG_OBJECT_DEFINE(igLightSet)
 igLightSet	private: static igMetaField *k_lights;
@@ -3887,6 +3904,7 @@ igGeometry	virtual void transform(const igMatrix44f &matrix);
 igGeometry	virtual void setFlags(int flags, const bool b);
 igGeometry	virtual void setFlags(int flags);
 igGeometry	virtual void reset();
+igGeometry	void updateUsageFlags(unsigned int flag, bool setUsageFlag);
 igGeometry	inline virtual bool isChildrenOrdered() const { return true; }
 igGeometry	virtual unsigned int getTotalTriangles() const;
 igSwitch	IG_OBJECT_DEFINE(igSwitch)
@@ -3913,6 +3931,7 @@ igLod	inline virtual int getLastSelectedLod() { if (_lastRange == 0) { return -1
 igLod	virtual void transform(const igMatrix44f &matrix);
 igLod	virtual void reset();
 igLod	virtual void userPostLoad();
+igLod	igNode *select(float distance);
 igBillboard	IG_OBJECT_DEFINE(igBillboard)
 igBillboard	private: static igMetaField *k_mode;
 igBillboard	static igMetaField *k_axis;
@@ -3993,6 +4012,7 @@ igProbe	IG_OBJECT_DEFINE(igProbe)
 igProbe	static igMetaField *k_volume;
 igProbe	static igMetaField *k_rays;
 igProbe	static igMetaField *k_intersectFaceType;
+igProbe	inline void appendRay(igRay *ray, igRay::ISET_SIDES whichFaces = igRay::FRONT_SIDE) { ((Gap::Core::igObjectList *)_rays.p)->append((Gap::Core::igObject *)ray); _intersectFaceType->append(whichFaces); }
 igIntersectTraversal	IG_OBJECT_DEFINE(igIntersectTraversal)
 igIntersectTraversal	enum ISECT_TRAVERSAL_MODE { START_BIT = 0, VOLUME_VOLUME = 1, RAYS_VOLUME = 2, RAYS_POLYGON = 4, HIT_NORMAL = 16, END_BIT = 16 };
 igIntersectTraversal	private: static igMetaField *k_matStack;
@@ -4014,6 +4034,8 @@ igIntersectTraversal	virtual void userConstruct(int flag);
 igIntersectTraversal	protected: virtual void userDestruct();
 igIntersectTraversal	virtual void resetFields(int flag);
 igIntersectTraversal	private: static void arkRegisterUser();
+igIntersectTraversal	public: inline void setProbe(igProbe *probeParam) { _probe = probeParam; }
+igIntersectTraversal	inline void setMode(int mask) { _mode |= mask; }
 igIntersectTraversal	public: void reset();
 igIntersectTraversal	int intersect(igNode *node);
 igIntersectTraversal	protected: virtual void begin(igNode *root);
@@ -4175,9 +4197,9 @@ igEnvironmentMapShader2	virtual void setGlossTextureCoordIndex(int index);
 igEnvironmentMapShader2	virtual void setReflectionAmount(float amount);
 igEnvironmentMapShader2	virtual void setTransparencyState(bool enabled);
 igEnvironmentMapShader2	virtual void shade(igCommonTraversal *ct);
-igEnvironmentMapShader2	inline virtual void vfunc_45(igCommonTraversal *ct) {}
-igEnvironmentMapShader2	virtual void update(igCommonTraversal *ct);
-igEnvironmentMapShader2	inline virtual int vfunc_47() { return 0; }
+igEnvironmentMapShader2	inline virtual void update(igCommonTraversal *ct) {}
+igEnvironmentMapShader2	virtual void setRenderPackageState(bool enable);
+igEnvironmentMapShader2	inline virtual bool getRenderPackageState() { return false; }
 igEnvironmentMapShader2	inline virtual void reset() { _configured = false; }
 igEnvironmentMapShader2	virtual void configure(igCapabilityManager *capabilityManager);
 igEnvironmentMapShader2	virtual void initStaticAttrs(igCapabilityManager *capabilityManager);
@@ -4189,6 +4211,9 @@ igObjectPool	IG_OBJECT_DEFINE(igObjectPool)
 igObjectPool	static igMetaField *k_freeIndex;
 igObjectPool	static igMetaField *k_capabilityIncrease;
 igObjectPool	static igMetaField *k_resetMode;
+igObjectPool	void grow(igObject *(*create)(igMemoryPoolView *pool));
+igObjectPool	void deallocate(igObject *obj);
+igObjectPool	inline void reset() { _freeIndex = 0; }
 igRenderPackage	IG_OBJECT_DEFINE(igRenderPackage)
 igRenderPackage	static igMetaField *k_stateAttrs;
 igRenderPackage	static igMetaField *k_cachedStateAttrs;
@@ -4210,7 +4235,6 @@ igVertexBlendMatrixAttrPool	IG_OBJECT_DEFINE(igVertexBlendMatrixAttrPool)
 igVertexBlendMatrixListAttrPool	IG_OBJECT_DEFINE(igVertexBlendMatrixListAttrPool)
 igNonRefCountedObjectStack	IG_OBJECT_DEFINE(igNonRefCountedObjectStack)
 igNonRefCountedObjectStack	private: static igMetaField *k_data;
-igNonRefCountedObjectStack	public: inline virtual void trimCapacity() { if (_count < _capacity) setCapacity(_count, 4); }
 igAttrStack	IG_OBJECT_DEFINE(igAttrStack)
 igAttrStack	static igMetaField *k_default;
 igAttrStack	static igMetaField *k_cachedOverride;
@@ -4221,6 +4245,8 @@ igAttrStack	static igMetaField *k_hasChangedFromRoot;
 igAttrStack	static igMetaField *k_lastFlushedAttr;
 igAttrStack	static igMetaField *k_cachedRenderPackage;
 igAttrStack	inline igAttr *getTop() const { const int last = _count - 1; igAttr **data = (igAttr **)_data; return data[last]; }
+igAttrStack	inline bool isEmpty() const { return _count == 0; }
+igAttrStack	inline igAttr *getTopOrDefault() const { if (_cachedOverride >= 0) return ((igAttr **)_data)[_cachedOverride]; if (!isEmpty()) return getTop(); return _default; }
 igAttrStack	inline int pushItem(igObject *const &item) { const int count = (const int &)_count; if (count < _capacity) { _count++; } else { resizeAndSetCount(count + 1, sizeof(igObject *)); } ((igObject **)_data)[count] = item; return count; }
 igAttrStack	inline int push(const igAttr *object) { return pushItem((igObject *const &)object); }
 igAttrStack	inline void pop() { _count--; }
@@ -4347,8 +4373,8 @@ igPsx2EnvironmentMapShader	private: static igMetaField *k_envMapTexGenMatrix;
 igPsx2EnvironmentMapShader	private: static igMetaField *k_multiPassEnable;
 igPsx2EnvironmentMapShader	public: virtual void userConstruct(int flag);
 igPsx2EnvironmentMapShader	virtual void userDestruct();
-igPsx2EnvironmentMapShader	virtual void vfunc_45(igCommonTraversal *ct);
 igPsx2EnvironmentMapShader	virtual void update(igCommonTraversal *ct);
+igPsx2EnvironmentMapShader	virtual void setRenderPackageState(bool enable);
 igPsx2EnvironmentMapShader	virtual void configure(igCapabilityManager *capabilityManager);
 igPsx2EnvironmentMapShader	virtual void initStaticAttrs(igCapabilityManager *capabilityManager);
 igPsx2EnvironmentMapShader	virtual void destroyStaticAttrs();
@@ -4419,12 +4445,21 @@ igSorter	static igMetaField *k_outputCreated;
 igSorter	static igMetaField *k_useZSort;
 igSorter	static igMetaField *k_forceNoSeparate;
 igSorter	static igMetaField *k_printOutputState;
-igSorter	virtual void userConstruct(int flag);
+igSorter	private: void quickSortCompareCachedValue();
+igSorter	private: void internalQuickSortCompareCachedValue(int left, int right);
+igSorter	private: void bubbleSortCompareCachedValue();
+igSorter	public: virtual void userConstruct(int flag);
 igSorter	virtual igDisplayListAttr *getOutput(igAttrStackManager *amgr);
 igSorter	virtual void reset();
 igSorter	void addGeometry(igGeometry *geom, igAttrStackManager *amgr);
+igSorter	void addLightSet(igLightSet *lightSet, igAttrStackManager *amgr);
 igSorter	void sequentialStateReduce(igRenderPackageList *plist, igIntList *plistIndices, igDisplayListAttr *result, igAttrStackManager *amgr);
+igSorter	void beginCompoundRenderPackage(unsigned char isTransparent, bool isFirst = false);
 igSorter	void endCompoundRenderPackage();
+igSorter	void closeDisplayList(igAttrStackManager *amgr);
+igSorter	void flushAttr(igAttr *attribute, igAttrStackManager *asmgr);
+igSorter	private: inline igRenderPackage *allocateRenderPackage() { igRenderPackage *rp = _renderPackagePool->allocate(); rp->_cachedStateAttrs = rp->_stateAttrs; return rp; }
+igSorter	private: void initDisplayList();
 igAttrStackManager	IG_OBJECT_DEFINE(igAttrStackManager)
 igAttrStackManager	static igMetaField *k_stackChanged;
 igAttrStackManager	private: static igMetaField *k_numAttrStacks;
@@ -4475,6 +4510,12 @@ igAttrStackManager	inline igAttrStack *getStack(const igMetaObject *meta, int un
 igAttrStackManager	inline igAttrStack **getStacksArray() const { return const_cast<igAttrStack **>(_attrStacks->getArray()); }
 igAttrStackManager	inline igAttr *getDefaultAttr(const igMetaObject *meta) const { return getDefaultAttr(meta, 0); }
 igAttrStackManager	inline igAttr *getDefaultAttr(const igMetaObject *meta, int unitID) const { igAttrStack *stack = getStack(meta, unitID); return stack->_default; }
+igAttrStackManager	inline igAttr *getTop(const igMetaObject *meta) const { return getTop(getAttrHandle(meta)); }
+igAttrStackManager	inline igAttr *getTop(const igMetaObject *meta, int unitID) const { return getTop(getAttrHandle(meta, unitID)); }
+igAttrStackManager	inline igAttr *getTop(int attrHandle) const { const igAttrStack *stack = getStack(attrHandle); return stack->isEmpty() ? 0 : stack->getTop(); }
+igAttrStackManager	inline igAttr *getTopOrDefault(const igMetaObject *meta) const { return getTopOrDefault(getAttrHandle(meta)); }
+igAttrStackManager	inline igAttr *getTopOrDefault(const igMetaObject *meta, int unitID) const { return getTopOrDefault(getAttrHandle(meta, unitID)); }
+igAttrStackManager	inline igAttr *getTopOrDefault(int attrHandle) const { const igAttrStack *stack = getStack(attrHandle); return stack->getTopOrDefault(); }
 igAttrStackManager	inline void fastPushAttr(const igAttr *attribute) { const int attrHandle = getAttrHandle(attribute); fastPushAttr(attribute, attrHandle); }
 igAttrStackManager	inline void fastPushAttr(const igAttr *attribute, int attrHandle) { igAttrStack *attrStack = getStack(attrHandle); attrStack->push(attribute); updateAttrUpdateList(attrStack, attrHandle); }
 igAttrStackManager	inline void fastPopAttr(const igAttr *attribute) { int attrHandle = getAttrHandle(attribute); fastPopAttr(attribute, attrHandle); }
@@ -4614,6 +4655,7 @@ igAnimationSystem	protected: static igMetaField *k_animHierarchy;
 igAnimationSystem	public: inline virtual bool configured() const { return _animHierarchy != 0; }
 igAnimationSystem	virtual igMatrix44f *update(igTraversal *traversal, igActor *actor) = 0;
 igAnimationSystem	inline int getBoneCount() { return _animHierarchy->getBoneCount(); }
+igAnimationSystem	inline int getJointCount() { return _animHierarchy->getJointCount(); }
 igAnimationSystem	virtual bool getHierarchyUpdated() const = 0;
 igAnimationSystem	virtual void setHierarchyUpdated(bool flag) = 0;
 igAnimationSystem	virtual igMatrix44f *getBoneMatrixArray() = 0;
@@ -4947,6 +4989,7 @@ igInsightScheduler	virtual void appendDependency(const void *before, const void 
 igInsightScheduler	virtual void removeDependency(const void *before, const void *after) = 0;
 igInsightScheduler	virtual void removeAllDependencies(const void *object) = 0;
 igInfoManager	IG_ABSTRACT_OBJECT_DEFINE(igInfoManager)
+igInfoManager	public: ~igInfoManager();
 igInfoManager	protected: static igMetaField *k_insight;
 igInfoManager	public: virtual void registerToInsight() = 0;
 igInfoManager	virtual void unRegisterFromInsight() = 0;
@@ -5582,11 +5625,11 @@ igGuiComponent	inline igGuiComponentNode *getNode() const { return _node; }
 igGuiComponent	inline bool isLinked() { return _linked; }
 igGuiComponent	void unlink();
 igGuiComponent	igGuiComponent *getNextChild(igGuiComponent *child, IG_DIRECTION direction);
-igGuiComponent	int isEnabled();
-igGuiComponent	void setHasFocus(unsigned char hasFocus);
-igGuiComponent	void setMouseOver(unsigned char mouseOver);
-igGuiComponent	void setPushed(unsigned char pushed);
-igGuiComponent	unsigned char isPushed();
+igGuiComponent	bool isEnabled();
+igGuiComponent	void setHasFocus(bool hasFocus);
+igGuiComponent	void setMouseOver(bool mouseOver);
+igGuiComponent	void setPushed(bool pushed);
+igGuiComponent	bool isPushed();
 igGuiComponent	static igGuiComponent *getFromPath(igGraphPath *gp);
 igGuiComponent	virtual void resetFields(int persistent);
 igGuiComponent	virtual void userDestruct();
@@ -5620,6 +5663,7 @@ igGuiSystem	void move(IG_DIRECTION direction);
 igGuiSystem	void pressFocusedComponent();
 igGuiSystem	igGuiComponent *getNextComponent(igGuiComponent *component, IG_DIRECTION direction);
 igBoxComponent	IG_OBJECT_DEFINE(igBoxComponent)
+igBoxComponent	void appendChild(igGuiComponent *child);
 beSeData	IG_OBJECT_DEFINE(beSeData)
 beSeData	private: static igMetaField *k_sound;
 beSeData	static igMetaField *k_delay;
@@ -5776,6 +5820,11 @@ igActor	inline bool configured() { return (_animationSystem != 0); }
 igActor	inline igAnimationSystem *getAnimationSystem() { return _animationSystem; }
 igActor	virtual int traverse(igCommonTraversal *trav);
 igActor	inline virtual bool isTransformable() const { return false; }
+igActor	inline igMatrix44f *getBoneMatrixCacheArray() { if (_actorCacheUsed) { return _boneMatrixCacheArray; } return _animationSystem->getBoneMatrixArray(); }
+igActor	inline igMatrix44f *getBlendMatrixCacheArray() { if (_actorCacheUsed) { return _blendMatrixCacheArray; } return _animationSystem->getBlendMatrixArray(); }
+igActor	protected: void pushMatrixPalettes(igCommonTraversal *trav);
+igActor	void popMatrixPalettes(igCommonTraversal *trav);
+igActor	int render(igCommonTraversal *trav);
 igActorList	IG_OBJECT_DEFINE(igActorList)
 igViewManager	IG_OBJECT_DEFINE(igViewManager)
 igViewManager	public: static igMetaField *k_viewMode;
@@ -6009,8 +6058,8 @@ igInterfaced	static igMetaField *k_listenerInterface;
 igInterfaced	static igMetaField *k_messageInterface;
 igInterfaced	static igMetaField *k_lockInterface;
 igInterfaced	static igMetaField *k_logInterface;
-igInterfaced	public: virtual void printf(const char *format, ...);
-igInterfaced	virtual int fflush(void *stream);
+igInterfaced	public: virtual int printf(const char *format, ...);
+igInterfaced	virtual bool fflush(void *stream);
 igInterfaced	virtual void setVerbose();
 igInterfaced	virtual void setSilent();
 igInterfaced	protected: void setupInterfaced(igInterfaced *interfaced);
@@ -6019,6 +6068,15 @@ igBase	IG_ABSTRACT_OBJECT_DEFINE(igBase)
 igOptBase	IG_ABSTRACT_OBJECT_DEFINE(igOptBase)
 igOptBase	private: static igMetaField *k_registry;
 igOptBase	static igMetaField *k_configuration;
+igOptBase	public: ~igOptBase();
+igOptBase	virtual bool applyInfo(igInfo *info);
+igOptBase	virtual bool apply(igSmartPointer<igNode> &node) = 0;
+igOptBase	virtual int canOptimize(igInfo *info);
+igOptBase	virtual bool applyToInfos();
+igOptBase	virtual bool configure(int sectionHandle) = 0;
+igOptBase	virtual bool autoConfigure(int sectionHandle);
+igOptBase	virtual int canOptimize(igNode *root);
+igOptBase	private: int checkGraph(igNode *root);
 igOptConfiguration	IG_OBJECT_DEFINE(igOptConfiguration)
 igOptConfiguration	public: virtual igMemoryPoolView *getCreationMemoryPool(const igOptBase *opt) const;
 igOptInterface	IG_OBJECT_DEFINE(igOptInterface)
@@ -6040,14 +6098,15 @@ igMessageInterface	private: static igMetaField *k_messages;
 igMessageInterface	public: virtual void resetFields(int flag);
 igLogInterface	IG_OBJECT_DEFINE(igLogInterface)
 igLogInterface	private: static igMetaField *k_verbose;
-igLogInterface	public: virtual int fflush(void *stream);
+igLogInterface	public: virtual bool fflush(void *stream);
 igLogInterface	virtual int vprintf(const char *format, va_list args);
 igLockInterface	IG_OBJECT_DEFINE(igLockInterface)
 igLockInterface	private: static igMetaField *k_objectCacheNames;
 igLockInterface	static igMetaField *k_objectCacheValids;
 igLockInterface	static igMetaField *k_objectCacheLists;
-igLockInterface	public: virtual int isLocked(igObject *instance);
+igLockInterface	public: virtual bool isLocked(igObject *instance);
 igLockBase	IG_ABSTRACT_OBJECT_DEFINE(igLockBase)
+igLockBase	virtual bool isLocked(igObject *instance) = 0;
 igListenerInterface	IG_OBJECT_DEFINE(igListenerInterface)
 igListenerInterface	private: static igMetaField *k_instances;
 igListenerInterface	static igMetaField *k_instancesListener;
@@ -6070,25 +6129,38 @@ igIterateGraph	static igMetaField *k_actorSkinIterationState;
 igIterateGraph	public: Gap::Sg::igNode *begin(Gap::Sg::igNode *node);
 igIterateGraph	Gap::Sg::igNode *beginOfType(Gap::Sg::igNode *node, igMetaObject *meta);
 igIterateGraph	Gap::Sg::igNode *getCurrent();
-igIterateGraph	int next();
-igIterateGraph	int isNotLast();
+igIterateGraph	bool next();
+igIterateGraph	bool isNotLast();
 igIterateGraph	Gap::Sg::igNode *getNextOfType(igMetaObject *meta);
 igIterateGraph	Gap::Sg::igNode *getNext();
 igIterateField	IG_OBJECT_DEFINE(igIterateField)
 igIterateField	private: static igMetaField *k_iterated;
 igIterateField	static igMetaField *k_current;
+igIterateField	public: igMetaField *begin(igMetaObject *meta);
+igIterateField	igMetaField *getCurrent();
+igIterateField	igMetaField *getNext();
 igIterateDerived	IG_OBJECT_DEFINE(igIterateDerived)
 igIterateDerived	private: static igMetaField *k_iterated;
 igIterateDerived	static igMetaField *k_current;
+igIterateDerived	public: igMetaObject *begin(igMetaObject *meta);
+igIterateDerived	igMetaObject *getCurrent();
+igIterateDerived	bool next();
+igIterateDerived	igMetaObject *getNext();
 igItemBase	IG_ABSTRACT_OBJECT_DEFINE(igItemBase)
+igItemBase	protected: virtual void userSetupInput(igParameterSet *input);
+igItemBase	protected: virtual void userSetupOutput(igParameterSet *output);
+igItemBase	public: virtual igSmartPointer<igParameterSetConstraintList> getConstraints();
+igItemBase	virtual igSmartPointer<igParameterSet> apply(igStringRef functionName, igParameterSet *parameterSet);
+igItemBase	virtual igMetaObject *getInterfacedType() = 0;
+igItemBase	virtual bool getRecursiveInterface();
+igItemBase	virtual bool getRegisterInterface();
+igItemBase	virtual igStringRef getInterfaceName() = 0;
 igCompoundList	IG_OBJECT_DEFINE(igCompoundList)
 igCompoundList	private: static igMetaField *k_count;
 igCompoundList	static igMetaField *k_capacity;
 igCompoundList	static igMetaField *k_data;
 igItemDataBaseList	IG_OBJECT_DEFINE(igItemDataBaseList)
 igItemDataBaseList	private: static igMetaField *k_data;
-igItemDataBaseList	public: virtual void destructFields();
-igItemDataBaseList	virtual void trimCapacity();
 igItemDataBaseField	IG_OBJECT_DEFINE(igItemDataBaseField)
 igItemDataBaseField	IG_METAFIELD_SETUP(igItemDataBaseField)
 igItemDataBaseField	public: virtual void initDefaults();
@@ -6101,11 +6173,14 @@ igItemInterface	static igMetaField *k_itemList;
 igItemInterface	static igMetaField *k_itemNameList;
 igItemInterface	static igMetaField *k_currentKnownItem;
 igItemInterface	public: virtual void resetFields(int flag);
-igItemInterface	virtual igSmartPointer<igItemBase> createItemBase(const igStringRef &itemName, igMetaObject *meta);
+igItemInterface	virtual igSmartPointer<igItemBase> createItemBase(igStringRef itemName, igMetaObject *meta);
 igItemInterface	virtual igSmartPointer<igItemBase> createItemBase(igMetaObject *itemType, igMetaObject *meta);
-igItemInterface	virtual void appendInterfaceForType(const igStringRef &interfaceName, igMetaObject *interfaced, igMetaObject *item);
-igItemInterface	virtual void appendInterfaceForTypes(const igStringRef &interfaceName, igMetaObject *interfaced, igMetaObject *item);
-igItemInterface	void updateItemList();
+igItemInterface	virtual void appendInterfaceForType(igStringRef interfaceName, igMetaObject *interfaced, igMetaObject *item);
+igItemInterface	virtual void appendInterfaceForTypes(igStringRef interfaceName, igMetaObject *interfaced, igMetaObject *item);
+igItemInterface	protected: void updateItemList();
+igItemInterface	protected: static void userArkUnregister();
+igItemInterface	protected: igMetaObject *getRegisteredItemBase(igStringRef itemName, igMetaObject *interfaced);
+igItemInterface	private: static void _classDestructor();
 igFileInfo	IG_OBJECT_DEFINE(igFileInfo)
 igFileInfo	private: static igMetaField *k_externalEntryList;
 igFileInfo	static igMetaField *k_infoList;
@@ -6114,14 +6189,15 @@ igFileInfo	static igMetaField *k_cachedFile;
 igFileInfoList	IG_OBJECT_DEFINE(igFileInfoList)
 igLongStack	IG_OBJECT_DEFINE(igLongStack)
 igLongStack	private: static igMetaField *k_data;
-igLongStack	public: virtual void trimCapacity();
 igMatrixStack	IG_OBJECT_DEFINE(igMatrixStack)
 igMatrixStack	private: static igMetaField *k_data;
-igMatrixStack	public: virtual void trimCapacity();
-igMatrixStack	int pushPreMultiply(const float *matrix);
-igMatrixStack	int pushPostMultiply(const float *matrix);
-igMatrixStack	void preMultiply(const float *matrix);
-igMatrixStack	void postMultiply(const float *matrix);
+igMatrixStack	private: typedef igTDataStack<igMatrix44f> Parent;
+igMatrixStack	public: int pushPreMultiply(const igMatrix44f &matrix);
+igMatrixStack	int pushPostMultiply(const igMatrix44f &matrix);
+igMatrixStack	void preMultiply(const igMatrix44f &matrix);
+igMatrixStack	void postMultiply(const igMatrix44f &matrix);
+igMatrixStack	inline int push() { if (getCount() == 0) return 0; const int count = _count; if (count < _capacity) { _count = getCount() + 1; } else { Parent::resizeAndSetCount(count + 1, sizeof(igMatrix44f)); } ((igMatrix44f *)_data)[count] = ((igMatrix44f *)_data)[count - 1]; return count; }
+igMatrixStack	inline int push(const igMatrix44f &matrix) { return Parent::push(matrix); }
 igRandomNumber	IG_ABSTRACT_OBJECT_DEFINE(igRandomNumber)
 igRandomNumber	public: virtual void seed(unsigned int seed) = 0;
 igRandomNumber	virtual unsigned int getNumber() = 0;
@@ -6134,6 +6210,7 @@ igMersenneTwisterRandomNumber	virtual unsigned int getNumber();
 igMersenneTwisterRandomNumber	unsigned int getNumberNonVirtual();
 igMatrixObject	IG_OBJECT_DEFINE(igMatrixObject)
 igMatrixObject	private: static igMetaField *k_m;
+igMatrixObject	public: inline igMatrix44f *getMatrix() { return (igMatrix44f *)((char *)this + k_m->_offset); }
 igMatrixObjectList	IG_OBJECT_DEFINE(igMatrixObjectList)
 igNonRefCountedMatrixObjectList	IG_OBJECT_DEFINE(igNonRefCountedMatrixObjectList)
 igIntObject	IG_OBJECT_DEFINE(igIntObject)
@@ -6175,3 +6252,739 @@ igVec3fList	IG_OBJECT_DEFINE(igVec3fList)
 igVec3fList	private: static igMetaField *k_data;
 igQuaternionfList	IG_OBJECT_DEFINE(igQuaternionfList)
 igQuaternionfList	private: static igMetaField *k_data;
+igColorChanger	IG_OBJECT_DEFINE(igColorChanger)
+igColorChanger	public: virtual const igVec4f &getColor(igGuiComponentModel *model);
+igBasicColorChanger	IG_OBJECT_DEFINE(igBasicColorChanger)
+igBasicColorChanger	protected: static igMetaField *k_colors;
+igBasicColorChanger	static igMetaField *k_disabledColor;
+igBasicColorChanger	public: virtual const igVec4f &getColor(igGuiComponentModel *model);
+igBasicColorChanger	void setColor(int focused, int pushed, int disabled, const igVec4f &color);
+igOnOffColorChanger	IG_OBJECT_DEFINE(igOnOffColorChanger)
+igOnOffColorChanger	public: virtual const igVec4f &getColor(igGuiComponentModel *model);
+igOnOffColorChanger	void setColor(int focused, int pushed, int disabled, const igVec4f &color);
+igFont	IG_ABSTRACT_OBJECT_DEFINE(igFont)
+igFont	protected: static igMetaField *k_height;
+igFont	static igMetaField *k_baseLine;
+igFont	static igMetaField *k_attrList;
+igFont	static igMetaField *k_vertexFlags;
+igFont	public: inline float getHeight() const { return _height; }
+igFont	inline float getBaseLine() const { return _baseLine; }
+igFont	int getTriangleCount(const char *string);
+igFont	int getTriangleCount(const unsigned short *string);
+igFont	virtual void rasterize(igVertexArray *va, const char *string) = 0;
+igFont	virtual void rasterize(igVertexArray *va, const unsigned short *string) = 0;
+igFont	protected: virtual int getCharTriangleCount(unsigned short c) = 0;
+igFont	virtual float getCharWidth(unsigned short c) = 0;
+igCharMetricsList	IG_OBJECT_DEFINE(igCharMetricsList)
+igCharMetricsList	private: static igMetaField *k_data;
+igBitmapFont	IG_OBJECT_DEFINE(igBitmapFont)
+igBitmapFont	private: static igMetaField *k_textureBind;
+igBitmapFont	protected: static igMetaField *k_charMetricsList;
+igBitmapFont	public: virtual void rasterize(igVertexArray *va, const char *string);
+igBitmapFont	virtual void rasterize(igVertexArray *va, const unsigned short *string);
+igBitmapFont	protected: virtual int getCharTriangleCount(unsigned short c);
+igBitmapFont	virtual float getCharWidth(unsigned short c);
+igBitmapFont	virtual void resetFields(int persistent);
+igBitmapFont	int getCharMetricsIndex(unsigned short c);
+igBitmapFont	private: void rasterizeChar(igVertexArray *va, int offset, const igVec2f &position, const igCharMetrics &c);
+beFontImage	IG_OBJECT_DEFINE(beFontImage)
+igCharMetricsMetaField	IG_OBJECT_DEFINE(igCharMetricsMetaField)
+igCharMetricsMetaField	IG_METAFIELD_SETUP(igCharMetricsMetaField)
+igCharMetricsMetaField	public: virtual unsigned short computeSize();
+igCharMetricsMetaField	virtual void initDefaults();
+igCharMetricsMetaField	static void arkRegisterCompoundFields(igMetaFieldList *fieldList);
+igGuiComponentAspect	IG_ABSTRACT_OBJECT_DEFINE(igGuiComponentAspect)
+igGuiComponentAspect	protected: static igMetaField *k_node;
+igGuiComponentAspect	static igMetaField *k_minSize;
+igGuiComponentAspect	static igMetaField *k_maxSize;
+igGuiComponentAspect	public: inline void setNode(igGuiComponentNode *nodeParam) { _node = nodeParam; }
+igGuiComponentAspect	inline igGuiComponentNode *getNode() const { return _node; }
+igGuiComponentAspect	inline const igVec3f &getMinSize() { return _minSize; }
+igGuiComponentAspect	inline const igVec3f &getMaxSize() { return _maxSize; }
+igGuiComponentAspect	protected: virtual void initialize() = 0;
+igGuiComponentAspect	virtual void uninitialize() = 0;
+igGuiComponentAspect	virtual void modelChanged(const igNotifyEvent &event) = 0;
+igDefaultAspectElement	IG_OBJECT_DEFINE(igDefaultAspectElement)
+igDefaultAspectElement	public: enum FIT_MODE { LEFT_ALIGN, CENTER, RIGHT_ALIGN, FIT_TO_PARENT };
+igDefaultAspectElement	static igMetaEnum *getFIT_MODEMetaEnum();
+igDefaultAspectElement	private: static igMetaEnum *FIT_MODE_Meta;
+igDefaultAspectElement	static igMetaField *k_geometryElement;
+igDefaultAspectElement	static igMetaField *k_colorChanger;
+igDefaultAspectElement	static igMetaField *k_transform;
+igDefaultAspectElement	static igMetaField *k_fitMode;
+igDefaultAspectElement	static igMetaField *k_hMargin;
+igDefaultAspectElement	static igMetaField *k_vMargin;
+igDefaultAspectElement	public: void setSize(const igVec3f &size);
+igDefaultAspectElement	inline void setColor(igGuiComponentModel *model) { _geometryElement->setColor(_colorChanger->getColor(model)); }
+igDefaultAspectElement	igVec3f getMinSize();
+igDefaultAspectElementList	IG_OBJECT_DEFINE(igDefaultAspectElementList)
+igDefaultAspect	IG_OBJECT_DEFINE(igDefaultAspect)
+igDefaultAspect	private: static igMetaField *k_elementList;
+igDefaultAspect	public: inline igDefaultAspectElementList *getElementList() const { return _elementList; }
+igDefaultAspect	virtual int isCompatible(igModel *model);
+igDefaultAspect	protected: virtual void initialize();
+igDefaultAspect	virtual void uninitialize();
+igDefaultAspect	virtual void modelChanged(const igNotifyEvent &event);
+igDefaultAspect	virtual void notify(const igNotifyEvent &event);
+igDefaultAspect	public: void updateSize();
+igDefaultAspect	private: void setSizes();
+igDefaultAspect	void setColors();
+igGuiComponentController	IG_OBJECT_DEFINE(igGuiComponentController)
+igGuiComponentController	public: virtual int isCompatible(igModel *model);
+igGuiComponentController	virtual void notify(const igNotifyEvent &event);
+igGuiComponentController	virtual igGuiComponent *getNextChild(igGuiComponent *component, IG_DIRECTION direction) { return 0; }
+igGuiComponentController	virtual void onEnable() {}
+igGuiComponentController	virtual void onDisable() {}
+igGuiComponentController	virtual void onGetFocus() {}
+igGuiComponentController	virtual void onLoseFocus() {}
+igGuiComponentController	virtual void onMouseEnter() {}
+igGuiComponentController	virtual void onMouseLeave() {}
+igGuiComponentController	virtual void onPush() {}
+igGuiComponentController	virtual void onPull() {}
+igGuiComponentController	virtual bool userMove(IG_DIRECTION direction) { return false; }
+igGuiComponentNode	IG_OBJECT_DEFINE(igGuiComponentNode)
+igGuiComponentNode	private: static igMetaField *k_component;
+igGuiComponentNode	public: inline void setComponent(igGuiComponent *componentParam) { _component = componentParam; }
+igGuiComponentNode	inline igGuiComponent *getComponent() const { return _component; }
+igGuiComponentNode	protected: virtual void resetFields(int persistent);
+igGuiComponentList	IG_OBJECT_DEFINE(igGuiComponentList)
+igTextElement	IG_OBJECT_DEFINE(igTextElement)
+igTextElement	private: static igMetaField *k_font;
+igTextElement	static igMetaField *k_geometryAttr;
+igTextElement	static igMetaField *k_text;
+igTextElement	public: inline igFont *getFont() const { return _font; }
+igTextElement	virtual void setCurrentSize(const igVec3f &size);
+igTextElement	virtual void updateColor();
+igGuiSystemRenderer	IG_OBJECT_DEFINE(igGuiSystemRenderer)
+igGuiSystemRenderer	private: static igMetaField *k_root;
+igGuiSystemRenderer	static igMetaField *k_model;
+igGuiSystemRenderer	static igMetaField *k_commonTraversal;
+igGuiSystemRenderer	static igMetaField *k_displayListAttr;
+igGuiSystemRenderer	public: inline void setRoot(igNode *rootParam) { _root = rootParam; }
+igGuiSystemRenderer	inline igNode *getRoot() const { return _root; }
+igGuiSystemRenderer	inline void setModel(igGuiSystemModel *modelParam) { _model = modelParam; }
+igGuiSystemRenderer	inline igGuiSystemModel *getModel() const { return _model; }
+igGuiSystemRenderer	virtual void initializeDrawing();
+igGuiSystemRenderer	virtual void terminateDrawing();
+igGuiSystemRenderer	virtual void traverse();
+igGuiSystemRenderer	virtual void draw();
+igActiveComponentsObserver	IG_OBJECT_DEFINE(igActiveComponentsObserver)
+igActiveComponentsObserver	private: static igMetaField *k_oldComponentUnderMouse;
+igActiveComponentsObserver	static igMetaField *k_oldFocusedComponent;
+igActiveComponentsObserver	static igMetaField *k_oldPushedComponent;
+igActiveComponentsObserver	public: virtual int isCompatible(igModel *model);
+igActiveComponentsObserver	protected: virtual void notify(const igNotifyEvent &event);
+igActiveComponentsObserver	private: void propagateChildHasFocus(igGuiComponent *component, igGuiComponent *stop, bool childHasFocus);
+igActiveComponentsObserver	igGuiComponent *findFocusedComponentUp(igGuiComponent *component);
+igMousePosObserver	IG_OBJECT_DEFINE(igMousePosObserver)
+igMousePosObserver	private: static igMetaField *k_guiSystem;
+igMousePosObserver	static igMetaField *k_intersectTraversal;
+igMousePosObserver	static igMetaField *k_ray;
+igMousePosObserver	static igMetaField *k_impactLength;
+igMousePosObserver	static igMetaField *k_hit;
+igMousePosObserver	static igMetaField *k_hitPath;
+igMousePosObserver	static igMetaField *k_inverseProjectionMatrix;
+igMousePosObserver	public: inline void setGuiSystem(igGuiSystem *guiSystemParam) { _guiSystem = guiSystemParam; }
+igMousePosObserver	virtual int isCompatible(igModel *model);
+igMousePosObserver	virtual void resetFields(int persistent);
+igMousePosObserver	void hit(igHit *hit);
+igMousePosObserver	static int hitFunction(igTraversal *traversal, igNode *node, igHit *hit);
+igMousePosObserver	protected: virtual void notify(const igNotifyEvent &event);
+igMousePosObserver	private: void setComponentUnderCursor(igGuiSystemModel *model);
+igWindowSizeObserver	IG_OBJECT_DEFINE(igWindowSizeObserver)
+igWindowSizeObserver	public: virtual int isCompatible(igModel *model);
+igWindowSizeObserver	protected: virtual void notify(const igNotifyEvent &event);
+igWindowResizeEventReceiver	IG_OBJECT_DEFINE(igWindowResizeEventReceiver)
+igWindowResizeEventReceiver	private: static igMetaField *k_insightCore;
+igWindowResizeEventReceiver	public: inline void setInsightCore(igInsightCore *insightCoreParam) { _insightCore = insightCoreParam; }
+igWindowResizeEventReceiver	virtual bool windowResizeEvent(int width, int height);
+igInsightCore	IG_OBJECT_DEFINE(igInsightCore)
+igInsightCore	private: static igMetaField *k_managerList;
+igInsightCore	static igMetaField *k_scheduler;
+igInsightCore	static igMetaField *k_infoList;
+igInsightCore	static igMetaField *k_window;
+igInsightCore	static igMetaField *k_visualContext;
+igInsightCore	static igMetaField *k_rendererList;
+igInsightCore	static igMetaField *k_dispatcher;
+igInsightCore	static igMetaField *k_windowResizeReceiver;
+igInsightCore	static igMetaField *k_messenger;
+igInsightCore	static igMetaField *k_clearRenderer;
+igInsightCore	static igMetaField *k_timer;
+igInsightCore	static igMetaField *k_frames;
+igInsightCore	static igMetaField *k_currentTime;
+igInsightCore	static igMetaField *k_frameTime;
+igInsightCore	static igMetaField *k_currentToWorldTimeFactor;
+igInsightCore	static igMetaField *k_worldTime;
+igInsightCore	static igMetaField *k_traversalTime;
+igInsightCore	static igMetaField *k_outputTime;
+igInsightCore	static igMetaField *k_plugins;
+igInsightCore	public: static void userRegister();
+igInsightCore	private: static void arkRegisterUser();
+igInsightCore	public: static igSmartPointer<igWindow> createWindow(igMemoryPoolView *pool = 0);
+igInsightCore	static igRenderDestinationFormat createRenderDestinationFormat(class igViewerDefaults *vd);
+igInsightCore	void registerManager(igInfoManager *manager);
+igInsightCore	void unRegisterManager(igInfoManager *manager);
+igInsightCore	int isRegistered(igInfoManager *manager);
+igInsightCore	igInfoManager *getManagerByType(igMetaObject *type);
+igInsightCore	void schedule(igInfoManager *manager);
+igInsightCore	void unschedule(igInfoManager *manager);
+igInsightCore	void registerPlugin(igInsightPlugin *plugin);
+igInsightCore	void unregisterPlugin(igInsightPlugin *plugin);
+igInsightCore	void registerAllPlugins();
+igInsightCore	void unregisterAllPlugins();
+igInsightCore	void appendInfo(igInfo *info);
+igInsightCore	void removeAllInfos();
+igInsightCore	void appendRenderer(igRenderer *renderer);
+igInsightCore	void removeRenderer(igRenderer *renderer);
+igInsightCore	void initializeDrawing();
+igInsightCore	void terminateDrawing();
+igInsightCore	void begin();
+igInsightCore	void end();
+igInsightCore	void handleEvents();
+igInsightCore	void drawFrame();
+igInsightCore	void appendRendererDependency(igObject *before, igObject *after);
+igInsightCore	protected: virtual void resetFields(int persistent);
+igEventProducer	IG_ABSTRACT_OBJECT_DEFINE(igEventProducer)
+igEventProducer	public: virtual void getEvents(igInterfaceManager *manager) = 0;
+igEventProducerList	IG_OBJECT_DEFINE(igEventProducerList)
+igInterfaceManager	IG_ABSTRACT_OBJECT_DEFINE(igInterfaceManager)
+igInterfaceManager	private: static igMetaField *k_devices;
+igInterfaceManager	public: static igMetaEnum *getKEY_VALUESMetaEnum();
+igInterfaceManager	virtual void handleEvents();
+igInterfaceManager	virtual void addEventProducer(igEventProducer *device);
+igInterfaceManager	virtual void removeAllEventProducers();
+igInterfaceManager	virtual void mouseMotion(igWindow *window, igMouse *mouse) = 0;
+igInterfaceManager	virtual void mouseButtonDown(igWindow *window, igMouse *mouse, igMouse::MOUSE_BUTTON button) = 0;
+igInterfaceManager	virtual void mouseButtonUp(igWindow *window, igMouse *mouse, igMouse::MOUSE_BUTTON button) = 0;
+igInterfaceManager	virtual void windowMove(igWindow *window, int positionX, int positionY) = 0;
+igInterfaceManager	virtual void windowResize(igWindow *window, int width, int height) = 0;
+igInterfaceManager	virtual void windowClose(igWindow *window) = 0;
+igInterfaceManager	virtual void controllerJoystickMotion(igWindow *window, igController *controller, unsigned short joystick, float x, float y) = 0;
+igInterfaceManager	virtual void controllerButtonDown(igWindow *window, igController *controller, igController::BUTTONS button) = 0;
+igInterfaceManager	virtual void controllerButtonUp(igWindow *window, igController *controller, igController::BUTTONS button) = 0;
+igInterfaceManager	virtual void controllerButtonPressure(igWindow *window, igController *controller, igController::BUTTONS button, float pressure) = 0;
+igInterfaceManager	virtual void controllerConnection(igWindow *window, igController *controller) = 0;
+igInterfaceManager	virtual void controllerDisconnection(igWindow *window, igController *controller) = 0;
+igInterfaceManager	virtual void controllerSlider(igWindow *window, igController *controller, unsigned short slider, float value) = 0;
+igInterfaceManager	virtual void controllerPointOfView(igWindow *window, igController *controller, unsigned short pov, float value) = 0;
+igInterfaceManager	virtual void keyDown(igWindow *window, igKey::KEY_VALUES key) = 0;
+igInterfaceManager	virtual void keyUp(igWindow *window, igKey::KEY_VALUES key) = 0;
+igDefaultInterfaceManager	IG_OBJECT_DEFINE(igDefaultInterfaceManager)
+igDefaultInterfaceManager	private: static igMetaField *k_mouseMotionFunction;
+igDefaultInterfaceManager	static igMetaField *k_mouseButtonDownFunction;
+igDefaultInterfaceManager	static igMetaField *k_mouseButtonUpFunction;
+igDefaultInterfaceManager	static igMetaField *k_windowMoveFunction;
+igDefaultInterfaceManager	static igMetaField *k_windowResizeFunction;
+igDefaultInterfaceManager	static igMetaField *k_windowCloseFunction;
+igDefaultInterfaceManager	static igMetaField *k_controllerJoystickMotionFunction;
+igDefaultInterfaceManager	static igMetaField *k_controllerButtonDownFunction;
+igDefaultInterfaceManager	static igMetaField *k_controllerButtonUpFunction;
+igDefaultInterfaceManager	static igMetaField *k_controllerButtonPressureFunction;
+igDefaultInterfaceManager	static igMetaField *k_controllerConnectionFunction;
+igDefaultInterfaceManager	static igMetaField *k_controllerDisconnectionFunction;
+igDefaultInterfaceManager	static igMetaField *k_controllerSliderFunction;
+igDefaultInterfaceManager	static igMetaField *k_controllerPointOfViewFunction;
+igDefaultInterfaceManager	static igMetaField *k_keyDownFunction;
+igDefaultInterfaceManager	static igMetaField *k_keyUpFunction;
+igDefaultInterfaceManager	public: typedef void igMouseMotionFunction(igWindow *window, igMouse *mouse);
+igDefaultInterfaceManager	inline igMouseMotionFunction *getMouseMotionFunction() const { return (igMouseMotionFunction *)_mouseMotionFunction; }
+igDefaultInterfaceManager	typedef void igMouseButtonDownFunction(igWindow *window, igMouse *mouse, igMouse::MOUSE_BUTTON button);
+igDefaultInterfaceManager	inline igMouseButtonDownFunction *getMouseButtonDownFunction() const { return (igMouseButtonDownFunction *)_mouseButtonDownFunction; }
+igDefaultInterfaceManager	typedef void igMouseButtonUpFunction(igWindow *window, igMouse *mouse, igMouse::MOUSE_BUTTON button);
+igDefaultInterfaceManager	inline igMouseButtonUpFunction *getMouseButtonUpFunction() const { return (igMouseButtonUpFunction *)_mouseButtonUpFunction; }
+igDefaultInterfaceManager	typedef void igWindowMoveFunction(igWindow *window, int positionX, int positionY);
+igDefaultInterfaceManager	inline igWindowMoveFunction *getWindowMoveFunction() const { return (igWindowMoveFunction *)_windowMoveFunction; }
+igDefaultInterfaceManager	typedef void igWindowResizeFunction(igWindow *window, int width, int height);
+igDefaultInterfaceManager	inline igWindowResizeFunction *getWindowResizeFunction() const { return (igWindowResizeFunction *)_windowResizeFunction; }
+igDefaultInterfaceManager	typedef bool igWindowCloseFunction(igWindow *window);
+igDefaultInterfaceManager	inline igWindowCloseFunction *getWindowCloseFunction() const { return (igWindowCloseFunction *)_windowCloseFunction; }
+igDefaultInterfaceManager	typedef void igControllerJoystickMotionFunction(igWindow *window, igController *controller, unsigned short joystick, float x, float y);
+igDefaultInterfaceManager	inline igControllerJoystickMotionFunction *getControllerJoystickMotionFunction() const { return (igControllerJoystickMotionFunction *)_controllerJoystickMotionFunction; }
+igDefaultInterfaceManager	typedef void igControllerButtonDownFunction(igWindow *window, igController *controller, igController::BUTTONS button);
+igDefaultInterfaceManager	inline igControllerButtonDownFunction *getControllerButtonDownFunction() const { return (igControllerButtonDownFunction *)_controllerButtonDownFunction; }
+igDefaultInterfaceManager	typedef void igControllerButtonUpFunction(igWindow *window, igController *controller, igController::BUTTONS button);
+igDefaultInterfaceManager	inline igControllerButtonUpFunction *getControllerButtonUpFunction() const { return (igControllerButtonUpFunction *)_controllerButtonUpFunction; }
+igDefaultInterfaceManager	typedef void igControllerButtonPressureFunction(igWindow *window, igController *controller, igController::BUTTONS button, float pressure);
+igDefaultInterfaceManager	inline igControllerButtonPressureFunction *getControllerButtonPressureFunction() const { return (igControllerButtonPressureFunction *)_controllerButtonPressureFunction; }
+igDefaultInterfaceManager	typedef void igControllerConnectionFunction(igWindow *window, igController *controller);
+igDefaultInterfaceManager	inline igControllerConnectionFunction *getControllerConnectionFunction() const { return (igControllerConnectionFunction *)_controllerConnectionFunction; }
+igDefaultInterfaceManager	typedef void igControllerDisconnectionFunction(igWindow *window, igController *controller);
+igDefaultInterfaceManager	inline igControllerDisconnectionFunction *getControllerDisconnectionFunction() const { return (igControllerDisconnectionFunction *)_controllerDisconnectionFunction; }
+igDefaultInterfaceManager	typedef void igControllerSliderFunction(igWindow *window, igController *controller, unsigned short slider, float value);
+igDefaultInterfaceManager	inline igControllerSliderFunction *getControllerSliderFunction() const { return (igControllerSliderFunction *)_controllerSliderFunction; }
+igDefaultInterfaceManager	typedef void igControllerPointOfViewFunction(igWindow *window, igController *controller, unsigned short pov, float value);
+igDefaultInterfaceManager	inline igControllerPointOfViewFunction *getControllerPointOfViewFunction() const { return (igControllerPointOfViewFunction *)_controllerPointOfViewFunction; }
+igDefaultInterfaceManager	typedef void igKeyDownFunction(igWindow *window, igKey::KEY_VALUES key);
+igDefaultInterfaceManager	inline igKeyDownFunction *getKeyDownFunction() const { return (igKeyDownFunction *)_keyDownFunction; }
+igDefaultInterfaceManager	typedef void igKeyUpFunction(igWindow *window, igKey::KEY_VALUES key);
+igDefaultInterfaceManager	inline igKeyUpFunction *getKeyUpFunction() const { return (igKeyUpFunction *)_keyUpFunction; }
+igDefaultInterfaceManager	virtual void mouseMotion(igWindow *window, igMouse *mouse);
+igDefaultInterfaceManager	virtual void mouseButtonDown(igWindow *window, igMouse *mouse, igMouse::MOUSE_BUTTON button);
+igDefaultInterfaceManager	virtual void mouseButtonUp(igWindow *window, igMouse *mouse, igMouse::MOUSE_BUTTON button);
+igDefaultInterfaceManager	virtual void windowMove(igWindow *window, int positionX, int positionY);
+igDefaultInterfaceManager	virtual void windowResize(igWindow *window, int width, int height);
+igDefaultInterfaceManager	virtual void windowClose(igWindow *window);
+igDefaultInterfaceManager	virtual void controllerJoystickMotion(igWindow *window, igController *controller, unsigned short joystick, float x, float y);
+igDefaultInterfaceManager	virtual void controllerButtonDown(igWindow *window, igController *controller, igController::BUTTONS button);
+igDefaultInterfaceManager	virtual void controllerButtonUp(igWindow *window, igController *controller, igController::BUTTONS button);
+igDefaultInterfaceManager	virtual void controllerButtonPressure(igWindow *window, igController *controller, igController::BUTTONS button, float pressure);
+igDefaultInterfaceManager	virtual void controllerConnection(igWindow *window, igController *controller);
+igDefaultInterfaceManager	virtual void controllerDisconnection(igWindow *window, igController *controller);
+igDefaultInterfaceManager	virtual void controllerSlider(igWindow *window, igController *controller, unsigned short slider, float value);
+igDefaultInterfaceManager	virtual void controllerPointOfView(igWindow *window, igController *controller, unsigned short pov, float value);
+igDefaultInterfaceManager	virtual void keyDown(igWindow *window, igKey::KEY_VALUES key);
+igDefaultInterfaceManager	virtual void keyUp(igWindow *window, igKey::KEY_VALUES key);
+igWindow	IG_ABSTRACT_OBJECT_DEFINE(igWindow)
+igWindow	public: enum DEVICE { MOUSE, KEYBOARD };
+igWindow	virtual int open(const char *title, int width, int height) = 0;
+igWindow	virtual void open() = 0;
+igWindow	virtual void close() = 0;
+igWindow	virtual void setTitle(const char *title) = 0;
+igWindow	virtual const char *getTitle() const = 0;
+igWindow	virtual void setPosition(int x, int y, bool produceEvent) = 0;
+igWindow	virtual void getPosition(int *x, int *y) const = 0;
+igWindow	virtual void setSize(int width, int height, bool produceEvent) = 0;
+igWindow	virtual void getSize(int *width, int *height) const = 0;
+igWindow	virtual void getScreenSize(int *width, int *height) const = 0;
+igWindow	virtual int setVideoMode(bool fullscreen, int width, int height, int bpp) = 0;
+igWindow	virtual void getVideoMode(bool *fullscreen, int *width, int *height, int *bpp) = 0;
+igWindow	virtual void vfunc_36() = 0;
+igWindow	virtual int vfunc_37() = 0;
+igWindow	virtual igVisualContext *getVisualContext() const = 0;
+igWindow	virtual int setVisualContext(igVisualContext *context) = 0;
+igWindow	virtual igResult setDeviceState(DEVICE device, bool enable) = 0;
+igWindow	virtual int getDeviceState(DEVICE device) const = 0;
+igWindow	virtual int isAttached(DEVICE device) const = 0;
+igWindow	virtual int isOpen() const = 0;
+igPsx2Window	IG_OBJECT_DEFINE(igPsx2Window)
+igPsx2Window	private: static igMetaField *k_width;
+igPsx2Window	static igMetaField *k_height;
+igPsx2Window	static igMetaField *k_originX;
+igPsx2Window	static igMetaField *k_originY;
+igPsx2Window	static igMetaField *k_vc;
+igPsx2Window	static igMetaField *k_controllerEnabled;
+igPsx2Window	static igMetaField *k_winName;
+igPsx2Window	static igMetaField *k_renderDestinationHandle;
+igPsx2Window	static igMetaField *k_open;
+igPsx2Window	static igMetaField *k_bpp;
+igPsx2Window	static igMetaField *k_alpha;
+igPsx2Window	static igMetaField *k_bppDepth;
+igPsx2Window	public: virtual void getEvents(igInterfaceManager *manager);
+igPsx2Window	virtual int open(const char *title, int width, int height);
+igPsx2Window	virtual void open();
+igPsx2Window	virtual void close();
+igPsx2Window	virtual void setTitle(const char *title);
+igPsx2Window	virtual const char *getTitle() const;
+igPsx2Window	virtual void setPosition(int x, int y, bool produceEvent);
+igPsx2Window	virtual void getPosition(int *x, int *y) const;
+igPsx2Window	virtual void setSize(int width, int height, bool produceEvent);
+igPsx2Window	virtual void getSize(int *width, int *height) const;
+igPsx2Window	virtual void getScreenSize(int *width, int *height) const;
+igPsx2Window	virtual int setVideoMode(bool fullscreen, int width, int height, int bpp);
+igPsx2Window	virtual void getVideoMode(bool *fullscreen, int *width, int *height, int *bpp);
+igPsx2Window	virtual void vfunc_36();
+igPsx2Window	virtual int vfunc_37();
+igPsx2Window	virtual igVisualContext *getVisualContext() const;
+igPsx2Window	virtual int setVisualContext(igVisualContext *context);
+igPsx2Window	virtual igResult setDeviceState(DEVICE device, bool enable);
+igPsx2Window	virtual int getDeviceState(DEVICE device) const;
+igPsx2Window	virtual int isAttached(DEVICE device) const;
+igPsx2Window	virtual int isOpen() const;
+igController	IG_ABSTRACT_OBJECT_DEFINE(igController)
+igController	private: static igMetaField *k_buttonMap;
+igController	static igMetaField *k_isMapped;
+igController	public: enum BUTTONS { BUTTON_0 = 0, SELECT_BUTTON = 0, BUTTON_1 = 1, LEFT_JOYSTICK_BUTTON = 1, BUTTON_2 = 2, RIGHT_JOYSTICK_BUTTON = 2, BUTTON_3 = 3, START_BUTTON = 3, BUTTON_4 = 4, LEFT_PAD_UP_BUTTON = 4, BUTTON_5 = 5, LEFT_PAD_RIGHT_BUTTON = 5, BUTTON_6 = 6, LEFT_PAD_DOWN_BUTTON = 6, BUTTON_7 = 7, LEFT_PAD_LEFT_BUTTON = 7, BUTTON_8 = 8, LOWER_LEFT_TRIGGER = 8, BUTTON_9 = 9, LOWER_RIGHT_TRIGGER = 9, BUTTON_10 = 10, UPPER_LEFT_TRIGGER = 10, BUTTON_11 = 11, UPPER_RIGHT_TRIGGER = 11, BUTTON_12 = 12, RIGHT_PAD_UP_BUTTON = 12, BUTTON_13 = 13, RIGHT_PAD_RIGHT_BUTTON = 13, BUTTON_14 = 14, RIGHT_PAD_DOWN_BUTTON = 14, BUTTON_15 = 15, RIGHT_PAD_LEFT_BUTTON = 15, BUTTON_16 = 16, BUTTON_17 = 17, BUTTON_18 = 18, BUTTON_19 = 19, BUTTON_20 = 20, BUTTON_21 = 21, BUTTON_22 = 22, BUTTON_23 = 23, BUTTON_24 = 24, BUTTON_25 = 25, BUTTON_26 = 26, BUTTON_27 = 27, BUTTON_28 = 28, BUTTON_29 = 29, BUTTON_30 = 30, BUTTON_31 = 31, MAX_BUTTONS };
+igController	static igMetaEnum *getBUTTONSMetaEnum();
+igController	virtual unsigned int getButtonCount() const = 0;
+igController	virtual void setButtonCount(unsigned int count) = 0;
+igController	virtual unsigned short getJoystickCount() const = 0;
+igController	virtual void setJoystickCount(unsigned short count) = 0;
+igController	virtual int getButtonState(BUTTONS button) const = 0;
+igController	virtual float getButtonPressure(BUTTONS button) const = 0;
+igController	virtual unsigned int getButtonsState() const = 0;
+igController	virtual void getJoystick(unsigned short joystick, float *x, float *y) const = 0;
+igController	virtual unsigned short getId() const = 0;
+igController	virtual void setId(unsigned short id) = 0;
+igController	virtual int getConnectionState() const = 0;
+igController	virtual igWindow *getWindow() const = 0;
+igController	virtual void setWindow(igWindow *window) = 0;
+igController	virtual void setMotor(int motor, float speed) = 0;
+igController	BUTTONS getRemappedButtonFromOriginal(BUTTONS button) const;
+igController	BUTTONS getOriginalButtonFromRemapped(BUTTONS button) const;
+igPsx2Controller	IG_OBJECT_DEFINE(igPsx2Controller)
+igPsx2Controller	private: static igMetaField *k_id;
+igPsx2Controller	static igMetaField *k_curr_id;
+igPsx2Controller	static igMetaField *k_term_id;
+igPsx2Controller	static igMetaField *k_buttonCount;
+igPsx2Controller	static igMetaField *k_joyCount;
+igPsx2Controller	static igMetaField *k_attachedWindow;
+igPsx2Controller	static igMetaField *k_x;
+igPsx2Controller	static igMetaField *k_y;
+igPsx2Controller	static igMetaField *k_connected;
+igPsx2Controller	static igMetaField *k_type;
+igPsx2Controller	static igMetaField *k_slot;
+igPsx2Controller	static igMetaField *k_port;
+igPsx2Controller	static igMetaField *k_buttonState;
+igPsx2Controller	static igMetaField *k_dmaBuffer;
+igPsx2Controller	static igMetaField *k_oldJoyX;
+igPsx2Controller	static igMetaField *k_oldJoyY;
+igPsx2Controller	static igMetaField *k_analogState;
+igPsx2Controller	static igMetaField *k_lockState;
+igPsx2Controller	static igMetaField *k_usePressure;
+igPsx2Controller	static igMetaField *k_hasPressure;
+igPsx2Controller	static igMetaField *k_phase;
+igPsx2Controller	static igMetaField *k_reseting;
+igPsx2Controller	static igMetaField *k_userReset;
+igPsx2Controller	static igMetaField *k_userResetAnalogOnly;
+igPsx2Controller	public: enum ControllerPhase { SET_TYPE, SET_ANALOG_SWITCH, WAIT_SET_ANALOG_SWITCH, SET_ACTUATORS, WAIT_SET_ACTUATORS, SET_PRESSURE_BUTTONS, WAIT_SET_PRESSURE_BUTTONS, GET_DATA };
+igPsx2Controller	static igMetaEnum *getControllerPhaseMetaEnum();
+igPsx2Controller	virtual void initDefaults();
+igPsx2Controller	virtual void releaseDefaults();
+igPsx2Controller	virtual void getEvents(igInterfaceManager *manager);
+igPsx2Controller	virtual unsigned int getButtonCount() const;
+igPsx2Controller	virtual void setButtonCount(unsigned int count);
+igPsx2Controller	virtual unsigned short getJoystickCount() const;
+igPsx2Controller	virtual void setJoystickCount(unsigned short count);
+igPsx2Controller	virtual int getButtonState(BUTTONS button) const;
+igPsx2Controller	virtual float getButtonPressure(BUTTONS button) const;
+igPsx2Controller	virtual unsigned int getButtonsState() const;
+igPsx2Controller	virtual void getJoystick(unsigned short joystick, float *x, float *y) const;
+igPsx2Controller	virtual unsigned short getId() const;
+igPsx2Controller	virtual void setId(unsigned short id);
+igPsx2Controller	virtual int getConnectionState() const;
+igPsx2Controller	virtual igWindow *getWindow() const;
+igPsx2Controller	virtual void setWindow(igWindow *window);
+igPsx2Controller	virtual void setMotor(int motor, float speed);
+igPsx2Controller	private: void resetState();
+igPsx2Controller	void readPad(igInterfaceManager *manager);
+igPsx2Controller	BUTTONS pressureIndexToButton(unsigned int pressureIndex) const;
+igPsx2Controller	int buttonToPressureIndex(BUTTONS button) const;
+igPsx2Controller	inline BUTTONS mapButton(int button) const { return _isMapped ? getRemappedButtonFromOriginal((BUTTONS)button) : (BUTTONS)button; }
+igControllerList	IG_OBJECT_DEFINE(igControllerList)
+igControllerManager	IG_ABSTRACT_OBJECT_DEFINE(igControllerManager)
+igControllerManager	protected: static igMetaField *k_controllers;
+igControllerManager	public: virtual void getEvents(igInterfaceManager *manager);
+igControllerManager	virtual void initializeControllers(igWindow *window) = 0;
+igControllerManager	virtual int getMaxSupportedControllerCount(igWindow *window) const = 0;
+igPsx2ControllerManager	IG_OBJECT_DEFINE(igPsx2ControllerManager)
+igPsx2ControllerManager	private: static igMetaField *k_multitap;
+igPsx2ControllerManager	static igMetaField *k_validControllerManager;
+igPsx2ControllerManager	static igMetaField *k_loadIRXs;
+igPsx2ControllerManager	public: enum MultitapPort { NONE = 0, PORT0 = 1, PORT1 = 2, ALL = 0xffff };
+igPsx2ControllerManager	static igMetaEnum *getMultitapPortMetaEnum();
+igPsx2ControllerManager	virtual void userDestruct();
+igPsx2ControllerManager	virtual void initializeControllers(igWindow *window);
+igPsx2ControllerManager	virtual int getMaxSupportedControllerCount(igWindow *window) const;
+igPsx2ControllerManager	private: static unsigned char gInitialized;
+igEventDispatcher	IG_OBJECT_DEFINE(igEventDispatcher)
+igEventDispatcher	private: static igMetaField *k_receivers;
+igEventDispatcher	static igMetaField *k_controllerManager;
+igEventDispatcher	public: inline igControllerManager *getControllerManager() const { return _controllerManager; }
+igEventDispatcher	void setWindow(Display::igWindow *window);
+igEventDispatcher	void appendReceiver(igEventReceiver *receiver);
+igEventDispatcher	void removeReceiver(igEventReceiver *receiver);
+igEventDispatcher	void appendReceiverDependency(igEventReceiver *before, igEventReceiver *after);
+igEventDispatcher	void removeReceiverDependency(igEventReceiver *before, igEventReceiver *after);
+igEventDispatcher	virtual void mouseMotion(Display::igWindow *window, Display::igMouse *mouse);
+igEventDispatcher	virtual void mouseButtonDown(Display::igWindow *window, Display::igMouse *mouse, Display::igMouse::MOUSE_BUTTON button);
+igEventDispatcher	virtual void mouseButtonUp(Display::igWindow *window, Display::igMouse *mouse, Display::igMouse::MOUSE_BUTTON button);
+igEventDispatcher	virtual void windowMove(Display::igWindow *window, int positionX, int positionY);
+igEventDispatcher	virtual void windowResize(Display::igWindow *window, int width, int height);
+igEventDispatcher	virtual void windowClose(Display::igWindow *window);
+igEventDispatcher	virtual void controllerJoystickMotion(Display::igWindow *window, Display::igController *controller, unsigned short joystick, float x, float y);
+igEventDispatcher	virtual void controllerButtonDown(Display::igWindow *window, Display::igController *controller, Display::igController::BUTTONS button);
+igEventDispatcher	virtual void controllerButtonUp(Display::igWindow *window, Display::igController *controller, Display::igController::BUTTONS button);
+igEventDispatcher	virtual void controllerButtonPressure(Display::igWindow *window, Display::igController *controller, Display::igController::BUTTONS button, float pressure);
+igEventDispatcher	virtual void controllerConnection(Display::igWindow *window, Display::igController *controller);
+igEventDispatcher	virtual void controllerDisconnection(Display::igWindow *window, Display::igController *controller);
+igEventDispatcher	virtual void controllerSlider(Display::igWindow *window, Display::igController *controller, unsigned short slider, float value);
+igEventDispatcher	virtual void controllerPointOfView(Display::igWindow *window, Display::igController *controller, unsigned short pov, float value);
+igEventDispatcher	virtual void keyDown(Display::igWindow *window, Display::igKey::KEY_VALUES key);
+igEventDispatcher	virtual void keyUp(Display::igWindow *window, Display::igKey::KEY_VALUES key);
+igIntersectionFunctionList	IG_OBJECT_DEFINE(igIntersectionFunctionList)
+igExtendByFunctionList	IG_OBJECT_DEFINE(igExtendByFunctionList)
+igContainsFunctionList	IG_OBJECT_DEFINE(igContainsFunctionList)
+igRayIntersectionFunctionList	IG_OBJECT_DEFINE(igRayIntersectionFunctionList)
+igExtendByRayFunctionList	IG_OBJECT_DEFINE(igExtendByRayFunctionList)
+igContainsRayFunctionList	IG_OBJECT_DEFINE(igContainsRayFunctionList)
+igExtendByVecFunctionList	IG_OBJECT_DEFINE(igExtendByVecFunctionList)
+igContainsVecFunctionList	IG_OBJECT_DEFINE(igContainsVecFunctionList)
+igTransformFunctionList	IG_OBJECT_DEFINE(igTransformFunctionList)
+igEmptyFunctionList	IG_OBJECT_DEFINE(igEmptyFunctionList)
+igIsEmptyFunctionList	IG_OBJECT_DEFINE(igIsEmptyFunctionList)
+igGetCenterFunctionList	IG_OBJECT_DEFINE(igGetCenterFunctionList)
+igMatrix44fList	IG_OBJECT_DEFINE(igMatrix44fList)
+igMatrix44fList	private: static igMetaField *k_data;
+igVec2fList	IG_OBJECT_DEFINE(igVec2fList)
+igVec2fList	private: static igMetaField *k_data;
+igVec4ucList	IG_OBJECT_DEFINE(igVec4ucList)
+igVec4ucList	private: static igMetaField *k_data;
+igVolume	IG_ABSTRACT_OBJECT_DEFINE(igVolume)
+igVolume	private: static igIntersectionFunctionList *_intersectionFunctions;
+igVolume	private: static igExtendByFunctionList *_extendByFunctions;
+igVolume	private: static igContainsFunctionList *_containsFunctions;
+igVolume	private: static igRayIntersectionFunctionList *_rayIntersectionFunctions;
+igVolume	private: static igExtendByRayFunctionList *_extendByRayFunctions;
+igVolume	private: static igContainsRayFunctionList *_containsRayFunctions;
+igVolume	private: static igExtendByVecFunctionList *_extendByVecFunctions;
+igVolume	private: static igContainsVecFunctionList *_containsVecFunctions;
+igVolume	private: static igTransformFunctionList *_transformFunctions;
+igVolume	private: static igEmptyFunctionList *_emptyFunctions;
+igVolume	private: static igIsEmptyFunctionList *_isEmptyFunctions;
+igVolume	private: static igGetCenterFunctionList *_getCenterFunctions;
+igVolume	static igIntersectionFunction *getIntersectionFunction(igMetaObject *meta1, igMetaObject *meta2);
+igVolume	static void setIntersectionFunction(igMetaObject *meta1, igMetaObject *meta2, igIntersectionFunction *func);
+igVolume	static igExtendByFunction *getExtendByFunction(igMetaObject *meta1, igMetaObject *meta2);
+igVolume	static void setExtendByFunction(igMetaObject *meta1, igMetaObject *meta2, igExtendByFunction *func);
+igVolume	static void setContainsFunction(igMetaObject *meta1, igMetaObject *meta2, igContainsFunction *func);
+igVolume	static igRayIntersectionFunction *getRayIntersectionFunction(igMetaObject *meta);
+igVolume	static void setRayIntersectionFunction(igMetaObject *meta, igRayIntersectionFunction *func);
+igVolume	static void setExtendByRayFunction(igMetaObject *meta, igExtendByRayFunction *func);
+igVolume	static void setContainsRayFunction(igMetaObject *meta, igContainsRayFunction *func);
+igVolume	static igExtendByVecFunction *getExtendByVecFunction(igMetaObject *meta);
+igVolume	static void setExtendByVecFunction(igMetaObject *meta, igExtendByVecFunction *func);
+igVolume	static igContainsVecFunction *getContainsVecFunction(igMetaObject *meta);
+igVolume	static void setContainsVecFunction(igMetaObject *meta, igContainsVecFunction *func);
+igVolume	static igTransformFunction *getTransformFunction(igMetaObject *meta);
+igVolume	static void setTransformFunction(igMetaObject *meta, igTransformFunction *func);
+igVolume	static void setEmptyFunction(igMetaObject *meta, igEmptyFunction *func);
+igVolume	static void setIsEmptyFunction(igMetaObject *meta, igIsEmptyFunction *func);
+igVolume	static igGetCenterFunction *getGetCenterFunction(igMetaObject *meta);
+igVolume	static void setGetCenterFunction(igMetaObject *meta, igGetCenterFunction *func);
+igVolume	static bool igVolumeIntersectVolume(const igVolume *v1, const igVolume *v2);
+igVolume	static bool igVolumeIntersectRay(const igVolume *v, const igRay *ray);
+igVolume	static IG_MATH_CONTAINMENT_RESULTS igVolumeContainsVolume(const igVolume *v1, const igVolume *v2);
+igVolume	static IG_MATH_CONTAINMENT_RESULTS igVolumeContainsRay(const igVolume *v, const igRay *r);
+igVolume	static IG_MATH_CONTAINMENT_RESULTS igVolumeContainsVec(const igVolume *v, const igVec3f &p);
+igVolume	static void igVolumeExtendByVolume(igVolume *v1, const igVolume *v2);
+igVolume	static void igVolumeExtendByRay(igVolume *v, const igRay *ray);
+igVolume	static void igVolumeExtendByVec(igVolume *v, const igVec3f &point);
+igVolume	static void igVolumeTransform(igVolume *v, const igMatrix44f &matrix);
+igVolume	static void igVolumeEmpty(igVolume *v);
+igVolume	static bool igVolumeIsEmpty(const igVolume *v);
+igVolume	static void igVolumeGetCenter(const igVolume *v, igVec3f &c);
+igVolume	static void userRegister();
+igVolume	static void registerClass(igMetaObject *meta);
+igVolume	static void userUnregister();
+igVolume	private: static void arkRegisterUser();
+igVolume	private: static void arkUnregisterUser();
+igVolume	public: static igSmartPointer<igVolumeList> getRegisteredVolumesCopy(igMemoryPoolView *pool);
+igVolume	void transform(const igMatrix44f &matrix);
+igVolume	void getCenter(igVec3f &center) const;
+igVolume	IG_MATH_CONTAINMENT_RESULTS contains(const igVec3f &point) const;
+igVolume	bool intersect(const igVolume *volume) const;
+igVolume	bool intersect(const igRay *ray) const;
+igVolume	void extendBy(const igVolume *volume);
+igVolume	void extendBy(const igVec3f &pt);
+igVolume	void extendBy(const igVec3f *points, int num);
+igVolumeList	IG_OBJECT_DEFINE(igVolumeList)
+igAABox	IG_OBJECT_DEFINE(igAABox)
+igAABox	private: static igMetaField *k_min;
+igAABox	private: static igMetaField *k_max;
+igAABox	static void userRegister();
+igAABox	private: static void arkRegisterUser();
+igAABox	void getCorners(igVec3f *corners) const;
+igAABox	void getCorner(IG_MATH_SPATIAL_REGION which, igVec3f &corner) const;
+igAABox	inline void empty() { _min[0] = _min[1] = _min[2] = IGMAXFLOAT; _max[0] = _max[1] = _max[2] = -IGMAXFLOAT; }
+igAABox	inline bool isEmpty() const { return _min[0] > _max[0]; }
+igAABox	inline void getCenter(igVec3f &center) const { center.combine(0.5f, _min, 0.5f, _max); }
+igAABox	void transform(const igMatrix44f &matrix);
+igAABox	static bool igAABoxIntersectAABox(const igVolume *aaBoxVol1, const igVolume *aaBoxVol2);
+igAABox	static bool igAABoxIntersectPlane(const igVolume *aaBoxVol, const igVolume *planeVol);
+igAABox	static bool igAABoxIntersectSphere(const igVolume *aaBoxVol, const igVolume *sphereVol);
+igAABox	static bool igAABoxIntersectRay(const igVolume *aaBoxVol, const igRay *ray);
+igAABox	static IG_MATH_CONTAINMENT_RESULTS igAABoxContainsPlane(const igVolume *aaBoxVol, const igVolume *planeVol);
+igAABox	static IG_MATH_CONTAINMENT_RESULTS igAABoxContainsAABox(const igVolume *aaBoxVol1, const igVolume *aaBoxVol2);
+igAABox	static IG_MATH_CONTAINMENT_RESULTS igAABoxContainsSphere(const igVolume *aaBoxVol, const igVolume *sphereVol);
+igAABox	static IG_MATH_CONTAINMENT_RESULTS igAABoxContainsRay(const igVolume *aaBoxVol, const igRay *ray);
+igAABox	static IG_MATH_CONTAINMENT_RESULTS igAABoxContainsVec(const igVolume *aaBoxVol, const igVec3f &point);
+igAABox	static void igAABoxExtendByRay(igVolume *aaBoxVol, const igRay *ray);
+igAABox	static void igAABoxExtendByAABox(igVolume *aaBoxVol1, const igVolume *aaBoxVol2);
+igAABox	static void igAABoxExtendBySphere(igVolume *aaBoxVol, const igVolume *sphereVol);
+igAABox	static void igAABoxExtendByVec(igVolume *aaBoxVol, const igVec3f &point);
+igAABox	static void igAABoxTransform(igVolume *aaBoxVol, const igMatrix44f &matrix);
+igAABox	static void igAABoxEmpty(igVolume *aaBoxVol);
+igAABox	static bool igAABoxIsEmpty(const igVolume *aaBoxVol);
+igAABox	static void igAABoxGetCenter(const igVolume *aaBoxVol, igVec3f &center);
+igAABoxList	IG_OBJECT_DEFINE(igAABoxList)
+igSphere	IG_OBJECT_DEFINE(igSphere)
+igSphere	private: static igMetaField *k_center;
+igSphere	private: static igMetaField *k_radius;
+igSphere	public: inline bool isEmpty() const { return _radius < 0.0f; }
+igSphere	static void userRegister();
+igSphere	private: static void arkRegisterUser();
+igSphere	void transform(const igMatrix44f &matrix);
+igSphere	static bool igSphereIntersectAABox(const igVolume *sphereVol, const igVolume *aaBoxVol);
+igSphere	static bool igSphereIntersectPlane(const igVolume *sphereVol, const igVolume *planeVol);
+igSphere	static bool igSphereIntersectSphere(const igVolume *sphereVol1, const igVolume *sphereVol2);
+igSphere	static bool igSphereIntersectRay(const igVolume *sphereVol, const igRay *ray);
+igSphere	static IG_MATH_CONTAINMENT_RESULTS igSphereContainsPlane(const igVolume *sphereVol, const igVolume *planeVol);
+igSphere	static IG_MATH_CONTAINMENT_RESULTS igSphereContainsAABox(const igVolume *sphereVol, const igVolume *aaBoxVol);
+igSphere	static IG_MATH_CONTAINMENT_RESULTS igSphereContainsSphere(const igVolume *sphereVol1, const igVolume *sphereVol2);
+igSphere	static IG_MATH_CONTAINMENT_RESULTS igSphereContainsRay(const igVolume *sphereVol, const igRay *ray);
+igSphere	static IG_MATH_CONTAINMENT_RESULTS igSphereContainsVec(const igVolume *sphereVol, const igVec3f &point);
+igSphere	static void igSphereExtendByAABox(igVolume *sphereVol, const igVolume *aaBoxVol);
+igSphere	static void igSphereExtendBySphere(igVolume *sphereVol1, const igVolume *sphereVol2);
+igSphere	static void igSphereExtendByRay(igVolume *sphereVol, const igRay *ray);
+igSphere	static void igSphereExtendByVec(igVolume *sphereVol, const igVec3f &point);
+igSphere	static void igSphereTransform(igVolume *sphereVol, const igMatrix44f &matrix);
+igSphere	static void igSphereEmpty(igVolume *sphereVol);
+igSphere	static bool igSphereIsEmpty(const igVolume *sphereVol);
+igSphere	static void igSphereGetCenter(const igVolume *sphereVol, igVec3f &c);
+igPlane	IG_OBJECT_DEFINE(igPlane)
+igPlane	private: static igMetaField *k_norm;
+igPlane	private: static igMetaField *k_offset;
+igPlane	private: static igMetaField *k_octant;
+igPlane	static void userRegister();
+igPlane	private: static void arkRegisterUser();
+igPlane	inline IG_MATH_SPATIAL_REGION getNegativeOctant() const { return (IG_MATH_SPATIAL_REGION)(~(unsigned int)_octant & 7); }
+igPlane	void transform(const igMatrix44f &matrix);
+igPlane	static bool igPlaneIntersectAABox(const igVolume *planeVol, const igVolume *aaBoxVol);
+igPlane	static bool igPlaneIntersectSphere(const igVolume *planeVol, const igVolume *sphereVol);
+igPlane	static bool igPlaneIntersectPlane(const igVolume *planeVol1, const igVolume *planeVol2);
+igPlane	static bool igPlaneIntersectRay(const igVolume *planeVol, const igRay *ray);
+igPlane	static IG_MATH_CONTAINMENT_RESULTS igPlaneContainsPlane(const igVolume *planeVol1, const igVolume *planeVol2);
+igPlane	static IG_MATH_CONTAINMENT_RESULTS igPlaneContainsAABox(const igVolume *planeVol, const igVolume *aaBoxVol);
+igPlane	static IG_MATH_CONTAINMENT_RESULTS igPlaneContainsSphere(const igVolume *planeVol, const igVolume *sphereVol);
+igPlane	static IG_MATH_CONTAINMENT_RESULTS igPlaneContainsRay(const igVolume *planeVol, const igRay *ray);
+igPlane	static IG_MATH_CONTAINMENT_RESULTS igPlaneContainsVec(const igVolume *planeVol, const igVec3f &point);
+igPlane	static void igPlaneExtendByAnyVolume(igVolume *planeVol, const igVolume *anything);
+igPlane	static void igPlaneExtendByAABox(igVolume *planeVol, const igVolume *aaBoxVol);
+igPlane	static void igPlaneExtendBySphere(igVolume *planeVol, const igVolume *sphereVol);
+igPlane	static void igPlaneExtendByRay(igVolume *planeVol, const igRay *ray);
+igPlane	static void igPlaneExtendByVec(igVolume *planeVol, const igVec3f &point);
+igPlane	static void igPlaneTransform(igVolume *planeVol, const igMatrix44f &matrix);
+igPlane	static void igPlaneEmpty(igVolume *planeVol);
+igPlane	static bool igPlaneIsEmpty(const igVolume *planeVol);
+igPlane	static void igPlaneGetCenter(const igVolume *planeVol, igVec3f &c);
+igRay	IG_OBJECT_DEFINE(igRay)
+igRay	public: enum ISET_SIDES { FRONT_SIDE, BACK_SIDE, BOTH_SIDES };
+igRay	private: static igMetaField *k_pos;
+igRay	private: static igMetaField *k_dir;
+igRay	private: static igMetaField *k_len;
+igRay	void transform(const igMatrix44f &mat);
+igRay	void make(const igVec3f &start, const igVec3f &end);
+igRay	inline void getEndPoint(igVec3f &end) const { end.addScaled(_pos, _len, _dir); }
+igRayList	IG_OBJECT_DEFINE(igRayList)
+igCollisionGroup	IG_OBJECT_DEFINE(igCollisionGroup)
+igCollisionGroup	private: static igMetaField *k_transform;
+igCollisionGroup	static igMetaField *k_position;
+igCollisionGroup	static igMetaField *k_lastPosition;
+igCollisionGroup	static igMetaField *k_collisionPosition;
+igCollisionGroup	static igMetaField *k_direction;
+igCollisionGroup	static igMetaField *k_radius;
+igCollisionGroup	static igMetaField *k_time;
+igCollisionGroup	static igMetaField *k_collisionCells;
+igCollisionGroup	public: void resetPositions();
+igCollisionGroupList	IG_OBJECT_DEFINE(igCollisionGroupList)
+igCollisionCell	IG_OBJECT_DEFINE(igCollisionCell)
+igCollisionCell	private: static igMetaField *k_objects;
+igCollisionCell	static igMetaField *k_grid;
+igCollisionCell	static igMetaField *k_box;
+igCollisionCell	static igMetaField *k_staticCount;
+igCollisionCell	static igMetaField *k_priority;
+igCollisionCell	static igMetaField *k_active;
+igCollisionCell	public: void addStaticGroup(igCollisionGroup *group);
+igCollisionCellList	IG_OBJECT_DEFINE(igCollisionCellList)
+igCollisionGrid	IG_OBJECT_DEFINE(igCollisionGrid)
+igCollisionGrid	private: static igMetaField *k_cells;
+igCollisionGrid	static igMetaField *k_activeCells;
+igCollisionGrid	static igMetaField *k_processedCells;
+igCollisionGrid	static igMetaField *k_checkedGroups;
+igCollisionGrid	static igMetaField *k_dynamicCollisions;
+igCollisionGrid	static igMetaField *k_staticCollisions;
+igCollisionGrid	static igMetaField *k_lostGroups;
+igCollisionGrid	static igMetaField *k_sizeX;
+igCollisionGrid	static igMetaField *k_sizeY;
+igCollisionGrid	static igMetaField *k_sizeZ;
+igCollisionGrid	static igMetaField *k_maxRadius;
+igCollisionGrid	static igMetaField *k_bound;
+igCollisionGrid	static igMetaField *k_deltas;
+igCollisionGrid	static igMetaField *k_rate;
+igCollisionGrid	static igMetaField *k_maxPriority;
+igCollisionGrid	public: virtual int resetGroupCollisions(igCollisionGroupList *groups, int start);
+igCollisionGrid	virtual int clearCollisions();
+igCollisionGrid	void setSize(int sizeX, int sizeY, int sizeZ);
+igCollisionGrid	void createCells();
+igCollisionGrid	void getCellIndex(const float *point, int *x, int *y, int *z) const;
+igCollisionGrid	void insertStaticGroup(igCollisionGroup *group);
+igBoundingSphereMaker	IG_OBJECT_DEFINE(igBoundingSphereMaker)
+igBoundingSphereMaker	private: static igMetaField *k_sphere;
+igBoundingSphereMaker	public: igSmartPointer<igSphere> createBoundingSphere(igGeometry *geometry);
+igBoundingSphereMaker	igSmartPointer<igSphere> createBoundingSphere(igNode *root);
+igBoundingSphereMaker	private: void transformBound(igTransform *transform);
+igBoundingSphereMaker	void extendBound(igNode *node);
+igCollisionGridHelper	IG_OBJECT_DEFINE(igCollisionGridHelper)
+igCollisionGridHelper	private: static igMetaField *k_grid;
+igCollisionGridHelper	static igMetaField *k_staticGroupType;
+igCollisionInfo	IG_OBJECT_DEFINE(igCollisionInfo)
+igCollisionInfo	private: static igMetaField *k_grid;
+igCollisionInfo	public: inline void setGrid(igCollisionGrid *gridParam) { _grid = gridParam; }
+igAudioContext	IG_ABSTRACT_OBJECT_DEFINE(igAudioContext)
+igAudioContext	private: static igMetaField *k_immediateMode;
+igPsx2AudioSourceList	IG_OBJECT_DEFINE(igPsx2AudioSourceList)
+igPsx2AudioContext	IG_OBJECT_DEFINE(igPsx2AudioContext)
+igPsx2AudioContext	private: static igMetaField *k_connection;
+igPsx2AudioContext	static igMetaField *k_streamingThread;
+igPsx2AudioContext	static igMetaField *k_window;
+igPsx2AudioContext	static igMetaField *k_sdInitValue;
+igPsx2AudioContext	static igMetaField *k_callBackForSetSourceDataASync;
+igPsx2AudioContext	static igMetaField *k_maxWavCount;
+igPsx2AudioContext	static igMetaField *k_maxVagCount;
+igPsx2AudioContext	static igMetaField *k_batchMemory;
+igPsx2AudioContext	static igMetaField *k_batchOffset;
+igPsx2AudioContext	static igMetaField *k_lastRequestID;
+igPsx2AudioContext	public: virtual void initDefaults();
+igPsx2AudioContext	virtual void releaseDefaults();
+igPsx2AudioContext	virtual void setImmediateMode(int mode);
+igPsx2AudioContext	virtual igResult open();
+igPsx2AudioContext	virtual void close();
+igPsx2AudioContext	virtual void setWindow(igWindow *window);
+igPsx2AudioContext	virtual igWindow *getWindow();
+igPsx2AudioContext	virtual int createSource();
+igPsx2AudioContext	virtual igResult destroySource(int index);
+igPsx2AudioContext	virtual void setSourceFormat(int index, PlayRequest *request);
+igPsx2AudioContext	virtual igResult setSourceData(int index, void *data, int parameter, int size);
+igPsx2AudioContext	virtual igResult loadSoundFile(int index, char *name, PlayRequest *request);
+igPsx2AudioContext	virtual unsigned short getSourceDataAlignment();
+igPsx2AudioContext	virtual igResult setSourceVolume(int index, float volume);
+igPsx2AudioContext	virtual igResult setSourcePan(int index, float pan);
+igPsx2AudioContext	virtual igResult setSourcePitch(int index, float pitch);
+igPsx2AudioContext	virtual igResult vfunc_37(int index, int value);
+igPsx2AudioContext	virtual int vfunc_38(int index);
+igPsx2AudioContext	virtual int isSourcePlaying(int index);
+igPsx2AudioContext	virtual void playSource(int index);
+igPsx2AudioContext	virtual void updateSource(int index);
+igPsx2AudioContext	virtual void setSourceLoop(int index, unsigned char loop);
+igPsx2AudioContext	virtual void stopSource(int index);
+igPsx2AudioContext	virtual void vfunc_44();
+igPsx2AudioContext	virtual void vfunc_45();
+igPsx2AudioContext	virtual void flush();
+igPsx2AudioContext	virtual igResult setSourceDataAsync(int index, void *data, int parameter, int size, int callback);
+igPsx2AudioContext	virtual igResult isSourceDataLoaded(int index, int request);
+igPsx2AudioContext	virtual void linkSources(int first, int second);
+igPsx2AudioContext	virtual void pauseSource(int index);
+igPsx2AudioContext	virtual void *vfunc_51();
+igPsx2AudioContext	virtual void vfunc_52(int *first, int *second, int *third, int *fourth);
+igPsx2AudioContext	virtual void setSourceBufferSize(int index, int size);
+igPsx2AudioContext	virtual void startStreamingThread(int (*callback)(int));
+igPsx2AudioContext	virtual int allocateStreamMemory(int size);
+igPsx2AudioContext	virtual void freeStreamMemory(int address);
+igPsx2AudioContext	virtual void vfunc_57(int index);
+igPsx2AudioContext	virtual void vfunc_58(int index);
+igPsx2AudioContext	virtual void vfunc_59(int index, int value);
+igPsx2AudioContext	virtual void vfunc_60(int index, int first, int second);
+igPsx2AudioContext	virtual void vfunc_61(int index, int value);
+igPsx2AudioContext	private: unsigned packVolume(const igPsx2AudioSource *source) const;
+igPsx2AudioContext	int packSourceFlags(const igPsx2AudioSource *source) const;
+igPsx2AudioContext	igResult uploadSource(int index, void *data, int parameter, int size, bool async, int callback, bool streamed);
+igVectorBlending	IG_OBJECT_DEFINE(igVectorBlending)
+igVectorBlending	protected: static igVectorBlendingFunctionPtr _vectorBlendingFunction;
+igVectorBlending	protected: static igVectorBlendingFunctionPtr _vectorBlendingOneWeightFunction;
+igVectorBlending	protected: static void userRegister();
+igVectorBlending	private: static void arkRegisterUser();
+igVectorMorphing	IG_OBJECT_DEFINE(igVectorMorphing)
+igVectorMorphing	protected: static igVectorMorphingFunctionPtr _vectorMorphingFunction;
+igVectorMorphing	protected: static igVectorMorphingFunctionPtr _vectorMorphingAlignedFunction;
+igVectorMorphing	protected: static void userRegister();
+igVectorMorphing	private: static void arkRegisterUser();

@@ -346,6 +346,7 @@ int igCompoundMetaField::setMemoryByString(void *dstMem, const char *strVal, igD
 
         field->setMemoryByString((char *)dstMem + field->_offset, strVal + openLength, dir);
     }
+    /* the original matches this against the start of the text, a "{", so closeLength stays unset */
     sscanf(strVal, "}%n", &closeLength);
     return openLength + closeLength;
 }

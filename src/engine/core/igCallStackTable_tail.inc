@@ -143,11 +143,13 @@ extern "C" int Gap__Core__igCallStackTable__addCallStack(igCallStackTableView *s
     return offset;
 }
 
-void igCallStackTable_InsertCallStack(igCallStackTableView *table, int *stack) {
-    switch (table->FindCallStack((unsigned int *)stack)) {
-    case -1: table->AddCallStack(stack); break;
-    default: break;
+/* Returns the word offset of the call stack, which it adds when the table does not hold it yet. */
+int igCallStackTable_InsertCallStack(igCallStackTableView *table, int *stack) {
+    int offset = table->FindCallStack((unsigned int *)stack);
+    if (offset != -1) {
+        return offset;
     }
+    return table->AddCallStack(stack);
 }
 
 static inline int callStackDepth(const unsigned int *stack) {

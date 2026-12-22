@@ -546,6 +546,8 @@ def _split_scope(text):
     """The `::` parts of a qualified C++ name, template arguments kept whole."""
     parts, depth, start, i = [], 0, 0, 0
     while i < len(text):
+        if i == start and re.match(r"\s*operator\b", text[i:]):
+            break                       # the rest is one name: a conversion's type has scopes of its own
         ch = text[i]
         if ch == "<":
             depth += 1

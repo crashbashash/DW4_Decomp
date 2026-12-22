@@ -90,13 +90,10 @@
 0x0018a660	igAABox_CreateInstance	engine
 0x0018ac80	igAABox_Transform	engine
 0x0018b6b0	igAABox_ExtendByRay	engine
-0x0018b930	thunk_igAABox_Transform	engine
 0x0018d8b0	igSphere_IntersectsRay	engine
 0x00190060	igVolume_ExtendBy	engine
 0x001919d0	igMatrix44f_MakePerspective	engine
 0x00192030	igMatrix44f_Adjugate	engine
-0x001928e0	Quaternion_GetRotation	engine
-0x00192e50	Vec3_GetOctant	engine
 0x00192fc0	Vec3f_TransformProjective	engine/maths
 0x001b12f0	igAttrStackManager_PushOverrideAttr	engine/scenegraph
 0x001b13d0	igAttrStackManager_PopOverrideAttr	engine/scenegraph
@@ -136,8 +133,6 @@
 0x00205920	p2StoreStateCacheEntry	engine
 0x0020d4c0	p2ArmAlarmTimer	engine
 0x002295b0	igInterface_BindInterfaceFields	engine
-0x0022b480	igOptimizer_CheckGraph	engine
-0x0022b620	igOptPass_ApplyToObjects	engine
 0x00232200	igMessageDefaultReceiver_CreateInstance	engine
 0x00236ee0	igInsightCore_AddRenderer	engine
 0x00237020	igInsightCore_AddRendererOrder	engine

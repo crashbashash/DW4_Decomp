@@ -20,7 +20,6 @@
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
 #include "dw4/support/softfloat.h"
-#include "dw4/maths/igAABox.h"
 #pragma push
 #pragma readonly_strings on
 
@@ -98,7 +97,7 @@ int beModelCtrlNode2_Traverse(beModelCtrlNode2 *node, igCommonTraversal *trav) {
     igAttrStackManager *mgr;
     igAttrStack *stack;
     Gap::Attrs::igModelViewMatrixAttr *matAttr;
-    igTimeAttr *timeAttr;
+    Gap::Attrs::igTimeAttr *timeAttr;
     int metaId;
     int matSlot;
     int timeSlot;
@@ -129,9 +128,9 @@ int beModelCtrlNode2_Traverse(beModelCtrlNode2 *node, igCommonTraversal *trav) {
         igMatrix44f_SetIdentity(identity);
         igMatrix44f_Multiply(m, node->_m, identity);
     }
-    matAttr = (Gap::Attrs::igModelViewMatrixAttr *)TakePooled((igObjectPool *)trav->_matrixPool, (igObject *(*)(int))Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool);
+    matAttr = ((Gap::Sg::igModelViewMatrixAttrPool *)trav->_matrixPool)->allocate();
     matAttr->setMatrix((const igMatrix44f &)m);
-    timeAttr = (igTimeAttr *)TakePooled((igObjectPool *)trav->_timePool, (igObject *(*)(int))Gap::Attrs::igTimeAttr::_instantiateFromPool);
+    timeAttr = ((Gap::Sg::igTimeAttrPool *)trav->_timePool)->allocate();
     timeAttr->_time = time;
     ((igCommonTraversalDispatchView *)trav)->pushTime(time);
 
@@ -202,12 +201,12 @@ int beModelCtrlSCHitBox_Start(beModelCtrlSCHitBox *self, beBaseInfoRam *ram) {
     } else {
         allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
     }
-    igSmartPointer<igAABox> hitBox(igAABox_CreateInstance(allocator));
+    igSmartPointer<igAABox> hitBox((igAABox *)Gap::Math::igAABox::_instantiateFromPool((igMemoryPoolView *)allocator));
     goto placeAtOffset;
 toNodeSpace:
-    thunk_igAABox_Transform(hitBox.p, ((beModelCtrlNode2 *)ramData->_node)->_m);
+    Gap::Math::igAABox::igAABoxTransform((Gap::Math::igVolume *)hitBox.p, *(const igMatrix44f *)(((beModelCtrlNode2 *)ramData->_node)->_m));
     { box = hitBox.p;
-    center.combine(0.5f, box->_min, 0.5f, box->_max); }
+    center.combine(0.5f, ((Gap::Math::igAABox *)box)->_min, 0.5f, ((Gap::Math::igAABox *)box)->_max); }
     goto sizeAroundCenter;
 send:
     if (ctrl->_isDebugHitBox != 0 && work != 0) {

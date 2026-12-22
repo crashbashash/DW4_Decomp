@@ -12,11 +12,9 @@
 #define MPS_SC_PES 0x40000      /* PES packet, stream id 0xBC and up */
 #define MPS_SC_END 0x80000      /* program end, 00 00 01 B9 */
 
-typedef int (*MpsErrFn)(void *obj);
-
 /* an error callback and the last error code reported to it */
 typedef struct MpsErr {
-    MpsErrFn fn;
+    void (*fn)(void *obj, int code);
     void *obj;
     int code;
 } MpsErr;
@@ -146,7 +144,7 @@ char *MPS_GetVersionStr(void);
 int MPS_Init(int nhn, MpsWork *work);
 int mpslib_InitLibWork(int nhn, MpsWork *work);
 void MPS_Finish(void);
-int MPS_SetErrFn(MpsHn *mps, MpsErrFn fn, void *obj);
+int MPS_SetErrFn(MpsHn *mps, void (*fn)(void *obj, int code), void *obj);
 int MPS_GetErrInf(MpsHn *mps, MpsErr *out);
 MpsHn *MPS_Create(void);
 int MPS_Destroy(MpsHn *mps);

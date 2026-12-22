@@ -1,24 +1,21 @@
-igMetaObject *g_beFontImage_metaObject;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beFontImage_GetMetaObject(void) {
-    if (g_beFontImage_metaObject == 0 || !isValid(g_beFontImage_metaObject)) beFontImage_EnsureRegistered();
-    return g_beFontImage_metaObject;
+igMetaObject *beFontImage::_Meta;
+
+igMetaObject *beFontImage::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int beFontImage_GetVTable(void) {
-    beFontImage obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._name = 0;
-    obj._attrList = 0;
-    obj._charMetricsList = 0;
-    obj._textureBind = 0;
-    obj._vtable = (int)&g_beFontImage_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beFontImage_vtable[0];
-    igBitmapFont_Destroy((igBitmapFont *)&obj, (short)0);
-    return vtable;
+void *beFontImage::retrieveVTablePointer()
+{
+    beFontImage temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
 }
 
 igSmartPointer<igObject> *igSmartPointer_igCharMetricsList_Destruct(igSmartPointer<igObject> *self, short delete_storage) {
@@ -30,72 +27,32 @@ igSmartPointer<igObject> *igSmartPointer_igCharMetricsList_Destruct(igSmartPoint
     return self;
 }
 
-igFont *igFont_Destroy(igFont *self, short delete_storage) {
-    if (self != 0) {
-        self->_vtable = (int)&g_igFont_vtable[0];
-        igObjectRef_Release((igObject **)&self->_attrList);
-        /* ~igNamedObject is inlined here with its own null check on `this` */
-        if (self != 0) {
-            self->_vtable = (int)&g_igNamedObject_vtable[0];
-            igStringRef_Release((char **)&self->_name);
-        }
-        if (delete_storage > 0) {
-            Memory_FreeBufferAliasC(self);
-        }
-    }
-    return self;
-}
+namespace Gap {
+namespace Bec {
 
-igBitmapFont *igBitmapFont_Destroy(igBitmapFont *self, short delete_storage) {
-    if (self != 0) {
-        self->_vtable = (int)&g_igBitmapFont_vtable[0];
-        igObjectRef_Release((igObject **)&self->_textureBind);
-        igObjectRef_Release((igObject **)&self->_charMetricsList);
-        /* ~igFont and ~igNamedObject are inlined here with their own null checks on `this` */
-        if (self != 0) {
-            self->_vtable = (int)&g_igFont_vtable[0];
-            igObjectRef_Release((igObject **)&self->_attrList);
-            if (self != 0) {
-                self->_vtable = (int)&g_igNamedObject_vtable[0];
-                igStringRef_Release((char **)&self->_name);
-            }
-        }
-        if (delete_storage > 0) {
-            Memory_FreeBufferAliasC(self);
-        }
-    }
-    return self;
-}
-
-void beFontImage_EnsureRegistered(void)
+void beFontImage::arkRegister()
 {
-    igMetaObject_RunStaticInit(beFontImage_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *beFontImage_Register(void) {
+CallbackArray *beFontImage::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beFontImage_metaObject,
-        igBitmapFont_Register,
-        igBitmapFont_GetPublishedMetaObject,
-        beFontImage_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Gui::igBitmapFont::arkRegisterInternal,
+        Gap::Gui::igBitmapFont::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "beFontImage",
-        0x24, /* instance size */
-        beFontImage_GetVTable,
+        sizeof(beFontImage),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void beFontImage_GetMetaObjectFunction(void)
-{
-    beFontImage_GetMetaObject();
 }
-
-igMetaObject *igBitmapFont_GetPublishedMetaObject(void) {
-    return g_igBitmapFont_metaObject;
 }
 
 igMetaEnum *g_beFontImage_alignMetaEnum;

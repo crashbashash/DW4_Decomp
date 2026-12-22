@@ -1,6 +1,6 @@
 Gap::Sg::igCompiledTransform *igCompiledTransform_Create(igMemoryPoolView *pool) {
     igCompiledTransform_EnsureRegistered();
-    return (Gap::Sg::igCompiledTransform *)igMetaObject_CreateInstance((igMetaObject *)g_igCompiledTransform_metaObject, pool);
+    return (Gap::Sg::igCompiledTransform *)igMetaObject_CreateInstance(g_igCompiledTransform_metaObject, pool);
 }
 
 igMetaObject *g_igCompiledTransform_metaObject;

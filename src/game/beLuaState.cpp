@@ -7,9 +7,9 @@
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igObject.h"
 
-extern "C" void igLuaState_RunString(void);
+extern "C" int igLuaState_RunString(igLuaState *state, const char *source);
 extern "C" int igLuaState_RunBuffer(igLuaState *state, const char *buffer, unsigned int size, const char *name);
-extern "C" void beLuaState_RunString(void);
+extern "C" int beLuaState_RunString(beLuaState *self, const char *source);
 extern "C" int beLuaState_RunBuffer(beLuaState *self, const char *buffer, unsigned int size, const char *name);
 extern "C" igMetaObject *beLuaState_GetMeta(void);
 extern "C" int igLuaState_Close(beLuaState *);
@@ -40,9 +40,9 @@ void beLuaState_userDestruct(beLuaState *self) {
     igLuaState_Close(self);
 }
 
-void beLuaState_RunString(void)
+int beLuaState_RunString(beLuaState *self, const char *source)
 {
-    igLuaState_RunString();
+    return igLuaState_RunString((igLuaState *)self, source);
 }
 
 int beLuaState_RunFile(beLuaState *self, const char *fileName) {

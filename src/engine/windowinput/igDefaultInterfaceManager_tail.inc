@@ -1,179 +1,134 @@
-void igDefaultInterfaceManager_MouseMotion(igDefaultInterfaceManager *arg0, int arg1, int arg2) {
-    int (*temp_v1)(int, int);
+namespace Gap {
+namespace Display {
 
-    temp_v1 = (int (*)(int, int))(arg0->_mouseMotionFunction);
-    if (temp_v1 != 0) {
-        temp_v1(arg1, arg2);
-    }
+void igDefaultInterfaceManager::mouseMotion(igWindow *window, igMouse *mouse)
+{
+    igMouseMotionFunction *function = getMouseMotionFunction();
+    if (function != 0)
+        function(window, mouse);
 }
 
-void igDefaultInterfaceManager_MouseButtonDown(igDefaultInterfaceManager *arg0, int arg1, int arg2, int arg3) {
-    int (*temp_v1)(int, int, int);
-
-    temp_v1 = (int (*)(int, int, int))(arg0->_mouseButtonDownFunction);
-    if (temp_v1 != 0) {
-        temp_v1(arg1, arg2, arg3);
-    }
+void igDefaultInterfaceManager::mouseButtonDown(igWindow *window, igMouse *mouse, igMouse::MOUSE_BUTTON button)
+{
+    igMouseButtonDownFunction *function = getMouseButtonDownFunction();
+    if (function != 0)
+        function(window, mouse, button);
 }
 
-void igDefaultInterfaceManager_MouseButtonUp(igDefaultInterfaceManager *arg0, int arg1, int arg2, int arg3) {
-    int (*temp_v1)(int, int, int);
-
-    temp_v1 = (int (*)(int, int, int))(arg0->_mouseButtonUpFunction);
-    if (temp_v1 != 0) {
-        temp_v1(arg1, arg2, arg3);
-    }
+void igDefaultInterfaceManager::mouseButtonUp(igWindow *window, igMouse *mouse, igMouse::MOUSE_BUTTON button)
+{
+    igMouseButtonUpFunction *function = getMouseButtonUpFunction();
+    if (function != 0)
+        function(window, mouse, button);
 }
 
-void igDefaultInterfaceManager_WindowMove(igDefaultInterfaceManager *arg0, int arg1, int arg2, int arg3) {
-    int (*temp_v1)(int, int, int);
-
-    temp_v1 = (int (*)(int, int, int))(arg0->_windowMoveFunction);
-    if (temp_v1 != 0) {
-        temp_v1(arg1, arg2, arg3);
-    }
+void igDefaultInterfaceManager::windowMove(igWindow *window, int positionX, int positionY)
+{
+    igWindowMoveFunction *function = getWindowMoveFunction();
+    if (function != 0)
+        function(window, positionX, positionY);
 }
 
-void igDefaultInterfaceManager_WindowResize(igDefaultInterfaceManager *arg0, int arg1, int arg2, int arg3) {
-    int (*temp_v1)(int, int, int);
-
-    temp_v1 = (int (*)(int, int, int))(arg0->_windowResizeFunction);
-    if (temp_v1 != 0) {
-        temp_v1(arg1, arg2, arg3);
-    }
+void igDefaultInterfaceManager::windowResize(igWindow *window, int width, int height)
+{
+    igWindowResizeFunction *function = getWindowResizeFunction();
+    if (function != 0)
+        function(window, width, height);
 }
 
-void igDefaultInterfaceManager_WindowClose(igDefaultInterfaceManager *arg0, void **arg1) {
-    bool var_a0;
-    bool (*temp_v1)(void **);
-    var_a0 = true;
-    temp_v1 = (bool (*)(void **))(arg0->_windowCloseFunction);
-    if (temp_v1 != 0) {
-        var_a0 = temp_v1(arg1);
-    }
-    if (var_a0) {
-        ((DW4VC_104_0 *)(arg1))->vX();
-    }
+void igDefaultInterfaceManager::windowClose(igWindow *window)
+{
+    bool close = true;
+    igWindowCloseFunction *function = getWindowCloseFunction();
+    if (function != 0)
+        close = function(window);
+    if (close)
+        window->close();
 }
 
-void igDefaultInterfaceManager_KeyDown(igDefaultInterfaceManager *arg0, int arg1, int arg2) {
-    int (*temp_v1)(int, int);
-
-    temp_v1 = (int (*)(int, int))(arg0->_keyDownFunction);
-    if (temp_v1 != 0) {
-        temp_v1(arg1, arg2);
-    }
+void igDefaultInterfaceManager::keyDown(igWindow *window, igKey::KEY_VALUES key)
+{
+    igKeyDownFunction *function = getKeyDownFunction();
+    if (function != 0)
+        function(window, key);
 }
 
-void igDefaultInterfaceManager_KeyUp(igDefaultInterfaceManager *arg0, int arg1, int arg2) {
-    int (*temp_v1)(int, int);
-
-    temp_v1 = (int (*)(int, int))(arg0->_keyUpFunction);
-    if (temp_v1 != 0) {
-        temp_v1(arg1, arg2);
-    }
+void igDefaultInterfaceManager::keyUp(igWindow *window, igKey::KEY_VALUES key)
+{
+    igKeyUpFunction *function = getKeyUpFunction();
+    if (function != 0)
+        function(window, key);
 }
 
-void igDefaultInterfaceManager_ControllerJoystickMotion(igDefaultInterfaceManager *arg0, int arg1, int arg2, int arg3) {
-    int (*temp_v1)(int, int, int);
-
-    temp_v1 = (int (*)(int, int, int))(arg0->_controllerJoystickMotionFunction);
-    if (temp_v1 != 0) {
-        temp_v1(arg1, arg2, arg3);
-    }
+void igDefaultInterfaceManager::controllerJoystickMotion(igWindow *window, igController *controller, unsigned short joystick, float x, float y)
+{
+    igControllerJoystickMotionFunction *function = getControllerJoystickMotionFunction();
+    if (function != 0)
+        function(window, controller, joystick, x, y);
 }
 
-void igDefaultInterfaceManager_ControllerButtonDown(igDefaultInterfaceManager *arg0, int arg1, int arg2, int arg3) {
-    int (*temp_v1)(int, int, int);
-
-    temp_v1 = (int (*)(int, int, int))(arg0->_controllerButtonDownFunction);
-    if (temp_v1 != 0) {
-        temp_v1(arg1, arg2, arg3);
-    }
+void igDefaultInterfaceManager::controllerButtonDown(igWindow *window, igController *controller, igController::BUTTONS button)
+{
+    igControllerButtonDownFunction *function = getControllerButtonDownFunction();
+    if (function != 0)
+        function(window, controller, button);
 }
 
-void igDefaultInterfaceManager_ControllerButtonUp(igDefaultInterfaceManager *arg0, int arg1, int arg2, int arg3) {
-    int (*temp_v1)(int, int, int);
-
-    temp_v1 = (int (*)(int, int, int))(arg0->_controllerButtonUpFunction);
-    if (temp_v1 != 0) {
-        temp_v1(arg1, arg2, arg3);
-    }
+void igDefaultInterfaceManager::controllerButtonUp(igWindow *window, igController *controller, igController::BUTTONS button)
+{
+    igControllerButtonUpFunction *function = getControllerButtonUpFunction();
+    if (function != 0)
+        function(window, controller, button);
 }
 
-void igDefaultInterfaceManager_ControllerButtonPressure(igDefaultInterfaceManager *arg0, int arg1, int arg2, int arg3) {
-    int (*temp_v1)(int, int, int);
-
-    temp_v1 = (int (*)(int, int, int))(arg0->_controllerButtonPressureFunction);
-    if (temp_v1 != 0) {
-        temp_v1(arg1, arg2, arg3);
-    }
+void igDefaultInterfaceManager::controllerButtonPressure(igWindow *window, igController *controller, igController::BUTTONS button, float pressure)
+{
+    igControllerButtonPressureFunction *function = getControllerButtonPressureFunction();
+    if (function != 0)
+        function(window, controller, button, pressure);
 }
 
-void igDefaultInterfaceManager_ControllerConnection(igDefaultInterfaceManager *arg0, int arg1, int arg2) {
-    int (*temp_v1)(int, int);
-
-    temp_v1 = (int (*)(int, int))(arg0->_controllerConnectionFunction);
-    if (temp_v1 != 0) {
-        temp_v1(arg1, arg2);
-    }
+void igDefaultInterfaceManager::controllerConnection(igWindow *window, igController *controller)
+{
+    igControllerConnectionFunction *function = getControllerConnectionFunction();
+    if (function != 0)
+        function(window, controller);
 }
 
-void igDefaultInterfaceManager_ControllerDisconnection(igDefaultInterfaceManager *arg0, int arg1, int arg2) {
-    int (*temp_v1)(int, int);
-
-    temp_v1 = (int (*)(int, int))(arg0->_controllerDisconnectionFunction);
-    if (temp_v1 != 0) {
-        temp_v1(arg1, arg2);
-    }
+void igDefaultInterfaceManager::controllerDisconnection(igWindow *window, igController *controller)
+{
+    igControllerDisconnectionFunction *function = getControllerDisconnectionFunction();
+    if (function != 0)
+        function(window, controller);
 }
 
-void igDefaultInterfaceManager_ControllerSlider(igDefaultInterfaceManager *arg0, int arg1, int arg2, int arg3) {
-    int (*temp_v1)(int, int, int);
-
-    temp_v1 = (int (*)(int, int, int))(arg0->_controllerSliderFunction);
-    if (temp_v1 != 0) {
-        temp_v1(arg1, arg2, arg3);
-    }
+void igDefaultInterfaceManager::controllerSlider(igWindow *window, igController *controller, unsigned short slider, float value)
+{
+    igControllerSliderFunction *function = getControllerSliderFunction();
+    if (function != 0)
+        function(window, controller, slider, value);
 }
 
-void igDefaultInterfaceManager_ControllerPointOfView(igDefaultInterfaceManager *arg0, int arg1, int arg2, int arg3) {
-    int (*temp_v1)(int, int, int);
-
-    temp_v1 = (int (*)(int, int, int))(arg0->_controllerPointOfViewFunction);
-    if (temp_v1 != 0) {
-        temp_v1(arg1, arg2, arg3);
-    }
+void igDefaultInterfaceManager::controllerPointOfView(igWindow *window, igController *controller, unsigned short pov, float value)
+{
+    igControllerPointOfViewFunction *function = getControllerPointOfViewFunction();
+    if (function != 0)
+        function(window, controller, pov, value);
 }
 
-void igInterfaceManager_RemoveAllEventProducers(struct A *arg0) {
-    int n2; int j; L_147840 *l; int n1; int i; R *p;
-    l = arg0->list;
-    n1 = l->cnt;
-    for (i = 0; i < n1; i++) {
-        p = l->arr[i];
-        if (p != 0) {
-            p->refs = p->refs - 1;
-            if (((unsigned long long)((long long)p->refs << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((igObject *)p);
-            }
-        }
-    }
-    n2 = l->cnt;
-    for (j = 0; j < n2; j++) {
-        l->arr[j] = 0;
-    }
-    l->cnt = 0;
-    if (0 >= arg0->list->cnt) {
-        ((Gap::Core::igDataList *)arg0->list)->setCapacity(0, 4);
-    }
+void igInterfaceManager::removeAllEventProducers()
+{
+    _devices->removeAll();
+    if (0 >= _devices->getCount())
+        _devices->setCapacity(0, sizeof(igObject *));
 }
 
-void igInterfaceManager_HandleEvents(S *arg0) {
-    int n = arg0->list->count;
-    int i;
-    for (i = 0; i < n; i++) {
-        arg0->list->data[i]->vX(arg0);
-    }
+void igInterfaceManager::handleEvents()
+{
+    int count = _devices->getCount();
+    for (int i = 0; i < count; i++)
+        _devices->get(i)->getEvents(this);
+}
+}
 }
 

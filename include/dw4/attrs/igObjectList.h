@@ -11,7 +11,7 @@ extern "C" {
 
 /* Where *key belongs in a list kept sorted by pointer value: the index of an equal entry, else the
  * index to insert at. */
-int FUN_00142bb0(struct igObjectList *list, struct igObject *const *key);
+int igObjectList_BinaryInsert(struct igObjectList *list, struct igObject *const *key);
 
 #ifdef __cplusplus
 }

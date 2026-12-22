@@ -17,7 +17,7 @@ void *igPageMemoryPool_CopyConstruct(igPageMemoryPool *self, int extra1) {
 /* igPageMemoryPool slot 2: tail-call forwarder to the igObject slot-0 body, which is empty; the
  * pool adds no teardown of its own in this slot. */
 void igPageMemoryPool_Destruct(int extra0) {
-    igMemoryPool_Destruct(extra0);
+    igMemoryPool_Destruct((igObject *)extra0);
 }
 
 void Gap__Core__igPageMemoryPool__constructFields(int extra0, int extra1) {
@@ -314,7 +314,7 @@ void *igPageMemoryPool_Allocate(igPageMemoryPoolView *self, unsigned int size)
     return self->MemoryOperation(0, size, 0);
 }
 
-void *igPageMemoryPool_AllocateAligned(igPageMemoryPoolView *self, unsigned int size, unsigned int alignment)
+void *igPageMemoryPool_AllocateAligned(igPageMemoryPoolView *self, unsigned int size, unsigned short alignment)
 {
     return self->MemoryOperation(0, size, alignment);
 }
@@ -334,9 +334,9 @@ void *igPageMemoryPool_Callocate(igPageMemoryPool *self, int count, int size) {
     return p;
 }
 
-int igPageMemoryPool_CallocateAligned(igPageMemoryPool *self, int n, int sz) {
+int igPageMemoryPool_CallocateAligned(igPageMemoryPool *self, int n, int sz, unsigned short alignment) {
     int total = n * sz;
-    void *r = ((igPageMemoryPoolView *)self)->MemoryOperation(0, total);
+    void *r = ((igPageMemoryPoolView *)self)->MemoryOperation(0, total, alignment);
     if (r != 0) {
         if (total != 0) {
             unsigned f = self->_poolOptionFlags;
@@ -353,7 +353,7 @@ void *igPageMemoryPool_Reallocate(igPageMemoryPoolView *self, void *block, unsig
     return self->MemoryOperation(block, size, 0);
 }
 
-void *igPageMemoryPool_ReallocateAligned(igPageMemoryPoolView *self, void *block, int size, unsigned int alignment)
+void *igPageMemoryPool_ReallocateAligned(igPageMemoryPoolView *self, void *block, int size, unsigned short alignment)
 {
     return self->MemoryOperation(block, size, alignment);
 }

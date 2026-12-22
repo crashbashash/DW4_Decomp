@@ -21,7 +21,7 @@ bool igEnbayaAnimationSource::getMatrix(igMatrix44f &matrix, long long time, int
     float translation[4];
     float quaternion[4];
     bool result = evaluateRotationAndTranslation(quaternion, translation, time, trackId);
-    FUN_00192810((const float *)quaternion, (float *)&matrix);
+    ((igQuaternionf *)quaternion)->getMatrix(matrix);
     igMatrix44f_SetTranslation((float *)&matrix, translation);
     return result;
 }
@@ -75,8 +75,8 @@ bool igEnbayaAnimationSource::evaluateRotation(float *quaternion, long long time
     kb = b;
     blend = (t - ka->_translation[3]) / decoder->_interval;
     switch (_interpolationMethod[1]) {
-    case 3: Quaternion_Slerp(quaternion, blend, (const float *)ka, (const float *)kb); break;
-    case 1: Quaternion_Lerp(quaternion, blend, (const float *)ka, (const float *)kb); break;
+    case 3: ((igQuaternionf *)quaternion)->slerp(blend, *(igQuaternionf *)ka, *(igQuaternionf *)kb); break;
+    case 1: ((igQuaternionf *)quaternion)->lerp(blend, *(igQuaternionf *)ka, *(igQuaternionf *)kb); break;
     case 0: quaternion[0] = kb->_quaternion[0]; quaternion[1] = kb->_quaternion[1]; quaternion[2] = kb->_quaternion[2]; quaternion[3] = kb->_quaternion[3]; break;
     case 2: break;
     }
@@ -154,13 +154,13 @@ bool igEnbayaAnimationSource::evaluateRotationAndTranslation(float *quaternion, 
     ta = ka->_translation;
     tb = kb->_translation;
     switch (_interpolationMethod[0]) {
-    case 1: Vec3_Lerp(translation, blend, (const float *)ta, (const float *)tb); break;
+    case 1: ((igVec3f *)translation)->lerp(blend, *(igVec3f *)ta, *(igVec3f *)tb); break;
     case 0: translation[0] = tb[0]; translation[1] = tb[1]; translation[2] = tb[2]; translation[3] = tb[3]; break;
     case 3: case 2: break;
     }
     switch (_interpolationMethod[1]) {
-    case 3: Quaternion_Slerp(quaternion, blend, (const float *)ka, (const float *)kb); break;
-    case 1: Quaternion_Lerp(quaternion, blend, (const float *)ka, (const float *)kb); break;
+    case 3: ((igQuaternionf *)quaternion)->slerp(blend, *(igQuaternionf *)ka, *(igQuaternionf *)kb); break;
+    case 1: ((igQuaternionf *)quaternion)->lerp(blend, *(igQuaternionf *)ka, *(igQuaternionf *)kb); break;
     case 0: quaternion[0] = kb->_quaternion[0]; quaternion[1] = kb->_quaternion[1]; quaternion[2] = kb->_quaternion[2]; quaternion[3] = kb->_quaternion[3]; break;
     case 2: break;
     }

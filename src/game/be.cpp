@@ -732,10 +732,10 @@ void be_Deactivate(void)
 void be_Start(be *self) {
     beDemoManager *demoManager;
 
-    g_beSystem = (beSystem *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject);
-    g_beMessenger = (beMessenger *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beMessenger_metaObject);
-    g_matCtrl = (beMatCtrl *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beMatCtrl_metaObject);
-    demoManager = (beDemoManager *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beDemoManager_metaObject);
+    g_beSystem = (beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject);
+    g_beMessenger = (beMessenger *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beMessenger_metaObject);
+    g_matCtrl = (beMatCtrl *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beMatCtrl_metaObject);
+    demoManager = (beDemoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beDemoManager_metaObject);
     g_be = self;
     g_beDemoManager = demoManager;
 }
@@ -1072,6 +1072,7 @@ void Lua_sd_OptionalArg(const char *args) {
         if (strlen(in) > sizeof(buffer)) {
             in[sizeof(buffer) - 1] = 0;
         }
+        /* the original does not count the parts, and a text of exactly 1024 characters ends past the buffer */
         partCount = 0;
         out = buffer;
         parts[partCount++] = out;
@@ -1096,7 +1097,7 @@ void Lua_sd_OptionalArg(const char *args) {
         {
             for (i = 0; i < partCount; i++, cursor++) {
                 part = *cursor;
-                if (part[1] != '<') {
+                if (part[1] != '<') {  /* for an empty last part the original reads past its end */
                     beMessenger_AppendString(g_beMessenger, part);
                 } else {
                     switch (part[0]) {
@@ -1413,7 +1414,7 @@ int MDLgetBulletKind(void)
     return g_mdlBulletKind;
 }
 
-const char *g_bulletKindNames[9] = {0, "PCWA", "PCCA", "PCSA", "PCMA", "PCBA", "PCTK", "ENAT", "PCMK"};
+const char *g_bulletKindNames[10] = {0, "PCWA", "PCCA", "PCSA", "PCMA", "PCBA", "PCTK", "ENAT", "PCMK", "ENSP"};
 
 const char *MDLgetBulletName(void) {
     return g_bulletKindNames[g_mdlBulletKind / BULLET_KIND_GROUP_SIZE];
@@ -1508,6 +1509,7 @@ void MDLsetWorldPosTarget_79(const char *text) {
     float *target;
 
     if (g_mdlWorldPosTarget != 0) {
+        /* the original does not test the result: parsed stays unset where the text does not match */
         igConvertString_Vec3f(text, parsed, "V<%f,%f,%f>");
         x = parsed[0]; z = parsed[2]; y = parsed[1];
         target = g_mdlWorldPosTarget;
@@ -1743,16 +1745,15 @@ int BLTgetDamageRank(int currentHp, unsigned char rankBonus) {
     return rank;
 }
 
-const char *g_attributeNameDefault[1] = {"common"};
-const char *g_attributeNames[4] = {"fire", "ice", "thunder", "dark"};
+const char *g_attributeNames[5] = {"common", "fire", "ice", "thunder", "dark"};
 
-/* Name of the cached damage attribute ("fire", "ice", "thunder", "dark"); any index of 4 or more
- * gives "common". Scripts build the "SQ_LDMG/<attribute>" sequence label from it. */
+/* Name of the cached damage attribute; none (-1) and any index of 4 or more give "common". Scripts build
+ * the "SQ_LDMG/<attribute>" sequence label from it. */
 const char *BLTgetAttributeStr(void)
 {
     if (g_attackZokusei >= 4)
-        return g_attributeNameDefault[0];
-    return g_attributeNames[g_attackZokusei];
+        return g_attributeNames[0];
+    return g_attributeNames[g_attackZokusei + 1];
 }
 
 int BLTgetStunTime(int stunValue, unsigned char rankBonus) {

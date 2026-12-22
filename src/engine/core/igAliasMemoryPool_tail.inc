@@ -347,11 +347,11 @@ void igAliasMemoryPool_PrintStatistics(igAliasMemoryPoolView *self, char *name) 
     } else {
         poolName ="(null)";
     }
-    allocated = self->GetLocalNetAllocated();
+    allocated = (int)self->GetLocalNetAllocated();
     allocatedWithOverhead = (int)self->GetLocalNetAllocatedWithOverhead();
-    allocatedHigh = self->GetLocalNetAllocatedHigh();
-    allocatedWithOverheadHigh = (long long)self->GetLocalNetAllocatedWithOverheadHigh();
-    maxSize = (long long)self->GetMaxSize();
+    allocatedHigh = (int)self->GetLocalNetAllocatedHigh();
+    allocatedWithOverheadHigh = (int)self->GetLocalNetAllocatedWithOverheadHigh();
+    maxSize = (int)self->GetMaxSize();
     igReport_Printf("    Aliased memory pool:                  %s\n    Total allocation:                     %u\n    Total allocation with overhead:       %u\n    Total allocation high:                %u\n    Total allocation with overhead high:  %u\n    Allocation count:                     %u\n    Free count:                           %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\n    Max size limit:                       %u\n    Pool index:                           %d\n", poolName, allocated, allocatedWithOverhead, allocatedHigh, allocatedWithOverheadHigh, (long long)allocCount, (long long)freeCount, (long long)(int)netCount, (long long)netCountHigh, (long long)maxSize, self->GetPoolIndex());
     igReport_Flush();
 }
@@ -513,7 +513,7 @@ void igAliasMemoryPool_Destruct(igAliasMemoryPool *self){
     igObject *old=(igObject *)self->_aliasedMemoryPool;
     if(old){--old->_refCount;if(!(old->_refCount&0x7fffff))igObject_Destroy(old);}
     ((igMemoryPoolView *)self)->Shutdown();
-    igMemoryPool_Destruct((int)self);
+    igMemoryPool_Destruct((igObject *)self);
 }
 
 void __do_global_ctors()

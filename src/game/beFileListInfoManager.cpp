@@ -75,7 +75,7 @@ int beFileChkObj_FileExists(beFileChkObj *checker, const char *fileName) {
  * unused. */
 void beFileListInfoManager_Activate(beFileListInfoManager *self, int unusedArg)
 {
-    igInsightCore_AddToScheduler((igInsightCore *)self->_insight, (igObject *)self);
+    ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self);
 }
 
 /* Counterpart of slot 21 through igInsightCore_RemoveFromScheduler, which calls scheduler slot 25 with the object only
@@ -83,13 +83,13 @@ void beFileListInfoManager_Activate(beFileListInfoManager *self, int unusedArg)
  * is unused. */
 void beFileListInfoManager_Deactivate(beFileListInfoManager *self, int unusedArg)
 {
-    igInsightCore_RemoveFromScheduler((igInsightCore *)self->_insight, (igObject *)self);
+    ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self);
 }
 
 void beFileListInfoManager_Start(beFileListInfoManager *self) {
-    self->_system = ((int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject));
-    self->_messenger = ((int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beMessenger_metaObject));
-    self->_sceneInfoManager = ((int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_igViewerSceneInfoManager_metaObject));
+    self->_system = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject));
+    self->_messenger = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beMessenger_metaObject));
+    self->_sceneInfoManager = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject));
 }
 
 void beFileListInfoManager_Stop(void)
@@ -119,7 +119,7 @@ int beFileListInfoManager_AddInfo(beFileListInfoManager *self, igObject *info) {
         return 1;
     }
     if (g_igNamedObjectInfo_metaObject == ((igObjectDispatchView *)info)->GetMeta()) {
-        void *found = igInsightCore_FindManager((igInsightCore *)self->_insight, g_beFont_metaObject);
+        void *found = ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beFont_metaObject);
         if (found == 0) return 0;
         beFont_AddFontImages((beFont *)found, (igNamedObjectInfo *)info);
         return 1;
@@ -238,7 +238,7 @@ unsigned char beFileListInfoManager_LoadNextFile(beFileListInfoManager *self, ig
                     meta = g_beLuaInfo_metaObject;
                     info = *(igObjectDispatchView **)(infos->_data + offset);
                     if (meta == info->GetMeta()) {
-                        igInsightCore_AddInfo((igInsightCore *)self->_insight, (igObject *)info);
+                        ((Gap::Insight::igInsightCore *)self->_insight)->appendInfo((Gap::Core::igInfo *)info);
                     } else {
                         meta = Gap::Sg::igSceneInfo::getClassMeta();
                         if (meta == info->GetMeta()) {
@@ -317,7 +317,7 @@ int beFileListInfoManager_AddReadInfos(beFileListInfoManager *self) {
     for (i = 0; i < l->_count; i++) {
         o = ((igObject **)l->_data)[i];
         if (o != 0) {
-            igInsightCore_AddInfo((igInsightCore *)self->_insight, o);
+            ((Gap::Insight::igInsightCore *)self->_insight)->appendInfo((Gap::Core::igInfo *)o);
         }
         l = (igObjectList *)self->_readInfoList;
     }

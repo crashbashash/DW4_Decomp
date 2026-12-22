@@ -9,7 +9,7 @@ void igVec4ucMetaField::endianSwapMemory(void *rawMem, int num) const
 
 int igVec4ucMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    return ParseNumberList(strVal, dstMem, 4, 1, 0);
+    return igConvertStringToArray(strVal, dstMem, 4, 1, 0);
 }
 
 igStringRef igVec4ucMetaField::getStringFromMemory(const void *srcMem, igDirectory *dir)

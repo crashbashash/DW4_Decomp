@@ -335,8 +335,8 @@ asm	igMatrix44f_TransformVectors	3	#alchemy-vu0-macro
 volatile	igMatrix44f_TransformVectors	3	#alchemy-vu0-macro
 asm	igMatrix44f_TransformPoints	3	#alchemy-vu0-macro
 volatile	igMatrix44f_TransformPoints	3	#alchemy-vu0-macro
-asm	Quaternion_Slerp	3	#alchemy-vu0-macro
-volatile	Quaternion_Slerp	3	#alchemy-vu0-macro
+asm	igQuaternionf_Slerp	3	#alchemy-vu0-macro
+volatile	igQuaternionf_Slerp	3	#alchemy-vu0-macro
 asm	p2SoftwareBlendWeights	3	#alchemy-vu0-macro
 volatile	p2SoftwareBlendWeights	3	#alchemy-vu0-macro
 asm	p2WriteDirectionalLightColors	4	#alchemy-vu0-macro

@@ -58,13 +58,13 @@ static inline void ReleaseRef(int field) {
 
 static inline void AddManager(igInsightCore *core, int manager) {
     if (manager != 0) {
-        igInsightCore_AddManager(core, (igObject *)manager);
+        ((Gap::Insight::igInsightCore *)core)->registerManager((Gap::Insight::igInfoManager *)manager);
     }
 }
 
 static inline void RemoveManager(igInsightCore *core, int manager) {
     if (manager != 0) {
-        igInsightCore_RemoveManager(core, (igObject *)manager);
+        ((Gap::Insight::igInsightCore *)core)->unRegisterManager((Gap::Insight::igInfoManager *)manager);
     }
 }
 

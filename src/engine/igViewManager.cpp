@@ -1,4 +1,5 @@
 #include "dw4/support/reflected.h"
+#include "dw4/insight/igCommandLine.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/viewer/ViewerSetup.h"
 #include "dw4/viewer/igViewManager.h"
@@ -11,9 +12,6 @@
 
 #include "dw4/viewer/igViewerSceneInfoManager.h"
 #include "dw4/insight/igInsightCore.h"
-#include "dw4/gui/igView.h"
-#include "dw4/gui/igModel.h"
-#include "dw4/viewer/ViewerOptions.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/viewer/igViewModel.h"
 #include "dw4/core/igReport.h"
@@ -25,7 +23,6 @@
 #include "dw4/viewer/igLogoRenderer.h"
 #include "dw4/viewer/igViewerDataPumpManager.h"
 #include "dw4/viewer/igViewModeDispatchView.h"
-#include "dw4/windowinput/igWindowDispatchView.h"
 extern "C" {
 
 #include "dw4/scenegraph/igBoundingBoxesMaker.h"
@@ -65,85 +62,69 @@ struct StringRef {
 };
 
 ViewerSetup::ViewerSetup(igObject *w)
-    : core((InsightCore *)igInsightCore_CreateInstance(0), AdoptReference()), sceneInfo(igViewerSceneInfoManager_Create(0), AdoptReference()),
+    : core((InsightCore *)Gap::Insight::igInsightCore::_instantiateFromPool(0), AdoptReference()), sceneInfo(igViewerSceneInfoManager_Create(0), AdoptReference()),
       actors(igActorManager_Create(0), AdoptReference()), dataPump(igViewerDataPumpManager_Create(0), AdoptReference()), showLogo(1),
       logo((igObject *)Gap::Viewer::igLogoRenderer::_instantiateFromPool(0), AdoptReference()), window(w, kRetainReference) {
     igObject *next = window.p;
     if (next != 0) {
         InsightCore *c = core.p;
         c->window = next;
-        if (g_sharedViewerOptions == 0) {
-            SharedViewerOptions *f = (SharedViewerOptions *)operator new(sizeof(SharedViewerOptions));
-            if (f != 0) f = igViewerDefaults_Construct(f);
-            g_sharedViewerOptions = f;
-        }
-        g_sharedViewerOptions->useCount = g_sharedViewerOptions->useCount + 1;
         {
-            SharedViewerOptions *g = g_sharedViewerOptions;
+            Gap::Insight::igViewerDefaults *g = Gap::Insight::igViewerDefaults::getInstance();
             showLogo = g->showLogo != 0 && !(g->benchmark != 0);
         }
-        if (g_sharedViewerOptions != 0) {
-            if (--g_sharedViewerOptions->useCount <= 0) {
-                SharedViewerOptions *s1 = g_sharedViewerOptions;
-                if (s1 != 0) {
-                    if (&s1->internedString) releaseString((void *)s1->internedString);
-                    if (s1 != 0) releaseString(s1->extraCommandLine);
-                    operator delete(s1);
-                }
-                g_sharedViewerOptions = 0;
-            }
-        }
+        Gap::Insight::igViewerDefaults::releaseInstance();
         if (showLogo) {
             StringRef scenes;
             StringRef overlays;
             scenes.p = intern("Scenes done");
             overlays.p = intern("Overlays done");
-            igInsightCore_AddRendererOrder((igInsightCore *)core.p, (igObject *)scenes.p, logo.p);
-            igInsightCore_AddRendererOrder((igInsightCore *)core.p, logo.p, (igObject *)overlays.p);
-            igInsightCore_AddRenderer((igInsightCore *)core.p, logo.p);
+            ((Gap::Insight::igInsightCore *)core.p)->appendRendererDependency((Gap::Core::igObject *)scenes.p, (Gap::Core::igObject *)logo.p);
+            ((Gap::Insight::igInsightCore *)core.p)->appendRendererDependency((Gap::Core::igObject *)logo.p, (Gap::Core::igObject *)overlays.p);
+            ((Gap::Insight::igInsightCore *)core.p)->appendRenderer((Gap::Gui::igRenderer *)logo.p);
         }
-        igInsightCore_AddManager((igInsightCore *)core.p, sceneInfo.p);
-        igInsightCore_AddManager((igInsightCore *)core.p, dataPump.p);
+        ((Gap::Insight::igInsightCore *)core.p)->registerManager((Gap::Insight::igInfoManager *)sceneInfo.p);
+        ((Gap::Insight::igInsightCore *)core.p)->registerManager((Gap::Insight::igInfoManager *)dataPump.p);
         ((Gap::Core::igNamedObject *)actors.p)->setName("Actor manager");
-        igInsightCore_AddManager((igInsightCore *)core.p, actors.p);
+        ((Gap::Insight::igInsightCore *)core.p)->registerManager((Gap::Insight::igInfoManager *)actors.p);
     }
 }
 
 ViewerSetup::~ViewerSetup() {
     if (window.p != 0) {
-        igInsightCore_RemoveManager((igInsightCore *)core.p, dataPump.p);
-        igInsightCore_RemoveManager((igInsightCore *)core.p, actors.p);
-        igInsightCore_RemoveManager((igInsightCore *)core.p, sceneInfo.p);
+        ((Gap::Insight::igInsightCore *)core.p)->unRegisterManager((Gap::Insight::igInfoManager *)dataPump.p);
+        ((Gap::Insight::igInsightCore *)core.p)->unRegisterManager((Gap::Insight::igInfoManager *)actors.p);
+        ((Gap::Insight::igInsightCore *)core.p)->unRegisterManager((Gap::Insight::igInfoManager *)sceneInfo.p);
         if (showLogo != 0) {
-            igInsightCore_RemoveRenderer((igInsightCore *)core.p, logo.p);
+            ((Gap::Insight::igInsightCore *)core.p)->removeRenderer((Gap::Gui::igRenderer *)logo.p);
         }
     }
 }
 
 void ViewerSetup_Open(ViewerSetup *setup) {
-    igInsightCore_InitializeDrawing((igInsightCore *)setup->core.p);
-    igInsightCore_RegisterAllPlugins((igInsightCore *)setup->core.p);
-    igInsightCore_Begin((igInsightCore *)setup->core.p);
+    ((Gap::Insight::igInsightCore *)setup->core.p)->initializeDrawing();
+    ((Gap::Insight::igInsightCore *)setup->core.p)->registerAllPlugins();
+    ((Gap::Insight::igInsightCore *)setup->core.p)->begin();
 }
 
 void ViewerSetup_Close(ViewerSetup *setup) {
-    igInsightCore_End((igInsightCore *)setup->core.p);
-    igInsightCore_UnregisterAllPlugins((igInsightCore *)setup->core.p);
-    igInsightCore_TerminateDrawing((igInsightCore *)setup->core.p);
+    ((Gap::Insight::igInsightCore *)setup->core.p)->end();
+    ((Gap::Insight::igInsightCore *)setup->core.p)->unregisterAllPlugins();
+    ((Gap::Insight::igInsightCore *)setup->core.p)->terminateDrawing();
 }
 
 void ViewerSetup_RunFrame(ViewerSetup *setup)
 {
-    igInsightCore_DrawFrame((igInsightCore *)setup->core.p);
+    ((Gap::Insight::igInsightCore *)setup->core.p)->drawFrame();
 }
 
 int ViewerSetup_Update(ViewerSetup *setup) {
-    igInsightCore_HandleEvents((igInsightCore *)setup->core.p);
+    ((Gap::Insight::igInsightCore *)setup->core.p)->handleEvents();
     if (setup->showLogo) {
         igInsightCore *core = (igInsightCore *)setup->core.p;
         long long now = core->_currentTime;
         if (now > 4000000000LL) {
-            igInsightCore_RemoveRenderer(core, setup->logo.p);
+            ((Gap::Insight::igInsightCore *)core)->removeRenderer((Gap::Gui::igRenderer *)setup->logo.p);
             setup->showLogo = 0;
         } else {
             ((igLogoRenderer *)setup->logo.p)->_time = now;
@@ -152,7 +133,7 @@ int ViewerSetup_Update(ViewerSetup *setup) {
     igGuiSystem *gui = (igGuiSystem *)((igViewerSceneInfoManager *)setup->sceneInfo.p)->_gui;
     int running = (((igGuiSystemModel *)gui->_model)->_windowCloseRequested != 0) ^ 1;
     if (running) {
-        running = ((igWindowDispatchView *)setup->window.p)->isOpen() != 0;
+        running = ((Gap::Display::igWindow *)setup->window.p)->isOpen() != 0;
     }
     return running;
 }
@@ -164,7 +145,7 @@ void ViewerSetup_ResetView(ViewerSetup *setup)
 
 void ViewerSetup_ClearInfos(ViewerSetup *setup)
 {
-    igInsightCore_RemoveAllInfos((igInsightCore *)setup->core.p);
+    ((Gap::Insight::igInsightCore *)setup->core.p)->removeAllInfos();
 }
 
 static inline void createSynchronizer(igSmartPointer<Gap::Gui::igFieldSynchronizer> &synchronizer, AdoptReference) {
@@ -307,41 +288,23 @@ void igViewManager::frameObject(igNode *object) {
 void igViewManager::applyOptions(igObject *scene) {
     float center[3];
     float size;
-    SharedViewerOptions *options;
-    SharedViewerOptions *f;
     ::igViewManager_GetObjectProps((::igNode *)scene, center, &size, 1, -1);
-    if (g_sharedViewerOptions == 0) {
-        f = (SharedViewerOptions *)::operator new(sizeof(SharedViewerOptions));
-        if (f != 0) f = igViewerDefaults_Construct(f);
-        g_sharedViewerOptions = f;
-    }
-    g_sharedViewerOptions->useCount = g_sharedViewerOptions->useCount + 1;
-    options = g_sharedViewerOptions;
+    Gap::Insight::igViewerDefaults *options = Gap::Insight::igViewerDefaults::getInstance();
     if (!(size <= 0.0f) && options->autoPlanes != 0) {
         _viewModel->_nearPlane = size / 100.0f;
         _viewModel->_farPlane = 3.0f * size;
     } else {
-        _viewModel->_nearPlane = options->defaultNearPlane;
-        _viewModel->_farPlane = options->defaultFarPlane;
+        _viewModel->_nearPlane = options->nearPlane;
+        _viewModel->_farPlane = options->farPlane;
     }
     igNotifyEvent nearChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewModel::k_nearPlane);
     ((Gap::Gui::igModel *)_viewModel)->notifyAllViews(nearChanged);
     igNotifyEvent farChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewModel::k_farPlane);
     ((Gap::Gui::igModel *)_viewModel)->notifyAllViews(farChanged);
-    _viewModel->_hfov = options->horizontalFieldOfView;
+    _viewModel->_hfov = options->hfov;
     igNotifyEvent hfovChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewModel::k_hfov);
     ((Gap::Gui::igModel *)_viewModel)->notifyAllViews(hfovChanged);
-    if (g_sharedViewerOptions != 0) {
-        if (--g_sharedViewerOptions->useCount <= 0) {
-            f = g_sharedViewerOptions;
-            if (f != 0) {
-                if (&f->internedString) releaseString((void *)f->internedString);
-                if (f != 0) releaseString(f->extraCommandLine);
-                ::operator delete(f);
-            }
-            g_sharedViewerOptions = 0;
-        }
-    }
+    Gap::Insight::igViewerDefaults::releaseInstance();
 }
 
 /* Looks at the selection's centre: from the current eye, or (`resetEye`) from one and a half selection

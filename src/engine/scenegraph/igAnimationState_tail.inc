@@ -35,33 +35,32 @@ void igAnimationState::postVisit() {
 }
 }
 
-int FUN_001af620(igAppearanceView *a, void *t) {
+namespace Gap {
+namespace Sg {
+
+/* Draws the skin, the attached skins and the attached graphs, with the appearance's segment overrides in force. */
+int igAppearance::traverse(igCommonTraversal *traversal) {
     int i;
-    int result;
-    int n;
-    result = 0;
-    n = a->_segmentOverrideNameList->_count;
-    for (i = 0; i < n; i++) {
-        int graph = a->_segmentOverrideGraphList->_data[i];
-        FUN_001b7770((igCommonTraversal *)t, overrideName(a, i), graph);
+    int result = 0;
+    int overrideCount = _segmentOverrideNameList->_count;
+    for (i = 0; i < overrideCount; i++) {
+        igNode *graph = _segmentOverrideGraphList->get(i);
+        traversal->pushSegmentOverride((const char *)overrideName(_segmentOverrideNameList, i), graph);
     }
-    if (a->_skin != 0) {
-        result = ((Gap::Sg::igSkin *)a->_skin)->traverse((Gap::Sg::igTraversal *)t);
+    if (_skin != 0) {
+        result = _skin->traverse(traversal);
     }
-    for (i = 0; i < a->_attachedSkins->_count; i++) {
-        ((Gap::Sg::igSkin *)a->_attachedSkins->_data[i])->traverse((Gap::Sg::igTraversal *)t);
+    for (i = 0; i < _attachedSkins->getCount(); i++) {
+        _attachedSkins->get(i)->traverse(traversal);
     }
-    for (i = 0; i < a->_attachedGraphs->_count; i++) {
-        ((Gap::Sg::igTraversal *)t)->dispatch((Gap::Core::igObject *)a->_attachedGraphs->_data[i]);
+    for (i = 0; i < _attachedGraphs->getCount(); i++) {
+        traversal->dispatch(_attachedGraphs->get(i));
     }
-    for (i = 0; i < n; i++) {
-        FUN_001b7920((igCommonTraversal *)t, overrideName(a, i));
+    for (i = 0; i < overrideCount; i++) {
+        traversal->popSegmentOverride((const char *)overrideName(_segmentOverrideNameList, i));
     }
     return result;
 }
-
-namespace Gap {
-namespace Sg {
 
 void igAppearance::attachGraph(igNode *graph) {
     ((Gap::Core::igObjectList *)_attachedGraphs.p)->append((Gap::Core::igObject *)graph);

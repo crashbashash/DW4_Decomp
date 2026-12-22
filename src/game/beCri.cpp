@@ -123,10 +123,10 @@ int beCopyModelCtrl2_Traverse(beCopyModelCtrl2 *node, igCommonTraversal *travers
     float modelView[16];
     float identity[16];
     long long time;
-    igObjectPool *matrixPool;
-    igObjectPool *timePool;
+    Gap::Sg::igModelViewMatrixAttrPool *matrixPool;
+    Gap::Sg::igTimeAttrPool *timePool;
     Gap::Attrs::igModelViewMatrixAttr *matrixAttr;
-    igTimeAttr *timeAttr;
+    Gap::Attrs::igTimeAttr *timeAttr;
     igAttrStack *stack;
     int matrixIndex;
     int result;
@@ -150,11 +150,11 @@ int beCopyModelCtrl2_Traverse(beCopyModelCtrl2 *node, igCommonTraversal *travers
         igMatrix44f_SetIdentity(identity);
         igMatrix44f_Multiply(modelView, node->_m, identity);
     }
-    matrixPool = (igObjectPool *)traversal->_matrixPool;
-    matrixAttr = (Gap::Attrs::igModelViewMatrixAttr *)TakePooled(matrixPool, (igObject *(*)(int))Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool);
+    matrixPool = (Gap::Sg::igModelViewMatrixAttrPool *)traversal->_matrixPool;
+    matrixAttr = matrixPool->allocate();
     matrixAttr->setMatrix((const igMatrix44f &)modelView);
-    timePool = (igObjectPool *)traversal->_timePool;
-    timeAttr = (igTimeAttr *)TakePooled(timePool, (igObject *(*)(int))Gap::Attrs::igTimeAttr::_instantiateFromPool);
+    timePool = (Gap::Sg::igTimeAttrPool *)traversal->_timePool;
+    timeAttr = timePool->allocate();
     timeAttr->_time = time;
     ((igCommonTraversalDispatchView *)traversal)->pushTime(time);
     matrixAttrIndex = &matrixAttr->_cachedAttrIndex;
@@ -167,7 +167,7 @@ int beCopyModelCtrl2_Traverse(beCopyModelCtrl2 *node, igCommonTraversal *travers
     timeUnitID = &timeAttr->_cachedUnitID;
     timeIndex = *timeUnitID + ((int *)attrs->_attrStackIndexTable)[*timeAttrIndex];
     stack = ((igAttrStack **)((igObjectList *)attrs->_attrStacks)->_data)[timeIndex];
-    ((igTDataList<igTimeAttr *> *)stack)->append(timeAttr);
+    ((igTDataList<Gap::Attrs::igTimeAttr *> *)stack)->append(timeAttr);
     igAttrStackManager_MarkStackChanged(attrs, stack, timeIndex);
     result = igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)node);
     ((Gap::Sg::igAttrStackManager *)attrs)->fastPopAttr(*timeUnitID + ((int *)attrs->_attrStackIndexTable)[*timeAttrIndex]);
@@ -197,7 +197,7 @@ int beCopyTransform_Traverse(beCopyTransform *node, igCommonTraversal *traversal
     igAttrStackManager *attrs;
     float modelView[16];
     float identity[16];
-    igObjectPool *matrixPool;
+    Gap::Sg::igModelViewMatrixAttrPool *matrixPool;
     Gap::Attrs::igModelViewMatrixAttr *matrixAttr;
     igAttrStack *stack;
     int index;
@@ -220,8 +220,8 @@ int beCopyTransform_Traverse(beCopyTransform *node, igCommonTraversal *traversal
         igMatrix44f_SetIdentity(identity);
         igMatrix44f_Multiply(modelView, node->_m, identity);
     }
-    matrixPool = (igObjectPool *)traversal->_matrixPool;
-    matrixAttr = (Gap::Attrs::igModelViewMatrixAttr *)TakePooled(matrixPool, (igObject *(*)(int))Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool);
+    matrixPool = (Gap::Sg::igModelViewMatrixAttrPool *)traversal->_matrixPool;
+    matrixAttr = matrixPool->allocate();
     matrixAttr->setMatrix((const igMatrix44f &)modelView);
     attrIndex = &matrixAttr->_cachedAttrIndex;
     unitID = &matrixAttr->_cachedUnitID;
@@ -250,7 +250,7 @@ void beCopyTransform_RegisterTraversal(void) {
 void beCri_Activate(beCri *self) {
     int section;
     igRegistry *registry;
-    igInsightCore_AddToScheduler((igInsightCore *)self->_insight, (igObject *)self);
+    ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self);
     registry = g_objectSystem->configRegistry;
     if (registry == 0) return;
     section = ((Gap::Core::igRegistry *)registry)->findSection("BECRUNTIME", 0);
@@ -283,7 +283,7 @@ int beCri_AdxFileProxy(void) {
 /* Detach: restores igFile's proxy and leaves the insight. */
 void beCri_Deactivate(beCri *self) {
     Gap::Core::igFile::getClassMeta()->_abstractProxy = g_savedIgFileAbstractProxy;
-    igInsightCore_RemoveFromScheduler((igInsightCore *)self->_insight, (igObject *)self);
+    ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self);
 }
 
 /* Start: finds the beSystem, creates the BGM and ambience stream handles (two-channel ADX) and the
@@ -294,7 +294,7 @@ void beCri_Start(beCri *self) {
     beCriHandle *old;
     int i;
 
-    self->_system = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject);
+    self->_system = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject);
     allocator = HandleAllocator(self);
     old = Bgm(self);
     igObject::release(old);

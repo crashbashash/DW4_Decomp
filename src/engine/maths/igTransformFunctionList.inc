@@ -1,49 +1,49 @@
-igMetaObject *g_igTransformFunctionList_metaObject;
+namespace Gap {
+namespace Math {
 
-OpTable *FUN_00188d40(int arg0) {
-    igTransformFunctionList_EnsureRegistered();
-    return (OpTable *)igMetaObject_CreateInstance((igMetaObject *)g_igTransformFunctionList_metaObject, (igMemoryPoolView *)arg0);
-}
+igMetaObject *igTransformFunctionList::_Meta;
 
-igMetaObject *igTransformFunctionList_GetMetaObject(void)
+igTransformFunctionList *igTransformFunctionList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igTransformFunctionList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igTransformFunctionList_EnsureRegistered();
-    return g_igTransformFunctionList_metaObject;
+    arkRegister();
+    return (igTransformFunctionList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igTransformFunctionList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igTransformFunctionList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igTransformFunctionList_EnsureRegistered(void)
+igMetaObject *igTransformFunctionList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igTransformFunctionList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igTransformFunctionList_Register(void) {
-    FUN_00186a40();
+void *igTransformFunctionList::retrieveVTablePointer()
+{
+    igTransformFunctionList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igTransformFunctionList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igTransformFunctionList::arkRegisterInternal()
+{
+    MathsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igTransformFunctionList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igDataList::arkRegisterInternal,
         Gap::Core::igDataList::getClassMeta,
-        igTransformFunctionList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igTransformFunctionList",
-        0x14, /* instance size */
-        igTransformFunctionList_GetVTable,
+        sizeof(igTransformFunctionList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igTransformFunctionList_GetMetaObjectFunction(void) {
-    igTransformFunctionList_GetMetaObject();
+}
 }
 

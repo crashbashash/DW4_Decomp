@@ -1,6 +1,6 @@
-int igMemoryPool_Destruct(int extra0)
+void igMemoryPool_Destruct(igObject *self)
 {
-    return igObject_Destruct(extra0);
+    igObject_Destruct(self);
 }
 
 void * igObject_OperatorNew(int a0, int a1, int extra2) {

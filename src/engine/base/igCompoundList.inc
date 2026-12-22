@@ -64,7 +64,7 @@ void igCompoundList::arkRegisterInitialize()
 }
 }
 
-igMetaObject *FUN_00225a30(void) {
+igMetaObject *igOptBase_GetPublishedMetaObject(void) {
     return Gap::Opt::igOptBase::getClassMeta();
 }
 

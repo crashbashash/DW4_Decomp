@@ -2,6 +2,7 @@
 #define DW4_IGVEC3F_H
 
 #include <math.h>
+#include "dw4/maths/igMath.h"
 
 /* Alchemy's three-float vector, also used as an RGB colour: an array of three floats with inline
  * accessors (Alchemy 5.0 kit, igMath/igVec3f.h). Returning one by value runs its copy constructor. */
@@ -76,6 +77,11 @@ public:
         vec[1] = vector1.vec[1] - vector2.vec[1];
         vec[2] = vector1.vec[2] - vector2.vec[2];
     }
+    void negate() {
+        vec[0] = -vec[0];
+        vec[1] = -vec[1];
+        vec[2] = -vec[2];
+    }
     /* Component-wise product in place. */
     void multiply(const igVec3f &vector) {
         vec[0] *= vector.vec[0];
@@ -132,23 +138,24 @@ public:
                (vec[2] - vector.vec[2]) * (vec[2] - vector.vec[2]);
     }
     float length() const { return sqrtf(length2()); }
+    float distance(const igVec3f &vector) const { return sqrtf(distance2(vector)); }
     float normalize() {
         const float t = length();
         scale(1.0f / t);
         return t;
     }
+    /* The cross product of two vectors, or of this one with another. */
+    void cross(const igVec3f &vector1, const igVec3f &vector2);
+    void cross(const igVec3f &vector);
+    /* The point at `ratio` on the cubic Bezier curve from p1 to p4 with the control points p2 and p3. */
+    void bezierInterpolate(float ratio, const igVec3f &p1, const igVec3f &p2, const igVec3f &p3, const igVec3f &p4);
+    void lerp(const float scalar, const igVec3f &vector1, const igVec3f &vector2);
+    IG_MATH_SPATIAL_REGION getOctant() const;
 };
 
 extern "C" {
 /* Parses three floats from `text`, by `format` when given; nonzero on success. */
-int igConvertString_Vec3f(const char *text, float *vector, const char *format);
-void Vec3_Lerp(float *out, float t, const float *from, const float *to);
-/* out = the cubic Bezier curve between `from` and `to` at `t`. */
-void Vec3_Bezier(float *out, const float *from, const float *controlPoint1, const float *controlPoint2, const float *to, float t);
-/* vector = vector x other. */
-void Vec3f_CrossInPlace(float *vector, const float *other);
-/* out = a x b. */
-void FUN_00192dd0(float *out, const float *a, const float *b);
+bool igConvertString_Vec3f(const char *text, float *vector, const char *format);
 /* out = v through the matrix's rotation part (no translation). */
 void Vec3f_TransformDirection(float *out, const float *v, const float *matrix);
 /* out = v through the whole matrix, divided by the resulting w. */

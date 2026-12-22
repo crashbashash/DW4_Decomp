@@ -229,7 +229,7 @@ void igProjectiveShadowShader_Initialize(igProjectiveShadowShader *shader) {
         self->_pShadowTex->setMagnificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
         self->_pShadowTex->setMinificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
     }
-    FUN_00191860(self->_blurProjAttr->getMatrix(), -1.0f, 1.0f, -1.0f, 1.0f, -8.0f, 8.0f);
+    igMatrix44f_MakeOrthographic((float *)self->_blurProjAttr->getMatrix(), -1.0f, 1.0f, -1.0f, 1.0f, -8.0f, 8.0f);
     up.set(0.0f, 1.0f, 0.0f);
     origin.set(0.0f, 0.0f, 0.0f);
     eye.set(0.0f, 0.0f, 5.0f);
@@ -434,7 +434,7 @@ void igProjectiveShadowShader::userDestruct()
 int FUN_001d5a70(P *arg0, Q_1d5a70 *arg1) {
     V4_1d5a70 v;
     int s0 = arg1->w52;
-    FUN_001dc500((A_1dc500 *)arg1->w68, 0, 0);
+    ((Gap::Sg::igSorter *)arg1->w68)->beginCompoundRenderPackage(false);
     float w = 1.0f - arg0->f68;
     v.x = 0; v.y = 0; v.z = 0;
     v.w = w;
@@ -444,7 +444,7 @@ int FUN_001d5a70(P *arg0, Q_1d5a70 *arg1) {
     ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)arg0->w152);
     ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)arg0->w156);
     ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)arg0->w192);
-    FUN_001d9ac0((struct A_1d9ac0 *)arg1->w68, DAT_00562840[0], s0);
+    ((Gap::Sg::igSorter *)arg1->w68)->flushAttr((Gap::Attrs::igAttr *)DAT_00562840[0], (Gap::Sg::igAttrStackManager *)s0);
     ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)arg0->w192);
     ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005627f8[0]);
     ((Gap::Sg::igAttrStackManager *)s0)->pushAttr((Gap::Attrs::igAttr *)arg0->w88);
@@ -474,7 +474,7 @@ void FUN_001d5c40(A0_1d5c40 *arg0, A1_1d5c40 *arg1) {
     int temp_s0;
 
     temp_s0 = arg1->f34;
-    FUN_001dc500((A_1dc500 *)arg1->f44, 0, 0);
+    ((Gap::Sg::igSorter *)arg1->f44)->beginCompoundRenderPackage(false);
     temp_s1 = FUN_001d5a70((P *)arg0, (Q_1d5a70 *)arg1);
     ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)arg1->fe8);
     if (arg0->f94 != 0) {
@@ -506,8 +506,8 @@ void FUN_001d5c40(A0_1d5c40 *arg0, A1_1d5c40 *arg1) {
 
 void FUN_001d5e00(void *arg0, S1_1d5e00 *arg1) {
     if (*(unsigned char *)((char *)(arg0) + 236) != 0) {
-        FUN_001d9ac0((struct A_1d9ac0 *)arg1->f44, *(int *)((char *)(arg0) + 228), arg1->f34);
-        FUN_001d9ac0((struct A_1d9ac0 *)arg1->f44, *(int *)((char *)(arg0) + 232), arg1->f34);
+        ((Gap::Sg::igSorter *)arg1->f44)->flushAttr((Gap::Attrs::igAttr *)*(int *)((char *)(arg0) + 228), (Gap::Sg::igAttrStackManager *)arg1->f34);
+        ((Gap::Sg::igSorter *)arg1->f44)->flushAttr((Gap::Attrs::igAttr *)*(int *)((char *)(arg0) + 232), (Gap::Sg::igAttrStackManager *)arg1->f34);
     }
 }
 
@@ -546,7 +546,7 @@ void FUN_001d5f70(A_1d5f70 *arg0, int arg1, int *arg2, int *arg3, int *arg4) {
     spA0[0] = 0x3F000000;
     spA0[2] = 0;
     spA0[1] = 0xBF000000;
-    FUN_00190c60((float *)&sp50[0], (const float *)&spA0[0]);
+    igMatrix44f_MakeScale((float *)&sp50[0], (const float *)&spA0[0]);
     sp90[0] = 0x3F000000;
     sp90[2] = 0x3F800000;
     sp90[1] = 0x3F000000;
@@ -569,7 +569,7 @@ void FUN_001d6060(O_1d6060 *arg0, char *arg1) {
     spF0[2] = arg0->f40 + arg0->f52;
     igMatrix44f_MakeLookAt((float *)&spB0, (const float *)&arg0->f32, spF0, (const float *)((char *)arg0 + 132));
     if (arg0->f208 != 0) {
-        FUN_00191860(&sp70, arg0->f224, arg0->f220, arg0->f216, arg0->f212, arg0->f124, arg0->f128);
+        igMatrix44f_MakeOrthographic((float *)&sp70, arg0->f224, arg0->f220, arg0->f216, arg0->f212, arg0->f124, arg0->f128);
     } else {
         t = 0.0174532924f * (2.0f * arg0->f56);
         igMatrix44f_MakePerspective((float *)&sp70, t, t, 1.0f, arg0->f124, arg0->f128);

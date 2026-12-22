@@ -2686,17 +2686,18 @@ def boundary_report(root, index=None):
             cnames.setdefault(retail, d.class_name)
     if not cnames:
         return []
-    pattern = re.compile(r"\b(%s)\b" % "|".join(re.escape(n) for n in sorted(cnames, key=len, reverse=True)))
     sites, users, defined = collections.defaultdict(list), collections.defaultdict(set), set()
     for rel in source_files(root):
         text = index.texts.get(rel)
         if text is None:
             text = _read(os.path.join(root, rel))
-        if not pattern.search(text):
+        if cnames.keys().isdisjoint(re.findall(r"\w+", text)):
             continue
         fr = FileRewrite(rel, text)
-        for m in pattern.finditer(fr.clean):
-            cname, pos, end = m.group(1), m.start(), m.end()
+        for m in re.finditer(r"\w+", fr.clean):
+            cname, pos, end = m.group(), m.start(), m.end()
+            if cname not in cnames:
+                continue
             if fr.clean[max(0, pos - 3):pos].rstrip().endswith((".", "->", "::")):
                 continue
             if macro_body(fr.clean, pos) is not None:

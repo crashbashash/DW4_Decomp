@@ -1,48 +1,49 @@
-igMetaObject *g_igIntersectionFunctionList_metaObject;
+namespace Gap {
+namespace Math {
 
-OpTable *FUN_00189840(int arg0) {
-    igIntersectionFunctionList_EnsureRegistered();
-    return (OpTable *)igMetaObject_CreateInstance((igMetaObject *)g_igIntersectionFunctionList_metaObject, (igMemoryPoolView *)arg0);
-}
+igMetaObject *igIntersectionFunctionList::_Meta;
 
-igMetaObject *igIntersectionFunctionList_GetMetaObject(void)
+igIntersectionFunctionList *igIntersectionFunctionList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igIntersectionFunctionList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igIntersectionFunctionList_EnsureRegistered();
-    return g_igIntersectionFunctionList_metaObject;
+    arkRegister();
+    return (igIntersectionFunctionList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igIntersectionFunctionList_GetVTable(void) {
-    int obj[8];
-    igObject_InitHeader((igObject *)obj);
-    obj[0] = (int)&g_igIntersectionFunctionList_vtable[0];
-    return *(int *)((char *)obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igIntersectionFunctionList_EnsureRegistered(void)
+igMetaObject *igIntersectionFunctionList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igIntersectionFunctionList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igIntersectionFunctionList_Register(void) {
-    FUN_00186a40();
+void *igIntersectionFunctionList::retrieveVTablePointer()
+{
+    igIntersectionFunctionList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igIntersectionFunctionList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igIntersectionFunctionList::arkRegisterInternal()
+{
+    MathsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igIntersectionFunctionList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igDataList::arkRegisterInternal,
         Gap::Core::igDataList::getClassMeta,
-        igIntersectionFunctionList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igIntersectionFunctionList",
-        0x14, /* instance size */
-        igIntersectionFunctionList_GetVTable,
+        sizeof(igIntersectionFunctionList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igIntersectionFunctionList_GetMetaObjectFunction(void) {
-    igIntersectionFunctionList_GetMetaObject();
+}
 }
 

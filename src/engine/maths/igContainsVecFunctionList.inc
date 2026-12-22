@@ -1,49 +1,49 @@
-igMetaObject *g_igContainsVecFunctionList_metaObject;
+namespace Gap {
+namespace Math {
 
-OpTable *FUN_00188ea0(int arg0) {
-    igContainsVecFunctionList_EnsureRegistered();
-    return (OpTable *)igMetaObject_CreateInstance((igMetaObject *)g_igContainsVecFunctionList_metaObject, (igMemoryPoolView *)arg0);
-}
+igMetaObject *igContainsVecFunctionList::_Meta;
 
-igMetaObject *igContainsVecFunctionList_GetMetaObject(void)
+igContainsVecFunctionList *igContainsVecFunctionList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igContainsVecFunctionList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igContainsVecFunctionList_EnsureRegistered();
-    return g_igContainsVecFunctionList_metaObject;
+    arkRegister();
+    return (igContainsVecFunctionList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igContainsVecFunctionList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igContainsVecFunctionList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igContainsVecFunctionList_EnsureRegistered(void)
+igMetaObject *igContainsVecFunctionList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igContainsVecFunctionList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igContainsVecFunctionList_Register(void) {
-    FUN_00186a40();
+void *igContainsVecFunctionList::retrieveVTablePointer()
+{
+    igContainsVecFunctionList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igContainsVecFunctionList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igContainsVecFunctionList::arkRegisterInternal()
+{
+    MathsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igContainsVecFunctionList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igDataList::arkRegisterInternal,
         Gap::Core::igDataList::getClassMeta,
-        igContainsVecFunctionList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igContainsVecFunctionList",
-        0x14, /* instance size */
-        igContainsVecFunctionList_GetVTable,
+        sizeof(igContainsVecFunctionList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igContainsVecFunctionList_GetMetaObjectFunction(void) {
-    igContainsVecFunctionList_GetMetaObject();
+}
 }
 

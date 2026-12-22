@@ -35,11 +35,10 @@ void Gap__Core__igObject__userDestruct(struct igObject *self);
 void Gap__Core__igObject__resetFields(struct igObject *self, int flags);
 void igObject_InitDefaults(struct igObject *self);
 void igObject_ReleaseDefaults(struct igObject *self);
-void igObject_UserPostLoad(void);
 
 void Memory_FreeBufferAliasC(void *block);
 
-int igObject_GetFieldValueByName(void **self, int name);
+void *igObject_GetFieldValueByName(struct igInfo *self, const char *key);
 void igObject_ResetFields(struct igObjectDispatchView *object);
 
 #ifdef __cplusplus

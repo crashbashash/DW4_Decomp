@@ -37,7 +37,7 @@ void igSkin::arkRegister()
 
 CallbackArray *igSkin::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igNode::arkRegister, igAABox_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igNode::arkRegister, Gap::Math::igAABox::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -71,7 +71,7 @@ void igSkin::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)igAABox_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igAABox::getClassTypeLazy();
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }

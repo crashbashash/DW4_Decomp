@@ -1,72 +1,72 @@
-igMetaObject *g_igCharMetricsList_metaObject;
-int g_igCharMetricsList_externalStorage;
+namespace Gap {
+namespace Gui {
 
-igMetaObject *igCharMetricsList_GetOrCreateMetaObject(void) {
-    if (g_igCharMetricsList_metaObject == 0) {
-        g_igCharMetricsList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igCharMetricsList_metaObject;
-}
+igMetaObject *igCharMetricsList::_Meta;
+igMetaField *igCharMetricsList::k_data;
 
-igMetaObject *igCharMetricsList_GetMetaObject(void)
+igMetaObject *igCharMetricsList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igCharMetricsList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igCharMetricsList_RunStaticInit();
-    return g_igCharMetricsList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igCharMetricsList_GetVTable(void) {
-    Obj_452830 o;
-
-    igObject_InitHeader((igObject *)&o);
-    o.vt = &g_igCharMetricsList_vtable[0];
-    return *(int *)((char *)&o + g_objectSystem->vtableProbeOffset);
-}
-
-void igCharMetricsList_RunStaticInit(void)
+igMetaObject *igCharMetricsList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igCharMetricsList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igCharMetricsList_Register(void) {
+void *igCharMetricsList::retrieveVTablePointer()
+{
+    igCharMetricsList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igCharMetricsList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igCharMetricsList::arkRegisterInternal()
+{
     GuiLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igCharMetricsList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igDataList::arkRegisterInternal,
         Gap::Core::igDataList::getClassMeta,
-        thunk_igCharMetricsList_GetMetaObject,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igCharMetricsList",
-        0x14, /* instance size */
-        igCharMetricsList_GetVTable,
-        FUN_00452900,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(igCharMetricsList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
-
-void thunk_igCharMetricsList_GetMetaObject(void) {
-    igCharMetricsList_GetMetaObject();
+}
 }
 
-void FUN_00452900(void) {
-    int temp_s2;
-    void **temp_v0;
-    void *temp_s0;
-    void *temp_s1;
+namespace Gap {
+namespace Gui {
 
-    temp_s1 = (void *)(g_igCharMetricsList_metaObject);
-    temp_v0 = (void **)(igMetaObject_FindFieldByName((igMetaObject *)temp_s1, "_data"));
-    temp_s2 = ((Gap::Core::__internalNonRefCountedObjectList *)(*(int *)((char *)(temp_s1) + 40)))->find((Gap::Core::igObject *)temp_v0);
-    temp_s0 = (void *)(((DW4VC_84_1 *)(temp_v0))->vX((int)(1)));
-    *(int *)((char *)(temp_s0) + 60) = FUN_00452c40();
-    *(int *)((char *)(temp_s0) + 56) = 0;
-    *(int *)((char *)(temp_s0) + 28) = (int)(&g_igCharMetricsList_externalStorage);
-    igMetaObject_FinalizeAndReplaceField((igMetaObject *)temp_s1, temp_s2, (igMetaField *)temp_s0);
-    *(int *)((char *)(temp_s0) + 4) = (int)((int) (*(int *)((char *)(temp_s0) + 4) - 1));
-    if (((unsigned long long) ((long long) *(int *)((char *)(temp_s0) + 4) << 0x29) >> 0x29) == 0) {
-        igObject_Destroy((igObject *)temp_s0);
+void igCharMetricsList::arkRegisterInitialize()
+{
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+
+    {
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_data");
+        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        metaField = (igMemoryRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        metaField->_memType = (int)Gap::Gui::igCharMetricsMetaField::getMetaField();
+        metaField->_memSize = 0;
+        metaField->_externalEnumStorage = (int)&k_data;
+        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->release();
     }
+}
+}
 }
 

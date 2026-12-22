@@ -145,6 +145,26 @@ public:
         }
         return left;
     }
+    inline int sortedFind(const T &value, igCompareFunction *compare) const {
+        if (sizeof(T) == 4) {
+            return Parent::sortedFind4((const unsigned char *)&value, compare);
+        }
+        return Parent::sortedFind((const unsigned char *)&value, compare, sizeof(T));
+    }
+    /* DW4 has the word list's search only. */
+    inline int binaryInsert(const T &value, igCompareFunction *compare) const {
+        return Parent::binaryInsert4((const unsigned char *)&value, compare);
+    }
+    inline int sortedAdd(const T &item, igCompareFunction *compare) {
+        const int index = binaryInsert(item, compare);
+        insert(index, item);
+        return index;
+    }
+    inline int sortedAdd(const T &item) {
+        const int index = binaryInsert(item);
+        insert(index, item);
+        return index;
+    }
     inline int sortedAddUnique(const T &item) {
         const int index = binaryInsert(item);
         if ((index == _count) || (getArray()[index] != item)) {
@@ -186,8 +206,7 @@ template <class T> int igTDataList<T>::binaryInsert(const T &value) const {
     if (_count == 0) {
         return 0;
     }
-    curVal = getArray()[left];
-    if (curVal < value) {
+    if (getArray()[left] < value) {
         return left + 1;
     }
     return left;

@@ -1,50 +1,50 @@
-igMetaObject *g_igColorChanger_metaObject;
+namespace Gap {
+namespace Gui {
 
-igMetaObject *igColorChanger_GetOrCreateMetaObject(void) {
-    if (g_igColorChanger_metaObject == 0) {
-        g_igColorChanger_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igColorChanger_metaObject;
-}
+igMetaObject *igColorChanger::_Meta;
 
-igMetaObject *igColorChanger_GetMetaObject(void)
+igMetaObject *igColorChanger::getClassTypeLazy()
 {
-    igMetaObject *g = g_igColorChanger_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igColorChanger_RunStaticInit();
-    return g_igColorChanger_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igColorChanger_GetVTable(void) {
-    struct Obj_452270 obj;
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igColorChanger_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igColorChanger_RunStaticInit(void)
+igMetaObject *igColorChanger::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igColorChanger_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igColorChanger_Register(void) {
+void *igColorChanger::retrieveVTablePointer()
+{
+    igColorChanger temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igColorChanger::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igColorChanger::arkRegisterInternal()
+{
     GuiLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igColorChanger_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        thunk_igColorChanger_GetMetaObject,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igColorChanger",
-        8, /* instance size */
-        igColorChanger_GetVTable,
+        sizeof(igColorChanger),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void thunk_igColorChanger_GetMetaObject(void) {
-    igColorChanger_GetMetaObject();
+}
 }
 

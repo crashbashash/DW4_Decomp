@@ -1,74 +1,66 @@
-igMetaObject *g_igControllerManager_metaObject;
-igMetaField *g_igControllerManager_controllersMetaField;
+namespace Gap {
+namespace Display {
 
-igMetaObject *igControllerManager_GetOrCreateMetaObject(void) {
-    if (g_igControllerManager_metaObject == 0) {
-        g_igControllerManager_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igControllerManager_metaObject;
-}
+igMetaObject *igControllerManager::_Meta;
+igMetaField *igControllerManager::k_controllers;
 
-igMetaObject *igControllerManager_GetMetaObject(void)
+igMetaObject *igControllerManager::getClassTypeLazy()
 {
-    igMetaObject *g = g_igControllerManager_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igControllerManager_EnsureRegistered();
-    return g_igControllerManager_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-void igControllerManager_EnsureRegistered(void)
+igMetaObject *igControllerManager::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igControllerManager_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igControllerManager_callbackList[] = { igControllerList_EnsureRegistered, 0 };
+void igControllerManager::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *igControllerManager_Register(void) {
+CallbackArray *igControllerManager::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Display::igControllerList::arkRegister, 0 };
+
     WindowInputLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igControllerManager_metaObject,
-        igEventProducer_Register,
-        igEventProducer_GetPublishedMetaObject,
-        igControllerManager_GetMetaObjectFunction,
+        true,
+        &_Meta,
+        Gap::Display::igEventProducer::arkRegisterInternal,
+        Gap::Display::igEventProducer::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igControllerManager",
-        0xC, /* instance size */
+        sizeof(igControllerManager),
         0,
-        &igControllerManager_InitFields,
-        0, /* extra callback item */
-        g_igControllerManager_callbackList /* callback list */
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void igControllerManager_GetMetaObjectFunction(void) {
-    igControllerManager_GetMetaObject();
+void igControllerManager::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_controllers" };
+    static igMetaField **enumStorage[] = { &k_controllers };
+    static int offsets[] = { 8 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Display::igControllerList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Display::igPsx2ControllerManager::getClassMetaSafe;
 }
-
-static FieldFactory g_igControllerManager_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_igControllerManager_fieldTable[] = {
-    "_controllers",
-};
-static igMetaField **g_igControllerManager_fieldHandles[] = {
-    &g_igControllerManager_controllersMetaField,
-};
-static int g_igControllerManager_fieldOffsets[] = {
-    8,
-};
-
-void igControllerManager_InitFields(void) {
-    int temp_s2;
-    void *temp_s1;
-    igMetaObject *temp_s0;
-
-    temp_s0 = g_igControllerManager_metaObject;
-    temp_s2 = igMetaObject_GetFieldCount((igMetaObject *)temp_s0);
-    igMetaObject_CreateFields((igMetaObject *)temp_s0, g_igControllerManager_ctorTable, 1);
-    temp_s1 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s2));
-    *(int *)((char *)(temp_s1) + 56) = (int)igControllerList_GetOrCreateMetaObject();
-    *(char *)((char *)(temp_s1) + 52) = 1;
-    igMetaObject_NameFields((igMetaObject *)temp_s0, g_igControllerManager_fieldTable, g_igControllerManager_fieldHandles, g_igControllerManager_fieldOffsets, temp_s2);
-    *(int *)((char *)(g_igControllerManager_metaObject) + 60) = (int)(&igPsx2ControllerManager_GetMetaObjectFunction);
+}
 }
 

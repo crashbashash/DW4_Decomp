@@ -57,7 +57,7 @@ void updateParticles(float time, int count, unsigned int first, const void *part
             evaluateParticle<positionCoord, colorCoord, sizeCoord, Size>(particle, position, color, size, time, timeSquared);
             sprites->setPosition(i, position);
             if (colorCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
-                sprites->setColor(i, igVec4f_PackColor(color.vec, 1));
+                sprites->setColor(i, color.packColor());
             }
             if (sizeCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
                 sprites->setPointSpriteSize(i, size);
@@ -70,7 +70,7 @@ void updateParticles(float time, int count, unsigned int first, const void *part
             evaluateParticle<positionCoord, colorCoord, sizeCoord, Size>(particle, position, color, size, time, timeSquared);
             vertexArray->setPosition(i, position);
             if (colorCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
-                vertexArray->setColor(i, igVec4f_PackColor(color.vec, 1));
+                vertexArray->setColor(i, color.packColor());
             }
             if (sizeCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
                 vertexArray->setPointSpriteSize(i, size);
@@ -341,7 +341,7 @@ void igPointSpriteExt_Draw(PointSpriteDraw *self, int count, int first) {
             float w;
             float inverse;
             self->getPosition(first + i, &center);
-            FUN_00193c50(&projected, &center, self->_matrix);
+            projected.transformPoint(center, *(igMatrix44f *)self->_matrix);
             w = projected.vec[3];
             inverse = 1.0f / w;
             center.vec[0] = inverse * projected.vec[0];
@@ -399,8 +399,8 @@ void FUN_0015d4d0(S4d0 *s)
     s->w = sw; s->h = sh;
     float hw = (float)sw / 2.0f;
     float hh = (float)sh / 2.0f;
-    FUN_00192510((char*)s + 0x68, &s->nl, &s->nr, &s->nb, &s->nt, &s->nn, &s->nf);
-    FUN_00191860((char*)s + 0xA8, -hw, hw, -hh, hh, s->nn, s->nf);
+    igMatrix44f_GetFrustumParameters((float *)((char *)s + 0x68), &s->nl, &s->nr, &s->nb, &s->nt, &s->nn, &s->nf);
+    igMatrix44f_MakeOrthographic((float *)((char *)s + 0xA8), -hw, hw, -hh, hh, s->nn, s->nf);
     float rw = 1.0f / (s->nr - s->nl);
     s->m[0] = 2.0f * s->nn * rw;
     s->m[4] = 0;
@@ -413,11 +413,11 @@ void FUN_0015d4d0(S4d0 *s)
     s->m[13] = 0;
     s->m[2] = 0; s->m[6] = 0; s->m[10] = 0; s->m[14] = -1.0f;
     s->m[3] = 0; s->m[7] = 0; s->m[11] = -1.0f; s->m[15] = 0;
-    float v[3];
+    igVec3f v;
     v[2] = 1.0f;
     v[0] = 0.5f * (float)sw;
     v[1] = 0.5f * (float)sh;
-    FUN_00190d80((char*)s + 0x128, v, 0x3f800000);
+    igMatrix44f_PostScale((float *)((char *)s + 0x128), v);
   }
   igMatrix44f_Multiply((float *)((char*)s + 0xE8), (const float *)((char*)s + 0x28), (const float *)((char*)s + 0x128));
 }

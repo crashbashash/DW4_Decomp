@@ -24,14 +24,14 @@ void igClearAttr::synchronizeDefault(igVisualContext *vc)
 void igClearAttr::initDefaults()
 {
     igVisualAttribute::initDefaults();
-    _colorPacked = igVec4f_PackColor(_color.vec, 1);
+    _colorPacked = _color.packColor();
     _depthF = _depth;
 }
 
 void igClearAttr::userPostLoad()
 {
     igVisualAttribute::userPostLoad();
-    _colorPacked = igVec4f_PackColor(_color.vec, 1);
+    _colorPacked = _color.packColor();
     _depthF = _depth;
 }
 }

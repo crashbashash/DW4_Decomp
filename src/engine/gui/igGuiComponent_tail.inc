@@ -4,7 +4,7 @@ namespace Gui {
 void igGuiComponent::resetFields(int persistent)
 {
     igObject::resetFields(persistent);
-    _node->_component = (int)this;
+    _node->_component = this;
 }
 
 void igGuiComponent::unlink()
@@ -32,7 +32,7 @@ void igGuiComponent::userDestruct()
    the index's first value (one instruction longer). */
 static inline igGuiComponentNode *asComponentNode(igObject *object)
 {
-    if (object != 0 && object->isOfType(g_igGuiComponentNode_metaObject))
+    if (object != 0 && object->isOfType(Gap::Gui::igGuiComponentNode::getClassMeta()))
         return (igGuiComponentNode *)object;
     return 0;
 }
@@ -52,33 +52,30 @@ igGuiComponent *igGuiComponent::getFromPath(igGraphPath *gp)
 
 igGuiComponent *igGuiComponent::getNextChild(igGuiComponent *child, IG_DIRECTION direction)
 {
-    return (igGuiComponent *)((igGuiComponentControllerView *)_controller.p)->vfunc_23(child, (void *)direction);
+    return _controller->getNextChild(child, direction);
 }
 
-/* Retail's callers test the result unmasked: an int, not the kit's igBool. */
-int igGuiComponent::isEnabled()
+bool igGuiComponent::isEnabled()
 {
     return _model->_enabled;
 }
 
-/* The three setters pass the model's unsigned char flag on: retail's callers do not normalise it. */
-void igGuiComponent::setHasFocus(unsigned char hasFocus)
+void igGuiComponent::setHasFocus(bool hasFocus)
 {
     _model->setHasFocus(hasFocus);
 }
 
-void igGuiComponent::setMouseOver(unsigned char mouseOver)
+void igGuiComponent::setMouseOver(bool mouseOver)
 {
     _model->setMouseOver(mouseOver);
 }
 
-void igGuiComponent::setPushed(unsigned char pushed)
+void igGuiComponent::setPushed(bool pushed)
 {
     _model->setPushed(pushed);
 }
 
-/* Retail's callers mask the result: the model's unsigned char flag. */
-unsigned char igGuiComponent::isPushed()
+bool igGuiComponent::isPushed()
 {
     return _model->_pushed;
 }

@@ -572,7 +572,6 @@ int htci_filesize_lower(fname)
     return (int)(htci_get_filesize64(fname) & 0xFFFFFFFF);
 }
 
-/* matching construct: old-style getter definitions called with no arguments; retail never loads a0 before these calls */
 int htCiOptFn1(void *obj, int code)
 {
     int result;
@@ -582,18 +581,22 @@ int htCiOptFn1(void *obj, int code)
     }
     switch (code) {
     case 200:
-        result = htci_getnumtr_upper();
+        result = htci_getnumtr_upper(obj);
         break;
     case 201:
-        result = htci_getnumtr_lower();
+        result = htci_getnumtr_lower(obj);
         break;
     case 202:
-    case 204:
-        result = htci_filesize_upper();
+        result = htci_filesize_upper(obj);
         break;
     case 203:
+        result = htci_filesize_lower(obj);
+        break;
+    case 204:
+        result = htci_filesize_upper(obj);
+        break;
     case 205:
-        result = htci_filesize_lower();
+        result = htci_filesize_lower(obj);
         break;
     case 299:
         result = 1;

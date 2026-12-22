@@ -23,7 +23,7 @@
 #include "dw4/viewer/igViewManager.h"
 #include "dw4/viewer/igViewerSceneInfoManager.h"
 #include <string.h>
-#include "dw4/maths/igAABox.h"
+#include "dw4/maths/igQuaternionf.h"
 #include "dw4/maths/igVec3f.h"
 #pragma push
 #pragma readonly_strings on
@@ -256,9 +256,9 @@ void beCameraCtrl_UpdateBoxCamera(beCameraCtrl *self, beBaseInfoRam *ram) {
                     char *geometries = (char *)OBJECT_LIST(box->_geometryList)->_data;
                     int at = offset;
                     void *bound = (void *)((igNode *)((void **)(geometries + at))[0])->_bound;
-                    igAABox_GetCorner((const igAABox *)bound, 0, boxMax);
+                    ((Gap::Math::igAABox *)bound)->getCorner(IG_MATH_SPATIAL_REGION_XP_YP_ZP, *(igVec3f *)boxMax);
                     if (!(boxMax[0] < x) && !(boxMax[1] < y) && !(boxMax[2] < z)) {
-                        igAABox_GetCorner((const igAABox *)bound, 7, boxMin);
+                        ((Gap::Math::igAABox *)bound)->getCorner(IG_MATH_SPATIAL_REGION_XN_YN_ZN, *(igVec3f *)boxMin);
                         if (boxMin[0] <= x && boxMin[1] <= y && boxMin[2] <= z) {
                             camera = i;
                             break;
@@ -277,7 +277,7 @@ void beCameraCtrl_UpdateBoxCamera(beCameraCtrl *self, beBaseInfoRam *ram) {
                     igMatrix44f_Copy(self->_intMatrix, TRANSFORM_AT(box->_intPosList, 0)->_m);
                     self->_cameraNowFrame = 0.0f;
                     if (self->_viewerMang == 0) {
-                        igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_igViewerSceneInfoManager_metaObject);
+                        igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject);
                         self->_viewerPara = viewer->_parameters;
                         self->_viewerMang = (int)viewer;
                     }
@@ -328,12 +328,12 @@ void beCameraCtrl_UpdateBoxCamera(beCameraCtrl *self, beBaseInfoRam *ram) {
                     }
                     igMatrix44f_GetTranslation(from, fromPos);
                     igMatrix44f_GetTranslation(to, toPos);
-                    Vec3_Lerp(fromPos, t, fromPos, toPos);
+                    ((igVec3f *)fromPos)->lerp(t, *(igVec3f *)fromPos, *(igVec3f *)toPos);
                     igMatrix44f_SetTranslation(out, fromPos);
-                    igMatrix44f_GetQuaternion(fromRot, from);
-                    igMatrix44f_GetQuaternion(toRot, to);
-                    Quaternion_Lerp(fromRot, t, fromRot, toRot);
-                    igMatrix44f_SetQuaternion(out, fromRot);
+                    ((igQuaternionf *)fromRot)->setMatrix(*(igMatrix44f *)from);
+                    ((igQuaternionf *)toRot)->setMatrix(*(igMatrix44f *)to);
+                    ((igQuaternionf *)fromRot)->lerp(t, *(igQuaternionf *)fromRot, *(igQuaternionf *)toRot);
+                    igMatrix44f_SetQuaternion(out, *(igQuaternionf *)fromRot);
                     j += 1;
                 } while (j < 2);
                 if (beBaseInfoRam_HasTimer(ram, "CAMHOKAN") == 0) {
@@ -398,7 +398,7 @@ void beCameraCtrl_UpdateDemoCamera(beCameraCtrl *self, beBaseInfoRam *ram) {
     switch (ram->_st0) {
     case 0: {
         if (self->_viewerMang == 0) {
-            igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_igViewerSceneInfoManager_metaObject);
+            igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject);
             self->_viewerPara = viewer->_parameters;
             self->_viewerMang = (int)viewer;
         }
@@ -434,8 +434,8 @@ void beCameraCtrl_UpdateDemoCamera(beCameraCtrl *self, beBaseInfoRam *ram) {
 
 void beCameraCtrl_UpdateRam(beCameraCtrl *self, beBaseInfoRam *ram) {
     if (self->_isFirst != 0) {
-        igInsightCore_RemoveFromScheduler((igInsightCore *)self->_insight, (igObject *)self);
-        igInsightCore_AddToScheduler((igInsightCore *)self->_insight, (igObject *)self);
+        ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self);
+        ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self);
         self->_isFirst = 0;
     }
     if (ram->_isRun != 0) {
@@ -623,7 +623,7 @@ int beCameraCtrl_OnMessageText(beCameraCtrl *self, beBaseInfoRam *ram, int messa
         if (beCameraCtrl_IsBoxCamera(self, info) != 0) {
             beCameraCtrl_EnableDebugZoom(self, ram, 1);
             if (self->_debugZoom == 1.0f) {
-                igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_igViewerSceneInfoManager_metaObject);
+                igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject);
                 int k = 0;
                 do {
                     igViewerSceneInfoManager_DebugZoomOut(viewer);

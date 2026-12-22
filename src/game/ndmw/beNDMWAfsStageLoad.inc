@@ -36,7 +36,7 @@ void beNDMWAfsStageLoad_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWAfsStageLoad_Register);
 }
 
-static igMetaObjectCallback g_beNDMWAfsStageLoad_callbackList[] = { igInsightCore_EnsureRegistered, Gap::Core::igNamedObject::arkRegister, 0 };
+static igMetaObjectCallback g_beNDMWAfsStageLoad_callbackList[] = { Gap::Insight::igInsightCore::arkRegister, Gap::Core::igNamedObject::arkRegister, 0 };
 
 CallbackArray *beNDMWAfsStageLoad_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -87,7 +87,7 @@ void beNDMWAfsStageLoad_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beNDMWAfsStageLoad_ctorTable, 2);
     insight = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)insight)->_metaObject = (int)igInsightCore_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)insight)->_metaObject = (int)Gap::Insight::igInsightCore::getClassTypeLazy();
     ((igObjectRefMetaField *)insight)->_refCounted = 0;
     stage = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
     ((igObjectRefMetaField *)stage)->_metaObject = (int)Gap::Core::igNamedObject::getClassTypeLazy();

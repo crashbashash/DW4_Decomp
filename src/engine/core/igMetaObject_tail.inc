@@ -247,9 +247,9 @@ void igMetaObject_FinalizeAndReplaceField(igMetaObject *meta,int index,igMetaFie
     ((Gap::Core::__internalObjectList *)((void *)meta->_metaFields))->set(index, (Gap::Core::igObject *)field);
 }
 
-int FUN_002fdef0(int a0, int a1)
+igMetaField *igMetaObject_GetMetaField(igMetaObject *meta, igMetaField *which)
 {
-    return a1;
+    return which;
 }
 
 /* The item array is read at +8 of the field list object. */

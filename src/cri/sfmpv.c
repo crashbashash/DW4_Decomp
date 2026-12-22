@@ -62,7 +62,6 @@ int sfmpv_CalcAudioTotTime(SfdPly *player);
 void sfmpv_DiscardSec(SfdPly *player, SfdSj *stream);
 void sfmpv_AddRtotSj(SfdPly *player, int amount);
 int sfmpv_GetTermSrc(SfdPly *player);
-int sfmpv_ChkMpvErr(SfdPly *player, int status, int n, int code);
 void sfmpv_ReadPtsQue(SfdPly *player, M2vPicAtr *pic, char *pos, long long *time, long long *pts, int newGop);
 long long sfmpv_ComplementPts(SfdTim *timer, SfdPtsComp *comp, M2vPicAtr *pic, SfdItem *entry, int newGop, long long *pts);
 long long sfmpv_Nfrm2Pts(int count, int rate);

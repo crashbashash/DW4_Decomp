@@ -60,7 +60,7 @@ void beHitLandModelOrder_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beHitLandModelOrder_Register);
 }
 
-static igMetaObjectCallback g_beHitLandModelOrder_callbackList[] = { igRayList_EnsureRegistered, Gap::Bec::beHitLandResultDataList::arkRegister, 0 };
+static igMetaObjectCallback g_beHitLandModelOrder_callbackList[] = { Gap::Math::igRayList::arkRegister, Gap::Bec::beHitLandResultDataList::arkRegister, 0 };
 
 CallbackArray *beHitLandModelOrder_Register(void) {
     BecLibrary_MarkRegistered();
@@ -154,7 +154,7 @@ void beHitLandModelOrder_InitFields(void) {
     rayMinDefault[2] = 0;
     ((Gap::Math::igVec3fMetaField *)raymin)->setDefault(*(const igVec3f *)rayMinDefault);
     rayList = (void *)(igMetaObject_GetFieldAt(meta, base + 6));
-    ((igObjectRefMetaField *)rayList)->_metaObject = (int)igRayList_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)rayList)->_metaObject = (int)Gap::Math::igRayList::getClassTypeLazy();
     ((igRefMetaField *)rayList)->_construct = 1;
     hitdataList = (void *)(igMetaObject_GetFieldAt(meta, base + 8));
     ((igObjectRefMetaField *)hitdataList)->_metaObject = (int)Gap::Bec::beHitLandResultDataList::getClassTypeLazy();

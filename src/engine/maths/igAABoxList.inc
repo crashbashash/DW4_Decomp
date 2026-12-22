@@ -1,53 +1,52 @@
-igMetaObject *g_igAABoxList_metaObject;
+namespace Gap {
+namespace Math {
 
-igMetaObject *igAABoxList_GetOrCreateMetaObject(void) {
-    if (g_igAABoxList_metaObject == 0) {
-        g_igAABoxList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igAABoxList_metaObject;
-}
+igMetaObject *igAABoxList::_Meta;
 
-igMetaObject *igAABoxList_GetMetaObject(void)
+igMetaObject *igAABoxList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igAABoxList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igAABoxList_EnsureRegistered();
-    return g_igAABoxList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igAABoxList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igAABoxList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igAABoxList_EnsureRegistered(void)
+igMetaObject *igAABoxList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igAABoxList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igAABoxList_callbackList[] = { igAABox_EnsureRegistered, 0 };
+void *igAABoxList::retrieveVTablePointer()
+{
+    igAABoxList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igAABoxList_Register(void) {
-    FUN_00186a40();
+void igAABoxList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igAABoxList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Math::igAABox::arkRegister, 0 };
+
+    MathsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igAABoxList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igAABoxList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igAABoxList",
-        0x14, /* instance size */
-        igAABoxList_GetVTable,
+        sizeof(igAABoxList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igAABoxList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void igAABoxList_GetMetaObjectFunction(void) {
-    igAABoxList_GetMetaObject();
+}
 }
 

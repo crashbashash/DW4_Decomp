@@ -11,7 +11,7 @@
 #include "dw4/scenegraph/igFrustCullTraversal.h"
 #include "dw4/scenegraph/igNode.h"
 #include "dw4/core/igObject.h"
-#include "dw4/scenegraph/igObjectPool.h"
+#include "dw4/scenegraph/igTObjectPool.h"
 #include "dw4/gfx/igParticleArray.h"
 #include "dw4/attrs/igTimeAttr.h"
 #include "dw4/scenegraph/igTraversal.h"
@@ -120,11 +120,10 @@ int ParticleTimer_Traverse(ParticleTimer *timer, igCommonTraversal *traversal)
 {
     long long now;
     long long elapsed;
-    igTimeAttrPool *pool;
+    Gap::Sg::igTimeAttrPool *pool;
     igAttrStackManager *stacks;
-    igTimeAttr *attr;
-    int index;
-    igTDataList<igTimeAttr *> *stack;
+    Gap::Attrs::igTimeAttr *attr;
+    igTDataList<Gap::Attrs::igTimeAttr *> *stack;
     int stackIndex;
     int result;
     short *attrIndex;
@@ -139,22 +138,17 @@ int ParticleTimer_Traverse(ParticleTimer *timer, igCommonTraversal *traversal)
     }
     timer->_time = now;
     elapsed = timer->_time - timer->_timeBias;
-    pool = (igTimeAttrPool *)traversal->_timePool;
+    pool = (Gap::Sg::igTimeAttrPool *)traversal->_timePool;
     stacks = (igAttrStackManager *)traversal->_attrStack;
-    if (pool->_freeIndex >= pool->_count) {
-        igObjectPool_Grow((igObjectPool *)pool, (igObject *(*)(int))Gap::Attrs::igTimeAttr::_instantiateFromPool);
-    }
-    index = pool->_freeIndex;
-    pool->_freeIndex = index + 1;
-    attr = ((igTimeAttr **)pool->_data)[index];
+    attr = pool->allocate();
     attr->_time = elapsed;
     ((igCommonTraversalDispatchView *)traversal)->pushTime(elapsed);
     attrIndex = &attr->_cachedAttrIndex;
     unitID = &attr->_cachedUnitID;
-    stack = (igTDataList<igTimeAttr *> *)stacks->_attrStacks;
+    stack = (igTDataList<Gap::Attrs::igTimeAttr *> *)stacks->_attrStacks;
     stackIndex = *attrIndex;
     stackIndex = *unitID + ((int *)stacks->_attrStackIndexTable)[stackIndex];
-    stack = ((igTDataList<igTimeAttr *> **)stack->_data)[stackIndex];
+    stack = ((igTDataList<Gap::Attrs::igTimeAttr *> **)stack->_data)[stackIndex];
     stack->append(attr);
     igAttrStackManager_MarkStackChanged(stacks, (igAttrStack *)stack, stackIndex);
     result = igCommonTraversal_TraverseGeometry(traversal, (igGeometry *)timer);
@@ -252,7 +246,7 @@ int ParticleArray_Update(ParticleArray *self, unsigned int num, unsigned int off
         pointSprite(self)->setPosition(i, position);
         if (*constantsWritten == 0 || isAnimated((IG_GFX_PARTICLE_COORD)particleFormat(self)->_color)) {
             color = particle->color + particle->colorVelocity * age + particle->colorAcceleration * age2;
-            pointSprite(self)->setColor(i, igVec4f_PackColor((const float *)&color, 1));
+            pointSprite(self)->setColor(i, color.packColor());
         }
         if (*constantsWritten == 0 || isAnimated((IG_GFX_PARTICLE_COORD)particleFormat(self)->_width) || isAnimated((IG_GFX_PARTICLE_COORD)particleFormat(self)->_height)) {
             size = particle->size + particle->sizeVelocity * age + particle->sizeAcceleration * age2;

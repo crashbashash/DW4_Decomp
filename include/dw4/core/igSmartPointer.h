@@ -65,6 +65,10 @@ template <class T> struct igSmartPointer {
     igSmartPointer(T *object, RetainReference) : p(object) { retain(); }
     igSmartPointer(const igSmartPointer &other) : p(other.p) { retain(); }
     template <class U> igSmartPointer(const igSmartPointer<U> &other) : p((T *)other.p) { retain(); }
+    /* a new object of the class U::_instantiateRef() names */
+    template <class U> igSmartPointer(const igTypeWrapper<U> &) : p(U::_instantiate()) {}
+    /* and one in the pool U::_instantiateRefFromPool() is given */
+    template <class U> igSmartPointer(const igTypeWrapperWithMemoryPool<U> &wrapper) : p(U::_instantiateFromPool(wrapper._memoryPool)) {}
     ~igSmartPointer() { T::release(p); }
     T *get() const { return p; }
     T *operator->() const { return p; }
@@ -74,6 +78,16 @@ template <class T> struct igSmartPointer {
     void clear() {
         T::release(p);
         p = 0;
+    }
+    template <class U> igSmartPointer &operator=(const igTypeWrapper<U> &) {
+        T::release(p);
+        p = U::_instantiate();
+        return *this;
+    }
+    template <class U> igSmartPointer &operator=(const igTypeWrapperWithMemoryPool<U> &wrapper) {
+        T::release(p);
+        p = U::_instantiateFromPool(wrapper._memoryPool);
+        return *this;
     }
     igSmartPointer &operator=(T *next) {
         T::ref(next);
@@ -184,6 +198,9 @@ igSmartPointer<igObject> *igSmartPointer_igDisplayListAttr_Destruct(igSmartPoint
 igSmartPointer<igObject> *igSmartPointer_igGraphPathList_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igLightList_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igLightStateAttrList_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
+igSmartPointer<igObject> *igSmartPointer_igLightStateAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
+igSmartPointer<igObject> *igSmartPointer_igLightSet_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
+igSmartPointer<igObject> *igSmartPointer_igCamera_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igTextureBindAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igSmartPointer<igObject> *igSmartPointer_igViewportAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 igStringRef *igStringRef_Destruct(igStringRef *self, short deleteFlag);

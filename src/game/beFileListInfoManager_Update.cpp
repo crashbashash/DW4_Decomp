@@ -181,7 +181,7 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
             }
             s4 = (igObjectList *)s1[7];
             for (k = 0; k < s4->_count; k++) {
-                igInsightCore_AddInfo((igInsightCore *)self->_insight, (igObject *)((int *)s4->_data)[k]);
+                ((Gap::Insight::igInsightCore *)self->_insight)->appendInfo((Gap::Core::igInfo *)((int *)s4->_data)[k]);
             }
             g_globalContext->unload((const char *)s1[5]);
             CLEAR(igDirectoryList, self->_dirList)
@@ -325,7 +325,7 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
             }
             break;
         case 3: {
-            int s0 = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject);
+            int s0 = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
             if (s0 != 0) {
                 sprintf((char *)bootScriptPath, text_s_lua_2, ((beSystem *)self->_system)->_stageName);
                 beLua_ResetLuaState((beLua *)s0);
@@ -428,7 +428,7 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
         case 7: {
             int s0;
             beMessenger_SendGroup((beMessenger *)self->_messenger, TEXTCTL_11, INITIALIZE);
-            s0 = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject);
+            s0 = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
             if (s0 != 0) {
                 sprintf((char *)startScriptPath, text_s_lua_2, ((beSystem *)self->_system)->_stageName);
                 beLua__RunNamedChunk((beLua *)s0, text_start_lua, (const char *)startScriptPath);
@@ -441,7 +441,7 @@ extern "C" void beFileListInfoManager_Update(beFileListInfoManager *self) {
             self->_proc = 9;
             break;
         case 9: {
-            int s0 = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject);
+            int s0 = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
             int *nm;
             int *rv;
             if (s0 != 0) {

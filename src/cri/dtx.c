@@ -33,6 +33,7 @@ struct DtxObj {
     unsigned int dmaid;     /* 0x40 */
 };
 
+static char *dtx_build = "\nDTX Ver.1.08 Build:Oct  6 2004 11:47:40\n";
 extern volatile int dtx_proc_init_flag;
 extern int dtx_rpc_id;
 extern int dtx_def_rcvcbf_cnt;

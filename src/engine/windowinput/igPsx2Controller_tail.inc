@@ -5,264 +5,181 @@ static const char *g_igPsx2Controller_controllerPhaseNames[] = {
 static int g_igPsx2Controller_controllerPhaseValues[] = {
     0, 1, 2, 3, 4, 5, 6, 7,
 };
-igMetaEnum *g_igPsx2Controller_controllerPhaseMetaEnum;
+Gap::Core::igMetaEnum *g_igPsx2Controller_controllerPhaseMetaEnum;
 
-igMetaEnum *FUN_00147030(void) {
+namespace Gap {
+namespace Display {
+
+igMetaEnum *igPsx2Controller::getControllerPhaseMetaEnum()
+{
     if (g_igPsx2Controller_controllerPhaseMetaEnum == 0) {
-        g_igPsx2Controller_controllerPhaseMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("ControllerPhase", g_igPsx2Controller_controllerPhaseNames, g_igPsx2Controller_controllerPhaseValues, 8);
+        g_igPsx2Controller_controllerPhaseMetaEnum = Gap::Core::igMetaEnum::createMetaEnum("ControllerPhase",
+            g_igPsx2Controller_controllerPhaseNames, g_igPsx2Controller_controllerPhaseValues, 8);
     }
     return g_igPsx2Controller_controllerPhaseMetaEnum;
 }
 
-igMetaObject *g_igPsx2Controller_metaObject;
-igMetaField *g_igPsx2Controller_idMetaField;
-igMetaField *g_igPsx2Controller_curr_idMetaField;
-igMetaField *g_igPsx2Controller_term_idMetaField;
-igMetaField *g_igPsx2Controller_buttonCountMetaField;
-igMetaField *g_igPsx2Controller_joyCountMetaField;
-igMetaField *g_igPsx2Controller_attachedWindowMetaField;
-igMetaField *g_igPsx2Controller_xMetaField;
-igMetaField *g_igPsx2Controller_yMetaField;
-igMetaField *g_igPsx2Controller_connectedMetaField;
-igMetaField *g_igPsx2Controller_typeMetaField;
-igMetaField *g_igPsx2Controller_slotMetaField;
-igMetaField *g_igPsx2Controller_portMetaField;
-igMetaField *g_igPsx2Controller_buttonStateMetaField;
-igMetaField *g_igPsx2Controller_dmaBufferMetaField;
-igMetaField *g_igPsx2Controller_oldJoyXMetaField;
-igMetaField *g_igPsx2Controller_oldJoyYMetaField;
-igMetaField *g_igPsx2Controller_analogStateMetaField;
-igMetaField *g_igPsx2Controller_lockStateMetaField;
-igMetaField *g_igPsx2Controller_usePressureMetaField;
-igMetaField *g_igPsx2Controller_hasPressureMetaField;
-igMetaField *g_igPsx2Controller_phaseMetaField;
-igMetaField *g_igPsx2Controller_resetingMetaField;
-igMetaField *g_igPsx2Controller_userResetMetaField;
-igMetaField *g_igPsx2Controller_userResetAnalogOnlyMetaField;
+igMetaObject *igPsx2Controller::_Meta;
+igMetaField *igPsx2Controller::k_id;
+igMetaField *igPsx2Controller::k_curr_id;
+igMetaField *igPsx2Controller::k_term_id;
+igMetaField *igPsx2Controller::k_buttonCount;
+igMetaField *igPsx2Controller::k_joyCount;
+igMetaField *igPsx2Controller::k_attachedWindow;
+igMetaField *igPsx2Controller::k_x;
+igMetaField *igPsx2Controller::k_y;
+igMetaField *igPsx2Controller::k_connected;
+igMetaField *igPsx2Controller::k_type;
+igMetaField *igPsx2Controller::k_slot;
+igMetaField *igPsx2Controller::k_port;
+igMetaField *igPsx2Controller::k_buttonState;
+igMetaField *igPsx2Controller::k_dmaBuffer;
+igMetaField *igPsx2Controller::k_oldJoyX;
+igMetaField *igPsx2Controller::k_oldJoyY;
+igMetaField *igPsx2Controller::k_analogState;
+igMetaField *igPsx2Controller::k_lockState;
+igMetaField *igPsx2Controller::k_usePressure;
+igMetaField *igPsx2Controller::k_hasPressure;
+igMetaField *igPsx2Controller::k_phase;
+igMetaField *igPsx2Controller::k_reseting;
+igMetaField *igPsx2Controller::k_userReset;
+igMetaField *igPsx2Controller::k_userResetAnalogOnly;
 
-int igPsx2Controller_Create(int arg0) {
-    igPsx2Controller_EnsureRegistered();
-    return (int)(igMetaObject_CreateInstance(g_igPsx2Controller_metaObject, (igMemoryPoolView *)arg0));
-}
-
-igMetaObject *igPsx2Controller_GetMetaObject(void)
+igPsx2Controller *igPsx2Controller::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igPsx2Controller_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igPsx2Controller_EnsureRegistered();
-    return g_igPsx2Controller_metaObject;
+    arkRegister();
+    return (igPsx2Controller *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igPsx2Controller_GetVTable(void) {
-    union U_147120 u;
-    void **q8;
-    int temp_s0;
-    void *temp_a0;
-
-    igObject_InitHeader((igObject *)u.b);
-    q8 = &u.p[8];
-    u.w[0] = (int)(&g_igPsx2Controller_vtable[0]);
-    *q8 = 0;
-    temp_s0 = *(int *)&u.b[g_objectSystem->vtableProbeOffset];
-    u.w[0] = (int)(&g_igPsx2Controller_vtable[0]);
-    if (q8 != 0) {
-        temp_a0 = *q8;
-        if (temp_a0 != 0) {
-            *(int *)((char *)(temp_a0) + 4) = (int)((int) (*(int *)((char *)(temp_a0) + 4) - 1));
-            if (((unsigned long long) ((long long) *(int *)((char *)(temp_a0) + 4) << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((igObject *)temp_a0);
-            }
-        }
-    }
-    return temp_s0;
-}
-
-void igPsx2Controller_EnsureRegistered(void)
+igMetaObject *igPsx2Controller::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igPsx2Controller_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igPsx2Controller_callbackList[] = { igWindow_EnsureRegistered, 0 };
+void *igPsx2Controller::retrieveVTablePointer()
+{
+    igPsx2Controller temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igPsx2Controller_Register(void) {
+void igPsx2Controller::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igPsx2Controller::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Display::igWindow::arkRegister, 0 };
+
     WindowInputLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igPsx2Controller_metaObject,
-        igController_Register,
-        igController_GetPublishedMetaObject,
-        igPsx2Controller_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Display::igController::arkRegisterInternal,
+        Gap::Display::igController::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPsx2Controller",
-        0x70, /* instance size */
-        igPsx2Controller_GetVTable,
-        &igPsx2Controller_InitFields,
-        0, /* extra callback item */
-        g_igPsx2Controller_callbackList /* callback list */
+        sizeof(igPsx2Controller),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-igMetaObject *igController_GetPublishedMetaObject(void) {
-    return g_igController_metaObject;
-}
+void igPsx2Controller::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igUnsignedShortMetaField_Create, igUnsignedShortMetaField_Create, igUnsignedShortMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igUnsignedShortMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igFloatArrayMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatArrayMetaField::_instantiateFromPool, igBoolMetaField_Create, igEnumMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igUnsignedShortMetaField_Create, igRawRefMetaField_Create, (FieldFactory)Gap::Core::igUnsignedCharArrayMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedCharArrayMetaField::_instantiateFromPool, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igEnumMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create, igBoolMetaField_Create };
+    static const char *names[] = { "_id", "_curr_id", "_term_id", "_buttonCount", "_joyCount", "_attachedWindow", "_x", "_y", "_connected", "_type", "_slot", "_port", "_buttonState", "_dmaBuffer", "_oldJoyX", "_oldJoyY", "_analogState", "_lockState", "_usePressure", "_hasPressure", "_phase", "_reseting", "_userReset", "_userResetAnalogOnly" };
+    static igMetaField **enumStorage[] = { &k_id, &k_curr_id, &k_term_id, &k_buttonCount, &k_joyCount, &k_attachedWindow, &k_x, &k_y, &k_connected, &k_type, &k_slot, &k_port, &k_buttonState, &k_dmaBuffer, &k_oldJoyX, &k_oldJoyY, &k_analogState, &k_lockState, &k_usePressure, &k_hasPressure, &k_phase, &k_reseting, &k_userReset, &k_userResetAnalogOnly };
+    static int offsets[] = { 16, 18, 20, 24, 28, 32, 36, 44, 52, 56, 60, 64, 68, 72, 76, 78, 80, 81, 82, 83, 84, 88, 89, 90 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
 
-static FieldFactory g_igPsx2Controller_ctorTable[] = {
-    igUnsignedShortMetaField_Create,
-    igUnsignedShortMetaField_Create,
-    igUnsignedShortMetaField_Create,
-    igIntMetaField_Create,
-    igUnsignedShortMetaField_Create,
-    igObjectRefMetaField_Create,
-    igFloatArrayMetaField_Create,
-    igFloatArrayMetaField_Create,
-    igBoolMetaField_Create,
-    igEnumMetaField_Create,
-    igIntMetaField_Create,
-    igIntMetaField_Create,
-    igUnsignedShortMetaField_Create,
-    igRawRefMetaField_Create,
-    igUnsignedCharArrayMetaField_Create,
-    igUnsignedCharArrayMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igEnumMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-    igBoolMetaField_Create,
-};
-static const char *g_igPsx2Controller_fieldTable[] = {
-    "_id",
-    "_curr_id",
-    "_term_id",
-    "_buttonCount",
-    "_joyCount",
-    "_attachedWindow",
-    "_x",
-    "_y",
-    "_connected",
-    "_type",
-    "_slot",
-    "_port",
-    "_buttonState",
-    "_dmaBuffer",
-    "_oldJoyX",
-    "_oldJoyY",
-    "_analogState",
-    "_lockState",
-    "_usePressure",
-    "_hasPressure",
-    "_phase",
-    "_reseting",
-    "_userReset",
-    "_userResetAnalogOnly",
-};
-static igMetaField **g_igPsx2Controller_fieldHandles[] = {
-    &g_igPsx2Controller_idMetaField,
-    &g_igPsx2Controller_curr_idMetaField,
-    &g_igPsx2Controller_term_idMetaField,
-    &g_igPsx2Controller_buttonCountMetaField,
-    &g_igPsx2Controller_joyCountMetaField,
-    &g_igPsx2Controller_attachedWindowMetaField,
-    &g_igPsx2Controller_xMetaField,
-    &g_igPsx2Controller_yMetaField,
-    &g_igPsx2Controller_connectedMetaField,
-    &g_igPsx2Controller_typeMetaField,
-    &g_igPsx2Controller_slotMetaField,
-    &g_igPsx2Controller_portMetaField,
-    &g_igPsx2Controller_buttonStateMetaField,
-    &g_igPsx2Controller_dmaBufferMetaField,
-    &g_igPsx2Controller_oldJoyXMetaField,
-    &g_igPsx2Controller_oldJoyYMetaField,
-    &g_igPsx2Controller_analogStateMetaField,
-    &g_igPsx2Controller_lockStateMetaField,
-    &g_igPsx2Controller_usePressureMetaField,
-    &g_igPsx2Controller_hasPressureMetaField,
-    &g_igPsx2Controller_phaseMetaField,
-    &g_igPsx2Controller_resetingMetaField,
-    &g_igPsx2Controller_userResetMetaField,
-    &g_igPsx2Controller_userResetAnalogOnlyMetaField,
-};
-static int g_igPsx2Controller_fieldOffsets[] = {
-    16,
-    18,
-    20,
-    24,
-    28,
-    32,
-    36,
-    44,
-    52,
-    56,
-    60,
-    64,
-    68,
-    72,
-    76,
-    78,
-    80,
-    81,
-    82,
-    83,
-    84,
-    88,
-    89,
-    90,
-};
-
-void igPsx2Controller_InitFields(void) {
-    int temp_s1;
-    void *temp_s2;
-    void *temp_v0;
-    void *temp_v0_2;
-    igMetaObject *temp_s0;
-
-    temp_s0 = g_igPsx2Controller_metaObject;
-    temp_s1 = igMetaObject_GetFieldCount((igMetaObject *)temp_s0);
-    igMetaObject_CreateFields((igMetaObject *)temp_s0, g_igPsx2Controller_ctorTable, 0x18);
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 3)))->setDefault(0x10);
-    ((Gap::Core::igUnsignedShortMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 4)))->setDefault(2);
-    temp_s2 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 5));
-    *(int *)((char *)(temp_s2) + 56) = (int)igWindow_GetOrCreateMetaObject();
-    { struct Fld *q = (struct Fld *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 6); q->f52 = 2; }
-    { struct Fld *q = (struct Fld *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 7); q->f52 = 2; }
-    temp_v0 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 9));
-    ((Gap::Core::igEnumMetaField *)temp_v0)->setDefault(1);
-    *(int *)((char *)(temp_v0) + 52) = (int)(&igMetaEnum_GetEmpty);
-    ((Gap::Core::igUnsignedShortMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 0xC)))->setDefault(0xFFFF);
-    { struct Fld *q = (struct Fld *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 0xE); q->f52 = 2; }
-    { struct Fld *q = (struct Fld *)igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 0xF); q->f52 = 2; }
-    ((Gap::Core::igBoolMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 0x10)))->setDefault(1);
-    ((Gap::Core::igBoolMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 0x11)))->setDefault(1);
-    ((Gap::Core::igBoolMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 0x12)))->setDefault(1);
-    temp_v0_2 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 0x14));
-    ((Gap::Core::igEnumMetaField *)temp_v0_2)->setDefault(0);
-    *(int *)((char *)(temp_v0_2) + 52) = (int)(&FUN_00147030);
-    ((Gap::Core::igBoolMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1 + 0x15)))->setDefault(1);
-    igMetaObject_NameFields((igMetaObject *)temp_s0, g_igPsx2Controller_fieldTable, g_igPsx2Controller_fieldHandles, g_igPsx2Controller_fieldOffsets, temp_s1);
-}
-
-int igController_MapButton(igPsx2Controller *pad, int button) {
-    return ((int *)pad->_buttonMap)[button];
-}
-
-int igController_UnmapButton(igPsx2Controller *pad, int button) {
-    int i;
-
-    for (i = 0; i < 0x20; i++) {
-        if (button == ((int *)pad->_buttonMap)[i]) {
-            return i;
-        }
+    igMetaObject_CreateFields(metaObject, instFuncs, 24);
+    {
+        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->setDefault(16);
     }
-    return -1;
+    {
+        igUnsignedShortMetaField *metaField = (igUnsignedShortMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        metaField->setDefault(2);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->_metaObject = (int)Gap::Display::igWindow::getClassTypeLazy();
+    }
+    {
+        igFloatArrayMetaField *metaField = (igFloatArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        metaField->_num = 2;
+    }
+    {
+        igFloatArrayMetaField *metaField = (igFloatArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
+        metaField->_num = 2;
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
+        metaField->setDefault(1);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())igMetaEnum_GetEmpty;
+    }
+    {
+        igUnsignedShortMetaField *metaField = (igUnsignedShortMetaField *)igMetaObject_GetFieldAt(metaObject, start + 12);
+        metaField->setDefault(65535);
+    }
+    {
+        igUnsignedCharArrayMetaField *metaField = (igUnsignedCharArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 14);
+        metaField->_num = 2;
+    }
+    {
+        igUnsignedCharArrayMetaField *metaField = (igUnsignedCharArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 15);
+        metaField->_num = 2;
+    }
+    {
+        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 16);
+        metaField->setDefault(1);
+    }
+    {
+        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 17);
+        metaField->setDefault(1);
+    }
+    {
+        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 18);
+        metaField->setDefault(1);
+    }
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 20);
+        metaField->setDefault(0);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Display::igPsx2Controller::getControllerPhaseMetaEnum;
+    }
+    {
+        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 21);
+        metaField->setDefault(1);
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
 
-void FUN_001474a0(O *arg0, int arg1) {
-    int n;
-    int i;
-    n = arg0->list->count;
-    for (i = 0; i < n; i++) {
-        arg0->list->items[i]->vX(arg1);
+igController::BUTTONS igController::getRemappedButtonFromOriginal(BUTTONS button) const
+{
+    return (BUTTONS)_buttonMap[button];
+}
+
+igController::BUTTONS igController::getOriginalButtonFromRemapped(BUTTONS button) const
+{
+    for (int i = 0; i < 32; i++) {
+        if (button == _buttonMap[i])
+            return (BUTTONS)i;
     }
+    return (BUTTONS)-1;
+}
+
+void igControllerManager::getEvents(igInterfaceManager *manager)
+{
+    int count = _controllers->getCount();
+    for (int i = 0; i < count; i++)
+        _controllers->get(i)->getEvents(manager);
+}
+}
 }
 

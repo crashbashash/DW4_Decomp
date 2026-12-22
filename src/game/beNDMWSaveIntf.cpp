@@ -193,7 +193,7 @@ void beNDMWSaveIntf_Prepare(beNDMWSaveIntf *self) {
     RefObject *old;
 
     if (self->_padManager == 0) {
-        found = (RefObject *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_bePadManager_metaObject);
+        found = (RefObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
         if (found != 0) {
             found->refCount = found->refCount + 1;
         }
@@ -1903,7 +1903,7 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
             old = (RefObject *)ram->_dataList;
             if (old != 0) { old->refCount = old->refCount - 1; if (((unsigned long long)((long long)old->refCount << 0x29) >> 0x29) == 0) igObject_Destroy((igObject *)old); }
             ram->_dataList = (int)created;
-            self->_system_ = ((int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject));
+            self->_system_ = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject));
             {
                 int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
                 ChildRef<1> ctrlData((RefObject *)beNDMWSaveIntfCtrlData_Create(allocator));
@@ -1926,7 +1926,7 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
                 ChildRef<2> textOrder((RefObject *)beNDMWLoadIntf2TextOrder_Create(allocator));
                 ((beNDMWLoadIntf2TextOrder *)textOrder.object)->_messenger = self->_messenger;
                 beNDMWLoadIntf2TextOrder *order = (beNDMWLoadIntf2TextOrder *)textOrder.object;
-                order->_lua = ((int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject));
+                order->_lua = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject));
                 ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)textOrder.object);
             }
             {
@@ -1949,7 +1949,7 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
                 ChildRef<4> window((RefObject *)beNDMWLoadIntf2MesWin_Create(allocator));
                 ((beNDMWLoadIntf2MesWin *)window.object)->_ramNo = ram->_ramNo;
                 ((beNDMWLoadIntf2MesWin *)window.object)->_messenger = self->_messenger;
-                ((beNDMWLoadIntf2MesWin *)window.object)->_padManager = ((int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_bePadManager_metaObject));
+                ((beNDMWLoadIntf2MesWin *)window.object)->_padManager = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject));
                 ((Gap::Core::igObjectList *)ram->_dataList)->append((Gap::Core::igObject *)window.object);
                 DataListGuard::Ensure(ram);
                 ((beNDMWLoadIntf2MesWin *)window.object)->_textOrder = (int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "TEXTORDER");
@@ -1959,7 +1959,7 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
                 ChildRef<5> slots((RefObject *)beNDMWLoadIntf2SelSlot_Create(allocator));
                 ((beNDMWLoadIntf2SelSlot *)slots.object)->_ramNo = ram->_ramNo;
                 ((beNDMWLoadIntf2SelSlot *)slots.object)->_messenger = self->_messenger;
-                ((beNDMWLoadIntf2SelSlot *)slots.object)->_padManager = ((int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_bePadManager_metaObject));
+                ((beNDMWLoadIntf2SelSlot *)slots.object)->_padManager = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject));
                 DataListGuard::Ensure(ram);
                 ((beNDMWLoadIntf2SelSlot *)slots.object)->_comMdlCtrl = (int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMDLCTRL");
                 DataListGuard::Ensure(ram);
@@ -1998,7 +1998,7 @@ int beNDMWSaveIntf_OnMessage(beNDMWSaveIntf *self, beBaseInfoRam *ram, MessageAr
             {
                 int allocator = AllocatorChoice::Select(&kIGMemoryPoolHandleUser1, (int)((Gap::Core::igObject *)self)->getMemoryPool());
                 ChildRef<8> dataSel((RefObject *)beNDMWLoadIntf2DataSelIntf_Create(allocator));
-                ((beNDMWLoadIntf2DataSelIntf *)dataSel.object)->_padManager = ((int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_bePadManager_metaObject));
+                ((beNDMWLoadIntf2DataSelIntf *)dataSel.object)->_padManager = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject));
                 DataListGuard::Ensure(ram);
                 ((beNDMWLoadIntf2DataSelIntf *)dataSel.object)->_comMdlCtrl = (int)((Gap::Core::igObjectList *)ram->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "COMMDLCTRL");
                 DataListGuard::Ensure(ram);

@@ -38,7 +38,7 @@ void igViewerGuiFactory::arkRegister()
 
 CallbackArray *igViewerGuiFactory::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igBasicColorChanger_RunStaticInit, igOnOffColorChanger_RunStaticInit, igBitmapFont_RunStaticInit, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igBasicColorChanger::arkRegister, Gap::Gui::igOnOffColorChanger::arkRegister, Gap::Gui::igBitmapFont::arkRegister, 0 };
 
     ViewerLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -68,42 +68,42 @@ void igViewerGuiFactory::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 8);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)igBasicColorChanger_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gui::igBasicColorChanger::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)igBasicColorChanger_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gui::igBasicColorChanger::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)igOnOffColorChanger_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gui::igOnOffColorChanger::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)igBasicColorChanger_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gui::igBasicColorChanger::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)igOnOffColorChanger_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gui::igOnOffColorChanger::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->_metaObject = (int)igOnOffColorChanger_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gui::igOnOffColorChanger::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)igOnOffColorChanger_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gui::igOnOffColorChanger::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        metaField->_metaObject = (int)igBitmapFont_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gui::igBitmapFont::getClassTypeLazy();
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

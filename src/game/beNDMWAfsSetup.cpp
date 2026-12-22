@@ -40,15 +40,15 @@ void beNDMWAfsSetup_Start(void)
 /* Finds the insight's beCri component (CRI sound middleware owner) and hands it to beCri_ReleasePartitions,
  * which tears down the global string/object lists. */
 void beNDMWAfsSetup_Stop(beNDMWAfsSetup *self) {
-    beCri_ReleasePartitions((beCri *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beCri_metaObject));
+    beCri_ReleasePartitions((beCri *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beCri_metaObject));
 }
 
 int beNDMWAfsSetup_AddInfo(beNDMWAfsSetup *self, igObject *info) {
     if (((Gap::Core::igObject *)info)->isOfType(g_beNDMWAfsSetupInfo_metaObject)) {
-        beCri *cri = (beCri *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beCri_metaObject);
+        beCri *cri = (beCri *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beCri_metaObject);
         if (cri == 0) return 0;
         ((Gap::Core::igObjectList *)self->_infoList)->append((Gap::Core::igObject *)info);
-        igInsightCore_AddToScheduler((igInsightCore *)self->_insight, (igObject *)self);
+        ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self);
         beNDMWAfsSetupInfo *setup = (beNDMWAfsSetupInfo *)info;
         igObjectList *files = (igObjectList *)setup->_dataList;
         beCri_SetupPartitions(cri, files->_count, setup->_insideFiles);
@@ -58,7 +58,7 @@ int beNDMWAfsSetup_AddInfo(beNDMWAfsSetup *self, igObject *info) {
             int count = data->_fileCount;
             beCri_LoadPartition(cri, i, data->_name ? (const char *)data->_name : emptyString, count);
         }
-        beSystem *system = (beSystem *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject);
+        beSystem *system = (beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject);
         if (g_stringPool == 0) {
             StringPool *pool = (StringPool *)StringPool_Allocate(16);
             if (pool != 0) pool = StringPool_Construct(pool);
@@ -101,7 +101,7 @@ void beNDMWAfsSetup_RemoveAllInfo(beNDMWAfsSetup *self) {
     if (!(0 < ((igDataList *)self->_infoList)->_count)) {
         ((Gap::Core::igDataList *)self->_infoList)->setCapacity(0, 4);
     }
-    igInsightCore_RemoveFromScheduler((igInsightCore *)self->_insight, (igObject *)self);
+    ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self);
 }
 
 /* Empty virtual slot 27 */

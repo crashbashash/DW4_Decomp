@@ -176,7 +176,7 @@ void beDBManager_OnAddRam(beDBManager *p0, int p1, char *p2)
 
 void beDBManager_UpdateRam(beDBManager *p0, int p1)
 {
-    igInsightCore_RemoveFromScheduler((igInsightCore *)p0->_insight, (igObject *)p0);
+    ((Gap::Insight::igInsightCore *)p0->_insight)->unschedule((Gap::Insight::igInfoManager *)p0);
 }
 
 int beDBManager_OnMessageText(beDBManager *self, beBaseInfoRam *ram, const char *message) {

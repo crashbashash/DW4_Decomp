@@ -1,123 +1,103 @@
-igMetaObject *g_igBoundingSphereMaker_metaObject;
-igMetaField *g_igBoundingSphereMaker_sphereMetaField;
+namespace Gap {
+namespace Collision {
 
-igObject *igBoundingSphereMaker_Create(int arg0) {
-    igBoundingSphereMaker_EnsureRegistered();
-    return igMetaObject_CreateInstance(g_igBoundingSphereMaker_metaObject, (igMemoryPoolView *)arg0);
-}
+igMetaObject *igBoundingSphereMaker::_Meta;
+igMetaField *igBoundingSphereMaker::k_sphere;
 
-igMetaObject *igBoundingSphereMaker_GetMetaObject(void)
+igBoundingSphereMaker *igBoundingSphereMaker::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igBoundingSphereMaker_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igBoundingSphereMaker_EnsureRegistered();
-    return g_igBoundingSphereMaker_metaObject;
+    arkRegister();
+    return (igBoundingSphereMaker *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igBoundingSphereMaker_GetVTable(void) {
-    union U_23aa60 u;
-    int temp_s0;
-    S_ref *p;
-
-    igObject_InitHeader((igObject *)u.b);
-    p = (S_ref *)&u.b[8];
-    u.vt = (int)&g_igBoundingSphereMaker_vtable[0];
-    *(int *)p = 0;
-    temp_s0 = *(int *)&u.b[g_objectSystem->vtableProbeOffset];
-    u.vt = (int)&g_igBoundingSphereMaker_vtable[0];
-    if (p != 0) {
-        p = *(S_ref **)p;
-        if (p != 0) {
-            p->f4 = (int)((int) (p->f4 - 1));
-            if (((unsigned long long) ((long long) p->f4 << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((igObject *)p);
-            }
-        }
-    }
-    return temp_s0;
-}
-
-void igBoundingSphereMaker_EnsureRegistered(void)
+igMetaObject *igBoundingSphereMaker::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igBoundingSphereMaker_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igBoundingSphereMaker_callbackList[] = { igSphere_EnsureRegistered, 0 };
+void *igBoundingSphereMaker::retrieveVTablePointer()
+{
+    igBoundingSphereMaker temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igBoundingSphereMaker_Register(void) {
+void igBoundingSphereMaker::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igBoundingSphereMaker::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Math::igSphere::arkRegister, 0 };
+
     CollisionLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igBoundingSphereMaker_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igBoundingSphereMaker_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igBoundingSphereMaker",
-        0xC, /* instance size */
-        igBoundingSphereMaker_GetVTable,
-        &igBoundingSphereMaker_InitFields,
-        0, /* extra callback item */
-        g_igBoundingSphereMaker_callbackList /* callback list */
+        sizeof(igBoundingSphereMaker),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void igBoundingSphereMaker_GetMetaObjectFunction(void) {
-    igBoundingSphereMaker_GetMetaObject();
+void igBoundingSphereMaker::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_sphere" };
+    static igMetaField **enumStorage[] = { &k_sphere };
+    static int offsets[] = { 8 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Math::igSphere::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+}
+}
 }
 
-static FieldFactory g_igBoundingSphereMaker_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_igBoundingSphereMaker_fieldTable[] = {
-    "_sphere",
-};
-static igMetaField **g_igBoundingSphereMaker_fieldHandles[] = {
-    &g_igBoundingSphereMaker_sphereMetaField,
-};
-static int g_igBoundingSphereMaker_fieldOffsets[] = {
-    8,
-};
-
-void igBoundingSphereMaker_InitFields(void) {
-    int temp_s2;
-    void *temp_s1;
-    igMetaObject *temp_s0;
-
-    temp_s0 = g_igBoundingSphereMaker_metaObject;
-    temp_s2 = igMetaObject_GetFieldCount((igMetaObject *)temp_s0);
-    igMetaObject_CreateFields((igMetaObject *)temp_s0, g_igBoundingSphereMaker_ctorTable, 1);
-    temp_s1 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s2));
-    ((igObjectRefMetaField *)temp_s1)->_metaObject = (int)igSphere_GetOrCreateMetaObject();
-    igMetaObject_NameFields((igMetaObject *)temp_s0, g_igBoundingSphereMaker_fieldTable, g_igBoundingSphereMaker_fieldHandles, g_igBoundingSphereMaker_fieldOffsets, temp_s2);
-}
-
-static inline igGeometryAttr *asGeometryAttr(igObject *o) {
-    if (o != 0 && ((Gap::Core::igObject *)o)->isOfType(Gap::Attrs::igGeometryAttr::getClassMeta()) != 0) return (igGeometryAttr *)o;
+static inline Gap::Attrs::igGeometryAttr *asGeometryAttr(Gap::Core::igObject *object) {
+    if (object != 0 && object->isOfType(Gap::Attrs::igGeometryAttr::getClassMeta()) != 0)
+        return (Gap::Attrs::igGeometryAttr *)object;
     return 0;
 }
 
+namespace Gap {
+namespace Collision {
+
 /* Ritter's bounding sphere: the farthest apart of the vertex pairs extreme in x, in y and in z gives a first
  * sphere, which a second pass over the vertices grows to take in each vertex still outside it. */
-igSmartPointer<igSphere> FUN_0023ac20(igBoundingSphereMaker *self, igGeometry *geometry) {
-    igSmartPointer<igSphere> sphere((igSphere *)FUN_00187e10(0), AdoptReference());
+igSmartPointer<igSphere> igBoundingSphereMaker::createBoundingSphere(igGeometry *geometry) {
+    igSmartPointer<igSphere> sphere(igSphere::_instantiateFromPool(0), AdoptReference());
     igVec3f minX(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
     igVec3f minY(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
     igVec3f minZ(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
     igVec3f maxX(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
     igVec3f maxY(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
     igVec3f maxZ(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
-    igObjectList *attributes = (igObjectList *)geometry->_attributes;
+    ::igObjectList *attributes = (::igObjectList *)geometry->_attributes.p;
     int count = attributes->_count;
     int i;
 
     for (i = 0; i < count; i++) {
-        igObject *object = ((igObject **)attributes->_data)[i];
-        igGeometryAttr *attr = asGeometryAttr(object);
+        ::igObject *object = ((::igObject **)attributes->_data)[i];
+        igGeometryAttr *attr = asGeometryAttr((Gap::Core::igObject *)object);
         if (attr != 0) {
-            unsigned int vertexCount = ((igVertexArray *)attr->_vertexArray)->_numVerts;
+            unsigned int vertexCount = attr->_vertexArray->getCount();
             for (unsigned int v = 0; v < vertexCount; v++) {
                 igVec3f p;
-                ((igVertexArrayAccess *)attr->_vertexArray)->getPosition(v, &p);
+                attr->_vertexArray->getPosition(v, p);
                 if (p[0] < minX[0]) minX = p;
                 if (p[1] < minY[1]) minY = p;
                 if (p[2] < minZ[2]) minZ = p;
@@ -151,13 +131,13 @@ igSmartPointer<igSphere> FUN_0023ac20(igBoundingSphereMaker *self, igGeometry *g
     float radiusSquared = toEdge.length2();
     float radius = sqrtf(radiusSquared);
     for (i = 0; i < count; i++) {
-        igObject *object = ((igObject **)attributes->_data)[i];
-        igGeometryAttr *attr = asGeometryAttr(object);
+        ::igObject *object = ((::igObject **)attributes->_data)[i];
+        igGeometryAttr *attr = asGeometryAttr((Gap::Core::igObject *)object);
         if (attr != 0) {
-            unsigned int vertexCount = ((igVertexArray *)attr->_vertexArray)->_numVerts;
+            unsigned int vertexCount = attr->_vertexArray->getCount();
             for (unsigned int v = 0; v < vertexCount; v++) {
                 igVec3f p;
-                ((igVertexArrayAccess *)attr->_vertexArray)->getPosition(v, &p);
+                attr->_vertexArray->getPosition(v, p);
                 float dx = center[0] - p[0];
                 float dy = center[1] - p[1];
                 float dz = center[2] - p[2];
@@ -176,62 +156,55 @@ igSmartPointer<igSphere> FUN_0023ac20(igBoundingSphereMaker *self, igGeometry *g
             }
         }
     }
-    sphere->_center = center;
+    ((Gap::Math::igSphere *)sphere.p)->_center = center;
     sphere->_radius = radius;
     return sphere;
 }
 
-void FUN_0023b110(void *arg0, void *arg1) {
-    if (*(int *)((char *)(arg1) + 96) == 0) {
-        FUN_0018d630((igSphere *)(*(int *)((char *)(arg0) + 8)), (const float *)((char *)arg1 + 0x20));
+void igBoundingSphereMaker::transformBound(igTransform *transform)
+{
+    if (transform->_target == 0)
+        _sphere->transform(transform->_m);
+}
+
+void igBoundingSphereMaker::extendBound(igNode *node)
+{
+    if (node->isOfType(Gap::Sg::igGroup::getClassMeta())) {
+        igGroup *group = (igGroup *)node;
+        unsigned int count = group->getChildCount();
+        for (unsigned int i = 0; i < count; i++)
+            extendBound(group->getChild(i));
+    }
+    if (node->isOfType(Gap::Sg::igGeometry::getClassMeta())) {
+        igSmartPointer<igSphere> sphere(createBoundingSphere((igGeometry *)node));
+        igSphere::igSphereExtendBySphere(_sphere, sphere);
+    } else if (node->isOfType(Gap::Sg::igTransform::getClassMeta())) {
+        transformBound((igTransform *)node);
     }
 }
 
-void FUN_0023b140(struct R *arg0, struct Q *arg1) {
-    unsigned int var_s1;
-    unsigned int var_s0;
-    struct Ls *temp_v0;
-
-    if (((Gap::Core::igObject *)arg1)->isOfType(Gap::Sg::igGroup::getClassMeta()) != 0) {
-        temp_v0 = arg1->f28;
-        var_s1 = 0;
-        if (temp_v0 != 0) {
-            var_s1 = temp_v0->n;
-        }
-        var_s0 = 0;
-        while (var_s0 < var_s1) {
-            FUN_0023b140(arg0, arg1->f28->a[var_s0]);
-            var_s0 += 1;
-        }
-    }
-    if (((Gap::Core::igObject *)arg1)->isOfType(Gap::Sg::igGeometry::getClassMeta()) != 0) {
-        igSmartPointer<igSphere> sphere(FUN_0023ac20((igBoundingSphereMaker *)arg0, (igGeometry *)arg1));
-        FUN_0018de10((igSphere *)arg0->f8, sphere);
-    } else if (((Gap::Core::igObject *)arg1)->isOfType(Gap::Sg::igTransform::getClassMeta()) != 0) {
-        FUN_0023b110(arg0, arg1);
-    }
+igSmartPointer<igSphere> igBoundingSphereMaker::createBoundingSphere(igNode *root)
+{
+    igSmartPointer<igSphere> sphere(igSphere::_instantiateFromPool(0), AdoptReference());
+    _sphere = sphere;
+    extendBound(root);
+    _sphere = 0;
+    return sphere;
 }
 
-igSmartPointer<igObject> FUN_0023b270(ObjectSlotOwner *owner, int value) {
-    igSmartPointer<igObject> object(FUN_00187e10(0), AdoptReference());
-    owner->setSlot(object);
-    FUN_0023b140((R *)owner, (Q *)value);
-    owner->clearSlot();
-    return object;
+void igCollisionCell::addStaticGroup(igCollisionGroup *group)
+{
+    _objects->insert(_staticCount, group);
+    _staticCount++;
 }
 
-void FUN_0023b3b0(RetainedList *list, RefCounted *object) {
-    int at = list->_count;
-    void *words = list->_words;
-    if (object != 0) {
-        object->_refCount = object->_refCount + 1;
-    }
-    List_InsertWords((igDataList *)words, at, 1, (const void *)&object);
-    list->_count = list->_count + 1;
+void igCollisionGrid::setSize(int sizeX, int sizeY, int sizeZ)
+{
+    _sizeX = sizeX;
+    _sizeY = sizeY;
+    _sizeZ = sizeZ;
+    _cells->setCount(sizeX * sizeY * sizeZ);
 }
-
-void FUN_0023b410(int *arg0, int arg1, int arg2, int arg3) {
-    arg0[4] = arg1; arg0[5] = arg2; arg0[6] = arg3;
-    ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)arg0[2]))->setCount(arg1 * arg2 * arg3);
+}
 }
 

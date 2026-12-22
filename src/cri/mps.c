@@ -120,7 +120,7 @@ void MPSLIB_InitErrInf(MpsErr *err) {
     err->code = 0;
 }
 
-int mpslib_SetErrSub(MpsErr *err, int code);
+void mpslib_SetErrSub(MpsErr *err, int code);
 
 int MPSLIB_SetErr(MpsHn *mps, int code) {
     if (mps == 0) {
@@ -131,22 +131,18 @@ int MPSLIB_SetErr(MpsHn *mps, int code) {
     return code;
 }
 
-/* Records code and, when it is an error, calls the error callback; returns the callback's result. */
-int mpslib_SetErrSub(MpsErr *err, int code) {
+/* Records code and, when it is an error, passes it to the error callback. */
+void mpslib_SetErrSub(MpsErr *err, int code) {
     err->code = code;
-    if (code != 0) {
-        code = (int)err->fn;
-        if (code != 0) {
-            code = err->fn(err->obj);
-        }
+    if (code != 0 && err->fn != 0) {
+        err->fn(err->obj, code);
     }
-    return code;
 }
 
-void mpslib_SetErrFnSub(MpsErr *err, MpsErrFn fn, void *obj);
+void mpslib_SetErrFnSub(MpsErr *err, void (*fn)(void *obj, int code), void *obj);
 
 /* Sets the error callback of a handle, or the library's for a null handle. */
-int MPS_SetErrFn(MpsHn *mps, MpsErrFn fn, void *obj) {
+int MPS_SetErrFn(MpsHn *mps, void (*fn)(void *obj, int code), void *obj) {
     if (mps == 0) {
         mpslib_SetErrFnSub(&mps_work->err, fn, obj);
     } else {
@@ -158,7 +154,7 @@ int MPS_SetErrFn(MpsHn *mps, MpsErrFn fn, void *obj) {
     return 0;
 }
 
-void mpslib_SetErrFnSub(MpsErr *err, MpsErrFn fn, void *obj) {
+void mpslib_SetErrFnSub(MpsErr *err, void (*fn)(void *obj, int code), void *obj) {
     err->fn = fn;
     err->obj = obj;
 }

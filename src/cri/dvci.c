@@ -502,7 +502,6 @@ int dvci_filesize_lower(fname)
     return dvci_getfilesize32(fname);
 }
 
-/* matching construct: old-style getter definitions called with no arguments; retail never loads a0 before these calls */
 int dvCiOptFn1(void *obj, int code)
 {
     int result;
@@ -512,18 +511,22 @@ int dvCiOptFn1(void *obj, int code)
     }
     switch (code) {
     case 200:
-        result = dvci_getnumtr_upper();
+        result = dvci_getnumtr_upper(obj);
         break;
     case 201:
-        result = dvci_getnumtr_lower();
+        result = dvci_getnumtr_lower(obj);
         break;
     case 202:
-    case 204:
-        result = dvci_filesize_upper();
+        result = dvci_filesize_upper(obj);
         break;
     case 203:
+        result = dvci_filesize_lower(obj);
+        break;
+    case 204:
+        result = dvci_filesize_upper(obj);
+        break;
     case 205:
-        result = dvci_filesize_lower();
+        result = dvci_filesize_lower(obj);
         break;
     case 299:
         result = 1;

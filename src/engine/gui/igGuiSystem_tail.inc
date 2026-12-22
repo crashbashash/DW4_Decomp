@@ -1,58 +1,32 @@
-/* The renderer is still flat: resetFields counts its scene and model references by hand. */
-static inline void setReference(int &field, ::igObject *value)
-{
-    igObject::ref(value);
-    ::igObject *old = (::igObject *)field;
-    igObject::release(old);
-    field = (int)value;
-}
-
 namespace Gap {
 namespace Gui {
 
 void igGuiSystem::resetFields(int persistent)
 {
     igEventReceiver::resetFields(persistent);
-    /* The observers are created by their flat C constructors, each adopted by the smart pointer (released, then
-       its word set) as the kit's `observer = igXObserver::_instantiateFromPool(pool)` compiles. */
-    igSmartPointer<igView> observer(0);
-    int pool = (int)getMemoryPool();
-    observer.release();
-    observer.p = (igView *)igWindowSizeObserver_Create(pool);
+    igSmartPointer<igView> observer;
+    observer = igWindowSizeObserver::_instantiateRefFromPool(getMemoryPool());
     observer->setModel(_model);
     _viewList->append(observer);
-    igSmartPointer<igView> mousePos((igView *)igMousePosObserver_Create((int)getMemoryPool()));
-    ((::igMousePosObserver *)mousePos.get())->_guiSystem = (int)this;
-    mousePos->setModel(_model);
-    _viewList->append(mousePos);
-    pool = (int)getMemoryPool();
-    observer.release();
-    observer.p = (igView *)igActiveComponentsObserver_Create(pool);
+    igSmartPointer<igMousePosObserver> mousePosObserver = igMousePosObserver::_instantiateRefFromPool(getMemoryPool());
+    mousePosObserver->setGuiSystem(this);
+    mousePosObserver->setModel(_model);
+    _viewList->append(mousePosObserver);
+    observer = igActiveComponentsObserver::_instantiateRefFromPool(getMemoryPool());
     observer->setModel(_model);
     _viewList->append(observer);
     _root->appendChild(_mouseCursorTransform);
-    /* Byte-only: each value is read before the renderer is. */
-    ::igObject *value = (::igObject *)_root.p;
-    ::igGuiSystemRenderer *renderer = (::igGuiSystemRenderer *)_renderer.p;
-    setReference(renderer->_root, value);
-    value = (::igObject *)_model.p;
-    renderer = (::igGuiSystemRenderer *)_renderer.p;
-    setReference(renderer->_model, value);
+    _renderer->setRoot(_root);
+    _renderer->setModel(_model);
 }
 
 void igGuiSystem::showCursor(bool visible)
 {
     _mouseCursorVisible = visible;
-    if (visible) {
-        igGeometryElement *element = _mouseCursor->getGeometryElement();
-        element->_color[0] = 1.0f;
-        element->_color[1] = 1.0f;
-        element->_color[2] = 1.0f;
-        element->_color[3] = 1.0f;
-        element->updateColor();
-        return;
-    }
-    _mouseCursor->getGeometryElement()->setColor(g_vec4Zero);
+    if (visible)
+        _mouseCursor->getGeometryElement()->setColor(igVec4f(1.0f, 1.0f, 1.0f, 1.0f));
+    else
+        _mouseCursor->getGeometryElement()->setColor(g_vec4Zero);
 }
 
 void igGuiSystem::setMouseCursor(igMouseCursor *cursor)
@@ -75,9 +49,9 @@ void igGuiSystem::updateMouseCursorPosition(igVec3f position)
         float offsetY = cursor->_offset[1];
         float offsetZ = 0.0f;
         igMatrix44f matrix;
-        position.vec[0] = position.vec[0] - offsetX;
-        position.vec[1] = position.vec[1] - offsetY;
-        position.vec[2] = position.vec[2] - offsetZ;
+        position[0] -= offsetX;
+        position[1] -= offsetY;
+        position[2] -= offsetZ;
         igMatrix44f_SetTranslation(matrix.m, position.vec);
         _mouseCursorTransform->setMatrix(&matrix);
     }
@@ -131,15 +105,13 @@ igGuiComponent *igGuiSystem::getNextComponent(igGuiComponent *component, IG_DIRE
 void igGuiSystem::move(IG_DIRECTION direction)
 {
     igGuiComponent *component = _model->_focusedComponent;
-    int keepsFocus = 0;
-    if (component != 0)
-        keepsFocus = ((Item_456eb0 *)component->getController())->test() & 0xFF;
-    if (keepsFocus == 0) {
+    bool moved = false;
+    if (component)
+        moved = component->getController()->userMove(direction);
+    if (!moved) {
         do {
             component = getNextComponent(component, direction);
-            if (component == _model->_focusedComponent || component == 0)
-                break;
-        } while ((component->isEnabled() != 0) ^ 1);
+        } while (component != _model->_focusedComponent && component && !component->isEnabled());
     }
     _model->setFocusedComponent(component);
 }

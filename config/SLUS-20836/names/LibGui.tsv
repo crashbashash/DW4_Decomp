@@ -1,0 +1,112 @@
+# Columns: <va>  <name>  <module>  <confidence>  <evidence>.
+0x00231010	igRenderer_GetPublishedMetaObject	engine	high	igRenderer::getClassMeta, written by the kit's object macros
+0x00231b40	igMessageFilter_Create	engine	high	igMessageFilter::_instantiateFromPool, written by the kit's object macros
+0x002332b0	igViewportResizedMessage_Create	engine	high	igViewportResizedMessage::_instantiateFromPool, written by the kit's object macros
+0x00233610	igTDependencyOrderedList_igInfoManager_Destroy	engine	high	destructor of the kit template igTDependencyOrderedList<igInfoManager>
+0x00233740	igDependencyOrderedList_GetPublishedMetaObject	engine	high	igDependencyOrderedList::getClassMeta, written by the kit's object macros
+0x00237010	igInfoManager_GetMeta	engine	high	igInfoManager::getMeta, written by the kit's object macros
+0x00238cf0	igRenderer_GetMeta	engine	high	igRenderer::getMeta, written by the kit's object macros
+0x0044be30	igGeometryElement_Destroy	engine	high	destructor of the converted class igGeometryElement
+0x0044bf10	igSmartPointer_igFont_Destruct	engine	high	out-of-line igSmartPointer<igFont> destructor
+0x0044c1c0	igFont_igSmartPointer_igAttrList_Destruct	engine	high	out-of-line igSmartPointer<igAttrList> destructor
+0x0044c5e0	igTDependencyOrderedList_igRenderer_Destroy	engine	high	destructor of the kit template igTDependencyOrderedList<igRenderer>
+0x0044d330	igRadioGroupModel_GetMetaObjectFunction	engine	high	igRadioGroupModel::getClassMetaSafe, written by the kit's object macros
+0x0044d550	igOnOffModel_GetMetaObjectFunction	engine	high	igOnOffModel::getClassMetaSafe, written by the kit's object macros
+0x0044d790	igModel_GetMetaObjectFunction	engine	high	igModel::getClassMetaSafe, written by the kit's object macros
+0x0044da00	igHotKeyEventReceiver_GetMetaObjectFunction	engine	high	igHotKeyEventReceiver::getClassMetaSafe, written by the kit's object macros
+0x0044dc10	igHotKeyBindingList_GetMetaObjectFunction	engine	high	igHotKeyBindingList::getClassMetaSafe, written by the kit's object macros
+0x0044ddd0	igHotKeyBinding_GetMetaObjectFunction	engine	high	igHotKeyBinding::getClassMetaSafe, written by the kit's object macros
+0x0044e060	igSmartPointer_igGuiSystemRenderer_Destruct	engine	high	out-of-line igSmartPointer<igGuiSystemRenderer> destructor
+0x0044e0e0	igSmartPointer_igGuiSystemModel_Destruct	engine	high	out-of-line igSmartPointer<igGuiSystemModel> destructor
+0x0044e160	igSmartPointer_igViewList_Destruct	engine	high	out-of-line igSmartPointer<igViewList> destructor
+0x0044e2f0	igGuiSystem_GetMetaObjectFunction	engine	high	igGuiSystem::getClassMetaSafe, written by the kit's object macros
+0x0044e5f0	igMouseCursor_GetMetaObjectFunction	engine	high	igMouseCursor::getClassMetaSafe, written by the kit's object macros
+0x0044e8a0	igGuiSystemRenderer_GetMetaObjectFunction	engine	high	igGuiSystemRenderer::getClassMetaSafe, written by the kit's object macros
+0x0044ebe0	igActiveComponentsObserver_GetMetaObjectFunction	engine	high	igActiveComponentsObserver::getClassMetaSafe, written by the kit's object macros
+0x0044ee80	igSmartPointer_igIntersectTraversal_Destruct	engine	high	out-of-line igSmartPointer<igIntersectTraversal> destructor
+0x0044ef90	igMousePosObserver_GetMetaObjectFunction	engine	high	igMousePosObserver::getClassMetaSafe, written by the kit's object macros
+0x0044f200	igWindowSizeObserver_GetMetaObjectFunction	engine	high	igWindowSizeObserver::getClassMetaSafe, written by the kit's object macros
+0x0044f400	igGuiSystemModel_GetMetaObjectFunction	engine	high	igGuiSystemModel::getClassMetaSafe, written by the kit's object macros
+0x0044f6e0	igGuiComponentNode_GetMetaObjectFunction	engine	high	igGuiComponentNode::getClassMetaSafe, written by the kit's object macros
+0x0044f960	igGuiComponentModel_GetMetaObjectFunction	engine	high	igGuiComponentModel::getClassMetaSafe, written by the kit's object macros
+0x00450090	igGuiComponent_Destroy	engine	high	destructor of the converted class igGuiComponent
+0x004501f0	igSmartPointer_igGuiComponentController_Destruct	engine	high	out-of-line igSmartPointer<igGuiComponentController> destructor
+0x00450270	igSmartPointer_igGuiComponentModel_Destruct	engine	high	out-of-line igSmartPointer<igGuiComponentModel> destructor
+0x004502f0	igSmartPointer_igGuiComponentAspect_Destruct	engine	high	out-of-line igSmartPointer<igGuiComponentAspect> destructor
+0x00450370	igSmartPointer_igGuiComponentNode_Destruct	engine	high	out-of-line igSmartPointer<igGuiComponentNode> destructor
+0x00451160	igTDependencyOrderedList_igEventReceiver_Destroy	engine	high	destructor of the kit template igTDependencyOrderedList<igEventReceiver>
+0x00451ac0	igDefaultAspectElement_GetFIT_MODEMetaEnum	engine	high	kit igDefaultAspectElement::getFIT_MODEMetaEnum, the member of the converted class at this address
+0x00451fa0	igOnOffColorChanger_GetMetaObjectFunction	engine	high	igOnOffColorChanger::getClassMetaSafe, written by the kit's object macros
+0x00452120	igBasicColorChanger_GetMetaObjectFunction	engine	high	igBasicColorChanger::getClassMetaSafe, written by the kit's object macros
+0x00452330	igColorChanger_GetMetaObjectFunction	engine	high	igColorChanger::getClassMetaSafe, written by the kit's object macros
+0x004524d0	igBoxComponent_GetMetaObjectFunction	engine	high	igBoxComponent::getClassMetaSafe, written by the kit's object macros
+0x004526b0	igBitmapFont_GetMetaObjectFunction	engine	high	igBitmapFont::getClassMetaSafe, written by the kit's object macros
+0x004528f0	igCharMetricsList_GetMetaObjectFunction	engine	high	igCharMetricsList::getClassMetaSafe, written by the kit's object macros
+0x00452900	igCharMetricsList_InitFields	engine	high	igCharMetricsList::arkRegisterInitialize, written by the kit's object macros
+0x00452b60	igCharMetricsMetaField_GetMetaObjectFunction	engine	high	igCharMetricsMetaField::getClassMetaSafe, written by the kit's object macros
+0x00452b70	igCharMetricsMetaField_CreateDefaultDescriptor	engine	high	igCharMetricsMetaField::arkRegisterMetaValidate, written by the kit's object macros
+0x00452c40	igCharMetricsMetaField_GetDefaultDescriptor	engine	high	igCharMetricsMetaField::getMetaField, written by the kit's object macros
+0x00452c80	igCharMetricsMetaField_GetSize	engine	high	igCharMetricsMetaField::computeSize, written by the kit's object macros
+0x00452ca0	igCharMetricsMetaField_AddSubFields	engine	high	igCharMetricsMetaField::arkRegisterCompoundFields, written by the kit's object macros
+0x00453360	igAction_GetMetaObjectFunction	engine	high	igAction::getClassMetaSafe, written by the kit's object macros
+0x00453370	igCharMetrics_CompareCharNumbers	engine	medium	the comparison igBitmapFont::getCharMetricsIndex sorts igCharMetricsList by: the difference of the two charNumber words. The kit does not show its name
+0x00453380	igBitmapFont_GetCharTriangleCount	engine	high	kit igBitmapFont::getCharTriangleCount, the member of the converted class at this address
+0x004533b0	igBitmapFont_GetCharWidth	engine	high	kit igBitmapFont::getCharWidth, the member of the converted class at this address
+0x00453410	igBitmapFont_Rasterize	engine	high	kit igBitmapFont::rasterize, the member of the converted class at this address
+0x004534f0	igBitmapFont_RasterizeUnicode	engine	high	kit igBitmapFont::rasterize over an igUnicodeString; the other overload takes an igString
+0x004535d0	igBitmapFont_RasterizeChar	engine	high	kit igBitmapFont::rasterizeChar, the member of the converted class at this address
+0x00453830	igBitmapFont_GetCharMetricsIndex	engine	high	kit igBitmapFont::getCharMetricsIndex, the member of the converted class at this address
+0x00453980	igBoxModel_AppendChild	engine	high	kit igBoxModel::appendChild, the member of the converted class at this address
+0x00453990	igBoxModel_InsertChild	engine	high	kit igBoxModel::insertChild, the member of the converted class at this address
+0x00453a30	igColorChanger_GetColor	engine	high	kit igColorChanger::getColor, the member of the converted class at this address
+0x00453ac0	igBasicColorChanger_GetColor	engine	high	kit igBasicColorChanger::getColor, the member of the converted class at this address
+0x00453b10	igOnOffColorChanger_GetColor	engine	high	kit igOnOffColorChanger::getColor, the member of the converted class at this address
+0x00453b90	igDefaultAspectElement_GetMinSize	engine	high	kit igDefaultAspectElement::getMinSize, the member of the converted class at this address
+0x00453df0	igDefaultAspect_Initialize	engine	high	kit igDefaultAspect::initialize, the member of the converted class at this address
+0x00453f70	igDefaultAspect_Uninitialize	engine	high	kit igDefaultAspect::uninitialize, the member of the converted class at this address
+0x00454050	igDefaultAspect_ModelChanged	engine	high	kit igDefaultAspect::modelChanged, the member of the converted class at this address
+0x004540d0	igDefaultAspect_SetColors	engine	high	kit igDefaultAspect::setColors, the member of the converted class at this address
+0x00454180	igDefaultAspect_SetSizes	engine	high	kit igDefaultAspect::setSizes, the member of the converted class at this address
+0x004541f0	igEventDispatcher_SetWindow	engine	high	kit igEventDispatcher::setWindow, the member of the converted class at this address
+0x004551a0	igFieldChangeView_SynchronizeTo	engine	high	kit igFieldChangeView::synchronizeTo, the member of the converted class at this address
+0x004552e0	igFieldSynchronizer_SynchronizeTo	engine	high	kit igFieldSynchronizer::synchronizeTo, the member of the converted class at this address
+0x00455470	igGuiComponent_Unlink	engine	high	kit igGuiComponent::unlink, the member of the converted class at this address
+0x00455510	igGuiComponent_GetFromPath	engine	high	kit igGuiComponent::getFromPath, the member of the converted class at this address
+0x004555c0	igGuiComponent_GetNextChild	engine	high	kit igGuiComponent::getNextChild, the member of the converted class at this address
+0x004555e0	igGuiComponent_IsEnabled	engine	high	kit igGuiComponent::isEnabled, the member of the converted class at this address
+0x004555f0	igGuiComponent_SetHasFocus	engine	high	kit igGuiComponent::setHasFocus, the member of the converted class at this address
+0x00455600	igGuiComponent_SetMouseOver	engine	high	kit igGuiComponent::setMouseOver, the member of the converted class at this address
+0x00455610	igGuiComponent_SetPushed	engine	high	kit igGuiComponent::setPushed, the member of the converted class at this address
+0x00455620	igGuiComponent_IsPushed	engine	high	kit igGuiComponent::isPushed, the member of the converted class at this address
+0x00455820	igGuiComponentController_OnPull	engine	high	kit igGuiComponentController::onPull, the member of the converted class at this address
+0x00455830	igGuiComponentController_OnPush	engine	high	kit igGuiComponentController::onPush, the member of the converted class at this address
+0x00455840	igGuiComponentController_OnMouseLeave	engine	high	kit igGuiComponentController::onMouseLeave, the member of the converted class at this address
+0x00455850	igGuiComponentController_OnMouseEnter	engine	high	kit igGuiComponentController::onMouseEnter, the member of the converted class at this address
+0x00455860	igGuiComponentController_OnLoseFocus	engine	high	kit igGuiComponentController::onLoseFocus, the member of the converted class at this address
+0x00455870	igGuiComponentController_OnGetFocus	engine	high	kit igGuiComponentController::onGetFocus, the member of the converted class at this address
+0x00455880	igGuiComponentController_OnDisable	engine	high	kit igGuiComponentController::onDisable, the member of the converted class at this address
+0x00455890	igGuiComponentController_OnEnable	engine	high	kit igGuiComponentController::onEnable, the member of the converted class at this address
+0x004558a0	igGuiComponentController_GetNextChild	engine	high	kit igGuiComponentController::getNextChild, the member of the converted class at this address
+0x004558b0	igGuiComponentModel_SetHasFocus	engine	high	kit igGuiComponentModel::setHasFocus, the member of the converted class at this address
+0x00455900	igGuiComponentModel_SetMouseOver	engine	high	kit igGuiComponentModel::setMouseOver, the member of the converted class at this address
+0x00455950	igGuiComponentModel_SetPushed	engine	high	kit igGuiComponentModel::setPushed, the member of the converted class at this address
+0x004559a0	igGuiComponentModel_SetChildHasFocus	engine	high	kit igGuiComponentModel::setChildHasFocus, the member of the converted class at this address
+0x00455ad0	igMousePosObserver_HitFunction	engine	medium	the function resetFields gives the intersection traversal: hands the hit to the observer that is picking. The kit has it as a file function whose name it does not show; alternative: IntersectionCallback
+0x00455f50	igMousePosObserver_Hit	engine	high	kit igMousePosObserver::hit, the member of the converted class at this address
+0x00456050	igMousePosObserver_SetComponentUnderCursor	engine	high	kit igMousePosObserver::setComponentUnderCursor, the member of the converted class at this address
+0x00456540	igActiveComponentsObserver_PropagateChildHasFocus	engine	high	kit igActiveComponentsObserver::propagateChildHasFocus, the member of the converted class at this address
+0x004565c0	igActiveComponentsObserver_FindFocusedComponentUp	engine	high	kit igActiveComponentsObserver::findFocusedComponentUp, the member of the converted class at this address
+0x00456b80	igGuiSystem_UpdateMouseCursorPosition	engine	high	kit igGuiSystem::updateMouseCursorPosition, the member of the converted class at this address
+0x00456c20	igGuiSystemModel_SetFocusedComponent	engine	high	kit igGuiSystemModel::setFocusedComponent, the member of the converted class at this address
+0x00456e10	igGuiSystem_GetNextComponent	engine	high	kit igGuiSystem::getNextComponent, the member of the converted class at this address
+0x00456eb0	igGuiSystem_Move	engine	high	kit igGuiSystem::move, the member of the converted class at this address
+0x00456f70	igGuiComponentController_UserMove	engine	high	kit igGuiComponentController::userMove, the member of the converted class at this address
+0x004570a0	igGuiSystem_PressFocusedComponent	engine	high	kit igGuiSystem::pressFocusedComponent, the member of the converted class at this address
+0x004576d0	igModel_AppendView	engine	high	kit igModel::appendView, the member of the converted class at this address
+0x004577f0	igModel_RemoveView	engine	high	kit igModel::removeView, the member of the converted class at this address
+0x00457a10	igRadioGroup_GlobalValueChanged	engine	high	kit igRadioGroup::globalValueChanged, the member of the converted class at this address
+0x00457ab0	igRadioGroup_ItemValueChanged	engine	high	kit igRadioGroup::itemValueChanged, the member of the converted class at this address
+0x00457c40	igOnOffValueObserver_SetSelected	engine	high	kit igOnOffValueObserver::setSelected, the member of the converted class at this address
+0x00457e00	igTextElement_SetCurrentSize	engine	high	kit igTextElement::setCurrentSize, the member of the converted class at this address
+0x00457e10	igTextElement_UpdateColor	engine	high	kit igTextElement::updateColor, the member of the converted class at this address
+0x00458310	igGeometryElement_GetMeta	engine	high	igGeometryElement::getMeta, written by the kit's object macros

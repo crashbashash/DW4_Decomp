@@ -1,0 +1,48 @@
+0x001b2fa0	igCommonTraversal_GetTimeAsLong	engine	high	alchemy-kit_202309 igSg/igCommonTraversal.h getTimeAsLong; the same work on the same members
+0x001b3030	igBumpMapShader_GenerateEmboss	engine	medium	shifts the bump texture coordinates along the lights
+0x001b3ad0	igBumpMapShader_TraverseGeometry	engine	medium	the geometry function collectGeometry installs: hands the geometry and matrix to the shader
+0x001b3c90	igBumpMapShader_DrawPasses	engine	medium	draws the five passes
+0x001b3ff0	igBumpMapShader_Shade	engine	medium	drawing entry, called by igCommonTraversal_TraverseBumpMapShader
+0x001b4090	igBumpMapShader_SetLightState	engine	high	alchemy-kit_202309 igSg/igBumpMapShader.h setLightState; the same work on the same members
+0x001b40f0	igBumpMapShader_GetLightState	engine	high	alchemy-kit_202309 igSg/igBumpMapShader.h getLightState; the same work on the same members
+0x001b4120	igBumpMapShader_GetLightStates	engine	high	alchemy-kit_202309 igSg/igBumpMapShader.h getLightStates; the same work on the same members
+0x001b4130	igBumpMapShader_IsDrawable	engine	medium	tested by shade before anything is drawn
+0x001b4220	igBumpMapShader_UpdateLightStates	engine	medium	sets the light mask from the attribute stacks
+0x001b42c0	igBumpMapShader_CollectGeometry	engine	medium	traverses the children with the collecting function installed
+0x001b4bb0	igCartoonShader_TraverseGeometry	engine	medium	the geometry function shade installs: hands the geometry and matrix to the shader
+0x001b4c40	igCartoonShader_Shade	engine	medium	drawing entry, called by igCommonTraversal_TraverseCartoonShader; the kit calls such entries shade
+0x001b7330	igCommonTraversal_PushMatrix	engine	high	alchemy-kit_202309 igSg/igCommonTraversal.h pushMatrix; the same work on the same members
+0x001b73d0	igCommonTraversal_PopMatrix	engine	high	alchemy-kit_202309 igSg/igCommonTraversal.h popMatrix; the same work on the same members
+0x001b7740	igCommonTraversal_CompareSegmentNames	engine	medium	compare function of the sorted segment override names
+0x001b7770	igCommonTraversal_PushSegmentOverride	engine	high	alchemy-kit_202309 igSg/igCommonTraversal.h pushSegmentOverride; the same work on the same members
+0x001b7920	igCommonTraversal_PopSegmentOverride	engine	high	alchemy-kit_202309 igSg/igCommonTraversal.h popSegmentOverride; the same work on the same members
+0x001b7af0	igCommonTraversal_GetSegmentOverride	engine	high	alchemy-kit_202309 igSg/igCommonTraversal.h getSegmentOverride; the same work on the same members
+0x001b7c70	igCommonTraversal_TraverseMorphInstance	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igMorphInstance's meta object
+0x001b7ce0	igCommonTraversal_TraverseMorphInstance2	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igMorphInstance2's meta object
+0x001b7d70	igCommonTraversal_TraverseMultiResolutionMeshInstance	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igMultiResolutionMeshInstance's meta object
+0x001b8c80	igCommonTraversal_TraverseInverseKinematicsHandle	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igInverseKinematicsHandle's meta object
+0x001b8cf0	igCommonTraversal_TraverseInverseKinematicsJoint	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igInverseKinematicsJoint's meta object
+0x001b8de0	igCommonTraversal_TraverseInverseKinematicsSolver	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igInverseKinematicsSolver's meta object
+0x001b99d0	igCommonTraversal_TraverseShader	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igShader's meta object
+0x001b9f00	igCommonTraversal_TraverseCompiledGraph	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igCompiledGraph's meta object
+0x001ba260	igCommonTraversal_TraverseMultiTextureShader	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igMultiTextureShader's meta object
+0x001ba850	igCommonTraversal_TraverseDOFShader	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igDOFShader's meta object
+0x001baa10	igCommonTraversal_TraverseTimeTransform	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igTimeTransform's meta object
+0x001bab30	igCommonTraversal_TraverseShader2	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igShader2's meta object
+0x001bac90	igCommonTraversal_TraverseEnvironmentMapShader2WithRenderPackage	engine	medium	igCommonTraversal_TraverseEnvironmentMapShader2 with the render-package state on; no caller
+0x001bb090	igCommonTraversal_TraverseTimeSwitch	engine	high	entry of the node-procedure table igCommonTraversal::_registerClass fills, beside igTimeSwitch's meta object
+0x001c5660	igGeometry_UpdateUsageFlags	engine	high	alchemy-kit_202309 igSg/igGeometry.h updateUsageFlags; the same work on the same members
+0x001ce640	igInverseKinematicsHandle_GetJoint	engine	medium	the handle's joint list (+116) at the index
+0x001d0130	igJoint_TraverseJoint	engine	high	alchemy-kit_202309 igSg/igJoint.h traverseJoint; the same work on the same members
+0x001d0520	igLod_Select	engine	medium	the child for a squared distance, kept in _lastRange; called by igCommonTraversal_TraverseLod
+0x001d23a0	igMultiTextureShader_OptimizePasses	engine	medium	alchemy-kit_202309 igSg/igMultiTextureShader.h optimizePasses: makes the platform passes when _isOptimized is off
+0x001d82c0	igShader_GetAttr	engine	high	alchemy-kit_202309 igSg/igShader.h getAttr; the same work on the same members
+0x001d82f0	igShader_GetMatrix	engine	high	alchemy-kit_202309 igSg/igShader.h getMatrix; the same work on the same members
+0x001d8310	igShader_GetModelViewMatrix	engine	high	alchemy-kit_202309 igSg/igShader.h getModelViewMatrix; the same work on the same members
+0x001d8330	igShader_GetPassState	engine	high	alchemy-kit_202309 igSg/igShader.h getPassState; the same work on the same members
+0x001d9ac0	igSorter_FlushAttr	engine	medium	draws one attribute at once
+0x001db500	igSorter_InitDisplayList	engine	medium	makes the display lists
+0x001dc400	igSorter_AddLightSet	engine	medium	appends the matrix and the lights
+0x001dc500	igSorter_BeginCompoundRenderPackage	engine	medium	opens the package endCompoundRenderPackage closes
+0x001dcc80	igTimeSwitch_GetNode	engine	high	alchemy-kit_202309 igSg/igTimeSwitch.h getNode; the same work on the same members
+0x001dce70	igSpecialDoubleList_FindInterval	engine	medium	the search igTimeSwitch::getNode makes in the kit's igSpecialDoubleList

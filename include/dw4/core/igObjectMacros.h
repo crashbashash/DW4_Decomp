@@ -15,12 +15,21 @@
  * retrieveVTablePointer reads the vtable of a class that can be instantiated. Their definitions are the
  * library's generated boilerplate. getMeta is the kit's inline accessor: in a class derived from the
  * polymorphic Gap::Core::igObject it overrides that root's virtual slot 20, so the compiler writes it
- * with the class's vtable; in a flat struct it is a plain accessor and adds no vtable. */
+ * with the class's vtable; in a flat struct it is a plain accessor and adds no vtable. _instantiateRef names the class
+ * for a smart pointer to create a new object of it (`igSmartPointer<igInfoList> list = igInfoList::_instantiateRef()`),
+ * _instantiateRefFromPool the pool as well,
+ * and dynamicCast is the object when it is of the class, else null. */
 #ifdef __cplusplus
 struct igMetaObject;
 struct igMetaField;
 struct igMemoryPoolView;
 struct CallbackArray;
+
+template <class T> class igTypeWrapper {};
+template <class T> struct igTypeWrapperWithMemoryPool {
+    igMemoryPoolView *_memoryPool;
+    igTypeWrapperWithMemoryPool(igMemoryPoolView *mp) : _memoryPool(mp) {}
+};
 
 #define IG_OBJECT_COMMON(CLASSNAME) \
     typedef CLASSNAME ThisClass; \
@@ -31,12 +40,21 @@ struct CallbackArray;
     static void arkRegisterMetaValidate(); \
     public: \
     static CLASSNAME *_instantiateFromPool(igMemoryPoolView *pool); \
+    static inline CLASSNAME *_instantiate() { return _instantiateFromPool(0); } \
+    static inline igTypeWrapper<CLASSNAME> _instantiateRef() { return igTypeWrapper<CLASSNAME>(); } \
+    static inline igTypeWrapperWithMemoryPool<CLASSNAME> _instantiateRefFromPool(igMemoryPoolView *mp) { return igTypeWrapperWithMemoryPool<CLASSNAME>(mp); } \
     static void arkRegister(); \
     static CallbackArray *arkRegisterInternal(); \
     static inline igMetaObject *getClassMeta() { return _Meta; } \
     static inline igMetaObject *getClassMetaSafe() { return getClassTypeSafe(); } \
     static igMetaObject *getClassTypeSafe(); \
     static igMetaObject *getClassTypeLazy(); \
+    static inline CLASSNAME *dynamicCast(Gap::Core::igObject *object) \
+    { \
+        if (object && object->isOfType(CLASSNAME::getClassMeta())) \
+            return (CLASSNAME *)object; \
+        return 0; \
+    } \
     inline igMetaObject *getMeta() const { return _Meta; }
 
 #define IG_OBJECT_NON_ABSTRACT(CLASSNAME) \

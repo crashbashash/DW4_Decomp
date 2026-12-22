@@ -72,8 +72,8 @@ The box camera sends GETMATRIX to the PLAYER group and averages the player posit
 for the first box (`_geometryList` entries 1..n, the bound's corners from `igAABox_GetCorner`) holding it; a new box
 starts a `beCameraMode` on the viewer (`beCameraMode_Create`, `beCameraMode_SetCameraPath`,
 `igViewManager_SetViewMode`) and the eye and interest transforms (entry 0 of `_eyePosList`/`_intPosList`) blend from
-the saved matrices to the new box's entry over 120 frames under the CAMHOKAN timer: translations by `Vec3_Lerp`,
-rotations through `igMatrix44f_GetQuaternion`, `Quaternion_Lerp` and `igMatrix44f_SetQuaternion`. The demo camera starts its
+the saved matrices to the new box's entry over 120 frames under the CAMHOKAN timer: translations by `igVec3f_Lerp`,
+rotations through `igQuaternionf_SetMatrix`, `igQuaternionf_Lerp` and `igMatrix44f_SetQuaternion`. The demo camera starts its
 `_cameraPath` once and plays it for `_endTime`.
 
 A shake is a `beCameraCtrlInfoRamShake` (`SHK`) in the ram's data list. Each frame offsets the eye and interest
@@ -108,4 +108,4 @@ stores an `igGraphPath` as `_cameraPath` and its last node (`igGraphPath_GetTail
   that behaviour; `Enable`/`Disable` would fit it equally.
 - `igViewerSceneInfoManager_ResetOperationMode` sets the viewer parameters' `_operationMode` to 1 and posts a change;
   what mode 1 is has not been traced.
-- `Quaternion_Lerp` has no square root or trigonometry; whether it normalises its result is not checked.
+- `igQuaternionf_Lerp` has no square root or trigonometry; whether it normalises its result is not checked.

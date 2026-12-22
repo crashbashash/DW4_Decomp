@@ -22,7 +22,6 @@
 #include "dw4/core/igStringObj.h"
 #include "dw4/support/emptyString.h"
 #include "dw4/support/list-services.h"
-#include "dw4/maths/igRay.h"
 #include "dw4/core/igNamedObjectList.h"
 #include "dw4/core/igStringObjList.h"
 
@@ -507,7 +506,7 @@ void beHitLandModel_CheckWallFull(beHitLandModel *self)
         order->_kind = kind | 0x1000;
         igVec3f direction(1.0f, 0.0f, 0.0f);
         igMatrix44f rotation;
-        igMatrix44f_MakeEulerRotation(&rotation, 0.0f, 0.7853982f, 0.0f);
+        igMatrix44f_MakeEulerRotation((float *)&rotation, 0.0f, 0.7853982f, 0.0f);
         igVec3f centre(position[0], height + position[1], position[2]);
         igVec3f max(centre);
         igVec3f min(centre);
@@ -550,7 +549,7 @@ void beHitLandModel_CheckWallFull(beHitLandModel *self)
         order->_kind = kind;
         igVec3f direction(1.0f, 0.0f, 0.0f);
         igMatrix44f rotation;
-        igMatrix44f_MakeEulerRotation(&rotation, 0.0f, 0.7853982f, 0.0f);
+        igMatrix44f_MakeEulerRotation((float *)&rotation, 0.0f, 0.7853982f, 0.0f);
         igVec3f centre(position[0], height + position[1], position[2]);
         igVec3f max(centre);
         igVec3f min(centre);
@@ -874,8 +873,8 @@ void beHitLandModel_TraceOrder(beHitLandModel *self, beHitLandModelOrder *order)
                             igMatrix44f_Copy(part->_m, ((igTransform *)part->_srcTransform)->_m);
                             igMatrix44f_GetTranslation(part->_m, (float *)&translation);
                             igAABox *bound = (igAABox *)((igNode **)((igObjectList *)part->_childList)->_data)[0]->_bound;
-                            boundMax = bound->_max;
-                            boundMin = bound->_min;
+                            boundMax = ((Gap::Math::igAABox *)bound)->_max;
+                            boundMin = ((Gap::Math::igAABox *)bound)->_min;
                             boundMax += translation;
                             boundMin += translation;
                             if (beHitLandModel_BoundsOverlapXZ(self, (float *)&boundMax, (float *)&rayMax, (float *)&boundMin, (float *)&rayMin)) {
@@ -890,7 +889,7 @@ void beHitLandModel_TraceOrder(beHitLandModel *self, beHitLandModelOrder *order)
                             igNode *part = ((igNode **)((igObjectList *)parts->_childList)->_data)[j];
                             igAABox *bound = (igAABox *)part->_bound;
                             if (bound != 0) {
-                                if (beHitLandModel_BoundsOverlapXZ(self, bound->_max.vec, (float *)&rayMax, bound->_min.vec, (float *)&rayMin)) {
+                                if (beHitLandModel_BoundsOverlapXZ(self, bound->_max, (float *)&rayMax, bound->_min, (float *)&rayMin)) {
                                     ((TraversalMethods *)self->_hitTraversal)->traverse(((igNode **)((igObjectList *)parts->_childList)->_data)[j]);
                                 }
                             } else {
@@ -966,11 +965,11 @@ HitRecord &HitRecord::operator=(const HitRecord &other) {
 void beHitLandModelOrder_AddRay(beHitLandModelOrder *self, int a1, int a2) {
     if (self->_rayCount >= ((igRayList *)self->_rayList)->_count) {
         int a = ((int)((Gap::Core::igObject *)self)->getMemoryPool());
-        igSmartPointer<igObject> ray(igRay_CreateInstance(g_useOwnerAllocator != 0 ? a : ((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1))));
+        igSmartPointer<igObject> ray((igObject *)Gap::Math::igRay::_instantiateFromPool((igMemoryPoolView *)(g_useOwnerAllocator != 0 ? a : ((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1)))));
         /* matching construct: the (void *)(long) cast fixes the argument evaluation order of the append */
         ((Gap::Core::igObjectList *)((void *)(long)self->_rayList))->append((Gap::Core::igObject *)ray.p);
     }
-    igRay_SetFromPoints((igRay *)(((int *)((igRayList *)self->_rayList)->_data)[self->_rayCount]), (const float *)a1, (const float *)a2);
+    ((Gap::Math::igRay *)(((int *)((igRayList *)self->_rayList)->_data)[self->_rayCount]))->make(*(const igVec3f *)a1, *(const igVec3f *)a2);
     self->_rayCount = self->_rayCount + 1;
 }
 

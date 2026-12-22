@@ -48,7 +48,7 @@ void igGuiSystem::pressFocusedComponent()
 {
     igGuiComponent *component = _model->_focusedComponent;
     if (component) {
-        unsigned char pushed = component->isPushed() & 0xFF;
+        bool pushed = component->isPushed();
         component->setPushed(!pushed);
         component->setPushed(pushed);
     }
@@ -159,7 +159,7 @@ void igHotKeyEventReceiver::appendHotKey(Display::igController::BUTTONS button, 
 
 void igHotKeyEventReceiver::appendHotKey(Display::igKey::KEY_VALUES key, Display::igController::BUTTONS button, igAction *action)
 {
-    igSmartPointer<igHotKeyBinding> binding(igHotKeyBinding::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igHotKeyBinding> binding = igHotKeyBinding::_instantiateRefFromPool(getMemoryPool());
     binding->_key = key;
     binding->_button = button;
     binding->_action = action;

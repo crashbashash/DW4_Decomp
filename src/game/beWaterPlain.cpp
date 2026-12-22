@@ -44,7 +44,7 @@ static inline void igObjectListSet(igObject *object, igObjectList *list, int ind
 
 bool beWaterPlain_IsBoxVisible(beWaterPlain *self, const float *boxMin, const float *boxMax) {
     bool visible = false;
-    igViewerParameters *parameters = (igViewerParameters *)((igViewerSceneInfoManager *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_igViewerSceneInfoManager_metaObject))->_parameters;
+    igViewerParameters *parameters = (igViewerParameters *)((igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject))->_parameters;
     igMatrix44f viewProjection;
     float *m = (float *)&viewProjection;
     m[0] = parameters->_projectionMatrix[0];
@@ -143,7 +143,7 @@ void beWaterPlain_StepWaves(beWaterPlain *self, beWaterPlainInfoRam *ram, igFloa
             bitangent[0] = px - px;
             bitangent[1] = above - below;
             bitangent[2] = (float)(y - 1) * cell - (float)(y + 1) * cell;
-            Vec3f_CrossInPlace(tangent, bitangent);
+            ((igVec3f *)tangent)->cross(*(igVec3f *)bitangent);
             float inverseLength = 1.0f / sqrtf(tangent[0] * tangent[0] + tangent[1] * tangent[1] + tangent[2] * tangent[2]);
             tangent[0] *= inverseLength;
             tangent[1] *= inverseLength;

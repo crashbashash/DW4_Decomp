@@ -259,8 +259,8 @@ void igMetaField::copyDeep(igObject *dst, const igObject *src) {
 }
 }
 
-void igMetaField_ConstructCopy(int a0, int a1, int a2) {
-    igMetaField_CopyByTechnique((igMetaFieldView *)a0, a1, a2, ((igMetaField *)a0)->_constructCopyMethod);
+void igMetaField_ConstructCopy(igMetaField *self, igObject *dst, const igObject *src) {
+    igMetaField_CopyByTechnique((igMetaFieldView *)self, dst, src, self->_constructCopyMethod);
 }
 
 namespace Gap {

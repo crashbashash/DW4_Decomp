@@ -213,7 +213,7 @@ void BecLibrary_RegisterClasses(void) {
     Gap::Bec::beGeneraterDataList::arkRegister();
     beGeneraterInfo_EnsureRegistered();
     beGenerater_EnsureRegistered();
-    beFontImage_EnsureRegistered();
+    Gap::Bec::beFontImage::arkRegister();
     beFontImageList_EnsureRegistered();
     Gap::Bec::beUnicodeObj::arkRegister();
     Gap::Bec::beUnicodeObjList::arkRegister();

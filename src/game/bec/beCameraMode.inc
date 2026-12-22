@@ -54,7 +54,7 @@ void beCameraMode_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beCameraMode_Register);
 }
 
-static igMetaObjectCallback g_beCameraMode_callbackList[] = { Gap::Sg::igGraphPath::arkRegister, Gap::Sg::igCamera::arkRegister, igInsightCore_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beCameraMode_callbackList[] = { Gap::Sg::igGraphPath::arkRegister, Gap::Sg::igCamera::arkRegister, Gap::Insight::igInsightCore::arkRegister, 0 };
 
 CallbackArray *beCameraMode_Register(void) {
     BecLibrary_MarkRegistered();
@@ -134,7 +134,7 @@ void beCameraMode_InitFields(void) {
     camera = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
     ((igObjectRefMetaField *)camera)->_metaObject = (int)Gap::Sg::igCamera::getClassTypeLazy();
     insight = (void *)(igMetaObject_GetFieldAt(meta, base + 2));
-    ((igObjectRefMetaField *)insight)->_metaObject = (int)igInsightCore_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)insight)->_metaObject = (int)Gap::Insight::igInsightCore::getClassTypeLazy();
     ((igObjectRefMetaField *)insight)->_refCounted = 0;
     igMetaObject_NameFields(meta, g_beCameraMode_fieldTable, g_beCameraMode_fieldHandles, g_beCameraMode_fieldOffsets, base);
 }

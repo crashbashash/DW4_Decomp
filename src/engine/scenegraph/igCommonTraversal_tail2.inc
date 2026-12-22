@@ -1,67 +1,27 @@
 namespace Gap {
 namespace Sg {
 
-long long igCommonTraversal::getTimeAsLong() {
-    int top; igLongStack *stack = _timeStack.p; int n = stack->_count; top = n - 1;
-    if (n == 0) {
+long long igCommonTraversal::getTimeAsLong()
+{
+    if (_timeStack->isEmpty()) {
         if (!_timeBuffered) {
             if (_userTimeState) {
                 _timeLongBuf = _timeLong;
             } else {
-                _timeLongBuf = ((igTimerSourceView *)DAT_005871d8[0])->getTime();
+                _timeLongBuf = g_globalTimer->getTimeAsLong();
             }
-            _timeBuffered = 1;
+            _timeBuffered = true;
         }
         return _timeLongBuf;
     }
-    return ((long long *)stack->_data)[top];
-}
-}
+    return _timeStack->getTop();
 }
 
-/* The transform source's matrix at a time (slot 21; the kit's igTransformSource::getMatrix). */
-class TransformSourceMatrixView {
-public:
-    virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5();
-    virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11();
-    virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17();
-    virtual void d18(); virtual void d19(); virtual void d20();
-    virtual void getMatrix(float *matrix, long long time);
-};
-/* Alchemy's emboss bump-map shader (kit igSg/igBumpMapShader.h; the registry dump has no row for it). */
-struct igBumpMapShader : public igGroup {
-    igTextureBindAttr *_bumpTex;
-    igTextureBindAttr *_invBumpTex;
-    igTDataList<igModelViewMatrixAttr *> *_mats;
-    igTDataList<igGeometry *> *_geoms;
-    int _bumpTexCoordIndex;
-    int _reservedTexCoordIndex;
-    igTDataList<igVec3f> *_lightPositions;
-    igTDataList<float> *_lightIntensities;
-    unsigned char _lightMask;
-    float _strength;
-    unsigned char _ambient;
-    float _diffuse;
-    float _m[16];
-    igTDataList<igLightAttr *> *_lights;
-    igVec3f _diffuseMaterial;
-    igImage *_bumpTexImage;
-    igTextureBindAttr *_bumpTex1;
-    igTextureBindAttr *_unused;
-    igTextureBindAttr *_materialTex;
-    igTextureCoordSourceAttr *_bumpTextureCoordSource;
-    igTextureCoordSourceAttr *_shiftedTextureCoordSource;
-    igBitMask *_geomHasTexture;
-    igTextureBindAttr *_bumpTex2;
-    igTextureBindAttr *_normalTexture;
-    TransformSourceMatrixView *_ts;
-};
-
-/* igBumpMapShader's emboss pass: for each geometry, copies the bump texture coordinates into the reserved set and
- * fills the vertex colours with the ambient level, then for each enabled light (the light attrs, or the bare light
- * positions when there are none) shifts the reserved coordinates along the light's reflection in tangent space
- * and adds the diffuse colour scaled by the light's intensity. */
-void FUN_001b3030(igBumpMapShader *self, igCommonTraversal *traversal) {
+/* For each geometry, copies the bump texture coordinates into the reserved set and fills the vertex colours with
+ * the ambient level, then for each enabled light (the light attrs, or the bare light positions when there are
+ * none) shifts the reserved coordinates along the light's reflection in tangent space and adds the diffuse colour
+ * scaled by the light's intensity. */
+void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
     int lightCount;
     int g;
     float *tangent;
@@ -69,7 +29,7 @@ void FUN_001b3030(igBumpMapShader *self, igCommonTraversal *traversal) {
     int count;
     int l;
     int i;
-    Gap::Gfx::igVertexArray *vertices;
+    igVertexArray *vertices;
     float shift;
     float intensity;
     float d;
@@ -104,9 +64,9 @@ void FUN_001b3030(igBumpMapShader *self, igCommonTraversal *traversal) {
     igVertexArrayLock_Init(&colorLock);
     igVertexArrayLock_Init(&binormalLock);
     igVertexArrayLock_Init(&tangentLock);
-    shiftLock.setType(IG_GFX_TEXTURE_COORD, self->_bumpTexCoordIndex);
+    shiftLock.setType(IG_GFX_TEXTURE_COORD, _bumpTexCoordIndex);
     shiftLock.componentIndex = 0;
-    baseLock.setType(IG_GFX_TEXTURE_COORD, self->_reservedTexCoordIndex);
+    baseLock.setType(IG_GFX_TEXTURE_COORD, _reservedTexCoordIndex);
     baseLock.componentIndex = 0;
     positionLock.setType(IG_GFX_POSITION);
     positionLock.componentIndex = 0;
@@ -118,32 +78,32 @@ void FUN_001b3030(igBumpMapShader *self, igCommonTraversal *traversal) {
     binormalLock.componentIndex = 0;
     tangentLock.setType(IG_GFX_TANGENT);
     tangentLock.componentIndex = 0;
-    viewInverse = traversal->_viewMatInv;
-    geometryCount = self->_geoms->_count;
+    viewInverse = (float *)&traversal->_viewMatInv;
+    geometryCount = _geoms->_count;
     for (g = 0; g < geometryCount; g++) {
-        geometry = self->_geoms->_data[g];
-        attrCount = ((igTDataList<igObject *> *)geometry->_attributes)->_count;
+        geometry = _geoms->getArray()[g];
+        attrCount = geometry->_attributes->_count;
         r = g_vec4One[0];
         gr = g_vec4One[1];
         b = g_vec4One[2];
         a = g_vec4One[3];
-        if (!((1 << (g & 31)) & ((unsigned int *)self->_geomHasTexture->_data)[(unsigned int)g >> 5])) {
-            r = self->_diffuseMaterial[0];
-            gr = self->_diffuseMaterial[1];
-            b = self->_diffuseMaterial[2];
+        if (!_geomHasTexture->isOn(g)) {
+            r = _diffuseMaterial[0];
+            gr = _diffuseMaterial[1];
+            b = _diffuseMaterial[2];
             a = 1.0f;
         }
         igMatrix44f_SetIdentity(model);
         igMatrix44f_SetIdentity(normalMatrix);
-        igMatrix44f_Multiply(model, self->_mats->_data[g]->_m, viewInverse);
+        igMatrix44f_Multiply(model, _mats->get(g)->_m.m, viewInverse);
         igMatrix44f_Invert(normalMatrix, model);
         igMatrix44f_Transpose(normalMatrix);
         for (at = 0; at < attrCount; at++) {
-            igGeometryAttr *attr = (igGeometryAttr *)((igTDataList<igObject *> *)geometry->_attributes)->_data[at];
-            if (((Gap::Core::igObject *)attr)->isOfType(Gap::Attrs::igGeometryAttr::getClassMeta()) == 0) {
+            igGeometryAttr *attr = (igGeometryAttr *)geometry->_attributes->get(at);
+            if (!attr->isOfType(igGeometryAttr::getClassMeta())) {
                 continue;
             }
-            vertices = (Gap::Gfx::igVertexArray *)attr->_vertexArray;
+            vertices = attr->_vertexArray;
             count = vertices->_numVerts;
             tangentLock.count = count;
             binormalLock.count = count;
@@ -162,12 +122,12 @@ void FUN_001b3030(igBumpMapShader *self, igCommonTraversal *traversal) {
             }
             vertices->getEditableComponent(&binormalLock, 0);
             vertices->getEditableComponent(&tangentLock, 0);
-            float ambientLevel = (float)self->_ambient / 255.0f;
+            float ambientLevel = (float)_ambient / 255.0f;
             ambient[3] = 1.0f;
             ambient[0] = ambientLevel;
             ambient[1] = ambientLevel;
             ambient[2] = ambientLevel;
-            unsigned int ambientColor = (unsigned int)igVec4f_PackColor(ambient, 1);
+            unsigned int ambientColor = ((igVec4f *)ambient)->packColor();
             for (int v = 0; v < count; v++) {
                 float *src = (float *)(shiftLock.data + v * shiftLock.stride);
                 float *dst = (float *)(baseLock.data + v * baseLock.stride);
@@ -176,36 +136,36 @@ void FUN_001b3030(igBumpMapShader *self, igCommonTraversal *traversal) {
                 dst[1] = src[1];
                 *color = ambientColor;
             }
-            if (self->_lights->_count == 0) {
-                lightCount = self->_lightPositions->_count;
+            if (_lights->_count == 0) {
+                lightCount = _lightPositions->_count;
             } else {
-                lightCount = self->_lights->_count;
+                lightCount = _lights->_count;
             }
             if (lightCount > 8) {
                 lightCount = 8;
             }
-            shift = self->_strength / (float)(int)self->_bumpTexImage->_px;
+            shift = _strength / (float)(int)_bumpTexImage->_px;
             igMatrix44f_SetIdentity(sourceMatrix);
-            if (self->_ts != 0) {
-                self->_ts->getMatrix(sourceMatrix, ((TimeSourceView *)traversal)->getTime());
+            if (_ts != 0) {
+                _ts->getMatrix((igMatrix44f &)sourceMatrix, traversal->getTime());
             }
             for (l = 0; l < lightCount; l++) {
-                if (FUN_001b40f0(self, l) == 0) {
+                if (!getLightState(l)) {
                     continue;
                 }
                 igVec3f lightPos;
-                if (self->_lights->_count == 0) {
+                if (_lights->_count == 0) {
                     type = IG_GFX_LIGHT_TYPE_POINT;
-                    igVec3f &position = self->_lightPositions->_data[l];
+                    const igVec3f &position = getLightPosition(l);
                     lightPos[0] = position[0];
                     lightPos[1] = position[1];
                     lightPos[2] = position[2];
                 } else {
-                    type = self->_lights->_data[l]->_lightType;
+                    type = _lights->get(l)->_lightType;
                     if (type != IG_GFX_LIGHT_TYPE_POINT) {
-                        lx = self->_lights->_data[l]->_cachedDirection[0];
-                        ly = self->_lights->_data[l]->_cachedDirection[1];
-                        lz = self->_lights->_data[l]->_cachedDirection[2];
+                        lx = _lights->get(l)->_cachedDirection[0];
+                        ly = _lights->get(l)->_cachedDirection[1];
+                        lz = _lights->get(l)->_cachedDirection[2];
                         lx = -lx;
                         ly = -ly;
                         lz = -lz;
@@ -214,16 +174,16 @@ void FUN_001b3030(igBumpMapShader *self, igCommonTraversal *traversal) {
                         ly *= inv;
                         lz *= inv;
                     }
-                    float *position = self->_lights->_data[l]->_cachedPosition;
+                    const igVec3f &position = _lights->get(l)->_cachedPosition;
                     lightPos[0] = position[0];
                     lightPos[1] = position[1];
                     lightPos[2] = position[2];
                 }
-                intensity = self->_lightIntensities->_data[l];
-                if (self->_ts != 0) {
+                intensity = _lightIntensities->get(l);
+                if (_ts != 0) {
                     Vec3f_TransformProjective(lightPos.vec, lightPos.vec, sourceMatrix);
                 } else {
-                    Vec3f_TransformProjective(lightPos.vec, lightPos.vec, self->_m);
+                    Vec3f_TransformProjective(lightPos.vec, lightPos.vec, _m.m);
                 }
                 for (i = 0; i < count; i++) {
                     float *uv = (float *)(baseLock.data + i * baseLock.stride);
@@ -270,11 +230,11 @@ void FUN_001b3030(igBumpMapShader *self, igCommonTraversal *traversal) {
                     uv[0] = uv[0] + du;
                     uv[1] = uv[1] + dv;
                     igVec4f c;
-                    Color4f_Unpack(&c, 1, *color);
+                    c.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, *color);
                     float w = d * intensity;
                     c += igVec4f(r, gr, b, a) * w;
                     c.makeMin(g_vec4One);
-                    *color = (unsigned int)igVec4f_PackColor(c.vec, 1);
+                    *color = c.packColor();
                 }
             }
             vertices->commitComponentEdits(shiftLock, 1);
@@ -287,261 +247,213 @@ void FUN_001b3030(igBumpMapShader *self, igCommonTraversal *traversal) {
         }
     }
 }
+}
+}
 
-
-int FUN_001b3ad0(igCommonTraversal *arg0, int arg1) {
-    igAttrStackManager *p;
-    igMetaObject *mo;
-    igAttrStack *a0;
-    igAttrStack *l;
-    int a2;
-    int km;
-    int k;
-    unsigned s2;
-    bool flag;
-    igBitMask *b;
-    igBitMask *b2;
-    unsigned idx;
-    int n;
-    unsigned *d;
-    unsigned w;
-    unsigned idx2;
-    unsigned w2;
-
-    p = (igAttrStackManager *)arg0->_attrStack;
-    a0 = ((igAttrStack **)((igAttrStackList *)p->_attrStacks)->_data)[((int *)p->_attrStackIndexTable)[Gap::Attrs::igModelViewMatrixAttr::getClassMeta()->_id]];
-    k = a0->_count;
-    km = k - 1;
-    if (k == 0) {
-        a2 = 0;
+/* Collects a geometry of the shader being drawn, its matrix and whether a texture is bound where it hangs. */
+int igBumpMapShader_TraverseGeometry(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igGeometry *geometry) {
+    Gap::Attrs::igModelViewMatrixAttr *mvm = (Gap::Attrs::igModelViewMatrixAttr *)traversal->_attrStack->getTop(Gap::Attrs::igModelViewMatrixAttr::getClassMeta());
+    g_bumpMapShader->appendGeometry(geometry, mvm);
+    Gap::Sg::igAttrStack *textures = traversal->_attrStack->getStack(Gap::Attrs::igTextureBindAttr::getClassTypeSafe());
+    /* matching construct: variant sweep — the locals of the texture mask declared ahead of the test */
+    Gap::Core::igBitMask *mask;
+    unsigned int index;
+    bool hasTexture;
+    if (textures != 0) {
+        hasTexture = !textures->isEmpty();
     } else {
-        a2 = ((int *)a0->_data)[km];
+        hasTexture = false;
     }
-    ((H_1b2fa0 *)DAT_005625f0)->vX(arg1, a2);
-    mo = Gap::Attrs::igTextureBindAttr::getClassTypeSafe();
-    p = (igAttrStackManager *)arg0->_attrStack;
-    l = ((igAttrStack **)((igAttrStackList *)p->_attrStacks)->_data)[((int *)p->_attrStackIndexTable)[mo->_id]];
-    if (l != 0) {
-        flag = !(l->_count == 0);
-    } else {
-        flag = 0;
-    }
-    b = ((H_1b2fa0 *)DAT_005625f0)->f184;
-    s2 = b->_bitCount;
-    ((Gap::Core::igBitMask *)b)->setBitCount(s2 + 1);
-    b2 = ((H_1b2fa0 *)DAT_005625f0)->f184;
-    if (flag) {
-        idx = s2 >> 5;
-        w = ((unsigned *)b2->_data)[idx] | (1 << (s2 & 31));
-        if (b2->_count != 0 && (int)idx >= 0 && (int)idx < b2->_count) {
-            ((unsigned *)b2->_data)[idx] = w;
-        }
-    } else {
-        idx2 = s2 >> 5;
-        w2 = ((unsigned *)b2->_data)[idx2] & ~(1 << (s2 & 31));
-        if (b2->_count != 0 && (int)idx2 >= 0 && (int)idx2 < b2->_count) {
-            ((unsigned *)b2->_data)[idx2] = w2;
-        }
-    }
-    FUN_001c5660((Z_1c5660 *)arg1, 4, 1);
+    mask = g_bumpMapShader->_geomHasTexture;
+    index = mask->_bitCount;
+    mask->setBitCount(index + 1);
+    g_bumpMapShader->_geomHasTexture->setBit(index, hasTexture);
+    geometry->updateUsageFlags(IG_GFX_USAGE_UPDATE_AFTER_DRAW, true);
     return 0;
 }
 
-void FUN_001b3c90(A0 *arg0, A1 *arg1) {
-    int temp_a0;
-    int temp_s0;
+namespace Gap {
+namespace Sg {
 
-    FUN_001b3030((igBumpMapShader *)arg0, (igCommonTraversal *)arg1);
-    temp_a0 = arg0->f160;
-    ((Gap::Gfx::igImage *)temp_a0)->convert(IG_GFX_TEXTURE_FORMAT_A_8, (Gap::Gfx::igImage *)temp_a0);
-    temp_s0 = arg1->f52;
-    FUN_001dc500((A_1dc500 *)arg1->f68, 0, 0);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625e0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625e8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625b8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625c8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625c0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625d0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)arg0->f176);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)arg0->f32);
-    igTraversal_TraverseChildren((igTraversal *)arg1, (igNode *)arg0);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)arg0->f32);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)arg0->f176);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625d0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625c0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625c8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625b8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562598[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625d0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625c8[0]);
-    igTraversal_TraverseChildren((igTraversal *)arg1, (igNode *)arg0);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625c8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625d0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562598[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625b0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625c8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625c0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625d0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)arg0->f180);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)arg0->f32);
-    igTraversal_TraverseChildren((igTraversal *)arg1, (igNode *)arg0);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)arg0->f32);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)arg0->f180);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625d0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625c0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625c8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625b0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625a8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625d0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625c8[0]);
-    igTraversal_TraverseChildren((igTraversal *)arg1, (igNode *)arg0);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625c8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625d0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625a8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625d8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625c8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005625a0[0]);
-    igTraversal_TraverseChildren((igTraversal *)arg1, (igNode *)arg0);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625a0[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625c8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625d8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625e8[0]);
-    ((Gap::Sg::igAttrStackManager *)temp_s0)->popOverride((Gap::Attrs::igAttr *)DAT_005625e0[0]);
-    ((Gap::Sg::igSorter *)arg1->f68)->endCompoundRenderPackage();
+/* Draws the children five times: with the bump texture, plain, with the shifted bump texture, plain again and last
+ * with their own material. */
+void igBumpMapShader::drawPasses(igCommonTraversal *traversal)
+{
+    generateEmboss(traversal);
+    igImage *image = _bumpTexImage;
+    image->convert(IG_GFX_TEXTURE_FORMAT_A_8, image);
+    igAttrStackManager *manager = traversal->_attrStack;
+    traversal->_sorter->beginCompoundRenderPackage(false, false);
+    manager->pushOverride(g_bumpMapAttr0);
+    manager->pushOverride(g_bumpMapAttr1);
+    manager->pushOverride(g_bumpMapPass1Attr);
+    manager->pushOverride(g_bumpMapEveryPassAttr);
+    manager->pushOverride(g_bumpMapBumpTextureAttr);
+    manager->pushOverride(g_bumpMapLightPassAttr);
+    manager->pushOverride(_bumpTextureCoordSource);
+    manager->pushOverride(_bumpTex);
+    igTraversal_TraverseChildren((::igTraversal *)traversal, (::igNode *)this);
+    manager->popOverride(_bumpTex);
+    manager->popOverride(_bumpTextureCoordSource);
+    manager->popOverride(g_bumpMapLightPassAttr);
+    manager->popOverride(g_bumpMapBumpTextureAttr);
+    manager->popOverride(g_bumpMapEveryPassAttr);
+    manager->popOverride(g_bumpMapPass1Attr);
+    manager->pushOverride(g_bumpMapPass2Attr);
+    manager->pushOverride(g_bumpMapLightPassAttr);
+    manager->pushOverride(g_bumpMapEveryPassAttr);
+    igTraversal_TraverseChildren((::igTraversal *)traversal, (::igNode *)this);
+    manager->popOverride(g_bumpMapEveryPassAttr);
+    manager->popOverride(g_bumpMapLightPassAttr);
+    manager->popOverride(g_bumpMapPass2Attr);
+    manager->pushOverride(g_bumpMapPass3Attr);
+    manager->pushOverride(g_bumpMapEveryPassAttr);
+    manager->pushOverride(g_bumpMapBumpTextureAttr);
+    manager->pushOverride(g_bumpMapLightPassAttr);
+    manager->pushOverride(_shiftedTextureCoordSource);
+    manager->pushOverride(_bumpTex);
+    igTraversal_TraverseChildren((::igTraversal *)traversal, (::igNode *)this);
+    manager->popOverride(_bumpTex);
+    manager->popOverride(_shiftedTextureCoordSource);
+    manager->popOverride(g_bumpMapLightPassAttr);
+    manager->popOverride(g_bumpMapBumpTextureAttr);
+    manager->popOverride(g_bumpMapEveryPassAttr);
+    manager->popOverride(g_bumpMapPass3Attr);
+    manager->pushOverride(g_bumpMapPass4Attr);
+    manager->pushOverride(g_bumpMapLightPassAttr);
+    manager->pushOverride(g_bumpMapEveryPassAttr);
+    igTraversal_TraverseChildren((::igTraversal *)traversal, (::igNode *)this);
+    manager->popOverride(g_bumpMapEveryPassAttr);
+    manager->popOverride(g_bumpMapLightPassAttr);
+    manager->popOverride(g_bumpMapPass4Attr);
+    manager->pushOverride(g_bumpMapLastPassAttr);
+    manager->pushOverride(g_bumpMapEveryPassAttr);
+    manager->pushOverride(g_bumpMapPass5Attr);
+    igTraversal_TraverseChildren((::igTraversal *)traversal, (::igNode *)this);
+    manager->popOverride(g_bumpMapPass5Attr);
+    manager->popOverride(g_bumpMapEveryPassAttr);
+    manager->popOverride(g_bumpMapLastPassAttr);
+    manager->popOverride(g_bumpMapAttr1);
+    manager->popOverride(g_bumpMapAttr0);
+    traversal->_sorter->endCompoundRenderPackage();
 }
 
-void FUN_001b3ff0(void *arg0, int arg1) {
-    void **temp_a0;
-    void **temp_a0_2;
-
-    if (FUN_001b4130((struct O4130 *)arg0) == 0) {
-        igTraversal_TraverseChildren((igTraversal *)arg1, (igNode *)arg0);
+void igBumpMapShader::shade(igCommonTraversal *traversal)
+{
+    if (!isDrawable()) {
+        igTraversal_TraverseChildren((::igTraversal *)traversal, (::igNode *)this);
         return;
     }
-    FUN_001b4220((struct A4220 *)arg0, (struct B4220 *)arg1);
-    FUN_001b42c0((TravFlattenView *)arg0, arg1);
-    temp_a0 = (void **)(*(int *)((char *)(arg0) + 176));
-    ((DW4VC_132_1 *)(temp_a0))->vX((int)(*(int *)((char *)(arg0) + 48)));
-    temp_a0_2 = (void **)(*(int *)((char *)(arg0) + 180));
-    ((DW4VC_132_1 *)(temp_a0_2))->vX((int)(*(int *)((char *)(arg0) + 52)));
-    FUN_001b3c90((A0 *)arg0, (A1 *)arg1);
+    updateLightStates(traversal);
+    collectGeometry(traversal);
+    _bumpTextureCoordSource->setTexCoordIndex(_bumpTexCoordIndex);
+    _shiftedTextureCoordSource->setTexCoordIndex(_reservedTexCoordIndex);
+    drawPasses(traversal);
 }
 
-void FUN_001b4090(T_1b2fa0 *arg0, int arg1, bool arg2) {
-    if (arg1 < 8) {
-        if (arg2) {
-            arg0->flags |= (1 << arg1);
-        } else {
-            arg0->flags &= ~(1 << arg1);
-        }
-    }
-}
-
-int FUN_001b40f0(void *arg0, int arg1) {
-    if (arg1 >= 8) {
-        return 0;
-    }
-    return *(unsigned char *)((char *)(arg0) + 64) & (1 << arg1) & 0xFF;
-}
-
-int FUN_001b4120(int *p)
+void igBumpMapShader::setLightState(int i, bool enable)
 {
-    return *(unsigned char *)((char *)p + 64);
+    if (i < 8) {
+        if (enable) {
+            _lightMask |= (1 << i);
+        } else {
+            _lightMask &= ~(1 << i);
+        }
+    }
 }
 
-int FUN_001b4130(struct O4130 *arg0) {
-    struct Rc_1b2fa0 *temp_a0;
-    struct Rc_1b2fa0 *temp_v0;
-
-    if ((arg0->f32 == 0) || (FUN_001b4120((int *)arg0) == 0) || (arg0->f56->f8 == 0)) {
+unsigned char igBumpMapShader::getLightState(int i)
+{
+    if (i >= 8) {
         return 0;
     }
-    if (arg0->f160 == 0) {
-        temp_v0 = ((struct Rc_1b2fa0 *)((Gap::Attrs::igTextureAttr *)arg0->f32->f12)->getImage(0));
-        if (temp_v0 != 0) {
-            temp_v0->rc = temp_v0->rc + 1;
-        }
-        temp_a0 = arg0->f160;
-        if (temp_a0 != 0) {
-            temp_a0->rc = temp_a0->rc - 1;
-            if ((temp_a0->rc & 0x7FFFFF) == 0) {
-                igObject_Destroy((igObject *)temp_a0);
-            }
-        }
-        arg0->f160 = temp_v0;
-        if (arg0->f160 == 0) {
-            return 0;
-        }
-    }
-    if (arg0->f160->f16 != 1) {
-        return 0;
-    }
-    return 1;
+    return _lightMask & (1 << i);
 }
 
-void FUN_001b4220(struct A4220 *arg0, struct B4220 *arg1) {
-    int temp_s2;
-    int n;
-    int i;
-    struct Q_1b2fa0 *q;
+unsigned char igBumpMapShader::getLightStates()
+{
+    return _lightMask;
+}
 
-    q = arg0->f144;
-    temp_s2 = arg1->f52;
-    n = 0;
-    if (q != 0) {
-        n = q->count;
+bool igBumpMapShader::isDrawable()
+{
+    if (_bumpTex == 0 || !getLightStates() || _lightPositions->_count == 0) {
+        return false;
     }
-    if (n > 8) {
-        n = 8;
+    if (_bumpTexImage == 0) {
+        _bumpTexImage = _bumpTex->_texture->getImage(0);
+        if (_bumpTexImage == 0) {
+            return false;
+        }
     }
-    for (i = 0; i < n; i++) {
-        FUN_001b4090((T_1b2fa0 *)arg0, i, ((Gap::Sg::igAttrStackManager *)temp_s2)->getLightState((Gap::Attrs::igLightAttr *)arg0->f144->data[i]));
+    if (_bumpTexImage->_pz != 1) {
+        return false;
+    }
+    return true;
+}
+
+void igBumpMapShader::updateLightStates(igCommonTraversal *traversal)
+{
+    igAttrStackManager *manager = traversal->_attrStack;
+    int count = 0;
+    if (_lights != 0) {
+        count = _lights->_count;
+    }
+    if (count > 8) {
+        count = 8;
+    }
+    for (int i = 0; i < count; i++) {
+        setLightState(i, manager->getLightState(_lights->get(i)));
     }
 }
 
-void FUN_001b42c0(TravFlattenView *self, int root) {
-    int saved[32];
-    Gap::Sg::igTraversalFunctionList *table = Gap::Sg::igCommonTraversal::_getTraversalFunctions();
-    int meta = (int)Gap::Sg::igGeometry::getClassMeta();
-    int n = igMetaObject_CountTree((igMetaObject *)meta);
+/* Traverses the children with igBumpMapShader_TraverseGeometry in the place of every geometry class's function. */
+void igBumpMapShader::collectGeometry(igCommonTraversal *traversal)
+{
+    igTraversalFunction *saved[32];
+    igTraversalFunctionList *functions = igCommonTraversal::_getTraversalFunctions();
+    igMetaObject *meta = igGeometry::getClassMeta();
+    const int count = igMetaObject_CountTree(meta);
     int i;
-    for (i = 0; i < n; i++) {
-        TravObject *m = ((TravObject *)igMetaObject_GetTreeNode((igMetaObject *)meta, i));
-        saved[i] = (int)table->get(m->_id);
-        Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)table, (igMetaObject *)m, (igTraversalFunction *)FUN_001b3ad0);
+    for (i = 0; i < count; i++) {
+        igMetaObject *geometryMeta = (igMetaObject *)igMetaObject_GetTreeNode(meta, i);
+        saved[i] = functions->get(igTraversal::getNodeHandle(geometryMeta));
+        igTraversal::_setFunction(functions, geometryMeta, (igTraversalFunction *)igBumpMapShader_TraverseGeometry);
     }
-    DAT_005625f0 = self;
-    clearRetained(self->_a);
-    clearRetained(self->_b);
-    igTraversal_TraverseChildren((igTraversal *)root, (igNode *)self);
-    for (i = 0; i < n; i++) {
-        Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)table, (igMetaObject *)(((TravObject *)igMetaObject_GetTreeNode((igMetaObject *)meta, i))), (igTraversalFunction *)saved[i]);
+    g_bumpMapShader = this;
+    _mats->removeAll();
+    _geoms->removeAll();
+    igTraversal_TraverseChildren((::igTraversal *)traversal, (::igNode *)this);
+    for (i = 0; i < count; i++) {
+        igTraversal::_setFunction(functions, (igMetaObject *)igMetaObject_GetTreeNode(meta, i), saved[i]);
     }
 }
 
 /* The light the texture coordinates are generated from: a point light's position (w = 1), or else its direction
  * (w = 0). */
-void igCartoonShader_UpdateLightPosition(igCartoonShader *self) {
-    if (self->_light != 0) {
-        if (self->_light->getType() == IG_GFX_LIGHT_TYPE_POINT) {
-            Gap::Attrs::igLightAttr *light = self->_light;
-            self->_lightPosition[0] = light->_cachedPosition[0];
-            self->_lightPosition[1] = light->_cachedPosition[1];
-            self->_lightPosition[2] = light->_cachedPosition[2];
-            self->_lightPosition[3] = 1.0f;
+void igCartoonShader::updateLightPosition()
+{
+    if (_light != 0) {
+        if (_light->getType() == IG_GFX_LIGHT_TYPE_POINT) {
+            igLightAttr *light = _light;
+            _lightPosition[0] = light->_cachedPosition[0];
+            _lightPosition[1] = light->_cachedPosition[1];
+            _lightPosition[2] = light->_cachedPosition[2];
+            _lightPosition[3] = 1.0f;
             return;
         }
-        Gap::Attrs::igLightAttr *light = self->_light;
-        self->_lightPosition[0] = light->_cachedDirection[0];
-        self->_lightPosition[1] = light->_cachedDirection[1];
-        self->_lightPosition[2] = light->_cachedDirection[2];
-        self->_lightPosition[3] = 0.0f;
+        igLightAttr *light = _light;
+        _lightPosition[0] = light->_cachedDirection[0];
+        _lightPosition[1] = light->_cachedDirection[1];
+        _lightPosition[2] = light->_cachedDirection[2];
+        _lightPosition[3] = 0.0f;
     }
 }
 
 /* For every vertex of every collected geometry, the two texture coordinates of the cartoon shader: the cosine of
  * the normal with the direction to the light and with the direction to the eye. */
-void igCartoonShader_GenerateTexCoords(igCartoonShader *self, igCommonTraversal *traversal) {
+void igCartoonShader::generateTexCoords(igCommonTraversal *traversal)
+{
     int geometryCount;
     float *viewInverse;
     igGeometry *geometry;
@@ -559,42 +471,42 @@ void igCartoonShader_GenerateTexCoords(igCartoonShader *self, igCommonTraversal 
     igVertexArrayLock_Init(&eyeLock);
     igVertexArrayLock_Init(&positionLock);
     igVertexArrayLock_Init(&normalLock);
-    eyeLock.setType(IG_GFX_TEXTURE_COORD, self->_oTexCoordIndex);
+    eyeLock.setType(IG_GFX_TEXTURE_COORD, _oTexCoordIndex);
     eyeLock.componentIndex = 0;
-    lightLock.setType(IG_GFX_TEXTURE_COORD, self->_sTexCoordIndex);
+    lightLock.setType(IG_GFX_TEXTURE_COORD, _sTexCoordIndex);
     lightLock.componentIndex = 0;
     positionLock.setType(IG_GFX_POSITION);
     positionLock.componentIndex = 0;
     normalLock.setType(IG_GFX_NORMAL);
     normalLock.componentIndex = 0;
-    viewInverse = traversal->_viewMatInv;
+    viewInverse = traversal->_viewMatInv.m;
     igVec3f eyePosition(viewInverse[12], viewInverse[13], viewInverse[14]);
-    geometryCount = self->_geoms->_count;
+    geometryCount = _geoms->_count;
     for (int g = 0; g < geometryCount; g++) {
-        geometry = self->_geoms->_data[g];
-        attrCount = ((igTDataList<igObject *> *)geometry->_attributes)->_count;
+        geometry = _geoms->getArray()[g];
+        attrCount = geometry->_attributes->_count;
         igMatrix44f_SetIdentity(model);
         igMatrix44f_SetIdentity(normalMatrix);
-        igMatrix44f_Multiply(model, self->_mats->_data[g]->_m, viewInverse);
+        igMatrix44f_Multiply(model, _mats->get(g)->_m.m, viewInverse);
         igMatrix44f_Invert(normalMatrix, model);
         igMatrix44f_Transpose(normalMatrix);
         for (a = 0; a < attrCount; a++) {
-            igGeometryAttr *attr = (igGeometryAttr *)((igTDataList<igObject *> *)geometry->_attributes)->_data[a];
-            if (((Gap::Core::igObject *)attr)->isOfType(Gap::Attrs::igGeometryAttr::getClassMeta()) == 0) {
+            igGeometryAttr *attr = (igGeometryAttr *)geometry->_attributes->get(a);
+            if (!attr->isOfType(igGeometryAttr::getClassMeta())) {
                 continue;
             }
-            Gap::Gfx::igVertexArray *vertices = (Gap::Gfx::igVertexArray *)attr->_vertexArray;
+            igVertexArray *vertices = attr->_vertexArray;
             count = vertices->_numVerts;
             lightLock.count = eyeLock.count = positionLock.count = normalLock.count = count;
             vertices->getEditableComponent(&lightLock, 1);
             vertices->getEditableComponent(&eyeLock, 1);
             vertices->getEditableComponent(&positionLock, 0);
             vertices->getEditableComponent(&normalLock, 0);
-            if (((Gap::Sg::igAttrStackManager *)traversal->_attrStack)->getLightState(self->_light)) {
-                igCartoonShader_UpdateLightPosition(self);
+            if (traversal->_attrStack->getLightState(_light)) {
+                updateLightPosition();
             }
-            if (self->_lightPosition[3] != 0.0f) {
-                igVec3f lightPosition(self->_lightPosition[0], self->_lightPosition[1], self->_lightPosition[2]);
+            if (_lightPosition[3] != 0.0f) {
+                igVec3f lightPosition(_lightPosition[0], _lightPosition[1], _lightPosition[2]);
                 for (i = 0; i < count; i++) {
                     float *lightUv = (float *)(lightLock.data + i * lightLock.stride);
                     float *eyeUv = (float *)(eyeLock.data + i * eyeLock.stride);
@@ -620,9 +532,9 @@ void igCartoonShader_GenerateTexCoords(igCartoonShader *self, igCommonTraversal 
                 }
             } else {
                 igVec3f toLight;
-                toLight[0] = -self->_lightPosition[0];
-                toLight[1] = -self->_lightPosition[1];
-                toLight[2] = -self->_lightPosition[2];
+                toLight[0] = -_lightPosition[0];
+                toLight[1] = -_lightPosition[1];
+                toLight[2] = -_lightPosition[2];
                 toLight.normalize();
                 for (i = 0; i < count; i++) {
                     float *lightUv = (float *)(lightLock.data + i * lightLock.stride);
@@ -652,222 +564,176 @@ void igCartoonShader_GenerateTexCoords(igCartoonShader *self, igCommonTraversal 
         }
     }
 }
+}
+}
 
-int FUN_001b4bb0(igCommonTraversal *traversal, int node) {
-    igAttrStackManager *manager;
-    igAttrStack *l;
-    int v;
-
-    manager = (igAttrStackManager *)traversal->_attrStack;
-    l = ((igAttrStack **)((igAttrStackList *)manager->_attrStacks)->_data)[((int *)manager->_attrStackIndexTable)[Gap::Attrs::igModelViewMatrixAttr::getClassMeta()->_id]];
-    if (l->_count == 0) {
-        v = 0;
-    } else {
-        v = *(int *)(l->_data + ((l->_count - 1) * 4));
-    }
-    DAT_00562638[0]->vX(node, v);
+/* Collects a geometry of the shader being drawn and its matrix. */
+int igCartoonShader_TraverseGeometry(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igGeometry *geometry) {
+    Gap::Attrs::igModelViewMatrixAttr *mvm = (Gap::Attrs::igModelViewMatrixAttr *)traversal->_attrStack->getTop(Gap::Attrs::igModelViewMatrixAttr::getClassMeta());
+    g_cartoonShader->appendGeometry(geometry, mvm);
     return 0;
-}
-
-struct ImageView_1b4c40 { char _pad0[16]; int _format; char _pad20[24]; int _levels; };
-extern "C" ShaderAttrView_1b4c40 *DAT_005625f8;
-extern "C" ShaderAttrView_1b4c40 *DAT_00562600;
-extern "C" ShaderAttrView_1b4c40 *DAT_00562608;
-extern "C" ShaderAttrView_1b4c40 *DAT_00562610;
-extern "C" ShaderAttrView_1b4c40 *DAT_00562618;
-extern "C" ShaderAttrView_1b4c40 *DAT_00562620;
-extern "C" ShaderAttrView_1b4c40 *DAT_00562628;
-extern "C" ShaderAttrView_1b4c40 *DAT_00562630;
-static inline void pushAttr_1b4c40(igAttrStackManager *manager, ShaderAttrView_1b4c40 *attr) {
-    /* matching construct: declaration order n, stack, slot, pushed (slot s2, count s5) */
-    int n;
-    AttrObjectStack *stack;
-    int slot;
-    igObject *pushed;
-    slot = attr->_cachedUnitID + ((int *)manager->_attrStackIndexTable)[attr->_cachedAttrIndex];
-    stack = ((AttrObjectStackList *)manager->_attrStacks)->_data[slot];
-    if (stack->_cachedOverride < 0) {
-        stack->_cachedOverride = stack->_count;
-    }
-    pushed = (igObject *)attr;
-    n = stack->getCount();
-    if (n < stack->_capacity) {
-        stack->_count = stack->_count + 1;
-    } else {
-        ((Gap::Core::igDataList *)stack)->resizeAndSetCount(n + 1, 4);
-    }
-    stack->set(n, &pushed);
-    igAttrStackManager_MarkStackChanged(manager, (igAttrStack *)stack, slot);
-}
-static inline void popAttr_1b4c40(igAttrStackManager *manager, ShaderAttrView_1b4c40 *attr_) {
-    /* matching construct: the attribute held as an igObject copy takes a3, the pop proc a2 */
-    igObject *attr = (igObject *)attr_;
-    int slot = attr_->_cachedUnitID + ((int *)manager->_attrStackIndexTable)[attr_->_cachedAttrIndex];
-    AttrObjectStack *stack = ((AttrObjectStackList *)manager->_attrStacks)->_data[slot];
-    igObject *top = stack->get(stack->_count - 1);
-    void (*pop)(igObject *, int) = stack->_popProc;
-    if (pop != 0 && top == attr) {
-        pop(top, manager->_popProcData);
-    }
-    stack->_count = stack->_count - 1;
-    if (stack->_count == stack->_cachedOverride) {
-        stack->_cachedOverride = -1;
-    }
-    igAttrStackManager_MarkStackChanged(manager, (igAttrStack *)stack, slot);
-}
-
-void igCartoonShader_Draw(igCartoonShader *self, igCommonTraversal *traversal) {
-    int saved[32];
-    /* matching construct: declaration order (count s6, procs s5, meta s4, manager s3), from a 120-order search */
-    int i;
-    int count;
-    Gap::Sg::igTraversalFunctionList *procs;
-    igMetaObject *meta;
-    igAttrStackManager *manager;
-    ImageView_1b4c40 *image;
-    if (self->_oTex == 0 || self->_sTex == 0) {
-        return;
-    }
-    self->_oTex->setEnabled(0);
-    if (((ImageView_1b4c40 *)((Gap::Attrs::igTextureAttr *)self->_oTex->_texture)->getImage(0))->_format != 1) {
-        return;
-    }
-    image = (ImageView_1b4c40 *)((Gap::Attrs::igTextureAttr *)self->_oTex->_texture)->getImage(0);
-    if (image->_levels != 1) {
-        ((Gap::Gfx::igImage *)image)->convert(IG_GFX_TEXTURE_FORMAT_A_8, (Gap::Gfx::igImage *)image);
-    }
-    self->_oTex->_texture->set32(0);
-    self->_oTex->_texture->set33(0);
-    self->_sTex->_texture->set32(0);
-    self->_sTex->_texture->set33(0);
-    self->_sTex->_texture->set30(0);
-    self->_oTex->_texture->set31(0);
-    self->_tcs0->set31(self->_sTexCoordIndex);
-    self->_tcs1->set31(self->_oTexCoordIndex);
-    manager = (igAttrStackManager *)traversal->_attrStack;
-    procs = Gap::Sg::igCommonTraversal::_getTraversalFunctions();
-    meta = Gap::Sg::igGeometry::getClassMeta();
-    count = igMetaObject_CountTree(meta);
-    for (i = 0; i < count; i++) {
-        igMetaObject *node = (igMetaObject *)igMetaObject_GetTreeNode(meta, i);
-        saved[i] = (int)procs->get(node->_id);
-        Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)procs, node, (igTraversalFunction *)FUN_001b4bb0);
-    }
-    DAT_00562638[0] = (VC_1b2fa0 *)self;
-    ((Gap::Core::igObjectList *)(self->_mats))->setCount(0);
-    ((Gap::Core::igObjectList *)(self->_geoms))->setCount(0);
-    igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)self);
-    for (i = 0; i < count; i++) {
-        Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)procs, (igMetaObject *)igMetaObject_GetTreeNode(meta, i), (igTraversalFunction *)saved[i]);
-    }
-    FUN_001dc500((A_1dc500 *)traversal->_sorter, 0, 0);
-    igCartoonShader_GenerateTexCoords(self, traversal);
-    if (((ShaderAttrView_1b4c40 *)traversal->_capabilityManager)->query(8) >= 2) {
-        if (DAT_00562620 == 0) {
-            DAT_00562620 = (ShaderAttrView_1b4c40 *)Gap::Attrs::igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-            DAT_00562620->set30(1);
-            DAT_00562620->setEnabled(1);
-        }
-        self->_oTex->setEnabled(1);
-        self->_tcs1->setEnabled(1);
-        pushAttr_1b4c40(manager, DAT_00562630);
-        pushAttr_1b4c40(manager, DAT_00562628);
-        pushAttr_1b4c40(manager, DAT_00562600);
-        pushAttr_1b4c40(manager, self->_sTex);
-        pushAttr_1b4c40(manager, DAT_00562610);
-        pushAttr_1b4c40(manager, self->_tcs0);
-        pushAttr_1b4c40(manager, DAT_00562620);
-        pushAttr_1b4c40(manager, self->_oTex);
-        pushAttr_1b4c40(manager, DAT_00562618);
-        pushAttr_1b4c40(manager, self->_tcs1);
-        igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)self);
-        popAttr_1b4c40(manager, self->_tcs1);
-        popAttr_1b4c40(manager, DAT_00562618);
-        popAttr_1b4c40(manager, self->_oTex);
-        popAttr_1b4c40(manager, DAT_00562620);
-        popAttr_1b4c40(manager, self->_tcs0);
-        popAttr_1b4c40(manager, DAT_00562610);
-        popAttr_1b4c40(manager, self->_sTex);
-        popAttr_1b4c40(manager, DAT_00562600);
-        popAttr_1b4c40(manager, DAT_00562628);
-        popAttr_1b4c40(manager, DAT_00562630);
-    } else {
-        pushAttr_1b4c40(manager, DAT_00562630);
-        pushAttr_1b4c40(manager, DAT_00562628);
-        pushAttr_1b4c40(manager, DAT_00562600);
-        pushAttr_1b4c40(manager, DAT_00562610);
-        pushAttr_1b4c40(manager, self->_sTex);
-        pushAttr_1b4c40(manager, self->_tcs0);
-        igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)self);
-        popAttr_1b4c40(manager, self->_tcs0);
-        popAttr_1b4c40(manager, self->_sTex);
-        pushAttr_1b4c40(manager, self->_oTex);
-        pushAttr_1b4c40(manager, self->_tcs1);
-        pushAttr_1b4c40(manager, DAT_00562608);
-        pushAttr_1b4c40(manager, DAT_005625f8);
-        igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)self);
-        popAttr_1b4c40(manager, DAT_005625f8);
-        popAttr_1b4c40(manager, DAT_00562608);
-        popAttr_1b4c40(manager, self->_tcs1);
-        popAttr_1b4c40(manager, self->_oTex);
-        popAttr_1b4c40(manager, DAT_00562610);
-        popAttr_1b4c40(manager, DAT_00562600);
-        popAttr_1b4c40(manager, DAT_00562628);
-        popAttr_1b4c40(manager, DAT_00562630);
-    }
-    ((Gap::Sg::igSorter *)traversal->_sorter)->endCompoundRenderPackage();
 }
 
 namespace Gap {
 namespace Sg {
 
-void igCommonTraversal::registerClass(igMetaObject *meta) {
+/* Draws the children with the shade and outline textures, looked up by the generated texture coordinates: in one
+ * pass where two texture stages fit it, else in two. */
+void igCartoonShader::shade(igCommonTraversal *traversal)
+{
+    igTraversalFunction *saved[32];
+    /* matching construct: declaration order (count s6, functions s5, meta s4, manager s3), from a 120-order search */
+    int i;
+    int count;
+    igTraversalFunctionList *functions;
+    igMetaObject *meta;
+    igAttrStackManager *manager;
+    igImage *image;
+    if (_oTex == 0 || _sTex == 0) {
+        return;
+    }
+    _oTex->setUnitID(0);
+    if (_oTex->_texture->getImage(0)->_pz != 1) {
+        return;
+    }
+    image = _oTex->_texture->getImage(0);
+    if (image->_pfmt != IG_GFX_TEXTURE_FORMAT_A_8) {
+        image->convert(IG_GFX_TEXTURE_FORMAT_A_8, image);
+    }
+    _oTex->_texture->setWrapS(IG_GFX_TEXTURE_WRAP_CLAMP);
+    _oTex->_texture->setWrapT(IG_GFX_TEXTURE_WRAP_CLAMP);
+    _sTex->_texture->setWrapS(IG_GFX_TEXTURE_WRAP_CLAMP);
+    _sTex->_texture->setWrapT(IG_GFX_TEXTURE_WRAP_CLAMP);
+    _sTex->_texture->setMagnificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
+    _oTex->_texture->setMinificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
+    _tcs0->setTexCoordIndex(_sTexCoordIndex);
+    _tcs1->setTexCoordIndex(_oTexCoordIndex);
+    manager = traversal->_attrStack;
+    functions = igCommonTraversal::_getTraversalFunctions();
+    meta = igGeometry::getClassMeta();
+    count = igMetaObject_CountTree(meta);
+    for (i = 0; i < count; i++) {
+        igMetaObject *geometryMeta = (igMetaObject *)igMetaObject_GetTreeNode(meta, i);
+        saved[i] = functions->get(igTraversal::getNodeHandle(geometryMeta));
+        igTraversal::_setFunction(functions, geometryMeta, (igTraversalFunction *)igCartoonShader_TraverseGeometry);
+    }
+    g_cartoonShader = this;
+    _mats->setCount(0);
+    _geoms->setCount(0);
+    igTraversal_TraverseChildren((::igTraversal *)traversal, (::igNode *)this);
+    for (i = 0; i < count; i++) {
+        igTraversal::_setFunction(functions, (igMetaObject *)igMetaObject_GetTreeNode(meta, i), saved[i]);
+    }
+    traversal->_sorter->beginCompoundRenderPackage(false, false);
+    generateTexCoords(traversal);
+    if (traversal->_capabilityManager->getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES) >= 2) {
+        if (g_cartoonOutlineTextureStateAttr == 0) {
+            g_cartoonOutlineTextureStateAttr = igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+            g_cartoonOutlineTextureStateAttr->setState(true);
+            g_cartoonOutlineTextureStateAttr->setUnitID(1);
+        }
+        _oTex->setUnitID(1);
+        _tcs1->setUnitID(1);
+        manager->fastPushOverride(g_cartoonPassAttr0);
+        manager->fastPushOverride(g_cartoonPassAttr1);
+        manager->fastPushOverride(g_cartoonPassAttr2);
+        manager->fastPushOverride(_sTex);
+        manager->fastPushOverride(g_cartoonShadeStageAttr);
+        manager->fastPushOverride(_tcs0);
+        manager->fastPushOverride(g_cartoonOutlineTextureStateAttr);
+        manager->fastPushOverride(_oTex);
+        manager->fastPushOverride(g_cartoonOutlineStageAttr);
+        manager->fastPushOverride(_tcs1);
+        igTraversal_TraverseChildren((::igTraversal *)traversal, (::igNode *)this);
+        manager->fastPopOverride(_tcs1);
+        manager->fastPopOverride(g_cartoonOutlineStageAttr);
+        manager->fastPopOverride(_oTex);
+        manager->fastPopOverride(g_cartoonOutlineTextureStateAttr);
+        manager->fastPopOverride(_tcs0);
+        manager->fastPopOverride(g_cartoonShadeStageAttr);
+        manager->fastPopOverride(_sTex);
+        manager->fastPopOverride(g_cartoonPassAttr2);
+        manager->fastPopOverride(g_cartoonPassAttr1);
+        manager->fastPopOverride(g_cartoonPassAttr0);
+    } else {
+        manager->fastPushOverride(g_cartoonPassAttr0);
+        manager->fastPushOverride(g_cartoonPassAttr1);
+        manager->fastPushOverride(g_cartoonPassAttr2);
+        manager->fastPushOverride(g_cartoonShadeStageAttr);
+        manager->fastPushOverride(_sTex);
+        manager->fastPushOverride(_tcs0);
+        igTraversal_TraverseChildren((::igTraversal *)traversal, (::igNode *)this);
+        manager->fastPopOverride(_tcs0);
+        manager->fastPopOverride(_sTex);
+        manager->fastPushOverride(_oTex);
+        manager->fastPushOverride(_tcs1);
+        manager->fastPushOverride(g_cartoonOutlinePassAttr0);
+        manager->fastPushOverride(g_cartoonOutlinePassAttr1);
+        igTraversal_TraverseChildren((::igTraversal *)traversal, (::igNode *)this);
+        manager->fastPopOverride(g_cartoonOutlinePassAttr1);
+        manager->fastPopOverride(g_cartoonOutlinePassAttr0);
+        manager->fastPopOverride(_tcs1);
+        manager->fastPopOverride(_oTex);
+        manager->fastPopOverride(g_cartoonShadeStageAttr);
+        manager->fastPopOverride(g_cartoonPassAttr2);
+        manager->fastPopOverride(g_cartoonPassAttr1);
+        manager->fastPopOverride(g_cartoonPassAttr0);
+    }
+    traversal->_sorter->endCompoundRenderPackage();
+}
+
+void igCommonTraversal::registerClass(igMetaObject *meta)
+{
     _registerClass(travProcs, meta);
 }
 
-void igCommonTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaObject *meta) {
+void igCommonTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaObject *meta)
+{
     igTraversal::_registerClass(tpl, meta);
-    if (igMetaObject_IsOfType((igMetaObject *)meta, (igMetaObject *)(((int)Gap::Sg::igNode::getClassTypeSafe()))) != 0) {
-        NodeProcTable t = DAT_0048d8f0;
-        int i;
-        t.e[0].meta = (int)Gap::Sg::igActor::getClassMeta();
-        t.e[1].meta = (int)Gap::Sg::igProjectiveShadowShader::getClassMeta();
-        t.e[2].meta = g_igSelfShadowShader_metaObject;
-        t.e[3].meta = g_igDOFShader_metaObject[0];
-        t.e[4].meta = (int)Gap::Sg::igSegment::getClassMeta();
-        t.e[5].meta = (int)Gap::Sg::igEnvironmentMapShader2::getClassMeta();
-        t.e[6].meta = g_igInverseKinematicsHandle_metaObject;
-        t.e[7].meta = g_igInverseKinematicsSolver_metaObject;
-        t.e[8].meta = g_igInverseKinematicsJoint_metaObject;
-        t.e[9].meta = g_igMultiTextureShader_metaObject[0];
-        t.e[10].meta = g_igMultiResolutionMeshInstance_metaObject;
-        t.e[11].meta = g_igCartoonShader_metaObject[0];
-        t.e[12].meta = g_igBumpMapShader_metaObject[0];
-        t.e[13].meta = (int)g_unlinkedTransformClass_metaObject;
-        t.e[14].meta = g_igMorphInstance_metaObject;
-        t.e[15].meta = g_igMorphInstance2_metaObject;
-        t.e[16].meta = (int)Gap::Sg::igLod::getClassMeta();
-        t.e[17].meta = (int)Gap::Sg::igLightStateSet::getClassMeta();
-        t.e[18].meta = (int)Gap::Sg::igLightSet::getClassMeta();
-        t.e[19].meta = (int)Gap::Sg::igGeometry::getClassMeta();
-        t.e[20].meta = (int)Gap::Sg::igPlanarShadowShader::getClassMeta();
-        t.e[21].meta = g_igShader_metaObject[0];
-        t.e[22].meta = g_igShader2_metaObject;
-        t.e[23].meta = (int)Gap::Sg::igBlendMatrixSelect::getClassMeta();
-        t.e[24].meta = (int)Gap::Sg::igOverrideAttrSet::getClassMeta();
-        t.e[25].meta = (int)Gap::Sg::igAttrSet::getClassMeta();
-        t.e[26].meta = (int)Gap::Sg::igTransform::getClassMeta();
-        t.e[27].meta = (int)Gap::Sg::igBillboard::getClassMeta();
-        t.e[28].meta = (int)Gap::Sg::igSwitch::getClassMeta();
-        t.e[29].meta = (int)Gap::Sg::igTransformRecorder::getClassMeta();
-        t.e[30].meta = g_igTimeTransform_metaObject[0];
-        t.e[31].meta = g_igCompiledGraph_metaObject[0];
-        t.e[32].meta = (int)Gap::Sg::igModelViewMatrixBoneSelect::getClassMeta();
-        t.e[33].meta = g_igTimeSwitch_metaObject;
-        for (i = 0; i < 34; i++) {
-            NodeProcEntry *e = &t.e[i];
-            if (e->meta != 0 && igMetaObject_IsOfType((igMetaObject *)meta, (igMetaObject *)e->meta) != 0) {
-                igTraversal::_setFunction(tpl, (igMetaObject *)meta, (igTraversalFunction *)e->proc);
+    if (igMetaObject_IsOfType(meta, igNode::getClassTypeSafe())) {
+        struct TraversalEntry {
+            igMetaObject *meta;
+            igTraversalFunction *function;
+        } functions[] = {
+            { igActor::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseActor },
+            { igProjectiveShadowShader::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseProjectiveShadowShader },
+            { g_igSelfShadowShader_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseSelfShadowShader },
+            { g_igDOFShader_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseDOFShader },
+            { igSegment::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseSegment },
+            { igEnvironmentMapShader2::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseEnvironmentMapShader2 },
+            { g_igInverseKinematicsHandle_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseInverseKinematicsHandle },
+            { g_igInverseKinematicsSolver_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseInverseKinematicsSolver },
+            { g_igInverseKinematicsJoint_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseInverseKinematicsJoint },
+            { g_igMultiTextureShader_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseMultiTextureShader },
+            { g_igMultiResolutionMeshInstance_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseMultiResolutionMeshInstance },
+            { g_igCartoonShader_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseCartoonShader },
+            { g_igBumpMapShader_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseBumpMapShader },
+            { g_igJoint_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseJointTransform },
+            { g_igMorphInstance_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseMorphInstance },
+            { g_igMorphInstance2_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseMorphInstance2 },
+            { igLod::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseLod },
+            { igLightStateSet::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseLightStateSet },
+            { igLightSet::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseLightSet },
+            { igGeometry::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseGeometry },
+            { igPlanarShadowShader::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraversePlanarShadowShader },
+            { g_igShader_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseShader },
+            { g_igShader2_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseShader2 },
+            { igBlendMatrixSelect::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseBlendMatrixSelect },
+            { igOverrideAttrSet::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseOverrideAttrSet },
+            { igAttrSet::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseAttrSet },
+            { igTransform::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseTransform },
+            { igBillboard::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseBillboard },
+            { igSwitch::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseSwitch },
+            { igTransformRecorder::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseTransformRecorder },
+            { g_igTimeTransform_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseTimeTransform },
+            { g_igCompiledGraph_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseCompiledGraph },
+            { igModelViewMatrixBoneSelect::getClassMeta(), (igTraversalFunction *)igCommonTraversal_TraverseModelViewMatrixBoneSelect },
+            { g_igTimeSwitch_metaObject, (igTraversalFunction *)igCommonTraversal_TraverseTimeSwitch },
+        };
+        for (int i = 0; i < 34; i++) {
+            const TraversalEntry &entry = functions[i];
+            if (entry.meta != 0 && igMetaObject_IsOfType(meta, entry.meta)) {
+                _setFunction(tpl, meta, entry.function);
                 return;
             }
         }

@@ -115,28 +115,36 @@ KIT_VECTOR = {
 # PS2-only members take the pool records and the p2 light and material by pointer (dw4/gfx/igPsx2TextureRecord.h,
 # igPsx2ClutRecord.h, dw4/p2/p2lighting.h, GfxLibrary.h's StatisticsCapture). The shader factories and processors
 # drive their target shader through igSimpleShaderDispatchView (dw4/scenegraph/igSimpleShader.h), a struct since the
-# kit's igSimpleShader has no registered class.
+# kit's igSimpleShader has no registered class. igItemBase's slots name the kit's parameter sets, which DW4 has no
+# class of.
 FORWARD_TYPES = ("igMatrix44f", "igCapabilityManager", "igVertexArrayLock",
                  "igComponentEditInfo2", "igPsx2TextureRecord", "igPsx2ClutRecord", "p2Light", "p2Material",
-                 "StatisticsCapture", "igSimpleShaderDispatchView", "igWindow", "ConfigNode")
+                 "StatisticsCapture", "igSimpleShaderDispatchView", "igCharMetrics", "igHit",
+                 "ConfigNode", "igPsx2AudioSource", "PlayRequest", "igParameterSet", "igParameterSetConstraintList")
 # Kit headers reflected.h reads under C++ for the types converted classes name: the kit's enums (igGfx/igGfx.h:
 # IG_GFX_ALPHA_FUNCTION, ...) the attributes' accessors take and return while their fields keep the reflected
 # `int` storage (the kit's igEnum), igMatrix44f for a typed matrix field, igVertexComponentFilter, the mask
 # igGeometryMaskAttr's accessors take and return over its `_mask` word, and igVertexFormat, the vertex arrays'
 # format word (igVertexArray1_1's `_vertexFormat` field, the argument of their configure slots), igVertexData's
 # component types (igVertexArray2Helper's getMinValue and getMaxValue take one), and dw4/gfx/png.h, libpng's types
-# (png_structp, png_infop, png_color_8p) that igFileImagePng's reader members take, igRay.h, the kit's
-# igRay::ISET_SIDES that igGeometryAttr's intersectRay takes, igVertexArrayLock.h, the kit's vertex component
-# enum igGeometryAttr1_5's vector helper takes, and igVisualContextTypes.h, the structures igVisualContext's slots
+# (png_structp, png_infop, png_color_8p) that igFileImagePng's reader members take, igVertexArrayLock.h, the kit's
+# vertex component enum igGeometryAttr1_5's vector helper takes, and igVisualContextTypes.h, the structures igVisualContext's slots
 # take (igRenderDestinationFormat, igVideoFormat), and igNotifyEvent.h, the event igView's notify slot takes, and
 # dw4/scenegraph/igSg.h, the scene graph library's IG_TRAVERSAL_RETURN that the shader processors' shade slot returns,
-# dw4/windowinput/igInputEnums.h, the key, mouse and controller button enums the event receivers' handlers take, and
+# dw4/windowinput/igInputEnums.h, the key codes the event receivers' handlers take, and
 # dw4/gui/igGui.h, the GUI library's IG_DIRECTION that igGuiSystem moves focus by.
 KIT_TYPE_HEADERS = ("dw4/gfx/GfxMetaEnums.h", "dw4/maths/igMatrix44f.h", "dw4/gfx/igVertexComponentFilter.h",
-                    "dw4/gfx/igVertexFormat.h", "dw4/gfx/igVertexData.h", "dw4/gfx/png.h", "dw4/maths/igRay.h",
+                    "dw4/gfx/igVertexFormat.h", "dw4/gfx/igVertexData.h", "dw4/gfx/png.h",
                     "dw4/gfx/igVertexArrayLock.h", "dw4/gfx/igVisualContextTypes.h",
                     "dw4/gui/igNotifyEvent.h", "dw4/scenegraph/igTraversal.h", "dw4/scenegraph/igSg.h",
-                    "dw4/windowinput/igInputEnums.h", "dw4/gui/igGui.h")
+                    "dw4/windowinput/igInputEnums.h", "dw4/gui/igGui.h", "dw4/maths/igVec4uc.h")
+
+# The folder under include/dw4 of a library whose namespace names it otherwise.
+LIBRARY_FOLDER = {"opt": "base", "utils": "datapump", "sg": "scenegraph", "math": "maths"}
+
+# A kit class this build does not register, read in after the converted class it needs whole: igMouse asks its
+# window for the size, and the classes whose rows take its button enum are declared after both.
+UNREGISTERED = {"igMouse": ("igWindow", "dw4/windowinput/igMouse.h")}
 
 # Inline arrays: the element type comes from the kind, the element count from the distance to the
 # next field (reflection records no count), or for a last field from the registered instance size.
@@ -156,9 +164,7 @@ ARRAY = {
 # igStructMetaField is an inline struct of a type reflection does not name; it keeps the
 # distance-to-next-field rule and is emitted as words.
 
-# Fields kept at their old `int` spelling because matched units read them as a word and the
-# typed spelling changes their bytes: {(class, field): number of such units}.  Each entry is a
-# measured exception (see docs/engine/typed-coverage.md, "Sizing fields by their MetaField kind").
+
 WORD_TYPED = {
 }
 
@@ -359,6 +365,10 @@ def typed_declaration(typed, field_name, flat_decl="", meta=""):
     floats, a structure's words) does not. Without the kind, an array of words keeps them."""
     keep = meta.endswith("ArrayMetaField") if meta else flat_decl.startswith("int ")
     dims = re.search(r"(\[\d+\])+(?=;$)", flat_decl) if keep else None
+    # a typed spelling with its own extent ("igVec4f[4]") replaces the flat element count
+    own = re.match(r"(.*?)(\[\d+\])$", typed)
+    if own:
+        return "%s %s%s;" % (own.group(1), field_name, own.group(2))
     return "%s%s%s%s;" % (typed, "" if typed.endswith("*") else " ", field_name, dims.group(0) if dims else "")
 
 
@@ -430,12 +440,19 @@ def converted_classes(converted, parent, layouts, members, bases=None):
                 if held in converted and held in layouts and held not in visiting:
                     visit(held)
         for decl in members.get(cls, []):
+            # an enum nested in a converted class (`igRay::ISET_SIDES`) needs that class complete
+            for named in re.findall(r"\b(ig\w+)::[A-Z]\w+", decl):
+                if named in converted and named in layouts and named != cls and named not in visiting:
+                    visit(named)
             if "{" in decl:
                 # an inline body naming another converted class's static (`Gap::Viewer::igViewModel::getClassTypeSafe()`)
                 # reads that class complete
                 for named in re.findall(r"\bGap::\w+::(\w+)::", decl[decl.index("{"):]):
                     if named in converted and named in layouts and named != cls and named not in visiting:
                         visit(named)
+            for named in re.findall(r"\b(\w+)::", decl):
+                if named in UNREGISTERED and UNREGISTERED[named][0] not in visiting:
+                    visit(UNREGISTERED[named][0])
         visiting.discard(cls)
         if cls in seen:  # a held class's visit (an ownership cycle) placed it already
             return
@@ -511,12 +528,17 @@ def converted_classes(converted, parent, layouts, members, bases=None):
             base = parent[cls]
             spelled = bases.get(cls)
             if spelled:
-                header = "dw4/%s/%s.h" % (converted[base].lower(), spelled.split("<")[0].strip())
+                # a template of another library than the parent's spells its own: `Utils::igTDataStack<igMatrix44f>`
+                owner, sep, template = spelled.split("<")[0].rpartition("::")
+                owner = owner or converted[base]
+                library = owner.lower()
+                header = "dw4/%s/%s.h" % (LIBRARY_FOLDER.get(library, library), template.strip())
                 include = "#include \"%s\"" % header
                 if include not in out:
                     # the kit's template over the parent, which reads the parent above
                     out[-3:-3] = [include, ""]
-                out.append("class %s : public %s::%s {" % (cls, gap_namespace(converted[base]), spelled))
+                out.append("class %s : public %s::%s {"
+                           % (cls, gap_namespace(owner), spelled[len(owner + sep):] if sep else spelled))
             else:
                 out.append("class %s : public %s::%s {" % (cls, gap_namespace(converted[base]), base))
             out.append("public:")
@@ -538,9 +560,10 @@ def converted_classes(converted, parent, layouts, members, bases=None):
         if lib != "Gap":
             out.append("}")
         out.append("}")
+        out.extend("#include \"%s\"" % header for needed, header in UNREGISTERED.values() if needed == cls)
         if cls == "igObject" and smart:
             out.append("#include \"dw4/core/igSmartPointer.h\"")
-            # the scene graph's bounds are igVolume references; igMath is not converted, its flat stand-in follows
+            # igVolume's flat C view, which has no reflected fields
             out.append("#include \"dw4/maths/igVolume.h\"")
     for cls in order:
         view = members.get(FLAT_VIEW + cls)

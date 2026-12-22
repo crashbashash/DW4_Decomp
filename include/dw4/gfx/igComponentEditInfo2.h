@@ -1,16 +1,7 @@
 #ifndef DW4_IGCOMPONENTEDITINFO2_H
 #define DW4_IGCOMPONENTEDITINFO2_H
 
-/* The colour layouts a locked colour component can be in (alchemy-kit_202309 igMath/igMath.h). */
-enum IG_MATH_COLORSPACE_FORMAT {
-    IG_MATH_COLORSPACE_FORMAT_ABGR,
-    IG_MATH_COLORSPACE_FORMAT_RGBA,
-    IG_MATH_COLORSPACE_FORMAT_ARGB,
-    IG_MATH_COLORSPACE_FORMAT_BGR,
-    IG_MATH_COLORSPACE_FORMAT_RGB,
-    IG_MATH_COLORSPACE_FORMAT_HSV,
-    IG_MATH_COLORSPACE_FORMAT_BGRA
-};
+#include "dw4/maths/igMath.h"
 
 /* One component of a vertex stream locked for editing (alchemy-kit_202309 igGfx/igVertexArray2.h, igVertexStream's
  * getEditableComponent): the caller names the component type, the first vertex, the component index and the vertex

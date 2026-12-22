@@ -1,4 +1,3 @@
 # Columns: <va>  <name>  <module>  <confidence>  <evidence>.
 0x001b4500	igCartoonShader_UpdateLightPosition	engine	medium	writes the kit field igCartoonShader::_lightPosition from _light: the cached position (w 1) of a point light, else the cached direction (w 0)
 0x001b4570	igCartoonShader_GenerateTexCoords	engine	medium	called by the cartoon shader draw after collecting geometries: for every vertex writes the two texture coordinate sets from the normal dotted with the directions to the light and to the eye
-0x001b4c40	igCartoonShader_Draw	engine	medium	called only by igCommonTraversal_TraverseCartoonShader with the shader first and the traversal second: collects the geometries under the shader, generates their texture coordinates and draws them with the outline and shade textures

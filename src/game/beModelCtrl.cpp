@@ -66,7 +66,6 @@
 #include <string.h>
 #include "dw4/support/emptyString.h"
 #include "dw4/support/list-services.h"
-#include "dw4/maths/igAABox.h"
 #define SELECT_ALLOCATOR(var, arg) { int base_ = (int)((Gap::Core::igObject *)(arg))->getMemoryPool(); if (g_useOwnerAllocator != 0) var = base_; else var = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1); }
 #define RELEASE(q) { igObject *o_ = (igObject *)(q); if (o_) { o_->_refCount = o_->_refCount - 1; if ((o_->_refCount & 0x7fffff) == 0) igObject_Destroy(o_); } }
 #define RETAIN(q) { igObject *o_ = (igObject *)(q); if (o_) o_->_refCount = o_->_refCount + 1; }
@@ -348,15 +347,14 @@ int beMeterCtrlNode_Traverse(void *node, igCommonTraversal *traversal, void *dat
     igAttrStack *matrices;
     long long time;
     igVec3f translation;
-    int slot;
     int result;
     igAttrStackManager *attrs;
     Gap::Attrs::igModelViewMatrixAttr *matrixAttr;
     int attrId;
     void *firstChild;
     int index;
-    igObjectPool *timePool;
-    igTimeAttr *timeAttr;
+    Gap::Sg::igTimeAttrPool *timePool;
+    Gap::Attrs::igTimeAttr *timeAttr;
     igAttr *pushed;
     int count;
     int i;
@@ -371,13 +369,8 @@ int beMeterCtrlNode_Traverse(void *node, igCommonTraversal *traversal, void *dat
         times = (igObjectList *)meter->_timeList;
         if (times->_count != 0) {
             time = ((long long *)times->_data)[0];
-            timePool = (igObjectPool *)traversal->_timePool;
-            if (timePool->_freeIndex >= timePool->_count) {
-                igObjectPool_Grow(timePool, (igObject *(*)(int))Gap::Attrs::igTimeAttr::_instantiateFromPool);
-            }
-            slot = timePool->_freeIndex;
-            timePool->_freeIndex = slot + 1;
-            timeAttr = ((igTimeAttr **)timePool->_data)[slot];
+            timePool = (Gap::Sg::igTimeAttrPool *)traversal->_timePool;
+            timeAttr = timePool->allocate();
             timeAttr->_time = time;
             ((igCommonTraversalDispatchView *)traversal)->pushTime(time);
             timeAttrIndex = &timeAttr->_cachedAttrIndex;
@@ -394,11 +387,11 @@ int beMeterCtrlNode_Traverse(void *node, igCommonTraversal *traversal, void *dat
     } else {
         firstChild = ((void **)((igObjectList *)((beMeterCtrlNode *)data)->_childList)->_data)[0];
         igMatrix44f_SetIdentity(modelView);
-        matrixAttr = (Gap::Attrs::igModelViewMatrixAttr *)TakePooled((igObjectPool *)traversal->_matrixPool, (igObject *(*)(int))Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool);
+        matrixAttr = ((Gap::Sg::igModelViewMatrixAttrPool *)traversal->_matrixPool)->allocate();
         depth = matrices->_count - 1;
         igMatrix44f_Copy(modelView, (const float *)((char *)((void **)matrices->_data)[depth] + 12));
         igMatrix44f_GetTranslation((const float *)modelView, (float *)&translation);
-        clock = (igTimeAttr *)TakePooled((igObjectPool *)traversal->_timePool, (igObject *(*)(int))Gap::Attrs::igTimeAttr::_instantiateFromPool);
+        clock = (igTimeAttr *)((Gap::Sg::igTimeAttrPool *)traversal->_timePool)->allocate();
         count = ((igObjectList *)meter->_timeList)->_count;
         for (i = 0; i < count; i++) {
             time = ((long long *)((igObjectList *)meter->_timeList)->_data)[i];
@@ -458,16 +451,16 @@ igAABoxList *beModelCtrlInfoHitBody_GetAABoxList(beModelCtrlInfoHitBody *body, b
             float below[3];
             float above[3];
             int j;
-            igAABox_GetCenter(box, (float *)center);
+            Gap::Math::igAABox::igAABoxGetCenter((Gap::Math::igVolume *)box, *(igVec3f *)center);
             j = 0;
             {
-                float *pCenter = center, *pBelow = below, *pAbove = above; igAABox *pBox = box;
+                float *pCenter = center, *pBelow = below, *pAbove = above; Gap::Math::igAABox *pBox = (Gap::Math::igAABox *)box;
                 for (; j < 3; j++) {
                     float d = *(float *)&pCenter[0] - pBox->_min[0];
                     *pBelow = d < 0.0f ? -d : d;
                     d = pBox->_max[0] - *pCenter;
                     *pAbove = d < 0.0f ? -d : d;
-                    pBox = (igAABox *)((float *)pBox + 1); pCenter++; pBelow++; pAbove++;
+                    pBox = (Gap::Math::igAABox *)((float *)pBox + 1); pCenter++; pBelow++; pAbove++;
                 }
             }
             {
@@ -490,7 +483,7 @@ igAABoxList *beModelCtrlInfoHitBody_GetAABoxList(beModelCtrlInfoHitBody *body, b
                 int alloc = (int)((Gap::Core::igObject *)body)->getMemoryPool();
                 int a;
                 if (g_useOwnerAllocator != 0) a = alloc; else a = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-                igSmartPointer<igAABox> created(igAABox_CreateInstance(a));
+                igSmartPointer<igAABox> created((igAABox *)Gap::Math::igAABox::_instantiateFromPool((igMemoryPoolView *)a));
                 { igAABox *boxPtr = created.p; igAABoxList *boxList = (igAABoxList *)body->_AABoxList; ((Gap::Core::igObjectList *)boxList)->append((Gap::Core::igObject *)boxPtr); }
             }
         }
@@ -502,14 +495,14 @@ igAABoxList *beModelCtrlInfoHitBody_GetAABoxList(beModelCtrlInfoHitBody *body, b
         body->_calcTime = time;
         n = body->_count;
         for (i = 0; i < n; i++) {
-            igAABox *src = ((igAABox **)((igAABoxList *)body->_orgAABoxList)->_data)[i];
-            igAABox *dst = ((igAABox **)((igAABoxList *)body->_AABoxList)->_data)[i];
+            Gap::Math::igAABox *src = ((Gap::Math::igAABox **)((igAABoxList *)body->_orgAABoxList)->_data)[i];
+            Gap::Math::igAABox *dst = ((Gap::Math::igAABox **)((igAABoxList *)body->_AABoxList)->_data)[i];
             igVec3f center;
             igVec3f below;
             igVec3f above;
             int k;
             for (k = 0; k < 3; k++) { dst->_min[k] = src->_min[k]; dst->_max[k] = src->_max[k]; }
-            thunk_igAABox_Transform(dst, (const float *)matrix);
+            Gap::Math::igAABox::igAABoxTransform(dst, *(const igMatrix44f *)matrix);
             center.combine(0.5f, dst->_min, 0.5f, dst->_max);
             below = ((igVec3f *)((igDataList *)body->_AABoxMinList)->_data)[i];
             above = ((igVec3f *)((igDataList *)body->_AABoxMaxList)->_data)[i];
@@ -521,10 +514,10 @@ igAABoxList *beModelCtrlInfoHitBody_GetAABoxList(beModelCtrlInfoHitBody *body, b
 
 void beModelCtrl_Prepare(beModelCtrl *self) {
     if (self->_luaManager == 0) {
-        self->_luaManager = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject);
+        self->_luaManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
     }
     if (self->_targetObj == 0) {
-        self->_targetObj = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beTargetObj_metaObject);
+        self->_targetObj = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beTargetObj_metaObject);
     }
 }
 
@@ -1068,7 +1061,7 @@ void beModelCtrlInfoRideOn4_Move(beModelCtrlInfoRideOn4 *self, void *m) {
     default: {
         int i;
         igVec3f zero;
-        Vec3_Lerp(step.vec, self->_scalar, self->_vector.vec, delta.vec);
+        step.lerp(self->_scalar, self->_vector, delta);
         zero = g_vec3Zero;
         for (i = 0; i < 3; i++) {
             if (i == 1) {
@@ -1454,6 +1447,7 @@ unsigned char beModelCtrl_RunMove(beModelCtrl *self, beBaseInfoRam *ram, beModel
             case 'D': mode = 2; break;
             case 'T': mode = 4; break;
             }
+            /* the original leaves mode unset for any other letter */
             if (name[2] == 'M') mode += 1;
             move = MoveObjects(work)[idx];
             beModelCtrlMoveObject_Start(move, mode, value, frame, playTime);
@@ -1804,6 +1798,7 @@ found:
             infoName = (int *)info->_name;
             infoName = infoName != 0 ? infoName : (int *)emptyString;
             beModelCtrl_CallLua(self, ram, (const char *)aim, (const char *)WPos, (const char *)infoName, 0, 0, (const char *)0, 0, 0);
+            /* the original leaves target unset when the script sets no point */
             { beModelCtrlInfoAI *ai2 = (beModelCtrlInfoAI *)work->_aI; ai2->_worldPos[0] = target[0]; ai2->_worldPos[1] = target[1]; ai2->_worldPos[2] = target[2]; }
             g_mdlWorldPosTarget = 0;
         }
@@ -2094,7 +2089,7 @@ void beModelCtrl_UpdateDirection(beModelCtrl *self, beBaseInfo *info, beBaseInfo
     }
     matrix = (int)NodeMatrix(((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)((igObject *)ram->_dataList))->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3))->_node);
     igMatrix44f_GetTranslation((const float *)matrix, translation);
-    igMatrix44f_MakeEulerRotation((void *)matrix, rotation[0], ((float*)&rotation)[1], ((float*)&rotation)[2]);
+    igMatrix44f_MakeEulerRotation((float *)matrix, rotation[0], ((float*)&rotation)[1], ((float*)&rotation)[2]);
     igMatrix44f_SetTranslation((float *)matrix, (const float *)translation);
     work->_direction[0] = rotation[0];
     work->_direction[1] = rotation[1];
@@ -2395,7 +2390,7 @@ void beModelCtrl_UpdateBound(beModelCtrl *self, beModelCtrlNode2 *node, igAABox 
         } else {
             allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
         }
-        igSmartPointer<igAABox> created(igAABox_CreateInstance(allocator));
+        igSmartPointer<igAABox> created((igAABox *)Gap::Math::igAABox::_instantiateFromPool((igMemoryPoolView *)allocator));
         (igSmartPointer<igAABox> &)node->_bound = created;
         bound = created.p;
     }
@@ -2405,7 +2400,7 @@ void beModelCtrl_UpdateBound(beModelCtrl *self, beModelCtrlNode2 *node, igAABox 
     bound->_max[0] = box->_max[0];
     bound->_max[1] = box->_max[1];
     bound->_max[2] = box->_max[2];
-    igAABox_Transform(bound, node->_m);
+    ((Gap::Math::igAABox *)bound)->transform(*(const igMatrix44f *)node->_m);
 }
 
 #define ALLOCATOR(a, o) int a = (int)((Gap::Core::igObject *)(o))->getMemoryPool(); a = g_useOwnerAllocator ? a : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
@@ -2717,7 +2712,7 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
             int idx = 0;
             int cnt = boxes->_count;
             for (idx = 0; idx < cnt; idx++) {
-                if (!igAABox_IntersectBox((const igAABox *)(((void **)boxes->_data)[idx]), (const igAABox *)bullet)) continue;
+                if (!Gap::Math::igAABox::igAABoxIntersectAABox((Gap::Math::igVolume *)((const igAABox *)(((void **)boxes->_data)[idx])), (Gap::Math::igVolume *)bullet)) continue;
                 {
                     hitBox = idx;
                     found = 1;

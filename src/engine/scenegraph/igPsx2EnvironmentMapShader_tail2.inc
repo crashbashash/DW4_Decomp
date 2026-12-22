@@ -162,7 +162,7 @@ void igPsx2EnvironmentMapShader::destroyAttrs() {
     _multiPassEnable.clear();
 }
 
-void igPsx2EnvironmentMapShader::vfunc_45(igCommonTraversal *ct) {
+void igPsx2EnvironmentMapShader::update(igCommonTraversal *ct) {
     EnvMapSource *arg1 = (EnvMapSource *)ct;
     float m[16];
     float *row;
@@ -481,9 +481,8 @@ void FUN_001e22c0(EnvMapShaderView_1e22c0 *arg0, void *) {
 namespace Gap {
 namespace Sg {
 
-void igPsx2EnvironmentMapShader::update(igCommonTraversal *ct)
+void igPsx2EnvironmentMapShader::setRenderPackageState(bool enable)
 {
-
 }
 }
 }

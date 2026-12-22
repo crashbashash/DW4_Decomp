@@ -1,51 +1,50 @@
-igMetaObject *g_igOnOffColorChanger_metaObject;
+namespace Gap {
+namespace Gui {
 
-igMetaObject *igOnOffColorChanger_GetOrCreateMetaObject(void) {
-    if (g_igOnOffColorChanger_metaObject == 0) {
-        g_igOnOffColorChanger_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igOnOffColorChanger_metaObject;
-}
+igMetaObject *igOnOffColorChanger::_Meta;
 
-igMetaObject *igOnOffColorChanger_GetMetaObject(void)
+igMetaObject *igOnOffColorChanger::getClassTypeLazy()
 {
-    igMetaObject *g = g_igOnOffColorChanger_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igOnOffColorChanger_RunStaticInit();
-    return g_igOnOffColorChanger_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igOnOffColorChanger_GetVTable(void) {
-    struct Obj_451ee0 obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igOnOffColorChanger_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igOnOffColorChanger_RunStaticInit(void)
+igMetaObject *igOnOffColorChanger::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igOnOffColorChanger_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igOnOffColorChanger_Register(void) {
+void *igOnOffColorChanger::retrieveVTablePointer()
+{
+    igOnOffColorChanger temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igOnOffColorChanger::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igOnOffColorChanger::arkRegisterInternal()
+{
     GuiLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igOnOffColorChanger_metaObject,
-        igBasicColorChanger_Register,
-        igBasicColorChanger_GetPublishedMetaObject,
-        thunk_igOnOffColorChanger_GetMetaObject,
+        false,
+        &_Meta,
+        Gap::Gui::igBasicColorChanger::arkRegisterInternal,
+        Gap::Gui::igBasicColorChanger::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igOnOffColorChanger",
-        0x58, /* instance size */
-        igOnOffColorChanger_GetVTable,
+        sizeof(igOnOffColorChanger),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void thunk_igOnOffColorChanger_GetMetaObject(void) {
-    igOnOffColorChanger_GetMetaObject();
+}
 }
 

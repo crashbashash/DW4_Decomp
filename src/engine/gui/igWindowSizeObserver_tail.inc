@@ -1,10 +1,14 @@
-void igWindowSizeObserver_OnModelChange(igWindowSizeObserver *self, int *arg1) {
-    struct T_455b90 *temp_s0;
-    if ((arg1[2] == (int)Gap::Gui::igGuiSystemModel::k_windowSize) || (arg1[0] == 0)) {
-        temp_s0 = (struct T_455b90 *)self->_model;
-        FUN_00191860((char *)temp_s0 + 0x60, 0.0f, temp_s0->w, temp_s0->h, 0.0f, 0.0f, 2.0f);
-        igNotifyEvent sp30((Gap::Core::igMetaField *)Gap::Gui::igGuiSystemModel::k_projectionMatrix, (Gap::Gui::igView *)(int)self);
-        ((Gap::Gui::igModel *)temp_s0)->notifyAllViews(sp30);
+namespace Gap {
+namespace Gui {
+
+void igWindowSizeObserver::notify(const igNotifyEvent &event)
+{
+    if (event._field == igGuiSystemModel::k_windowSize || event._eventType == igNotifyEvent::ATTACH) {
+        igGuiSystemModel *model = (igGuiSystemModel *)_model;
+        igMatrix44f_MakeOrthographic(model->_projectionMatrix.m, 0.0f, model->_windowSize[0], model->_windowSize[1], 0.0f, 0.0f, 2.0f);
+        model->notifyAllViews(igNotifyEvent(igGuiSystemModel::k_projectionMatrix, this));
     }
+}
+}
 }
 

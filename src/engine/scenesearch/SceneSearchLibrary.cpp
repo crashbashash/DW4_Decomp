@@ -24,7 +24,7 @@ static int g_igSearchSceneGraph_applicationFindTypeValues[] = {
     0, 1, 2,
 };
 igMetaEnum *g_igSearchSceneGraph_applicationFindTypeMetaEnum;
-int FUN_00238d70(void) {
+int igSearchSceneGraph_GetApplicationFindTypeMetaEnum(void) {
     if (g_igSearchSceneGraph_applicationFindTypeMetaEnum == 0) {
         g_igSearchSceneGraph_applicationFindTypeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_APPLICATION_FIND_TYPE", g_igSearchSceneGraph_applicationFindTypeNames, g_igSearchSceneGraph_applicationFindTypeValues, 3);
     }
@@ -103,56 +103,43 @@ void igSearchSceneGraph::arkRegisterInitialize()
     {
         igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())FUN_00238d70;
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())igSearchSceneGraph_GetApplicationFindTypeMetaEnum;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
 }
 
-/* Sets the actor's animation combiner (reference-counted) and reallocates both identity-filled matrix
-   caches to the bone and blend-matrix counts of the combiner's hierarchy. */
+/* Sets the actor's animation combiner and reallocates its two matrix caches, filled with identities, to the bone and
+ * joint counts of the combiner's hierarchy. */
 void igActor_SetAnimationSystem(igActor *self, igAnimationCombiner *combiner) {
-    int boneCount;
-    int blendCount;
-    int blendMatrix;
-    int j;
-    int i;
-    int boneMatrix;
-    igAnimationCombiner *old;
+    Gap::Sg::igActor *actor = (Gap::Sg::igActor *)self;
 
-    igObject::ref(combiner);
-    old = (igAnimationCombiner *)self->_animationSystem;
-    igObject::release(old);
-    self->_animationSystem = (int)combiner;
-    boneCount = ((AnimHierarchyCounts *)((igAnimationCombiner *)self->_animationSystem)->_animHierarchy)->getBoneCount();
-    blendCount = ((AnimHierarchyCounts *)((igAnimationCombiner *)self->_animationSystem)->_animHierarchy)->getBlendMatrixCount();
-    if (self->_boneMatrixCacheArray != 0) {
-        Memory_FreeBuffer((void *)self->_boneMatrixCacheArray);
-        self->_boneMatrixCacheArray = 0;
+    actor->_animationSystem = (Gap::Sg::igAnimationSystem *)combiner;
+    int boneCount = actor->_animationSystem->_animHierarchy->getBoneCount();
+    int jointCount = actor->_animationSystem->_animHierarchy->getJointCount();
+    if (actor->_boneMatrixCacheArray != 0) {
+        Memory_FreeBuffer((void *)actor->_boneMatrixCacheArray);
+        actor->_boneMatrixCacheArray = 0;
     }
-    if (self->_blendMatrixCacheArray != 0) {
-        Memory_FreeBuffer((void *)self->_blendMatrixCacheArray);
-        self->_blendMatrixCacheArray = 0;
+    if (actor->_blendMatrixCacheArray != 0) {
+        Memory_FreeBuffer((void *)actor->_blendMatrixCacheArray);
+        actor->_blendMatrixCacheArray = 0;
     }
-    igMetaField_AllocateArray((igMemoryRefMetaField *)Gap::Sg::igActor::k_boneMatrixCacheArray, self, boneCount, ((Gap::Core::igObject *)self)->getMemoryPool());
-    igMetaField_AllocateArray((igMemoryRefMetaField *)Gap::Sg::igActor::k_blendMatrixCacheArray, self, blendCount, ((Gap::Core::igObject *)self)->getMemoryPool());
-    boneMatrix = self->_boneMatrixCacheArray;
-    i = 0;
-    while (i < boneCount) {
-        igMatrix44f_SetIdentity((float *)boneMatrix);
-        boneMatrix += 0x40;
-        i += 1;
+    igMetaField_AllocateArray((igMemoryRefMetaField *)Gap::Sg::igActor::k_boneMatrixCacheArray, self, boneCount, actor->getMemoryPool());
+    igMetaField_AllocateArray((igMemoryRefMetaField *)Gap::Sg::igActor::k_blendMatrixCacheArray, self, jointCount, actor->getMemoryPool());
+    int i;
+    igMatrix44f *boneMatrix = (igMatrix44f *)actor->_boneMatrixCacheArray;
+    for (i = 0; i < boneCount; i++) {
+        igMatrix44f_SetIdentity(boneMatrix->m);
+        boneMatrix++;
     }
-    blendMatrix = self->_blendMatrixCacheArray;
-    j = 0;
-    while (j < blendCount) {
-        igMatrix44f_SetIdentity((float *)blendMatrix);
-        blendMatrix += 0x40;
-        j += 1;
+    igMatrix44f *blendMatrix = (igMatrix44f *)actor->_blendMatrixCacheArray;
+    for (i = 0; i < jointCount; i++) {
+        igMatrix44f_SetIdentity(blendMatrix->m);
+        blendMatrix++;
     }
 }
 
-/* Three smart-pointer destructors: release the held object, then free the pointer when flags > 0. */
 igSmartPointer<igObject> *igSmartPointer_igLightingStateAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
     if (self) {
         igObject *object = self->p;
@@ -162,40 +149,22 @@ igSmartPointer<igObject> *igSmartPointer_igLightingStateAttr_Destruct(igSmartPoi
     return self;
 }
 
-void **FUN_00239280(void **ref, short flags) {
-    RefCounted *held;
-
-    if (ref != 0) {
-        held = (RefCounted *)*ref;
-        if (held != 0) {
-            held->refs = held->refs - 1;
-            if ((held->refs & 0x7FFFFF) == 0) {
-                igObject_Destroy((igObject *)held);
-            }
-        }
-        if (flags > 0) {
-            operator delete(ref);
-        }
+igSmartPointer<igObject> *igSmartPointer_igLightSet_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
+    if (self) {
+        igObject *object = self->p;
+        igObject::release(object);
+        if (deleteFlag > 0) operator delete(self);
     }
-    return ref;
+    return self;
 }
 
-void **igSmartPointer_igCamera_Destruct(void **ref, short flags) {
-    RefCounted *held;
-
-    if (ref != 0) {
-        held = (RefCounted *)*ref;
-        if (held != 0) {
-            held->refs = held->refs - 1;
-            if ((held->refs & 0x7FFFFF) == 0) {
-                igObject_Destroy((igObject *)held);
-            }
-        }
-        if (flags > 0) {
-            operator delete(ref);
-        }
+igSmartPointer<igObject> *igSmartPointer_igCamera_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
+    if (self) {
+        igObject *object = self->p;
+        igObject::release(object);
+        if (deleteFlag > 0) operator delete(self);
     }
-    return ref;
+    return self;
 }
 
 /* A sixteen-colour palette: black, grey, the six half-intensity colours, white, silver, the six full ones. */

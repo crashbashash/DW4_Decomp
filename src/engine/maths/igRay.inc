@@ -1,106 +1,80 @@
-igMetaObject *g_igRay_metaObject;
-igMetaField *g_igRay_posMetaField;
-igMetaField *g_igRay_dirMetaField;
-igMetaField *g_igRay_lenMetaField;
+namespace Gap {
+namespace Math {
 
-igRay *igRay_CreateInstance(int allocator) {
-    igRay_EnsureRegistered();
-    return (igRay *)igMetaObject_CreateInstance((igMetaObject *)g_igRay_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *igRay::_Meta;
+igMetaField *igRay::k_pos;
+igMetaField *igRay::k_dir;
+igMetaField *igRay::k_len;
 
-igMetaObject *igRay_GetOrCreateMetaObject(void) {
-    if (g_igRay_metaObject == 0) {
-        g_igRay_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igRay_metaObject;
-}
-
-igMetaObject *igRay_GetMetaObject(void)
+igRay *igRay::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igRay_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igRay_EnsureRegistered();
-    return g_igRay_metaObject;
+    arkRegister();
+    return (igRay *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igRay_GetVTable(void) {
-    struct Obj7 obj;
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igRay_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igRay_EnsureRegistered(void)
+igMetaObject *igRay::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(igRay_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-CallbackArray *igRay_Register(void) {
-    FUN_00186a40();
+igMetaObject *igRay::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *igRay::retrieveVTablePointer()
+{
+    igRay temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igRay::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igRay::arkRegisterInternal()
+{
+    MathsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igRay_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igRay_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igRay",
-        0x24, /* instance size */
-        igRay_GetVTable,
-        &igRay_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(igRay),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void igRay_GetMetaObjectFunction(void) {
-    igRay_GetMetaObject();
+void igRay::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static const char *names[] = { "_pos", "_dir", "_len" };
+    static igMetaField **enumStorage[] = { &k_pos, &k_dir, &k_len };
+    static int offsets[] = { 8, 20, 32 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    {
+        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->setDefault(igVec3f(0.0f, 0.0f, 0.0f));
+    }
+    {
+        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->setDefault(igVec3f(0.0f, 1.0f, 0.0f));
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igRay_ctorTable[] = {
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-    (FieldFactory)igFloatMetaField_Create,
-};
-
-static const char *g_igRay_fieldTable[] = {
-    "_pos",
-    "_dir",
-    "_len",
-};
-
-static igMetaField **g_igRay_fieldHandles[] = {
-    &g_igRay_posMetaField,
-    &g_igRay_dirMetaField,
-    &g_igRay_lenMetaField,
-};
-
-static int g_igRay_fieldOffsets[] = {
-    8,
-    20,
-    32,
-};
-
-void igRay_InitFields(void) {
-    int base;
-    void *meta;
-    int field;
-    int field2;
-    int value[4];
-    int value2[4];
-
-    meta = (void *)g_igRay_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, (FieldFactory *)g_igRay_ctorTable, 3);
-    field2 = (int)igMetaObject_GetFieldAt((igMetaObject *)meta, base);
-    value[0] = 0;
-    value[1] = 0;
-    value[2] = 0;
-    ((Gap::Math::igVec3fMetaField *)field2)->setDefault(*(const igVec3f *)&value[0]);
-    field = (int)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1);
-    value2[0] = 0;
-    value2[1] = 0x3F800000;
-    value2[2] = 0;
-    ((Gap::Math::igVec3fMetaField *)field)->setDefault(*(const igVec3f *)&value2[0]);
-    igMetaObject_NameFields((igMetaObject *)meta, (const char **)g_igRay_fieldTable, (igMetaField ***)g_igRay_fieldHandles, (int *)g_igRay_fieldOffsets, base);
+}
 }
 

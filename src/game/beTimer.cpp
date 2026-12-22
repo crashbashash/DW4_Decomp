@@ -28,9 +28,9 @@ void beTimer_Deactivate(void)
 }
 
 void beTimer_Start(beTimer *self) {
-    self->_system = (int)(igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject));
-    self->_padManager = (int)(igInsightCore_FindManager((igInsightCore *)self->_insight, g_bePadManager_metaObject));
-    self->_luaManager = (int)(igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject));
+    self->_system = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject));
+    self->_padManager = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject));
+    self->_luaManager = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject));
 }
 
 void beTimer_Stop(void)

@@ -26,11 +26,6 @@ void *igListenerInterface::retrieveVTablePointer()
     igListenerInterface temporary;
     return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
-}
-}
-
-namespace Gap {
-namespace Opt {
 
 void igListenerInterface::arkRegister()
 {

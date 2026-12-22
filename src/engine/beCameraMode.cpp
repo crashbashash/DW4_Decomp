@@ -7,7 +7,6 @@
 
 #include "dw4/core/igObject.h"
 #include "dw4/scenegraph/igGraphPath.h"
-#include "dw4/gui/igModel.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igResult.h"
 #include "dw4/scenegraph/igProbe.h"
@@ -22,7 +21,6 @@
 #include "dw4/viewer/igViewerParameters.h"
 #include <math.h>
 #include "dw4/maths/igMathConstants.h"
-#include "dw4/maths/igRay.h"
 extern "C" {
 
 /* The pick mode whose intersect traversal is running, for its hit callback. */
@@ -476,7 +474,7 @@ void igRotateMode::onMouseMove(float x, float y) {
         delta[1] -= _lastMousePos[1];
         if (_constraint) {
             if (_constraintAxis == 0) {
-                if (!(absf(delta[0]) <= absf(delta[1]) * model->_ratio)) {
+                if (!(igAbsf(delta[0]) <= igAbsf(delta[1]) * model->_ratio)) {
                     _constraintAxis = 1;
                 } else {
                     _constraintAxis = 2;
@@ -744,7 +742,7 @@ namespace Gap {
 namespace Viewer {
 
 void igPickMode::pick() {
-    float point[3];
+    igVec3f point;
     ::igViewModel *model;
     int *selected;
     ::igObject *previous, *hitPath;
@@ -753,11 +751,11 @@ void igPickMode::pick() {
     float y = *(float *)&gui->_mousePosition[1];
     point[0] = *(float *)&gui->_mousePosition[0];
     point[1] = y;
-    *(int *)&point[2] = 0x3F800000;
-    Vec3f_TransformProjective(point, point, _inverseProjectionMatrix.m);
-    igRay_SetFromPoints((igRay *)_ray.get(), g_vec3Zero.vec, point);
-    igRay_Transform((igRay *)_ray.get(), _inverseMatrix.m);
-    _impactLength = ((igRay *)_ray.get())->_len;
+    point[2] = 1.0f;
+    Vec3f_TransformProjective(point.vec, point.vec, _inverseProjectionMatrix.m);
+    _ray->make(g_vec3Zero, point);
+    _ray->transform(_inverseMatrix);
+    _impactLength = _ray->_len;
     _hit = 0;
     _hitPath.clear();
     ((Gap::Sg::igIntersectTraversal *)((igIntersectTraversalDispatchView *)_intersectTraversal.get()))->reset();

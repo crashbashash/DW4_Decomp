@@ -3,7 +3,8 @@
 # parent converted too and the root Gap::Core::igObject implied. The flat struct of each stays the C view.
 # Columns: <class>	<library namespace as retail's RTTI spells it (Core, Gfx, Sg, Attrs, Gui, Bec, ...)>
 # [	<C++ base: the kit template instance it derives from over its registered parent, whose header
-# include/dw4/<library>/<template>.h declares it>].
+# include/dw4/<library>/<template>.h declares it; a template of another library than the parent's is spelled with it,
+# `Utils::igTDataStack<igMatrix44f>`>].
 igObject	Core
 igClearRenderer	Gui
 igFlushRenderer	Insight
@@ -262,17 +263,17 @@ igEnvironmentMapShader2	Sg
 igObjectPool	Sg
 igRenderPackage	Sg
 igRenderPackageList	Sg	igTNonRefCountedObjectList<igRenderPackage>
-igRenderPackagePool	Sg
-igMatrixObjectPool	Sg
-igBlendMatricesAttrPool	Sg
-igLightStateAttrPool	Sg
-igModelViewMatrixAttrPool	Sg
-igProjectionMatrixAttrPool	Sg
-igTextureMatrixAttrPool	Sg
-igTimeAttrPool	Sg
-igVertexBlendMatrixAttrPool	Sg
-igVertexBlendMatrixListAttrPool	Sg
-igNonRefCountedObjectStack	Utils
+igRenderPackagePool	Sg	igTObjectPool<igRenderPackage>
+igMatrixObjectPool	Sg	igTObjectPool<igMatrixObject>
+igBlendMatricesAttrPool	Sg	igTObjectPool<igBlendMatricesAttr>
+igLightStateAttrPool	Sg	igTObjectPool<igLightStateAttr>
+igModelViewMatrixAttrPool	Sg	igTObjectPool<igModelViewMatrixAttr>
+igProjectionMatrixAttrPool	Sg	igTObjectPool<igProjectionMatrixAttr>
+igTextureMatrixAttrPool	Sg	igTObjectPool<igTextureMatrixAttr>
+igTimeAttrPool	Sg	igTObjectPool<igTimeAttr>
+igVertexBlendMatrixAttrPool	Sg	igTObjectPool<igVertexBlendMatrixAttr>
+igVertexBlendMatrixListAttrPool	Sg	igTObjectPool<igVertexBlendMatrixListAttr>
+igNonRefCountedObjectStack	Utils	Utils::igTDataStack<igObject *>
 igAttrStack	Sg
 igAttrStackList	Sg	igTObjectList<igAttrStack>
 igTransformList	Sg	igTObjectList<igTransform>
@@ -302,12 +303,12 @@ igAnimationBindingList	Sg	igTObjectList<igAnimationBinding>
 igAnimationDatabase	Sg
 igAnimationState	Sg
 igAnimationStateList	Sg	igTObjectList<igAnimationState>
-igAnimationStatePool	Sg
+igAnimationStatePool	Sg	igTObjectPool<igAnimationState>
 igAnimationSystem	Sg
 igAnimationCombinerBoneInfo	Sg
 igAnimationCombinerBoneInfoList	Sg	igTObjectList<igAnimationCombinerBoneInfo>
 igAnimationCombinerBoneInfoListList	Sg	igTObjectList<igAnimationCombinerBoneInfoList>
-igAnimationCombinerBoneInfoPool	Sg
+igAnimationCombinerBoneInfoPool	Sg	igTObjectPool<igAnimationCombinerBoneInfo>
 igAnimationCombiner	Sg
 igAnimationCombinerList	Sg	igTObjectList<igAnimationCombiner>
 igAnimationTransitionParams	Sg
@@ -558,13 +559,13 @@ igIterateField	Opt
 igIterateDerived	Opt
 igItemBase	Opt
 igCompoundList	Opt
-igItemDataBaseList	Opt
+igItemDataBaseList	Opt	igTCompoundList<igItemDataBase>
 igItemDataBaseField	Opt
 igItemInterface	Opt
 igFileInfo	Opt
 igFileInfoList	Opt	igTObjectList<igFileInfo>
-igLongStack	Utils
-igMatrixStack	Utils
+igLongStack	Utils	Utils::igTDataStack<long long>
+igMatrixStack	Utils	Utils::igTDataStack<igMatrix44f>
 igRandomNumber	Utils
 igMersenneTwisterRandomNumber	Utils
 igMatrixObject	Utils
@@ -581,3 +582,73 @@ igDataPumpManager	Utils
 igSearchSceneGraph	Gap
 igVec3fList	Math	igTDataList<igVec3f>
 igQuaternionfList	Math	igTDataList<igVec4f>
+igColorChanger	Gui
+igBasicColorChanger	Gui
+igOnOffColorChanger	Gui
+igFont	Gui
+igCharMetricsList	Gui	igTDataNoOperatorList<igCharMetrics>
+igBitmapFont	Gui
+beFontImage	Bec
+igCharMetricsMetaField	Gui
+igGuiComponentAspect	Gui
+igDefaultAspectElement	Gui
+igDefaultAspectElementList	Gui	igTObjectList<igDefaultAspectElement>
+igDefaultAspect	Gui
+igGuiComponentController	Gui
+igGuiComponentNode	Gui
+igGuiComponentList	Gui	igTObjectList<igGuiComponent>
+igTextElement	Gui
+igGuiSystemRenderer	Gui
+igActiveComponentsObserver	Gui
+igMousePosObserver	Gui
+igWindowSizeObserver	Gui
+igWindowResizeEventReceiver	Insight
+igInsightCore	Insight
+igEventProducer	Display
+igEventProducerList	Display	igTObjectList<igEventProducer>
+igInterfaceManager	Display
+igDefaultInterfaceManager	Display
+igWindow	Display
+igPsx2Window	Display
+igController	Display
+igPsx2Controller	Display
+igControllerList	Display	igTObjectList<igController>
+igControllerManager	Display
+igPsx2ControllerManager	Display
+igEventDispatcher	Gui
+igIntersectionFunctionList	Math	igTDataList<igIntersectionFunctionPtr>
+igExtendByFunctionList	Math	igTDataList<igExtendByFunctionPtr>
+igContainsFunctionList	Math	igTDataList<igContainsFunctionPtr>
+igRayIntersectionFunctionList	Math	igTDataList<igRayIntersectionFunctionPtr>
+igExtendByRayFunctionList	Math	igTDataList<igExtendByRayFunctionPtr>
+igContainsRayFunctionList	Math	igTDataList<igContainsRayFunctionPtr>
+igExtendByVecFunctionList	Math	igTDataList<igExtendByVecFunctionPtr>
+igContainsVecFunctionList	Math	igTDataList<igContainsVecFunctionPtr>
+igTransformFunctionList	Math	igTDataList<igTransformFunctionPtr>
+igEmptyFunctionList	Math	igTDataList<igEmptyFunctionPtr>
+igIsEmptyFunctionList	Math	igTDataList<igIsEmptyFunctionPtr>
+igGetCenterFunctionList	Math	igTDataList<igGetCenterFunctionPtr>
+igMatrix44fList	Math	igTDataList<igMatrix44f>
+igVec2fList	Math	igTDataList<igVec2f>
+igVec4ucList	Math	igTDataList<igVec4uc>
+igVolume	Math
+igVolumeList	Math	igTObjectList<igVolume>
+igAABox	Math
+igAABoxList	Math	igTObjectList<igAABox>
+igSphere	Math
+igPlane	Math
+igRay	Math
+igRayList	Math	igTObjectList<igRay>
+igCollisionGroup	Collision
+igCollisionGroupList	Collision	igTObjectList<igCollisionGroup>
+igCollisionCell	Collision
+igCollisionCellList	Collision	igTObjectList<igCollisionCell>
+igCollisionGrid	Collision
+igBoundingSphereMaker	Collision
+igCollisionGridHelper	Collision
+igCollisionInfo	Collision
+igAudioContext	Audio
+igPsx2AudioSourceList	Audio	igTDataNoOperatorList<igPsx2AudioSource>
+igPsx2AudioContext	Audio
+igVectorBlending	Math
+igVectorMorphing	Math

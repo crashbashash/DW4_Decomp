@@ -81,7 +81,7 @@ void igMemoryPoolInfo_UserRegistryLoad(int *result, int *info, int ini, int sect
 }
 
 void igMemoryPoolInfo_TrimCapacity(igMemoryPoolInfo *info) {
-    igObject_TrimCapacity((int)info);
+    igObject_TrimCapacity((igObject *)info);
     SETSTR(_handleName)
     SETSTR(_aliasedTo)
     info->_size = 0;

@@ -1,7 +1,3 @@
-void igPsx2ControllerManager_GetMetaObjectFunction(void) {
-    igPsx2ControllerManager_GetMetaObject();
-}
-
 static const char *g_igController_buttonsNames[] = {
     "BUTTON_0", "SELECT_BUTTON", "BUTTON_1", "LEFT_JOYSTICK_BUTTON",
     "BUTTON_2", "RIGHT_JOYSTICK_BUTTON", "BUTTON_3", "START_BUTTON",
@@ -26,12 +22,19 @@ static int g_igController_buttonsValues[] = {
     0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f,
     0x20,
 };
-igMetaEnum *g_igController_buttonsMetaEnum;
+Gap::Core::igMetaEnum *g_igController_buttonsMetaEnum;
 
-igMetaEnum *FUN_00146850(void) {
+namespace Gap {
+namespace Display {
+
+igMetaEnum *igController::getBUTTONSMetaEnum()
+{
     if (g_igController_buttonsMetaEnum == 0) {
-        g_igController_buttonsMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("BUTTONS", g_igController_buttonsNames, g_igController_buttonsValues, 0x31);
+        g_igController_buttonsMetaEnum = Gap::Core::igMetaEnum::createMetaEnum("BUTTONS",
+            g_igController_buttonsNames, g_igController_buttonsValues, 49);
     }
     return g_igController_buttonsMetaEnum;
+}
+}
 }
 

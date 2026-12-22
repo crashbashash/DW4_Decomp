@@ -1,22 +1,19 @@
+/* The argument and the function of a thread are settled before it starts. */
+igResult Gap__Core__igPsx2Thread__vfunc_35(igPsx2Thread *self, void *arg)
+{
+    if (!((igPsx2ThreadCalls *)self)->isRunning()) {
+        self->_arg = (int)arg;
+        return g_resultSuccess;
+    }
+    return g_resultFailure;
 }
 
-extern "C" {
-void Gap__Core__igPsx2Thread__vfunc_35(int *arg0, void *arg1, int arg2) {
-    if (((DW4VC_128_0 *)(((char *)(arg1) + 0)))->vX() == 0) {
-        *(int *)((char *)(arg1) + 28) = arg2;
-        *arg0 = g_resultSuccess.v;
-    } else {
-        *arg0 = g_resultFailure.v;
+igResult Gap__Core__igPsx2Thread__vfunc_33(igPsx2Thread *self, void *function)
+{
+    if (!((igPsx2ThreadCalls *)self)->isRunning()) {
+        self->_function = (int)function;
+        return g_resultSuccess;
     }
-}
-
-void Gap__Core__igPsx2Thread__vfunc_33(int *arg0, void *arg1, int arg2) {
-
-    if (((DW4VC_128_0 *)(((char *)(arg1) + 0)))->vX() == 0) {
-        *(int *)((char *)(arg1) + 40) = arg2;
-        *arg0 = g_resultSuccess.v;
-    } else {
-        *arg0 = g_resultFailure.v;
-    }
+    return g_resultFailure;
 }
 

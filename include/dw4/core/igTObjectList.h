@@ -19,11 +19,14 @@ public:
     inline T *get(int index) const { return (T *)igObjectList::get(index); }
     inline void set(int index, T *object) { igObjectList::set(index, (igObject *)object); }
     inline void setAll(T *object) { igObjectList::setAll(object); }
+    inline void insert(int index, T *object) { insertReference(index, (igObject *const &)object); }
     inline void append(T *object) { igObjectList::append(object); }
     inline void concatenate(const igTObjectList<T> *list) { igObjectList::concatenate((const igObjectList *)list); }
     inline igResult removeByValue(const T *obj, int startAt) { return igObjectList::removeByValue(obj, startAt); }
     inline int removeAllByValue(const T *obj, int startIndex) { return igObjectList::removeAllByValue(obj, startIndex); }
     inline int find(const T *obj, int startIndex) const { return igObjectList::find(obj, startIndex); }
+    inline int sortedFind(const T *obj) const { return igObjectList::sortedFind((const igObject *)obj); }
+    inline int sortedAdd(T *object) { return igObjectList::sortedAdd((igObject *)object); }
     inline int appendUnique(T *obj) { return igObjectList::appendUnique(obj); }
     inline T *search(igStringMetaField *field, const char *name) const { return (T *)igObjectList::search(field, name); }
     inline T *search(igObjectRefMetaField *field, const igObject *obj) const {

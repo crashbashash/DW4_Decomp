@@ -131,7 +131,7 @@ void beNDMWTitle2_Prepare(beNDMWTitle2 *self) {
     igObject *padManager;
     igObject *held;
     if (self->_padManager == 0) {
-        padManager = (igObject *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_bePadManager_metaObject);
+        padManager = (igObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
         igObject::ref(padManager);
         held = (igObject *)self->_padManager;
         igObject::release(held);
@@ -208,7 +208,7 @@ void beNDMWTitle2_UpdateRam(beNDMWTitle2 *self, beBaseInfoRam *infoRam) {
             TitleRef<TitleText> textRef(beNDMWLoadIntf2TextOrder_Create(allocator));
             ((beNDMWLoadIntf2TextOrder *)textRef.p)->_messenger = self->_messenger;
             beNDMWLoadIntf2TextOrder *textOrder = (beNDMWLoadIntf2TextOrder *)textRef.p;
-            textOrder->_lua = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject);
+            textOrder->_lua = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
             ((Gap::Core::igObjectList *)infoRam->_dataList)->append((Gap::Core::igObject *)textRef.p);
         }
     }

@@ -60,7 +60,7 @@ void beNDMWDegiData_RunStaticInit(void)
     igMetaObject_RunStaticInit(beNDMWDegiData_Register);
 }
 
-static igMetaObjectCallback g_beNDMWDegiData_callbackList[] = { igInsightCore_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWDegiData_callbackList[] = { Gap::Insight::igInsightCore::arkRegister, 0 };
 
 CallbackArray *beNDMWDegiData_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -156,7 +156,7 @@ void beNDMWDegiData_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beNDMWDegiData_ctorTable, 0xD);
     insight = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)insight)->_metaObject = (int)igInsightCore_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)insight)->_metaObject = (int)Gap::Insight::igInsightCore::getClassTypeLazy();
     ((igObjectRefMetaField *)insight)->_refCounted = 0;
     dmNameUni = igMetaObject_GetFieldAt(meta, base + 5);
     ((igUnsignedShortArrayMetaField *)dmNameUni)->_num = 0xA;

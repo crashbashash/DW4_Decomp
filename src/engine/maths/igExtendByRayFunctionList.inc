@@ -1,49 +1,49 @@
-igMetaObject *g_igExtendByRayFunctionList_metaObject;
+namespace Gap {
+namespace Math {
 
-OpTable *FUN_001892c0(int arg0) {
-    igExtendByRayFunctionList_EnsureRegistered();
-    return (OpTable *)igMetaObject_CreateInstance((igMetaObject *)g_igExtendByRayFunctionList_metaObject, (igMemoryPoolView *)arg0);
-}
+igMetaObject *igExtendByRayFunctionList::_Meta;
 
-igMetaObject *igExtendByRayFunctionList_GetMetaObject(void)
+igExtendByRayFunctionList *igExtendByRayFunctionList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igExtendByRayFunctionList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igExtendByRayFunctionList_EnsureRegistered();
-    return g_igExtendByRayFunctionList_metaObject;
+    arkRegister();
+    return (igExtendByRayFunctionList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igExtendByRayFunctionList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igExtendByRayFunctionList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igExtendByRayFunctionList_EnsureRegistered(void)
+igMetaObject *igExtendByRayFunctionList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igExtendByRayFunctionList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igExtendByRayFunctionList_Register(void) {
-    FUN_00186a40();
+void *igExtendByRayFunctionList::retrieveVTablePointer()
+{
+    igExtendByRayFunctionList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igExtendByRayFunctionList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igExtendByRayFunctionList::arkRegisterInternal()
+{
+    MathsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igExtendByRayFunctionList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igDataList::arkRegisterInternal,
         Gap::Core::igDataList::getClassMeta,
-        igExtendByRayFunctionList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igExtendByRayFunctionList",
-        0x14, /* instance size */
-        igExtendByRayFunctionList_GetVTable,
+        sizeof(igExtendByRayFunctionList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igExtendByRayFunctionList_GetMetaObjectFunction(void) {
-    igExtendByRayFunctionList_GetMetaObject();
+}
 }
 

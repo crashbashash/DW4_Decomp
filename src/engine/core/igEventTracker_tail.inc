@@ -461,7 +461,7 @@ int igEventTracker_AddEvent(igEventTrackerView *self, EventRecord *record, int c
         if (((igCharListRef &)self->_eventRecords)->count() + length > ((igCharListRef &)self->_eventRecords)->capacity()) {
             setCapacity(((igCharListRef &)self->_eventRecords).get(), ((igCharListRef &)self->_eventRecords)->capacity() * 2);
         }
-        List_AppendBytes((igDataList *)self->_eventRecords, length, (int)buffer, 1);
+        List_AppendBytes((igDataList *)self->_eventRecords, length, buffer, 1);
         self->_count++;
         self->_flags &= ~2;
     }

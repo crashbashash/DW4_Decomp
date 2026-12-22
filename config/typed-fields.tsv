@@ -433,7 +433,11 @@ igEnvironmentMapShader2	_glossMapTextureFunc	igSmartPointer<igTextureFunctionAtt
 igRenderPackage	_stateAttrs	igSmartPointer<igNonRefCountedAttrList>
 igRenderPackage	_geomAttrs	igSmartPointer<igNonRefCountedAttrList>
 igRenderPackage	_theMass	igSmartPointer<igRenderPackageList>
+igRenderPackage	_cachedStateAttrs	igNonRefCountedAttrList *
 igAttrStack	_default	igSmartPointer<igAttr>
+igAttrStack	_lastIncrementalFlushedAttr	igAttr *
+igAttrStack	_lastFlushedAttr	igAttr *
+igAttrStack	_cachedRenderPackage	igRenderPackage *
 igTransformSequence	_xlateList	igSmartPointer<igVec3fList>
 igTransformSequence	_quatList	igSmartPointer<igQuaternionfList>
 igTransformSequence	_scaleList	igSmartPointer<igVec3fList>
@@ -475,6 +479,7 @@ igSorter	_emptyGeometry	igSmartPointer<igGeometry>
 igSorter	_curList	igSmartPointer<igIntList>
 igSorter	_prevList	igSmartPointer<igIntList>
 igSorter	_compoundPackage	igSmartPointer<igRenderPackage>
+igSorter	_cachedPackage	igRenderPackage *
 igAttrStackManager	_attrStacks	igSmartPointer<igAttrStackList>
 igAttrStackManager	_attrDefaults	igSmartPointer<igAttrList>
 igAttrStackManager	_attrIncrementalUpdateList	igSmartPointer<igIntList>
@@ -750,6 +755,8 @@ igActor	_modifierList	igSmartPointer<igAnimationModifierList>
 igActor	_transform	igMatrix44f
 igActor	_mvmWhenTraversed	igMatrix44f
 igActor	_inverseViewWhenTraversed	igMatrix44f
+igActor	_boneMatrixCacheArray	igMatrix44f *
+igActor	_blendMatrixCacheArray	igMatrix44f *
 igViewManager	_viewMode	igSmartPointer<igViewMode>
 igViewManager	_viewModel	igSmartPointer<igViewModel>
 igViewManager	_synchronizers	igSmartPointer<igObjectList>
@@ -856,3 +863,102 @@ igMatrixObject	_m	igMatrix44f
 igSearchSceneGraph	_iterateGraph	igSmartPointer<igIterateGraph>
 igSearchSceneGraph	_searchString	igStringRef
 igSearchSceneGraph	_searchMeta	igSmartPointer< ::igMetaObject>
+igBasicColorChanger	_colors	igVec4f[4]
+igBasicColorChanger	_disabledColor	igVec4f
+igFont	_height	float
+igFont	_baseLine	float
+igFont	_attrList	igSmartPointer<igAttrList>
+igBitmapFont	_charMetricsList	igSmartPointer<igCharMetricsList>
+igBitmapFont	_textureBind	igSmartPointer<igTextureBindAttr>
+igGuiComponentAspect	_node	igGuiComponentNode *
+igGuiComponentAspect	_minSize	igVec3f
+igGuiComponentAspect	_maxSize	igVec3f
+igDefaultAspectElement	_geometryElement	igSmartPointer<igGeometryElement>
+igDefaultAspectElement	_colorChanger	igSmartPointer<igColorChanger>
+igDefaultAspectElement	_transform	igSmartPointer<igTransform>
+igDefaultAspectElement	_fitMode	Gap::Gui::igDefaultAspectElement::FIT_MODE
+igDefaultAspect	_elementList	igSmartPointer<igDefaultAspectElementList>
+igGuiComponentNode	_component	igGuiComponent *
+igTextElement	_font	igSmartPointer<igFont>
+igTextElement	_geometryAttr	igSmartPointer<igGeometryAttr>
+igTextElement	_text	igStringRef
+igGuiSystemRenderer	_root	igSmartPointer<igNode>
+igGuiSystemRenderer	_model	igSmartPointer<igGuiSystemModel>
+igGuiSystemRenderer	_commonTraversal	igSmartPointer<igCommonTraversal>
+igGuiSystemRenderer	_displayListAttr	igSmartPointer<igDisplayListAttr>
+igActiveComponentsObserver	_oldComponentUnderMouse	igSmartPointer<igGuiComponent>
+igActiveComponentsObserver	_oldFocusedComponent	igSmartPointer<igGuiComponent>
+igActiveComponentsObserver	_oldPushedComponent	igSmartPointer<igGuiComponent>
+igMousePosObserver	_guiSystem	igGuiSystem *
+igMousePosObserver	_intersectTraversal	igSmartPointer<igIntersectTraversal>
+igMousePosObserver	_ray	igSmartPointer<igRay>
+igMousePosObserver	_hit	bool
+igMousePosObserver	_hitPath	igSmartPointer<igGraphPath>
+igMousePosObserver	_inverseProjectionMatrix	igMatrix44f
+igWindowResizeEventReceiver	_insightCore	igInsightCore *
+igInsightCore	_managerList	igSmartPointer<igInfoManagerOrderedList>
+igInsightCore	_scheduler	igSmartPointer<igInsightScheduler>
+igInsightCore	_infoList	igSmartPointer<igInfoList>
+igInsightCore	_window	igSmartPointer<igWindow>
+igInsightCore	_visualContext	igSmartPointer<igVisualContext>
+igInsightCore	_rendererList	igSmartPointer<igRendererOrderedList>
+igInsightCore	_dispatcher	igSmartPointer<igEventDispatcher>
+igInsightCore	_windowResizeReceiver	igSmartPointer<igWindowResizeEventReceiver>
+igInsightCore	_messenger	igSmartPointer<igMessenger>
+igInsightCore	_clearRenderer	igSmartPointer<igClearRenderer>
+igInsightCore	_timer	igSmartPointer<igTimer>
+igInsightCore	_plugins	igSmartPointer<igInsightPluginList>
+igInfoManager	_insight	igInsightCore *
+igInterfaceManager	_devices	igSmartPointer<igEventProducerList>
+igPsx2Window	_vc	igSmartPointer<igVisualContext>
+igPsx2Window	_controllerEnabled	bool
+igPsx2Window	_winName	igStringRef
+igPsx2Window	_open	bool
+igController	_buttonMap	int *
+igController	_isMapped	bool
+igPsx2Controller	_attachedWindow	igSmartPointer<igWindow>
+igPsx2Controller	_connected	bool
+igPsx2Controller	_dmaBuffer	void *
+igPsx2Controller	_analogState	bool
+igPsx2Controller	_lockState	bool
+igPsx2Controller	_usePressure	bool
+igPsx2Controller	_hasPressure	bool
+igPsx2Controller	_reseting	bool
+igPsx2Controller	_userReset	bool
+igPsx2Controller	_userResetAnalogOnly	bool
+igControllerManager	_controllers	igSmartPointer<igControllerList>
+igPsx2ControllerManager	_validControllerManager	bool
+igPsx2ControllerManager	_loadIRXs	bool
+igEventDispatcher	_receivers	igSmartPointer<igEventReceiverOrderedList>
+igEventDispatcher	_controllerManager	igSmartPointer<igControllerManager>
+igCollisionGroup	_transform	igSmartPointer<igTransform>
+igCollisionCell	_objects	igSmartPointer<igCollisionGroupList>
+igCollisionCell	_grid	igCollisionGrid *
+igCollisionCell	_box	igSmartPointer<igAABox>
+igCollisionCell	_active	bool
+igCollisionGrid	_cells	igSmartPointer<igCollisionCellList>
+igCollisionGrid	_activeCells	igSmartPointer<igCollisionCellList>
+igCollisionGrid	_processedCells	igSmartPointer<igCollisionCellList>
+igCollisionGrid	_checkedGroups	igSmartPointer<igCollisionGroupList>
+igCollisionGrid	_dynamicCollisions	igSmartPointer<igCollisionGroupList>
+igCollisionGrid	_staticCollisions	igSmartPointer<igCollisionGroupList>
+igCollisionGrid	_lostGroups	igSmartPointer<igCollisionGroupList>
+igCollisionGrid	_bound	igSmartPointer<igAABox>
+igBoundingSphereMaker	_sphere	igSmartPointer<igSphere>
+igCollisionGridHelper	_grid	igSmartPointer<igCollisionGrid>
+igCollisionGridHelper	_staticGroupType	igSmartPointer<igMetaObject>
+igCollisionInfo	_grid	igSmartPointer<igCollisionGrid>
+igAudioContext	_immediateMode	bool
+igPsx2AudioContext	_connection	igSmartPointer<igPsx2IopRpcConnection>
+igPsx2AudioContext	_streamingThread	igSmartPointer<igThread>
+igPsx2AudioContext	_window	igSmartPointer<igWindow>
+igPsx2AudioContext	_batchMemory	int *
+igPsx2AudioContext	_lastRequestID	igSmartPointer<igWindow>
+igGuiComponentModel	_childHasFocus	bool
+igGuiComponentModel	_enabled	bool
+igGuiComponentModel	_hasFocus	bool
+igGuiComponentModel	_mouseOver	bool
+igGuiComponentModel	_pushed	bool
+igOnOffModel	_value	bool
+igRadioGroup	_alwaysSelected	bool
+igPlane	_octant	IG_MATH_SPATIAL_REGION

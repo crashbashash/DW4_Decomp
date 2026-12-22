@@ -36,6 +36,7 @@ Usage:
 import argparse
 import bisect
 import collections
+import functools
 import json
 import os
 import sys
@@ -1145,34 +1146,76 @@ def _header_texts(path, raw, seen):
     return out
 
 
+_BRACE_RE = re.compile(r"[{}]")
+_CLASS_HEAD_RE = re.compile(r"\b(?:struct|class)\s+(\w+)\b")
+_CLASS_OPEN_RE = re.compile(r"[^;{]*\{")
+
+
 def _block_end(text, brace):
     depth = 0
-    for i in range(brace, len(text)):
-        if text[i] == "{":
+    for m in _BRACE_RE.finditer(text, brace):
+        if m.group() == "{":
             depth += 1
-        elif text[i] == "}":
+        else:
             depth -= 1
             if depth == 0:
-                return i + 1
+                return m.end()
     return len(text)
+
+
+@functools.lru_cache(maxsize=None)
+def _words(text):
+    return frozenset(re.findall(r"\w+", text))
+
+
+@functools.lru_cache(maxsize=None)
+def _class_bodies(text):
+    """{class: [the bodies `struct|class NAME ... {` opens in `text`]}, found in one pass: a library unit's
+    thousands of members would each scan it again."""
+    out, last = {}, {}
+    for m in _CLASS_HEAD_RE.finditer(text):
+        opened = _CLASS_OPEN_RE.match(text, m.end())
+        if opened and m.start() >= last.get(m.group(1), 0):
+            last[m.group(1)] = opened.end()
+            out.setdefault(m.group(1), []).append(text[opened.end() - 1:_block_end(text, opened.end() - 1)])
+    return out
+
+
+def _matches(pattern, literal, text):
+    """`re.finditer(pattern, text)` for a pattern whose every match starts with `literal`, tried only where that is."""
+    pattern, at = re.compile(pattern), text.find(literal)
+    while at >= 0:
+        m = pattern.match(text, at)
+        if m:
+            yield m
+        at = text.find(literal, m.end() if m else at + 1)
 
 
 def _member_definitions(text, cls, member):
     """The definitions of `cls::member` in `text`: inside the class body, or written out of it; with no
     class, the free function's."""
+    words = _words(text)
+    if not words.issuperset(re.findall(r"\w+", member)) or cls and cls not in words:
+        return []
     found = []
     name = re.escape(member).replace(r"\~", r"~\s*")
+    start = "~" if member.startswith("~") else member
     head = r"(?<![\w~])%s\s*\([^;{}()]*(?:\([^;{}()]*\)[^;{}()]*)*\)\s*(?:const\s*)?(?::[^;{}]*)?\{" % name
     if cls:
-        for m in re.finditer(r"\b(?:struct|class)\s+%s\b[^;{]*\{" % re.escape(cls), text):
-            body = text[m.end() - 1:_block_end(text, m.end() - 1)]
-            found += [body[d.start():_block_end(body, d.end() - 1)] for d in re.finditer(head, body)]
+        for body in _class_bodies(text).get(cls, ()):
+            found += [body[d.start():_block_end(body, d.end() - 1)] for d in _matches(head, start, body)]
         out_of_class = r"\b%s\s*(?:<[^<>{};]*>)?\s*::\s*%s" % (re.escape(cls), head)
-        found += [text[d.start():_block_end(text, d.end() - 1)] for d in re.finditer(out_of_class, text)]
+        found += [text[d.start():_block_end(text, d.end() - 1)] for d in _matches(out_of_class, cls, text)]
     else:
-        found += [text[d.start():_block_end(text, d.end() - 1)] for d in re.finditer(r"\b" + head, text)
+        found += [text[d.start():_block_end(text, d.end() - 1)] for d in _matches(r"\b" + head, start, text)
                   if not re.search(r"(?:::|\.|->)\s*$", text[max(0, d.start() - 4):d.start()])]
     return found
+
+
+@functools.lru_cache(maxsize=None)
+def _included_texts(path):
+    """The texts of the headers the source `path` reads, in its order (`_header_texts`)."""
+    return [text for _header, text in _header_texts(path, srctext.read(path, errors="replace"), set())]
 
 
 def emitted_member_text(name, path, whole):
@@ -1186,7 +1229,7 @@ def emitted_member_text(name, path, whole):
             continue
         found = _member_definitions(whole, *member)
         if not found:
-            for _header, text in _header_texts(path, srctext.read(path, errors="replace"), set()):
+            for text in _included_texts(path):
                 found = _member_definitions(text, *member)
                 if found:
                     break

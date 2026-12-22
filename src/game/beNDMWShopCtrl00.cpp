@@ -1550,7 +1550,7 @@ void beNDMWShopCtrl40_Update(beNDMWShopCtrl40 *self) {
                     /* Row band*100 holds the band's entry count; its entries follow it. */
                     bandRow = band * 100;
                     entryCount = beDataBase_GetRecordInt((beDataBase *)table, bandRow, ID);
-                    roll = ((igRandomNumberDispatchView *)((beSystem *)((beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject))->_system)->_random)->genrand() % RATE_TOTAL;
+                    roll = ((igRandomNumberDispatchView *)((beSystem *)((beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject))->_system)->_random)->genrand() % RATE_TOTAL;
                     rateSum = 0;
                     entry = 1;
                     if (entryCount > 0) {
@@ -2237,7 +2237,7 @@ void beNDMWShopJunk_Update(beNDMWShopJunk *self) {
                             if (*threshold != -1) {
                                 do {
                                     if (self->_totalGift < *threshold && ((int *)counters->_data)[COUNTER_JUNK_GIFT] >= *threshold) {
-                                        beLua__RunNamedChunk((beLua *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject), junkexit_lua, stagML13_lua);
+                                        beLua__RunNamedChunk((beLua *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject), junkexit_lua, stagML13_lua);
                                         ENTER_STEP(self, JUNK_STEP_FAREWELL);
                                         return;
                                     }
@@ -2430,7 +2430,7 @@ void beNDMWShopCtrlA0_Update(beNDMWShopCtrlA0 *self) {
                     default:
                     case CARD_CHOICE_LEAVE:
                         NEXT_STATE(self);
-                        ((beSystem *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject))->_isSResetEnable = 0;
+                        ((beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject))->_isSResetEnable = 0;
                         return;
                     }
                 }
@@ -3069,7 +3069,7 @@ void beNDMWShopCtrlA2_Update(beNDMWShopCtrlA2 *self) {
                     beMessenger_SendNamed((beMessenger *)self->_messenger, DATABASE_11, card, 0, GETDATABASE_10);
                     {
                         int cards = (int)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
-                        status = (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+                        status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
                         bestRarity = 0;
                         cardTextNames = g_boosterCardNameTexts;
                         cardModelSequences = g_boosterCardOpenSequences;
@@ -3905,7 +3905,7 @@ void beNDMWShopCtrlDigilabo_Update(beNDMWShopCtrlDigilabo *self) {
                     switch (self->_retCode) {
                     case 0:
                         NEXT_PHASE(self)
-                        ((beSystem *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject))->_isSResetEnable = 0;
+                        ((beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject))->_isSResetEnable = 0;
                         break;
                     default:
                         ENTER_STEP(self, LABO_SWITCH_PLAYER)
@@ -3929,7 +3929,7 @@ void beNDMWShopCtrlDigilabo_Update(beNDMWShopCtrlDigilabo *self) {
         beNDMWWindow_RequestChildrenClose((beNDMWWindow *)self);
         NEXT_STATE(self)
         if (self->_isDemoRun != 0) {
-            beLua__RunNamedChunk((beLua *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject), demo_digilab_lua, stagML12_lua);
+            beLua__RunNamedChunk((beLua *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject), demo_digilab_lua, stagML12_lua);
             return;
         }
         break;
@@ -4683,7 +4683,7 @@ void beNDMWShopCtrlDeviceSell_Update(beNDMWShopCtrlDeviceSell *self)
                         devices = PlayerFolder(player, DEVICEFOLDER_4);
                         index = self->_cursor + self->_nowPage * SELL_PAGE_ROWS;
                         if (index < devices->_count) {
-                            status = (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+                            status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
                             device = ((beNDMWItemBase **)devices->_data)[index];
                             price = beNDMWItemRevisionPocketBase_GetPrice((beNDMWItemRevisionPocketBase *)device, status, KAITORI_2);
                             money = igProperty_GetRecord((igObject *)player, BIT_7)->_data;
@@ -4749,7 +4749,7 @@ void beNDMWShopCtrlDeviceSell_RefreshText(beNDMWShopCtrlDeviceSell *self, int dr
     beMessenger_AppendInt((beMessenger *)self->_messenger, self->_playerNo);
     beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETPLAYER_10);
     igObjectList *devices = PlayerFolder(beMessenger_GetObject((beMessenger *)self->_messenger, 0), DEVICEFOLDER_4);
-    igSmartPointer<igStringObj> text((igStringObj *)((beSystem *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject))->_globalStrObj, kRetainReference);
+    igSmartPointer<igStringObj> text((igStringObj *)((beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject))->_globalStrObj, kRetainReference);
     char pageText[2];
     char pocketText[2];
     char chipPocketText[2];
@@ -4760,7 +4760,7 @@ void beNDMWShopCtrlDeviceSell_RefreshText(beNDMWShopCtrlDeviceSell *self, int dr
             int index = row + self->_nowPage * SELL_PAGE_ROWS;
             const char *visibility;
             if (index < devices->_count) {
-                beNDMWStatus *status = (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+                beNDMWStatus *status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
                 beNDMWItemBase *device = ((beNDMWItemBase **)devices->_data)[index];
                 igStringObj_Set(text.p, beNDMWItemBase_GetRecordString(device, status, NAME_2));
                 if (device->_isEquip != 0) { igStringObj *name = text.p; igStringObj_Insert(name, equippedMark_2, 0, strlen(equippedMark_2)); }
@@ -4836,7 +4836,7 @@ void beNDMWShopCtrlDeviceSell_RefreshText(beNDMWShopCtrlDeviceSell *self, int dr
         const char *visibility;
         if (index < devices->_count) {
             char *description;
-            beNDMWStatus *status = (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+            beNDMWStatus *status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
             beNDMWItemBase *device = ((beNDMWItemBase **)devices->_data)[index];
             int kind;
             description = beNDMWItemBase_GetRecordString(device, status, TXT);
@@ -4898,7 +4898,7 @@ int beNDMWShopCtrlDeviceSell_UpdatePageCount(beNDMWShopCtrlDeviceSell *self) {
     do {
         index = row + self->_nowPage * SELL_PAGE_ROWS;
         if (index < count) {
-            status = (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+            status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
             device = ((beNDMWItemBase **)devices->_data)[index];
             sellable = true;
             if (device->_isEquip != 0) sellable = false;
@@ -5197,7 +5197,7 @@ void beNDMWShopCtrlDiskSell_RefreshText(beNDMWShopCtrlDiskSell *self, int refres
     char *text;
 
     disks = PlayerFolder(GetPlayer(self), DISKFOLDER_5);
-    status = (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+    status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
     if (refreshRows != 0) {
         for (i = 0; i < disks->_count; i++) {
             disk = ((beNDMWItemDisk **)disks->_data)[i];
@@ -5410,7 +5410,7 @@ void beNDMWShopCtrlSales_Update(beNDMWShopCtrlSales *self) {
                     switch (self->_retCode) {
                     default: {
                         beNDMWItemRevisionPocketBase *item = SalesItemOnPage(self, self->_retCode);
-                        int price = beNDMWItemRevisionPocketBase_GetPrice(item, (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject), HANBAI_2);
+                        int price = beNDMWItemRevisionPocketBase_GetPrice(item, (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject), HANBAI_2);
                         int player;
                         int bits;
                         beMessenger_SelectGroup((beMessenger *)self->_messenger, GAMERAM_14);
@@ -5501,7 +5501,7 @@ void beNDMWShopCtrlSales_Update(beNDMWShopCtrlSales *self) {
                         int bits;
                         slot = self->_cursor + self->_nowPage * SALES_PAGE_ROWS;
                         item = ((beNDMWItemRevisionPocketBase **)SALES_ITEMS(self)->_data)[slot];
-                        price = beNDMWItemRevisionPocketBase_GetPrice(item, (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject), HANBAI_2);
+                        price = beNDMWItemRevisionPocketBase_GetPrice(item, (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject), HANBAI_2);
                         beMessenger_SelectGroup((beMessenger *)self->_messenger, GAMERAM_14);
                         beMessenger_AppendInt((beMessenger *)self->_messenger, self->_playerNo);
                         beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETPLAYER_10);
@@ -5584,7 +5584,7 @@ void beNDMWShopCtrlSales_RefreshText(beNDMWShopCtrlSales *self, int refreshRows,
     int row;
     beNDMWItemRevisionPocketBase *item;
     char *text;
-    status = (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+    status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
     if (refreshRows != 0) {
         row = 0;
         do {
@@ -5634,7 +5634,7 @@ void beNDMWShopCtrlSales_RefreshText(beNDMWShopCtrlSales *self, int refreshRows,
                 char pocket[2];
                 pocket[1] = 0;
                 pocket[0] = '0' + item->_pocket;
-                igSmartPointer<igStringObj> label((igStringObj *)((beSystem *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject))->_globalStrObj, kRetainReference);
+                igSmartPointer<igStringObj> label((igStringObj *)((beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject))->_globalStrObj, kRetainReference);
                 igStringObj_Set(label.p, text);
                 igStringObj *labelText = label.p;
                 row = labelText->_length;
@@ -5713,7 +5713,7 @@ static inline bool PlayerCanUse(beNDMWShopCtrlSales *self, beNDMWItemBase *item,
     beNDMWStatus *status;
     if (item == 0) return false;
     if (item->_kindNo == 3) return true;
-    status = (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+    status = (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
     if (item->_kindNo == 0) {
         int digimonNo = PlayerInt(player, DIGIMONNO_6)->_data;
         int equippable = (1 << digimonNo) & beNDMWItemBase_GetRecordInt(item, status, SOUBI_3);
@@ -6126,7 +6126,7 @@ void beNDMWShopCtrlXdataChip_Update(beNDMWShopCtrlXdataChip *self) {
             SEND_PLAYER_MESSAGE(self, GAMERAM_14, GETPLAYER_10)
             balance = igProperty_GetRecord(beMessenger_GetObject((beMessenger *)self->_messenger, 0), XDATA_4)->_data;
             index = self->_cursor + self->_nowPage * CHIPS_PER_PAGE;
-            nextCost = beNDMWItemBase_GetRecordInt(CHIP_AT(self, index), (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject), NEXTX);
+            nextCost = beNDMWItemBase_GetRecordInt(CHIP_AT(self, index), (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject), NEXTX);
             if (nextCost == -1) {
                 ENTER_STEP(self, CHIP_STEP_REFUSED)
                 self->_st3 = CHIP_MSG_MAX_LEVEL;
@@ -6151,7 +6151,7 @@ void beNDMWShopCtrlXdataChip_Update(beNDMWShopCtrlXdataChip *self) {
                     beNDMWWindow_BindContext((beNDMWWindow *)infoWin.p, (igObject *)self, self->_insight, self->_playerNo, 0);
                     ((Gap::Core::igObjectList *)self->_subWindow)->append((Gap::Core::igObject *)infoWin.p);
                     int chipIndex = self->_cursor + self->_nowPage * CHIPS_PER_PAGE;
-                    chipStatusManager = igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+                    chipStatusManager = ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
                     chip = CHIP_AT(self, chipIndex);
                     level = chip->_recNo;
                     if (chip->_isEquip != 0) {
@@ -6185,7 +6185,7 @@ void beNDMWShopCtrlXdataChip_Update(beNDMWShopCtrlXdataChip *self) {
                         APPEND_INTERNED(statKeys.p, HPDRAIN_3);
                         APPEND_INTERNED(statKeys.p, MPDRAIN_3);
                         APPEND_INTERNED(statKeys.p, CHOHATURITSU_3);
-                        statusManager = igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+                        statusManager = ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
                         PICK_ALLOCATOR(allocator, self)
                         igSmartPointer<igIntList> unusedValues = igSmartPointer<igIntList>((igIntList *)igIntList_Create((int)allocator));
                         /* Show the first stat the next level raises, with its explanation. */
@@ -6230,7 +6230,7 @@ void beNDMWShopCtrlXdataChip_Update(beNDMWShopCtrlXdataChip *self) {
                     int player;
                     int held;
                     int chipIndex = self->_cursor + self->_nowPage * CHIPS_PER_PAGE;
-                    upgradeStatusManager = igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+                    upgradeStatusManager = ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
                     upgraded = CHIP_AT(self, chipIndex);
                     SEND_PLAYER_MESSAGE(self, GAMERAM_14, GETPLAYER_10)
                     player = (int)beMessenger_GetObject((beMessenger *)self->_messenger, 0);
@@ -6366,7 +6366,7 @@ void beNDMWShopCtrlXdataChip_RefreshText(beNDMWShopCtrlXdataChip *self, long lon
     beNDMWItemBase *selectedItem;
     char *description;
 
-    statusManager = igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+    statusManager = ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
     if (refreshRows != 0) {
         font = g_fontNames;
         for (row = 0; row < CHIPS_PER_PAGE; row++, font++) {

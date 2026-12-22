@@ -1822,7 +1822,7 @@ void *igArenaMemoryPool_Allocate(igArenaMemoryPoolView *self, unsigned int size)
     return self->MemoryOperation(0, size, self->_alignment);
 }
 
-void *igArenaMemoryPool_AllocateAligned(igArenaMemoryPoolView *self, unsigned int size, unsigned int alignment)
+void *igArenaMemoryPool_AllocateAligned(igArenaMemoryPoolView *self, unsigned int size, unsigned short alignment)
 {
     return self->MemoryOperation(0, size, alignment);
 }
@@ -1844,7 +1844,7 @@ void *igArenaMemoryPool_Callocate(igArenaMemoryPoolView *self, int count, int si
     return p;
 }
 
-int igArenaMemoryPool_CallocateAligned(igArenaMemoryPoolView *t, int n, int m, unsigned int alignment) {
+int igArenaMemoryPool_CallocateAligned(igArenaMemoryPoolView *t, int n, int m, unsigned short alignment) {
     int total = n * m;
     int p = (int)t->MemoryOperation(0, total, alignment);
     if (p != 0) {
@@ -1863,7 +1863,7 @@ void *igArenaMemoryPool_Reallocate(igArenaMemoryPoolView *self, void *block, uns
     return self->MemoryOperation(block, size, self->_alignment);
 }
 
-void *igArenaMemoryPool_ReallocateAligned(igArenaMemoryPoolView *self, void *block, int size, unsigned int alignment)
+void *igArenaMemoryPool_ReallocateAligned(igArenaMemoryPoolView *self, void *block, int size, unsigned short alignment)
 {
     return self->MemoryOperation(block, size, alignment);
 }
@@ -2245,7 +2245,7 @@ void *igArenaMemoryPool_CopyConstruct(igArenaMemoryPool *self, int source) {
 
 void igArenaMemoryPool_Destruct(void **self) {
     ((igMemoryPoolView *)(self))->Shutdown();
-    igMemoryPool_Destruct((int)self);
+    igMemoryPool_Destruct((igObject *)self);
 }
 
 void igArenaMemoryPool_Free(igArenaMemoryPoolView *self, void *block)

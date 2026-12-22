@@ -13,7 +13,7 @@ never has to name the thing it forbids. Exceptions go in scripts/host_details_al
     <path-glob><TAB><regex that the matched text must match>
 Exit status: 0 clean, 1 findings, 2 usage or environment error.
 """
-import argparse, fnmatch, os, re, subprocess, sys
+import argparse, fnmatch, hashlib, os, re, subprocess, sys
 
 RULES = [
     ("home-path", r"(?:/home/(?!(?:example|user|runner|you|name|me)\b)[A-Za-z0-9._-]+/|/Users/(?!(?:example|user|runner|you|name|me|Shared)\b)[A-Za-z0-9._-]+/|[A-Za-z]:\\Users\\(?!(?:example|user|you|name|me|Public)\b)[^\\\s]+)",
@@ -64,6 +64,8 @@ COMPILED = [(n, re.compile(p), h) for n, p, h in RULES]
 ALLOW_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "host_details_allow.txt")
 MAX_BYTES = 8 * 1024 * 1024
 SELF = "scripts/check_host_details.py"
+# the files --tree found clean, so that the next run reads only what changed since
+CLEAN_FILE = os.path.join("build", "host-details-clean.txt")
 
 
 def load_allow():
@@ -108,7 +110,21 @@ def git(*args, check=True):
     return r.stdout
 
 
-def scan_tree():
+def known_clean(clean_file):
+    """-> (key of the rules, {key of a file those rules found clean}); a file's key holds its path and its bytes."""
+    rules = hashlib.sha1(open(os.path.abspath(__file__), "rb").read())
+    if os.path.exists(ALLOW_FILE):
+        rules.update(open(ALLOW_FILE, "rb").read())
+    try:
+        keys = open(clean_file).read().split()
+    except OSError:
+        keys = []
+    return rules.hexdigest(), set(keys[1:]) if keys[:1] == [rules.hexdigest()] else set()
+
+
+def scan_tree(clean_file=CLEAN_FILE):
+    rules, known = known_clean(clean_file)
+    clean = []
     for f in git("ls-files", "-z").split(b"\0"):
         if not f:
             continue
@@ -121,9 +137,16 @@ def scan_tree():
             continue
         if b"\0" in raw[:8000]:
             continue
-        yield from scan_text(p, raw.decode("utf-8", "replace"))
-
-
+        key = hashlib.sha1(f + b"\0" + raw).hexdigest()
+        hits = [] if key in known else list(scan_text(p, raw.decode("utf-8", "replace")))
+        if not hits:
+            clean.append(key)
+        yield from hits
+    if os.path.isdir(os.path.dirname(clean_file)):
+        new = "%s.%d" % (clean_file, os.getpid())
+        with open(new, "w") as fh:
+            fh.write("\n".join([rules] + clean) + "\n")
+        os.replace(new, clean_file)
 
 
 def added_lines(diff_args):

@@ -149,7 +149,7 @@ int igStringTable_AppendString(igStringTableView *self, char *s) {
     int offset;
     length = strlen(s) + 1;
     reserveStringBytes(self->_strings, length + (offset = self->_strings->_count));
-    List_AppendBytes((igDataList *)self->_strings, length, (int)s, 1);
+    List_AppendBytes((igDataList *)self->_strings, length, s, 1);
     if (self->_hashIndex != 0 && self->_hashIndex->_count != 0) {
         self->Insert(self->_strings->_data + offset, offset);
     }

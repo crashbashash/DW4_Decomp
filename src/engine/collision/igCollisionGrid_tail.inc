@@ -1,191 +1,150 @@
 static inline float minOf(float a, float b) { return a < b ? a : b; }
 
-void FUN_0023b430(igCollisionGrid *grid) {
-    igAABox *bound = (igAABox *)grid->_bound;
-    grid->_deltas.subtract(bound->_max, bound->_min);
-    grid->_deltas[0] /= (float)grid->_sizeX;
-    grid->_deltas[1] /= (float)grid->_sizeY;
-    grid->_deltas[2] /= (float)grid->_sizeZ;
-    grid->_maxRadius = minOf(grid->_deltas[0], grid->_deltas[1]);
-    grid->_maxRadius = minOf(grid->_maxRadius, grid->_deltas[2]);
-    grid->_maxRadius = grid->_maxRadius * 0.5f;
+namespace Gap {
+namespace Collision {
+
+void igCollisionGrid::createCells()
+{
+    igAABox *bound = _bound;
+    _deltas.subtract(bound->_max, bound->_min);
+    _deltas[0] /= (float)_sizeX;
+    _deltas[1] /= (float)_sizeY;
+    _deltas[2] /= (float)_sizeZ;
+    _maxRadius = minOf(_deltas[0], _deltas[1]);
+    _maxRadius = minOf(_maxRadius, _deltas[2]);
+    _maxRadius = _maxRadius * 0.5f;
     int index = 0;
-    const float *origin = ((igAABox *)grid->_bound)->_min.vec;
+    const float *origin = _bound->_min.vec;
     float x = origin[0];
     float y = origin[1];
     float z = origin[2];
-    for (int k = 0; k < grid->_sizeZ; k++) {
-        for (int j = 0; j < grid->_sizeY; j++) {
-            for (int i = 0; i < grid->_sizeX; i++) {
-                igSmartPointer<igCollisionCell> cell(igCollisionCell_Create(0), AdoptReference());
-                float maxX = x + grid->_deltas.vec[0];
-                float maxY = y + grid->_deltas.vec[1];
-                float maxZ = z + grid->_deltas.vec[2];
-                cell->_grid = (int)grid;
-                igCollisionCell *c = cell.p;
-                ((igAABox *)c->_box)->_min.set(x, y, z);
-                ((igAABox *)c->_box)->_max.set(maxX, maxY, maxZ);
-                ((CellList *)grid->_cells)->set(index, cell);
+    for (int k = 0; k < _sizeZ; k++) {
+        for (int j = 0; j < _sizeY; j++) {
+            for (int i = 0; i < _sizeX; i++) {
+                igSmartPointer<igCollisionCell> cell = igCollisionCell::_instantiateRef();
+                float maxX = x + _deltas.vec[0];
+                float maxY = y + _deltas.vec[1];
+                float maxZ = z + _deltas.vec[2];
+                cell->_grid = this;
+                igCollisionCell *created = cell.p;
+                created->_box->_min.set(x, y, z);
+                created->_box->_max.set(maxX, maxY, maxZ);
+                _cells->set(index, cell);
                 index++;
-                x += grid->_deltas.vec[0];
+                x += _deltas.vec[0];
             }
-            origin = ((igAABox *)grid->_bound)->_min.vec;
+            origin = _bound->_min.vec;
             x = origin[0];
-            y += grid->_deltas[1];
+            y += _deltas[1];
         }
         y = origin[1];
-        z += grid->_deltas[2];
+        z += _deltas[2];
     }
 }
 
-void FUN_0023b720(G *g, float *p, int *ox, int *oy, int *oz) {
-    float x = p[0], y = p[1], z = p[2];
-    B *b = g->box;
-    float *v = b->v;
-    float *nv = b->v;
-    float t;
-    t = b->v[0]; if (x < t) x = t;
-    t = v[1]; if (y < t) y = t;
-    t = v[2]; if (z < t) z = t;
+void igCollisionGrid::getCellIndex(const float *point, int *x, int *y, int *z) const
+{
+    float px = point[0];
+    float py = point[1];
+    float pz = point[2];
+    igAABox *bound = _bound.p;
+    float *min = bound->_min.vec;
+    float *origin = bound->_min.vec;
+    float low;
+    low = bound->_min.vec[0];
+    if (px < low)
+        px = low;
+    low = min[1];
+    if (py < low)
+        py = low;
+    low = min[2];
+    if (pz < low)
+        pz = low;
     {
-    float a0 = nv[0], a1 = nv[1], a2 = nv[2];
-    x = x - a0; y = y - a1; z = z - a2;
-    x = x / g->sx; y = y / g->sy; z = z / g->sz;
+        float originX = origin[0];
+        float originY = origin[1];
+        float originZ = origin[2];
+        px = px - originX;
+        py = py - originY;
+        pz = pz - originZ;
+        px = px / _deltas[0];
+        py = py / _deltas[1];
+        pz = pz / _deltas[2];
     }
-    *ox = (int)x;
-    if (g->nx <= *ox) *ox = g->nx - 1;
-    *oy = (int)y;
-    if (g->ny <= *oy) *oy = g->ny - 1;
-    *oz = (int)z;
-    if (g->nz <= *oz) *oz = g->nz - 1;
+    *x = (int)px;
+    if (_sizeX <= *x)
+        *x = _sizeX - 1;
+    *y = (int)py;
+    if (_sizeY <= *y)
+        *y = _sizeY - 1;
+    *z = (int)pz;
+    if (_sizeZ <= *z)
+        *z = _sizeZ - 1;
 }
 
-void FUN_0023b820(Grid *arg0, Arg1 *arg1) {
-    int mnx, mny, mnz, mxx, mxy, mxz;
-    float v[3];
-    Sph *s0;
-    int z;
-    int y;
-    int x;
-    int base1, base2;
-    Ent *e;
-    float r;
-    s0 = arg1->f12;
-    mnx = -1; mny = -1; mnz = -1; mxx = -1; mxy = -1; mxz = -1;
-    if ((int)g_igSphere_metaObject == s0->vX()) {
-        r = s0->f20;
-        v[0] = s0->f8 - r;
-        v[1] = s0->f12 - r;
-        v[2] = s0->f16 - r;
-        FUN_0023b720((G *)arg0, v, &mnx, &mny, &mnz);
-        v[0] = s0->f8 + r;
-        v[1] = s0->f12 + r;
-        v[2] = s0->f16 + r;
-        FUN_0023b720((G *)arg0, v, &mxx, &mxy, &mxz);
+void igCollisionGrid::insertStaticGroup(igCollisionGroup *group)
+{
+    igSphere *sphere = (igSphere *)group->_bound.p;
+    int minX = -1;
+    int minY = -1;
+    int minZ = -1;
+    int maxX = -1;
+    int maxY = -1;
+    int maxZ = -1;
+    if (igSphere::getClassMeta() == sphere->getMeta()) {
+        float radius = sphere->_radius;
+        float corner[3];
+        corner[0] = sphere->_center.vec[0] - radius;
+        corner[1] = sphere->_center.vec[1] - radius;
+        corner[2] = sphere->_center.vec[2] - radius;
+        getCellIndex(corner, &minX, &minY, &minZ);
+        corner[0] = sphere->_center.vec[0] + radius;
+        corner[1] = sphere->_center.vec[1] + radius;
+        corner[2] = sphere->_center.vec[2] + radius;
+        getCellIndex(corner, &maxX, &maxY, &maxZ);
     }
-    for (z = mnz; z <= mxz; z++) {
-        base1 = arg0->f20 * z;
-        for (y = mny; y <= mxy; y++) {
-            base2 = arg0->f16 * (y + base1);
-            for (x = mnx; x <= mxx; x++) {
-                e = (Ent *)arg0->f8->f16[x + base2];
-                if (FUN_0018ffa0((void **)e->f16, (void **)arg1->f12) != 0) {
-                    FUN_0023b3b0((RetainedList *)e, (RefCounted *)arg1);
-                }
+    for (int z = minZ; z <= maxZ; z++) {
+        int layer = _sizeY * z;
+        for (int y = minY; y <= maxY; y++) {
+            int row = _sizeX * (y + layer);
+            for (int x = minX; x <= maxX; x++) {
+                igCollisionCell *cell = _cells->get(x + row);
+                if (cell->_box->intersect(group->_bound))
+                    cell->addStaticGroup(group);
             }
         }
     }
 }
 
-int Gap__igCollisionGrid__vfunc_23(int arg0, struct L *arg1, int arg2) {
-    struct E *e;
-    int n = arg1->count;
-    while (arg2 < n) {
-        e = arg1->data[arg2];
-        arg2++;
-        e->f88 = 0x3F800000;
-        e->f60 = e->f36;
-        e->f64 = e->f40;
-        e->f68 = e->f44;
+int igCollisionGrid::resetGroupCollisions(igCollisionGroupList *groups, int start)
+{
+    int count = groups->getCount();
+    while (start < count) {
+        igCollisionGroup *group = groups->get(start);
+        start++;
+        group->_time = 1.0f;
+        group->_collisionPosition = group->_position;
     }
     return 0;
 }
 
-int Gap__igCollisionGrid__vfunc_24(A *arg0) {
-    L_23ba40 *l;
-    int n;
-    int i;
-    R_23ba40 *o;
-    int n2;
-    int j;
-
-    l = arg0->f44;
-    n = l->f8;
-    for (i = 0; i < n; i++) {
-        o = l->f16[i];
-        if (o != 0) {
-            o->f4 = o->f4 - 1;
-            if (((unsigned long long) ((long long) o->f4 << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((igObject *)o);
-            }
-        }
-    }
-    n2 = l->f8;
-    for (j = 0; j < n2; j++) {
-        l->f16[j] = 0;
-    }
-    l->f8 = 0;
-
-    l = arg0->f48;
-    n = l->f8;
-    for (i = 0; i < n; i++) {
-        o = l->f16[i];
-        if (o != 0) {
-            o->f4 = o->f4 - 1;
-            if (((unsigned long long) ((long long) o->f4 << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((igObject *)o);
-            }
-        }
-    }
-    n2 = l->f8;
-    for (j = 0; j < n2; j++) {
-        l->f16[j] = 0;
-    }
-    l->f8 = 0;
-
-    l = arg0->f52;
-    n = l->f8;
-    for (i = 0; i < n; i++) {
-        o = l->f16[i];
-        if (o != 0) {
-            o->f4 = o->f4 - 1;
-            if (((unsigned long long) ((long long) o->f4 << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((igObject *)o);
-            }
-        }
-    }
-    n2 = l->f8;
-    for (j = 0; j < n2; j++) {
-        l->f16[j] = 0;
-    }
-    l->f8 = 0;
+int igCollisionGrid::clearCollisions()
+{
+    _dynamicCollisions->removeAll();
+    _staticCollisions->removeAll();
+    _lostGroups->removeAll();
     return 0;
 }
 
-void FUN_0023bc30(igCollisionGroup *arg0) {
-    igSphere *temp_v1;
-
-    *(int *)&arg0->_time = 0xBF800000;
-    temp_v1 = (igSphere *)arg0->_bound;
-    *(float *)&arg0->_position[0] = (float) *(float *)&temp_v1->_center[0];
-    *(float *)&arg0->_position[1] = (float) *(float *)&temp_v1->_center[1];
-    *(float *)&arg0->_position[2] = (float) *(float *)&temp_v1->_center[2];
-    *(float *)&arg0->_lastPosition[0] = (float) *(float *)&temp_v1->_center[0];
-    *(float *)&arg0->_lastPosition[1] = (float) *(float *)&temp_v1->_center[1];
-    *(float *)&arg0->_lastPosition[2] = (float) *(float *)&temp_v1->_center[2];
-    *(float *)&arg0->_collisionPosition[0] = (float) *(float *)&temp_v1->_center[0];
-    *(float *)&arg0->_collisionPosition[1] = (float) *(float *)&temp_v1->_center[1];
-    *(float *)&arg0->_collisionPosition[2] = (float) *(float *)&temp_v1->_center[2];
-    arg0->_radius = (float) temp_v1->_radius;
+void igCollisionGroup::resetPositions()
+{
+    _time = -1.0f;
+    igSphere *sphere = (igSphere *)_bound.p;
+    _position = sphere->_center;
+    _lastPosition = sphere->_center;
+    _collisionPosition = sphere->_center;
+    _radius = sphere->_radius;
+}
+}
 }
 

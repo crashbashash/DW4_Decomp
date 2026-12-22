@@ -213,13 +213,13 @@ void igEnvironmentMapShader2::shade(igCommonTraversal *ct) {
     int n;
     int i;
     if (!_configured) configure((igCapabilityManager *)t->_arg32);
-    vfunc_45(ct);
+    update(ct);
     n = ((EnvListList *)_attrPushLists.get())->_count;
     if (n == 0) {
         igTraversal_TraverseChildren((::igTraversal *)t, (::igNode *)this);
         return;
     }
-    if (_useRenderPackage) FUN_001dc500(t->_context, _isTransparent, 0);
+    if (_useRenderPackage) ((igSorter *)t->_context)->beginCompoundRenderPackage(_isTransparent);
     for (i = 0; i < n; i++) {
         EnvAttrList *p = ((EnvListList *)_attrPushLists.get())->_data[i];
         int m = p->_count;
@@ -312,7 +312,7 @@ void igEnvironmentMapShader2::configure(igCapabilityManager *capabilityManager) 
     }
 }
 
-void igEnvironmentMapShader2::update(igCommonTraversal *ct)
+void igEnvironmentMapShader2::setRenderPackageState(bool enable)
 {
 }
 }

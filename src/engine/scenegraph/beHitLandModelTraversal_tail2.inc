@@ -30,7 +30,7 @@ void igIntersectTraversal::_registerClass(igTraversalFunctionList *arg0, igMetaO
 
 void igIntersectTraversal::resetFields(int flags) {
     igObject::resetFields(flags);
-    _volumes = FUN_0018f760(getMemoryPool());
+    _volumes = Gap::Math::igVolume::getRegisteredVolumesCopy(getMemoryPool());
     reset();
 }
 

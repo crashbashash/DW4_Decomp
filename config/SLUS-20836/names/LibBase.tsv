@@ -1,4 +1,7 @@
+0x00142bb0	igObjectList_BinaryInsert	engine	high	kit igTDataList<igObject *>::binaryInsert, the template's bytes, called by sortedAdd
+0x00225790	igOptBase_Destruct	engine	high	member igOptBase::~igOptBase: stamps igOptBase's vtable, releases _configuration and _registry
 0x00225900	igCompoundList_EnsureRegistered	engine	high	member igCompoundList::arkRegister of the converted class (retail registration or vtable slot)
+0x00225a30	igOptBase_GetPublishedMetaObject	engine	high	igOptBase::getClassMeta, which igCreateCollisionDatabase passes as its parent's accessor
 0x00225b90	igSmartPointer_igFileInfo_Destruct	engine	high	destructor of igSmartPointer<igFileInfo>, the compiler's template instance
 0x00225c10	igOptInterface_EnsureRegistered	engine	high	member igOptInterface::arkRegister of the converted class (retail registration or vtable slot)
 0x00225ea0	igOptConfiguration_EnsureRegistered	engine	high	member igOptConfiguration::arkRegister of the converted class (retail registration or vtable slot)
@@ -15,17 +18,18 @@
 0x002271d0	igListenerList_EnsureRegistered	engine	high	member igListenerList::arkRegister of the converted class (retail registration or vtable slot)
 0x002272f0	igListenerBase_EnsureRegistered	engine	high	member igListenerBase::arkRegister of the converted class (retail registration or vtable slot)
 0x002273d0	igIterator_EnsureRegistered	engine	high	member igIterator::arkRegister of the converted class (retail registration or vtable slot)
-0x002278a0	igIterate_EnsureRegistered	engine	high	member igIterate::arkRegister of the converted class (retail registration or vtable slot)
+0x002278a0	igIterateField_EnsureRegistered	engine	high	member igIterateField::arkRegister of the converted class (retail registration or vtable slot)
 0x00227af0	igIterateDerived_EnsureRegistered	engine	high	member igIterateDerived::arkRegister of the converted class (retail registration or vtable slot)
 0x00227d70	igSmartPointer_igItemDataBaseList_Destruct	engine	high	destructor of igSmartPointer<igItemDataBaseList>, the compiler's template instance
 0x00227df0	igSmartPointer_igMetaObjectListList_Destruct	engine	high	destructor of igSmartPointer<igMetaObjectListList>, the compiler's template instance
 0x00227ef0	igItemInterface_EnsureRegistered	engine	high	member igItemInterface::arkRegister of the converted class (retail registration or vtable slot)
+0x002280a0	igItemInterface_ClassDestructor	engine	high	kit igItemInterface::_classDestructor: the class's exit callback, which calls userArkUnregister
 0x00228190	igItemDataBaseList_EnsureRegistered	engine	high	member igItemDataBaseList::arkRegister of the converted class (retail registration or vtable slot)
-0x00228410	igItemDataBase_EnsureRegistered	engine	high	member igItemDataBase::arkRegister of the converted class (retail registration or vtable slot)
-0x002284a0	igItemDataBase_CreateDefaultDescriptor	engine	high	member igItemDataBase::arkRegisterMetaValidate of the converted class (retail registration or vtable slot)
-0x00228570	igItemDataBase_GetDefaultDescriptor	engine	high	member igItemDataBase::getMetaField of the converted class (retail registration or vtable slot)
-0x002285b0	igItemDataBase_ComputeSize	engine	high	member igItemDataBase::computeSize of the converted class (retail registration or vtable slot)
-0x002285d0	igItemDataBase_ArkRegisterCompoundFields	engine	high	member igItemDataBase::arkRegisterCompoundFields of the converted class (retail registration or vtable slot)
+0x00228410	igItemDataBaseField_EnsureRegistered	engine	high	member igItemDataBaseField::arkRegister of the converted class (retail registration or vtable slot)
+0x002284a0	igItemDataBaseField_CreateDefaultDescriptor	engine	high	member igItemDataBaseField::arkRegisterMetaValidate of the converted class (retail registration or vtable slot)
+0x00228570	igItemDataBaseField_GetDefaultDescriptor	engine	high	member igItemDataBaseField::getMetaField of the converted class (retail registration or vtable slot)
+0x002285b0	igItemDataBaseField_ComputeSize	engine	high	member igItemDataBaseField::computeSize of the converted class (retail registration or vtable slot)
+0x002285d0	igItemDataBaseField_ArkRegisterCompoundFields	engine	high	member igItemDataBaseField::arkRegisterCompoundFields of the converted class (retail registration or vtable slot)
 0x00228950	igItemBase_EnsureRegistered	engine	high	member igItemBase::arkRegister of the converted class (retail registration or vtable slot)
 0x00228a20	igInterfaced_EnsureRegistered	engine	high	member igInterfaced::arkRegister of the converted class (retail registration or vtable slot)
 0x00228c60	igInterface_EnsureRegistered	engine	high	member igInterface::arkRegister of the converted class (retail registration or vtable slot)
@@ -33,23 +37,50 @@
 0x00228fc0	igSmartPointer_igFileInfoList_Destruct	engine	high	destructor of igSmartPointer<igFileInfoList>, the compiler's template instance
 0x00229040	igSmartPointer_igIGBFile_Destruct	engine	high	destructor of igSmartPointer<igIGBFile>, the compiler's template instance
 0x002290c0	igFileInfo_EnsureRegistered	engine	high	member igFileInfo::arkRegister of the converted class (retail registration or vtable slot)
+0x00229260	igSmartPointer_igStringRefList_Construct	engine	high	empty constructor of igSmartPointer<igStringRefList>: beModelCtrlInfoWork's vtable probe constructs _labelSeqList and _labelNameList with it
 0x002292d0	igBase_EnsureRegistered	engine	high	member igBase::arkRegister of the converted class (retail registration or vtable slot)
 0x00229450	igOptInterface_GetOptCancelState	engine	high	member igOptInterface::getOptCancelState of the converted class (retail registration or vtable slot)
+0x00229460	igSmartPointer_igLightStateAttr_Destruct	engine	high	destructor of igSmartPointer<igLightStateAttr>: igViewerRenderer_GetVTable destroys the field _headlightStateAttr with it
 0x002294e0	igOptConfiguration_GetCreationMemoryPool	engine	high	member igOptConfiguration::getCreationMemoryPool of the converted class (retail registration or vtable slot)
 0x00229500	igInterfaced_Printf	engine	high	member igInterfaced::printf of the converted class (retail registration or vtable slot)
 0x00229570	igInterfaced_SetVerbose	engine	high	member igInterfaced::setVerbose of the converted class (retail registration or vtable slot)
 0x00229580	igInterfaced_Fflush	engine	high	member igInterfaced::fflush of the converted class (retail registration or vtable slot)
 0x002295a0	igInterfaced_SetSilent	engine	high	member igInterfaced::setSilent of the converted class (retail registration or vtable slot)
+0x00229700	igItemDataBase_OperatorNew	engine	high	kit igItemDataBase::operator new(size, address), called by igItemDataBaseList before the constructor
+0x00229710	igItemDataBase_Construct	engine	high	kit igItemDataBase::igItemDataBase: clears the three references of a new list item
+0x002297f0	igItemDataBase_Destruct	engine	high	kit igItemDataBase::~igItemDataBase: releases the three references of a dropped list item
+0x00229980	igItemInterface_UserArkUnregister	engine	high	kit igItemInterface::userArkUnregister: empty, called by the class's exit callback only
 0x002299c0	igItemInterface_UpdateItemList	engine	high	member igItemInterface::updateItemList of the converted class (retail registration or vtable slot)
 0x00229d40	igItemInterface_CreateItemBaseForType	engine	high	member igItemInterface::createItemBase of the converted class (retail registration or vtable slot)
+0x00229e20	igStringRefList_SortedFind	engine	high	kit igStringRefList::sortedFind, the template's bytes over igStringRef's constructor, assignment and comparisons
+0x00229f70	igStringRef_GreaterThan	engine	high	kit igStringRef::operator>, emitted for igStringRefList::sortedFind
+0x00229f90	igStringRef_LessThan	engine	high	kit igStringRef::operator<, emitted for igStringRefList::sortedFind
+0x0022a030	igStringRefList_GetArray	engine	high	kit igTDataList<igStringRef>::getArray, emitted for igStringRefList::sortedFind
+0x0022a040	igItemInterface_GetRegisteredItemBase	engine	high	kit igItemInterface::getRegisteredItemBase: createItemBase calls it with the name and class
 0x0022a1e0	igItemInterface_CreateItemBase	engine	high	member igItemInterface::createItemBase of the converted class (retail registration or vtable slot)
 0x0022a370	igItemInterface_AppendInterfaceForType	engine	high	member igItemInterface::appendInterfaceForType of the converted class (retail registration or vtable slot)
+0x0022a740	igStringRefList_SortedAdd	engine	high	kit igStringRefList::sortedAdd: takes a reference, then binaryInsert and insert4
 0x0022a7b0	igItemInterface_AppendInterfaceForTypes	engine	high	member igItemInterface::appendInterfaceForTypes of the converted class (retail registration or vtable slot)
+0x0022a8d0	igIterateDerived_Begin	engine	high	kit igIterateDerived::begin
+0x0022a950	igIterateDerived_GetCurrent	engine	high	kit igIterateDerived::getCurrent
+0x0022a9b0	igIterateDerived_Next	engine	high	kit igIterateDerived::next
+0x0022a9d0	igIterateDerived_GetNext	engine	high	kit igIterateDerived::getNext
+0x0022a9e0	igIterateField_Begin	engine	high	kit igIterateField::begin
+0x0022aa60	igIterateField_GetCurrent	engine	high	kit igIterateField::getCurrent
+0x0022aab0	igIterateField_GetNext	engine	high	kit igIterateField::getNext
 0x0022b180	igListenerBase_GetListenedType	engine	high	member igListenerBase::getListenedType of the converted class (retail registration or vtable slot)
 0x0022b190	igListenerBase_GetListenedInstance	engine	high	member igListenerBase::getListenedInstance of the converted class (retail registration or vtable slot)
 0x0022b1a0	igLockInterface_IsLocked	engine	high	member igLockInterface::isLocked of the converted class (retail registration or vtable slot)
 0x0022b3d0	igLogInterface_Fflush	engine	high	member igLogInterface::fflush of the converted class (retail registration or vtable slot)
 0x0022b400	igLogInterface_Vprintf	engine	high	member igLogInterface::vprintf of the converted class (retail registration or vtable slot)
+0x0022b470	igOptBase_AutoConfigure	engine	high	igOptBase vtable slot 30, kit autoConfigure(sectionHandle)
+0x0022b480	igOptBase_CheckGraph	engine	medium	called by canOptimize only; true when the graph has no segment and no IS_DYNAMIC node. The kit's private hasSegmentOrDynamic stands in its place but its name says the reverse of what is returned
+0x0022b610	igOptBase_CanOptimizeGraph	engine	high	igOptBase vtable slot 31, kit canOptimize(igNode *)
+0x0022b620	igOptBase_ApplyToInfos	engine	high	igOptBase vtable slot 28, kit applyToInfos
+0x0022b820	igOptBase_ApplyInfo	engine	high	igOptBase vtable slot 25, kit applyInfo (the same two tests and calls)
+0x0022b8a0	igOptBase_CanOptimizeInfo	engine	high	igOptBase vtable slot 27, kit canOptimize(igInfo *)
+0x0022b910	defaultApplyAnimationDatabase	engine	high	kit igOpt/igOptDefaultInfoHandlers.h, called by applyInfo with these arguments
+0x0022bac0	defaultApplySceneInfo	engine	high	kit igOpt/igOptDefaultInfoHandlers.h, called by applyInfo with these arguments
 0x0022bbc0	igOptInterface_InitDefaults	engine	high	member igOptInterface::initDefaults of the converted class (retail registration or vtable slot)
 0x0022bc10	igInterfaced_CopyField	engine	medium	tries each metafield type copier in turn on one field of two interfaced objects; setupInterfaced calls it
 0x0022c150	igOptBase_ConfigureField	engine	medium	reads one field of an object from the registry by the field metafield type and logs it
@@ -59,7 +90,9 @@
 0x0022c9d0	igOptInterface_SetOptCancelState	engine	high	member igOptInterface::setOptCancelState of the converted class (retail registration or vtable slot)
 0x0022c9e0	igOptInterface_SetOptStatusTitle	engine	high	member igOptInterface::setOptStatusTitle of the converted class (retail registration or vtable slot)
 0x0022c9f0	igOptInterface_GetOptStatusTitle	engine	high	member igOptInterface::getOptStatusTitle of the converted class (retail registration or vtable slot)
+0x0022ca10	igOptBase_GetMeta	engine	high	igOptBase vtable slot 20
 0x0022ca90	igListenerBase_Dispatch	engine	high	member igListenerBase::dispatch of the converted class (retail registration or vtable slot)
+0x0022cb80	igStringRefList_BinaryInsert	engine	high	kit igTDataList<igStringRef>::binaryInsert, called by igStringRefList::sortedAdd
 0x0022cdb0	igInterfaced_CopyVec4ucField	engine	medium	copies the value when both fields are of the metafield class: igVec4ucMetaField
 0x0022ce90	igInterfaced_CopyVec4fField	engine	medium	copies the value when both fields are of the metafield class: igVec4fMetaField
 0x0022cf70	igInterfaced_CopyVec4dField	engine	medium	copies the value when both fields are of the metafield class: a 32-byte value: four doubles
@@ -86,3 +119,6 @@
 0x0022dfe0	igInterfaced_CopyDoubleField	engine	medium	copies the value when both fields are of the metafield class: igDoubleMetaField
 0x0022e0a0	igInterfaced_CopyCharField	engine	medium	copies the value when both fields are of the metafield class: igCharMetaField
 0x0022e160	igInterfaced_CopyBoolField	engine	medium	copies the value when both fields are of the metafield class: igBoolMetaField
+0x00238d70	igSearchSceneGraph_GetApplicationFindTypeMetaEnum	engine	high	creates and returns the metaenum "IG_APPLICATION_FIND_TYPE" that igSearchSceneGraph's _nextOfTypeCode field names
+0x00239280	igSmartPointer_igLightSet_Destruct	engine	high	destructor of igSmartPointer<igLightSet>: igViewerRenderer_GetVTable destroys the field _headlightSet with it
+0x002fdef0	igMetaObject_GetMetaField	engine	high	kit igMetaObject::getMetaField(igMetaField *which), which stands just before getIndexedMetaField and getMetaField(name) there as here

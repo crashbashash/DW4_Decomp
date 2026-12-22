@@ -73,7 +73,8 @@ void igElfFile_Reset(igElfFile *self) {
     self->_symbols = 0;
 }
 
-char g_byteOrderProbe = 0x34;
+/* Its first byte is 0x12 on a big-endian machine. */
+short g_byteOrderProbe = 0x1234;
 
 void igElfFile_Open(int *result, ElfFileView *self, const char *path) {
     if (igProgramFile_Open((igProgramFile *)self, path) == g_resultFailure) {
@@ -89,7 +90,7 @@ void igElfFile_Open(int *result, ElfFileView *self, const char *path) {
     }
     int hostEndian = 1;
     int fileEndian = self->endian;
-    if (g_byteOrderProbe == 0x12) {
+    if (*(char *)&g_byteOrderProbe == 0x12) {
         hostEndian = 2;
     }
     if (fileEndian != hostEndian) {
@@ -114,7 +115,7 @@ void igElfFile_Open(int *result, ElfFileView *self, const char *path) {
         *result = g_resultFailure.v;
         return;
     }
-    if (g_byteOrderProbe == 0x12) {
+    if (*(char *)&g_byteOrderProbe == 0x12) {
         hostEndian = 2;
     } else {
         hostEndian = 1;
@@ -224,7 +225,7 @@ igResult igElfFile_LoadSymbols(ElfFileView *self) {
     if (self->Load(symbols->offset, symbols->size, &self->symbols) == g_resultFailure) {
         return g_resultFailure;
     }
-    expected = (g_byteOrderProbe == 18) ? 2 : 1;
+    expected = (*(char *)&g_byteOrderProbe == 0x12) ? 2 : 1;
     if (self->endian != expected) {
         igElfFile_SwapSymbols((unsigned char *)self->symbols, self->symbolCount);
     }

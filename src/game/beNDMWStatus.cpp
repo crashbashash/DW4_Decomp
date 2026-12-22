@@ -253,7 +253,7 @@ void beNDMWStatus_UpdateRam(beNDMWStatus *self, beNDMWStatusInfoRam *ram)
                 beMessenger_AppendString((beMessenger *)self->_messenger, "DISPON");
                 beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SWITCH");
                 if (self->_subWndNo != SUBWND_STATUS)
-                    beLua__RunNamedChunk((beLua *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject), "shopexit.lua", 0);
+                    beLua__RunNamedChunk((beLua *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject), "shopexit.lua", 0);
             }
         }
     }

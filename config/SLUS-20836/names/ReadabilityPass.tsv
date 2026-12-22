@@ -7,7 +7,6 @@
 0x00139600	igBlendStateAttr_CreateInstance	engine
 0x0015f580	igVertexArray2::FindVertexData	engine
 0x00190380	igMatrix44f_SetIdentity	engine
-0x00193540	Color4f_Unpack	engine
 0x001adf70	igAnimationCombiner_RemoveAllStates	engine
 0x001ae1a0	Vec3f_Set	engine
 0x001ae660	igAnimationCombiner_AddAnimationBlend	engine
@@ -951,7 +950,6 @@
 0x00359900	igSmartPointer_beMatCtrlInfoWork_Destruct	game
 0x0015c230	igParticleArray_Update	engine
 0x0015db00	igPointSpriteExt_SetSize	engine
-0x001931b0	igVec4f_PackColor	engine
 0x00166d40	igVisualContext_FindFirst	engine
 0x003a3bf0	ParticleArray_UsesBaseUpdate	game
 0x003a3c10	ParticleArray_Update	game
@@ -994,13 +992,9 @@
 0x001fffb0	p2BuildVertexFormat	engine
 0x001ba200	igCommonTraversal_TraverseCartoonShader	engine
 0x001ba1a0	igCommonTraversal_TraverseBumpMapShader	engine
-0x00186ed0	igVectorMorphing_StaticInitCallback	engine
-0x00187000	igVectorBlending_StaticInitCallback	engine
 0x0018e8f0	igVectorBlending_BlendOneWeight	engine
-0x0018e9b0	igVectorBlending_InstallFunctions	engine
 0x0018e9e0	igVectorMorphing_Morph	engine
 0x0018ea90	igVectorMorphing_MorphVu0	engine
-0x0018ec10	igVectorMorphing_InstallFunctions	engine
 0x001fae80	p2LightingBlockQuadwords	engine	high	Returns the quadword count p2AppendLightingPacket writes as the VIF UNPACK num of the same selection (local lights x 2 or 4 + 4, +7 and +1 for the ambient and colour-material extras).
 0x00209cf0	p2DrawFramebufferToTexture	engine	high	Binds the frame or depth buffer as TEX0 and draws two flipped sprites into the target texture (sibling of the transfer-based p2CopyFramebufferToTexture).
 0x00208830	p2SetTextureMipmapLevels	engine	high	Writes the base pointer and width of mipmap levels 1-6 into the current program context's MIPTBP1/MIPTBP2 and the level count into TEX1.MXL; its one caller (p2SetTexture) passes the levels after the first of the binding (see the prototype comment: selects the mipmap levels).

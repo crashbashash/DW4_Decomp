@@ -169,7 +169,6 @@
 #include "dw4/core/igInfoList.h"
 #include "dw4/insight/igInfoManager.h"
 #include "dw4/insight/igInsightCore.h"
-#include "dw4/insight/igInsightPlugin.h"
 #include "dw4/core/igIntList.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/core/igMemoryPoolContext.h"
@@ -193,7 +192,6 @@
 #include "dw4/core/igObjectRefMetaField.h"
 #include "dw4/core/igStringMetaField.h"
 #include "dw4/core/igUnsignedShortArrayMetaField.h"
-#include "dw4/maths/igVec3fMetaField.h"
 #include "dw4/core/igIntListList.h"
 #include "dw4/core/igCharMetaField.h"
 

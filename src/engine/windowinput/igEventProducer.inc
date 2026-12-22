@@ -1,37 +1,38 @@
-igMetaObject *g_igEventProducer_metaObject;
+namespace Gap {
+namespace Display {
 
-igMetaObject *igEventProducer_GetMetaObject(void)
+igMetaObject *igEventProducer::_Meta;
+
+igMetaObject *igEventProducer::getClassTypeSafe()
 {
-    igMetaObject *g = g_igEventProducer_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igEventProducer_EnsureRegistered();
-    return g_igEventProducer_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-void igEventProducer_EnsureRegistered(void)
+void igEventProducer::arkRegister()
 {
-    igMetaObject_RunStaticInit(igEventProducer_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *igEventProducer_Register(void) {
+CallbackArray *igEventProducer::arkRegisterInternal()
+{
     WindowInputLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igEventProducer_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igEventProducer_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igEventProducer",
-        8, /* instance size */
+        sizeof(igEventProducer),
         0,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igEventProducer_GetMetaObjectFunction(void) {
-    igEventProducer_GetMetaObject();
+}
 }
 
 /* Retail's copy of igNonRefCountedObjectStack::getClassMeta, kept in this unit. */

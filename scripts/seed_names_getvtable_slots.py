@@ -8,7 +8,8 @@ temporary: the **last rodata-range value stored to the slot the first one goes t
 read** (an inlined base constructor stamps the base's table first; `class_vtable`).  Resolving
 those gives the RTTI-less vtables (`data/vtables-getvtable.json`, `--json`), and each one's slots are unnamed.
 
-A table ends where code loads the address of the next one. A slot body that (a) is an unmatched
+A table ends where the next one starts (its address loaded by code, its header `[0 or a pointer, 0]`), at a
+word that is no function, or at its last slot before the zeros that pad it (`table_words`). A slot body that (a) is an unmatched
 `FUN_`, (b) is used by exactly one class's vtable and pointed at by nothing else, and (c) is not
 inherited from a resolved ancestor's vtable, is that class's own override, so it is named `<Namespace>::<Class>::vfunc_N`.  Nothing is guessed from the body: the class comes from
 the class's own `GetVTable`, the namespace from retail strings or the class's row in
@@ -42,7 +43,26 @@ MODULE = "engine"
 VADDR_BASE, FILE_BASE = 0x100000, 0x80
 VLO, VHI = 0x500000, 0x580000          # .rodata / .data, where a vtable lives
 DATA_LO, DATA_HI = 0x4833C8, 0x554B00  # every word that could point at a slot body
-MAX_SLOT = 62
+
+
+def table_words(word, start, starts, functions):
+    """The words of the table at `start`, its two header words included: up to the next table, one of `starts` with
+    a header (0 or a data pointer, then 0), or to the first word that is neither 0 nor in `functions`. Zeros inside
+    are pure virtual slots; the zeros after the last slot are padding and left out, so a pure virtual at the very end
+    of a table is not seen (`data/vtables.json` has the same rule)."""
+    words = [word(start), word(start + 4)]
+    va = start + 8
+    while True:
+        w = word(va)
+        if w is None or (w and w not in functions):
+            break
+        if va in starts and word(va + 4) == 0 and (w == 0 or VLO <= w < VHI):
+            break
+        words.append(w)
+        va += 4
+    while len(words) > 2 and not words[-1]:
+        words.pop()
+    return words
 
 
 def load_symbols(path):
@@ -115,7 +135,7 @@ def main():
         return found
 
     def loaded_addresses():
-        """Every vtable-range address built by a lui/addiu pair: code names only a table's start."""
+        """Every vtable-range address built by a lui/addiu pair, the tables' starts among them."""
         out = set()
         for addr, size, _n in rows:
             reg = {}
@@ -155,14 +175,9 @@ def main():
     # the vtables the RTTI pass already covered are named; the rest are the queue
     rtti_addrs = {int(k, 16) for k in rtti_vtables}
     unique = {v: cs[0] for v, cs in vtable_of.items() if len(cs) == 1}
-    table_starts = loaded_addresses()
-
-    def table_slots(v):
-        """How many slots a table has: it ends where code loads the address of the next table."""
-        return next((s for s in range(1, MAX_SLOT) if v + 4 * s in table_starts), MAX_SLOT)
-
-    slots_of = {c: [word(v + 4 * s) if s < table_slots(v) else None for s in range(MAX_SLOT)]
-                for v, c in unique.items()}
+    table_starts = loaded_addresses() | rtti_addrs | set(vtable_of)
+    bodies = {addr for addr, _s, _n in rows}
+    slots_of = {c: table_words(word, v, table_starts, bodies) for v, c in unique.items()}
 
     # a body used by more than one class is a shared default, not this class's override (T7)
     users = {}
@@ -179,14 +194,14 @@ def main():
             out.append(c)
         return out
 
-    bodies = {addr for addr, _s, _n in rows}
     pointers = {}
     for at in range(DATA_LO, DATA_HI, 4):
         if word(at) in bodies:
             pointers.setdefault(word(at), []).append(at)
+
     def owned(body, v):
         """Only this table points at the body."""
-        end = v + 4 * table_slots(v)
+        end = v + 4 * len(slots_of[unique[v]])
         return all(v <= p < end for p in pointers.get(body, ()))
 
     out = []
@@ -194,7 +209,7 @@ def main():
         if v in rtti_addrs or re.search(r"_[0-9a-f]{6}$", cls):
             continue                                  # RTTI owns this vtable, or the class is unnamed
         ns = regions.class_namespace(cls, retail, registrar)
-        for s in range(2, table_slots(v)):
+        for s in range(2, len(slots_of[cls])):
             body = slots_of[cls][s]
             if not body:
                 continue
@@ -207,7 +222,7 @@ def main():
                 continue
             if len(users.get(body, set())) != 1 or not owned(body, v):
                 continue                              # shared body (inherited default)
-            if any(c in slots_of and slots_of[c][s] == body for c in ancestors(cls)):
+            if any(slots_of.get(c, [])[s:s + 1] == [body] for c in ancestors(cls)):
                 continue                              # inherited from a resolved ancestor
             out.append((body, gen))
 

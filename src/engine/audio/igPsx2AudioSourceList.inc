@@ -1,49 +1,49 @@
-igMetaObject *g_igPsx2AudioSourceList_metaObject;
+namespace Gap {
+namespace Audio {
 
-void *igPsx2AudioSourceList_Create(igMemoryPoolView *pool) {
-    igPsx2AudioSourceList_EnsureRegistered();
-    return (void *)igMetaObject_CreateInstance(g_igPsx2AudioSourceList_metaObject, (igMemoryPoolView *)pool);
-}
+igMetaObject *igPsx2AudioSourceList::_Meta;
 
-igMetaObject *igPsx2AudioSourceList_GetMetaObject(void)
+igPsx2AudioSourceList *igPsx2AudioSourceList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igPsx2AudioSourceList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igPsx2AudioSourceList_EnsureRegistered();
-    return g_igPsx2AudioSourceList_metaObject;
+    arkRegister();
+    return (Gap::Audio::igPsx2AudioSourceList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igPsx2AudioSourceList_GetVTable(void) {
-    struct SourceListProbe obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igPsx2AudioSourceList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igPsx2AudioSourceList_EnsureRegistered(void)
+igMetaObject *igPsx2AudioSourceList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igPsx2AudioSourceList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igPsx2AudioSourceList_Register(void) {
+void *igPsx2AudioSourceList::retrieveVTablePointer()
+{
+    igPsx2AudioSourceList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igPsx2AudioSourceList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igPsx2AudioSourceList::arkRegisterInternal()
+{
     AudioLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igPsx2AudioSourceList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igDataList::arkRegisterInternal,
         Gap::Core::igDataList::getClassMeta,
-        igPsx2AudioSourceList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPsx2AudioSourceList",
-        0x14, /* instance size */
-        igPsx2AudioSourceList_GetVTable,
+        sizeof(igPsx2AudioSourceList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igPsx2AudioSourceList_GetMetaObjectFunction(void) {
-    igPsx2AudioSourceList_GetMetaObject();
+}
 }
 

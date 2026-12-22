@@ -1,7 +1,7 @@
 #ifndef DW4_VIEWERSETUP_H
 #define DW4_VIEWERSETUP_H
+#include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/windowinput/igWindow.h"
 
 /* The igInsightCore that igInsightCore_CreateInstance creates, with its window field (+20) as the reference holder
    it is. */
@@ -33,6 +33,5 @@ int ViewerSetup_Update(ViewerSetup *setup);
 void ViewerSetup_ResetView(ViewerSetup *setup);
 void ViewerSetup_ClearInfos(ViewerSetup *setup);
 /* Creates the display: the window, its visual context and frame buffer, from the shared viewer options. */
-igSmartPointer<igWindow> igInsightCore_CreateWindow(int allocator);
 }
 #endif

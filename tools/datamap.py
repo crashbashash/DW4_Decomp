@@ -48,6 +48,7 @@ Usage:
   datamap.py                # the breakdown
   datamap.py --json         # machine-readable (used by tools/progress.py)
   datamap.py --list-vtables # every vtable region, for spot checks
+  datamap.py --check-tails  # fail on nonzero bytes right behind a datum of the source (`make hygiene` runs it)
 """
 import argparse
 import json
@@ -254,7 +255,8 @@ def bounded_intervals(known, refs, pointed, zero_runs):
 
     def next_bound(a):
         return bounds[bisect.bisect_right(bounds, a)]
-    out = [(a, min(next_bound(a), a + 8 + 4 * len(d["vfuncs"])), "vtable") for a, d in getv]
+    # these lists hold the two header words too
+    out = [(a, min(next_bound(a), a + 4 * len(d["vfuncs"])), "vtable") for a, d in getv]
     out += [(a, next_bound(a), "named") for a in named]
     out += [(a, next_bound(a), "ref") for a in refs if IMG_LO <= a < IMG_HI]
     out += [(a, next_bound(a), "ptr") for a in pointed if IMG_LO <= a < IMG_HI]
@@ -283,6 +285,39 @@ def bounded_intervals(known, refs, pointed, zero_runs):
         if 0 < following - end < longest and following % align == 0:
             out.append((end, following, "pad"))
     return out
+
+
+def nonzero_tails(spans, starts, zero_runs, end=FILE_HI):
+    """[(lo, hi, next start)] of the `spans` (the data the source defines) that nonzero bytes follow before the
+    next start: a table written shorter than it is, or a type too narrow. The data check compares what the
+    source defines, so it passes such a datum. `zero_runs` are the image's runs of zero bytes, each whole."""
+    import bisect
+    starts, zero_runs = sorted(starts), sorted(zero_runs)
+    run_starts = [lo for lo, _hi in zero_runs]
+    out = []
+    for lo, hi in sorted(spans):
+        i = bisect.bisect_left(starts, hi)
+        if hi >= end or i == len(starts):
+            continue
+        run = bisect.bisect_right(run_starts, hi) - 1
+        if starts[i] > hi and (run < 0 or zero_runs[run][1] < starts[i]):
+            out.append((lo, hi, starts[i]))
+    return out
+
+
+def check_tails():
+    """Print nonzero_tails() of the committed tables. A new datum enters it with its row of data/check-data.tsv,
+    which `make check` writes."""
+    known = known_intervals()
+    starts = {lo for lo, _hi, kind in known if kind != "pad"} | {s for s, _n in REGIONS} | {FILE_HI}
+    zero_runs = [(va, va + size) for va, size, kind in layout_rows() if kind == "zeros"]
+    tails = nonzero_tails(source_rows()[0], starts, zero_runs)
+    for lo, hi, following in tails:
+        print("0x%08x: the source defines %d bytes; nonzero bytes follow at 0x%08x, before the next datum at 0x%08x"
+              % (lo, hi - lo, hi, following))
+    if not tails:
+        print("datamap: no datum of the source is cut short")
+    return 1 if tails else 0
 
 
 def build():
@@ -336,7 +371,10 @@ def main(argv=None):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--list-vtables", action="store_true")
+    ap.add_argument("--check-tails", action="store_true")
     a = ap.parse_args(argv)
+    if a.check_tails:
+        return check_tails()
     if a.list_vtables:
         for addr, d in sorted(json.load(open(VTABLES))["vtables"].items(),
                               key=lambda kv: int(kv[0], 16)):

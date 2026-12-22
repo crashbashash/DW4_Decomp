@@ -165,7 +165,7 @@ typedef igSmartPointer<PlaySEList> PlaySEListRef;
 
 void beSound_Prepare(beSound *self) {
     if (self->_cri == 0) {
-        igObject *cri = (igObject *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beCri_metaObject);
+        igObject *cri = (igObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beCri_metaObject);
         igObject::ref(cri);
         igObject::release((igObject *)self->_cri);
         self->_cri = (int)cri;

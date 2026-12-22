@@ -18,10 +18,10 @@ int igIntersectTraversal::intersect(igNode *traversedNode) {
         HitBoundList *cache = self->cache;
         bound = cache->data[m->index];
         ((Gap::Core::igObject *)bound)->copy((Gap::Core::igObject *)previous, 1);
-        FUN_001901b0(bound, topMatrix(self));
+        ((igVolume *)bound)->transform(*(const igMatrix44f *)(topMatrix(self)));
     }
     if (self->flags & 1) {
-        if (FUN_0018ffa0((void **)self->query->volume, (void **)bound) != 0) {
+        if (((igVolume *)self->query->volume)->intersect((igVolume *)bound)) {
             int r;
             HitMatrix *m;
             volumeReport.type = 1;
@@ -39,7 +39,7 @@ int igIntersectTraversal::intersect(igNode *traversedNode) {
         }
     }
     if (self->flags & 2) {
-        if (((Gap::Core::igObject *)node)->isOfType((igMetaObject *)Gap::Sg::igGeometry::getClassMeta()) != 0 || ((Gap::Core::igObject *)node)->isOfType(((igMetaObject **)g_igCompiledGraph_metaObject)[0]) != 0) {
+        if (((Gap::Core::igObject *)node)->isOfType((igMetaObject *)Gap::Sg::igGeometry::getClassMeta()) != 0 || ((Gap::Core::igObject *)node)->isOfType(g_igCompiledGraph_metaObject) != 0) {
             bool hit;
             unsigned int i;
             HitSegmentList *segments;
@@ -49,7 +49,7 @@ int igIntersectTraversal::intersect(igNode *traversedNode) {
             count = segments->count;
             for (i = 0; i < count; i++) {
                 HitSegment *segment = segments->data[i];
-                if (FUN_00190010((void **)bound, (int)segment) != 0) {
+                if (((igVolume *)bound)->intersect((igRay *)segment)) {
                     int r;
                     HitMatrix *m;
                     segmentReport.type = 2;
@@ -95,7 +95,7 @@ int igIntersectTraversal::intersect(igNode *traversedNode) {
                 unsigned int a;
                 if (self->matrices->count > 1) {
                     ((Gap::Core::igObject *)self->scratch)->copy((Gap::Core::igObject *)volume, 1);
-                    igRay_Transform((igRay *)self->scratch, (const float *)((const void *)&inverse));
+                    ((igRay *)self->scratch)->transform(*(const igMatrix44f *)(((const void *)&inverse)));
                     volume = self->scratch;
                 }
                 for (a = 0; a < attrCount; a++) {
@@ -105,7 +105,7 @@ int igIntersectTraversal::intersect(igNode *traversedNode) {
                         int *g = &pointReport.second;
                         *f = -1;
                         *g = -1;
-                        while (igIntersectTraversal_IntersectRay(self, attr, (igRay *)volume, pointReport.point, pointReport.normal, pointReport.first, pointReport.second, whichFaces, true)) {
+                        while (igIntersectTraversal_IntersectRay(self, attr, (Gap::Math::igRay *)volume, pointReport.point, pointReport.normal, pointReport.first, pointReport.second, whichFaces, true)) {
                             HitSegment *segment = segments->data[s];
                             int r;
                             pointReport.type = 4;
@@ -178,49 +178,33 @@ int igIntersectTraversal_TraverseGroup(A_1cf990 *arg0, B_1cf990 *arg1) {
     return 0;
 }
 
-int igIntersectTraversal_TraverseTransform(ModelTraversal *self, TraversalNode *node) {
+int igIntersectTraversal_TraverseTransform(Gap::Sg::igIntersectTraversal *traversal, Gap::Sg::igTransform *transform) {
     int result;
-    if (self->enabled != 0) {
-        int r = self->callback(self, node);
-        if (r == 1) {
+    if (traversal->_nodeSelectProcEnabled) {
+        const int selection = traversal->_nodeSelectProc((igTraversal *)traversal, (igNode *)transform);
+        if (selection == 1) {
             return 0;
         }
-        if (r == 2) {
-            int meta = (int)Gap::Sg::igNode::getClassMeta();
-            int got = node->getMeta();
-            if (got != meta) {
-                return passStop(igTraversal_TraverseChildren((igTraversal *)(self), (igNode *)node));
+        if (selection == 2) {
+            igMetaObject *meta = Gap::Sg::igNode::getClassMeta();
+            if (transform->getMeta() != meta) {
+                return passStop(igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)transform));
             }
         }
     }
-    node->setContext(self->context());
-    ((Gap::Core::igObjectList *)self->nodes)->append((Gap::Core::igObject *)node);
-    result = ((Gap::Sg::igIntersectTraversal *)self)->intersect((Gap::Sg::igNode *)node);
+    transform->update(traversal->getTime());
+    traversal->_nodeStack->append(transform);
+    result = traversal->intersect(transform);
     if (result == 0) {
-        ((Gap::Utils::igMatrixStack *)self->matrices)->pushPreMultiply(node->transform);
-        result = igTraversal_TraverseChildren((igTraversal *)(self), (igNode *)node);
-        {
-            MatrixStack *s = self->matrices;
-            TraversalMatrix m;
-            s->count = s->count - 1;
-            igMatrix44f_Copy((float *)&m, (const float *)&s->data[s->count]);
-        }
+        traversal->_matStack->pushPreMultiply(transform->_m);
+        result = igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)transform);
+        Gap::Utils::igMatrixStack *matrices = traversal->_matStack;
+        float popped[16];
+        matrices->_count--;
+        igMatrix44f_Copy(popped, ((igMatrix44f *)matrices->_data)[matrices->_count].m);
     }
-    {
-        int last;
-        NodeStack *s = self->nodes;
-        NodeRefObject *o;
-        last = s->count - 1;
-        o = s->data[last];
-        if (o != 0) {
-            o->_refCount = o->_refCount - 1;
-            if (((unsigned long long)((long long)(int)o->_refCount << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((igObject *)o);
-            }
-        }
-        List_RemoveWordAt((igDataList *)s, last);
-        s->data[s->count] = 0;
-    }
+    Gap::Sg::igNodeList *stack = traversal->_nodeStack;
+    stack->remove(stack->_count - 1);
     return passStop(result);
 }
 
@@ -238,7 +222,7 @@ int igIntersectTraversal_TraverseGeometry(Gap::Sg::igIntersectTraversal *self, G
             }
         }
     }
-    igVolume *bound = geometry->_bound;
+    Gap::Math::igVolume *bound = geometry->_bound;
     if (bound == 0) {
         bool found = false;
         unsigned int count = geometry->_attributes->getCount();
@@ -304,11 +288,11 @@ int igIntersectTraversal_TraverseGeometry(Gap::Sg::igIntersectTraversal *self, G
             }
         }
         if (found) {
-            igSmartPointer<igAABox> box((igAABox *)igAABox_CreateInstance((int)self->getMemoryPool()));
+            igSmartPointer<Gap::Math::igAABox> box(Gap::Math::igAABox::_instantiateFromPool(self->getMemoryPool()));
             box->_min = boundMin;
             box->_max = boundMax;
-            geometry->_bound = (igVolume *)box.p;
-            bound = (igVolume *)box.p;
+            geometry->_bound = (Gap::Math::igVolume *)box.p;
+            bound = (Gap::Math::igVolume *)box.p;
         }
     }
     int result = 0;
@@ -321,42 +305,31 @@ int igIntersectTraversal_TraverseGeometry(Gap::Sg::igIntersectTraversal *self, G
     return passStop(result);
 }
 
-void FUN_001d0130(SceneTransformNode *self, SceneRenderer *renderer, SceneMatrix *parent, int context) {
-    SceneMatrix world;
-    int i;
-    int count;
-    SceneDrawItem *item;
-    SceneDrawItemPool *pool;
-    void *state;
-    int meta;
-    int got;
-    SceneTransformNode *child;
-    self->setContext(context);
-    igMatrix44f_SetIdentity((float *)&world);
-    igMatrix44f_Multiply((float *)&world, (const float *)&self->local, (const float *)parent);
-    igMatrix44f_Multiply((float *)(self->block + g_igMatrixObject_mMetaField->_offset), (const float *)&self->bind, (const float *)&world);
-    count = 0;
-    if (self->children != 0) {
-        count = self->children->count;
-    }
-    for (i = 0; i < count; i++) {
-        child = self->children->data[i];
-        meta = (int)g_unlinkedTransformClass_metaObject;
-        got = child->getMeta();
-        if (meta == got) {
-            FUN_001d0130(child, renderer, &world, context);
+namespace Gap {
+namespace Sg {
+
+/* Moves the joint to a time, gives its blending matrix the matrix it then stands at, and does the same for the joints
+ * below it; any other child is traversed with that matrix pushed. */
+void igJoint::traverseJoint(igCommonTraversal *traversal, const igMatrix44f &combinedTransform, long long time)
+{
+    update(time);
+    igMatrix44f world;
+    igMatrix44f_Multiply(world.m, _m.m, combinedTransform.m);
+    igMatrix44f_Multiply(_blendingMatrix->getMatrix()->m, _inverseOriginalTransform.m, world.m);
+    const int count = getChildCount();
+    for (int i = 0; i < count; i++) {
+        igNode *child = getChild(i);
+        if (g_igJoint_metaObject == child->getMeta()) {
+            ((igJoint *)child)->traverseJoint(traversal, world, time);
         } else {
-            pool = renderer->pool;
-            if (!(pool->used < pool->capacity)) {
-                igObjectPool_Grow((::igObjectPool *)pool, (igObject *(*)(int))((void *)Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool));
-            }
-            item = pool->data[pool->used++];
-            item->setMatrix(&world);
-            state = renderer->state;
-            ((Gap::Sg::igAttrStackManager *)state)->pushAttr((Gap::Attrs::igAttr *)item);
-            ((Gap::Sg::igTraversal *)renderer)->dispatch((Gap::Core::igObject *)child);
-            ((Gap::Sg::igAttrStackManager *)state)->popAttr((Gap::Attrs::igAttr *)item);
+            igModelViewMatrixAttr *attr = traversal->_matrixPool->allocate();
+            attr->setMatrix(world);
+            igAttrStackManager *manager = traversal->_attrStack;
+            manager->pushAttr(attr);
+            traversal->dispatch(child);
+            manager->popAttr(attr);
         }
     }
 }
-
+}
+}

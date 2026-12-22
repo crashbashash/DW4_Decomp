@@ -71,7 +71,6 @@ unsigned char g_GuiLibrary_registered;
 #include "src/engine/gui/igActiveComponentsObserver_tail.inc"
 #include "src/engine/gui/igGuiSystemRenderer_tail.inc"
 #include "src/engine/gui/igGuiSystem_tail.inc"
-#include "src/engine/gui/igGuiComponentController_tail2.inc"
 #include "src/engine/gui/igGuiSystem_tail2.inc"
 #include "src/engine/gui/igHotKeyEventReceiver_tail.inc"
 #include "src/engine/gui/igModel_tail.inc"
@@ -85,4 +84,4 @@ unsigned char g_GuiLibrary_registered;
 
 /* Constructed by __sinit_GuiLibrary.cpp. */
 igSmartPointer<igGraphPath> g_guiGraphPath(0, kRetainReference);
-int g_activeMousePosObserver;
+Gap::Gui::igMousePosObserver *g_activeMousePosObserver;

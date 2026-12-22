@@ -1,92 +1,68 @@
-igMetaObject *g_igPlane_metaObject;
-igMetaField *g_igPlane_normMetaField;
-igMetaField *g_igPlane_offsetMetaField;
-igMetaField *g_igPlane_octantMetaField;
+namespace Gap {
+namespace Math {
 
-igMetaObject *igPlane_GetMetaObject(void)
+igMetaObject *igPlane::_Meta;
+igMetaField *igPlane::k_norm;
+igMetaField *igPlane::k_offset;
+igMetaField *igPlane::k_octant;
+
+igMetaObject *igPlane::getClassTypeSafe()
 {
-    unsigned char ready;
-    if (g_igPlane_metaObject != 0) {
-        ready = (g_igPlane_metaObject->_validity & 4) != 0;
-        if (ready != 0) goto done;
-    }
-    igPlane_EnsureRegistered();
-done:
-    return g_igPlane_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igPlane_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igPlane_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igPlane_EnsureRegistered(void)
+void *igPlane::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igPlane_Register);
+    igPlane temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igPlane_Register(void) {
-    FUN_00186a40();
+void igPlane::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igPlane::arkRegisterInternal()
+{
+    MathsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igPlane_metaObject,
-        igVolume_Register,
-        (igMetaObjectGetFunction)igVolume_GetPublishedMetaObject,
-        igPlane_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Math::igVolume::arkRegisterInternal,
+        Gap::Math::igVolume::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPlane",
-        0x1C, /* instance size */
-        igPlane_GetVTable,
-        &igPlane_InitFields,
-        thunk_FUN_0018c660, /* extra callback item */
-        0 /* callback list */
+        sizeof(igPlane),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        arkRegisterUser,
+        0
     );
 }
 
-void igPlane_GetMetaObjectFunction(void) {
-    igPlane_GetMetaObject();
+void igPlane::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, igEnumMetaField_Create };
+    static const char *names[] = { "_norm", "_offset", "_octant" };
+    static igMetaField **enumStorage[] = { &k_norm, &k_offset, &k_octant };
+    static int offsets[] = { 8, 20, 24 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    {
+        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_MATH_SPATIAL_REGION_GetMetaEnum;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
 
-static FieldFactory g_igPlane_ctorTable[] = {
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-    (FieldFactory)igFloatMetaField_Create,
-    (FieldFactory)igEnumMetaField_Create,
-};
-
-static const char *g_igPlane_fieldTable[] = {
-    "_norm",
-    "_offset",
-    "_octant",
-};
-
-static igMetaField **g_igPlane_fieldHandles[] = {
-    &g_igPlane_normMetaField,
-    &g_igPlane_offsetMetaField,
-    &g_igPlane_octantMetaField,
-};
-
-static int g_igPlane_fieldOffsets[] = {
-    8,
-    20,
-    24,
-};
-
-void igPlane_InitFields(void) {
-    igMetaObject *meta;
-    int base;
-    void *f;
-
-    meta = g_igPlane_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_igPlane_ctorTable, 3);
-    f = (void *)igMetaObject_GetFieldAt(meta, base + 2);
-    ((igEnumMetaField *)f)->_getMetaEnumFunction = (int)&FUN_001869e0;
-    igMetaObject_NameFields(meta, g_igPlane_fieldTable, g_igPlane_fieldHandles, g_igPlane_fieldOffsets, base);
+void igPlane::arkRegisterUser()
+{
+    userRegister();
 }
-
-void thunk_FUN_0018c660(void) {
-    FUN_0018c660();
+}
 }
 

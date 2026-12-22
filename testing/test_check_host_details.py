@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Self-test for scripts/check_host_details.py: every rule fires on a fake sample, placeholders pass, exceptions work."""
-import os, sys, unittest
+import os, sys, tempfile, unittest
+from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 import check_host_details as chd
 
@@ -63,6 +64,51 @@ class Rules(unittest.TestCase):
 
     def test_message_and_added_lines(self):
         self.assertIn("home-path", {h[2] for h in chd.scan_text("commit message", "fix path /home/dave/repo")})
+
+
+class Tree(unittest.TestCase):
+    """--tree over two files, with the list of clean ones beside them."""
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.folder.name)
+        self.write("a.md", "nothing here\n")
+        self.write("b.md", "nor here\n")
+
+    def write(self, name, text):
+        with open(name, "w") as fh:
+            fh.write(text)
+
+    def scan(self):
+        """-> ([(file, rule)] found, [files read through])"""
+        read = []
+
+        def scan_text(path, text, **kw):
+            read.append(path)
+            return self.real(path, text, **kw)
+        self.real = chd.scan_text
+        with mock.patch.object(chd, "git", return_value=b"a.md\0b.md\0"), mock.patch.object(chd, "scan_text", scan_text):
+            return [(h[0], h[2]) for h in chd.scan_tree(os.path.join(self.folder.name, "clean.txt"))], read
+
+    def test_a_clean_file_is_read_again_when_it_changes(self):
+        self.assertEqual(self.scan(), ([], ["a.md", "b.md"]))
+        self.assertEqual(self.scan(), ([], []))
+        self.write("b.md", "see /home/dave/repo\n")
+        self.assertEqual(self.scan(), ([("b.md", "home-path")], ["b.md"]))
+        self.assertEqual(self.scan(), ([("b.md", "home-path")], ["b.md"]))       # a finding is never remembered as clean
+
+    def test_other_rules_or_exceptions_read_everything_again(self):
+        self.scan()
+        with mock.patch.object(chd, "ALLOW_FILE", os.path.join(self.folder.name, "allow.txt")):
+            self.write("allow.txt", "docs/x.md\tx\n")
+            self.assertEqual(self.scan(), ([], ["a.md", "b.md"]))
+
+    def test_a_file_under_another_name_is_read(self):
+        self.write("a.md", "same\n")
+        self.scan()
+        self.write("b.md", "same\n")
+        self.assertEqual(self.scan(), ([], ["b.md"]))        # an exception goes by path
 
 
 if __name__ == "__main__":

@@ -37,7 +37,7 @@ void igVec3fList::arkRegister()
 
 CallbackArray *igVec3fList::arkRegisterInternal()
 {
-    FUN_00186a40();
+    MathsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
         false,
         &_Meta,

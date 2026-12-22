@@ -42,7 +42,7 @@ void igStatisticsItem::arkRegister()
 
 CallbackArray *igStatisticsItem::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igGuiComponent::arkRegister, igDefaultAspect_EnsureRegistered, igTextElement_EnsureRegistered, Gap::Viewer::igViewerStatisticsManager::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igGuiComponent::arkRegister, Gap::Gui::igDefaultAspect::arkRegister, Gap::Gui::igTextElement::arkRegister, Gap::Viewer::igViewerStatisticsManager::arkRegister, 0 };
 
     ViewerLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -84,11 +84,11 @@ void igStatisticsItem::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        metaField->_metaObject = (int)igDefaultAspect_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gui::igDefaultAspect::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
-        metaField->_metaObject = (int)igTextElement_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gui::igTextElement::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {

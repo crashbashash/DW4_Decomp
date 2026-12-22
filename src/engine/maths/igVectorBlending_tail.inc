@@ -1,76 +1,57 @@
-/* Each vertex is the sum of its weightCount bone transforms scaled by their weights; a weight at or below 0.0001
-   is skipped. */
-void igVectorBlending_BlendWeighted(const float *in, unsigned int count, const float *weights, const unsigned char *bones,
-                  unsigned int weightCount, const float (*matrices)[16], float *out, int outStride) {
-    unsigned int i;
-    unsigned int j;
-    float weight;
-    float x, y, z, rx, ry, rz;
-    const float *m;
-    unsigned char bone;
-
-    for (i = 0; i < count; i++) {
-        out[0] = 0.0f;
-        out[1] = 0.0f;
-        out[2] = 0.0f;
-        for (j = 0; j < weightCount; j++) {
-            weight = *weights++;
-            bone = *bones++;
-            if (!(weight <= 0.0001f)) {
-                m = matrices[bone];
-                x = in[0];
-                y = in[1];
-                z = in[2];
-                rx = m[12] + (x * m[0] + y * m[4] + z * m[8]);
-                ry = m[13] + (x * m[1] + y * m[5] + z * m[9]);
-                rz = m[14] + (x * m[2] + y * m[6] + z * m[10]);
-                rx *= weight;
-                ry *= weight;
-                rz *= weight;
-                out[0] += rx;
-                out[1] += ry;
-                out[2] += rz;
+/* Each point is the sum of its bones' transforms scaled by its weights; a weight at or below 0.0001 is skipped. */
+void igVectorBlending_BlendWeighted(const igVec4f *inVectors, const unsigned int vectorCount, const float *weights,
+                                    const unsigned char *indices, const unsigned int weightCount,
+                                    const igMatrix44f *matrices, igVec3f *outVectors, unsigned int outStride) {
+    for (unsigned int i = 0; i < vectorCount; i++) {
+        outVectors->set(0.0f, 0.0f, 0.0f);
+        for (unsigned int j = 0; j < weightCount; j++) {
+            float weight = *weights++;
+            unsigned char index = *indices++;
+            if (weight > 0.0001f) {
+                const float *m = matrices[index].m;
+                float x = inVectors->vec[0];
+                float y = inVectors->vec[1];
+                float z = inVectors->vec[2];
+                igVec3f point(m[12] + (x * m[0] + y * m[4] + z * m[8]), m[13] + (x * m[1] + y * m[5] + z * m[9]),
+                              m[14] + (x * m[2] + y * m[6] + z * m[10]));
+                point.scale(weight);
+                outVectors->add(point);
             }
         }
-        out = (float *)((char *)out + outStride);
-        in += 4;
+        outVectors = (igVec3f *)((char *)outVectors + outStride);
+        inVectors++;
     }
 }
 
-igVectorBlendFunction g_igVectorBlending_blendWeighted;
-igVectorBlendFunction g_igVectorBlending_blendOneWeight;
-
-/* One bone per vertex at full weight: the first of its weightCount bone indices (weights is not read). */
-void igVectorBlending_BlendOneWeight(const float *in, unsigned int count, const float *weights, const unsigned char *bones,
-                  unsigned int weightCount, const float (*matrices)[16], float *out, int outStride) {
-    unsigned int i;
-    const float *m;
-    float x;
-    float y;
-    float z;
-    float rx;
-    float ry;
-    float rz;
-
-    for (i = 0; i < count; i++) {
-        m = matrices[*bones];
-        x = in[0];
-        y = in[1];
-        z = in[2];
-        bones += weightCount;
-        rx = m[12] + (x * m[0] + y * m[4] + z * m[8]);
-        ry = m[13] + (x * m[1] + y * m[5] + z * m[9]);
-        rz = m[14] + (x * m[2] + y * m[6] + z * m[10]);
-        out[0] = rx;
-        out[1] = ry;
-        out[2] = rz;
-        in += 4;
-        out = (float *)((char *)out + outStride);
+/* Each point through the first of its bones, at full weight. */
+void igVectorBlending_BlendOneWeight(const igVec4f *inVectors, const unsigned int vectorCount, const float *weights,
+                                     const unsigned char *indices, const unsigned int weightCount,
+                                     const igMatrix44f *matrices, igVec3f *outVectors, unsigned int outStride) {
+    for (unsigned int i = 0; i < vectorCount; i++) {
+        const float *m = matrices[*indices].m;
+        float x = inVectors->vec[0];
+        float y = inVectors->vec[1];
+        float z = inVectors->vec[2];
+        indices += weightCount;
+        float outX = m[12] + (x * m[0] + y * m[4] + z * m[8]);
+        float outY = m[13] + (x * m[1] + y * m[5] + z * m[9]);
+        float outZ = m[14] + (x * m[2] + y * m[6] + z * m[10]);
+        outVectors->set(outX, outY, outZ);
+        inVectors++;
+        outVectors = (igVec3f *)((char *)outVectors + outStride);
     }
 }
 
-void igVectorBlending_InstallFunctions(void) {
-    g_igVectorBlending_blendWeighted = igVectorBlending_BlendWeighted;
-    g_igVectorBlending_blendOneWeight = igVectorBlending_BlendOneWeight;
-}
+namespace Gap {
+namespace Math {
 
+igVectorBlendingFunctionPtr igVectorBlending::_vectorBlendingFunction;
+igVectorBlendingFunctionPtr igVectorBlending::_vectorBlendingOneWeightFunction;
+
+void igVectorBlending::userRegister()
+{
+    _vectorBlendingFunction = igVectorBlending_BlendWeighted;
+    _vectorBlendingOneWeightFunction = igVectorBlending_BlendOneWeight;
+}
+}
+}

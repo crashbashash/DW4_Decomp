@@ -949,44 +949,44 @@ void igPsx2VisualContext::pushPreMultiply(IG_GFX_MATRIX_STACK which, const igMat
     MatrixList *t;
     switch (which) {
     case IG_GFX_MATRIX_STACK_PROJECTION:
-        _projMat->pushPreMultiply(mat.m);
+        _projMat->pushPreMultiply(mat);
         t = (MatrixList *)_projMat.p;
         p2SetMatrix(3, topMatrix(t));
         break;
     case IG_GFX_MATRIX_STACK_MODELVIEW:
-        _mvMat->pushPreMultiply(mat.m);
+        _mvMat->pushPreMultiply(mat);
         t = (MatrixList *)_mvMat.p;
         p2SetMatrix(0, topMatrix(t));
         break;
     case IG_GFX_MATRIX_STACK_TEXTURE_0:
-        _texMat->pushPreMultiply(mat.m);
+        _texMat->pushPreMultiply(mat);
         t = (MatrixList *)_texMat.p;
         p2SetMatrix(4, topMatrix(t));
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_0:
         igMatrix44f_SetIdentity(inverse0);
-        _blendMat0->pushPreMultiply(mat.m);
+        _blendMat0->pushPreMultiply(mat);
         igMatrix44f_Invert(inverse0, mat.m);
         igMatrix44f_Transpose(inverse0);
         setTop((MatrixList *)_invTransBlendMat0.p, inverse0)
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_1:
         igMatrix44f_SetIdentity(inverse1);
-        _blendMat1->pushPreMultiply(mat.m);
+        _blendMat1->pushPreMultiply(mat);
         igMatrix44f_Invert(inverse1, mat.m);
         igMatrix44f_Transpose(inverse1);
         setTop((MatrixList *)_invTransBlendMat1.p, inverse1)
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_2:
         igMatrix44f_SetIdentity(inverse2);
-        _blendMat2->pushPreMultiply(mat.m);
+        _blendMat2->pushPreMultiply(mat);
         igMatrix44f_Invert(inverse2, mat.m);
         igMatrix44f_Transpose(inverse2);
         setTop((MatrixList *)_invTransBlendMat2.p, inverse2)
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_3:
         igMatrix44f_SetIdentity(inverse3);
-        _blendMat3->pushPreMultiply(mat.m);
+        _blendMat3->pushPreMultiply(mat);
         igMatrix44f_Invert(inverse3, mat.m);
         igMatrix44f_Transpose(inverse3);
         setTop((MatrixList *)_invTransBlendMat3.p, inverse3)
@@ -1002,44 +1002,44 @@ void igPsx2VisualContext::pushPostMultiply(IG_GFX_MATRIX_STACK which, const igMa
     MatrixList *t;
     switch (which) {
     case IG_GFX_MATRIX_STACK_PROJECTION:
-        _projMat->pushPostMultiply(mat.m);
+        _projMat->pushPostMultiply(mat);
         t = (MatrixList *)_projMat.p;
         p2SetMatrix(3, topMatrix(t));
         break;
     case IG_GFX_MATRIX_STACK_MODELVIEW:
-        _mvMat->pushPostMultiply(mat.m);
+        _mvMat->pushPostMultiply(mat);
         t = (MatrixList *)_mvMat.p;
         p2SetMatrix(0, topMatrix(t));
         break;
     case IG_GFX_MATRIX_STACK_TEXTURE_0:
-        _texMat->pushPostMultiply(mat.m);
+        _texMat->pushPostMultiply(mat);
         t = (MatrixList *)_texMat.p;
         p2SetMatrix(4, topMatrix(t));
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_0:
         igMatrix44f_SetIdentity(inverse0);
-        _blendMat0->pushPostMultiply(mat.m);
+        _blendMat0->pushPostMultiply(mat);
         igMatrix44f_Invert(inverse0, mat.m);
         igMatrix44f_Transpose(inverse0);
         setTop((MatrixList *)_invTransBlendMat0.p, inverse0)
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_1:
         igMatrix44f_SetIdentity(inverse1);
-        _blendMat1->pushPostMultiply(mat.m);
+        _blendMat1->pushPostMultiply(mat);
         igMatrix44f_Invert(inverse1, mat.m);
         igMatrix44f_Transpose(inverse1);
         setTop((MatrixList *)_invTransBlendMat1.p, inverse1)
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_2:
         igMatrix44f_SetIdentity(inverse2);
-        _blendMat2->pushPostMultiply(mat.m);
+        _blendMat2->pushPostMultiply(mat);
         igMatrix44f_Invert(inverse2, mat.m);
         igMatrix44f_Transpose(inverse2);
         setTop((MatrixList *)_invTransBlendMat2.p, inverse2)
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_3:
         igMatrix44f_SetIdentity(inverse3);
-        _blendMat3->pushPostMultiply(mat.m);
+        _blendMat3->pushPostMultiply(mat);
         igMatrix44f_Invert(inverse3, mat.m);
         igMatrix44f_Transpose(inverse3);
         setTop((MatrixList *)_invTransBlendMat3.p, inverse3)
@@ -1060,31 +1060,31 @@ namespace Gfx {
 void igPsx2VisualContext::preMultiply(IG_GFX_MATRIX_STACK which, const igMatrix44f &mat) {
     switch (which) {
     case 0:
-        _projMat->preMultiply(mat.m);
+        _projMat->preMultiply(mat);
         setMatrix(which, stackTop(_projMat));
         break;
     case 1:
-        _mvMat->preMultiply(mat.m);
+        _mvMat->preMultiply(mat);
         setMatrix(which, stackTop(_mvMat));
         break;
     case 2:
-        _texMat->preMultiply(mat.m);
+        _texMat->preMultiply(mat);
         setMatrix(which, stackTop(_texMat));
         break;
     case 10:
-        _blendMat0->preMultiply(mat.m);
+        _blendMat0->preMultiply(mat);
         setMatrix(which, stackTop(_blendMat0));
         break;
     case 11:
-        _blendMat1->preMultiply(mat.m);
+        _blendMat1->preMultiply(mat);
         setMatrix(which, stackTop(_blendMat1));
         break;
     case 12:
-        _blendMat2->preMultiply(mat.m);
+        _blendMat2->preMultiply(mat);
         setMatrix(which, stackTop(_blendMat2));
         break;
     case 13:
-        _blendMat3->preMultiply(mat.m);
+        _blendMat3->preMultiply(mat);
         setMatrix(which, stackTop(_blendMat3));
         break;
     }
@@ -1093,31 +1093,31 @@ void igPsx2VisualContext::preMultiply(IG_GFX_MATRIX_STACK which, const igMatrix4
 void igPsx2VisualContext::postMultiply(IG_GFX_MATRIX_STACK which, const igMatrix44f &mat) {
     switch (which) {
     case 0:
-        _projMat->postMultiply(mat.m);
+        _projMat->postMultiply(mat);
         setMatrix(which, stackTop(_projMat));
         break;
     case 1:
-        _mvMat->postMultiply(mat.m);
+        _mvMat->postMultiply(mat);
         setMatrix(which, stackTop(_mvMat));
         break;
     case 2:
-        _texMat->postMultiply(mat.m);
+        _texMat->postMultiply(mat);
         setMatrix(which, stackTop(_texMat));
         break;
     case 10:
-        _blendMat0->postMultiply(mat.m);
+        _blendMat0->postMultiply(mat);
         setMatrix(which, stackTop(_blendMat0));
         break;
     case 11:
-        _blendMat1->postMultiply(mat.m);
+        _blendMat1->postMultiply(mat);
         setMatrix(which, stackTop(_blendMat1));
         break;
     case 12:
-        _blendMat2->postMultiply(mat.m);
+        _blendMat2->postMultiply(mat);
         setMatrix(which, stackTop(_blendMat2));
         break;
     case 13:
-        _blendMat3->postMultiply(mat.m);
+        _blendMat3->postMultiply(mat);
         setMatrix(which, stackTop(_blendMat3));
         break;
     }

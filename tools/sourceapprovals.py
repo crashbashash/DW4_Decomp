@@ -111,10 +111,10 @@ def _count(text):
     return asm + len(_BUILTIN.findall(blank)), len(_VOLATILE.findall(blank))
 
 
-@functools.lru_cache(maxsize=64)
-def _text_count(text):
-    """`_count` of a whole source text, kept per text."""
-    return _count(text)
+@functools.lru_cache(maxsize=4096)
+def _holds_use(text):
+    """Whether the text of one file holds anything `_count` counts: hundreds of sources read the same headers."""
+    return bool(_USE_WORD.search(text)) and _count(text) != (0, 0)
 
 
 @functools.lru_cache(maxsize=64)
@@ -473,20 +473,19 @@ def uses(path, name):
     if name in asmsources.gcc_function_names(path):
         # a file-scope `__asm__` block that defines the function: it is the one use, and reaches no C
         return {"asm": 0, "volatile": 0, "asm-function": 1}
-    text, _offsets, asm_bodies = _source(path)
     # blanking only removes text, so a source with nothing to count has nothing to count for any of its
     # functions; a whole library unit holds thousands, and its reachable text is costly to build
-    counted = bool(_USE_WORD.search(text)) and _text_count(text) != (0, 0)
+    text, _offsets, asm_bodies, counted = _source(path)
     a, v = _reaching_count(text, definition(path, name) or name) if counted else (0, 0)
     return {"asm": a, "volatile": v, "asm-function": int(name in asm_bodies)}
 
 
 def _source(path):
-    """(text, {header: offset}, its asm bodies' names) of one source, read once per version of the file: its
-    project headers come first, as the preprocessor reads them, so a header's helpers, macros and declarations
-    reach a function the same way the file's own do, and the offsets place each header in the text. A library
-    unit's thousands of members would each expand it again (and stat each of its fragments again for
-    `unitprofiles.asm_body_names`)."""
+    """(text, {header: offset}, its asm bodies' names, whether any of its files holds a use) of one source, read
+    once per version of the file: its project headers come first, as the preprocessor reads them, so a header's
+    helpers, macros and declarations reach a function the same way the file's own do, and the offsets place each
+    header in the text. A library unit's thousands of members would each expand it again (and stat each of its
+    fragments again for `unitprofiles.asm_body_names`)."""
     st = os.stat(path)
     stamp = (st.st_mtime_ns, st.st_size)
     hit = _source_cache.get(path)
@@ -498,7 +497,8 @@ def _source(path):
             parts.append(header_text + "\n")
             at += len(header_text) + 1
         text = "".join(parts) + own
-        hit = _source_cache[path] = (stamp, (text, offsets, unitprofiles.asm_body_names(path)))
+        hit = _source_cache[path] = (stamp, (text, offsets, unitprofiles.asm_body_names(path),
+                                             any(map(_holds_use, parts + [own]))))
     return hit[1]
 
 
@@ -605,7 +605,7 @@ def approved_statements(paths, rows=None, index=None):
             for source, source_text in sources:
                 if source.endswith((".h", ".hpp")) or not in_scope(source):
                     continue
-                combined, offsets, _asm_bodies = _source(source)
+                combined, offsets, _asm_bodies, _counted = _source(source)
                 at = offsets.get(header)
                 if at is None:
                     continue

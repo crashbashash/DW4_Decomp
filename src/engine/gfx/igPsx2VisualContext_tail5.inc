@@ -163,7 +163,7 @@ int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *f
                     indices = listData(componentList(component));
                     weightCount = 3;
                 } else {
-                    int fourMeta = (int)g_igVec4ucList_metaObject;
+                    int fourMeta = (int)Gap::Math::igVec4ucList::getClassMeta();
                     if (fourMeta == (int)componentList(component)->getMeta()) {
                         weightCount = 3;
                         indices = listData(componentList(component));

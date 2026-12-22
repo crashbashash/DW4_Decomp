@@ -92,7 +92,7 @@ void beNDMWLoadCtrl2CommonIntf_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beNDMWLoadCtrl2CommonIntf_Register);
 }
 
-static igMetaObjectCallback g_beNDMWLoadCtrl2CommonIntf_callbackList[] = { beMessenger_EnsureRegistered, beSystem_EnsureRegistered, beBaseInfoRam_EnsureRegistered, igInsightCore_EnsureRegistered, beNDMWLoadSlotPlayerList_EnsureRegistered, beNDMWDegiDataList_EnsureRegistered, beNDMWLoadSavePlWorkList_EnsureRegistered, beNDMWMcUtilCtrl_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beNDMWLoadCtrl2CommonIntf_callbackList[] = { beMessenger_EnsureRegistered, beSystem_EnsureRegistered, beBaseInfoRam_EnsureRegistered, Gap::Insight::igInsightCore::arkRegister, beNDMWLoadSlotPlayerList_EnsureRegistered, beNDMWDegiDataList_EnsureRegistered, beNDMWLoadSavePlWorkList_EnsureRegistered, beNDMWMcUtilCtrl_EnsureRegistered, 0 };
 
 CallbackArray *beNDMWLoadCtrl2CommonIntf_Register(void) {
     NdmwLibrary_MarkRegistered();
@@ -210,7 +210,7 @@ void beNDMWLoadCtrl2CommonIntf_InitFields(void) {
     ((igObjectRefMetaField *)inforam)->_metaObject = (int)beBaseInfoRam_GetOrCreateMetaObject();
     ((igObjectRefMetaField *)inforam)->_refCounted = 0;
     void *insight = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 3));
-    ((igObjectRefMetaField *)insight)->_metaObject = (int)igInsightCore_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)insight)->_metaObject = (int)Gap::Insight::igInsightCore::getClassTypeLazy();
     ((igObjectRefMetaField *)insight)->_refCounted = 0;
     void *slotSaveData = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 4));
     ((igObjectRefMetaField *)slotSaveData)->_metaObject = (int)beNDMWLoadSlotPlayerList_GetOrCreateMetaObject();

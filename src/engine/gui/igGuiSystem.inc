@@ -42,7 +42,7 @@ void igGuiSystem::arkRegister()
 
 CallbackArray *igGuiSystem::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igGuiSystemRenderer_RunStaticInit, Gap::Gui::igGuiSystemModel::arkRegister, Gap::Gui::igViewList::arkRegister, Gap::Sg::igAttrSet::arkRegister, Gap::Gui::igMouseCursor::arkRegister, Gap::Sg::igTransform::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igGuiSystemRenderer::arkRegister, Gap::Gui::igGuiSystemModel::arkRegister, Gap::Gui::igViewList::arkRegister, Gap::Sg::igAttrSet::arkRegister, Gap::Gui::igMouseCursor::arkRegister, Gap::Sg::igTransform::arkRegister, 0 };
 
     GuiLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -72,7 +72,7 @@ void igGuiSystem::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 7);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)igGuiSystemRenderer_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gui::igGuiSystemRenderer::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {

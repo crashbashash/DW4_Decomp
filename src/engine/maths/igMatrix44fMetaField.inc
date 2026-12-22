@@ -32,7 +32,7 @@ CallbackArray *igMatrix44fMetaField::arkRegisterInternal()
 {
     static igMetaObjectCallback regFunctions[] = { arkRegisterMetaValidate, 0 };
 
-    FUN_00186a40();
+    MathsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
         false,
         &_Meta,

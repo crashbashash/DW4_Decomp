@@ -46,7 +46,7 @@ void beMessengerArgData::arkRegister()
 
 CallbackArray *beMessengerArgData::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igBoolList::arkRegister, Gap::Core::igIntList::arkRegister, Gap::Core::igFloatList::arkRegister, Gap::Core::igLongList::arkRegister, Gap::Math::igVec3fList::arkRegister, igMatrix44fList_EnsureRegistered, Gap::Core::igObjectList::arkRegister, igStringRefList_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Core::igBoolList::arkRegister, Gap::Core::igIntList::arkRegister, Gap::Core::igFloatList::arkRegister, Gap::Core::igLongList::arkRegister, Gap::Math::igVec3fList::arkRegister, Gap::Math::igMatrix44fList::arkRegister, Gap::Core::igObjectList::arkRegister, igStringRefList_EnsureRegistered, 0 };
 
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -101,7 +101,7 @@ void beMessengerArgData::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        metaField->_metaObject = (int)igMatrix44fList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igMatrix44fList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {

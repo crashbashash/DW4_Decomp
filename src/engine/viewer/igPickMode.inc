@@ -41,7 +41,7 @@ void igPickMode::arkRegister()
 
 CallbackArray *igPickMode::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Viewer::igViewerParameters::arkRegister, Gap::Gui::igGuiSystem::arkRegister, Gap::Gui::igMouseCursor::arkRegister, Gap::Sg::igIntersectTraversal::arkRegister, igRay_EnsureRegistered, Gap::Sg::igGraphPath::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Viewer::igViewerParameters::arkRegister, Gap::Gui::igGuiSystem::arkRegister, Gap::Gui::igMouseCursor::arkRegister, Gap::Sg::igIntersectTraversal::arkRegister, Gap::Math::igRay::arkRegister, Gap::Sg::igGraphPath::arkRegister, 0 };
 
     ViewerLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -92,7 +92,7 @@ void igPickMode::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)igRay_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igRay::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {

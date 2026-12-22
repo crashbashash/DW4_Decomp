@@ -99,6 +99,7 @@ LIBRARY_DIRS = {"Core": ("src/engine/core", "src/engine/scenegraph"), "Opt": "sr
                            "src/engine/igViewManager.cpp", "src/engine/igViewerDataPumpManager.c",
                            "src/engine/igViewerGuiFactory.cpp", "src/engine/igViewerRenderer.cpp",
                            "src/engine/igViewerSceneInfoManager.cpp"),
+                "Display": "src/engine/windowinput", "Collision": "src/engine/collision", "Audio": "src/engine/audio",
                 "Bec": "src/game/bec"}
 
 # the C names every reflected class shares, and the members they become

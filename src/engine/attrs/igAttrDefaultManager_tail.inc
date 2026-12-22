@@ -10,16 +10,10 @@ igSmartPointer<igAttr> igAttrDefaultManager::getSharedDefaultAttr(igMetaObject *
 }
 }
 
-/* Inserts word at index of list, which takes its own reference (HeldWord, igSmartPointer.h). */
-static inline void insertHeld(void *list, int index, const HeldWord &word) {
-    word.retain();
-    List_InsertWords((igDataList *)list, index, 1, &word);
-}
-
 /* Inserts object into the sorted list at its place and returns that index. */
 template <class T> static inline int insertObjectSorted(void *list, T *object) {
     RetainedWord<T> word(object);
-    int index = FUN_00142bb0((igObjectList *)list, (igObject *const *)&word);
+    int index = igObjectList_BinaryInsert((igObjectList *)list, (igObject *const *)&word);
     List_InsertWords((igDataList *)list, index, 1, &word);
     return index;
 }

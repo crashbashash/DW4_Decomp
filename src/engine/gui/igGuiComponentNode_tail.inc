@@ -1,22 +1,20 @@
-void igGuiComponentNode_resetFields(Node *self, int flags) {
-    Vec3 origin;
-    Gap__Sg__igNode__resetFields((igNode *)self, flags);
-    igSmartPointer<igObject> transform(igAABox_CreateInstance((int)(((Gap::Core::igObject *)self)->getMemoryPool())));
-    origin.x = 0;
-    origin.y = 0;
-    origin.z = 0;
-    FUN_001900d0((void **)(transform.get()), (int)&origin);
-    igObject *retained = transform.get();
-    igObject::ref(retained);
-    igObject *previous = self->child;
-    igObject::release(previous);
-    self->child = retained;
+namespace Gap {
+namespace Gui {
+
+void igGuiComponentNode::resetFields(int persistent)
+{
+    igNode::resetFields(persistent);
+    igSmartPointer<igAABox> box = igAABox::_instantiateRefFromPool(getMemoryPool());
+    box->extendBy(igVec3f(0.0f, 0.0f, 0.0f));
+    _bound = box;
 }
 
-int FUN_00455ad0(int arg0, int arg1, int arg2) {
-    if (g_activeMousePosObserver != 0) {
-        FUN_00455f50((Z *)g_activeMousePosObserver, (Y *)arg2);
-    }
+int igMousePosObserver::hitFunction(igTraversal *traversal, igNode *node, igHit *hit)
+{
+    if (g_activeMousePosObserver)
+        g_activeMousePosObserver->hit(hit);
     return 0;
+}
+}
 }
 

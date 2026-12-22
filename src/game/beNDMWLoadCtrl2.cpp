@@ -1377,7 +1377,7 @@ int beNDMWLoadCtrl2CommonIntf__StepReadMedia(beNDMWLoadCtrl2CommonIntf *intf, in
                     if (degi.p != 0) REFS(degi.p) = REFS(degi.p) + 1;
                     if (DEGI(degi.p)->_isUse == 1 && DNAME(DEGI(degi.p))[0] != 0xFFFF) {
                         digimonName = (unsigned short *)DEGI(degi.p)->_dmName;
-                        beFont *font = (beFont *)igInsightCore_FindManager((igInsightCore *)intf->_insight, g_beFont_metaObject);
+                        beFont *font = (beFont *)((Gap::Insight::igInsightCore *)intf->_insight)->getManagerByType(g_beFont_metaObject);
                         igSmartPointer<beUnicodeObj> str(beFont_ConvertToUnicode(font, (const char *)digimonName));
                         unicodeText = (unsigned short *)str->_buffer;
                         for (charIndex = 0; ; ) {
@@ -2304,7 +2304,7 @@ void beNDMWLoadCtrl2_Prepare(beNDMWLoadCtrl2 *self) {
     igObject *found;
     igObject *previous;
     if (self->_padManager == 0) {
-        found = (igObject *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_bePadManager_metaObject);
+        found = (igObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
         igObject::ref(found);
         previous = (igObject *)self->_padManager;
         igObject::release(previous);
@@ -2537,7 +2537,7 @@ void beNDMWLoadCtrl2_UpdateRam(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram) {
                         beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SETGENERATEPOS");
                     } else {
                         g_mdlEntity = 0;
-                        beLua__RunNamedChunk((beLua *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject), "gameStart.lua", 0);
+                        beLua__RunNamedChunk((beLua *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject), "gameStart.lua", 0);
                         beMessenger_SelectReceivers((beMessenger *)self->_messenger, "PLAYERPOINT", 0, -1);
                         beMessenger_AppendInt((beMessenger *)self->_messenger, 0);
                         beMessenger_DispatchSelected((beMessenger *)self->_messenger, "SETGENERATEPOS");
@@ -2633,7 +2633,7 @@ int beNDMWLoadCtrl2_OnMessage(beNDMWLoadCtrl2 *self, beBaseInfoRam *ram, beBaseI
             OWNER_ALLOCATOR(a, self);
             {
             CommonIntfRef common(beNDMWLoadCtrl2CommonIntf_Create(a));
-            ((beNDMWLoadCtrl2CommonIntf *)common.p)->_system = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject);
+            ((beNDMWLoadCtrl2CommonIntf *)common.p)->_system = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject);
             ((beNDMWLoadCtrl2CommonIntf *)common.p)->_inforam = (int)ram;
             ((beNDMWLoadCtrl2CommonIntf *)common.p)->_insight = self->_insight;
             if (message == 1) {

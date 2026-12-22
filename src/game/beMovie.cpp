@@ -628,7 +628,7 @@ void beBaseInfoRam_RemoveAllTimers(beBaseInfoRam *self) {
 
 /* Takes a reference to the insight's movie manager. */
 void beMovie_Prepare(beMovie *self) {
-    igObject *manager = igInsightCore_FindManager((igInsightCore *)self->_insight, g_igMovieManager_metaObject);
+    igObject *manager = (::igObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igMovieManager_metaObject);
     igObject::ref(manager);
     igObject::release((igObject *)self->_movie);
     self->_movie = (int)manager;
@@ -698,7 +698,7 @@ void beMovie_UpdateRam(beMovie *self, beBaseInfoRam *ram) {
     const char *name;
     int empty;
     if (self->_playingName != 0) {
-        pad = bePadManager_GetPadForPlayer((bePadManager *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_bePadManager_metaObject), 0);
+        pad = bePadManager_GetPadForPlayer((bePadManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject), 0);
         pressed = pad->_trigger;
         if ((pressed & kButtonStart) || (pressed & kButtonCross)) {
             player = (igMovieManagerDispatchView *)self->_movie;
@@ -710,7 +710,7 @@ void beMovie_UpdateRam(beMovie *self, beBaseInfoRam *ram) {
             if (player->getMovieState((const char *)self->_playingName) == kMovieFinished) finished = true;
         } else finished = true;
         if (finished) {
-            lua = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject);
+            lua = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
             list = (beBaseInfoDataList *)((beMovieInfo *)ram->_parentInfo)->_dataList;
             for (i = 0; i < list->_count; i++) {
                 entry = ((igObject **)list->_data)[i];
@@ -750,7 +750,7 @@ int beMovie_OnMessage(beMovie *self, beBaseInfoRam *ram, beMessengerWork *work) 
                 ((Gap::Core::igNamedObject *)movie.p)->setName("Movie Player");
                 setMovieString(movie, &igMovieInfo::_codecType, "igCriMovieCodec");
                 setMovieString(movie, &igMovieInfo::_path, nameOf(data));
-                igInsightCore_AddInfo((igInsightCore *)self->_insight, (igObject *)movie.p);
+                ((Gap::Insight::igInsightCore *)self->_insight)->appendInfo((Gap::Core::igInfo *)movie.p);
                 beMessenger_SelectGroup((beMessenger *)self->_messenger, "LAYERCTL");
                 beMessenger_AppendString((beMessenger *)self->_messenger, (const char *)data->_parentLayer);
                 beMessenger_DispatchSelected((beMessenger *)self->_messenger, "GETLAYERNODE");
@@ -772,7 +772,7 @@ int beMovie_OnMessage(beMovie *self, beBaseInfoRam *ram, beMessengerWork *work) 
                 else scene = 0;
                 if (scene == 0) return 1;
                 ((Gap::Sg::igGroup *)layerNode)->appendChild((Gap::Sg::igNode *)scene);
-                igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_igViewerSceneInfoManager_metaObject);
+                igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject);
                 ((Gap::Sg::igGroup *)(((igViewerParameters *)viewer->_parameters)->_scene))->removeChild((Gap::Sg::igNode *)scene);
             }
             int playing = (int)StringPool_Intern((StringPool *)stringPool(), (const char *)nameOf(data));

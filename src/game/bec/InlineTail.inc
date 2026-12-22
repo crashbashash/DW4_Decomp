@@ -121,16 +121,6 @@ igMetaObject *beFileListInfo_GetMeta(void)
     return g_beFileListInfo_metaObject;
 }
 
-igMetaObject *beFontImage_GetMeta(void)
-{
-    return g_beFontImage_metaObject;
-}
-
-igMetaObject *igFont_GetMeta(void)
-{
-    return g_igFont_metaObject;
-}
-
 igMetaObject *beFontImageList_GetMeta(void)
 {
     return g_beFontImageList_metaObject;
@@ -604,7 +594,7 @@ igMetaObject *beAction2InfoList_GetElementMeta(void)
 
 igMetaObject *beFontImageList_GetElementMeta(void)
 {
-    return g_beFontImage_metaObject;
+    return Gap::Bec::beFontImage::getClassMeta();
 }
 
 igMetaObject *beGroupKeepList_GetElementMeta(void)

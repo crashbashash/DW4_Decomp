@@ -1,4 +1,5 @@
 #include "dw4/core/igSmartPointer.h"
+#include "dw4/insight/igCommandLine.h"
 #include "dw4/support/reflected.h"
 #include "dw4/viewer/DisableFeature.h"
 #include "dw4/viewer/igViewerRenderer.h"
@@ -10,8 +11,6 @@
 #include "dw4/scenegraph/igAttrStackManager.h"
 #include "dw4/scenegraph/igFrustCullTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
-#include "dw4/viewer/ViewerOptions.h"
-#include "dw4/gui/igModel.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/core/igStringRef.h"
 #include "dw4/attrs/igColorAttr.h"
@@ -239,24 +238,15 @@ void Gap__Viewer__igViewerRenderer__Render(igViewerRenderer *self) {
 }
 
 void igViewerRenderer_ApplyOptions(igViewerRenderer *renderer) {
-    SharedViewerOptions *f;
-    SharedViewerOptions *options;
-    SharedViewerOptions *g;
     unsigned char hasSceneLights;
     int useHeadLight;
     int headLight;
-    if (g_sharedViewerOptions == 0) {
-        f = (SharedViewerOptions *)operator new(sizeof(SharedViewerOptions));
-        if (f != 0) f = igViewerDefaults_Construct(f);
-        g_sharedViewerOptions = f;
-    }
-    g_sharedViewerOptions->useCount = g_sharedViewerOptions->useCount + 1;
-    options = g_sharedViewerOptions;
+    Gap::Insight::igViewerDefaults *options = Gap::Insight::igViewerDefaults::getInstance();
     hasSceneLights = ((igObjectList *)renderer->_lightList)->_count > 0;
     if (options->autoSceneLights != 0) {
         ((igViewerParameters *)renderer->_parameters)->_useSceneLights = hasSceneLights;
     } else {
-        ((igViewerParameters *)renderer->_parameters)->_useSceneLights = options->useSceneLights;
+        ((igViewerParameters *)renderer->_parameters)->_useSceneLights = options->sceneLights;
     }
     igNotifyEvent useSceneLightsChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_useSceneLights);
     ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(useSceneLightsChanged);
@@ -264,7 +254,7 @@ void igViewerRenderer_ApplyOptions(igViewerRenderer *renderer) {
         /* matching construct: respell sweep under C++ — the C int-valued !s1 */
         useHeadLight = (bool)hasSceneLights ^ 1;
     } else {
-        useHeadLight = options->useHeadLight;
+        useHeadLight = options->headLight;
     }
     headLight = useHeadLight & 0xFF;
     ((igViewerParameters *)renderer->_parameters)->_useHeadLight = (headLight & ((!options->useHeadLightSpecular) & 0xFF)) != 0;
@@ -309,40 +299,23 @@ void igViewerRenderer_ApplyOptions(igViewerRenderer *renderer) {
     ((igViewerParameters *)renderer->_parameters)->_transparencyMode = 0;
     igNotifyEvent transparencyModeChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_transparencyMode);
     ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(transparencyModeChanged);
-    if (g_sharedViewerOptions != 0) {
-        if (--g_sharedViewerOptions->useCount <= 0) {
-            f = g_sharedViewerOptions;
-            if (f != 0) {
-                if (&f->internedString) releaseString((const char *)f->internedString);
-                if (f != 0) releaseString(f->extraCommandLine);
-                operator delete(f);
-            }
-            g_sharedViewerOptions = 0;
-        }
-    }
+    Gap::Insight::igViewerDefaults::releaseInstance();
 }
 
 void igViewerRenderer_resetFields(igViewerRenderer *self) {
     float white[4];
     float direction[3];
-    SharedViewerOptions *options;
     igObject *previous;
     igSmartPointer<igObject> color(createColorAttr());
     white[0] = 1.0f; white[1] = 1.0f; white[2] = 1.0f; white[3] = 1.0f;
     ((Gap::Attrs::igColorAttr *)color.p)->set(*(igVec4f *)white);
-    if (g_sharedViewerOptions == 0) {
-        SharedViewerOptions *f = (SharedViewerOptions *)operator new(sizeof(SharedViewerOptions));
-        if (f != 0) f = igViewerDefaults_Construct(f);
-        g_sharedViewerOptions = f;
-    }
-    g_sharedViewerOptions->useCount = g_sharedViewerOptions->useCount + 1;
-    options = g_sharedViewerOptions;
+    Gap::Insight::igViewerDefaults *options = Gap::Insight::igViewerDefaults::getInstance();
     igSmartPointer<igObject> alphaFunction(createAlphaFunctionAttr());
     ((Gap::Attrs::igAlphaFunctionAttr *)alphaFunction.p)->setAlphaFunc(IG_GFX_ALPHA_FUNCTION_GREATER);
     ((Gap::Attrs::igAlphaFunctionAttr *)alphaFunction.p)->setRefValue(options->alphaTestReference);
-    ((igLightAttrDispatchView *)self->_headlightAttr)->setDiffuse(options->headLightDiffuse);
+    ((igLightAttrDispatchView *)self->_headlightAttr)->setDiffuse(options->headLightDiffuse.vec);
     ((igLightAttrDispatchView *)self->_headlightAttr)->setSpecular(g_vec4Zero.vec);
-    ((igLightAttrDispatchView *)self->_headlightAttr)->setAmbient(options->headLightAmbient);
+    ((igLightAttrDispatchView *)self->_headlightAttr)->setAmbient(options->headLightAmbient.vec);
     direction[0] = -g_vec3ZAxis[0];
     direction[1] = -g_vec3ZAxis[1];
     direction[2] = -g_vec3ZAxis[2];
@@ -360,17 +333,7 @@ void igViewerRenderer_resetFields(igViewerRenderer *self) {
         igObject::release(previous);
         headlightState->_light = (int)headlight;
     }
-    if (g_sharedViewerOptions != 0) {
-        if (--g_sharedViewerOptions->useCount <= 0) {
-            SharedViewerOptions *released = g_sharedViewerOptions;
-            if (released != 0) {
-                if (&released->internedString) releaseString((const char *)released->internedString);
-                if (released != 0) releaseString(released->extraCommandLine);
-                operator delete(released);
-            }
-            g_sharedViewerOptions = 0;
-        }
-    }
+    Gap::Insight::igViewerDefaults::releaseInstance();
     igViewerRenderer_UpdateAttr(self, color.p);
     igViewerRenderer_UpdateAttr(self, alphaFunction.p);
     igViewerRenderer_UpdateAttr(self, (igObject *)self->_backFaceCullingAttr);
@@ -526,24 +489,9 @@ void igViewerRenderer_UpdateLighting(igViewerRenderer *self) {
     if (params->_useHeadLight != 0 || params->_useHeadLightSpecular != 0) {
         ((igLightStateAttrDispatchView *)self->_headlightStateAttr)->SetState(1);
         if (((igViewerParameters *)self->_parameters)->_useHeadLightSpecular != 0) {
-            if (g_sharedViewerOptions == 0) {
-                SharedViewerOptions *f = (SharedViewerOptions *)operator new(sizeof(SharedViewerOptions));
-                if (f != 0) f = igViewerDefaults_Construct(f);
-                g_sharedViewerOptions = f;
-            }
-            g_sharedViewerOptions->useCount = g_sharedViewerOptions->useCount + 1;
-            ((igLightAttrDispatchView *)self->_headlightAttr)->setSpecular(g_sharedViewerOptions->headLightSpecular);
-            if (g_sharedViewerOptions != 0) {
-                if (--g_sharedViewerOptions->useCount <= 0) {
-                    SharedViewerOptions *released = g_sharedViewerOptions;
-                    if (released != 0) {
-                        if (&released->internedString) releaseString((const char *)released->internedString);
-                        if (released != 0) releaseString(released->extraCommandLine);
-                        operator delete(released);
-                    }
-                    g_sharedViewerOptions = 0;
-                }
-            }
+            Gap::Insight::igViewerDefaults *options = Gap::Insight::igViewerDefaults::getInstance();
+            ((igLightAttrDispatchView *)self->_headlightAttr)->setSpecular(options->headLightSpecular.vec);
+            Gap::Insight::igViewerDefaults::releaseInstance();
         } else {
             ((igLightAttrDispatchView *)self->_headlightAttr)->setSpecular(g_vec4Zero.vec);
         }

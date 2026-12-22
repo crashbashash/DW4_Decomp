@@ -63,7 +63,7 @@ void beStaticInfoCtl_Stop(beStaticInfoCtl *self) {
 
 void beStaticInfoCtl_Prepare(beStaticInfoCtl *self) {
     if (self->_messenger == 0) {
-        self->_messenger = (int)(igInsightCore_FindManager((igInsightCore *)self->_insight, g_beMessenger_metaObject));
+        self->_messenger = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beMessenger_metaObject));
     }
 }
 

@@ -1,49 +1,49 @@
-igMetaObject *g_igExtendByFunctionList_metaObject;
+namespace Gap {
+namespace Math {
 
-OpTable *FUN_001896e0(int arg0) {
-    igExtendByFunctionList_EnsureRegistered();
-    return (OpTable *)igMetaObject_CreateInstance((igMetaObject *)g_igExtendByFunctionList_metaObject, (igMemoryPoolView *)arg0);
-}
+igMetaObject *igExtendByFunctionList::_Meta;
 
-igMetaObject *igExtendByFunctionList_GetMetaObject(void)
+igExtendByFunctionList *igExtendByFunctionList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igExtendByFunctionList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igExtendByFunctionList_EnsureRegistered();
-    return g_igExtendByFunctionList_metaObject;
+    arkRegister();
+    return (igExtendByFunctionList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igExtendByFunctionList_GetVTable(void) {
-    Obj8 o;
-
-    igObject_InitHeader((igObject *)&o);
-    o.vt = &g_igExtendByFunctionList_vtable[0];
-    return *(int *)((char *)&o + g_objectSystem->vtableProbeOffset);
-}
-
-void igExtendByFunctionList_EnsureRegistered(void)
+igMetaObject *igExtendByFunctionList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igExtendByFunctionList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igExtendByFunctionList_Register(void) {
-    FUN_00186a40();
+void *igExtendByFunctionList::retrieveVTablePointer()
+{
+    igExtendByFunctionList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igExtendByFunctionList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igExtendByFunctionList::arkRegisterInternal()
+{
+    MathsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igExtendByFunctionList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igDataList::arkRegisterInternal,
         Gap::Core::igDataList::getClassMeta,
-        igExtendByFunctionList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igExtendByFunctionList",
-        0x14, /* instance size */
-        igExtendByFunctionList_GetVTable,
+        sizeof(igExtendByFunctionList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igExtendByFunctionList_GetMetaObjectFunction(void) {
-    igExtendByFunctionList_GetMetaObject();
+}
 }
 

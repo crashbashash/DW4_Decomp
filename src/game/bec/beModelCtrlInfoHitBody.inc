@@ -43,7 +43,7 @@ void beModelCtrlInfoHitBody::arkRegister()
 
 CallbackArray *beModelCtrlInfoHitBody::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igAABoxList_EnsureRegistered, Gap::Math::igVec3fList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Math::igAABoxList::arkRegister, Gap::Math::igVec3fList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -77,7 +77,7 @@ void beModelCtrlInfoHitBody::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)igAABoxList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igAABoxList::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
@@ -92,7 +92,7 @@ void beModelCtrlInfoHitBody::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)igAABoxList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igAABoxList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

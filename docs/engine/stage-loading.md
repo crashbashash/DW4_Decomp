@@ -73,7 +73,7 @@ loop1, and rebases. This unusual equality/subtraction behavior is retained.
 A nonzero stop time returns immediately without advancing play time.
 
 `beNodeAnim_Traverse` takes an `igTimeAttr` from the traversal's time pool
-(`igObjectPool_Grow` with `igTimeAttr_CreateInstance` when it is empty), sets the
+(`igTimeAttrPool::allocate`), sets the
 traversal time, pushes the attribute on its attribute stack
 (`igAttrStackManager_MarkStackChanged` after the push and after the pop), runs
 `igTraversal_TraverseChildren`, runs the stack's pop procedure on the top entry and

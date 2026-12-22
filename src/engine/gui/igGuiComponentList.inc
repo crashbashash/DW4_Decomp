@@ -1,53 +1,52 @@
-igMetaObject *g_igGuiComponentList_metaObject;
+namespace Gap {
+namespace Gui {
 
-igMetaObject *igGuiComponentList_GetOrCreateMetaObject(void) {
-    if (g_igGuiComponentList_metaObject == 0) {
-        g_igGuiComponentList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igGuiComponentList_metaObject;
-}
+igMetaObject *igGuiComponentList::_Meta;
 
-igMetaObject *igGuiComponentList_GetMetaObject(void)
+igMetaObject *igGuiComponentList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igGuiComponentList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igGuiComponentList_EnsureRegistered();
-    return g_igGuiComponentList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igGuiComponentList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igGuiComponentList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igGuiComponentList_EnsureRegistered(void)
+igMetaObject *igGuiComponentList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igGuiComponentList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igGuiComponentList_callbackList[] = { Gap::Gui::igGuiComponent::arkRegister, 0 };
+void *igGuiComponentList::retrieveVTablePointer()
+{
+    igGuiComponentList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igGuiComponentList_Register(void) {
+void igGuiComponentList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igGuiComponentList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igGuiComponent::arkRegister, 0 };
+
     GuiLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igGuiComponentList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igGuiComponentList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igGuiComponentList",
-        0x14, /* instance size */
-        igGuiComponentList_GetVTable,
+        sizeof(igGuiComponentList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igGuiComponentList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void igGuiComponentList_GetMetaObjectFunction(void) {
-    igGuiComponentList_GetMetaObject();
+}
 }
 

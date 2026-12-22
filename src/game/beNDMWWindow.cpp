@@ -96,7 +96,7 @@ static inline igObject *castToLuaManager(igObject *object) {
 }
 
 void beNDMWWindow_RunMessageScript(beNDMWWindow *self, const char *chunk, int callNo) {
-    igObject *manager = castToLuaManager(igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject));
+    igObject *manager = castToLuaManager((::igObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject));
     g_txtCallNo = callNo;
     beLua__RunNamedChunk((beLua *)manager, chunk, 0);
 }
@@ -230,8 +230,8 @@ void beNDMWWindow_BindContext(beNDMWWindow *self, igObject *mother, int insight,
     igObject::release(old);
     self->_mother = (int)mother;
     self->_insight = insight;
-    self->_messenger = (int)igInsightCore_FindManager((igInsightCore *)insight, g_beMessenger_metaObject);
-    self->_padManager = (int)igInsightCore_FindManager((igInsightCore *)insight, g_bePadManager_metaObject);
+    self->_messenger = (int)((Gap::Insight::igInsightCore *)insight)->getManagerByType(g_beMessenger_metaObject);
+    self->_padManager = (int)((Gap::Insight::igInsightCore *)insight)->getManagerByType(g_bePadManager_metaObject);
     self->_playerNo = playerNo;
     self->_entCode = entCode;
 }

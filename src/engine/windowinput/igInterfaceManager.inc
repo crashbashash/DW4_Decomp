@@ -1,71 +1,59 @@
-igMetaObject *g_igInterfaceManager_metaObject;
-igMetaField *g_igInterfaceManager_devicesMetaField;
+namespace Gap {
+namespace Display {
 
-igMetaObject *igInterfaceManager_GetMetaObject(void)
+igMetaObject *igInterfaceManager::_Meta;
+igMetaField *igInterfaceManager::k_devices;
+
+igMetaObject *igInterfaceManager::getClassTypeSafe()
 {
-    igMetaObject *g = g_igInterfaceManager_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igInterfaceManager_EnsureRegistered();
-    return g_igInterfaceManager_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-void igInterfaceManager_EnsureRegistered(void)
+void igInterfaceManager::arkRegister()
 {
-    igMetaObject_RunStaticInit(igInterfaceManager_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-static igMetaObjectCallback g_igInterfaceManager_callbackList[] = { igEventProducerList_EnsureRegistered, 0 };
+CallbackArray *igInterfaceManager::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Display::igEventProducerList::arkRegister, 0 };
 
-CallbackArray *igInterfaceManager_Register(void) {
     WindowInputLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igInterfaceManager_metaObject,
+        true,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igInterfaceManager_GetMetaObjectFunction,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igInterfaceManager",
-        0xC, /* instance size */
+        sizeof(igInterfaceManager),
         0,
-        &igInterfaceManager_InitFields,
-        0, /* extra callback item */
-        g_igInterfaceManager_callbackList /* callback list */
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void igInterfaceManager_GetMetaObjectFunction(void) {
-    igInterfaceManager_GetMetaObject();
+void igInterfaceManager::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
+    static const char *names[] = { "_devices" };
+    static igMetaField **enumStorage[] = { &k_devices };
+    static int offsets[] = { 8 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Display::igEventProducerList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Display::igDefaultInterfaceManager::getClassMetaSafe;
 }
-
-static FieldFactory g_igInterfaceManager_ctorTable[] = {
-    igObjectRefMetaField_Create,
-};
-static const char *g_igInterfaceManager_fieldTable[] = {
-    "_devices",
-};
-static igMetaField **g_igInterfaceManager_fieldHandles[] = {
-    &g_igInterfaceManager_devicesMetaField,
-};
-static int g_igInterfaceManager_fieldOffsets[] = {
-    8,
-};
-
-void igInterfaceManager_InitFields(void) {
-    int temp_s2;
-    void *temp_s1;
-    igMetaObject *temp_s0;
-
-    temp_s0 = g_igInterfaceManager_metaObject;
-    temp_s2 = igMetaObject_GetFieldCount((igMetaObject *)temp_s0);
-    igMetaObject_CreateFields((igMetaObject *)temp_s0, g_igInterfaceManager_ctorTable, 1);
-    temp_s1 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s2));
-    ((igObjectRefMetaField *)temp_s1)->_metaObject = (int)igEventProducerList_GetOrCreateMetaObject();
-    ((igRefMetaField *)temp_s1)->_construct = 1;
-    igMetaObject_NameFields((igMetaObject *)temp_s0, g_igInterfaceManager_fieldTable, g_igInterfaceManager_fieldHandles, g_igInterfaceManager_fieldOffsets, temp_s2);
-    *(int *)((char *)(g_igInterfaceManager_metaObject) + 60) = (int)(igDefaultInterfaceManager_GetMetaObjectFunction);
 }
-
-void igDefaultInterfaceManager_GetMetaObjectFunction(void) {
-    igDefaultInterfaceManager_GetMetaObject();
 }
 

@@ -1,192 +1,106 @@
-igMetaObject *g_igPsx2AudioContext_metaObject;
-igMetaField *g_igPsx2AudioContext_connectionMetaField;
-igMetaField *g_igPsx2AudioContext_streamingThreadMetaField;
-igMetaField *g_igPsx2AudioContext_windowMetaField;
-igMetaField *g_igPsx2AudioContext_sdInitValueMetaField;
-igMetaField *g_igPsx2AudioContext_callBackForSetSourceDataASyncMetaField;
-igMetaField *g_igPsx2AudioContext_maxWavCountMetaField;
-igMetaField *g_igPsx2AudioContext_maxVagCountMetaField;
-igMetaField *g_igPsx2AudioContext_batchMemoryMetaField;
-igMetaField *g_igPsx2AudioContext_batchOffsetMetaField;
-igMetaField *g_igPsx2AudioContext_lastRequestIDMetaField;
+namespace Gap {
+namespace Audio {
 
-igMetaObject *igPsx2AudioContext_GetMetaObject(void)
+igMetaObject *igPsx2AudioContext::_Meta;
+igMetaField *igPsx2AudioContext::k_connection;
+igMetaField *igPsx2AudioContext::k_streamingThread;
+igMetaField *igPsx2AudioContext::k_window;
+igMetaField *igPsx2AudioContext::k_sdInitValue;
+igMetaField *igPsx2AudioContext::k_callBackForSetSourceDataASync;
+igMetaField *igPsx2AudioContext::k_maxWavCount;
+igMetaField *igPsx2AudioContext::k_maxVagCount;
+igMetaField *igPsx2AudioContext::k_batchMemory;
+igMetaField *igPsx2AudioContext::k_batchOffset;
+igMetaField *igPsx2AudioContext::k_lastRequestID;
+
+igMetaObject *igPsx2AudioContext::getClassTypeSafe()
 {
-    igMetaObject *meta = g_igPsx2AudioContext_metaObject;
-    bool ready;
-
-    if (meta) {
-        ready = meta->_validity & 4;
-        if (ready != false)
-            goto end;
-    }
-    igPsx2AudioContext_EnsureRegistered();
-end:
-    return g_igPsx2AudioContext_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igPsx2AudioContext_GetVTable(void) {
-    union AudioContextProbe u;
-    int t;
-    char *o;
-    int *temp_v1;
-    int *temp_a1;
-    int temp_v0;
-    igObject_InitHeader((igObject *)u.b);
-    u.vt = (int)&g_igPsx2AudioContext_vtable[0];
-    *(int *)&u.b[12] = 0;
-    *(int *)&u.b[16] = 0;
-    *(int *)&u.b[20] = 0;
-    *(int *)&u.b[48] = 0;
-    t = *(int *)&u.b[g_objectSystem->vtableProbeOffset];
-    u.vt = (int)&g_igPsx2AudioContext_vtable[0];
-    igSmartPointer_igWindow_Destruct((igSmartPointer<igObject> *)&u.b[48], -1);
-    igSmartPointer_igWindow_Destruct((igSmartPointer<igObject> *)&u.b[20], -1);
-    igSmartPointer_igThread_Destruct((igSmartPointer<igObject> *)&u.b[16], -1);
-    FUN_00143250((void **)&u.b[12], -1);
-    return t;
-}
-
-void **FUN_00143250(void **arg0, short arg1) {
-    int *o;
-
-    if (arg0 != 0) {
-        o = (int *)*arg0;
-        if (o != 0) {
-            o[1] = o[1] - 1;
-            if ((o[1] & 0x7FFFFF) == 0) {
-                igObject_Destroy((igObject *)o);
-            }
-        }
-        if (arg1 > 0) {
-            operator delete(arg0);
-        }
-    }
-    return arg0;
-}
-
-igSmartPointer<igObject> *igSmartPointer_igThread_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
-}
-
-igSmartPointer<igObject> *igSmartPointer_igWindow_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
-}
-
-void igPsx2AudioContext_EnsureRegistered(void)
+void *igPsx2AudioContext::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igPsx2AudioContext_Register);
+    igPsx2AudioContext temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+}
 }
 
-static igMetaObjectCallback g_igPsx2AudioContext_callbackList[] = { igPsx2IopRpcConnection_EnsureRegistered, igThread_EnsureRegistered, igWindow_EnsureRegistered, 0 };
+namespace Gap {
+namespace Audio {
 
-CallbackArray *igPsx2AudioContext_Register(void) {
+void igPsx2AudioContext::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igPsx2AudioContext::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { igPsx2IopRpcConnection_EnsureRegistered, igThread_EnsureRegistered, Gap::Display::igWindow::arkRegister, 0 };
+
     AudioLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igPsx2AudioContext_metaObject,
-        igAudioContext_Register,
-        igAudioContext_GetPublishedMetaObject,
-        igPsx2AudioContext_GetMetaObjectFunction,
+        false,
+        &_Meta,
+        Gap::Audio::igAudioContext::arkRegisterInternal,
+        Gap::Audio::igAudioContext::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igPsx2AudioContext",
-        sizeof(igPsx2AudioContext),                     /* Instance size. */
-        igPsx2AudioContext_GetVTable,
-        &igPsx2AudioContext_InitFields,
-        0, /* extra callback item */
-        g_igPsx2AudioContext_callbackList /* callback list */
+        sizeof(igPsx2AudioContext),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-igMetaObject *igAudioContext_GetPublishedMetaObject(void) {
-    return g_igAudioContext_metaObject;
+void igPsx2AudioContext::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igUnsignedIntMetaField_Create, igRawRefMetaField_Create, igUnsignedIntMetaField_Create, igUnsignedIntMetaField_Create, igMemoryRefMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
+    static const char *names[] = { "_connection", "_streamingThread", "_window", "_sdInitValue", "_callBackForSetSourceDataASync", "_maxWavCount", "_maxVagCount", "_batchMemory", "_batchOffset", "_lastRequestID" };
+    static igMetaField **enumStorage[] = { &k_connection, &k_streamingThread, &k_window, &k_sdInitValue, &k_callBackForSetSourceDataASync, &k_maxWavCount, &k_maxVagCount, &k_batchMemory, &k_batchOffset, &k_lastRequestID };
+    static int offsets[] = { 12, 16, 20, 24, 28, 32, 36, 40, 44, 48 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 10);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)igPsx2IopRpcConnection_GetOrCreateMetaObject();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        metaField->_metaObject = (int)igThread_GetOrCreateMetaObject();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        metaField->_metaObject = (int)Gap::Display::igWindow::getClassTypeLazy();
+    }
+    {
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        metaField->setDefault(0);
+    }
+    {
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        metaField->setDefault(2);
+    }
+    {
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        metaField->setDefault(48);
+    }
+    {
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
+        metaField->_memType = (int)Gap::Core::igUnsignedIntMetaField::getMetaField();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
+        metaField->_metaObject = (int)Gap::Display::igWindow::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    *(void (**)())&_Meta->_writeProxy = (void (*)())Gap::Audio::igAudioContext::getClassMetaSafe;
 }
-
-static FieldFactory g_igPsx2AudioContext_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igObjectRefMetaField_Create,
-    igUnsignedIntMetaField_Create,
-    igRawRefMetaField_Create,
-    igUnsignedIntMetaField_Create,
-    igUnsignedIntMetaField_Create,
-    igMemoryRefMetaField_Create,
-    igIntMetaField_Create,
-    igObjectRefMetaField_Create,
-};
-static const char *g_igPsx2AudioContext_fieldTable[] = {
-    "_connection",
-    "_streamingThread",
-    "_window",
-    "_sdInitValue",
-    "_callBackForSetSourceDataASync",
-    "_maxWavCount",
-    "_maxVagCount",
-    "_batchMemory",
-    "_batchOffset",
-    "_lastRequestID",
-};
-static igMetaField **g_igPsx2AudioContext_fieldHandles[] = {
-    &g_igPsx2AudioContext_connectionMetaField,
-    &g_igPsx2AudioContext_streamingThreadMetaField,
-    &g_igPsx2AudioContext_windowMetaField,
-    &g_igPsx2AudioContext_sdInitValueMetaField,
-    &g_igPsx2AudioContext_callBackForSetSourceDataASyncMetaField,
-    &g_igPsx2AudioContext_maxWavCountMetaField,
-    &g_igPsx2AudioContext_maxVagCountMetaField,
-    &g_igPsx2AudioContext_batchMemoryMetaField,
-    &g_igPsx2AudioContext_batchOffsetMetaField,
-    &g_igPsx2AudioContext_lastRequestIDMetaField,
-};
-static int g_igPsx2AudioContext_fieldOffsets[] = {
-    12,
-    16,
-    20,
-    24,
-    28,
-    32,
-    36,
-    40,
-    44,
-    48,
-};
-
-void igPsx2AudioContext_InitFields(void) {
-    /* matching construct: declaration-order sweep — this order sets the saved registers */
-    void *temp_s1;
-    void *temp_s1_3;
-    void *temp_s1_2;
-    void *temp_s1_5;
-    int temp_s2;
-    void *temp_s1_4;
-    void *temp_s0;
-
-    temp_s0 = (void *)(g_igPsx2AudioContext_metaObject);
-    temp_s2 = igMetaObject_GetFieldCount((igMetaObject *)temp_s0);
-    igMetaObject_CreateFields((igMetaObject *)temp_s0, g_igPsx2AudioContext_ctorTable, 0xA);
-    temp_s1 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s2));
-    ((igObjectRefMetaField *)temp_s1)->_metaObject = (int)igPsx2IopRpcConnection_GetOrCreateMetaObject();
-    temp_s1_2 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s2 + 1));
-    ((igObjectRefMetaField *)temp_s1_2)->_metaObject = (int)igThread_GetOrCreateMetaObject();
-    temp_s1_3 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s2 + 2));
-    ((igObjectRefMetaField *)temp_s1_3)->_metaObject = (int)igWindow_GetOrCreateMetaObject();
-    ((Gap::Core::igUnsignedIntMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s2 + 3)))->setDefault(0);
-    ((Gap::Core::igUnsignedIntMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s2 + 5)))->setDefault(2);
-    ((Gap::Core::igUnsignedIntMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s2 + 6)))->setDefault(0x30);
-    temp_s1_4 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s2 + 7));
-    ((igMemoryRefMetaField *)temp_s1_4)->_memType = (int)Gap::Core::igUnsignedIntMetaField::getMetaField();
-    temp_s1_5 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s2 + 9));
-    ((igObjectRefMetaField *)temp_s1_5)->_metaObject = (int)igWindow_GetOrCreateMetaObject();
-    igMetaObject_NameFields((igMetaObject *)temp_s0, g_igPsx2AudioContext_fieldTable, g_igPsx2AudioContext_fieldHandles, g_igPsx2AudioContext_fieldOffsets, temp_s2);
-    *(int *)((char *)(g_igPsx2AudioContext_metaObject) + 64) = (int)igAudioContext_GetMetaObjectFunction;
+}
 }
 

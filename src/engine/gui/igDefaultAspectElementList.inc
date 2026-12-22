@@ -1,53 +1,52 @@
-igMetaObject *g_igDefaultAspectElementList_metaObject;
+namespace Gap {
+namespace Gui {
 
-igMetaObject *igDefaultAspectElementList_GetOrCreateMetaObject(void) {
-    if (g_igDefaultAspectElementList_metaObject == 0) {
-        g_igDefaultAspectElementList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igDefaultAspectElementList_metaObject;
-}
+igMetaObject *igDefaultAspectElementList::_Meta;
 
-igMetaObject *igDefaultAspectElementList_GetMetaObject(void)
+igMetaObject *igDefaultAspectElementList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igDefaultAspectElementList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igDefaultAspectElementList_EnsureRegistered();
-    return g_igDefaultAspectElementList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igDefaultAspectElementList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igDefaultAspectElementList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igDefaultAspectElementList_EnsureRegistered(void)
+igMetaObject *igDefaultAspectElementList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igDefaultAspectElementList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igDefaultAspectElementList_callbackList[] = { igDefaultAspectElement_EnsureRegistered, 0 };
+void *igDefaultAspectElementList::retrieveVTablePointer()
+{
+    igDefaultAspectElementList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igDefaultAspectElementList_Register(void) {
+void igDefaultAspectElementList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igDefaultAspectElementList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igDefaultAspectElement::arkRegister, 0 };
+
     GuiLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igDefaultAspectElementList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igDefaultAspectElementList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igDefaultAspectElementList",
-        0x14, /* instance size */
-        igDefaultAspectElementList_GetVTable,
+        sizeof(igDefaultAspectElementList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igDefaultAspectElementList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void igDefaultAspectElementList_GetMetaObjectFunction(void) {
-    igDefaultAspectElementList_GetMetaObject();
+}
 }
 

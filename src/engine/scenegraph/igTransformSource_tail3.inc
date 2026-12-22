@@ -18,7 +18,7 @@ void igTransformSequence::setMatrix(int index, const igMatrix44f *matrix) {
         s[i] = sqrtf(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]);
     }
     igMatrix44f_Copy(rot[0], m[0]);
-    if (FUN_00192290((const float *)m) < 0.0f) {
+    if (igMatrix44f_Determinant((const float *)m) < 0.0f) {
         s[0] = -s[0];
         s[1] = -s[1];
         s[2] = -s[2];
@@ -34,8 +34,8 @@ void igTransformSequence::setMatrix(int index, const igMatrix44f *matrix) {
         inv[2] = z;
         inv[1] = y;
     }
-    FUN_00190cb0((float *)rot, inv);
-    igMatrix44f_GetQuaternion(((TransformSampleView *)this)->_quatList->_data[index], (float *)rot);
+    igMatrix44f_PreScale((float *)rot, inv);
+    ((igQuaternionf *)((TransformSampleView *)this)->_quatList->_data[index])->setMatrix(*(igMatrix44f *)rot);
 }
 
 void igTransformSequence::getMatrix(int index, igMatrix44f *matrix) const {
@@ -43,7 +43,7 @@ void igTransformSequence::getMatrix(int index, igMatrix44f *matrix) const {
     float f22, f21, f20;
     int idx;
     igVec3f *v;
-    FUN_00192810((const float *)((char *)_quatList->_data + index * 16), matrix->m);
+    ((igQuaternionf *)((char *)_quatList->_data + index * 16))->getMatrix(*matrix);
     idx = index * 12;
     v = (igVec3f *)((char *)_xlateList->_data + idx);
     f22 = v->vec[0];
@@ -62,7 +62,7 @@ void igTransformSequence::getMatrix(int index, igMatrix44f *matrix) const {
     matrix->m[12] = f22;
     matrix->m[13] = f21;
     matrix->m[14] = f20;
-    FUN_00190cb0(matrix->m, (const float *)((char *)_scaleList->_data + idx));
+    igMatrix44f_PreScale(matrix->m, (const float *)((char *)_scaleList->_data + idx));
 }
 
 bool igTransformSequence::isTransformable() const {

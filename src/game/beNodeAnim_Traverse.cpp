@@ -3,7 +3,7 @@
 #include "dw4/scenegraph/igCommonTraversalDispatchView.h"
 #include "dw4/game/beNodeAnim.h"
 #include "dw4/scenegraph/igAttrStackManager.h"
-#include "dw4/scenegraph/igObjectPool.h"
+#include "dw4/scenegraph/igTObjectPool.h"
 #include "dw4/attrs/igTimeAttr.h"
 #include "dw4/scenegraph/igTraversal.h"
 /* The attribute list of one stack: count and storage of the pushed attributes. */
@@ -14,11 +14,10 @@ extern "C" int beNodeAnim_Traverse(beNodeAnim *node, igCommonTraversal *traversa
     igAttr *pushed;
     long long now;
     long long time;
-    igObjectPool *timePool;
+    Gap::Sg::igTimeAttrPool *timePool;
     igTimeAttr *timeAttr;
     int count;
     igAttrStackManager *attrs;
-    int slot;
     igAttrStack *stack;
     int index;
     int result;
@@ -33,13 +32,8 @@ extern "C" int beNodeAnim_Traverse(beNodeAnim *node, igCommonTraversal *traversa
         node->_isFirstTime = 0;
     }
     time = beNodeAnim_UpdateTime(node, now);
-    timePool = (igObjectPool *)traversal->_timePool;
-    if (timePool->_freeIndex >= timePool->_count) {
-        igObjectPool_Grow(timePool, (igObject *(*)(int))Gap::Attrs::igTimeAttr::_instantiateFromPool);
-    }
-    slot = timePool->_freeIndex;
-    timePool->_freeIndex = slot + 1;
-    timeAttr = ((igTimeAttr **)timePool->_data)[slot];
+    timePool = (Gap::Sg::igTimeAttrPool *)traversal->_timePool;
+    timeAttr = (igTimeAttr *)timePool->allocate();
     timeAttr->_time = time;
     ((igCommonTraversalDispatchView *)traversal)->pushTime(time);
     timeAttrIndex = &timeAttr->_cachedAttrIndex;

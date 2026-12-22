@@ -297,17 +297,17 @@ void igFrustCullTraversal_TraverseNode(igFrustCullTraversal *arg0, igNode *arg1)
         BoundVolume *o = (BoundVolume *)arg1->_bound;
         void *var = o;
         if (o != 0) {
-            int t = (int)g_igAABox_metaObject;
+            int t = (int)Gap::Math::igAABox::getClassMeta();
             if (t == o->ty()) {
                 var = o;
             } else {
-                igAABox *x = (igAABox *)arg0->_boundingBox;
+                Gap::Math::igAABox *x = (Gap::Math::igAABox *)arg0->_boundingBox;
                 var = x;
                 float *mn = x->_min.vec;
                 float *mx = (float *)&x->_max;
                 mn[0] = mn[1] = mn[2] = 3.4028235e38f;
                 mx[0] = mx[1] = mx[2] = -3.4028235e38f;
-                igVolume_ExtendBy((void **)x, (void **)o);
+                ((Gap::Math::igVolume *)x)->extendBy((Gap::Math::igVolume *)o);
             }
             FUN_001c4c20(arg0, arg1, FUN_001c4ac0((CullFrustumView *)arg0, (CullBoundsView *)var));
             return;

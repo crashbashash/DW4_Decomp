@@ -93,15 +93,8 @@ void igFileInfo::arkRegisterInitialize()
 }
 }
 
-int *FUN_00229260(int *p)
-{
-    *(int *)((char *)p + 0) = 0;
-    return p;
-}
-
-igStringRef *igStringRef_Construct(igStringRef *self)
+igSmartPointer<igStringRefList> *igSmartPointer_igStringRefList_Construct(igSmartPointer<igStringRefList> *self)
 {
     self->p = 0;
     return self;
 }
-

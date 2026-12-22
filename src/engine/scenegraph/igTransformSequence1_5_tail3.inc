@@ -61,7 +61,7 @@ void igTransformSequence1_5::setMatrix(int index, const igMatrix44f *matrix) {
             s[i] = sqrtf(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]);
         }
         igMatrix44f_Copy(rot, (const float *)m);
-        if (FUN_00192290((const float *)m) < 0.0f) {
+        if (igMatrix44f_Determinant((const float *)m) < 0.0f) {
             s[0] = -s[0];
             s[1] = -s[1];
             s[2] = -s[2];
@@ -74,18 +74,18 @@ void igTransformSequence1_5::setMatrix(int index, const igMatrix44f *matrix) {
             inv[2] = z;
             inv[1] = y;
         }
-        FUN_00190cb0(rot, inv);
+        igMatrix44f_PreScale(rot, inv);
     } else {
         igMatrix44f_Copy(rot, (const float *)m);
     }
     if (_drivenChannels & 2) {
-        igMatrix44f_GetQuaternion((float *)&o->_quatList->_data[index], rot);
+        ((igQuaternionf *)&o->_quatList->_data[index])->setMatrix(*(igMatrix44f *)rot);
     } else if (_drivenChannels & 4) {
         off = index * 16;
-        igMatrix44f_GetQuaternion((float *)((char *)o->_quatList->_data + off), rot);
+        ((igQuaternionf *)((char *)o->_quatList->_data + off))->setMatrix(*(igMatrix44f *)rot);
         pz = &euler[2];
         py = &euler[1];
-        FUN_00192990((char *)o->_quatList->_data + off, euler, py, pz);
+        ((igQuaternionf *)((char *)o->_quatList->_data + off))->getRotationRadians(euler[0], *py, *pz);
         euler[0] = euler[0] * 57.29578f;
         *py = *py * 57.29578f;
         *pz = *pz * 57.29578f;
@@ -163,7 +163,7 @@ void igTransformSequence1_5::getMatrix(int index, igMatrix44f *matrixOut) const 
     bool rotated = false;
     igMatrix44f_SetIdentity(matrix);
     if (_drivenChannels & 2) {
-        FUN_00192810((const float *)&((igTDataList<KeyQuatView> *)_quatList.p)->_data[index], matrix);
+        ((igQuaternionf *)&((igTDataList<KeyQuatView> *)_quatList.p)->_data[index])->getMatrix(*matrixOut);
         rotated = true;
     } else if (_drivenChannels & 4) {
         KeyQuatView *euler = &((igTDataList<KeyQuatView> *)_quatList.p)->_data[index];
@@ -192,7 +192,7 @@ void igTransformSequence1_5::getMatrix(int index, igMatrix44f *matrixOut) const 
     }
     if (_drivenChannels & 8) {
         igVec3f scale = ((igTDataList<igVec3f> *)_scaleList.p)->_data[index];
-        FUN_00190cb0(matrix, (const float *)&scale);
+        igMatrix44f_PreScale(matrix, (const float *)&scale);
     }
 }
 }
@@ -391,10 +391,11 @@ static inline void interpolateChannel(int method, const igSmartPointer<igTDataLi
         return;
     }
     if (method == 1) {
-        Vec3_Lerp(out, t, (*keys)[from].vec, (*keys)[to].vec);
+        ((igVec3f *)out)->lerp(t, *(const igVec3f *)(*keys)[from].vec, *(const igVec3f *)(*keys)[to].vec);
         return;
     }
-    Vec3_Bezier(out, (*keys)[from].vec, (*controlPoints)[from * 2].vec, (*controlPoints)[from * 2 + 1].vec, (*keys)[to].vec, t);
+    ((igVec3f *)out)->bezierInterpolate(t, *(const igVec3f *)(*keys)[from].vec, (*controlPoints)[from * 2],
+                                        (*controlPoints)[from * 2 + 1], *(const igVec3f *)(*keys)[to].vec);
 }
 
 void igTransformSequence1_5_InterpolateTranslation(igTransformSequence1_5 *self, float *out, int from, int to, float t) {
@@ -422,7 +423,7 @@ void igTransformSequence1_5_InterpolateMatrix(igTransformSequence1_5 *self, igMa
     igMatrix44f_SetIdentity(matrix->m);
     if (self->_drivenChannels & 2) {
         igTransformSequence1_5_InterpolateRotation(self, quat, from, to, t);
-        FUN_00192810(quat, matrix->m);
+        ((igQuaternionf *)quat)->getMatrix(*matrix);
     } else if (self->_drivenChannels & 4) {
         interpolateChannel(self->_interpolationMethod[1], (QuaternionListRef &)self->_quatList,
                            (Vec3fListRef &)self->_interpolationDataRotation, euler, from, to, t);
@@ -444,7 +445,7 @@ translate:
     if (self->_drivenChannels & 8) {
         interpolateChannel(self->_interpolationMethod[2], (Vec3fListRef &)self->_scaleList,
                            (Vec3fListRef &)self->_interpolationDataScale, scale, from, to, t);
-        FUN_00190cb0(matrix->m, scale);
+        igMatrix44f_PreScale(matrix->m, scale);
     }
 }
 
@@ -460,12 +461,12 @@ void igTransformSequence1_5_InterpolateRotation(igTransformSequence1_5 *self, fl
     }
     if (method == 3) {
         int keys = ((igQuaternionfList *)self->_quatList)->_data;
-        Quaternion_Slerp(out, t, (const float *)(keys + from * 16), (const float *)(keys + to * 16));
+        ((igQuaternionf *)out)->slerp(t, *(igQuaternionf *)(keys + from * 16), *(igQuaternionf *)(keys + to * 16));
         return;
     }
     {
         int keys = ((igQuaternionfList *)self->_quatList)->_data;
-        Quaternion_Lerp(out, t, (const float *)(keys + from * 16), (const float *)(keys + to * 16));
+        ((igQuaternionf *)out)->lerp(t, *(igQuaternionf *)(keys + from * 16), *(igQuaternionf *)(keys + to * 16));
     }
 }
 

@@ -26,8 +26,8 @@ void beBaseInfoManager_Deactivate(void)
 
 void beBaseInfoManager_Start(beBaseInfoManager *self) {
     ((beBaseInfoManagerDispatchView *)self)->Prepare();
-    self->_system = (int)(igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject));
-    self->_messenger = (int)(igInsightCore_FindManager((igInsightCore *)self->_insight, g_beMessenger_metaObject));
+    self->_system = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject));
+    self->_messenger = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beMessenger_metaObject));
 }
 
 /* Slot 24 default: empty. */
@@ -55,7 +55,7 @@ int beBaseInfoManager_AddInfo(beBaseInfoManager *self, beBaseInfo *info) {
             ram->_ramNo = i;
             manager->OnAddRam(ram);
         }
-        igInsightCore_AddToScheduler((igInsightCore *)self->_insight, (igObject *)self);
+        ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self);
         self->_isUpdateRun = 1;
         return 1;
     }
@@ -107,7 +107,7 @@ void beBaseInfoManager_RemoveAllInfo(beBaseInfoManager *self) {
     if (ok == 0) {
         ((Gap::Core::igDataList *)infosForRelease)->setCapacity(0, 4);
     }
-    igInsightCore_RemoveFromScheduler((igInsightCore *)self->_insight, (igObject *)self);
+    ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self);
     self->_isUpdateRun = 0;
 }
 

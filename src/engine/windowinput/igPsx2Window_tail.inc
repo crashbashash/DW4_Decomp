@@ -1,57 +1,28 @@
-void Gap__igPsx2Window__vfunc_26(struct A_148b00 *arg0) {
-    int *a1;
-    int v1;
-    int var_v0;
-    struct R_148b00 *p;
-    int *old;
-    int *s1;
+namespace Gap {
+namespace Display {
 
-    arg0->f36 = -1;
-    p = arg0->f24;
-    if (p != 0) {
-        p->rc = p->rc - 1;
-        if ((p->rc & 0x7FFFFF) == 0) {
-            igObject_Destroy((igObject *)p);
-        }
-    }
-    arg0->f24 = 0;
-    if (g_stringPool == 0) {
-        var_v0 = (int)(StringPool_Allocate(0x10));
-        if (var_v0 != 0) {
-            var_v0 = (int)(StringPool_Construct((StringPool *)var_v0));
-        }
-        g_stringPool = (StringPool *)var_v0;
-    }
-    s1 = (int *)StringPool_Intern(g_stringPool, 0);
-    old = arg0->f32;
-    if (old != 0) {
-        a1 = old - 2;
-        v1 = old[-1] - 1;
-        old[-1] = v1;
-        if (v1 == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)(*a1), (StringTokenHeader *)a1);
-        }
-    }
-    arg0->f32 = s1;
-    arg0->f40 = 0;
+void igPsx2Window::close()
+{
+    _renderDestinationHandle = -1;
+    _vc = 0;
+    _winName = 0;
+    _open = false;
 }
 
-int Gap__igPsx2Window__vfunc_39(igPsx2Window *self, igObject *viewContext) {
-    igObject *previous;
-    if (viewContext != 0) {
-        /* The NULL test is repeated around the retain; dropping it changes the bytes. */
-        igObject::ref(viewContext);
-        previous = (igObject *)(self->_vc);
-        igObject::release(previous);
-        self->_vc = (int)(viewContext);
+int igPsx2Window::setVisualContext(igVisualContext *context)
+{
+    if (context != 0) {
+        _vc = context;
         return 1;
     }
     return 0;
 }
 
-void Gap__igPsx2Window__vfunc_25(igPsx2WindowView *self)
+void igPsx2Window::open()
 {
-    self->vfunc_22(self->_winName, self->_width, self->_height);
+    open(_winName.p, _width, _height);
+}
+}
 }
 
 static inline void setWindowName(igPsx2Window *self, const char *name) {
@@ -71,176 +42,165 @@ static inline void setWindowName(igPsx2Window *self, const char *name) {
     self->_winName = (int)interned;
 }
 
-int Gap__igPsx2Window__vfunc_24(igPsx2Window *self, const char *name, int width, int height) {
-    if (name == 0) {
-        setWindowName(self, "Alchemy");
-    } else {
-        setWindowName(self, name);
-    }
-    self->_width = width;
-    self->_height = height;
-    if (self->_vc != 0) {
-        self->_renderDestinationHandle = ((Gap::Gfx::igVisualContext *)self->_vc)->getCurrentRenderDestination();
-        if (self->_renderDestinationHandle == -1) {
-            igRenderDestinationFormat desc;
-            desc._iType = IG_GFX_RENDERDESTINATION_DOUBLE_BUFFERED_VISUAL;
-            desc._iWidth = width;
-            desc._iHeight = height;
-            desc._iColorBitsPerPixel = self->_bpp;
-            desc._iAlphaBitsPerPixel = self->_alpha;
-            desc._iDepthBitsPerPixel = self->_bppDepth;
-            desc._iStencilBitsPerPixel = 0;
-            desc._fPixelAspectRatio = 1.0f;
-            self->_renderDestinationHandle = ((Gap::Gfx::igVisualContext *)self->_vc)->createRenderDestination(&desc);
+namespace Gap {
+namespace Display {
+
+int igPsx2Window::open(const char *title, int width, int height)
+{
+    if (title == 0)
+        _winName = "Alchemy";
+    else
+        _winName = title;
+    _width = width;
+    _height = height;
+    if (_vc != 0) {
+        _renderDestinationHandle = _vc->getCurrentRenderDestination();
+        if (_renderDestinationHandle == -1) {
+            igRenderDestinationFormat format;
+            format._iType = IG_GFX_RENDERDESTINATION_DOUBLE_BUFFERED_VISUAL;
+            format._iWidth = width;
+            format._iHeight = height;
+            format._iColorBitsPerPixel = _bpp;
+            format._iAlphaBitsPerPixel = _alpha;
+            format._iDepthBitsPerPixel = _bppDepth;
+            format._iStencilBitsPerPixel = 0;
+            format._fPixelAspectRatio = 1.0f;
+            _renderDestinationHandle = _vc->createRenderDestination(&format);
         }
-        int w;
-        int h;
-        ((Gap::Gfx::igVisualContext *)self->_vc)->getRenderDestinationSize(self->_renderDestinationHandle, w, h);
-        self->_width = w;
-        self->_height = h;
+        int renderWidth;
+        int renderHeight;
+        _vc->getRenderDestinationSize(_renderDestinationHandle, renderWidth, renderHeight);
+        _width = renderWidth;
+        _height = renderHeight;
     } else {
-        Gap::Gfx::igVisualContext *created = Gap::Gfx::igVisualContext::_instantiateFromPool(((Gap::Core::igObject *)self)->getMemoryPool());
-        Gap::Core::igObject::ref(created);
-        igObject::release((igObject *)self->_vc);
-        self->_vc = (int)created;
-        Gap::Gfx::igVisualContext *vc = (Gap::Gfx::igVisualContext *)self->_vc;
-        if (vc == 0) {
+        _vc = Gap::Gfx::igVisualContext::_instantiateFromPool(getMemoryPool());
+        if (_vc == 0) {
             printf("error creating visual context\n");
             return 0;
         }
-        vc->release();
-        igRenderDestinationFormat desc;
-        desc._iType = IG_GFX_RENDERDESTINATION_DOUBLE_BUFFERED_VISUAL;
-        desc._iWidth = width;
-        desc._iHeight = height;
-        desc._iColorBitsPerPixel = self->_bpp;
-        desc._iAlphaBitsPerPixel = self->_alpha;
-        desc._iDepthBitsPerPixel = self->_bppDepth;
-        desc._iStencilBitsPerPixel = 0;
-        desc._fPixelAspectRatio = 1.0f;
-        self->_renderDestinationHandle = ((Gap::Gfx::igVisualContext *)self->_vc)->createRenderDestination(&desc);
+        _vc->release();
+        igRenderDestinationFormat format;
+        format._iType = IG_GFX_RENDERDESTINATION_DOUBLE_BUFFERED_VISUAL;
+        format._iWidth = width;
+        format._iHeight = height;
+        format._iColorBitsPerPixel = _bpp;
+        format._iAlphaBitsPerPixel = _alpha;
+        format._iDepthBitsPerPixel = _bppDepth;
+        format._iStencilBitsPerPixel = 0;
+        format._fPixelAspectRatio = 1.0f;
+        _renderDestinationHandle = _vc->createRenderDestination(&format);
     }
-    ((Gap::Gfx::igVisualContext *)self->_vc)->open();
-    self->_open = 1;
+    _vc->open();
+    _open = true;
     return 1;
 }
 
-void Gap__igPsx2Window__vfunc_27(int *arg0, char *arg1) {
-    int *old;
-    int *hdr;
-    int *s;
-    int v;
-    if ((arg1 != 0) && (*arg1 != 0)) {
-        if (g_stringPool == 0) {
-            v = (int)(StringPool_Allocate(0x10));
-            if (v != 0) {
-                v = (int)(StringPool_Construct((StringPool *)v));
-            }
-            g_stringPool = (StringPool *)v;
-        }
-        s = (int *)(StringPool_Intern(g_stringPool, arg1));
-        old = (int *)arg0[8];
-        if (old != 0) {
-            hdr = old - 2;
-            v = old[-1] - 1;
-            old[-1] = v;
-            if (v == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)(*hdr), (StringTokenHeader *)hdr);
-            }
-        }
-        arg0[8] = (int)s;
-    }
+void igPsx2Window::setTitle(const char *title)
+{
+    if (title != 0 && *title != 0)
+        _winName = title;
 }
 
-int Gap__igPsx2Window__vfunc_34(igPsx2Window *self, int dummy1, int arg2, int arg3, int arg4) {
-    self->_width = arg2;
-    self->_height = arg3;
-    self->_bpp = arg4;
+int igPsx2Window::setVideoMode(bool fullscreen, int width, int height, int bpp)
+{
+    _width = width;
+    _height = height;
+    _bpp = bpp;
     return 1;
 }
 
-void Gap__igPsx2Window__vfunc_35(igPsx2Window *self, char *arg1, int *arg2, int *arg3, int *arg4) {
-    *arg1 = 1;
-    if (arg2 != 0) {
-        *arg2 = self->_width;
-    }
-    if (arg3 != 0) {
-        *arg3 = self->_height;
-    }
-    if (arg4 != 0) {
-        *arg4 = self->_bpp;
-    }
+void igPsx2Window::getVideoMode(bool *fullscreen, int *width, int *height, int *bpp)
+{
+    *fullscreen = true;
+    if (width != 0)
+        *width = _width;
+    if (height != 0)
+        *height = _height;
+    if (bpp != 0)
+        *bpp = _bpp;
 }
 
-igMetaObject *igPsx2Window_GetMeta(void) {
-    return g_igPsx2Window_metaObject;
+const char *igPsx2Window::getTitle() const
+{
+    return _winName.p;
 }
 
-int Gap__igPsx2Window__vfunc_28(igPsx2Window *self) {
-    return self->_winName;
-}
-
-void Gap__igPsx2Window__vfunc_29(void) {
+void igPsx2Window::setPosition(int x, int y, bool produceEvent)
+{
 
 }
 
-void Gap__igPsx2Window__vfunc_30(void *d0, int *arg1, int *arg2) {
-    *arg1 = 0;
-    *arg2 = 0;
+void igPsx2Window::getPosition(int *x, int *y) const
+{
+    *x = 0;
+    *y = 0;
 }
 
-void Gap__igPsx2Window__vfunc_31(void) {
-
-}
-
-void Gap__igPsx2Window__vfunc_32(void *d0, int *arg1, int *arg2) {
-    *arg1 = 0x280;
-    *arg2 = 0x1C0;
-}
-
-void Gap__igPsx2Window__vfunc_36(void) {
+void igPsx2Window::setSize(int width, int height, bool produceEvent)
+{
 
 }
 
-int Gap__igPsx2Window__vfunc_37(void) {
+void igPsx2Window::getSize(int *width, int *height) const
+{
+    *width = 640;
+    *height = 448;
+}
+
+void igPsx2Window::vfunc_36()
+{
+
+}
+
+int igPsx2Window::vfunc_37()
+{
     return 1;
 }
 
 /* IgPsx2Window vtable slot 38, a plain getter that returns the reflected field _vc (the window's
  * visual context reference, igPsx2Window +24). */
 
-int Gap__igPsx2Window__vfunc_38(igPsx2Window *self) {
-    return self->_vc;
+igVisualContext *igPsx2Window::getVisualContext() const
+{
+    return _vc;
 }
 
 /* igPsx2Window vtable slot 42 (+0xa8): leaf that returns 0 and ignores the window, the PS2
  * backend's "nothing to report" answer for an igWindow virtual (igWindow serialises no fields). */
-int Gap__igPsx2Window__vfunc_42(igPsx2Window *self) {
+int igPsx2Window::isAttached(DEVICE device) const
+{
     return 0;
 }
 
-void Gap__igPsx2Window__vfunc_33(void *d0, int *arg1, int *arg2) {
-    *arg1 = 0x280;
-    *arg2 = 0x1C0;
+void igPsx2Window::getScreenSize(int *width, int *height) const
+{
+    *width = 640;
+    *height = 448;
 }
 
-void Gap__igPsx2Window__vfunc_40(int *status_out) {
-    *status_out = g_resultFailure.v;
+igResult igPsx2Window::setDeviceState(DEVICE device, bool enable)
+{
+    return g_resultFailure;
 }
 
 /* igPsx2Window vtable slot 41 (+0xa4): leaf that returns 0 and ignores the window, the PS2
  * backend's "nothing to report" answer for an igWindow virtual (igWindow serialises no fields). */
-int Gap__igPsx2Window__vfunc_41(igPsx2Window *self) {
+int igPsx2Window::getDeviceState(DEVICE device) const
+{
     return 0;
 }
 
-void Gap__igPsx2Window__vfunc_23(void) {
+void igPsx2Window::getEvents(igInterfaceManager *manager)
+{
 
 }
 
 /* Reports whether the window is open: returns _open (+40). */
 
-unsigned char Gap__igPsx2Window__vfunc_43(igPsx2Window *self) {
-    return self->_open;
+int igPsx2Window::isOpen() const
+{
+    return _open;
+}
+}
 }
 

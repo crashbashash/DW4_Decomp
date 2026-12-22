@@ -26,11 +26,6 @@ void *igOptInterface::retrieveVTablePointer()
     igOptInterface temporary;
     return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
-}
-}
-
-namespace Gap {
-namespace Opt {
 
 void igOptInterface::arkRegister()
 {

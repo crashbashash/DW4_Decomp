@@ -18,11 +18,11 @@ void igMoviePlugin_Attach(igMoviePlugin *self, igInsightCore *insight) {
     igObject::release(old);
     self->_movieManager = (int)igMovieManager_CreateInstance(allocator);
     ((igMovieManager *)self->_movieManager)->_audioDisabled = 1;
-    igInsightCore_AddManager(insight, (igMovieManager *)self->_movieManager);
+    ((Gap::Insight::igInsightCore *)insight)->registerManager((Gap::Insight::igInfoManager *)self->_movieManager);
 }
 
 void igMoviePlugin_Detach(igMoviePlugin *self, igInsightCore *insight) {
-    igInsightCore_RemoveManager(insight, (igObject *)self->_movieManager);
+    ((Gap::Insight::igInsightCore *)insight)->unRegisterManager((Gap::Insight::igInfoManager *)self->_movieManager);
 }
 
 igMetaObject *igMoviePlugin_GetMeta(void)

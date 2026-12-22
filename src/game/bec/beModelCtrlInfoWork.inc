@@ -241,7 +241,7 @@ void beModelCtrlInfoWork_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beModelCtrlInfoWork_Register);
 }
 
-static igMetaObjectCallback g_beModelCtrlInfoWork_callbackList[] = { Gap::Bec::beDataObjInt::arkRegister, Gap::Bec::beModelCtrlData::arkRegister, igStringRefList_EnsureRegistered, Gap::Core::igIntList::arkRegister, Gap::Core::igFloatList::arkRegister, Gap::Bec::beModelCtrlInfoAI::arkRegister, beModelCtrlNode2_EnsureRegistered, Gap::Bec::beModelCtrlInfoDataTrc::arkRegister, Gap::Bec::beModelCtrlMoveObjectList::arkRegister, beModelCtrlInfoRideOn_EnsureRegistered, Gap::Sg::igGroup::arkRegister, Gap::Bec::beModelCtrlInfoHitBody::arkRegister, Gap::Bec::beModelCtrlSubCom::arkRegister, igAABox_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beModelCtrlInfoWork_callbackList[] = { Gap::Bec::beDataObjInt::arkRegister, Gap::Bec::beModelCtrlData::arkRegister, igStringRefList_EnsureRegistered, Gap::Core::igIntList::arkRegister, Gap::Core::igFloatList::arkRegister, Gap::Bec::beModelCtrlInfoAI::arkRegister, beModelCtrlNode2_EnsureRegistered, Gap::Bec::beModelCtrlInfoDataTrc::arkRegister, Gap::Bec::beModelCtrlMoveObjectList::arkRegister, beModelCtrlInfoRideOn_EnsureRegistered, Gap::Sg::igGroup::arkRegister, Gap::Bec::beModelCtrlInfoHitBody::arkRegister, Gap::Bec::beModelCtrlSubCom::arkRegister, Gap::Math::igAABox::arkRegister, 0 };
 
 CallbackArray *beModelCtrlInfoWork_Register(void) {
     BecLibrary_MarkRegistered();
@@ -549,7 +549,7 @@ void beModelCtrlInfoWork_InitFields(void) {
     ((igObjectRefMetaField *)subCommand)->_metaObject = (int)Gap::Bec::beModelCtrlSubCom::getClassTypeLazy();
     ((igRefMetaField *)subCommand)->_construct = 1;
     baseAABox = (void *)(igMetaObject_GetFieldAt(meta, base + 0x31));
-    ((igObjectRefMetaField *)baseAABox)->_metaObject = (int)igAABox_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)baseAABox)->_metaObject = (int)Gap::Math::igAABox::getClassTypeLazy();
     igMetaObject_NameFields(meta, g_beModelCtrlInfoWork_fieldTable, g_beModelCtrlInfoWork_fieldHandles, g_beModelCtrlInfoWork_fieldOffsets, base);
 }
 

@@ -5,9 +5,8 @@
 namespace Gap {
 namespace Display {
 
-/* The kit's input enums (alchemy-kit_202309 igDisplay/igKey.h, igMouse.h, igController.h), which the event
- * receivers' handlers take. igKey, igMouse and igController are not converted: these holders carry only their
- * enums, and the enums move into the classes when the window-input library converts them. */
+/* The kit's key codes (alchemy-kit_202309 igDisplay/igKey.h), which the event receivers' and the interface manager's
+ * handlers take. igKey is no reflected class of this build: the holder carries only the enum. */
 class igKey {
 public:
     enum KEY_VALUES {
@@ -25,27 +24,6 @@ public:
         NUM_LOCK = 184, PRINT_SCREEN, SCROLL_LOCK, BREAK,
         LEFT_ALT = 200, RIGHT_ALT = 201, LEFT_SHIFT = 202, RIGHT_SHIFT = 203, LEFT_CTRL = 204, RIGHT_CTRL = 205,
         LEFT_WINDOWSKEY = 206, RIGHT_WINDOWSKEY = 207, CONTEXTMENU_WINDOWSKEY = 208
-    };
-};
-
-class igMouse {
-public:
-    enum MOUSE_BUTTON { LEFT_BUTTON = 0, RIGHT_BUTTON = 1, MIDDLE_BUTTON = 2, WHEEL_UP = 3, WHEEL_DOWN = 4 };
-};
-
-class igController {
-public:
-    enum BUTTONS {
-        BUTTON_0 = 0, SELECT_BUTTON = 0, BUTTON_1 = 1, LEFT_JOYSTICK_BUTTON = 1, BUTTON_2 = 2,
-        RIGHT_JOYSTICK_BUTTON = 2, BUTTON_3 = 3, START_BUTTON = 3, BUTTON_4 = 4, LEFT_PAD_UP_BUTTON = 4,
-        BUTTON_5 = 5, LEFT_PAD_RIGHT_BUTTON = 5, BUTTON_6 = 6, LEFT_PAD_DOWN_BUTTON = 6, BUTTON_7 = 7,
-        LEFT_PAD_LEFT_BUTTON = 7, BUTTON_8 = 8, LOWER_LEFT_TRIGGER = 8, BUTTON_9 = 9, LOWER_RIGHT_TRIGGER = 9,
-        BUTTON_10 = 10, UPPER_LEFT_TRIGGER = 10, BUTTON_11 = 11, UPPER_RIGHT_TRIGGER = 11, BUTTON_12 = 12,
-        RIGHT_PAD_UP_BUTTON = 12, BUTTON_13 = 13, RIGHT_PAD_RIGHT_BUTTON = 13, BUTTON_14 = 14,
-        RIGHT_PAD_DOWN_BUTTON = 14, BUTTON_15 = 15, RIGHT_PAD_LEFT_BUTTON = 15, BUTTON_16 = 16, BUTTON_17 = 17,
-        BUTTON_18 = 18, BUTTON_19 = 19, BUTTON_20 = 20, BUTTON_21 = 21, BUTTON_22 = 22, BUTTON_23 = 23,
-        BUTTON_24 = 24, BUTTON_25 = 25, BUTTON_26 = 26, BUTTON_27 = 27, BUTTON_28 = 28, BUTTON_29 = 29,
-        BUTTON_30 = 30, BUTTON_31 = 31, MAX_BUTTONS
     };
 };
 }

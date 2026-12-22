@@ -1,120 +1,70 @@
-igMetaObject *g_igCollisionGroup_metaObject;
-igMetaField *g_igCollisionGroup_transformMetaField;
-igMetaField *g_igCollisionGroup_positionMetaField;
-igMetaField *g_igCollisionGroup_lastPositionMetaField;
-igMetaField *g_igCollisionGroup_collisionPositionMetaField;
-igMetaField *g_igCollisionGroup_directionMetaField;
-igMetaField *g_igCollisionGroup_radiusMetaField;
-igMetaField *g_igCollisionGroup_timeMetaField;
-igMetaField *g_igCollisionGroup_collisionCellsMetaField;
+namespace Gap {
+namespace Collision {
 
-igMetaObject *igCollisionGroup_GetMetaObject(void)
+igMetaObject *igCollisionGroup::_Meta;
+igMetaField *igCollisionGroup::k_transform;
+igMetaField *igCollisionGroup::k_position;
+igMetaField *igCollisionGroup::k_lastPosition;
+igMetaField *igCollisionGroup::k_collisionPosition;
+igMetaField *igCollisionGroup::k_direction;
+igMetaField *igCollisionGroup::k_radius;
+igMetaField *igCollisionGroup::k_time;
+igMetaField *igCollisionGroup::k_collisionCells;
+
+igMetaObject *igCollisionGroup::getClassTypeSafe()
 {
-    igMetaObject *g = g_igCollisionGroup_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igCollisionGroup_EnsureRegistered();
-    return g_igCollisionGroup_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igCollisionGroup_GetVTable(void) {
-    union U_239c00 u;
-    int temp_s0;
-    int *p;
-
-    igObject_InitHeader((igObject *)u.b);
-    *(int *)&u.b[8] = 0;
-    *(int *)&u.b[12] = 0;
-    *(int *)&u.b[16] = 0;
-    *(int *)&u.b[28] = 0;
-    u.vt = (int)&g_igCollisionGroup_vtable[0];
-    p = (int *)&u.b[32];
-    *p = 0;
-    temp_s0 = *(int *)&u.b[g_objectSystem->vtableProbeOffset];
-    u.vt = (int)&g_igCollisionGroup_vtable[0];
-    igSmartPointer_igTransform_Destruct((igSmartPointer<igObject> *)p, -1);
-    igGroup_Destroy((igGroup *)u.b, 0);
-    return temp_s0;
-}
-
-void igCollisionGroup_EnsureRegistered(void)
+void *igCollisionGroup::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igCollisionGroup_Register);
+    igCollisionGroup temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_igCollisionGroup_callbackList[] = { Gap::Sg::igTransform::arkRegister, 0 };
+void igCollisionGroup::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *igCollisionGroup_Register(void) {
+CallbackArray *igCollisionGroup::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igTransform::arkRegister, 0 };
+
     CollisionLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igCollisionGroup_metaObject,
+        false,
+        &_Meta,
         Gap::Sg::igGroup::arkRegisterInternal,
         Gap::Sg::igGroup::getClassMeta,
-        igCollisionGroup_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igCollisionGroup",
-        0x60, /* instance size */
-        igCollisionGroup_GetVTable,
-        &igCollisionGroup_InitFields,
-        0, /* extra callback item */
-        g_igCollisionGroup_callbackList /* callback list */
+        sizeof(igCollisionGroup),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void igCollisionGroup_GetMetaObjectFunction(void) {
-    igCollisionGroup_GetMetaObject();
+void igCollisionGroup::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_transform", "_position", "_lastPosition", "_collisionPosition", "_direction", "_radius", "_time", "_collisionCells" };
+    static igMetaField **enumStorage[] = { &k_transform, &k_position, &k_lastPosition, &k_collisionPosition, &k_direction, &k_radius, &k_time, &k_collisionCells };
+    static int offsets[] = { 32, 36, 48, 60, 72, 84, 88, 92 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 8);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_metaObject = (int)Gap::Sg::igTransform::getClassTypeLazy();
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igCollisionGroup_ctorTable[] = {
-    igObjectRefMetaField_Create,
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool,
-    igFloatMetaField_Create,
-    igFloatMetaField_Create,
-    igIntMetaField_Create,
-};
-static const char *g_igCollisionGroup_fieldTable[] = {
-    "_transform",
-    "_position",
-    "_lastPosition",
-    "_collisionPosition",
-    "_direction",
-    "_radius",
-    "_time",
-    "_collisionCells",
-};
-static igMetaField **g_igCollisionGroup_fieldHandles[] = {
-    &g_igCollisionGroup_transformMetaField,
-    &g_igCollisionGroup_positionMetaField,
-    &g_igCollisionGroup_lastPositionMetaField,
-    &g_igCollisionGroup_collisionPositionMetaField,
-    &g_igCollisionGroup_directionMetaField,
-    &g_igCollisionGroup_radiusMetaField,
-    &g_igCollisionGroup_timeMetaField,
-    &g_igCollisionGroup_collisionCellsMetaField,
-};
-static int g_igCollisionGroup_fieldOffsets[] = {
-    32,
-    36,
-    48,
-    60,
-    72,
-    84,
-    88,
-    92,
-};
-
-void igCollisionGroup_InitFields(void) {
-    int temp_s2;
-    void *temp_s1;
-    igMetaObject *temp_s0;
-
-    temp_s0 = g_igCollisionGroup_metaObject;
-    temp_s2 = igMetaObject_GetFieldCount((igMetaObject *)temp_s0);
-    igMetaObject_CreateFields((igMetaObject *)temp_s0, g_igCollisionGroup_ctorTable, 8);
-    temp_s1 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s2));
-    ((igObjectRefMetaField *)temp_s1)->_metaObject = (int)(Gap::Sg::igTransform::getClassTypeLazy());
-    igMetaObject_NameFields((igMetaObject *)temp_s0, g_igCollisionGroup_fieldTable, g_igCollisionGroup_fieldHandles, g_igCollisionGroup_fieldOffsets, temp_s2);
+}
 }
 

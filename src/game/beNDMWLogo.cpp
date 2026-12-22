@@ -187,10 +187,10 @@ static inline void showAllSlots(beNDMWLogo *self) {
 
 void beNDMWLogo_Prepare(beNDMWLogo *self) {
     if (self->_padManager == 0) {
-        self->_padManager = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_bePadManager_metaObject);
+        self->_padManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
     }
     if (self->_system_ == 0) {
-        self->_system_ = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject);
+        self->_system_ = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject);
     }
 }
 
@@ -590,7 +590,7 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
         break;
     case LogoStateRunLogo:
         g_mdlEntity = 0;
-        beLua__RunNamedChunk((beLua *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject), "logo.lua", 0);
+        beLua__RunNamedChunk((beLua *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject), "logo.lua", 0);
         ENTER_STATE(ctrl, LogoStateDone);
         break;
     case LogoStateDone:
@@ -600,7 +600,7 @@ void beNDMWLogo_UpdateRam(beNDMWLogo *self, beBaseInfoRam *infoRam) {
 
 /* Shows message `callNo` through txt_Tar.lua. */
 void beNDMWLogo_RunMessageScript(beNDMWLogo *self, int callNo) {
-    igObject *lua = igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject);
+    igObject *lua = (::igObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject);
     g_txtCallNo = callNo;
     g_mdlEntity = 0;
     beLua__RunNamedChunk((beLua *)lua, "txt_Tar.lua", 0);

@@ -5,23 +5,11 @@
 #ifndef DW4_IGVOLUME_H
 #define DW4_IGVOLUME_H
 
-
 #ifdef __cplusplus
 /* igVolume (alchemy-kit_202309 igMath/igVolume.h): abstract and without fields, so retail's registration records
- * only the object header. igMath is not converted; this flat view is what igNode's `_bound` points at. */
+ * only the object header. This is the C view; the class is `Gap::Math::igVolume`. */
 struct igVolume : public igObject {
 };
-#endif
-
-#ifdef __cplusplus
-extern "C" {
-#endif
-void igVolume_ExtendBy(void **volume, void **other);
-void igVolume_EnsureRegistered(void);
-struct igMetaObject *igVolume_GetOrCreateMetaObject(void);
-
-#ifdef __cplusplus
-}
 #endif
 
 #endif

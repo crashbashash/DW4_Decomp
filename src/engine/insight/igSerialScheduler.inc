@@ -20,24 +20,6 @@ void *igSerialScheduler::retrieveVTablePointer()
 }
 }
 
-void **igSmartPointer_igInfoManagerOrderedList_Destruct(void **arg0, long long arg1) {
-    char *o;
-
-    if (arg0 != 0) {
-        o = (char *)*arg0;
-        if (o != 0) {
-            *(int *)(o + 4) = *(int *)(o + 4) - 1;
-            if ((*(int *)(o + 4) & 0x7FFFFF) == 0) {
-                igObject_Destroy((igObject *)o);
-            }
-        }
-        if ((short)arg1 > 0) {
-            operator delete(arg0);
-        }
-    }
-    return arg0;
-}
-
 namespace Gap {
 namespace Insight {
 

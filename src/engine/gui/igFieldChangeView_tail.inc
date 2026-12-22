@@ -18,7 +18,7 @@ void igFieldChangeView::synchronizeTo(igModel *model, igMetaField *field)
 
 void igFieldSynchronizer::appendModelAndField(igModel *model, igMetaField *field)
 {
-    igSmartPointer<igFieldChangeView> view = igFieldChangeView::_instantiateFromPool(getMemoryPool());
+    igSmartPointer<igFieldChangeView> view = igFieldChangeView::_instantiateRefFromPool(getMemoryPool());
 
     _views->append(view);
     view->setSynchronizer(this);
@@ -38,29 +38,31 @@ void igFieldSynchronizer::synchronizeTo(igFieldChangeView *view)
         }
     }
 }
-}
+
+int igFont::getTriangleCount(const char *string)
+{
+    int count = 0;
+    const char *character = string;
+    while (*character != 0) {
+        count += getCharTriangleCount(*character);
+        character++;
+    }
+    return count;
 }
 
-int beFontImage_CountTriangles(beFontImage *image, const char *text) {
-    int s = 0;
-    const char *p = text;
-    while (*p != 0) {
-        s += ((VC_455370 *)image)->vX(*p);
-        p++;
+int igFont::getTriangleCount(const unsigned short *string)
+{
+    int count;
+    const unsigned short *character;
+    unsigned short c;
+    character = string;
+    count = 0;
+    while ((c = *character) != 0) {
+        count += getCharTriangleCount(c);
+        character += 1;
     }
-    return s;
+    return count;
 }
-
-int beFontImage_CountTrianglesWide(beFontImage *image, const unsigned short *text) {
-    int sum;
-    const unsigned short *p;
-    int c;
-    p = text;
-    sum = 0;
-    while ((c = *p) != 0) {
-        sum += ((VC100 *)image)->vX(c);
-        p += 1;
-    }
-    return sum;
+}
 }
 

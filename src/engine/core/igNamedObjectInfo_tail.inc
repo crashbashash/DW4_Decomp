@@ -10,7 +10,7 @@ void igNamedObjectInfo_FindObjectReference(igNamedObjectInfo *self, int file, ig
             return;
         }
     }
-    igInfo_FindObjectReference((void **)self, file, (int)object);
+    igInfo_FindObjectReference((igInfo *)self, (igDirectory *)file, object);
 }
 
 /* The listed object of the given name, else the base class's lookup among the reference fields. */
@@ -25,7 +25,7 @@ igNamedObject *igNamedObjectInfo_GetFieldValueByName(igNamedObjectInfo *self, co
             return ((igNamedObjectListRef &)self->_objects)->get(i);
         }
     }
-    return (igNamedObject *)igObject_GetFieldValueByName((void **)self, (int)name);
+    return (igNamedObject *)igObject_GetFieldValueByName((igInfo *)self, name);
 }
 
 int igObjectList_FindByIntField(igTDataList<int> *list, igMetaField *field, int value) {

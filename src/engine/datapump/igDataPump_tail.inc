@@ -15,7 +15,7 @@ void igDataPump::setDataPumpInterface(const igSmartPointer<igDataPumpInterface> 
 int igDataPump::update(long long time) {
     igSmartPointer<igMetaField> output(_dpi->getOutputField(), kRetainReference);
     igMetaObject *destType = _destMeta->getMeta();
-    if (((igMetaObject_IsOfType(output->getMeta(), destType) != 0) ^ 1) != 0) {
+    if (isNotOfType(output->getMeta(), destType)) {
         return 0;
     }
     _dpi->update(time);
@@ -32,10 +32,10 @@ int igDataPump::update(long long time) {
 }
 
 void igDataPump::userPostLoad() {
-    igSmartPointer< ::igObject> meta;
-    meta = (::igObject *)igObjectSystem_FindMetaByNameDefault(_destMetaClassName.p);
-    if (meta.get() != 0) {
-        _destMeta = (igMetaField *)igMetaObject_FindFieldByName((igMetaObject *)(meta.get()), _destMetaFieldName.p);
+    igSmartPointer< ::igMetaObject> meta;
+    meta = (::igMetaObject *)igObjectSystem_FindMetaByNameDefault(_destMetaClassName);
+    if (meta != 0) {
+        _destMeta = (igMetaField *)igMetaObject_FindFieldByName(meta, _destMetaFieldName);
     }
 }
 
@@ -55,23 +55,15 @@ int igDataPumpInfo::append(igDataPump *pump) {
 }
 
 int igDataPumpManager::update(long long time) {
-    int i;
-    int count;
-
-    count = _dataPumpList->_count;
-    for (i = 0; i < count; i++) {
-        ((igDataPump **)_dataPumpList->_data)[i]->update(time);
+    for (int i = 0, count = _dataPumpList->getCount(); i < count; i++) {
+        _dataPumpList->get(i)->update(time);
     }
     return 1;
 }
 
 int igDataPumpManager::appendList(igDataPumpList *list) {
-    int i;
-    int count;
-
-    count = list->_count;
-    for (i = 0; i < count; i++) {
-        _dataPumpList->append(((igDataPump **)list->_data)[i]);
+    for (int i = 0, count = list->getCount(); i < count; i++) {
+        _dataPumpList->append(list->get(i));
     }
     return 1;
 }
@@ -80,89 +72,37 @@ int igDataPumpManager::appendInfo(igDataPumpInfo *info) {
     appendList(info->getList());
     return 1;
 }
-}
-}
 
-typedef float igMatrixStackEntry[16];
-
-static inline int matrixCount(const igMatrixStack *stack) { return stack->_count; }
-
-namespace Gap {
-namespace Utils {
-
-int igMatrixStack::pushPreMultiply(const float *matrix) {
-    int index;
-    int count;
-    igMatrixStackEntry *matrices;
-
-    index = _count;
+int igMatrixStack::pushPreMultiply(const igMatrix44f &matrix) {
+    int index = _count;
     if (index == 0) {
-        if (index < _capacity) {
-            _count = matrixCount((::igMatrixStack *)this) + 1;
-        } else {
-            ((Gap::Core::igDataList *)this)->resizeAndSetCount(index + 1, 0x40);
-        }
-        igMatrix44f_Copy(((igMatrixStackEntry *)_data)[index], matrix);
+        push(matrix);
     } else {
-        count = matrixCount((::igMatrixStack *)this);
-        if (count == 0) {
-            index = 0;
-        } else {
-            if (index < _capacity) {
-                _count = count + 1;
-            } else {
-                ((Gap::Core::igDataList *)this)->resizeAndSetCount(index + 1, 0x40);
-            }
-            matrices = (igMatrixStackEntry *)_data;
-            igMatrix44f_Copy(matrices[index], matrices[index - 1]);
-        }
-        igMatrix44f_PreMultiply(((igMatrixStackEntry *)_data)[_count - 1], matrix);
+        index = push();
+        igMatrix44f_PreMultiply(getTop().m, matrix.m);
     }
     return index;
 }
 
-int igMatrixStack::pushPostMultiply(const float *matrix) {
-    float *top;
-    igMatrixStackEntry *matrices;
-    int count;
-    int index;
-
-    index = matrixCount((::igMatrixStack *)this);
+int igMatrixStack::pushPostMultiply(const igMatrix44f &matrix) {
+    int index = _count;
     if (index == 0) {
-        if (index < _capacity) {
-            _count = _count + 1;
-        } else {
-            ((Gap::Core::igDataList *)this)->resizeAndSetCount(index + 1, 0x40);
-        }
-        igMatrix44f_Copy(((igMatrixStackEntry *)_data)[index], matrix);
+        push(matrix);
     } else {
-        count = _count;
-        if (count == 0) {
-            index = 0;
-        } else {
-            if (index < _capacity) {
-                _count = count + 1;
-            } else {
-                ((Gap::Core::igDataList *)this)->resizeAndSetCount(index + 1, 0x40);
-            }
-            matrices = (igMatrixStackEntry *)_data;
-            igMatrix44f_Copy(matrices[index], matrices[index - 1]);
-        }
-        top = ((igMatrixStackEntry *)_data)[_count - 1];
-        igMatrix44f_Multiply(top, top, matrix);
+        index = push();
+        float *top = getTop().m;
+        igMatrix44f_Multiply(top, top, matrix.m);
     }
     return index;
 }
 
-void igMatrixStack::preMultiply(const float *matrix) {
-    igMatrix44f_PreMultiply(((igMatrixStackEntry *)_data)[_count - 1], matrix);
+void igMatrixStack::preMultiply(const igMatrix44f &matrix) {
+    igMatrix44f_PreMultiply(getTop().m, matrix.m);
 }
 
-void igMatrixStack::postMultiply(const float *matrix) {
-    float *top;
-    top = ((igMatrixStackEntry *)_data)[_count - 1];
-    igMatrix44f_Multiply(top, top, matrix);
+void igMatrixStack::postMultiply(const igMatrix44f &matrix) {
+    float *top = getTop().m;
+    igMatrix44f_Multiply(top, top, matrix.m);
 }
 }
 }
-

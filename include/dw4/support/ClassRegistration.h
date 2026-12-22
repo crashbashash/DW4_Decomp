@@ -18,19 +18,6 @@ void igObjectStringMap_EnsureRegistered(void);
 void igPointerListList_EnsureRegistered(void);
 
 /* Maths */
-void igAABox_EnsureRegistered(void);
-void igContainsFunctionList_EnsureRegistered(void);
-void igContainsRayFunctionList_EnsureRegistered(void);
-void igContainsVecFunctionList_EnsureRegistered(void);
-void igEmptyFunctionList_EnsureRegistered(void);
-void igExtendByFunctionList_EnsureRegistered(void);
-void igExtendByRayFunctionList_EnsureRegistered(void);
-void igExtendByVecFunctionList_EnsureRegistered(void);
-void igGetCenterFunctionList_EnsureRegistered(void);
-void igIntersectionFunctionList_EnsureRegistered(void);
-void igIsEmptyFunctionList_EnsureRegistered(void);
-void igRayIntersectionFunctionList_EnsureRegistered(void);
-void igTransformFunctionList_EnsureRegistered(void);
 
 /* Gfx */
 void igParticleFormat_EnsureRegistered(void);

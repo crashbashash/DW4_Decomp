@@ -696,6 +696,10 @@ def _cxx_view(code, langs):
     return "\n".join(" " * len(line) if lang == _LANG_C else line for line, lang in zip(lines, langs))
 
 
+# the symbol of an operator function, whose `=` starts no initialiser (`operator=`, `operator!=`)
+_OPERATOR_SYMBOL = re.compile(r"\boperator\s*[^\w\s(]+")
+
+
 def _parse_member(stmt, cls, types, path, line, out_of_class):
     """A Member for one member declaration or definition head (`static void arkRegister()`,
     `bool isValid() const`, `igMetaObject *igRenderer::_Meta`), or None. `out_of_class` heads name their
@@ -793,7 +797,7 @@ def member_scan(code, rel, types, macros):
                     head_line = where(j)
                     scope(expanded, 0, len(expanded), ns, name, lambda _offset: head_line)
                 start, i, tail = close, close, True
-            elif "(" in bare and _top_equals(bare) < 0 and not tail:
+            elif "(" in bare and _top_equals(_OPERATOR_SYMBOL.sub("operator", bare)) < 0 and not tail:
                 if cls is not None:
                     member = _parse_member(bare, cls, types, rel, where(first), False)
                     if member:

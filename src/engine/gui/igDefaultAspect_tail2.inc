@@ -1,19 +1,21 @@
-void igDefaultAspect_OnModelChange(igDefaultAspect *arg0, int *arg1) {
-    int temp_a2;
+namespace Gap {
+namespace Gui {
 
-    temp_a2 = *arg1;
-    switch (temp_a2) {
-    case 0:
-        ((DW4VC_100_1 *)(((char *)(arg0) + 0)))->vX((int)(arg1));
+void igDefaultAspect::notify(const igNotifyEvent &event)
+{
+    switch (event._eventType) {
+    case igNotifyEvent::ATTACH:
+        initialize();
         return;
-    case 1:
-        ((DW4VC_104_1 *)(((char *)(arg0) + 0)))->vX((int)(arg1));
+    case igNotifyEvent::DETACH:
+        uninitialize();
         return;
     default:
-        if (arg0->_model != 0) {
-            ((DW4VC_108_1 *)(((char *)(arg0) + 0)))->vX((int)(arg1));
-        }
+        if (_model)
+            modelChanged(event);
         return;
     }
+}
+}
 }
 

@@ -44,7 +44,7 @@ void igActorManager_Start(igActorManager *self) {
     igObject *sceneInfoManager;
     igObject *oldViewerScene;
 
-    sceneInfoManager = igInsightCore_FindManager((igInsightCore *)self->_insight, g_igViewerSceneInfoManager_metaObject);
+    sceneInfoManager = (::igObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject);
     igObject::ref(sceneInfoManager);
     oldViewerScene = (igObject *)self->_vsim;
     igObject::release(oldViewerScene);
@@ -58,11 +58,11 @@ void igActorManager_Stop(void) {
 }
 
 void igActorManager_Activate(igActorManager *self) {
-    igInsightCore_AddToScheduler((igInsightCore *)self->_insight, self);
+    ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self);
 }
 
 void igActorManager_Deactivate(igActorManager *self) {
-    igInsightCore_RemoveFromScheduler((igInsightCore *)self->_insight, self);
+    ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self);
 }
 
 /* Releases every actor the manager holds and leaves the actor list empty. */

@@ -1,16 +1,11 @@
 #ifndef DW4_IGTIMER_H
 #define DW4_IGTIMER_H
 
-struct igTimer;
-struct igMetaObject;
-
 #ifdef __cplusplus
-extern "C" {
-#endif
+#include "dw4/support/reflected.h"
 
-
-#ifdef __cplusplus
-}
+/* The timer the core starts with; the kit's igTimer::_GlobalTimer. */
+extern Gap::Core::igTimer *g_globalTimer;
 #endif
 
 #endif

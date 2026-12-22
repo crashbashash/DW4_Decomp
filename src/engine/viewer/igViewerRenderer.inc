@@ -72,11 +72,11 @@ int igViewerRenderer_GetVTable(void) {
     FUN_001d9870((void **)&u.b[72], (short)-1);
     igSmartPointer_igLightStateAttrList_Destruct((igSmartPointer<igObject> *)&u.b[64], -1);
     igSmartPointer_igLightList_Destruct((igSmartPointer<igObject> *)&u.b[60], -1);
-    FUN_00239280((void **)&u.b[56], (short)-1);
+    igSmartPointer_igLightSet_Destruct((igSmartPointer<igObject> *)&u.b[56], (short)-1);
     igSmartPointer_igTransform_Destruct((igSmartPointer<igObject> *)&u.b[52], -1);
     FUN_0045aed0((void **)&u.b[48], -1);
     igSmartPointer_igAttrSet_Destruct((igSmartPointer<igObject> *)&u.b[44], -1);
-    FUN_00229460((void **)&u.b[40], (short)-1);
+    igSmartPointer_igLightStateAttr_Destruct((igSmartPointer<igObject> *)&u.b[40], (short)-1);
     FUN_00136370((ObjectRefWord *)&u.b[36], -1);
     igSmartPointer_igLightingStateAttr_Destruct((igSmartPointer<igObject> *)&u.b[32], -1);
     FUN_0045ae50((struct R **)&u.b[28], -1);

@@ -34,13 +34,13 @@ igSmartPointer< ::igStringObj> igIniShaderManager::getShaderFilePath(const char 
 }
 }
 
-int FUN_001ce640(void *arg0, int arg1) {
-    return *(int *)(*(int *)((char *)(*(int *)((char *)(arg0) + 116)) + 16) + (arg1 * 4));
+Gap::Sg::igJoint *igInverseKinematicsHandle_GetJoint(Gap::Sg::igInverseKinematicsHandle *handle, int index) {
+    return (Gap::Sg::igJoint *)handle->_joints->get(index);
 }
 
 /* The nearest triangle of a geometry attribute the ray hits after (primIndex, polyIndex): igGeometryAttr1_5::intersectRay
  * for either geometry class, with the vertices, the indices and the strip lengths taken from the attribute. */
-bool igIntersectTraversal_IntersectRay(HitTraversal *traversal, HitAttr *attr, const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, int whichFaces, bool findNextIntersection) {
+bool igIntersectTraversal_IntersectRay(HitTraversal *traversal, HitAttr *attr, const Gap::Math::igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, int whichFaces, bool findNextIntersection) {
     Gap::Attrs::igGeometryAttr1_5 *geometry;
     igGeometryAttr2 *geometry2;
     unsigned short *indices;
@@ -115,7 +115,7 @@ bool igIntersectTraversal_IntersectRay(HitTraversal *traversal, HitAttr *attr, c
         break;
     case IG_GFX_DRAW_TRIANGLE_STRIP:
         step = 1;
-        if (whichFaces != BOTH_SIDES) {
+        if (whichFaces != Gap::Math::igRay::BOTH_SIDES) {
             alternating = true;
         }
         break;
@@ -153,7 +153,8 @@ bool igIntersectTraversal_IntersectRay(HitTraversal *traversal, HitAttr *attr, c
                 int a = offset + (indices != 0 ? indices[vertex + first] : vertex + first);
                 int b = offset + (indices != 0 ? indices[vertex + second] : vertex + second);
                 int c = offset + (indices != 0 ? indices[vertex + third] : vertex + third);
-                if (!(igRay_IntersectTriangle(ray, (igVec3f *)(positions + a * stride), (igVec3f *)(positions + b * stride), (igVec3f *)(positions + c * stride), &intersectPoint, &norm, (ISET_SIDES)whichFaces) < 0.0f)
+                if (!(Gap::Math::igIntersect::intersectRay(ray, *(igVec3f *)(positions + a * stride), *(igVec3f *)(positions + b * stride),
+                                                             *(igVec3f *)(positions + c * stride), intersectPoint, norm, whichFaces) < 0.0f)
                         && ((int)prim > primIndex || ((int)prim == primIndex && polyIndex < vertex))) {
                     primIndex = prim;
                     hit = true;

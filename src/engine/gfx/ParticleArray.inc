@@ -134,9 +134,9 @@ void igParticleArray_WriteConstantAttributes(igParticleArrayDispatchView *self) 
         if (self->_particleFormat->getColor() == IG_GFX_PARTICLE_COORD_CONSTANT) {
             igVec4f color = particle->color;
             if (self->_pointSpriteInterface != 0) {
-                self->_pointSpriteInterface->setColor(i, igVec4f_PackColor(color.vec, 1));
+                self->_pointSpriteInterface->setColor(i, color.packColor());
             } else {
-                self->_internalVertexArray->setColor(i, igVec4f_PackColor(color.vec, 1));
+                self->_internalVertexArray->setColor(i, color.packColor());
             }
         }
         if (self->_particleFormat->getTextureCoord() == IG_GFX_PARTICLE_COORD_CONSTANT) {
@@ -210,7 +210,7 @@ void igParticleArray_WriteParticles(igParticleArrayDispatchView *self, int check
                 self->_pointSpriteInterface->setPosition(count, position);
                 if (self->_particleFormat->getColor() > written) {
                     color = particle->color + particle->colorVelocity * time + particle->colorAcceleration * time2;
-                    self->_pointSpriteInterface->setColor(count, igVec4f_PackColor(color.vec, 1));
+                    self->_pointSpriteInterface->setColor(count, color.packColor());
                 }
                 if (self->_particleFormat->getHeight() == IG_GFX_PARTICLE_COORD_NONE) {
                     if (self->_particleFormat->getWidth() > written) {
@@ -239,7 +239,7 @@ void igParticleArray_WriteParticles(igParticleArrayDispatchView *self, int check
                 self->_internalVertexArray->setPosition(count, position);
                 if (self->_particleFormat->getColor() > written) {
                     color = particle->color + particle->colorVelocity * time + particle->colorAcceleration * time2;
-                    self->_internalVertexArray->setColor(count, igVec4f_PackColor(color.vec, 1));
+                    self->_internalVertexArray->setColor(count, color.packColor());
                 }
                 count++;
             }

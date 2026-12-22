@@ -150,7 +150,7 @@ void igTransformSequence::reset() {
 bool igTransformSequence::evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags) {
     float matrix[16];
     bool result = ((igTransformSource *)this)->getMatrix(*(igMatrix44f *)matrix, time, cachedLastTimeFrame, flags);
-    igMatrix44f_GetQuaternion(quaternion, matrix);
+    ((igQuaternionf *)quaternion)->setMatrix(*(igMatrix44f *)matrix);
     return result;
 }
 
@@ -231,7 +231,7 @@ bool igCompressedAnimationSequenceQS::evaluateRotation(float *quaternion, long l
 {
     float matrix[16];
     bool result = getMatrix(*(igMatrix44f *)matrix, time, cachedLastTimeFrame, flags);
-    igMatrix44f_GetQuaternion(quaternion, matrix);
+    ((igQuaternionf *)quaternion)->setMatrix(*(igMatrix44f *)matrix);
     return result;
 }
 }

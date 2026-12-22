@@ -51,7 +51,7 @@ void igCompileTraversal::_registerClass(igTraversalFunctionList *arg0, igMetaObj
         Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)arg0, (igMetaObject *)arg1, (igTraversalFunction *)igCompileTraversal_TraverseProjectiveShadowShader);
         return;
     }
-    if (igMetaObject_IsOfType((igMetaObject *)arg1, (igMetaObject *)g_igDOFShader_metaObject[0]) != 0) {
+    if (igMetaObject_IsOfType((igMetaObject *)arg1, g_igDOFShader_metaObject) != 0) {
         Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)arg0, (igMetaObject *)arg1, (igTraversalFunction *)FUN_001bcd90);
         return;
     }
@@ -59,15 +59,15 @@ void igCompileTraversal::_registerClass(igTraversalFunctionList *arg0, igMetaObj
         Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)arg0, (igMetaObject *)arg1, (igTraversalFunction *)igCompileTraversal_TraverseEnvironmentMapShader2);
         return;
     }
-    if (igMetaObject_IsOfType((igMetaObject *)arg1, (igMetaObject *)g_igMultiTextureShader_metaObject[0]) != 0) {
+    if (igMetaObject_IsOfType((igMetaObject *)arg1, g_igMultiTextureShader_metaObject) != 0) {
         Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)arg0, (igMetaObject *)arg1, (igTraversalFunction *)FUN_001bcda0);
         return;
     }
-    if (igMetaObject_IsOfType((igMetaObject *)arg1, (igMetaObject *)g_igCartoonShader_metaObject[0]) != 0) {
+    if (igMetaObject_IsOfType((igMetaObject *)arg1, g_igCartoonShader_metaObject) != 0) {
         Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)arg0, (igMetaObject *)arg1, (igTraversalFunction *)FUN_001bcdb0);
         return;
     }
-    if (igMetaObject_IsOfType((igMetaObject *)arg1, (igMetaObject *)g_igBumpMapShader_metaObject[0]) != 0) {
+    if (igMetaObject_IsOfType((igMetaObject *)arg1, g_igBumpMapShader_metaObject) != 0) {
         Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)arg0, (igMetaObject *)arg1, (igTraversalFunction *)FUN_001bcdc0);
         return;
     }
@@ -75,7 +75,7 @@ void igCompileTraversal::_registerClass(igTraversalFunctionList *arg0, igMetaObj
         Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)arg0, (igMetaObject *)arg1, (igTraversalFunction *)igCompileTraversal_TraversePlanarShadowShader);
         return;
     }
-    if (igMetaObject_IsOfType((igMetaObject *)arg1, (igMetaObject *)g_igShader_metaObject[0]) != 0) {
+    if (igMetaObject_IsOfType((igMetaObject *)arg1, g_igShader_metaObject) != 0) {
         Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)arg0, (igMetaObject *)arg1, (igTraversalFunction *)FUN_001bcde0);
         return;
     }
@@ -83,7 +83,7 @@ void igCompileTraversal::_registerClass(igTraversalFunctionList *arg0, igMetaObj
         Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)arg0, (igMetaObject *)arg1, (igTraversalFunction *)igCompileTraversal_TraverseGeometry);
         return;
     }
-    if (igMetaObject_IsOfType((igMetaObject *)arg1, g_unlinkedTransformClass_metaObject) != 0) {
+    if (igMetaObject_IsOfType((igMetaObject *)arg1, g_igJoint_metaObject) != 0) {
         Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)arg0, (igMetaObject *)arg1, (igTraversalFunction *)igCompileTraversal_TraverseJointTransform);
         return;
     }
@@ -91,7 +91,7 @@ void igCompileTraversal::_registerClass(igTraversalFunctionList *arg0, igMetaObj
         Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)arg0, (igMetaObject *)arg1, (igTraversalFunction *)igCompileTraversal_TraverseTransform);
         return;
     }
-    if (igMetaObject_IsOfType((igMetaObject *)arg1, (igMetaObject *)g_igCompiledGraph_metaObject[0]) != 0) {
+    if (igMetaObject_IsOfType((igMetaObject *)arg1, g_igCompiledGraph_metaObject) != 0) {
         Gap::Sg::igTraversal::_setFunction((Gap::Sg::igTraversalFunctionList *)arg0, (igMetaObject *)arg1, (igTraversalFunction *)FUN_001bd0e0);
         return;
     }
@@ -148,9 +148,9 @@ void igCompileTraversal::begin(igNode *arg1) {
 }
 
 void igCompileTraversal::end(igNode *arg1) {
-    FUN_001b73d0((S_1b73d0 *)this);
+    popMatrix();
     ::igCompileTraversal *flat = (::igCompileTraversal *)this;
-    igSorter_CloseDisplayList((void *)flat->_sorter, flat->_attrStack);
+    ((Gap::Sg::igSorter *)flat->_sorter)->closeDisplayList((Gap::Sg::igAttrStackManager *)flat->_attrStack);
     if (_userTimeState != 0) {
         ((DW4VC_132_0 *)(((char *)((::igCompileTraversal *)this) + 0)))->vX();
     }
@@ -199,11 +199,11 @@ float *igTransform_CompilePushMatrix(Gap::Sg::igTransform *self, Gap::Sg::igComp
         info->_parentIdx = traversal->_mvmList->find((Gap::Attrs::igModelViewMatrixAttr *)top, 0);
         info->_boneIndex = traversal->_currentBoneIndex;
         traversal->_currentBoneIndex = traversal->_currentBoneIndex + 1;
-        if (self->isOfType(g_unlinkedTransformClass_metaObject)) {
+        if (self->isOfType(g_igJoint_metaObject)) {
             if (traversal->_jointChainCount_ == 1) {
                 info->_isJointChainStart = true;
             }
-            info->_invJoint = (igMatrix44f *)((char *)self + g_unlinkedTransformClass_sourceField[0]->_offset);
+            info->_invJoint = (igMatrix44f *)((char *)self + g_igJoint_inverseOriginalTransformField->_offset);
             info->_moIdx = traversal->_moList->_count;
             igObject *matrixObject = ((UnlinkedTransformView *)self)->_matrixObject;
             igTDataList<igObject *> *objects = (igTDataList<igObject *> *)traversal->_moList.p;
@@ -348,17 +348,17 @@ int igCompileTraversal_TraverseGeometry(igCompileTraversal *self, igGeometry *ge
     }
     if (found) {
         if (self->_bound == 0) {
-            igAABox *box = (igAABox *)igAABox_CreateInstance((int)((Gap::Core::igObject *)self)->getMemoryPool());
-            ((igSmartPointer<igAABox> &)self->_bound) = box;
-            ((igAABox *)self->_bound)->_min = mn;
-            ((igAABox *)self->_bound)->_max = mx;
-            releaseKnown_1bc1e0(box);
+            Gap::Math::igAABox *box = Gap::Math::igAABox::_instantiateFromPool(((Gap::Core::igObject *)self)->getMemoryPool());
+            ((igSmartPointer<Gap::Math::igAABox> &)self->_bound) = box;
+            ((Gap::Math::igAABox *)(Gap::Math::igVolume *)self->_bound)->_min = mn;
+            ((Gap::Math::igAABox *)(Gap::Math::igVolume *)self->_bound)->_max = mx;
+            releaseKnown_1bc1e0((::igObject *)box);
         } else {
-            igVec3f curMin = ((igAABox *)self->_bound)->_min;
-            igVec3f curMax = ((igAABox *)self->_bound)->_max;
+            igVec3f curMin = ((Gap::Math::igAABox *)(Gap::Math::igVolume *)self->_bound)->_min;
+            igVec3f curMax = ((Gap::Math::igAABox *)(Gap::Math::igVolume *)self->_bound)->_max;
             grow_1bc1e0(curMin, curMax, mn, mx);
-            ((igAABox *)self->_bound)->_min = curMin;
-            ((igAABox *)self->_bound)->_max = curMax;
+            ((Gap::Math::igAABox *)(Gap::Math::igVolume *)self->_bound)->_min = curMin;
+            ((Gap::Math::igAABox *)(Gap::Math::igVolume *)self->_bound)->_max = curMax;
         }
     }
     if ((geometry->_flags & 0x20) != 0) {
@@ -790,10 +790,10 @@ int igCompiledGraph_Compile(Gap::Sg::igCompiledGraph *self, Gap::Gfx::igVisualCo
     }
     self->_moCount = traversal->_moList->_count;
     if (g_compileKeepBound != 0 && traversal->_bound != 0 && self->_bound == 0) {
-        igAABox *box = igAABox_CreateInstance((int)traversal->getMemoryPool());
+        Gap::Math::igAABox *box = Gap::Math::igAABox::_instantiateFromPool(traversal->getMemoryPool());
         box->_min = traversal->_bound->_min;
         box->_max = traversal->_bound->_max;
-        self->_bound = (igVolume *)box;
+        self->_bound = box;
         box->release();
     }
     n = ((Gap::Core::igObjectList *)traversal->_environmentShader2List.p)->_count;
@@ -820,7 +820,7 @@ static inline int hasFree(const igObjectPool *pool) {
 static inline igObject *nextPooled(igObjectPool *pool, void *create) {
     int index;
     if (!hasFree(pool)) {
-        igObjectPool_Grow(pool, (igObject *(*)(int))create);
+        ((Gap::Sg::igObjectPool *)pool)->grow((Gap::Core::igObject *(*)(igMemoryPoolView *))create);
     }
     index = pool->_freeIndex;
     pool->_freeIndex = index + 1;
@@ -960,7 +960,7 @@ int igCompiledGraph_Update(Gap::Sg::igCompiledGraph *graph, Gap::Sg::igCompileTr
     }
     int shaderCount = graph->_environmentShader2List->_count;
     for (int i = 0; i < shaderCount; i++) {
-        ((igTDataList<Gap::Sg::igEnvironmentMapShader2 *> *)graph->_environmentShader2List.p)->_data[i]->vfunc_45(traversal);
+        ((igTDataList<Gap::Sg::igEnvironmentMapShader2 *> *)graph->_environmentShader2List.p)->_data[i]->update(traversal);
     }
     bones = lastPalette(traversal->_boneMatrixPaletteList);
     indexCount = graph->_matrixIndices->_count;

@@ -1,4 +1,4 @@
-int FUN_00142bb0(igObjectList *list, igObject *const *key) {
+int igObjectList_BinaryInsert(igObjectList *list, igObject *const *key) {
     int mid;
     int lo;
     int hi;

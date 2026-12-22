@@ -1,89 +1,74 @@
-igMetaObject *g_igBasicColorChanger_metaObject;
-igMetaField *g_igBasicColorChanger_colorsMetaField;
-igMetaField *g_igBasicColorChanger_disabledColorMetaField;
+namespace Gap {
+namespace Gui {
 
-igMetaObject *igBasicColorChanger_GetPublishedMetaObject(void) {
-    return g_igBasicColorChanger_metaObject;
-}
+igMetaObject *igBasicColorChanger::_Meta;
+igMetaField *igBasicColorChanger::k_colors;
+igMetaField *igBasicColorChanger::k_disabledColor;
 
-igMetaObject *igBasicColorChanger_GetOrCreateMetaObject(void) {
-    if (g_igBasicColorChanger_metaObject == 0) {
-        g_igBasicColorChanger_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igBasicColorChanger_metaObject;
-}
-
-igMetaObject *igBasicColorChanger_GetMetaObject(void)
+igMetaObject *igBasicColorChanger::getClassTypeLazy()
 {
-    igMetaObject *g = g_igBasicColorChanger_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igBasicColorChanger_RunStaticInit();
-    return g_igBasicColorChanger_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igBasicColorChanger_GetVTable(void) {
-    struct Obj_452060 obj;
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igBasicColorChanger_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igBasicColorChanger_RunStaticInit(void)
+igMetaObject *igBasicColorChanger::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igBasicColorChanger_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igBasicColorChanger_Register(void) {
+void *igBasicColorChanger::retrieveVTablePointer()
+{
+    igBasicColorChanger temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igBasicColorChanger::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igBasicColorChanger::arkRegisterInternal()
+{
     GuiLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igBasicColorChanger_metaObject,
-        igColorChanger_Register,
-        igColorChanger_GetPublishedMetaObject,
-        thunk_igBasicColorChanger_GetMetaObject,
+        false,
+        &_Meta,
+        Gap::Gui::igColorChanger::arkRegisterInternal,
+        Gap::Gui::igColorChanger::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igBasicColorChanger",
-        0x58, /* instance size */
-        igBasicColorChanger_GetVTable,
-        &igBasicColorChanger_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(igBasicColorChanger),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
-
-void thunk_igBasicColorChanger_GetMetaObject(void) {
-    igBasicColorChanger_GetMetaObject();
+}
 }
 
-igMetaObject *igColorChanger_GetPublishedMetaObject(void) {
-    return g_igColorChanger_metaObject;
+namespace Gap {
+namespace Gui {
+
+void igBasicColorChanger::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec4fArrayMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool };
+    static const char *names[] = { "_colors", "_disabledColor" };
+    static igMetaField **enumStorage[] = { &k_colors, &k_disabledColor };
+    static int offsets[] = { 8, 72 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igVec4fArrayMetaField *metaField = (igVec4fArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_num = 4;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igBasicColorChanger_ctorTable[] = {
-    (FieldFactory)Gap::Math::igVec4fArrayMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool,
-};
-static const char *g_igBasicColorChanger_fieldTable[] = {
-    "_colors",
-    "_disabledColor",
-};
-static igMetaField **g_igBasicColorChanger_fieldHandles[] = {
-    &g_igBasicColorChanger_colorsMetaField,
-    &g_igBasicColorChanger_disabledColorMetaField,
-};
-static int g_igBasicColorChanger_fieldOffsets[] = {
-    8,
-    72,
-};
-
-void igBasicColorChanger_InitFields(void) {
-    int temp_s1;
-    void *f;
-    void *temp_s0;
-    temp_s0 = (void *)g_igBasicColorChanger_metaObject;
-    temp_s1 = igMetaObject_GetFieldCount((igMetaObject *)temp_s0);
-    igMetaObject_CreateFields((igMetaObject *)temp_s0, g_igBasicColorChanger_ctorTable, 2);
-    f = igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s1);
-    *(int *)((char *)f + 52) = 4;
-    igMetaObject_NameFields((igMetaObject *)temp_s0, g_igBasicColorChanger_fieldTable, g_igBasicColorChanger_fieldHandles, g_igBasicColorChanger_fieldOffsets, temp_s1);
+}
 }
 

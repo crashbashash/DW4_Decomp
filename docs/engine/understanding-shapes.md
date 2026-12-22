@@ -2480,6 +2480,27 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   - *Spelling:* the shared variables declared at the top and used by every case, `width >> 1` written at each use, and
     the same inner loop over the same pointers in every case. Locals set once stay declared where they are set.
   - *Unit:* `src/engine/gfx/GfxLibrary.cpp` (0x157ad0).
+- **Locals set to null where they are declared and assigned in every loop: the null order numbers their lifetimes.**
+  - *Symptom:* several loops read the same group of pointers from a list, in list order, and retail's registers and
+    spill slots follow another order: the lowest saved register goes to the third pointer read, then the fourth, the
+    second and the first, in every loop. The slots of the group lie below those of the optimizer's own values
+    (`index * 4`).
+  - *Cause:* one set of variables serves all the loops, and the later lifetimes are numbered in the order the function
+    first refers to each variable (the entries above). Its first references are the nulls at the declarations. They are
+    dead, so no instruction shows them. Without them the numbering takes the order of the reads.
+  - *Spelling:* `igTextureBindAttr *texture = 0; igTextureStateAttr *textureState = 0; ...` ahead of the loops, in the
+    order the registers give, and plain assignments inside. One set per loop, declared in that order, already gives the
+    registers; only the shared set gives the slots as well.
+  - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1d23a0).
+- **A flag cleared between the loop head and a run of `list->get(index++)` reorders the index arithmetic.**
+  - *Symptom:* the loads match and the four `addiu`/`sll` pairs for `index` to `index + 3` come in another order in
+    each of several loops with the same body (`+2 +1 +3 +0`, `+2 +3 +1 +0`, `+1 +2 +3 +0`), where the candidate has
+    one order for all.
+  - *Cause:* the scheduler sees the clear at another place in its list. The stored zero itself hardly moves, so it
+    looks right in both.
+  - *Spelling:* `hasMipMap = 0;` after the four reads, just ahead of the test that sets it. Reading with `index + k`
+    in any order never gave the three orders together.
+  - *Unit:* `src/engine/scenegraph/SceneGraphLibrary.cpp` (0x1d23a0).
 - **One union serving several loops gets a stack slot per loop, the later ones in reverse.**
   - *Symptom:* a float rebuilt from its bits (`sw v0,N(sp); lwc1 f1,N(sp)`) in four loops of one function. The first
     loop uses the top slot of the frame, above the smart pointers declared after it (`620(sp)`); the other three use

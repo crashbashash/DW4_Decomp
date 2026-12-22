@@ -27,7 +27,7 @@ void igSorter::sequentialStateReduce(igRenderPackageList *plist, igIntList *plis
                 i--;
             }
         }
-        igNonRefCountedAttrList *stateAttrs = (igNonRefCountedAttrList *)package->_cachedStateAttrs;
+        igNonRefCountedAttrList *stateAttrs = package->_cachedStateAttrs;
         if (stateAttrs != lastStateAttrs) {
             lastStateAttrs = stateAttrs;
             int attrCount = stateAttrs->getCount();
@@ -53,19 +53,19 @@ void igSorter::sequentialStateReduce(igRenderPackageList *plist, igIntList *plis
                 }
                 handles[j] = handle;
                 igAttrStack *stack = stacks[handle];
-                stack->_cachedRenderPackage = (int)package;
-                if (attr != (igAttr *)stack->_lastIncrementalFlushedAttr) {
-                    stack->_lastIncrementalFlushedAttr = (int)attr;
+                stack->_cachedRenderPackage = package;
+                if (attr != stack->_lastIncrementalFlushedAttr) {
+                    stack->_lastIncrementalFlushedAttr = attr;
                     resultData[resultCount++] = attr;
                 }
             }
             const int *previous = _prevList->getArray();
             for (int k = 0; k < previousCount; k++) {
                 igAttrStack *stack = stacks[previous[k]];
-                if ((igRenderPackage *)stack->_cachedRenderPackage != package) {
+                if (stack->_cachedRenderPackage != package) {
                     igAttr *defaultAttr = stack->_default;
-                    if (defaultAttr != (igAttr *)stack->_lastIncrementalFlushedAttr) {
-                        stack->_lastIncrementalFlushedAttr = (int)defaultAttr;
+                    if (defaultAttr != stack->_lastIncrementalFlushedAttr) {
+                        stack->_lastIncrementalFlushedAttr = defaultAttr;
                         resultData[resultCount++] = defaultAttr;
                     }
                 }
@@ -96,133 +96,130 @@ void igSorter::sequentialStateReduce(igRenderPackageList *plist, igIntList *plis
 
 /* The key the opaque packages are ordered by: the cached top texture-bind attribute of the package at `index`. */
 static inline const unsigned int &packageSortKey(const int &index) {
-    return *(const unsigned int *)&((Gap::Sg::igRenderPackageList *)DAT_005629f8[0])->get(index)->_sortingCache;
+    return *(const unsigned int *)&g_sortedPackages->get(index)->_sortingCache;
 }
 
 static inline const unsigned int &opaqueSortKey(Gap::Sg::igSorter *sorter, int position) {
     return packageSortKey(sorter->_opaquePackageIndices->get(position));
 }
 
+namespace Gap {
+namespace Sg {
+
 /* Median-of-three quicksort of the opaque package indices between two positions, the kit's igTDataList quicksort with
  * the packages' sort keys as the values. */
-void igSorter_InternalQuickSortCompareCachedValue(Gap::Sg::igSorter *sorter, int left, int right) {
+void igSorter::internalQuickSortCompareCachedValue(int left, int right)
+{
     for (;;) {
         int j = right;
         int i = left;
         int middle = (left + right) / 2;
         /* matching construct: variant sweep — the first test held as a bool; retail computes the value of this compare
          * only (sltu, xori) and branches directly on the others */
-        bool inOrder = !(opaqueSortKey(sorter, left) > opaqueSortKey(sorter, middle));
+        bool inOrder = !(opaqueSortKey(this, left) > opaqueSortKey(this, middle));
         if (!inOrder) {
-            sorter->_opaquePackageIndices->swap(left, middle);
+            _opaquePackageIndices->swap(left, middle);
         }
-        if (opaqueSortKey(sorter, right) < opaqueSortKey(sorter, middle)) {
-            sorter->_opaquePackageIndices->swap(right, middle);
+        if (opaqueSortKey(this, right) < opaqueSortKey(this, middle)) {
+            _opaquePackageIndices->swap(right, middle);
         }
-        if (opaqueSortKey(sorter, left) > opaqueSortKey(sorter, middle)) {
-            sorter->_opaquePackageIndices->swap(left, middle);
+        if (opaqueSortKey(this, left) > opaqueSortKey(this, middle)) {
+            _opaquePackageIndices->swap(left, middle);
         }
 
-        unsigned int pivot = opaqueSortKey(sorter, middle);
-        while (pivot < opaqueSortKey(sorter, --j)) {
+        unsigned int pivot = opaqueSortKey(this, middle);
+        while (pivot < opaqueSortKey(this, --j)) {
         }
-        while (pivot > opaqueSortKey(sorter, ++i)) {
+        while (pivot > opaqueSortKey(this, ++i)) {
         }
         while (i < j) {
-            sorter->_opaquePackageIndices->swap(i, j);
-            while (pivot < opaqueSortKey(sorter, --j)) {
+            _opaquePackageIndices->swap(i, j);
+            while (pivot < opaqueSortKey(this, --j)) {
             }
-            while (pivot > opaqueSortKey(sorter, ++i)) {
+            while (pivot > opaqueSortKey(this, ++i)) {
             }
         }
 
         if (left < j - 1) {
-            igSorter_InternalQuickSortCompareCachedValue(sorter, left, j);
-        } else if (left == j - 1 && opaqueSortKey(sorter, j) < opaqueSortKey(sorter, left)) {
-            sorter->_opaquePackageIndices->swap(left, j);
+            internalQuickSortCompareCachedValue(left, j);
+        } else if (left == j - 1 && opaqueSortKey(this, j) < opaqueSortKey(this, left)) {
+            _opaquePackageIndices->swap(left, j);
         }
         if (j < right - 2) {
             left = j + 1;
             continue;
         }
-        if (j == right - 2 && opaqueSortKey(sorter, right) < opaqueSortKey(sorter, j + 1)) {
-            sorter->_opaquePackageIndices->swap(j + 1, right);
+        if (j == right - 2 && opaqueSortKey(this, right) < opaqueSortKey(this, j + 1)) {
+            _opaquePackageIndices->swap(j + 1, right);
         }
         return;
     }
 }
 
 /* Orders the opaque package indices by their packages' sort keys. */
-void igSorter_QuickSortCompareCachedValue(igSorter *arg0) {
-    Gap::Sg::igSorter *sorter = (Gap::Sg::igSorter *)arg0;
-    int count = sorter->_opaquePackageIndices->getCount();
+void igSorter::quickSortCompareCachedValue()
+{
+    const int count = _opaquePackageIndices->getCount();
     if (count > 2) {
-        igSorter_InternalQuickSortCompareCachedValue(sorter, 0, count - 1);
+        internalQuickSortCompareCachedValue(0, count - 1);
     } else if (count == 2) {
-        if (opaqueSortKey(sorter, 1) < opaqueSortKey(sorter, 0)) {
-            sorter->_opaquePackageIndices->swap(0, 1);
+        if (opaqueSortKey(this, 1) < opaqueSortKey(this, 0)) {
+            _opaquePackageIndices->swap(0, 1);
         }
     }
 }
 
-void igSorter_BubbleSortCompareCachedValue(SorterOpaqueView *o) {
-    int c;
-    unsigned int prev;
+/* The same order for indices that are nearly in it, as the last frame's are. */
+void igSorter::bubbleSortCompareCachedValue()
+{
     int start;
-    unsigned int key;
-    int j;
     int i;
-    int *p;
-    int n;
-    SorterIndexListView *l;
-    n = o->_opaquePackageIndices->_count;
+    int count;
+    count = _opaquePackageIndices->getCount();
     start = 1;
-    if (n < 2) { return; }
+    if (count < 2) {
+        return;
+    }
     while (start > 0) {
-        j = start - 1;
-        prev = ((SorterPackageListView *)DAT_005629f8[0])->_data[o->_opaquePackageIndices->_data[j]]->key;
+        unsigned int previous = opaqueSortKey(this, start - 1);
         i = start;
         start = 0;
-        for (; i < n; i++) {
-            l = o->_opaquePackageIndices;
-            p = &l->_data[i];
-            key = ((SorterPackageListView *)DAT_005629f8[0])->_data[*p]->key;
-            if (key < prev) {
-                c = l->_count;
-                if (c != 0 && i >= 0 && c > i) {
-                    j = i - 1;
-                    if (j >= 0 && c > j) {
-                        const int *value = p;
-                        int t = *value;
-                        *p = p[-1];
-                        p[-1] = t;
+        for (; i < count; i++) {
+            igIntList *indices = _opaquePackageIndices;
+            int *slot = &indices->get(i);
+            const unsigned int key = packageSortKey(*slot);
+            if (key < previous) {
+                const int size = indices->_count;
+                if (size != 0 && i >= 0 && size > i) {
+                    const int other = i - 1;
+                    if (other >= 0 && size > other) {
+                        const int index = *slot;
+                        slot[0] = slot[-1];
+                        slot[-1] = index;
                     }
                 }
-                prev = key;
+                previous = key;
                 if (start == 0) {
                     start = (i > 1) ? i - 1 : 1;
                 }
             }
-            prev = key;
+            previous = key;
         }
     }
 }
 
-namespace Gap {
-namespace Sg {
-
 void igSorter::userConstruct(int flag) {
     if (flag == 0) {
-        FUN_001db500((A_1db500 *)this);
+        initDisplayList();
         _depthWriteDisable->setState(false);
         _cullFaceFront->setMode(IG_GFX_CULL_FACE_MODE_FRONT);
         _cullFaceFront->setState(true);
         _cullFaceBack->setMode(IG_GFX_CULL_FACE_MODE_BACK);
         _cullFaceBack->setState(true);
-        _emptyRenderPackage->_cachedStateAttrs = (int)_emptyRenderPackage->_stateAttrs.get();
+        _emptyRenderPackage->_cachedStateAttrs = _emptyRenderPackage->_stateAttrs;
         _emptyRenderPackageList->append(_emptyRenderPackage);
         _emptyRenderPackageIndices->setCount(1);
-        _emptyRenderPackageIndices->set(0, DAT_0048dae8[0]);
+        _emptyRenderPackageIndices->set(0, 0);
     }
 }
 
@@ -234,7 +231,7 @@ igDisplayListAttr *igSorter::getOutput(igAttrStackManager *amgr) {
         return _dlist;
     }
     _outputCreated = true;
-    igSorter_CloseDisplayList(this, (int)amgr);
+    closeDisplayList(amgr);
     const int opaqueCount = _opaquePackages->getCount();
     if ((_mode & SORT_OPAQUE) != 0 || opaqueCount != 0) {
         bool sameCount = true;
@@ -245,12 +242,12 @@ igDisplayListAttr *igSorter::getOutput(igAttrStackManager *amgr) {
                 _opaquePackageIndices->set(i, i);
             }
         }
-        DAT_005629f8[0] = _opaquePackages;
+        g_sortedPackages = _opaquePackages;
         if (_mode & SORT_OPAQUE_TEXTURE) {
             if (!sameCount) {
-                igSorter_QuickSortCompareCachedValue((::igSorter *)this);
+                quickSortCompareCachedValue();
             } else {
-                igSorter_BubbleSortCompareCachedValue((SorterOpaqueView *)this);
+                bubbleSortCompareCachedValue();
             }
         } else if (_mode & SORT_OPAQUE_DISTANCE_FTB) {
             qsort(_opaquePackageIndices->_data, _opaquePackageIndices->getCount(), sizeof(int), igSorter_ComparePackageDistance);
@@ -266,7 +263,7 @@ igDisplayListAttr *igSorter::getOutput(igAttrStackManager *amgr) {
         for (int i = 0; i < count; i++) {
             _transpPackageIndices->set(i, i);
         }
-        DAT_005629f8[0] = _transpPackages;
+        g_sortedPackages = _transpPackages;
         if (_mode & SORT_TRANSPARENT_DISTANCE) {
             qsort(_transpPackageIndices->_data, _transpPackageIndices->getCount(), sizeof(int), igSorter_ComparePackageDistance);
         } else if (_mode & SORT_TRANSPARENT_TEXTURE) {
@@ -337,53 +334,26 @@ igDisplayListAttr *igSorter::getOutput(igAttrStackManager *amgr) {
     _firstAttrs->append(_firstEmptyRenderPackageAttrs);
     return _dlist;
 }
-}
-}
 
-void FUN_001db500(A_1db500 *arg0) {
-    int temp_s0;
-    int temp_s0_2;
-    int temp_s2_2;
-    int temp_s3;
-    L_1db500 *temp_s1;
-    L_1db500 *temp_s2;
-
-    temp_s0 = arg0->f36;
-    temp_s2 = arg0->f8->f12;
-    temp_s3 = temp_s2->count;
-    if (temp_s3 < temp_s2->cap) {
-        temp_s2->count = count_of_1db500(temp_s2) + 1;
-    } else {
-        ((Gap::Core::igDataList *)temp_s2)->resizeAndSetCount(temp_s3 + 1, 4);
-    }
-    temp_s2->data[temp_s3] = temp_s0;
-    temp_s0_2 = arg0->f40;
-    temp_s1 = arg0->f8->f12;
-    temp_s2_2 = temp_s1->count;
-    if (temp_s2_2 < temp_s1->cap) {
-        temp_s1->count = count_of_1db500(temp_s1) + 1;
-    } else {
-        ((Gap::Core::igDataList *)temp_s1)->resizeAndSetCount(temp_s2_2 + 1, 4);
-    }
-    temp_s1->data[temp_s2_2] = temp_s0_2;
+/* The lights come first in the display list, then the first packages. */
+void igSorter::initDisplayList()
+{
+    _dlist->append(_lightAttrs);
+    _dlist->append(_firstAttrs);
 }
-
-namespace Gap {
-namespace Sg {
 
 void igSorter::reset() {
-    int i;
     if (_isCompoundPackageOpen) {
         _isCompoundPackageOpen = false;
     }
     _outputCreated = false;
-    _firstPackages->_count = 0;
-    _transpPackages->_count = 0;
-    _opaquePackages->_count = 0;
-    for (i = 0; i < _renderPackagePool->_count; i++) {
+    _firstPackages->removeAll();
+    _transpPackages->removeAll();
+    _opaquePackages->removeAll();
+    for (int i = 0; i < _renderPackagePool->_count; i++) {
         ((igRenderPackage *)_renderPackagePool->get(i))->_theMass->setCount(0);
     }
-    _renderPackagePool->_freeIndex = 0;
+    _renderPackagePool->reset();
     _firstAttrs->reset();
     _transpAttrs->reset();
     _opaqueAttrs->reset();
@@ -391,18 +361,12 @@ void igSorter::reset() {
     _firstEmptyRenderPackageAttrs->reset();
     _lightAttrs->reset();
     _dlist->reset();
-    FUN_001db500((A_1db500 *)this);
-    _curList->_count = 0;
-    _prevList->_count = 0;
+    initDisplayList();
+    _curList->removeAll();
+    _prevList->removeAll();
     _cachedPackage = 0;
 }
-}
-}
 
-extern "C" void FUN_00190200(void *bound, float *center);
-
-namespace Gap {
-namespace Sg {
 
 /* The stack of an attribute class; its override or top attribute, else its default; its top attribute, else none. */
 static inline igAttrStack *attrStackOf(igAttrStackManager *manager, igMetaObject *meta) {
@@ -421,23 +385,13 @@ static inline igAttr *lastAttr(igAttrStack *stack) {
     return ((igAttr **)stack->_data)[(unsigned int)(count - 1)];
 }
 
-static inline igRenderPackage *nextPackage(igRenderPackagePool *pool) {
-    int index;
-    if (pool->_freeIndex >= pool->_count) {
-        igObjectPool_Grow((::igObjectPool *)pool, (::igObject *(*)(int))&igRenderPackage::_instantiateFromPool);
-    }
-    index = pool->_freeIndex;
-    pool->_freeIndex = index + 1;
-    return ((igRenderPackage **)pool->_data)[index];
-}
-
 /* Sorts a geometry into the render packages: straight into the display list when nothing needs sorting, else into
  * the cached package or a new one, with its view distance when packages are sorted by depth.
  * A geometry drawn through a render list appends its set attribute (which takes the geometry's attribute list on first
  * use), any other its attributes. */
 void igSorter::addGeometry(igGeometry *geom, igAttrStackManager *amgr) {
     if (geom == 0) {
-        igSorter_CloseDisplayList(this, (int)amgr);
+        closeDisplayList(amgr);
         return;
     }
     if (amgr == 0) {
@@ -482,7 +436,7 @@ void igSorter::addGeometry(igGeometry *geom, igAttrStackManager *amgr) {
     bool sortByDistance = (_mode & (SORT_OPAQUE_DISTANCE_FTB | SORT_OPAQUE_TEXTURE_DISTANCE_FTB)) > 0 || ((_mode & SORT_TRANSPARENT_DISTANCE) > 0 && transparent);
     igRenderPackage *package = 0;
     if (!amgr->_stackChanged && _cachedPackage != 0) {
-        igRenderPackage *cached = (igRenderPackage *)_cachedPackage;
+        igRenderPackage *cached = _cachedPackage;
         if (!sortByDistance) {
             igNonRefCountedAttrList *list = cached->_geomAttrs;
             if (geom->_flags & (igNode::USE_RENDER_LIST | igNode::USE_RENDER_LIST_DELETE_ORIGINAL)) {
@@ -508,8 +462,7 @@ void igSorter::addGeometry(igGeometry *geom, igAttrStackManager *amgr) {
             }
             return;
         }
-        package = nextPackage(_renderPackagePool);
-        package->_cachedStateAttrs = (int)package->_stateAttrs.get();
+        package = allocateRenderPackage();
         package->_geomAttrs->removeAll();
         igNonRefCountedAttrList *list = package->_geomAttrs;
         if (geom->_flags & (igNode::USE_RENDER_LIST | igNode::USE_RENDER_LIST_DELETE_ORIGINAL)) {
@@ -533,15 +486,14 @@ void igSorter::addGeometry(igGeometry *geom, igAttrStackManager *amgr) {
                 break;
             }
         }
-        package->_cachedStateAttrs = ((igRenderPackage *)_cachedPackage)->_cachedStateAttrs;
-        package->_sortingCache = ((igRenderPackage *)_cachedPackage)->_sortingCache;
+        package->_cachedStateAttrs = _cachedPackage->_cachedStateAttrs;
+        package->_sortingCache = _cachedPackage->_sortingCache;
     }
     if (package == 0) {
-        package = nextPackage(_renderPackagePool);
-        package->_cachedStateAttrs = (int)package->_stateAttrs.get();
+        package = allocateRenderPackage();
         package->build(geom, amgr);
     }
-    _cachedPackage = (int)package;
+    _cachedPackage = package;
     if (sortByDistance) {
         igVolume *bound = geom->_bound;
         igVec3f center;
@@ -549,7 +501,7 @@ void igSorter::addGeometry(igGeometry *geom, igAttrStackManager *amgr) {
         static igMetaObject *modelViewMeta = Gap::Attrs::igModelViewMatrixAttr::getClassTypeSafe();
         igModelViewMatrixAttr *modelView = (igModelViewMatrixAttr *)lastAttr(attrStackOf(amgr, modelViewMeta));
         if (bound != 0) {
-            FUN_00190200(bound, center.vec);
+            bound->getCenter(*(igVec3f *)center.vec);
         } else {
             center = g_vec3Zero;
         }
@@ -603,73 +555,27 @@ void igRenderPackage::build(igGeometry *geom, igAttrStackManager *amgr) {
         }
     }
 }
-}
-}
 
-void FUN_001dc400(igSorter *arg0, igGroup *arg1, igAttrStackManager *arg2) {
-    igAttrStack *e;
-    int v;
-    int n;
-    struct L_1dc400 *l;
-    e = ((igAttrStack **)((igAttrStackList *)arg2->_attrStacks)->_data)[((int *)arg2->_attrStackIndexTable)[Gap::Attrs::igModelViewMatrixAttr::getClassMeta()->_id]];
-    if (e->_count == 0) {
-        v = 0;
-    } else {
-        v = *(int *)((char *)e->_data + (e->_count - 1) * 4);
-    }
-    l = ((struct LA_1dc400 *)arg0->_lightAttrs)->l;
-    n = l->cnt;
-    if (n < l->cap) {
-        l->cnt = cnt_of(l) + 1;
-    } else {
-        ((Gap::Core::igDataList *)l)->resizeAndSetCount(n + 1, 4);
-    }
-    l->data[n] = v;
-    List_AppendWords((igDataList *)(((struct LA_1dc400 *)arg0->_lightAttrs)->l), ((igNodeList *)arg1->_childList)->_count, (const int *)(((igNodeList *)arg1->_childList)->_data));
+/* Adds the lights of a light set to the display list's light attributes, after the matrix they stand in. */
+void igSorter::addLightSet(igLightSet *lightSet, igAttrStackManager *amgr)
+{
+    igModelViewMatrixAttr *mvm = (igModelViewMatrixAttr *)amgr->getTop(igModelViewMatrixAttr::getClassMeta());
+    _lightAttrs->append(mvm);
+    _lightAttrs->append((igAttr *const *)lightSet->_lights->getArray(), lightSet->_lights->getCount());
 }
 
-void FUN_001dc500(A_1dc500 *arg0, unsigned char arg1, int arg2) {
-    int temp_a0;
-    L_1dc500 *temp_s0;
-    X_1dc500 *temp_s0_2;
-    X_1dc500 *t;
-    L2 *temp_a0_3;
-
-    arg0->f120 = arg0->f120 + 1;
-    if (arg0->f112 == 0) {
-        arg0->f112 = 1;
-        arg0->f113 = arg1;
-        arg0->f114 = arg2;
-        temp_s0 = arg0->f16;
-        if (temp_s0->f20 >= temp_s0->f8) {
-            igObjectPool_Grow((igObjectPool *)temp_s0, (igObject *(*)(int))&Gap::Sg::igRenderPackage::_instantiateFromPool);
-        }
-        temp_a0 = temp_s0->f20;
-        temp_s0->f20 = temp_a0 + 1;
-        temp_s0_2 = temp_s0->f16[temp_a0];
-        temp_s0_2->f12 = temp_s0_2->f8;
-        if (temp_s0_2 != 0) {
-            temp_s0_2->f4 = temp_s0_2->f4 + 1;
-        }
-        t = arg0->f116;
-        if (t != 0) {
-            t->f4 = t->f4 - 1;
-            if (((unsigned long long) ((long long) t->f4 << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((igObject *)t);
-            }
-        }
-        arg0->f116 = temp_s0_2;
-        temp_a0_3 = arg0->f116->f28;
-        if (0 <= temp_a0_3->f12) {
-            temp_a0_3->f8 = 0;
-            return;
-        }
-        ((Gap::Core::igDataList *)temp_a0_3)->resizeAndSetCount(0, 4);
+/* Opens a render package that keeps the geometries added until its end in their order; a nested one joins it. */
+void igSorter::beginCompoundRenderPackage(unsigned char isTransparent, bool isFirst)
+{
+    _compoundPackageNestCount++;
+    if (!_isCompoundPackageOpen) {
+        _isCompoundPackageOpen = true;
+        _isCompoundPackageTransparent = isTransparent;
+        _isCompoundPackageFirst = isFirst;
+        _compoundPackage = allocateRenderPackage();
+        _compoundPackage->_theMass->setCount(0);
     }
 }
-
-namespace Gap {
-namespace Sg {
 
 /* Closes the open compound render package once its nesting count falls to zero. The package takes the sorting key and
  * distance of its first member, drops its geometry and state attributes, and joins the transparent, first or opaque

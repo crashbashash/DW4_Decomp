@@ -82,7 +82,7 @@ extern "C" void beNDMWMdlPlayer2_UpdateControl(beNDMWMdlPlayer2 *self, beBaseInf
  * 23. */
 void beNDMWMdlPlayer2_Start(beNDMWMdlPlayer2 *self) {
     beBaseInfoManager_Start((beBaseInfoManager *)self);
-    self->_padManager = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_bePadManager_metaObject);
+    self->_padManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
 }
 
 unsigned char beNDMWMdlPlayer2_IsKind(int dummy0, int kind) {

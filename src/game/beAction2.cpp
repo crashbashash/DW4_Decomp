@@ -240,7 +240,7 @@ unsigned char beAction2FLASHSET_Start(beAction2 *manager, beAction2InfoRam *ram,
         work->_lightingStateAttr = (int)attr;
     }
     igVec4f color;
-    Color4f_Unpack(&color, 1, ((igColorAttr *)work->_colorAttr)->_colorPacked);
+    color.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, ((igColorAttr *)work->_colorAttr)->_colorPacked);
     color[1] = 1.0f;
     color[0] = 1.0f;
     ((OverrideAttr *)work->_colorAttr)->SetValue(&color);
@@ -353,7 +353,7 @@ void beAction2FADESET_Update(beAction2 *manager, beAction2InfoRam *ram) {
         igObject *attr;
         frames = beBaseInfoRam_GetTimerFrameDelta((beBaseInfoRam *)ram, "FADE");
         if (frames != 0.0f) {
-            Color4f_Unpack(&color, 1, ((igColorAttr *)work->_colorAttr)->_colorPacked);
+            color.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, ((igColorAttr *)work->_colorAttr)->_colorPacked);
             color[3] = work->_fadeValue + frames * work->_fadeAddValue;
             ((OverrideAttr *)work->_colorAttr)->SetValue(&color);
             work->_fadeValue = color[3];
@@ -385,7 +385,7 @@ void beAction2FADESET_Update(beAction2 *manager, beAction2InfoRam *ram) {
         float next;
         frames = beBaseInfoRam_GetTimerFrameDelta((beBaseInfoRam *)ram, "FADE");
         if (frames != 0.0f) {
-            Color4f_Unpack(&color, 1, ((igColorAttr *)work->_colorAttr)->_colorPacked);
+            color.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, ((igColorAttr *)work->_colorAttr)->_colorPacked);
             next = work->_fadeValue - frames * work->_fadeAddValue;
             color[3] = next;
             if (next < 0.0f) color[3] = 0.0f;
@@ -457,7 +457,7 @@ unsigned char beAction2FADESET_Start(beAction2 *manager, beAction2InfoRam *ram, 
         mode = mode != 0 ? mode : (char *)emptyString;
         if (*mode == 'I') {
             igVec4f color;
-            Color4f_Unpack(&color, 1, ((igColorAttr *)work->_colorAttr)->_colorPacked);
+            color.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, ((igColorAttr *)work->_colorAttr)->_colorPacked);
             color[3] = 0.0f;
             ((OverrideAttr *)work->_colorAttr)->SetValue(&color);
             ((OverrideAttr *)work->_blendStateAttr)->SetValue((void *)1);
@@ -468,7 +468,7 @@ unsigned char beAction2FADESET_Start(beAction2 *manager, beAction2InfoRam *ram, 
             work->_fadeSt0 = 1;
         } else {
             igVec4f color;
-            Color4f_Unpack(&color, 1, ((igColorAttr *)work->_colorAttr)->_colorPacked);
+            color.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, ((igColorAttr *)work->_colorAttr)->_colorPacked);
             color[3] = component->_fadeValue;
             ((OverrideAttr *)work->_colorAttr)->SetValue(&color);
             ((OverrideAttr *)work->_blendStateAttr)->SetValue((void *)1);

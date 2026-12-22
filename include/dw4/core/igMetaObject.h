@@ -47,6 +47,8 @@ igSmartPointer<igObject> igMetaObject_CreateInstanceRef(igMetaObject *meta, igMe
 void igMetaObject_CreateFields(igMetaObject *meta, FieldFactory *factories, int count);
 void igMetaObject_NameFields(igMetaObject *meta, const char **names, igMetaField ***handles,
     int *offsets, int start);
+/* The field of `meta` that stands for the field `which`: always `which` itself. */
+igMetaField *igMetaObject_GetMetaField(igMetaObject *meta, igMetaField *which);
 igMetaField *igMetaObject_GetFieldAt(igMetaObject *self, int index);
 int igMetaObject_GetFieldCount(igMetaObject *self);
 int igMetaObject_GetChildCount(igMetaObject *self);

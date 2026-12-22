@@ -2,7 +2,7 @@ namespace Gap {
 namespace Gfx {
 
 void igPsx2VisualContext::setColor(const igVec4f &rgba) {
-    unsigned int value = igVec4f_PackColor(rgba.vec, 1);
+    unsigned int value = rgba.packColor();
     unsigned int hi;
     unsigned int lo;
     int c;

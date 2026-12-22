@@ -39,7 +39,7 @@ void igProbe::arkRegister()
 
 CallbackArray *igProbe::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igVolume_EnsureRegistered, igRayList_EnsureRegistered, Gap::Core::igIntList::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Math::igVolume::arkRegister, Gap::Math::igRayList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -69,11 +69,11 @@ void igProbe::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 3);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)igVolume_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igVolume::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)igRayList_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igRayList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {

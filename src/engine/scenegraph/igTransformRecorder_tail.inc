@@ -11,7 +11,8 @@ void igTransformRecorder::setMatrix(const igMatrix44f *matrix) {
 }
 }
 
-int FUN_001baa10(RecorderTraversalView *o, TransformRecorderVisitor *v) {
+/* Traverses the children at the time the transform makes of the traversal's. */
+int igCommonTraversal_TraverseTimeTransform(RecorderTraversalView *o, TransformRecorderVisitor *v) {
     int state;
     int r;
     RecorderFramePool *pool;
@@ -21,7 +22,7 @@ int FUN_001baa10(RecorderTraversalView *o, TransformRecorderVisitor *v) {
     pool = o->_frames;
     state = o->_state;
     if (!(pool->_used < pool->_capacity)) {
-        igObjectPool_Grow((igObjectPool *)pool, (igObject *(*)(int))Gap::Attrs::igTimeAttr::_instantiateFromPool);
+        ((Gap::Sg::igObjectPool *)pool)->grow((Gap::Core::igObject *(*)(igMemoryPoolView *))Gap::Attrs::igTimeAttr::_instantiateFromPool);
     }
     i = pool->_used;
     pool->_used = i + 1;
@@ -39,37 +40,33 @@ int FUN_001baa10(RecorderTraversalView *o, TransformRecorderVisitor *v) {
     return 0;
 }
 
-int FUN_001bab30(int a0, void **arg1) {
-    void *arg0 = (void *)a0;
-    int temp_s0;
-    int temp_s1;
-    int temp_s0_2;
-
-    if ((((DW4VC_148_0 *)(arg1))->vX() != 0) && (((DW4VC_152_1 *)(arg1))->vX((int)(*(int *)((char *)(arg0) + 32))) == 0)) {
-        return igTraversal_TraverseChildren((igTraversal *)arg0, (igNode *)arg1);
+int igCommonTraversal_TraverseShader2(Gap::Sg::igTraversal *base, Gap::Sg::igShader2 *shader) {
+    Gap::Sg::igCommonTraversal *traversal = (Gap::Sg::igCommonTraversal *)base;
+    if (shader->configureRequired() && !shader->configure(traversal->_capabilityManager)) {
+        return igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)shader);
     }
-    ((DW4VC_156_1 *)(arg1))->vX((int)(arg0));
-    temp_s1 = ((DW4VC_172_0 *)(arg1))->vX() & 0xFF;
-    if (temp_s1 != 0) {
-        temp_s0_2 = *(int *)((char *)(arg0) + 68);
-        FUN_001dc500((A_1dc500 *)temp_s0_2, ((DW4VC_164_0 *)(arg1))->vX(), 0);
+    shader->update(traversal);
+    const bool useRenderPackage = shader->getRenderPackageState();
+    if (useRenderPackage) {
+        traversal->_sorter->beginCompoundRenderPackage(shader->isTransparent());
     }
-    temp_s0 = ((DW4VC_160_1 *)(arg1))->vX((int)(arg0));
-    if (temp_s1 != 0) {
-        (*(Gap::Sg::igSorter **)((char *)(arg0) + 68))->endCompoundRenderPackage();
+    const int result = shader->shade(traversal);
+    if (useRenderPackage) {
+        traversal->_sorter->endCompoundRenderPackage();
     }
-    return temp_s0;
+    return result;
 }
 
-int igCommonTraversal_TraverseEnvironmentMapShader2(int arg0, void **arg1) {
-    ((DW4VC_184_1 *)(arg1))->vX((int)(0));
-    ((DW4VC_176_1 *)(arg1))->vX((int)(arg0));
+int igCommonTraversal_TraverseEnvironmentMapShader2(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igEnvironmentMapShader2 *shader) {
+    shader->setRenderPackageState(false);
+    shader->shade(traversal);
     return 0;
 }
 
-int FUN_001bac90(int arg0, void **arg1) {
-    ((DW4VC_184_1 *)(arg1))->vX((int)(1));
-    ((DW4VC_176_1 *)(arg1))->vX((int)(arg0));
+/* The same with the state on; nothing in the game refers to it. */
+int igCommonTraversal_TraverseEnvironmentMapShader2WithRenderPackage(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igEnvironmentMapShader2 *shader) {
+    shader->setRenderPackageState(true);
+    shader->shade(traversal);
     return 0;
 }
 
@@ -85,7 +82,7 @@ int igCommonTraversal_TraverseModelViewMatrixBoneSelect(DrawItemSource *arg0, Dr
     int off;
     BaseTable *a;
     if (pool->idx >= pool->cap) {
-        igObjectPool_Grow((igObjectPool *)pool, (igObject *(*)(int))Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool);
+        ((Gap::Sg::igObjectPool *)pool)->grow((Gap::Core::igObject *(*)(igMemoryPoolView *))Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool);
     }
     idx = pool->idx;
     pool->idx = idx + 1;
@@ -115,6 +112,7 @@ int igCommonTraversal_TraverseModelViewMatrixBoneSelect(DrawItemSource *arg0, Dr
     return 0;
 }
 
+/* Gathers the matrices the node's geometry blends by from the pushed palette and draws the node under them. */
 int igCommonTraversal_TraverseBlendMatrixSelect(CompileTraversalHead *o, BlendNodeView *node) {
     char *out;
     char *palette;
@@ -129,7 +127,7 @@ int igCommonTraversal_TraverseBlendMatrixSelect(CompileTraversalHead *o, BlendNo
     pool = o->_frames;
     state = o->_state;
     if (!(pool->_used < pool->_capacity)) {
-        igObjectPool_Grow((igObjectPool *)pool, (igObject *(*)(int))Gap::Attrs::igBlendMatricesAttr::_instantiateFromPool);
+        ((Gap::Sg::igObjectPool *)pool)->grow((Gap::Core::igObject *(*)(igMemoryPoolView *))Gap::Attrs::igBlendMatricesAttr::_instantiateFromPool);
     }
     slot = pool->_used;
     pool->_used = slot + 1;
@@ -161,40 +159,26 @@ int igCommonTraversal_TraverseBlendMatrixSelect(CompileTraversalHead *o, BlendNo
     return 0;
 }
 
-int igCommonTraversal_TraverseSegment(int arg0, struct S_1bafb0 *arg1) {
-    int *var_a1;
-    int *var_a1_2;
-    int *var_a1_3;
-    int temp_v0;
-    int var_s0;
-
-    var_a1 = arg1->f8;
-    var_a1 = var_a1 ? var_a1 : (int *)emptyString;
-    temp_v0 = FUN_001b7af0((void *)arg0, (int)var_a1);
-    if (temp_v0 != 0) {
-        var_a1_2 = arg1->f8;
-        var_a1_2 = var_a1_2 ? var_a1_2 : (int *)emptyString;
-        FUN_001b7770((igCommonTraversal *)arg0, (int)var_a1_2, 0);
-        var_s0 = ((Gap::Sg::igTraversal *)arg0)->dispatch((Gap::Core::igObject *)temp_v0);
-        var_a1_3 = arg1->f8;
-        var_a1_3 = var_a1_3 ? var_a1_3 : (int *)emptyString;
-        FUN_001b7920((igCommonTraversal *)arg0, (int)var_a1_3);
+/* Draws what the segment's name is overridden with, the override switched off below it, or else its children. */
+int igCommonTraversal_TraverseSegment(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igSegment *segment) {
+    int result;
+    Gap::Sg::igNode *override = traversal->getSegmentOverride(segment->getName());
+    if (override != 0) {
+        traversal->pushSegmentOverride(segment->getName(), 0);
+        result = traversal->dispatch(override);
+        traversal->popSegmentOverride(segment->getName());
     } else {
-        var_s0 = igTraversal_TraverseChildren((igTraversal *)arg0, (igNode *)arg1);
+        result = igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)segment);
     }
-    return var_s0;
+    return result;
 }
 
-int FUN_001bb090(S_1e04c0 *self, KeyTrackView *track) {
-    long long time;
-    double fraction;
-
-    time = ((DW4VC_104_3 *)self)->vX();
-    fraction = (double)(time % 1000000000) / 1000000000;
-    igSmartPointer<KeyTrackValue> found((KeyTrackValue *)FUN_001dcc80(track, (double)(time / 1000000000) + fraction), kRetainReference);
-    if (found.p == 0) {
+int igCommonTraversal_TraverseTimeSwitch(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igTimeSwitch *node) {
+    const long long time = traversal->getTime();
+    igSmartPointer<Gap::Sg::igNode> child(node->getNode((double)(time / 1000000000) + (double)(time % 1000000000) / 1000000000), kRetainReference);
+    if (child == 0) {
         return 0;
     }
-    return ((Gap::Sg::igTraversal *)self)->dispatch((Gap::Core::igObject *)found.p);
+    return traversal->dispatch(child);
 }
 

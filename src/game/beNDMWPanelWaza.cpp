@@ -711,7 +711,7 @@ void beNDMWPanelObjectStat_Refresh(beNDMWPanelObjectStat *self) {
 
 void beNDMWPanelWaza_Prepare(beNDMWPanelWaza *self) {
     if (self->_padManager == 0) {
-        self->_padManager = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_bePadManager_metaObject);
+        self->_padManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
     }
 }
 

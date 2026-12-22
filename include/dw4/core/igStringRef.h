@@ -72,16 +72,19 @@ struct igStringRef {
         return *this;
     }
     operator const char *() const { return p; }
+    /* The order of the sorted string lists, by address. */
+    bool operator<(const igStringRef &other) const { return header() < other.header(); }
+    bool operator>(const igStringRef &other) const { return header() > other.header(); }
     /* The holder as the list services take it: a pointer to the string word. */
     char *const *ref() const { return &p; }
+
+private:
+    StringTokenHeader *header() const { return (StringTokenHeader *)p - 1; }
 };
 
-/* The out-of-line igStringRef constructor (empty) and assignment other units call by name, and the
- * list read that hands out an igStringRef with a reference taken for it. */
+/* The list read that hands out an igStringRef with a reference taken for it. */
 struct igStringRefList;
 extern "C" {
-igStringRef *igStringRef_Construct(igStringRef *self);
-igStringRef *igStringRef_Assign(igStringRef *self, const igStringRef &other);
 igStringRef StringList_CopyRetained(struct igStringRefList *list, int index);
 }
 

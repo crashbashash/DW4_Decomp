@@ -1,50 +1,50 @@
-igMetaObject *g_igGuiComponentController_metaObject;
+namespace Gap {
+namespace Gui {
 
-igMetaObject *igGuiComponentController_GetOrCreateMetaObject(void) {
-    if (g_igGuiComponentController_metaObject == 0) {
-        g_igGuiComponentController_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igGuiComponentController_metaObject;
-}
+igMetaObject *igGuiComponentController::_Meta;
 
-igMetaObject *igGuiComponentController_GetMetaObject(void)
+igMetaObject *igGuiComponentController::getClassTypeLazy()
 {
-    igMetaObject *g = g_igGuiComponentController_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igGuiComponentController_EnsureRegistered();
-    return g_igGuiComponentController_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igGuiComponentController_GetVTable(void) {
-    struct Obj_44fae0 obj;
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igGuiComponentController_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igGuiComponentController_EnsureRegistered(void)
+igMetaObject *igGuiComponentController::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igGuiComponentController_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igGuiComponentController_Register(void) {
+void *igGuiComponentController::retrieveVTablePointer()
+{
+    igGuiComponentController temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igGuiComponentController::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igGuiComponentController::arkRegisterInternal()
+{
     GuiLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igGuiComponentController_metaObject,
+        false,
+        &_Meta,
         Gap::Gui::igView::arkRegisterInternal,
         Gap::Gui::igView::getClassMeta,
-        igGuiComponentController_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igGuiComponentController",
-        0xC, /* instance size */
-        igGuiComponentController_GetVTable,
+        sizeof(igGuiComponentController),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igGuiComponentController_GetMetaObjectFunction(void) {
-    igGuiComponentController_GetMetaObject();
+}
 }
 

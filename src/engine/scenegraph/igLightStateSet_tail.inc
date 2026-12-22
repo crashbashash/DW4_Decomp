@@ -9,30 +9,34 @@ void igLightStateSet::reset() {
 }
 }
 
-RangeRefObject *FUN_001d0520(RangeLookup *self, float t) {
+namespace Gap {
+namespace Sg {
+
+/* The child whose range the (squared) distance falls in, or none; the last one answers for as long as the distance
+ * stays inside its range, which the hysteresis list widens on both sides. */
+igNode *igLod::select(float distance)
+{
     int lo;
     int hi;
     int count;
-    float *data;
-    int refCount;
-    float start = self->start;
-    if (!(t < start) && t < self->end) {
-        return self->current;
+    float *ranges;
+    int childCount;
+    const float lower = _lastLower;
+    if (!(distance < lower) && distance < _lastUpper) {
+        return _lastRange;
     }
     {
-        RangeRefList *refs;
-        RangeFloatList *times;
-        times = self->times;
-        refs = self->refs;
-        count = times->count;
-        if (refs != 0) {
-            refCount = refs->count;
+        igNodeList *children = _childList;
+        igFloatList *rangeList = _rangeList;
+        count = rangeList->_count;
+        if (children != 0) {
+            childCount = children->_count;
         } else {
-            refCount = 0;
+            childCount = 0;
         }
-        data = times->data;
-        if (t < start) {
-            lo = self->index;
+        ranges = (float *)rangeList->_data;
+        if (distance < lower) {
+            lo = _lastIndex;
             goto below;
             do {
                 lo--;
@@ -41,10 +45,10 @@ below:
                 if (lo < 0) {
                     break;
                 }
-            } while (t < data[lo]);
-            self->index = lo;
+            } while (distance < ranges[lo]);
+            _lastIndex = lo;
         } else {
-            hi = self->index + 2;
+            hi = _lastIndex + 2;
             goto above;
             do {
                 hi++;
@@ -53,49 +57,44 @@ above:
                 if (!(count > hi)) {
                     break;
                 }
-            } while (!(t < data[hi]));
-            self->index = lo;
+            } while (!(distance < ranges[hi]));
+            _lastIndex = lo;
         }
         if (lo >= 0) {
-            self->start = data[lo];
-            if (refCount > lo) {
-                RangeRefObject *o = self->refs->data[lo];
-                if (o != 0) {
-                    o->_refCount = o->_refCount + 1;
-                }
-                dropCurrent(self);
-                self->current = o;
+            _lastLower = ranges[lo];
+            if (childCount > lo) {
+                _lastRange = getChild(lo);
             } else {
-                dropCurrent(self);
-                self->current = 0;
+                _lastRange = 0;
             }
         } else {
-            self->start = 0.0f;
-            dropCurrent(self);
-            self->current = 0;
+            _lastLower = 0.0f;
+            _lastRange = 0;
         }
         if (count > hi) {
-            self->end = data[hi];
+            _lastUpper = ranges[hi];
         } else {
-            self->end = 3.40282347e+38f;
+            _lastUpper = 3.40282347e+38f;
         }
-        if (self->blends != 0) {
-            RangeFloatList *b = self->blends;
-            int n = b->count;
-            if (n > lo && lo >= 0) {
-                float v;
-                float r = sqrtf(self->start);
-                v = b->data[lo];
-                self->start = self->start + (v * v - 2.0f * v * r);
+        if (_hysteresisList != 0) {
+            igFloatList *hysteresis = _hysteresisList;
+            const int hysteresisCount = hysteresis->_count;
+            if (hysteresisCount > lo && lo >= 0) {
+                float width;
+                float root = sqrtf(_lastLower);
+                width = hysteresis->get(lo);
+                _lastLower += width * width - 2.0f * width * root;
             }
-            if (n > hi) {
-                float v;
-                float r = sqrtf(self->end);
-                v = self->blends->data[hi];
-                self->end = self->end + (v * v + 2.0f * v * r);
+            if (hysteresisCount > hi) {
+                float width;
+                float root = sqrtf(_lastUpper);
+                width = _hysteresisList->get(hi);
+                _lastUpper += width * width + 2.0f * width * root;
             }
         }
     }
-    return self->current;
+    return _lastRange;
+}
+}
 }
 

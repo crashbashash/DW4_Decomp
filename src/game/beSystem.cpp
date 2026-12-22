@@ -26,13 +26,13 @@ igMetaObject *beSystem_GetMetaObject_Virtual(void);
 /* Hands the system to the insight scheduler unless it already holds it. */
 void beSystem_Activate(beSystem *self, int unusedArg)
 {
-    igInsightCore_AddToScheduler((igInsightCore *)self->_insight, (igObject *)self); /* matching construct: char * parameter on FUN_00236*, receiver passed as a byte pointer */
+    ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self); /* matching construct: char * parameter on FUN_00236*, receiver passed as a byte pointer */
 }
 
 /* Takes the system back out of the insight scheduler when it holds it. */
 void beSystem_Deactivate(beSystem *self, int unusedArg)
 {
-    igInsightCore_RemoveFromScheduler((igInsightCore *)self->_insight, (igObject *)self); /* matching construct: char * parameter on FUN_00236*, receiver passed as a byte pointer */
+    ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self); /* matching construct: char * parameter on FUN_00236*, receiver passed as a byte pointer */
 }
 
 /* Activates the system with the ndmw.igb boot scene queued as the next stage, the resource's
@@ -190,7 +190,7 @@ void beSystem_Update(beSystem *self)
                 if (0 < infos->_count) {
                     byteOffset = 0;
                     do {
-                        igInsightCore_AddInfo((igInsightCore *)self->_insight, (igObject *)(*(int *)(infos->_data + byteOffset)));
+                        ((Gap::Insight::igInsightCore *)self->_insight)->appendInfo((Gap::Core::igInfo *)(*(int *)(infos->_data + byteOffset)));
                         index += 1;
                         byteOffset += 4;
                     } while (index < infos->_count);

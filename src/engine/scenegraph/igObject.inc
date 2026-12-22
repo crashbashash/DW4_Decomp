@@ -65,22 +65,22 @@ igSmartPointer<Gap::Gfx::igVertexArray2> igGeometryAttr2_GetVertexArray(igGeomet
 int FUN_001b23e0(int arg0, Y *arg1) {
     igVec3f sp40;
     igVec3f sp30;
-    igSmartPointer<X_1b23e0> created(((X_1b23e0 *)igAABox_CreateInstance((int)((Gap::Core::igObject *)arg0)->getMemoryPool())));
+    igSmartPointer<X_1b23e0> created(((X_1b23e0 *)Gap::Math::igAABox::_instantiateFromPool(((Gap::Core::igObject *)arg0)->getMemoryPool())));
     FUN_001b1fa0((igGeometryAttr *)arg1, (igVec3f *)&sp40, (igVec3f *)&sp30);
     created.get()->a = sp40;
     created.get()->b = sp30;
-    igVolume_ExtendBy((void **)arg0, (void **)(created.get()));
+    ((Gap::Math::igVolume *)arg0)->extendBy((Gap::Math::igVolume *)created.get());
     return (((int)((unsigned int) (*arg1->f12->vX() & 0xF0) >> 4)) & 0xFF) <= 0;
 }
 
 int FUN_001b24d0(int arg0, int arg1) {
-    igSmartPointer<BoundsObject> bounds(((BoundsObject *)igAABox_CreateInstance((int)((Gap::Core::igObject *)arg0)->getMemoryPool())));
+    igSmartPointer<BoundsObject> bounds(((BoundsObject *)Gap::Math::igAABox::_instantiateFromPool(((Gap::Core::igObject *)arg0)->getMemoryPool())));
     igVec3f min;
     igVec3f max;
     FUN_001b21d0((A_1b21d0 *)arg1, (igVec3f *)&min, (igVec3f *)&max);
     bounds.get()->min = min;
     bounds.get()->max = max;
-    igVolume_ExtendBy((void **)arg0, (void **)(bounds.get()));
+    ((Gap::Math::igVolume *)arg0)->extendBy((Gap::Math::igVolume *)bounds.get());
     int missing = (int)igGeometryAttr2_GetVertexArray((igGeometryAttr2 *)arg1)->findVertexData(5, 0);
     return !missing;
 }
@@ -117,7 +117,7 @@ class TransformAtTime { public: virtual void d0(); virtual void d1(); virtual vo
 int igTransform_ExtendBound(int arg0, void *arg1, long long time) {
     if (*(int *)((char *)(arg1) + 96) == 0) {
         ((TransformAtTime *)arg1)->updateAt(time);
-        igAABox_Transform((igAABox *)arg0, (const float *)((char *)arg1 + 0x20));
+        ((Gap::Math::igAABox *)arg0)->transform(*(const igMatrix44f *)(((char *)arg1 + 0x20)));
     }
     return 1;
 }

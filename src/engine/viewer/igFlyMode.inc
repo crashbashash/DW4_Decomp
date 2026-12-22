@@ -40,7 +40,7 @@ void igFlyMode::arkRegister()
 
 CallbackArray *igFlyMode::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igWindow_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Display::igWindow::arkRegister, 0 };
 
     ViewerLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -90,7 +90,7 @@ void igFlyMode::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        metaField->_metaObject = (int)igWindow_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Display::igWindow::getClassTypeLazy();
     }
     {
         igVec2fMetaField *metaField = (igVec2fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);

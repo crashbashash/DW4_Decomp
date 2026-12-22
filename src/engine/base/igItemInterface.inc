@@ -27,12 +27,6 @@ void *igItemInterface::retrieveVTablePointer()
     igItemInterface temporary;
     return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
-}
-}
-
-/* Deleting destructor; the deletion flag is a signed short. */
-namespace Gap {
-namespace Opt {
 
 void igItemInterface::arkRegister()
 {
@@ -90,12 +84,13 @@ void igItemInterface::arkRegisterInitialize()
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    igMetaObject_AddExitCallback((int)FUN_002280a0);
-}
-}
+    igMetaObject_AddExitCallback((int)_classDestructor);
 }
 
-void FUN_002280a0(void) {
-    FUN_00229980();
+void igItemInterface::_classDestructor()
+{
+    userArkUnregister();
+}
+}
 }
 

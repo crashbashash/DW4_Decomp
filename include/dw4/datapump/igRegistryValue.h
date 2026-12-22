@@ -10,11 +10,11 @@ struct igRegistry;
 #ifdef __cplusplus
 extern "C" {
 #endif
-int igConvertString_Vec4f(const char *text, float *vector, const char *format);
-int igConvertToString_Vec3f(char **result, const float *vector, const char *format);
-int igConvertToString_Vec4f(char **result, const float *vector, const char *format);
-int igGetRegistryValue_Vec3f(struct igRegistry *registry, int section, const char *key, float *value, const float *defaultValue, unsigned char create);
-int igGetRegistryValue_Vec4f(struct igRegistry *registry, int section, const char *key, float *value, const float *defaultValue, unsigned char create);
+bool igConvertString_Vec4f(const char *text, float *vector, const char *format);
+struct igStringRef igConvertToString_Vec3f(const float *vector, const char *format);
+struct igStringRef igConvertToString_Vec4f(const float *vector, const char *format);
+bool igGetRegistryValue_Vec3f(struct igRegistry *registry, int section, const char *key, float *value, const float *defaultValue, unsigned char create);
+bool igGetRegistryValue_Vec4f(struct igRegistry *registry, int section, const char *key, float *value, const float *defaultValue, unsigned char create);
 #ifdef __cplusplus
 }
 #endif

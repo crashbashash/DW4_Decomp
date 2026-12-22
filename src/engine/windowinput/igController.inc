@@ -1,72 +1,60 @@
-igMetaObject *g_igController_metaObject;
-igMetaField *g_igController_buttonMapMetaField;
-igMetaField *g_igController_isMappedMetaField;
+namespace Gap {
+namespace Display {
 
-igMetaObject *igController_GetMetaObject(void)
+igMetaObject *igController::_Meta;
+igMetaField *igController::k_buttonMap;
+igMetaField *igController::k_isMapped;
+
+igMetaObject *igController::getClassTypeSafe()
 {
-    igMetaObject *g = g_igController_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igController_EnsureRegistered();
-    return g_igController_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-void igController_EnsureRegistered(void)
+void igController::arkRegister()
 {
-    igMetaObject_RunStaticInit(igController_Register);
+    igMetaObject_RunStaticInit(arkRegisterInternal);
 }
 
-CallbackArray *igController_Register(void) {
+CallbackArray *igController::arkRegisterInternal()
+{
     WindowInputLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igController_metaObject,
-        igEventProducer_Register,
-        igEventProducer_GetPublishedMetaObject,
-        igController_GetMetaObjectFunction,
+        true,
+        &_Meta,
+        Gap::Display::igEventProducer::arkRegisterInternal,
+        Gap::Display::igEventProducer::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igController",
-        0x10, /* instance size */
+        sizeof(igController),
         0,
-        &igController_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void igController_GetMetaObjectFunction(void) {
-    igController_GetMetaObject();
+void igController::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create, igBoolMetaField_Create };
+    static const char *names[] = { "_buttonMap", "_isMapped" };
+    static igMetaField **enumStorage[] = { &k_buttonMap, &k_isMapped };
+    static int offsets[] = { 8, 12 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = igMetaObject_GetFieldCount(metaObject);
+
+    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    {
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        metaField->_memType = (int)Gap::Core::igIntMetaField::getMetaField();
+        metaField->_destruct = 1;
+        metaField->_releaseOnCopy = 1;
+        metaField->_releaseOnReset = 1;
+    }
+    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Display::igPsx2Controller::getClassMetaSafe;
 }
-
-static FieldFactory g_igController_ctorTable[] = {
-    igMemoryRefMetaField_Create,
-    igBoolMetaField_Create,
-};
-static const char *g_igController_fieldTable[] = {
-    "_buttonMap",
-    "_isMapped",
-};
-static igMetaField **g_igController_fieldHandles[] = {
-    &g_igController_buttonMapMetaField,
-    &g_igController_isMappedMetaField,
-};
-static int g_igController_fieldOffsets[] = {
-    8,
-    12,
-};
-
-void igController_InitFields(void) {
-    int temp_s2;
-    void *temp_s1;
-    igMetaObject *temp_s0;
-
-    temp_s0 = g_igController_metaObject;
-    temp_s2 = igMetaObject_GetFieldCount((igMetaObject *)temp_s0);
-    igMetaObject_CreateFields((igMetaObject *)temp_s0, g_igController_ctorTable, 2);
-    temp_s1 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s0, temp_s2));
-    *(int *)((char *)(temp_s1) + 60) = (int)Gap::Core::igIntMetaField::getMetaField();
-    *(char *)((char *)(temp_s1) + 53) = 1;
-    *(char *)((char *)(temp_s1) + 64) = 1;
-    *(char *)((char *)(temp_s1) + 65) = 1;
-    igMetaObject_NameFields((igMetaObject *)temp_s0, g_igController_fieldTable, g_igController_fieldHandles, g_igController_fieldOffsets, temp_s2);
-    *(int *)((char *)(g_igController_metaObject) + 60) = (int)igPsx2Controller_GetMetaObjectFunction;
+}
 }
 

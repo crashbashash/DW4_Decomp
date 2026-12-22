@@ -20,9 +20,7 @@ igSmartPointer<igMessageFilter> igFilterMessageDispatcher::getFilterOrCreate(igM
     igSmartPointer<igMessageFilter> filter(getFilter(msgType), kRetainReference);
 
     if (filter == 0) {
-        igMemoryPoolView *pool = getMemoryPool();
-        filter.release();
-        filter.p = igMessageFilter::_instantiateFromPool(pool);
+        filter = igMessageFilter::_instantiateRefFromPool(getMemoryPool());
         filter->_msgType = msgType;
         _defaultFilters->append(filter.get());
     }

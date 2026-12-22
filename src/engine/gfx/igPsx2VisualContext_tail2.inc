@@ -348,7 +348,7 @@ unsigned igPsx2VisualContext::getClearColor() const {
 }
 
 void igPsx2VisualContext::getClearColor(igVec4f &abgr) const {
-    Color4f_Unpack(&abgr, 1, _uiClearColor);
+    abgr.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, _uiClearColor);
 }
 
 void igPsx2VisualContext::setClearDepth(float val) {

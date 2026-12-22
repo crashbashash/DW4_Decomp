@@ -31,7 +31,7 @@ void beFontImageList_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beFontImageList_Register);
 }
 
-static igMetaObjectCallback g_beFontImageList_callbackList[] = { beFontImage_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beFontImageList_callbackList[] = { Gap::Bec::beFontImage::arkRegister, 0 };
 
 CallbackArray *beFontImageList_Register(void) {
     BecLibrary_MarkRegistered();

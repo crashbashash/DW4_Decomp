@@ -1,49 +1,49 @@
-igMetaObject *g_igGetCenterFunctionList_metaObject;
+namespace Gap {
+namespace Math {
 
-OpTable *FUN_00188920(int arg0) {
-    igGetCenterFunctionList_EnsureRegistered();
-    return (OpTable *)igMetaObject_CreateInstance((igMetaObject *)g_igGetCenterFunctionList_metaObject, (igMemoryPoolView *)arg0);
-}
+igMetaObject *igGetCenterFunctionList::_Meta;
 
-igMetaObject *igGetCenterFunctionList_GetMetaObject(void)
+igGetCenterFunctionList *igGetCenterFunctionList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igGetCenterFunctionList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igGetCenterFunctionList_EnsureRegistered();
-    return g_igGetCenterFunctionList_metaObject;
+    arkRegister();
+    return (igGetCenterFunctionList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igGetCenterFunctionList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igGetCenterFunctionList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igGetCenterFunctionList_EnsureRegistered(void)
+igMetaObject *igGetCenterFunctionList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igGetCenterFunctionList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igGetCenterFunctionList_Register(void) {
-    FUN_00186a40();
+void *igGetCenterFunctionList::retrieveVTablePointer()
+{
+    igGetCenterFunctionList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igGetCenterFunctionList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igGetCenterFunctionList::arkRegisterInternal()
+{
+    MathsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igGetCenterFunctionList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igDataList::arkRegisterInternal,
         Gap::Core::igDataList::getClassMeta,
-        igGetCenterFunctionList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igGetCenterFunctionList",
-        0x14, /* instance size */
-        igGetCenterFunctionList_GetVTable,
+        sizeof(igGetCenterFunctionList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igGetCenterFunctionList_GetMetaObjectFunction(void) {
-    igGetCenterFunctionList_GetMetaObject();
+}
 }
 

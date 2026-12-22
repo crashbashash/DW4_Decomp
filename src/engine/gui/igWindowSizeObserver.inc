@@ -1,48 +1,48 @@
-igMetaObject *g_igWindowSizeObserver_metaObject;
+namespace Gap {
+namespace Gui {
 
-int igWindowSizeObserver_Create(int arg0) {
-    igWindowSizeObserver_RunStaticInit();
-    return (int)(igMetaObject_CreateInstance(g_igWindowSizeObserver_metaObject, (igMemoryPoolView *)arg0));
+igMetaObject *igWindowSizeObserver::_Meta;
+
+igWindowSizeObserver *igWindowSizeObserver::_instantiateFromPool(igMemoryPoolView *pool) {
+    arkRegister();
+    return (igWindowSizeObserver *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-igMetaObject *igWindowSizeObserver_GetMetaObject(void)
+igMetaObject *igWindowSizeObserver::getClassTypeSafe()
 {
-    igMetaObject *g = g_igWindowSizeObserver_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igWindowSizeObserver_RunStaticInit();
-    return g_igWindowSizeObserver_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igWindowSizeObserver_GetVTable(void) {
-    struct O o;
-    igObject_InitHeader((igObject *)&o.vt);
-    o.vt = g_igWindowSizeObserver_vtable;
-    return *(int *)((char *)&o.vt + g_objectSystem->vtableProbeOffset);
-}
-
-void igWindowSizeObserver_RunStaticInit(void)
+void *igWindowSizeObserver::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igWindowSizeObserver_Register);
+    igWindowSizeObserver temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igWindowSizeObserver_Register(void) {
+void igWindowSizeObserver::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igWindowSizeObserver::arkRegisterInternal()
+{
     GuiLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igWindowSizeObserver_metaObject,
+        false,
+        &_Meta,
         Gap::Gui::igView::arkRegisterInternal,
         Gap::Gui::igView::getClassMeta,
-        thunk_igWindowSizeObserver_GetMetaObject,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igWindowSizeObserver",
-        0xC, /* instance size */
-        igWindowSizeObserver_GetVTable,
+        sizeof(igWindowSizeObserver),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void thunk_igWindowSizeObserver_GetMetaObject(void) {
-    igWindowSizeObserver_GetMetaObject();
+}
 }
 

@@ -1,50 +1,49 @@
-igMetaObject *g_igEmptyFunctionList_metaObject;
+namespace Gap {
+namespace Math {
 
-OpTable *FUN_00188be0(int arg0) {
-    igEmptyFunctionList_EnsureRegistered();
-    return (OpTable *)igMetaObject_CreateInstance((igMetaObject *)g_igEmptyFunctionList_metaObject, (igMemoryPoolView *)arg0);
-}
+igMetaObject *igEmptyFunctionList::_Meta;
 
-igMetaObject *igEmptyFunctionList_GetMetaObject(void)
+igEmptyFunctionList *igEmptyFunctionList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igEmptyFunctionList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igEmptyFunctionList_EnsureRegistered();
-    return g_igEmptyFunctionList_metaObject;
+    arkRegister();
+    return (igEmptyFunctionList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igEmptyFunctionList_GetVTable(void) {
-    int tmp[8];
-    int off;
-    igObject_InitHeader((igObject *)&tmp[0]);
-    tmp[0] = (int)&g_igEmptyFunctionList_vtable[0];
-    off = g_objectSystem->vtableProbeOffset;
-    return *(int *)((char *)tmp + off);
-}
-
-void igEmptyFunctionList_EnsureRegistered(void)
+igMetaObject *igEmptyFunctionList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igEmptyFunctionList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-CallbackArray *igEmptyFunctionList_Register(void) {
-    FUN_00186a40();
+void *igEmptyFunctionList::retrieveVTablePointer()
+{
+    igEmptyFunctionList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igEmptyFunctionList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igEmptyFunctionList::arkRegisterInternal()
+{
+    MathsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igEmptyFunctionList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igDataList::arkRegisterInternal,
         Gap::Core::igDataList::getClassMeta,
-        igEmptyFunctionList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igEmptyFunctionList",
-        0x14, /* instance size */
-        igEmptyFunctionList_GetVTable,
+        sizeof(igEmptyFunctionList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        0 /* callback list */
+        0,
+        0
     );
 }
-
-void igEmptyFunctionList_GetMetaObjectFunction(void) {
-    igEmptyFunctionList_GetMetaObject();
+}
 }
 

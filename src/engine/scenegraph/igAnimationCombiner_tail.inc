@@ -347,7 +347,7 @@ long long igAnimationCombiner_GetAnimationStateTime(igTimeView *a) {
     if (a->t != -1) {
         return a->t;
     }
-    return ((igSceneMgrView *)DAT_005871d8[0])->slot24();
+    return g_globalTimer->getTimeAsLong();
 }
 
 void igAnimationCombiner_CleanStates(igAnimationCombiner *c) {
@@ -455,7 +455,7 @@ igMatrix44f *igAnimationCombiner::update(igTraversal *traversal, igActor *actor)
                         }
                         reflectRotation(info);
                     }
-                    Quaternion_GetRotation(info->_constantQuaternion.vec, matrix->m);
+                    ((igQuaternionf &)info->_constantQuaternion).getRotationMatrix(*matrix);
                     matrix->m[12] = info->_constantTranslation[0];
                     matrix->m[13] = info->_constantTranslation[1];
                     matrix->m[14] = info->_constantTranslation[2];
@@ -497,7 +497,7 @@ igMatrix44f *igAnimationCombiner::update(igTraversal *traversal, igActor *actor)
                     }
                     if (nextStatus != igAnimationState::kAwaitingTransitionPoint) {
                         float ratio = nextState->_currentBlendRatio;
-                        Quaternion_Slerp(_resultQuaternionArray[i].vec, ratio, _resultQuaternionArray[i].vec, next->_constantQuaternion.vec);
+                        ((igQuaternionf &)_resultQuaternionArray[i]).slerp(ratio, (igQuaternionf &)_resultQuaternionArray[i], (igQuaternionf &)next->_constantQuaternion);
                         *x = *x * (1.0f - ratio) + ratio * next->_constantTranslation.vec[0];
                         *y = *y * (1.0f - ratio) + ratio * next->_constantTranslation.vec[1];
                         *z = *z * (1.0f - ratio) + ratio * next->_constantTranslation.vec[2];
@@ -505,7 +505,7 @@ igMatrix44f *igAnimationCombiner::update(igTraversal *traversal, igActor *actor)
                     nextState->_new = false;
                     nextState->postVisit();
                 }
-                Quaternion_GetRotation(_resultQuaternionArray[i].vec, matrix->m);
+                ((igQuaternionf &)_resultQuaternionArray[i]).getRotationMatrix(*matrix);
             }
         }
     }
@@ -524,7 +524,7 @@ void igAnimationCombiner::setHierarchyUpdated(bool flag) {
 bool igTransformSource::evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int *cachedLastTimeFrame, int flags) {
     float matrix[16];
     bool result = getMatrix(*(igMatrix44f *)matrix, time, cachedLastTimeFrame, flags);
-    igMatrix44f_GetQuaternion(quaternion, matrix);
+    ((igQuaternionf *)quaternion)->setMatrix(*(igMatrix44f *)matrix);
     igMatrix44f_GetTranslation(matrix, translation);
     return result;
 }

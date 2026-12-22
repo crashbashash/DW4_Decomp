@@ -183,7 +183,6 @@
 #include "dw4/game/beWeaponAttachDataList.h"
 #include "dw4/game/beWeaponInfo.h"
 #include "dw4/game/beWeaponSeqData.h"
-#include "dw4/gui/igFont.h"
 #include "dw4/game/libBecRuntimePlugin.h"
 #include "dw4/game/ParticleArray.h"
 #include "dw4/game/ParticleInfo.h"
@@ -213,7 +212,6 @@
 #include "dw4/core/igInfoList.h"
 #include "dw4/insight/igInfoManager.h"
 #include "dw4/insight/igInsightCore.h"
-#include "dw4/insight/igInsightPlugin.h"
 #include "dw4/core/igIntList.h"
 #include "dw4/scenegraph/igIntersectTraversal.h"
 #include "dw4/scenegraph/igLightSet.h"
@@ -234,7 +232,6 @@
 #include "dw4/gfx/igParticleArray.h"
 #include "dw4/scenegraph/igProbe.h"
 #include "dw4/scenegraph/igProjectiveShadowShader.h"
-#include "dw4/datapump/igRandomNumber.h"
 #include "dw4/scenegraph/igSceneInfo.h"
 #include "dw4/core/igStringObj.h"
 #include "dw4/core/igStringRefList.h"
@@ -279,14 +276,7 @@ static inline int isValid(igMetaObject *m) { return (m->_validity & 4) != 0; }
 #include "dw4/core/igUnsignedIntMetaField.h"
 #include "dw4/core/igUnsignedLongMetaField.h"
 #include "dw4/core/igUnsignedShortMetaField.h"
-#include "dw4/maths/igVec2fMetaField.h"
-#include "dw4/maths/igVec3fMetaField.h"
-#include "dw4/maths/igVec4fMetaField.h"
 #include "dw4/support/emptyString.h"
-#include "dw4/maths/igAABox.h"
-#include "dw4/maths/igAABoxList.h"
-#include "dw4/maths/igMatrix44fList.h"
-#include "dw4/maths/igRayList.h"
 #include "dw4/maths/igVec3fList.h"
 #include "dw4/core/igFile.h"
 #include "dw4/core/igIntListList.h"
@@ -1041,11 +1031,6 @@ extern "C" int beFontImageList_GetVTable(void);
 extern "C" void beFontImageList_EnsureRegistered(void);
 extern "C" CallbackArray *beFontImageList_Register(void);
 extern "C" void beFontImageList_GetMetaObjectFunction(void);
-extern "C" int beFontImage_GetVTable(void);
-extern "C" void beFontImage_EnsureRegistered(void);
-extern "C" CallbackArray *beFontImage_Register(void);
-extern "C" void beFontImage_GetMetaObjectFunction(void);
-extern "C" igMetaObject *igBitmapFont_GetPublishedMetaObject(void);
 extern "C" igMetaObject *beFont_GetOrCreateMetaObject(void);
 extern "C" void *beFont_GetMetaObject(void);
 extern "C" int beFont_GetVTable(void);
@@ -1293,8 +1278,6 @@ extern "C" igMetaObject *beCriHandleList_GetElementMeta(void);
 extern "C" igMetaObject *beDBManagerInfo_GetMeta(void);
 extern "C" igMetaObject *beDataObjListList_GetElementMeta(void);
 extern "C" igMetaObject *beFileListInfo_GetMeta(void);
-extern "C" igMetaObject *beFontImage_GetMeta(void);
-extern "C" igMetaObject *igFont_GetMeta(void);
 extern "C" igMetaObject *beFontImageList_GetMeta(void);
 extern "C" igMetaObject *beFontImageList_GetElementMeta(void);
 extern "C" igMetaObject *beFontInfo_GetMeta(void);
@@ -1945,11 +1928,6 @@ extern "C" igSmartPointer<igObject> *igSmartPointer_beUnicodeObjList_Destruct(ig
 extern "C" igMetaObject *g_beFontImageList_metaObject;
 extern "C" igMetaObject *beFontImageList_GetMetaObject(void);
 extern "C" int g_beFontImageList_vtable[4];
-extern "C" igMetaObject *g_beFontImage_metaObject;
-extern "C" igMetaObject *beFontImage_GetMetaObject(void);
-extern "C" int g_beFontImage_vtable[4];
-extern "C" int g_igFont_vtable[4];
-extern "C" igBitmapFont *igBitmapFont_Destroy(igBitmapFont *self, short delete_storage);
 extern "C" int g_beFont_vtable[4];
 extern "C" igSmartPointer<igObject> *igSmartPointer_beFontImageList_Destruct(igSmartPointer<igObject> *self, int delete_storage);
 extern "C" int g_beFileListInfoManager_vtable[4];

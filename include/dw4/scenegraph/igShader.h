@@ -1,0 +1,65 @@
+#ifndef DW4_IGSHADER_H
+#define DW4_IGSHADER_H
+
+#include "dw4/support/reflected.h"
+#include "dw4/maths/igMatrix44f.h"
+
+namespace Gap {
+namespace Sg {
+
+/* Alchemy's multi-pass shaders. The game registers none of these classes; the scene graph keeps the code that
+ * traverses them, and the shader factories make igShader2's subclasses. */
+
+/* The kit's igShader (alchemy-kit_202309 igSg/igShader.h): a list of attributes for each pass, with a matrix and
+ * its attribute where the pass has one. */
+class igShader : public Gap::Sg::igGroup {
+public:
+    enum CHILD_MODE { ONE_PER_PASS, ALL_PER_PASS };
+    igSmartPointer<igAttrListList> _attrLists;                                             /* +32 */
+    int _defaultPass;                                                                      /* +36 */
+    unsigned char _passInherit;                                                            /* +40 */
+    Gap::Core::igTDataList<igMatrix44f> *_transformList;                                   /* +44 */
+    igSmartPointer<igModelViewMatrixAttrList> _mvmList;                                    /* +48 */
+    igSmartPointer<igBitMask> _passMask;                                                   /* +52 */
+    int _childMode;                                                                        /* +56 */
+    inline igAttrList *getPassAttrs(int pass) const { return _attrLists->get(pass); }
+    inline int getPassCount() const { return _attrLists->getCount(); }
+    igAttr *getAttr(int pass, int index);
+    const igMatrix44f *getMatrix(int pass);
+    igModelViewMatrixAttr *getModelViewMatrix(int pass);
+    bool getPassState(int pass) const;
+};
+
+/* A shader of texture stages. optimizePasses() merges its passes into as few as the hardware's stages allow and leaves
+ * them in _platformAttrLists. */
+class igMultiTextureShader : public Gap::Sg::igShader {
+public:
+    unsigned short _numTextureStages;                                                      /* +60 */
+    unsigned short _numTotalPasses;                                                        /* +62 */
+    unsigned char _isOptimized;                                                            /* +64 */
+    igSmartPointer<igAttrListList> _platformAttrLists;                                     /* +68 */
+    inline igAttrList *getPlatformPassAttrs(int pass) const { return _platformAttrLists->get(pass); }
+    inline int getPlatformPassCount() const { return _platformAttrLists->getCount(); }
+    inline void appendPlatformAttr(int pass, igAttr *attr) { _platformAttrLists->get(pass)->append(attr); }
+    int processFunction(igTextureFunctionAttr *multitextureFunction, igTextureFunctionAttr *textureFunctionMultipass, igBlendFunctionAttr *blendFunction, bool testOnly = false);
+    void optimizePasses();
+};
+
+/* A shader that draws itself: configured for the hardware once, then updated and shaded each traversal. */
+class igShader2 : public Gap::Sg::igGroup {
+public:
+    unsigned char _isTransparent;                                                          /* +32 */
+    unsigned char _configured;                                                             /* +33 */
+    unsigned char _useRenderPackage;                                                       /* +34 */
+    virtual bool configureRequired();                                                      /* slot 35 */
+    virtual bool configure(igCapabilityManager *capabilityManager) = 0;
+    virtual void update(igCommonTraversal *ct);
+    virtual int shade(igCommonTraversal *ct) = 0;
+    virtual bool isTransparent() const;
+    virtual void setRenderPackageState(bool enable);
+    virtual bool getRenderPackageState() const;                                            /* slot 41 */
+};
+}
+}
+
+#endif

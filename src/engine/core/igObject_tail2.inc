@@ -639,7 +639,7 @@ void igObject_CopyFields(igObjectDispatchView *self, int source) {
     __internalObjectList *meta = (__internalObjectList *)self->GetMeta()->_metaFields;
     int n = meta->_count;
     for (int i = igMetaObject_GetFieldCount(Gap::Core::igObject::getClassMeta()); i < n; i++) {
-        igMetaField_ConstructCopy(((int *)meta->_data)[i], (int)self, source);
+        igMetaField_ConstructCopy(((igMetaField **)meta->_data)[i], (igObject *)self, (const igObject *)source);
     }
 }
 

@@ -10,7 +10,7 @@
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/attrs/igModelViewMatrixAttr.h"
-#include "dw4/scenegraph/igObjectPool.h"
+#include "dw4/scenegraph/igTObjectPool.h"
 #include "dw4/attrs/igTimeAttr.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
@@ -43,7 +43,7 @@ int beResetNode_Traverse(beResetNode *node, igCommonTraversal *trav) {
     long long time;
     float m[16];
     Gap::Attrs::igModelViewMatrixAttr *matAttr;
-    igTimeAttr *timeAttr;
+    Gap::Attrs::igTimeAttr *timeAttr;
     igAttrStackManager *mgr = (igAttrStackManager *)trav->_attrStack;
     igObjectList *mvStack = (igObjectList *)AttrStackOps::stackFor(mgr, Gap::Attrs::igModelViewMatrixAttr::getClassMeta()->_id);
     igMatrix44f_SetIdentity(m);
@@ -53,20 +53,15 @@ int beResetNode_Traverse(beResetNode *node, igCommonTraversal *trav) {
         int lastIdx = mvStack->_count - 1;
         igMatrix44f_GetTranslation((float *)((int *)mvStack->_data)[lastIdx] + 3, t);
         igMatrix44f_SetTranslation(m, t);
-        igObjectPool *pool = (igObjectPool *)trav->_matrixPool;
-        if (pool->_freeIndex >= pool->_count)
-            igObjectPool_Grow(pool, (igObject *(*)(int))Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool);
-        matAttr = ((Gap::Attrs::igModelViewMatrixAttr **)pool->_data)[pool->_freeIndex++];
+        matAttr = ((Gap::Sg::igModelViewMatrixAttrPool *)trav->_matrixPool)->allocate();
         matAttr->setMatrix((const igMatrix44f &)m);
     }
     time = 0;
     timeAttr = 0;
     if (node->_isResetTime) {
-        igObjectPool *pool = (igObjectPool *)trav->_timePool;
+        Gap::Sg::igTimeAttrPool *pool = (Gap::Sg::igTimeAttrPool *)trav->_timePool;
         time = ((long long *)((igLongList *)trav->_timeStack)->_data)[0];
-        if (pool->_freeIndex >= pool->_count)
-            igObjectPool_Grow(pool, (igObject *(*)(int))Gap::Attrs::igTimeAttr::_instantiateFromPool);
-        timeAttr = ((igTimeAttr **)pool->_data)[pool->_freeIndex++];
+        timeAttr = pool->allocate();
         timeAttr->_time = time;
     }
     if (node->_isResetTime)
@@ -98,7 +93,7 @@ void beResetNode_RegisterTraversal(void) {
 
 void beSeCtl_Prepare(beSeCtl *self) {
     if (self->_sndMng == 0) {
-        self->_sndMng = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSound_metaObject);
+        self->_sndMng = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSound_metaObject);
     }
 }
 

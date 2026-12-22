@@ -104,7 +104,7 @@ char *g_alchemyVersionString = "Intrinsic Alchemy  v3.2 -0810 (Static/Release) \
 unsigned char g_loadAlchemyIni = 1;
 Gap::Core::igResource *g_globalContext;
 char *g_alchemyIniText;
-igLongTimerView *g_igIGBFile_loadTimer;
+Gap::Core::igTimer *g_globalTimer;
 char *g_alchemyIniPath;
 int g_igPsx2_atfilePrefix;
 
@@ -186,8 +186,8 @@ void igObjectSystem_Initialize(ObjectSystemView *self) {
     }
     ((Gap::Core::igRegistry *)self->configRegistry)->getValue(2,"stringPoolStatisticsLevel", *(int *)(&self->stringPoolStatisticsLevel), 0, 0);
     Gap::Core::igFile::setSearchPathFromRegistry();
-    g_igIGBFile_loadTimer = (igLongTimerView *)Gap::Core::igTimer::_instantiateFromPool((igMemoryPoolView *)self->systemPool);
-    g_igIGBFile_loadTimer->Start();
+    g_globalTimer = Gap::Core::igTimer::_instantiateFromPool((igMemoryPoolView *)self->systemPool);
+    g_globalTimer->start();
     igReport_Printf("\n%s\n\n", g_alchemyVersionString);
     igReport_Flush();
     if (self->copyVTables != 0) {
@@ -293,7 +293,7 @@ void igObjectSystem_Finalize(ObjectSystemView *self) {
     self->exitCallbacks = 0;
     self->resource->unloadAll();
     releaseObject((igObject *)self->driverDatabase);
-    releaseObject((igObject *)g_igIGBFile_loadTimer);
+    releaseObject((igObject *)g_globalTimer);
     g_metaFieldList->setCount(self->metaFieldCount);
     for (i = ((__internalObjectList *)self->metaRegistry)->_count - 1; i >= self->metaObjectCount; i--) {
         ((Gap::Core::__internalObjectList *)self->metaRegistry)->set(i, (Gap::Core::igObject *)0);

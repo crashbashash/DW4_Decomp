@@ -13,7 +13,7 @@ int g_igMathSpatialRegionValues[] = { 0, 1, 2, 3, 4, 5, 6, 7 };
 
 igMetaEnum *g_igMathSpatialRegionMetaEnum;
 
-igMetaEnum *FUN_001869e0(void) {
+igMetaEnum *IG_MATH_SPATIAL_REGION_GetMetaEnum(void) {
     if (g_igMathSpatialRegionMetaEnum == 0) {
         g_igMathSpatialRegionMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_MATH_SPATIAL_REGION", g_igMathSpatialRegionNames, g_igMathSpatialRegionValues, 8);
     }

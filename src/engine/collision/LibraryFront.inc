@@ -1,13 +1,13 @@
 void CollisionLibrary_RegisterClasses(void) {
     igCreateCollisionDatabase_EnsureRegistered();
-    igCollisionInfo_EnsureRegistered();
-    igCollisionGroup_EnsureRegistered();
-    igCollisionGroupList_EnsureRegistered();
-    igCollisionGridHelper_EnsureRegistered();
-    igCollisionGrid_EnsureRegistered();
-    igCollisionCell_EnsureRegistered();
-    igCollisionCellList_EnsureRegistered();
-    igBoundingSphereMaker_EnsureRegistered();
+    Gap::Collision::igCollisionInfo::arkRegister();
+    Gap::Collision::igCollisionGroup::arkRegister();
+    Gap::Collision::igCollisionGroupList::arkRegister();
+    Gap::Collision::igCollisionGridHelper::arkRegister();
+    Gap::Collision::igCollisionGrid::arkRegister();
+    Gap::Collision::igCollisionCell::arkRegister();
+    Gap::Collision::igCollisionCellList::arkRegister();
+    Gap::Collision::igBoundingSphereMaker::arkRegister();
 }
 
 unsigned char g_CollisionLibrary_registered;

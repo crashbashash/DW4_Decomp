@@ -4,7 +4,6 @@
 #include "dw4/scenegraph/igGraphPath.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igResult.h"
-#include "dw4/gui/igModel.h"
 #include "dw4/viewer/igViewModel.h"
 
 extern "C" igMetaObject *beCameraMode_GetMeta(void);
@@ -76,7 +75,7 @@ void beCameraMode_Update(beCameraMode *self) {
         a = 0; b = 0; c = 0;
         igMatrix44f_GetEulerAngles(matrix.m, &a, &b, &c);
         igMatrix44f_GetTranslation(matrix.m, translation.v);
-        igMatrix44f_MakeEulerRotation(&matrix, a, b, c);
+        igMatrix44f_MakeEulerRotation((float *)&matrix, a, b, c);
         igMatrix44f_SetTranslation(matrix.m, translation.v);
         igMatrix44f_InvertOrthonormal(model->_viewMatrix, matrix.m);
         igNotifyEvent changed((Gap::Core::igMetaField *)Gap::Viewer::igViewModel::k_viewMatrix);

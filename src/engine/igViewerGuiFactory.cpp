@@ -165,8 +165,6 @@ struct ViewerGuiStyle {
 ViewerGuiStyle g_viewerGuiStyle;
 
 #include "dw4/viewer/igViewerAction.h"
-#include "dw4/gui/igBasicColorChanger.h"
-#include "dw4/gui/igOnOffColorChanger.h"
 #include "dw4/viewer/igViewerGuiFactory.h"
 
 static inline void createAction(igSmartPointer<igViewerAction> &holder, AdoptReference) {
@@ -193,41 +191,41 @@ namespace Viewer {
 /* The default colour of each state (highlighted, on, disabled) of every colour changer the factory hands out. */
 void igViewerGuiFactory::resetFields(int flag)
 {
-    igBasicColorChanger_SetColor(_menuBackColor, 0, 0, 0, &g_viewerGuiStyle.backColor);
-    igBasicColorChanger_SetColor(_menuBackColor, 0, 1, 0, &g_viewerGuiStyle.backColor);
-    igBasicColorChanger_SetColor(_menuBackColor, 1, 0, 0, &g_viewerGuiStyle.highlightBackColor);
-    igBasicColorChanger_SetColor(_menuBackColor, 1, 1, 0, &g_viewerGuiStyle.highlightBackColor);
-    igBasicColorChanger_SetColor(_menuBackColor, 0, 0, 1, &g_viewerGuiStyle.backColor);
-    igBasicColorChanger_SetColor(_menuItemForeColor, 0, 0, 0, &g_viewerGuiStyle.textColor);
-    igBasicColorChanger_SetColor(_menuItemForeColor, 0, 1, 0, &g_viewerGuiStyle.textColor);
-    igBasicColorChanger_SetColor(_menuItemForeColor, 1, 0, 0, &g_viewerGuiStyle.highlightTextColor);
-    igBasicColorChanger_SetColor(_menuItemForeColor, 1, 1, 0, &g_viewerGuiStyle.selectedColor);
-    igBasicColorChanger_SetColor(_menuItemForeColor, 0, 0, 1, &g_viewerGuiStyle.disabledTextColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_menuMarkColor.p, 0, 0, 0, &g_viewerGuiStyle.clearColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_menuMarkColor.p, 1, 0, 0, &g_viewerGuiStyle.clearColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_menuMarkColor.p, 0, 1, 0, &g_viewerGuiStyle.selectedColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_menuMarkColor.p, 1, 1, 0, &g_viewerGuiStyle.selectedColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_menuMarkColor.p, 0, 0, 1, &g_viewerGuiStyle.clearColor);
-    igBasicColorChanger_SetColor(_iconBackColor, 0, 0, 0, &g_viewerGuiStyle.backColor);
-    igBasicColorChanger_SetColor(_iconBackColor, 1, 0, 0, &g_viewerGuiStyle.backColor);
-    igBasicColorChanger_SetColor(_iconBackColor, 0, 1, 0, &g_viewerGuiStyle.backColor);
-    igBasicColorChanger_SetColor(_iconBackColor, 1, 1, 0, &g_viewerGuiStyle.backColor);
-    igBasicColorChanger_SetColor(_iconBackColor, 0, 0, 1, &g_viewerGuiStyle.backColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_bigIconColor.p, 0, 0, 0, &g_viewerGuiStyle.textColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_bigIconColor.p, 1, 0, 0, &g_viewerGuiStyle.textColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_bigIconColor.p, 0, 1, 0, &g_viewerGuiStyle.textColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_bigIconColor.p, 1, 1, 0, &g_viewerGuiStyle.textColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_bigIconColor.p, 0, 0, 1, &g_viewerGuiStyle.textColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_bigIconHighlightColor.p, 0, 0, 0, &g_viewerGuiStyle.clearColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_bigIconHighlightColor.p, 1, 0, 0, &g_viewerGuiStyle.highlightTextColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_bigIconHighlightColor.p, 0, 1, 0, &g_viewerGuiStyle.selectedColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_bigIconHighlightColor.p, 1, 1, 0, &g_viewerGuiStyle.selectedColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_bigIconHighlightColor.p, 0, 0, 1, &g_viewerGuiStyle.clearColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_smallIconOnOffColor.p, 0, 0, 0, &g_viewerGuiStyle.textColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_smallIconOnOffColor.p, 0, 1, 0, &g_viewerGuiStyle.selectedColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_smallIconOnOffColor.p, 1, 0, 0, &g_viewerGuiStyle.highlightTextColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_smallIconOnOffColor.p, 1, 1, 0, &g_viewerGuiStyle.selectedColor);
-    igOnOffColorChanger_SetColor((igBasicColorChanger *)_smallIconOnOffColor.p, 0, 0, 1, &g_viewerGuiStyle.disabledTextColor);
+    ((igBasicColorChanger *)_menuBackColor)->setColor(0, 0, 0, *(const igVec4f *)(&g_viewerGuiStyle.backColor));
+    ((igBasicColorChanger *)_menuBackColor)->setColor(0, 1, 0, *(const igVec4f *)(&g_viewerGuiStyle.backColor));
+    ((igBasicColorChanger *)_menuBackColor)->setColor(1, 0, 0, *(const igVec4f *)(&g_viewerGuiStyle.highlightBackColor));
+    ((igBasicColorChanger *)_menuBackColor)->setColor(1, 1, 0, *(const igVec4f *)(&g_viewerGuiStyle.highlightBackColor));
+    ((igBasicColorChanger *)_menuBackColor)->setColor(0, 0, 1, *(const igVec4f *)(&g_viewerGuiStyle.backColor));
+    ((igBasicColorChanger *)_menuItemForeColor)->setColor(0, 0, 0, *(const igVec4f *)(&g_viewerGuiStyle.textColor));
+    ((igBasicColorChanger *)_menuItemForeColor)->setColor(0, 1, 0, *(const igVec4f *)(&g_viewerGuiStyle.textColor));
+    ((igBasicColorChanger *)_menuItemForeColor)->setColor(1, 0, 0, *(const igVec4f *)(&g_viewerGuiStyle.highlightTextColor));
+    ((igBasicColorChanger *)_menuItemForeColor)->setColor(1, 1, 0, *(const igVec4f *)(&g_viewerGuiStyle.selectedColor));
+    ((igBasicColorChanger *)_menuItemForeColor)->setColor(0, 0, 1, *(const igVec4f *)(&g_viewerGuiStyle.disabledTextColor));
+    ((igOnOffColorChanger *)_menuMarkColor.p)->setColor(0, 0, 0, *(const igVec4f *)(&g_viewerGuiStyle.clearColor));
+    ((igOnOffColorChanger *)_menuMarkColor.p)->setColor(1, 0, 0, *(const igVec4f *)(&g_viewerGuiStyle.clearColor));
+    ((igOnOffColorChanger *)_menuMarkColor.p)->setColor(0, 1, 0, *(const igVec4f *)(&g_viewerGuiStyle.selectedColor));
+    ((igOnOffColorChanger *)_menuMarkColor.p)->setColor(1, 1, 0, *(const igVec4f *)(&g_viewerGuiStyle.selectedColor));
+    ((igOnOffColorChanger *)_menuMarkColor.p)->setColor(0, 0, 1, *(const igVec4f *)(&g_viewerGuiStyle.clearColor));
+    ((igBasicColorChanger *)_iconBackColor)->setColor(0, 0, 0, *(const igVec4f *)(&g_viewerGuiStyle.backColor));
+    ((igBasicColorChanger *)_iconBackColor)->setColor(1, 0, 0, *(const igVec4f *)(&g_viewerGuiStyle.backColor));
+    ((igBasicColorChanger *)_iconBackColor)->setColor(0, 1, 0, *(const igVec4f *)(&g_viewerGuiStyle.backColor));
+    ((igBasicColorChanger *)_iconBackColor)->setColor(1, 1, 0, *(const igVec4f *)(&g_viewerGuiStyle.backColor));
+    ((igBasicColorChanger *)_iconBackColor)->setColor(0, 0, 1, *(const igVec4f *)(&g_viewerGuiStyle.backColor));
+    ((igOnOffColorChanger *)_bigIconColor.p)->setColor(0, 0, 0, *(const igVec4f *)(&g_viewerGuiStyle.textColor));
+    ((igOnOffColorChanger *)_bigIconColor.p)->setColor(1, 0, 0, *(const igVec4f *)(&g_viewerGuiStyle.textColor));
+    ((igOnOffColorChanger *)_bigIconColor.p)->setColor(0, 1, 0, *(const igVec4f *)(&g_viewerGuiStyle.textColor));
+    ((igOnOffColorChanger *)_bigIconColor.p)->setColor(1, 1, 0, *(const igVec4f *)(&g_viewerGuiStyle.textColor));
+    ((igOnOffColorChanger *)_bigIconColor.p)->setColor(0, 0, 1, *(const igVec4f *)(&g_viewerGuiStyle.textColor));
+    ((igOnOffColorChanger *)_bigIconHighlightColor.p)->setColor(0, 0, 0, *(const igVec4f *)(&g_viewerGuiStyle.clearColor));
+    ((igOnOffColorChanger *)_bigIconHighlightColor.p)->setColor(1, 0, 0, *(const igVec4f *)(&g_viewerGuiStyle.highlightTextColor));
+    ((igOnOffColorChanger *)_bigIconHighlightColor.p)->setColor(0, 1, 0, *(const igVec4f *)(&g_viewerGuiStyle.selectedColor));
+    ((igOnOffColorChanger *)_bigIconHighlightColor.p)->setColor(1, 1, 0, *(const igVec4f *)(&g_viewerGuiStyle.selectedColor));
+    ((igOnOffColorChanger *)_bigIconHighlightColor.p)->setColor(0, 0, 1, *(const igVec4f *)(&g_viewerGuiStyle.clearColor));
+    ((igOnOffColorChanger *)_smallIconOnOffColor.p)->setColor(0, 0, 0, *(const igVec4f *)(&g_viewerGuiStyle.textColor));
+    ((igOnOffColorChanger *)_smallIconOnOffColor.p)->setColor(0, 1, 0, *(const igVec4f *)(&g_viewerGuiStyle.selectedColor));
+    ((igOnOffColorChanger *)_smallIconOnOffColor.p)->setColor(1, 0, 0, *(const igVec4f *)(&g_viewerGuiStyle.highlightTextColor));
+    ((igOnOffColorChanger *)_smallIconOnOffColor.p)->setColor(1, 1, 0, *(const igVec4f *)(&g_viewerGuiStyle.selectedColor));
+    ((igOnOffColorChanger *)_smallIconOnOffColor.p)->setColor(0, 0, 1, *(const igVec4f *)(&g_viewerGuiStyle.disabledTextColor));
 }
 }
 }

@@ -181,7 +181,7 @@
 0x00256680	0x00257368	lua_lundump	b52	-O4,s -sdatathreshold 2 -str readonly -lang c++ -Dlong=int -I- -Isrc/third_party/libc -Isrc/third_party/lua	off	-	whole file
 0x00257370	0x00258f84	lua_lvm	b52	-O4,s -sdatathreshold 2 -str readonly -lang c++ -Dlong=int -I- -Isrc/third_party/libc -Isrc/third_party/lua -prefix dw4_lvm_config.h	off	-	whole file
 0x00258f90	0x002590b4	lua_lzio	b52	-O4,s -sdatathreshold 2 -str readonly -lang c++ -Dlong=int -I- -Isrc/third_party/libc -Isrc/third_party/lua	off	-	whole file
-0x002590c0	0x0025b248	game-main_GameMain	b52	-O4,p -sdatathreshold 2 -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
+0x002590c0	0x0025b248	game-main_GameMain	b52	-O4,p -sdatathreshold 2 -inline level=8,bottomup -Iinclude -I. -I- -Isrc/third_party/libc	on	-	whole file
 0x0025b248	0x0025b968	cri_adxamp	ee-gcc	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x0025b968	0x0025bb50	cri_adxac3	ee-gcc	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x0025bb50	0x0025bc40	cri_adxahx	ee-gcc	-O2 -G0 -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file

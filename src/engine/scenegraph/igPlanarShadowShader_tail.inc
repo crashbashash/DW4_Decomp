@@ -188,7 +188,7 @@ void igPlanarShadowShader::shade(igCommonTraversal *arg1) {
                 s5 = (int *)nd->_default;
             }
             pool = (::igObjectPool *)arg1->_projectionMatrixPool.get();
-            if (pool->_freeIndex >= pool->_count) igObjectPool_Grow(pool, (::igObject *(*)(int))((void *)&Gap::Attrs::igProjectionMatrixAttr::_instantiateFromPool));
+            if (pool->_freeIndex >= pool->_count) ((Gap::Sg::igObjectPool *)pool)->grow((Gap::Core::igObject *(*)(igMemoryPoolView *))((void *)&Gap::Attrs::igProjectionMatrixAttr::_instantiateFromPool));
             o = (char *)((int *)pool->_data)[pool->_freeIndex++];
             igMatrix44f_Multiply((float *)(o + 12), (const float *)sp70, (const float *)((char *)s5 + 12));
             ((igAttrStackManager *)s1)->pushAttr((igAttr *)o);

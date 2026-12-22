@@ -12,7 +12,7 @@ void igGeometryAttr::synchronizeDefault(igVisualContext *vc)
 
 }
 
-bool igGeometryAttr::intersectRay(const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, ISET_SIDES whichFaces)
+bool igGeometryAttr::intersectRay(const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, igRay::ISET_SIDES whichFaces)
 {
     int primIndex = -1;
     int polyIndex = -1;

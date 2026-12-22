@@ -775,7 +775,7 @@ static inline void SendPowerSocketName(beNDMWStatusCtrlBaseEquip *self)
 /* The player's status record service (the insight's beNDMWStatus). */
 static inline int FindStatus(int insight)
 {
-    return (int)igInsightCore_FindManager((igInsightCore *)insight, g_beNDMWStatus_metaObject);
+    return (int)((Gap::Insight::igInsightCore *)insight)->getManagerByType(g_beNDMWStatus_metaObject);
 }
 
 /* Item `index` of an item list held as an object reference. */
@@ -1656,7 +1656,7 @@ void beNDMWStatus_AssignEquipment(StatusPanel *self, ItemList *slotList, int slo
                 StringList_AppendRetained((igStringRefList *)(int)names.p, igStringRef(HPDRAIN_2).ref());
                 StringList_AppendRetained((igStringRefList *)(int)names.p, igStringRef(MPDRAIN_2).ref());
                 StringList_AppendRetained((igStringRefList *)(int)names.p, igStringRef(CHOHATURITSU_2).ref());
-                rec = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+                rec = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
                 alloc = ((Gap::Core::igObject *)self)->getMemoryPool();
                 alloc = g_useOwnerAllocator ? alloc : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
                 igSmartPointer<igIntList> tmp = (igIntList *)igIntList_Create((int)alloc);
@@ -1877,7 +1877,7 @@ void beNDMWStatusPowerSocket_PresentPanel(beNDMWStatusPowerSocket *self, int ope
 
 void beNDMWStatusPowerSocket_RefreshSlotList(beNDMWStatusPowerSocket *self) {
     igVec3f b, a;
-    int status = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+    int status = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
     beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_status_lua_2, 0x88);
     beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_status_lua_2, 0x26);
     int i = 0;
@@ -1945,11 +1945,11 @@ void beNDMWStatusPowerSocket_ShowSlotDescription(beNDMWStatusPowerSocket *a) {
         item = *(int *)(items->_data + (slot * 4));
     }
     if (item != 0) {
-        recordString = (const char *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)a->_insight, g_beNDMWStatus_metaObject), TXT_2);
+        recordString = (const char *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)((Gap::Insight::igInsightCore *)a->_insight)->getManagerByType(g_beNDMWStatus_metaObject), TXT_2);
         digit[1] = 0;
         digit[0] = ((beNDMWItemRevisionPocketBase *)item)->_pocket + 0x30;
         {
-        igSmartPointer<igStringObj> description((igStringObj *)(((beSystem *)igInsightCore_FindManager((igInsightCore *)a->_insight, g_beSystem_metaObject))->_globalStrObj), kRetainReference);
+        igSmartPointer<igStringObj> description((igStringObj *)(((beSystem *)((Gap::Insight::igInsightCore *)a->_insight)->getManagerByType(g_beSystem_metaObject))->_globalStrObj), kRetainReference);
         igStringObj_Set(description.p, recordString);
         t2 = (igStringObj *)description.p;
         int length = t2->_length;
@@ -2031,7 +2031,7 @@ void beNDMWStatusPowerSocket_RefreshPocket(beNDMWStatusPowerSocket *self) {
                 show = (DISPOFF_2);
             } else {
                 show = (DISPON_2);
-                const char *name = ((const char *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)((void *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject)), NAME_3));
+                const char *name = ((const char *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)((void *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject)), NAME_3));
                 beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_5);
                 beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT11);
                 beMessenger_AppendString((beMessenger *)self->_messenger, font);
@@ -2212,7 +2212,7 @@ int beNDMWStatusPowerSocket_CanEquip(beNDMWStatusPowerSocket *self, int index) {
     int s2;
 
     s3 = ((int *)((beNDMWItemBaseList *)self->_deviceFolder)->_data)[index];
-    s0 = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+    s0 = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
     s2 = igProperty_GetRecord((igObject *)self->_playerList, DIGIMONNO_3)->_data;
     fl = (1 << s2) & beNDMWItemBase_GetRecordInt((beNDMWItemBase *)s3, (beNDMWStatus *)s0, SOUBI_2);
     s1 = (PropertyRecordTable *)igProperty_GetRecordIntList((igObject *)self->_playerList, SKILL_2)->_data;
@@ -2505,7 +2505,7 @@ void beNDMWStatusMainSlot_RefreshSlotList(beNDMWStatusMainSlot *self) {
             } else {
                 int rs;
                 name = DISPON_2;
-                rs = (int)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject), NAME_3);
+                rs = (int)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject), NAME_3);
                 beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_5);
                 beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT11);
                 beMessenger_AppendString((beMessenger *)self->_messenger, *row);
@@ -2544,11 +2544,11 @@ void beNDMWStatusMainSlot_ShowSlotDescription(beNDMWStatusMainSlot *a) {
         item = ((beNDMWItemRevisionPocketBase **)((igObjectList *)a->_mainSlot)->_data)[a->_retCode];
     }
     if (item != 0) {
-        recordString = (const char *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)a->_insight, g_beNDMWStatus_metaObject), TXT_2);
+        recordString = (const char *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)((Gap::Insight::igInsightCore *)a->_insight)->getManagerByType(g_beNDMWStatus_metaObject), TXT_2);
         buf[1] = 0;
         buf[0] = item->_pocket + 0x30;
         {
-        igSmartPointer<igStringObj> description((igStringObj *)(((beSystem *)igInsightCore_FindManager((igInsightCore *)a->_insight, g_beSystem_metaObject))->_globalStrObj), kRetainReference);
+        igSmartPointer<igStringObj> description((igStringObj *)(((beSystem *)((Gap::Insight::igInsightCore *)a->_insight)->getManagerByType(g_beSystem_metaObject))->_globalStrObj), kRetainReference);
         igStringObj_Set(description.p, recordString);
         /* matching construct: the held pointer is read through a cast, as the power socket's description reads it;
          * read plainly, the length takes another register */
@@ -2621,7 +2621,7 @@ void beNDMWStatusMainSlot_RefreshPocket(beNDMWStatusMainSlot *self) {
                 show = (DISPOFF_2);
             } else {
                 show = (DISPON_2);
-                const char *name = ((const char *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)((void *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject)), NAME_3));
+                const char *name = ((const char *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)((void *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject)), NAME_3));
                 beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_5);
                 beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT11);
                 beMessenger_AppendString((beMessenger *)self->_messenger, font);
@@ -2773,7 +2773,7 @@ int beNDMWStatusMainSlot_CanEquip(beNDMWStatusMainSlot *self, int index) {
     int player_level;
 
     item = *(int *)(((beNDMWItemBaseList *)self->_deviceFolder)->_data + (index * 4));
-    status = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+    status = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
     player_level = igProperty_GetRecord((igObject *)self->_playerList, LEVEL_3)->_data;
     return player_level >= beNDMWItemBase_GetRecordInt((beNDMWItemBase *)item, (beNDMWStatus *)status, LVPOINT);
 }
@@ -2850,7 +2850,7 @@ void beNDMWStatusMainSlot_ShowPocketDescription(beNDMWStatusMainSlot *self) {
         item = ((int *)((beNDMWItemBaseList *)self->_apuPocket)->_data)[index];
     }
     if (item != 0) {
-        text = ((int *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject), TXT_2));
+        text = ((int *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject), TXT_2));
         beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_5);
         beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT29_3);
         beMessenger_AppendString((beMessenger *)self->_messenger, font000_2);
@@ -3046,7 +3046,7 @@ void beNDMWStatusSubSlot_RefreshSlotList(beNDMWStatusSubSlot *self) {
             } else {
                 int itemName;
                 name = DISPON_2;
-                itemName = (int)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject), NAME_3);
+                itemName = (int)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject), NAME_3);
                 beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_5);
                 beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT11);
                 beMessenger_AppendString((beMessenger *)self->_messenger, *row);
@@ -3086,7 +3086,7 @@ void beNDMWStatusSubSlot_ShowSlotDescription(beNDMWStatusSubSlot *a) {
         item = *(int *)(items->_data + (slot * 4));
     }
     if (item != 0) {
-        text = (int *)(((int *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)a->_insight, g_beNDMWStatus_metaObject), TXT_2)));
+        text = (int *)(((int *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)item, (beNDMWStatus *)((Gap::Insight::igInsightCore *)a->_insight)->getManagerByType(g_beNDMWStatus_metaObject), TXT_2)));
         beMessenger_SelectGroup((beMessenger *)a->_messenger, TEXTCTL_5);
         beMessenger_AppendString((beMessenger *)a->_messenger, STWINFONT29_3);
         beMessenger_AppendString((beMessenger *)a->_messenger, font000_2);
@@ -3269,7 +3269,7 @@ int beNDMWStatusSubSlot_CanEquip(beNDMWStatusSubSlot *self, int entryIndex) {
     int playerLevel;
 
     entry = *(int *)(((beNDMWItemBaseList *)self->_deviceFolder)->_data + (entryIndex * 4));
-    status = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+    status = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
     playerLevel = igProperty_GetRecord((igObject *)self->_playerList, LEVEL_3)->_data;
     return playerLevel >= beNDMWItemBase_GetRecordInt((beNDMWItemBase *)entry, (beNDMWStatus *)status, LVPOINT);
 }
@@ -3564,8 +3564,8 @@ void beNDMWStatusCtrlD0_RefreshText(beNDMWStatusCtrlD0 *self, int refreshRows, i
         t2 = igProperty_GetRecordFolder((igObject *)o, DEVICEFOLDER_3);
         folder = (igDataList *)t2->_data;
     }
-    ctx = ((void *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject));
-    igSmartPointer<igStringObj> sp((igStringObj *)((beSystem *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject))->_globalStrObj);
+    ctx = ((void *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject));
+    igSmartPointer<igStringObj> sp((igStringObj *)((beSystem *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject))->_globalStrObj);
     /* matching construct: the text buffers are declared after the holder so they lie below it in the frame as retail. */
     char buf1[2];
     char buf2[2];
@@ -3742,7 +3742,7 @@ int beNDMWStatusCtrlD0_UpdatePageCount(beNDMWStatusCtrlD0 *self) {
                 t = *(int *)(((igDataList *)self->_kindList)->_data + k * 4);
                 if (t == 3) {
                     if (rec->_kindNo == 3) {
-                        a = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+                        a = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
                         b1 = beNDMWItemBase_GetRecordBool(rec, (beNDMWStatus *)a, WU);
                         b2 = beNDMWItemBase_GetRecordBool(rec, (beNDMWStatus *)a, BLUEAB);
                         switch (self->_isAbType) {
@@ -4466,7 +4466,7 @@ void beNDMWStatusCtrlDisk_Update(beNDMWStatusCtrlDisk *self)
                 beNDMWWindow_RunMessageScript((beNDMWWindow *)self, txt_status_lua_2, 0x4A);
                 MSG_SELECT_INT(self->_playerNo)
                 lsx = (igObjectList *)igProperty_GetRecordFolder(beMessenger_GetObject((beMessenger *)self->_messenger, 0), DISKFOLDER_3)->_data;
-                beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT14_2, font000_2, (const char *)beNDMWItemBase_GetRecordString(item = (beNDMWItemBase *)((int *)lsx->_data)[self->_cursor], (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject), NAME_3), LEFT_3);
+                beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT14_2, font000_2, (const char *)beNDMWItemBase_GetRecordString(item = (beNDMWItemBase *)((int *)lsx->_data)[self->_cursor], (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject), NAME_3), LEFT_3);
                 beNDMWLoadIntf2_igObject_Retain((ObjectRefTarget *)item);
                 beNDMWLoadIntf2_igObject_Release((igObject *)self->_sendDisk);
                 self->_sendDisk = (int)item;
@@ -4728,7 +4728,7 @@ void beNDMWStatusCtrlDisk_RefreshText(beNDMWStatusCtrlDisk *self, int refreshRow
     beMessenger_AppendInt((beMessenger *)self->_messenger, self->_playerNo);
     beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETPLAYER_6);
     s6 = (igObjectList *)igProperty_GetRecordFolder(beMessenger_GetObject((beMessenger *)self->_messenger, 0), DISKFOLDER_3)->_data;
-    s7 = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+    s7 = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
     if (refreshRows != 0) {
         digit[1] = 0;
         i = 0;
@@ -5340,7 +5340,7 @@ void beNDMWStatusCtrlSkill_Update(beNDMWStatusCtrlSkill *self)
                     beMessenger_AppendInt((beMessenger *)self->_messenger, self->_playerNo);
                     beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETPLAYER_6);
                     recs = (igObjectList *)igProperty_GetRecordFolder(beMessenger_GetObject((beMessenger *)self->_messenger, 0), WAZALIST_2)->_data;
-                    ctx = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+                    ctx = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
                     for (i = 0; i < recs->_count; i++) {
                         beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT14_2, g_statusFontNames[i],
                                      (const char *)(void *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)((int *)recs->_data)[i], (beNDMWStatus *)ctx, NAME_3),
@@ -5567,7 +5567,7 @@ void beNDMWStatusCtrlSkill_RefreshText(beNDMWStatusCtrlSkill *self, int refreshR
                 beMessenger_AppendInt((beMessenger *)self->_messenger, self->_playerNo);
                 beMessenger_DispatchSelected((beMessenger *)self->_messenger, GETPLAYER_6);
                 list = (igObjectList *)igProperty_GetRecordFolder(beMessenger_GetObject((beMessenger *)self->_messenger, 0), WAZALIST_2)->_data;
-                text = (char *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)((int *)list->_data)[self->_retCode], (beNDMWStatus *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject), TXT_2);
+                text = (char *)beNDMWItemBase_GetRecordString((beNDMWItemBase *)((int *)list->_data)[self->_retCode], (beNDMWStatus *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject), TXT_2);
                 beMessenger_SelectGroup((beMessenger *)self->_messenger, TEXTCTL_5);
                 beMessenger_AppendString((beMessenger *)self->_messenger, STWINFONT29_3);
                 beMessenger_AppendString((beMessenger *)self->_messenger, g_statusFontNames[0]);
@@ -5655,7 +5655,7 @@ void beNDMWStatusSubMenu_Update(beNDMWStatusSubMenu *self)
                 MSG_SELECT_INT(self->_playerNo)
                 rec = igProperty_GetRecordFolder(beMessenger_GetObject((beMessenger *)self->_messenger, 0), DEVICEFOLDER_3);
                 item = (beNDMWItemBase *)((int *)((igObjectList *)rec->_data)->_data)[self->_selectDevice];
-                ctx = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+                ctx = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
                 if (item->_isEquip != 0) {
                     beNDMWWindow_RunMessageScript((beNDMWWindow *)messageWin.p, txt_status_lua_2, 0x90);
                     self->_st2 = 0xA; self->_st3 = 0;
@@ -5739,7 +5739,7 @@ void beNDMWStatusSubMenu_Update(beNDMWStatusSubMenu *self)
                 else if (t == 1) ((Gap::Core::igObjectList *)kind1Items.p)->append((Gap::Core::igObject *)e);
                 else if (t == 2) ((Gap::Core::igObjectList *)kind2Items.p)->append((Gap::Core::igObject *)e);
                 else if (t == 3) ((Gap::Core::igObjectList *)kind3Items.p)->append((Gap::Core::igObject *)e);
-                else igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+                else ((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
                 LIST_REMOVE(L, 0)
             } while (L->_count > 0);
             beNDMWStatusSubMenu_SortByRevision(self, ItemListRef((igObjectList *)kind0Items.p));
@@ -5768,7 +5768,7 @@ void beNDMWStatusSubMenu_Update(beNDMWStatusSubMenu *self)
                 MSG_SELECT_INT(self->_playerNo)
                 rec = igProperty_GetRecordFolder(beMessenger_GetObject((beMessenger *)self->_messenger, 0), DEVICEFOLDER_3);
                 item = (beNDMWItemBase *)((int *)((igObjectList *)rec->_data)->_data)[self->_selectDevice];
-                ctx = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+                ctx = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
                 for (i = 0; i < 4; i++) {
                     MSG_SELECT_INT(i)
                     if (igProperty_GetRecordByte(beMessenger_GetObject((beMessenger *)self->_messenger, 0), ISUSE_7)->_data != 0 && i != self->_playerNo) {
@@ -5847,7 +5847,7 @@ void beNDMWStatusSubMenu_Update(beNDMWStatusSubMenu *self)
                     rec = igProperty_GetRecordFolder(beMessenger_GetObject((beMessenger *)self->_messenger, 0), DEVICEFOLDER_3);
                     {
                         igObjectList *dl = (igObjectList *)rec->_data;
-                        int cx = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beNDMWStatus_metaObject);
+                        int cx = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWStatus_metaObject);
                         item = (beNDMWItemBase *)((int *)dl->_data)[self->_selectDevice];
                         beNDMWWindow_QueueText((beNDMWWindow *)self, STWINFONT14_2, font000_2, (const char *)beNDMWItemBase_GetRecordString(item, (beNDMWStatus *)cx, NAME_3), LEFT_3);
                     }

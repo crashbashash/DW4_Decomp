@@ -913,7 +913,7 @@ void SFMPS_Create(SfdPly *hn) {
     mps = MPS_Create();
     if (mps == 0) {
         sfd_ReportError(0, 0xFF000D08);
-    } else if (MPS_SetErrFn(mps, (MpsErrFn)sfmps_ErrFn, hn) != 0) {
+    } else if (MPS_SetErrFn(mps, sfmps_ErrFn, hn) != 0) {
         sfmps_DestroySub(mps);
         sfd_ReportError(0, 0xFF000D09);
     } else {

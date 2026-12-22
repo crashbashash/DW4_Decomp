@@ -1,20 +1,20 @@
-void Gap__Gui__igTextElement__vfunc_23(igTextElement *self) {
-}
-
-void Gap__Gui__igTextElement__vfunc_24(O_457e10 *arg0) {
-    int n;
-    int i;
-    struct Q_457e10 *q = (struct Q_457e10 *)arg0->m->obj;
-    if (q != 0) {
-        n = q->count;
-        for (i = 0; i < n; i++) {
-            arg0->m->obj->vX(i, arg0->buf);
-        }
-    }
-}
-
 namespace Gap {
 namespace Gui {
+
+void igTextElement::setCurrentSize(const igVec3f &size)
+{
+
+}
+
+void igTextElement::updateColor()
+{
+    igVertexArray *vertexArray = _geometryAttr->_vertexArray;
+    if (vertexArray) {
+        int count = vertexArray->_numVerts;
+        for (int i = 0; i < count; i++)
+            _geometryAttr->_vertexArray->setColor(i, _color);
+    }
+}
 
 void igView::setModel(igModel *model)
 {

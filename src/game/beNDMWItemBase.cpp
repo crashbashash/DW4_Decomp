@@ -437,7 +437,7 @@ int beNDMWItemDisk_Use(beNDMWItemDisk *self, beNDMWGameRam *gameRam, int playerN
 
     switch (recNo) {
     case 9: {
-        beNDMWGameRam *ram = (beNDMWGameRam *)igInsightCore_FindManager((igInsightCore *)gameRam->_insight, g_beNDMWGameRam_metaObject);
+        beNDMWGameRam *ram = (beNDMWGameRam *)((Gap::Insight::igInsightCore *)gameRam->_insight)->getManagerByType(g_beNDMWGameRam_metaObject);
         beNDMWGameRam_ChangeHp(ram, playerNo, beNDMWItemBase_GetRecordInt((beNDMWItemBase *)self, (beNDMWStatus *)gameRam, "HP"), -1);
         beNDMWGameRam_ChangeMp(ram, playerNo, beNDMWItemBase_GetRecordInt((beNDMWItemBase *)self, (beNDMWStatus *)gameRam, "MP"));
         return 0;
@@ -446,14 +446,14 @@ int beNDMWItemDisk_Use(beNDMWItemDisk *self, beNDMWGameRam *gameRam, int playerN
     switch (recNo) {
     case 0: case 1: case 2: {
         int hp = beNDMWItemBase_GetRecordInt((beNDMWItemBase *)self, (beNDMWStatus *)gameRam, "HP");
-        beNDMWGameRam_ChangeHp((beNDMWGameRam *)igInsightCore_FindManager((igInsightCore *)gameRam->_insight, g_beNDMWGameRam_metaObject), playerNo, hp, -1);
+        beNDMWGameRam_ChangeHp((beNDMWGameRam *)((Gap::Insight::igInsightCore *)gameRam->_insight)->getManagerByType(g_beNDMWGameRam_metaObject), playerNo, hp, -1);
         return 0;
     }
     }
     switch (recNo) {
     case 3: case 4: case 5: {
         int mp = beNDMWItemBase_GetRecordInt((beNDMWItemBase *)self, (beNDMWStatus *)gameRam, "MP");
-        beNDMWGameRam_ChangeMp((beNDMWGameRam *)igInsightCore_FindManager((igInsightCore *)gameRam->_insight, g_beNDMWGameRam_metaObject), playerNo, mp);
+        beNDMWGameRam_ChangeMp((beNDMWGameRam *)((Gap::Insight::igInsightCore *)gameRam->_insight)->getManagerByType(g_beNDMWGameRam_metaObject), playerNo, mp);
         return 0;
     }
     }
@@ -482,7 +482,7 @@ int beNDMWItemDisk_Use(beNDMWItemDisk *self, beNDMWGameRam *gameRam, int playerN
         return 0;
     }
     case 8: {
-        igObject *lua = igInsightCore_FindManager((igInsightCore *)gameRam->_insight, g_beLua_metaObject);
+        igObject *lua = (::igObject *)((Gap::Insight::igInsightCore *)gameRam->_insight)->getManagerByType(g_beLua_metaObject);
         SYSsetGateStage("Player", playerNo);
         beLua__RunNamedChunk((beLua *)lua, "gatedisc.lua", 0);
         return 1;

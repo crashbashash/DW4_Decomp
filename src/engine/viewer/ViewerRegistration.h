@@ -36,28 +36,19 @@
 #include "dw4/core/igObjectRefMetaField.h"
 #include "dw4/core/igStringMetaField.h"
 #include "dw4/core/igStructMetaField.h"
-#include "dw4/maths/igVec2fMetaField.h"
-#include "dw4/maths/igVec3fMetaField.h"
 class igMemoryPoolView;
 #include "dw4/support/ClassRegistration.h"
 #include "dw4/attrs/igGeometryAttrList.h"
 #include "dw4/gfx/igVisualContext.h"
-#include "dw4/maths/igRay.h"
 extern "C" void igViewerRenderer_EnsureRegistered(void);
-#include "dw4/gui/igBasicColorChanger.h"
 #include "dw4/gui/igBitmapFont.h"
-#include "dw4/gui/igDefaultAspect.h"
-#include "dw4/gui/igGuiComponentList.h"
 #include "dw4/gui/igGuiComponent.h"
 #include "dw4/core/igMetaFieldList.h"
 #include "dw4/core/igPointerList.h"
 #include "dw4/core/igMetaObjectList.h"
 #include "dw4/gui/igMouseCursor.h"
 #include "dw4/core/igObjectList.h"
-#include "dw4/gui/igOnOffColorChanger.h"
-#include "dw4/gui/igRadioGroup.h"
 #include "dw4/core/igStringObj.h"
-#include "dw4/gui/igTextElement.h"
 
 #include "dw4/core/igMemoryPoolContext.h"
 #include "dw4/core/igMetaObject.h"
@@ -66,10 +57,9 @@ extern "C" void igViewerRenderer_EnsureRegistered(void);
 typedef struct ObjectRefTarget { int word0; int references; } ObjectRefTarget;
 typedef struct ObjectRefWord { ObjectRefTarget *value; } ObjectRefWord;
 extern "C" void ViewerLibrary_MarkRegistered(void);
-#include "dw4/gui/igView.h"
 #include "dw4/attrs/igTextureList.h"
 #include "dw4/insight/igInfoManager.h"
-extern "C" void** FUN_0044c1c0(void**, int);
+extern "C" void** igFont_igSmartPointer_igAttrList_Destruct(void**, int);
 extern "C" int text_name_3[4];
 extern "C" int text_Viewer_scene_manager[4];
 extern "C" int g_igViewerSceneInfoManager_vtable[4];
@@ -113,7 +103,6 @@ extern "C" void igViewerSceneInfoManager_GetMetaObjectFunction(void);
 extern "C" void FUN_00459ee0(void);
 typedef struct { int *vt; int w[2]; char *s; } Obj_45a450;
 #include "dw4/core/StringPool.h"
-#include "dw4/insight/igMessage.h"
 struct Obj_45a680 { int *vt; char pad[8]; char *m; };
 extern "C" int DAT_0051eef0[4];
 struct Obj_45a8c0 { int *vt; char pad[28]; };
@@ -124,8 +113,6 @@ extern "C" ObjectRefWord* FUN_00136370(ObjectRefWord*, int);
 #include "dw4/scenegraph/igAttrSet.h"
 extern "C" igSmartPointer<igObject> *igSmartPointer_igAlphaStateAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
 extern "C" void** FUN_001d9870(void**, short);
-extern "C" void** FUN_00229460(void**, short);
-extern "C" void** FUN_00239280(void**, short);
 extern "C" int g_igViewerRenderer_vtable[4];
 #include "dw4/gui/igRenderer.h"
 extern "C" igMetaObject *igViewerRenderer_GetOrCreateMetaObject(void);
@@ -152,7 +139,6 @@ extern "C" CallbackArray *igViewerRenderer_Register(void);
 extern "C" void igViewerRenderer_GetMetaObjectFunction(void);
 extern "C" void igViewerRenderer_InitFields(void);
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/gui/igModel.h"
 struct Fld { char p0[52]; char f52; char p53[3]; int f56; };
 #include "dw4/scenegraph/igGroup.h"
 #include "dw4/scenegraph/igGraphPath.h"
@@ -170,7 +156,7 @@ extern "C" void igViewerDataPumpManager_GetMetaObjectFunction(void);
 extern "C" int text_Viewer_data_pump_manager[4];
 extern "C" void FUN_0045c040(void);
 struct Obj_45c200 { int *vt; int w[44]; };
-extern "C" ObjectRefWord* FUN_0044ee80(ObjectRefWord*, int);
+extern "C" ObjectRefWord* igSmartPointer_igIntersectTraversal_Destruct(ObjectRefWord*, int);
 extern "C" igMetaEnum *FUN_0045c540(void);
 struct S_45c5e0 { char p[36]; unsigned f; };
 union U_45c630 { int vt; char b[160]; };
@@ -220,7 +206,8 @@ extern "C" void igActorManager_GetMetaObjectFunction(void);
 #include "dw4/scenegraph/igIntersectTraversal.h"
 #include "dw4/scenegraph/igLightSet.h"
 #include "dw4/scenegraph/igOverrideAttrSet.h"
-#include "dw4/windowinput/igWindow.h"
+#include "dw4/support/reflected.h"
+#include "dw4/core/igSmartPointer.h"
 #include "dw4/viewer/ViewerInlineCopies.h"
 extern "C" void igActorManager_InitFields(void);
 

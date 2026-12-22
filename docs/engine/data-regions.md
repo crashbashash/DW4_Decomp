@@ -66,6 +66,10 @@ Two consequences worth stating:
   and count as whole regions. Identifying a region does not decompile it: its bytes count as matched
   only once the unit that owns them defines them.
 
+`make check` compares the data the source defines, so a table written shorter than it is passes.
+`tools/datamap.py --check-tails`, which `make hygiene` runs, fails on nonzero bytes behind such a datum and
+before the next known start.
+
 ## The bytes between identified data
 
 At commit `1a005257b` the classification left 277 spans, 6,742 bytes, as `?`. They fall into a handful of
@@ -101,8 +105,7 @@ What stays `?`: the unreferenced file-scope constants of fdlibm units (`e_atan2.
 Sony EE GCC emits at the head of each unit's read-only block before the literal copies the code loads;
 CRI Sofdec's blank-padded version string and the M2V decoder's default-condition and build-info records
 (`0x4f2850`, `0x4f2948`); the tail of `mpv_build_inf` behind a misread string; an MPEG frame-rate table at
-`0x4f5060`; the high byte of `g_byteOrderProbe` (retail's datum is the short `0x1234`); and two 16-byte
-`.bss` datums in Gfx's block that its source does not define.
+`0x4f5060`; and two 16-byte `.bss` datums in Gfx's block that its source does not define.
 
 ## Unclaimed code hiding inside the "data" regions
 

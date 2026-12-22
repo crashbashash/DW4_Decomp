@@ -20,7 +20,6 @@
 #include "dw4/core/igObject.h"
 #include "dw4/scenegraph/igSwitch.h"
 #include <stdio.h>
-#include "dw4/maths/igAABox.h"
 #pragma push
 #pragma readonly_strings on
 
@@ -32,9 +31,6 @@ enum MatCtrlMessage {
 
 /* beMatCtrl_GetPlayerMatStat results. */
 enum PlayerMatStat { MATSTAT_OUTSIDE, MATSTAT_LEAVE, MATSTAT_ENTER, MATSTAT_STAY };
-
-/* igAABox_IntersectPoint result of a point inside the box. */
-#define INTERSECT_INSIDE 2
 
 #define PLAYER_MAX 4
 
@@ -162,7 +158,7 @@ static inline void DropMaskList(int &masks) {
 }
 
 void beMatCtrl_Prepare(beMatCtrl *self) {
-    self->_lua = (int)(igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject));
+    self->_lua = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject));
     DropMaskList(self->_wkMatOnList);
     DropMaskList(self->_wkMatOldOnList);
 }
@@ -192,7 +188,7 @@ void beMatCtrl_MarkContacts(beMatCtrl *self, igIntList *masks, beMatCtrlSearchLi
                 int material = node->_matNO;
                 if (material != -1) {
                     beMatCtrlData *data = ((beMatCtrlData **)materials->_data)[material];
-                    if (igAABox_IntersectPoint((igAABox *)data->_chkBox, point) == INTERSECT_INSIDE) {
+                    if (Gap::Math::igAABox::igAABoxContainsVec((Gap::Math::igVolume *)data->_chkBox, *(const igVec3f *)point) == IG_MATH_CONTAINMENT_RESULTS_ALL) {
                         int *mask = (int *)masks->_data;
                         int marked = mask[material];
                         int maskCount = masks->_count;

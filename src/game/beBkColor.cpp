@@ -1,5 +1,4 @@
 #include "dw4/support/reflected.h"
-#include "dw4/windowinput/igWindowDispatchView.h"
 #include "dw4/game/beBkColor.h"
 #include "dw4/game/beBkColorInfo.h"
 
@@ -20,7 +19,7 @@ igMetaObject *beBkColor_GetInfoMeta(void)
 
 void beBkColor_UpdateRam(beBkColor *self) {
     if (self->_isClear == 0) {
-        igWindowDispatchView *window = (igWindowDispatchView *)((igInsightCore *)self->_insight)->_window;
+        Gap::Display::igWindow *window = (Gap::Display::igWindow *)((igInsightCore *)self->_insight)->_window;
         beBkColorInfo *info = ((beBkColorInfo **)((beBaseInfoList *)self->_infoList)->_data)[0];
         Gap::Gfx::igVisualContext *context = window->getVisualContext();
         context->setClearColor(info->_rgba);

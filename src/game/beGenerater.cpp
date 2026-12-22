@@ -59,7 +59,7 @@ struct FloatList : igObjectList {
 
 void beGenerater_Prepare(beGenerater *self) {
     if (self->_luaManager == 0) {
-        self->_luaManager = (int)(igInsightCore_FindManager((igInsightCore *)self->_insight, g_beLua_metaObject));
+        self->_luaManager = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beLua_metaObject));
     }
 }
 

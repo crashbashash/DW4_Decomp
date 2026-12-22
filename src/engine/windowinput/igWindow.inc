@@ -1,61 +1,58 @@
-igMetaObject *g_igWindow_metaObject;
+namespace Gap {
+namespace Display {
 
-igWindow *igWindow_CreateInstance(int allocator) {
-    igWindow_EnsureRegistered();
-    return (igWindow *)igMetaObject_CreateInstance(g_igWindow_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *igWindow::_Meta;
 
-igMetaObject *igWindow_GetOrCreateMetaObject(void) {
-    if (g_igWindow_metaObject == 0) {
-        g_igWindow_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igWindow_metaObject;
-}
-
-igMetaObject *igWindow_GetMetaObject(void)
+igWindow *igWindow::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igWindow_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igWindow_EnsureRegistered();
-    return g_igWindow_metaObject;
+    arkRegister();
+    return (igWindow *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-void igWindow_EnsureRegistered(void)
+igMetaObject *igWindow::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(igWindow_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-CallbackArray *igWindow_Register(void) {
+igMetaObject *igWindow::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void igWindow::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igWindow::arkRegisterInternal()
+{
     WindowInputLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_igWindow_metaObject,
-        igEventProducer_Register,
-        igEventProducer_GetPublishedMetaObject,
-        igWindow_GetMetaObjectFunction,
+        true,
+        &_Meta,
+        Gap::Display::igEventProducer::arkRegisterInternal,
+        Gap::Display::igEventProducer::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igWindow",
-        8, /* instance size */
+        sizeof(igWindow),
         0,
-        FUN_00145e80,
-        0, /* extra callback item */
-        0 /* callback list */
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void igWindow_GetMetaObjectFunction(void) {
-    igWindow_GetMetaObject();
-}
+void igWindow::arkRegisterInitialize()
+{
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
 
-igMetaObject *igEventProducer_GetPublishedMetaObject(void) {
-    return g_igEventProducer_metaObject;
+    *(void (**)())&metaObject->_abstractProxy = (void (*)())Gap::Display::igPsx2Window::getClassMetaSafe;
 }
-
-void FUN_00145e80(void) {
-    *(int *)((char *)(g_igWindow_metaObject) + 60) = (int)(&igPsx2Window_GetMetaObjectFunction);
 }
-
-void igPsx2Window_GetMetaObjectFunction(void) {
-    igPsx2Window_GetMetaObject();
 }
 
 static const char *g_igInterfaceManager_keyValuesNames[] = {
@@ -103,12 +100,19 @@ static int g_igInterfaceManager_keyValuesValues[] = {
     0xc8, 0xc9, 0xca, 0xcb, 0xcc, 0xcd, 0xce, 0xcf,
     0xd0,
 };
-igMetaEnum *g_igInterfaceManager_keyValuesMetaEnum;
+Gap::Core::igMetaEnum *g_igInterfaceManager_keyValuesMetaEnum;
 
-igMetaEnum *FUN_00145eb0(void) {
+namespace Gap {
+namespace Display {
+
+igMetaEnum *igInterfaceManager::getKEY_VALUESMetaEnum()
+{
     if (g_igInterfaceManager_keyValuesMetaEnum == 0) {
-        g_igInterfaceManager_keyValuesMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("KEY_VALUES", g_igInterfaceManager_keyValuesNames, g_igInterfaceManager_keyValuesValues, 0x69);
+        g_igInterfaceManager_keyValuesMetaEnum = Gap::Core::igMetaEnum::createMetaEnum("KEY_VALUES",
+            g_igInterfaceManager_keyValuesNames, g_igInterfaceManager_keyValuesValues, 105);
     }
     return g_igInterfaceManager_keyValuesMetaEnum;
+}
+}
 }
 

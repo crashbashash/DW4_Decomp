@@ -118,17 +118,17 @@ bool igGeometryAttr1_5::configurePrimitive(IG_GFX_DRAW type, unsigned int num, u
 }
 
 /* Position of vertex `index` in a locked vertex component. */
-static inline const igVec3f *lockedVertex(const igVertexArrayLock &lock, unsigned int index) {
-    return (const igVec3f *)(lock.data + index * lock.stride);
+static inline const igVec3f &lockedVertex(const igVertexArrayLock &lock, unsigned int index) {
+    return *(const igVec3f *)(lock.data + index * lock.stride);
 }
 
 namespace Gap {
 namespace Attrs {
 
 /* Ray test over the triangles of a triangle list (type 3) or triangle strips (type 4), plain or indexed. Each
- * triangle goes through igRay_IntersectTriangle; the first hit after (*primIndex, *vertexIndex) wins, and that position is
+ * triangle goes through igIntersect::intersectRay; the first hit after (*primIndex, *vertexIndex) wins, and that position is
  * written back, so a caller passing `resume` walks every hit in turn. */
-bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, ISET_SIDES whichFaces, bool findNextIntersection)
+bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, igRay::ISET_SIDES whichFaces, bool findNextIntersection)
 {
     igVertexArrayLock lock;
     int prim = 0;
@@ -155,8 +155,8 @@ bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, 
             indices = _indexArray->getEditableIndices16(0, 0, -1);
             for (vertex = 0, prim = 0; prim < lock.count; prim++, vertex += 3) {
                 unsigned short *triangle = indices + vertex;
-                if (igRay_IntersectTriangle(ray, lockedVertex(lock, triangle[0]), lockedVertex(lock, triangle[1]),
-                                 lockedVertex(lock, triangle[2]), &intersectPoint, &norm, whichFaces) >= 0.0f &&
+                if (Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, triangle[0]), lockedVertex(lock, triangle[1]),
+                                 lockedVertex(lock, triangle[2]), intersectPoint, norm, whichFaces) >= 0.0f &&
                     prim > primIndex) {
                     found = true;
                     break;
@@ -164,8 +164,8 @@ bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, 
             }
         } else {
             for (vertex = 0, prim = 0; prim < lock.count; prim++, vertex += 3) {
-                if (igRay_IntersectTriangle(ray, lockedVertex(lock, vertex), lockedVertex(lock, vertex + 1),
-                                 lockedVertex(lock, vertex + 2), &intersectPoint, &norm, whichFaces) >= 0.0f &&
+                if (Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, vertex), lockedVertex(lock, vertex + 1),
+                                 lockedVertex(lock, vertex + 2), intersectPoint, norm, whichFaces) >= 0.0f &&
                     prim > primIndex) {
                     found = true;
                     break;
@@ -184,11 +184,11 @@ bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, 
                     c = first + vertex;
                     float t;
                     if (vertex & 1) {
-                        t = igRay_IntersectTriangle(ray, lockedVertex(lock, indices[a]), lockedVertex(lock, indices[c]),
-                                         lockedVertex(lock, indices[b]), &intersectPoint, &norm, whichFaces);
+                        t = Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, indices[a]), lockedVertex(lock, indices[c]),
+                                         lockedVertex(lock, indices[b]), intersectPoint, norm, whichFaces);
                     } else {
-                        t = igRay_IntersectTriangle(ray, lockedVertex(lock, indices[a]), lockedVertex(lock, indices[b]),
-                                         lockedVertex(lock, indices[c]), &intersectPoint, &norm, whichFaces);
+                        t = Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, indices[a]), lockedVertex(lock, indices[b]),
+                                         lockedVertex(lock, indices[c]), intersectPoint, norm, whichFaces);
                     }
                     if (t >= 0.0f && (prim > primIndex || (prim == primIndex && vertex > polyIndex))) {
                         found = true;
@@ -209,11 +209,11 @@ bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, 
                     c = first + vertex;
                     float t;
                     if (vertex & 1) {
-                        t = igRay_IntersectTriangle(ray, lockedVertex(lock, a), lockedVertex(lock, c), lockedVertex(lock, b),
-                                         &intersectPoint, &norm, whichFaces);
+                        t = Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, a), lockedVertex(lock, c), lockedVertex(lock, b),
+                                         intersectPoint, norm, whichFaces);
                     } else {
-                        t = igRay_IntersectTriangle(ray, lockedVertex(lock, a), lockedVertex(lock, b), lockedVertex(lock, c),
-                                         &intersectPoint, &norm, whichFaces);
+                        t = Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, a), lockedVertex(lock, b), lockedVertex(lock, c),
+                                         intersectPoint, norm, whichFaces);
                     }
                     if (t >= 0.0f && (prim > primIndex || (prim == primIndex && vertex > polyIndex))) {
                         found = true;

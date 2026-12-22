@@ -1,47 +1,47 @@
-igMetaObject *g_igVectorMorphing_metaObject;
+namespace Gap {
+namespace Math {
 
-igMetaObject *igVectorMorphing_GetMetaObject(void)
+igMetaObject *igVectorMorphing::_Meta;
+
+igMetaObject *igVectorMorphing::getClassTypeSafe()
 {
-    igMetaObject *meta = g_igVectorMorphing_metaObject;
-    if (!meta || ((meta->_validity & 4) != 0) == false)
-        igVectorMorphing_EnsureRegistered();
-    return g_igVectorMorphing_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igVectorMorphing_GetVTable(void) {
-    struct Obj2 obj;
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igVectorMorphing_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igVectorMorphing_EnsureRegistered(void)
+void *igVectorMorphing::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igVectorMorphing_Register);
+    igVectorMorphing temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-CallbackArray *igVectorMorphing_Register(void) {
-    FUN_00186a40();  /* Set-once guard (gp-relative byte flag) that chains to sibling registrars. */
+void igVectorMorphing::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igVectorMorphing::arkRegisterInternal()
+{
+    MathsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igVectorMorphing_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        (igMetaObjectCallback)thunk_igVectorMorphing_GetMetaObject_00186ec0,
+        Gap::Core::igObject::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igVectorMorphing",
-        8, /* instance size */
-        igVectorMorphing_GetVTable,
+        sizeof(igVectorMorphing),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        igVectorMorphing_StaticInitCallback, /* static-initializer callback item (appended on fresh configuration) */
-        0                                    /* 0-terminated dependency-callback list */
+        arkRegisterUser,
+        0
     );
 }
 
-void igVectorMorphing_GetMetaObjectFunction(void) {
-    igVectorMorphing_GetMetaObject();
+void igVectorMorphing::arkRegisterUser()
+{
+    userRegister();
 }
-
-void igVectorMorphing_StaticInitCallback(void) {
-    igVectorMorphing_InstallFunctions();
 }
-
+}

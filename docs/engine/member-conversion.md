@@ -531,7 +531,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
      passes primIndex and polyIndex of -1 to the seven-argument slot 34), 39 `getPrimitiveLength` (0x13d030, over
      `_primLengths`) and the `getMeta` copy at 0x1428a0; DW4's slot order differs from the kit header's (the
      four-argument `intersectRay` is 33, the seven-argument one 34, and slot 41 `getPrimLengthArray` is the base's),
-     and the kit's `igRay::ISET_SIDES` is declared beside the flat igRay (include/dw4/maths/igRay.h). `igGeometryAttrList`
+     and its face selection is the kit's `igRay::ISET_SIDES`. `igGeometryAttrList`
      (over `igTObjectList<igGeometryAttr>`), `igGeometrySetAttr` (slots `releaseDefaults`, `apply`, empty
      `synchronizeDefault`, `reset`, `setup`, `setVisualContext`, and the protected `createRenderList`, 0x13e6e0) and
      `igGeometryAttr1_5` (`_stripLengths` an `igSmartPointer<igPrimLengthArray>`; slots 15 `userPostLoad` (the
@@ -786,11 +786,12 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    out of line (the kit's inline `_m = *matrix` copies word by word; retail tail-calls `igMatrix44f_Copy`). Retail's
    out-of-line `getClassMeta` copy (0x19de30) stays a C function, as the other registrars' do.
    `igObjectPool` (an igObjectList with `_freeIndex`, `_capabilityIncrease`, `_resetMode`; its vtable adds only
-   `getMeta`, and `igObjectPool_Grow` stays free: the kit does not declare it) and its subclasses (`igMatrixObjectPool`,
+   `getMeta`; `grow` takes the class's create function where the kit's `setPoolCapacityByMeta` takes its meta object)
+   and its subclasses (`igMatrixObjectPool`,
    `igRenderPackagePool` and the `*AttrPool` classes: `igBlendMatricesAttrPool`, `igLightStateAttrPool`,
    `igModelViewMatrixAttrPool`, `igProjectionMatrixAttrPool`, `igTextureMatrixAttrPool`, `igTimeAttrPool`,
-   `igVertexBlendMatrixAttrPool`, `igVertexBlendMatrixListAttrPool`) are converted; C code and the flat views keep
-   passing the flat `igObjectPool` to `igObjectPool_Grow`, and a Gap member names it `::igObjectPool`. `igRenderPackage`
+   `igVertexBlendMatrixAttrPool`, `igVertexBlendMatrixListAttrPool`) are converted; each derives from the kit's
+   `igTObjectPool<T>` (include/dw4/scenegraph/igTObjectPool.h), whose `allocate` hands out the next free object. `igRenderPackage`
    (three smart-pointer fields, +8, +16 and +28, as its `retrieveVTablePointer` temporary releases them), its list
    (an `igTNonRefCountedObjectList`: retail's slot 12 is the non-counted list's `userPreWrite`) and pool are converted.
    `igAttrStack` derives from `igNonRefCountedObjectStack` (retail's DataPump library, an igDataList whose `_data` is
@@ -857,6 +858,14 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    `igMatrix44f`, so their probes initialise them to identity as retail's do). Code that needs a converted viewer
    class's `igVec3f` members or its matrix as a class casts to `Gap::Viewer::<class>`; the flat struct keeps raw
    floats (`.m` passes a typed matrix to the C math functions).
+   Maths (`Gap::Math`): the twelve function lists over `igTDataList<ig<Kind>FunctionPtr>`, the matrix, two-float and
+   packed-colour lists, `igVolume`, `igAABox`, `igSphere`, `igPlane`, `igRay`, the volume, box and ray lists,
+   `igVectorMorphing` and `igVectorBlending` are converted. igVolume's function tables are its static members; the
+   functions each volume registers are the kit's statics. Their `igBool` results are `bool`: a test written `if (f())`
+   compiles unmasked as in retail, and `f() != 0` adds the `andi 0xff`. The value classes `igVec3f`, `igVec4f`,
+   `igQuaternionf` and `igMatrix44d` stay outside `Gap`, with the kit's functions as members; `igIntersect`, which
+   DW4 does not register, holds the ray and triangle test. Not converted: `igMatrix44f`, whose callers hold `float *`,
+   and with it `igVec3f`'s transformVector and transformPoint.
 7. the game's `be*` classes last. Started with the leaf data rows and their lists (sixteen classes: nine rows,
    `beTimerData`, `bePlaySE`, `beWaterMoveData`, `beNumVerInsideData`, `beDemoKeepMes`, `beMessengerDelay`,
    `beHitLandResultData`, `beCriVolume` and `beCountry`, and seven of their lists). The patterns for Bec:

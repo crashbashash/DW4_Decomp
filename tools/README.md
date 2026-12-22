@@ -44,7 +44,7 @@ Run everything from the repository root. The Makefile calls the build tools; the
 | [`roll_profile.py`](roll_profile.py) | move whole units onto a profile when every member still verifies there |
 | [`gen_unit_profiles.py`](gen_unit_profiles.py) | draft units.tsv from the pins, the sweeps and the retail exception evidence; rewrites the per-function tables so only dissenting members keep a row |
 | [`progress.py`](progress.py) | the repo's progress numbers, computed from committed files only |
-| [`datamap.py`](datamap.py) | how much of the binary's *data* the repo has identified |
+| [`datamap.py`](datamap.py) | how much of the binary's *data* the repo has identified; `--check-tails` finds data the source cuts short |
 | [`typed_coverage.py`](typed_coverage.py) | Measure typed coverage: how much of the decompiled C speaks in structs |
 | [`typed_scope.py`](typed_scope.py) | Typed coverage of the game layer |
 

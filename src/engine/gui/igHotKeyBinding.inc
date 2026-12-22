@@ -68,12 +68,12 @@ void igHotKeyBinding::arkRegisterInitialize()
     {
         igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())FUN_00145eb0;
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Display::igInterfaceManager::getKEY_VALUESMetaEnum;
     }
     {
         igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
         metaField->setDefault(32);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())FUN_00146850;
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Display::igController::getBUTTONSMetaEnum;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);

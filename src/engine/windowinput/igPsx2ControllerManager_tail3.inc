@@ -1,16 +1,22 @@
-int Gap__igPsx2ControllerManager__vfunc_25(igPsx2ControllerManager *arg0) {
-    int r;
-    switch (arg0->_multitap) {
-    case 0: r = 2; break;
-    case 0xFFFF: r = 8; break;
-    default: r = 5; break;
+namespace Gap {
+namespace Display {
+
+int igPsx2ControllerManager::getMaxSupportedControllerCount(igWindow *window) const
+{
+    int count;
+    switch (_multitap) {
+    case NONE: count = 2; break;
+    case ALL: count = 8; break;
+    default: count = 5; break;
     }
-    return r;
+    return count;
 }
 
-void igPsx2ControllerManager_userDestruct(igPsx2ControllerManager *self) {
-    if (self->_validControllerManager != 0) {
-        g_igPsx2ControllerManager_initialized = 0;
-    }
+void igPsx2ControllerManager::userDestruct()
+{
+    if (_validControllerManager)
+        gInitialized = 0;
+}
+}
 }
 

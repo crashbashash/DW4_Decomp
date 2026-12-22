@@ -48,7 +48,8 @@ int igVirtualCFuncMetaField::computeRequiredAlignment()
 }
 }
 
-char *g_arenaTriggerEventNames[4] = { "None", "Alloc", "Free", "" };
+/* By event bit: 1 allocates, 2 frees, 4 reallocates. */
+char *g_arenaTriggerEventNames[8] = { "None", "Alloc", "Free", "", "Realloc", "", "", "" };
 int g_arenaTriggerEventMask = 7;
 int g_arenaTriggerPoolIndex = -1;
 int g_arenaTriggerAddress = -1;

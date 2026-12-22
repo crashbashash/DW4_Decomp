@@ -280,7 +280,7 @@ void beLua_ResetLuaState(beLua *self) {
  * unused. */
 void beLua_Activate(beLua *self, int unusedArg)
 {
-    igInsightCore_AddToScheduler((igInsightCore *)self->_insight, (igObject *)self);
+    ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self);
 }
 
 /* Counterpart of slot 21 through igInsightCore_RemoveFromScheduler, which calls scheduler slot 25 with the object only
@@ -288,12 +288,12 @@ void beLua_Activate(beLua *self, int unusedArg)
  * is unused. */
 void beLua_Deactivate(beLua *self, int unusedArg)
 {
-    igInsightCore_RemoveFromScheduler((igInsightCore *)self->_insight, (igObject *)self);
+    ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self);
 }
 
 void beLua_Start(beLua *self) {
     igObject *luaState;
-    self->_system = (int)(igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject));
+    self->_system = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject));
     luaState = (igObject *)(self->_luaState);
     IG_OBJECT_RELEASE(luaState);
     self->_luaState = 0;

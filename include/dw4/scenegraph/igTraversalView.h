@@ -5,24 +5,14 @@
 #include "dw4/scenegraph/igAttrStackManager.h"
 #include "dw4/scenegraph/igCommonTraversalDispatchView.h"
 #include "dw4/attrs/igModelViewMatrixAttr.h"
-#include "dw4/scenegraph/igObjectPool.h"
+#include "dw4/scenegraph/igTObjectPool.h"
 #include "dw4/attrs/igTimeAttr.h"
 
 /* The scene-graph traversal calls the game's node callbacks make (beCopyModelCtrl2, beCopyTransform,
- * beMeterCtrlNode, beModelCtrlNode2): the pool and attribute-stack helpers, and the two steps every
- * callback shares, taking a pooled attribute and popping the one it pushed. */
+ * beMeterCtrlNode, beModelCtrlNode2): the attribute-stack helpers, and the pop of the attribute a
+ * callback pushed. */
 
 typedef void (*AttrPopProc)(void *attr, int data);
-
-/* The next free object of a traversal's pool, which `create` grows when it is used up. */
-static inline void *TakePooled(igObjectPool *pool, igObject *(*create)(int allocator)) {
-    if (pool->_freeIndex >= pool->_count) {
-        igObjectPool_Grow(pool, create);
-    }
-    int slot = pool->_freeIndex;
-    pool->_freeIndex = slot + 1;
-    return ((void **)pool->_data)[slot];
-}
 
 /* Pops the top attribute of the attribute stack at `index`, through the stack's pop procedure. */
 static inline void PopAttr(igAttrStackManager *attrs, int index) {

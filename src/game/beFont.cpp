@@ -608,7 +608,7 @@ int beFont_OnMessage(beFont *self, beBaseInfoRam *ram, beMessengerWork *work) {
                         attribute = ((igNodeView **)attributes->_data)[a];
                         if (Gap::Attrs::igColorAttr::getClassMeta() == attribute->GetMeta()) {
                             igVec4f color;
-                            Color4f_Unpack(&color, 1, ((igColorAttr *)attribute)->_colorPacked);
+                            color.unpackColor(IG_MATH_COLORSPACE_FORMAT_RGBA, ((igColorAttr *)attribute)->_colorPacked);
                             color[0] = red;
                             color[1] = green;
                             color[2] = blue;
@@ -664,7 +664,7 @@ void beFont_AddFontImages(beFont *self, igNamedObjectInfo *info) {
     int i;
     for (i = 0; i < objectCount(named->getObjects()); i++) {
         igNodeView *object = objectAt(named->objects, i);
-        igMetaObject *fontImageMeta = g_beFontImage_metaObject;
+        igMetaObject *fontImageMeta = Gap::Bec::beFontImage::getClassMeta();
         if (fontImageMeta == object->GetMeta()) {
             ((Gap::Core::igObjectList *)self->_fonts)->append((Gap::Core::igObject *)object);
         }
@@ -898,10 +898,10 @@ void beFont_PrepareGeometry(beFont *self, igGeometryAttr *geometry, int text, in
     unsigned vertexCount;
     igVertexArray *held;
     if (wide != 0) {
-        triangles = beFontImage_CountTrianglesWide((beFontImage *)(((int *)((igObjectList *)self->_fonts)->_data)[self->_fontIdx]), (const unsigned short *)text);
+        triangles = ((Gap::Gui::igFont *)(((int *)((igObjectList *)self->_fonts)->_data)[self->_fontIdx]))->getTriangleCount((const unsigned short *)text);
         vertexCount = (triangles + 2) * 3;
     } else {
-        triangles = beFontImage_CountTriangles((beFontImage *)(((int *)((igObjectList *)self->_fonts)->_data)[self->_fontIdx]), (const char *)text);
+        triangles = ((Gap::Gui::igFont *)(((int *)((igObjectList *)self->_fonts)->_data)[self->_fontIdx]))->getTriangleCount((const char *)text);
         vertexCount = triangles * 3;
     }
     ((igGeometryAttrDispatchView *)geometry)->configure(3, triangles, 0);

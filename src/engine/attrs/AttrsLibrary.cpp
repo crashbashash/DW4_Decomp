@@ -57,6 +57,7 @@ igSmartPointer<igCustomVectorStateList> g_igVectorConstantAttr_stateList(0, kRet
 #include "src/engine/attrs/igObject.inc"
 #include "src/engine/attrs/igModelViewMatrixAttrList.inc"
 #include "src/engine/attrs/igModelViewMatrixAttr.inc"
+#include "src/engine/attrs/igMipMapAttr.inc"
 #include "src/engine/attrs/igMatrixOptStateAttr.inc"
 #include "src/engine/attrs/igMaterialAttr.inc"
 #include "src/engine/attrs/igLightingStateAttr.inc"

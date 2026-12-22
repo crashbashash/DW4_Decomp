@@ -97,14 +97,14 @@ bool igCompressedAnimationSequenceQS::getMatrix(igMatrix44f &matrix, long long t
     FUN_001bf7d0((QSSequenceView *)this, &s6f, &s6e, &s68, &s64, &s60, &s5c, time);
     igMatrix44f_SetIdentity((float *)&matrix);
     if (s6f) {
-        if (_channels & 2) { FUN_001bf560((QSView *)this, 0, (float *)s40); FUN_00192810((const float *)s40, (float *)&matrix); }
+        if (_channels & 2) { FUN_001bf560((QSView *)this, 0, (float *)s40); ((igQuaternionf *)s40)->getMatrix(matrix); }
         if (_channels & 1) { getTranslation(0, *(igVec3f *)s50); igMatrix44f_SetTranslation((float *)&matrix, (float *)s50); }
     } else if (s6e) {
-        if (_channels & 2) { FUN_001bf560((QSView *)this, ((QSSequenceView *)this)->_compressedTimeList->_count - 1, (float *)s40); FUN_00192810((const float *)s40, (float *)&matrix); }
+        if (_channels & 2) { FUN_001bf560((QSView *)this, ((QSSequenceView *)this)->_compressedTimeList->_count - 1, (float *)s40); ((igQuaternionf *)s40)->getMatrix(matrix); }
         if (_channels & 1) { getTranslation(getTimeCount() - 1, *(igVec3f *)s50); igMatrix44f_SetTranslation((float *)&matrix, (float *)s50); }
     } else {
         if (s5c < 9.99999997e-07f) f = 0.0f; else f = s60 / s5c;
-        if (_channels & 2) { constructInterpolatedQuaternion(*(igVec4f *)s40, s68, s64, f); FUN_00192810((const float *)s40, (float *)&matrix); }
+        if (_channels & 2) { constructInterpolatedQuaternion(*(igVec4f *)s40, s68, s64, f); ((igQuaternionf *)s40)->getMatrix(matrix); }
         if (_channels & 1) { constructInterpolatedTranslation(*(igVec3f *)s50, s68, s64, f); igMatrix44f_SetTranslation((float *)&matrix, (float *)s50); }
     }
     return 1;
@@ -154,12 +154,12 @@ void igCompressedAnimationSequenceQS::constructInterpolatedQuaternion(igVec4f &i
     if (t == 3) {
         FUN_001bf560((QSView *)this, lowerBound, (float *)slerpFrom);
         FUN_001bf560((QSView *)this, upperBound, (float *)slerpTo);
-        Quaternion_Slerp((float *)&interpolatedQuaternion, ratio, (const float *)slerpFrom, (const float *)slerpTo);
+        ((igQuaternionf &)interpolatedQuaternion).slerp(ratio, *(igQuaternionf *)slerpFrom, *(igQuaternionf *)slerpTo);
         return;
     }
     FUN_001bf560((QSView *)this, lowerBound, (float *)lerpFrom);
     FUN_001bf560((QSView *)this, upperBound, (float *)lerpTo);
-    Quaternion_Lerp((float *)&interpolatedQuaternion, ratio, (const float *)lerpFrom, (const float *)lerpTo);
+    ((igQuaternionf &)interpolatedQuaternion).lerp(ratio, *(igQuaternionf *)lerpFrom, *(igQuaternionf *)lerpTo);
 }
 
 void igCompressedAnimationSequenceQS::constructInterpolatedTranslation(igVec3f &translation, int lowerBound, int upperBound, float ratio) const
@@ -173,7 +173,7 @@ void igCompressedAnimationSequenceQS::constructInterpolatedTranslation(igVec3f &
     }
     getTranslation(lowerBound, *(igVec3f *)&vecFrom[0]);
     getTranslation(upperBound, *(igVec3f *)&vecTo[0]);
-    Vec3_Lerp(translation.vec, ratio, (const float *)((void *)&vecFrom[0]), (const float *)((void *)&vecTo[0]));
+    translation.lerp(ratio, *(igVec3f *)vecFrom, *(igVec3f *)vecTo);
 }
 
 bool igCompressedAnimationSequenceQS::evaluateRotation(float *quaternion, long long time)
@@ -298,14 +298,14 @@ void FUN_001c03a0(DepthOfFieldNode *arg0, A1_1c03a0 *arg1) {
                 s4->a[1] = color[1];
                 s4->a[2] = color[2];
                 s4->a[3] = color[3];
-                s4->f60 = igVec4f_PackColor(color, 1);
+                s4->f60 = ((igVec4f *)color)->packColor();
                 s4 = DAT_00562660[0];
                 s4->f48 = fptodp(f20);
                 s4->f64 = f20;
-                FUN_001dc500((A_1dc500 *)arg1->f68, 0, 0);
+                ((Gap::Sg::igSorter *)arg1->f68)->beginCompoundRenderPackage(false);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562668[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562670[0]);
-                igSorter_CloseDisplayList((void *)arg1->f68, s0);
+                ((Gap::Sg::igSorter *)arg1->f68)->closeDisplayList((Gap::Sg::igAttrStackManager *)s0);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562660[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)g_depthOfFieldFarProjectionAttr);
                 igTraversal_TraverseChildren((igTraversal *)(arg1), (igNode *)arg0);
@@ -313,11 +313,11 @@ void FUN_001c03a0(DepthOfFieldNode *arg0, A1_1c03a0 *arg1) {
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562660[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562670[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_00562668[0]);
-                igSorter_CloseDisplayList((void *)arg1->f68, s0);
+                ((Gap::Sg::igSorter *)arg1->f68)->closeDisplayList((Gap::Sg::igAttrStackManager *)s0);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005626c8[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005626a8[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_005626d0[0]);
-                igSorter_CloseDisplayList((void *)arg1->f68, s0);
+                ((Gap::Sg::igSorter *)arg1->f68)->closeDisplayList((Gap::Sg::igAttrStackManager *)s0);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562680[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)DAT_00562688[0]);
                 if (s1->v148(16) != 0) {
@@ -342,16 +342,16 @@ void FUN_001c03a0(DepthOfFieldNode *arg0, A1_1c03a0 *arg1) {
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_005626d0[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_005626a8[0]);
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)DAT_005626c8[0]);
-                igSorter_CloseDisplayList((void *)arg1->f68, s0);
+                ((Gap::Sg::igSorter *)arg1->f68)->closeDisplayList((Gap::Sg::igAttrStackManager *)s0);
                 ((Gap::Sg::igAttrStackManager *)s0)->pushOverride((Gap::Attrs::igAttr *)g_depthOfFieldNearProjectionAttr);
                 igTraversal_TraverseChildren((igTraversal *)(arg1), (igNode *)arg0);
                 ((Gap::Sg::igAttrStackManager *)s0)->popOverride((Gap::Attrs::igAttr *)g_depthOfFieldNearProjectionAttr);
-                igSorter_CloseDisplayList((void *)arg1->f68, s0);
+                ((Gap::Sg::igSorter *)arg1->f68)->closeDisplayList((Gap::Sg::igAttrStackManager *)s0);
                 ((Gap::Sg::igSorter *)arg1->f68)->endCompoundRenderPackage();
                 return;
             }
         }
-        FUN_001dc500((A_1dc500 *)arg1->f68, 0, 0);
+        ((Gap::Sg::igSorter *)arg1->f68)->beginCompoundRenderPackage(false);
         igTraversal_TraverseChildren((igTraversal *)(arg1), (igNode *)arg0);
         ((Gap::Sg::igSorter *)arg1->f68)->endCompoundRenderPackage();
     }

@@ -1560,7 +1560,7 @@ namespace Core {
 int igIGBFile::readFile(const char *path) {
     double startTime;
     sprintf(g_igIGBFile_readFileLabel, "readFile(%s)", path);
-    startTime = g_igIGBFile_loadTimer->GetElapsedSeconds();
+    startTime = g_globalTimer->getTimeAsDouble();
     _validState = 0;
     _loadPendingState = 1;
     _concreteState = 0;
@@ -1618,7 +1618,7 @@ int igIGBFile::readFile(const char *path) {
     _validState = 1;
     _loadPendingState = 0;
     if (!g_igIGBFile_loadTimeReportSuppressed) {
-        int answer = igReport_Detail("Total Time to load %s - %f seconds", path, g_igIGBFile_loadTimer->GetElapsedSeconds() - startTime);
+        int answer = igReport_Detail("Total Time to load %s - %f seconds", path, g_globalTimer->getTimeAsDouble() - startTime);
         if (answer != 1 && answer == 2) g_igIGBFile_loadTimeReportSuppressed = 1;
     }
     return _count;

@@ -130,7 +130,7 @@ void igAttrStackManager::registerAttribute(igMetaObject *meta) {
             igSmartPointer<igAttrStack> stack(igAttrStack::_instantiateFromPool(getMemoryPool()));
             stack->_default = def;
             stack->_popProc = 0;
-            stack->_lastIncrementalFlushedAttr = (int)def.get();
+            stack->_lastIncrementalFlushedAttr = def;
             _attrStacks->set(first, stack);
             _attrDefaults->set(first, def);
         }
@@ -197,9 +197,9 @@ void igAttrStackManager::flushUpdateAttrsNoReset(igNonRefCountedAttrList *al) {
         else if ((top = stack->_count) != 0) { top = top - 1; attr = ((igAttr **)stack->_data)[top]; }
         else attr = stack->_default;
         stack->_hasChangedFromLastIncrementalFlush = 0;
-        if ((int)attr != stack->_lastIncrementalFlushedAttr) {
+        if (attr != stack->_lastIncrementalFlushedAttr) {
             out[outCount++] = attr;
-            stack->_lastIncrementalFlushedAttr = (int)attr;
+            stack->_lastIncrementalFlushedAttr = attr;
         }
     }
     total = outCount + start;
@@ -522,7 +522,7 @@ void igAttrStackManager::updateAttrUpdateList(igAttrStack *attrStack, int attrHa
 }
 }
 
-static inline bool isUnitLength(float length) { return absf(absf(length) - 1.0f) < 1e-6; }
+static inline bool isUnitLength(float length) { return igAbsf(igAbsf(length) - 1.0f) < 1e-6; }
 
 void igBillboard_BuildRotation(float *matrix, const float *upVector, const float *direction) {
     igVec3f right;
@@ -537,20 +537,20 @@ void igBillboard_BuildRotation(float *matrix, const float *upVector, const float
         right.set(1.0f, 0.0f, 0.0f);
         if (isUnitLength(up.dot(right))) {
             forward.set(0.0f, 0.0f, 1.0f);
-            FUN_00192dd0(right.vec, up.vec, forward.vec);
+            right.cross(up, forward);
             right.normalize();
-            FUN_00192dd0(forward.vec, right.vec, up.vec);
+            forward.cross(right, up);
             forward.normalize();
         } else {
-            FUN_00192dd0(forward.vec, right.vec, up.vec);
+            forward.cross(right, up);
             forward.normalize();
-            FUN_00192dd0(right.vec, up.vec, forward.vec);
+            right.cross(up, forward);
             right.normalize();
         }
     } else {
-        FUN_00192dd0(right.vec, up.vec, dir.vec);
+        right.cross(up, dir);
         right.normalize();
-        FUN_00192dd0(forward.vec, right.vec, upVector);
+        forward.cross(right, *(const igVec3f *)upVector);
         forward.normalize();
     }
     matrix[0] = right[0];
@@ -597,8 +597,8 @@ void igBillboard::computeTransform(igMatrix44f *result, const igMatrix44f *model
         up[0] = 0.0f;
         up[1] = 1.0f;
         up[2] = 0.0f;
-        FUN_00192dd0(side.vec, up.vec, direction.vec);
-        FUN_00192dd0(up.vec, direction.vec, side.vec);
+        side.cross(up, direction);
+        up.cross(direction, side);
         break;
     }
     case 3:
@@ -609,9 +609,9 @@ void igBillboard::computeTransform(igMatrix44f *result, const igMatrix44f *model
             viewUp[1] = 1.0f;
             viewUp[2] = 0.0f;
             Vec3f_TransformDirection(viewUp.vec, viewUp.vec, view);
-            FUN_00192dd0(side.vec, viewUp.vec, direction.vec);
+            side.cross(viewUp, direction);
             side.scale(1.0f / sqrtf(side.dot(side)));
-            FUN_00192dd0(up.vec, direction.vec, side.vec);
+            up.cross(direction, side);
             up.scale(1.0f / sqrtf(up.dot(up)));
         }
         break;

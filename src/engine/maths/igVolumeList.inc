@@ -1,58 +1,58 @@
-igMetaObject *g_igVolumeList_metaObject;
+namespace Gap {
+namespace Math {
 
-InstanceNode *FUN_00186c00(int arg0) {
-    igVolumeList_EnsureRegistered();
-    return (InstanceNode *)igMetaObject_CreateInstance((igMetaObject *)g_igVolumeList_metaObject, (igMemoryPoolView *)arg0);
-}
+igMetaObject *igVolumeList::_Meta;
 
-igMetaObject *igVolumeList_GetOrCreateMetaObject(void) {
-    if (g_igVolumeList_metaObject == 0) {
-        g_igVolumeList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igVolumeList_metaObject;
-}
-
-igMetaObject *igVolumeList_GetMetaObject(void)
+igVolumeList *igVolumeList::_instantiateFromPool(igMemoryPoolView *pool)
 {
-    igMetaObject *g = g_igVolumeList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igVolumeList_EnsureRegistered();
-    return g_igVolumeList_metaObject;
+    arkRegister();
+    return (igVolumeList *)igMetaObject_CreateInstance(_Meta, pool);
 }
 
-int igVolumeList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igVolumeList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igVolumeList_EnsureRegistered(void)
+igMetaObject *igVolumeList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(igVolumeList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igVolumeList_callbackList[] = { igVolume_EnsureRegistered, 0 };
+igMetaObject *igVolumeList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *igVolumeList_Register(void) {
-    FUN_00186a40();
+void *igVolumeList::retrieveVTablePointer()
+{
+    igVolumeList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
+
+void igVolumeList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igVolumeList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Math::igVolume::arkRegister, 0 };
+
+    MathsLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igVolumeList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igVolumeList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igVolumeList",
-        0x14, /* instance size */
-        igVolumeList_GetVTable,
+        sizeof(igVolumeList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igVolumeList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void igVolumeList_GetMetaObjectFunction(void) {
-    igVolumeList_GetMetaObject();
+}
 }
 

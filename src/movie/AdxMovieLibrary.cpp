@@ -7,7 +7,6 @@
 #include "dw4/audio/igAdxFile.h"
 #include "dw4/movie/igCriMovieCodec.h"
 #include "dw4/movie/igCriMovieData.h"
-#include "dw4/insight/igInsightPlugin.h"
 #include "dw4/movie/igMovieCodec.h"
 #include "dw4/movie/igMovieCodecList.h"
 #include "dw4/movie/igMovieInfo.h"
@@ -32,7 +31,6 @@ class igMemoryPoolView;
 #include "dw4/core/igStringMetaField.h"
 #include "dw4/core/igStructMetaField.h"
 #include "dw4/core/igUnsignedLongMetaField.h"
-#include "dw4/audio/igAudioContext.h"
 #include "dw4/gfx/igVisualContext.h"
 #include "dw4/core/igObject.h"
 
@@ -1070,7 +1068,7 @@ void igCriMovieCodec_EnsureRegistered(void)
     igMetaObject_RunStaticInit(igCriMovieCodec_Register);
 }
 
-static igMetaObjectCallback g_igCriMovieCodec_callbackList[] = { Gap::Gfx::igVisualContext::arkRegister, igAudioContext_EnsureRegistered, 0 };
+static igMetaObjectCallback g_igCriMovieCodec_callbackList[] = { Gap::Gfx::igVisualContext::arkRegister, Gap::Audio::igAudioContext::arkRegister, 0 };
 
 CallbackArray *igCriMovieCodec_Register(void) {
     AdxMovieLibrary_MarkRegistered();
@@ -1135,7 +1133,7 @@ void igCriMovieCodec_InitFields(void) {
     visualContextField->_metaObject = (int)Gap::Gfx::igVisualContext::getClassTypeLazy();
     visualContextField->_persistent = 0;
     audioContextField = (igObjectRefMetaField *)igMetaObject_GetFieldAt((igMetaObject *)meta, firstField + 2);
-    audioContextField->_metaObject = (int)igAudioContext_GetOrCreateMetaObject();
+    audioContextField->_metaObject = (int)Gap::Audio::igAudioContext::getClassTypeLazy();
     audioContextField->_persistent = 0;
     igMetaObject_NameFields((igMetaObject *)meta, g_igCriMovieCodec_fieldTable, g_igCriMovieCodec_fieldHandles, g_igCriMovieCodec_fieldOffsets, firstField);
 }
@@ -1864,7 +1862,7 @@ void igMovieManager_EnsureRegistered(void)
     igMetaObject_RunStaticInit(igMovieManager_Register);
 }
 
-static igMetaObjectCallback g_igMovieManager_callbackList[] = { igMovieInfoList_EnsureRegistered, igAudioContext_EnsureRegistered, igMovieCodecList_EnsureRegistered, igMovieRenderer_EnsureRegistered, Gap::Gui::igRendererOrderedList::arkRegister, 0 };
+static igMetaObjectCallback g_igMovieManager_callbackList[] = { igMovieInfoList_EnsureRegistered, Gap::Audio::igAudioContext::arkRegister, igMovieCodecList_EnsureRegistered, igMovieRenderer_EnsureRegistered, Gap::Gui::igRendererOrderedList::arkRegister, 0 };
 
 CallbackArray *igMovieManager_Register(void) {
     AdxMovieLibrary_MarkRegistered();
@@ -1937,7 +1935,7 @@ void igMovieManager_InitFields(void) {
     movieListField->_metaObject = (int)igMovieInfoList_GetOrCreateMetaObject();
     ((igObjectRefMetaField *)igMetaObject_GetFieldAt((igMetaObject *)meta, startIndex + 1))->_persistent = 0;
     audioField = ((igObjectRefMetaField *)igMetaObject_GetFieldAt((igMetaObject *)meta, startIndex + 2));
-    audioField->_metaObject = (int)igAudioContext_GetOrCreateMetaObject();
+    audioField->_metaObject = (int)Gap::Audio::igAudioContext::getClassTypeLazy();
     audioField->_persistent = 0;
     codecListField = ((igObjectRefMetaField *)igMetaObject_GetFieldAt((igMetaObject *)meta, startIndex + 3));
     codecListField->_metaObject = (int)igMovieCodecList_GetOrCreateMetaObject();

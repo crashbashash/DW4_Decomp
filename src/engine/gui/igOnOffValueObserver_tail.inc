@@ -8,16 +8,14 @@ void igOnOffValueObserver::notify(const igNotifyEvent &event)
     }
 }
 
-void igOnOffValueObserver::setSelected(unsigned char selected)
+void igOnOffValueObserver::setSelected(bool selected)
 {
     igOnOffModel *model = (igOnOffModel *)getModel();
 
     if (model) {
-        // byte-only spelling: retail holds the field's address across the compare and store, and
-        // reloads the model from this for the notification
-        unsigned char *value = &model->_value;
-        if (*value != selected) {
-            *value = selected;
+        bool &value = model->_value;
+        if (value != selected) {
+            value = selected;
             getModel()->notifyAllViews(igNotifyEvent(igOnOffModel::k_value));
         }
     }

@@ -1,10 +1,9 @@
 #include "dw4/support/reflected.h"
+#include "dw4/insight/igCommandLine.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/windowinput/igWindowDispatchView.h"
 #include "dw4/scenegraph/igCommonTraversalDispatchView.h"
 #include "dw4/viewer/ViewerSetup.h"
-#include "dw4/viewer/ViewerOptions.h"
 #include "dw4/core/igMemoryPoolView.h"
 #include "dw4/support/ClassRegistration.h"
 #include "dw4/core/igMemoryPoolContext.h"
@@ -23,7 +22,6 @@
 #include "dw4/scenegraph/AnimationPools.h"
 #include "dw4/gfx/igVisualContext.h"
 #include "dw4/insight/igInsightCore.h"
-#include "dw4/gui/igModel.h"
 #include "dw4/viewer/igViewerLoadingFileMessage.h"
 #include "dw4/viewer/igViewerParameters.h"
 #include "dw4/viewer/igViewerSceneInfoManager.h"
@@ -36,8 +34,6 @@
 #pragma push
 #pragma readonly_strings on
 #define RELEASE_SHIFTED(v) { igObject *t_ = (igObject *)(v); if (t_ != 0) { t_->_refCount = t_->_refCount - 1; if (((unsigned long long) ((long long) (int) t_->_refCount << 0x29) >> 0x29) == 0) { igObject_Destroy(t_); } } }
-/* matching construct: out-of-line ctor/dtor classes reproduce the retail unwind table (retail 0x2595e0 table 0x542b5c: App dtor 0x234b90, Blk dtor 0x25a330, scope guard dtor 0x2599b0) */
-struct App { char options[232]; igIntList *intList; igStringRefList *stringList; App(); ~App(); };
 struct Guard { ~Guard() { igObjectSystem_Release(); } };
 /* The allocator a new pool comes from: the owner's, or the user-0 pool when the owner allocator is off. */
 static inline int PoolAllocator(int owner) {
@@ -49,18 +45,6 @@ static inline void ReleaseObject(igObject **slot) {
     igObject *o = slot[0];
     igObject::release(o);
 }
-/* Takes a use of the shared viewer options, creating them on first use. */
-static inline void AcquireSharedOptions() {
-    if (g_sharedViewerOptions == 0) {
-        SharedViewerOptions *created = (SharedViewerOptions *)operator new(sizeof(SharedViewerOptions));
-        if (created != 0) {
-            created = igViewerDefaults_Construct(created);
-        }
-        g_sharedViewerOptions = created;
-    }
-    g_sharedViewerOptions->useCount = g_sharedViewerOptions->useCount + 1;
-}
-
 /* Releases a reference to an interned string. */
 static inline void ReleaseStringRef(int string) {
     if (string != 0) {
@@ -69,27 +53,6 @@ static inline void ReleaseStringRef(int string) {
         ((int *)string)[-1] = count;
         if (count == 0) {
             StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-        }
-    }
-}
-
-/* Drops a use of the shared viewer options and frees them with the last one. */
-static inline void ReleaseSharedOptions() {
-    if (g_sharedViewerOptions != 0) {
-        int remaining = g_sharedViewerOptions->useCount - 1;
-        g_sharedViewerOptions->useCount = remaining;
-        if (remaining <= 0) {
-            SharedViewerOptions *options = g_sharedViewerOptions;
-            if (options != 0) {
-                if (&options->internedString) {
-                    ReleaseStringRef(options->internedString);
-                }
-                if (options != 0) {
-                    ReleaseStringRef((int)options->extraCommandLine);
-                }
-                operator delete(options);
-            }
-            g_sharedViewerOptions = 0;
         }
     }
 }
@@ -221,18 +184,18 @@ extern "C" void GameMain_RegisterEngineClasses(void) {
     igPointerListList_EnsureRegistered();
     Gap::Core::igBoolArrayMetaField::arkRegister();
     igMemoryDescriptorMetaField_EnsureRegistered();
-    igRayIntersectionFunctionList_EnsureRegistered();
-    igExtendByRayFunctionList_EnsureRegistered();
-    igContainsRayFunctionList_EnsureRegistered();
-    igExtendByVecFunctionList_EnsureRegistered();
-    igContainsVecFunctionList_EnsureRegistered();
-    igEmptyFunctionList_EnsureRegistered();
-    igIsEmptyFunctionList_EnsureRegistered();
-    igTransformFunctionList_EnsureRegistered();
-    igGetCenterFunctionList_EnsureRegistered();
-    igIntersectionFunctionList_EnsureRegistered();
-    igExtendByFunctionList_EnsureRegistered();
-    igContainsFunctionList_EnsureRegistered();
+    Gap::Math::igRayIntersectionFunctionList::arkRegister();
+    Gap::Math::igExtendByRayFunctionList::arkRegister();
+    Gap::Math::igContainsRayFunctionList::arkRegister();
+    Gap::Math::igExtendByVecFunctionList::arkRegister();
+    Gap::Math::igContainsVecFunctionList::arkRegister();
+    Gap::Math::igEmptyFunctionList::arkRegister();
+    Gap::Math::igIsEmptyFunctionList::arkRegister();
+    Gap::Math::igTransformFunctionList::arkRegister();
+    Gap::Math::igGetCenterFunctionList::arkRegister();
+    Gap::Math::igIntersectionFunctionList::arkRegister();
+    Gap::Math::igExtendByFunctionList::arkRegister();
+    Gap::Math::igContainsFunctionList::arkRegister();
     Gap::Math::igVec3fMetaField::arkRegister();
     Gap::Math::igVec2fMetaField::arkRegister();
     Gap::Math::igVec4fMetaField::arkRegister();
@@ -269,7 +232,7 @@ extern "C" void GameMain_RegisterEngineClasses(void) {
     Gap::Sg::igIniShaderFactory::arkRegister();
     Gap::Sg::igEnbayaContextPool::arkRegister();
     Gap::Gfx::igClut::arkRegister();
-    igAABox_EnsureRegistered();
+    Gap::Math::igAABox::arkRegister();
     Gap::Gfx::igVertexArray1_1::arkRegister();
     Gap::Attrs::igTextureList::arkRegister();
     Gap::Attrs::igShadeModelAttr::arkRegister();
@@ -362,7 +325,6 @@ extern "C" void GameMain_RegisterEngineClasses(void) {
 
 extern "C" int main(int argc, char **argv) {
     int allocator;
-    SharedViewerOptions *options;
     GameMain_ApplyIniText();
     GameMain_SetAtfilePrefix(argv[0]);
     g_igPsx2_useCdrom = 2;
@@ -378,8 +340,8 @@ extern "C" int main(int argc, char **argv) {
     Guard guard;
     GameMain_InitAtstream();
     GameMain_RegisterEngineClasses();
-    App args;
-    igCommandLine_ParseArgs(&args, argc, argv);
+    Gap::Insight::igCommandLine commandLine;
+    commandLine.parse(argc, argv);
     allocator = PoolAllocator(((int)Memory_GetCurrentAllocator()));
     Gap::Gfx::igVisualContext::setImageMemoryPool((igMemoryPool *)allocator);
     ReleaseObject((igObject **)&g_igEnbayaContextPool_instance.p);
@@ -395,11 +357,10 @@ extern "C" int main(int argc, char **argv) {
     ReleaseObject((igObject **)&g_igAnimationStatePool_instance.p);
     g_igAnimationStatePool_instance.p = (igAnimationStatePool *)Gap::Sg::igAnimationStatePool::_instantiateFromPool((igMemoryPoolView *)allocator);
     Blk app;
-    GameMain_SetViewerFileLists(&app, args.stringList, args.intList);
-    AcquireSharedOptions();
-    if (g_sharedViewerOptions->benchmark != 0) GameMain_RunBenchmark(&app);
+    GameMain_SetViewerFileLists(&app, commandLine.fileList, (igIntList *)commandLine.instanceNumberList.p);
+    if (Gap::Insight::igViewerDefaults::getInstance()->benchmark) GameMain_RunBenchmark(&app);
     else GameMain_RunGame(&app);
-    ReleaseSharedOptions();
+    Gap::Insight::igViewerDefaults::releaseInstance();
     return 0;
 }
 
@@ -562,7 +523,7 @@ static inline void setFolderName(igFolder *folder, const char *name) {
 }
 
 Blk::Blk()
-    : viewer(igInsightCore_CreateWindow(0)), reservedA(0, kRetainReference), reservedB(0, kRetainReference), repeatCounts(0, kRetainReference),
+    : viewer((igObject *)Gap::Insight::igInsightCore::createWindow(0).p), reservedA(0, kRetainReference), reservedB(0, kRetainReference), repeatCounts(0, kRetainReference),
       modelNames(0, kRetainReference), isFinished(false), fileNames(0, kRetainReference), folder((igFolder *)Gap::Core::igFolder::_instantiateFromPool(0), AdoptReference()),
       loadingMessage((igViewerLoadingFileMessage *)Gap::Viewer::igViewerLoadingFileMessage::_instantiateFromPool(0), AdoptReference()) {
     setFolderName(folder, "cdrom0:");
@@ -583,21 +544,17 @@ void GameMain_RunGame(Blk *app) {
     igVec4f clearColor;
     if (app->viewer.window.p != 0) {
         g_activeApp = app;
-        AcquireSharedOptions();
         {
-            SharedViewerOptions *options = g_sharedViewerOptions;
-            options->optimizeTextures = 0;
-            options->showLogo = 0;
-            options->showNormals = 0;
-            options->clearColor[0] = 0.1f;
-            options->clearColor[1] = 0.1f;
-            options->clearColor[2] = 0.1f;
-            options->clearColor[3] = 1.0f;
-            options->autoSceneLights = 0;
-            options->useSceneLights = 1;
-            options->alphaTest = 1;
+            Gap::Insight::igViewerDefaults *options = Gap::Insight::igViewerDefaults::getInstance();
+            options->optimizeTextures = false;
+            options->showLogo = false;
+            options->showNormals = false;
+            options->clearColor = igVec4f(0.1f, 0.1f, 0.1f, 1.0f);
+            options->autoSceneLights = false;
+            options->sceneLights = true;
+            options->alphaTest = true;
         }
-        ReleaseSharedOptions();
+        Gap::Insight::igViewerDefaults::releaseInstance();
         CollisionLibrary_RegisterClasses();
         SceneSearchLibrary_RegisterClasses();
         AdxMovieLibrary_RegisterClasses();
@@ -607,7 +564,7 @@ void GameMain_RunGame(Blk *app) {
         ViewerSetup_Open(&app->viewer);
         GameMain_LoadScene(app);
         ViewerSetup_ResetView(&app->viewer);
-        system = (beSystem *)igInsightCore_FindManager((igInsightCore *)app->viewer.core.p, g_beSystem_metaObject);
+        system = (beSystem *)((Gap::Insight::igInsightCore *)app->viewer.core.p)->getManagerByType(g_beSystem_metaObject);
         if (g_stringPool == 0) {
             StringPool *pool = (StringPool *)StringPool_Allocate(0x10);
             if (pool != 0) {
@@ -621,7 +578,7 @@ void GameMain_RunGame(Blk *app) {
             system->_nextStage = nextStage;
         }
         {
-            Gap::Gfx::igVisualContext *context = ((igWindowDispatchView *)app->viewer.window.p)->getVisualContext();
+            Gap::Gfx::igVisualContext *context = ((Gap::Display::igWindow *)app->viewer.window.p)->getVisualContext();
             clearColor.vec[0] = 0.0f;
             clearColor.vec[3] = 1.0f;
             clearColor.vec[1] = 0.0f;
@@ -673,12 +630,12 @@ void GameMain_RunBenchmark(Blk *app) {
         parameters->_showNormals = 0;
         igNotifyEvent showNormals((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_showNormals);
         ((Gap::Gui::igModel *)parameters)->notifyAllViews(showNormals);
-        AcquireSharedOptions();
-        skipFrames = g_sharedViewerOptions->benchmarkSkipFrames;
+        Gap::Insight::igViewerDefaults *defaults = Gap::Insight::igViewerDefaults::getInstance();
+        skipFrames = defaults->benchmarkSkipFrames;
         if (skipFrames < 0) skipFrames = 0;
-        frames = g_sharedViewerOptions->benchmarkFrames;
+        frames = defaults->benchmarkFrames;
         if (frames < 0) frames = 0;
-        ReleaseSharedOptions();
+        Gap::Insight::igViewerDefaults::releaseInstance();
         ViewerSetup_Update(&app->viewer);
         step = 0;
         if (0 < skipFrames) {
@@ -771,7 +728,7 @@ void GameMain_ClearScene(Blk *app) {
     igMemoryPoolView *allocator;
     igViewerSceneInfoManager *sceneInfo;
     ViewerSetup_ClearInfos(&app->viewer);
-    sceneInfo = AsSceneInfoManager(igInsightCore_FindManager((igInsightCore *)app->viewer.core.p, g_igViewerSceneInfoManager_metaObject));
+    sceneInfo = AsSceneInfoManager((::igObject *)((Gap::Insight::igInsightCore *)app->viewer.core.p)->getManagerByType(g_igViewerSceneInfoManager_metaObject));
     ((igCommonTraversalDispatchView *)((igViewerRenderer *)sceneInfo->_viewerRenderer)->_sceneTraversal)->reset();
     ((Gap::Gfx::igVisualContext *)((igInsightCore *)app->viewer.core.p)->_visualContext)->reset();
     RELEASE_SHIFTED(g_igEnbayaContextPool_instance.p);

@@ -107,7 +107,7 @@ void beNDMWSaveCtrl_Prepare(beNDMWSaveCtrl *self) {
     igObject *previous;
 
     if (self->_padManager == 0) {
-        found = igInsightCore_FindManager((igInsightCore *)self->_insight, g_bePadManager_metaObject);
+        found = (::igObject *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
         igObject::ref(found);
         previous = (igObject *)self->_padManager;
         igObject::release(previous);
@@ -364,7 +364,7 @@ int beNDMWSaveCtrl_OnMessage(beNDMWSaveCtrl *self, beBaseInfoRam *ram, beBaseInf
             OWNER_ALLOCATOR(a, self);
             {
             CommonIntfRef common(beNDMWLoadCtrl2CommonIntf_Create(a));
-            ((beNDMWLoadCtrl2CommonIntf *)common.p)->_system = ((int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beSystem_metaObject));
+            ((beNDMWLoadCtrl2CommonIntf *)common.p)->_system = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject));
             ((beNDMWLoadCtrl2CommonIntf *)common.p)->_inforam = (int)ram;
             ((beNDMWLoadCtrl2CommonIntf *)common.p)->_insight = self->_insight;
             i = 0;

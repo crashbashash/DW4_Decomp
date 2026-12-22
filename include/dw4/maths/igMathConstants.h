@@ -2,8 +2,12 @@
 #define DW4_IGMATHCONSTANTS_H
 
 /* The maths library's constant vectors and matrices (zero, one, the axes and the identity). */
-#include "dw4/maths/igMath.h"
+#include "dw4/maths/igVec2d.h"
+#include "dw4/maths/igVec2f.h"
+#include "dw4/maths/igVec3d.h"
 #include "dw4/maths/igVec3f.h"
+#include "dw4/maths/igVec4d.h"
+#include "dw4/maths/igVec4f.h"
 #include "dw4/maths/igMatrix44d.h"
 #include "dw4/maths/igMatrix44f.h"
 

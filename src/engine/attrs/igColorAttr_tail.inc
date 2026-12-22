@@ -4,13 +4,13 @@ namespace Attrs {
 void igColorAttr::initDefaults()
 {
     igVisualAttribute::initDefaults();
-    _colorPacked = igVec4f_PackColor(_color.vec, 1);
+    _colorPacked = _color.packColor();
 }
 
 void igColorAttr::userPostLoad()
 {
     igVisualAttribute::userPostLoad();
-    _colorPacked = igVec4f_PackColor(_color.vec, 1);
+    _colorPacked = _color.packColor();
 }
 
 void igColorAttr::apply(igVisualContext *vc)
@@ -27,7 +27,7 @@ void igColorAttr::colorChanged(igObject *obj)
 {
     igColorAttr *attr = (igColorAttr *)obj;
 
-    attr->_colorPacked = igVec4f_PackColor(attr->_color.vec, 1);
+    attr->_colorPacked = attr->_color.packColor();
 }
 }
 }

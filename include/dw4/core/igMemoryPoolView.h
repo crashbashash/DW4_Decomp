@@ -33,32 +33,32 @@ public:
     virtual int Deactivate();                                                      /* slot 30, byte 128 */
     virtual int IsActive();                                                      /* slot 31, byte 132 */
     virtual igResult EnableAllocationLock(int);                                              /* slot 32, byte 136 */
-    virtual igResult SetSize(int size);                                            /* slot 33, byte 140 */
 #ifndef long
+    virtual igResult SetSize(long long size);                                      /* slot 33, byte 140 */
     virtual long long GetSize();                                                /* slot 34, byte 144 */
 #else
-    virtual void GetSize();
+    virtual void SetSize(); virtual void GetSize();
 #endif
     virtual void d35();
     virtual unsigned short GetAlignment();                                           /* slot 36, byte 152 */
     virtual void d37(); virtual void d38();
 #ifndef long
     virtual igResult SetMaxSize(long long maxSize);                                /* slot 39, byte 164 */
+    virtual long long GetMaxSize();                                                /* slot 40, byte 168 */
 #else
-    virtual void SetMaxSize();
+    virtual void SetMaxSize(); virtual void GetMaxSize();
 #endif
-    virtual int GetMaxSize();                                                      /* slot 40, byte 168 */
     virtual igResult SetPreSize(int size);                                         /* slot 41, byte 172 */
     virtual unsigned int GetPreSize();                                             /* slot 42, byte 176 */
     virtual igResult Configure(igMemoryPoolInfo *info);                           /* slot 43, byte 180 */
     virtual void d44();
-    virtual int GetLocalNetAllocated();                                                      /* slot 45, byte 188 */
 #ifndef long
+    virtual long long GetLocalNetAllocated();                                                /* slot 45, byte 188 */
     virtual long long GetLocalNetAllocatedWithOverhead();                                                /* slot 46, byte 192 */
     virtual long long GetFreeSize();                                                /* slot 47, byte 196 */
 #else
     /* The Lua units build with -Dlong=int, which cannot spell the 64-bit return; they never call these. */
-    virtual void GetLocalNetAllocatedWithOverhead(); virtual void GetFreeSize();
+    virtual void GetLocalNetAllocated(); virtual void GetLocalNetAllocatedWithOverhead(); virtual void GetFreeSize();
 #endif
     virtual void UpdateStatistics(int, int, int);                                        /* slot 48, byte 200 */
     virtual void ResetStatistics();                                                     /* slot 49, byte 204 */

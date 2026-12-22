@@ -1,59 +1,75 @@
-int Gap__Gui__igOnOffColorChanger__vfunc_23(int arg0, OnOffColorState *s) { int n; bool t, f; if (!s->enabled) return arg0 + 0x48; t = s->on; n = 0; if (t) n += 1; f = s->hilite && t; if (s->current ^ f) n += 2; return arg0 + n * 0x10 + 8; }
+namespace Gap {
+namespace Gui {
 
-void igOnOffColorChanger_SetColor(igBasicColorChanger *changer, int highlighted, int on, int disabled, const igVec4f *color)
+const igVec4f &igOnOffColorChanger::getColor(igGuiComponentModel *model)
 {
-    igBasicColorChanger_SetColor(changer, highlighted, on, disabled, color);
+    igOnOffModel *onOff = (igOnOffModel *)model;
+    if (!onOff->_enabled)
+        return _disabledColor;
+
+    bool hasFocus = onOff->_hasFocus;
+    int index = 0;
+    if (hasFocus)
+        index += 1;
+    bool down = onOff->_pushed && hasFocus;
+    if (onOff->_value ^ down)
+        index += 2;
+    return _colors[index];
 }
 
-igVec3f FUN_00453b90(A *a) {
-    B *b = a->b;
-    float z0 = 0.0f, two = 2.0f; float dx = a->dx, dy = a->dy; float x = b->x, y = b->y, z = b->z; x += two * dx; y += two * dy; z += z0;
-    return igVec3f(x, y, z);
+void igOnOffColorChanger::setColor(int focused, int value, int disabled, const igVec4f &color)
+{
+    igBasicColorChanger::setColor(focused, value, disabled, color);
+}
+
+igVec3f igDefaultAspectElement::getMinSize()
+{
+    igVec3f size = _geometryElement->getDefaultSize();
+    size += igVec3f(2.0f * _hMargin, 2.0f * _vMargin, 0.0f);
+    return size;
 }
 
 /* Places the element's geometry inside the aspect's area according to its fit mode. */
-void igDefaultAspectElement_PlaceGeometry(igDefaultAspectElement *self, const igVec3f *size) {
-    float m[16];
-    B *geom;
-    float y;
-    float width;
-
-    igMatrix44f_SetIdentity(m);
-    geom = (B *)self->_geometryElement;
-    width = geom->x;
-    y = (size->vec[1] - geom->y) / 2.0f;
-    switch (self->_fitMode) {
-    case 0: {
-        igMatrix44f_SetIdentity(m);
-        igVec3f t(self->_hMargin, y, 0.0f);
-        igMatrix44f_SetTranslation((float *)m, (const float *)&t);
-        ((Obj_456b80 *)self->_transform)->vX(m);
+void igDefaultAspectElement::setSize(const igVec3f &size)
+{
+    float matrix[16];
+    igMatrix44f_SetIdentity(matrix);
+    const igVec3f &geometry = _geometryElement->getDefaultSize();
+    float width = geometry[0];
+    float y = (size[1] - geometry[1]) / 2.0f;
+    switch (_fitMode) {
+    case LEFT_ALIGN: {
+        igMatrix44f_SetIdentity(matrix);
+        igVec3f translation(_hMargin, y, 0.0f);
+        igMatrix44f_SetTranslation(matrix, (const float *)&translation);
+        _transform->setMatrix((const igMatrix44f *)matrix);
         break;
     }
-    case 2: {
-        igMatrix44f_SetIdentity(m);
-        igVec3f t(size->vec[0] - width, y, 0.0f);
-        igMatrix44f_SetTranslation((float *)m, (const float *)&t);
-        ((Obj_456b80 *)self->_transform)->vX(m);
+    case RIGHT_ALIGN: {
+        igMatrix44f_SetIdentity(matrix);
+        igVec3f translation(size[0] - width, y, 0.0f);
+        igMatrix44f_SetTranslation(matrix, (const float *)&translation);
+        _transform->setMatrix((const igMatrix44f *)matrix);
         break;
     }
-    case 1: {
-        igMatrix44f_SetIdentity(m);
-        igVec3f t((size->vec[0] - width) / 2.0f, y, 0.0f);
-        igMatrix44f_SetTranslation((float *)m, (const float *)&t);
-        ((Obj_456b80 *)self->_transform)->vX(m);
+    case CENTER: {
+        igMatrix44f_SetIdentity(matrix);
+        igVec3f translation((size[0] - width) / 2.0f, y, 0.0f);
+        igMatrix44f_SetTranslation(matrix, (const float *)&translation);
+        _transform->setMatrix((const igMatrix44f *)matrix);
         break;
     }
-    case 3: {
-        igMatrix44f_SetIdentity(m);
-        igVec3f t(self->_hMargin, self->_vMargin, 0.0f);
-        igMatrix44f_SetTranslation((float *)m, (const float *)&t);
-        ((Obj_456b80 *)self->_transform)->vX(m);
-        /* matching construct: hand variant — reading the width into a local first gives retail's register choice. */
-        float areaWidth = size->vec[0];
-        igVec3f s(areaWidth - 2.0f * self->_hMargin, size->vec[1] - 2.0f * self->_vMargin, size->vec[2]);
-        ((igGeometryElementSizeView *)self->_geometryElement)->setSize(&s);
+    case FIT_TO_PARENT: {
+        igMatrix44f_SetIdentity(matrix);
+        igVec3f translation(_hMargin, _vMargin, 0.0f);
+        igMatrix44f_SetTranslation(matrix, (const float *)&translation);
+        _transform->setMatrix((const igMatrix44f *)matrix);
+        float areaWidth = size[0];
+        igVec3f area(areaWidth - 2.0f * _hMargin, size[1] - 2.0f * _vMargin, size[2]);
+        _geometryElement->setCurrentSize(area);
         break;
     }
     }
+}
+}
 }

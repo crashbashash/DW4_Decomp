@@ -62,7 +62,6 @@ typedef igPsx2HandlePool<p2Light> igPsx2LightPool;
 #include "dw4/core/igStringRef.h"
 #include "dw4/game/ParticleArray.h"
 #include <math.h>
-#include "dw4/maths/igVec4fMetaField.h"
 #include "dw4/core/igMemoryRefMetaField.h"
 #include "dw4/maths/igMatrix44fMetaField.h"
 #include "dw4/maths/igMathConstants.h"
@@ -103,9 +102,7 @@ typedef void (*igMetaObjectCallback)();
 #include "dw4/core/igUnsignedCharList.h"
 #include "dw4/core/igUnsignedIntList.h"
 #include "dw4/core/igUnsignedShortList.h"
-#include "dw4/maths/igVec2fList.h"
 #include "dw4/maths/igVec3fList.h"
-#include "dw4/maths/igVec4ucList.h"
 #include "dw4/maths/igVec3ucList.h"
 #include "dw4/maths/igVec4fList.h"
 #include "dw4/maths/igVec3uc.h"
@@ -119,7 +116,6 @@ typedef void (*igMetaObjectCallback)();
 #include "dw4/core/igContextList.h"
 #include "dw4/core/igDriverDatabase.h"
 #include "dw4/runtime/New.h"
-#include "dw4/datapump/igMatrixStack.h"
 #include "dw4/p2/p2textureCalls.h"
 #include "dw4/gfx/igVisualContextCapabilityManager.h"
 #include "dw4/gfx/igPrimLengthArray.h"
@@ -545,9 +541,6 @@ extern "C" void igParticleArray_UserPostLoad(igParticleArrayDispatchView *self);
 extern "C" void igParticleArray_ReleaseContext(igParticleArrayDispatchView *self);
 struct OO;
 struct S4d0;
-extern "C" int FUN_00190d80(void*,float*,int);
-extern "C" int FUN_00191860(void*,float,float,float,float,float,float);
-extern "C" int FUN_00192510(void*,float*,float*,float*,float*,float*,float*);
 
 union Ref_15cb50 { int w; struct { unsigned cnt:23; unsigned f:9; } b; };
 struct Rc_15cb50 { int vt; Ref_15cb50 u; };
@@ -819,7 +812,6 @@ struct UCodeState;
 struct O176a50;
 class V96;
 class W_1767c0;
-extern "C" void FUN_00193c50(igVec4f *out, igVec3f *in, float *matrix);
 /* igPointSpriteExt drawn without hardware sprites: a camera-facing quad (two triangles, six vertices) per sprite. */
 struct VertexArrayLock { int f0; int f4; char pad8[20]; };
 class PointSpriteVertexArray : public igVirtualObject {

@@ -2,7 +2,6 @@
 #include "dw4/support/reflected.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igVec3f.h"
-#include "dw4/windowinput/igWindowDispatchView.h"
 #include "dw4/attrs/igTextureBindAttrDispatchView.h"
 #include "dw4/scenegraph/igTransformDispatchView.h"
 #include "dw4/movie/igMovieManagerDispatchView.h"
@@ -164,7 +163,6 @@ igMetaObject *igMovieManager_GetMeta(void);
 #include "dw4/core/igReport.h"
 #include "dw4/movie/igMovieCodecList.h"
 #include "dw4/movie/igMovieInfoList.h"
-#include "dw4/audio/igAudioContext.h"
 #include "dw4/insight/igInsightCore.h"
 #include "dw4/scenegraph/igAttrSet.h"
 #include "dw4/scenegraph/igGeometry.h"
@@ -412,11 +410,11 @@ int igMovieManager_AddInfo(igMovieManager *self, igObject *object) {
             if (self->_audioDisabled == 0 && self->_audio == 0) {
                 allocator = MovieAllocator(self);
                 igObject::release((igObject *)self->_audio);
-                self->_audio = (int)igAudioContext_CreateInstance(allocator);
+                self->_audio = (int)Gap::Audio::igAudioContext::_instantiateFromPool((igMemoryPoolView *)allocator);
                 ((igAudioContextDispatchView *)self->_audio)->setWindow((igObject *)((igInsightCore *)self->_insight)->_window);
                 ((igAudioContextDispatchView *)self->_audio)->initialize();
             }
-            codec->initialize(((igWindowDispatchView *)((igInsightCore *)self->_insight)->_window)->getVisualContext(), (igObject *)self->_audio);
+            codec->initialize(((Gap::Display::igWindow *)((igInsightCore *)self->_insight)->_window)->getVisualContext(), (igObject *)self->_audio);
             if (codec->open(movie) != 0) {
                 if (movie->_type == kMovieTypeAdx || ((igMovieManagerDispatchView *)self)->buildScene(movie) != 0) {
                     if (codec->play(movie) == 0) {
@@ -434,7 +432,7 @@ int igMovieManager_AddInfo(igMovieManager *self, igObject *object) {
                         self->_movieList = (int)igMovieInfoList_Create(allocator);
                     }
                     ((Gap::Core::igObjectList *)self->_movieList)->append((Gap::Core::igObject *)movie);
-                    igInsightCore_AddToScheduler((igInsightCore *)self->_insight, self);
+                    ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self);
                     SetMovieManager((igMovieRenderer *)self->_movieRenderer, self);
                     if (self->_rendererList == 0) {
                         allocator = MovieAllocator(self);
@@ -449,7 +447,7 @@ int igMovieManager_AddInfo(igMovieManager *self, igObject *object) {
                         }
                     }
                     ((Gap::Core::igDependencyOrderedList *)(((igInsightCore *)self->_insight)->_rendererList))->removeAll();
-                    igInsightCore_AddRenderer((igInsightCore *)self->_insight, (igObject *)self->_movieRenderer);
+                    ((Gap::Insight::igInsightCore *)self->_insight)->appendRenderer((Gap::Gui::igRenderer *)self->_movieRenderer);
                     return 1;
                 }
                 if (g_movieSceneFailedMuted == 0) {
@@ -516,7 +514,7 @@ int igMovieManager_StopMovie(igMovieManager *self, void *object) {
                 list->_data[list->_count] = 0;
             }
             if (((igMovieInfoListView *)self->_movieList)->_count == 0) {
-                igInsightCore_RemoveFromScheduler((igInsightCore *)self->_insight, self);
+                ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self);
                 igObject::release((igObject *)self->_movieList);
                 self->_movieList = 0;
             }
@@ -749,7 +747,7 @@ int igMovieManager_BuildScene(igMovieManager *self, igMovieInfo *movie) {
             ((Gap::Core::igNamedObject *)sceneInfo.p)->setName(name);
             (igSmartPointer<igAttrSet> &)sceneInfo->_sceneGraph = root;
             ((Gap::Sg::igSceneInfo *)sceneInfo.p)->updateCameraList();
-            igInsightCore_AddInfo((igInsightCore *)self->_insight, sceneInfo.p);
+            ((Gap::Insight::igInsightCore *)self->_insight)->appendInfo((Gap::Core::igInfo *)sceneInfo.p);
             (igSmartPointer<igSceneInfo> &)movie->_sceneInfo = sceneInfo;
         }
 

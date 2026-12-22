@@ -1,53 +1,52 @@
-igMetaObject *g_igEventProducerList_metaObject;
+namespace Gap {
+namespace Display {
 
-igMetaObject *igEventProducerList_GetOrCreateMetaObject(void) {
-    if (g_igEventProducerList_metaObject == 0) {
-        g_igEventProducerList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igEventProducerList_metaObject;
-}
+igMetaObject *igEventProducerList::_Meta;
 
-igMetaObject *igEventProducerList_GetMetaObject(void)
+igMetaObject *igEventProducerList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igEventProducerList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igEventProducerList_EnsureRegistered();
-    return g_igEventProducerList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igEventProducerList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igEventProducerList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igEventProducerList_EnsureRegistered(void)
+igMetaObject *igEventProducerList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igEventProducerList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igEventProducerList_callbackList[] = { igEventProducer_EnsureRegistered, 0 };
+void *igEventProducerList::retrieveVTablePointer()
+{
+    igEventProducerList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igEventProducerList_Register(void) {
+void igEventProducerList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igEventProducerList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Display::igEventProducer::arkRegister, 0 };
+
     WindowInputLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igEventProducerList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igEventProducerList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igEventProducerList",
-        0x14, /* instance size */
-        igEventProducerList_GetVTable,
+        sizeof(igEventProducerList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igEventProducerList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void igEventProducerList_GetMetaObjectFunction(void) {
-    igEventProducerList_GetMetaObject();
+}
 }
 

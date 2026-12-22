@@ -1,53 +1,52 @@
-igMetaObject *g_igCollisionGroupList_metaObject;
+namespace Gap {
+namespace Collision {
 
-igMetaObject *igCollisionGroupList_GetOrCreateMetaObject(void) {
-    if (g_igCollisionGroupList_metaObject == 0) {
-        g_igCollisionGroupList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igCollisionGroupList_metaObject;
-}
+igMetaObject *igCollisionGroupList::_Meta;
 
-igMetaObject *igCollisionGroupList_GetMetaObject(void)
+igMetaObject *igCollisionGroupList::getClassTypeLazy()
 {
-    igMetaObject *g = g_igCollisionGroupList_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igCollisionGroupList_EnsureRegistered();
-    return g_igCollisionGroupList_metaObject;
+    if (_Meta == 0)
+        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-int igCollisionGroupList_GetVTable(void) {
-    struct Obj obj;
-
-    igObject_InitHeader((igObject *)&obj);
-    obj.vt = &g_igCollisionGroupList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void igCollisionGroupList_EnsureRegistered(void)
+igMetaObject *igCollisionGroupList::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igCollisionGroupList_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igCollisionGroupList_callbackList[] = { igCollisionGroup_EnsureRegistered, 0 };
+void *igCollisionGroupList::retrieveVTablePointer()
+{
+    igCollisionGroupList temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+}
 
-CallbackArray *igCollisionGroupList_Register(void) {
+void igCollisionGroupList::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
+
+CallbackArray *igCollisionGroupList::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { Gap::Collision::igCollisionGroup::arkRegister, 0 };
+
     CollisionLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igCollisionGroupList_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igObjectList::arkRegisterInternal,
         Gap::Core::igObjectList::getClassMeta,
-        igCollisionGroupList_GetMetaObjectFunction,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igCollisionGroupList",
-        0x14, /* instance size */
-        igCollisionGroupList_GetVTable,
+        sizeof(igCollisionGroupList),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igCollisionGroupList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void igCollisionGroupList_GetMetaObjectFunction(void) {
-    igCollisionGroupList_GetMetaObject();
+}
 }
 

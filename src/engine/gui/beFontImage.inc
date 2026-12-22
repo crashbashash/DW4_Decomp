@@ -1,156 +1,144 @@
-int FUN_00453370(unsigned short *arg0, unsigned short *arg1) {
-    return *arg0 - *arg1;
+/* The order igCharMetricsList is kept in. */
+static int compareCharNumbers(const void *metrics1, const void *metrics2)
+{
+    return ((const igCharMetrics *)metrics1)->charNumber - ((const igCharMetrics *)metrics2)->charNumber;
 }
 
-int Gap__Bec__beFontImage__vfunc_23(beFontImage *arg0, int arg1) {
-    if (FUN_00453830(arg0, arg1) < 0) {
+namespace Gap {
+namespace Gui {
+
+int igBitmapFont::getCharTriangleCount(unsigned short c)
+{
+    if (getCharMetricsIndex(c) < 0)
         return 0;
-    }
     return 2;
 }
 
-float Gap__Bec__beFontImage__vfunc_24(beFontImage *arg0, int arg1) {
-    int temp_v0;
-    igCharMetricsList *metrics;
-    temp_v0 = FUN_00453830(arg0, arg1);
-    if (temp_v0 < 0) {
+float igBitmapFont::getCharWidth(unsigned short c)
+{
+    int index = getCharMetricsIndex(c);
+    if (index < 0)
         return 0.0f;
-    }
-    metrics = (igCharMetricsList *)arg0->_charMetricsList;
-    return *(float *)((char *)((metrics->_data + (temp_v0 * 0x28))) + 4);
+    return _charMetricsList->get(index).step;
 }
 
-void Gap__Bec__beFontImage__vfunc_21(beFontImage *arg0, struct GlyphVertexBuffer *arg1, char *arg2) {
-    struct GlyphPos p;
-    int len;
-    int i;
-    int idx;
-    char *s;
-    struct GlyphMetricsRecord *rec;
-    i = 0;
-    p.y = arg0->_baseLine;
-    p.x = 0.0f;
-    len = arg1->f12;
-    s = arg2;
-    for (; *s != 0; s++) {
-        idx = FUN_00453830(arg0, *s);
-        if (idx >= 0) {
-            if (i + 6 > len) {
+void igBitmapFont::rasterize(igVertexArray *va, const char *string)
+{
+    igVec2f position;
+    int vertexCount;
+    int offset;
+    const char *character;
+    offset = 0;
+    position[1] = _baseLine;
+    position[0] = 0.0f;
+    vertexCount = va->_numVerts;
+    character = string;
+    for (; *character != 0; character++) {
+        int index = getCharMetricsIndex(*character);
+        if (index >= 0) {
+            if (offset + 6 > vertexCount)
                 break;
-            }
-            rec = (struct GlyphMetricsRecord *)(((struct GlyphMetricsList *)arg0->_charMetricsList)->f16 + idx * 40);
-            FUN_004535d0(arg0, (DW4VC_116_2 *)arg1, i, (P *)&p, (R_4535d0 *)rec);
-            i += 6;
-            p.x += rec->f4;
+            const igCharMetrics &c = _charMetricsList->get(index);
+            rasterizeChar(va, offset, position, c);
+            offset += 6;
+            position[0] += c.step;
         }
     }
 }
 
-void Gap__Bec__beFontImage__vfunc_22(beFontImage *arg0, struct TextLayoutBuffer *arg1, unsigned short *arg2) {
-    struct V2 p;
-    int len;
-    int i;
-    int idx;
-    int c;
-    unsigned short *s;
-    struct GlyphMetricsRecord *rec;
-    i = 0;
-    p.y = arg0->_baseLine;
-    p.x = 0.0f;
-    len = arg1->f12;
-    s = arg2;
-    for (; (c = *s) != 0; s++) {
-        idx = FUN_00453830(arg0, c);
-        if (idx >= 0) {
-            if (i + 6 >= len) {
+void igBitmapFont::rasterize(igVertexArray *va, const unsigned short *string)
+{
+    igVec2f position;
+    int vertexCount;
+    int offset;
+    unsigned short code;
+    const unsigned short *character;
+    offset = 0;
+    position[1] = _baseLine;
+    position[0] = 0.0f;
+    vertexCount = va->_numVerts;
+    character = string;
+    for (; (code = *character) != 0; character++) {
+        int index = getCharMetricsIndex(code);
+        if (index >= 0) {
+            if (offset + 6 >= vertexCount)
                 break;
-            }
-            rec = (struct GlyphMetricsRecord *)((char *)((igCharMetricsList *)arg0->_charMetricsList)->_data + idx * 40);
-            FUN_004535d0(arg0, (DW4VC_116_2 *)arg1, i, (P *)&p, (R_4535d0 *)rec);
-            i += 6;
-            p.x += rec->f4;
+            const igCharMetrics &c = _charMetricsList->get(index);
+            rasterizeChar(va, offset, position, c);
+            offset += 6;
+            position[0] += c.step;
         }
     }
 }
 
-void FUN_004535d0(beFontImage *arg0, DW4VC_116_2 *arg1, int arg2, P *arg3, R_4535d0 *arg4) {
-    V a, b, c, d, e, f;
-    P g, h;
-    float x0, y0, x1, y1, ta, tb;
-    int i1, i2, i3, i4, i5;
-    x0 = arg3->x;
-    y0 = arg3->y;
-    x0 = x0 + arg4->f8;
-    y0 = y0 + arg4->f12;
-    x1 = x0 + arg4->f16;
-    y1 = y0 + arg4->f20;
-    a.z = 0; a.x = x0; a.y = y0;
-    arg1->vX(arg2, &a);
-    b.x = x1; b.z = 0; b.y = y1;
-    i1 = arg2 + 1;
-    arg1->vX(i1, &b);
-    c.x = x1; c.z = 0; c.y = y0;
-    i2 = arg2 + 2;
-    arg1->vX(i2, &c);
-    d.y = y0; d.z = 0; d.x = x0;
-    i3 = arg2 + 3;
-    arg1->vX(i3, &d);
-    e.x = x0; e.z = 0; e.y = y1;
-    i4 = arg2 + 4;
-    arg1->vX(i4, &e);
-    f.x = x1; f.z = 0; f.y = y1;
-    i5 = arg2 + 5;
-    arg1->vX(i5, &f);
-    ((DW4VC_200_3 *)arg1)->vX(0, arg2, &arg4->f24);
-    ((DW4VC_200_3 *)arg1)->vX(0, i1, &arg4->f32);
-    ta = arg4->f28; tb = arg4->f32; g.x = tb; g.y = ta;
-    ((DW4VC_200_3 *)arg1)->vX(0, i2, &g);
-    ((DW4VC_200_3 *)arg1)->vX(0, i3, &arg4->f24);
-    ta = arg4->f36; tb = arg4->f24; h.x = tb; h.y = ta;
-    ((DW4VC_200_3 *)arg1)->vX(0, i4, &h);
-    ((DW4VC_200_3 *)arg1)->vX(0, i5, &arg4->f32);
+void igBitmapFont::rasterizeChar(igVertexArray *va, int offset, const igVec2f &position, const igCharMetrics &c)
+{
+    float x0 = position[0];
+    float y0 = position[1];
+    x0 += c.offset[0];
+    y0 += c.offset[1];
+    float x1 = x0 + c.size[0];
+    float y1 = y0 + c.size[1];
+    va->setPosition(offset, igVec3f(x0, y0, 0.0f));
+    va->setPosition(offset + 1, igVec3f(x1, y1, 0.0f));
+    va->setPosition(offset + 2, igVec3f(x1, y0, 0.0f));
+    va->setPosition(offset + 3, igVec3f(x0, y0, 0.0f));
+    va->setPosition(offset + 4, igVec3f(x0, y1, 0.0f));
+    va->setPosition(offset + 5, igVec3f(x1, y1, 0.0f));
+    va->setTextureCoord(0, offset, c.texCoordMin);
+    va->setTextureCoord(0, offset + 1, c.texCoordMax);
+    va->setTextureCoord(0, offset + 2, igVec2f(c.texCoordMax[0], c.texCoordMin[1]));
+    va->setTextureCoord(0, offset + 3, c.texCoordMin);
+    va->setTextureCoord(0, offset + 4, igVec2f(c.texCoordMin[0], c.texCoordMax[1]));
+    va->setTextureCoord(0, offset + 5, c.texCoordMax);
 }
 
-int FUN_00453830(beFontImage *arg0, int arg1) {
-    struct K k;
-    k.key = arg1;
-    return List_BinarySearch((igDataList *)arg0->_charMetricsList, (int)&k, (int (*)(int, int))FUN_00453370, 0x28);
+int igBitmapFont::getCharMetricsIndex(unsigned short c)
+{
+    igCharMetrics key;
+    key.charNumber = c;
+    return _charMetricsList->sortedFind(key, compareCharNumbers);
 }
 
-void igBitmapFont_resetFields(FontImage *self, int enable) {
-    Gap__Core__igObject__resetFields((igObject *)self, enable);
-    if (enable != 0) {
-        ((Gap::Core::igObjectList *)((unsigned)self->layers))->append((Gap::Core::igObject *)((void *)self->base));
-        igSmartPointer<FillLayer> first((FillLayer *)Gap::Attrs::igBlendStateAttr::_instantiateFromPool(((Gap::Core::igObject *)self)->getMemoryPool()));
-        first.get()->setEnabled(1);
-        ((Gap::Core::igObjectList *)((unsigned)self->layers))->append((Gap::Core::igObject *)(first.get()));
-        igSmartPointer<OutlineLayer> second((OutlineLayer *)Gap::Attrs::igTextureStateAttr::_instantiateFromPool(((Gap::Core::igObject *)self)->getMemoryPool()));
-        second.get()->setEnabled(1);
-        ((Gap::Core::igObjectList *)((unsigned)self->layers))->append((Gap::Core::igObject *)(second.get()));
-        self->state = 0x10001;
+void igBitmapFont::resetFields(int persistent)
+{
+    igObject::resetFields(persistent);
+    if (persistent != 0) {
+        _attrList->append(_textureBind);
+        igSmartPointer<Gap::Attrs::igBlendStateAttr> blend(
+            Gap::Attrs::igBlendStateAttr::_instantiateFromPool(getMemoryPool()));
+        blend->setState(true);
+        _attrList->append(blend);
+        igSmartPointer<Gap::Attrs::igTextureStateAttr> texture(
+            Gap::Attrs::igTextureStateAttr::_instantiateFromPool(getMemoryPool()));
+        texture->setState(true);
+        _attrList->append(texture);
+        _vertexFlags = 0x10001;
     }
 }
-
-void FUN_00453980(int arg0, int arg1) {
-    FUN_00453990((struct FontLayers_453990 *)arg0, *(int *)((char *)(*(int *)((char *)(arg0) + 36)) + 8), (struct FontLayerItem_453990 *)arg1);
+}
 }
 
-struct InsertRef_453990 { struct FontLayerItem_453990 *p; };
-struct FontLayerItem_453990 { char pad[4]; int refCount; char pad2[16]; int order; };
-struct FontLayers_453990 { char pad[32]; int order; int list; };
-void FUN_00453990(struct FontLayers_453990 *self, int index, struct FontLayerItem_453990 *item) {
-    struct InsertRef_453990 r;
-    int list;
-    item->order = self->order;
-    r.p = item;
-    list = self->list;
-    if (r.p != 0) r.p->refCount = r.p->refCount + 1;
-    List_InsertWords((igDataList *)list, index, 1, &r);
-    igNotifyEvent msg(igNotifyEvent::INSERT, (Gap::Core::igMetaField *)DAT_0058c618[0], index);
-    ((Gap::Gui::igModel *)self)->notifyAllViews(msg);
+namespace Gap {
+namespace Gui {
+
+igMetaField *igBoxModel::k_children;
+
+void igBoxModel::appendChild(igGuiComponent *child)
+{
+    insertChild(_children->getCount(), child);
 }
 
-void igGuiComponent_AppendChild(igGuiComponent *parent, igGuiComponent *child) {
-    FUN_00453980(parent->_model, (int)child);
+void igBoxModel::insertChild(int i, igGuiComponent *child)
+{
+    child->setParent(_component);
+    _children->insert(i, child);
+    notifyAllViews(igNotifyEvent(igNotifyEvent::INSERT, k_children, i));
 }
 
+void igBoxComponent::appendChild(igGuiComponent *child)
+{
+    ((igBoxModel *)_model.p)->appendChild(child);
+}
+}
+}

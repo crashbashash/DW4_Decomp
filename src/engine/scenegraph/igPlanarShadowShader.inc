@@ -40,7 +40,7 @@ void igPlanarShadowShader::arkRegister()
 
 CallbackArray *igPlanarShadowShader::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igLightList::arkRegister, Gap::Attrs::igModelViewMatrixAttrList::arkRegister, Gap::Sg::igGeometryList::arkRegister, Gap::Attrs::igAttrList::arkRegister, igVolume_EnsureRegistered, Gap::Attrs::igColorAttr::arkRegister, Gap::Attrs::igStencilStateAttr::arkRegister, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igLightList::arkRegister, Gap::Attrs::igModelViewMatrixAttrList::arkRegister, Gap::Sg::igGeometryList::arkRegister, Gap::Attrs::igAttrList::arkRegister, Gap::Math::igVolume::arkRegister, Gap::Attrs::igColorAttr::arkRegister, Gap::Attrs::igStencilStateAttr::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -110,12 +110,12 @@ void igPlanarShadowShader::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
-        metaField->_metaObject = (int)igVolume_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igVolume::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 10);
-        metaField->_metaObject = (int)igVolume_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igVolume::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {

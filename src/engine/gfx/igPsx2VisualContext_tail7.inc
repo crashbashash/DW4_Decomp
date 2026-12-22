@@ -90,7 +90,7 @@ bool igPsx2VisualContext::bindVertexData(igVertexDataList *vertexData, int first
     if (entry != 0) {
         if (isListOf(componentList(entry), Gap::Core::igUnsignedIntList::getClassMeta())) {
             *colors = listData(componentList(entry));
-        } else if (isListOf(componentList(entry), g_igVec4ucList_metaObject)) {
+        } else if (isListOf(componentList(entry), Gap::Math::igVec4ucList::getClassMeta())) {
             *colors = listData(componentList(entry));
         }
     } else {
@@ -99,7 +99,7 @@ bool igPsx2VisualContext::bindVertexData(igVertexDataList *vertexData, int first
     entry = igVertexDataList_FindVertexData(vertexData, IG_VERTEX_COMPONENT_TEXCOORD, _texCoordIndex[0]);
     if (entry != 0) {
         list = componentList(entry);
-        if (list != 0 && list->isOfType(g_igVec2fList_metaObject) != 0) {
+        if (list != 0 && list->isOfType(Gap::Math::igVec2fList::getClassMeta()) != 0) {
             floatList = list;
         } else {
             floatList = 0;
@@ -151,7 +151,7 @@ bool igPsx2VisualContext::bindSpriteData(igVertexDataList *vertexData, int first
         if ((int)Gap::Core::igFloatList::getClassMeta() == (int)componentList(sizes)->getMeta()) {
             *spriteSizes = listData(componentList(sizes));
             p2SetComponentLayout(4, 0, 0, 0);
-        } else if ((int)componentList(sizes)->getMeta() == (int)g_igVec2fList_metaObject) {
+        } else if ((int)Gap::Math::igVec2fList::getClassMeta() == (int)componentList(sizes)->getMeta()) {
             *spriteSizes = listData(componentList(sizes));
             p2SetComponentLayout(4, 0, 0, 0);
         } else {
@@ -181,7 +181,7 @@ bool igPsx2VisualContext::bindSpriteData(igVertexDataList *vertexData, int first
     coords = igVertexDataList_FindVertexData(vertexData, IG_VERTEX_COMPONENT_TEXCOORD, 1);
     if (coords != 0) {
         list = componentList(coords);
-        if (list != 0 && list->isOfType(g_igVec2fList_metaObject) != 0) {
+        if (list != 0 && list->isOfType(Gap::Math::igVec2fList::getClassMeta()) != 0) {
             floatList = list;
         } else {
             floatList = 0;
@@ -232,7 +232,7 @@ void igPsx2VisualContext::bindMultiPassTexCoords(igVertexDataList *vertexData, i
             texCoords = 0;
             if (component != 0) {
                 list = componentList(component);
-                if (list != 0 && list->isOfType(g_igVec2fList_metaObject) != 0) {
+                if (list != 0 && list->isOfType(Gap::Math::igVec2fList::getClassMeta()) != 0) {
                     floatList = list;
                 } else {
                     floatList = 0;

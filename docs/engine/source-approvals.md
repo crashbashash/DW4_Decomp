@@ -1113,8 +1113,8 @@ scale choice are C. Three `asm` uses and three `volatile` keywords, one row each
   (owner's conditional standing rule, 2026-11-17).
 
 The VU0 vertex morph (0x18ea90, `igVectorMorphing_MorphVu0`, Maths whole file,
-`src/engine/maths/igVectorMorphing_tail.inc`), installed beside the scalar `igVectorMorphing_Morph` by
-`igVectorMorphing_InstallFunctions`, is C around three `asm volatile { }` blocks: `lqc2` of four packed base vertices
+`src/engine/maths/igVectorMorphing_tail.inc`), installed beside the scalar `igVectorMorphing_Morph` when the
+class registers, is C around three `asm volatile { }` blocks: `lqc2` of four packed base vertices
 (three quadwords), per target `qmtc2` of the weight's bits, `lqc2` of the target's three quadwords, three `vmulx.xyzw`
 by the weight and three `vadd.xyzw` into the sum, and `sqc2` of the sum. The group count, the loops, the target address
 (`targets[t]` plus a running 48-byte offset), the weight read (`lw`), the pointer steps and the scalar tail for the last

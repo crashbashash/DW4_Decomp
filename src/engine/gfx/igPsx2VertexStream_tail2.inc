@@ -53,7 +53,7 @@ bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataLi
         Gap::Core::igUnsignedIntList *colors = 0;
         if (isListOf(componentList(colorData), Gap::Core::igUnsignedIntList::getClassMeta())) {
             colors = (Gap::Core::igUnsignedIntList *)componentList(colorData);
-        } else if (isListOf(componentList(colorData), g_igVec4ucList_metaObject)) {
+        } else if (isListOf(componentList(colorData), Gap::Math::igVec4ucList::getClassMeta())) {
             colors = (Gap::Core::igUnsignedIntList *)componentList(colorData);
         }
         int colorCount = colors->_count;
@@ -84,7 +84,7 @@ bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataLi
             blendIndexSize = blendIndices->_componentSize;
         } else if (isListOf(componentList(blendIndices), g_igVec3ucList_metaObject)) {
             blendIndexSize = 3;
-        } else if (isListOf(componentList(blendIndices), g_igVec4ucList_metaObject)) {
+        } else if (isListOf(componentList(blendIndices), Gap::Math::igVec4ucList::getClassMeta())) {
             blendIndexSize = 4;
         }
         _blendMatrixCount = vc->getBlendingMatricesCount();

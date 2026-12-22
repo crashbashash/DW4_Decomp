@@ -150,7 +150,7 @@ int igViewerSceneInfoManager_GetVTable(void) {
     igSmartPointer_igObjectList_Destruct((igSmartPointer<igObject> *)p316, -1);
     igSmartPointer_igRadioGroup_Destruct((igSmartPointer<igObject> *)p312, -1);
     igSmartPointer_igObjectList_Destruct((igSmartPointer<igObject> *)p308, -1);
-    FUN_0044c1c0((void **)p304, -1);
+    igFont_igSmartPointer_igAttrList_Destruct((void **)p304, -1);
     FUN_00459c60((ObjectRefWord *)p300, -1);
     FUN_00459be0((void **)p296, -1);
     FUN_00459b60((ObjectRefWord *)&u.b[132], -1);
@@ -421,7 +421,7 @@ void igViewerSceneInfoManager_EnsureRegistered(void)
     igMetaObject_RunStaticInit(igViewerSceneInfoManager_Register);
 }
 
-static igMetaObjectCallback g_igViewerSceneInfoManager_callbackList[] = { Gap::Viewer::igViewerSceneInfoManagerController::arkRegister, Gap::Viewer::igViewerParameters::arkRegister, igViewerRenderer_EnsureRegistered, Gap::Viewer::igBoundingBoxRenderer::arkRegister, Gap::Viewer::igNormalsRenderer::arkRegister, Gap::Insight::igFlushRenderer::arkRegister, Gap::Gui::igGuiSystem::arkRegister, Gap::Viewer::igViewerGuiFactory::arkRegister, Gap::Gui::igBoxComponent::arkRegister, Gap::Gui::igGuiComponent::arkRegister, Gap::Viewer::igStatisticsItem::arkRegister, Gap::Gui::igHotKeyEventReceiver::arkRegister, Gap::Viewer::igViewManager::arkRegister, Gap::Viewer::igViewerStatisticsManager::arkRegister, igGuiComponentList_EnsureRegistered, Gap::Core::igObjectList::arkRegister, Gap::Gui::igRadioGroup::arkRegister, Gap::Attrs::igTextureList::arkRegister, Gap::Viewer::igViewerModeChangeMessage::arkRegister, 0 };
+static igMetaObjectCallback g_igViewerSceneInfoManager_callbackList[] = { Gap::Viewer::igViewerSceneInfoManagerController::arkRegister, Gap::Viewer::igViewerParameters::arkRegister, igViewerRenderer_EnsureRegistered, Gap::Viewer::igBoundingBoxRenderer::arkRegister, Gap::Viewer::igNormalsRenderer::arkRegister, Gap::Insight::igFlushRenderer::arkRegister, Gap::Gui::igGuiSystem::arkRegister, Gap::Viewer::igViewerGuiFactory::arkRegister, Gap::Gui::igBoxComponent::arkRegister, Gap::Gui::igGuiComponent::arkRegister, Gap::Viewer::igStatisticsItem::arkRegister, Gap::Gui::igHotKeyEventReceiver::arkRegister, Gap::Viewer::igViewManager::arkRegister, Gap::Viewer::igViewerStatisticsManager::arkRegister, Gap::Gui::igGuiComponentList::arkRegister, Gap::Core::igObjectList::arkRegister, Gap::Gui::igRadioGroup::arkRegister, Gap::Attrs::igTextureList::arkRegister, Gap::Viewer::igViewerModeChangeMessage::arkRegister, 0 };
 
 CallbackArray *igViewerSceneInfoManager_Register(void) {
     ViewerLibrary_MarkRegistered();  /* one-shot static-init latch (sets a gp-relative byte flag once) */
@@ -759,7 +759,7 @@ void FUN_00459ee0(void) {
     *(int *)((char *)(temp_s0_31) + 56) = (int)Gap::Viewer::igViewerStatisticsManager::getClassTypeLazy();
     *(char *)((char *)(temp_s0_31) + 52) = 1;
     temp_s0_32 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s1, temp_s2 + 0x20));
-    *(int *)((char *)(temp_s0_32) + 56) = (int)igGuiComponentList_GetOrCreateMetaObject();
+    *(int *)((char *)(temp_s0_32) + 56) = (int)Gap::Gui::igGuiComponentList::getClassTypeLazy();
     *(char *)((char *)(temp_s0_32) + 52) = 1;
     temp_s0_33 = (void *)(igMetaObject_GetFieldAt((igMetaObject *)temp_s1, temp_s2 + 0x21));
     *(int *)((char *)(temp_s0_33) + 56) = (int)Gap::Core::igObjectList::getClassTypeLazy();

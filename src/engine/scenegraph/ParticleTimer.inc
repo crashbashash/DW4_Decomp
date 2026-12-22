@@ -140,67 +140,39 @@ void igGeometry::reset()
         geoSet->reset();
     }
 }
-}
-}
-
-void FUN_001c5660(Z_1c5660 *arg0, int arg1, int arg2) {
-    unsigned int cnt;
+/* Sets or clears usage flags of every attribute's vertices. */
+void igGeometry::updateUsageFlags(unsigned int flag, bool setUsageFlag)
+{
+    unsigned int count;
     unsigned int i;
-    Item_1c5660 *it;
-    V_1c5660 *o;
-    int cur;
-    int a1;
     i = 0;
-    cnt = arg0->f32->cnt;
-    for (; i < cnt; i++) {
-        it = arg0->f32->items[i];
-        if (it != 0) {
-            o = it->f12;
-            if (o != 0) {
-                cur = o->f20;
-                if (arg2 != 0) {
-                    a1 = cur | arg1;
-                } else {
-                    a1 = cur & ~(cur & ~arg1);
-                }
-                o->vX(a1);
+    count = _attributes->_count;
+    for (; i < count; i++) {
+        igGeometryAttr *attr = (igGeometryAttr *)_attributes->get(i);
+        if (attr != 0) {
+            igVertexArray *vertices = attr->_vertexArray;
+            if (vertices != 0) {
+                const unsigned int flags = vertices->getUsageFlags();
+                vertices->setUsageFlags(setUsageFlag ? flags | flag : flags & ~(flags & ~flag));
             }
         }
     }
 }
-
-namespace Gap {
-namespace Sg {
 
 void igGraphPath::configure(igNode *root)
 {
     _path->append(root);
 }
 
-void igGraphPath::configure(igGraphPath *init) {
-    T_1c5740 *arg1 = (T_1c5740 *)init;
-    ((DW4VC_72_0 *)(arg1->f))->vX();
-    ((Gap::Core::igObject *)((U_1c5740 *)this)->f)->copy((Gap::Core::igObject *)arg1->f, 0);
+void igGraphPath::configure(igGraphPath *init)
+{
+    init->_path->trimCapacity();
+    _path->copy(init->_path, 0);
 }
 
-void igGraphPath::configure(igNodeList *nodes) {
-    List_1c5790 *l = (List_1c5790 *)_path.p;
-    int n = l->n;
-    int i;
-    for (i = 0; i < n; i++) {
-        T *old = l->arr[i];
-        if (old) {
-            --old->references;
-            if (((unsigned long long)(long long)old->references & 0x7fffffULL) == 0)
-                igObject_Destroy((::igObject *)old);
-        }
-    }
-    int n2 = l->n;
-    int j;
-    for (j = 0; j < n2; j++) {
-        l->arr[j] = 0;
-    }
-    l->n = 0;
+void igGraphPath::configure(igNodeList *nodes)
+{
+    _path->removeAll();
     _path->concatenate(nodes);
 }
 
@@ -251,7 +223,7 @@ void igGraphPath::getTransformMatrix(int arg1, igMatrix44f *arg2, long long arg3
                 ((DW4VC_156_2 *)(e))->vX(arg3);
                 igMatrix44f_PreMultiply((float *)arg2, (const float *)((char *)e + 0x20));
             }
-        } else if (igMetaObject_IsOfType((igMetaObject *)(((DW4VC_88_0 *)(e))->vX()), (igMetaObject *)g_igTimeTransform_metaObject[0]) != 0) {
+        } else if (igMetaObject_IsOfType((igMetaObject *)(((DW4VC_88_0 *)(e))->vX()), g_igTimeTransform_metaObject) != 0) {
             arg3 = ((DW4VC_164_1 *)(e))->vX(arg3);
         }
     }

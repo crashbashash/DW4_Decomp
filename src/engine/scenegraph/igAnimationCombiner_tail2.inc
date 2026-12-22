@@ -7,7 +7,7 @@ void igAnimationCombiner::userPostLoad() {
     CombinerView *c = (CombinerView *)this;
     int bones;
     int i;
-    igObject_UserPostLoad();
+    igObject::userPostLoad();
     bones = c->_animHierarchy->getBoneCount();
     for (i = 0; i < bones; i++) {
         BoneInfoRow *row = c->_boneInfoListList->_data[i];
@@ -315,7 +315,7 @@ int igAnimationCombiner_RemoveAllStates(igAnimationCombiner *combiner) {
         igPoolObject_1adf70 *s = states->_data[0];
         igPoolObject_1adf70 *o;
         s->reset();
-        FUN_001dcb80((ObjectPool *)((int)g_igAnimationStatePool_instance.p), (igObject *)s);
+        ((Gap::Sg::igObjectPool *)g_igAnimationStatePool_instance.p)->deallocate((Gap::Core::igObject *)s);
         o = states->_data[0];
         if (o != 0) {
             o->_refCount = o->_refCount - 1;
@@ -342,7 +342,7 @@ int igAnimationCombiner_RemoveAllStates(igAnimationCombiner *combiner) {
             b->_useTranslation = 0;
             b->_lastKeyframe = 1;
             b->_reflect = -1;
-            FUN_001dcb80((ObjectPool *)((int)g_igAnimationCombinerBoneInfoPool_instance.p), (igObject *)b);
+            ((Gap::Sg::igObjectPool *)g_igAnimationCombinerBoneInfoPool_instance.p)->deallocate((Gap::Core::igObject *)b);
             o = (igPoolObject_1adf70 *)row->_data[0];
             if (o != 0) {
                 o->_refCount = o->_refCount - 1;
@@ -425,7 +425,7 @@ int igAnimationCombiner_Remove(CombinerStateView *c, igPoolObject *state) {
             CombinerBoneInfo *b = row->_data[j];
             if ((igPoolObject *)b->_animationState == state) {
                 clearBoneInfo(b);
-                FUN_001dcb80((ObjectPool *)((int)g_igAnimationCombinerBoneInfoPool_instance.p), (igObject *)b);
+                ((Gap::Sg::igObjectPool *)g_igAnimationCombinerBoneInfoPool_instance.p)->deallocate((Gap::Core::igObject *)b);
                 releaseWord((igPoolObject *)row->_data[j]);
                 List_RemoveWordAt((igDataList *)row, j);
                 row->_data[row->_count] = 0;
@@ -450,7 +450,7 @@ int igAnimationCombiner_Remove(CombinerStateView *c, igPoolObject *state) {
         }
     }
     found->reset();
-    FUN_001dcb80((ObjectPool *)((int)g_igAnimationStatePool_instance.p), (igObject *)found);
+    ((Gap::Sg::igObjectPool *)g_igAnimationStatePool_instance.p)->deallocate((Gap::Core::igObject *)found);
     releaseWord(states->_data[si]);
     List_RemoveWordAt((igDataList *)states, si);
     states->_data[states->_count] = 0;
@@ -548,7 +548,7 @@ int igAnimationCombiner_ResetToPose(igAnimationCombiner *combiner, igAnimationCo
         tz = m[14];
         ty = m[13];
         tx = m[12];
-        igMatrix44f_GetQuaternion((float *)&q, m);
+        ((igQuaternionf *)&q)->setMatrix(*(igMatrix44f *)m);
         if (state != 0) {
             state->_base._refCount = state->_base._refCount + 1;
         }

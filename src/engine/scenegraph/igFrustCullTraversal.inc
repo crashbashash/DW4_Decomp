@@ -42,7 +42,7 @@ void igFrustCullTraversal::arkRegister()
 
 CallbackArray *igFrustCullTraversal::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igClippingStateAttr::arkRegister, igAABox_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igClippingStateAttr::arkRegister, Gap::Math::igAABox::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -128,7 +128,7 @@ void igFrustCullTraversal::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)igAABox_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Math::igAABox::getClassTypeLazy();
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

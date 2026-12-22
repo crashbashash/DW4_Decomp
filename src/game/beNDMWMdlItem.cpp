@@ -111,7 +111,7 @@ void beNDMWMdlItem_RegisterReceiver(beNDMWMdlItem *self, int info)
  * other managers' slot 23. */
 void beNDMWMdlItem_Start(beNDMWMdlItem *self) {
     beBaseInfoManager_Start((beBaseInfoManager *)self);
-    self->_viewerSIManager = (int)igInsightCore_FindManager((igInsightCore *)self->_insight, g_igViewerSceneInfoManager_metaObject);
+    self->_viewerSIManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject);
 }
 
 void beNDMWMdlItem_Prepare(beNDMWMdlItem *self) {

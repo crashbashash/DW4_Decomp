@@ -171,6 +171,8 @@ It reproduces the `sd` callee-saved prologue, so the functions above are matchab
   `r = f(h); if (r) return g(0, code); ...; return r;`.
 * An explicit `return;` after a final call inside an `if` gives the `j` sibling call.
 * `if (x & 0x10) return 0; return 1;` gives `andi`/`sltiu`; `(x & 0x10) == 0` gives a shift.
+* Two case labels sharing a body and the same body written under each label give the same instructions but
+  other registers: every written use counts when registers are handed out, before equal bodies are joined.
 * Case bodies follow source order, and a sparse switch is a compare tree. Some trees need a case
   merged into `default`, whose value retail does not pin down.
 * ee-gcc truncates decimal float literals, so a literal is written as the float's exact decimal

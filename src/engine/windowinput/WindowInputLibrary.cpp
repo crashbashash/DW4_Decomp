@@ -12,7 +12,6 @@
 #include "src/engine/windowinput/igControllerManager.inc"
 #include "src/engine/windowinput/igPsx2ControllerManager.inc"
 #include "src/engine/windowinput/igController.inc"
-#include "src/engine/windowinput/igPsx2Controller.inc"
 #include "src/engine/windowinput/igPsx2Window.inc"
 #include "src/engine/windowinput/igPsx2ControllerManager_tail.inc"
 #include "src/engine/windowinput/igPsx2Controller_tail.inc"
@@ -22,7 +21,6 @@
 #include "src/engine/windowinput/igPsx2Controller_tail3.inc"
 #include "src/engine/windowinput/igPsx2ControllerManager_tail3.inc"
 #include "src/engine/windowinput/igPsx2Window_tail.inc"
-#include "src/engine/windowinput/igPsx2ControllerManager_tail4.inc"
 #include "src/engine/windowinput/igPsx2Controller_tail4.inc"
 #include "src/engine/windowinput/InlineTail.inc"
 #pragma pop

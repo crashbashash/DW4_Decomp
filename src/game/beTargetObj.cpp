@@ -33,18 +33,18 @@ extern "C" float beTargetObj_GetOriginHeading(beTargetObj *self);
 
 extern "C" void beTargetObj_Activate(beTargetObj *self, int unused)
 {
-    igInsightCore_AddToScheduler((igInsightCore *)self->_insight, (igObject *)self);
+    ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self);
 }
 
 extern "C" void beTargetObj_Deactivate(beTargetObj *self, int unused)
 {
-    igInsightCore_RemoveFromScheduler((igInsightCore *)self->_insight, (igObject *)self);
+    ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self);
 }
 
 extern "C" void beTargetObj_Start(beTargetObj *self)
 {
-    g_targetObj = (beTargetObj *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beTargetObj_metaObject);
-    g_targetMessenger = (beMessenger *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beMessenger_metaObject);
+    g_targetObj = (beTargetObj *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beTargetObj_metaObject);
+    g_targetMessenger = (beMessenger *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beMessenger_metaObject);
 }
 
 extern "C" void beTargetObj_Stop(void)

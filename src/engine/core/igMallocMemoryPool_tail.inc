@@ -154,7 +154,7 @@ void *igMallocMemoryPool_Allocate(igMallocMemoryPoolView *self, unsigned int siz
     return self->MemoryOperation(0, size, self->_alignment);
 }
 
-void *igMallocMemoryPool_AllocateAligned(igMallocMemoryPoolView *self, unsigned int size, unsigned int alignment)
+void *igMallocMemoryPool_AllocateAligned(igMallocMemoryPoolView *self, unsigned int size, unsigned short alignment)
 {
     return self->MemoryOperation(0, size, alignment);
 }
@@ -172,13 +172,13 @@ void *igMallocMemoryPool_Callocate(igMallocMemoryPool *self, int count, int size
     return p;
 }
 
-int igMallocMemoryPool_CallocateAligned(igMallocMemoryPool *self, int count, int size) {
+int igMallocMemoryPool_CallocateAligned(igMallocMemoryPool *self, int count, int size, unsigned short alignment) {
     int bytes;
     void *block;
     int options;
 
     bytes = count * size;
-    block = ((igMallocMemoryPoolView *)self)->MemoryOperation(0, bytes);
+    block = ((igMallocMemoryPoolView *)self)->MemoryOperation(0, bytes, alignment);
     if (block != 0) {
         if (bytes != 0) {
             options = self->_poolOptionFlags;
@@ -195,7 +195,7 @@ void *igMallocMemoryPool_Reallocate(igMallocMemoryPoolView *self, void *block, u
     return self->MemoryOperation(block, size, self->_alignment);
 }
 
-void *igMallocMemoryPool_ReallocateAligned(igMallocMemoryPoolView *self, void *block, int size, unsigned int alignment)
+void *igMallocMemoryPool_ReallocateAligned(igMallocMemoryPoolView *self, void *block, int size, unsigned short alignment)
 {
     return self->MemoryOperation(block, size, alignment);
 }
@@ -370,7 +370,7 @@ void *igMallocMemoryPool_CopyConstruct(igMallocMemoryPool *self, int source) {
 
 void igMallocMemoryPool_Destruct(igMallocMemoryPool *self) {
     ((igMemoryPoolView *)self)->Shutdown();
-    igMemoryPool_Destruct((int)self);
+    igMemoryPool_Destruct((igObject *)self);
 }
 
 void igMallocMemoryPool_Free(igMallocMemoryPoolView *self, void *block)

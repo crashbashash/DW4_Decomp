@@ -9,7 +9,7 @@ void *igSceneInfo::resolve(const char *key)
     if (strcmp(key, (const char *)_name.p) == 0) {
         return _sceneGraph;
     }
-    return (void *)igObject_GetFieldValueByName((void **)this, (int)key);
+    return igObject_GetFieldValueByName((::igInfo *)this, key);
 }
 }
 }
@@ -187,7 +187,7 @@ void FUN_001d6a70(void) {
   white.x = 1.0f; white.y = 1.0f; white.z = 1.0f; white.w = 1.0f;
   tint = DAT_00562940[0];
   tint->color = white;
-  tint->w60 = igVec4f_PackColor((float *)&white, 1);
+  tint->w60 = ((igVec4f *)&white)->packColor();
   DAT_00562940[0]->mode = 3;
   DAT_00562948[0]->set(5);
   DAT_00562948[0]->select(0);
@@ -230,7 +230,7 @@ void FUN_001d6a70(void) {
     list->count = 0;
   }
   ((Gap::Core::igObjectList *)DAT_005629a0[0]->items)->append((Gap::Core::igObject *)scratch);
-  FUN_00191860((char *)DAT_005629a8[0] + 12, -1.0f, 1.0f, -1.0f, 1.0f, -5.0f, 5.0f);
+  igMatrix44f_MakeOrthographic((float *)((char *)DAT_005629a8[0] + 12), -1.0f, 1.0f, -1.0f, 1.0f, -5.0f, 5.0f);
   up.vec[0] = 0.0f; up.vec[1] = 1.0f; up.vec[2] = 0.0f;
   origin.vec[0] = 0.0f; origin.vec[1] = 0.0f; origin.vec[2] = 0.0f;
   eye.vec[0] = 0.0f; eye.vec[1] = 0.0f; eye.vec[2] = 5.0f;
@@ -336,7 +336,7 @@ void FUN_001d7630(void *arg0, float *arg1) {
     v1[2] = t->p[2] + t->q[2];
     igMatrix44f_MakeLookAt(m1, t->p, v1, t->f72);
     if (t->f208 != 0) {
-        FUN_00191860((void *)m2, t->f224, t->f220, t->f216, t->f212, t->f64, t->f68);
+        igMatrix44f_MakeOrthographic((float *)m2, t->f224, t->f220, t->f216, t->f212, t->f64, t->f68);
     } else {
         float f12 = 0.0174532924f * (2.0f * t->f60);
         igMatrix44f_MakePerspective((float *)m2, f12, f12, 1.0f, t->f64, t->f68);
@@ -349,7 +349,7 @@ void FUN_001d7630(void *arg0, float *arg1) {
     igMatrix44f_Multiply(s2, s2, m2);
     igMatrix44f_SetIdentity(m3);
     v2[0] = 0.5f; v2[2] = 0.0f; v2[1] = -0.5f;
-    FUN_00190c60(m3, v2);
+    igMatrix44f_MakeScale(m3, v2);
     v3[0] = 0.5f; v3[1] = 0.5f; v3[2] = 0.0f;
     igMatrix44f_SetTranslation(m3, v3);
     igMatrix44f_Multiply(s2, s2, m3);
@@ -382,11 +382,11 @@ void FUN_001d7910(void) {
     clearBytes((char *)metas, 28);
     metas[0] = ((void *)Gap::Sg::igLightStateSet::getClassMeta());
     metas[1] = ((void *)Gap::Sg::igEnvironmentMapShader2::getClassMeta());
-    metas[2] = ((void *)g_igMultiTextureShader_metaObject[0]);
-    metas[3] = ((void *)g_igCartoonShader_metaObject[0]);
-    metas[4] = ((void *)g_igBumpMapShader_metaObject[0]);
-    metas[5] = ((void *)g_igShader_metaObject[0]);
-    metas[6] = ((void *)g_igShader2_metaObject);
+    metas[2] = (void *)g_igMultiTextureShader_metaObject;
+    metas[3] = (void *)g_igCartoonShader_metaObject;
+    metas[4] = (void *)g_igBumpMapShader_metaObject;
+    metas[5] = (void *)g_igShader_metaObject;
+    metas[6] = (void *)g_igShader2_metaObject;
     for (i = 0; i < 7; i++) {
         m = &metas[i];
         count = igMetaObject_CountTree((igMetaObject *)*m);
@@ -395,9 +395,9 @@ void FUN_001d7910(void) {
         }
     }
     pairs = DAT_0048dac0;
-    pairs._pairs[0]._meta = ((void *)g_igMultiTextureShader_metaObject[0]);
-    pairs._pairs[1]._meta = ((void *)g_igCartoonShader_metaObject[0]);
-    pairs._pairs[2]._meta = ((void *)g_igBumpMapShader_metaObject[0]);
+    pairs._pairs[0]._meta = (void *)g_igMultiTextureShader_metaObject;
+    pairs._pairs[1]._meta = (void *)g_igCartoonShader_metaObject;
+    pairs._pairs[2]._meta = (void *)g_igBumpMapShader_metaObject;
     pairs._pairs[3]._meta = ((void *)Gap::Sg::igEnvironmentMapShader2::getClassMeta());
     for (i = 0; i < 4; i++) {
         p = &pairs._pairs[i];
@@ -450,10 +450,10 @@ void FUN_001d7b70(S0_1d7b70 *arg0, S1_1d7b70 *arg1) {
     Gap::Sg::igCommonTraversal::_setTraversalFunctions((Gap::Sg::igTraversalFunctionList *)DAT_005628e0[0]);
     if (arg0->b140 != 0) {
         temp_s2 = arg1->f52;
-        FUN_001dc500((A_1dc500 *)arg1->f68, 0, 1);
+        ((Gap::Sg::igSorter *)arg1->f68)->beginCompoundRenderPackage(false, true);
         ((Gap::Sg::igAttrStackManager *)temp_s2)->pushOverride((Gap::Attrs::igAttr *)arg0->f148);
         ((Gap::Sg::igAttrStackManager *)temp_s2)->pushOverride((Gap::Attrs::igAttr *)arg0->f176);
-        FUN_001d9ac0((struct A_1d9ac0 *)arg1->f68, ((int *)DAT_00562940)[0], temp_s2);
+        ((Gap::Sg::igSorter *)arg1->f68)->flushAttr((Gap::Attrs::igAttr *)((int *)DAT_00562940)[0], (Gap::Sg::igAttrStackManager *)temp_s2);
         ((Gap::Sg::igAttrStackManager *)temp_s2)->popOverride((Gap::Attrs::igAttr *)arg0->f176);
         ((Gap::Sg::igAttrStackManager *)temp_s2)->pushOverride((Gap::Attrs::igAttr *)((int *)DAT_005629d0)[0]);
         ((Gap::Sg::igAttrStackManager *)temp_s2)->pushOverride((Gap::Attrs::igAttr *)((int *)DAT_005628f8)[0]);
@@ -482,7 +482,7 @@ void FUN_001d7b70(S0_1d7b70 *arg0, S1_1d7b70 *arg1) {
     }
     Gap::Sg::igCommonTraversal::_setTraversalFunctions((Gap::Sg::igTraversalFunctionList *)DAT_005628e8[0]);
     temp_s3 = arg1->f52;
-    FUN_001dc500((A_1dc500 *)arg1->f68, 0, 0);
+    ((Gap::Sg::igSorter *)arg1->f68)->beginCompoundRenderPackage(false);
     temp_v0 = arg0->f28;
     var_s5 = 0;
     if (temp_v0 != 0) {
@@ -585,19 +585,28 @@ int FUN_001d8270(int arg0) {
     return 0;
 }
 
-int FUN_001d82c0(void *arg0, int arg1, int arg2) {
-    return *(int *)(*(int *)((char *)((*(int *)(*(int *)((char *)(*(int *)((char *)(arg0) + 32)) + 16) + (arg1 * 4)))) + 16) + (arg2 * 4));
+namespace Gap {
+namespace Sg {
+
+igAttr *igShader::getAttr(int pass, int index)
+{
+    return _attrLists->get(pass)->get(index);
 }
 
-int FUN_001d82f0(void *arg0, int arg1) {
-    return *(int *)((char *)(*(int *)((char *)(arg0) + 44)) + 16) + (arg1 << 6);
+const igMatrix44f *igShader::getMatrix(int pass)
+{
+    return &_transformList->get(pass);
 }
 
-int FUN_001d8310(void *arg0, int arg1) {
-    return *(int *)(*(int *)((char *)(*(int *)((char *)(arg0) + 48)) + 16) + (arg1 * 4));
+igModelViewMatrixAttr *igShader::getModelViewMatrix(int pass)
+{
+    return _mvmList->get(pass);
 }
 
-int FUN_001d8330(void *arg0, unsigned int arg1) {
-    return ((1 << (arg1 & 0x1F)) & *(int *)(*(int *)((char *)(*(int *)((char *)(arg0) + 52)) + 16) + ((arg1 >> 5) * 4))) != 0;
+bool igShader::getPassState(int pass) const
+{
+    return _passMask->isOn(pass);
+}
+}
 }
 

@@ -42,7 +42,7 @@ void igGuiComponent::arkRegister()
 
 CallbackArray *igGuiComponent::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igGuiComponentController_EnsureRegistered, Gap::Gui::igGuiComponentModel::arkRegister, igGuiComponentAspect_EnsureRegistered, Gap::Gui::igGuiSystem::arkRegister, igGuiComponentNode_RunStaticInit, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igGuiComponentController::arkRegister, Gap::Gui::igGuiComponentModel::arkRegister, Gap::Gui::igGuiComponentAspect::arkRegister, Gap::Gui::igGuiSystem::arkRegister, Gap::Gui::igGuiComponentNode::arkRegister, 0 };
 
     GuiLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -72,7 +72,7 @@ void igGuiComponent::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 7);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)igGuiComponentController_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gui::igGuiComponentController::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
@@ -80,7 +80,7 @@ void igGuiComponent::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)igGuiComponentAspect_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gui::igGuiComponentAspect::getClassTypeLazy();
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
@@ -94,7 +94,7 @@ void igGuiComponent::arkRegisterInitialize()
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->_metaObject = (int)igGuiComponentNode_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Gui::igGuiComponentNode::getClassTypeLazy();
         metaField->_construct = 1;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

@@ -95,6 +95,7 @@ hygiene:
 	python3 scripts/check_doc_function_names.py
 	python3 tools/levers.py --check
 	python3 tools/compiler_names.py --check
+	python3 tools/datamap.py --check-tails
 	@$(STAMP) pass hygiene
 
 # The function inventory (docs/engine/function-inventory.md): scripts/inventory_scan.py walks every

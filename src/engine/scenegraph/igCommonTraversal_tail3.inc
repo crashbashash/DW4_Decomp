@@ -1,485 +1,373 @@
 namespace Gap {
 namespace Sg {
 
-igDisplayListAttr *igCommonTraversal::getOutput(SEPARATE_OUTPUT_PASS pass)
+igDisplayListAttr *igCommonTraversal::getOutput()
 {
-    igCommonTraversalView *view = (igCommonTraversalView *)this;
-    return (igDisplayListAttr *)view->f68->slot21(view->f52);
+    return _sorter->getOutput(_attrStack);
 }
 
-void igCommonTraversal::setFrustum(float left, float right, float bottom, float top, float nearPlane, float farPlane) {
-    FUN_00191910((float *)((char *)this + 272), left, right, bottom, top, nearPlane, farPlane);
+void igCommonTraversal::setFrustum(float left, float right, float bottom, float top, float nearval, float farval)
+{
+    igMatrix44f_MakeFrustum(_projMat.m, left, right, bottom, top, nearval, farval);
 }
 
-void igCommonTraversal::setPerspective(float fparg0, float fparg1, float fparg2, float fparg3, float fparg4) {
-    float var_f23;
-    float temp_f14;
-    float temp_f23;
-    float var_f22;
-
-    var_f23 = 0.0174532924f * fparg0;
-    var_f22 = 0.0174532924f * fparg1;
-    if (fparg0 < 0.0f) {
-        var_f23 = 2.0f * atanf((fparg2 * (fparg3 * tanf(0.5f * var_f22))) / fparg3);
+/* A negative field of view is found from the other one and the aspect ratio. */
+void igCommonTraversal::setPerspective(float hfov, float vfov, float aspect, float zNear, float zFar)
+{
+    float horizontal;
+    float bottom;
+    float left;
+    float vertical;
+    horizontal = 0.0174532924f * hfov;
+    vertical = 0.0174532924f * vfov;
+    if (hfov < 0.0f) {
+        horizontal = 2.0f * atanf((aspect * (zNear * tanf(0.5f * vertical))) / zNear);
     } else {
-        var_f22 = 2.0f * atanf(((fparg3 * tanf(0.5f * var_f23)) / fparg2) / fparg3);
+        vertical = 2.0f * atanf(((zNear * tanf(0.5f * horizontal)) / aspect) / zNear);
     }
-    temp_f23 = fparg3 * -tanf(0.5f * var_f23);
-    temp_f14 = fparg3 * -tanf(0.5f * var_f22);
-    setFrustum(temp_f23, -temp_f23, temp_f14, -temp_f14, fparg3, fparg4);
+    left = zNear * -tanf(0.5f * horizontal);
+    bottom = zNear * -tanf(0.5f * vertical);
+    setFrustum(left, -left, bottom, -bottom, zNear, zFar);
 }
 
-void igCommonTraversal::reset() {
-    A_1b6e20 *arg0 = (A_1b6e20 *)this;
-    C_1b6e20 *temp_a0;
-
-    temp_a0 = arg0->f68;
-    if (temp_a0->f128 == 0) {
-        igSorter_CloseDisplayList((void *)temp_a0, (int)arg0->f52);
+void igCommonTraversal::reset()
+{
+    if (!_sorter->_outputCreated) {
+        _sorter->closeDisplayList(_attrStack);
     }
-    arg0->f48 = 0;
-    arg0->f52->v92();
-    arg0->f68->v96();
-    arg0->f72->f20 = 0;
-    arg0->f80->f20 = 0;
-    arg0->f84->f20 = 0;
-    arg0->f88->f20 = 0;
-    arg0->f268->f20 = 0;
-    arg0->f92->f20 = 0;
-    arg0->f96->f20 = 0;
-    arg0->f76->f20 = 0;
-    arg0->f248->f8 = 0;
-    arg0->f252->f8 = 0;
+    _timeBuffered = false;
+    _attrStack->reset();
+    _sorter->reset();
+    _matrixPool->reset();
+    _blendMatrixPool->reset();
+    _texMatPool->reset();
+    _vertexBlendMatListPool->reset();
+    _blendMatricesAttrPool->reset();
+    _matrixObjectPool->reset();
+    _projectionMatrixPool->reset();
+    _timePool->reset();
+    _boneMatrixPaletteList->removeAll();
+    _blendMatrixPaletteList->removeAll();
 }
 
-void igCommonTraversal::setViewMatrix(const igMatrix44f *mat) {
+void igCommonTraversal::setViewMatrix(const igMatrix44f *mat)
+{
     igMatrix44f_Copy(_viewMat.m, mat->m);
     igMatrix44f_Invert(_viewMatInv.m, mat->m);
 }
 
-void igCommonTraversal::setup(igAttrDefaultManager *defaultManager, igCapabilityManager *capabilityManager) {
+void igCommonTraversal::setup(igAttrDefaultManager *defaultManager, igCapabilityManager *capabilityManager)
+{
     _capabilityManager = capabilityManager;
     _defaultManager = defaultManager;
-    ((igAttrStackManager *)(_attrStack.get()))->setup(Gap::Attrs::igAttr::getClassMeta(), (igAttrDefaultManager *)_defaultManager.get(),
-                 (igCapabilityManager *)_capabilityManager.get());
+    _attrStack->setup(igAttr::getClassMeta(), _defaultManager, _capabilityManager);
 }
 
-void igCommonTraversal::setVisualContext(igVisualContext *vc) {
-    /* matching construct: the receiver and the context are named locals, the allocation of retail's parameters */
-    O_1b7010 *arg0 = (O_1b7010 *)this;
-    R_1b7010 *arg1 = (R_1b7010 *)vc;
-    void *a;
-    bool var_s1;
-    R_1b7010 *t;
+static inline void setContext(::igVisualContextCapabilityManager *manager, igVisualContext *vc)
+{
+    igObject::ref(vc);
+    igObject::release((igObject *)manager->_visualContext);
+    manager->_visualContext = (int)vc;
+}
 
-    retain_1b7010(arg1);
-    ::release(arg0->f60);
-    arg0->f60 = arg1;
-    var_s1 = 0;
-    if (arg1 == 0) {
-        a = ((void *)((Gap::Core::igObject *)arg0)->getMemoryPool());
-        ::release(arg0->f36);
-        arg0->f36 = (R_1b7010 *)Gap::Attrs::igGenericAttrDefaultManager::_instantiateFromPool((igMemoryPoolView *)a);
-        a = ((void *)((Gap::Core::igObject *)arg0)->getMemoryPool());
-        ::release(arg0->f32);
-        arg0->f32 = (R_1b7010 *)Gap::Gfx::igGenericCapabilityManager::_instantiateFromPool((igMemoryPoolView *)a);
-        var_s1 = 1;
+void igCommonTraversal::setVisualContext(igVisualContext *vc)
+{
+    _vc = vc;
+    bool changed;
+    changed = false;
+    if (vc == 0) {
+        _defaultManager = igGenericAttrDefaultManager::_instantiateRefFromPool(getMemoryPool());
+        _capabilityManager = igGenericCapabilityManager::_instantiateRefFromPool(getMemoryPool());
+        changed = true;
     } else {
-        if (arg0->f36 == 0) {
-            igSmartPointer<R_1b7010> created((R_1b7010 *)Gap::Attrs::igVisualContextAttrDefaultManager::_instantiateFromPool(((Gap::Core::igObject *)arg0)->getMemoryPool()));
-            t = created.get();
-            retain_1b7010(arg1);
-            ::release(t->f8);
-            t->f8 = arg1;
-            t = created.get();
-            retain_1b7010(t);
-            ::release(arg0->f36);
-            arg0->f36 = t;
-            var_s1 = 1;
+        if (_defaultManager == 0) {
+            igSmartPointer<igVisualContextAttrDefaultManager> manager(igVisualContextAttrDefaultManager::_instantiateFromPool(getMemoryPool()));
+            manager->setVisualContext(vc);
+            _defaultManager = manager;
+            changed = true;
         }
-        if (arg0->f32 == 0) {
-            igSmartPointer<R_1b7010> created((R_1b7010 *)igVisualContextCapabilityManager_Create(((Gap::Core::igObject *)arg0)->getMemoryPool()));
-            t = created.get();
-            retain_1b7010(arg1);
-            ::release(t->f8);
-            t->f8 = arg1;
-            t = created.get();
-            retain_1b7010(t);
-            ::release(arg0->f32);
-            arg0->f32 = t;
-            var_s1 = 1;
+        if (_capabilityManager == 0) {
+            igSmartPointer< ::igVisualContextCapabilityManager> manager((::igVisualContextCapabilityManager *)igVisualContextCapabilityManager_Create(getMemoryPool()));
+            setContext(manager, vc);
+            _capabilityManager = (igCapabilityManager *)manager.get();
+            changed = true;
         }
     }
-    if (var_s1) {
-        setup((igAttrDefaultManager *)arg0->f36, (igCapabilityManager *)arg0->f32);
+    if (changed) {
+        setup(_defaultManager, _capabilityManager);
     }
 }
-}
+
+igModelViewMatrixAttr *igCommonTraversal::pushMatrix(igMatrix44f *m)
+{
+    igModelViewMatrixAttr *attr = _matrixPool->allocate();
+    attr->setMatrix(*m);
+    _attrStack->pushAttr(attr);
+    return attr;
 }
 
-V128 *FUN_001b7330(O_1b7330 *arg0, float *arg1) {
-    List_1b7330 *l = arg0->list;
-    int idx;
-    V128 *e;
-    if (l->count >= l->cap) {
-        igObjectPool_Grow((igObjectPool *)l, (igObject *(*)(int))&Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool);
+void igCommonTraversal::popMatrix()
+{
+    _attrStack->popAttr(igModelViewMatrixAttr::getClassMeta());
+}
+
+void igCommonTraversal::begin(igNode *root)
+{
+    if (_vc != 0) {
+        _attrStack->getDefaultAttr(igClearAttr::getClassTypeSafe())->synchronizeDefault(_vc);
+        _attrStack->getDefaultAttr(igProjectionMatrixAttr::getClassTypeSafe())->synchronizeDefault(_vc);
     }
-    idx = l->count;
-    l->count = idx + 1;
-    e = l->items[idx];
-    e->vX((int)arg1);
-    ((Gap::Sg::igAttrStackManager *)arg0->f52)->pushAttr((Gap::Attrs::igAttr *)e);
-    return e;
-}
-
-void FUN_001b73d0(struct S_1b73d0 *arg0) {
-    ((Gap::Sg::igAttrStackManager *)arg0->x)->popAttr((igMetaObject *)(struct B_1b11b0 *)((int)Gap::Attrs::igModelViewMatrixAttr::getClassMeta()));
-}
-
-namespace Gap {
-namespace Sg {
-
-void igCommonTraversal::begin(igNode *root) {
-    /* matching construct: the receiver is a named local, the allocation of retail's parameter */
-    igCommonTraversalOps *t = (igCommonTraversalOps *)this;
-    AttrManagerView *m;
-    igMetaObject *meta;
-    int vc = t->_vc;
-    if (vc != 0) {
-        meta = Gap::Attrs::igClearAttr::getClassTypeSafe();
-        m = t->_attrStack;
-        pushAttr(m, meta, vc);
-        vc = t->_vc;
-        meta = Gap::Attrs::igProjectionMatrixAttr::getClassTypeSafe();
-        m = t->_attrStack;
-        pushAttr(m, meta, vc);
+    pushMatrix(&_viewMat);
+    if (_userTimeState) {
+        pushTime(_timeLong);
     }
-    FUN_001b7330((O_1b7330 *)t, t->_viewMat);
-    if (t->_userTimeState) {
-        t->setTime(t->_timeLong);
-    }
-    ((long long *)t->_defaultTimeAttr)[2] = t->getTime();
-    _attrStack->fastPushAttr((Gap::Attrs::igAttr *)t->_defaultTimeAttr);
+    _defaultTimeAttr->_time = getTime();
+    _attrStack->fastPushAttr(_defaultTimeAttr);
     igTraversal::begin(root);
 }
-}
-}
-namespace Gap {
-namespace Sg {
 
-void igCommonTraversal::pushTime(long long arg1) {
-    int temp_s2;
-    struct L_1b75b0 *temp_s1;
-
-    temp_s1 = (struct L_1b75b0 *)_timeStack.get();
-    temp_s2 = temp_s1->size;
-    if (temp_s2 < temp_s1->cap) {
-        temp_s1->size = size_of(temp_s1) + 1;
-    } else {
-        ((Gap::Core::igDataList *)temp_s1)->resizeAndSetCount(temp_s2 + 1, 8);
-    }
-    temp_s1->data[temp_s2] = arg1;
-}
-}
+void igCommonTraversal::pushTime(long long t)
+{
+    _timeStack->push(t);
 }
 
-namespace Gap {
-namespace Sg {
-
-void igCommonTraversal::end(igNode *arg1) {
-    FUN_001b73d0((S_1b73d0 *)this);
-    if (_userTimeState != 0) {
+void igCommonTraversal::end(igNode *root)
+{
+    popMatrix();
+    if (_userTimeState) {
         popTime();
     }
-    _attrStack->fastPopAttr((Gap::Attrs::igAttr *)_defaultTimeAttr);
-    igTraversal::end(arg1);
+    _attrStack->fastPopAttr(_defaultTimeAttr);
+    igTraversal::end(root);
+}
+
+void igCommonTraversal::popTime()
+{
+    _timeStack->drop();
 }
 }
+}
+
+/* Orders the override names. */
+int igCommonTraversal_CompareSegmentNames(igStringObj *const *a, igStringObj *const *b) {
+    const char *left = (const char *)(*a)->_buffer;
+    if (left == 0) {
+        left = g_stringObjEmptyText;
+    }
+    const char *right = (const char *)(*b)->_buffer;
+    if (right == 0) {
+        right = g_stringObjEmptyText;
+    }
+    return strcmp(left, right);
 }
 
 namespace Gap {
 namespace Sg {
 
-void igCommonTraversal::popTime() {
-    _timeStack->_count = _timeStack->_count - 1;
-}
-}
-}
-
-int FUN_001b7740(void **arg0, void **arg1) {
-    int var_a0;
-    int var_a1;
-
-    var_a0 = *(int *)((char *)((*arg0)) + 8);
-    if (var_a0 == 0) {
-        var_a0 = ((int)g_stringObjEmptyText);
-    }
-    var_a1 = *(int *)((char *)((*arg1)) + 8);
-    if (var_a1 == 0) {
-        var_a1 = ((int)g_stringObjEmptyText);
-    }
-    return strcmp((char *)var_a0, (char *)var_a1);
-}
-
-void FUN_001b7770(igCommonTraversal *self, int name, int value) {
-    SegmentOverrideRef newStackRef;
-    igObject *searchKey;
-    SegmentOverrideRef insertKey;
-    int stacks;
-    int index;
-    int names;
-    igObject *str;
-    igObject *stack;
-    int pos;
-    int al = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-    al = g_useOwnerAllocator ? al : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
-    str = ((igObject *)igStringObj_Create(al));
-    igStringObj_Set((igStringObj *)str, (char *)name);
-    igStringObj_ToLower((igStringObj *)str);
-    { int first = self->_segmentOverrideNames; searchKey = str;
-    index = List_BinarySearchWords((igDataList *)first, (int)&searchKey, (int (*)(int, int))FUN_001b7740); }
+/* The names stay sorted, and the list of each name's overrides stands at the name's index. */
+void igCommonTraversal::pushSegmentOverride(const char *segmentName, igNode *override)
+{
+    igNodeList *stack;
+    igMemoryPoolView *pool = getMemoryPool();
+    pool = g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
+    igStringObj *name = (igStringObj *)igStringObj_Create((int)pool);
+    igStringObj_Set(name, segmentName);
+    igStringObj_ToLower(name);
+    igObjectList *names = (igObjectList *)_segmentOverrideNames.get();
+    int index = names->sortedFind((igObject *)name, (igCompareFunction *)igCommonTraversal_CompareSegmentNames);
     if (index < 0) {
-        names = self->_segmentOverrideNames;
-        insertKey.set(str);
-        pos = List_LowerBound((igDataList *)names, &insertKey, (int (*)(int *, void *))((void *)FUN_001b7740));
-        List_InsertWords((igDataList *)names, pos, 1, &insertKey);
-        stack = ((igObject *)Gap::Sg::igNodeList::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
-        newStackRef.p = stack;
-        stacks = self->_segmentOverrideStacks;
-        newStackRef.retain();
-        List_InsertWords((igDataList *)stacks, pos, 1, &newStackRef);
+        igObjectList *sorted = (igObjectList *)_segmentOverrideNames.get();
+        index = sorted->sortedAdd((igObject *)name, (igCompareFunction *)igCommonTraversal_CompareSegmentNames);
+        stack = igNodeList::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        insertHeld(_segmentOverrideStacks, index, HeldWord((::igObject *)stack));
         stack->release();
     } else {
-        stack = ((igObject **)((igObjectList *)self->_segmentOverrideStacks)->_data)[index];
+        stack = _segmentOverrideStacks->get(index);
     }
-    ((Gap::Core::igObjectList *)stack)->append((Gap::Core::igObject *)value);
-    str->release();
+    stack->append(override);
+    name->release();
 }
 
-igObject *FUN_001b7920(igCommonTraversal *self, int name) {
+igNode *igCommonTraversal::popSegmentOverride(const char *segmentName)
+{
     int index;
-    int last;
-    SegmentStackList *stack;
-    igObject *top;
-    index = igStringObjList_BinarySearch((igStringObjList *)self->_segmentOverrideNames, name, (int (*)(char *, int))strcasecmp);
+    index = igStringObjList_BinarySearch(_segmentOverrideNames, (int)segmentName, (int (*)(char *, int))strcasecmp);
     if (index < 0) {
         return 0;
     }
-    stack = ((SegmentStackList **)((SegmentStackList *)self->_segmentOverrideStacks)->_data)[index];
-    {
-        int i = stack->count() - 1;
-        top = stack->_data[i];
-    }
-    last = stack->_count - 1;
-    removeRetained(stack, last);
+    igNodeList *stack = _segmentOverrideStacks->get(index);
+    igNode *override = stack->get(stack->getCount() - 1);
+    stack->remove(stack->_count - 1);
     if (stack->_count == 0) {
-        removeRetained((SegmentStackList *)self->_segmentOverrideNames, index);
-        removeRetained((SegmentStackList *)self->_segmentOverrideStacks, index);
+        ((igObjectList *)_segmentOverrideNames.get())->remove(index);
+        _segmentOverrideStacks->remove(index);
     }
-    return top;
+    return override;
 }
 
-int FUN_001b7af0(void *arg0, int arg1) {
-    int temp_v0_2;
-    void *temp_v0;
-
-    if ((arg1 == 0) || (strlen((char *)arg1) == 0)) {
+igNode *igCommonTraversal::getSegmentOverride(const char *segmentName)
+{
+    if (segmentName == 0 || strlen(segmentName) == 0) {
         return 0;
     }
-    temp_v0_2 = igStringObjList_BinarySearch((igStringObjList *)*(int *)((char *)(arg0) + 260), arg1, (int (*)(char *, int))&strcasecmp);
-    if (temp_v0_2 < 0) {
+    const int index = igStringObjList_BinarySearch(_segmentOverrideNames, (int)segmentName, (int (*)(char *, int))strcasecmp);
+    if (index < 0) {
         return 0;
     }
-    temp_v0 = (void *)(*(int *)(*(int *)((char *)(*(int *)((char *)(arg0) + 264)) + 16) + (temp_v0_2 * 4)));
-    return *(int *)(*(int *)((char *)(temp_v0) + 16) + ((*(int *)((char *)(temp_v0) + 8) - 1) * 4));
+    igNodeList *stack = _segmentOverrideStacks->get(index);
+    return stack->get(stack->_count - 1);
+}
+}
 }
 
-int igCommonTraversal_TraverseSwitch(void *t, void *arg) {
-    int r;
+int igCommonTraversal_TraverseSwitch(Gap::Sg::igCommonTraversal *traversal, Gap::Core::igObject *object) {
+    /* matching construct: variant sweep — the locals are declared ahead of their first values */
     int i;
-    igGroupMaskView *n;
+    Gap::Sg::igSwitch *group;
     int count;
-    igBitMask *mask;
-    n = (igGroupMaskView *)arg;
-    mask = n->_mask;
-    if (n->_childList) count = n->_childList->_count; else count = 0;
+    Gap::Core::igBitMask *mask;
+    group = (Gap::Sg::igSwitch *)object;
+    mask = group->_childMask;
+    count = group->getChildCount();
     for (i = 0; i < count; i++) {
-        int m = 1 << (i & 31);
-        if (m & ((int *)mask->_data)[(unsigned int)i >> 5]) {
-            r = ((Gap::Sg::igTraversal *)t)->dispatch((Gap::Core::igObject *)(((int *)n->_childList->_data)[i]));
-            if (r == 1) break;
-            if (r == 2) return 2;
+        if (mask->isOn(i)) {
+            const int result = traversal->dispatch(group->getChild(i));
+            if (result == 1) {
+                break;
+            }
+            if (result == 2) {
+                return 2;
+            }
         }
     }
     return 0;
 }
 
-int FUN_001b7c70(void **arg0, void *arg1) {
-    if (*(int *)((char *)(arg1) + 20) & 0x20) {
+int igCommonTraversal_TraverseMorphInstance(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igGeometry *instance) {
+    if (instance->_flags & Gap::Sg::igNode::IS_INVISIBLE) {
         return 0;
     }
-    ((Gap::Sg::igMorphInstance *)arg1)->update(((C_1b7ce0 *)(arg0))->vX());
-    return igCommonTraversal_TraverseGeometry((igCommonTraversal *)arg0, (igGeometry *)arg1);
+    ((Gap::Sg::igMorphInstance *)instance)->update(traversal->getTime());
+    return igCommonTraversal_TraverseGeometry((igCommonTraversal *)traversal, (igGeometry *)instance);
 }
 
-int FUN_001b7ce0(C_1b7ce0 *arg0, A_1b7ce0 *arg1) {
-    int temp_s0;
-
-    if (arg1->f20 & 0x20) {
+int igCommonTraversal_TraverseMorphInstance2(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igGeometry *instance) {
+    if (instance->_flags & Gap::Sg::igNode::IS_INVISIBLE) {
         return 0;
     }
-    FUN_001d1760((void *)arg1, arg0->vX());
-    ((Gap::Sg::igAttrStackManager *)arg0->f52)->pushAttr((Gap::Attrs::igAttr *)arg0->f236);
-    temp_s0 = igCommonTraversal_TraverseGeometry((igCommonTraversal *)arg0, (igGeometry *)arg1);
-    ((Gap::Sg::igAttrStackManager *)arg0->f52)->popAttr((Gap::Attrs::igAttr *)arg0->f236);
-    return temp_s0;
+    FUN_001d1760(instance, traversal->getTime());
+    traversal->_attrStack->pushAttr(traversal->_normalizeNormalsEnable);
+    const int result = igCommonTraversal_TraverseGeometry((igCommonTraversal *)traversal, (igGeometry *)instance);
+    traversal->_attrStack->popAttr(traversal->_normalizeNormalsEnable);
+    return result;
 }
 
-int FUN_001b7d70(void *arg0, void *arg1) {
-    struct V_1b7d70 sp40;
-    struct V_1b7d70 sp30;
-    float temp_f4;
-    float temp_f3;
-    float dist;
-    float dx, dy, dz;
-    float r;
-    void *temp_a0;
-    void *temp_a1;
-    int temp_v0;
-    int temp_v0_2;
-    int temp_v1;
-    int var_v0;
-    int var_a2;
-
-    sp30.x = *(float *)((char *)(arg1) + 76);
-    sp30.y = *(float *)((char *)(arg1) + 80);
-    sp30.z = *(float *)((char *)(arg1) + 84);
-    temp_a1 = (void *)(*(int *)((char *)(arg0) + 52));
-    temp_a0 = (void *)(*(int *)(*(int *)((char *)(*(int *)((char *)(temp_a1) + 16)) + 16) + (*(int *)(*(int *)((char *)(temp_a1) + 68) + (*(int *)((char *)(((void *)Gap::Attrs::igModelViewMatrixAttr::getClassMeta())) + 8) * 4)) * 4)));
-    temp_v0 = *(int *)((char *)(temp_a0) + 24);
-    if (temp_v0 >= 0) {
-        var_v0 = *(int *)(*(int *)((char *)(temp_a0) + 16) + (temp_v0 * 4));
+/* Draws the mesh at a resolution chosen by the distance of its centre from the viewer: full up to the near one,
+ * none from the far one on, and between them by the instance's falloff. */
+int igCommonTraversal_TraverseMultiResolutionMeshInstance(Gap::Sg::igCommonTraversal *traversal, igMultiResolutionMeshInstance *instance) {
+    igVec3f viewCenter;
+    igVec3f center = instance->_center;
+    Gap::Attrs::igModelViewMatrixAttr *mvm = (Gap::Attrs::igModelViewMatrixAttr *)traversal->_attrStack->getTopOrDefault(Gap::Attrs::igModelViewMatrixAttr::getClassMeta());
+    const float *matrix = mvm->_m.m;
+    if (instance->_flags & Gap::Sg::igNode::IS_INVISIBLE) {
+        return 0;
+    }
+    Vec3f_TransformProjective(viewCenter.vec, center.vec, matrix);
+    const float nearDistance = instance->_nearDistance;
+    const float farDistance = instance->_farDistance;
+    const float distance = viewCenter.length();
+    if (distance <= nearDistance || instance->_falloff == 3) {
+        FUN_001d1da0(instance, 1.0f);
+    } else if (!(distance < farDistance)) {
+        FUN_001d1da0(instance, 0.0f);
     } else {
-        temp_v0_2 = *(int *)((char *)(temp_a0) + 8);
-        if (temp_v0_2 != 0) {
-            var_v0 = *(int *)(*(int *)((char *)(temp_a0) + 16) + ((temp_v0_2 - 1) * 4));
-        } else {
-            var_v0 = *(int *)((char *)(temp_a0) + 20);
+        const float resolution = (farDistance - distance) / (farDistance - nearDistance);
+        if (instance->_falloff == 0) {
+            FUN_001d1da0(instance, resolution);
+        } else if (instance->_falloff == 1) {
+            FUN_001d1da0(instance, resolution * resolution);
+        } else if (instance->_falloff == 2) {
+            FUN_001d1da0(instance, sqrtf(resolution));
         }
     }
-    var_a2 = var_v0 + 0xC;
-    if (*(int *)((char *)(arg1) + 20) & 0x20) {
-        return 0;
-    }
-    Vec3f_TransformProjective((float *)&sp40, (const float *)&sp30, (const float *)var_a2);
-    dy = sp40.y;
-    dx = sp40.x;
-    dz = sp40.z;
-    temp_f4 = *(float *)((char *)(arg1) + 88);
-    temp_f3 = *(float *)((char *)(arg1) + 92);
-    dist = sqrtf(dx * dx + dy * dy + dz * dz);
-    if (dist <= temp_f4 || (temp_v1 = *(int *)((char *)(arg1) + 72)) == 3) {
-        FUN_001d1da0((MorphLevelState *)arg1, 1.0f);
-    } else {
-        if (!(dist < temp_f3)) {
-            FUN_001d1da0((MorphLevelState *)arg1, 0.0f);
-        } else {
-            r = (temp_f3 - dist) / (temp_f3 - temp_f4);
-            if (temp_v1 == 0) {
-                FUN_001d1da0((MorphLevelState *)arg1, r);
-            } else if (temp_v1 == 1) {
-                FUN_001d1da0((MorphLevelState *)arg1, r * r);
-            } else if (temp_v1 == 2) {
-                FUN_001d1da0((MorphLevelState *)arg1, sqrtf(r));
-            }
-        }
-    }
-    return igCommonTraversal_TraverseGeometry((igCommonTraversal *)arg0, (igGeometry *)arg1);
+    return igCommonTraversal_TraverseGeometry((igCommonTraversal *)traversal, (igGeometry *)instance);
 }
 
-static inline void setTransformMvm(TransformView *transform, MatrixAttrView *attr) {
-    if (attr != 0) {
-        attr->_refCount = attr->_refCount + 1;
-    }
-    {
-        MatrixAttrView *old = transform->_mvm;
-        IG_OBJECT_RELEASE(old);
-    }
-    transform->_mvm = attr;
-}
-
-float *igTransform_PushMatrix(TransformView *self, CommonTraversalView *traversal) {
+/* Makes the matrix of a transform for its target, pushes it on the attribute stack and keeps it on the
+ * transform. */
+float *igTransform_PushMatrix(Gap::Sg::igTransform *self, Gap::Sg::igCommonTraversal *traversal) {
     /* matching construct: declaration-order search — the order of these locals */
     int unit;
     int blendIndex;
     float *parent;
-    MatrixAttrView *top;
-    MatrixAttrView *attr;
-    igAttrStackManager *manager;
+    Gap::Sg::igAttrStackManager *manager;
     int target;
     self->update(traversal->getTime());
     target = self->_target;
     parent = 0;
     manager = traversal->_attrStack;
     switch (target) {
-    case 0:
-        top = (MatrixAttrView *)topAttr(((AttrObjectStackList *)manager->_attrStacks)->_data[((int *)manager->_attrStackIndexTable)[Gap::Attrs::igModelViewMatrixAttr::getClassMeta()->_id]]);
+    case 0: {
+        Gap::Attrs::igModelViewMatrixAttr *top = (Gap::Attrs::igModelViewMatrixAttr *)manager->getTop(Gap::Attrs::igModelViewMatrixAttr::getClassMeta());
         if (top != 0) {
-            parent = top->_m;
+            parent = top->_m.m;
         }
-        attr = (MatrixAttrView *)takePooled(traversal->_matrixPool, (void *)Gap::Attrs::igModelViewMatrixAttr::_instantiateFromPool);
+        Gap::Attrs::igModelViewMatrixAttr *attr = traversal->_matrixPool->allocate();
         if (parent != 0) {
-            igMatrix44f_Multiply(attr->_m, self->_m, parent);
+            igMatrix44f_Multiply(attr->_m.m, self->_m.m, parent);
         } else {
             attr->setMatrix(self->_m);
         }
-        ((Gap::Sg::igAttrStackManager *)manager)->fastPushAttr((Gap::Attrs::igAttr *)attr);
-        setTransformMvm(self, attr);
-        return attr->_m;
-    case 9: case 10: case 11: case 12: case 13: case 14: case 15: case 16:
+        manager->fastPushAttr(attr);
+        self->_mvm = attr;
+        return attr->_m.m;
+    }
+    case 9: case 10: case 11: case 12: case 13: case 14: case 15: case 16: {
         unit = target - 9;
-        top = (MatrixAttrView *)topAttr(((AttrObjectStackList *)manager->_attrStacks)->_data[unit + ((int *)manager->_attrStackIndexTable)[Gap::Attrs::igTextureMatrixAttr::getClassMeta()->_id]]);
+        Gap::Attrs::igTextureMatrixAttr *top = (Gap::Attrs::igTextureMatrixAttr *)manager->getTop(Gap::Attrs::igTextureMatrixAttr::getClassMeta(), unit);
         if (top != 0) {
-            parent = top->_m;
+            parent = top->_m.m;
         }
-        attr = (MatrixAttrView *)takePooled(traversal->_texMatPool, (void *)Gap::Attrs::igTextureMatrixAttr::_instantiateFromPool);
-        ((TextureMatrixAttrView *)attr)->_outputElementCount = -1;
-        ((TextureMatrixAttrView *)attr)->_isProjective = 0;
+        Gap::Attrs::igTextureMatrixAttr *attr = traversal->_texMatPool->allocate();
+        attr->setOutputElementCount(-1);
+        attr->setProjectiveState(false);
         attr->setUnitID((short)unit);
         if (parent != 0) {
-            igMatrix44f_Multiply((float *)((char *)attr + g_igTextureMatrixAttr_mField[0]->_offset), self->_m, (const float *)parent);
+            igMatrix44f_Multiply(attr->getMatrix()->m, self->_m.m, parent);
         } else {
             attr->setMatrix(self->_m);
         }
-        ((Gap::Sg::igAttrStackManager *)manager)->fastPushAttr((Gap::Attrs::igAttr *)attr);
-        setTransformMvm(self, attr);
-        return (float *)((char *)attr + g_igTextureMatrixAttr_mField[0]->_offset);
-    default:
+        manager->fastPushAttr(attr);
+        self->_mvm = attr;
+        return attr->getMatrix()->m;
+    }
+    default: {
         blendIndex = target - 1;
-        top = (MatrixAttrView *)topAttr(((AttrObjectStackList *)manager->_attrStacks)->_data[blendIndex + ((int *)manager->_attrStackIndexTable)[Gap::Attrs::igVertexBlendMatrixAttr::getClassMeta()->_id]]);
+        Gap::Attrs::igVertexBlendMatrixAttr *top = (Gap::Attrs::igVertexBlendMatrixAttr *)manager->getTop(Gap::Attrs::igVertexBlendMatrixAttr::getClassMeta(), blendIndex);
         if (top != 0) {
-            parent = (float *)((char *)top + g_igVertexBlendMatrixAttr_mField[0]->_offset);
+            parent = top->getMatrix()->m;
         }
-        attr = (MatrixAttrView *)takePooled(traversal->_blendMatrixPool, (void *)Gap::Attrs::igVertexBlendMatrixAttr::_instantiateFromPool);
+        Gap::Attrs::igVertexBlendMatrixAttr *attr = traversal->_blendMatrixPool->allocate();
         attr->setUnitID((short)blendIndex);
         if (parent != 0) {
-            igMatrix44f_Multiply((float *)((char *)attr + g_igVertexBlendMatrixAttr_mField[0]->_offset), self->_m, (const float *)parent);
+            igMatrix44f_Multiply(attr->getMatrix()->m, self->_m.m, parent);
         } else {
             attr->setMatrix(self->_m);
         }
-        ((Gap::Sg::igAttrStackManager *)manager)->fastPushAttr((Gap::Attrs::igAttr *)attr);
-        setTransformMvm(self, attr);
-        return (float *)((char *)attr + g_igVertexBlendMatrixAttr_mField[0]->_offset);
+        manager->fastPushAttr(attr);
+        self->_mvm = attr;
+        return attr->getMatrix()->m;
+    }
     }
 }
 
-int igTransform_TraverseChildrenAndPopMatrix(float *matrix, igTransform *self, igCommonTraversal *traversal) {
+int igTransform_TraverseChildrenAndPopMatrix(float *matrix, Gap::Sg::igTransform *self, Gap::Sg::igCommonTraversal *traversal) {
     int target;
     int result;
-    igAttrStackManager *manager;
+    Gap::Sg::igAttrStackManager *manager;
     int unit;
     igMetaObject *meta;
-    manager = (igAttrStackManager *)traversal->_attrStack;
+    manager = traversal->_attrStack;
     target = self->_target;
     result = igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)self);
     unit = 0;
@@ -496,14 +384,13 @@ int igTransform_TraverseChildrenAndPopMatrix(float *matrix, igTransform *self, i
         meta = Gap::Attrs::igVertexBlendMatrixAttr::getClassMeta();
         break;
     }
-    ((Gap::Sg::igAttrStackManager *)manager)->fastPopAttr(meta, unit);
+    manager->fastPopAttr(meta, unit);
     if (result == 2) {
         return 2;
     }
     return 0;
 }
 
-int igCommonTraversal_TraverseActor(void *arg0, ForwardTarget *arg1) {
-    return arg1->vX(arg0);
+int igCommonTraversal_TraverseActor(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igActor *actor) {
+    return actor->traverse(traversal);
 }
-

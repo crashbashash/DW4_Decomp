@@ -1261,7 +1261,7 @@ void beNDMWGameRam_JoinPlayerWithName(beNDMWGameRam *self, int index, void *mode
     beUnicodeObj_AllocateBuffer(unicodeName.p, 8);
     {
         const char *text = (const char *)name.p;
-        beFont *font = (beFont *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_beFont_metaObject);
+        beFont *font = (beFont *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beFont_metaObject);
         igSmartPointer<beUnicodeObj> converted(beFont_ConvertToUnicode(font, text));
         k = 0;
         src = (unsigned short *)converted->_buffer;
@@ -1819,8 +1819,8 @@ void beNDMWGameRam_RecomputeStats(beNDMWGameRam *self, int index, unsigned char 
     }
 }
 
-/* WAZALIST base number -> current database row; a miss leaves output unchanged. Declaration
- * order preserves the loop register allocation. */
+/* WAZALIST base number -> current database row; a miss leaves output unchanged, and in the original 14 of the
+ * 22 callers have not set it. Declaration order preserves the loop register allocation. */
 
 void beNDMWGameRam_FindTechniqueRow(beNDMWGameRam *receiver, void *player,
                                    int base_no, int *output)
@@ -1902,7 +1902,7 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
  * in this inline's own scope it lies where retail has it. */
 struct ObjectRefAssigner { static int *Assign(void *obj, int alloc) { RecoveryCopiedRef c(beNDMWLoadIntf2_beBaseInfoDataList_MakeAllocatorValue(beNDMWLoadIntf2_Memory_SelectAllocator(&kIGMemoryPoolHandleUser1, alloc))); return (int *)beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Assign((ObjectRefTarget **)obj, (ObjectRefTarget **)&c); } };
 /* Stores a retained copy of `v` at list[idx] when idx is in range: the bounds-checked setter of a string list. */
-struct StringListStore { static void SetAt(igStringRefList *list, int idx, const StringRef &v) { if (list->_count != 0 && idx >= 0 && idx < list->_count) igStringRef_Assign((igStringRef *)((char *)beNDMWGameRam_igStringRefList_GetData((igDataList *)list) + idx * 4), (const igStringRef &)v); } };
+struct StringListStore { static void SetAt(igStringRefList *list, int idx, const StringRef &v) { if (list->_count != 0 && idx >= 0 && idx < list->_count) ((igStringRef *)beNDMWGameRam_igStringRefList_GetData((igDataList *)list))[idx] = (const igStringRef &)v; } };
 /* Appends to an int list, growing it when full; the element buffer is read through the out-of-line accessor. */
 class IntListAppend { public:
  struct Header { int word0; int word1; int count; int capacity; };
@@ -3039,6 +3039,7 @@ done:
         void *fightComEnum = (void *)(FightCom_GetMetaEnum());
         const char *commandString = (const char *)beNDMWGameRam_igStringRef_Get((int *)&commandName.p);
         unsigned int fightCommand;
+        /* the original does not test the result: fightCommand stays unset for an unknown name */
         ((Gap::Core::igMetaEnum *)fightComEnum)->getEnumValue(commandString, (int &)fightCommand);
         switch (fightCommand) {
         case FIGHTCOM_P2EISHITCHECK: {

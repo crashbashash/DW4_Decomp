@@ -8,10 +8,10 @@ void igRadioGroup::globalValueChanged()
 
         if (_model->_selected < observers->getCount()) {
             if (_model->_selected >= 0) {
-                observers->get(_model->_selected)->setSelected(1);
+                observers->get(_model->_selected)->setSelected(true);
             }
             if (_lastSelected >= 0) {
-                _observerList->get(_lastSelected)->setSelected(0);
+                _observerList->get(_lastSelected)->setSelected(false);
             }
             _lastSelected = _model->_selected;
         }
@@ -20,7 +20,7 @@ void igRadioGroup::globalValueChanged()
 
 void igRadioGroup::itemValueChanged(igOnOffValueObserver *observer)
 {
-    unsigned char selected = ((igOnOffModel *)observer->getModel())->_value;
+    bool selected = ((igOnOffModel *)observer->getModel())->_value;
     int index = _observerList->find(observer, 0);
 
     if (selected) {
@@ -30,7 +30,7 @@ void igRadioGroup::itemValueChanged(igOnOffValueObserver *observer)
         }
     } else if (index == _model->_selected) {
         if (_alwaysSelected) {
-            observer->setSelected(1);
+            observer->setSelected(true);
             return;
         }
         _model->_selected = -1;

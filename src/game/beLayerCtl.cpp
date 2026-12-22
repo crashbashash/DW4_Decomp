@@ -91,7 +91,7 @@ int beLayerCtl_OnMessage(beLayerCtl *self, beLayerInfoRam *ram, beMessengerWork 
     beLayerInfo *info = (beLayerInfo *)ram->_parentInfo;
     switch (beMessenger_ResolveEnumValue((beMessenger *)self->_messenger, beLayerCtl_GetMessageEnum(), (const char *)work->_message)) {
     case MESSAGE_ORDER: {
-        igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_igViewerSceneInfoManager_metaObject);
+        igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject);
         igGroup *root = (igGroup *)((igViewerParameters *)viewer->_parameters)->_scene;
         if (self->_isOrdered == 0) {
             void *allocator;

@@ -1,6 +1,5 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/windowinput/igWindowDispatchView.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/game/beMessenger.h"
 #include "dw4/game/ndmw/beNDMWStageCtl.h"
@@ -42,7 +41,7 @@ void beNDMWStageCtl_UpdateRam(beNDMWStageCtl *self, beNDMWStageCtlInfoRam *ram) 
     switch (ram->_st0) {
     case 0: {
         if (((beSystem *)self->_system)->_isSResetEnable == 0) return;
-        pad = bePadManager_GetPadForPlayer((bePadManager *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_bePadManager_metaObject), 0);
+        pad = bePadManager_GetPadForPlayer((bePadManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject), 0);
         int a = pad->_trigger;
         int b = pad->_button;
         ok = (a & 8) != 0 && (b & 1) != 0;
@@ -63,7 +62,7 @@ void beNDMWStageCtl_UpdateRam(beNDMWStageCtl *self, beNDMWStageCtlInfoRam *ram) 
         beMessenger_SendGroup((beMessenger *)self->_messenger, "SUBWND", "ISRUN");
         if (beMessenger_GetBool((beMessenger *)self->_messenger, 0) != 0) {
             beMessenger_SendGroup((beMessenger *)self->_messenger, "SUBWND", "REMOVE");
-            ((igWindowDispatchView *)((igInsightCore *)self->_insight)->_window)->getVisualContext()->setClearColor(0xFF000000);
+            ((Gap::Display::igWindow *)((igInsightCore *)self->_insight)->_window)->getVisualContext()->setClearColor(0xFF000000);
             beMessenger_SelectGroup((beMessenger *)self->_messenger, "LAYERCTL");
             beMessenger_AppendString((beMessenger *)self->_messenger, "ALL");
             beMessenger_AppendString((beMessenger *)self->_messenger, "DISPOFF");
@@ -103,7 +102,7 @@ int beNDMWStageCtl_OnMessage(beNDMWStageCtl *self, beNDMWStageCtlInfoRam *ram, b
         void *t = stageName.p;
         int length = ((igStringObj *)t)->_length;
         igStringObj_Insert((igStringObj *)t, (char *)".igb", length, strlen(".igb"));
-        ((igWindowDispatchView *)((igInsightCore *)self->_insight)->_window)->getVisualContext()->setClearColor(0xFF000000);
+        ((Gap::Display::igWindow *)((igInsightCore *)self->_insight)->_window)->getVisualContext()->setClearColor(0xFF000000);
         beMessenger_SendGroup((beMessenger *)self->_messenger, "SOUND", "SESTOP");
         beMessenger_SendGroup((beMessenger *)self->_messenger, "SOUND", "ENVSTOP");
         const char *text = (stageName.p->_buffer == 0) ? g_stringObjEmptyText : (const char *)stageName.p->_buffer;
@@ -118,7 +117,7 @@ int beNDMWStageCtl_OnMessage(beNDMWStageCtl *self, beNDMWStageCtlInfoRam *ram, b
     case 1:
         if (beMessenger_GetStringCount((beMessenger *)self->_messenger) > 0) {
             const char *command = beMessenger_GetString((beMessenger *)self->_messenger, 0);
-            bePadManager *padManager = (bePadManager *)igInsightCore_FindManager((igInsightCore *)self->_insight, g_bePadManager_metaObject);
+            bePadManager *padManager = (bePadManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
             if (strcmp(command, "ENABLE") == 0) {
                 padManager->_isPadDisable = 0;
             } else if (strcmp(command, "DISABLE") == 0) {

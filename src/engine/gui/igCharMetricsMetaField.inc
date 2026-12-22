@@ -1,335 +1,157 @@
-igMetaObject *g_igCharMetricsMetaField_metaObject;
-void *g_igCharMetricsMetaField_instance;
+namespace Gap {
+namespace Gui {
 
-igMetaObject *igCharMetricsMetaField_GetMetaObject(void)
+igMetaObject *igCharMetricsMetaField::_Meta;
+igCharMetricsMetaField *igCharMetricsMetaField::_MetaField;
+
+igMetaObject *igCharMetricsMetaField::getClassTypeSafe()
 {
-    igMetaObject *g = g_igCharMetricsMetaField_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igCharMetricsMetaField_RunStaticInit();
-    return g_igCharMetricsMetaField_metaObject;
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-int igCharMetricsMetaField_GetVTable(void) {
-    union U_452a10 u;
-    int temp_s0;
-    S_ref *q0;
-    int temp_v0;
-    int *temp_a1;
-    int *temp_v1;
-    char *q1;
-
-    igMetaField_Init((igMetaField *)u.b);
-    u.vt = (int)&g_igCompoundMetaField_vtable[0];
-    q0 = (S_ref *)&u.b[52];
-    *(int *)q0 = 0;
-    u.vt = (int)&g_igCharMetricsMetaField_vtable[0];
-    temp_s0 = *(int *)&u.b[g_objectSystem->vtableProbeOffset];
-    u.vt = (int)&g_igCompoundMetaField_vtable[0];
-    if (q0 != 0) {
-        q0 = *(S_ref **)q0;
-        if (q0 != 0) {
-            q0->f4 = (int)((int) (q0->f4 - 1));
-            if (((unsigned long long) ((long long) q0->f4 << 0x29) >> 0x29) == 0) {
-                igObject_Destroy((igObject *)q0);
-            }
-        }
-    }
-    u.vt = (int)&g_igMetaField_vtable[0];
-    if (&u.b[12] != 0) {
-        temp_v1 = *(int **)&u.b[12];
-        if (temp_v1 != 0) {
-            temp_a1 = temp_v1 - 2;
-            temp_v0 = temp_v1[-1] - 1;
-            temp_v1[-1] = temp_v0;
-            if (temp_v0 == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)(*temp_a1), (StringTokenHeader *)temp_a1);
-            }
-        }
-    }
-    return temp_s0;
-}
-
-void igCharMetricsMetaField_RunStaticInit(void)
+void *igCharMetricsMetaField::retrieveVTablePointer()
 {
-    igMetaObject_RunStaticInit(igCharMetricsMetaField_Register);
+    igCharMetricsMetaField temporary;
+    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
 }
 
-static igMetaObjectCallback g_igCharMetricsMetaField_callbackList[] = { FUN_00452b70, 0 };
+void igCharMetricsMetaField::arkRegister()
+{
+    igMetaObject_RunStaticInit(arkRegisterInternal);
+}
 
-CallbackArray *igCharMetricsMetaField_Register(void) {
+CallbackArray *igCharMetricsMetaField::arkRegisterInternal()
+{
+    static igMetaObjectCallback regFunctions[] = { arkRegisterMetaValidate, 0 };
+
     GuiLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_igCharMetricsMetaField_metaObject,
+        false,
+        &_Meta,
         Gap::Core::igCompoundMetaField::arkRegisterInternal,
-        igCompoundMetaField_GetPublishedMetaObject,
-        thunk_igCharMetricsMetaField_GetMetaObject,
+        Gap::Core::igCompoundMetaField::getClassMeta,
+        (igMetaObjectCallback)getClassMetaSafe,
         "igCharMetricsMetaField",
-        0x38, /* instance size */
-        igCharMetricsMetaField_GetVTable,
+        sizeof(igCharMetricsMetaField),
+        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_igCharMetricsMetaField_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void thunk_igCharMetricsMetaField_GetMetaObject(void) {
-    igCharMetricsMetaField_GetMetaObject();
+}
 }
 
-void FUN_00452b70(void) {
-    void *temp_s0;
+namespace Gap {
+namespace Gui {
 
-    if (g_igCharMetricsMetaField_instance == 0) {
-        g_igCharMetricsMetaField_instance = (void *)(igMetaObject_CreateInstance((igMetaObject *)((int)g_igCharMetricsMetaField_metaObject), (igMemoryPoolView *)((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData))));
-        temp_s0 = (void *)(g_igCharMetricsMetaField_instance);
-        if (temp_s0 != 0) {
-            Gap::Core::igMetaField::getMetaFieldTypes()->append((Gap::Core::igObject *)temp_s0);
+void igCharMetricsMetaField::arkRegisterMetaValidate()
+{
+    igCharMetricsMetaField *metaField;
+
+    if (_MetaField == 0) {
+        _MetaField = (igCharMetricsMetaField *)igMetaObject_CreateInstance(_Meta, Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        metaField = _MetaField;
+        if (metaField != 0) {
+            getMetaFieldTypes()->append(metaField);
             {
-                void *held = (void *)g_igCharMetricsMetaField_instance;
-                *(int *)((char *)(held) + 4) = *(int *)((char *)(held) + 4) - 1;
-                if (((unsigned long long) ((long long) *(int *)((char *)(held) + 4) << 0x29) >> 0x29) == 0) {
-                    igObject_Destroy((igObject *)held);
-                }
+                ::igObject *held = (::igObject *)_MetaField;
+                held->release();
             }
-            *(short *)((char *)(g_igCharMetricsMetaField_instance) + 18) = (short) (*(int *)((char *)(Gap::Core::igMetaField::getMetaFieldTypes()) + 12) - 1);
-            ((Gap::Core::igMetaField *)g_igCharMetricsMetaField_instance)->validate();
+            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
+            _MetaField->validate();
         }
     }
 }
 
-int FUN_00452c40(void) {
-    if (g_igCharMetricsMetaField_instance == 0) {
-        igCharMetricsMetaField_RunStaticInit();
-    }
-    return (int)g_igCharMetricsMetaField_instance;
+igCharMetricsMetaField *igCharMetricsMetaField::getMetaField()
+{
+    if (_MetaField == 0)
+        arkRegister();
+    return _MetaField;
 }
 
-int Gap__Gui__igCharMetricsMetaField__vfunc_25(void) {
-    return 0x28;
+unsigned short igCharMetricsMetaField::computeSize()
+{
+    return sizeof(igCharMetrics);
 }
 
-void igCharMetricsMetaField_InitDefaults(igCharMetricsMetaField *self) {
-    FUN_00452ca0(self->_fieldList);
+void igCharMetricsMetaField::initDefaults()
+{
+    arkRegisterCompoundFields(_fieldList);
 }
 
-void FUN_00452ca0(int arg0) {
-    void *charNumberName;
-    void *stepName;
-    void *offsetName;
-    void *sizeName;
-    void *texCoordMinName;
-    void *texCoordMaxName;
-    int *temp_a1;
-    int *temp_a1_2;
-    int *temp_a1_3;
-    int *temp_a1_4;
-    int *temp_a1_5;
-    int *temp_a1_6;
-    int temp_v0;
-    int temp_v0_2;
-    int temp_v0_3;
-    int temp_v0_4;
-    int temp_v0_5;
-    int temp_v0_6;
-    int var_v0_10;
-    int var_v0_12;
-    int var_v0_2;
-    int var_v0_4;
-    int var_v0_6;
-    int var_v0_8;
-    void *temp_s1;
-    void *temp_s1_2;
-    void *temp_s1_3;
-    void *temp_s1_4;
-    void *temp_s1_5;
-    void *temp_s1_6;
-    void *var_v0;
-    void *var_v0_11;
-    void *var_v0_3;
-    void *var_v0_5;
-    void *var_v0_7;
-    void *var_v0_9;
-
-    temp_s1 = (void *)(igUnsignedShortMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData)));
-    if ("charNumber" == 0) {
-        var_v0 = (void *)(0);
-    } else {
-        if (g_stringPool == 0) {
-            var_v0_2 = (int)(StringPool_Allocate(0x10));
-            if (var_v0_2 != 0) {
-                var_v0_2 = (int)(StringPool_Construct((StringPool *)var_v0_2));
-            }
-            g_stringPool = (StringPool *)var_v0_2;
+void igCharMetricsMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldList)
+{
+    {
+        igMetaField *field = (igMetaField *)igUnsignedShortMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        {
+            igStringRef name("charNumber");
+            field->setFieldName((void **)&name.p);
         }
-        var_v0 = (void *)(StringPool_Intern(g_stringPool, "charNumber"));
+        field->_offset = 0;
+        field->validate();
+        ((igObjectList *)fieldList)->append(field);
+        field->release();
     }
-    charNumberName = (void *)(var_v0);
-    ((Gap::Core::igMetaField *)temp_s1)->setFieldName(&charNumberName);
-    if (charNumberName != 0) {
-        temp_a1 = (int *)((char *)charNumberName - 8);
-        temp_v0 = *(int *)((char *)(charNumberName) - 4) - 1;
-        *(int *)((char *)(charNumberName) - 4) = temp_v0;
-        if (temp_v0 == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)(*temp_a1), (StringTokenHeader *)temp_a1);
+    {
+        igMetaField *field = (igMetaField *)igFloatMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        {
+            igStringRef name("step");
+            field->setFieldName((void **)&name.p);
         }
+        field->_offset = 4;
+        field->validate();
+        ((igObjectList *)fieldList)->append(field);
+        field->release();
     }
-    *(int *)((char *)(temp_s1) + 8) = 0;
-    ((Gap::Core::igMetaField *)temp_s1)->validate();
-    ((Gap::Core::igObjectList *)arg0)->append((Gap::Core::igObject *)temp_s1);
-    *(int *)((char *)(temp_s1) + 4) = (int)((int) (*(int *)((char *)(temp_s1) + 4) - 1));
-    if (((unsigned long long) ((long long) *(int *)((char *)(temp_s1) + 4) << 0x29) >> 0x29) == 0) {
-        igObject_Destroy((igObject *)temp_s1);
-    }
-    temp_s1_2 = (void *)(igFloatMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData)));
-    if ("step" == 0) {
-        var_v0_3 = (void *)(0);
-    } else {
-        if (g_stringPool == 0) {
-            var_v0_4 = (int)(StringPool_Allocate(0x10));
-            if (var_v0_4 != 0) {
-                var_v0_4 = (int)(StringPool_Construct((StringPool *)var_v0_4));
-            }
-            g_stringPool = (StringPool *)var_v0_4;
+    {
+        igMetaField *field = (igMetaField *)Gap::Math::igVec2fMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        {
+            igStringRef name("offset");
+            field->setFieldName((void **)&name.p);
         }
-        var_v0_3 = (void *)(StringPool_Intern(g_stringPool, "step"));
+        field->_offset = 8;
+        field->validate();
+        ((igObjectList *)fieldList)->append(field);
+        field->release();
     }
-    stepName = (void *)(var_v0_3);
-    ((Gap::Core::igMetaField *)temp_s1_2)->setFieldName(&stepName);
-    if (stepName != 0) {
-        temp_a1_2 = (int *)((char *)stepName - 8);
-        temp_v0_2 = *(int *)((char *)(stepName) - 4) - 1;
-        *(int *)((char *)(stepName) - 4) = temp_v0_2;
-        if (temp_v0_2 == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)(*temp_a1_2), (StringTokenHeader *)temp_a1_2);
+    {
+        igMetaField *field = (igMetaField *)Gap::Math::igVec2fMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        {
+            igStringRef name("size");
+            field->setFieldName((void **)&name.p);
         }
+        field->_offset = 16;
+        field->validate();
+        ((igObjectList *)fieldList)->append(field);
+        field->release();
     }
-    *(int *)((char *)(temp_s1_2) + 8) = 4;
-    ((Gap::Core::igMetaField *)temp_s1_2)->validate();
-    ((Gap::Core::igObjectList *)arg0)->append((Gap::Core::igObject *)temp_s1_2);
-    *(int *)((char *)(temp_s1_2) + 4) = (int)((int) (*(int *)((char *)(temp_s1_2) + 4) - 1));
-    if (((unsigned long long) ((long long) *(int *)((char *)(temp_s1_2) + 4) << 0x29) >> 0x29) == 0) {
-        igObject_Destroy((igObject *)temp_s1_2);
-    }
-    temp_s1_3 = (void *)(Gap::Math::igVec2fMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData)));
-    if ("offset" == 0) {
-        var_v0_5 = (void *)(0);
-    } else {
-        if (g_stringPool == 0) {
-            var_v0_6 = (int)(StringPool_Allocate(0x10));
-            if (var_v0_6 != 0) {
-                var_v0_6 = (int)(StringPool_Construct((StringPool *)var_v0_6));
-            }
-            g_stringPool = (StringPool *)var_v0_6;
+    {
+        igMetaField *field = (igMetaField *)Gap::Math::igVec2fMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        {
+            igStringRef name("texCoordMin");
+            field->setFieldName((void **)&name.p);
         }
-        var_v0_5 = (void *)(StringPool_Intern(g_stringPool, "offset"));
+        field->_offset = 24;
+        field->validate();
+        ((igObjectList *)fieldList)->append(field);
+        field->release();
     }
-    offsetName = (void *)(var_v0_5);
-    ((Gap::Core::igMetaField *)temp_s1_3)->setFieldName(&offsetName);
-    if (offsetName != 0) {
-        temp_a1_3 = (int *)((char *)offsetName - 8);
-        temp_v0_3 = *(int *)((char *)(offsetName) - 4) - 1;
-        *(int *)((char *)(offsetName) - 4) = temp_v0_3;
-        if (temp_v0_3 == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)(*temp_a1_3), (StringTokenHeader *)temp_a1_3);
+    {
+        igMetaField *field = (igMetaField *)Gap::Math::igVec2fMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        {
+            igStringRef name("texCoordMax");
+            field->setFieldName((void **)&name.p);
         }
+        field->_offset = 32;
+        field->validate();
+        ((igObjectList *)fieldList)->append(field);
+        field->release();
     }
-    *(int *)((char *)(temp_s1_3) + 8) = 8;
-    ((Gap::Core::igMetaField *)temp_s1_3)->validate();
-    ((Gap::Core::igObjectList *)arg0)->append((Gap::Core::igObject *)temp_s1_3);
-    *(int *)((char *)(temp_s1_3) + 4) = (int)((int) (*(int *)((char *)(temp_s1_3) + 4) - 1));
-    if (((unsigned long long) ((long long) *(int *)((char *)(temp_s1_3) + 4) << 0x29) >> 0x29) == 0) {
-        igObject_Destroy((igObject *)temp_s1_3);
-    }
-    temp_s1_4 = (void *)(Gap::Math::igVec2fMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData)));
-    if ("size" == 0) {
-        var_v0_7 = (void *)(0);
-    } else {
-        if (g_stringPool == 0) {
-            var_v0_8 = (int)(StringPool_Allocate(0x10));
-            if (var_v0_8 != 0) {
-                var_v0_8 = (int)(StringPool_Construct((StringPool *)var_v0_8));
-            }
-            g_stringPool = (StringPool *)var_v0_8;
-        }
-        var_v0_7 = (void *)(StringPool_Intern(g_stringPool, "size"));
-    }
-    sizeName = (void *)(var_v0_7);
-    ((Gap::Core::igMetaField *)temp_s1_4)->setFieldName(&sizeName);
-    if (sizeName != 0) {
-        temp_a1_4 = (int *)((char *)sizeName - 8);
-        temp_v0_4 = *(int *)((char *)(sizeName) - 4) - 1;
-        *(int *)((char *)(sizeName) - 4) = temp_v0_4;
-        if (temp_v0_4 == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)(*temp_a1_4), (StringTokenHeader *)temp_a1_4);
-        }
-    }
-    *(int *)((char *)(temp_s1_4) + 8) = 0x10;
-    ((Gap::Core::igMetaField *)temp_s1_4)->validate();
-    ((Gap::Core::igObjectList *)arg0)->append((Gap::Core::igObject *)temp_s1_4);
-    *(int *)((char *)(temp_s1_4) + 4) = (int)((int) (*(int *)((char *)(temp_s1_4) + 4) - 1));
-    if (((unsigned long long) ((long long) *(int *)((char *)(temp_s1_4) + 4) << 0x29) >> 0x29) == 0) {
-        igObject_Destroy((igObject *)temp_s1_4);
-    }
-    temp_s1_5 = (void *)(Gap::Math::igVec2fMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData)));
-    if ("texCoordMin" == 0) {
-        var_v0_9 = (void *)(0);
-    } else {
-        if (g_stringPool == 0) {
-            var_v0_10 = (int)(StringPool_Allocate(0x10));
-            if (var_v0_10 != 0) {
-                var_v0_10 = (int)(StringPool_Construct((StringPool *)var_v0_10));
-            }
-            g_stringPool = (StringPool *)var_v0_10;
-        }
-        var_v0_9 = (void *)(StringPool_Intern(g_stringPool, "texCoordMin"));
-    }
-    texCoordMinName = (void *)(var_v0_9);
-    ((Gap::Core::igMetaField *)temp_s1_5)->setFieldName(&texCoordMinName);
-    if (texCoordMinName != 0) {
-        temp_a1_5 = (int *)((char *)texCoordMinName - 8);
-        temp_v0_5 = *(int *)((char *)(texCoordMinName) - 4) - 1;
-        *(int *)((char *)(texCoordMinName) - 4) = temp_v0_5;
-        if (temp_v0_5 == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)(*temp_a1_5), (StringTokenHeader *)temp_a1_5);
-        }
-    }
-    *(int *)((char *)(temp_s1_5) + 8) = 0x18;
-    ((Gap::Core::igMetaField *)temp_s1_5)->validate();
-    ((Gap::Core::igObjectList *)arg0)->append((Gap::Core::igObject *)temp_s1_5);
-    *(int *)((char *)(temp_s1_5) + 4) = (int)((int) (*(int *)((char *)(temp_s1_5) + 4) - 1));
-    if (((unsigned long long) ((long long) *(int *)((char *)(temp_s1_5) + 4) << 0x29) >> 0x29) == 0) {
-        igObject_Destroy((igObject *)temp_s1_5);
-    }
-    temp_s1_6 = (void *)(Gap::Math::igVec2fMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData)));
-    if ("texCoordMax" == 0) {
-        var_v0_11 = (void *)(0);
-    } else {
-        if (g_stringPool == 0) {
-            var_v0_12 = (int)(StringPool_Allocate(0x10));
-            if (var_v0_12 != 0) {
-                var_v0_12 = (int)(StringPool_Construct((StringPool *)var_v0_12));
-            }
-            g_stringPool = (StringPool *)var_v0_12;
-        }
-        var_v0_11 = (void *)(StringPool_Intern(g_stringPool, "texCoordMax"));
-    }
-    texCoordMaxName = (void *)(var_v0_11);
-    ((Gap::Core::igMetaField *)temp_s1_6)->setFieldName(&texCoordMaxName);
-    if (texCoordMaxName != 0) {
-        temp_a1_6 = (int *)((char *)texCoordMaxName - 8);
-        temp_v0_6 = *(int *)((char *)(texCoordMaxName) - 4) - 1;
-        *(int *)((char *)(texCoordMaxName) - 4) = temp_v0_6;
-        if (temp_v0_6 == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)(*temp_a1_6), (StringTokenHeader *)temp_a1_6);
-        }
-    }
-    *(int *)((char *)(temp_s1_6) + 8) = 0x20;
-    ((Gap::Core::igMetaField *)temp_s1_6)->validate();
-    ((Gap::Core::igObjectList *)arg0)->append((Gap::Core::igObject *)temp_s1_6);
-    *(int *)((char *)(temp_s1_6) + 4) = (int)((int) (*(int *)((char *)(temp_s1_6) + 4) - 1));
-    if (((unsigned long long) ((long long) *(int *)((char *)(temp_s1_6) + 4) << 0x29) >> 0x29) == 0) {
-        igObject_Destroy((igObject *)temp_s1_6);
-    }
+}
+}
 }
 
