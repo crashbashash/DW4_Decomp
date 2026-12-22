@@ -26,13 +26,7 @@ struct igHit;
 /* What an intersection traversal calls for each hit; a result other than 0 ends the test. */
 typedef int igHitFunction(Gap::Sg::igTraversal *traversal, Gap::Sg::igNode *node, igHit *hit);
 
-extern "C" {
-#endif
-
-int igTraversal_TraverseChildren(struct igTraversal *traversal, struct igNode *node);
-
-#ifdef __cplusplus
-}
+extern "C" int igTraversal_TraverseChildren(Gap::Sg::igTraversal *traversal, Gap::Sg::igNode *node);
 #endif
 
 #endif

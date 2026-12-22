@@ -1,40 +1,115 @@
-static const char *g_igController_buttonsNames[] = {
-    "BUTTON_0", "SELECT_BUTTON", "BUTTON_1", "LEFT_JOYSTICK_BUTTON",
-    "BUTTON_2", "RIGHT_JOYSTICK_BUTTON", "BUTTON_3", "START_BUTTON",
-    "BUTTON_4", "LEFT_PAD_UP_BUTTON", "BUTTON_5", "LEFT_PAD_RIGHT_BUTTON",
-    "BUTTON_6", "LEFT_PAD_DOWN_BUTTON", "BUTTON_7", "LEFT_PAD_LEFT_BUTTON",
-    "BUTTON_8", "LOWER_LEFT_TRIGGER", "BUTTON_9", "LOWER_RIGHT_TRIGGER",
-    "BUTTON_10", "UPPER_LEFT_TRIGGER", "BUTTON_11", "UPPER_RIGHT_TRIGGER",
-    "BUTTON_12", "RIGHT_PAD_UP_BUTTON", "BUTTON_13", "RIGHT_PAD_RIGHT_BUTTON",
-    "BUTTON_14", "RIGHT_PAD_DOWN_BUTTON", "BUTTON_15", "RIGHT_PAD_LEFT_BUTTON",
-    "BUTTON_16", "BUTTON_17", "BUTTON_18", "BUTTON_19",
-    "BUTTON_20", "BUTTON_21", "BUTTON_22", "BUTTON_23",
-    "BUTTON_24", "BUTTON_25", "BUTTON_26", "BUTTON_27",
-    "BUTTON_28", "BUTTON_29", "BUTTON_30", "BUTTON_31",
-    "MAX_BUTTONS",
-};
-static int g_igController_buttonsValues[] = {
-    0, 0, 1, 1, 2, 2, 3, 3,
-    4, 4, 5, 5, 6, 6, 7, 7,
-    8, 8, 9, 9, 0xa, 0xa, 0xb, 0xb,
-    0xc, 0xc, 0xd, 0xd, 0xe, 0xe, 0xf, 0xf,
-    0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
-    0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f,
-    0x20,
-};
-Gap::Core::igMetaEnum *g_igController_buttonsMetaEnum;
+namespace Gap {
+namespace Display {
+
+unsigned char igPsx2ControllerManager::gInitialized;
+
+/* the owner's pool when allocations go to it, else the temporary pool */
+static inline igMemoryPoolView *temporaryPool(Gap::Core::igObject *owner)
+{
+    igMemoryPoolView *pool = (igMemoryPoolView *)owner->getMemoryPool();
+    return g_useOwnerAllocator != 0
+        ? pool : (igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
+}
+
+void igPsx2ControllerManager::initializeControllers(igWindow *window)
+{
+    if (gInitialized != 0)
+        return;
+    gInitialized = 1;
+    _validControllerManager = true;
+    if (_loadIRXs) {
+        igPsx2_LoadIopModule("sio2man.irx", 1, 0, 0);
+        igPsx2_LoadIopModule("padman.irx", 1, 0, 0);
+    }
+    scePadInit(0);
+    igStringObjRef multitap((igStringObj *)igStringObj_Create((int)temporaryPool(this)));
+    if (((Gap::Core::igRegistry *)g_objectSystem->configRegistry)->getValue(3, "supportMultitap", multitap, "", 0)) {
+        const char *text = (const char *)multitap->_buffer;
+        text = text == 0 ? g_stringObjEmptyText : text;
+        if (strcmp(text, "ALL") == 0) {
+            _multitap = ALL;
+        } else if (strcmp(text, "NONE") == 0) {
+            _multitap = NONE;
+        } else if (strncmp(text, "PORT", 4) == 0) {
+            if (text[4] == '0')
+                _multitap = PORT0;
+            else
+                _multitap = PORT1;
+        }
+    }
+    multitap = 0;
+    int port = 0;
+    if (_multitap != NONE && _loadIRXs) {
+        if (igPsx2_LoadIopModule("mtapman.irx", 1, 0, 0) == g_resultSuccess) {
+            sceMtapInit();
+            if (_multitap & PORT0)
+                sceMtapPortOpen(0);
+            if (_multitap & PORT1)
+                sceMtapPortOpen(1);
+        }
+    }
+    for (port = 0; port < 2; port++) {
+        int slots = !(_multitap & (1u << port)) ? 1 : 4;
+        for (int slot = 0; slot < slots; slot++) {
+            void *dmaBuffer = temporaryPool(this)->AllocateAligned(0x100, 0x40);
+            if (scePadPortOpen(port, slot, dmaBuffer) != 1) {
+                Memory_FreeBuffer(dmaBuffer);
+            } else {
+                igSmartPointer<igPsx2Controller> controller(
+                    igPsx2Controller::_instantiateFromPool(getMemoryPool()));
+                controller->_port = port;
+                controller->_slot = slot;
+                controller->setId((port | (slot * 2)) & 0xFFFF);
+                controller->_dmaBuffer = dmaBuffer;
+                controller->setWindow(window);
+                _controllers->append(controller);
+            }
+        }
+    }
+}
+}
+}
+
+igSmartPointer<igObject> *igSmartPointer_igStringObj_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
+    if (self) {
+        igObject *object = self->p;
+        igObject::release(object);
+        if (deleteFlag > 0) operator delete(self);
+    }
+    return self;
+}
 
 namespace Gap {
 namespace Display {
 
-igMetaEnum *igController::getBUTTONSMetaEnum()
+/* slot 36 of igPsx2Controller: set the _attachedWindow reference (+32). Reference-counted
+ * assignment: retain the new object, release the old one (destroying it when its 23-bit count
+ * reaches zero), then store the new one. */
+void igPsx2Controller::setWindow(igWindow *window)
 {
-    if (g_igController_buttonsMetaEnum == 0) {
-        g_igController_buttonsMetaEnum = Gap::Core::igMetaEnum::createMetaEnum("BUTTONS",
-            g_igController_buttonsNames, g_igController_buttonsValues, 49);
-    }
-    return g_igController_buttonsMetaEnum;
-}
-}
+    _attachedWindow = window;
 }
 
+void igPsx2Controller::setId(unsigned short id)
+{
+    _id = id;
+}
+
+int igPsx2ControllerManager::getMaxSupportedControllerCount(igWindow *window) const
+{
+    int count;
+    switch (_multitap) {
+    case NONE: count = 2; break;
+    case ALL: count = 8; break;
+    default: count = 5; break;
+    }
+    return count;
+}
+
+void igPsx2ControllerManager::userDestruct()
+{
+    if (_validControllerManager)
+        gInitialized = 0;
+}
+}
+}

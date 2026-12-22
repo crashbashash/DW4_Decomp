@@ -18,8 +18,6 @@
 0x00466cf0	igViewMode_GetMeta	engine
 0x00191f30	igMatrix44f_Invert	engine
 0x00191e30	igMatrix44f_InvertOrthonormal	engine
-0x00190ed0	igMatrix44f_MakeEulerRotation	engine
-0x00191230	igMatrix44f_GetEulerAngles	engine
 0x00191b10	igMatrix44f_MakeLookAt	engine
 0x001c5b30	igGraphPath_GetTransform	engine
 0x001c5790	igGraphPath_SetNodes	engine

@@ -35,8 +35,8 @@
   {
    "hi": 512,
    "lo": 257,
-   "matched": 1486,
-   "matched_bytes": 526460,
+   "matched": 1487,
+   "matched_bytes": 526792,
    "total": 1487,
    "total_bytes": 526792
   },
@@ -92,8 +92,8 @@
     "functions": 0
    },
    "match": {
-    "bytes": 3464080,
-    "functions": 20410
+    "bytes": 3464412,
+    "functions": 20411
    },
    "mismatch": {
     "bytes": 0,
@@ -128,12 +128,12 @@
   },
   "foreign_orphan_bytes": 0,
   "fully_matched": {
-   "bytes": 3472368,
-   "functions": 20575
+   "bytes": 3472700,
+   "functions": 20576
   },
   "fully_verified": {
-   "bytes": 3464080,
-   "functions": 20410
+   "bytes": 3464412,
+   "functions": 20411
   },
   "recorded": true,
   "source": "data/check-categories.tsv",
@@ -142,38 +142,38 @@
  "code_bytes": {
   "asm_body": 0,
   "assembly": 8288,
-  "fully_matched": 3472368,
-  "fully_verified": 3464080,
+  "fully_matched": 3472700,
+  "fully_verified": 3464412,
   "functions_asm_body": 0,
   "functions_assembly": 165,
-  "matched": 3464080,
+  "matched": 3464412,
   "total": 3472700
  },
  "data_bytes": {
-  "identified": 1294876,
-  "kind_mismatch": 11688,
+  "identified": 1294784,
+  "kind_mismatch": 12805,
   "kinds": {
-   "?": 4904,
+   "?": 4996,
    "code": 3472700,
    "exc": 73132,
    "handle": 0,
    "jtbl": 0,
    "literal": 244,
-   "named": 113958,
-   "pad": 210656,
+   "named": 113774,
+   "pad": 210733,
    "ptr": 3032,
-   "ref": 66188,
+   "ref": 66144,
    "region": 109384,
-   "source": 606078,
+   "source": 606329,
    "str": 68008,
    "table": 9896,
-   "vtable": 34300
+   "vtable": 34108
   },
-  "matched": 606078,
-  "matched_pct": 46.63,
+  "matched": 606329,
+  "matched_pct": 46.65,
   "pct": 99.62,
-  "start_only": 183178,
-  "start_only_pct": 14.09,
+  "start_only": 182950,
+  "start_only_pct": 14.08,
   "total": 1299780
  },
  "debt": {
@@ -188,7 +188,7 @@
    },
    "boilerplate.functions": {
     "reason": null,
-    "value": 1593
+    "value": 1549
    },
    "code_only.bytes": {
     "reason": null,
@@ -272,11 +272,11 @@
    },
    "free_methods.bytes": {
     "reason": null,
-    "value": 1140724
+    "value": 1119780
    },
    "free_methods.functions": {
     "reason": null,
-    "value": 4231
+    "value": 4114
    },
    "fun_dat_refs": {
     "reason": null,
@@ -300,7 +300,7 @@
    },
    "layout.tail_fragments": {
     "reason": null,
-    "value": 363
+    "value": 245
    },
    "m2c_idiom.units": {
     "reason": null,
@@ -308,11 +308,11 @@
    },
    "matching_constructs": {
     "reason": null,
-    "value": 468
+    "value": 471
    },
    "members.offset_named": {
     "reason": null,
-    "value": 171
+    "value": 149
    },
    "mismatch.bytes": {
     "reason": null,
@@ -352,11 +352,11 @@
    },
    "reflected.untyped_refs": {
     "reason": null,
-    "value": 3145
+    "value": 3071
    },
    "strings.externs": {
     "reason": null,
-    "value": 47
+    "value": 42
    },
    "struct.a": {
     "reason": null,
@@ -380,33 +380,33 @@
    },
    "unmatched.bytes": {
     "reason": null,
-    "value": 332
+    "value": 0
    },
    "unmatched.functions": {
     "reason": null,
-    "value": 1
+    "value": 0
    },
    "vfunc_slots.functions": {
     "reason": null,
-    "value": 83
+    "value": 47
    },
    "views.local": {
     "reason": null,
-    "value": 99
+    "value": 95
    },
    "virtual_views.slots": {
     "reason": null,
-    "value": 3222
+    "value": 2986
    },
    "virtual_views.types": {
     "reason": null,
-    "value": 57
+    "value": 52
    }
   },
   "counters": {
    "asm_body.bytes": 0,
    "asm_body.functions": 0,
-   "boilerplate.functions": 1593,
+   "boilerplate.functions": 1549,
    "code_only.bytes": 0,
    "code_only.differ.bytes": 0,
    "code_only.differ.functions": 0,
@@ -427,17 +427,17 @@
    "decl.varargs": 0,
    "foreign_profile.bytes": 0,
    "foreign_profile.functions": 0,
-   "free_methods.bytes": 1140724,
-   "free_methods.functions": 4231,
+   "free_methods.bytes": 1119780,
+   "free_methods.functions": 4114,
    "fun_dat_refs": 0,
    "inline_asm.other": 0,
    "inventory.unsymbolised_bytes": 0,
    "inventory_gap.bytes": 0,
    "inventory_gap.functions": 0,
-   "layout.tail_fragments": 363,
+   "layout.tail_fragments": 245,
    "m2c_idiom.units": 0,
-   "matching_constructs": 468,
-   "members.offset_named": 171,
+   "matching_constructs": 471,
+   "members.offset_named": 149,
    "mismatch.bytes": 0,
    "mismatch.functions": 0,
    "name_defect.bytes": 0,
@@ -447,28 +447,28 @@
    "profile_split.bytes": 0,
    "profile_split.units": 0,
    "raw_casts.reflected": 0,
-   "reflected.untyped_refs": 3145,
-   "strings.externs": 47,
+   "reflected.untyped_refs": 3071,
+   "strings.externs": 42,
    "struct.a": 0,
    "struct.b": 0,
    "struct.c": 0,
    "unapproved.bytes": 0,
    "unapproved.functions": 0,
-   "unmatched.bytes": 332,
-   "unmatched.functions": 1,
-   "vfunc_slots.functions": 83,
-   "views.local": 99,
-   "virtual_views.slots": 3222,
-   "virtual_views.types": 57
+   "unmatched.bytes": 0,
+   "unmatched.functions": 0,
+   "vfunc_slots.functions": 47,
+   "views.local": 95,
+   "virtual_views.slots": 2986,
+   "virtual_views.types": 52
   }
  },
  "functions": {
-  "fully_matched": 20575,
-  "fully_verified": 20410,
-  "matched": 20410,
-  "named": 20369,
-  "named_semantic": 16453,
-  "named_semantic_matched": 16288,
+  "fully_matched": 20576,
+  "fully_verified": 20411,
+  "matched": 20411,
+  "named": 20520,
+  "named_semantic": 16637,
+  "named_semantic_matched": 16472,
   "total": 20576
  },
  "kernel_patches": {
@@ -529,16 +529,16 @@
   }
  ],
  "link": {
-  "asm_bytes": 332,
-  "data_bytes": 507509,
+  "asm_bytes": 0,
+  "data_bytes": 508838,
   "from_asm_body_bytes": 0,
   "from_asm_body_pct": 0.0,
   "from_asm_body_units": 0,
   "from_assembly_bytes": 8288,
   "from_assembly_units": 165,
-  "from_c_bytes": 3971589,
-  "from_c_pct": 87.46,
-  "from_c_units": 20410,
+  "from_c_bytes": 3973250,
+  "from_c_pct": 87.49,
+  "from_c_units": 20411,
   "image_bytes": 4772480,
   "jtbl_asm_body_bytes": 0,
   "jtbl_bytes": 16824,
@@ -546,7 +546,7 @@
  },
  "median_size": {
   "matched": 72,
-  "unmatched": 332
+  "unmatched": 0
  },
  "metadata": {
   "asm_units": 20576,
@@ -562,47 +562,47 @@
   "vtables": 478
  },
  "readable": {
-  "bytes": 3385884,
+  "bytes": 3449828,
   "failing": {
    "addresses": {
-    "bytes": 61824,
-    "functions": 334
+    "bytes": 9656,
+    "functions": 63
    },
    "declarations": {
     "bytes": 0,
     "functions": 0
    },
    "fields": {
-    "bytes": 9068,
-    "functions": 65
+    "bytes": 4368,
+    "functions": 23
    },
    "idioms": {
-    "bytes": 9648,
-    "functions": 40
+    "bytes": 3612,
+    "functions": 16
    },
    "name": {
-    "bytes": 49668,
-    "functions": 289
+    "bytes": 11528,
+    "functions": 103
    },
    "placed": {
     "bytes": 0,
     "functions": 0
    },
    "references": {
-    "bytes": 17796,
-    "functions": 27
+    "bytes": 4488,
+    "functions": 14
    },
    "types": {
-    "bytes": 10440,
-    "functions": 32
+    "bytes": 4736,
+    "functions": 17
    },
    "virtuals": {
-    "bytes": 7628,
-    "functions": 36
+    "bytes": 5408,
+    "functions": 32
    }
   },
-  "functions": 20107,
-  "matched_functions": 20575
+  "functions": 20424,
+  "matched_functions": 20576
  },
  "regions": [
   {
@@ -616,8 +616,8 @@
   {
    "hi": 1616224,
    "lo": 1332400,
-   "matched": 1735,
-   "matched_bytes": 272272,
+   "matched": 1736,
+   "matched_bytes": 272604,
    "total": 1736,
    "total_bytes": 272604
   },
@@ -736,11 +736,11 @@
  ],
  "typed": {
   "error": null,
-  "offset_casts": 1697,
-  "pct": 51.9,
-  "recovered": 37881,
-  "synthetic": 1614,
-  "total": 72989,
+  "offset_casts": 1574,
+  "pct": 51.96,
+  "recovered": 37977,
+  "synthetic": 1545,
+  "total": 73086,
   "typeable": 0,
   "typeable_pct": 0.0
  }

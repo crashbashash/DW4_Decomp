@@ -4,48 +4,48 @@
 
 namespace Gap {
 
-int igMovieCodec::isReentrant()
+bool igMovieCodec::isReentrant()
 {
-    return 0;
+    return false;
 }
 
 void igMovieCodec::setContext(Gap::Gfx::igVisualContext *visualContext, Gap::Audio::igAudioContext *audioContext)
 {
 }
 
-int igMovieCodec::loadMovie(igMovieInfo *mi)
+bool igMovieCodec::loadMovie(igMovieInfo *mi)
 {
-    return 0;
+    return false;
 }
 
-int igMovieCodec::unloadMovie(igMovieInfo *mi)
+bool igMovieCodec::unloadMovie(igMovieInfo *mi)
 {
-    return 0;
+    return false;
 }
 
-int igMovieCodec::playMovie(igMovieInfo *mi)
+bool igMovieCodec::playMovie(igMovieInfo *mi)
 {
-    return 0;
+    return false;
 }
 
-int igMovieCodec::pauseMovie(igMovieInfo *mi, igMovieInfo::IG_MOVIE_STATE state)
+bool igMovieCodec::pauseMovie(igMovieInfo *mi, igMovieInfo::IG_MOVIE_STATE state)
 {
-    return 0;
+    return false;
 }
 
-int igMovieCodec::nextFrame(igMovieInfo *mi)
+bool igMovieCodec::nextFrame(igMovieInfo *mi)
 {
-    return 0;
+    return false;
 }
 
-int igMovieCodec::initializeDrawing(igMovieInfo *mi, igSmartPointer<Gap::Gfx::igVisualContext> visualContext)
+bool igMovieCodec::initializeDrawing(igMovieInfo *mi, igSmartPointer<Gap::Gfx::igVisualContext> visualContext)
 {
-    return 0;
+    return false;
 }
 
-int igMovieCodec::releaseDrawing(igMovieInfo *mi)
+bool igMovieCodec::releaseDrawing(igMovieInfo *mi)
 {
-    return 0;
+    return false;
 }
 }
 

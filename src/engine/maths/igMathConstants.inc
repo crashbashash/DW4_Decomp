@@ -1,5 +1,6 @@
 /* The library's constant vectors and matrices. */
 const igMatrix44d g_matrix44dIdentity;
+
 const igMatrix44d g_matrix44dZero(igVec4d(0, 0, 0, 0), igVec4d(0, 0, 0, 0), igVec4d(0, 0, 0, 0), igVec4d(0, 0, 0, 0));
 const igMatrix44f g_matrix44Identity;
 const igMatrix44f g_matrix44Zero(igVec4f(0, 0, 0, 0), igVec4f(0, 0, 0, 0), igVec4f(0, 0, 0, 0), igVec4f(0, 0, 0, 0));

@@ -2,7 +2,5 @@
 # Complete primitive roles verified against retail instructions.
 # <va>	<name>	<module>
 0x001908f0	igMatrix44f_Copy	engine
-0x001909b0	igMatrix44f_FromTranslation	engine
 0x00190a10	igMatrix44f_SetTranslation	engine
 0x00190a30	igMatrix44f_GetTranslation	engine
-0x00190a50	igMatrix44f_TranslateLocal	engine

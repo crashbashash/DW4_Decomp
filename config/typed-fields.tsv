@@ -30,6 +30,25 @@ igIGBFile	_objectMemoryPool	igSmartPointer< ::igMemoryPool>
 igIGBFile	_memoryPoolNameBuffer	char *
 igIGBFile	_memoryPoolHandles	igSmartPointer<igIntList>
 igViewerRenderer	_lightingState	bool
+igViewerRenderer	_parameters	igSmartPointer<igViewerParameters>
+igViewerRenderer	_backFaceCullingAttr	igSmartPointer<igCullFaceAttr>
+igViewerRenderer	_alphaTestAttr	igSmartPointer<igAlphaStateAttr>
+igViewerRenderer	_shadeModelAttr	igSmartPointer<igShadeModelAttr>
+igViewerRenderer	_polygonModeAttr	igSmartPointer<igPolygonModeAttr>
+igViewerRenderer	_lightingAttr	igSmartPointer<igLightingStateAttr>
+igViewerRenderer	_headlightAttr	igSmartPointer<igLightAttr>
+igViewerRenderer	_headlightStateAttr	igSmartPointer<igLightStateAttr>
+igViewerRenderer	_attrSet	igSmartPointer<igAttrSet>
+igViewerRenderer	_attrSetOverride	igSmartPointer<igOverrideAttrSet>
+igViewerRenderer	_headlightTransform	igSmartPointer<igTransform>
+igViewerRenderer	_headlightSet	igSmartPointer<igLightSet>
+igViewerRenderer	_lightList	igSmartPointer<igLightList>
+igViewerRenderer	_lightStateList	igSmartPointer<igLightStateAttrList>
+igViewerRenderer	_sceneTraversal	igSmartPointer<igCommonTraversal>
+igViewerRenderer	_sceneOutput	igSmartPointer<igDisplayListAttr>
+igViewerRenderer	_disableExtension	igSmartPointer<igDisableExt>
+igViewerRenderer	_lightTraversal	igSmartPointer<igCommonTraversal>
+igViewerRenderer	_lightOutput	igSmartPointer<igDisplayListAttr>
 igMetaField	_fieldName	igStringRef
 igObjectRefMetaField	_poolName	igStringRef
 igMemoryRefMetaField	_memTypeRef	igSmartPointer<igMetaField>
@@ -372,7 +391,7 @@ igCompileTraversal	_containsShader	bool
 igCompileTraversal	_isSkin	bool
 igCompileTraversal	_bound	igSmartPointer<igAABox>
 igCompileTraversal	_transformList	igSmartPointer<igNonRefCountedTransformList>
-igCompileTraversal	_environmentShader2List	igSmartPointer< ::igEnvironmentMapShader2List>
+igCompileTraversal	_environmentShader2List	igSmartPointer<igEnvironmentMapShader2List>
 igCompileTraversal	_bmpaList	igSmartPointer<igBlendMatrixPaletteAttrList>
 igCompiledTransform	_source	igSmartPointer<igTransformSource>
 igCompiledTransform	_invJoint	igMatrix44f *
@@ -451,9 +470,9 @@ igTransformSequence1_5	_interpolationDataTranslation	igSmartPointer<igVec3fList>
 igTransformSequence1_5	_interpolationDataRotation	igSmartPointer<igVec3fList>
 igTransformSequence1_5	_interpolationDataScale	igSmartPointer<igVec3fList>
 igTransformSequence1_5	_compressedDataObject	igSmartPointer<igCompressedTransformSequence1_5Data>
-igPsx2EnvironmentMapShader	_envMapBlendFunc	igSmartPointer< ::igBlendFunctionAttr>
-igPsx2EnvironmentMapShader	_envMapTexGenMatrix	igSmartPointer<igTexGenMatrixAttr>
-igPsx2EnvironmentMapShader	_multiPassEnable	igSmartPointer<igMultiPassStateAttr>
+igPsx2EnvironmentMapShader	_envMapBlendFunc	igSmartPointer<Gap::Attrs::igBlendFunctionAttr>
+igPsx2EnvironmentMapShader	_envMapTexGenMatrix	igSmartPointer<Gap::Attrs::igTexGenMatrixAttr>
+igPsx2EnvironmentMapShader	_multiPassEnable	igSmartPointer<Gap::Attrs::igMultiPassStateAttr>
 igFieldChangeView	_synchronizer	igFieldSynchronizer *
 igFieldChangeView	_field	igSmartPointer<igMetaField>
 igFieldSynchronizer	_views	igSmartPointer<igFieldChangeViewList>
@@ -1151,9 +1170,6 @@ igBoundingBoxesMaker	_setBoundingBoxes	bool
 igEnvironmentMapShader2	_configured	bool
 igEnvironmentMapShader2	_useRenderPackage	bool
 igEnvironmentMapShader2	_discardUnusedImages	bool
-igPsx2EnvironmentMapShader	_envMapBlendFunc	igSmartPointer<Gap::Attrs::igBlendFunctionAttr>
-igPsx2EnvironmentMapShader	_envMapTexGenMatrix	igSmartPointer<Gap::Attrs::igTexGenMatrixAttr>
-igPsx2EnvironmentMapShader	_multiPassEnable	igSmartPointer<Gap::Attrs::igMultiPassStateAttr>
 igContextExtInfo	_pMeta	igSmartPointer< ::igMetaObject>
 igContextExtInfo	_pName	igStringRef
 igContextExtInfo	_pVendorName	char *
@@ -1178,6 +1194,76 @@ igCreateCollisionDatabase	_fileName	igStringRef
 igCreateCollisionDatabase	_grid	igSmartPointer<igCollisionGrid>
 igCreateCollisionDatabase	_gridType	igSmartPointer<igMetaObject>
 igCreateCollisionDatabase	_staticGroupType	igSmartPointer<igMetaObject>
+igViewerDataPumpManager	_dataPumpManager	igSmartPointer<igDataPumpManager>
+igViewerSceneInfoManager	_applicationController	igSmartPointer<igViewerSceneInfoManagerController>
+igViewerSceneInfoManager	_parameters	igSmartPointer<igViewerParameters>
+igViewerSceneInfoManager	_viewerRenderer	igSmartPointer<igViewerRenderer>
+igViewerSceneInfoManager	_bboxRenderer	igSmartPointer<igBoundingBoxRenderer>
+igViewerSceneInfoManager	_normalsRenderer	igSmartPointer<igNormalsRenderer>
+igViewerSceneInfoManager	_flushRenderer	igSmartPointer<igFlushRenderer>
+igViewerSceneInfoManager	_gui	igSmartPointer<igGuiSystem>
+igViewerSceneInfoManager	_guiFactory	igSmartPointer<igViewerGuiFactory>
+igViewerSceneInfoManager	_rootComponent	igSmartPointer<igBoxComponent>
+igViewerSceneInfoManager	_menuHolder	igSmartPointer<igGuiComponent>
+igViewerSceneInfoManager	_operationBoxHolder	igSmartPointer<igGuiComponent>
+igViewerSceneInfoManager	_operationBox	igSmartPointer<igBoxComponent>
+igViewerSceneInfoManager	_timeBoxHolder	igSmartPointer<igGuiComponent>
+igViewerSceneInfoManager	_timeBox	igSmartPointer<igBoxComponent>
+igViewerSceneInfoManager	_menuBar	igSmartPointer<igBoxComponent>
+igViewerSceneInfoManager	_viewMenu	igSmartPointer<igBoxComponent>
+igViewerSceneInfoManager	_viewportMenu	igSmartPointer<igBoxComponent>
+igViewerSceneInfoManager	_cameraMenu	igSmartPointer<igBoxComponent>
+igViewerSceneInfoManager	_cameraMenuActiver	igSmartPointer<igGuiComponent>
+igViewerSceneInfoManager	_optionMenu	igSmartPointer<igBoxComponent>
+igViewerSceneInfoManager	_disableMenu	igSmartPointer<igBoxComponent>
+igViewerSceneInfoManager	_statMenu	igSmartPointer<igBoxComponent>
+igViewerSceneInfoManager	_timeMenu	igSmartPointer<igBoxComponent>
+igViewerSceneInfoManager	_alchemyMenu	igSmartPointer<igBoxComponent>
+igViewerSceneInfoManager	_timeStatistic	igSmartPointer<igStatisticsItem>
+igViewerSceneInfoManager	_speedStatistic	igSmartPointer<igStatisticsItem>
+igViewerSceneInfoManager	_nearPlaneStatistic	igSmartPointer<igStatisticsItem>
+igViewerSceneInfoManager	_farPlaneStatistic	igSmartPointer<igStatisticsItem>
+igViewerSceneInfoManager	_hotKeyReceiver	igSmartPointer<igHotKeyEventReceiver>
+igViewerSceneInfoManager	_viewManager	igSmartPointer<igViewManager>
+igViewerSceneInfoManager	_statManager	igSmartPointer<igViewerStatisticsManager>
+igViewerSceneInfoManager	_disableComponents	igSmartPointer<igGuiComponentList>
+igViewerSceneInfoManager	_disableViews	igSmartPointer<igObjectList>
+igViewerSceneInfoManager	_operationModeGroup	igSmartPointer<igRadioGroup>
+igViewerSceneInfoManager	_references	igSmartPointer<igObjectList>
+igViewerSceneInfoManager	_textureList	igSmartPointer<igTextureList>
+igViewerSceneInfoManager	_modeChange	igSmartPointer<igViewerModeChangeMessage>
+igViewerSceneInfoManager	_hideAllStatisticsMenuItem	igSmartPointer<igGuiComponent>
+igActorManager	_skelOnlys	igSmartPointer<igAppearanceList>
+igActorManager	_skelAndSkins	igSmartPointer<igNodeList>
+igActorManager	_actors	igSmartPointer<igActorList>
+igActorManager	_params	igSmartPointer<igActorManagerParams>
+igActorManager	_travFuncs	igSmartPointer<igPointerList>
+igActorManager	_actorMetas	igSmartPointer<igMetaObjectList>
+igActorManager	_viewport	igSmartPointer<igViewportAttr>
+igActorManager	_skelViewport	igSmartPointer<igViewportAttr>
+igActorManager	_vsim	igSmartPointer<igViewerSceneInfoManager>
+igActorManager	_references	igSmartPointer<igObjectList>
+igViewerParameters	_sortTexture	bool
+igViewerParameters	_sortTransparent	bool
+igViewerParameters	_sortTransparentDistance	bool
+igViewerParameters	_useSceneLights	bool
+igViewerParameters	_useHeadLight	bool
+igViewerParameters	_useHeadLightSpecular	bool
+igViewerParameters	_alphaTest	bool
+igViewerParameters	_alphaTestForce	bool
+igViewerParameters	_backFaceCulling	bool
+igViewerParameters	_backFaceCullingForce	bool
+igViewerParameters	_wireframe	bool
+igViewerParameters	_wireframeForce	bool
+igViewerParameters	_flatShading	bool
+igViewerParameters	_flatShadingForce	bool
+igViewerParameters	_showGui	bool
+igViewerParameters	_showBoundingBox	bool
+igViewerParameters	_showNormals	bool
+igViewerParameters	_flushFrames	bool
+igViewerSceneInfoManagerController	_application	igViewerSceneInfoManager *
+igViewerSceneInfoManagerController	_viewerRenderer	igViewerRenderer *
+igViewerAction	_ref	igViewerSceneInfoManager *
 beNDMWLoadSavePlWork	_haveSaveData	beNDMWLoadSlotPlayer *
 beNDMWLoadIntf2ChrDataSel	_commonIntf	beNDMWLoadCtrl2CommonIntf *
 beNDMWLoadIntf2ChrDataSel	_comMdlCtrl	beNDMWLoadIntf2ComMdlCtrl *
@@ -1215,10 +1301,16 @@ beNDMWLoadIntf2TextOrder	_messenger	beMessenger *
 beNDMWTitle2Option	_messenger	beMessenger *
 igFileName	_pathList	igSmartPointer<igNamedObjectList>
 igAdxFile	_bUseAsync	bool
+igAdxFile	_pBuffer	char *
+igAdxFile	_pBufferPtr	char *
+igAdxFile	_pTmpBuffer	char *
+igAdxFile	_adxf	struct AdxfHandle *
 igAdxFile	_bUseAlchemyAsync	bool
 igAdxFile	_bUseBuffer	bool
 igAdxFile	_bBufferFilled	bool
 igAdxAudio	_bIsInitialized	bool
+igAdxAudio	_pWorkArea	char *
+igAdxAudio	_adxt	struct AdxtObj *
 igAdxAudio	_filename	igStringRef
 igMovieInfo	_path	igStringRef
 igMovieInfo	_type	IG_MOVIE_TYPE

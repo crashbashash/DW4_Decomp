@@ -48,9 +48,6 @@ extern "C" void AdxMovieLibrary_MarkRegistered(void);
 extern "C" int igInsightPlugin_GetMeta(void);
 extern "C" unsigned char g_AdxMovieLibrary_registered;
 #include "dw4/core/igObjectSystem.h"
-struct igMetaObject_334510;
-struct igMetaObject_334710;
-/* Stack object, vtable slot read through the object plus a runtime offset. */
 #include "dw4/core/igInfo.h"
 #include "dw4/attrs/igTextureBindAttr.h"
 #include "dw4/core/igNamedObjectList.h"

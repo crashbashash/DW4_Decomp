@@ -9,9 +9,7 @@ struct igMemoryPoolView;
 #ifdef __cplusplus
 extern "C" {
 #endif
-struct igObject *igActorManager_Create(struct igMemoryPoolView *pool);
 
-extern struct igMetaObject *g_igActorManager_metaObject;
 
 #ifdef __cplusplus
 }

@@ -1,82 +1,120 @@
-namespace Gap {
-namespace Gui {
-
-igMetaObject *igBitmapFont::_Meta;
-igMetaField *igBitmapFont::k_charMetricsList;
-igMetaField *igBitmapFont::k_textureBind;
-
-igMetaObject *igBitmapFont::getClassTypeLazy()
+/* The order igCharMetricsList is kept in. */
+static int compareCharNumbers(const void *metrics1, const void *metrics2)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
-}
-
-igMetaObject *igBitmapFont::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igBitmapFont::retrieveVTablePointer()
-{
-    igBitmapFont temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-
-void igBitmapFont::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igBitmapFont::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igCharMetricsList::arkRegister, Gap::Attrs::igTextureBindAttr::arkRegister, 0 };
-
-    GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Gui::igFont::arkRegisterInternal,
-        Gap::Gui::igFont::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igBitmapFont",
-        sizeof(igBitmapFont),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-}
+    return ((const igCharMetrics *)metrics1)->charNumber - ((const igCharMetrics *)metrics2)->charNumber;
 }
 
 namespace Gap {
 namespace Gui {
 
-void igBitmapFont::arkRegisterInitialize()
+int igBitmapFont::getCharTriangleCount(unsigned short c)
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
-    static const char *names[] = { "_charMetricsList", "_textureBind" };
-    static igMetaField **enumStorage[] = { &k_charMetricsList, &k_textureBind };
-    static int offsets[] = { 28, 32 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Gui::igCharMetricsList::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Attrs::igTextureBindAttr::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    if (getCharMetricsIndex(c) < 0)
+        return 0;
+    return 2;
 }
 
+float igBitmapFont::getCharWidth(unsigned short c)
+{
+    int index = getCharMetricsIndex(c);
+    if (index < 0)
+        return 0.0f;
+    return _charMetricsList->get(index).step;
+}
+
+void igBitmapFont::rasterize(igVertexArray *va, const char *string)
+{
+    igVec2f position;
+    int vertexCount;
+    int offset;
+    const char *character;
+    offset = 0;
+    position[1] = _baseLine;
+    position[0] = 0.0f;
+    vertexCount = va->_numVerts;
+    character = string;
+    for (; *character != 0; character++) {
+        int index = getCharMetricsIndex(*character);
+        if (index >= 0) {
+            if (offset + 6 > vertexCount)
+                break;
+            const igCharMetrics &c = _charMetricsList->get(index);
+            rasterizeChar(va, offset, position, c);
+            offset += 6;
+            position[0] += c.step;
+        }
+    }
+}
+
+void igBitmapFont::rasterize(igVertexArray *va, const unsigned short *string)
+{
+    igVec2f position;
+    int vertexCount;
+    int offset;
+    unsigned short code;
+    const unsigned short *character;
+    offset = 0;
+    position[1] = _baseLine;
+    position[0] = 0.0f;
+    vertexCount = va->_numVerts;
+    character = string;
+    for (; (code = *character) != 0; character++) {
+        int index = getCharMetricsIndex(code);
+        if (index >= 0) {
+            if (offset + 6 >= vertexCount)
+                break;
+            const igCharMetrics &c = _charMetricsList->get(index);
+            rasterizeChar(va, offset, position, c);
+            offset += 6;
+            position[0] += c.step;
+        }
+    }
+}
+
+void igBitmapFont::rasterizeChar(igVertexArray *va, int offset, const igVec2f &position, const igCharMetrics &c)
+{
+    float x0 = position[0];
+    float y0 = position[1];
+    x0 += c.offset[0];
+    y0 += c.offset[1];
+    float x1 = x0 + c.size[0];
+    float y1 = y0 + c.size[1];
+    va->setPosition(offset, igVec3f(x0, y0, 0.0f));
+    va->setPosition(offset + 1, igVec3f(x1, y1, 0.0f));
+    va->setPosition(offset + 2, igVec3f(x1, y0, 0.0f));
+    va->setPosition(offset + 3, igVec3f(x0, y0, 0.0f));
+    va->setPosition(offset + 4, igVec3f(x0, y1, 0.0f));
+    va->setPosition(offset + 5, igVec3f(x1, y1, 0.0f));
+    va->setTextureCoord(0, offset, c.texCoordMin);
+    va->setTextureCoord(0, offset + 1, c.texCoordMax);
+    va->setTextureCoord(0, offset + 2, igVec2f(c.texCoordMax[0], c.texCoordMin[1]));
+    va->setTextureCoord(0, offset + 3, c.texCoordMin);
+    va->setTextureCoord(0, offset + 4, igVec2f(c.texCoordMin[0], c.texCoordMax[1]));
+    va->setTextureCoord(0, offset + 5, c.texCoordMax);
+}
+
+int igBitmapFont::getCharMetricsIndex(unsigned short c)
+{
+    igCharMetrics key;
+    key.charNumber = c;
+    return _charMetricsList->sortedFind(key, compareCharNumbers);
+}
+
+void igBitmapFont::resetFields(int persistent)
+{
+    igObject::resetFields(persistent);
+    if (persistent != 0) {
+        _attrList->append(_textureBind);
+        igSmartPointer<Gap::Attrs::igBlendStateAttr> blend(
+            Gap::Attrs::igBlendStateAttr::_instantiateFromPool(getMemoryPool()));
+        blend->setState(true);
+        _attrList->append(blend);
+        igSmartPointer<Gap::Attrs::igTextureStateAttr> texture(
+            Gap::Attrs::igTextureStateAttr::_instantiateFromPool(getMemoryPool()));
+        texture->setState(true);
+        _attrList->append(texture);
+        _vertexFlags = 0x10001;
+    }
+}
+}
+}

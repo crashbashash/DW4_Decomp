@@ -52,7 +52,7 @@ void beCameraCtrl_EnsureRegistered(void)
     igMetaObject_RunStaticInit(beCameraCtrl_Register);
 }
 
-static igMetaObjectCallback g_beCameraCtrl_callbackList[] = { igViewerSceneInfoManager_EnsureRegistered, Gap::Viewer::igViewerParameters::arkRegister, beCameraMode_EnsureRegistered, 0 };
+static igMetaObjectCallback g_beCameraCtrl_callbackList[] = { Gap::Viewer::igViewerSceneInfoManager::arkRegister, Gap::Viewer::igViewerParameters::arkRegister, beCameraMode_EnsureRegistered, 0 };
 
 CallbackArray *beCameraCtrl_Register(void) {
     BecLibrary_MarkRegistered();
@@ -148,7 +148,7 @@ void beCameraCtrl_InitFields(void) {
     base = igMetaObject_GetFieldCount(meta);
     igMetaObject_CreateFields(meta, g_beCameraCtrl_ctorTable, 0xD);
     viewerMang = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)viewerMang)->_metaObject = (int)igViewerSceneInfoManager_GetOrCreateMetaObject();
+    ((igObjectRefMetaField *)viewerMang)->_metaObject = (int)Gap::Viewer::igViewerSceneInfoManager::getClassTypeLazy();
     ((igObjectRefMetaField *)viewerMang)->_refCounted = 0;
     viewerPara = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
     ((igObjectRefMetaField *)viewerPara)->_metaObject = (int)Gap::Viewer::igViewerParameters::getClassTypeLazy();

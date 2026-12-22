@@ -3149,7 +3149,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     plain blocks can usually go. Declaration order and the expression's own shape decide the registers.
   - *Units:* `src/engine/maths/igMatrix44f.inc` (0x192360, 0x192430, 0x192ab0), `src/engine/p2core.cpp` (0x1e90c0),
     `src/engine/psx2Lighting.cpp` (0x1fbaf0, 0x1f9430), `src/engine/gfx/igPsx2VisualContext_tail3.inc` (0x16de00),
-    `src/engine/scenegraph/igCompileTraversal_tail.inc` (0x1be190, through the expanded matrix product).
+    `src/engine/scenegraph/igCompiledGraph.inc` (0x1be190, through the expanded matrix product).
 - **In a function with the optimizer off, a loop's constants are declared in the loop.**
   - *Symptom:* `lui; mtc1` of a float and `mfc1` of its bits in front of a loop whose blocks hold only the `ctc2`; a
     source that sets the constants before the loop has them a few instructions early, or in other registers.
@@ -3179,7 +3179,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     copied from the kit's header matched as they stand where hand-written equivalents did not. An inline helper whose
     own callees make it too large leaves them as calls ([Inlining](#inlining-b52)), so what retail expands was written
     in the function.
-  - *Unit:* `src/engine/scenegraph/igCompileTraversal_tail.inc` (0x1be190).
+  - *Unit:* `src/engine/scenegraph/igCompiledGraph.inc` (0x1be190).
 - **A register the compiler would not pick marks a test as part of the `asm` block.**
   - *Symptom:* beside VU0 code, `andi a2,a0,0xf; bnez a2` with `v1` free, where the function's other alignment test is
     in `v1`; an inlined copy of the code still has `a2` while its other test moved to `v0`.

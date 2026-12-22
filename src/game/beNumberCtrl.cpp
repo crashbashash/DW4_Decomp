@@ -1,6 +1,6 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/gfx/igVertexArrayLock.h"
+#include "dw4/gfx/igComponentEditInfo.h"
 #include "dw4/game/beMessenger.h"
 #include "dw4/game/beNumberCtrl.h"
 #include "dw4/game/beNumberCtrlInfo.h"
@@ -123,19 +123,17 @@ void beNumberCtrl_DisplayNumber(beNumberCtrl *self, beNumberCtrlInfoRam *ram, in
         }
     }
     igVertexArray *array = VertexArray(ram);
-    igVertexArrayLock texCoords;
-    igVertexArrayLock_Init(&texCoords);
-    texCoords.firstVertex = 0;
-    texCoords.component = 3;
-    texCoords.componentIndex = 0;
-    texCoords.count = array->_numVerts;
-    ((igVertexArrayView *)array)->lock(&texCoords, 0);
-    int stride = texCoords.getStride();
+    igComponentEditInfo texCoords;
+    texCoords._componentType.setType(IG_GFX_TEXTURE_COORD);
+    texCoords._startIndex = 0;
+    texCoords._numComponents = array->_numVerts;
+    ((Gap::Gfx::igVertexArray *)array)->getEditableComponent(&texCoords, 0);
+    int stride = texCoords._stride;
     for (int i = 0; i < Digits(*ram)->getCount(); i++) {
         for (int k = 0; k < 6; k++) {
             beNumVerData *digit = Digits(*ram)->get(i);
             beNumVerInsideData *corner = Corners(digit)->get(k);
-            float *uv = (float *)(texCoords.getData() + stride * corner->_index);
+            float *uv = (float *)((char *)texCoords._componentData + stride * corner->_index);
             if (digit->_disp >= 0) {
                 switch (corner->_kind) {
                 case 0:
@@ -161,7 +159,7 @@ void beNumberCtrl_DisplayNumber(beNumberCtrl *self, beNumberCtrlInfoRam *ram, in
             }
         }
     }
-    ((igVertexArrayView *)array)->unlock(&texCoords, 0);
+    ((Gap::Gfx::igVertexArray *)array)->commitComponentEdits(texCoords, 0);
 }
 
 /* The step a frame for closing `difference`: one per 128 plus one, at most 99, never a multiple

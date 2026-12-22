@@ -14,9 +14,9 @@ int igParticleArray::configure(igParticleFormat *format, unsigned int maxNum, ig
     if (_particleFormat == 0) {
         igMemoryPoolView *pool = getMemoryPool();
         _particleFormat.release();
-        _particleFormat.p = (Gap::Gfx::igParticleFormat *)Gap::Gfx::igParticleFormat::_instantiateFromPool(pool);
+        _particleFormat.p = igParticleFormat::_instantiateFromPool(pool);
     }
-    ((Gap::Core::igObject *)_particleFormat.p)->copy((Gap::Core::igObject *)format, 1);
+    _particleFormat->copy(format, 1);
     if (_particleDataSize == 0) {
         _particleDataSize = sizeof(igParticleRecord);
     }

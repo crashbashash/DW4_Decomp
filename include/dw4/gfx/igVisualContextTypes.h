@@ -18,6 +18,9 @@ struct igRenderDestinationFormat {
     float _fPixelAspectRatio;
 };
 
+/* igVideoFormat::_iVideoType (the kit's igGfx/igGfx.h). */
+enum IG_GFX_VIDEO_FORMAT { IG_GFX_VIDEO_FORMAT_NTSC, IG_GFX_VIDEO_FORMAT_PAL };
+
 /* The mode a visual context is set to or reports: full screen, interlaced with its field count and size, the
  * refresh rate in Hz (NTSC 59.94, PAL 50), the swap interval in vertical retraces and the video type (0 NTSC).
  * The constructor is the kit's, which leaves the field count and size unset. */

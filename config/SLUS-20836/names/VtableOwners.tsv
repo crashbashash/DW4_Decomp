@@ -5,12 +5,6 @@
 0x00140610	Gap::Attrs::igTextureAttr::vfunc_37	engine
 0x00140740	Gap::Attrs::igTextureAttr::vfunc_38	engine
 0x0015c8f0	Gap::Gfx::igParticleArray::resetFields	engine
-0x001b6cb0	Gap::Sg::igCommonTraversal::vfunc_30	engine
-0x001b73e0	Gap::Sg::igCommonTraversal::vfunc_23	engine
-0x001b75b0	Gap::Sg::igCommonTraversal::vfunc_32	engine
-0x001b7720	Gap::Sg::igCommonTraversal::vfunc_33	engine
-0x001e31f0	Gap::Sg::igCommonTraversal::vfunc_29	engine
-0x001e3270	Gap::Sg::igCommonTraversal::vfunc_27	engine
 0x0031eda0	Gap::Core::igArenaMemoryPool::vfunc_83	engine
 0x003208c0	Gap::Core::igArenaMemoryPool::vfunc_108	engine
 0x00324560	Gap::Core::igMallocMemoryPool::vfunc_83	engine

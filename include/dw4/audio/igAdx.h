@@ -2,6 +2,9 @@
 #define DW4_IGADX_H
 #include "dw4/core/igSmartPointer.h"
 
+/* ADXF_GetStat: the read has finished, or failed. */
+enum { ADXF_STAT_READEND = 3, ADXF_STAT_ERROR = 4 };
+
 struct igMetaObject;
 namespace Gap {
 class igAdxAfsFileList;

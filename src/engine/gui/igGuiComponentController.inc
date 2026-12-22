@@ -1,50 +1,36 @@
 namespace Gap {
 namespace Gui {
 
-igMetaObject *igGuiComponentController::_Meta;
-
-igMetaObject *igGuiComponentController::getClassTypeLazy()
+int igGuiComponentController::isCompatible(igModel *model)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    return model->isOfType(igGuiComponentModel::getClassTypeSafe());
 }
 
-igMetaObject *igGuiComponentController::getClassTypeSafe()
+void igGuiComponentController::notify(const igNotifyEvent &event)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igGuiComponentController::retrieveVTablePointer()
-{
-    igGuiComponentController temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-
-void igGuiComponentController::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igGuiComponentController::arkRegisterInternal()
-{
-    GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Gui::igView::arkRegisterInternal,
-        Gap::Gui::igView::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igGuiComponentController",
-        sizeof(igGuiComponentController),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        0,
-        0,
-        0
-    );
+    igGuiComponentModel *model = (igGuiComponentModel *)_model;
+    igMetaField *field = event._field;
+    if (field == igGuiComponentModel::k_enabled) {
+        if (model->_enabled)
+            onEnable();
+        else
+            onDisable();
+    } else if (field == igGuiComponentModel::k_hasFocus) {
+        if (model->_hasFocus)
+            onGetFocus();
+        else
+            onLoseFocus();
+    } else if (field == igGuiComponentModel::k_mouseOver) {
+        if (model->_mouseOver)
+            onMouseEnter();
+        else
+            onMouseLeave();
+    } else if (field == igGuiComponentModel::k_pushed) {
+        if (model->_pushed)
+            onPush();
+        else
+            onPull();
+    }
 }
 }
 }
-

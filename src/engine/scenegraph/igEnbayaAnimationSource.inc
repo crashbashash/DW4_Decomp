@@ -1,125 +1,251 @@
-static const char *g_igEnbayaAnimationSource_playModeNames[] = {
-    "REPEAT", "CLAMP", "BOUNCE", "LOOP",
-    "OFFSET_CLAMP",
-};
-static int g_igEnbayaAnimationSource_playModeValues[] = {
-    0, 1, 2, 3, 4,
-};
 namespace Gap {
 namespace Sg {
 
-igMetaEnum *igEnbayaAnimationSource::PLAY_MODE_Meta;
-
-igMetaEnum *igEnbayaAnimationSource::getPLAY_MODEMetaEnum()
+void igEnbayaAnimationSource::userRegister()
 {
-    if (PLAY_MODE_Meta == 0) {
-        PLAY_MODE_Meta = igMetaEnum::createMetaEnum("PLAY_MODE", g_igEnbayaAnimationSource_playModeNames, g_igEnbayaAnimationSource_playModeValues, 5);
+    Enbaya_Initialize(0);
+}
+
+void igEnbayaAnimationSource::userUnregister()
+{
+}
+
+void igEnbayaAnimationSource::resetFields(int flag)
+{
+    _interpolationMethod[0] = IG_MATH_INTERPOLATION_LINEAR;
+    _interpolationMethod[1] = IG_MATH_INTERPOLATION_SLERP;
+    _interpolationMethod[2] = IG_MATH_INTERPOLATION_LINEAR;
+}
+
+bool igEnbayaAnimationSource::getMatrix(igMatrix44f &matrix, long long time, int trackId)
+{
+    float translation[4];
+    float quaternion[4];
+    bool result = evaluateRotationAndTranslation(quaternion, translation, time, trackId);
+    (*(igQuaternionf *)quaternion).getMatrix(matrix);
+    igMatrix44f_SetTranslation(matrix.m, translation);
+    return result;
+}
+
+bool igEnbayaAnimationSource::getMatrix(igMatrix44f &matrix, long long time, int *cachedLastTimeFrame, int flags, int trackId)
+{
+    return getMatrix(matrix, time, trackId);
+}
+}
+}
+
+float g_enbayaPlayOnceEndOffset;
+static int getCycleTime(float &cycleTime, float time, float duration);
+
+/* The key after the last one, 30 a second, and the shortest duration a time is wrapped by. */
+#define ENBAYA_KEY_INTERVAL (1.0f / 30.0f)
+#define ENBAYA_MINIMUM_DURATION 0.050000004f
+
+namespace Gap {
+namespace Sg {
+
+bool igEnbayaAnimationSource::evaluateRotation(float *quaternion, long long time, int trackId)
+{
+    float ratio;
+    PgKeyframe *lower;
+    PgKeyframe *upper;
+    float duration;
+    float seconds;
+    PgKeyframe *before;
+    PgKeyframe *after;
+    PgAnimationContextImp *context;
+    float cycleTime;
+    if (_lastUpdateTime == time) {
+        seconds = _lastUpdateTimef;
+    } else {
+        seconds = (IG_UTILS_LONG_TIME_DROPPED_UNIT) * (float)(int)(time >> IG_UTILS_LONG_TIME_PRECISION_DROP);
+        duration = _enbayaAnimationStream->getDuration();
+        if (duration <= ENBAYA_KEY_INTERVAL) {
+            duration = ENBAYA_MINIMUM_DURATION;
+        }
+        switch (_playMode) {
+        case OFFSET_CLAMP:
+            duration += g_enbayaPlayOnceEndOffset;
+        case CLAMP:
+            if (seconds > duration) {
+                cycleTime = duration;
+            } else if (seconds < 0.0f) {
+                cycleTime = 0.0f;
+            } else {
+                getCycleTime(cycleTime, seconds, duration);
+            }
+            break;
+        case LOOP:
+        case REPEAT:
+            getCycleTime(cycleTime, seconds, duration);
+            break;
+        case BOUNCE:
+            if (getCycleTime(cycleTime, seconds, duration) & 1) {
+                cycleTime = duration - cycleTime;
+            }
+            break;
+        default:
+            cycleTime = 0.0f;
+            break;
+        }
+        seconds = cycleTime;
+        _lastUpdateTimef = seconds;
+        _lastUpdateTime = time;
     }
-    return PLAY_MODE_Meta;
-}
-
-igMetaObject *igEnbayaAnimationSource::_Meta;
-igMetaField *igEnbayaAnimationSource::k_enbayaAnimationStream;
-igMetaField *igEnbayaAnimationSource::k_interpolationMethod;
-igMetaField *igEnbayaAnimationSource::k_drivenChannels;
-igMetaField *igEnbayaAnimationSource::k_playMode;
-igMetaField *igEnbayaAnimationSource::k_lastUpdateTimef;
-igMetaField *igEnbayaAnimationSource::k_lastUpdateTime;
-
-igMetaObject *igEnbayaAnimationSource::getClassTypeLazy()
-{
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
-}
-
-igMetaObject *igEnbayaAnimationSource::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igEnbayaAnimationSource::retrieveVTablePointer()
-{
-    igEnbayaAnimationSource temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-
-void igEnbayaAnimationSource::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igEnbayaAnimationSource::arkRegisterInternal()
-{
-    SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igEnbayaAnimationSource",
-        sizeof(igEnbayaAnimationSource),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        arkRegisterUser,
-        0
-    );
-}
-
-void igEnbayaAnimationSource::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igMemoryRefMetaField_Create, (FieldFactory)Gap::Core::igUnsignedCharArrayMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedCharMetaField::_instantiateFromPool, igEnumMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
-    static const char *names[] = { "_enbayaAnimationStream", "_interpolationMethod", "_drivenChannels", "_playMode", "_lastUpdateTimef", "_lastUpdateTime" };
-    static igMetaField **enumStorage[] = { &k_enbayaAnimationStream, &k_interpolationMethod, &k_drivenChannels, &k_playMode, &k_lastUpdateTimef, &k_lastUpdateTime };
-    static int offsets[] = { 32, 8, 11, 12, 16, 24 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 6);
-    {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_memType = (int)Gap::Core::igCharMetaField::getMetaField();
-        metaField->_destruct = 1;
-        metaField->_releaseOnCopy = 1;
-        metaField->_releaseOnReset = 1;
+    context = igEnbayaAnimationState::_currentContext;
+    before = 0;
+    after = 0;
+    context->getKeyframes(trackId, seconds, &before, &after);
+    lower = before;
+    upper = after;
+    ratio = (seconds - lower->time) / context->_keyInterval;
+    switch (_interpolationMethod[1]) {
+    case IG_MATH_INTERPOLATION_SLERP:
+        (*(igQuaternionf *)quaternion).slerp(ratio, (*(igQuaternionf *)lower->quaternion), (*(igQuaternionf *)upper->quaternion));
+        break;
+    case IG_MATH_INTERPOLATION_LINEAR:
+        (*(igQuaternionf *)quaternion).lerp(ratio, (*(igQuaternionf *)lower->quaternion), (*(igQuaternionf *)upper->quaternion));
+        break;
+    case IG_MATH_INTERPOLATION_NONE:
+        ((igVec4f *)quaternion)->set(upper->quaternion);
+        break;
+    case IG_MATH_INTERPOLATION_BEZIER:
+        break;
     }
-    {
-        igUnsignedCharArrayMetaField *metaField = (igUnsignedCharArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_num = 3;
-    }
-    {
-        igUnsignedCharMetaField *metaField = (igUnsignedCharMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->setDefault(3);
-    }
-    {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())getPLAY_MODEMetaEnum;
-    }
-    {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->setDefault(-1.0f);
-        metaField->_persistent = 0;
-    }
-    {
-        igLongMetaField *metaField = (igLongMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->setDefault(-1);
-        metaField->_persistent = 0;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    igMetaObject_AddExitCallback((int)_classDestructor);
+    return true;
+}
+}
 }
 
-void igEnbayaAnimationSource::arkRegisterUser()
+/* The time inside its cycle and the number of the cycle. The last answer is kept: every track of an animation asks
+ * for the same one. */
+static int getCycleTime(float &cycleTime, float time, float duration)
 {
-    userRegister();
+    static float lastTime;
+    static float lastDuration;
+    static int lastCycle;
+    static float lastCycleTime;
+    if (lastTime == time && duration == lastDuration) {
+        cycleTime = lastCycleTime;
+        return lastCycle;
+    }
+    int cycle = (int)(time / duration);
+    lastTime = time;
+    lastDuration = duration;
+    lastCycleTime = time - (float)cycle * duration;
+    lastCycleTime = (lastCycleTime > 0.0f) ? lastCycleTime : 0.0f;
+    cycleTime = lastCycleTime;
+    lastCycle = cycle;
+    return cycle;
 }
 
-void igEnbayaAnimationSource::_classDestructor()
+namespace Gap {
+namespace Sg {
+
+bool igEnbayaAnimationSource::evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags, int trackId)
 {
-    userUnregister();
+    return evaluateRotation(quaternion, time, trackId);
+}
+
+bool igEnbayaAnimationSource::evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int trackId)
+{
+    float ratio;
+    const float *lowerTranslation;
+    const float *upperTranslation;
+    PgKeyframe *lower;
+    PgKeyframe *upper;
+    float duration;
+    float seconds;
+    PgKeyframe *before;
+    PgKeyframe *after;
+    PgAnimationContextImp *context;
+    float cycleTime;
+    if (_lastUpdateTime == time) {
+        seconds = _lastUpdateTimef;
+    } else {
+        seconds = (IG_UTILS_LONG_TIME_DROPPED_UNIT) * (float)(int)(time >> IG_UTILS_LONG_TIME_PRECISION_DROP);
+        duration = _enbayaAnimationStream->getDuration();
+        if (duration <= ENBAYA_KEY_INTERVAL) {
+            duration = ENBAYA_MINIMUM_DURATION;
+        }
+        switch (_playMode) {
+        case OFFSET_CLAMP:
+            duration += g_enbayaPlayOnceEndOffset;
+        case CLAMP:
+            if (seconds > duration) {
+                cycleTime = duration;
+            } else if (seconds < 0.0f) {
+                cycleTime = 0.0f;
+            } else {
+                getCycleTime(cycleTime, seconds, duration);
+            }
+            break;
+        case LOOP:
+        case REPEAT:
+            getCycleTime(cycleTime, seconds, duration);
+            break;
+        case BOUNCE:
+            if (getCycleTime(cycleTime, seconds, duration) & 1) {
+                cycleTime = duration - cycleTime;
+            }
+            break;
+        default:
+            cycleTime = 0.0f;
+            break;
+        }
+        seconds = cycleTime;
+        _lastUpdateTimef = seconds;
+        _lastUpdateTime = time;
+    }
+    context = igEnbayaAnimationState::_currentContext;
+    before = 0;
+    after = 0;
+    context->getKeyframes(trackId, seconds, &before, &after);
+    lower = before;
+    upper = after;
+    ratio = (seconds - lower->time) / context->_keyInterval;
+    lowerTranslation = lower->translation;
+    upperTranslation = upper->translation;
+    switch (_interpolationMethod[0]) {
+    case IG_MATH_INTERPOLATION_LINEAR:
+        ((igVec3f *)translation)->lerp(ratio, *(igVec3f *)lowerTranslation, *(igVec3f *)upperTranslation);
+        break;
+    case IG_MATH_INTERPOLATION_NONE:
+        ((igVec4f *)translation)->set(upperTranslation);
+        break;
+    case IG_MATH_INTERPOLATION_SLERP:
+    case IG_MATH_INTERPOLATION_BEZIER:
+        break;
+    }
+    switch (_interpolationMethod[1]) {
+    case IG_MATH_INTERPOLATION_SLERP:
+        (*(igQuaternionf *)quaternion).slerp(ratio, (*(igQuaternionf *)lower->quaternion), (*(igQuaternionf *)upper->quaternion));
+        break;
+    case IG_MATH_INTERPOLATION_LINEAR:
+        (*(igQuaternionf *)quaternion).lerp(ratio, (*(igQuaternionf *)lower->quaternion), (*(igQuaternionf *)upper->quaternion));
+        break;
+    case IG_MATH_INTERPOLATION_NONE:
+        ((igVec4f *)quaternion)->set(upper->quaternion);
+        break;
+    case IG_MATH_INTERPOLATION_BEZIER:
+        break;
+    }
+    return true;
+}
+
+bool igEnbayaAnimationSource::evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int *cachedLastTimeFrame, int flags, int trackId)
+{
+    return evaluateRotationAndTranslation(quaternion, translation, time, trackId);
+}
+
+void igEnbayaAnimationSource::userPostLoad()
+{
+    _enbayaAnimationStream = PgAnimationStreamImp::create(_enbayaAnimationStream);
+}
+
+unsigned long long igEnbayaAnimationSource::getDurationNs()
+{
+    return (unsigned long long)(1000000000 * (double)_enbayaAnimationStream->getDuration());
 }
 }
 }

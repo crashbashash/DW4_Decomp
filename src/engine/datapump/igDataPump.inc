@@ -1,91 +1,47 @@
 namespace Gap {
 namespace Utils {
 
-igMetaObject *igDataPump::_Meta;
-igMetaField *igDataPump::k_destObj;
-igMetaField *igDataPump::k_destMeta;
-igMetaField *igDataPump::k_destMetaClassName;
-igMetaField *igDataPump::k_destMetaFieldName;
-igMetaField *igDataPump::k_dpi;
-
-igDataPump *igDataPump::_instantiateFromPool(igMemoryPoolView *pool)
-{
-    arkRegister();
-    return (igDataPump *)igMetaObject_CreateInstance(_Meta, pool);
+void igDataPump::setDestByFieldName(const igSmartPointer<igObject> &destObj, const char *destName) {
+    _destObj = destObj;
+    _destMeta = (igMetaField *)igMetaObject_FindFieldByName(destObj->getMeta(), destName);
+    _destMetaClassName = (const char *)((::igMetaObject *)_destMeta->_parentMetaObject)->_name;
+    _destMetaFieldName = _destMeta->_fieldName.p;
 }
 
-igMetaObject *igDataPump::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+void igDataPump::setDataPumpInterface(const igSmartPointer<igDataPumpInterface> &dpi) {
+    _dpi = dpi;
 }
 
-void *igDataPump::retrieveVTablePointer()
-{
-    igDataPump temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-
-void igDataPump::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igDataPump::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igObject::arkRegister, Gap::Core::igMetaField::arkRegister, Gap::Utils::igDataPumpInterface::arkRegister, 0 };
-
-    DataPumpLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igDataPump",
-        sizeof(igDataPump),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igDataPump::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igStringMetaField_Create, igStringMetaField_Create, igObjectRefMetaField_Create };
-    static const char *names[] = { "_destObj", "_destMeta", "_destMetaClassName", "_destMetaFieldName", "_dpi" };
-    static igMetaField **enumStorage[] = { &k_destObj, &k_destMeta, &k_destMetaClassName, &k_destMetaFieldName, &k_dpi };
-    static int offsets[] = { 8, 12, 16, 20, 24 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 5);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Core::igObject::getClassMeta();
-        metaField->_construct = 1;
+int igDataPump::update(long long time) {
+    igSmartPointer<igMetaField> output(_dpi->getOutputField(), kRetainReference);
+    igMetaObject *destType = _destMeta->getMeta();
+    if (isNotOfType(output->getMeta(), destType)) {
+        return 0;
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Core::igMetaField::getClassTypeLazy();
-        metaField->_persistent = 0;
+    _dpi->update(time);
+    _destMeta->setFromMemory(_destObj, (char *)(igDataPumpInterface *)_dpi + output->_offset);
+    static igMetaField *invarianceFunctionField;
+    if (invarianceFunctionField == 0) {
+        invarianceFunctionField = (igMetaField *)igMetaObject_FindFieldByName(Gap::Core::igMetaField::getClassMeta(), "_invarianceFunction");
     }
-    {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->setDefault(0);
+    Notify notify = *(Notify *)((char *)(igMetaField *)_destMeta + invarianceFunctionField->_offset);
+    if (notify != 0) {
+        notify((int)(::igObject *)(igObject *)_destObj);
     }
-    {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->setDefault(0);
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)Gap::Utils::igDataPumpInterface::getClassTypeLazy();
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    return 1;
 }
 
+void igDataPump::userPostLoad() {
+    igSmartPointer< ::igMetaObject> meta;
+    meta = (::igMetaObject *)igObjectSystem_FindMetaByNameDefault(_destMetaClassName);
+    if (meta != 0) {
+        _destMeta = (igMetaField *)igMetaObject_FindFieldByName(meta, _destMetaFieldName);
+    }
+}
+
+void igDataPump::userPreWrite()
+{
+
+}
+}
+}

@@ -1,84 +1,54 @@
 namespace Gap {
 namespace Sg {
 
-igMetaObject *igShaderData::getClassTypeSafe()
+/* Resizes the push, pop and child lists to {count}; child slots past the old count are released and cleared. */
+void igShaderData::setPassCount(int numPasses)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    _attrPushLists->setCount(numPasses);
+    _attrPopLists->setCount(numPasses);
+    int oldCount = _childLists->getCount();
+    _childLists->setCount(numPasses);
+    for (int i = oldCount; i < numPasses; i++)
+        _childLists->set(i, 0);
 }
 
-void *igShaderData::retrieveVTablePointer()
+void igShaderData::appendPass(igAttrList *pushList, igAttrList *popList, igNodeList *childList)
 {
-    igShaderData temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    _attrPushLists->append(pushList);
+    _attrPopLists->append(popList);
+    _childLists->append(childList);
 }
 
-void igShaderData::arkRegister()
+void igShaderData::removeAll()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    _attrPushLists->removeAll();
+    _attrPopLists->removeAll();
+    _childLists->removeAll();
+    setDataPumps(0);
 }
 
-CallbackArray *igShaderData::arkRegisterInternal()
+void igShaderData::setPushList(int passIndex, igAttrList *pushList)
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igAttrListList::arkRegister, Gap::Utils::igDataPumpInfo::arkRegister, Gap::Sg::igNodeListList::arkRegister, 0 };
-
-    SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igShaderData",
-        sizeof(igShaderData),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
+    _attrPushLists->set(passIndex, pushList);
 }
 
-void igShaderData::arkRegisterInitialize()
+void igShaderData::setPopList(int passIndex, igAttrList *popList)
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
-    static const char *names[] = { "_attrPushLists", "_attrPopLists", "_dataPumps", "_childLists" };
-    static igMetaField **enumStorage[] = { &k_attrPushLists, &k_attrPopLists, &k_dataPumps, &k_childLists };
-    static int offsets[] = { 8, 12, 16, 20 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 4);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Attrs::igAttrListList::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Attrs::igAttrListList::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Utils::igDataPumpInfo::getClassTypeLazy();
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)Gap::Sg::igNodeListList::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    _attrPopLists->set(passIndex, popList);
 }
 
-igSmartPointer<igObject> *igSmartPointer_igMatrix44fList_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
+void igShaderData::setChildList(int passIndex, igNodeList *childList)
+{
+    _childLists->set(passIndex, childList);
 }
 
+void igShaderData::userPostLoad()
+{
+    igObject::userPostLoad();
+    if (_attrPushLists->getCount() != _childLists->getCount()) {
+        _childLists->setCount(_attrPushLists->getCount());
+        _childLists->clearAll();
+    }
+}
+}
+}

@@ -1,107 +1,174 @@
 namespace Gap {
 namespace Display {
 
-igMetaObject *igPsx2Window::_Meta;
-igMetaField *igPsx2Window::k_width;
-igMetaField *igPsx2Window::k_height;
-igMetaField *igPsx2Window::k_originX;
-igMetaField *igPsx2Window::k_originY;
-igMetaField *igPsx2Window::k_vc;
-igMetaField *igPsx2Window::k_controllerEnabled;
-igMetaField *igPsx2Window::k_winName;
-igMetaField *igPsx2Window::k_renderDestinationHandle;
-igMetaField *igPsx2Window::k_open;
-igMetaField *igPsx2Window::k_bpp;
-igMetaField *igPsx2Window::k_alpha;
-igMetaField *igPsx2Window::k_bppDepth;
-
-igMetaObject *igPsx2Window::getClassTypeSafe()
+void igPsx2Window::close()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    _renderDestinationHandle = -1;
+    _vc = 0;
+    _winName = 0;
+    _open = false;
 }
 
-void *igPsx2Window::retrieveVTablePointer()
+bool igPsx2Window::setVisualContext(igVisualContext *context)
 {
-    igPsx2Window temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    if (context != 0) {
+        _vc = context;
+        return 1;
+    }
+    return 0;
 }
 
-void igPsx2Window::arkRegister()
+void igPsx2Window::open()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    open(_winName.p, _width, _height);
 }
 
-CallbackArray *igPsx2Window::arkRegisterInternal()
+bool igPsx2Window::open(const char *title, int width, int height)
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igVisualContext::arkRegister, 0 };
-
-    WindowInputLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Display::igWindow::arkRegisterInternal,
-        Gap::Display::igWindow::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igPsx2Window",
-        sizeof(igPsx2Window),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
+    if (title == 0)
+        _winName = "Alchemy";
+    else
+        _winName = title;
+    _width = width;
+    _height = height;
+    if (_vc != 0) {
+        _renderDestinationHandle = _vc->getCurrentRenderDestination();
+        if (_renderDestinationHandle == -1) {
+            igRenderDestinationFormat format;
+            format._iType = IG_GFX_RENDERDESTINATION_DOUBLE_BUFFERED_VISUAL;
+            format._iWidth = width;
+            format._iHeight = height;
+            format._iColorBitsPerPixel = _bpp;
+            format._iAlphaBitsPerPixel = _alpha;
+            format._iDepthBitsPerPixel = _bppDepth;
+            format._iStencilBitsPerPixel = 0;
+            format._fPixelAspectRatio = 1.0f;
+            _renderDestinationHandle = _vc->createRenderDestination(&format);
+        }
+        int renderWidth;
+        int renderHeight;
+        _vc->getRenderDestinationSize(_renderDestinationHandle, renderWidth, renderHeight);
+        _width = renderWidth;
+        _height = renderHeight;
+    } else {
+        _vc = Gap::Gfx::igVisualContext::_instantiateFromPool(getMemoryPool());
+        if (_vc == 0) {
+            printf("error creating visual context\n");
+            return 0;
+        }
+        _vc->release();
+        igRenderDestinationFormat format;
+        format._iType = IG_GFX_RENDERDESTINATION_DOUBLE_BUFFERED_VISUAL;
+        format._iWidth = width;
+        format._iHeight = height;
+        format._iColorBitsPerPixel = _bpp;
+        format._iAlphaBitsPerPixel = _alpha;
+        format._iDepthBitsPerPixel = _bppDepth;
+        format._iStencilBitsPerPixel = 0;
+        format._fPixelAspectRatio = 1.0f;
+        _renderDestinationHandle = _vc->createRenderDestination(&format);
+    }
+    _vc->open();
+    _open = true;
+    return 1;
 }
 
-void igPsx2Window::arkRegisterInitialize()
+void igPsx2Window::setTitle(const char *title)
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create, igBoolMetaField_Create, igStringMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igBoolMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
-    static const char *names[] = { "_width", "_height", "_originX", "_originY", "_vc", "_controllerEnabled", "_winName", "_renderDestinationHandle", "_open", "_bpp", "_alpha", "_bppDepth" };
-    static igMetaField **enumStorage[] = { &k_width, &k_height, &k_originX, &k_originY, &k_vc, &k_controllerEnabled, &k_winName, &k_renderDestinationHandle, &k_open, &k_bpp, &k_alpha, &k_bppDepth };
-    static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 12);
-    {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->setDefault(640);
-    }
-    {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->setDefault(448);
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)Gap::Gfx::igVisualContext::getClassTypeLazy();
-    }
-    {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->setDefault(1);
-    }
-    {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->setDefault(0);
-    }
-    {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        metaField->setDefault(-1);
-    }
-    {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
-        metaField->setDefault(24);
-    }
-    {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 10);
-        metaField->setDefault(8);
-    }
-    {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 11);
-        metaField->setDefault(32);
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    *(void (**)())&_Meta->_writeProxy = (void (*)())Gap::Display::igWindow::getClassMetaSafe;
-}
-}
+    if (title != 0 && *title != 0)
+        _winName = title;
 }
 
+bool igPsx2Window::setVideoMode(bool fullscreen, int width, int height, int bpp)
+{
+    _width = width;
+    _height = height;
+    _bpp = bpp;
+    return 1;
+}
+
+void igPsx2Window::getVideoMode(bool *fullscreen, int *width, int *height, int *bpp)
+{
+    *fullscreen = true;
+    if (width != 0)
+        *width = _width;
+    if (height != 0)
+        *height = _height;
+    if (bpp != 0)
+        *bpp = _bpp;
+}
+
+const char *igPsx2Window::getTitle() const
+{
+    return _winName.p;
+}
+
+void igPsx2Window::setPosition(int x, int y, bool produceEvent)
+{
+
+}
+
+void igPsx2Window::getPosition(int *x, int *y) const
+{
+    *x = 0;
+    *y = 0;
+}
+
+void igPsx2Window::setSize(int width, int height, bool produceEvent)
+{
+
+}
+
+void igPsx2Window::getSize(int *width, int *height) const
+{
+    *width = 640;
+    *height = 448;
+}
+
+void igPsx2Window::vfunc_36()
+{
+
+}
+
+int igPsx2Window::vfunc_37()
+{
+    return 1;
+}
+
+igVisualContext *igPsx2Window::getVisualContext() const
+{
+    return _vc;
+}
+
+bool igPsx2Window::isAttached(DEVICE device) const
+{
+    return 0;
+}
+
+void igPsx2Window::getScreenSize(int *width, int *height) const
+{
+    *width = 640;
+    *height = 448;
+}
+
+igResult igPsx2Window::setDeviceState(DEVICE device, bool enable)
+{
+    return g_resultFailure;
+}
+
+bool igPsx2Window::getDeviceState(DEVICE device) const
+{
+    return 0;
+}
+
+void igPsx2Window::getEvents(igInterfaceManager *manager)
+{
+
+}
+
+int igPsx2Window::isOpen() const
+{
+    return _open;
+}
+}
+}

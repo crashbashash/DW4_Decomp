@@ -1,7 +1,7 @@
 #include "dw4/support/reflected.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/gfx/igVertexArrayLock.h"
+#include "dw4/gfx/igComponentEditInfo.h"
 #include "dw4/core/igObjectDispatchView.h"
 #include "dw4/game/beFont.h"
 #include "dw4/game/beUnicodeObj.h"
@@ -70,7 +70,7 @@ public:
 class beFontImageDispatchView : public igObjectDispatchView {
 public:
     virtual void d21();
-    virtual void buildVertices(igVertexArrayView *vertices, int text);
+    virtual void buildVertices(Gap::Gfx::igVertexArray *vertices, int text);
     virtual int countTriangles(int character);
 };
 
@@ -109,9 +109,9 @@ int beFont_FindFontIndex(beFont *self, int name);
 void beFont_SetText(beFont *self, beBaseInfoRam *ram, igNodeView *text, int index);
 void beFont_ReplaceVertexArray(beFont *self, igGeometryAttr *geometry, int fontIndex, int vertexCount);
 void beFont_PrepareGeometry(beFont *self, igGeometryAttr *geometry, int text, int wide);
-void beFont_LayoutLines(beFont *self, unsigned short *text, int entry, igVertexArrayLock *positions);
-void beFont_AlignLines(beFont *self, int text, beFontInfoData *entry, igVertexArrayLock *positions);
-void beFont_LockVertexArray(beFont *self, igVertexArrayView *vertices, igVertexArrayLock *positions, igVertexArrayLock *texCoords);
+void beFont_LayoutLines(beFont *self, unsigned short *text, int entry, igComponentEditInfo *positions);
+void beFont_AlignLines(beFont *self, int text, beFontInfoData *entry, igComponentEditInfo *positions);
+void beFont_LockVertexArray(beFont *self, Gap::Gfx::igVertexArray *vertices, igComponentEditInfo *positions, igComponentEditInfo *texCoords);
 int beFont_FindFirstLayoutEntry(beFont *self, beBaseInfoRam *ram, int dataName, int setName);
 int beFont_FindNextLayoutEntry(beFont *self, beBaseInfoRam *ram);
 igMetaObject *beFont_GetMeta(void);
@@ -841,17 +841,15 @@ void beFont_SetText(beFont *self, beBaseInfoRam *ram, igNodeView *text, int inde
     self->_fontIdx = beFont_FindFontIndex(self, entry->_kind);
     igGeometryAttr *geometry = (igGeometryAttr *)nodeAt((igObjectList *)pair->_geomAttrs, 0);
     beFont_PrepareGeometry(self, geometry, characters, 1);
-    igVertexArrayView *vertices = (igVertexArrayView *)geometry->_vertexArray;
+    Gap::Gfx::igVertexArray *vertices = (Gap::Gfx::igVertexArray *)geometry->_vertexArray;
     ((beFontImageDispatchView **)((beFontImageList *)self->_fonts)->_data)[self->_fontIdx]->buildVertices(vertices, characters);
-    igVertexArrayLock positions;
-    igVertexArrayLock texCoords;
-    igVertexArrayLock_Init(&positions);
-    igVertexArrayLock_Init(&texCoords);
+    igComponentEditInfo positions;
+    igComponentEditInfo texCoords;
     beFont_LockVertexArray(self, vertices, &positions, &texCoords);
     beFont_LayoutLines(self, (unsigned short *)characters, (int)entry, &positions);
     if (entry->_align == 1 || entry->_align == 2) beFont_AlignLines(self, characters, entry, &positions);
-    vertices->unlock(&texCoords, 0);
-    vertices->unlock(&positions, 0);
+    vertices->commitComponentEdits(texCoords, 0);
+    vertices->commitComponentEdits(positions, 0);
     ((Gap::Core::igObjectList *)pair->_geomAttrs)->append((Gap::Core::igObject *)spare);
     igObjectList *targetAttributes = target->_attributes;
     if (geometry != 0) ++geometry->_refCount;
@@ -867,10 +865,9 @@ void beFont_SetText(beFont *self, beBaseInfoRam *ram, igNodeView *text, int inde
 }
 
 /* Gives `geometry` a new vertex array of `vertexCount` vertices in the font image's vertex format,
- * with format bit 2 cleared. */
+ * without the vertex colours. */
 void beFont_ReplaceVertexArray(beFont *self, igGeometryAttr *geometry, int fontIndex, int vertexCount) {
     igSmartPointer<igVertexArray> vertices((igVertexArray *)geometry->_vertexArray); /* matching construct: declared first so it takes the retail slot above format */
-    unsigned format;
     void *allocator;
     igVertexArray *held;
     igVertexArray *created;
@@ -881,9 +878,9 @@ void beFont_ReplaceVertexArray(beFont *self, igGeometryAttr *geometry, int fontI
     held = vertices.p;
     igObject::release(held);
     vertices.p = (igVertexArray *)Gap::Gfx::igVertexArray::_instantiateFromPool((igMemoryPoolView *)allocator);
-    format = ((beFontImage **)((beFontImageList *)self->_fonts)->_data)[fontIndex]->_vertexFlags;
-    format = format & ~4u;
-    ((igVertexArrayView *)vertices.p)->configure(format, vertexCount, 0, 0);
+    igVertexFormat format(((beFontImage **)((beFontImageList *)self->_fonts)->_data)[fontIndex]->_vertexFlags);
+    format.setHasVertexColors(false);
+    ((Gap::Gfx::igVertexArray *)vertices.p)->configure(format, vertexCount, 0, 0);
     created = vertices.p;
     igObject::ref(created);
     held = (igVertexArray *)geometry->_vertexArray;
@@ -923,7 +920,7 @@ replace:
 
 /* Moves each glyph quad (six vertices) onto its line, and records in _lineFeedList the vertex where
  * each line ends and in _alignList its width. */
-void beFont_LayoutLines(beFont *self, unsigned short *text, int entry, igVertexArrayLock *positions) {
+void beFont_LayoutLines(beFont *self, unsigned short *text, int entry, igComponentEditInfo *positions) {
     float z;
     unsigned short ch;
     int lastLine;
@@ -947,7 +944,7 @@ void beFont_LayoutLines(beFont *self, unsigned short *text, int entry, igVertexA
     ((UnsignedIntListView *)self->_lineFeedList)->count = 0;
     ((FloatListView *)self->_alignList)->count = 0;
     ch = *text;
-    base = positions->data;
+    base = (char *)positions->_componentData;
     y = x;
     if (ch != 0) {
         do {
@@ -959,7 +956,7 @@ void beFont_LayoutLines(beFont *self, unsigned short *text, int entry, igVertexA
                 if (vertexIndex != 0) {
                     lineEnds = ((UnsignedIntListView *)self->_lineFeedList);
                     line = lineEnds->count;
-                    vertex = (float *)(base + positions->stride * vertexIndex);
+                    vertex = (float *)(base + positions->_stride * vertexIndex);
                     if (line < lineEnds->capacity) lineEnds->count = lineEnds->getCount() + 1; else ((Gap::Core::igDataList *)lineEnds)->resizeAndSetCount(line + 1, 4);
                     lineEnds->data[line] = vertexIndex;
                     start.f = x;
@@ -979,7 +976,7 @@ void beFont_LayoutLines(beFont *self, unsigned short *text, int entry, igVertexA
                 if (vertexIndex < end) {
                   if (i < end) {
                     do {
-                        vertex = (float *)(base + positions->stride * i);
+                        vertex = (float *)(base + positions->_stride * i);
                         i++;
                         vertex[0] = vertex[0] + x;
                         vertex[1] = vertex[1] + y;
@@ -994,7 +991,7 @@ void beFont_LayoutLines(beFont *self, unsigned short *text, int entry, igVertexA
             ch = *text;
         } while (ch != 0);
     }
-    positions->count = vertexIndex;
+    positions->_numComponents = vertexIndex;
     lineEnds = ((UnsignedIntListView *)self->_lineFeedList);
     lastLine = lineEnds->count;
     if (lastLine < lineEnds->capacity) lineEnds->count = lineEnds->getCount() + 1; else ((Gap::Core::igDataList *)lineEnds)->resizeAndSetCount(lastLine + 1, 4);
@@ -1008,11 +1005,11 @@ void beFont_LayoutLines(beFont *self, unsigned short *text, int entry, igVertexA
 /* Shifts each line's glyph quads right by the line's spare width (alignment 1) or half of it
  * (alignment 2). The shift is an igVec3f added with its inline operator+=; that inlined member is why
  * retail keeps an exception record for this frameless function. */
-void beFont_AlignLines(beFont *self, int text, beFontInfoData *entry, igVertexArrayLock *positions) {
+void beFont_AlignLines(beFont *self, int text, beFontInfoData *entry, igComponentEditInfo *positions) {
     float width = entry->_width;
     int align = entry->_align;
     igVec3f shift(0.0f, 0.0f, 0.0f);
-    char *base = positions->data;
+    char *base = (char *)positions->_componentData;
     unsigned vertexIndex = 0;
     int line;
     igVec3f *vertex;
@@ -1030,7 +1027,7 @@ void beFont_AlignLines(beFont *self, int text, beFontInfoData *entry, igVertexAr
         }
         while (vertexIndex < end) {
             for (i = vertexIndex; i < vertexIndex + 6; i++) {
-                vertex = (igVec3f *)(base + positions->stride * i);
+                vertex = (igVec3f *)(base + positions->_stride * i);
                 *vertex += shift;
             }
             vertexIndex += 6;
@@ -1040,20 +1037,18 @@ void beFont_AlignLines(beFont *self, int text, beFontInfoData *entry, igVertexAr
 
 /* Locks the positions (component 0) and the first texture-coordinate set (component 3) of every
  * vertex. */
-void beFont_LockVertexArray(beFont *self, igVertexArrayView *vertices, igVertexArrayLock *positions, igVertexArrayLock *texCoords) {
+void beFont_LockVertexArray(beFont *self, Gap::Gfx::igVertexArray *vertices, igComponentEditInfo *positions, igComponentEditInfo *texCoords) {
     unsigned int vertexCount;
 
-    positions->component = 0;
-    positions->firstVertex = 0;
-    positions->componentIndex = 0;
-    texCoords->component = 3;
-    texCoords->firstVertex = 0;
-    texCoords->componentIndex = 0;
+    positions->_componentType.setType(IG_GFX_POSITION);
+    positions->_startIndex = 0;
+    texCoords->_componentType.setType(IG_GFX_TEXTURE_COORD);
+    texCoords->_startIndex = 0;
     vertexCount = ((igVertexArray *)vertices)->_numVerts;
-    texCoords->count = vertexCount;
-    positions->count = vertexCount;
-    vertices->lock(positions, 1);
-    vertices->lock(texCoords, 1);
+    texCoords->_numComponents = vertexCount;
+    positions->_numComponents = vertexCount;
+    vertices->getEditableComponent(positions, 1);
+    vertices->getEditableComponent(texCoords, 1);
 }
 
 /* Starts a layout-entry search: entries whose name is `dataName` (or every entry for "ALL") and

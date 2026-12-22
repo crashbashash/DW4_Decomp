@@ -6,7 +6,7 @@
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/core/igMemoryPoolView.h"
-#include "dw4/gfx/igVertexArrayLock.h"
+#include "dw4/gfx/igComponentEditInfo.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/core/igUtils.h"
 #include "dw4/core/igTimer.h"
@@ -213,23 +213,8 @@ typedef void (*igMetaObjectCallback)();
 #include "dw4/gfx/igVisualContextCapabilityManager.h"
 #include "dw4/datapump/igCompressVec.h"
 
-extern igMetaObject *g_igCompiledTransform_metaObject;
-extern igMetaObject *g_igCompiledTransformList_metaObject;
 extern igMetaObject *g_igOverrideAttrSet_metaObject;
 extern igMetaObject *g_igProjectiveShadowShader_metaObject;
-
-extern "C" int g_igTraversal_vtable[4];
-
-struct Rc { int vt; int rc; };
-
-extern "C" int g_igIntersectTraversal_vtable[4];
-struct S1 { char pad4[4]; int f4; };
-
-struct Obj_1a34c0 { int *vt; char pad[28]; };
-extern "C" int g_igCompiledTransformList_vtable[4];
-union U_1a3620 { int vt; int w[12]; void *p[12]; char b[48]; };
-extern "C" int g_igCompiledTransform_vtable[4];
-struct Fld_1a37a0 { char p0[38]; char f38; char p39[13]; char f52; char p53[3]; int f56; };
 
 struct igMatrix44fView { float m[16]; igMatrix44fView(); };
 
@@ -319,11 +304,10 @@ struct AttrObjectStack : igTDataList<igObject *> {
     }
 };
 
-struct B_1b11b0 { char p[8]; int idx; };
 
 struct L_1b1490 { char pad[8]; int n; int cap; int *arr; };
 
-extern unsigned int DAT_0048d8d0;
+extern unsigned int g_bitMaskNewWord;
 extern "C" void igGeometryAttr_GetBound(Gap::Attrs::igGeometryAttr *geometry, igVec3f *min, igVec3f *max);
 extern "C" igMetaObject *g_igGeometryAttr2_metaObject;
 class igGeometryAttr2;
@@ -344,7 +328,6 @@ extern "C" igMetaObject *g_igInverseKinematicsSolver_metaObject;
 extern "C" igMetaObject *g_igInverseKinematicsJoint_metaObject;
 extern "C" igMetaObject *g_igInverseKinematicsHandle_metaObject;
 extern "C" igMetaObject *g_igDOFShader_metaObject;
-extern "C" igMetaObject *g_igCompiledGraph_metaObject;
 extern "C" igMetaObject *g_igCartoonShader_metaObject;
 extern "C" igMetaObject *g_igBumpMapShader_metaObject;
 
@@ -454,103 +437,10 @@ typedef struct CullStackList { int _pad0[4]; CullMatrixStack **_data; } CullStac
 typedef struct CullAttrState { char _pad0[16]; CullStackList *_stacks; char _pad14[48]; int *_slotOfIndex; } CullAttrState;
 typedef struct CullMeta { int _pad0[2]; int _index; } CullMeta;
 
-extern "C" int igCompiledGraph_Update(Gap::Sg::igCompiledGraph *graph, Gap::Sg::igCompileTraversal *traversal);
 
-struct RecorderFrame { char _pad0[16]; long long _time; };
-struct RecorderFramePool { int _pad0[2]; int _capacity; int _pad0c; RecorderFrame **_data; int _used; };
-class TransformRecorderVisitor {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19();
-    virtual void slot20();
-    virtual void slot21();
-    virtual void slot22();
-    virtual void slot23();
-    virtual void slot24();
-    virtual void slot25();
-    virtual void slot26();
-    virtual void slot27();
-    virtual void slot28();
-    virtual void slot29();
-    virtual void slot30();
-    virtual void slot31();
-    virtual void slot32();
-    virtual void slot33();
-    virtual void slot34();
-    virtual void slot35();
-    virtual void slot36();
-    virtual void slot37();
-    virtual void slot38();
-    virtual long long sample(int a);
-};
-class TransformRecorderTraversal {
-public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19();
-    virtual void slot20();
-    virtual void slot21();
-    virtual void slot22();
-    virtual void slot23();
-    virtual int channel();
-    virtual void slot25();
-    virtual void slot26();
-    virtual void slot27();
-    virtual void slot28();
-    virtual void slot29();
-    virtual void begin(long long t);
-    virtual void end();
-};
-struct RecorderTraversalView : TransformRecorderTraversal {
-    char _pad4[48]; int _state; char _pad38[20]; RecorderFramePool *_frames;
-};
 
-class PooledDrawItem { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void v(char *); };
-struct DrawItemPool { int p0; int p4; int cap; int pc; PooledDrawItem **data; int idx; };
-struct BaseTable { int p0; int p4; int count; int pc; int *data; };
-struct DrawItemSource { char pad[52]; int f52; char pad2[16]; DrawItemPool *f72; char pad3[172]; BaseTable *f248; };
-struct DrawItemIndex { char pad[32]; int f32; };
-typedef struct MatrixFrame { char _pad0[12]; char *_matrices; unsigned int _count; unsigned int _capacity; } MatrixFrame;
-typedef struct MatrixFramePool { int _pad0[2]; int _capacity; int _pad0c; MatrixFrame **_data; int _used; } MatrixFramePool;
 typedef struct MatrixArrayList { int _pad0[2]; int _count; int _pad0c; char **_data; } MatrixArrayList;
-typedef struct BoneIndexList { int _pad0[2]; int _count; int _pad0c; int *_data; } BoneIndexList;
-typedef struct BlendNodeView { char _pad0[40]; BoneIndexList *_boneIndices; } BlendNodeView;
-typedef struct CompileTraversalHead { char _pad0[52]; int _state; char _pad38[196]; MatrixArrayList *_palettes; char _pad100[12]; MatrixFramePool *_frames; } CompileTraversalHead;
+
 
 typedef struct RefCountedEntry { int w0; int ref; } RefCountedEntry;
 typedef struct RefCountedEntryList { char pad0[8]; int cnt; int pad12; RefCountedEntry **data; } RefCountedEntryList;
@@ -559,7 +449,14 @@ extern "C" int igCompileTraversal_TraverseGeometry(Gap::Sg::igCompileTraversal *
 
 extern "C" float *igTransform_CompilePushMatrix(Gap::Sg::igTransform *self, Gap::Sg::igCompileTraversal *traversal);
 extern "C" igMetaField *g_igVertexBlendMatrixAttr_mField[4];
-extern "C" igMetaField *g_igJoint_inverseOriginalTransformField;
+
+
+
+struct M_1bfc70 { int pad[2]; int count; };
+struct O_1bfc70 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual long long v40(int);
+ int p0[3]; M_1bfc70 *m; int p1[8]; int cur; };
+
+
 
 typedef struct EnbayaIntList { int _pad0[2]; int _count; int _capacity; int *_data; int count() const { return _count; } } EnbayaIntList;
 
@@ -582,7 +479,8 @@ extern "C" int igFrustCullTraversal_TraverseClassified(Gap::Sg::igFrustCullTrave
 extern "C" int igFrustCullTraversal_TraverseNode(Gap::Sg::igFrustCullTraversal *traversal, Gap::Sg::igNode *node);
 
 extern "C" int igFrustCullTraversal_ClassifyBoxAgainstMatrix(const float *matrix, const float *boxMin, const float *boxMax);
-extern "C" float DAT_0048da28[4];
+extern "C" float g_outerFrustCullScaleInverse;
+extern "C" float g_fullFrustCullScale;
 typedef struct ObjectRefFieldView { int _vtable; int _refCount; char _pad8[30]; unsigned char _flag38; char _pad27[13]; unsigned char _flag52; char _pad35[3]; int _metaObject; } ObjectRefFieldView;
 
 extern "C" void *DAT_00562768[4];
@@ -591,13 +489,7 @@ struct FieldHolder { ObjectRefFieldView *p; ~FieldHolder() {} };
 
 typedef struct { char pad[8]; int f8; char pad2[4]; int *f10; } L_1c58c0;
 
-struct OO;
-class DW4VC_88_0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual int vX(); };
-class DW4VC_156_2 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void vX(long long); };
-class DW4VC_164_1 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32(); virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36(); virtual void d37(); virtual void d38(); virtual long long vX(long long); };
-struct LL_1c59f0 { char pad[16]; char **items; };
-struct OO { char pad[8]; LL_1c59f0 *list; };
-struct EE { char pad[96]; int f96; };
+
 
 extern "C" int igIniShaderFactory_SetFieldValue(Gap::Sg::igIniShaderFactory *self, Gap::Core::igObject *target, Gap::Core::igMetaField *field,
                             Gap::Core::igObject *value, Gap::Utils::igDataPumpInterface *source);
@@ -745,11 +637,12 @@ static inline void releaseRef(ShadowRefObj *o) {
             igObject_Destroy((igObject *)o);
     }
 }
-
+typedef struct ShaderTraversalPair { void *_meta; void *_function; } ShaderTraversalPair;
+typedef struct ShaderTraversalPairs { ShaderTraversalPair _pairs[4]; } ShaderTraversalPairs;
+extern "C" ShaderTraversalPairs g_selfShadowReceiverFunctions;
 extern "C" int g_maxLightStateCount;
 
 typedef struct SkeletonBitListView { int _vtable; unsigned int _refCount; int _count; int _capacity; unsigned int *_data; int _bitCount; } SkeletonBitListView;
-typedef struct SkeletonBitOwnerView { char pad[44]; SkeletonBitListView *_bits; } SkeletonBitOwnerView;
 /* igTransform's slot 37 evaluates its source at a time and stores the result in its matrix. ABI view only: never instantiated. */
 class igTransformUpdateView : public igObjectDispatchView {
 public:
@@ -781,12 +674,6 @@ struct SeqTempRef {
     }
 };
 
-struct V_1e04c0;
-class V_1e04c0 { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual int vX(); };
-
-struct L_1e07a0 { char p[8]; int n; char q[4]; int *arr; };
-struct S_1e07a0 { char p[28]; L_1e07a0 *f28; };
-
 struct EnvMapAttr { char pad[4]; int f4; };
 class EnvMapAttrOps { public: virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4(); virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9(); virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20(); virtual void d21(); virtual void d22(); virtual void d23(int); virtual void d24(); virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28(); virtual void d29(); virtual void vX(int); virtual void vY(int); };
 struct EnvMapTempRef {
@@ -802,40 +689,13 @@ struct EnvMapTempRef {
 };
 
 extern "C" void SceneGraphLibrary_MarkRegistered(void);
-extern "C" void thunk_FUN_001e0470(void);
-
-extern "C" void thunk_FUN_001d8ab0(void);
 
 extern "C" igMetaObject *igOverrideAttrSet_GetOrCreateMetaObject(void);
 
 extern "C" igSmartPointer<igFloatList> *igSmartPointer_igFloatList_Construct(igSmartPointer<igFloatList> *self);
-extern "C" void thunk_igIntersectTraversal_UserUnregister(void);
-
-extern "C" void thunk_FUN_001c51d0(void);
-
-extern "C" void thunk_FUN_001c45d0(void);
-
-extern "C" void *FUN_001a2ef0(int allocator);
-
-extern "C" void thunk_FUN_001bb230(void);
-extern "C" igMetaObject *igCompiledTransformList_GetOrCreateMetaObject(void);
-extern "C" igMetaObject *igCompiledTransformList_GetMetaObject(void);
-extern "C" int igCompiledTransformList_GetVTable(void);
-extern "C" void igCompiledTransformList_EnsureRegistered(void);
-extern "C" CallbackArray *igCompiledTransformList_Register(void);
-extern "C" void igCompiledTransformList_GetMetaObjectFunction(void);
-extern "C" Gap::Sg::igCompiledTransform *igCompiledTransform_Create(igMemoryPoolView *pool);
-extern "C" igMetaObject *igCompiledTransform_GetMetaObject(void);
-extern "C" int igCompiledTransform_GetVTable(void);
-extern "C" void igCompiledTransform_EnsureRegistered(void);
-extern "C" CallbackArray *igCompiledTransform_Register(void);
-extern "C" void igCompiledTransform_GetMetaObjectFunction(void);
-extern "C" void igCompiledTransform_InitFields(void);
-
-extern "C" void thunk_igCommonTraversal_UserUnregister(void);
 
 extern unsigned char g_cleanCombinerStates;
-extern "C" void FUN_001b0450(igAttrStackManager *manager, igNonRefCountedAttrList *attrs);
+extern "C" void igAttrStackManager_FlushAttrs(igAttrStackManager *manager, igNonRefCountedAttrList *attrs);
 extern "C" void igGeometryAttr2_GetBound(igGeometryAttr2 *geometry, igVec3f *min, igVec3f *max);
 extern "C" igSmartPointer<Gap::Gfx::igVertexArray2> igGeometryAttr2_GetVertexArray(igGeometryAttr2 *attr);
 extern "C" bool igBoundingBoxesMaker_ComputeBound(Gap::Math::igVolume *bound, Gap::Attrs::igGeometryAttr *geometry);
@@ -873,12 +733,12 @@ extern "C" int igCommonTraversal_TraverseBumpMapShader(Gap::Sg::igTraversal *bas
 extern "C" int igCommonTraversal_TraverseCartoonShader(Gap::Sg::igTraversal *base, Gap::Sg::igCartoonShader *shader);
 extern "C" int igCommonTraversal_TraversePlanarShadowShader(Gap::Sg::igTraversal *base, Gap::Sg::igPlanarShadowShader *shader);
 extern "C" int igCommonTraversal_TraverseTransformRecorder(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igTransformRecorder *recorder);
-extern "C" int igCommonTraversal_TraverseTimeTransform(RecorderTraversalView *o, TransformRecorderVisitor *v);
+extern "C" int igCommonTraversal_TraverseTimeTransform(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igTimeTransform *transform);
 extern "C" int igCommonTraversal_TraverseShader2(Gap::Sg::igTraversal *base, Gap::Sg::igShader2 *shader);
 extern "C" int igCommonTraversal_TraverseEnvironmentMapShader2(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igEnvironmentMapShader2 *shader);
 extern "C" int igSelfShadowShader_TraverseEnvironmentMapShader2(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igEnvironmentMapShader2 *shader);
-extern "C" int igCommonTraversal_TraverseModelViewMatrixBoneSelect(DrawItemSource *arg0, DrawItemIndex *arg1);
-extern "C" int igCommonTraversal_TraverseBlendMatrixSelect(CompileTraversalHead *o, BlendNodeView *node);
+extern "C" int igCommonTraversal_TraverseModelViewMatrixBoneSelect(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igModelViewMatrixBoneSelect *select);
+extern "C" int igCommonTraversal_TraverseBlendMatrixSelect(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igBlendMatrixSelect *select);
 extern "C" int igCommonTraversal_TraverseSegment(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igSegment *segment);
 extern "C" int igCommonTraversal_TraverseTimeSwitch(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igTimeSwitch *node);
 extern "C" int igCompileTraversal_TraverseTransform(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igTransform *transform);
@@ -895,15 +755,8 @@ extern "C" int igCompileTraversal_TraverseBlendMatrixSelect(Gap::Sg::igCompileTr
 extern "C" int igCompileTraversal_TraverseCompiledGraph(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igCompiledGraph *graph);
 extern "C" int igCompileTraversal_TraverseActor(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igActor *actor);
 extern "C" int igCompileTraversal_TraverseSegment(Gap::Sg::igCompileTraversal *traversal, Gap::Sg::igSegment *segment);
-extern "C" void igCompiledGraph_AppendDisplayList(Gap::Sg::igCompiledGraph *graph, Gap::Attrs::igDisplayListAttr *displayList);
-extern "C" void igAttrSet_ShareCompiledAttrs(Gap::Sg::igCompiledGraph *graph, igCompileTraversal *traversal);
-extern "C" void igCompiledGraph_RecordMatrixSlots(Gap::Sg::igCompiledGraph *graph, igCompileTraversal *traversal);
-extern "C" int igCompiledGraph_BuildBlendPalettes(Gap::Sg::igCompiledGraph *graph, igCompileTraversal *traversal);
 extern "C" int igFrustCullTraversal_ClassifyBound(Gap::Sg::igFrustCullTraversal *traversal, const Gap::Math::igAABox *box);
-extern unsigned char DAT_00554980;
-#define g_compileKeepBound DAT_00554980
-extern "C" int igCompiledGraph_Compile(Gap::Sg::igCompiledGraph *self, Gap::Gfx::igVisualContext *vc);
-
+extern unsigned char g_compileKeepBound;
 extern "C" void igMetaField_CallInvarianceFunction(Gap::Core::igMetaField *field, Gap::Core::igObject *object);
 /* The kit's igObjectList::get, which returns the pointer. */
 static inline Gap::Core::igObject *objectAt(const Gap::Core::igObjectList *list, int index) { return list->get(index); }
@@ -929,7 +782,7 @@ extern "C" void igNode_userConstruct(void **arg0, int arg1);
 extern "C" void igSceneInfo_AppendCameraPaths(Gap::Sg::igSceneInfo *info, Gap::Sg::igNode *node, Gap::Sg::igGraphPath *path);
 extern "C" int getSgMaxLightStateCount(void);
 extern "C" int igAttrStackManager_GetLightStackCount(igMetaObject *meta);
-extern "C" void FUN_001d9090(SkeletonBitOwnerView *o, int index, int value);
+extern "C" void igSimpleShader_SetPassState(igSimpleShaderDispatchView *shader, int pass, bool enable);
 extern "C" int igSorter_ComparePackageDistance(const void *a, const void *b);
 extern "C" int igSorter_ComparePackageTexture(const void *a, const void *b);
 extern "C" int igSorter_ComparePackageTextureDistance(const void *a, const void *b);
@@ -939,19 +792,15 @@ extern "C" int igProjectiveShadowShader_BuildBlurQuads(Gap::Attrs::igGeometryAtt
 
 extern "C" int igCommonTraversal_TraverseMultiTextureShader(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igMultiTextureShader *shader);
 
-extern "C" int DAT_00562a40;
-extern "C" long long DAT_00562a48;
-extern "C" V_1e04c0 *DAT_00562a50;
 extern "C" int igUnsignedIntList_GetMeta(void);
-extern "C" int igCompiledTransform_GetMeta(void);
-extern "C" igMetaObject *igCompiledTransformList_GetMeta(void);
+
 extern "C" int igDoubleList_GetMeta(void);
 extern "C" int igDoubleList_GetElementSize(void);
 extern "C" int igIntList_BinaryInsert(igIntList *list, int *value);
 
-extern "C" int igCompiledTransformList_GetElementMeta(void);
-
 extern "C" void igDoubleList_TrimCapacity(Gap::Core::igDoubleList *list);
+
+
 extern "C" int igCommonTraversal_TraverseActor(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igActor *actor);
 extern "C" int igCommonTraversal_TraverseProjectiveShadowShader(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igProjectiveShadowShader *shader);
 extern "C" int igCommonTraversal_TraverseDOFShader(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igDOFShader *shader);
@@ -1361,27 +1210,11 @@ static inline igObject *takePooled(igObjectPool *pool, void *create) {
     return ((igObject **)pool->_data)[i];
 }
 
-class MatrixAttrView {
-public:
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22();
-    virtual void setUnitID(int unit);
-    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
-    virtual void s29();
-    virtual void setMatrix(float *m);
-    unsigned int _refCount;
-    short _cachedAttrIndex;
-    short _cachedUnitID;
-    float _m[16];
-};
 
 extern "C" float *igTransform_PushMatrix(Gap::Sg::igTransform *self, Gap::Sg::igCommonTraversal *traversal);
 extern "C" int igTransform_TraverseChildrenAndPopMatrix(float *matrix, Gap::Sg::igTransform *self, Gap::Sg::igCommonTraversal *traversal);
-extern "C" int igCommonTraversal_TraverseOverrideAttrSet(igCommonTraversal *self, igOverrideAttrSet *set);
-extern "C" int igCommonTraversal_TraverseAttrSet(igCommonTraversal *self, igAttrSet *set);
+extern "C" int igCommonTraversal_TraverseOverrideAttrSet(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igOverrideAttrSet *set);
+extern "C" int igCommonTraversal_TraverseAttrSet(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igAttrSet *set);
 extern "C" int igCommonTraversal_TraverseSelfShadowShader(Gap::Sg::igCommonTraversal *traversal, Gap::Sg::igSelfShadowShader *shader);
 extern "C" int igTransform_CompileChildrenAndPopMatrix(float *matrix, Gap::Sg::igTransform *self, Gap::Sg::igCompileTraversal *traversal);
 extern "C" int igCompileTraversal_TraverseJointTransform(Gap::Sg::igTraversal *base, Gap::Sg::igJoint *joint);

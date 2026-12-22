@@ -1,78 +1,43 @@
 namespace Gap {
 namespace Math {
 
-igMetaObject *igVec3fMetaField::_Meta;
-igVec3fMetaField *igVec3fMetaField::_MetaField;
-
-igVec3fMetaField *igVec3fMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+void igVec3fMetaField::endianSwapMemory(void *rawMem, int num) const
 {
-    arkRegister();
-    return (igVec3fMetaField *)igMetaObject_CreateInstance(_Meta, pool);
+    int numElts = getSize() / sizeof(float);
+    igFloatMetaField::getMetaField()->endianSwapMemory(rawMem, num * numElts);
 }
 
-igMetaObject *igVec3fMetaField::getClassTypeSafe()
+int igVec3fMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    return igConvertStringToArray(strVal, dstMem, 3, 4, 1);
 }
 
-void *igVec3fMetaField::retrieveVTablePointer()
+igStringRef igVec3fMetaField::getStringFromMemory(const void *srcMem, igDirectory *dir)
 {
-    igVec3fMetaField temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    char buffer[1024];
+    const float *value = (const float *)srcMem;
+
+    sprintf(buffer, "%f,%f,%f", value[0], value[1], value[2]);
+    return igStringRef(buffer);
 }
 
-void igVec3fMetaField::arkRegister()
+/* igMetaField slot +0x64 (GetSize): the byte size of one field value. A Vec3f is three 32-bit
+ * floats, 12 bytes. The field constructor stores this result as the field's `_size` (+0x14). */
+unsigned short igVec3fMetaField::computeSize()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    return 0xC;
 }
 
-CallbackArray *igVec3fMetaField::arkRegisterInternal()
+void igVec3fMetaField::setDefault(const igVec3f &def)
 {
-    static igMetaObjectCallback regFunctions[] = { arkRegisterMetaValidate, 0 };
-
-    MathsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igMetaField::arkRegisterInternal,
-        Gap::Core::igMetaField::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igVec3fMetaField",
-        sizeof(igVec3fMetaField),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        0,
-        0,
-        regFunctions
-    );
+    setDefaultMemory(&def);
 }
 
-void igVec3fMetaField::arkRegisterMetaValidate()
+/* Override of the igMetaField slot at vtable +0x6c (slot 27): returns 16, one quadword rather than
+ * the 12-byte element size. The receiver is not read. */
+int igVec3fMetaField::computeRequiredAlignment()
 {
-    igVec3fMetaField *metaField;
-
-    if (_MetaField == 0) {
-        _MetaField = (igVec3fMetaField *)igMetaObject_CreateInstance(_Meta, Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-        metaField = _MetaField;
-        if (metaField != 0) {
-            getMetaFieldTypes()->append(metaField);
-            {
-                ::igObject *held = (::igObject *)_MetaField;
-                held->release();
-            }
-            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
-            _MetaField->validate();
-        }
-    }
-}
-
-igVec3fMetaField *igVec3fMetaField::getMetaField()
-{
-    if (_MetaField == 0)
-        arkRegister();
-    return _MetaField;
+    return 0x10;
 }
 }
 }
-

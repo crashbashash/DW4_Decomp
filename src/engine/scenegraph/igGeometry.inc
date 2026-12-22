@@ -1,87 +1,161 @@
 namespace Gap {
 namespace Sg {
 
-igGeometry *igGeometry::_instantiateFromPool(igMemoryPoolView *pool)
+/* The `_geoSet` field is added to the metaobject at run time (userRegister), so its place in an igGeometry is the
+ * handle's offset. The sorter reads the handle as a C datum. */
+static inline igGeometrySetAttr *geometrySetOf(igGeometry *geometry)
 {
-    arkRegister();
-    return (igGeometry *)igMetaObject_CreateInstance(_Meta, pool);
+    return *(igGeometrySetAttr **)((char *)geometry + ((igMetaField *)DAT_00562768[0])->_offset);
 }
 
-igMetaObject *igGeometry::getClassTypeLazy()
+/* The set draws through the render list the flags ask for: 2 with USE_RENDER_LIST_DELETE_ORIGINAL, 1 with USE_RENDER_LIST. */
+static inline void setRenderListState(igGeometrySetAttr *geoSet, int flags)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
-}
-
-igMetaObject *igGeometry::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igGeometry::retrieveVTablePointer()
-{
-    igGeometry temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-
-void igGeometry::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igGeometry::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igRenderListAttr::arkRegister, 0 };
-
-    SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Sg::igAttrSet::arkRegisterInternal,
-        Gap::Sg::igAttrSet::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igGeometry",
-        sizeof(igGeometry),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        thunk_FUN_001c51d0,
-        regFunctions
-    );
-}
-
-void igGeometry::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
-    static const char *names[] = { "_renderList" };
-    static igMetaField **enumStorage[] = { &k_renderList };
-    static int offsets[] = { 40 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_FindFieldByName(metaObject, "_trigger");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igBoolMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
-        metaField->setDefault(1);
-        metaField->_externalEnumStorage = (int)&k_trigger;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
-        metaField->release();
+    if (flags & 8) {
+        geoSet->_renderListState = 2;
+    } else if (flags & 4) {
+        geoSet->_renderListState = 1;
+    } else {
+        geoSet->_renderListState = 0;
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Attrs::igRenderListAttr::getClassTypeLazy();
-        metaField->_persistent = 0;
+}
+
+void igGeometry::userRegister() {
+    FieldHolder field;
+    char *name;
+    ObjectRefFieldView *held;
+    if (((ObjectRefFieldView * *)DAT_00562768)[0] == 0) {
+        field.p = (ObjectRefFieldView *)igObjectRefMetaField_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        ((ObjectRefFieldView * *)DAT_00562768)[0] = field.p;
+        name = internText("_geoSet");
+        ((Gap::Core::igMetaField *)field.p)->setFieldName((void **)&name);
+        if (name != 0) {
+            int *header = (int *)name - 2;
+            int count = ((int *)name)[-1] - 1;
+            ((int *)name)[-1] = count;
+            if (count == 0) {
+                StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
+            }
+        }
+        field.p->_flag52 = 1;
+        field.p->_flag38 = 0;
+        field.p->_metaObject = (int)Gap::Attrs::igGeometrySetAttr::getClassTypeSafe();
+        igMetaObject_AddFieldAndFinalize(_Meta, field.p);
+        held = field.p;
+        if (held != 0) {
+            held->_refCount = held->_refCount - 1;
+            if (((unsigned long long)((long long)held->_refCount << 0x29) >> 0x29) == 0) {
+                igObject_Destroy((::igObject *)held);
+            }
+        }
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
 }
 
-void thunk_FUN_001c51d0(void) {
-    Gap::Sg::igGeometry::userRegister();
+void igGeometry::userPostLoad()
+{
+    igAttrSet::userPostLoad();
+    igGeometrySetAttr *geoSet = geometrySetOf(this);
+    int current = _flags;
+    setRenderListState(geoSet, current);
 }
 
+void igGeometry::setFlags(int flags)
+{
+    _flags = flags;
+    igGeometrySetAttr *geoSet = geometrySetOf(this);
+    setRenderListState(geoSet, flags);
+}
+
+void igGeometry::setFlags(int flags, const bool b)
+{
+    if (b) {
+        _flags |= flags;
+    } else {
+        _flags &= ~flags;
+    }
+    igGeometrySetAttr *geoSet = geometrySetOf(this);
+    int current = _flags;
+    setRenderListState(geoSet, current);
+}
+
+void igGeometry::transform(const igMatrix44f &matrix)
+{
+    igAttrList *attrs = _attributes;
+    unsigned int count = attrs->getCount();
+    for (unsigned int i = 0; i < count; i++) {
+        igAttr *attr = attrs->get(i);
+        if (attr != 0 && attr->isOfType(igGeometryAttr::getClassMeta())) {
+            igGeometryAttr *geometry = (igGeometryAttr *)attr;
+            if (geometry->_vertexArray->getVertexFormat().getBlendWeightCount() == 0) {
+                geometry->transform(matrix);
+            }
+        }
+    }
+}
+
+/* Triangle count of the geometry attributes: triangle lists (_primType 3) add one per primitive, triangle
+ * strips (4) add the vertex count less two per strip. */
+unsigned int igGeometry::getTotalTriangles() const
+{
+    /* matching construct: declaration order sets the register colours (attrs last) */
+    unsigned int triangles;
+    unsigned int count;
+    unsigned int i;
+    igGeometryAttr *geometry;
+    igAttrList *attrs;
+
+    attrs = _attributes;
+    triangles = 0;
+    count = attrs->getCount();
+    i = 0;
+    /* matching construct: retail enters the loop through a zero-trip guard placed after the return (as igGroup::userPostLoad) */
+    goto guard;
+    next:
+    geometry = (igGeometryAttr *)attrs->get(i);
+    if (geometry->_primType == 3) {
+        triangles += geometry->_numPrims;
+    } else if (geometry->_primType == 4) {
+        triangles += geometry->_vertexArray->_numVerts - geometry->_numPrims * 2;
+    }
+    i++;
+    test:
+    if (i < count) goto next;
+    done:
+    return triangles;
+    guard:
+    if (i < count) goto test;
+    goto done;
+}
+
+void igGeometry::reset()
+{
+    unsigned int count = _attributes->getCount();
+    for (unsigned int i = 0; i < count; i++) {
+        _attributes->get(i)->reset();
+    }
+    igGeometrySetAttr *geoSet = geometrySetOf(this);
+    if (geoSet != 0) {
+        geoSet->reset();
+    }
+}
+
+/* Sets or clears usage flags of every attribute's vertices. */
+void igGeometry::updateUsageFlags(unsigned int flag, bool setUsageFlag)
+{
+    unsigned int count;
+    unsigned int i;
+    i = 0;
+    count = _attributes->_count;
+    for (; i < count; i++) {
+        igGeometryAttr *attr = (igGeometryAttr *)_attributes->get(i);
+        if (attr != 0) {
+            igVertexArray *vertices = attr->_vertexArray;
+            if (vertices != 0) {
+                const unsigned int flags = vertices->getUsageFlags();
+                vertices->setUsageFlags(setUsageFlag ? flags | flag : flags & ~(flags & ~flag));
+            }
+        }
+    }
+}
+}
+}

@@ -1075,7 +1075,7 @@ row.
 
 The unaligned matrix products `igMatrix44f_Multiply` (0x1904f0) and `igMatrix44f_PreMultiply` (0x1906d0) are C functions in
 the same file, and the compiled graph's update in the SceneGraph library (0x1be190,
-`src/engine/scenegraph/igCompileTraversal_tail.inc`) expands the product twice in place. The VU0 code is in the inline
+`src/engine/scenegraph/igCompiledGraph.inc`) expands the product twice in place. The VU0 code is in the inline
 helpers of `include/dw4/maths/igMatrix44fVu0.h`: the aligned product (which the function at 0x190470 is made of), the two
 unaligned loads (`mtsab; lq; lq; qfsrv; qmtc2`) or, for `PreMultiply`, one load per matrix with its own alignment test,
 and the product with its store (`sqc2`, or `qmfc2; sw; prot3w; pcpyud` when the destination is unaligned). The alignment
@@ -1097,7 +1097,7 @@ test in front of them is C. Three `asm` and three `volatile` in each of the thre
 `igMatrix44f_Copy` is not covered by this anchor: its `lq`/`sq`/`lwc1`/`swc1` all have C spellings. Its block is approved
 under [quadword-copy-registers](#quadword-copy-registers).
 
-The frustum test of a box (0x1c47f0, SceneGraph whole file, `src/engine/scenegraph/igFrustCullTraversal_tail.inc`) is
+The frustum test of a box (0x1c47f0, SceneGraph whole file, `src/engine/scenegraph/igFrustCullTraversal.inc`) is
 C around three `asm volatile { }` blocks: the unaligned loads of the matrix and the two corners (`mtsab; lq; qfsrv;
 qmtc2`), the eight corner transforms with `vclipw` and the `cfc2` clip-flag reads, and the narrow and full guard-band
 re-tests with the I register loaded through `mfc1`, `nop`, `ctc2 $vi21`. The return codes, the flag masks and the
@@ -1113,7 +1113,7 @@ scale choice are C. Three `asm` uses and three `volatile` keywords, one row each
   (owner's conditional standing rule, 2026-11-17).
 
 The VU0 vertex morph (0x18ea90, `igVectorMorphing_MorphVu0`, Maths whole file,
-`src/engine/maths/igVectorMorphing_tail.inc`), installed beside the scalar `igVectorMorphing_Morph` when the
+`src/engine/maths/igVectorMorphing.inc`), installed beside the scalar `igVectorMorphing_Morph` when the
 class registers, is C around three `asm volatile { }` blocks: `lqc2` of four packed base vertices
 (three quadwords), per target `qmtc2` of the weight's bits, `lqc2` of the target's three quadwords, three `vmulx.xyzw`
 by the weight and three `vadd.xyzw` into the sum, and `sqc2` of the sum. The group count, the loops, the target address
@@ -1258,7 +1258,7 @@ C cannot allocate (2026-11-19): `igMatrix44f_Copy` (0x1908f0, Maths whole file, 
 
 ### scratchpad-traversal-stack
 
-The hit-land model traversal's traverse hook (SceneGraph whole file, `src/engine/scenegraph/igTraversal_tail.inc`)
+The hit-land model traversal's traverse hook (SceneGraph whole file, `src/engine/scenegraph/igTraversal.inc`)
 runs the outermost traversal on a stack at the top of the scratchpad when `useScratchPadForTraversal` is set: on the
 first nesting level it saves `sp` to 0x562a48 and moves the scratchpad top (0x70003fe0) into `sp`, and when the level
 count returns to zero it reloads `sp` from 0x562a48.

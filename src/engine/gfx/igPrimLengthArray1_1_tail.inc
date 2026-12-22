@@ -8,15 +8,9 @@ void igPrimLengthArray1_1::userMakeConcrete(igMetaObject *meta)
 }
 }
 
-igVertexArrayLock *igVertexArrayLock_Init(igVertexArrayLock *lock) {
-    lock->firstVertex = 0;
-    lock->component = 0;
-    lock->componentIndex = 0;
-    lock->count = 0;
-    lock->data = 0;
-    lock->stride = 0;
-    lock->reserved = 0;
-    return lock;
+igComponentEditInfo::igComponentEditInfo()
+    : _startIndex(0), _numComponents(0), _componentData(0), _stride(0), _reserved(0)
+{
 }
 
 /* Copies vertex `srcIndex` of `src` to vertex `dstIndex` of `dst`, for the arrays `format` names. */
@@ -104,9 +98,9 @@ void igVertexArray1_1::checkVDataSize()
 
     if (_vdata != 0) {
         size = Memory_GetBufferSize(_vdata);
-        missing = 0x50 - size;
+        missing = VERTEX_STREAM_COUNT * sizeof(void *) - size;
         if (missing > 0) {
-            _vdata = (void **)realloc(_vdata, 0x50);
+            _vdata = (void **)realloc(_vdata, VERTEX_STREAM_COUNT * sizeof(void *));
             memset((char *)_vdata + size, 0, missing);
         }
     }
@@ -205,7 +199,7 @@ void igVertexArray1_1::userMakeConcrete(igMetaObject *meta)
         goto testWeights;
     weights:
         streams = &_vdata;
-        offset = (i + 3) * sizeof(void *);
+        offset = (i + VERTEX_STREAM_BLEND_WEIGHT) * sizeof(void *);
         source = *(void **)((char *)_vdata + offset);
         for (j = 0; j < vertexCount; j++) {
             _blendWeights[i + count * j] = ((float *)source)[j];
@@ -223,7 +217,7 @@ void igVertexArray1_1::userMakeConcrete(igMetaObject *meta)
         goto testIndices;
     indices:
         streams = &_vdata;
-        offset = (i + 7) * sizeof(void *);
+        offset = (i + VERTEX_STREAM_BLEND_INDEX) * sizeof(void *);
         source = *(void **)((char *)_vdata + offset);
         for (j = 0; j < vertexCount; j++) {
             _blendIndices[i + count * j] = ((unsigned char *)source)[j];
@@ -253,7 +247,7 @@ unsigned int igVertexArray1_1::allocateAbstractVertexArrayMemory()
     }
     if (vertexFormat.hasPositions()) {
         size = _numVerts * 12;
-        _vdata[0] = ((igMemoryPoolView *)_memPool.p)->Allocate(size);
+        _vdata[VERTEX_STREAM_POSITION] = ((igMemoryPoolView *)_memPool.p)->Allocate(size);
         total += size;
     }
     if (vertexFormat.hasNormals()) {
@@ -261,12 +255,12 @@ unsigned int igVertexArray1_1::allocateAbstractVertexArrayMemory()
         if (vertexFormat.hasBinormals() || vertexFormat.hasTangents()) {
             size += _numVerts * 24;
         }
-        _vdata[1] = ((igMemoryPoolView *)_memPool.p)->Allocate(size);
+        _vdata[VERTEX_STREAM_NORMAL] = ((igMemoryPoolView *)_memPool.p)->Allocate(size);
         total += size;
     }
     if (vertexFormat.hasVertexColors()) {
         size = _numVerts * 4;
-        _vdata[2] = ((igMemoryPoolView *)_memPool.p)->Allocate(size);
+        _vdata[VERTEX_STREAM_COLOR] = ((igMemoryPoolView *)_memPool.p)->Allocate(size);
         total += size;
     }
     if (vertexFormat.getBlendWeightCount() != 0) {
@@ -284,7 +278,7 @@ unsigned int igVertexArray1_1::allocateAbstractVertexArrayMemory()
         }
     }
     for (i = 0; i < vertexFormat.getTextureCoordCount(); i++) {
-        unsigned int stream = i + 11;
+        unsigned int stream = i + VERTEX_STREAM_TEXTURE_COORD;
         size = _numVerts * 8;
         _vdata[stream] = ((igMemoryPoolView *)_memPool.p)->Allocate(size);
         total += size;
@@ -310,26 +304,26 @@ void igVertexArray1_1::freeAbstractVertexArrayMemory()
 
     if (vertexFormat.hasPositions()) {
         streams = &_vdata;
-        stream = (*streams)[0];
+        stream = (*streams)[VERTEX_STREAM_POSITION];
         if (stream != 0) {
             Memory_FreeBuffer(stream);
-            (*streams)[0] = 0;
+            (*streams)[VERTEX_STREAM_POSITION] = 0;
         }
     }
     if (vertexFormat.hasNormals()) {
         streams = &_vdata;
-        stream = (*streams)[1];
+        stream = (*streams)[VERTEX_STREAM_NORMAL];
         if (stream != 0) {
             Memory_FreeBuffer(stream);
-            (*streams)[1] = 0;
+            (*streams)[VERTEX_STREAM_NORMAL] = 0;
         }
     }
     if (vertexFormat.hasVertexColors()) {
         streams = &_vdata;
-        stream = (*streams)[2];
+        stream = (*streams)[VERTEX_STREAM_COLOR];
         if (stream != 0) {
             Memory_FreeBuffer(stream);
-            (*streams)[2] = 0;
+            (*streams)[VERTEX_STREAM_COLOR] = 0;
         }
     }
     if (_blendWeights != 0) {
@@ -344,7 +338,7 @@ void igVertexArray1_1::freeAbstractVertexArrayMemory()
     i = 0;
     goto test;
 top:
-    index = i + 11;
+    index = i + VERTEX_STREAM_TEXTURE_COORD;
     coordStreams = &_vdata;
     stream = (*coordStreams)[index];
     if (stream != 0) {
@@ -412,12 +406,12 @@ unsigned char igVertexArray1_1::getBlendMatrixIndex(unsigned int which, unsigned
 
 void igVertexArray1_1::setPointSpriteSize(unsigned int idx, float size)
 {
-    ((float *)_vdata[15])[idx] = 0.5f * size;
+    ((float *)_vdata[VERTEX_STREAM_SPRITE_SIZE])[idx] = 0.5f * size;
 }
 
 float igVertexArray1_1::getPointSpriteSize(unsigned int idx) const
 {
-    return 2.0f * ((float *)_vdata[15])[idx];
+    return 2.0f * ((float *)_vdata[VERTEX_STREAM_SPRITE_SIZE])[idx];
 }
 
 void igVertexArray1_1::setPointSpriteSize(unsigned int idx, igVec2f size)
@@ -428,7 +422,7 @@ void igVertexArray1_1::setPointSpriteSize(unsigned int idx, igVec2f size)
 
     width = width * 0.5f;
     height = height * 0.5f;
-    half = (float *)((igVec2f *)_vdata[15] + idx);
+    half = (float *)((igVec2f *)_vdata[VERTEX_STREAM_SPRITE_SIZE] + idx);
     half[0] = width;
     half[1] = height;
 }
@@ -437,19 +431,19 @@ void igVertexArray1_1::getPointSpriteSize(unsigned int idx, igVec2f &size) const
 {
     float scale = 2.0f;
 
-    size = ((igVec2f *)_vdata[15])[idx];
+    size = ((igVec2f *)_vdata[VERTEX_STREAM_SPRITE_SIZE])[idx];
     size[0] = size[0] * scale;
     size[1] = size[1] * scale;
 }
 
 void igVertexArray1_1::setPointSpriteRadian(unsigned int idx, float size)
 {
-    ((float *)_vdata[19])[idx] = size;
+    ((float *)_vdata[VERTEX_STREAM_SPRITE_RADIAN])[idx] = size;
 }
 
 float igVertexArray1_1::getPointSpriteRadian(unsigned int idx) const
 {
-    return ((float *)_vdata[19])[idx];
+    return ((float *)_vdata[VERTEX_STREAM_SPRITE_RADIAN])[idx];
 }
 
 unsigned int igVertexArray1_1::reconfigure(const igVertexFormat &vertexFormat, unsigned int vertexCount, unsigned int usageFlags, igVisualContext *context)
@@ -495,21 +489,21 @@ unsigned int igVertexArray1_1::reconfigure(const igVertexFormat &vertexFormat, u
 void igVertexArray1_1::setBinormal(unsigned int idx, const igVec3f &binormal)
 {
     if (_vertexFormat.hasBinormals()) {
-        ((igVec3f *)_vdata[17])[idx] = binormal;
+        ((igVec3f *)_vdata[VERTEX_STREAM_BINORMAL])[idx] = binormal;
     }
 }
 
 void igVertexArray1_1::getBinormal(unsigned int idx, igVec3f &binormal) const
 {
     if (_vertexFormat.hasBinormals()) {
-        binormal = ((igVec3f *)_vdata[17])[idx];
+        binormal = ((igVec3f *)_vdata[VERTEX_STREAM_BINORMAL])[idx];
     }
 }
 
 const igVec3f *igVertexArray1_1::getBinormal(unsigned int idx) const
 {
     if (_vertexFormat.hasBinormals()) {
-        return (igVec3f *)_vdata[17] + idx;
+        return (igVec3f *)_vdata[VERTEX_STREAM_BINORMAL] + idx;
     }
     return 0;
 }
@@ -517,21 +511,21 @@ const igVec3f *igVertexArray1_1::getBinormal(unsigned int idx) const
 void igVertexArray1_1::setTangent(unsigned int idx, const igVec3f &tangent)
 {
     if (_vertexFormat.hasTangents()) {
-        ((igVec3f *)_vdata[18])[idx] = tangent;
+        ((igVec3f *)_vdata[VERTEX_STREAM_TANGENT])[idx] = tangent;
     }
 }
 
 void igVertexArray1_1::getTangent(unsigned int idx, igVec3f &tangent) const
 {
     if (_vertexFormat.hasTangents()) {
-        tangent = ((igVec3f *)_vdata[18])[idx];
+        tangent = ((igVec3f *)_vdata[VERTEX_STREAM_TANGENT])[idx];
     }
 }
 
 const igVec3f *igVertexArray1_1::getTangent(unsigned int idx) const
 {
     if (_vertexFormat.hasTangents()) {
-        return (igVec3f *)_vdata[18] + idx;
+        return (igVec3f *)_vdata[VERTEX_STREAM_TANGENT] + idx;
     }
     return 0;
 }
@@ -540,17 +534,17 @@ void igVertexArray1_1::freePointSpriteMemory()
 {
     void **&streams = _vdata;
 
-    if (streams[16] != 0) {
-        Memory_FreeBuffer(streams[16]);
-        streams[16] = 0;
+    if (streams[VERTEX_STREAM_SPRITE_CENTER] != 0) {
+        Memory_FreeBuffer(streams[VERTEX_STREAM_SPRITE_CENTER]);
+        streams[VERTEX_STREAM_SPRITE_CENTER] = 0;
     }
-    if (streams[15] != 0) {
-        Memory_FreeBuffer(streams[15]);
-        streams[15] = 0;
+    if (streams[VERTEX_STREAM_SPRITE_SIZE] != 0) {
+        Memory_FreeBuffer(streams[VERTEX_STREAM_SPRITE_SIZE]);
+        streams[VERTEX_STREAM_SPRITE_SIZE] = 0;
     }
-    if (streams[19] != 0) {
-        Memory_FreeBuffer(streams[19]);
-        streams[19] = 0;
+    if (streams[VERTEX_STREAM_SPRITE_RADIAN] != 0) {
+        Memory_FreeBuffer(streams[VERTEX_STREAM_SPRITE_RADIAN]);
+        streams[VERTEX_STREAM_SPRITE_RADIAN] = 0;
     }
 }
 
@@ -567,15 +561,15 @@ unsigned int igVertexArray1_1::allocatePointSpriteMemory()
     if (count != 0) {
         /* matching construct: retail zero-extends the count a second time before the multiply */
         size = _numVerts * ((count & 0xFF) * sizeof(float));
-        stream = &_vdata[15];
+        stream = &_vdata[VERTEX_STREAM_SPRITE_SIZE];
         *stream = ((igMemoryPoolView *)_memPool.p)->Allocate(size);
         total += size;
     }
     void **&streams = _vdata;
-    streams[16] = 0;
+    streams[VERTEX_STREAM_SPRITE_CENTER] = 0;
     if (vertexFormat.hasSpriteRadians()) {
         size = _numVerts * 4;
-        stream = &streams[19];
+        stream = &streams[VERTEX_STREAM_SPRITE_RADIAN];
         *stream = ((igMemoryPoolView *)_memPool.p)->Allocate(size);
         total += size;
     }
@@ -586,13 +580,13 @@ void igVertexArray1_1::freeAbstractBiNormalsAndTangentsMemory()
 {
     void **&streams = _vdata;
 
-    if (streams[17] != 0) {
-        Memory_FreeBuffer(streams[17]);
-        streams[17] = 0;
+    if (streams[VERTEX_STREAM_BINORMAL] != 0) {
+        Memory_FreeBuffer(streams[VERTEX_STREAM_BINORMAL]);
+        streams[VERTEX_STREAM_BINORMAL] = 0;
     }
-    if (streams[18] != 0) {
-        Memory_FreeBuffer(streams[18]);
-        streams[18] = 0;
+    if (streams[VERTEX_STREAM_TANGENT] != 0) {
+        Memory_FreeBuffer(streams[VERTEX_STREAM_TANGENT]);
+        streams[VERTEX_STREAM_TANGENT] = 0;
     }
 }
 
@@ -605,13 +599,13 @@ unsigned int igVertexArray1_1::allocateAbstractBiNormalsAndTangentsMemory()
     igVertexFormat vertexFormat = getVertexFormat();
     total = 0;
     if (vertexFormat.hasBinormals()) {
-        stream = &_vdata[17];
+        stream = &_vdata[VERTEX_STREAM_BINORMAL];
         size = _numVerts * 12;
         *stream = ((igMemoryPoolView *)_memPool.p)->Allocate(size);
         total += size;
     }
     if (vertexFormat.hasTangents()) {
-        stream = &_vdata[18];
+        stream = &_vdata[VERTEX_STREAM_TANGENT];
         size = _numVerts * 12;
         *stream = ((igMemoryPoolView *)_memPool.p)->Allocate(size);
         total += size;
@@ -621,50 +615,48 @@ unsigned int igVertexArray1_1::allocateAbstractBiNormalsAndTangentsMemory()
 }
 }
 
-/* Whether `data` holds component `type` number `index`; the last parameter is unused. */
-static int igVertexData_MatchesComponent(void *object, int type, int index, int unused) {
-    Gap::Gfx::igVertexData *data = (Gap::Gfx::igVertexData *)object;
+/* Whether `data` holds component `type` number `index`; the last parameter is not used. */
+static bool matchesComponent(const Gap::Gfx::igVertexData *data, IG_VERTEX_COMPONENT_TYPE type, unsigned int index, int unused) {
     if (type == data->_componentType) {
-        if ((unsigned int)index == data->_componentIndex) {
-            return 1;
+        if (index == data->_componentIndex) {
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 /* Whether `data` holds component `type` number `index` with `userID`. */
-static int igVertexData_MatchesUserID(void *object, int type, int index, int userID)
-{
-    Gap::Gfx::igVertexData *data = (Gap::Gfx::igVertexData *)object;
-    if (type == data->_componentType)
-    {
-        if ((userID == data->_userID) && ((unsigned int)index == data->_componentIndex))
-        {
-            return 1;
+static bool matchesUserID(const Gap::Gfx::igVertexData *data, IG_VERTEX_COMPONENT_TYPE type, unsigned int index, unsigned int userID) {
+    if (type == data->_componentType) {
+        if (userID == data->_userID && index == data->_componentIndex) {
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
+namespace Gap {
+namespace Gfx {
+
 /* The first vertex data of the list holding component `type` number `index`, or 0. */
-Gap::Gfx::igVertexData *igVertexDataList_FindVertexData(Gap::Gfx::igVertexDataList *list, int type, unsigned int index) {
-    Gap::Gfx::igVertexData *found = 0;
-    int i;
-    for (i = 0; i < list->_count; i++) {
-        Gap::Gfx::igVertexData *item = ((Gap::Gfx::igVertexData **)list->_data)[i];
-        if (igVertexData_MatchesComponent(item, type, index, 0) != 0) { found = item; break; }
+igVertexData *igVertexDataList::findVertexData(IG_VERTEX_COMPONENT_TYPE type, unsigned int index) {
+    igVertexData *found = 0;
+    for (int i = 0; i < _count; i++) {
+        igVertexData *item = ((igVertexData **)_data)[i];
+        if (matchesComponent(item, type, index, 0)) { found = item; break; }
     }
     return found;
 }
 
 /* The first vertex data of the list holding component `type` number `index` with `userID`, or 0. */
-Gap::Gfx::igVertexData *igVertexDataList_FindVertexDataByUserID(Gap::Gfx::igVertexDataList *list, int type, int userID, int index) {
-    Gap::Gfx::igVertexData *found = 0;
+igVertexData *igVertexDataList::findVertexDataByUserID(IG_VERTEX_COMPONENT_TYPE type, unsigned int userID, unsigned int index) {
+    igVertexData *found = 0;
     int i;
-    for (i = 0; i < list->_count; i++) {
-        Gap::Gfx::igVertexData *data = ((Gap::Gfx::igVertexData **)list->_data)[i];
-        if (igVertexData_MatchesUserID(data, type, index, userID)) { found = data; break; }
+    for (i = 0; i < _count; i++) {
+        igVertexData *data = ((igVertexData **)_data)[i];
+        if (matchesUserID(data, type, index, userID)) { found = data; break; }
     }
     return found;
 }
-
+}
+}

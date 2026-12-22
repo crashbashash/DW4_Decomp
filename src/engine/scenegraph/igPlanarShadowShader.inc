@@ -1,137 +1,160 @@
 namespace Gap {
 namespace Sg {
 
-igMetaObject *igPlanarShadowShader::_Meta;
-igMetaField *igPlanarShadowShader::k_lights;
-igMetaField *igPlanarShadowShader::k_mvmList;
-igMetaField *igPlanarShadowShader::k_shadowPlane;
-igMetaField *igPlanarShadowShader::k_shadowColor;
-igMetaField *igPlanarShadowShader::k_shadowUseBlend;
-igMetaField *igPlanarShadowShader::k_shadowUseStencil;
-igMetaField *igPlanarShadowShader::k_mats;
-igMetaField *igPlanarShadowShader::k_geoms;
-igMetaField *igPlanarShadowShader::k_blendmats;
-igMetaField *igPlanarShadowShader::k_savedBounds;
-igMetaField *igPlanarShadowShader::k_unused;
-igMetaField *igPlanarShadowShader::k_shadowColorAttr;
-igMetaField *igPlanarShadowShader::k_stencilState;
+igBlendFunctionAttr *igPlanarShadowShader::bf_blend;
+igBlendFunctionAttr *igPlanarShadowShader::bf_black;
+igBlendStateAttr *igPlanarShadowShader::blendEnable0;
+igLightingStateAttr *igPlanarShadowShader::lightDisable0;
+igTextureStateAttr *igPlanarShadowShader::textureDisable0;
+igGeometryMaskAttr *igPlanarShadowShader::gm;
+igAlphaStateAttr *igPlanarShadowShader::alphaDisable;
+igStencilFunctionAttr *igPlanarShadowShader::sf;
+igCullFaceAttr *igPlanarShadowShader::cullingDisable;
 
-igMetaObject *igPlanarShadowShader::getClassTypeSafe()
+void igPlanarShadowShader::userConstruct(int flag)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    igNode::userConstruct(flag);
+    if (igMetaObject_CountInstances(getMeta(), 1) == 0) {
+        bf_blend = igBlendFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        bf_black = igBlendFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        bf_black->setSource(IG_GFX_BLENDING_FUNCTION_ZERO);
+        bf_black->setDestination(IG_GFX_BLENDING_FUNCTION_ZERO);
+        blendEnable0 = igBlendStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        blendEnable0->setState(true);
+        lightDisable0 = igLightingStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        lightDisable0->setState(false);
+        textureDisable0 = igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        textureDisable0->setState(false);
+        alphaDisable = igAlphaStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        alphaDisable->setState(false);
+        gm = igGeometryMaskAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        gm->_mask = 1;
+        sf = igStencilFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        sf->setRefVal(1);
+        sf->setFunc(IG_GFX_STENCIL_FUNCTION_EQUAL);
+        sf->setOperations(IG_GFX_STENCIL_OPERATION_KEEP, IG_GFX_STENCIL_OPERATION_INCR, IG_GFX_STENCIL_OPERATION_INCR);
+        cullingDisable = igCullFaceAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        cullingDisable->setState(false);
+    }
 }
 
-void *igPlanarShadowShader::retrieveVTablePointer()
+void igPlanarShadowShader::userDestruct()
 {
-    igPlanarShadowShader temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    if (igMetaObject_CountInstances(getMeta(), 1) == 0) {
+        igObject::release(bf_blend);
+        igObject::release(bf_black);
+        igObject::release(blendEnable0);
+        igObject::release(lightDisable0);
+        igObject::release(textureDisable0);
+        igObject::release(alphaDisable);
+        igObject::release(gm);
+        igObject::release(sf);
+        igObject::release(cullingDisable);
+    }
+    igGroup::userDestruct();
 }
-}
-}
-namespace Gap {
-namespace Sg {
 
-void igPlanarShadowShader::arkRegister()
+void igPlanarShadowShader::appendGeometry(igGeometry *geom, igModelViewMatrixAttr *mvm, igAttr *blend)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    _geoms->append(geom);
+    _mats->append(mvm);
+    _blendmats->append(blend);
 }
 
-CallbackArray *igPlanarShadowShader::arkRegisterInternal()
+/* Sets each light's model-view matrix to the projection onto the shadow plane: dot(plane, light) times the identity
+ * less the outer product of the plane and the light, with the light a point (w 1) or a direction (w 0). */
+void igPlanarShadowShader::computeProjectionMatrices(igCommonTraversal *ct) {
+    for (int i = 0; i < _lights->getCount(); i++) {
+        igVec4f light;
+        if (_lights->get(i)->getType() == IG_GFX_LIGHT_TYPE_POINT) {
+            const igVec3f &position = _lights->get(i)->_cachedPosition;
+            light.set(position[0], position[1], position[2], 1.0f);
+        } else {
+            const igVec3f &direction = _lights->get(i)->_cachedDirection;
+            light.set(-direction[0], -direction[1], -direction[2], 0.0f);
+        }
+        float dot = _shadowPlane[0] * light[0] + _shadowPlane[1] * light[1] + _shadowPlane[2] * light[2] + _shadowPlane[3] * light[3];
+        igVec4f xProduct;
+        igVec4f yProduct;
+        igVec4f zProduct;
+        igVec4f wProduct;
+        xProduct.scale(light[0], _shadowPlane);
+        yProduct.scale(light[1], _shadowPlane);
+        zProduct.scale(light[2], _shadowPlane);
+        wProduct.scale(light[3], _shadowPlane);
+        float shadow[16];
+        matrixRow(shadow, 0)[0] = dot - xProduct[0];
+        matrixRow(shadow, 0)[1] = -yProduct[0];
+        matrixRow(shadow, 0)[2] = -zProduct[0];
+        matrixRow(shadow, 0)[3] = -wProduct[0];
+        matrixRow(shadow, 1)[0] = -xProduct[1];
+        matrixRow(shadow, 1)[1] = dot - yProduct[1];
+        matrixRow(shadow, 1)[2] = -zProduct[1];
+        matrixRow(shadow, 1)[3] = -wProduct[1];
+        matrixRow(shadow, 2)[0] = -xProduct[2];
+        matrixRow(shadow, 2)[1] = -yProduct[2];
+        matrixRow(shadow, 2)[2] = dot - zProduct[2];
+        matrixRow(shadow, 2)[3] = -wProduct[2];
+        matrixRow(shadow, 3)[0] = -xProduct[3];
+        matrixRow(shadow, 3)[1] = -yProduct[3];
+        matrixRow(shadow, 3)[2] = -zProduct[3];
+        matrixRow(shadow, 3)[3] = dot - wProduct[3];
+        _mvmList->get(i)->setMatrix(*(igMatrix44f *)shadow);
+    }
+}
+
+/* Draws the children once per lit light, flattened onto the plane in the shadow colour: the projection onto the plane is
+ * put, in world space, in front of the projection matrix. */
+void igPlanarShadowShader::shade(igCommonTraversal *ct)
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igLightList::arkRegister, Gap::Attrs::igModelViewMatrixAttrList::arkRegister, Gap::Sg::igGeometryList::arkRegister, Gap::Attrs::igAttrList::arkRegister, Gap::Math::igVolume::arkRegister, Gap::Attrs::igColorAttr::arkRegister, Gap::Attrs::igStencilStateAttr::arkRegister, 0 };
-
-    SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Sg::igAttrSet::arkRegisterInternal,
-        Gap::Sg::igAttrSet::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igPlanarShadowShader",
-        sizeof(igPlanarShadowShader),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-igMetaObject *igAttrSet::_Meta;
-igMetaField *igAttrSet::k_attributes;
-igMetaField *igAttrSet::k_trigger;
-
-void igPlanarShadowShader::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, igBoolMetaField_Create, igBoolMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
-    static const char *names[] = { "_lights", "_mvmList", "_shadowPlane", "_shadowColor", "_shadowUseBlend", "_shadowUseStencil", "_mats", "_geoms", "_blendmats", "_savedBounds", "_unused", "_shadowColorAttr", "_stencilState" };
-    static igMetaField **enumStorage[] = { &k_lights, &k_mvmList, &k_shadowPlane, &k_shadowColor, &k_shadowUseBlend, &k_shadowUseStencil, &k_mats, &k_geoms, &k_blendmats, &k_savedBounds, &k_unused, &k_shadowColorAttr, &k_stencilState };
-    static int offsets[] = { 40, 44, 48, 64, 108, 109, 80, 84, 88, 92, 96, 100, 104 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 13);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Attrs::igLightList::getClassTypeLazy();
-        metaField->_construct = 1;
+    float shadow[16];
+    igAttrStackManager *manager = ct->_attrStack;
+    int i;
+    _shadowColorAttr->set(_shadowColor);
+    _stencilState->setState(_shadowUseStencil);
+    manager->pushOverride(blendEnable0);
+    manager->pushOverride(lightDisable0);
+    manager->pushOverride(textureDisable0);
+    manager->pushOverride(_shadowColorAttr);
+    manager->pushOverride(alphaDisable);
+    manager->pushOverride(gm);
+    manager->pushOverride(_stencilState);
+    manager->pushOverride(sf);
+    manager->pushOverride(cullingDisable);
+    if (_shadowUseBlend) {
+        manager->pushOverride(bf_blend);
+    } else {
+        manager->pushOverride(bf_black);
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Attrs::igModelViewMatrixAttrList::getClassTypeLazy();
-        metaField->_construct = 1;
+    computeProjectionMatrices(ct);
+    for (i = 0; i < _lights->_count; i++) {
+        if (manager->getLightState(_lights->get(i))) {
+            igModelViewMatrixAttr *projection = _mvmList->get(i);
+            igMatrix44f_Copy(shadow, ct->_viewMatInv.m);
+            igMatrix44f_Multiply(shadow, shadow, projection->_m.m);
+            igMatrix44f_Multiply(shadow, shadow, ct->_viewMat.m);
+            igProjectionMatrixAttr *current = (igProjectionMatrixAttr *)manager->getTopOrDefault(igProjectionMatrixAttr::getClassMeta());
+            igProjectionMatrixAttr *attr = ct->_projectionMatrixPool->allocate();
+            igMatrix44f_Multiply(attr->_m.m, shadow, current->_m.m);
+            manager->pushAttr(attr);
+            igTraversal_TraverseChildren(ct, this);
+            manager->popAttr(attr);
+        }
     }
-    {
-        igVec4fMetaField *metaField = (igVec4fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->setDefault(igVec4f(0.0f, 1.0f, 0.0f, 0.0f));
+    if (_shadowUseBlend) {
+        manager->popOverride(bf_blend);
+    } else {
+        manager->popOverride(bf_black);
     }
-    {
-        igVec4fMetaField *metaField = (igVec4fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->setDefault(igVec4f(0.0f, 0.0f, 0.0f, 1.0f));
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)Gap::Attrs::igModelViewMatrixAttrList::getClassTypeLazy();
-        metaField->_construct = 1;
-        metaField->_persistent = 0;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        metaField->_metaObject = (int)Gap::Sg::igGeometryList::getClassTypeLazy();
-        metaField->_construct = 1;
-        metaField->_persistent = 0;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
-        metaField->_metaObject = (int)Gap::Attrs::igAttrList::getClassTypeLazy();
-        metaField->_construct = 1;
-        metaField->_persistent = 0;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
-        metaField->_metaObject = (int)Gap::Math::igVolume::getClassTypeLazy();
-        metaField->_persistent = 0;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 10);
-        metaField->_metaObject = (int)Gap::Math::igVolume::getClassTypeLazy();
-        metaField->_persistent = 0;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 11);
-        metaField->_metaObject = (int)Gap::Attrs::igColorAttr::getClassTypeLazy();
-        metaField->_construct = 1;
-        metaField->_persistent = 0;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 12);
-        metaField->_metaObject = (int)Gap::Attrs::igStencilStateAttr::getClassTypeLazy();
-        metaField->_construct = 1;
-        metaField->_persistent = 0;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    manager->popOverride(cullingDisable);
+    manager->popOverride(sf);
+    manager->popOverride(_stencilState);
+    manager->popOverride(gm);
+    manager->popOverride(alphaDisable);
+    manager->popOverride(_shadowColorAttr);
+    manager->popOverride(textureDisable0);
+    manager->popOverride(lightDisable0);
+    manager->popOverride(blendEnable0);
 }
 }
 }
-

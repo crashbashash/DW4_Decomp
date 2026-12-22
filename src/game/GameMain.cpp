@@ -142,7 +142,7 @@ struct Assign {
 };
 /* The manager when it is a viewer scene-info manager, else null. */
 static inline igViewerSceneInfoManager *AsSceneInfoManager(igObject *manager) {
-    if (manager != 0 && ((Gap::Core::igObject *)manager)->isOfType(g_igViewerSceneInfoManager_metaObject) != 0) return (igViewerSceneInfoManager *)manager; else return 0;
+    if (manager != 0 && ((Gap::Core::igObject *)manager)->isOfType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta()) != 0) return (igViewerSceneInfoManager *)manager; else return 0;
 }
 /* Defined below their first use. */
 extern "C" {
@@ -724,7 +724,7 @@ void GameMain_ClearScene(Blk *app) {
     igMemoryPoolView *allocator;
     igViewerSceneInfoManager *sceneInfo;
     ViewerSetup_ClearInfos(&app->viewer);
-    sceneInfo = AsSceneInfoManager((::igObject *)((Gap::Insight::igInsightCore *)app->viewer.core.p)->getManagerByType(g_igViewerSceneInfoManager_metaObject));
+    sceneInfo = AsSceneInfoManager((::igObject *)((Gap::Insight::igInsightCore *)app->viewer.core.p)->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta()));
     ((igCommonTraversalDispatchView *)((igViewerRenderer *)sceneInfo->_viewerRenderer)->_sceneTraversal)->reset();
     ((Gap::Gfx::igVisualContext *)((igInsightCore *)app->viewer.core.p)->_visualContext)->reset();
     RELEASE_SHIFTED(Gap::Sg::igEnbayaAnimationState::_contextPool.p);

@@ -2,7 +2,7 @@
 #include "dw4/core/igTDataList.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMath.h"
-#include "dw4/gfx/igVertexArrayLock.h"
+#include "dw4/gfx/igComponentEditInfo.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/scenegraph/igCommonTraversalDispatchView.h"
 #include "dw4/game/ParticleTimer.h"
@@ -147,7 +147,7 @@ int ParticleTimer_Traverse(ParticleTimer *timer, igCommonTraversal *traversal)
     stack = ((igTDataList<Gap::Attrs::igTimeAttr *> **)stack->_data)[stackIndex];
     stack->append(attr);
     igAttrStackManager_MarkStackChanged(stacks, (igAttrStack *)stack, stackIndex);
-    result = igCommonTraversal_TraverseGeometry(traversal, (igGeometry *)timer);
+    result = igCommonTraversal_TraverseGeometry((Gap::Sg::igCommonTraversal *)traversal, (Gap::Sg::igGeometry *)timer);
     ((Gap::Sg::igAttrStackManager *)stacks)->fastPopAttr(*unitID + ((int *)stacks->_attrStackIndexTable)[*attrIndex]);
     ((igCommonTraversalDispatchView *)traversal)->popTime();
     return result;
@@ -216,12 +216,10 @@ int ParticleArray_Update(ParticleArray *self, unsigned int num, unsigned int off
         setSpriteVertexArray(self, (igObject *)self->_vertexArray1);
         assignReference(self->_internalVertexArray, (igObject *)self->_vertexArray1);
     }
-    igVertexArrayLock lock;
-    igVertexArrayLock_Init(&lock);
-    lock.component = 0;
-    lock.firstVertex = 0;
-    ((igVertexArrayView *)self->_internalVertexArray)->lock(&lock, 1);
-    ((igVertexArrayView *)self->_internalVertexArray)->unlock(&lock, 2);
+    igComponentEditInfo lock;
+    lock._componentType.setType(IG_GFX_POSITION);
+    ((Gap::Gfx::igVertexArray *)self->_internalVertexArray)->getEditableComponent(&lock, 1);
+    ((Gap::Gfx::igVertexArray *)self->_internalVertexArray)->commitComponentEdits(lock, 2);
     self->_whichVertexArray = !self->_whichVertexArray;
     int &nextArray = self->_whichVertexArray ? self->_vertexArray2 : self->_vertexArray1;
     assignReference(self->_internalVertexArray, (igObject *)nextArray);

@@ -317,7 +317,7 @@ class C { public: virtual void d0(); virtual void d1(); virtual void d2(); virtu
 
 extern "C" void FUN_0013d020(void);
 struct Rc { int w0; int refs; };
-#include "dw4/gfx/igVertexArrayLock.h"
+#include "dw4/gfx/igComponentEditInfo.h"
 #include "dw4/attrs/igVertexBlendStateAttr.h"
 #include "dw4/attrs/igVisualContextAttrDefaultManager.h"
 #include "dw4/attrs/igTextureMatrixStateAttr.h"

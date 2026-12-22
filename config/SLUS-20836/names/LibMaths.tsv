@@ -44,74 +44,81 @@
 0x0018a8e0	igAABox_ArkRegisterUser	engine	high	the class registrar's user callback; only calls the class's userRegister (igObjectMacros.h arkRegisterUser)
 0x0018a8f0	igAABox_UserRegister	engine	high	registration hook of igAABox: creates, grows or releases its function tables or installs its functions
 0x0018aaa0	igAABox_GetCorners	engine	medium	the body does the work of the kit's igAABox::getCorners
-0x0018afa0	igAABox_IgAABoxIntersectSphere	engine	high	installed by igAABox::userRegister through igVolume's set function of that kind; kit static igAABoxIntersectSphere
-0x0018b110	igAABox_IgAABoxIntersectPlane	engine	high	installed by igAABox::userRegister through igVolume's set function of that kind; kit static igAABoxIntersectPlane
-0x0018b170	igAABox_IgAABoxIntersectRay	engine	high	installed by igAABox::userRegister through igVolume's set function of that kind; kit static igAABoxIntersectRay
-0x0018b300	igAABox_IgAABoxContainsPlane	engine	high	installed by igAABox::userRegister through igVolume's set function of that kind; kit static igAABoxContainsPlane
-0x0018b350	igAABox_IgAABoxContainsAABox	engine	high	installed by igAABox::userRegister through igVolume's set function of that kind; kit static igAABoxContainsAABox
-0x0018b450	igAABox_IgAABoxContainsSphere	engine	high	installed by igAABox::userRegister through igVolume's set function of that kind; kit static igAABoxContainsSphere
-0x0018b540	igAABox_IgAABoxContainsRay	engine	high	installed by igAABox::userRegister through igVolume's set function of that kind; kit static igAABoxContainsRay
-0x0018b730	igAABox_IgAABoxExtendByAABox	engine	high	installed by igAABox::userRegister through igVolume's set function of that kind; kit static igAABoxExtendByAABox
-0x0018b7d0	igAABox_IgAABoxExtendBySphere	engine	high	installed by igAABox::userRegister through igVolume's set function of that kind; kit static igAABoxExtendBySphere
-0x0018b890	igAABox_IgAABoxExtendByVec	engine	high	installed by igAABox::userRegister through igVolume's set function of that kind; kit static igAABoxExtendByVec
-0x0018b930	igAABox_IgAABoxTransform	engine	high	installed by igAABox::userRegister through igVolume::setTransformFunction; kit static igAABoxTransform
-0x0018b940	igAABox_IgAABoxEmpty	engine	high	installed by igAABox::userRegister through igVolume's set function of that kind; kit static igAABoxEmpty
-0x0018b970	igAABox_IgAABoxIsEmpty	engine	high	installed by igAABox::userRegister through igVolume's set function of that kind; kit static igAABoxIsEmpty
+0x0018afa0	igAABox_VolumeIntersectSphere	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxIntersectSphere
+0x0018b050	igAABox_VolumeIntersectAABox	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxIntersectAABox
+0x0018b110	igAABox_VolumeIntersectPlane	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxIntersectPlane
+0x0018b170	igAABox_VolumeIntersectRay	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxIntersectRay
+0x0018b300	igAABox_VolumeContainsPlane	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxContainsPlane
+0x0018b350	igAABox_VolumeContainsAABox	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxContainsAABox
+0x0018b450	igAABox_VolumeContainsSphere	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxContainsSphere
+0x0018b540	igAABox_VolumeContainsRay	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxContainsRay
+0x0018b630	igAABox_VolumeContainsVec	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxContainsVec
+0x0018b6b0	igAABox_VolumeExtendByRay	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxExtendByRay
+0x0018b730	igAABox_VolumeExtendByAABox	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxExtendByAABox
+0x0018b7d0	igAABox_VolumeExtendBySphere	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxExtendBySphere
+0x0018b890	igAABox_VolumeExtendByVec	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxExtendByVec
+0x0018b930	igAABox_VolumeTransform	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxTransform
+0x0018b940	igAABox_VolumeEmpty	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxEmpty
+0x0018b970	igAABox_VolumeIsEmpty	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxIsEmpty
+0x0018b990	igAABox_VolumeGetCenter	engine	high	installed by igAABox::userRegister in igVolume's function table; kit static igAABox::igAABoxGetCenter
 0x0018b9e0	igIntersect_IntersectRay	engine	high	alchemy-kit_202309 igMath/igIntersect.h intersectRay: ray, three corners, hit point, normal and faces in the same order
 0x0018be80	igConvertStringToArray	engine	high	alchemy-kit_202309 igMath/igMath.h igConvertStringToArray(string, array, elementCount, elementSize, isFloat): the same five parameters; the vector metafields parse their strings with it
 0x0018c640	igMatrix44fMetaField_SetDefault	engine	high	setDefault slot of igMatrix44fMetaField; sibling igVec3fMetaField_SetDefault
 0x0018c660	igPlane_UserRegister	engine	high	registration hook of igPlane: creates, grows or releases its function tables or installs its functions
 0x0018c820	igPlane_Transform	engine	medium	the body does the work of the kit's igPlane::transform
-0x0018c920	igPlane_IgPlaneIntersectAABox	engine	high	installed by igPlane::userRegister through igVolume's set function of that kind; kit static igPlaneIntersectAABox
-0x0018c990	igPlane_IgPlaneIntersectSphere	engine	high	installed by igPlane::userRegister through igVolume's set function of that kind; kit static igPlaneIntersectSphere
-0x0018ca00	igPlane_IgPlaneIntersectPlane	engine	high	installed by igPlane::userRegister through igVolume's set function of that kind; kit static igPlaneIntersectPlane
-0x0018ca80	igPlane_IgPlaneIntersectRay	engine	high	installed by igPlane::userRegister through igVolume's set function of that kind; kit static igPlaneIntersectRay
-0x0018cb10	igPlane_IgPlaneContainsPlane	engine	high	installed by igPlane::userRegister through igVolume's set function of that kind; kit static igPlaneContainsPlane
-0x0018cf20	igPlane_IgPlaneContainsSphere	engine	high	installed by igPlane::userRegister through igVolume's set function of that kind; kit static igPlaneContainsSphere
-0x0018cfb0	igPlane_IgPlaneContainsRay	engine	high	installed by igPlane::userRegister through igVolume's set function of that kind; kit static igPlaneContainsRay
-0x0018d0b0	igPlane_IgPlaneExtendByVec	engine	high	installed by igPlane::userRegister through igVolume's set function of that kind; kit static igPlaneExtendByVec
-0x0018d100	igPlane_IgPlaneExtendByAnyVolume	engine	high	installed by igPlane::userRegister through igVolume's set function of that kind; kit static igPlaneExtendByAnyVolume
-0x0018d110	igPlane_IgPlaneExtendByAABox	engine	high	installed by igPlane::userRegister through igVolume's set function of that kind; kit static igPlaneExtendByAABox
-0x0018d160	igPlane_IgPlaneExtendBySphere	engine	high	installed by igPlane::userRegister through igVolume's set function of that kind; kit static igPlaneExtendBySphere
-0x0018d1d0	igPlane_IgPlaneExtendByRay	engine	high	installed by igPlane::userRegister through igVolume's set function of that kind; kit static igPlaneExtendByRay
-0x0018d250	igPlane_IgPlaneTransform	engine	high	installed by igPlane::userRegister through igVolume::setTransformFunction; kit static igPlaneTransform
-0x0018d260	igPlane_IgPlaneEmpty	engine	high	installed by igPlane::userRegister through igVolume's set function of that kind; kit static igPlaneEmpty
-0x0018d270	igPlane_IgPlaneIsEmpty	engine	high	installed by igPlane::userRegister through igVolume's set function of that kind; kit static igPlaneIsEmpty
-0x0018d280	igPlane_IgPlaneGetCenter	engine	high	installed by igPlane::userRegister through igVolume's set function of that kind; kit static igPlaneGetCenter
+0x0018c920	igPlane_VolumeIntersectAABox	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneIntersectAABox
+0x0018c990	igPlane_VolumeIntersectSphere	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneIntersectSphere
+0x0018ca00	igPlane_VolumeIntersectPlane	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneIntersectPlane
+0x0018ca80	igPlane_VolumeIntersectRay	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneIntersectRay
+0x0018cb10	igPlane_VolumeContainsPlane	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneContainsPlane
+0x0018cc10	igPlane_VolumeContainsAABox	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneContainsAABox
+0x0018cf20	igPlane_VolumeContainsSphere	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneContainsSphere
+0x0018cfb0	igPlane_VolumeContainsRay	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneContainsRay
+0x0018d060	igPlane_VolumeContainsVec	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneContainsVec
+0x0018d0b0	igPlane_VolumeExtendByVec	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneExtendByVec
+0x0018d100	igPlane_VolumeExtendByAnyVolume	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneExtendByAnyVolume
+0x0018d110	igPlane_VolumeExtendByAABox	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneExtendByAABox
+0x0018d160	igPlane_VolumeExtendBySphere	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneExtendBySphere
+0x0018d1d0	igPlane_VolumeExtendByRay	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneExtendByRay
+0x0018d250	igPlane_VolumeTransform	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneTransform
+0x0018d260	igPlane_VolumeEmpty	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneEmpty
+0x0018d270	igPlane_VolumeIsEmpty	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneIsEmpty
+0x0018d280	igPlane_VolumeGetCenter	engine	high	installed by igPlane::userRegister in igVolume's function table; kit static igPlane::igPlaneGetCenter
 0x0018d480	igSphere_UserRegister	engine	high	registration hook of igSphere: creates, grows or releases its function tables or installs its functions
 0x0018d630	igSphere_Transform	engine	medium	the body does the work of the kit's igSphere::transform
-0x0018d700	igSphere_IgSphereIntersectAABox	engine	high	installed by igSphere::userRegister through igVolume's set function of that kind; kit static igSphereIntersectAABox
-0x0018d7b0	igSphere_IgSphereIntersectPlane	engine	high	installed by igSphere::userRegister through igVolume's set function of that kind; kit static igSphereIntersectPlane
-0x0018d820	igSphere_IgSphereIntersectSphere	engine	high	installed by igSphere::userRegister through igVolume's set function of that kind; kit static igSphereIntersectSphere
-0x0018d9b0	igSphere_IgSphereContainsPlane	engine	high	installed by igSphere::userRegister through igVolume's set function of that kind; kit static igSphereContainsPlane
-0x0018da00	igSphere_IgSphereContainsAABox	engine	high	installed by igSphere::userRegister through igVolume's set function of that kind; kit static igSphereContainsAABox
-0x0018db20	igSphere_IgSphereContainsSphere	engine	high	installed by igSphere::userRegister through igVolume's set function of that kind; kit static igSphereContainsSphere
-0x0018dbc0	igSphere_IgSphereContainsRay	engine	high	installed by igSphere::userRegister through igVolume's set function of that kind; kit static igSphereContainsRay
-0x0018dcb0	igSphere_IgSphereContainsVec	engine	high	installed by igSphere::userRegister through igVolume's set function of that kind; kit static igSphereContainsVec
-0x0018dd20	igSphere_IgSphereExtendByAABox	engine	high	installed by igSphere::userRegister through igVolume's set function of that kind; kit static igSphereExtendByAABox
-0x0018de10	igSphere_IgSphereExtendBySphere	engine	high	installed by igSphere::userRegister through igVolume's set function of that kind; kit static igSphereExtendBySphere
-0x0018dfc0	igSphere_IgSphereExtendByRay	engine	high	installed by igSphere::userRegister through igVolume's set function of that kind; kit static igSphereExtendByRay
-0x0018e140	igSphere_IgSphereTransform	engine	high	installed by igSphere::userRegister through igVolume::setTransformFunction; kit static igSphereTransform
-0x0018e150	igSphere_IgSphereEmpty	engine	high	installed by igSphere::userRegister through igVolume's set function of that kind; kit static igSphereEmpty
-0x0018e160	igSphere_IgSphereIsEmpty	engine	high	installed by igSphere::userRegister through igVolume's set function of that kind; kit static igSphereIsEmpty
-0x0018e190	igSphere_IgSphereGetCenter	engine	high	installed by igSphere::userRegister through igVolume's set function of that kind; kit static igSphereGetCenter
+0x0018d700	igSphere_VolumeIntersectAABox	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereIntersectAABox
+0x0018d7b0	igSphere_VolumeIntersectPlane	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereIntersectPlane
+0x0018d820	igSphere_VolumeIntersectSphere	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereIntersectSphere
+0x0018d8b0	igSphere_VolumeIntersectRay	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereIntersectRay
+0x0018d9b0	igSphere_VolumeContainsPlane	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereContainsPlane
+0x0018da00	igSphere_VolumeContainsAABox	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereContainsAABox
+0x0018db20	igSphere_VolumeContainsSphere	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereContainsSphere
+0x0018dbc0	igSphere_VolumeContainsRay	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereContainsRay
+0x0018dcb0	igSphere_VolumeContainsVec	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereContainsVec
+0x0018dd20	igSphere_VolumeExtendByAABox	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereExtendByAABox
+0x0018de10	igSphere_VolumeExtendBySphere	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereExtendBySphere
+0x0018dfc0	igSphere_VolumeExtendByRay	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereExtendByRay
+0x0018e140	igSphere_VolumeTransform	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereTransform
+0x0018e150	igSphere_VolumeEmpty	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereEmpty
+0x0018e160	igSphere_VolumeIsEmpty	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereIsEmpty
+0x0018e190	igSphere_VolumeGetCenter	engine	high	installed by igSphere::userRegister in igVolume's function table; kit static igSphere::igSphereGetCenter
 0x0018e7b0	igVec4ucMetaField_GetSize	engine	high	computeSize slot of igVec4ucMetaField: returns 4; sibling igVec4fMetaField_GetSize
 0x0018e9b0	igVectorBlending_UserRegister	engine	high	alchemy-kit_202309 igMath/igVectorBlending.h userRegister: fills the class's two function pointers
 0x0018ec10	igVectorMorphing_UserRegister	engine	high	alchemy-kit_202309 igMath/igVectorMorphing.h userRegister: fills the class's two function pointers
 0x0018ec40	igVolume_UserRegister	engine	high	registration hook of igVolume: creates, grows or releases its function tables or installs its functions
 0x0018edb0	igVolume_RegisterClass	engine	high	registration hook of igVolume: creates, grows or releases its function tables or installs its functions
-0x0018f3e0	igVolume_IgVolumeContainsVolume	engine	high	installed by igVolume::registerClass as that table's default; kit inline igVolume::igVolumeContainsVolume
-0x0018f3f0	igVolume_IgVolumeExtendByVolume	engine	high	installed by igVolume::registerClass as that table's default; kit inline igVolume::igVolumeExtendByVolume
-0x0018f400	igVolume_IgVolumeIntersectVolume	engine	high	installed by igVolume::registerClass as that table's default; kit inline igVolume::igVolumeIntersectVolume
-0x0018f410	igVolume_IgVolumeGetCenter	engine	high	installed by igVolume::registerClass as that table's default; kit inline igVolume::igVolumeGetCenter
-0x0018f420	igVolume_IgVolumeIsEmpty	engine	high	installed by igVolume::registerClass as that table's default; kit inline igVolume::igVolumeIsEmpty
-0x0018f430	igVolume_IgVolumeEmpty	engine	high	installed by igVolume::registerClass as that table's default; kit inline igVolume::igVolumeEmpty
-0x0018f440	igVolume_IgVolumeTransform	engine	high	installed by igVolume::registerClass as that table's default; kit inline igVolume::igVolumeTransform
-0x0018f450	igVolume_IgVolumeContainsVec	engine	high	installed by igVolume::registerClass as that table's default; kit inline igVolume::igVolumeContainsVec
-0x0018f460	igVolume_IgVolumeExtendByVec	engine	high	installed by igVolume::registerClass as that table's default; kit inline igVolume::igVolumeExtendByVec
-0x0018f470	igVolume_IgVolumeContainsRay	engine	high	installed by igVolume::registerClass as that table's default; kit inline igVolume::igVolumeContainsRay
-0x0018f480	igVolume_IgVolumeExtendByRay	engine	high	installed by igVolume::registerClass as that table's default; kit inline igVolume::igVolumeExtendByRay
-0x0018f490	igVolume_IgVolumeIntersectRay	engine	high	installed by igVolume::registerClass as that table's default; kit inline igVolume::igVolumeIntersectRay
+0x0018f3e0	igVolume_DefaultContainsVolume	engine	high	igVolume::registerClass fills a new class's place in the table with it; kit inline igVolume::igVolumeContainsVolume
+0x0018f3f0	igVolume_DefaultExtendByVolume	engine	high	igVolume::registerClass fills a new class's place in the table with it; kit inline igVolume::igVolumeExtendByVolume
+0x0018f400	igVolume_DefaultIntersectVolume	engine	high	igVolume::registerClass fills a new class's place in the table with it; kit inline igVolume::igVolumeIntersectVolume
+0x0018f410	igVolume_DefaultGetCenter	engine	high	igVolume::registerClass fills a new class's place in the table with it; kit inline igVolume::igVolumeGetCenter
+0x0018f420	igVolume_DefaultIsEmpty	engine	high	igVolume::registerClass fills a new class's place in the table with it; kit inline igVolume::igVolumeIsEmpty
+0x0018f430	igVolume_DefaultEmpty	engine	high	igVolume::registerClass fills a new class's place in the table with it; kit inline igVolume::igVolumeEmpty
+0x0018f440	igVolume_DefaultTransform	engine	high	igVolume::registerClass fills a new class's place in the table with it; kit inline igVolume::igVolumeTransform
+0x0018f450	igVolume_DefaultContainsVec	engine	high	igVolume::registerClass fills a new class's place in the table with it; kit inline igVolume::igVolumeContainsVec
+0x0018f460	igVolume_DefaultExtendByVec	engine	high	igVolume::registerClass fills a new class's place in the table with it; kit inline igVolume::igVolumeExtendByVec
+0x0018f470	igVolume_DefaultContainsRay	engine	high	igVolume::registerClass fills a new class's place in the table with it; kit inline igVolume::igVolumeContainsRay
+0x0018f480	igVolume_DefaultExtendByRay	engine	high	igVolume::registerClass fills a new class's place in the table with it; kit inline igVolume::igVolumeExtendByRay
+0x0018f490	igVolume_DefaultIntersectRay	engine	high	igVolume::registerClass fills a new class's place in the table with it; kit inline igVolume::igVolumeIntersectRay
 0x0018f4a0	igVolume_UserUnregister	engine	high	registration hook of igVolume: creates, grows or releases its function tables or installs its functions
 0x0018f760	igVolume_GetRegisteredVolumesCopy	engine	medium	the body does the work of the kit's igVolume::getRegisteredVolumesCopy
 0x0018f980	igSmartPointer_igVolume_Destruct	engine	high	emitted igSmartPointer<igVolume> destructor of igVolume::getRegisteredVolumesCopy, the element type of the local it destroys
@@ -146,14 +153,24 @@
 0x001902a0	igMatrix44d_CopyMatrix	engine	high	alchemy-kit_202309 igMath/igMatrix44d.h private static copyMatrix: copies the sixteen doubles
 0x00190330	igMatrix44d_Assign	engine	high	alchemy-kit_202309 igMath/igMatrix44d.h operator=: copies unless it is the same matrix, returns the destination
 0x00190370	registerMultiplyAlignedFunction	engine	medium	alchemy-kit_202309 igMath/igMatrix44f.h registerMultiplyAlignedFunction, called once by the library's registration latch; picks the SSE or 3DNow product elsewhere and is empty here, first function of the igMatrix44f code
+0x001909b0	igMatrix44f_MakeTranslation	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h makeTranslation: the identity with the translation in the last row
+0x00190a50	igMatrix44f_PreTranslation	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h preTranslation: the translation multiplied before the matrix
+0x00190b30	igMatrix44f_PostTranslation	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h postTranslation: the translation multiplied after the matrix
 0x00190c60	igMatrix44f_MakeScale	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h makeScale: the identity with the scale on the diagonal
 0x00190cb0	igMatrix44f_PreScale	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h preScale: scales each of the first three rows
 0x00190d80	igMatrix44f_PostScale	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h postScale: scales each of the first three columns
-0x00190e50	igMatrix44f_MakeAxisAngleRotation	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h makeRotationRadians(radians, axis): the 3x3 rotation and the identity rest; named beside MakeEulerRotation
-0x00190f50	igMatrix44f_SetAxisAngleRotation	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h setRotationRadians(radians, axis): the 3x3 rotation alone; named beside SetEulerRotation
+0x00190e50	igMatrix44f_MakeRotationRadiansAxis	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h makeRotationRadians(radians, axis), the overload that takes an axis
+0x00190ed0	igMatrix44f_MakeRotationRadians	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h makeRotationRadians(radiansX, radiansY, radiansZ)
+0x00190f50	igMatrix44f_SetRotationRadiansAxis	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h setRotationRadians(radians, axis), the overload that takes an axis
+0x001910c0	igMatrix44f_SetRotationRadians	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h setRotationRadians(radiansX, radiansY, radiansZ)
+0x00191230	igMatrix44f_GetRotationRadians	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h getRotationRadians: the Euler angles of the orthonormalised rows
+0x00191670	igMatrix44f_PreRotationRadians	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h preRotationRadians(radians, axis)
+0x001916b0	igMatrix44f_PostRotationRadians	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h postRotationRadians(radians, axis)
 0x001916f0	igMatrix44f_MakeQuaternion	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h makeQuaternion: setQuaternion and the identity rest
-0x00191860	igMatrix44f_MakeOrthographic	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h makeOrthographicProjection(left, right, bottom, top, zNear, zFar)
-0x00191910	igMatrix44f_MakeFrustum	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h makePerspectiveProjection(left, right, bottom, top, zNear, zFar), the overload that takes the near plane; MakePerspective calls it
+0x00191860	igMatrix44f_MakeOrthographicProjection	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h makeOrthographicProjection(left, right, bottom, top, zNear, zFar)
+0x00191910	igMatrix44f_MakePerspectiveProjection	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h makePerspectiveProjection(left, right, bottom, top, zNear, zFar)
+0x001919d0	igMatrix44f_MakePerspectiveProjectionRadians	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h makePerspectiveProjectionRadians(hfovRad, vfovRad, aspect, zNear, zFar)
+0x00192030	igMatrix44f_Adjoint	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h adjoint(in, out): the transposed cofactors
 0x00192290	igMatrix44f_Determinant	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h determinant: cofactor expansion along the first row
 0x00192510	igMatrix44f_GetFrustumParameters	engine	high	alchemy-kit_202309 igMath/igMatrix44f.h getFrustumParameters: six outputs left, right, bottom, top, near, far of a projection
 0x001925f0	igQuaternionf_SetMatrix	engine	high	alchemy-kit_202309 igMath/igQuaternionf.h setMatrix: the quaternion of a rotation matrix

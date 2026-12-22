@@ -157,7 +157,7 @@ int beModelCtrlNode2_Traverse(beModelCtrlNode2 *node, igCommonTraversal *trav) {
             jo += 4;
         } while (j < ((igAttrList *)node->_overrideAttrList)->_count);
     }
-    result = igTraversal_TraverseChildren((igTraversal *)trav, (igNode *)node);
+    result = igTraversal_TraverseChildren((Gap::Sg::igTraversal *)trav, (Gap::Sg::igNode *)node);
     for (l = ((igAttrList *)node->_overrideAttrList)->_count - 1, lo = l * 4; l >= 0; l--) {
         ((Gap::Sg::igAttrStackManager *)mgr)->popOverride((Gap::Attrs::igAttr *)*(int *)(((igAttrList *)node->_overrideAttrList)->_data + lo));
         lo -= 4;

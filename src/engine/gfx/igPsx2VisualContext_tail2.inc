@@ -459,18 +459,11 @@ void igPsx2VisualContext::setScissorType(IG_GFX_SCISSOR_TYPE type) {
 }
 
 /* Forgets a colour table's igClut and its uploaded image state. */
-void igPsx2ClutRecord_Reset(igPsx2ClutRecord *record) {
-    Gap::Gfx::igClut *clut;
-    clut = record->clut;
-    if (clut != 0) {
-        ((::igObject *)clut)->_refCount = (int)((int)(((::igObject *)clut)->_refCount - 1));
-        if (((unsigned long long)((long long)(int)((::igObject *)clut)->_refCount << 0x29) >> 0x29) == 0) {
-            igObject_Destroy((igObject *)clut);
-        }
-    }
-    record->clut = 0;
-    record->image = 0;
-    record->state = 0;
+void igPsx2ClutRecord::reset() {
+    Gap::Core::igObject::release(clut);
+    clut = 0;
+    image = 0;
+    state = 0;
 }
 
 namespace Gap {
@@ -505,18 +498,13 @@ void igPsx2VisualContext::uninitializeCluts(int keepPool) {
 void igPsx2VisualContext::deleteClut(int handle) {
     igPsx2ClutPool *pool;
     igPsx2ClutRecord *record;
-    Gap::Gfx::igClut *clut;
     pool = (igPsx2ClutPool *)_pClutList;
     if (pool->isIndexAllocated(handle)) {
         record = pool->elements + handle;
         if (record->image != 0) {
             freeClutImage(handle);
         }
-        clut = record->clut;
-        if (clut != 0) {
-            --((::igObject *)clut)->_refCount;
-            if (!(((::igObject *)clut)->_refCount & 0x7fffff)) igObject_Destroy((::igObject *)clut);
-        }
+        Gap::Core::igObject::release(record->clut);
         record->clut = 0;
         if (record->palette != 0) {
             Memory_FreeBuffer(record->palette);
@@ -537,7 +525,7 @@ int igPsx2VisualContext::createClut(int entryCount, int layout) {
     pool = (igPsx2ClutPool *)_pClutList;
     handle = pool->getFreeElement();
     record = ((igPsx2ClutPool *)_pClutList)->elements + handle;
-    igPsx2ClutRecord_Reset(record);
+    record->reset();
     record->state = 0;
     record->layout = layout;
     record->entryCount = entryCount;
@@ -582,18 +570,9 @@ void igPsx2VisualContext::copyClutPalette(int layout, int *palette, int *colors)
 void igPsx2VisualContext::setClut(int handle, igClut *clut) {
     igPsx2ClutRecord *record;
     int paletteSize;
-    Gap::Gfx::igClut *old;
     record = &((igPsx2ClutPool *)_pClutList)->elements[handle];
-    if (clut != 0) {
-        ((::igObject *)clut)->_refCount = ((::igObject *)clut)->_refCount + 1;
-    }
-    old = record->clut;
-    if (old != 0) {
-        ((::igObject *)old)->_refCount = ((::igObject *)old)->_refCount - 1;
-        if (((unsigned long long)((long long)(int)((::igObject *)old)->_refCount << 0x29) >> 0x29) == 0) {
-            igObject_Destroy((::igObject *)old);
-        }
-    }
+    Gap::Core::igObject::ref(clut);
+    Gap::Core::igObject::release(record->clut);
     record->clut = clut;
     record->state = 0;
     paletteSize = 256;

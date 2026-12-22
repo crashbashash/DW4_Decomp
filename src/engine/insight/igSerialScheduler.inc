@@ -1,75 +1,52 @@
 namespace Gap {
 namespace Insight {
 
-igMetaObject *igSerialScheduler::_Meta;
-igMetaField *igSerialScheduler::k_managerList;
-igMetaField *igSerialScheduler::k_cachedManagerList;
-
-igMetaObject *igSerialScheduler::getClassTypeSafe()
+void igSerialScheduler::update()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
+    unsigned int count = _managerList->getCount();
+    int i;
 
-void *igSerialScheduler::retrieveVTablePointer()
-{
-    igSerialScheduler temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-}
-}
-
-namespace Gap {
-namespace Insight {
-
-void igSerialScheduler::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igSerialScheduler::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Insight::igInfoManagerOrderedList::arkRegister, Gap::Insight::igInfoManagerList::arkRegister, 0 };
-
-    InsightLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Insight::igInsightScheduler::arkRegisterInternal,
-        Gap::Insight::igInsightScheduler::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igSerialScheduler",
-        sizeof(igSerialScheduler),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igSerialScheduler::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
-    static const char *names[] = { "_managerList", "_cachedManagerList" };
-    static igMetaField **enumStorage[] = { &k_managerList, &k_cachedManagerList };
-    static int offsets[] = { 8, 12 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Insight::igInfoManagerOrderedList::getClassTypeLazy();
-        metaField->_construct = 1;
+    _cachedManagerList->setCount(count);
+    /* matching construct: the manager is read through the ordered list's igObjectList with the int index (the
+     * template's get takes an unsigned one, and retail shares one scaled index between the read and the set). */
+    for (i = 0; i < count; i++) {
+        _cachedManagerList->set(i, (igInfoManager *)_managerList->_objectList->get(i));
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Insight::igInfoManagerList::getClassTypeLazy();
-        metaField->_construct = 1;
+    for (i = 0; i < count; i++) {
+        _cachedManagerList->get(i)->update();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    _cachedManagerList->setCount(0);
 }
 
+void igSerialScheduler::schedule(igInfoManager *manager)
+{
+    _managerList->appendUnique(manager);
+}
+
+void igSerialScheduler::unschedule(igInfoManager *manager)
+{
+    _managerList->remove(manager);
+}
+
+/* Whether the scheduler already holds manager. */
+bool igSerialScheduler::isScheduled(igInfoManager *manager)
+{
+    return _managerList->find(manager) >= 0;
+}
+
+void igSerialScheduler::appendDependency(const void *before, const void *after)
+{
+    _managerList->appendDependency(before, after);
+}
+
+void igSerialScheduler::removeDependency(const void *before, const void *after)
+{
+    _managerList->removeDependency(before, after);
+}
+
+void igSerialScheduler::removeAllDependencies(const void *object)
+{
+    _managerList->removeAllDependencies(object);
+}
+}
+}

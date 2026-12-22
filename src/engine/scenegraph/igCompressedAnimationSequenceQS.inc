@@ -1,103 +1,372 @@
 namespace Gap {
 namespace Sg {
 
-igMetaObject *igCompressedAnimationSequenceQS::_Meta;
-igMetaField *igCompressedAnimationSequenceQS::k_compressedTranslationList;
-igMetaField *igCompressedAnimationSequenceQS::k_compressedQuaternionList;
-igMetaField *igCompressedAnimationSequenceQS::k_compressedTimeList;
-igMetaField *igCompressedAnimationSequenceQS::k_translationBase;
-igMetaField *igCompressedAnimationSequenceQS::k_translationRangeOverMaxUShort;
-igMetaField *igCompressedAnimationSequenceQS::k_quaternionBase;
-igMetaField *igCompressedAnimationSequenceQS::k_quaternionRangeOverMaxUShort;
-igMetaField *igCompressedAnimationSequenceQS::k_animationDuration;
-igMetaField *igCompressedAnimationSequenceQS::k_playMode;
-igMetaField *igCompressedAnimationSequenceQS::k_lastTime;
-igMetaField *igCompressedAnimationSequenceQS::k_channels;
-igMetaField *igCompressedAnimationSequenceQS::k_interpolationMethod;
-
-igMetaObject *igCompressedAnimationSequenceQS::getClassTypeSafe()
+/* Takes over a sequence's keys in 16 bits each: a component as its place in the channel's range, a time as sign and
+ * magnitude in units of 2^23 ns. */
+void igCompressedAnimationSequenceQS::configure(igTransformSequence1_5 *transSeq)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    float minimum;
+    float range;
+    int count = transSeq->getKeyFrameCount();
+    unsigned char channels = transSeq->getComponentChannels();
+    minimum = 0.0f;
+    range = 0.0f;
+    _animationDuration = transSeq->getDuration();
+    _playMode = transSeq->_playMode;
+    _channels = channels;
+    if (channels & IG_MATH_TRANSFORM_TRANSLATION) {
+        _interpolationMethod[0] = transSeq->getInterpolationMethod(IG_MATH_TRANSFORM_TRANSLATION);
+    }
+    if (channels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
+        _interpolationMethod[1] = transSeq->getInterpolationMethod(IG_MATH_TRANSFORM_QUATERNION_ROTATION);
+    }
+    if (channels & IG_MATH_TRANSFORM_TRANSLATION) {
+        if (_compressedTranslationList == 0) {
+            igMemoryPoolView *pool = getMemoryPool();
+            _compressedTranslationList.release();
+            _compressedTranslationList.p = igUnsignedShortList::_instantiateFromPool(pool);
+        }
+        _compressedTranslationList->setCount(count * 3);
+        _compressedTranslationList->setCapacityToCount();
+        igCompressVec3fList(transSeq->getTranslationList(), (unsigned short *)_compressedTranslationList->_data, &minimum, &range);
+        _translationBase = minimum;
+        _translationRangeOverMaxUShort = (1.0f / 65535.0f) * range;
+    }
+    if (channels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
+        if (_compressedQuaternionList == 0) {
+            igMemoryPoolView *pool = getMemoryPool();
+            _compressedQuaternionList.release();
+            _compressedQuaternionList.p = igUnsignedShortList::_instantiateFromPool(pool);
+        }
+        _compressedQuaternionList->setCount(count * 4);
+        _compressedQuaternionList->setCapacityToCount();
+        igCompressVec4fList(transSeq->getQuaternionList(), (short *)_compressedQuaternionList->_data, &minimum, &range);
+        _quaternionBase = minimum;
+        _quaternionRangeOverMaxUShort = (1.0f / 65535.0f) * range;
+    }
+    if (_compressedTimeList == 0) {
+        igMemoryPoolView *pool = getMemoryPool();
+        _compressedTimeList.release();
+        _compressedTimeList.p = igUnsignedShortList::_instantiateFromPool(pool);
+    }
+    _compressedTimeList->setCount(count);
+    _compressedTimeList->setCapacityToCount();
+    for (int i = 0; i < count; i++) {
+        setTimeAsLong(i, transSeq->getTimeAsLong(i));
+    }
 }
 
-void *igCompressedAnimationSequenceQS::retrieveVTablePointer()
-{
-    igCompressedAnimationSequenceQS temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+igQuaternionfList *igTransformSequence::getQuaternionList() {
+    return _quatList;
 }
 
-void igCompressedAnimationSequenceQS::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+igVec3fList *igTransformSequence1_5::getTranslationList() {
+    return _xlateList;
 }
 
-CallbackArray *igCompressedAnimationSequenceQS::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igUnsignedShortList::arkRegister, 0 };
-
-    SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Sg::igAnimationSequence::arkRegisterInternal,
-        Gap::Sg::igAnimationSequence::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igCompressedAnimationSequenceQS",
-        sizeof(igCompressedAnimationSequenceQS),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
+int igTransformSequence1_5::getKeyFrameCount() const {
+    return _timeListLong->getCount();
 }
 
-void igCompressedAnimationSequenceQS::arkRegisterInitialize()
+void igCompressedAnimationSequenceQS::setTimeAsLong(int i, long long time)
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedLongMetaField::_instantiateFromPool, igEnumMetaField_Create, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedCharMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedCharArrayMetaField::_instantiateFromPool };
-    static const char *names[] = { "_compressedTranslationList", "_compressedQuaternionList", "_compressedTimeList", "_translationBase", "_translationRangeOverMaxUShort", "_quaternionBase", "_quaternionRangeOverMaxUShort", "_animationDuration", "_playMode", "_lastTime", "_channels", "_interpolationMethod" };
-    static igMetaField **enumStorage[] = { &k_compressedTranslationList, &k_compressedQuaternionList, &k_compressedTimeList, &k_translationBase, &k_translationRangeOverMaxUShort, &k_quaternionBase, &k_quaternionRangeOverMaxUShort, &k_animationDuration, &k_playMode, &k_lastTime, &k_channels, &k_interpolationMethod };
-    static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 40, 48, 52, 56, 57 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    /* matching construct: variant sweep — the address is built in steps on one pointer; indexing the list takes other
+     * registers */
+    unsigned short *stored;
+    int offset = i << 1;
+    unsigned char *data = _compressedTimeList->_data;
+    data = data + offset;
+    stored = (unsigned short *)data;
+    *stored = 0;
+    if (time < 0) {
+        time = -time;
+        *stored |= 0x8000;
+    }
+    *stored |= (time >> 0x17) & 0xFFFF;
+}
+}
+}
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 12);
-    {
-    igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-    metaField->_metaObject = (int)Gap::Core::igUnsignedShortList::getClassTypeLazy();
+#include "dw4/maths/igVec3f.h"
+
+namespace Gap {
+namespace Sg {
+
+const igVec3f *igCompressedAnimationSequenceQS::getTranslation(int index) const
+{
+    static igVec3f translation;
+    const unsigned short *p = _compressedTranslationList->getArray() + index * 3;
+    float *out = translation.vec;
+    *out++ = _translationBase + (float)(unsigned int)*p++ * _translationRangeOverMaxUShort;
+    *out++ = _translationBase + (float)(unsigned int)*p++ * _translationRangeOverMaxUShort;
+    *out++ = _translationBase + (float)(unsigned int)*p++ * _translationRangeOverMaxUShort;
+    return &translation;
+}
+
+void igCompressedAnimationSequenceQS::getQuaternion(int index, igVec4f &quat) const
+{
+    float *out = quat.vec;
+    const unsigned short *p = _compressedQuaternionList->getArray() + index * 4;
+    *out++ = _quaternionBase + (float)(unsigned int)*p++ * _quaternionRangeOverMaxUShort;
+    *out++ = _quaternionBase + (float)(unsigned int)*p++ * _quaternionRangeOverMaxUShort;
+    *out++ = _quaternionBase + (float)(unsigned int)*p++ * _quaternionRangeOverMaxUShort;
+    *out++ = _quaternionBase + (float)(unsigned int)*p++ * _quaternionRangeOverMaxUShort;
+}
+
+void igCompressedAnimationSequenceQS::getTranslation(int index, igVec3f &vec) const
+{
+    float *out = vec.vec;
+    const unsigned short *p = _compressedTranslationList->getArray() + index * 3;
+    *out++ = _translationBase + (float)(unsigned int)*p++ * _translationRangeOverMaxUShort;
+    *out++ = _translationBase + (float)(unsigned int)*p++ * _translationRangeOverMaxUShort;
+    *out++ = _translationBase + (float)(unsigned int)*p++ * _translationRangeOverMaxUShort;
+}
+
+/* A stored time is a sign bit and a 15-bit magnitude in units of 2^23 ns. */
+long long igCompressedAnimationSequenceQS::getTimeAsLong(int index) const
+{
+    const unsigned short *times = _compressedTimeList->getArray();
+    long long time = times[index];
+    if (time & 0x8000) {
+        time &= 0x7FFF;
+        time <<= 0x17;
+        time = -time;
+    } else {
+        time <<= 0x17;
     }
-    {
-    igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-    metaField->_metaObject = (int)Gap::Core::igUnsignedShortList::getClassTypeLazy();
+    return time;
+}
+
+/* Wraps {time} by the play mode and finds the keys around it. {first} or {last} is set when the time lies outside the
+ * keys and that key's own value holds; else the two keys come back with the time past the lower one and the time
+ * between the two. */
+void igCompressedAnimationSequenceQS::computeKeyframe(bool &first, bool &last, int &lowerBoundKey, int &upperBoundKey, float &partialCycleFloat, float &cycleLengthFloat, long long time)
+{
+    long long partialCycleTime;
+    long long endTime;
+    long long firstTime;
+    long long lastTime;
+    first = false;
+    last = false;
+    firstTime = getTimeAsLong(0);
+    lastTime = getTimeAsLong(_compressedTimeList->getCount() - 1);
+    endTime = firstTime + (long long)_animationDuration;
+    if (endTime < time) {
+        switch (_playMode) {
+        case IG_UTILS_PLAY_MODE_CLAMP:
+            last = true;
+            return;
+        case IG_UTILS_PLAY_MODE_LOOP:
+        case IG_UTILS_PLAY_MODE_REPEAT:
+            getCycleTime(time - firstTime, _animationDuration, &partialCycleTime);
+            time = firstTime + partialCycleTime;
+            if (_lastTime != 1 && time < getTimeAsLong(_lastTime - 1)) {
+                _lastTime = 1;
+            }
+            break;
+        case IG_UTILS_PLAY_MODE_BOUNCE: {
+            unsigned long long cycle = getCycleTime(time - firstTime, _animationDuration, &partialCycleTime);
+            if ((int)cycle & 1) {
+                time = endTime - partialCycleTime;
+            } else {
+                time = firstTime + partialCycleTime;
+            }
+        } break;
+        default:
+            first = true;
+            return;
+        }
+    } else if (time < firstTime) {
+        first = true;
+        return;
     }
-    {
-    igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-    metaField->_metaObject = (int)Gap::Core::igUnsignedShortList::getClassTypeLazy();
+    if (lastTime < time) {
+        if (_playMode == IG_UTILS_PLAY_MODE_LOOP) {
+            int units;
+            units = (int)((time - lastTime) >> IG_UTILS_LONG_TIME_PRECISION_DROP);
+            lowerBoundKey = _compressedTimeList->getCount() - 1;
+            upperBoundKey = 0;
+            partialCycleFloat = (float)(unsigned int)units;
+            units = (int)((endTime - lastTime) >> IG_UTILS_LONG_TIME_PRECISION_DROP);
+            cycleLengthFloat = (float)(unsigned int)units;
+            return;
+        }
+        last = true;
+        return;
     }
-    {
-    igUnsignedLongMetaField *metaField = (igUnsignedLongMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-    metaField->setDefault(0xFFFFFFFFFFFFFFFFULL);
+    findKeyframe(time, lowerBoundKey, upperBoundKey, partialCycleFloat, cycleLengthFloat);
+}
+
+bool igCompressedAnimationSequenceQS::getMatrix(igMatrix44f &matrix, long long time)
+{
+    bool first;
+    bool last;
+    int lowerBound;
+    int upperBound;
+    float elapsed;
+    float span;
+    igVec3f translation;
+    igVec4f quaternion;
+    float ratio;
+    computeKeyframe(first, last, lowerBound, upperBound, elapsed, span, time);
+    igMatrix44f_SetIdentity(matrix.m);
+    if (first) {
+        if (_channels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
+            getQuaternion(0, quaternion);
+            ((igQuaternionf &)quaternion).getMatrix(matrix);
+        }
+        if (_channels & IG_MATH_TRANSFORM_TRANSLATION) {
+            getTranslation(0, translation);
+            igMatrix44f_SetTranslation(matrix.m, translation.vec);
+        }
+    } else if (last) {
+        if (_channels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
+            getQuaternion(_compressedTimeList->getCount() - 1, quaternion);
+            ((igQuaternionf &)quaternion).getMatrix(matrix);
+        }
+        if (_channels & IG_MATH_TRANSFORM_TRANSLATION) {
+            getTranslation(getTimeCount() - 1, translation);
+            igMatrix44f_SetTranslation(matrix.m, translation.vec);
+        }
+    } else {
+        if (span < 1e-6f) {
+            ratio = 0.0f;
+        } else {
+            ratio = elapsed / span;
+        }
+        if (_channels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
+            constructInterpolatedQuaternion(quaternion, lowerBound, upperBound, ratio);
+            ((igQuaternionf &)quaternion).getMatrix(matrix);
+        }
+        if (_channels & IG_MATH_TRANSFORM_TRANSLATION) {
+            constructInterpolatedTranslation(translation, lowerBound, upperBound, ratio);
+            igMatrix44f_SetTranslation(matrix.m, translation.vec);
+        }
     }
-    {
-    igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
-    metaField->setDefault(0);
-    *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())igMetaEnum_GetEmpty;
+    return true;
+}
+
+int igCompressedAnimationSequenceQS::getTimeCount() const
+{
+    return _compressedTimeList->getCount();
+}
+
+/* Walks from the key the last search ended on, kept in _lastTime. */
+void igCompressedAnimationSequenceQS::findKeyframe(long long partialCycleTime, int &lowerBoundKey, int &upperBoundKey, float &partialCycleFloat, float &cycleLengthFloat)
+{
+    int key = _lastTime;
+    if (getTimeAsLong(key) < partialCycleTime) {
+        do {
+            key++;
+        } while (getTimeAsLong(key) < partialCycleTime && key < _compressedTimeList->getCount());
+    } else if (partialCycleTime < getTimeAsLong(key - 1)) {
+        do {
+            key--;
+        } while (partialCycleTime < getTimeAsLong(key - 1) && key > 0);
     }
-    {
-    igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
-    metaField->setDefault(1);
-    metaField->_persistent = 0;
+    int count = _compressedTimeList->getCount();
+    if (key >= count) {
+        key = count - 1;
+    } else if (key <= 0) {
+        key = 1;
     }
-    {
-    igUnsignedCharMetaField *metaField = (igUnsignedCharMetaField *)igMetaObject_GetFieldAt(metaObject, start + 10);
-    metaField->setDefault(0);
+    _lastTime = key;
+    upperBoundKey = key;
+    lowerBoundKey = key - 1;
+    if (lowerBoundKey < 0) {
+        lowerBoundKey = 0;
     }
-    {
-    igUnsignedCharArrayMetaField *metaField = (igUnsignedCharArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 11);
-    metaField->_num = 3;
+    partialCycleFloat = (float)(unsigned int)((partialCycleTime - getTimeAsLong(lowerBoundKey)) >> IG_UTILS_LONG_TIME_PRECISION_DROP);
+    long long lowerTime = getTimeAsLong(lowerBoundKey);
+    cycleLengthFloat = (float)(unsigned int)((getTimeAsLong(upperBoundKey) - lowerTime) >> IG_UTILS_LONG_TIME_PRECISION_DROP);
+}
+
+void igCompressedAnimationSequenceQS::constructInterpolatedQuaternion(igVec4f &interpolatedQuaternion, int lowerBound, int upperBound, float ratio) const
+{
+    igVec4f slerpFrom;
+    igVec4f slerpTo;
+    igVec4f lerpFrom;
+    igVec4f lerpTo;
+    unsigned char method = _interpolationMethod[1];
+    if (method == IG_MATH_INTERPOLATION_NONE) {
+        getQuaternion(lowerBound, interpolatedQuaternion);
+        return;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    if (method == IG_MATH_INTERPOLATION_SLERP) {
+        getQuaternion(lowerBound, slerpFrom);
+        getQuaternion(upperBound, slerpTo);
+        ((igQuaternionf &)interpolatedQuaternion).slerp(ratio, ((igQuaternionf &)slerpFrom), ((igQuaternionf &)slerpTo));
+        return;
+    }
+    getQuaternion(lowerBound, lerpFrom);
+    getQuaternion(upperBound, lerpTo);
+    ((igQuaternionf &)interpolatedQuaternion).lerp(ratio, ((igQuaternionf &)lerpFrom), ((igQuaternionf &)lerpTo));
+}
+
+void igCompressedAnimationSequenceQS::constructInterpolatedTranslation(igVec3f &translation, int lowerBound, int upperBound, float ratio) const
+{
+    igVec3f from;
+    igVec3f to;
+
+    if (_interpolationMethod[0] == IG_MATH_INTERPOLATION_NONE) {
+        getTranslation(lowerBound, translation);
+        return;
+    }
+    getTranslation(lowerBound, from);
+    getTranslation(upperBound, to);
+    translation.lerp(ratio, from, to);
+}
+
+bool igCompressedAnimationSequenceQS::evaluateRotation(float *quaternion, long long time)
+{
+    bool first;
+    bool last;
+    int lowerBound;
+    int upperBound;
+    float elapsed;
+    float span;
+
+    computeKeyframe(first, last, lowerBound, upperBound, elapsed, span, time);
+    if (first) {
+        getQuaternion(0, *(igVec4f *)quaternion);
+    } else if (last) {
+        getQuaternion(_compressedTimeList->getCount() - 1, *(igVec4f *)quaternion);
+    } else {
+        constructInterpolatedQuaternion(*(igVec4f *)quaternion, lowerBound, upperBound, elapsed / span);
+    }
+    return true;
+}
+
+bool igCompressedAnimationSequenceQS::evaluateRotationAndTranslation(float *quaternion, float *translation, long long time)
+{
+    bool first;
+    bool last;
+    int lowerBound;
+    int upperBound;
+    float elapsed;
+    float span;
+    float ratio;
+    computeKeyframe(first, last, lowerBound, upperBound, elapsed, span, time);
+    if (first) {
+        getQuaternion(0, *(igVec4f *)quaternion);
+        getTranslation(0, *(igVec3f *)translation);
+    } else if (last) {
+        getQuaternion(_compressedTimeList->getCount() - 1, *(igVec4f *)quaternion);
+        getTranslation(getTimeCount() - 1, *(igVec3f *)translation);
+    } else {
+        if (span < 1e-6f) {
+            ratio = 0.0f;
+        } else {
+            ratio = elapsed / span;
+        }
+        constructInterpolatedQuaternion(*(igVec4f *)quaternion, lowerBound, upperBound, ratio);
+        constructInterpolatedTranslation(*(igVec3f *)translation, lowerBound, upperBound, ratio);
+    }
+    return true;
+}
+
+igVec3fList *igTransformSequence::getScaleList() {
+    return _scaleList;
 }
 }
 }

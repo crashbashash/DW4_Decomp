@@ -106,7 +106,7 @@ igIndexArray *igPsx2VisualContext::getIndexArray() const {
 /* The second texture-coordinate stream, which sprites read; an indexed draw addresses it from the start. */
 static inline int SpriteTexCoordArray(Gap::Gfx::igPsx2VisualContext *vc, void **streams, int first) {
     int start = vc->_pIndexArray != 0 ? 0 : first;
-    return streams[12] != 0 ? (int)streams[12] + start * 8 : 0;
+    return streams[VERTEX_STREAM_TEXTURE_COORD + 1] != 0 ? (int)streams[VERTEX_STREAM_TEXTURE_COORD + 1] + start * 8 : 0;
 }
 
 namespace Gap {
@@ -143,8 +143,8 @@ void igPsx2VisualContext::draw(IG_GFX_DRAW primType, int numPrimitives, int offs
             break;
         default: {
             void **streams = _pVertexArray->_vdata;
-            int sizes = streams[15] != 0 ? (int)streams[15] : 0;
-            int bytes = streams[19] != 0 ? (int)streams[19] : 0;
+            int sizes = streams[VERTEX_STREAM_SPRITE_SIZE] != 0 ? (int)streams[VERTEX_STREAM_SPRITE_SIZE] : 0;
+            int bytes = streams[VERTEX_STREAM_SPRITE_RADIAN] != 0 ? (int)streams[VERTEX_STREAM_SPRITE_RADIAN] : 0;
             p2SetTexCoordArray(1, (const float *)SpriteTexCoordArray(this, streams, offset));
             p2SetSpriteByteArray((const unsigned char *)bytes);
             drawVertices(numPrimitives, offset, (float *)positions, (float *)sizes, (int (*)(...))p2DrawSprites, (int (*)(...))p2DrawIndexedSprites);
@@ -207,14 +207,14 @@ void igPsx2VisualContext::drawMultiple(IG_GFX_DRAW_MULTIPLE stripType, int numSt
                 }
             } else {
                 streams = _pVertexArray->_vdata;
-                t = _texCoordIndex[0] + 11; texCoordStream = (int *)streams[t];
+                t = _texCoordIndex[0] + VERTEX_STREAM_TEXTURE_COORD; texCoordStream = (int *)streams[t];
                 texCoords = 0;
                 if (texCoordStream != 0) {
                     texCoords = (int *)((char *)texCoordStream + vertexOffset * 8);
                 }
                 colors = 0;
-                if (streams[2] != 0) {
-                    colors = (int *)((int)streams[2] + vertexOffset * 4);
+                if (streams[VERTEX_STREAM_COLOR] != 0) {
+                    colors = (int *)((int)streams[VERTEX_STREAM_COLOR] + vertexOffset * 4);
                 }
                 setMultiPassTexCoordArrays(vertexOffset);
                 t = vertexOffset * 12;
@@ -245,7 +245,7 @@ static inline int ColourArray(Gap::Gfx::igPsx2VisualContext *vc, int first) {
     int start = first;
     int colours;
     if (vc->_pIndexArray != 0) start = 0;
-    colours = (int)vc->_pVertexArray->_vdata[2];
+    colours = (int)vc->_pVertexArray->_vdata[VERTEX_STREAM_COLOR];
     return colours != 0 ? colours + start * 4 : 0;
 }
 

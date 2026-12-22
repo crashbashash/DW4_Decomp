@@ -1,77 +1,208 @@
 namespace Gap {
 namespace Gui {
 
-igMetaObject *igEventDispatcher::_Meta;
-igMetaField *igEventDispatcher::k_receivers;
-igMetaField *igEventDispatcher::k_controllerManager;
-
-igMetaObject *igEventDispatcher::getClassTypeLazy()
+void igEventDispatcher::setWindow(Display::igWindow *window)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    _controllerManager->initializeControllers(window);
+    addEventProducer(_controllerManager);
+    addEventProducer(window);
+    int width, height;
+    window->getSize(&width, &height);
+    windowResize(window, width, height);
 }
 
-igMetaObject *igEventDispatcher::getClassTypeSafe()
+void igEventDispatcher::appendReceiver(igEventReceiver *receiver)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    _receivers->append(receiver);
 }
 
-void *igEventDispatcher::retrieveVTablePointer()
+void igEventDispatcher::removeReceiver(igEventReceiver *receiver)
 {
-    igEventDispatcher temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    _receivers->remove(receiver);
 }
 
-void igEventDispatcher::arkRegister()
+void igEventDispatcher::appendReceiverDependency(igEventReceiver *before, igEventReceiver *after)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    _receivers->appendDependency(before, after);
 }
 
-CallbackArray *igEventDispatcher::arkRegisterInternal()
+void igEventDispatcher::removeReceiverDependency(igEventReceiver *before, igEventReceiver *after)
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igEventReceiverOrderedList::arkRegister, Gap::Display::igControllerManager::arkRegister, 0 };
-
-    GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Display::igInterfaceManager::arkRegisterInternal,
-        Gap::Display::igInterfaceManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igEventDispatcher",
-        sizeof(igEventDispatcher),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
+    _receivers->removeDependency(before, after);
 }
 
-void igEventDispatcher::arkRegisterInitialize()
+void igEventDispatcher::mouseMotion(Display::igWindow *window, Display::igMouse *mouse)
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create };
-    static const char *names[] = { "_receivers", "_controllerManager" };
-    static igMetaField **enumStorage[] = { &k_receivers, &k_controllerManager };
-    static int offsets[] = { 12, 16 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Gui::igEventReceiverOrderedList::getClassTypeLazy();
-        metaField->_construct = 1;
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        igEventReceiver *receiver = _receivers->get(i);
+        float x = mouse->getNormalizedX();
+        float y = mouse->getNormalizedY();
+        bool handled = receiver->mouseMotionEvent(x, y);
+        if (handled)
+            break;
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Display::igControllerManager::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
 }
 
+void igEventDispatcher::mouseButtonDown(Display::igWindow *window, Display::igMouse *mouse, Display::igMouse::MOUSE_BUTTON button)
+{
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        bool handled = _receivers->get(i)->mouseButtonEvent(button, true);
+        if (handled)
+            break;
+    }
+}
+
+void igEventDispatcher::mouseButtonUp(Display::igWindow *window, Display::igMouse *mouse, Display::igMouse::MOUSE_BUTTON button)
+{
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        bool handled = _receivers->get(i)->mouseButtonEvent(button, false);
+        if (handled)
+            break;
+    }
+}
+
+void igEventDispatcher::windowMove(Display::igWindow *window, int positionX, int positionY)
+{
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        bool handled = _receivers->get(i)->windowMoveEvent(positionX, positionY);
+        if (handled)
+            break;
+    }
+}
+
+void igEventDispatcher::windowResize(Display::igWindow *window, int width, int height)
+{
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        bool handled = _receivers->get(i)->windowResizeEvent(width, height);
+        if (handled)
+            break;
+    }
+}
+
+void igEventDispatcher::windowClose(Display::igWindow *window)
+{
+    bool handled = false;
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        handled = _receivers->get(i)->windowCloseEvent();
+        if (handled)
+            break;
+    }
+    if (!handled)
+        window->close();
+}
+
+void igEventDispatcher::controllerJoystickMotion(Display::igWindow *window, Display::igController *controller, unsigned short joystick, float x, float y)
+{
+    int controllerNum = _controllerManager->_controllers->find(controller, 0);
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        bool handled = _receivers->get(i)->controllerMotionEvent(controllerNum, joystick, x, y);
+        if (handled)
+            break;
+    }
+}
+
+void igEventDispatcher::controllerButtonDown(Display::igWindow *window, Display::igController *controller, Display::igController::BUTTONS button)
+{
+    int controllerNum = _controllerManager->_controllers->find(controller, 0);
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        bool handled = _receivers->get(i)->controllerButtonEvent(controllerNum, button, true);
+        if (handled)
+            break;
+    }
+}
+
+void igEventDispatcher::controllerButtonUp(Display::igWindow *window, Display::igController *controller, Display::igController::BUTTONS button)
+{
+    int controllerNum = _controllerManager->_controllers->find(controller, 0);
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        bool handled = _receivers->get(i)->controllerButtonEvent(controllerNum, button, false);
+        if (handled)
+            break;
+    }
+}
+
+void igEventDispatcher::controllerButtonPressure(Display::igWindow *window, Display::igController *controller, Display::igController::BUTTONS button, float pressure)
+{
+    int controllerNum = _controllerManager->_controllers->find(controller, 0);
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        bool handled = _receivers->get(i)->controllerButtonPressureEvent(controllerNum, button, pressure);
+        if (handled)
+            break;
+    }
+}
+
+void igEventDispatcher::controllerPointOfView(Display::igWindow *window, Display::igController *controller, unsigned short pov, float value)
+{
+    int controllerNum = _controllerManager->_controllers->find(controller, 0);
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        bool handled = _receivers->get(i)->controllerPointOfView(controllerNum, pov, value);
+        if (handled)
+            break;
+    }
+}
+
+void igEventDispatcher::controllerSlider(Display::igWindow *window, Display::igController *controller, unsigned short slider, float value)
+{
+    int controllerNum = _controllerManager->_controllers->find(controller, 0);
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        bool handled = _receivers->get(i)->controllerSlider(controllerNum, slider, value);
+        if (handled)
+            break;
+    }
+}
+
+void igEventDispatcher::controllerConnection(Display::igWindow *window, Display::igController *controller)
+{
+    int controllerNum = _controllerManager->_controllers->find(controller, 0);
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        bool handled = _receivers->get(i)->controllerConnectionEvent(controllerNum, true);
+        if (handled)
+            break;
+    }
+}
+
+void igEventDispatcher::controllerDisconnection(Display::igWindow *window, Display::igController *controller)
+{
+    int controllerNum = _controllerManager->_controllers->find(controller, 0);
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        bool handled = _receivers->get(i)->controllerConnectionEvent(controllerNum, false);
+        if (handled)
+            break;
+    }
+}
+
+void igEventDispatcher::keyDown(Display::igWindow *window, Display::igKey::KEY_VALUES key)
+{
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        bool handled = _receivers->get(i)->keyEvent(key, true);
+        if (handled)
+            break;
+    }
+}
+
+void igEventDispatcher::keyUp(Display::igWindow *window, Display::igKey::KEY_VALUES key)
+{
+    int count = _receivers->getCount();
+    for (int i = 0; i < count; i++) {
+        bool handled = _receivers->get(i)->keyEvent(key, false);
+        if (handled)
+            break;
+    }
+}
+}
+}

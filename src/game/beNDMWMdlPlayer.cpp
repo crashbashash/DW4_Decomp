@@ -154,7 +154,7 @@ void beNDMWMdlPlayer_Start(beNDMWMdlPlayer *self) {
     beBaseInfoManager_Start((beBaseInfoManager *)self);
     self->_gameRam = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beNDMWGameRam_metaObject);
     self->_padManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_bePadManager_metaObject);
-    self->_viewerSIManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject);
+    self->_viewerSIManager = (int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta());
 }
 
 unsigned char beNDMWMdlPlayer_IsKind(int self, int kind) {

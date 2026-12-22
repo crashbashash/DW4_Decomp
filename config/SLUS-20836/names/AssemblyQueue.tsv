@@ -89,11 +89,7 @@
 0x0015a530	igImage_SetPixels	engine
 0x0018a660	igAABox_CreateInstance	engine
 0x0018ac80	igAABox_Transform	engine
-0x0018b6b0	igAABox_ExtendByRay	engine
-0x0018d8b0	igSphere_IntersectsRay	engine
 0x00190060	igVolume_ExtendBy	engine
-0x001919d0	igMatrix44f_MakePerspective	engine
-0x00192030	igMatrix44f_Adjugate	engine
 0x00192fc0	Vec3f_TransformProjective	engine/maths
 0x001b12f0	igAttrStackManager_PushOverrideAttr	engine/scenegraph
 0x001b13d0	igAttrStackManager_PopOverrideAttr	engine/scenegraph

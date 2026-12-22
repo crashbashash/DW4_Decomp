@@ -58,7 +58,7 @@ as zero.
 | `virtual_views.types` / `.slots` | `src/`, `include/dw4/` | stand-in classes for virtual dispatch (`…DispatchView`, `DW4VC_*`) and their placeholder slots (`virtual void d21();`, `vX(...)`), where the original declared the real classes |
 | `boilerplate.functions` | `src/`, `include/dw4/` | reflection plumbing written out as function definitions (`<Class>_GetMetaObject`, `_Register`, `_EnsureRegistered`, `_InitFields`, `_GetVTable`, `_GetMeta`, …), which the kit generates with its declare/define macros |
 | `reflected.untyped_refs` | `include/dw4/support/reflected.h` | object-reference fields typed `int` instead of a typed reference |
-| `layout.tail_fragments` | `src/` | `.inc` fragments named `_tail` after how the work was split, not after the original's per-class files |
+| `layout.tail_fragments` | `src/` | `.inc` fragments named `_tail` after how the work was split, not after the original's files ([fragments](emitted-functions.md#the-fragments-of-a-library)) |
 | `matching_constructs` | `src/` | `matching construct` comments: shapes chosen from the compiler's output, not from evidence of the original |
 | `views.local`, `members.offset_named`, `strings.externs` | `src/`, `include/dw4/` | local `…View` structs, `fNN` members, and strings declared as `text_…` externs instead of literals |
 

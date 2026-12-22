@@ -1,68 +1,46 @@
 namespace Gap {
 namespace Sg {
 
-igMetaObject *igEnbayaTransformSource::_Meta;
-igMetaField *igEnbayaTransformSource::k_trackId;
-igMetaField *igEnbayaTransformSource::k_enbayaAnimationSource;
-
-igMetaObject *igEnbayaTransformSource::getClassTypeSafe()
+bool igEnbayaTransformSource::getMatrix(igMatrix44f &matrix, long long time)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    _enbayaAnimationSource->getMatrix(matrix, time, _trackId);
+    return true;
 }
 
-void *igEnbayaTransformSource::retrieveVTablePointer()
+bool igEnbayaTransformSource::getMatrix(igMatrix44f &matrix, long long time, int *cachedLastTimeFrame, int flags)
 {
-    igEnbayaTransformSource temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    _enbayaAnimationSource->getMatrix(matrix, time, cachedLastTimeFrame, flags, _trackId);
+    return true;
 }
 
-void igEnbayaTransformSource::arkRegister()
+bool igEnbayaTransformSource::evaluateRotation(float *quaternion, long long time)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    return _enbayaAnimationSource->evaluateRotation(quaternion, time, _trackId);
 }
 
-CallbackArray *igEnbayaTransformSource::arkRegisterInternal()
+bool igEnbayaTransformSource::evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags)
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igEnbayaAnimationSource::arkRegister, 0 };
-
-    SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Sg::igTransformSource::arkRegisterInternal,
-        Gap::Sg::igTransformSource::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igEnbayaTransformSource",
-        sizeof(igEnbayaTransformSource),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
+    return _enbayaAnimationSource->evaluateRotation(quaternion, time, cachedLastTimeFrame, flags, _trackId);
 }
 
-void igEnbayaTransformSource::arkRegisterInitialize()
+bool igEnbayaTransformSource::evaluateRotationAndTranslation(float *quaternion, float *translation, long long time)
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
-    static const char *names[] = { "_trackId", "_enbayaAnimationSource" };
-    static igMetaField **enumStorage[] = { &k_trackId, &k_enbayaAnimationSource };
-    static int offsets[] = { 8, 12 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->setDefault(-1);
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Sg::igEnbayaAnimationSource::getClassTypeLazy();
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    return _enbayaAnimationSource->evaluateRotationAndTranslation(quaternion, translation, time, _trackId);
 }
 
+bool igEnbayaTransformSource::evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int *cachedLastTimeFrame, int flags)
+{
+    return _enbayaAnimationSource->evaluateRotationAndTranslation(quaternion, translation, time, cachedLastTimeFrame, flags, _trackId);
+}
+
+long long igEnbayaTransformSource::getFirstFrameTime()
+{
+    return 0;
+}
+
+long long igEnbayaTransformSource::getLastFrameTime()
+{
+    return _enbayaAnimationSource->getDurationNs();
+}
+}
+}

@@ -2,7 +2,7 @@
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/gfx/igVertexArrayLock.h"
+#include "dw4/gfx/igComponentEditInfo.h"
 #include "dw4/game/beMessenger.h"
 #include "dw4/game/beWaterPlain.h"
 #include "dw4/game/beWaterPlainInfo.h"
@@ -44,7 +44,7 @@ static inline void igObjectListSet(igObject *object, igObjectList *list, int ind
 
 bool beWaterPlain_IsBoxVisible(beWaterPlain *self, const float *boxMin, const float *boxMax) {
     bool visible = false;
-    igViewerParameters *parameters = (igViewerParameters *)((igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject))->_parameters;
+    igViewerParameters *parameters = (igViewerParameters *)((igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta()))->_parameters;
     igMatrix44f viewProjection;
     float *m = (float *)&viewProjection;
     m[0] = parameters->_projectionMatrix[0];
@@ -72,22 +72,18 @@ bool beWaterPlain_IsBoxVisible(beWaterPlain *self, const float *boxMin, const fl
 }
 
 void beWaterPlain_StepWaves(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, igFloatList *heights, igFloatList *previousHeights) {
-    igVertexArrayLock positions;
-    igVertexArrayLock normals;
-    igVertexArrayLock_Init(&positions);
-    igVertexArrayLock_Init(&normals);
+    igComponentEditInfo positions;
+    igComponentEditInfo normals;
     {
-        igVertexArrayView *vertices = (igVertexArrayView *)ram->_vertexArray.p;
-        positions.component = 0;
-        positions.firstVertex = 0;
-        positions.componentIndex = 0;
-        positions.count = ((igVertexArray *)vertices)->_numVerts;
-        normals.component = 1;
-        normals.firstVertex = 0;
-        normals.componentIndex = 0;
-        normals.count = ((igVertexArray *)vertices)->_numVerts;
-        vertices->lock(&positions, 0);
-        vertices->lock(&normals, 0);
+        Gap::Gfx::igVertexArray *vertices = (Gap::Gfx::igVertexArray *)ram->_vertexArray.p;
+        positions._componentType.setType(IG_GFX_POSITION);
+        positions._startIndex = 0;
+        positions._numComponents = ((igVertexArray *)vertices)->_numVerts;
+        normals._componentType.setType(IG_GFX_NORMAL);
+        normals._startIndex = 0;
+        normals._numComponents = ((igVertexArray *)vertices)->_numVerts;
+        vertices->getEditableComponent(&positions, 0);
+        vertices->getEditableComponent(&normals, 0);
     }
     int width = ram->_mapWidth;
     int height = ram->_mapHeight;
@@ -129,8 +125,8 @@ void beWaterPlain_StepWaves(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *r
             if (next < ram->_minY) next = ram->_minY;
             if (previousHeights->_count != 0 && vertex >= 0 && vertex < previousHeights->_count)
                 ((float *)previousHeights->_data)[vertex] = next;
-            *(float *)(positions.getData() + vertex * positions.getStride() + 4) = next;
-            unsigned int normalStride = normals.getStride();
+            *(float *)((char *)positions._componentData + vertex * positions._stride + 4) = next;
+            unsigned int normalStride = normals._stride;
             float cell = ram->_cellSize;
             float tangent[3];
             float bitangent[3];
@@ -148,15 +144,15 @@ void beWaterPlain_StepWaves(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *r
             tangent[0] *= inverseLength;
             tangent[1] *= inverseLength;
             tangent[2] *= inverseLength;
-            float *normal = (float *)(normals.getData() + vertex * normalStride);
+            float *normal = (float *)((char *)normals._componentData + vertex * normalStride);
             normal[0] = tangent[0];
             normal[1] = tangent[1];
             normal[2] = tangent[2];
         }
     }
-    igVertexArrayView *vertices = (igVertexArrayView *)ram->_vertexArray.p;
-    vertices->unlock(&positions, 0);
-    vertices->unlock(&normals, 0);
+    Gap::Gfx::igVertexArray *vertices = (Gap::Gfx::igVertexArray *)ram->_vertexArray.p;
+    vertices->commitComponentEdits(positions, 0);
+    vertices->commitComponentEdits(normals, 0);
 }
 
 void beWaterPlain_SetHeightAtCell(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram, igFloatList *heights, int width, int index, float height) {
@@ -277,17 +273,15 @@ void beWaterPlain_Flatten(beWaterPlain *self, Gap::Bec::beWaterPlainInfoRam *ram
     fillFloatList(heightGrid(ram, 0), ram->_defaultY);
     fillFloatList(heightGrid(ram, 1), ram->_defaultY);
     igVertexArray *array = (igVertexArray *)ram->_vertexArray.p;
-    igVertexArrayView *vertices = (igVertexArrayView *)array;
-    igVertexArrayLock positions;
-    igVertexArrayLock_Init(&positions);
-    positions.component = 0;
-    positions.firstVertex = 0;
-    positions.componentIndex = 0;
-    positions.count = array->_numVerts;
-    vertices->lock(&positions, 0);
-    unsigned int stride = positions.getStride();
-    for (int i = 0; i < (int)array->_numVerts; i++) *(float *)(positions.getData() + i * stride + 4) = 0.0f;
-    vertices->unlock(&positions, 0);
+    Gap::Gfx::igVertexArray *vertices = (Gap::Gfx::igVertexArray *)array;
+    igComponentEditInfo positions;
+    positions._componentType.setType(IG_GFX_POSITION);
+    positions._startIndex = 0;
+    positions._numComponents = array->_numVerts;
+    vertices->getEditableComponent(&positions, 0);
+    unsigned int stride = positions._stride;
+    for (int i = 0; i < (int)array->_numVerts; i++) *(float *)((char *)positions._componentData + i * stride + 4) = 0.0f;
+    vertices->commitComponentEdits(positions, 0);
 }
 
 void beWaterPlain_Prepare(void) {

@@ -161,12 +161,12 @@ int igPointSpriteExt::configureVertexArray(igVertexArray *vertexArray, const igV
     size = _vertexArray->configure(quadFormat, vertexCount, usageFlags, 0);
     int centerSize = maxNum * 12;
     void *centers = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleDefault)->Allocate(centerSize);
-    _vertexArray->_vdata[16] = centers;
+    _vertexArray->_vdata[VERTEX_STREAM_SPRITE_CENTER] = centers;
     size = centerSize + size;
     unsigned int sizeCoordCount = format.getPointSpriteCoordCount();
     if (sizeCoordCount != 0) {
         int quadSize = maxNum * 24;
-        void *sizes = _vertexArray->_vdata[15];
+        void *sizes = _vertexArray->_vdata[VERTEX_STREAM_SPRITE_SIZE];
         int oldSize = quadSize * (unsigned char)sizeCoordCount;
         void *buffer;
         int newSize;
@@ -174,15 +174,15 @@ int igPointSpriteExt::configureVertexArray(igVertexArray *vertexArray, const igV
         if (sizes != 0) {
             Memory_FreeBuffer(sizes);
             size -= oldSize;
-            _vertexArray->_vdata[15] = 0;
+            _vertexArray->_vdata[VERTEX_STREAM_SPRITE_SIZE] = 0;
         }
         newSize = format.getPointSpriteCoordCount() * 4 * maxNum;
         buffer = ((igMemoryPoolView *)((igVertexArray1_1 *)vertexArray)->_memPool.get())->Allocate(newSize);
         size += newSize;
-        _vertexArray->_vdata[15] = buffer;
+        _vertexArray->_vdata[VERTEX_STREAM_SPRITE_SIZE] = buffer;
     }
     if (format.hasSpriteRadians()) {
-        void *radians = _vertexArray->_vdata[19];
+        void *radians = _vertexArray->_vdata[VERTEX_STREAM_SPRITE_RADIAN];
         int oldSize = maxNum * 24;
         void *buffer;
         int newSize;
@@ -190,12 +190,12 @@ int igPointSpriteExt::configureVertexArray(igVertexArray *vertexArray, const igV
         if (radians != 0) {
             Memory_FreeBuffer(radians);
             size -= oldSize;
-            _vertexArray->_vdata[19] = 0;
+            _vertexArray->_vdata[VERTEX_STREAM_SPRITE_RADIAN] = 0;
         }
         newSize = maxNum * 4;
         buffer = ((igMemoryPoolView *)((igVertexArray1_1 *)vertexArray)->_memPool.get())->Allocate(newSize);
         size += newSize;
-        _vertexArray->_vdata[19] = buffer;
+        _vertexArray->_vdata[VERTEX_STREAM_SPRITE_RADIAN] = buffer;
     }
     for (i = 0; i < vertexCount; i++) {
         igVec2f coord;
@@ -255,7 +255,7 @@ void igPointSpriteExt::getUniformHalfSize(unsigned int index, igVec2f &half)
 
 void igPointSpriteExt::getArrayHalfSize(unsigned int index, igVec2f &half)
 {
-    float size = ((const float *)((igVertexArray *)_vertexArray)->_vdata[15])[index];
+    float size = ((const float *)_vertexArray->_vdata[VERTEX_STREAM_SPRITE_SIZE])[index];
 
     half.vec[0] = size;
     half.vec[1] = size;
@@ -263,7 +263,7 @@ void igPointSpriteExt::getArrayHalfSize(unsigned int index, igVec2f &half)
 
 void igPointSpriteExt::getArrayHalfExtents(unsigned int index, igVec2f &half)
 {
-    const igVec2f *sizes = (const igVec2f *)((igVertexArray *)_vertexArray)->_vdata[15];
+    const igVec2f *sizes = (const igVec2f *)_vertexArray->_vdata[VERTEX_STREAM_SPRITE_SIZE];
 
     half.vec[0] = sizes[index].vec[0];
     half.vec[1] = sizes[index].vec[1];
@@ -273,13 +273,11 @@ void igPointSpriteExt::getArrayHalfExtents(unsigned int index, igVec2f &half)
  * transformed centre, turned by its rotation (when the format carries one) and sized by its size source
  * (uniform, per-sprite float, or per-sprite pair). */
 void igPointSpriteExt::draw(int count, int first) {
-    igVertexArrayLock lock;
     bool rotate;
-    int sizeMode;  /* an int, not the byte the format returns: the byte takes another register */
+    int sizeMode;  /* matching construct: an int, not the byte the format returns — the register it is kept in */
     int i;
-    igVertexArrayLock_Init(&lock);
-    lock.component = 0;
-    lock.firstVertex = 0;
+    igComponentEditInfo lock;
+    lock._componentType.setType(IG_GFX_POSITION);
     _vertexArray->getEditableComponent(&lock, 1);
     _vertexArray->commitComponentEdits(lock, 2);
     rotate = _vertexArray->getVertexFormat().hasSpriteRadians();
@@ -290,7 +288,7 @@ void igPointSpriteExt::draw(int count, int first) {
         igVec2f half;
         int vertex;
         unsigned int index;
-        /* declaration order of the floats chooses their registers */
+        /* matching construct: declaration order of the floats — their registers */
         float b;
         float a;
         float e;
@@ -379,9 +377,8 @@ void igPointSpriteExt::updateScreenMatrices()
         _currentWindowHeight = height;
         halfWidth = (float)width / 2.0f;
         halfHeight = (float)height / 2.0f;
-        igMatrix44f_GetFrustumParameters(_previousProjection.m, &_frustumLeft, &_frustumRight, &_frustumBottom, &_frustumTop,
-                     &_frustumNear, &_frustumFar);
-        igMatrix44f_MakeOrthographic(_orthoMatrix.m, -halfWidth, halfWidth, -halfHeight, halfHeight, _frustumNear, _frustumFar);
+        _previousProjection.getFrustumParameters(_frustumLeft, _frustumRight, _frustumBottom, _frustumTop, _frustumNear, _frustumFar);
+        _orthoMatrix.makeOrthographicProjection(-halfWidth, halfWidth, -halfHeight, halfHeight, _frustumNear, _frustumFar);
         float inverseWidth = 1.0f / (_frustumRight - _frustumLeft);
         _modelviewMatrixFrustum.m[0] = 2.0f * _frustumNear * inverseWidth;
         _modelviewMatrixFrustum.m[4] = 0;
@@ -404,14 +401,14 @@ void igPointSpriteExt::updateScreenMatrices()
         scale[2] = 1.0f;
         scale[0] = 0.5f * (float)width;
         scale[1] = 0.5f * (float)height;
-        igMatrix44f_PostScale(_modelviewMatrixFrustum.m, scale);
+        _modelviewMatrixFrustum.postScale(scale);
     }
     igMatrix44f_Multiply(_modelviewMatrix.m, _previousModelview.m, _modelviewMatrixFrustum.m);
 }
 
 void igPointSpriteExt::setPosition(unsigned int index, const igVec3f &position)
 {
-    igVec3f *centers = (igVec3f *)((igVertexArray *)_vertexArray)->_vdata[16];
+    igVec3f *centers = (igVec3f *)_vertexArray->_vdata[VERTEX_STREAM_SPRITE_CENTER];
     igVec3f *center = centers != 0 ? &centers[index] : 0;
 
     *center = position;
@@ -419,7 +416,7 @@ void igPointSpriteExt::setPosition(unsigned int index, const igVec3f &position)
 
 void igPointSpriteExt::getPosition(unsigned int index, igVec3f &position) const
 {
-    const igVec3f *centers = (const igVec3f *)((igVertexArray *)_vertexArray)->_vdata[16];
+    const igVec3f *centers = (const igVec3f *)_vertexArray->_vdata[VERTEX_STREAM_SPRITE_CENTER];
     const igVec3f *center = centers != 0 ? &centers[index] : 0;
 
     position = *center;

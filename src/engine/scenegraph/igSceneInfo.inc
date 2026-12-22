@@ -1,105 +1,102 @@
 namespace Gap {
 namespace Sg {
 
-igSceneInfo *igSceneInfo::_instantiateFromPool(igMemoryPoolView *pool)
+void igSceneInfo::setSceneGraph(igNode *sceneGraphParam)
 {
-    arkRegister();
-    return (igSceneInfo *)igMetaObject_CreateInstance(_Meta, pool);
+    _sceneGraph = sceneGraphParam;
 }
 
-igMetaObject *igSceneInfo::_Meta;
-igMetaField *igSceneInfo::k_sceneGraph;
-igMetaField *igSceneInfo::k_textures;
-igMetaField *igSceneInfo::k_cameras;
-igMetaField *igSceneInfo::k_animationBegin;
-igMetaField *igSceneInfo::k_animationEnd;
-igMetaField *igSceneInfo::k_upVector;
-igMetaField *igSceneInfo::k_sceneGraphList;
-
-igMetaObject *igSceneInfo::getClassTypeLazy()
+/* Name lookup: the info's own name resolves to its scene graph; any other name falls through to
+ * igObject_GetFieldValueByName, which finds the reflected field of that name
+ * (igMetaObject_FindFieldByName) and returns its value in this object. */
+void *igSceneInfo::resolve(const char *key)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
-}
-
-igMetaObject *igSceneInfo::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igSceneInfo::retrieveVTablePointer()
-{
-    igSceneInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-
-void igSceneInfo::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igSceneInfo::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igNode::arkRegister, Gap::Attrs::igTextureList::arkRegister, Gap::Sg::igGraphPathList::arkRegister, Gap::Sg::igNodeList::arkRegister, 0 };
-
-    SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igInfo::arkRegisterInternal,
-        Gap::Core::igInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igSceneInfo",
-        sizeof(igSceneInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igSceneInfo::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, igObjectRefMetaField_Create };
-    static const char *names[] = { "_sceneGraph", "_textures", "_cameras", "_animationBegin", "_animationEnd", "_upVector", "_sceneGraphList" };
-    static igMetaField **enumStorage[] = { &k_sceneGraph, &k_textures, &k_cameras, &k_animationBegin, &k_animationEnd, &k_upVector, &k_sceneGraphList };
-    static int offsets[] = { 20, 24, 28, 32, 40, 48, 60 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 7);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Sg::igNode::getClassTypeLazy();
+    if (strcmp(key, (const char *)_name.p) == 0) {
+        return _sceneGraph;
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Attrs::igTextureList::getClassTypeLazy();
-        metaField->_construct = 1;
-        metaField->_deepCopyMethod = 0;
-        metaField->_shallowCopyMethod = 2;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Sg::igGraphPathList::getClassTypeLazy();
-        metaField->_construct = 1;
-        metaField->_deepCopyMethod = 0;
-        metaField->_shallowCopyMethod = 2;
-    }
-    {
-        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->setDefault(igVec3f(0.0f, 1.0f, 0.0f));
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)Gap::Sg::igNodeList::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    return igObject_GetFieldValueByName((::igInfo *)this, key);
 }
 }
 }
 
+/* Appends the path of every camera under `node` to the scene's camera list. */
+void igSceneInfo_AppendCameraPaths(Gap::Sg::igSceneInfo *info, Gap::Sg::igNode *node, Gap::Sg::igGraphPath *path) {
+    unsigned int count;
+    unsigned int i;
+    if (node != 0) {
+        if (node->isOfType(Gap::Sg::igGroup::getClassMeta())) {
+            count = ((Gap::Sg::igGroup *)node)->getChildCount();
+            for (i = 0; i < count; i++) {
+                Gap::Sg::igNode *child = ((Gap::Sg::igGroup *)node)->getChild(i);
+                path->pushNode(i);
+                igSceneInfo_AppendCameraPaths(info, child, path);
+                path->popNode();
+            }
+        }
+        if (node->isOfType(Gap::Sg::igCamera::getClassMeta())) {
+            igSmartPointer<Gap::Sg::igGraphPath> cameraPath(Gap::Sg::igGraphPath::_instantiateFromPool(info->getMemoryPool()));
+            cameraPath->configure(path);
+            info->_cameras->append(cameraPath);
+        }
+    }
+}
+
+igSmartPointer<igObject> *igSmartPointer_igGraphPath_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
+    if (self) {
+        igObject *object = self->p;
+        igObject::release(object);
+        if (deleteFlag > 0) operator delete(self);
+    }
+    return self;
+}
+
+namespace Gap {
+namespace Sg {
+
+void igSceneInfo::updateCameraList()
+{
+    _cameras = igGraphPathList::_instantiateFromPool(getMemoryPool());
+    _cameras->release();
+    igSmartPointer<igGraphPath> path(igGraphPath::_instantiateFromPool(getMemoryPool()));
+    path->configure(_sceneGraph);
+    igSceneInfo_AppendCameraPaths(this, _sceneGraph, path);
+}
+
+void igSceneInfo::updateAnimationTime()
+{
+    igSmartPointer<igDirectory> directory(igDirectory::_instantiateFromPool(getMemoryPool()));
+    directory->addObject(_sceneGraph, 0, 0);
+    updateAnimationTime(directory);
+}
+
+/* The span of time the directory's transform sources have keyframes in. */
+void igSceneInfo::updateAnimationTime(igDirectory *dir)
+{
+    _animationBegin = 0;
+    _animationEnd = 0;
+    const unsigned int count = dir->_count;
+    for (unsigned int i = 0; i < count; i++) {
+        igDirEntry *entry = dir->get(i);
+        if (entry->isOfType(igObjectDirEntry::getClassMeta())) {
+            igObject *object = (igObject *)((igObjectDirEntry *)entry)->getRef();
+            if (object->isOfType(igTransformSource::getClassMeta())) {
+                const long long first = ((igTransformSource *)object)->getFirstFrameTime();
+                long long last = ((igTransformSource *)object)->getLastFrameTime();
+                if (object->isOfType(igTransformSequence1_5::getClassMeta())) {
+                    const long long end = first + ((igTransformSequence1_5 *)object)->getDuration();
+                    if (last < end) {
+                        last = end;
+                    }
+                }
+                if (first < _animationBegin) {
+                    _animationBegin = first;
+                }
+                if (_animationEnd < last) {
+                    _animationEnd = last;
+                }
+            }
+        }
+    }
+}
+}
+}

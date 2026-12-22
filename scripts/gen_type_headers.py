@@ -117,7 +117,7 @@ KIT_VECTOR = {
 # drive their target shader through igSimpleShaderDispatchView (dw4/scenegraph/igSimpleShader.h), a struct since the
 # kit's igSimpleShader has no registered class. igItemBase's slots name the kit's parameter sets, which DW4 has no
 # class of.
-FORWARD_TYPES = ("MwsfdPly", "AdxtObj", "igMatrix44f", "igParticleRecord", "Psx2ParticleFormat", "igCapabilityManager", "igVertexArrayLock",
+FORWARD_TYPES = ("MwsfdPly", "AdxtObj", "AdxfHandle", "igMatrix44f", "igParticleRecord", "Psx2ParticleFormat", "igCapabilityManager", "igComponentEditInfo",
                  "igComponentEditInfo2", "igPsx2TextureRecord", "igPsx2ClutRecord", "p2Light", "p2Material",
                  "StatisticsCapture", "igSimpleShaderDispatchView", "igCharMetrics", "igHit",
                  "ConfigNode", "igPsx2AudioSource", "PlayRequest", "igParameterSet", "igParameterSetConstraintList", "lua_State")
@@ -127,7 +127,7 @@ FORWARD_TYPES = ("MwsfdPly", "AdxtObj", "igMatrix44f", "igParticleRecord", "Psx2
 # igGeometryMaskAttr's accessors take and return over its `_mask` word, and igVertexFormat, the vertex arrays'
 # format word (igVertexArray1_1's `_vertexFormat` field, the argument of their configure slots), igVertexData's
 # component types (igVertexArray2Helper's getMinValue and getMaxValue take one), and dw4/gfx/png.h, libpng's types
-# (png_structp, png_infop, png_color_8p) that igFileImagePng's reader members take, igVertexArrayLock.h, the kit's
+# (png_structp, png_infop, png_color_8p) that igFileImagePng's reader members take, igComponentEditInfo.h, the kit's
 # vertex component enum igGeometryAttr1_5's vector helper takes, and igVisualContextTypes.h, the structures igVisualContext's slots
 # take (igRenderDestinationFormat, igVideoFormat), and igNotifyEvent.h, the event igView's notify slot takes, and
 # dw4/scenegraph/igSg.h, the scene graph library's IG_TRAVERSAL_RETURN that the shader processors' shade slot returns,
@@ -135,7 +135,7 @@ FORWARD_TYPES = ("MwsfdPly", "AdxtObj", "igMatrix44f", "igParticleRecord", "Psx2
 # dw4/gui/igGui.h, the GUI library's IG_DIRECTION that igGuiSystem moves focus by.
 KIT_TYPE_HEADERS = ("dw4/gfx/GfxMetaEnums.h", "dw4/maths/igMatrix44f.h", "dw4/gfx/igVertexComponentFilter.h",
                     "dw4/gfx/igVertexFormat.h", "dw4/gfx/igVertexData.h", "dw4/gfx/png.h",
-                    "dw4/gfx/igVertexArrayLock.h", "dw4/gfx/igVisualContextTypes.h",
+                    "dw4/gfx/igComponentEditInfo.h", "dw4/gfx/igVisualContextTypes.h",
                     "dw4/gfx/igParticleUpdateFunction.h",
                     "dw4/gui/igNotifyEvent.h", "dw4/enbaya/PgAnimationContext.h", "dw4/scenegraph/igTraversal.h", "dw4/scenegraph/igSg.h",
                     "dw4/windowinput/igInputEnums.h", "dw4/gui/igGui.h", "dw4/maths/igVec4uc.h")

@@ -1,68 +1,270 @@
 namespace Gap {
 namespace Math {
 
-igMetaObject *igPlane::_Meta;
-igMetaField *igPlane::k_norm;
-igMetaField *igPlane::k_offset;
-igMetaField *igPlane::k_octant;
-
-igMetaObject *igPlane::getClassTypeSafe()
+void igPlane::userRegister()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    setIntersectionFunction(_Meta, igAABox::getClassTypeSafe(), igPlaneIntersectAABox);
+    setIntersectionFunction(_Meta, _Meta, igPlaneIntersectPlane);
+    setIntersectionFunction(_Meta, igSphere::getClassTypeSafe(), igPlaneIntersectSphere);
+    setContainsFunction(_Meta, igAABox::getClassMeta(), igPlaneContainsAABox);
+    setContainsFunction(_Meta, _Meta, igPlaneContainsPlane);
+    setContainsFunction(_Meta, igSphere::getClassMeta(), igPlaneContainsSphere);
+    setExtendByFunction(_Meta, _Meta, igPlaneExtendByAnyVolume);
+    setExtendByFunction(_Meta, igAABox::getClassMeta(), igPlaneExtendByAABox);
+    setExtendByFunction(_Meta, igSphere::getClassMeta(), igPlaneExtendBySphere);
+    setRayIntersectionFunction(_Meta, igPlaneIntersectRay);
+    setContainsRayFunction(_Meta, igPlaneContainsRay);
+    setExtendByRayFunction(_Meta, igPlaneExtendByRay);
+    setContainsVecFunction(_Meta, igPlaneContainsVec);
+    setExtendByVecFunction(_Meta, igPlaneExtendByVec);
+    setTransformFunction(_Meta, igPlaneTransform);
+    setEmptyFunction(_Meta, igPlaneEmpty);
+    setIsEmptyFunction(_Meta, igPlaneIsEmpty);
+    setGetCenterFunction(_Meta, igPlaneGetCenter);
 }
 
-void *igPlane::retrieveVTablePointer()
+void igPlane::transform(const igMatrix44f &matrix)
 {
-    igPlane temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    igVec3f point;
+
+    point.scale(_offset, _norm);
+    Vec3f_TransformDirection(_norm.vec, _norm.vec, matrix.m);
+    Vec3f_TransformProjective(point.vec, point.vec, matrix.m);
+    _norm.normalize();
+    _offset = _norm.dot(point);
+    _octant = _norm.getOctant();
 }
 
-void igPlane::arkRegister()
+bool igPlane::igPlaneIntersectAABox(const igVolume *planeVol, const igVolume *aaBoxVol)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
+    const igPlane *plane = (const igPlane *)planeVol;
+    const igAABox *box = (const igAABox *)aaBoxVol;
+    igVec3f corner;
 
-CallbackArray *igPlane::arkRegisterInternal()
-{
-    MathsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Math::igVolume::arkRegisterInternal,
-        Gap::Math::igVolume::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igPlane",
-        sizeof(igPlane),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        arkRegisterUser,
-        0
-    );
-}
-
-void igPlane::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, igEnumMetaField_Create };
-    static const char *names[] = { "_norm", "_offset", "_octant" };
-    static igMetaField **enumStorage[] = { &k_norm, &k_offset, &k_octant };
-    static int offsets[] = { 8, 20, 24 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
-    {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_MATH_SPATIAL_REGION_GetMetaEnum;
+    if (box->isEmpty()) {
+        return false;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    box->getCorner(plane->getNegativeOctant(), corner);
+    return igPlaneContainsVec(plane, corner) == IG_MATH_CONTAINMENT_RESULTS_ALL;
 }
 
-void igPlane::arkRegisterUser()
+bool igPlane::igPlaneIntersectSphere(const igVolume *planeVol, const igVolume *sphereVol)
 {
-    userRegister();
-}
-}
+    const igPlane *plane = (const igPlane *)planeVol;
+    const igSphere *sphere = (const igSphere *)sphereVol;
+    if (sphere->isEmpty()) {
+        return false;
+    }
+    return plane->_norm.dot(sphere->_center) - plane->_offset <= sphere->_radius;
 }
 
+bool igPlane::igPlaneIntersectPlane(const igVolume *planeVol1, const igVolume *planeVol2)
+{
+    const igPlane *a = (const igPlane *)planeVol1;
+    const igPlane *b = (const igPlane *)planeVol2;
+    igVec3f sum;
+    sum.add(a->_norm, b->_norm);
+    if (sum.length2() < IGMINVALUE) {
+        return 0.0f <= a->_offset + b->_offset;
+    }
+    return true;
+}
+
+bool igPlane::igPlaneIntersectRay(const igVolume *planeVol, const igRay *ray)
+{
+    const igPlane *plane = (const igPlane *)planeVol;
+    float distance = plane->_norm.dot(ray->_pos) - plane->_offset;
+    if (distance <= 0.0f) {
+        return true;
+    }
+    return distance + ray->_len * plane->_norm.dot(ray->_dir) <= 0.0f;
+}
+
+IG_MATH_CONTAINMENT_RESULTS igPlane::igPlaneContainsPlane(const igVolume *planeVol1, const igVolume *planeVol2)
+{
+    const igPlane *a = (const igPlane *)planeVol1;
+    const igPlane *b = (const igPlane *)planeVol2;
+    float dot = a->_norm.dot(b->_norm);
+    if (igAbsf(dot - 1.0f) < IGMINVALUE) {
+        return b->_offset > a->_offset ? IG_MATH_CONTAINMENT_RESULTS_ALL : IG_MATH_CONTAINMENT_RESULTS_NONE;
+    }
+    if (igAbsf(1.0f + dot) < IGMINVALUE) {
+        igVec3f point;
+        point.scale(b->_offset, b->_norm);
+        return igPlaneContainsVec(a, point) ? IG_MATH_CONTAINMENT_RESULTS_ALL : IG_MATH_CONTAINMENT_RESULTS_NONE;
+    }
+    return IG_MATH_CONTAINMENT_RESULTS_PARTIAL;
+}
+
+IG_MATH_CONTAINMENT_RESULTS igPlane::igPlaneContainsAABox(const igVolume *planeVol, const igVolume *aaBoxVol)
+{
+    const igPlane *plane = (const igPlane *)planeVol;
+    const igAABox *box = (const igAABox *)aaBoxVol;
+    if (box->isEmpty()) {
+        return IG_MATH_CONTAINMENT_RESULTS_NONE;
+    }
+    switch (plane->_octant) {
+    case 7:
+        if (igPlaneContainsVec(plane, box->_min)) {
+            return IG_MATH_CONTAINMENT_RESULTS_ALL;
+        }
+        return igPlaneContainsVec(plane, box->_max) ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
+    case 6: {
+        igVec3f outer(box->_min[0], box->_min[1], box->_max[2]);
+        if (igPlaneContainsVec(plane, outer)) {
+            return IG_MATH_CONTAINMENT_RESULTS_ALL;
+        }
+        igVec3f inner(box->_max[0], box->_max[1], box->_min[2]);
+        return igPlaneContainsVec(plane, inner) ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
+    }
+    case 5: {
+        igVec3f outer(box->_min[0], box->_max[1], box->_min[2]);
+        if (igPlaneContainsVec(plane, outer)) {
+            return IG_MATH_CONTAINMENT_RESULTS_ALL;
+        }
+        igVec3f inner(box->_max[0], box->_min[1], box->_max[2]);
+        return igPlaneContainsVec(plane, inner) ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
+    }
+    case 4: {
+        igVec3f outer(box->_min[0], box->_max[1], box->_max[2]);
+        if (igPlaneContainsVec(plane, outer)) {
+            return IG_MATH_CONTAINMENT_RESULTS_ALL;
+        }
+        igVec3f inner(box->_max[0], box->_min[1], box->_min[2]);
+        return igPlaneContainsVec(plane, inner) ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
+    }
+    case 3: {
+        igVec3f outer(box->_max[0], box->_min[1], box->_min[2]);
+        if (igPlaneContainsVec(plane, outer)) {
+            return IG_MATH_CONTAINMENT_RESULTS_ALL;
+        }
+        igVec3f inner(box->_min[0], box->_max[1], box->_max[2]);
+        return igPlaneContainsVec(plane, inner) ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
+    }
+    case 2: {
+        igVec3f outer(box->_max[0], box->_min[1], box->_max[2]);
+        if (igPlaneContainsVec(plane, outer)) {
+            return IG_MATH_CONTAINMENT_RESULTS_ALL;
+        }
+        igVec3f inner(box->_min[0], box->_max[1], box->_min[2]);
+        return igPlaneContainsVec(plane, inner) ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
+    }
+    case 1: {
+        igVec3f outer(box->_max[0], box->_max[1], box->_min[2]);
+        if (igPlaneContainsVec(plane, outer)) {
+            return IG_MATH_CONTAINMENT_RESULTS_ALL;
+        }
+        igVec3f inner(box->_min[0], box->_min[1], box->_max[2]);
+        return igPlaneContainsVec(plane, inner) ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
+    }
+    case 0:
+        if (igPlaneContainsVec(plane, box->_max)) {
+            return IG_MATH_CONTAINMENT_RESULTS_ALL;
+        }
+        return igPlaneContainsVec(plane, box->_min) ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
+    }
+    return IG_MATH_CONTAINMENT_RESULTS_NONE;
+}
+
+IG_MATH_CONTAINMENT_RESULTS igPlane::igPlaneContainsSphere(const igVolume *planeVol, const igVolume *sphereVol)
+{
+    const igPlane *plane = (const igPlane *)planeVol;
+    const igSphere *sphere = (const igSphere *)sphereVol;
+    if (sphere->isEmpty()) {
+        return IG_MATH_CONTAINMENT_RESULTS_NONE;
+    }
+    float distance = plane->_norm.dot(sphere->_center) - plane->_offset;
+    if (distance <= -sphere->_radius) {
+        return IG_MATH_CONTAINMENT_RESULTS_ALL;
+    }
+    return distance <= sphere->_radius ? IG_MATH_CONTAINMENT_RESULTS_PARTIAL : IG_MATH_CONTAINMENT_RESULTS_NONE;
+}
+
+IG_MATH_CONTAINMENT_RESULTS igPlane::igPlaneContainsRay(const igVolume *planeVol, const igRay *ray)
+{
+    const igPlane *plane = (const igPlane *)planeVol;
+    igVec3f end;
+    end.add(ray->_pos, ray->_dir);
+    bool startInside = igPlaneContainsVec(plane, ray->_pos) == IG_MATH_CONTAINMENT_RESULTS_ALL;
+    bool endInside = igPlaneContainsVec(plane, end) == IG_MATH_CONTAINMENT_RESULTS_ALL;
+    if (startInside && endInside) {
+        return IG_MATH_CONTAINMENT_RESULTS_ALL;
+    }
+    if (startInside || endInside) {
+        return IG_MATH_CONTAINMENT_RESULTS_PARTIAL;
+    }
+    return IG_MATH_CONTAINMENT_RESULTS_NONE;
+}
+
+IG_MATH_CONTAINMENT_RESULTS igPlane::igPlaneContainsVec(const igVolume *planeVol, const igVec3f &point)
+{
+    const igPlane *plane = (const igPlane *)planeVol;
+    return plane->_norm.dot(point) - plane->_offset <= 0.0f ? IG_MATH_CONTAINMENT_RESULTS_ALL
+                                                            : IG_MATH_CONTAINMENT_RESULTS_NONE;
+}
+
+void igPlane::igPlaneExtendByVec(igVolume *planeVol, const igVec3f &point)
+{
+    igPlane *plane = (igPlane *)planeVol;
+    float distance = point.dot(plane->_norm);
+    if (plane->_offset < distance) {
+        plane->_offset = distance;
+    }
+}
+
+void igPlane::igPlaneExtendByAnyVolume(igVolume *planeVol, const igVolume *anything)
+{
+}
+
+void igPlane::igPlaneExtendByAABox(igVolume *planeVol, const igVolume *aaBoxVol)
+{
+    const igAABox *box = (const igAABox *)aaBoxVol;
+    igVec3f corners[8];
+
+    if (!box->isEmpty()) {
+        box->getCorners(corners);
+        planeVol->extendBy(corners, 8);
+    }
+}
+
+void igPlane::igPlaneExtendBySphere(igVolume *planeVol, const igVolume *sphereVol)
+{
+    const igPlane *plane = (const igPlane *)planeVol;
+    const igSphere *sphere = (const igSphere *)sphereVol;
+    igVec3f point;
+    if (!sphere->isEmpty()) {
+        point.addScaled(sphere->_center, sphere->_radius, plane->_norm);
+        igPlaneExtendByVec(planeVol, point);
+    }
+}
+
+void igPlane::igPlaneExtendByRay(igVolume *planeVol, const igRay *ray)
+{
+    igVec3f end;
+    ray->getEndPoint(end);
+    igPlaneExtendByVec(planeVol, ray->_pos);
+    igPlaneExtendByVec(planeVol, end);
+}
+
+void igPlane::igPlaneTransform(igVolume *planeVol, const igMatrix44f &matrix)
+{
+    ((igPlane *)planeVol)->transform(matrix);
+}
+
+void igPlane::igPlaneEmpty(igVolume *planeVol)
+{
+
+}
+
+bool igPlane::igPlaneIsEmpty(const igVolume *planeVol)
+{
+    return false;
+}
+
+void igPlane::igPlaneGetCenter(const igVolume *planeVol, igVec3f &c)
+{
+    const igPlane *plane = (const igPlane *)planeVol;
+    c.scale(plane->_offset, plane->_norm);
+}
+}
+}

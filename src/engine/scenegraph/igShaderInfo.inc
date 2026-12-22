@@ -1,84 +1,38 @@
 namespace Gap {
 namespace Sg {
 
-igShaderInfo *igShaderInfo::_instantiateFromPool(igMemoryPoolView *pool)
+void igShaderInfo::userRegister()
 {
-    arkRegister();
-    return (igShaderInfo *)igMetaObject_CreateInstance(_Meta, pool);
+    igShaderFactoryList::arkRegister();
+    igSmartPointer<igShaderInfo> info(_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
+    info->setName("shaderInfo");
+    g_globalContext->getDirectory((const char *)text_system)->appendInfo(info);
 }
 
-igMetaObject *igShaderInfo::_Meta;
-igMetaField *igShaderInfo::k_factoryList;
-
-igMetaObject *igShaderInfo::getClassTypeSafe()
+void igShaderInfo::userUnregister()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    g_globalContext->getDirectory((const char *)text_system)->removeInfo("shaderInfo");
 }
 
-void *igShaderInfo::retrieveVTablePointer()
+bool igShaderInfo::attemptResolve(igDirectory *parentDir, void *ref)
 {
-    igShaderInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    int index = _factoryList->find((igShaderFactory *)ref, 0);
+    if (index == -1)
+        return false;
+    igShaderFactory *factory = _factoryList->get(index);
+    if (factory->getFileCachingMode() == igShaderFactory::PERSISTENT_CACHE)
+        return false;
+    const char *name = factory->getNameRef().p ? factory->getNameRef().p : emptyString;
+    igDirectory_AddExternalInfoRef(parentDir, this, name, (igObject *)ref);
+    return true;
 }
 
-void igShaderInfo::arkRegister()
+void *igShaderInfo::resolve(const char *key)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igShaderInfo::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igShaderFactoryList::arkRegister, 0 };
-
-    SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igInfo::arkRegisterInternal,
-        Gap::Core::igInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igShaderInfo",
-        sizeof(igShaderInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        thunk_FUN_001d8ab0,
-        regFunctions
-    );
-}
-
-void igShaderInfo::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
-    static const char *names[] = { "_factoryList" };
-    static igMetaField **enumStorage[] = { &k_factoryList };
-    static int offsets[] = { 20 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Sg::igShaderFactoryList::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    igMetaObject_AddExitCallback((int)Gap::Sg::igShaderInfo::_classDestructor);
+    void *found = _factoryList->search((igStringMetaField *)igNamedObject::k_name, key);
+    if (found != 0)
+        return found;
+    return _factoryList->search((igStringMetaField *)igNamedObject::k_name, "empty");
 }
 }
 }
-
-void thunk_FUN_001d8ab0(void) {
-    Gap::Sg::igShaderInfo::userRegister();
-}
-
-namespace Gap {
-namespace Sg {
-
-void igShaderInfo::_classDestructor() {
-    userUnregister();
-}
-}
-}
-

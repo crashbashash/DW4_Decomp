@@ -72,7 +72,7 @@ int beResetNode_Traverse(beResetNode *node, igCommonTraversal *trav) {
     if (node->_isResetRotAndScale) {
         ((Gap::Sg::igAttrStackManager *)mgr)->fastPushAttr((Gap::Attrs::igAttr *)matAttr);
     }
-    int r = igTraversal_TraverseChildren((igTraversal *)trav, (igNode *)node);
+    int r = igTraversal_TraverseChildren((Gap::Sg::igTraversal *)trav, (Gap::Sg::igNode *)node);
     if (node->_isResetRotAndScale) {
         ((Gap::Sg::igAttrStackManager *)mgr)->fastPopAttr((Gap::Attrs::igAttr *)matAttr);
     }

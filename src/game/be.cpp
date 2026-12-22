@@ -1346,7 +1346,7 @@ char *MDLgetPosStr(float x, float y, float z) {
     offset[0] = x;
     offset[1] = y;
     offset[2] = z;
-    igMatrix44f_TranslateLocal(matrix, offset);
+    ((igMatrix44f *)matrix)->preTranslation(offset);
     igMatrix44f_GetTranslation(matrix, position);
     sprintf(g_mdlPosStrBuffer, "V<%f,%f,%f>", position[0], position[1], position[2]);
     return g_mdlPosStrBuffer;
@@ -1597,7 +1597,7 @@ char *PLAYERgetPosStr(int ramNo, float x, float y, float z) {
         offset[0] = x;
         offset[1] = y;
         offset[2] = z;
-        igMatrix44f_TranslateLocal(matrix, offset);
+        ((igMatrix44f *)matrix)->preTranslation(offset);
         igMatrix44f_GetTranslation(matrix, position);
         sprintf(g_playerPosStrBuffer, "V<%f,%f,%f>", position[0], position[1], position[2]);
         return g_playerPosStrBuffer;

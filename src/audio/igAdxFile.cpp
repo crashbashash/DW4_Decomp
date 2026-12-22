@@ -5,11 +5,7 @@
 #pragma readonly_strings on
 
 /* CRI ADXF: the status a finished read reports, and the seek origins. */
-enum { ADXF_STAT_READEND = 3 };
 enum { ADXF_SEEK_SET, ADXF_SEEK_CUR, ADXF_SEEK_END };
-
-/* The warning reporter's answers. */
-enum { kReportContinue = 1, kReportIgnoreAlways = 2 };
 
 #include "dw4/core/igObject.h"
 #include "dw4/core/igMetaObject.h"
@@ -24,21 +20,7 @@ extern "C" {
 /* CRI ADXF, on the handle in `_adxf` */
 
 
-unsigned char g_igAdxFile_ignoreReadModeWarning;
-unsigned char g_igAdxFile_ignoreWriteWarning;
-unsigned char g_igAdxFile_ignoreOpenModeWarning;
 }
-
-/* The thread the asynchronous wait sleeps on; sleep is its slot 23. */
-class SleepingThread {
-public:
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22();
-    virtual igResult sleep(unsigned long long time);
-};
 
 #include "dw4/core/igThread.h"
 #include "dw4/cri/cri_adxf.h"
@@ -62,7 +44,7 @@ void igAdxFile::userConstruct(int flag)
 {
     Gap::Core::igObject::userConstruct(flag);
     igMetaObject_CountInstances(getMeta(), 1);
-    _pBuffer = (int)Memory_AllocateAlignedWithAllocator(_iBufferSize, 0x40, getMemoryPool());
+    _pBuffer = (char *)Memory_AllocateAlignedWithAllocator(_iBufferSize, 0x40, getMemoryPool());
     /* matching construct: hand search — the failed-allocation return folds into the epilogue, leaving the reload of
        _pBuffer; the GameCube build keeps the same compare with no branch after it */
     if (_pBuffer == 0) {
@@ -73,11 +55,11 @@ void igAdxFile::userConstruct(int flag)
 void igAdxFile::destructFields()
 {
     if (_pBuffer != 0) {
-        Memory_FreeBufferWithAllocator((void *)_pBuffer, getMemoryPool());
+        Memory_FreeBufferWithAllocator(_pBuffer, getMemoryPool());
         _pBufferPtr = 0;
     }
     if (_pTmpBuffer != 0) {
-        Memory_FreeBufferWithAllocator((void *)_pTmpBuffer, getMemoryPool());
+        Memory_FreeBufferWithAllocator(_pTmpBuffer, getMemoryPool());
     }
 }
 
@@ -89,14 +71,14 @@ void igAdxFile::userDestruct()
 
 int igAdxFile::getReadStatus()
 {
-    return ADXF_GetStat((AdxfHandle *)_adxf);
+    return ADXF_GetStat(_adxf);
 }
 
 int igAdxFile::waitForReadEnd()
 {
     while (getReadStatus() != ADXF_STAT_READEND) {
         if (_bUseAsync && _bUseAlchemyAsync) {
-            ((SleepingThread *)g_threadManager->_threadList->_data[0])->sleep(_lSleepTime);
+            ((igThreadView *)g_threadManager->_threadList->_data[0])->sleep(_lSleepTime);
         } else {
             Gap::igAdx::execVsync();
         }
@@ -118,7 +100,6 @@ void igAdxFile::setUseAsync(bool useAsync)
 igResult igAdxFile::open(OpenMode mode)
 {
     char fileName[256];
-    int answer;
     int index;
     Gap::igAdxAfsFile *entry;
 
@@ -133,47 +114,29 @@ igResult igAdxFile::open(OpenMode mode)
     }
     switch (mode) {
     case kRead:
-        if (!g_igAdxFile_ignoreReadModeWarning) {
-            answer = igReport_Info("Only binary read mode is supported for an igAdxFile file (\"%s\")",
-                                 _fileName.p);
-            if (answer == kReportContinue) {
-            } else if (answer == kReportIgnoreAlways) {
-                g_igAdxFile_ignoreReadModeWarning = 1;
-            }
-        }
+        IG_REPORT_ALWAYS(INFO, ("Only binary read mode is supported for an igAdxFile file (\"%s\")",
+                                 _fileName.p));
         goto open;
     case kWrite:
     case kAppend:
     case kReadWrite:
     case kWriteBinary:
     case kAppendBinary:
-        if (!g_igAdxFile_ignoreWriteWarning) {
-            answer = igReport_Info("Only file reading is supported for an igAdxFile file (\"%s\")",
-                                 _fileName.p);
-            if (answer == kReportContinue) {
-            } else if (answer == kReportIgnoreAlways) {
-                g_igAdxFile_ignoreWriteWarning = 1;
-            }
-        }
+        IG_REPORT_ALWAYS(INFO, ("Only file reading is supported for an igAdxFile file (\"%s\")",
+                                 _fileName.p));
         return g_resultFailure;
     default:
-        if (!g_igAdxFile_ignoreOpenModeWarning) {
-            answer = igReport_Info("Unrecognized file open mode");
-            if (answer == kReportContinue) {
-            } else if (answer == kReportIgnoreAlways) {
-                g_igAdxFile_ignoreOpenModeWarning = 1;
-            }
-        }
+        IG_REPORT_ALWAYS(INFO, ("Unrecognized file open mode"));
         return g_resultFailure;
     case kReadBinary:
     open:
         index = Gap::igAdx::findAfsFile(_fileName.p);
         if (index != -1) {
             entry = g_adxAfsFileList->get(index);
-            _adxf = (int)ADXF_OpenAfs(entry->_ptNumber, entry->_fileNumber);
+            _adxf = ADXF_OpenAfs(entry->_ptNumber, entry->_fileNumber);
         } else {
             strcpy(fileName, _fileName.p);
-            _adxf = (int)ADXF_Open(fileName, 0);
+            _adxf = ADXF_Open(fileName, 0);
         }
         if (_adxf == 0) {
             return g_resultFailure;
@@ -188,7 +151,7 @@ void igAdxFile::close()
     _bBufferFilled = 0;
     _iBufferPos = 0;
     if (_adxf != 0) {
-        ADXF_Close((AdxfHandle *)_adxf);
+        ADXF_Close(_adxf);
     }
 }
 
@@ -209,7 +172,7 @@ igFile *igAdxFile::fopen(const char *fileName, const char *mode)
 
 void igAdxFile::fclose()
 {
-    ADXF_Close((AdxfHandle *)_adxf);
+    ADXF_Close(_adxf);
 }
 
 int igAdxFile::fread(void *ptr, int size, int count)
@@ -228,13 +191,13 @@ int igAdxFile::fread(void *ptr, int size, int count)
         if (total % _iSectorSize != 0) {
             sectors += 1;
         }
-        position = ADXF_Tell((AdxfHandle *)_adxf);
-        if (position < ADXF_GetFsizeSct((AdxfHandle *)_adxf)) {
-            position = sectors + ADXF_Tell((AdxfHandle *)_adxf);
-            if (ADXF_GetFsizeSct((AdxfHandle *)_adxf) < position) {
-                sectors = ADXF_GetFsizeSct((AdxfHandle *)_adxf) - ADXF_Tell((AdxfHandle *)_adxf);
+        position = ADXF_Tell(_adxf);
+        if (position < ADXF_GetFsizeSct(_adxf)) {
+            position = sectors + ADXF_Tell(_adxf);
+            if (ADXF_GetFsizeSct(_adxf) < position) {
+                sectors = ADXF_GetFsizeSct(_adxf) - ADXF_Tell(_adxf);
             }
-            ADXF_ReadNw((AdxfHandle *)_adxf, sectors, dest);
+            ADXF_ReadNw(_adxf, sectors, dest);
         }
         if (_bUseAsync == 0 || _bUseAlchemyAsync != 0) {
             waitForReadEnd();
@@ -243,13 +206,13 @@ int igAdxFile::fread(void *ptr, int size, int count)
     }
     if (_bBufferFilled == 0) {
         sectors = _iBufferSize / _iSectorSize;
-        position = ADXF_Tell((AdxfHandle *)_adxf);
-        if (position < ADXF_GetFsizeSct((AdxfHandle *)_adxf)) {
-            position = sectors + ADXF_Tell((AdxfHandle *)_adxf);
-            if (ADXF_GetFsizeSct((AdxfHandle *)_adxf) < position) {
-                sectors = ADXF_GetFsizeSct((AdxfHandle *)_adxf) - ADXF_Tell((AdxfHandle *)_adxf);
+        position = ADXF_Tell(_adxf);
+        if (position < ADXF_GetFsizeSct(_adxf)) {
+            position = sectors + ADXF_Tell(_adxf);
+            if (ADXF_GetFsizeSct(_adxf) < position) {
+                sectors = ADXF_GetFsizeSct(_adxf) - ADXF_Tell(_adxf);
             }
-            ADXF_ReadNw((AdxfHandle *)_adxf, sectors, (char *)_pBuffer);
+            ADXF_ReadNw(_adxf, sectors, _pBuffer);
         }
         if (_bUseAsync == 0 || _bUseAlchemyAsync != 0) {
             waitForReadEnd();
@@ -260,7 +223,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
     remaining = _iBufferSize - _iBufferPos;
     if (total < remaining) {
         _pBufferPtr = _pBuffer + _iBufferPos;
-        memcpy(dest, (char *)_pBufferPtr, total);
+        memcpy(dest, _pBufferPtr, total);
         _iBufferPos = _iBufferPos + total;
         if (_iBufferPos > _iBufferSize - 1) {
             _bBufferFilled = 0;
@@ -268,7 +231,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
         return count;
     }
     if (_pTmpBuffer == 0) {
-        _pTmpBuffer = (int)Memory_AllocateAlignedWithAllocator(_iBufferSize, 0x40, getMemoryPool());
+        _pTmpBuffer = (char *)Memory_AllocateAlignedWithAllocator(_iBufferSize, 0x40, getMemoryPool());
         if (_pTmpBuffer == 0) {
             return 0;
         }
@@ -277,13 +240,13 @@ int igAdxFile::fread(void *ptr, int size, int count)
     if (0 < total) {
         do {
             sectors = _iBufferSize / _iSectorSize;
-            position = ADXF_Tell((AdxfHandle *)_adxf);
-            if (position < ADXF_GetFsizeSct((AdxfHandle *)_adxf)) {
-                position = sectors + ADXF_Tell((AdxfHandle *)_adxf);
-                if (ADXF_GetFsizeSct((AdxfHandle *)_adxf) < position) {
-                    sectors = ADXF_GetFsizeSct((AdxfHandle *)_adxf) - ADXF_Tell((AdxfHandle *)_adxf);
+            position = ADXF_Tell(_adxf);
+            if (position < ADXF_GetFsizeSct(_adxf)) {
+                position = sectors + ADXF_Tell(_adxf);
+                if (ADXF_GetFsizeSct(_adxf) < position) {
+                    sectors = ADXF_GetFsizeSct(_adxf) - ADXF_Tell(_adxf);
                 }
-                ADXF_ReadNw((AdxfHandle *)_adxf, sectors, (char *)_pTmpBuffer);
+                ADXF_ReadNw(_adxf, sectors, _pTmpBuffer);
             } else {
                 igReport_Printf("igAdxFile::3 read cancel\n");
                 igReport_Flush();
@@ -293,7 +256,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
             }
             if (_iBufferPos < _iBufferSize - 1) {
                 _pBufferPtr = _pBuffer + _iBufferPos;
-                memcpy(dest, (char *)_pBufferPtr, remaining);
+                memcpy(dest, _pBufferPtr, remaining);
                 done += remaining;
                 remaining = total - done;
             }
@@ -305,7 +268,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
             _pBufferPtr = _pTmpBuffer;
             _pTmpBuffer = _pBuffer;
             _pBuffer = _pBufferPtr;
-            memcpy(dest + done, (char *)_pBufferPtr, remaining);
+            memcpy(dest + done, _pBufferPtr, remaining);
             done += remaining;
             _iBufferPos = _iBufferPos + remaining;
         } while (done < total);
@@ -363,14 +326,14 @@ int igAdxFile::fseek(int offset, int whence)
     switch (whence) {
     case ADXF_SEEK_SET:
         _iSeekPosition = offset;
-        ADXF_Seek((AdxfHandle *)_adxf, sector, ADXF_SEEK_SET);
+        ADXF_Seek(_adxf, sector, ADXF_SEEK_SET);
         break;
     case ADXF_SEEK_CUR:
         _iSeekPosition = _iSeekPosition + offset;
-        ADXF_Seek((AdxfHandle *)_adxf, sector, ADXF_SEEK_CUR);
+        ADXF_Seek(_adxf, sector, ADXF_SEEK_CUR);
         break;
     case ADXF_SEEK_END:
-        end = ADXF_Seek((AdxfHandle *)_adxf, sector, ADXF_SEEK_END);
+        end = ADXF_Seek(_adxf, sector, ADXF_SEEK_END);
         _iSeekPosition = end * _iSectorSize;
         break;
     }
@@ -379,7 +342,7 @@ int igAdxFile::fseek(int offset, int whence)
 
 int igAdxFile::ftell()
 {
-    ADXF_Tell((AdxfHandle *)_adxf);
+    ADXF_Tell(_adxf);
     return _iSeekPosition;
 }
 
@@ -391,7 +354,7 @@ int igAdxFile::ungetc(int c)
 int igAdxFile::getFileSize()
 {
     if (_bIsOpen) {
-        return ADXF_GetFsizeSct((AdxfHandle *)_adxf) * 0x800 + 0x800;
+        return ADXF_GetFsizeSct(_adxf) * 0x800 + 0x800;
     }
     return 0;
 }

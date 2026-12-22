@@ -9,7 +9,6 @@ struct igMetaObject;
 extern "C" {
 #endif
 
-struct igMetaObject *igUnsignedIntList_GetPublishedMetaObject(void);
 
 #ifdef __cplusplus
 }

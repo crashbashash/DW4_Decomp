@@ -16,7 +16,6 @@ extern "C" {
 #include "dw4/cri/cri_mwsfd.h"
 #include "dw4/support/eekernel.h"
 #include "dw4/core/igMetaObject.h"
-extern "C" void igAdx_ErrorCallback(void *obj, char *msg);
 #include <string.h>
 extern "C" {
 #include "dw4/sony/sif.h"
@@ -25,8 +24,6 @@ extern "C" {
 #include "dw4/sony/libsdr.h"
 }
 #include <stdio.h>
-extern "C" int igAdx_SetupIop(void);
-extern "C" int igAdx_SetupOptional(void);
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/StringPool.h"
 #include "dw4/core/igStringRef.h"
@@ -63,14 +60,14 @@ extern "C" {
 igSmartPointer<igStringObj> g_adxScratchString(0, kRetainReference);
 int g_adxPartitionCount;
 void **g_adxPartitionBuffers;
-igSmartPointer<igStringRefList> g_adxPartitionNames;
+igSmartPointer<Gap::Core::igStringRefList> g_adxPartitionNames;
 igSmartPointer<Gap::igAdxAfsFileList> g_adxAfsFileList;
 }
 
 namespace Gap {
 
 int igAdxAudio::initialize(int maxChannels, int type, int maxStreams, int maxFrequency) {
-    if (_bIsInitialized == 0) {
+    if (!_bIsInitialized) {
         int samples, sectors, streamSize;
         _iMaxChannels = maxChannels;
         _iType = type;
@@ -80,24 +77,24 @@ int igAdxAudio::initialize(int maxChannels, int type, int maxStreams, int maxFre
         sectors = ((_iMaxStreams + 1) * samples + 0x800) / 0x800;
         streamSize = (sectors << 11) + 0x24;
         { int decodeSize = _iMaxChannels * 0x40C0; _iWorkSize = decodeSize + streamSize + 0x40; }
-        _pWorkArea = (int)Memory_AllocateAlignedWithAllocator(_iWorkSize, 16, ((Gap::Core::igObject *)this)->getMemoryPool());
+        _pWorkArea = (char *)Memory_AllocateAlignedWithAllocator(_iWorkSize, 16, getMemoryPool());
         if (_pWorkArea == 0) return 0;
-        _bIsInitialized = 1;
+        _bIsInitialized = true;
     }
     return 1;
 }
 
-int igAdxAudio::createHandle(int maxChannels, int type, int maxStreams, int maxFrequency, int initializeNow) {
-    if (_bIsInitialized == 0) {
-        if (initializeNow != 0) {
+struct AdxtObj *igAdxAudio::createHandle(int maxChannels, int type, int maxStreams, int maxFrequency, bool initializeNow) {
+    if (!_bIsInitialized) {
+        if (initializeNow) {
             initialize(maxChannels, type, maxStreams, maxFrequency);
-            _bIsInitialized = 1;
+            _bIsInitialized = true;
         } else {
             return 0;
         }
     }
     if (_adxt == 0) {
-        _adxt = (int)ADXT_Create(_iMaxChannels, (char *)_pWorkArea, _iWorkSize);
+        _adxt = ADXT_Create(_iMaxChannels, _pWorkArea, _iWorkSize);
         if (_adxt == 0) {
             return 0;
         }
@@ -113,128 +110,109 @@ int igAdxAudio::startMemory(void *data, int size) {
             return 0;
         }
     }
-    ADXT_StartMemIdx((AdxtObj *)_adxt, (AcxHeader *)data, size);
+    ADXT_StartMemIdx(_adxt, (AcxHeader *)data, size);
     return 1;
 }
 
-unsigned char igAdxAudio::createHandleAndStartFile(const char *name, int maxChannels, int type, int maxStreams, int maxFrequency) {
+bool igAdxAudio::createHandleAndStartFile(const char *name, int maxChannels, int type, int maxStreams, int maxFrequency) {
     int index;
     igAdxAfsFile *file;
 
-    _adxt = createHandle(maxChannels, type, maxStreams, maxFrequency, 1);
+    _adxt = createHandle(maxChannels, type, maxStreams, maxFrequency, true);
     index = Gap::igAdx::findAfsFile(name);
     if (index != -1) {
-        file = g_adxAfsFileList.p->get(index);
-        ADXT_StartAfs((AdxtObj *)_adxt, file->_ptNumber, file->_fileNumber);
+        file = g_adxAfsFileList->get(index);
+        ADXT_StartAfs(_adxt, file->_ptNumber, file->_fileNumber);
     } else {
-        ADXT_StartFname((AdxtObj *)_adxt, (char *)name);
+        ADXT_StartFname(_adxt, (char *)name);
     }
-    return 1;
+    return true;
 }
 
-unsigned char igAdxAudio::startFile(const char *name) {
+bool igAdxAudio::startFile(const char *name) {
     int index;
     igAdxAfsFile *file;
 
     if (_adxt != 0) {
         index = Gap::igAdx::findAfsFile(name);
         if (index != -1) {
-            file = g_adxAfsFileList.p->get(index);
-            ADXT_StartAfs((AdxtObj *)_adxt, file->_ptNumber, file->_fileNumber);
+            file = g_adxAfsFileList->get(index);
+            ADXT_StartAfs(_adxt, file->_ptNumber, file->_fileNumber);
         } else {
-            ADXT_StartFname((AdxtObj *)_adxt, (char *)name);
+            ADXT_StartFname(_adxt, (char *)name);
         }
-        return 1;
+        return true;
     }
     return createHandleAndStartFile(name, _iMaxChannels, _iType,
                                                _iMaxStreams, _iMaxFrequency);
 }
 
 void igAdxAudio::stop() {
-    int adxt;
-
-    adxt = _adxt;
+    AdxtObj *adxt = _adxt;
     if (adxt != 0) {
-        ADXT_Stop((AdxtObj *)adxt);
+        ADXT_Stop(adxt);
     }
 }
 
 void igAdxAudio::pause(int pause) {
-    int adxt = _adxt;
+    AdxtObj *adxt = _adxt;
     if (adxt != 0) {
-        ADXT_Pause((AdxtObj *)adxt, pause);
+        ADXT_Pause(adxt, pause);
     }
 }
 
 int igAdxAudio::getPauseState() {
-    int adxt;
-
-    adxt = _adxt;
+    AdxtObj *adxt = _adxt;
     if (adxt == 0) {
         return -1;
     }
-    return ADXT_GetStatPause((AdxtObj *)adxt);
+    return ADXT_GetStatPause(adxt);
 }
 
 void igAdxAudio::shutdown() {
     if (_adxt != 0) {
-        ADXT_Destroy((AdxtObj *)_adxt);
+        ADXT_Destroy(_adxt);
     }
     if (_pWorkArea != 0) {
-        Memory_FreeBufferWithAllocator((void *)_pWorkArea, ((Gap::Core::igObject *)this)->getMemoryPool());
+        Memory_FreeBufferWithAllocator(_pWorkArea, getMemoryPool());
     }
 }
 
 void igAdxAudio::setOutVolume(int volume) {
-    int adxt;
-
-    adxt = _adxt;
+    AdxtObj *adxt = _adxt;
     if (adxt != 0) {
-        ADXT_SetOutVol((AdxtObj *)adxt, volume);
+        ADXT_SetOutVol(adxt, volume);
     }
 }
 
 int igAdxAudio::getOutVolume() {
-    int adxt;
-
-    adxt = _adxt;
+    AdxtObj *adxt = _adxt;
     if (adxt == 0) {
         return 0;
     }
-    return ADXT_GetOutVol((AdxtObj *)adxt);
+    return ADXT_GetOutVol(adxt);
 }
 
 int igAdxAudio::getStatus() {
-    int adxt;
-
-    adxt = _adxt;
+    AdxtObj *adxt = _adxt;
     if (adxt == 0) {
         return -1;
     }
-    return ADXT_GetStat((AdxtObj *)adxt);
+    return ADXT_GetStat(adxt);
 }
 
 void igAdx::createScratchString() {
-    igMemoryPoolView *allocator;
-    ::igObject *old;
-
-    allocator = Memory_GetAllocatorByName("User0");
-    old = g_adxScratchString.p;
-    igObject::release((Gap::Core::igObject *)old);
-    g_adxScratchString.p = (igStringObj *)(igStringObj_Create((int)allocator));
+    igMemoryPoolView *pool = Memory_GetAllocatorByName("User0");
+    g_adxScratchString.release();
+    g_adxScratchString.p = (::igStringObj *)igStringObj_Create((int)pool);
 }
 
 void igAdx::shutdown() {
     igMemoryPoolView *allocator;
-    ::igObject *object;
 
     setPartitionCount(0);
-    object = (::igObject *)g_adxAfsFileList.p;
-    igObject::release((Gap::Core::igObject *)object);
-    g_adxAfsFileList.p = 0;
-    object = g_adxScratchString.p;
-    igObject::release((Gap::Core::igObject *)object);
-    g_adxScratchString.p = 0;
+    g_adxAfsFileList.clear();
+    g_adxScratchString.clear();
     mwPlyFinishSfdFx();
     SNDF_Finish();
     DisableIntc(2);
@@ -257,7 +235,6 @@ void igAdx::constructFields(int flags)
 }
 
 void igAdx::resetFields(int flags) {
-    igAdxAfsFileList *files;
     Gap::Core::igObject::resetFields(flags);
     g_adxVblankHandlerId = 0;
     g_adxIopReady = 0;
@@ -265,9 +242,7 @@ void igAdx::resetFields(int flags) {
     g_adxMediaMode = 0;
     g_adxUseFileInfoCache = 0;
     memset(&g_adxHostRootPath[0], 0, 0x100);
-    files = g_adxAfsFileList.p;
-    igObject::release(files);
-    g_adxAfsFileList.p = 0;
+    g_adxAfsFileList.clear();
     g_adxPartitionCount = 0;
 }
 
@@ -284,13 +259,10 @@ void igAdx::userDestruct() {
     igMetaObject_CountInstances(getMeta(), 1);
     Gap::Core::igObject::userDestruct();
 }
+
+void igAdx::errorCallback(void *obj, char *msg) {
+
 }
-
-void igAdx_ErrorCallback(void *obj, char *msg) {
-
-}
-
-namespace Gap {
 
 void igAdx::setModulePath(const char *path) {
     if (path != 0) {
@@ -307,15 +279,14 @@ void igAdx::setHostRootPath(const char *path) {
     }
     memset(&g_adxHostRootPath[0], 0, 0x100);
 }
-}
 
-int igAdx_SetupIop(void) {
+bool igAdx::setupIop() {
     char path[512];
     SndfInitParam sndfParam;
     igMemoryPoolView *allocator;
 
     if (g_adxIopReady != 0) {
-        return 1;
+        return true;
     }
     sceSifInitRpc(0);
     sceSifInitIopHeap();
@@ -388,25 +359,23 @@ int igAdx_SetupIop(void) {
     g_adxVblankHandlerId = AddIntcHandler(2, (int (*)(int))&ADXM_ExecVint, 0);
     EnableIntc(2);
     g_adxIopReady = 1;
-    return 1;
+    return true;
 }
 
-int igAdx_SetupOptional(void)
+bool igAdx::setupOptional()
 {
-    return 1;
+    return true;
 }
 
-namespace Gap {
+bool igAdx::initialize(int optional) {
+    bool ok;
 
-int igAdx::initialize(int setupOptional) {
-    int ok;
-
-    ok = igAdx_SetupIop() & 0xFF;
-    if ((ok != 0) && (setupOptional != 0)) {
-        ok = igAdx_SetupOptional() & 0xFF;
+    ok = setupIop();
+    if (ok && optional != 0) {
+        ok = setupOptional();
     }
     ADXM_SetupThrd(0);
-    ADXM_SetCbErr(igAdx_ErrorCallback, 0);
+    ADXM_SetCbErr(errorCallback, 0);
     ADXT_Init();
     SNDF_Start();
     return ok;
@@ -422,121 +391,48 @@ void igAdx::execServer( int) {
     SNDF_ExecServer();
 }
 
-/* `0 < n` on the inner guards, `n > 0` on the outer, and the reference is released through a local
- * object pointer. */
 void igAdx::setPartitionCount(int count) {
-    int buffer;
-    igMemoryPoolView *allocator;
-    int clearOffset;
-    int freed;
-    int freeOffset;
-    int cleared;
-    ::igObject *object;
-
-    allocator = Memory_GetAllocatorByName("User0");
+    igMemoryPoolView *pool = Memory_GetAllocatorByName("User0");
+    int i;
     if (g_adxPartitionBuffers != 0) {
         if (g_adxPartitionCount > 0) {
-            freed = 0;
-            if (0 < g_adxPartitionCount) {
-                freeOffset = 0;
-                do {
-                    buffer = *(int *)((int)g_adxPartitionBuffers + freeOffset);
-                    if (buffer != 0) {
-                        Memory_FreeBufferWithAllocator((void *)buffer, allocator);
-                    }
-                    freed += 1;
-                    freeOffset += 4;
-                } while (freed < g_adxPartitionCount);
+            for (i = 0; i < g_adxPartitionCount; i++) {
+                if (g_adxPartitionBuffers[i] != 0) {
+                    Memory_FreeBufferWithAllocator(g_adxPartitionBuffers[i], pool);
+                }
             }
         }
-        Memory_FreeBufferWithAllocator((void *)g_adxPartitionBuffers, allocator);
+        Memory_FreeBufferWithAllocator((void *)g_adxPartitionBuffers, pool);
     }
     g_adxPartitionCount = count;
     if (count > 0) {
-        g_adxPartitionBuffers = (void **)Memory_AllocateAlignedWithAllocator(count * 4, 0x10, allocator);
-        cleared = 0;
-        if (0 < g_adxPartitionCount) {
-            clearOffset = 0;
-            do {
-                cleared += 1;
-                *(int *)((int)g_adxPartitionBuffers + clearOffset) = 0;
-                clearOffset += 4;
-            } while (cleared < g_adxPartitionCount);
+        g_adxPartitionBuffers = (void **)Memory_AllocateAlignedWithAllocator(count * 4, 0x10, pool);
+        for (i = 0; i < g_adxPartitionCount; i++) {
+            g_adxPartitionBuffers[i] = 0;
         }
-        object = g_adxPartitionNames.p;
-        igObject::release((Gap::Core::igObject *)object);
-        g_adxPartitionNames.p = (::igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool(allocator);
+        g_adxPartitionNames = Gap::Core::igStringRefList::_instantiateRefFromPool(pool);
     }
 }
 
 void igAdx::addPartitionName(int partition, const char *name) {
-    int pool;
-    int empty;
     if (name != 0) {
         igStringRef token((char *)name);
-        StringList_AppendRetained(g_adxPartitionNames.p, &token.p);
+        StringList_AppendRetained((::igStringRefList *)g_adxPartitionNames.p, &token.p);
     } else {
-        ::igStringRefList *names;
-        int n;
-        int i;
-        int *old;
-        int **slot;
-        int *blank;
-        names = g_adxPartitionNames.p;
-        n = names->_count;
-        i = 0;
-        if (0 < n) {
-            do {
-                slot = &((int **)names->_data)[i];
-                if (g_stringPool == 0) {
-                    pool = (int)StringPool_Allocate(16);
-                    if (pool != 0) pool = (int)StringPool_Construct((StringPool *)pool);
-                    g_stringPool = (StringPool *)pool;
-                }
-                blank = (int *)StringPool_Intern(g_stringPool, 0);
-                old = *slot;
-                if (old != 0) {
-                    int *header = old - 2;
-                    pool = old[-1] - 1;
-                    old[-1] = pool;
-                    if (pool == 0) StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-                }
-                i++;
-                *slot = blank;
-            } while (i < n);
-        }
-        names->_count = 0;
-        empty = g_adxPartitionNames.p->_count > 0;
-        if (empty == 0) ((Gap::Core::igDataList *)g_adxPartitionNames.p)->setCapacity(0, 4);
+        g_adxPartitionNames->removeAll();
+        g_adxPartitionNames->setCapacity(0);
         g_adxPartitionNames.clear();
-        {
-            igAdxAfsFileList *files = g_adxAfsFileList.p;
-            if (files != 0) {
-                int fileCount = files->_count;
-                int f;
-                int m, j;
-                for (f = 0; f < fileCount; f++) {
-                    igAdxAfsFile *file = files->get(f);
-                    igObject::release(file);
-                }
-                m = files->_count;
-                for (j = 0; j < m; j++) ((igAdxAfsFile **)files->_data)[j] = 0;
-                files->_count = 0;
-                empty = g_adxAfsFileList.p->_count > 0;
-                if (empty == 0) ((Gap::Core::igDataList *)g_adxAfsFileList.p)->setCapacity(0, 4);
-                g_adxAfsFileList.clear();
-            }
+        if (g_adxAfsFileList != 0) {
+            g_adxAfsFileList->removeAll();
+            g_adxAfsFileList->setCapacity(0);
+            g_adxAfsFileList.clear();
         }
     }
 }
 
 void igAdx::setInsideFiles(igAdxAfsFileList *files) {
-    igAdxAfsFileList *old;
     if (files != 0) {
-        igObject::ref(files);
-        old = g_adxAfsFileList.p;
-        igObject::release((Gap::Core::igObject *)old);
-        g_adxAfsFileList.p = files;
+        g_adxAfsFileList = files;
     }
 }
 
@@ -552,7 +448,7 @@ int igAdx::loadPartition(int stream, const char *path, int mode, int length)
         g_adxPartitionBuffers[stream] = ((void *)Memory_AllocateAlignedWithAllocator(size, 16, Memory_GetAllocatorByName("User0")));
     }
     addPartitionName(stream, (char *)path);
-    name = StringList_CopyRetained(g_adxPartitionNames.p, stream).p;
+    name = StringList_CopyRetained((::igStringRefList *)g_adxPartitionNames.p, stream).p;
     ADXF_LoadPartitionNw(stream, name, (void *)mode, (AdxfPtInfo *)g_adxPartitionBuffers[stream]);
     waiting = true;
     do {
@@ -566,7 +462,7 @@ int igAdx::loadPartition(int stream, const char *path, int mode, int length)
             execServer(0);
             break;
         }
-        ((AdxThread *)g_threadManager->_threadList->_data[0])->sleep(3333333);
+        ((igThreadView *)g_threadManager->_threadList->_data[0])->sleep(3333333);
     } while (waiting);
     return 1;
 }
@@ -600,18 +496,18 @@ int igAdx::findAfsFile(const char *name) {
                 strncpy(digits, name + 3, close - 4);
                 igStringObj_Set(g_adxScratchString.p, digits);
                 igStringObj_ToInt(g_adxScratchString.p, &fileNumber);
-                entry = g_adxAfsFileList.p->get(0);
+                entry = g_adxAfsFileList->get(0);
                 ((Gap::Core::igNamedObject *)entry)->setName(name);
                 entry->_ptNumber = partition;
                 entry->_fileNumber = fileNumber;
                 return 0;
             }
         }
-        n = g_adxAfsFileList.p->_count;
+        n = g_adxAfsFileList->getCount();
         igStringObj_Set(g_adxScratchString.p, name);
         igStringObj_ToLower(g_adxScratchString.p);
         for (k = 1; k < n; k++) {
-            ((igAdxAfsFile *)(g_adxAfsFileList.p->get(k)))->getPath(path);
+            g_adxAfsFileList->get(k)->getPath(path);
             const char *text = (const char *)g_adxScratchString.p->_buffer;
             text = (text == 0) ? g_stringObjEmptyText : text;
             if (strcmp(text, path) == 0) {
@@ -625,23 +521,15 @@ int igAdx::findAfsFile(const char *name) {
 /* The file's path: its folders' names and its own, joined by '/'. */
 void igAdxAfsFile::getPath(char *path) {
     int i;
-    int offset;
     if (path != 0) {
         if (_pathList == 0) {
             strcpy(path, getName());
             return;
         }
         *path = 0;
-        i = 0;
-        if (0 < ((igNamedObjectList *)_pathList)->_count) {
-            offset = 0;
-            do {
-                Gap::Core::igNamedObject *folder = *(Gap::Core::igNamedObject **)((char *)((igNamedObjectList *)_pathList)->_data + offset);
-                strcat(path, folder->getName());
-                strcat(path, "/");
-                i += 1;
-                offset += 4;
-            } while (i < ((igNamedObjectList *)_pathList)->_count);
+        for (i = 0; i < _pathList->getCount(); i++) {
+            strcat(path, _pathList->get(i)->getName());
+            strcat(path, "/");
         }
         strcat(path, getName());
     }

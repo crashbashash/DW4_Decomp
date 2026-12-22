@@ -1,82 +1,45 @@
 namespace Gap {
 namespace Sg {
 
-igSwitch *igSwitch::_instantiateFromPool(igMemoryPoolView *pool)
+void igSwitch::activateChild(unsigned int index)
 {
-    arkRegister();
-    return (igSwitch *)igMetaObject_CreateInstance(_Meta, pool);
+    _childMask->setBit(index);
 }
 
-igMetaObject *igSwitch::_Meta;
-igMetaField *igSwitch::k_childMask;
-
-igMetaObject *igSwitch::getClassTypeLazy()
+void igSwitch::activateAllChildren()
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    _childMask->setAll();
 }
 
-igMetaObject *igSwitch::getClassTypeSafe()
+void igSwitch::deactivateChild(unsigned int index)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    _childMask->clearBit(index);
 }
 
-void *igSwitch::retrieveVTablePointer()
+void igSwitch::deactivateAllChildren()
 {
-    igSwitch temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-}
+    _childMask->clearAll();
 }
 
-namespace Gap {
-namespace Sg {
-
-void igSwitch::arkRegister()
+int igSwitch::appendChild(igNode *child)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    int index = igGroup::appendChild(child);
+    _childMask->setBitCount(getChildCount());
+    return index;
 }
 
-CallbackArray *igSwitch::arkRegisterInternal()
+bool igSwitch::insertChild(int index, igNode *child)
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igBitMask::arkRegister, 0 };
-
-    SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Sg::igGroup::arkRegisterInternal,
-        Gap::Sg::igGroup::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igSwitch",
-        sizeof(igSwitch),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
+    bool inserted = igGroup::insertChild(index, child);
+    _childMask->setBitCount(getChildCount());
+    return inserted;
 }
 
-void igSwitch::arkRegisterInitialize()
+igNode *igSwitch::removeChild(int index)
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
-    static const char *names[] = { "_childMask" };
-    static igMetaField **enumStorage[] = { &k_childMask };
-    static int offsets[] = { 32 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Core::igBitMask::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    igNode *removed = igGroup::removeChild(index).p;
+    _childMask->setBitCount(getChildCount());
+    return removed;
 }
 }
 }
-

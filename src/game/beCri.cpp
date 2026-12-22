@@ -168,7 +168,7 @@ int beCopyModelCtrl2_Traverse(beCopyModelCtrl2 *node, igCommonTraversal *travers
     stack = ((igAttrStack **)((igObjectList *)attrs->_attrStacks)->_data)[timeIndex];
     ((igTDataList<Gap::Attrs::igTimeAttr *> *)stack)->append(timeAttr);
     igAttrStackManager_MarkStackChanged(attrs, stack, timeIndex);
-    result = igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)node);
+    result = igTraversal_TraverseChildren((Gap::Sg::igTraversal *)traversal, (Gap::Sg::igNode *)node);
     ((Gap::Sg::igAttrStackManager *)attrs)->fastPopAttr(*timeUnitID + ((int *)attrs->_attrStackIndexTable)[*timeAttrIndex]);
     /* matching construct: the second pop stays open-coded; with the kit's fastPopAttr for both pops the
      * second one's instructions are scheduled differently. */
@@ -230,7 +230,7 @@ int beCopyTransform_Traverse(beCopyTransform *node, igCommonTraversal *traversal
     stack = ((igAttrStack **)stack->_data)[index];
     ((igTDataList<Gap::Attrs::igModelViewMatrixAttr *> *)stack)->append(matrixAttr);
     igAttrStackManager_MarkStackChanged(attrs, stack, index);
-    result = igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)node);
+    result = igTraversal_TraverseChildren((Gap::Sg::igTraversal *)traversal, (Gap::Sg::igNode *)node);
     ((Gap::Sg::igAttrStackManager *)attrs)->fastPopAttr(*unitID + ((int *)attrs->_attrStackIndexTable)[*attrIndex]);
     if (result == 2) {
         return 2;

@@ -71,8 +71,8 @@ int igPsx2VisualContext::prepareVertexArray(int *positions, int *normals, int di
         ((igPsx2RenderListPool *)_pDLists)->elements[_currentDListHandle]->vertexArray = _pVertexArray;
     }
     if (renderList == -1) {
-        *positions = (int)_pVertexArray->_vdata[0] ? (int)_pVertexArray->_vdata[0] : 0;
-        *normals = (int)_pVertexArray->_vdata[1] ? (int)_pVertexArray->_vdata[1] : 0;
+        *positions = (int)_pVertexArray->_vdata[VERTEX_STREAM_POSITION] ? (int)_pVertexArray->_vdata[VERTEX_STREAM_POSITION] : 0;
+        *normals = (int)_pVertexArray->_vdata[VERTEX_STREAM_NORMAL] ? (int)_pVertexArray->_vdata[VERTEX_STREAM_NORMAL] : 0;
     } else {
         compiled = ((igPsx2RenderListPool *)_pDLists)->elements[renderList]->vertexArray;
         if (compiled != 0) {
@@ -152,7 +152,7 @@ int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *f
             matrixCount = stream->_blendMatrixCount;
         } else {
             vertexData = (igVertexDataList *)stream->_vertexDataList.p;
-            component = igVertexDataList_FindVertexData(vertexData, IG_VERTEX_COMPONENT_INDEX, 0);
+            component = vertexData->findVertexData(IG_VERTEX_COMPONENT_INDEX);
             int charMeta = (int)Gap::Core::igUnsignedCharList::getClassMeta(); /* matching construct: spelling sweep — the compared metas are locals, spilled with sw */
             if (charMeta == (int)componentList(component)->getMeta()) {
                 indices = listData(componentList(component));
@@ -170,7 +170,7 @@ int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *f
                     }
                 }
             }
-            component = igVertexDataList_FindVertexData(vertexData, IG_VERTEX_COMPONENT_WEIGHT, 0);
+            component = vertexData->findVertexData(IG_VERTEX_COMPONENT_WEIGHT);
             if (component != 0) {
                 list = componentList(component);
                 if (Gap::Core::igCharList::getClassMeta() == list->getMeta()) {
@@ -923,52 +923,52 @@ void igPsx2VisualContext::loadStatisticCaptures() {
 
 /* Gives a texture record its defaults: format 7, linear filters, repeat wrapping, no size, images or GS
  * textures, and no colour table. */
-void igPsx2TextureRecord_Reset(igPsx2TextureRecord *record) {
-    record->format = 7;
-    record->minFilter = 1;
-    record->magFilter = 1;
-    record->wrapU = 1;
-    record->wrapV = 1;
-    record->clampRegion[0] = 0;
-    record->clampRegion[1] = 0x20;
-    record->clampRegion[2] = 0;
-    record->clampRegion[3] = 0x20;
-    record->source = 0;
-    record->width = -1;
-    record->height = -1;
-    record->depth = -1;
-    record->sourceImage.clear();
-    record->image.clear();
-    record->mipImages = 0;
-    record->mipCount = 0;
-    record->sharedClut = -1;
-    record->bufferIndex = 0;
-    record->clut = -1;
-    record->buffers = 0;
-    record->buffer = 0;
-    record->state = 0;
-    record->stateChanged = 1;
-    record->reload = 1;
-    record->stage = -1;
+void igPsx2TextureRecord::reset() {
+    format = 7;
+    minFilter = 1;
+    magFilter = 1;
+    wrapU = 1;
+    wrapV = 1;
+    clampRegion[0] = 0;
+    clampRegion[1] = 0x20;
+    clampRegion[2] = 0;
+    clampRegion[3] = 0x20;
+    source = 0;
+    width = -1;
+    height = -1;
+    depth = -1;
+    sourceImage.clear();
+    image.clear();
+    mipImages = 0;
+    mipCount = 0;
+    sharedClut = -1;
+    bufferIndex = 0;
+    clut = -1;
+    buffers = 0;
+    buffer = 0;
+    state = 0;
+    stateChanged = 1;
+    reload = 1;
+    stage = -1;
 }
 
 /* Releases a texture record's images, its mip level array and its table of GS textures; the GS textures
  * themselves are the caller's. */
-void igPsx2TextureRecord_ReleaseImages(igPsx2TextureRecord *record) {
+void igPsx2TextureRecord::releaseImages() {
     unsigned int i;
-    record->image.clear();
-    record->sourceImage.clear();
+    image.clear();
+    sourceImage.clear();
     i = 0;
-    if (record->mipImages != 0) {
-        for (; i < record->mipCount; i++) {
-            record->mipImages[i].clear();
+    if (mipImages != 0) {
+        for (; i < mipCount; i++) {
+            mipImages[i].clear();
         }
-        Memory_FreeBuffer(record->mipImages);
+        Memory_FreeBuffer(mipImages);
     }
-    if (record->buffers != 0) {
-        Memory_FreeBuffer(record->buffers);
+    if (buffers != 0) {
+        Memory_FreeBuffer(buffers);
     }
-    record->mipCount = 0;
+    mipCount = 0;
 }
 
 int igPsx2TextureFormat_GetP2Format(int format) {
@@ -1152,7 +1152,7 @@ int igPsx2VisualContext::allocateTexture(int width, int height, int format, int 
     }
     entry = &((igPsx2TexturePool *)_pTexList)->elements[index];
     mipLevels = imageCount - 1;
-    igPsx2TextureRecord_Reset(entry);
+    entry->reset();
     entry->width = width;
     entry->height = height;
     entry->format = format;
@@ -1549,7 +1549,7 @@ void igPsx2VisualContext::deleteTexture(int texHandle)
     if (entry->format >= 0x10000) {
         g_textureBytesAllocated += (int)-((g_indexedTextureFormatNibblesPerPixel[entry->format - 0x10000] * (entry->width * entry->height)) >> 1);
     }
-    igPsx2TextureRecord_ReleaseImages(entry);
+    entry->releaseImages();
     pool = (igPsx2TexturePool *)_pTexList;
     pool->freeElement(texHandle);
 }

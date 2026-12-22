@@ -89,7 +89,7 @@ void beFileListInfoManager_Deactivate(beFileListInfoManager *self, int unusedArg
 void beFileListInfoManager_Start(beFileListInfoManager *self) {
     self->_system = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beSystem_metaObject));
     self->_messenger = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_beMessenger_metaObject));
-    self->_sceneInfoManager = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject));
+    self->_sceneInfoManager = ((int)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta()));
 }
 
 void beFileListInfoManager_Stop(void)

@@ -1,78 +1,43 @@
 namespace Gap {
 namespace Math {
 
-igMetaObject *igMatrix44fMetaField::_Meta;
-igMatrix44fMetaField *igMatrix44fMetaField::_MetaField;
-
-igMatrix44fMetaField *igMatrix44fMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+void igMatrix44fMetaField::endianSwapMemory(void *rawMem, int num) const
 {
-    arkRegister();
-    return (igMatrix44fMetaField *)igMetaObject_CreateInstance(_Meta, pool);
+    int numElts = getSize() / sizeof(float);
+    igFloatMetaField::getMetaField()->endianSwapMemory(rawMem, num * numElts);
 }
 
-igMetaObject *igMatrix44fMetaField::getClassTypeSafe()
+int igMatrix44fMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    return igConvertStringToArray(strVal, dstMem, 16, 4, 1);
 }
 
-void *igMatrix44fMetaField::retrieveVTablePointer()
+igStringRef igMatrix44fMetaField::getStringFromMemory(const void *srcMem, igDirectory *dir)
 {
-    igMatrix44fMetaField temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    char buffer[1024];
+    const float *value = (const float *)srcMem;
+
+    sprintf(buffer, "\n%f,%f,%f,%f,\n%f,%f,%f,%f,\n%f,%f,%f,%f,\n%f,%f,%f,%f\n", value[0], value[1], value[2], value[3], value[4], value[5], value[6], value[7], value[8], value[9], value[10], value[11], value[12], value[13], value[14], value[15]);
+    return igStringRef(buffer);
 }
 
-void igMatrix44fMetaField::arkRegister()
+/* igMatrix44fMetaField vtable slot +0x64 (GetSize): the byte size of one field value. A 4x4 float
+ * matrix is 16 floats * 4 bytes = 0x40. */
+unsigned short igMatrix44fMetaField::computeSize()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    return 0x40;
 }
 
-CallbackArray *igMatrix44fMetaField::arkRegisterInternal()
+void igMatrix44fMetaField::setDefault(const igMatrix44f &def)
 {
-    static igMetaObjectCallback regFunctions[] = { arkRegisterMetaValidate, 0 };
-
-    MathsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igMetaField::arkRegisterInternal,
-        Gap::Core::igMetaField::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igMatrix44fMetaField",
-        sizeof(igMatrix44fMetaField),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        0,
-        0,
-        regFunctions
-    );
+    setDefaultMemory(&def);
 }
 
-void igMatrix44fMetaField::arkRegisterMetaValidate()
+/* Override of the igMetaField slot at vtable +0x6c (slot 27): returns 16, one quadword rather than
+ * the 64-byte matrix size. The receiver is not read. */
+int igMatrix44fMetaField::computeRequiredAlignment()
 {
-    igMatrix44fMetaField *metaField;
-
-    if (_MetaField == 0) {
-        _MetaField = (igMatrix44fMetaField *)igMetaObject_CreateInstance(_Meta, Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-        metaField = _MetaField;
-        if (metaField != 0) {
-            getMetaFieldTypes()->append(metaField);
-            {
-                ::igObject *held = (::igObject *)_MetaField;
-                held->release();
-            }
-            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
-            _MetaField->validate();
-        }
-    }
-}
-
-igMatrix44fMetaField *igMatrix44fMetaField::getMetaField()
-{
-    if (_MetaField == 0)
-        arkRegister();
-    return _MetaField;
+    return 0x10;
 }
 }
 }
-

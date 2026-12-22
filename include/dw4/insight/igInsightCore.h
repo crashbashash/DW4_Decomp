@@ -11,8 +11,6 @@ extern "C" {
 
 
 /* The core's manager whose meta object is `kind`, or null. */
-void igInsightCore_AddToScheduler(struct igInsightCore *core, struct igObject *object);
-void igInsightCore_RemoveFromScheduler(struct igInsightCore *core, struct igObject *object);
 /* Makes `second` draw after `first`. */
 
 #ifdef __cplusplus

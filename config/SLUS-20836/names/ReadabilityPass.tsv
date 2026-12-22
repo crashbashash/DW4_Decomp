@@ -912,7 +912,6 @@
 0x00447ba0	beNDMWMdlPEBaseInfoWork::GetMeta	game
 0x00447bb0	beNDMWMdlPEBase::GetMeta	game
 0x003c99a0	beNDMWShinkaObject_CreateInstance	game
-0x0018b630	igAABox_IntersectPoint	engine
 0x004477b0	beNDMWMdlPEBaseInfoWork::Destroy	game
 0x003810c0	beFileListInfoManager_LoadNextFile	game
 0x002e31c0	FilePath_IsAbsolute	engine
@@ -984,8 +983,6 @@
 0x001f7e90	p2UploadGsRegistersGif	engine
 0x001fb0e0	p2AppendLightingPacket	engine
 0x001fb710	p2WriteLights	engine
-0x00190b30	igMatrix44f_TranslateWorld	engine
-0x001916b0	igMatrix44f_PostRotateAxisAngle	engine
 0x00227620	igIterateGraph_EnsureRegistered	engine
 0x002293d0	igSmartPointer_igIterateGraph_Destruct	engine
 0x001f8b50	p2RefreshLightState	engine

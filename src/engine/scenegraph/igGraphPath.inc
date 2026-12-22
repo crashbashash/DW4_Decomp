@@ -1,88 +1,81 @@
 namespace Gap {
 namespace Sg {
 
-igGraphPath *igGraphPath::_instantiateFromPool(igMemoryPoolView *pool)
+void igGraphPath::configure(igNode *root)
 {
-    arkRegister();
-    return (igGraphPath *)igMetaObject_CreateInstance(_Meta, pool);
+    _path->append(root);
 }
 
-igMetaObject *igGraphPath::_Meta;
-igMetaField *igGraphPath::k_path;
-igMetaField *igGraphPath::k_center;
-igMetaField *igGraphPath::k_length;
-
-igMetaObject *igGraphPath::getClassTypeLazy()
+void igGraphPath::configure(igGraphPath *init)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    init->_path->trimCapacity();
+    _path->copy(init->_path, 0);
 }
 
-igMetaObject *igGraphPath::getClassTypeSafe()
+void igGraphPath::configure(igNodeList *nodes)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    _path->removeAll();
+    _path->concatenate(nodes);
 }
 
-void *igGraphPath::retrieveVTablePointer()
+void igGraphPath::pushNode(int child)
 {
-    igGraphPath temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    _path->append(((igGroup *)getTop())->getChild(child));
 }
 
-void igGraphPath::arkRegister()
+igNode *igGraphPath::popNode()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igGraphPath::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igNodeList::arkRegister, 0 };
-
-    SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igGraphPath",
-        sizeof(igGraphPath),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igGraphPath::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
-    static const char *names[] = { "_path", "_center", "_length" };
-    static igMetaField **enumStorage[] = { &k_path, &k_center, &k_length };
-    static int offsets[] = { 8, 12, 24 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Sg::igNodeList::getClassTypeLazy();
-        metaField->_resetMethod = 3;
-        metaField->_construct = 1;
+    if (!isTop()) {
+        igNodeList *list = _path;
+        igNode *top = list->get(list->getCount() - 1);
+        /* matching construct: retail reads the count a second time, not through the inline accessor */
+        int last = list->_count - 1;
+        igObject::release(list->get(last));
+        List_RemoveWordAt((::igDataList *)list, last);
+        ((igNode **)list->_data)[list->_count] = 0;
+        return top;
     }
-    {
-        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->setDefault(igVec3f(0.0f, 0.0f, 0.0f));
-    }
-    {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->setDefault(1.0f);
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    return 0;
 }
 
+igNode *igGraphPath::getTop() const
+{
+    return _path->get(_path->getCount() - 1);
+}
+
+bool igGraphPath::isTop() const
+{
+    return getDepth() == 1;
+}
+
+int igGraphPath::getDepth() const
+{
+    return _path->getCount();
+}
+
+void igGraphPath::getTransformMatrix(int depth, igMatrix44f *mat, long long time) const
+{
+    int i;
+    igNode *node;
+
+    igMatrix44f_SetIdentity(mat->m);
+    for (i = 0; i < depth; i++) {
+        node = _path->get(i);
+        if (igMetaObject_IsOfType(node->getMeta(), igTransform::getClassMeta())) {
+            igTransform *transform = (igTransform *)node;
+            if (transform->_target == 0) {
+                transform->update(time);
+                igMatrix44f_PreMultiply(mat->m, transform->_m.m);
+            }
+        } else if (igMetaObject_IsOfType(node->getMeta(), g_igTimeTransform_metaObject)) {
+            time = ((igTimeTransform *)node)->getTransformedTime(time);
+        }
+    }
+}
+
+void igGraphPath::getTransformMatrixInclusive(igMatrix44f *mat, long long time) const
+{
+    getTransformMatrix(getDepth(), mat, time);
+}
+}
+}

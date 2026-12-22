@@ -1,72 +1,34 @@
 namespace Gap {
 namespace Math {
 
-igMetaObject *igVec4ucMetaField::_Meta;
-igVec4ucMetaField *igVec4ucMetaField::_MetaField;
-
-igMetaObject *igVec4ucMetaField::getClassTypeSafe()
+void igVec4ucMetaField::endianSwapMemory(void *rawMem, int num) const
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    int numElts = getSize() / sizeof(unsigned char);
+    igUnsignedCharMetaField::getMetaField()->endianSwapMemory(rawMem, num * numElts);
 }
 
-void *igVec4ucMetaField::retrieveVTablePointer()
+int igVec4ucMetaField::setMemoryByString(void *dstMem, const char *strVal, igDirectory *dir)
 {
-    igVec4ucMetaField temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return igConvertStringToArray(strVal, dstMem, 4, 1, 0);
 }
 
-void igVec4ucMetaField::arkRegister()
+igStringRef igVec4ucMetaField::getStringFromMemory(const void *srcMem, igDirectory *dir)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    char buffer[1024];
+    const unsigned char *value = (const unsigned char *)srcMem;
+
+    sprintf(buffer, "%uc,%uc,%uc,%uc", value[0], value[1], value[2], value[3]);
+    return igStringRef(buffer);
 }
 
-CallbackArray *igVec4ucMetaField::arkRegisterInternal()
+unsigned short igVec4ucMetaField::computeSize()
 {
-    static igMetaObjectCallback regFunctions[] = { arkRegisterMetaValidate, 0 };
-
-    MathsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igMetaField::arkRegisterInternal,
-        Gap::Core::igMetaField::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igVec4ucMetaField",
-        sizeof(igVec4ucMetaField),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        0,
-        0,
-        regFunctions
-    );
+    return 4;
 }
 
-void igVec4ucMetaField::arkRegisterMetaValidate()
+int igVec4ucMetaField::computeRequiredAlignment()
 {
-    igVec4ucMetaField *metaField;
-
-    if (_MetaField == 0) {
-        _MetaField = (igVec4ucMetaField *)igMetaObject_CreateInstance(_Meta, Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-        metaField = _MetaField;
-        if (metaField != 0) {
-            getMetaFieldTypes()->append(metaField);
-            {
-                ::igObject *held = (::igObject *)_MetaField;
-                held->release();
-            }
-            _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
-            _MetaField->validate();
-        }
-    }
-}
-
-igVec4ucMetaField *igVec4ucMetaField::getMetaField()
-{
-    if (_MetaField == 0)
-        arkRegister();
-    return _MetaField;
+    return 1;
 }
 }
 }
-

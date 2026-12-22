@@ -739,8 +739,8 @@ int beMovie::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
                 igAttrSet *scene = igAttrSet::dynamicCast(movie->_sceneInfo->_sceneGraph);
                 if (scene == 0) return 1;
                 layerNode->appendChild(scene);
-                igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)_insight->getManagerByType(g_igViewerSceneInfoManager_metaObject);
-                ((igGroup *)((::igViewerParameters *)viewer->_parameters)->_scene)->removeChild(scene);
+                Gap::Viewer::igViewerSceneInfoManager *viewer = (Gap::Viewer::igViewerSceneInfoManager *)_insight->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta());
+                viewer->_parameters->_scene->removeChild(scene);
             }
             _playingName = data->getName();
             break;

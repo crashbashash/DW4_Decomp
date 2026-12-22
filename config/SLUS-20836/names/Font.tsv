@@ -4,7 +4,6 @@
 # <va>	<name>	<module>
 0x00137810	igGeometryAttr_Create	engine
 0x0014b940	igVertexArray_Create	engine
-0x0015db90	igVertexArrayLock_Init	engine
 0x001dc820	igSwitch_EnableChild	engine
 0x001dc880	igSwitch_DisableChild	engine
 0x0030b420	igStringObj_Clear	engine

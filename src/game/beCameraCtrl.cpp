@@ -126,7 +126,7 @@ void beCameraCtrl_Prepare(beCameraCtrl *self) {
     self->_cameraNow = 0;
     self->_cameraOld = 0;
     if (self->_viewerMang != 0) {
-        igViewerSceneInfoManager_ResetOperationMode((igViewerSceneInfoManager *)self->_viewerMang);
+        ((Gap::Viewer::igViewerSceneInfoManager *)self->_viewerMang)->switchToRotate();
     }
     mode = (igObject *)self->_cameraMode;
     igObject::release(mode);
@@ -277,7 +277,7 @@ void beCameraCtrl_UpdateBoxCamera(beCameraCtrl *self, beBaseInfoRam *ram) {
                     igMatrix44f_Copy(self->_intMatrix, TRANSFORM_AT(box->_intPosList, 0)->_m);
                     self->_cameraNowFrame = 0.0f;
                     if (self->_viewerMang == 0) {
-                        igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject);
+                        igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta());
                         self->_viewerPara = viewer->_parameters;
                         self->_viewerMang = (int)viewer;
                     }
@@ -333,7 +333,7 @@ void beCameraCtrl_UpdateBoxCamera(beCameraCtrl *self, beBaseInfoRam *ram) {
                     ((igQuaternionf *)fromRot)->setMatrix(*(igMatrix44f *)from);
                     ((igQuaternionf *)toRot)->setMatrix(*(igMatrix44f *)to);
                     ((igQuaternionf *)fromRot)->lerp(t, *(igQuaternionf *)fromRot, *(igQuaternionf *)toRot);
-                    igMatrix44f_SetQuaternion(out, *(igQuaternionf *)fromRot);
+                    ((igMatrix44f *)out)->setQuaternion(*(igQuaternionf *)fromRot);
                     j += 1;
                 } while (j < 2);
                 if (beBaseInfoRam_HasTimer(ram, "CAMHOKAN") == 0) {
@@ -398,7 +398,7 @@ void beCameraCtrl_UpdateDemoCamera(beCameraCtrl *self, beBaseInfoRam *ram) {
     switch (ram->_st0) {
     case 0: {
         if (self->_viewerMang == 0) {
-            igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject);
+            igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta());
             self->_viewerPara = viewer->_parameters;
             self->_viewerMang = (int)viewer;
         }
@@ -623,10 +623,10 @@ int beCameraCtrl_OnMessageText(beCameraCtrl *self, beBaseInfoRam *ram, int messa
         if (beCameraCtrl_IsBoxCamera(self, info) != 0) {
             beCameraCtrl_EnableDebugZoom(self, ram, 1);
             if (self->_debugZoom == 1.0f) {
-                igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject);
+                igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta());
                 int k = 0;
                 do {
-                    igViewerSceneInfoManager_DebugZoomOut(viewer);
+                    ((Gap::Viewer::igViewerSceneInfoManager *)viewer)->debugZoomOut();
                     k += 1;
                 } while (k < 6);
             }

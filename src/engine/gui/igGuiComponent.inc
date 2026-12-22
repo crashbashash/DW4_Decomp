@@ -1,104 +1,83 @@
 namespace Gap {
 namespace Gui {
 
-igMetaObject *igGuiComponent::_Meta;
-igMetaField *igGuiComponent::k_controller;
-igMetaField *igGuiComponent::k_model;
-igMetaField *igGuiComponent::k_aspect;
-igMetaField *igGuiComponent::k_parent;
-igMetaField *igGuiComponent::k_guiSystem;
-igMetaField *igGuiComponent::k_node;
-igMetaField *igGuiComponent::k_linked;
-
-igMetaObject *igGuiComponent::getClassTypeLazy()
+void igGuiComponent::resetFields(int persistent)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    igObject::resetFields(persistent);
+    _node->_component = this;
 }
 
-igMetaObject *igGuiComponent::getClassTypeSafe()
+void igGuiComponent::unlink()
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    if (_linked) {
+        if (_aspect) {
+            ((igView *)_aspect.p)->setModel(0);
+            _aspect->_node = 0;
+        }
+        ((igView *)_controller.p)->setModel(0);
+        _model->setComponent(0);
+        _linked = false;
+    }
 }
 
-void *igGuiComponent::retrieveVTablePointer()
+void igGuiComponent::userDestruct()
 {
-    igGuiComponent temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-}
+    igObject::userDestruct();
+    if (_linked)
+        unlink();
 }
 
-namespace Gap {
-namespace Gui {
-
-void igGuiComponent::arkRegister()
+/* Byte-only: the node test is an inline returning from inside its `if`. Written as a conditional expression
+   in getFromPath, the compiler inverts the isOfType branch and the depth test's delay slot no longer takes
+   the index's first value (one instruction longer). */
+static inline igGuiComponentNode *asComponentNode(igObject *object)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    if (object != 0 && object->isOfType(Gap::Gui::igGuiComponentNode::getClassMeta()))
+        return (igGuiComponentNode *)object;
+    return 0;
 }
 
-CallbackArray *igGuiComponent::arkRegisterInternal()
+igGuiComponent *igGuiComponent::getFromPath(igGraphPath *gp)
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igGuiComponentController::arkRegister, Gap::Gui::igGuiComponentModel::arkRegister, Gap::Gui::igGuiComponentAspect::arkRegister, Gap::Gui::igGuiSystem::arkRegister, Gap::Gui::igGuiComponentNode::arkRegister, 0 };
-
-    GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igGuiComponent",
-        sizeof(igGuiComponent),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
+    int depth = gp->getDepth();
+    if (depth <= 0)
+        return 0;
+    for (int i = depth - 1; i >= 0; i--) {
+        igGuiComponentNode *node = asComponentNode(gp->_path->get(i));
+        if (node != 0)
+            return (igGuiComponent *)node->_component;
+    }
+    return 0;
 }
 
-void igGuiComponent::arkRegisterInitialize()
+igGuiComponent *igGuiComponent::getNextChild(igGuiComponent *child, IG_DIRECTION direction)
 {
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igBoolMetaField_Create };
-    static const char *names[] = { "_controller", "_model", "_aspect", "_parent", "_guiSystem", "_node", "_linked" };
-    static igMetaField **enumStorage[] = { &k_controller, &k_model, &k_aspect, &k_parent, &k_guiSystem, &k_node, &k_linked };
-    static int offsets[] = { 12, 16, 20, 24, 8, 28, 32 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 7);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Gui::igGuiComponentController::getClassTypeLazy();
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Gui::igGuiComponentModel::getClassTypeLazy();
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Gui::igGuiComponentAspect::getClassTypeLazy();
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)getClassTypeLazy();
-        metaField->_refCounted = 0;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)Gap::Gui::igGuiSystem::getClassTypeLazy();
-        metaField->_refCounted = 0;
-    }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->_metaObject = (int)Gap::Gui::igGuiComponentNode::getClassTypeLazy();
-        metaField->_construct = 1;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    return _controller->getNextChild(child, direction);
 }
 
+bool igGuiComponent::isEnabled()
+{
+    return _model->_enabled;
+}
+
+void igGuiComponent::setHasFocus(bool hasFocus)
+{
+    _model->setHasFocus(hasFocus);
+}
+
+void igGuiComponent::setMouseOver(bool mouseOver)
+{
+    _model->setMouseOver(mouseOver);
+}
+
+void igGuiComponent::setPushed(bool pushed)
+{
+    _model->setPushed(pushed);
+}
+
+bool igGuiComponent::isPushed()
+{
+    return _model->_pushed;
+}
+}
+}

@@ -226,16 +226,8 @@ register list, latch and data classes of a game library) compiled the same way u
 exceptions on; their run can also hold a copy of an inline method of a class whose own file comes later,
 and retail keeps that copy, so it is a member of the front unit.
 
-Such a unit is written as the original most likely was, a unity build: `src/engine/<library>/<Library>.cpp`
-(`src/game/<library>/` for a game library) holds only `#include` lines, the library header with the shared
-declarations first, then one `.inc` fragment per class run in retail order, named after the class
-(`<Class>_tail.inc` when a class's code resumes later; `LibraryFront.inc` for the latch and register list,
-`InlineTail.inc` for the trailing getter run). MWCC opens files without regard to case, so of two classes
-whose names differ only in case the later one's fragment takes a suffix (`<Class>_Command.inc`). The
-includes are repository-relative (`#include "src/engine/<library>/<Class>.inc"`), since MWCC searches its
-working directory, not the including file's. The compiler sees the same text a single file would give, so
-the object is identical; tools that read definitions from source go through `tools/srctext.py`, which
-expands those includes, and the fragments are never scanned on their own.
+Such a unit is written as the original most likely was, a unity build over one fragment for each of the original's
+files ([the fragments of a library](#the-fragments-of-a-library)).
 
 A C++ file's object names are mangled while `symbols.txt` keeps the plain names its source
 and callers use, so `emitted` and `externals` carry the mangled names and `symbol` gives the owner's
@@ -325,6 +317,36 @@ compile proves each binding. `config/SLUS-20836/compiler-names.tsv` gathers thos
   members is written first, then the units that call them; retail's calls, pointers and vtable words settle
   members of one shape (two empty virtual slots), `--at` what they leave open (the run names the candidates),
   and `--partial` a unit that still lacks the source of a function in its range.
+
+### The fragments of a library
+
+A library-sized unit is a unity build: `src/engine/<library>/<Library>.cpp`
+(`src/game/<library>/` for a game library) holds the library header with the shared declarations and one `#include`
+per fragment, in retail order. A fragment stands for one file of the original, and retail's order shows which: an
+Alchemy library is built from the source igen generated, then its own source files by name, folder by folder (the
+common ones, then the generic or the platform's), and the compiler puts out what is left of the headers' inline
+functions at the end.
+
+| Fragment | Holds |
+|---|---|
+| `odl/<Library>.inc`, `odl/<Class>.inc` | igen's `ODLSource.cpp`: the library's registration latch, then each class's metadata, field handles, accessors and registration, one fragment per class because the whole is long |
+| `<File>.inc` | the bodies of `<File>.cpp`, under the name the kit gives the file: that of the `.igo` which declares the class. A small class often lives in the file of a larger one: `igColorChanger` and `igDefaultAspectElement` in `igDefaultAspect.inc` |
+| `HeaderInlines.inc` | the inline functions of the headers that the compiler wrote out at the end of the object |
+
+- A body goes into the fragment whose range holds its address, in address order inside it. Names that run in the
+  alphabet confirm a division; one that falls out of the row is usually an inline, written out right after the
+  function that first needed it, and stays there.
+- A file without evidence of its name takes that of the class or topic it is about (`igMathConstants.inc`). A
+  fragment is never named after how work on it was divided: `_tail` names (`layout.tail_fragments`) are the rest of
+  such a division.
+- MWCC opens files without regard to case, so of two classes whose names differ only in case the later one's
+  fragment takes a suffix (`<Class>_Command.inc`).
+- The includes are repository-relative (`#include "src/engine/<library>/<File>.inc"`), since MWCC searches its
+  working directory, not the including file's.
+
+The compiler sees the same text a single file would give, so the object is identical; tools that read definitions
+from source go through `tools/srctext.py`, which expands those includes, and the fragments are never scanned on
+their own.
 
 ## A unit's own data
 

@@ -15,7 +15,6 @@ namespace Gfx {
  * the first visual context when it has none. `status` is 0 when there is something to draw, 1 past the end of the
  * array's life or without a context, 2 before its start. Returns 0 only without a context. */
 int igParticleArray::update(unsigned int num, unsigned int offset, int *status, float time) {
-    igVertexArrayLock lock;
     _currentTime = time;
     if (!(time <= _particleLifeEnd + _particleLifetimeEndOffset)) {
         *status = 1;
@@ -40,9 +39,8 @@ int igParticleArray::update(unsigned int num, unsigned int offset, int *status, 
     _particleNum = num;
     _aliveParticleNum = num;
     _particleOffset = offset;
-    igVertexArrayLock_Init(&lock);
-    lock.component = 0;
-    lock.firstVertex = 0;
+    igComponentEditInfo lock;
+    lock._componentType.setType(IG_GFX_POSITION);
     _internalVertexArray->getEditableComponent(&lock, 1);
     _internalVertexArray->commitComponentEdits(lock, 2);
     int hasLifetime = _particleFormat->getLifetime() > IG_GFX_PARTICLE_COORD_NONE;

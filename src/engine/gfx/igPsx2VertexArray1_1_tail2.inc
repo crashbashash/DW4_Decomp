@@ -32,7 +32,7 @@ unsigned int igPsx2VertexArray1_1::configure(const igVertexFormat &vertexFormat,
     _vertexFormat = vertexFormat;
     _vtype = 0;
     _usageFlags = usageFlags;
-    _vdata = (void **)getMemoryPool()->Callocate(20, sizeof(void *));
+    _vdata = (void **)getMemoryPool()->Callocate(VERTEX_STREAM_COUNT, sizeof(void *));
     total += 20 * sizeof(void *);
     total += allocateAbstractVertexArrayMemory();
     if (vertexFormat.getBlendWeightCount() > 0) {
@@ -84,39 +84,39 @@ void igPsx2VertexArray1_1::freeBlendedVertexLists()
 
 void igPsx2VertexArray1_1::setPosition(unsigned int idx, const igVec3f &position)
 {
-    ((igVec3f *)_vdata[0])[idx] = position;
+    ((igVec3f *)_vdata[VERTEX_STREAM_POSITION])[idx] = position;
 }
 
 void igPsx2VertexArray1_1::getPosition(unsigned int idx, igVec3f &position) const
 {
-    position = ((igVec3f *)_vdata[0])[idx];
+    position = ((igVec3f *)_vdata[VERTEX_STREAM_POSITION])[idx];
 }
 
 const igVec3f *igPsx2VertexArray1_1::getPosition(unsigned int idx) const
 {
-    return (igVec3f *)_vdata[0] + idx;
+    return (igVec3f *)_vdata[VERTEX_STREAM_POSITION] + idx;
 }
 
 void igPsx2VertexArray1_1::setNormal(unsigned int idx, const igVec3f &normal)
 {
-    ((igVec3f *)_vdata[1])[idx] = normal;
+    ((igVec3f *)_vdata[VERTEX_STREAM_NORMAL])[idx] = normal;
 }
 
 void igPsx2VertexArray1_1::getNormal(unsigned int idx, igVec3f &normal) const
 {
-    normal = ((igVec3f *)_vdata[1])[idx];
+    normal = ((igVec3f *)_vdata[VERTEX_STREAM_NORMAL])[idx];
 }
 
 const igVec3f *igPsx2VertexArray1_1::getNormal(unsigned int idx) const
 {
-    return (igVec3f *)_vdata[1] + idx;
+    return (igVec3f *)_vdata[VERTEX_STREAM_NORMAL] + idx;
 }
 
 /* A PS2 colour keeps alpha in 0-128: setting halves it (rounding 255 up to 128), reading doubles it back. */
 
 void igPsx2VertexArray1_1::setColor(unsigned int idx, unsigned int abgr)
 {
-    ((unsigned int *)_vdata[2])[idx] = (abgr & 0xFFFFFF) | (((abgr >> 1) & 0x7F000000) + (abgr & 0x01000000));
+    ((unsigned int *)_vdata[VERTEX_STREAM_COLOR])[idx] = (abgr & 0xFFFFFF) | (((abgr >> 1) & 0x7F000000) + (abgr & 0x01000000));
 }
 
 void igPsx2VertexArray1_1::setColor(unsigned int idx, const igVec4f &rgba)
@@ -143,7 +143,7 @@ void igPsx2VertexArray1_1::setColor(unsigned int idx, const igVec4f &rgba)
     blue = (unsigned int)(255.0f * b) << 16;
     green = (unsigned int)(255.0f * g) << 8;
     red = (unsigned int)(255.0f * r);
-    ((unsigned int *)_vdata[2])[idx] = ((alpha | blue) | green) | red;
+    ((unsigned int *)_vdata[VERTEX_STREAM_COLOR])[idx] = ((alpha | blue) | green) | red;
 }
 
 unsigned int igPsx2VertexArray1_1::getColor(unsigned int idx) const
@@ -151,14 +151,14 @@ unsigned int igPsx2VertexArray1_1::getColor(unsigned int idx) const
     int abgr;
     unsigned int half;
 
-    abgr = ((int *)_vdata[2])[idx];
+    abgr = ((int *)_vdata[VERTEX_STREAM_COLOR])[idx];
     half = (unsigned int)(abgr & 0x80000000) >> 7;
     return (abgr & 0xFFFFFF) | (half + (((abgr & 0xFF000000) - half) * 2));
 }
 
 void igPsx2VertexArray1_1::getColor(unsigned int idx, igVec4f &rgba) const
 {
-    unsigned int abgr = ((unsigned int *)_vdata[2])[idx];
+    unsigned int abgr = ((unsigned int *)_vdata[VERTEX_STREAM_COLOR])[idx];
     unsigned int channel;
     float value;
     float scale;
@@ -182,19 +182,19 @@ void igPsx2VertexArray1_1::getColor(unsigned int idx, igVec4f &rgba) const
 
 void igPsx2VertexArray1_1::setTextureCoord(unsigned int which, unsigned int idx, const igVec2f &coord)
 {
-    unsigned int stream = which + 11;
+    unsigned int stream = which + VERTEX_STREAM_TEXTURE_COORD;
     ((igVec2f *)_vdata[stream])[idx] = coord;
 }
 
 void igPsx2VertexArray1_1::getTextureCoord(unsigned int which, unsigned int idx, igVec2f &coord) const
 {
-    unsigned int stream = which + 11;
+    unsigned int stream = which + VERTEX_STREAM_TEXTURE_COORD;
     coord = ((igVec2f *)_vdata[stream])[idx];
 }
 
 const igVec2f *igPsx2VertexArray1_1::getTextureCoord(unsigned int which, unsigned int idx) const
 {
-    unsigned int stream = which + 11;
+    unsigned int stream = which + VERTEX_STREAM_TEXTURE_COORD;
     return (igVec2f *)_vdata[stream] + idx;
 }
 
@@ -206,17 +206,17 @@ void igPsx2VertexArray1_1::setPointSpriteRadian(unsigned int idx, float radian)
         angle += 6.2831855f;
     }
     if (!(radian < 0.0f) && radian <= 1.5707964f) {
-        ((float *)_vdata[19])[idx] = angle;
+        ((float *)_vdata[VERTEX_STREAM_SPRITE_RADIAN])[idx] = angle;
     } else if (!(radian <= 1.5707964f) && radian <= 4.712389f) {
-        ((float *)_vdata[19])[idx] = 4.712389f - (angle - 1.5707964f);
+        ((float *)_vdata[VERTEX_STREAM_SPRITE_RADIAN])[idx] = 4.712389f - (angle - 1.5707964f);
     } else {
-        ((float *)_vdata[19])[idx] = angle - 6.2831855f;
+        ((float *)_vdata[VERTEX_STREAM_SPRITE_RADIAN])[idx] = angle - 6.2831855f;
     }
 }
 
 float igPsx2VertexArray1_1::getPointSpriteRadian(unsigned int idx) const
 {
-    float radian = ((float *)_vdata[19])[idx];
+    float radian = ((float *)_vdata[VERTEX_STREAM_SPRITE_RADIAN])[idx];
 
     if (!(radian <= 1.5707964f) && (radian <= 4.712389f)) {
         return 4.712389f - (radian - 1.5707964f);
@@ -227,9 +227,15 @@ float igPsx2VertexArray1_1::getPointSpriteRadian(unsigned int idx) const
     return radian;
 }
 
-/* Points the edit record at component `component` (weights and indices: entry `firstVertex` of each vertex) from
- * vertex `componentIndex` on, with the stream's stride. A dynamic array first waits for its last DMA upload. */
-void igPsx2VertexArray1_1::getEditableComponent(igVertexArrayLock *componentInfo, unsigned int editFlags)
+/* matching construct: a read through a const record, which the compiler keeps apart from the local copy below */
+static inline int startIndex(const igComponentEditInfo *componentInfo)
+{
+    return componentInfo->_startIndex;
+}
+
+/* Points `componentInfo` at its component's stream from its first vertex on (for the blend weights and indices, at the
+ * entry its component index names in each vertex). An array updated after drawing first waits for its last DMA upload. */
+void igPsx2VertexArray1_1::getEditableComponent(igComponentEditInfo *componentInfo, unsigned int editFlags)
 {
     int offset;
     int type;
@@ -237,69 +243,69 @@ void igPsx2VertexArray1_1::getEditableComponent(igVertexArrayLock *componentInfo
     unsigned char *indices;
     int which;
 
-    if (componentInfo->count == 0) {
-        componentInfo->count = _numVerts - componentInfo->componentIndex;
+    if (componentInfo->_numComponents == 0) {
+        componentInfo->_numComponents = _numVerts - componentInfo->_startIndex;
     }
-    type = componentInfo->component;
-    which = componentInfo->firstVertex;
-    start = componentInfo->componentIndex;
+    type = componentInfo->_componentType._type;
+    which = componentInfo->_componentType._index;
+    start = componentInfo->_startIndex;
     switch (type) {
-    case 0:
-        componentInfo->data = (char *)((igVec3f *)_vdata[0] + componentInfo->getComponentIndex());
-        componentInfo->stride = 12;
+    case IG_GFX_POSITION:
+        componentInfo->_componentData = (char *)((igVec3f *)_vdata[VERTEX_STREAM_POSITION] + startIndex(componentInfo));
+        componentInfo->_stride = 12;
         break;
-    case 1:
-        componentInfo->data = (char *)((igVec3f *)_vdata[1] + componentInfo->getComponentIndex());
-        componentInfo->stride = 12;
+    case IG_GFX_NORMAL:
+        componentInfo->_componentData = (char *)((igVec3f *)_vdata[VERTEX_STREAM_NORMAL] + startIndex(componentInfo));
+        componentInfo->_stride = 12;
         break;
-    case 2:
-        componentInfo->data = (char *)((unsigned int *)_vdata[2] + componentInfo->getComponentIndex());
-        componentInfo->stride = 4;
+    case IG_GFX_COLOR:
+        componentInfo->_componentData = (char *)((unsigned int *)_vdata[VERTEX_STREAM_COLOR] + startIndex(componentInfo));
+        componentInfo->_stride = 4;
         break;
-    case 4: {
+    case IG_GFX_BLEND_WEIGHT: {
         int count = getVertexFormat().getBlendWeightCount();
         offset = (which + start * count) * 4;
-        componentInfo->data = (char *)_blendWeights + offset;
-        componentInfo->stride = count * 4;
+        componentInfo->_componentData = (char *)_blendWeights + offset;
+        componentInfo->_stride = count * 4;
         break;
     }
-    case 5: {
+    case IG_GFX_BLEND_INDEX: {
         int count = getVertexFormat().getBlendIndexCount();
         indices = _blendIndices;
-        componentInfo->data = (char *)(indices + (which + start * count));
-        componentInfo->stride = count;
+        componentInfo->_componentData = (char *)(indices + (which + start * count));
+        componentInfo->_stride = count;
         break;
     }
-    case 3: {
-        int stream = which + 11;
-        componentInfo->data = (char *)((igVec2f *)_vdata[stream] + componentInfo->getComponentIndex());
-        componentInfo->stride = 8;
+    case IG_GFX_TEXTURE_COORD: {
+        int stream = which + VERTEX_STREAM_TEXTURE_COORD;
+        componentInfo->_componentData = (char *)((igVec2f *)_vdata[stream] + startIndex(componentInfo));
+        componentInfo->_stride = 8;
         break;
     }
-    case 6:
-        componentInfo->data = (char *)((float *)_vdata[15] + componentInfo->getComponentIndex());
-        componentInfo->stride = getVertexFormat().getPointSpriteCoordCount() * 4;
+    case IG_GFX_POINT_SPRITE_SIZE:
+        componentInfo->_componentData = (char *)((float *)_vdata[VERTEX_STREAM_SPRITE_SIZE] + startIndex(componentInfo));
+        componentInfo->_stride = getVertexFormat().getPointSpriteCoordCount() * 4;
         break;
-    case 9:
-        componentInfo->data = (char *)((float *)_vdata[15] + componentInfo->getComponentIndex());
-        componentInfo->stride = 4;
+    case IG_GFX_POINT_SPRITE_RADIAN:
+        componentInfo->_componentData = (char *)((float *)_vdata[VERTEX_STREAM_SPRITE_SIZE] + startIndex(componentInfo));
+        componentInfo->_stride = 4;
         break;
-    case 7:
-        componentInfo->data = (char *)((igVec3f *)_vdata[17] + componentInfo->getComponentIndex());
-        componentInfo->stride = 12;
+    case IG_GFX_BINORMAL:
+        componentInfo->_componentData = (char *)((igVec3f *)_vdata[VERTEX_STREAM_BINORMAL] + startIndex(componentInfo));
+        componentInfo->_stride = 12;
         break;
-    case 8:
-        componentInfo->data = (char *)((igVec3f *)_vdata[18] + componentInfo->getComponentIndex());
-        componentInfo->stride = 12;
+    case IG_GFX_TANGENT:
+        componentInfo->_componentData = (char *)((igVec3f *)_vdata[VERTEX_STREAM_TANGENT] + startIndex(componentInfo));
+        componentInfo->_stride = 12;
         break;
     }
-    componentInfo->reserved = 0;
+    componentInfo->_reserved = 0;
     if (_usageFlags & IG_GFX_USAGE_UPDATE_AFTER_DRAW) {
         p2WaitDmaSequence(1, _lSequence);
     }
 }
 
-void igPsx2VertexArray1_1::commitComponentEdits(const igVertexArrayLock &componentInfo, unsigned int commitFlags)
+void igPsx2VertexArray1_1::commitComponentEdits(const igComponentEditInfo &componentInfo, unsigned int commitFlags)
 {
 
 }
@@ -316,7 +322,7 @@ void igPsx2VertexArray1_1::userApplyWriteProxy(int value)
     }
     freeBlendedVertexLists();
     if (_vertexFormat.hasVertexColors()) {
-        color = (unsigned int *)_vdata[2];
+        color = (unsigned int *)_vdata[VERTEX_STREAM_COLOR];
         for (i = 0; i < _numVerts; i++) {
             abgr = *color;
             half = (abgr & 0x80000000) >> 7;
@@ -338,7 +344,7 @@ void igPsx2VertexArray1_1::userMakeConcrete(igMetaObject *meta)
     }
     allocateBlendedVertexLists();
     if (_vertexFormat.hasVertexColors()) {
-        color = (unsigned int *)_vdata[2];
+        color = (unsigned int *)_vdata[VERTEX_STREAM_COLOR];
         for (i = 0; i < _numVerts; i++) {
             abgr = *color;
             *color = (abgr & 0xFFFFFF) | (((abgr >> 1) & 0x7F000000) + (abgr & 0x01000000));

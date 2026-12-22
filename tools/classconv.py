@@ -101,7 +101,7 @@ LIBRARY_DIRS = {"Core": ("src/engine/core", "src/engine/scenegraph"), "Opt": "sr
                 "Viewer": ("src/engine/viewer", "src/engine/ViewerInlineCopies.cpp", "src/engine/beCameraMode.cpp",
                            "src/engine/igActorManager.cpp", "src/engine/igBoundingBoxRenderer.cpp",
                            "src/engine/igLogoRenderer.cpp", "src/engine/igNormalsRenderer.cpp",
-                           "src/engine/igViewManager.cpp", "src/engine/igViewerDataPumpManager.c",
+                           "src/engine/igViewManager.cpp", "src/engine/igViewerDataPumpManager.cpp",
                            "src/engine/igViewerGuiFactory.cpp", "src/engine/igViewerRenderer.cpp",
                            "src/engine/igViewerSceneInfoManager.cpp"),
                 "Display": "src/engine/windowinput", "Lua": "src/engine/lua",

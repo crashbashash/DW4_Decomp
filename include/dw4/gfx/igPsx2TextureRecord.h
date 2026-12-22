@@ -46,6 +46,9 @@ struct igPsx2TextureRecord {
     int blueBits;
     int alphaBits;
     int state;                    /* 2 after a render destination bound its targets, 3 after a copy into the texture */
+
+    void reset();
+    void releaseImages();
 };
 
 typedef igPsx2HandlePool<igPsx2TextureRecord> igPsx2TexturePool;

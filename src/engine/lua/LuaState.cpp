@@ -4,5 +4,5 @@
 #pragma readonly_strings on
 #include "src/engine/lua/LuaScript.inc"
 #include "src/engine/lua/LuaHashTables.inc"
-#include "src/engine/lua/igLuaState_tail.inc"
+#include "src/engine/lua/igLuaState.inc"
 #pragma pop

@@ -19,7 +19,7 @@ struct igSimpleShaderDispatchView : public igObjectDispatchView {
     char _pad8[28];
     Gap::Sg::igShaderData *_shaderData;                                     /* +36 */
     int _processor;                                                         /* +40 */
-    int _passMask;                                                          /* +44 */
+    Gap::Core::igBitMask *_passMask;                                          /* +44 */
     int _dataPumpManager;                                                   /* +48 */
 };
 

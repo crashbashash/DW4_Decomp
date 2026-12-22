@@ -6,7 +6,7 @@ material's boxes and runs the material's Lua script when a player enters or leav
 bindings; the binding wrappers at `0x00373160..0x00373274` are C++ in
 [`src/game/be.cpp`](../../src/game/be.cpp). The controller methods at `0x0038af70..0x0038bed0`
 (prepare, receiver registration, recursive contact search, the per-instance update, message
-dispatch and two metadata getters) follow them; the box-membership leaf `igAABox_IntersectPoint`
+dispatch and two metadata getters) follow them; the box-membership leaf `igAABox_VolumeContainsVec`
 and the message enum getter `beMatCtrl_GetMessageEnum` live in the maths and Bec libraries.
 
 None of this establishes whole-frame or general portal acceptance.
@@ -46,7 +46,7 @@ then use the dry run and `--apply --check` naming workflow.
 | `0x0038b1f0` | `beMatCtrl_UpdateRam` | per-instance update (3,064 bytes) | `src/game/beMatCtrl.cpp` |
 | `0x0038bdf0` | `beMatCtrl_OnMessage` | message dispatch (220 bytes) | `src/game/beMatCtrl.cpp` |
 | `0x0038bed0` | `beMatCtrl_GetMeta` | metadata getter | `src/game/beMatCtrl.cpp` |
-| `0x0018b630` | `igAABox_IntersectPoint` | box membership | `src/engine/maths/igAABox.inc` |
+| `0x0018b630` | `igAABox_VolumeContainsVec` | box membership | `src/engine/maths/igAABox.inc` |
 
 The seven Lua wrappers total 240 code bytes and need C++
 mode. C mode produces tail jumps rather than the original stack frames.
@@ -158,7 +158,7 @@ argument, the controller, is passed down the recursion but never read.
 
 ### Box membership
 
-`igAABox_IntersectPoint` (`0x18b630`) checks point X/Y/Z
+`igAABox_VolumeContainsVec` (`0x18b630`) checks point X/Y/Z
 against the box's min vector at +8/+12/+16 and max vector at +20/+24/+28, inclusively and in axis
 order. It returns only 0 (outside) or 2 (inside). The comparison follows the
 [EE float rules](action2-timing.md#floating-point-is-not-host-floating-point): signed zeros and
@@ -229,6 +229,6 @@ targets are retired and their comparison tooling is not in the repository.
 
 - **Engine services.** Matrix queries, allocator and list services, formatting, Lua execution,
   receiver registration and the constructor/framework services are not described here.
-- **Names.** `igAABox_IntersectPoint` is named from its 0/2 result, the pattern of the other
+- **Names.** `igAABox_VolumeContainsVec` is named from its 0/2 result, the pattern of the other
   igAABox intersection tests it is registered beside; `beMatCtrl_Prepare` takes the slot name
   `beSound` and `beAction2` use for the same virtual slot.

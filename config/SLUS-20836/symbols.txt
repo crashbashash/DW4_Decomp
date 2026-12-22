@@ -2685,7 +2685,7 @@
 0015b1b0 000010 igIndexArray_GetEditableIndices32 Gap::Gfx::igIndexArray::getEditableIndices32
 0015b1c0 000008 igIndexArray_CommitIndexEdits16 Gap::Gfx::igIndexArray::commitIndexEdits
 0015b1d0 000008 igIndexArray_CommitIndexEdits32 Gap::Gfx::igIndexArray::commitIndexEdits
-0015b1e0 000098 igParticleRecord_Reset
+0015b1e0 000098 igParticleRecord_Reset igParticleRecord::reset
 0015b280 00040c igParticleArray_Configure Gap::Gfx::igParticleArray::configure
 0015b690 000038 igParticleArray_AppendParticle Gap::Gfx::igParticleArray::appendParticle
 0015b6d0 000100 igParticleArray_SetParticle Gap::Gfx::igParticleArray::setParticle
@@ -2730,7 +2730,7 @@
 0015db40 000014 igPointSpriteExt_SetRadian Gap::Gfx::igPointSpriteExt::setRadian
 0015db60 000014 igPointSpriteExt_GetRadian Gap::Gfx::igPointSpriteExt::getRadian
 0015db80 000008 igPrimLengthArray1_1_UserMakeConcrete Gap::Gfx::igPrimLengthArray1_1::userMakeConcrete
-0015db90 000024 igVertexArrayLock_Init
+0015db90 000024 igComponentEditInfo_Construct igComponentEditInfo::igComponentEditInfo
 0015dbc0 0003c0 igVertexArray1_1_CopyVertex
 0015df80 000084 igPsx2VertexArray1_1_resetFields Gap::Gfx::igVertexArray1_1::resetFields
 0015e010 000040 igVertexArray1_1_UserRegister Gap::Gfx::igVertexArray1_1::userRegister
@@ -2765,10 +2765,10 @@
 0015f200 0000e4 igVertexArray1_1_AllocatePointSpriteMemory Gap::Gfx::igVertexArray1_1::allocatePointSpriteMemory
 0015f2f0 000060 igVertexArray1_1_FreeAbstractBiNormalsAndTangentsMemory Gap::Gfx::igVertexArray1_1::freeAbstractBiNormalsAndTangentsMemory
 0015f350 0000dc igVertexArray1_1_AllocateAbstractBiNormalsAndTangentsMemory Gap::Gfx::igVertexArray1_1::allocateAbstractBiNormalsAndTangentsMemory
-0015f430 00002c igVertexData_MatchesComponent
-0015f460 000038 igVertexData_MatchesUserID
-0015f4a0 000064 igVertexDataList_FindVertexData
-0015f510 00006c igVertexDataList_FindVertexDataByUserID
+0015f430 00002c igVertexData_MatchesComponent matchesComponent
+0015f460 000038 igVertexData_MatchesUserID matchesUserID
+0015f4a0 000064 igVertexDataList_FindVertexData Gap::Gfx::igVertexDataList::findVertexData
+0015f510 00006c igVertexDataList_FindVertexDataByUserID Gap::Gfx::igVertexDataList::findVertexDataByUserID
 0015f580 0000dc igVertexArray2__FindVertexData Gap::Gfx::igVertexArray2::findVertexData
 0015f660 0000c4 igVertexArray2_BuildVertexDataList Gap::Gfx::igVertexArray2::buildVertexDataList
 0015f730 000098 igVertexArray2_GetCount Gap::Gfx::igVertexArray2::getCount
@@ -2859,7 +2859,7 @@
 00166fc0 000008 igVisualContext_GetPixelPipelineMode Gap::Gfx::igVisualContext::getPixelPipelineMode
 00166fd0 000008 igVisualContext_GetLastError Gap::Gfx::igVisualContext::getLastError
 00166fe0 00014c FUN_00166fe0 Gap::Gfx::igVisualContext::setVertexArray
-00167130 000028 igVertexArray2_GetInternalBuffer
+00167130 000028 igVertexArray2_GetInternalBuffer Gap::Gfx::igVertexArray2::getInternalBuffer
 00167160 000010 igVisualContext_GetVertexArray2 Gap::Gfx::igVisualContext::getVertexArray
 00167170 000030 igVisualContext_SetViewMatrixHint Gap::Gfx::igVisualContext::setViewMatrixHint
 001671a0 000010 igVisualContext_GetViewMatrixHint Gap::Gfx::igVisualContext::getViewMatrixHint
@@ -2927,7 +2927,7 @@
 0016a780 00003c igPsx2VisualContext_SetScissor Gap::Gfx::igPsx2VisualContext::setScissor
 0016a7c0 000024 igPsx2VisualContext_GetScissor Gap::Gfx::igPsx2VisualContext::getScissor
 0016a7f0 000008 igPsx2VisualContext_SetScissorType Gap::Gfx::igPsx2VisualContext::setScissorType
-0016a800 000060 igPsx2ClutRecord_Reset
+0016a800 000060 igPsx2ClutRecord_Reset igPsx2ClutRecord::reset
 0016a860 00018c igPsx2VisualContext_InitializeCluts Gap::Gfx::igPsx2VisualContext::initializeCluts
 0016a9f0 00018c igPsx2VisualContext_UninitializeCluts Gap::Gfx::igPsx2VisualContext::uninitializeCluts
 0016ab80 000194 igPsx2VisualContext_DeleteClut Gap::Gfx::igPsx2VisualContext::deleteClut
@@ -3221,8 +3221,8 @@
 001788e0 000090 igPsx2VisualContext_ReleaseStatisticCaptures Gap::Gfx::igPsx2VisualContext::releaseStatisticCaptures
 00178970 001488 igPsx2VisualContext_PrintStatisticCapture Gap::Gfx::igPsx2VisualContext::printStatisticCapture
 00179e00 00026c igPsx2VisualContext_LoadStatisticCaptures Gap::Gfx::igPsx2VisualContext::loadStatisticCaptures
-0017a070 000108 igPsx2TextureRecord_Reset
-0017a180 00012c igPsx2TextureRecord_ReleaseImages
+0017a070 000108 igPsx2TextureRecord_Reset igPsx2TextureRecord::reset
+0017a180 00012c igPsx2TextureRecord_ReleaseImages igPsx2TextureRecord::releaseImages
 0017a2b0 000044 igPsx2TextureFormat_GetP2Format
 0017a300 000240 igPsx2VisualContext_InitializeTextures Gap::Gfx::igPsx2VisualContext::initializeTextures
 0017a540 0002a0 igPsx2VisualContext_UninitializeTextures Gap::Gfx::igPsx2VisualContext::uninitializeTextures
@@ -3685,23 +3685,23 @@
 0018aaa0 0000c4 igAABox_GetCorners Gap::Math::igAABox::getCorners
 0018ab70 000108 igAABox_GetCorner Gap::Math::igAABox::getCorner
 0018ac80 000320 igAABox_Transform Gap::Math::igAABox::transform
-0018afa0 0000ac igAABox_IgAABoxIntersectSphere Gap::Math::igAABox::igAABoxIntersectSphere
-0018b050 0000c0 igAABox_IntersectBox Gap::Math::igAABox::igAABoxIntersectAABox
-0018b110 000060 igAABox_IgAABoxIntersectPlane Gap::Math::igAABox::igAABoxIntersectPlane
-0018b170 000190 igAABox_IgAABoxIntersectRay Gap::Math::igAABox::igAABoxIntersectRay
-0018b300 000048 igAABox_IgAABoxContainsPlane Gap::Math::igAABox::igAABoxContainsPlane
-0018b350 0000f8 igAABox_IgAABoxContainsAABox Gap::Math::igAABox::igAABoxContainsAABox
-0018b450 0000e4 igAABox_IgAABoxContainsSphere Gap::Math::igAABox::igAABoxContainsSphere
-0018b540 0000e8 igAABox_IgAABoxContainsRay Gap::Math::igAABox::igAABoxContainsRay
-0018b630 000080 igAABox_IntersectPoint Gap::Math::igAABox::igAABoxContainsVec
-0018b6b0 000080 igAABox_ExtendByRay Gap::Math::igAABox::igAABoxExtendByRay
-0018b730 000098 igAABox_IgAABoxExtendByAABox Gap::Math::igAABox::igAABoxExtendByAABox
-0018b7d0 0000b8 igAABox_IgAABoxExtendBySphere Gap::Math::igAABox::igAABoxExtendBySphere
-0018b890 000098 igAABox_IgAABoxExtendByVec Gap::Math::igAABox::igAABoxExtendByVec
-0018b930 000008 igAABox_IgAABoxTransform Gap::Math::igAABox::igAABoxTransform
-0018b940 000024 igAABox_IgAABoxEmpty Gap::Math::igAABox::igAABoxEmpty
-0018b970 000020 igAABox_IgAABoxIsEmpty Gap::Math::igAABox::igAABoxIsEmpty
-0018b990 00004c igAABox_GetCenter Gap::Math::igAABox::igAABoxGetCenter
+0018afa0 0000ac igAABox_VolumeIntersectSphere Gap::Math::igAABox::igAABoxIntersectSphere
+0018b050 0000c0 igAABox_VolumeIntersectAABox Gap::Math::igAABox::igAABoxIntersectAABox
+0018b110 000060 igAABox_VolumeIntersectPlane Gap::Math::igAABox::igAABoxIntersectPlane
+0018b170 000190 igAABox_VolumeIntersectRay Gap::Math::igAABox::igAABoxIntersectRay
+0018b300 000048 igAABox_VolumeContainsPlane Gap::Math::igAABox::igAABoxContainsPlane
+0018b350 0000f8 igAABox_VolumeContainsAABox Gap::Math::igAABox::igAABoxContainsAABox
+0018b450 0000e4 igAABox_VolumeContainsSphere Gap::Math::igAABox::igAABoxContainsSphere
+0018b540 0000e8 igAABox_VolumeContainsRay Gap::Math::igAABox::igAABoxContainsRay
+0018b630 000080 igAABox_VolumeContainsVec Gap::Math::igAABox::igAABoxContainsVec
+0018b6b0 000080 igAABox_VolumeExtendByRay Gap::Math::igAABox::igAABoxExtendByRay
+0018b730 000098 igAABox_VolumeExtendByAABox Gap::Math::igAABox::igAABoxExtendByAABox
+0018b7d0 0000b8 igAABox_VolumeExtendBySphere Gap::Math::igAABox::igAABoxExtendBySphere
+0018b890 000098 igAABox_VolumeExtendByVec Gap::Math::igAABox::igAABoxExtendByVec
+0018b930 000008 igAABox_VolumeTransform Gap::Math::igAABox::igAABoxTransform
+0018b940 000024 igAABox_VolumeEmpty Gap::Math::igAABox::igAABoxEmpty
+0018b970 000020 igAABox_VolumeIsEmpty Gap::Math::igAABox::igAABoxIsEmpty
+0018b990 00004c igAABox_VolumeGetCenter Gap::Math::igAABox::igAABoxGetCenter
 0018b9e0 000498 igIntersect_IntersectRay Gap::Math::igIntersect::intersectRay
 0018be80 00053c igConvertStringToArray
 0018c3c0 00005c igMatrix44fMetaField_SwapBytes Gap::Math::igMatrix44fMetaField::endianSwapMemory
@@ -3712,45 +3712,45 @@
 0018c650 000008 igMatrix44fMetaField_GetAlignment Gap::Math::igMatrix44fMetaField::computeRequiredAlignment
 0018c660 0001c0 igPlane_UserRegister Gap::Math::igPlane::userRegister
 0018c820 0000fc igPlane_Transform Gap::Math::igPlane::transform
-0018c920 000064 igPlane_IgPlaneIntersectAABox Gap::Math::igPlane::igPlaneIntersectAABox
-0018c990 000068 igPlane_IgPlaneIntersectSphere Gap::Math::igPlane::igPlaneIntersectSphere
-0018ca00 00007c igPlane_IgPlaneIntersectPlane Gap::Math::igPlane::igPlaneIntersectPlane
-0018ca80 00008c igPlane_IgPlaneIntersectRay Gap::Math::igPlane::igPlaneIntersectRay
-0018cb10 0000fc igPlane_IgPlaneContainsPlane Gap::Math::igPlane::igPlaneContainsPlane
-0018cc10 000310 igPlane_ContainsBox Gap::Math::igPlane::igPlaneContainsAABox
-0018cf20 000084 igPlane_IgPlaneContainsSphere Gap::Math::igPlane::igPlaneContainsSphere
-0018cfb0 0000a4 igPlane_IgPlaneContainsRay Gap::Math::igPlane::igPlaneContainsRay
-0018d060 000050 igPlane_ContainsPoint Gap::Math::igPlane::igPlaneContainsVec
-0018d0b0 000044 igPlane_IgPlaneExtendByVec Gap::Math::igPlane::igPlaneExtendByVec
-0018d100 000008 igPlane_IgPlaneExtendByAnyVolume Gap::Math::igPlane::igPlaneExtendByAnyVolume
-0018d110 00004c igPlane_IgPlaneExtendByAABox Gap::Math::igPlane::igPlaneExtendByAABox
-0018d160 00006c igPlane_IgPlaneExtendBySphere Gap::Math::igPlane::igPlaneExtendBySphere
-0018d1d0 000074 igPlane_IgPlaneExtendByRay Gap::Math::igPlane::igPlaneExtendByRay
-0018d250 000008 igPlane_IgPlaneTransform Gap::Math::igPlane::igPlaneTransform
-0018d260 000008 igPlane_IgPlaneEmpty Gap::Math::igPlane::igPlaneEmpty
-0018d270 000008 igPlane_IgPlaneIsEmpty Gap::Math::igPlane::igPlaneIsEmpty
-0018d280 00002c igPlane_IgPlaneGetCenter Gap::Math::igPlane::igPlaneGetCenter
+0018c920 000064 igPlane_VolumeIntersectAABox Gap::Math::igPlane::igPlaneIntersectAABox
+0018c990 000068 igPlane_VolumeIntersectSphere Gap::Math::igPlane::igPlaneIntersectSphere
+0018ca00 00007c igPlane_VolumeIntersectPlane Gap::Math::igPlane::igPlaneIntersectPlane
+0018ca80 00008c igPlane_VolumeIntersectRay Gap::Math::igPlane::igPlaneIntersectRay
+0018cb10 0000fc igPlane_VolumeContainsPlane Gap::Math::igPlane::igPlaneContainsPlane
+0018cc10 000310 igPlane_VolumeContainsAABox Gap::Math::igPlane::igPlaneContainsAABox
+0018cf20 000084 igPlane_VolumeContainsSphere Gap::Math::igPlane::igPlaneContainsSphere
+0018cfb0 0000a4 igPlane_VolumeContainsRay Gap::Math::igPlane::igPlaneContainsRay
+0018d060 000050 igPlane_VolumeContainsVec Gap::Math::igPlane::igPlaneContainsVec
+0018d0b0 000044 igPlane_VolumeExtendByVec Gap::Math::igPlane::igPlaneExtendByVec
+0018d100 000008 igPlane_VolumeExtendByAnyVolume Gap::Math::igPlane::igPlaneExtendByAnyVolume
+0018d110 00004c igPlane_VolumeExtendByAABox Gap::Math::igPlane::igPlaneExtendByAABox
+0018d160 00006c igPlane_VolumeExtendBySphere Gap::Math::igPlane::igPlaneExtendBySphere
+0018d1d0 000074 igPlane_VolumeExtendByRay Gap::Math::igPlane::igPlaneExtendByRay
+0018d250 000008 igPlane_VolumeTransform Gap::Math::igPlane::igPlaneTransform
+0018d260 000008 igPlane_VolumeEmpty Gap::Math::igPlane::igPlaneEmpty
+0018d270 000008 igPlane_VolumeIsEmpty Gap::Math::igPlane::igPlaneIsEmpty
+0018d280 00002c igPlane_VolumeGetCenter Gap::Math::igPlane::igPlaneGetCenter
 0018d2b0 0000b0 igRay_SetFromPoints Gap::Math::igRay::make
 0018d360 000114 igRay_Transform Gap::Math::igRay::transform
 0018d480 0001a4 igSphere_UserRegister Gap::Math::igSphere::userRegister
 0018d630 0000cc igSphere_Transform Gap::Math::igSphere::transform
-0018d700 0000ac igSphere_IgSphereIntersectAABox Gap::Math::igSphere::igSphereIntersectAABox
-0018d7b0 00006c igSphere_IgSphereIntersectPlane Gap::Math::igSphere::igSphereIntersectPlane
-0018d820 000088 igSphere_IgSphereIntersectSphere Gap::Math::igSphere::igSphereIntersectSphere
-0018d8b0 000100 igSphere_IntersectsRay Gap::Math::igSphere::igSphereIntersectRay
-0018d9b0 000048 igSphere_IgSphereContainsPlane Gap::Math::igSphere::igSphereContainsPlane
-0018da00 000118 igSphere_IgSphereContainsAABox Gap::Math::igSphere::igSphereContainsAABox
-0018db20 00009c igSphere_IgSphereContainsSphere Gap::Math::igSphere::igSphereContainsSphere
-0018dbc0 0000e8 igSphere_IgSphereContainsRay Gap::Math::igSphere::igSphereContainsRay
-0018dcb0 000070 igSphere_IgSphereContainsVec Gap::Math::igSphere::igSphereContainsVec
-0018dd20 0000e8 igSphere_IgSphereExtendByAABox Gap::Math::igSphere::igSphereExtendByAABox
-0018de10 0001a4 igSphere_IgSphereExtendBySphere Gap::Math::igSphere::igSphereExtendBySphere
-0018dfc0 000080 igSphere_IgSphereExtendByRay Gap::Math::igSphere::igSphereExtendByRay
+0018d700 0000ac igSphere_VolumeIntersectAABox Gap::Math::igSphere::igSphereIntersectAABox
+0018d7b0 00006c igSphere_VolumeIntersectPlane Gap::Math::igSphere::igSphereIntersectPlane
+0018d820 000088 igSphere_VolumeIntersectSphere Gap::Math::igSphere::igSphereIntersectSphere
+0018d8b0 000100 igSphere_VolumeIntersectRay Gap::Math::igSphere::igSphereIntersectRay
+0018d9b0 000048 igSphere_VolumeContainsPlane Gap::Math::igSphere::igSphereContainsPlane
+0018da00 000118 igSphere_VolumeContainsAABox Gap::Math::igSphere::igSphereContainsAABox
+0018db20 00009c igSphere_VolumeContainsSphere Gap::Math::igSphere::igSphereContainsSphere
+0018dbc0 0000e8 igSphere_VolumeContainsRay Gap::Math::igSphere::igSphereContainsRay
+0018dcb0 000070 igSphere_VolumeContainsVec Gap::Math::igSphere::igSphereContainsVec
+0018dd20 0000e8 igSphere_VolumeExtendByAABox Gap::Math::igSphere::igSphereExtendByAABox
+0018de10 0001a4 igSphere_VolumeExtendBySphere Gap::Math::igSphere::igSphereExtendBySphere
+0018dfc0 000080 igSphere_VolumeExtendByRay Gap::Math::igSphere::igSphereExtendByRay
 0018e040 0000f4 igSphere_ExtendByPoint Gap::Math::igSphere::igSphereExtendByVec
-0018e140 000008 igSphere_IgSphereTransform Gap::Math::igSphere::igSphereTransform
-0018e150 00000c igSphere_IgSphereEmpty Gap::Math::igSphere::igSphereEmpty
-0018e160 000024 igSphere_IgSphereIsEmpty Gap::Math::igSphere::igSphereIsEmpty
-0018e190 00001c igSphere_IgSphereGetCenter Gap::Math::igSphere::igSphereGetCenter
+0018e140 000008 igSphere_VolumeTransform Gap::Math::igSphere::igSphereTransform
+0018e150 00000c igSphere_VolumeEmpty Gap::Math::igSphere::igSphereEmpty
+0018e160 000024 igSphere_VolumeIsEmpty Gap::Math::igSphere::igSphereIsEmpty
+0018e190 00001c igSphere_VolumeGetCenter Gap::Math::igSphere::igSphereGetCenter
 0018e1b0 00005c igVec2fMetaField_SwapBytes Gap::Math::igVec2fMetaField::endianSwapMemory
 0018e210 000014 igVec2fMetaField_ValueFromString Gap::Math::igVec2fMetaField::setMemoryByString
 0018e230 0000b0 igVec2fMetaField_ValueToString Gap::Math::igVec2fMetaField::getStringFromMemory
@@ -3784,18 +3784,18 @@
 0018ec10 000024 igVectorMorphing_UserRegister Gap::Math::igVectorMorphing::userRegister
 0018ec40 000164 igVolume_UserRegister Gap::Math::igVolume::userRegister
 0018edb0 000628 igVolume_RegisterClass Gap::Math::igVolume::registerClass
-0018f3e0 000008 igVolume_IgVolumeContainsVolume Gap::Math::igVolume::igVolumeContainsVolume
-0018f3f0 000008 igVolume_IgVolumeExtendByVolume Gap::Math::igVolume::igVolumeExtendByVolume
-0018f400 000008 igVolume_IgVolumeIntersectVolume Gap::Math::igVolume::igVolumeIntersectVolume
-0018f410 000008 igVolume_IgVolumeGetCenter Gap::Math::igVolume::igVolumeGetCenter
-0018f420 000008 igVolume_IgVolumeIsEmpty Gap::Math::igVolume::igVolumeIsEmpty
-0018f430 000008 igVolume_IgVolumeEmpty Gap::Math::igVolume::igVolumeEmpty
-0018f440 000008 igVolume_IgVolumeTransform Gap::Math::igVolume::igVolumeTransform
-0018f450 000008 igVolume_IgVolumeContainsVec Gap::Math::igVolume::igVolumeContainsVec
-0018f460 000008 igVolume_IgVolumeExtendByVec Gap::Math::igVolume::igVolumeExtendByVec
-0018f470 000008 igVolume_IgVolumeContainsRay Gap::Math::igVolume::igVolumeContainsRay
-0018f480 000008 igVolume_IgVolumeExtendByRay Gap::Math::igVolume::igVolumeExtendByRay
-0018f490 000008 igVolume_IgVolumeIntersectRay Gap::Math::igVolume::igVolumeIntersectRay
+0018f3e0 000008 igVolume_DefaultContainsVolume Gap::Math::igVolume::igVolumeContainsVolume
+0018f3f0 000008 igVolume_DefaultExtendByVolume Gap::Math::igVolume::igVolumeExtendByVolume
+0018f400 000008 igVolume_DefaultIntersectVolume Gap::Math::igVolume::igVolumeIntersectVolume
+0018f410 000008 igVolume_DefaultGetCenter Gap::Math::igVolume::igVolumeGetCenter
+0018f420 000008 igVolume_DefaultIsEmpty Gap::Math::igVolume::igVolumeIsEmpty
+0018f430 000008 igVolume_DefaultEmpty Gap::Math::igVolume::igVolumeEmpty
+0018f440 000008 igVolume_DefaultTransform Gap::Math::igVolume::igVolumeTransform
+0018f450 000008 igVolume_DefaultContainsVec Gap::Math::igVolume::igVolumeContainsVec
+0018f460 000008 igVolume_DefaultExtendByVec Gap::Math::igVolume::igVolumeExtendByVec
+0018f470 000008 igVolume_DefaultContainsRay Gap::Math::igVolume::igVolumeContainsRay
+0018f480 000008 igVolume_DefaultExtendByRay Gap::Math::igVolume::igVolumeExtendByRay
+0018f490 000008 igVolume_DefaultIntersectRay Gap::Math::igVolume::igVolumeIntersectRay
 0018f4a0 0002b4 igVolume_UserUnregister Gap::Math::igVolume::userUnregister
 0018f760 00021c igVolume_GetRegisteredVolumesCopy Gap::Math::igVolume::getRegisteredVolumesCopy
 0018f980 000080 igSmartPointer_igVolume_Destruct igSmartPointer<Gap::Math::igVolume>::~igSmartPointer
@@ -3837,34 +3837,34 @@
 001904f0 0001e0 igMatrix44f_Multiply
 001906d0 000214 igMatrix44f_PreMultiply
 001908f0 0000bc igMatrix44f_Copy
-001909b0 000054 igMatrix44f_FromTranslation
+001909b0 000054 igMatrix44f_MakeTranslation igMatrix44f::makeTranslation
 00190a10 00001c igMatrix44f_SetTranslation
 00190a30 00001c igMatrix44f_GetTranslation
-00190a50 0000d4 igMatrix44f_TranslateLocal
-00190b30 000124 igMatrix44f_TranslateWorld
-00190c60 000048 igMatrix44f_MakeScale
-00190cb0 0000c4 igMatrix44f_PreScale
-00190d80 0000c4 igMatrix44f_PostScale
-00190e50 000078 igMatrix44f_MakeAxisAngleRotation
-00190ed0 000078 igMatrix44f_MakeEulerRotation
-00190f50 00016c igMatrix44f_SetAxisAngleRotation
-001910c0 000164 igMatrix44f_SetEulerRotation
-00191230 00043c igMatrix44f_GetEulerAngles
-00191670 000034 igMatrix44f_PreRotateAxisAngle
-001916b0 000038 igMatrix44f_PostRotateAxisAngle
-001916f0 000078 igMatrix44f_MakeQuaternion
-00191770 0000ec igMatrix44f_SetQuaternion
-00191860 0000a8 igMatrix44f_MakeOrthographic
-00191910 0000b4 igMatrix44f_MakeFrustum
-001919d0 000138 igMatrix44f_MakePerspective
-00191b10 000318 igMatrix44f_MakeLookAt
-00191e30 0000fc igMatrix44f_InvertOrthonormal
+00190a50 0000d4 igMatrix44f_PreTranslation igMatrix44f::preTranslation
+00190b30 000124 igMatrix44f_PostTranslation igMatrix44f::postTranslation
+00190c60 000048 igMatrix44f_MakeScale igMatrix44f::makeScale
+00190cb0 0000c4 igMatrix44f_PreScale igMatrix44f::preScale
+00190d80 0000c4 igMatrix44f_PostScale igMatrix44f::postScale
+00190e50 000078 igMatrix44f_MakeRotationRadiansAxis igMatrix44f::makeRotationRadians
+00190ed0 000078 igMatrix44f_MakeRotationRadians igMatrix44f::makeRotationRadians
+00190f50 00016c igMatrix44f_SetRotationRadiansAxis igMatrix44f::setRotationRadians
+001910c0 000164 igMatrix44f_SetRotationRadians igMatrix44f::setRotationRadians
+00191230 00043c igMatrix44f_GetRotationRadians igMatrix44f::getRotationRadians
+00191670 000034 igMatrix44f_PreRotationRadians igMatrix44f::preRotationRadians
+001916b0 000038 igMatrix44f_PostRotationRadians igMatrix44f::postRotationRadians
+001916f0 000078 igMatrix44f_MakeQuaternion igMatrix44f::makeQuaternion
+00191770 0000ec igMatrix44f_SetQuaternion igMatrix44f::setQuaternion
+00191860 0000a8 igMatrix44f_MakeOrthographicProjection igMatrix44f::makeOrthographicProjection
+00191910 0000b4 igMatrix44f_MakePerspectiveProjection igMatrix44f::makePerspectiveProjection
+001919d0 000138 igMatrix44f_MakePerspectiveProjectionRadians igMatrix44f::makePerspectiveProjectionRadians
+00191b10 000318 igMatrix44f_MakeLookAt igMatrix44f::makeLookAt
+00191e30 0000fc igMatrix44f_InvertOrthonormal igMatrix44f::invertOrthonormal
 00191f30 0000fc igMatrix44f_Invert
-00192030 00025c igMatrix44f_Adjugate
-00192290 0000d0 igMatrix44f_Determinant
-00192360 0000d0 igMatrix44f_TransformVectors
-00192430 0000e0 igMatrix44f_TransformPoints
-00192510 0000d4 igMatrix44f_GetFrustumParameters
+00192030 00025c igMatrix44f_Adjoint igMatrix44f::adjoint
+00192290 0000d0 igMatrix44f_Determinant igMatrix44f::determinant
+00192360 0000d0 igMatrix44f_TransformVectors igMatrix44f::transformVectors
+00192430 0000e0 igMatrix44f_TransformPoints igMatrix44f::transformPoints
+00192510 0000d4 igMatrix44f_GetFrustumParameters igMatrix44f::getFrustumParameters
 001925f0 000218 igQuaternionf_SetMatrix igQuaternionf::setMatrix
 00192810 0000c4 igQuaternionf_GetMatrix igQuaternionf::getMatrix
 001928e0 0000a8 igQuaternionf_GetRotationMatrix igQuaternionf::getRotationMatrix
@@ -3957,19 +3957,19 @@
 001943a0 00000c igGroup_GetPublishedMetaObject Gap::Sg::igGroup::getClassMeta
 001943b0 000048 igTraversal_GetMetaObject Gap::Sg::igTraversal::getClassTypeSafe
 00194400 00008c igTraversal_GetVTable Gap::Sg::igTraversal::retrieveVTablePointer
-00194490 000094 FUN_00194490 Gap::Sg::igTraversal::~igTraversal
+00194490 000094 igTraversal_Destroy Gap::Sg::igTraversal::~igTraversal
 00194530 00000c igTraversal_EnsureRegistered Gap::Sg::igTraversal::arkRegister
 00194540 00007c igTraversal_Register Gap::Sg::igTraversal::arkRegisterInternal
 001945c0 000008 igTraversal_GetMetaObjectFunction Gap::Sg::igTraversal::getClassMetaSafe
 001945d0 0000b4 igTraversal_InitFields Gap::Sg::igTraversal::arkRegisterInitialize
-00194690 000028 FUN_00194690 Gap::Sg::igTraversal::arkRegisterUser
-001946c0 000008 thunk_FUN_001e0470
+00194690 000028 igTraversal_StaticInitCallback Gap::Sg::igTraversal::arkRegisterUser
+001946c0 000008 igTraversal_ExitCallback Gap::Sg::igTraversal::_classDestructor
 001946d0 000048 igTransientShaderData_GetMetaObject Gap::Sg::igTransientShaderData::getClassTypeSafe
 00194720 000068 igTransientShaderData_GetVTable Gap::Sg::igTransientShaderData::retrieveVTablePointer
-00194790 000098 FUN_00194790 Gap::Sg::igTransientShaderData::~igTransientShaderData
+00194790 000098 igTransientShaderData_Destroy Gap::Sg::igTransientShaderData::~igTransientShaderData
 00194830 000080 igSmartPointer_igNodeListList_Destruct igSmartPointer<Gap::Sg::igNodeListList>::~igSmartPointer
 001948b0 000080 igSmartPointer_igDataPumpInfo_Destruct igSmartPointer<Gap::Utils::igDataPumpInfo>::~igSmartPointer
-00194930 000154 FUN_00194930 Gap::Sg::igShaderData::~igShaderData
+00194930 000154 igShaderData_Destroy Gap::Sg::igShaderData::~igShaderData
 00194a90 00000c igTransientShaderData_EnsureRegistered Gap::Sg::igTransientShaderData::arkRegister
 00194aa0 000074 igTransientShaderData_Register Gap::Sg::igTransientShaderData::arkRegisterInternal
 00194b20 000008 igTransientShaderData_GetMetaObjectFunction Gap::Sg::igTransientShaderData::getClassMetaSafe
@@ -3988,7 +3988,7 @@
 00195290 00000c igTransformSequence1_5_EnsureRegistered Gap::Sg::igTransformSequence1_5::arkRegister
 001952a0 00007c igTransformSequence1_5_Register Gap::Sg::igTransformSequence1_5::arkRegisterInternal
 00195320 000008 igTransformSequence1_5_GetMetaObjectFunction Gap::Sg::igTransformSequence1_5::getClassMetaSafe
-00195330 00000c FUN_00195330 Gap::Sg::igTransformSequence::getClassMeta
+00195330 00000c igTransformSequence_GetPublishedMetaObject Gap::Sg::igTransformSequence::getClassMeta
 00195340 0001d4 igTransformSequence1_5_InitFields Gap::Sg::igTransformSequence1_5::arkRegisterInitialize
 00195520 000008 igTransformSequence1_5_StaticInitCallback Gap::Sg::igTransformSequence1_5::arkRegisterUser
 00195530 000048 igTransformSequence_GetMetaObject Gap::Sg::igTransformSequence::getClassTypeSafe
@@ -4052,7 +4052,7 @@
 00196ae0 000074 igSwitch_Register Gap::Sg::igSwitch::arkRegisterInternal
 00196b60 000008 igSwitch_GetMetaObjectFunction Gap::Sg::igSwitch::getClassMetaSafe
 00196b70 000098 igSwitch_InitFields Gap::Sg::igSwitch::arkRegisterInitialize
-00196c10 000048 FUN_00196c10 Gap::Sg::igSorter::getClassTypeLazy
+00196c10 000048 igSorter_GetOrCreateMetaObject Gap::Sg::igSorter::getClassTypeLazy
 00196c60 000048 igSorter_GetMetaObject Gap::Sg::igSorter::getClassTypeSafe
 00196cb0 0002ac igSorter_GetVTable Gap::Sg::igSorter::retrieveVTablePointer
 00196f60 000080 igSmartPointer_igRenderPackagePool_Destruct igSmartPointer<Gap::Sg::igRenderPackagePool>::~igSmartPointer
@@ -4087,7 +4087,7 @@
 00197a20 00006c igRenderPackagePool_Register Gap::Sg::igRenderPackagePool::arkRegisterInternal
 00197a90 000008 igRenderPackagePool_GetMetaObjectFunction Gap::Sg::igRenderPackagePool::getClassMetaSafe
 00197aa0 00000c igObjectPool_GetPublishedMetaObject Gap::Sg::igObjectPool::getClassMeta
-00197ab0 000034 FUN_00197ab0 Gap::Sg::igRenderPackage::_instantiateFromPool
+00197ab0 000034 igRenderPackage_Create Gap::Sg::igRenderPackage::_instantiateFromPool
 00197af0 000048 igRenderPackage_GetOrCreateMetaObject Gap::Sg::igRenderPackage::getClassTypeLazy
 00197b40 000048 igRenderPackage_GetMetaObject Gap::Sg::igRenderPackage::getClassTypeSafe
 00197b90 000124 igRenderPackage_GetVTable Gap::Sg::igRenderPackage::retrieveVTablePointer
@@ -4135,32 +4135,32 @@
 00198a50 00006c igSkeletonBoneInfo_Register Gap::Sg::igSkeletonBoneInfo::arkRegisterInternal
 00198ac0 000008 igSkeletonBoneInfo_GetMetaObjectFunction Gap::Sg::igSkeletonBoneInfo::getClassMetaSafe
 00198ad0 000088 igSkeletonBoneInfo_InitFields Gap::Sg::igSkeletonBoneInfo::arkRegisterInitialize
-00198b60 000034 FUN_00198b60 Gap::Sg::igShaderProcessor::_instantiateFromPool
+00198b60 000034 igShaderProcessor_Create Gap::Sg::igShaderProcessor::_instantiateFromPool
 00198ba0 000048 igShaderProcessor_GetMetaObject Gap::Sg::igShaderProcessor::getClassTypeSafe
 00198bf0 00003c igShaderProcessor_GetVTable Gap::Sg::igShaderProcessor::retrieveVTablePointer
 00198c30 00000c igShaderProcessor_EnsureRegistered Gap::Sg::igShaderProcessor::arkRegister
 00198c40 000064 igShaderProcessor_Register Gap::Sg::igShaderProcessor::arkRegisterInternal
 00198cb0 000008 igShaderProcessor_GetMetaObjectFunction Gap::Sg::igShaderProcessor::getClassMetaSafe
-00198cc0 000034 FUN_00198cc0 Gap::Sg::igShaderInfo::_instantiateFromPool
+00198cc0 000034 igShaderInfo_Create Gap::Sg::igShaderInfo::_instantiateFromPool
 00198d00 000048 igShaderInfo_GetMetaObject Gap::Sg::igShaderInfo::getClassTypeSafe
 00198d50 0000d4 igShaderInfo_GetVTable Gap::Sg::igShaderInfo::retrieveVTablePointer
 00198e30 00000c igShaderInfo_EnsureRegistered Gap::Sg::igShaderInfo::arkRegister
 00198e40 00007c igShaderInfo_Register Gap::Sg::igShaderInfo::arkRegisterInternal
 00198ec0 000008 igShaderInfo_GetMetaObjectFunction Gap::Sg::igShaderInfo::getClassMetaSafe
 00198ed0 0000a4 igShaderInfo_InitFields Gap::Sg::igShaderInfo::arkRegisterInitialize
-00198f80 000008 thunk_FUN_001d8ab0
-00198f90 000008 thunk_FUN_001d8b90 Gap::Sg::igShaderInfo::_classDestructor
+00198f80 000008 igShaderInfo_StaticInitCallback Gap::Sg::igShaderInfo::arkRegisterUser
+00198f90 000008 igShaderInfo_ExitCallback Gap::Sg::igShaderInfo::_classDestructor
 00198fa0 000048 igShaderFactoryList_GetOrCreateMetaObject Gap::Sg::igShaderFactoryList::getClassTypeLazy
 00198ff0 000048 igShaderFactoryList_GetMetaObject Gap::Sg::igShaderFactoryList::getClassTypeSafe
 00199040 00003c igShaderFactoryList_GetVTable Gap::Sg::igShaderFactoryList::retrieveVTablePointer
 00199080 00000c igShaderFactoryList_EnsureRegistered Gap::Sg::igShaderFactoryList::arkRegister
 00199090 00006c igShaderFactoryList_Register Gap::Sg::igShaderFactoryList::arkRegisterInternal
 00199100 000008 igShaderFactoryList_GetMetaObjectFunction Gap::Sg::igShaderFactoryList::getClassMetaSafe
-00199110 000054 FUN_00199110 Gap::Sg::igShaderFactory::getFILE_CACHING_MODEMetaEnum
+00199110 000054 igShaderFactory_GetFILE_CACHING_MODEMetaEnum Gap::Sg::igShaderFactory::getFILE_CACHING_MODEMetaEnum
 00199170 000048 igShaderFactory_GetOrCreateMetaObject Gap::Sg::igShaderFactory::getClassTypeLazy
 001991c0 000048 igShaderFactory_GetMetaObject Gap::Sg::igShaderFactory::getClassTypeSafe
 00199210 000120 igShaderFactory_GetVTable Gap::Sg::igShaderFactory::retrieveVTablePointer
-00199330 000118 FUN_00199330 Gap::Sg::igShaderFactory::~igShaderFactory
+00199330 000118 igShaderFactory_Destroy Gap::Sg::igShaderFactory::~igShaderFactory
 00199450 000080 igSmartPointer_igNamedObjectList_Destruct igSmartPointer<Gap::Core::igNamedObjectList>::~igSmartPointer
 001994d0 00000c igShaderFactory_EnsureRegistered Gap::Sg::igShaderFactory::arkRegister
 001994e0 000074 igShaderFactory_Register Gap::Sg::igShaderFactory::arkRegisterInternal
@@ -4283,7 +4283,7 @@
 0019b8a0 000660 igProjectiveShadowShader_InitFields Gap::Sg::igProjectiveShadowShader::arkRegisterInitialize
 0019bf00 000048 igPlanarShadowShader_GetMetaObject Gap::Sg::igPlanarShadowShader::getClassTypeSafe
 0019bf50 000188 igPlanarShadowShader_GetVTable Gap::Sg::igPlanarShadowShader::retrieveVTablePointer
-0019c0e0 0000c0 FUN_0019c0e0 Gap::Sg::igAttrSet::~igAttrSet
+0019c0e0 0000c0 igAttrSet_Destroy Gap::Sg::igAttrSet::~igAttrSet
 0019c1a0 000080 igSmartPointer_igLightList_Destruct igSmartPointer<Gap::Attrs::igLightList>::~igSmartPointer
 0019c220 000080 igSmartPointer_igGeometryList_Destruct igSmartPointer<Gap::Sg::igGeometryList>::~igSmartPointer
 0019c2a0 000080 igSmartPointer_igStencilStateAttr_Destruct igSmartPointer<Gap::Attrs::igStencilStateAttr>::~igSmartPointer
@@ -4293,13 +4293,13 @@
 0019c350 00000c igSmartPointer_igGeometryList_Construct igSmartPointer<Gap::Sg::igGeometryList>::igSmartPointer
 0019c360 00000c igSmartPointer_igModelViewMatrixAttrList_Construct igSmartPointer<Gap::Attrs::igModelViewMatrixAttrList>::igSmartPointer
 0019c370 00000c igSmartPointer_igLightList_Construct igSmartPointer<Gap::Attrs::igLightList>::igSmartPointer
-0019c380 00006c FUN_0019c380 Gap::Sg::igAttrSet::igAttrSet
+0019c380 00006c igAttrSet_Construct Gap::Sg::igAttrSet::igAttrSet
 0019c3f0 00000c igPlanarShadowShader_EnsureRegistered Gap::Sg::igPlanarShadowShader::arkRegister
 0019c400 000074 igPlanarShadowShader_Register Gap::Sg::igPlanarShadowShader::arkRegisterInternal
 0019c480 000008 igPlanarShadowShader_GetMetaObjectFunction Gap::Sg::igPlanarShadowShader::getClassMetaSafe
 0019c490 00000c igAttrSet_GetPublishedMetaObject Gap::Sg::igAttrSet::getClassMeta
 0019c4a0 0001fc igPlanarShadowShader_InitFields Gap::Sg::igPlanarShadowShader::arkRegisterInitialize
-0019c6a0 000048 igOverrideAttrSet_GetOrCreateMetaObject
+0019c6a0 000048 igOverrideAttrSet_GetOrCreateMetaObject Gap::Sg::igOverrideAttrSet::getClassTypeLazy
 0019c6f0 000048 igOverrideAttrSet_GetMetaObject Gap::Sg::igOverrideAttrSet::getClassTypeSafe
 0019c740 00006c igOverrideAttrSet_GetVTable Gap::Sg::igOverrideAttrSet::retrieveVTablePointer
 0019c7b0 00000c igOverrideAttrSet_EnsureRegistered Gap::Sg::igOverrideAttrSet::arkRegister
@@ -4379,16 +4379,16 @@
 0019dfd0 000048 igIntersectTraversal_GetOrCreateMetaObject Gap::Sg::igIntersectTraversal::getClassTypeLazy
 0019e020 000048 igIntersectTraversal_GetMetaObject Gap::Sg::igIntersectTraversal::getClassTypeSafe
 0019e070 0000dc igIntersectTraversal_GetVTable Gap::Sg::igIntersectTraversal::retrieveVTablePointer
-0019e150 0001e4 igIntersectTraversal_Destroy
+0019e150 0001e4 igIntersectTraversal_Destroy Gap::Sg::igIntersectTraversal::~igIntersectTraversal
 0019e340 000080 igSmartPointer_igProbe_Destruct HitLandProbeField::~HitLandProbeField
 0019e3c0 000080 igIntersectTraversal_igSmartPointer_igObject_Destruct igSmartPointer<Gap::Math::igRay>::~igSmartPointer
-0019e440 00000c FUN_0019e440 Gap::Sg::igIntersectTraversal::arkRegister
+0019e440 00000c igIntersectTraversal_EnsureRegistered Gap::Sg::igIntersectTraversal::arkRegister
 0019e450 00007c igIntersectTraversal_Register Gap::Sg::igIntersectTraversal::arkRegisterInternal
 0019e4d0 000008 igIntersectTraversal_GetMetaObjectFunction Gap::Sg::igIntersectTraversal::getClassMetaSafe
 0019e4e0 00000c igTraversal_GetPublishedMetaObject Gap::Sg::igTraversal::getClassMeta
 0019e4f0 00014c igIntersectTraversal_InitFields Gap::Sg::igIntersectTraversal::arkRegisterInitialize
-0019e640 000028 FUN_0019e640 Gap::Sg::igIntersectTraversal::arkRegisterUser
-0019e670 000008 thunk_igIntersectTraversal_UserUnregister
+0019e640 000028 igIntersectTraversal_StaticInitCallback Gap::Sg::igIntersectTraversal::arkRegisterUser
+0019e670 000008 igIntersectTraversal_ExitCallback Gap::Sg::igIntersectTraversal::_classDestructor
 0019e680 000034 igProbe_Create Gap::Sg::igProbe::_instantiateFromPool
 0019e6c0 000048 igProbe_GetOrCreateMetaObject Gap::Sg::igProbe::getClassTypeLazy
 0019e710 000048 igProbe_GetMetaObject Gap::Sg::igProbe::getClassTypeSafe
@@ -4404,7 +4404,7 @@
 0019ebc0 00000c igInterpretedShaderData_EnsureRegistered Gap::Sg::igInterpretedShaderData::arkRegister
 0019ebd0 000074 igInterpretedShaderData_Register Gap::Sg::igInterpretedShaderData::arkRegisterInternal
 0019ec50 000008 igInterpretedShaderData_GetMetaObjectFunction Gap::Sg::igInterpretedShaderData::getClassMetaSafe
-0019ec60 00000c FUN_0019ec60 Gap::Sg::igTransientShaderData::getClassMeta
+0019ec60 00000c igTransientShaderData_GetPublishedMetaObject Gap::Sg::igTransientShaderData::getClassMeta
 0019ec70 0000b0 igInterpretedShaderData_InitFields Gap::Sg::igInterpretedShaderData::arkRegisterInitialize
 0019ed20 000048 igIniShaderFactory_GetMetaObject Gap::Sg::igIniShaderFactory::getClassTypeSafe
 0019ed70 000138 igIniShaderFactory_GetVTable Gap::Sg::igIniShaderFactory::retrieveVTablePointer
@@ -4423,7 +4423,7 @@
 0019f340 000074 igGroup_Register Gap::Sg::igGroup::arkRegisterInternal
 0019f3c0 000008 igGroup_GetMetaObjectFunction Gap::Sg::igGroup::getClassMetaSafe
 0019f3d0 0000ac igGroup_InitFields Gap::Sg::igGroup::arkRegisterInitialize
-0019f480 000034 FUN_0019f480 Gap::Sg::igGraphPathList::_instantiateFromPool
+0019f480 000034 igGraphPathList_Create Gap::Sg::igGraphPathList::_instantiateFromPool
 0019f4c0 000048 igGraphPathList_GetOrCreateMetaObject Gap::Sg::igGraphPathList::getClassTypeLazy
 0019f510 000048 igGraphPathList_GetMetaObject Gap::Sg::igGraphPathList::getClassTypeSafe
 0019f560 00003c igGraphPathList_GetVTable Gap::Sg::igGraphPathList::retrieveVTablePointer
@@ -4451,8 +4451,8 @@
 0019fc00 00000c igGeometry_EnsureRegistered Gap::Sg::igGeometry::arkRegister
 0019fc10 00007c igGeometry_Register Gap::Sg::igGeometry::arkRegisterInternal
 0019fc90 000008 igGeometry_GetMetaObjectFunction Gap::Sg::igGeometry::getClassMetaSafe
-0019fca0 000128 FUN_0019fca0 Gap::Sg::igGeometry::arkRegisterInitialize
-0019fdd0 000008 thunk_FUN_001c51d0
+0019fca0 000128 igGeometry_InitFields Gap::Sg::igGeometry::arkRegisterInitialize
+0019fdd0 000008 igGeometry_StaticInitCallback Gap::Sg::igGeometry::arkRegisterUser
 0019fde0 000034 igFrustCullTraversal_Create Gap::Sg::igFrustCullTraversal::_instantiateFromPool
 0019fe20 000048 igFrustCullTraversal_GetMetaObject Gap::Sg::igFrustCullTraversal::getClassTypeSafe
 0019fe70 0000a0 igFrustCullTraversal_GetVTable Gap::Sg::igFrustCullTraversal::retrieveVTablePointer
@@ -4476,18 +4476,18 @@
 001a0790 000080 igSmartPointer_igStringObjList_Destruct igSmartPointer<igStringObjList>::~igSmartPointer
 001a0810 000080 igSmartPointer_igBlendMatricesAttrPool_Destruct igSmartPointer<Gap::Sg::igBlendMatricesAttrPool>::~igSmartPointer
 001a0890 000080 igSmartPointer_igTimeAttr_Destruct igSmartPointer<Gap::Attrs::igTimeAttr>::~igSmartPointer
-001a0910 0006e4 FUN_001a0910 Gap::Sg::igCommonTraversal::~igCommonTraversal
+001a0910 0006e4 igCommonTraversal_Destroy Gap::Sg::igCommonTraversal::~igCommonTraversal
 001a1000 000080 igSmartPointer_igClippingStateAttr_Destruct igSmartPointer<Gap::Attrs::igClippingStateAttr>::~igSmartPointer
 001a1080 00000c igSmartPointer_igClippingStateAttr_Construct igSmartPointer<Gap::Attrs::igClippingStateAttr>::igSmartPointer
 001a1090 00000c igSmartPointer_igAABox_Construct BaseAABoxField::BaseAABoxField
-001a10a0 0000d0 FUN_001a10a0 Gap::Sg::igCommonTraversal::igCommonTraversal
+001a10a0 0000d0 igCommonTraversal_Construct Gap::Sg::igCommonTraversal::igCommonTraversal
 001a1170 00000c igFrustCullTraversal_EnsureRegistered Gap::Sg::igFrustCullTraversal::arkRegister
 001a1180 00007c igFrustCullTraversal_Register Gap::Sg::igFrustCullTraversal::arkRegisterInternal
 001a1200 000008 igFrustCullTraversal_GetMetaObjectFunction Gap::Sg::igFrustCullTraversal::getClassMetaSafe
 001a1210 00000c igCommonTraversal_GetPublishedMetaObject Gap::Sg::igCommonTraversal::getClassMeta
 001a1220 00017c igFrustCullTraversal_InitFields Gap::Sg::igFrustCullTraversal::arkRegisterInitialize
-001a13a0 000028 FUN_001a13a0 Gap::Sg::igFrustCullTraversal::arkRegisterUser
-001a13d0 000008 thunk_FUN_001c45d0
+001a13a0 000028 igFrustCullTraversal_StaticInitCallback Gap::Sg::igFrustCullTraversal::arkRegisterUser
+001a13d0 000008 igFrustCullTraversal_ExitCallback Gap::Sg::igFrustCullTraversal::_classDestructor
 001a13e0 000048 igEnvironmentMapShader2List_GetOrCreateMetaObject Gap::Sg::igEnvironmentMapShader2List::getClassTypeLazy
 001a1430 000048 igEnvironmentMapShader2List_GetMetaObject Gap::Sg::igEnvironmentMapShader2List::getClassTypeSafe
 001a1480 00003c igEnvironmentMapShader2List_GetVTable Gap::Sg::igEnvironmentMapShader2List::retrieveVTablePointer
@@ -4547,8 +4547,8 @@
 001a29d0 000008 igCompressedAnimationSequenceQS_GetMetaObjectFunction Gap::Sg::igCompressedAnimationSequenceQS::getClassMetaSafe
 001a29e0 000154 igCompressedAnimationSequenceQS_InitFields Gap::Sg::igCompressedAnimationSequenceQS::arkRegisterInitialize
 001a2b40 000080 igSmartPointer_igCompiledTransformList_Destruct igSmartPointer<Gap::Sg::igCompiledTransformList>::~igSmartPointer
-001a2bc0 000080 igSmartPointer_igEnvironmentMapShader2List_Destruct igSmartPointer<igEnvironmentMapShader2List>::~igSmartPointer
-001a2c40 00000c igSmartPointer_igEnvironmentMapShader2List_Construct igSmartPointer<igEnvironmentMapShader2List>::igSmartPointer
+001a2bc0 000080 igSmartPointer_igEnvironmentMapShader2List_Destruct igSmartPointer<Gap::Sg::igEnvironmentMapShader2List>::~igSmartPointer
+001a2c40 00000c igSmartPointer_igEnvironmentMapShader2List_Construct igSmartPointer<Gap::Sg::igEnvironmentMapShader2List>::igSmartPointer
 001a2c50 00000c igSmartPointer_igMatrixOptStateAttr_Construct igSmartPointer<Gap::Attrs::igMatrixOptStateAttr>::igSmartPointer
 001a2c60 00000c igSmartPointer_igCompiledTransformList_Construct igSmartPointer<Gap::Sg::igCompiledTransformList>::igSmartPointer
 001a2c70 000034 igBlendListRecord_Create Gap::Sg::igBlendListRecord::_instantiateFromPool
@@ -4558,7 +4558,7 @@
 001a2da0 000074 igBlendListRecord_Register Gap::Sg::igBlendListRecord::arkRegisterInternal
 001a2e20 000008 igBlendListRecord_GetMetaObjectFunction Gap::Sg::igBlendListRecord::getClassMetaSafe
 001a2e30 0000b4 igBlendListRecord_InitFields Gap::Sg::igBlendListRecord::arkRegisterInitialize
-001a2ef0 000034 FUN_001a2ef0
+001a2ef0 000034 igCompileTraversal_Create Gap::Sg::igCompileTraversal::_instantiateFromPool
 001a2f30 000048 igCompileTraversal_GetMetaObject Gap::Sg::igCompileTraversal::getClassTypeSafe
 001a2f80 000138 igCompileTraversal_GetVTable Gap::Sg::igCompileTraversal::retrieveVTablePointer
 001a30c0 000080 igSmartPointer_igBlendMatrixPaletteAttrList_Destruct igSmartPointer<Gap::Attrs::igBlendMatrixPaletteAttrList>::~igSmartPointer
@@ -4569,22 +4569,22 @@
 001a3180 00007c igCompileTraversal_Register Gap::Sg::igCompileTraversal::arkRegisterInternal
 001a3200 000008 igCompileTraversal_GetMetaObjectFunction Gap::Sg::igCompileTraversal::getClassMetaSafe
 001a3210 0001c8 igCompileTraversal_InitFields Gap::Sg::igCompileTraversal::arkRegisterInitialize
-001a33e0 000028 FUN_001a33e0 Gap::Sg::igCompileTraversal::arkRegisterUser
-001a3410 000008 thunk_FUN_001bb230
-001a3420 000048 igCompiledTransformList_GetOrCreateMetaObject
-001a3470 000048 igCompiledTransformList_GetMetaObject
-001a34c0 00003c igCompiledTransformList_GetVTable
-001a3500 00000c igCompiledTransformList_EnsureRegistered
-001a3510 00006c igCompiledTransformList_Register
-001a3580 000008 igCompiledTransformList_GetMetaObjectFunction
-001a3590 000034 igCompiledTransform_Create
-001a35d0 000048 igCompiledTransform_GetMetaObject
-001a3620 0000d8 igCompiledTransform_GetVTable
-001a3700 00000c igCompiledTransform_EnsureRegistered
-001a3710 000074 igCompiledTransform_Register
-001a3790 000008 igCompiledTransform_GetMetaObjectFunction
-001a37a0 000138 igCompiledTransform_InitFields
-001a38e0 000048 FUN_001a38e0 Gap::Sg::igCommonTraversal::getClassTypeLazy
+001a33e0 000028 igCompileTraversal_StaticInitCallback Gap::Sg::igCompileTraversal::arkRegisterUser
+001a3410 000008 igCompileTraversal_ExitCallback Gap::Sg::igCompileTraversal::_classDestructor
+001a3420 000048 igCompiledTransformList_GetOrCreateMetaObject Gap::Sg::igCompiledTransformList::getClassTypeLazy
+001a3470 000048 igCompiledTransformList_GetMetaObject Gap::Sg::igCompiledTransformList::getClassTypeSafe
+001a34c0 00003c igCompiledTransformList_GetVTable Gap::Sg::igCompiledTransformList::retrieveVTablePointer
+001a3500 00000c igCompiledTransformList_EnsureRegistered Gap::Sg::igCompiledTransformList::arkRegister
+001a3510 00006c igCompiledTransformList_Register Gap::Sg::igCompiledTransformList::arkRegisterInternal
+001a3580 000008 igCompiledTransformList_GetMetaObjectFunction Gap::Sg::igCompiledTransformList::getClassMetaSafe
+001a3590 000034 igCompiledTransform_Create Gap::Sg::igCompiledTransform::_instantiateFromPool
+001a35d0 000048 igCompiledTransform_GetMetaObject Gap::Sg::igCompiledTransform::getClassTypeSafe
+001a3620 0000d8 igCompiledTransform_GetVTable Gap::Sg::igCompiledTransform::retrieveVTablePointer
+001a3700 00000c igCompiledTransform_EnsureRegistered Gap::Sg::igCompiledTransform::arkRegister
+001a3710 000074 igCompiledTransform_Register Gap::Sg::igCompiledTransform::arkRegisterInternal
+001a3790 000008 igCompiledTransform_GetMetaObjectFunction Gap::Sg::igCompiledTransform::getClassMetaSafe
+001a37a0 000138 igCompiledTransform_InitFields Gap::Sg::igCompiledTransform::arkRegisterInitialize
+001a38e0 000048 igCommonTraversal_GetOrCreateMetaObject Gap::Sg::igCommonTraversal::getClassTypeLazy
 001a3930 000048 igCommonTraversal_GetMetaObject Gap::Sg::igCommonTraversal::getClassTypeSafe
 001a3980 0002e0 igCommonTraversal_GetVTable Gap::Sg::igCommonTraversal::retrieveVTablePointer
 001a3c60 00000c igSmartPointer_igTimeAttr_Construct igSmartPointer<Gap::Attrs::igTimeAttr>::igSmartPointer
@@ -4606,13 +4606,13 @@
 001a3d60 00000c igSmartPointer_igAttrStackManager_Construct igSmartPointer<Gap::Sg::igAttrStackManager>::igSmartPointer
 001a3d70 00000c igSmartPointer_igAttrDefaultManager_Construct igSmartPointer<Gap::Attrs::igAttrDefaultManager>::igSmartPointer
 001a3d80 00000c igSmartPointer_igCapabilityManager_Construct igSmartPointer<Gap::Gfx::igCapabilityManager>::igSmartPointer
-001a3d90 000038 FUN_001a3d90 Gap::Sg::igTraversal::igTraversal
+001a3d90 000038 igTraversal_Construct Gap::Sg::igTraversal::igTraversal
 001a3dd0 00000c igCommonTraversal_EnsureRegistered Gap::Sg::igCommonTraversal::arkRegister
 001a3de0 00007c igCommonTraversal_Register Gap::Sg::igCommonTraversal::arkRegisterInternal
 001a3e60 000008 igCommonTraversal_GetMetaObjectFunction Gap::Sg::igCommonTraversal::getClassMetaSafe
 001a3e70 000658 igCommonTraversal_InitFields Gap::Sg::igCommonTraversal::arkRegisterInitialize
-001a44d0 000028 FUN_001a44d0 Gap::Sg::igCommonTraversal::arkRegisterUser
-001a4500 000008 thunk_igCommonTraversal_UserUnregister
+001a44d0 000028 igCommonTraversal_StaticInitCallback Gap::Sg::igCommonTraversal::arkRegisterUser
+001a4500 000008 igCommonTraversal_ExitCallback Gap::Sg::igCommonTraversal::_classDestructor
 001a4510 00000c igSmartPointer_igMetaObjectList_Construct igSmartPointer<Gap::Core::igMetaObjectList>::igSmartPointer
 001a4520 000034 igCamera_CreateInstance Gap::Sg::igCamera::_instantiateFromPool
 001a4560 000048 igCamera_GetOrCreateMetaObject Gap::Sg::igCamera::getClassTypeLazy
@@ -4622,7 +4622,7 @@
 001a4680 00006c igCamera_Register Gap::Sg::igCamera::arkRegisterInternal
 001a46f0 000008 igCamera_GetMetaObjectFunction Gap::Sg::igCamera::getClassMetaSafe
 001a4700 0000c4 igCamera_InitFields Gap::Sg::igCamera::arkRegisterInitialize
-001a47d0 000054 FUN_001a47d0 Gap::Sg::igCamera::getCameraTypeMetaEnum
+001a47d0 000054 igCamera_GetCameraTypeMetaEnum Gap::Sg::igCamera::getCameraTypeMetaEnum
 001a4830 000034 igBoundingBoxesMaker_Create Gap::Sg::igBoundingBoxesMaker::_instantiateFromPool
 001a4870 000048 igBoundingBoxesMaker_GetMetaObject Gap::Sg::igBoundingBoxesMaker::getClassTypeSafe
 001a48c0 0000b0 igBoundingBoxesMaker_GetVTable Gap::Sg::igBoundingBoxesMaker::retrieveVTablePointer
@@ -4650,7 +4650,7 @@
 001a5060 000074 igBillboard_Register Gap::Sg::igBillboard::arkRegisterInternal
 001a50e0 000008 igBillboard_GetMetaObjectFunction Gap::Sg::igBillboard::getClassMetaSafe
 001a50f0 0000e0 igBillboard_InitFields Gap::Sg::igBillboard::arkRegisterInitialize
-001a51d0 000034 FUN_001a51d0 Gap::Sg::igNonRefCountedAttrStackManagerList::_instantiateFromPool
+001a51d0 000034 igNonRefCountedAttrStackManagerList_Create Gap::Sg::igNonRefCountedAttrStackManagerList::_instantiateFromPool
 001a5210 000048 igNonRefCountedAttrStackManagerList_GetMetaObject Gap::Sg::igNonRefCountedAttrStackManagerList::getClassTypeSafe
 001a5260 00003c igNonRefCountedAttrStackManagerList_GetVTable Gap::Sg::igNonRefCountedAttrStackManagerList::retrieveVTablePointer
 001a52a0 00000c igNonRefCountedAttrStackManagerList_EnsureRegistered Gap::Sg::igNonRefCountedAttrStackManagerList::arkRegister
@@ -4665,15 +4665,15 @@
 001a5650 00007c igAttrStackManager_Register Gap::Sg::igAttrStackManager::arkRegisterInternal
 001a56d0 000008 igAttrStackManager_GetMetaObjectFunction Gap::Sg::igAttrStackManager::getClassMetaSafe
 001a56e0 0001fc igAttrStackManager_InitFields Gap::Sg::igAttrStackManager::arkRegisterInitialize
-001a58e0 00000c FUN_001a58e0 Gap::Sg::igAttrStackManager::userRegister
-001a58f0 000008 thunk_igAttrStackManager_UserUnregister Gap::Sg::igAttrStackManager::_classDestructor
+001a58e0 00000c igAttrStackManager_UserRegister Gap::Sg::igAttrStackManager::userRegister
+001a58f0 000008 igAttrStackManager_ExitCallback Gap::Sg::igAttrStackManager::_classDestructor
 001a5900 000048 igAttrStackList_GetOrCreateMetaObject Gap::Sg::igAttrStackList::getClassTypeLazy
 001a5950 000048 igAttrStackList_GetMetaObject Gap::Sg::igAttrStackList::getClassTypeSafe
 001a59a0 00003c igAttrStackList_GetVTable Gap::Sg::igAttrStackList::retrieveVTablePointer
 001a59e0 00000c igAttrStackList_EnsureRegistered Gap::Sg::igAttrStackList::arkRegister
 001a59f0 00006c igAttrStackList_Register Gap::Sg::igAttrStackList::arkRegisterInternal
 001a5a60 000008 igAttrStackList_GetMetaObjectFunction Gap::Sg::igAttrStackList::getClassMetaSafe
-001a5a70 000034 FUN_001a5a70 Gap::Sg::igAttrStack::_instantiateFromPool
+001a5a70 000034 igAttrStack_Create Gap::Sg::igAttrStack::_instantiateFromPool
 001a5ab0 000048 igAttrStack_GetMetaObject Gap::Sg::igAttrStack::getClassTypeSafe
 001a5b00 00008c igAttrStack_GetVTable Gap::Sg::igAttrStack::retrieveVTablePointer
 001a5b90 00000c igAttrStack_EnsureRegistered Gap::Sg::igAttrStack::arkRegister
@@ -4944,7 +4944,7 @@
 001ad300 000008 igAnimationCombiner_SetHierarchyUpdated Gap::Sg::igAnimationCombiner::setHierarchyUpdated
 001ad310 000070 igCompressedAnimationSequenceQS_evaluateRotationAndTranslation Gap::Sg::igTransformSource::evaluateRotationAndTranslation
 001ad380 000010 igCompressedAnimationSequenceQS_GetMatrixCached Gap::Sg::igCompressedAnimationSequenceQS::getMatrix
-001ad390 00003c Gap__Bec__beHitLandModelTraversal__vfunc_24 Gap::Sg::igTraversal::getTimeAsLong
+001ad390 00003c igTraversal_GetTimeAsLong Gap::Sg::igTraversal::getTimeAsLong
 001ad3d0 0001e8 igAnimationCombiner_UserPostLoad Gap::Sg::igAnimationCombiner::userPostLoad
 001ad5c0 0001a4 igAnimationCombiner_AddBoneInfo Gap::Sg::igAnimationCombiner::addBoneInfo
 001ad770 0000e8 igAnimationCombiner_RecomputeBoneListBases Gap::Sg::igAnimationCombiner::recomputeBoneListBases
@@ -4963,7 +4963,7 @@
 001ae750 000028 igAnimationCombiner_AddAnimation Gap::Sg::igAnimationCombiner::add
 001ae780 0002dc igAnimationCombiner_ResetToPose Gap::Sg::igAnimationCombiner::addPausedFromCacheMatrix
 001aea60 000368 igAnimationDatabase_Resolve Gap::Sg::igAnimationDatabase::resolve
-001aedd0 000208 igAnimationDatabase_ResolveInList FUN_001aedd0
+001aedd0 000208 igAnimationDatabase_ResolveInList
 001aefe0 00052c igAnimationDatabase_FindObjectReference Gap::Sg::igAnimationDatabase::attemptResolve
 001af510 0000c8 igAnimationState_UpdateLocalTime Gap::Sg::igAnimationState::updateLocalTime
 001af5e0 000008 igAnimationState_Activate Gap::Sg::igAnimationState::activate
@@ -4975,29 +4975,29 @@
 001af7b0 000024 igAppearance_DetachGraph Gap::Sg::igAppearance::detachGraph
 001af7e0 000074 igAttrSet_Reset Gap::Sg::igAttrSet::reset
 001af860 000024 igAttrStack_CustomReset Gap::Sg::igAttrStack::customReset
-001af890 00008c Gap__Sg__igAttrStackManager__vfunc_23 Gap::Sg::igAttrStackManager::reset
+001af890 00008c igAttrStackManager_Reset Gap::Sg::igAttrStackManager::reset
 001af920 000104 igAttrStackManager_userConstruct Gap::Sg::igAttrStackManager::userConstruct
 001afa30 0000cc igAttrStackManager_userDestruct Gap::Sg::igAttrStackManager::userDestruct
 001afb00 000054 igAttrStackManager_UserUnregister Gap::Sg::igAttrStackManager::userUnregister
 001afb60 000124 igAttrStackManager_RegisterClass Gap::Sg::igAttrStackManager::registerClass
 001afc90 000370 igAttrStackManager_RegisterAttribute Gap::Sg::igAttrStackManager::registerAttribute
 001b0000 000244 igAttrStackManager_Setup Gap::Sg::igAttrStackManager::setup
-001b0250 0001e4 FUN_001b0250 Gap::Sg::igAttrStackManager::flushUpdateAttrsNoReset
-001b0440 000008 FUN_001b0440 Gap::Sg::igAttrStackManager::flushUpdateAttrs
-001b0450 000298 FUN_001b0450 Gap::Sg::igAttrStackManager::flushAttrs
+001b0250 0001e4 igAttrStackManager_FlushUpdateAttrsNoReset Gap::Sg::igAttrStackManager::flushUpdateAttrsNoReset
+001b0440 000008 igAttrStackManager_FlushUpdateAttrs Gap::Sg::igAttrStackManager::flushUpdateAttrs
+001b0450 000298 igAttrStackManager_FlushAttrs Gap::Sg::igAttrStackManager::flushAttrs
 001b06f0 0003ac igAttrStackManager_PushLightStateAttr Gap::Sg::igAttrStackManager::pushLightState
 001b0aa0 000318 igAttrStackManager_PopLightStateAttr Gap::Sg::igAttrStackManager::popLightState
-001b0dc0 0000d4 FUN_001b0dc0 Gap::Sg::igAttrStackManager::clearLightHandles
+001b0dc0 0000d4 igAttrStackManager_ClearLightHandles Gap::Sg::igAttrStackManager::clearLightHandles
 001b0ea0 000190 igAttrStackManager_IsLightEnabled Gap::Sg::igAttrStackManager::getLightState
-001b1030 0000c4 FUN_001b1030 Gap::Sg::igAttrStackManager::pushAttr
-001b1100 0000a4 FUN_001b1100 Gap::Sg::igAttrStackManager::popAttr
-001b11b0 00009c FUN_001b11b0 Gap::Sg::igAttrStackManager::popAttr
-001b1250 0000a0 FUN_001b1250 Gap::Sg::igAttrStackManager::popAttr
+001b1030 0000c4 igAttrStackManager_PushAttr Gap::Sg::igAttrStackManager::pushAttr
+001b1100 0000a4 igAttrStackManager_PopAttr Gap::Sg::igAttrStackManager::popAttr
+001b11b0 00009c igAttrStackManager_PopAttr2 Gap::Sg::igAttrStackManager::popAttr
+001b1250 0000a0 igAttrStackManager_PopAttr3 Gap::Sg::igAttrStackManager::popAttr
 001b12f0 0000d8 igAttrStackManager_PushOverrideAttr Gap::Sg::igAttrStackManager::pushOverride
 001b13d0 0000c0 igAttrStackManager_PopOverrideAttr Gap::Sg::igAttrStackManager::popOverride
 001b1490 0000fc igAttrStackManager_MarkStackChanged Gap::Sg::igAttrStackManager::updateAttrUpdateList
 001b1590 000510 igBillboard_BuildRotation
-001b1aa0 00024c FUN_001b1aa0 Gap::Sg::igBillboard::computeTransform
+001b1aa0 00024c igBillboard_ComputeTransform Gap::Sg::igBillboard::computeTransform
 001b1cf0 0000d0 igBitMask_SetAll Gap::Core::igBitMask::setAll
 001b1dc0 000090 igBitMask_ClearAll Gap::Core::igBitMask::clearAll
 001b1e50 00014c igBitMask_SetBitCount Gap::Core::igBitMask::setBitCount
@@ -5012,7 +5012,7 @@
 001b2790 0001e0 igTransformSequence_ExtendBound
 001b2970 000554 igNode_ComputeBound Gap::Sg::igBoundingBoxesMaker::extendByBoundsOfSubtree
 001b2ed0 00005c igBoundingBoxesMaker_ComputeBox Gap::Sg::igBoundingBoxesMaker::getBoundingBox
-001b2f30 00006c FUN_001b2f30 Gap::Sg::igBoundingBoxesMaker::getBoundingBox
+001b2f30 00006c igBoundingBoxesMaker_GetBoundingBox Gap::Sg::igBoundingBoxesMaker::getBoundingBox
 001b2fa0 00008c igCommonTraversal_GetTimeAsLong Gap::Sg::igCommonTraversal::getTimeAsLong
 001b3030 000aa0 igBumpMapShader_GenerateEmboss Gap::Sg::igBumpMapShader::generateEmboss
 001b3ad0 0001c0 igBumpMapShader_TraverseGeometry
@@ -5034,19 +5034,19 @@
 001b6be0 000064 igCommonTraversal_UserRegister Gap::Sg::igCommonTraversal::userRegister
 001b6c50 00004c igCommonTraversal_UserUnregister Gap::Sg::igCommonTraversal::userUnregister
 001b6ca0 000008 igCommonTraversal_userDestruct Gap::Sg::igCommonTraversal::userDestruct
-001b6cb0 000018 Gap__Sg__igCommonTraversal__vfunc_30 Gap::Sg::igCommonTraversal::getOutput
-001b6cd0 000008 FUN_001b6cd0 Gap::Sg::igCommonTraversal::setFrustum
+001b6cb0 000018 igCommonTraversal_GetOutput Gap::Sg::igCommonTraversal::getOutput
+001b6cd0 000008 igCommonTraversal_SetFrustum Gap::Sg::igCommonTraversal::setFrustum
 001b6ce0 00013c igCommonTraversal_SetPerspective Gap::Sg::igCommonTraversal::setPerspective
-001b6e20 0000b4 Gap__Sg__igCommonTraversal__vfunc_31 Gap::Sg::igCommonTraversal::reset
+001b6e20 0000b4 igCommonTraversal_Reset Gap::Sg::igCommonTraversal::reset
 001b6ee0 000044 igCommonTraversal_SetViewMatrix Gap::Sg::igCommonTraversal::setViewMatrix
 001b6f30 0000e0 igCommonTraversal_Setup Gap::Sg::igCommonTraversal::setup
 001b7010 000314 igCommonTraversal_SetVisualContext Gap::Sg::igCommonTraversal::setVisualContext
 001b7330 000098 igCommonTraversal_PushMatrix Gap::Sg::igCommonTraversal::pushMatrix
 001b73d0 000010 igCommonTraversal_PopMatrix Gap::Sg::igCommonTraversal::popMatrix
-001b73e0 0001c4 Gap__Sg__igCommonTraversal__vfunc_23 Gap::Sg::igCommonTraversal::begin
-001b75b0 000074 Gap__Sg__igCommonTraversal__vfunc_32 Gap::Sg::igCommonTraversal::pushTime
-001b7630 0000ec Gap__Sg__igCommonTraversal__vfunc_24 Gap::Sg::igCommonTraversal::end
-001b7720 000014 Gap__Sg__igCommonTraversal__vfunc_33 Gap::Sg::igCommonTraversal::popTime
+001b73e0 0001c4 igCommonTraversal_Begin Gap::Sg::igCommonTraversal::begin
+001b75b0 000074 igCommonTraversal_PushTime Gap::Sg::igCommonTraversal::pushTime
+001b7630 0000ec igCommonTraversal_End Gap::Sg::igCommonTraversal::end
+001b7720 000014 igCommonTraversal_PopTime Gap::Sg::igCommonTraversal::popTime
 001b7740 000030 igCommonTraversal_CompareSegmentNames
 001b7770 0001b0 igCommonTraversal_PushSegmentOverride Gap::Sg::igCommonTraversal::pushSegmentOverride
 001b7920 0001c8 igCommonTraversal_PopSegmentOverride Gap::Sg::igCommonTraversal::popSegmentOverride
@@ -5095,22 +5095,22 @@
 001bae20 000188 igCommonTraversal_TraverseBlendMatrixSelect
 001bafb0 0000d8 igCommonTraversal_TraverseSegment
 001bb090 000158 igCommonTraversal_TraverseTimeSwitch
-001bb1f0 000010 FUN_001bb1f0 Gap::Sg::igCompileTraversal::registerClass
-001bb200 000030 FUN_001bb200 Gap::Sg::igCompileTraversal::userRegister
-001bb230 00004c FUN_001bb230 Gap::Sg::igCompileTraversal::userUnregister
+001bb1f0 000010 igCompileTraversal_RegisterClass Gap::Sg::igCompileTraversal::registerClass
+001bb200 000030 igCompileTraversal_UserRegister Gap::Sg::igCompileTraversal::userRegister
+001bb230 00004c igCompileTraversal_UserUnregister Gap::Sg::igCompileTraversal::userUnregister
 001bb280 000088 igCompileTraversal_userConstruct Gap::Sg::igCompileTraversal::userConstruct
-001bb310 0001f8 Gap__Sg__igCompileTraversal__vfunc_31 Gap::Sg::igCompileTraversal::reset
+001bb310 0001f8 igCompileTraversal_Reset Gap::Sg::igCompileTraversal::reset
 001bb510 000034 igCompileTraversal_userDestruct Gap::Sg::igCompileTraversal::userDestruct
 001bb550 000328 igCompileTraversal_RegisterClassFunction Gap::Sg::igCompileTraversal::_registerClass
-001bb880 0001e4 Gap__Sg__igCompileTraversal__vfunc_23 Gap::Sg::igCompileTraversal::begin
-001bba70 000064 Gap__Sg__igCompileTraversal__vfunc_24 Gap::Sg::igCompileTraversal::end
+001bb880 0001e4 igCompileTraversal_Begin Gap::Sg::igCompileTraversal::begin
+001bba70 000064 igCompileTraversal_End Gap::Sg::igCompileTraversal::end
 001bbae0 000048 igCompileTraversal_TraverseTransform
 001bbb30 000514 igTransform_CompilePushMatrix
 001bc050 000088 igTransform_CompileChildrenAndPopMatrix
 001bc0e0 0000f4 igCompileTraversal_TraverseJointTransform
 001bc1e0 000b7c igCompileTraversal_TraverseGeometry
-001bcd60 00000c FUN_001bcd60 igVec3f::operator[]
-001bcd70 000010 FUN_001bcd70 igVec3f::operator[]
+001bcd60 00000c igVec3f_Index igVec3f::operator[]
+001bcd70 000010 igVec3f_Index2 igVec3f::operator[]
 001bcd80 000010 igCompileTraversal_TraverseProjectiveShadowShader
 001bcd90 000010 igCompileTraversal_TraverseDOFShader
 001bcda0 000010 igCompileTraversal_TraverseMultiTextureShader
@@ -5124,13 +5124,13 @@
 001bd0e0 00006c igCompileTraversal_TraverseCompiledGraph
 001bd150 000008 igCompileTraversal_TraverseActor
 001bd160 000008 igCompileTraversal_TraverseSegment
-001bd170 0000f4 igCompiledGraph_AppendDisplayList
-001bd270 000434 igAttrSet_ShareCompiledAttrs
-001bd6b0 0001dc igCompiledGraph_RecordMatrixSlots
-001bd890 0003e8 igCompiledGraph_BuildBlendPalettes
-001bdc80 000508 igCompiledGraph_Compile
-001be190 000e84 igCompiledGraph_Update
-001bf020 000008 FUN_001bf020 Gap::Sg::igEnvironmentMapShader2::update
+001bd170 0000f4 igCompiledGraph_AppendDisplayList Gap::Sg::igCompiledGraph::appendDisplayList
+001bd270 000434 igAttrSet_ShareCompiledAttrs Gap::Sg::igCompiledGraph::shareDefaultAttrs
+001bd6b0 0001dc igCompiledGraph_RecordMatrixSlots Gap::Sg::igCompiledGraph::recordMatrixSlots
+001bd890 0003e8 igCompiledGraph_BuildBlendPalettes Gap::Sg::igCompiledGraph::buildBlendPalettes
+001bdc80 000508 igCompiledGraph_Compile Gap::Sg::igCompiledGraph::compile
+001be190 000e84 igCompiledGraph_Update Gap::Sg::igCompiledGraph::update
+001bf020 000008 igEnvironmentMapShader2_Update Gap::Sg::igEnvironmentMapShader2::update
 001bf030 000394 igCompressedAnimationSequenceQS_Configure Gap::Sg::igCompressedAnimationSequenceQS::configure
 001bf3d0 000008 igTransformSequence_GetQuaternionList Gap::Sg::igTransformSequence::getQuaternionList
 001bf3e0 000008 igTransformSequence1_5_GetTranslationList Gap::Sg::igTransformSequence1_5::getTranslationList
@@ -5188,14 +5188,14 @@
 001c1c10 000018 igEnbayaTransformSource_evaluateRotationAndTranslation Gap::Sg::igEnbayaTransformSource::evaluateRotationAndTranslation
 001c1c30 000008 igEnbayaTransformSource_GetFirstFrameTime Gap::Sg::igEnbayaTransformSource::getFirstFrameTime
 001c1c40 000008 igEnbayaTransformSource_GetLastFrameTime Gap::Sg::igEnbayaTransformSource::getLastFrameTime
-001c1c50 000008 FUN_001c1c50 Gap::Sg::igEnvironmentMapShader2::userConstruct
-001c1c60 000198 FUN_001c1c60 Gap::Sg::igEnvironmentMapShader2::userDestruct
-001c1e00 00000c FUN_001c1e00 Gap::Sg::igEnvironmentMapShader2::getMeta
-001c1e10 000178 FUN_001c1e10 Gap::Sg::igEnvironmentMapShader2::initStaticAttrs
-001c1f90 000114 FUN_001c1f90 Gap::Sg::igEnvironmentMapShader2::destroyStaticAttrs
-001c20b0 0007d0 FUN_001c20b0 Gap::Sg::igEnvironmentMapShader2::initAttrs
-001c2880 000354 FUN_001c2880 Gap::Sg::igEnvironmentMapShader2::destroyAttrs
-001c2be0 0002cc FUN_001c2be0 Gap::Sg::igEnvironmentMapShader2::shade
+001c1c50 000008 igEnvironmentMapShader2_UserConstruct Gap::Sg::igEnvironmentMapShader2::userConstruct
+001c1c60 000198 igEnvironmentMapShader2_UserDestruct Gap::Sg::igEnvironmentMapShader2::userDestruct
+001c1e00 00000c igEnvironmentMapShader2_GetMeta Gap::Sg::igEnvironmentMapShader2::getMeta
+001c1e10 000178 igEnvironmentMapShader2_InitStaticAttrs Gap::Sg::igEnvironmentMapShader2::initStaticAttrs
+001c1f90 000114 igEnvironmentMapShader2_DestroyStaticAttrs Gap::Sg::igEnvironmentMapShader2::destroyStaticAttrs
+001c20b0 0007d0 igEnvironmentMapShader2_InitAttrs Gap::Sg::igEnvironmentMapShader2::initAttrs
+001c2880 000354 igEnvironmentMapShader2_DestroyAttrs Gap::Sg::igEnvironmentMapShader2::destroyAttrs
+001c2be0 0002cc igEnvironmentMapShader2_Shade Gap::Sg::igEnvironmentMapShader2::shade
 001c2eb0 0000a0 igPsx2EnvironmentMapShader_SetEnvironmentMapTexture Gap::Sg::igEnvironmentMapShader2::setEnvironmentMapTexture
 001c2f50 000078 igPsx2EnvironmentMapShader_SetDiffuseTexture Gap::Sg::igEnvironmentMapShader2::setDiffuseTexture
 001c2fd0 00000c igPsx2EnvironmentMapShader_SetDiffuseTextureCoordIndex Gap::Sg::igEnvironmentMapShader2::setDiffuseTextureCoordIndex
@@ -5203,20 +5203,20 @@
 001c3060 00000c igPsx2EnvironmentMapShader_SetGlossTextureCoordIndex Gap::Sg::igEnvironmentMapShader2::setGlossTextureCoordIndex
 001c3070 00000c igPsx2EnvironmentMapShader_SetReflectionAmount Gap::Sg::igEnvironmentMapShader2::setReflectionAmount
 001c3080 00000c igPsx2EnvironmentMapShader_SetTransparencyState Gap::Sg::igEnvironmentMapShader2::setTransparencyState
-001c3090 000140 FUN_001c3090 Gap::Sg::igEnvironmentMapShader2::configure
-001c31d0 000008 FUN_001c31d0 Gap::Sg::igEnvironmentMapShader2::setRenderPackageState
+001c3090 000140 igEnvironmentMapShader2_Configure Gap::Sg::igEnvironmentMapShader2::configure
+001c31d0 000008 igEnvironmentMapShader2_SetRenderPackageState Gap::Sg::igEnvironmentMapShader2::setRenderPackageState
 001c31e0 0008d0 igCreateSphereMap
-001c3ab0 000518 FUN_001c3ab0 Gap::Sg::igEnvironmentMapShader2::GenerateSphereMapData
-001c3fd0 000168 FUN_001c3fd0 Gap::Sg::igEnvironmentMapShader2::GetFaceID
-001c4140 00044c FUN_001c4140 Gap::Sg::igEnvironmentMapShader2::GetSpherePixel
-001c4590 000010 FUN_001c4590 Gap::Sg::igFrustCullTraversal::registerClass
-001c45a0 000030 FUN_001c45a0 Gap::Sg::igFrustCullTraversal::userRegister
-001c45d0 00004c FUN_001c45d0 Gap::Sg::igFrustCullTraversal::userUnregister
-001c4620 00002c Gap__Sg__igFrustCullTraversal__vfunc_31 Gap::Sg::igFrustCullTraversal::reset
+001c3ab0 000518 igEnvironmentMapShader2_GenerateSphereMapData Gap::Sg::igEnvironmentMapShader2::GenerateSphereMapData
+001c3fd0 000168 igEnvironmentMapShader2_GetFaceID Gap::Sg::igEnvironmentMapShader2::GetFaceID
+001c4140 00044c igEnvironmentMapShader2_GetSpherePixel Gap::Sg::igEnvironmentMapShader2::GetSpherePixel
+001c4590 000010 igFrustCullTraversal_RegisterClass Gap::Sg::igFrustCullTraversal::registerClass
+001c45a0 000030 igFrustCullTraversal_UserRegister Gap::Sg::igFrustCullTraversal::userRegister
+001c45d0 00004c igFrustCullTraversal_UserUnregister Gap::Sg::igFrustCullTraversal::userUnregister
+001c4620 00002c igFrustCullTraversal_Reset Gap::Sg::igFrustCullTraversal::reset
 001c4650 0000a8 igFrustCullTraversal_userConstruct Gap::Sg::igFrustCullTraversal::userConstruct
 001c4700 000088 igFrustCullTraversal_RegisterClassFunction Gap::Sg::igFrustCullTraversal::_registerClass
-001c4790 000008 Gap__Sg__igFrustCullTraversal__vfunc_24 Gap::Sg::igFrustCullTraversal::end
-001c47a0 000048 FUN_001c47a0 Gap::Sg::igFrustCullTraversal::computeCompositeMatrix
+001c4790 000008 igFrustCullTraversal_End Gap::Sg::igFrustCullTraversal::end
+001c47a0 000048 igFrustCullTraversal_ComputeCompositeMatrix Gap::Sg::igFrustCullTraversal::computeCompositeMatrix
 001c47f0 0002d0 igFrustCullTraversal_ClassifyBoxAgainstMatrix
 001c4ac0 000160 igFrustCullTraversal_ClassifyBound
 001c4c20 000410 igFrustCullTraversal_TraverseClassified
@@ -5224,7 +5224,7 @@
 001c5130 000024 igFrustCullTraversal_TraversePlanarShadowShader
 001c5160 000050 igFrustCullTraversal_SetOuterFrustCullScale Gap::Sg::igFrustCullTraversal::setOuterFrustCullScale
 001c51b0 000018 igFrustCullTraversal_ClassifyBox
-001c51d0 000138 FUN_001c51d0 Gap::Sg::igGeometry::userRegister
+001c51d0 000138 igGeometry_UserRegister Gap::Sg::igGeometry::userRegister
 001c5310 000068 igGeometry_UserPostLoad Gap::Sg::igGeometry::userPostLoad
 001c5380 00004c igGeometry_SetFlags Gap::Sg::igGeometry::setFlags
 001c53d0 000074 igGeometry_EnableFlags Gap::Sg::igGeometry::setFlags
@@ -5232,15 +5232,15 @@
 001c5520 000094 Gap__Bec__ParticleTimer__getTriangleCount Gap::Sg::igGeometry::getTotalTriangles
 001c55c0 00009c igGeometry_Reset Gap::Sg::igGeometry::reset
 001c5660 0000c8 igGeometry_UpdateUsageFlags Gap::Sg::igGeometry::updateUsageFlags
-001c5730 000008 FUN_001c5730 Gap::Sg::igGraphPath::configure
-001c5740 00004c FUN_001c5740 Gap::Sg::igGraphPath::configure
+001c5730 000008 igGraphPath_Configure Gap::Sg::igGraphPath::configure
+001c5740 00004c igGraphPath_Configure2 Gap::Sg::igGraphPath::configure
 001c5790 0000e0 igGraphPath_SetNodes Gap::Sg::igGraphPath::configure
-001c5870 00004c FUN_001c5870 Gap::Sg::igGraphPath::pushNode
-001c58c0 0000c4 FUN_001c58c0 Gap::Sg::igGraphPath::popNode
+001c5870 00004c igGraphPath_PushNode Gap::Sg::igGraphPath::pushNode
+001c58c0 0000c4 igGraphPath_PopNode Gap::Sg::igGraphPath::popNode
 001c5990 000020 igGraphPath_GetTail Gap::Sg::igGraphPath::getTop
-001c59b0 000024 FUN_001c59b0 Gap::Sg::igGraphPath::isTop
+001c59b0 000024 igGraphPath_IsTop Gap::Sg::igGraphPath::isTop
 001c59e0 00000c igGraphPath_GetCount Gap::Sg::igGraphPath::getDepth
-001c59f0 000124 FUN_001c59f0 Gap::Sg::igGraphPath::getTransformMatrix
+001c59f0 000124 igGraphPath_GetTransformMatrix Gap::Sg::igGraphPath::getTransformMatrix
 001c5b20 00000c igNode_GetMeta Gap::Sg::igNode::getMeta
 001c5b30 000050 igGraphPath_GetTransform Gap::Sg::igGraphPath::getTransformMatrixInclusive
 001c5b80 000190 igGroup_UserPostLoad Gap::Sg::igGroup::userPostLoad
@@ -5291,16 +5291,16 @@
 001ce3d0 000024 igFolder_ListDirectories Gap::Core::igFolder::getSubFolders
 001ce400 000238 Gap__Sg__igIniShaderManager__getShaderFilePath Gap::Sg::igIniShaderManager::getShaderFilePath
 001ce640 000018 igInverseKinematicsHandle_GetJoint
-001ce660 000010 FUN_001ce660 Gap::Sg::igIntersectTraversal::registerClass
+001ce660 000010 igIntersectTraversal_RegisterClass Gap::Sg::igIntersectTraversal::registerClass
 001ce670 000088 igIntersectTraversal_userConstruct Gap::Sg::igIntersectTraversal::userConstruct
 001ce700 000008 igIntersectTraversal_userDestruct Gap::Sg::igIntersectTraversal::userDestruct
-001ce710 000030 FUN_001ce710 Gap::Sg::igIntersectTraversal::userRegister
+001ce710 000030 igIntersectTraversal_UserRegister Gap::Sg::igIntersectTraversal::userRegister
 001ce740 00004c igIntersectTraversal_UserUnregister Gap::Sg::igIntersectTraversal::userUnregister
 001ce790 0000fc igIntersectTraversal_RegisterClassFunction Gap::Sg::igIntersectTraversal::_registerClass
 001ce890 0000d4 igIntersectTraversal_resetFields Gap::Sg::igIntersectTraversal::resetFields
 001ce970 000114 igIntersectTraversal_ResetStacks Gap::Sg::igIntersectTraversal::reset
-001cea90 000008 Gap__Bec__beHitLandModelTraversal__vfunc_21 Gap::Sg::igIntersectTraversal::begin
-001ceaa0 000008 Gap__Bec__beHitLandModelTraversal__vfunc_22 Gap::Sg::igIntersectTraversal::end
+001cea90 000008 igIntersectTraversal_Begin Gap::Sg::igIntersectTraversal::begin
+001ceaa0 000008 igIntersectTraversal_End Gap::Sg::igIntersectTraversal::end
 001ceab0 0004bc igIntersectTraversal_Intersect Gap::Sg::igIntersectTraversal::intersect
 001cef70 0009dc igIntersectTraversal_IntersectRay Gap::Sg::igIntersectTraversal::intersectRay
 001cf950 000028 igGeometryAttr2_GetIndexArray
@@ -5353,9 +5353,9 @@
 001d3750 000248 igPlanarShadowShader_userConstruct Gap::Sg::igPlanarShadowShader::userConstruct
 001d39a0 00000c igPlanarShadowShader_GetMeta Gap::Sg::igPlanarShadowShader::getMeta
 001d39b0 000244 igPlanarShadowShader_userDestruct Gap::Sg::igPlanarShadowShader::userDestruct
-001d3c00 000058 Gap__Sg__igPlanarShadowShader__vfunc_39 Gap::Sg::igPlanarShadowShader::appendGeometry
+001d3c00 000058 igPlanarShadowShader_AppendGeometry Gap::Sg::igPlanarShadowShader::appendGeometry
 001d3c60 0001c0 Gap__Sg__igPlanarShadowShader__computeProjectionMatrices Gap::Sg::igPlanarShadowShader::computeProjectionMatrices
-001d3e20 000354 FUN_001d3e20 Gap::Sg::igPlanarShadowShader::shade
+001d3e20 000354 igPlanarShadowShader_Shade Gap::Sg::igPlanarShadowShader::shade
 001d4180 000298 igProjectiveShadowShader_CreateStatics Gap::Sg::igProjectiveShadowShader::createStatics
 001d4420 000050 igProjectiveShadowShader_userConstruct Gap::Sg::igProjectiveShadowShader::userConstruct
 001d4470 00000c igProjectiveShadowShader_GetMeta Gap::Sg::igProjectiveShadowShader::getMeta
@@ -5375,12 +5375,12 @@
 001d6240 0000b0 igProjectiveShadowShader_UserPostLoad Gap::Sg::igProjectiveShadowShader::userPostLoad
 001d62f0 000048 igProjectiveShadowShader_Reset Gap::Sg::igProjectiveShadowShader::reset
 001d6340 000074 igSceneInfo_SetSceneGraph Gap::Sg::igSceneInfo::setSceneGraph
-001d63c0 000050 Gap__Bec__ParticleInfo__vfunc_22 Gap::Sg::igSceneInfo::resolve
+001d63c0 000050 igSceneInfo_Resolve Gap::Sg::igSceneInfo::resolve
 001d6410 000144 igSceneInfo_AppendCameraPaths
 001d6560 000080 igSmartPointer_igGraphPath_Destruct igSmartPointer<igGraphPath>::~igSmartPointer
 001d65e0 000114 igSceneInfo_CollectCameras Gap::Sg::igSceneInfo::updateCameraList
 001d6700 000084 igSceneInfo_ComputeAnimationRange Gap::Sg::igSceneInfo::updateAnimationTime
-001d6790 000144 FUN_001d6790 Gap::Sg::igSceneInfo::updateAnimationTime
+001d6790 000144 igSceneInfo_UpdateAnimationTime Gap::Sg::igSceneInfo::updateAnimationTime
 001d68e0 000008 igTransformSource_GetLastFrameTime Gap::Sg::igTransformSource::getLastFrameTime
 001d68f0 000008 igTransformSource_GetFirstFrameTime Gap::Sg::igTransformSource::getFirstFrameTime
 001d6900 00016c igSelfShadowShader_BuildQuad
@@ -5399,22 +5399,22 @@
 001d8360 00010c Gap__Sg__igShaderData__resize Gap::Sg::igShaderData::setPassCount
 001d8470 000058 igShaderData_AppendPass Gap::Sg::igShaderData::appendPass
 001d84d0 000220 igShaderData_RemoveAll Gap::Sg::igShaderData::removeAll
-001d86f0 0000b8 FUN_001d86f0 Gap::Sg::igShaderData::setPushList
-001d87b0 0000b8 FUN_001d87b0 Gap::Sg::igShaderData::setPopList
-001d8870 0000b8 FUN_001d8870 Gap::Sg::igShaderData::setChildList
+001d86f0 0000b8 igShaderData_SetPushList Gap::Sg::igShaderData::setPushList
+001d87b0 0000b8 igShaderData_SetPopList Gap::Sg::igShaderData::setPopList
+001d8870 0000b8 igShaderData_SetChildList Gap::Sg::igShaderData::setChildList
 001d8930 00004c igShaderData_UserPostLoad Gap::Sg::igShaderData::userPostLoad
 001d8980 0000b0 igShaderFactory_ConfigureShader Gap::Sg::igShaderFactory::configureShader
 001d8a30 000024 igShaderFactory_GetInterfaceParameterString Gap::Sg::igShaderFactory::getInterfaceParameterString
 001d8a60 000040 igShaderFactory_SetFileCachingMode Gap::Sg::igShaderFactory::setFileCachingMode
 001d8aa0 000008 igShaderFactory_ResetFileCache Gap::Sg::igShaderFactory::resetFileCache
-001d8ab0 0000d4 FUN_001d8ab0 Gap::Sg::igShaderInfo::userRegister
-001d8b90 000074 FUN_001d8b90 Gap::Sg::igShaderInfo::userUnregister
+001d8ab0 0000d4 igShaderInfo_UserRegister Gap::Sg::igShaderInfo::userRegister
+001d8b90 000074 igShaderInfo_UserUnregister Gap::Sg::igShaderInfo::userUnregister
 001d8c10 0000d4 igShaderInfo_FindObjectReference Gap::Sg::igShaderInfo::attemptResolve
-001d8cf0 000058 Gap__Sg__igShaderInfo__vfunc_24 Gap::Sg::igShaderInfo::resolve
+001d8cf0 000058 igShaderInfo_Resolve Gap::Sg::igShaderInfo::resolve
 001d8d50 000014 igShaderProcessor_Configure Gap::Sg::igShaderProcessor::configure
 001d8d70 000310 igShaderProcessor_Shade Gap::Sg::igShaderProcessor::shade
 001d9080 000008 igShaderProcessor_Update Gap::Sg::igShaderProcessor::update
-001d9090 000170 FUN_001d9090
+001d9090 000170 igSimpleShader_SetPassState
 001d9200 0002e8 igSkeleton_Update Gap::Sg::igSkeleton::update
 001d94f0 00000c igSkeleton_GetBoneCount Gap::Sg::igSkeleton::getBoneCount
 001d9500 00009c igSkeleton_FindBoneIndex Gap::Sg::igSkeleton::findBoneIndex
@@ -5425,7 +5425,7 @@
 001d9770 000080 igSmartPointer_igModelViewMatrixBoneSelect_Destruct igSmartPointer<Gap::Sg::igModelViewMatrixBoneSelect>::~igSmartPointer
 001d97f0 000080 igSmartPointer_igAttrSet_Destruct igSmartPointer<Gap::Sg::igAttrSet>::~igSmartPointer
 001d9870 000080 igSmartPointer_igCommonTraversal_Destruct igSmartPointer<Gap::Sg::igCommonTraversal>::~igSmartPointer
-001d98f0 000074 Gap__Bec__ParticleTimer__vfunc_35 Gap::Sg::igAttrSet::setAttrs
+001d98f0 000074 igAttrSet_SetAttrs Gap::Sg::igAttrSet::setAttrs
 001d9970 000054 igSorter_ComparePackageDistance
 001d99d0 000054 igSorter_ComparePackageTexture
 001d9a30 00008c igSorter_ComparePackageTextureDistance
@@ -5436,9 +5436,9 @@
 001da6e0 0000b0 igSorter_QuickSortCompareCachedValue Gap::Sg::igSorter::quickSortCompareCachedValue
 001da790 000114 igSorter_BubbleSortCompareCachedValue Gap::Sg::igSorter::bubbleSortCompareCachedValue
 001da8b0 000148 igSorter_userConstruct Gap::Sg::igSorter::userConstruct
-001daa00 000af4 Gap__Sg__igSorter__vfunc_23 Gap::Sg::igSorter::getOutput
+001daa00 000af4 igSorter_GetOutput Gap::Sg::igSorter::getOutput
 001db500 0000d0 igSorter_InitDisplayList Gap::Sg::igSorter::initDisplayList
-001db5d0 000150 Gap__Sg__igSorter__vfunc_24 Gap::Sg::igSorter::reset
+001db5d0 000150 igSorter_Reset Gap::Sg::igSorter::reset
 001db720 000a38 igSorter_AddGeometry Gap::Sg::igSorter::addGeometry
 001dc160 00029c igRenderPackage_Build Gap::Sg::igRenderPackage::build
 001dc400 0000f8 igSorter_AddLightSet Gap::Sg::igSorter::addLightSet
@@ -5497,37 +5497,37 @@
 001e02e0 000010 igTraversal_RegisterClass Gap::Sg::igTraversal::registerClass
 001e02f0 00008c igTraversal_RegisterClassFunction Gap::Sg::igTraversal::_registerClass
 001e0380 000088 igTraversal_userConstruct Gap::Sg::igTraversal::userConstruct
-001e0410 000058 FUN_001e0410 Gap::Sg::igTraversal::userRegister
-001e0470 00004c FUN_001e0470 Gap::Sg::igTraversal::userUnregister
+001e0410 000058 igTraversal_UserRegister Gap::Sg::igTraversal::userRegister
+001e0470 00004c igTraversal_UserUnregister Gap::Sg::igTraversal::userUnregister
 001e04c0 0000cc igTraversal_TraverseNode Gap::Sg::igTraversal::dispatch
-001e0590 000008 Gap__Sg__igTraversal__vfunc_23 Gap::Sg::igTraversal::begin
-001e05a0 000008 Gap__Sg__igTraversal__vfunc_24 Gap::Sg::igTraversal::end
-001e05b0 000110 Gap__Bec__beHitLandModelTraversal__vfunc_23 Gap::Sg::igTraversal::apply
+001e0590 000008 igTraversal_Begin Gap::Sg::igTraversal::begin
+001e05a0 000008 igTraversal_End Gap::Sg::igTraversal::end
+001e05b0 000110 igTraversal_Apply Gap::Sg::igTraversal::apply
 001e06c0 0000d0 igTraversal_RegisterFunction Gap::Sg::igTraversal::_setFunction
 001e0790 000008 igTraversal_TraverseLeaf
 001e07a0 000090 igTraversal_TraverseChildren
-001e0830 000008 thunk_FUN_001c1c50 Gap::Sg::igPsx2EnvironmentMapShader::userConstruct
+001e0830 000008 igPsx2EnvironmentMapShader_UserConstruct Gap::Sg::igPsx2EnvironmentMapShader::userConstruct
 001e0840 00005c igPsx2EnvironmentMapShader_userDestruct Gap::Sg::igPsx2EnvironmentMapShader::userDestruct
 001e08a0 00000c igPsx2EnvironmentMapShader_GetMeta Gap::Sg::igPsx2EnvironmentMapShader::getMeta
-001e08b0 00066c Gap__Sg__igPsx2EnvironmentMapShader__vfunc_49 Gap::Sg::igPsx2EnvironmentMapShader::initStaticAttrs
-001e0f20 0002e8 Gap__Sg__igPsx2EnvironmentMapShader__vfunc_50 Gap::Sg::igPsx2EnvironmentMapShader::destroyStaticAttrs
-001e1210 0001e4 Gap__Sg__igPsx2EnvironmentMapShader__vfunc_51 Gap::Sg::igPsx2EnvironmentMapShader::initAttrs
-001e1400 0000cc Gap__Sg__igPsx2EnvironmentMapShader__vfunc_52 Gap::Sg::igPsx2EnvironmentMapShader::destroyAttrs
-001e14d0 0000a8 Gap__Sg__igPsx2EnvironmentMapShader__vfunc_45 Gap::Sg::igPsx2EnvironmentMapShader::update
-001e1580 000114 Gap__Sg__igPsx2EnvironmentMapShader__vfunc_48 Gap::Sg::igPsx2EnvironmentMapShader::configure
-001e16a0 00041c FUN_001e16a0 Gap::Sg::igPsx2EnvironmentMapShader::configureMultiStage
-001e1ac0 0003a8 FUN_001e1ac0 Gap::Sg::igPsx2EnvironmentMapShader::configureMultiPass
-001e1e70 000448 FUN_001e1e70 Gap::Sg::igPsx2EnvironmentMapShader::configureGlossMultiPass
-001e22c0 000534 FUN_001e22c0 Gap::Sg::igPsx2EnvironmentMapShader::configureGlossMultiStage
-001e2800 000008 Gap__Sg__igPsx2EnvironmentMapShader__vfunc_46 Gap::Sg::igPsx2EnvironmentMapShader::setRenderPackageState
-001e2810 000008 FUN_001e2810 Gap::Sg::igEnvironmentMapShader2::getRenderPackageState
+001e08b0 00066c igPsx2EnvironmentMapShader_InitStaticAttrs Gap::Sg::igPsx2EnvironmentMapShader::initStaticAttrs
+001e0f20 0002e8 igPsx2EnvironmentMapShader_DestroyStaticAttrs Gap::Sg::igPsx2EnvironmentMapShader::destroyStaticAttrs
+001e1210 0001e4 igPsx2EnvironmentMapShader_InitAttrs Gap::Sg::igPsx2EnvironmentMapShader::initAttrs
+001e1400 0000cc igPsx2EnvironmentMapShader_DestroyAttrs Gap::Sg::igPsx2EnvironmentMapShader::destroyAttrs
+001e14d0 0000a8 igPsx2EnvironmentMapShader_Update Gap::Sg::igPsx2EnvironmentMapShader::update
+001e1580 000114 igPsx2EnvironmentMapShader_Configure Gap::Sg::igPsx2EnvironmentMapShader::configure
+001e16a0 00041c igPsx2EnvironmentMapShader_ConfigureMultiStage Gap::Sg::igPsx2EnvironmentMapShader::configureMultiStage
+001e1ac0 0003a8 igPsx2EnvironmentMapShader_ConfigureMultiPass Gap::Sg::igPsx2EnvironmentMapShader::configureMultiPass
+001e1e70 000448 igPsx2EnvironmentMapShader_ConfigureGlossMultiPass Gap::Sg::igPsx2EnvironmentMapShader::configureGlossMultiPass
+001e22c0 000534 igPsx2EnvironmentMapShader_ConfigureGlossMultiStage Gap::Sg::igPsx2EnvironmentMapShader::configureGlossMultiStage
+001e2800 000008 igPsx2EnvironmentMapShader_SetRenderPackageState Gap::Sg::igPsx2EnvironmentMapShader::setRenderPackageState
+001e2810 000008 igEnvironmentMapShader2_GetRenderPackageState Gap::Sg::igEnvironmentMapShader2::getRenderPackageState
 001e2820 000008 igPsx2EnvironmentMapShader_Reset Gap::Sg::igEnvironmentMapShader2::reset
 001e2830 000008 igPsx2EnvironmentMapShader_IsTransformable Gap::Sg::igEnvironmentMapShader2::isTransformable
 001e2840 000020 igGroup_HasChildren Gap::Sg::igGroup::hasChildren
 001e2860 000008 igGroup_IsChildrenOrdered Gap::Sg::igGroup::isChildrenOrdered
 001e2870 000008 igNode_SetFlags Gap::Sg::igNode::setFlags
 001e2880 00000c igTraversal_GetMeta Gap::Sg::igTraversal::getMeta
-001e2890 000008 Gap__Bec__beHitLandModelTraversal__vfunc_25 Gap::Sg::igTraversal::setTimeAsLong
+001e2890 000008 igTraversal_SetTimeAsLong Gap::Sg::igTraversal::setTimeAsLong
 001e28a0 00000c igTransformSequence1_5_GetMeta Gap::Sg::igTransformSequence1_5::getMeta
 001e28b0 000010 igTransformSequence1_5_GetRotation Gap::Sg::igTransformSequence1_5::getRotation
 001e28c0 000010 igTransformSequence1_5_GetRotationAndTranslation Gap::Sg::igTransformSequence1_5::getRotationAndTranslation
@@ -5565,20 +5565,20 @@
 001e2ea0 00000c igShaderData_GetMeta Gap::Sg::igShaderData::getMeta
 001e2eb0 00000c igSceneInfo_GetMeta Gap::Sg::igSceneInfo::getMeta
 001e2ec0 000258 igPlanarShadowShader_Reset Gap::Sg::igPlanarShadowShader::reset
-001e3120 000008 Gap__Bec__ParticleTimer__vfunc_36 Gap::Sg::igAttrSet::setTriggerState
+001e3120 000008 igAttrSet_SetTriggerState Gap::Sg::igAttrSet::setTriggerState
 001e3130 000008 igNode_HasChildren Gap::Sg::igNode::hasChildren
 001e3140 000008 igGeometry_IsChildrenOrdered Gap::Sg::igGeometry::isChildrenOrdered
 001e3150 00000c igLod_GetMeta Gap::Sg::igLod::getMeta
 001e3160 000008 igLod_IsChildrenOrdered Gap::Sg::igLod::isChildrenOrdered
-001e3170 000020 Gap__Sg__igLod__vfunc_37 Gap::Sg::igLod::getLastSelectedLod
+001e3170 000020 igLod_GetLastSelectedLod Gap::Sg::igLod::getLastSelectedLod
 001e3190 00000c igLightStateSet_GetMeta Gap::Sg::igLightStateSet::getMeta
 001e31a0 00000c igLightSet_GetMeta Gap::Sg::igLightSet::getMeta
 001e31b0 00000c igIntersectTraversal_GetMeta Gap::Sg::igIntersectTraversal::getMeta
 001e31c0 00000c igIniShaderFactory_GetMeta Gap::Sg::igIniShaderFactory::getMeta
 001e31d0 00000c igGroup_GetMeta Gap::Sg::igGroup::getMeta
 001e31e0 00000c igFrustCullTraversal_GetMeta Gap::Sg::igFrustCullTraversal::getMeta
-001e31f0 000074 Gap__Sg__igCommonTraversal__vfunc_29 Gap::Sg::igCommonTraversal::setSorter
-001e3270 000038 Gap__Sg__igCommonTraversal__vfunc_27 Gap::Sg::igCommonTraversal::setTimeAsLong
+001e31f0 000074 igCommonTraversal_SetSorter Gap::Sg::igCommonTraversal::setSorter
+001e3270 000038 igCommonTraversal_SetTimeAsLong Gap::Sg::igCommonTraversal::setTimeAsLong
 001e32b0 00000c igEnbayaTransformSource_GetMeta Gap::Sg::igEnbayaTransformSource::getMeta
 001e32c0 00000c igEnbayaContextPool_GetMeta Gap::Sg::igEnbayaContextPool::getMeta
 001e32d0 00000c igEnbayaAnimationState_GetMeta Gap::Sg::igEnbayaAnimationState::getMeta
@@ -5646,8 +5646,8 @@
 001e3750 00000c igCamera_GetMeta Gap::Sg::igCamera::getMeta
 001e3760 000008 igCamera_Activate Gap::Sg::igCamera::activate
 001e3770 000008 igCamera_Deactivate Gap::Sg::igCamera::deactivate
-001e3780 00000c igCompiledTransform_GetMeta
-001e3790 00000c igCompiledTransformList_GetMeta
+001e3780 00000c igCompiledTransform_GetMeta Gap::Sg::igCompiledTransform::getMeta
+001e3790 00000c igCompiledTransformList_GetMeta Gap::Sg::igCompiledTransformList::getMeta
 001e37a0 00000c igBlendListRecord_GetMeta Gap::Sg::igBlendListRecord::getMeta
 001e37b0 00000c igCompressedTransformSequence1_5Data_GetMeta Gap::Sg::igCompressedTransformSequence1_5Data::getMeta
 001e37c0 00000c igEnvironmentMapShader2List_GetMeta Gap::Sg::igEnvironmentMapShader2List::getMeta
@@ -5717,7 +5717,7 @@
 001e3c50 00000c igSkeletonBoneInfoList_GetElementMeta Gap::Core::igTObjectList<Gap::Sg::igSkeletonBoneInfo>::getElementMeta
 001e3c60 00000c igAnimationModifierList_GetElementMeta Gap::Core::igTObjectList<Gap::Sg::igAnimationModifier>::getElementMeta
 001e3c70 00000c igSkinList_GetElementMeta Gap::Core::igTObjectList<Gap::Sg::igSkin>::getElementMeta
-001e3c80 00000c igCompiledTransformList_GetElementMeta
+001e3c80 00000c igCompiledTransformList_GetElementMeta Gap::Core::igTObjectList<Gap::Sg::igCompiledTransform>::getElementMeta
 001e3c90 00000c igGeometryList_GetElementMeta Gap::Core::igTObjectList<Gap::Sg::igGeometry>::getElementMeta
 001e3ca0 00000c igAttrStackList_GetElementMeta Gap::Core::igTObjectList<Gap::Sg::igAttrStack>::getElementMeta
 001e3cb0 00000c igTransformList_GetElementMeta Gap::Core::igTObjectList<Gap::Sg::igTransform>::getElementMeta
@@ -6564,7 +6564,7 @@
 00229350 000080 igSmartPointer_igGroup_Destruct DebugHitBoxNodeField::~DebugHitBoxNodeField
 002293d0 000080 igSmartPointer_igIterateGraph_Destruct igSmartPointer<Gap::Opt::igIterateGraph>::~igSmartPointer
 00229450 000008 igOptInterface_GetOptCancelState Gap::Opt::igOptInterface::getOptCancelState
-00229460 000080 igSmartPointer_igLightStateAttr_Destruct
+00229460 000080 igSmartPointer_igLightStateAttr_Destruct igSmartPointer<Gap::Attrs::igLightStateAttr>::~igSmartPointer
 002294e0 000008 igOptConfiguration_GetCreationMemoryPool Gap::Opt::igOptConfiguration::getCreationMemoryPool
 002294f0 000008 igDataList_GetCount
 00229500 00006c igInterfaced_Printf Gap::Opt::igInterfaced::printf
@@ -6981,7 +6981,7 @@
 00238f70 0000f8 igSearchSceneGraph_InitFields Gap::igSearchSceneGraph::arkRegisterInitialize
 00239070 000188 igActor_SetAnimationSystem
 00239200 000080 igSmartPointer_igLightingStateAttr_Destruct AttrRef<2>::~AttrRef
-00239280 000080 igSmartPointer_igLightSet_Destruct
+00239280 000080 igSmartPointer_igLightSet_Destruct igSmartPointer<Gap::Sg::igLightSet>::~igSmartPointer
 00239300 000080 igSmartPointer_igCamera_Destruct igSmartPointer<Gap::Sg::igCamera>::~igSmartPointer
 00239380 00000c igSearchSceneGraph_GetMeta Gap::igSearchSceneGraph::getMeta
 00239390 00005c CollisionLibrary_RegisterClasses
@@ -14040,11 +14040,11 @@
 00332750 00000c Gap__igAdx__getMeta Gap::igAdx::getMeta
 00332760 000008 Gap__igAdx__destructFields Gap::igAdx::destructFields
 00332770 000040 Gap__igAdx__userDestruct Gap::igAdx::userDestruct
-003327b0 000008 igAdx_ErrorCallback
+003327b0 000008 igAdx_ErrorCallback Gap::igAdx::errorCallback
 003327c0 00004c igAdx_SetModulePath Gap::igAdx::setModulePath
 00332810 00004c igAdx_SetHostRootPath Gap::igAdx::setHostRootPath
-00332860 0003e0 igAdx_SetupIop
-00332c40 000008 igAdx_SetupOptional
+00332860 0003e0 igAdx_SetupIop Gap::igAdx::setupIop
+00332c40 000008 igAdx_SetupOptional Gap::igAdx::setupOptional
 00332c50 000078 igAdx_Initialize Gap::igAdx::initialize
 00332cd0 00001c igAdx_ExecVsync Gap::igAdx::execVsync
 00332cf0 000024 igAdx_ExecServer Gap::igAdx::execServer
@@ -14258,7 +14258,7 @@
 00338df0 000038 CriMovie_Free Gap::igCriMovieCodec::criFree
 00338e30 00000c igCriMovieCodec_GetMeta Gap::igCriMovieCodec::getMeta
 00338e40 00000c igCriMovieData_GetMeta Gap::igCriMovieData::getMeta
-00338e50 000080 igSmartPointer_igPsx2VisualContext_Destruct igSmartPointer<igPsx2VisualContext>::~igSmartPointer
+00338e50 000080 igSmartPointer_igPsx2VisualContext_Destruct igSmartPointer<Gap::Gfx::igPsx2VisualContext>::~igSmartPointer
 00338ed0 000008 igMovieCodec_IsReusable Gap::igMovieCodec::isReentrant
 00338ee0 000008 igMovieCodec_Initialize Gap::igMovieCodec::setContext
 00338ef0 000008 igMovieCodec_Open Gap::igMovieCodec::loadMovie
@@ -19627,7 +19627,7 @@
 0044c040 0000cc igTextElement_InitFields Gap::Gui::igTextElement::arkRegisterInitialize
 0044c110 000094 igModel_Destroy Gap::Gui::igModel::~igModel
 0044c1b0 00000c igGuiComponentModel_GetPublishedMetaObject Gap::Gui::igGuiComponentModel::getClassMeta
-0044c1c0 000080 igFont_igSmartPointer_igAttrList_Destruct
+0044c1c0 000080 igFont_igSmartPointer_igAttrList_Destruct igSmartPointer<Gap::Gui::igGuiComponentList>::~igSmartPointer
 0044c240 00000c igGuiComponentAspect_GetPublishedMetaObject Gap::Gui::igGuiComponentAspect::getClassMeta
 0044c250 000048 igClearRenderer_GetOrCreateMetaObject Gap::Gui::igClearRenderer::getClassTypeLazy
 0044c2a0 000048 igClearRenderer_GetMetaObject Gap::Gui::igClearRenderer::getClassTypeSafe
@@ -20139,19 +20139,19 @@
 004583b0 00000c igViewList_GetElementMeta Gap::Core::igTObjectList<Gap::Gui::igView>::getElementMeta
 004583c0 000030 igCharMetricsList_TrimCapacity Gap::Core::igTDataNoOperatorList<igCharMetrics>::trimCapacity
 004583f0 000080 igSmartPointer_igViewerGuiFactory_Destruct igSmartPointer<Gap::Viewer::igViewerGuiFactory>::~igSmartPointer
-00458470 000080 igSmartPointer_igRadioGroup_Destruct
-004584f0 000080 igSmartPointer_igViewerSceneInfoManager_Destruct
-00458570 000080 igSmartPointer_igStatisticsItem_Destruct
-004585f0 00000c igSmartPointer_igStatisticsItem_Construct
-00458600 00000c igSmartPointer_igGuiComponent_Construct
-00458610 00000c igSmartPointer_igBoxComponent_Construct
-00458620 00000c igSmartPointer_igViewerGuiFactory_Construct
-00458630 000044 igInfoManager_Construct
+00458470 000080 igSmartPointer_igRadioGroup_Destruct igSmartPointer<Gap::Gui::igRadioGroup>::~igSmartPointer
+004584f0 000080 igSmartPointer_igViewerSceneInfoManager_Destruct igSmartPointer<Gap::Viewer::igViewerSceneInfoManager>::~igSmartPointer
+00458570 000080 igSmartPointer_igStatisticsItem_Destruct igSmartPointer<Gap::Viewer::igStatisticsItem>::~igSmartPointer
+004585f0 00000c igSmartPointer_igStatisticsItem_Construct igSmartPointer<Gap::Viewer::igStatisticsItem>::igSmartPointer
+00458600 00000c igSmartPointer_igGuiComponent_Construct igSmartPointer<Gap::Gui::igGuiComponent>::igSmartPointer
+00458610 00000c igSmartPointer_igBoxComponent_Construct igSmartPointer<Gap::Gui::igBoxComponent>::igSmartPointer
+00458620 00000c igSmartPointer_igViewerGuiFactory_Construct igSmartPointer<Gap::Viewer::igViewerGuiFactory>::igSmartPointer
+00458630 000044 igInfoManager_Construct Gap::Insight::igInfoManager::igInfoManager
 00458680 000018 ViewerLibrary_MarkRegistered
 004586a0 000044 igViewerStatisticsManager_GetOrCreateMetaObject Gap::Viewer::igViewerStatisticsManager::getClassTypeLazy
 004586f0 00004c igViewerStatisticsManager_GetMetaObject Gap::Viewer::igViewerStatisticsManager::getClassTypeSafe
 00458740 000120 igViewerStatisticsManager_GetVTable Gap::Viewer::igViewerStatisticsManager::retrieveVTablePointer
-00458860 000080 FUN_00458860 igSmartPointer<Gap::Viewer::igStatisticsItemList>::~igSmartPointer
+00458860 000080 igSmartPointer_igStatisticsItemList_Destruct igSmartPointer<Gap::Viewer::igStatisticsItemList>::~igSmartPointer
 004588e0 00000c igViewerStatisticsManager_EnsureRegistered Gap::Viewer::igViewerStatisticsManager::arkRegister
 004588f0 000074 igViewerStatisticsManager_Register Gap::Viewer::igViewerStatisticsManager::arkRegisterInternal
 00458970 000008 igViewerStatisticsManager_GetMetaObjectFunction Gap::Viewer::igViewerStatisticsManager::getClassMetaSafe
@@ -20165,8 +20165,8 @@
 00458c50 000044 igStatisticsItem_GetOrCreateMetaObject Gap::Viewer::igStatisticsItem::getClassTypeLazy
 00458ca0 00004c igStatisticsItem_GetMetaObject Gap::Viewer::igStatisticsItem::getClassTypeSafe
 00458cf0 0000cc igStatisticsItem_GetVTable Gap::Viewer::igStatisticsItem::retrieveVTablePointer
-00458dc0 000080 FUN_00458dc0 igSmartPointer<Gap::Gui::igDefaultAspect>::~igSmartPointer
-00458e40 000080 FUN_00458e40 igSmartPointer<Gap::Gui::igTextElement>::~igSmartPointer
+00458dc0 000080 igSmartPointer_igDefaultAspect_Destruct igSmartPointer<Gap::Gui::igDefaultAspect>::~igSmartPointer
+00458e40 000080 igSmartPointer_igTextElement_Destruct igSmartPointer<Gap::Gui::igTextElement>::~igSmartPointer
 00458ec0 00000c igStatisticsItem_EnsureRegistered Gap::Viewer::igStatisticsItem::arkRegister
 00458ed0 000074 igStatisticsItem_Register Gap::Viewer::igStatisticsItem::arkRegisterInternal
 00458f50 000008 igStatisticsItem_GetMetaObjectFunction Gap::Viewer::igStatisticsItem::getClassMetaSafe
@@ -20178,40 +20178,40 @@
 004591a0 000074 igViewerAction_Register Gap::Viewer::igViewerAction::arkRegisterInternal
 00459220 000008 igViewerAction_GetMetaObjectFunction Gap::Viewer::igViewerAction::getClassMetaSafe
 00459230 0000a8 igViewerAction_InitFields Gap::Viewer::igViewerAction::arkRegisterInitialize
-004592e0 000054 FUN_004592e0
-00459340 000034 igViewerSceneInfoManager_Create
-00459380 000044 igViewerSceneInfoManager_GetOrCreateMetaObject
-004593d0 00004c igViewerSceneInfoManager_GetMetaObject
-00459420 0003bc igViewerSceneInfoManager_GetVTable
-004597e0 000080 FUN_004597e0
-00459860 000080 FUN_00459860 igSmartPointer<Gap::Viewer::igViewerParameters>::~igSmartPointer
-004598e0 000080 FUN_004598e0
-00459960 000080 FUN_00459960
-004599e0 000080 FUN_004599e0
-00459a60 000080 FUN_00459a60
-00459ae0 000080 FUN_00459ae0 igSmartPointer<Gap::Gui::igGuiSystem>::~igSmartPointer
-00459b60 000080 FUN_00459b60
-00459be0 000080 FUN_00459be0
-00459c60 000080 FUN_00459c60
-00459ce0 000080 FUN_00459ce0
-00459d60 00000c FUN_00459d60
-00459d70 00000c FUN_00459d70
-00459d80 00000c FUN_00459d80
-00459d90 00000c FUN_00459d90
-00459da0 00000c FUN_00459da0
-00459db0 00000c FUN_00459db0
-00459dc0 00000c FUN_00459dc0
-00459dd0 00000c FUN_00459dd0
-00459de0 00000c FUN_00459de0
-00459df0 00000c FUN_00459df0
-00459e00 00000c FUN_00459e00
-00459e10 00000c FUN_00459e10
-00459e20 00000c FUN_00459e20
-00459e30 00000c FUN_00459e30
-00459e40 00000c igViewerSceneInfoManager_EnsureRegistered
-00459e50 000074 igViewerSceneInfoManager_Register
-00459ed0 000008 igViewerSceneInfoManager_GetMetaObjectFunction
-00459ee0 00056c FUN_00459ee0
+004592e0 000054 igViewerSceneInfoManager_GetGUI_VISIBILITYMetaEnum Gap::Viewer::igViewerSceneInfoManager::getGUI_VISIBILITYMetaEnum
+00459340 000034 igViewerSceneInfoManager_Create Gap::Viewer::igViewerSceneInfoManager::_instantiateFromPool
+00459380 000044 igViewerSceneInfoManager_GetOrCreateMetaObject Gap::Viewer::igViewerSceneInfoManager::getClassTypeLazy
+004593d0 00004c igViewerSceneInfoManager_GetMetaObject Gap::Viewer::igViewerSceneInfoManager::getClassTypeSafe
+00459420 0003bc igViewerSceneInfoManager_GetVTable Gap::Viewer::igViewerSceneInfoManager::retrieveVTablePointer
+004597e0 000080 igSmartPointer_igViewerSceneInfoManagerController_Destruct igSmartPointer<Gap::Viewer::igViewerSceneInfoManagerController>::~igSmartPointer
+00459860 000080 igSmartPointer_igViewerParameters_Destruct igSmartPointer<Gap::Viewer::igViewerParameters>::~igSmartPointer
+004598e0 000080 igSmartPointer_igViewerRenderer_Destruct igSmartPointer<Gap::Viewer::igViewerRenderer>::~igSmartPointer
+00459960 000080 igSmartPointer_igBoundingBoxRenderer_Destruct igSmartPointer<Gap::Viewer::igBoundingBoxRenderer>::~igSmartPointer
+004599e0 000080 igSmartPointer_igNormalsRenderer_Destruct igSmartPointer<Gap::Viewer::igNormalsRenderer>::~igSmartPointer
+00459a60 000080 igSmartPointer_ight15igFlushRenderer_Destruct igSmartPointer<Gap::Insight::igFlushRenderer>::~igSmartPointer
+00459ae0 000080 igSmartPointer_igGuiSystem_Destruct igSmartPointer<Gap::Gui::igGuiSystem>::~igSmartPointer
+00459b60 000080 igSmartPointer_igHotKeyEventReceiver_Destruct igSmartPointer<Gap::Gui::igHotKeyEventReceiver>::~igSmartPointer
+00459be0 000080 igSmartPointer_igViewManager_Destruct igSmartPointer<Gap::Viewer::igViewManager>::~igSmartPointer
+00459c60 000080 igSmartPointer_igViewerStatisticsManager_Destruct igSmartPointer<Gap::Viewer::igViewerStatisticsManager>::~igSmartPointer
+00459ce0 000080 igSmartPointer_igViewerModeChangeMessage_Destruct igSmartPointer<Gap::Viewer::igViewerModeChangeMessage>::~igSmartPointer
+00459d60 00000c igSmartPointer_igViewerModeChangeMessage_Construct igSmartPointer<Gap::Viewer::igViewerModeChangeMessage>::igSmartPointer
+00459d70 00000c igSmartPointer_igTextureList_Construct igSmartPointer<Gap::Attrs::igTextureList>::igSmartPointer
+00459d80 00000c igSmartPointer_igRadioGroup_Construct igSmartPointer<Gap::Gui::igRadioGroup>::igSmartPointer
+00459d90 00000c igSmartPointer_igGuiComponentList_Construct igSmartPointer<Gap::Gui::igGuiComponentList>::igSmartPointer
+00459da0 00000c igSmartPointer_igViewerStatisticsManager_Construct igSmartPointer<Gap::Viewer::igViewerStatisticsManager>::igSmartPointer
+00459db0 00000c igSmartPointer_igViewManager_Construct igSmartPointer<Gap::Viewer::igViewManager>::igSmartPointer
+00459dc0 00000c igSmartPointer_igHotKeyEventReceiver_Construct igSmartPointer<Gap::Gui::igHotKeyEventReceiver>::igSmartPointer
+00459dd0 00000c igSmartPointer_igGuiSystem_Construct igSmartPointer<Gap::Gui::igGuiSystem>::igSmartPointer
+00459de0 00000c igSmartPointer_ight15igFlushRenderer_Construct igSmartPointer<Gap::Insight::igFlushRenderer>::igSmartPointer
+00459df0 00000c igSmartPointer_igNormalsRenderer_Construct igSmartPointer<Gap::Viewer::igNormalsRenderer>::igSmartPointer
+00459e00 00000c igSmartPointer_igBoundingBoxRenderer_Construct igSmartPointer<Gap::Viewer::igBoundingBoxRenderer>::igSmartPointer
+00459e10 00000c igSmartPointer_igViewerRenderer_Construct igSmartPointer<Gap::Viewer::igViewerRenderer>::igSmartPointer
+00459e20 00000c igSmartPointer_igViewerParameters_Construct igSmartPointer<Gap::Viewer::igViewerParameters>::igSmartPointer
+00459e30 00000c igSmartPointer_igViewerSceneInfoManagerController_Construct igSmartPointer<Gap::Viewer::igViewerSceneInfoManagerController>::igSmartPointer
+00459e40 00000c igViewerSceneInfoManager_EnsureRegistered Gap::Viewer::igViewerSceneInfoManager::arkRegister
+00459e50 000074 igViewerSceneInfoManager_Register Gap::Viewer::igViewerSceneInfoManager::arkRegisterInternal
+00459ed0 000008 igViewerSceneInfoManager_GetMetaObjectFunction Gap::Viewer::igViewerSceneInfoManager::getClassMetaSafe
+00459ee0 00056c igViewerSceneInfoManager_InitFields Gap::Viewer::igViewerSceneInfoManager::arkRegisterInitialize
 0045a450 000044 igViewerModeChangeMessage_GetOrCreateMetaObject Gap::Viewer::igViewerModeChangeMessage::getClassTypeLazy
 0045a4a0 00004c igViewerModeChangeMessage_GetMetaObject Gap::Viewer::igViewerModeChangeMessage::getClassTypeSafe
 0045a4f0 000084 igViewerModeChangeMessage_GetVTable Gap::Viewer::igViewerModeChangeMessage::retrieveVTablePointer
@@ -20233,30 +20233,30 @@
 0045a9b0 000074 igViewerSceneInfoManagerController_Register Gap::Viewer::igViewerSceneInfoManagerController::arkRegisterInternal
 0045aa30 000008 igViewerSceneInfoManagerController_GetMetaObjectFunction Gap::Viewer::igViewerSceneInfoManagerController::getClassMetaSafe
 0045aa40 0000b0 igViewerSceneInfoManagerController_InitFields Gap::Viewer::igViewerSceneInfoManagerController::arkRegisterInitialize
-0045aaf0 000044 igViewerRenderer_GetOrCreateMetaObject
-0045ab40 00004c igViewerRenderer_GetMetaObject
-0045ab90 000240 igViewerRenderer_GetVTable
-0045add0 000080 FUN_0045add0
-0045ae50 000080 FUN_0045ae50
-0045aed0 000080 FUN_0045aed0
-0045af50 000080 FUN_0045af50
-0045afd0 00000c FUN_0045afd0
-0045afe0 00000c FUN_0045afe0
-0045aff0 00000c FUN_0045aff0
-0045b000 00000c FUN_0045b000
-0045b010 00000c FUN_0045b010
-0045b020 00000c FUN_0045b020
-0045b030 00000c FUN_0045b030
-0045b040 00000c FUN_0045b040
-0045b050 00000c FUN_0045b050
-0045b060 00000c FUN_0045b060
-0045b070 00000c FUN_0045b070
-0045b080 00000c FUN_0045b080
-0045b090 000038 FUN_0045b090
-0045b0d0 00000c igViewerRenderer_EnsureRegistered
-0045b0e0 000074 igViewerRenderer_Register
-0045b160 000008 igViewerRenderer_GetMetaObjectFunction
-0045b170 0002b0 igViewerRenderer_InitFields
+0045aaf0 000044 igViewerRenderer_GetOrCreateMetaObject Gap::Viewer::igViewerRenderer::getClassTypeLazy
+0045ab40 00004c igViewerRenderer_GetMetaObject Gap::Viewer::igViewerRenderer::getClassTypeSafe
+0045ab90 000240 igViewerRenderer_GetVTable Gap::Viewer::igViewerRenderer::retrieveVTablePointer
+0045add0 000080 igSmartPointer_igShadeModelAttr_Destruct igSmartPointer<Gap::Attrs::igShadeModelAttr>::~igSmartPointer
+0045ae50 000080 igSmartPointer_igPolygonModeAttr_Destruct igSmartPointer<Gap::Attrs::igPolygonModeAttr>::~igSmartPointer
+0045aed0 000080 igSmartPointer_igOverrideAttrSet_Destruct igSmartPointer<Gap::Sg::igOverrideAttrSet>::~igSmartPointer
+0045af50 000080 igSmartPointer_igDisableExt_Destruct igSmartPointer<Gap::Gfx::igDisableExt>::~igSmartPointer
+0045afd0 00000c igSmartPointer_igDisableExt_Construct igSmartPointer<Gap::Gfx::igDisableExt>::igSmartPointer
+0045afe0 00000c igSmartPointer_igCommonTraversal_Construct igSmartPointer<Gap::Sg::igCommonTraversal>::igSmartPointer
+0045aff0 00000c igSmartPointer_igLightStateAttrList_Construct igSmartPointer<Gap::Attrs::igLightStateAttrList>::igSmartPointer
+0045b000 00000c igSmartPointer_igLightSet_Construct igSmartPointer<Gap::Sg::igLightSet>::igSmartPointer
+0045b010 00000c igSmartPointer_igTransform_Construct igSmartPointer<Gap::Sg::igTransform>::igSmartPointer
+0045b020 00000c igSmartPointer_igOverrideAttrSet_Construct igSmartPointer<Gap::Sg::igOverrideAttrSet>::igSmartPointer
+0045b030 00000c igSmartPointer_igAttrSet_Construct igSmartPointer<Gap::Sg::igAttrSet>::igSmartPointer
+0045b040 00000c igSmartPointer_igLightStateAttr_Construct igSmartPointer<Gap::Attrs::igLightStateAttr>::igSmartPointer
+0045b050 00000c igSmartPointer_igLightingStateAttr_Construct igSmartPointer<Gap::Attrs::igLightingStateAttr>::igSmartPointer
+0045b060 00000c igSmartPointer_igPolygonModeAttr_Construct igSmartPointer<Gap::Attrs::igPolygonModeAttr>::igSmartPointer
+0045b070 00000c igSmartPointer_igShadeModelAttr_Construct igSmartPointer<Gap::Attrs::igShadeModelAttr>::igSmartPointer
+0045b080 00000c igSmartPointer_igAlphaStateAttr_Construct igSmartPointer<Gap::Attrs::igAlphaStateAttr>::igSmartPointer
+0045b090 000038 igRenderer_Construct Gap::Gui::igRenderer::igRenderer
+0045b0d0 00000c igViewerRenderer_EnsureRegistered Gap::Viewer::igViewerRenderer::arkRegister
+0045b0e0 000074 igViewerRenderer_Register Gap::Viewer::igViewerRenderer::arkRegisterInternal
+0045b160 000008 igViewerRenderer_GetMetaObjectFunction Gap::Viewer::igViewerRenderer::getClassMetaSafe
+0045b170 0002b0 igViewerRenderer_InitFields Gap::Viewer::igViewerRenderer::arkRegisterInitialize
 0045b420 000044 igViewerParameters_GetOrCreateMetaObject Gap::Viewer::igViewerParameters::getClassTypeLazy
 0045b470 00004c igViewerParameters_GetMetaObject Gap::Viewer::igViewerParameters::getClassTypeSafe
 0045b4c0 0000c4 igViewerParameters_GetVTable Gap::Viewer::igViewerParameters::retrieveVTablePointer
@@ -20267,20 +20267,20 @@
 0045b8d0 000044 igViewerGuiFactory_GetOrCreateMetaObject Gap::Viewer::igViewerGuiFactory::getClassTypeLazy
 0045b920 00004c igViewerGuiFactory_GetMetaObject Gap::Viewer::igViewerGuiFactory::getClassTypeSafe
 0045b970 000120 igViewerGuiFactory_GetVTable Gap::Viewer::igViewerGuiFactory::retrieveVTablePointer
-0045ba90 000080 FUN_0045ba90 igSmartPointer<Gap::Gui::igBasicColorChanger>::~igSmartPointer
-0045bb10 000080 FUN_0045bb10 igSmartPointer<Gap::Gui::igOnOffColorChanger>::~igSmartPointer
-0045bb90 000080 FUN_0045bb90 igSmartPointer<Gap::Gui::igBitmapFont>::~igSmartPointer
+0045ba90 000080 igSmartPointer_igBasicColorChanger_Destruct igSmartPointer<Gap::Gui::igBasicColorChanger>::~igSmartPointer
+0045bb10 000080 igSmartPointer_igOnOffColorChanger_Destruct igSmartPointer<Gap::Gui::igOnOffColorChanger>::~igSmartPointer
+0045bb90 000080 igSmartPointer_igBitmapFont_Destruct igSmartPointer<Gap::Gui::igBitmapFont>::~igSmartPointer
 0045bc10 00000c igViewerGuiFactory_EnsureRegistered Gap::Viewer::igViewerGuiFactory::arkRegister
 0045bc20 000074 igViewerGuiFactory_Register Gap::Viewer::igViewerGuiFactory::arkRegisterInternal
 0045bca0 000008 igViewerGuiFactory_GetMetaObjectFunction Gap::Viewer::igViewerGuiFactory::getClassMetaSafe
 0045bcb0 000178 igViewerGuiFactory_InitFields Gap::Viewer::igViewerGuiFactory::arkRegisterInitialize
-0045be30 000034 igViewerDataPumpManager_Create
-0045be70 00004c igViewerDataPumpManager_GetMetaObject
-0045bec0 0000d8 igViewerDataPumpManager_GetVTable
-0045bfa0 00000c igViewerDataPumpManager_EnsureRegistered
-0045bfb0 000074 igViewerDataPumpManager_Register
-0045c030 000008 igViewerDataPumpManager_GetMetaObjectFunction
-0045c040 000130 FUN_0045c040
+0045be30 000034 igViewerDataPumpManager_Create Gap::Viewer::igViewerDataPumpManager::_instantiateFromPool
+0045be70 00004c igViewerDataPumpManager_GetMetaObject Gap::Viewer::igViewerDataPumpManager::getClassTypeSafe
+0045bec0 0000d8 igViewerDataPumpManager_GetVTable Gap::Viewer::igViewerDataPumpManager::retrieveVTablePointer
+0045bfa0 00000c igViewerDataPumpManager_EnsureRegistered Gap::Viewer::igViewerDataPumpManager::arkRegister
+0045bfb0 000074 igViewerDataPumpManager_Register Gap::Viewer::igViewerDataPumpManager::arkRegisterInternal
+0045c030 000008 igViewerDataPumpManager_GetMetaObjectFunction Gap::Viewer::igViewerDataPumpManager::getClassMetaSafe
+0045c040 000130 igViewerDataPumpManager_InitFields Gap::Viewer::igViewerDataPumpManager::arkRegisterInitialize
 0045c170 000034 igPickMode_Create Gap::Viewer::igPickMode::_instantiateFromPool
 0045c1b0 00004c igPickMode_GetMetaObject Gap::Viewer::igPickMode::getClassTypeSafe
 0045c200 00012c igPickMode_GetVTable Gap::Viewer::igPickMode::retrieveVTablePointer
@@ -20288,7 +20288,7 @@
 0045c340 000074 igPickMode_Register Gap::Viewer::igPickMode::arkRegisterInternal
 0045c3c0 000008 igPickMode_GetMetaObjectFunction Gap::Viewer::igPickMode::getClassMetaSafe
 0045c3d0 000168 igPickMode_InitFields Gap::Viewer::igPickMode::arkRegisterInitialize
-0045c540 000054 FUN_0045c540
+0045c540 000054 igRotateMode_GetCONSTRAINT_AXISMetaEnum
 0045c5a0 000034 igRotateMode_Create Gap::Viewer::igRotateMode::_instantiateFromPool
 0045c5e0 00004c igRotateMode_GetMetaObject Gap::Viewer::igRotateMode::getClassTypeSafe
 0045c630 000050 igRotateMode_GetVTable Gap::Viewer::igRotateMode::retrieveVTablePointer
@@ -20352,14 +20352,14 @@
 0045e060 000074 igBoundingBoxRenderer_Register Gap::Viewer::igBoundingBoxRenderer::arkRegisterInternal
 0045e0e0 000008 igBoundingBoxRenderer_GetMetaObjectFunction Gap::Viewer::igBoundingBoxRenderer::getClassMetaSafe
 0045e0f0 000138 igBoundingBoxRenderer_InitFields Gap::Viewer::igBoundingBoxRenderer::arkRegisterInitialize
-0045e230 000034 igActorManager_Create
-0045e270 00004c igActorManager_GetMetaObject
-0045e2c0 000160 igActorManager_GetVTable
-0045e420 000080 FUN_0045e420
-0045e4a0 00000c igActorManager_EnsureRegistered
-0045e4b0 000074 igActorManager_Register
-0045e530 000008 igActorManager_GetMetaObjectFunction
-0045e540 0001b0 igActorManager_InitFields
+0045e230 000034 igActorManager_Create Gap::Viewer::igActorManager::_instantiateFromPool
+0045e270 00004c igActorManager_GetMetaObject Gap::Viewer::igActorManager::getClassTypeSafe
+0045e2c0 000160 igActorManager_GetVTable Gap::Viewer::igActorManager::retrieveVTablePointer
+0045e420 000080 igSmartPointer_igActorManagerParams_Destruct igSmartPointer<Gap::Viewer::igActorManagerParams>::~igSmartPointer
+0045e4a0 00000c igActorManager_EnsureRegistered Gap::Viewer::igActorManager::arkRegister
+0045e4b0 000074 igActorManager_Register Gap::Viewer::igActorManager::arkRegisterInternal
+0045e530 000008 igActorManager_GetMetaObjectFunction Gap::Viewer::igActorManager::getClassMetaSafe
+0045e540 0001b0 igActorManager_InitFields Gap::Viewer::igActorManager::arkRegisterInitialize
 0045e6f0 000044 igActorManagerParams_GetOrCreateMetaObject Gap::Viewer::igActorManagerParams::getClassTypeLazy
 0045e740 00004c igActorManagerParams_GetMetaObject Gap::Viewer::igActorManagerParams::getClassTypeSafe
 0045e790 000094 igActorManagerParams_GetVTable Gap::Viewer::igActorManagerParams::retrieveVTablePointer
@@ -20384,88 +20384,88 @@
 0045ea10 000008 igNormalsRenderer_Render Gap::Viewer::igNormalsRenderer::draw
 0045ea20 00000c igNormalsRenderer_GetMeta Gap::Viewer::igNormalsRenderer::getMeta
 0045ea30 000008 igNormalsRenderer_ReleaseDrawing Gap::Viewer::igNormalsRenderer::terminateDrawing
-0045ea40 00006c igViewerDataPumpManager_AddInfo
-0045eab0 000180 igViewerDataPumpManager_RemoveAllInfo
-0045ec30 000010 igViewerDataPumpManager_Update
-0045ec40 00000c igViewerDataPumpManager_GetMeta
-0045ec50 000008 igViewerDataPumpManager_Start
-0045ec60 000008 igViewerDataPumpManager_Stop
-0045ec70 000008 igViewerDataPumpManager_Activate
-0045ec80 000008 igViewerDataPumpManager_Deactivate
-0045ec90 000110 igViewerGuiFactory_CreateAction
-0045eda0 000028 igViewerGuiFactory_CreateEmpty
+0045ea40 00006c igViewerDataPumpManager_AddInfo Gap::Viewer::igViewerDataPumpManager::appendInfo
+0045eab0 000180 igViewerDataPumpManager_RemoveAllInfo Gap::Viewer::igViewerDataPumpManager::removeAllInfos
+0045ec30 000010 igViewerDataPumpManager_Update Gap::Viewer::igViewerDataPumpManager::update
+0045ec40 00000c igViewerDataPumpManager_GetMeta Gap::Viewer::igViewerDataPumpManager::getMeta
+0045ec50 000008 igViewerDataPumpManager_Start Gap::Viewer::igViewerDataPumpManager::begin
+0045ec60 000008 igViewerDataPumpManager_Stop Gap::Viewer::igViewerDataPumpManager::end
+0045ec70 000008 igViewerDataPumpManager_Activate Gap::Viewer::igViewerDataPumpManager::registerToInsight
+0045ec80 000008 igViewerDataPumpManager_Deactivate Gap::Viewer::igViewerDataPumpManager::unRegisterFromInsight
+0045ec90 000110 igViewerGuiFactory_CreateAction Gap::Viewer::igViewerGuiFactory::createAction
+0045eda0 000028 igViewerGuiFactory_CreateEmpty Gap::Viewer::igViewerGuiFactory::createCursor
 0045edd0 0003f4 Gap__Viewer__igViewerGuiFactory__resetFields Gap::Viewer::igViewerGuiFactory::resetFields
 0045f1d0 00000c igViewerGuiFactory_GetMeta Gap::Viewer::igViewerGuiFactory::getMeta
 0045f1e0 00000c igVec2f_Set igVec2f::set
 0045f1f0 000008 igVec2f_Construct ViewerRect::ViewerRect
 0045f200 0000a4 igViewerRenderer_ObjectsTraverseNodeSelect
-0045f2b0 0000c0 igViewerRenderer_PushLightStates
-0045f370 0000c0 igViewerRenderer_PopLightStates
-0045f430 00025c igViewerRenderer_Traverse
-0045f690 0000f0 igViewerRenderer_InitializeDrawing
-0045f780 0001ac Gap__Viewer__igViewerRenderer__Render Gap::Viewer::igViewerRenderer::Render
-0045f930 000440 igViewerRenderer_ApplyOptions
-0045fd70 000450 igViewerRenderer_resetFields
-004601c0 00001c igViewerRenderer_ViewportResized
-004601e0 00007c igViewerRenderer_UpdateProjection
-00460260 000060 igViewerRenderer_UpdateViewMatrix
-004602c0 000068 igViewerRenderer_UpdateSorting
-00460330 000460 igViewerRenderer_UpdateScene
-00460790 000110 igViewerRenderer_FindLights
-004608a0 00021c igViewerRenderer_UpdateLighting
-00460ac0 000114 igViewerRenderer_UpdateRenderStates
+0045f2b0 0000c0 igViewerRenderer_PushLightStates Gap::Viewer::igViewerRenderer::pushLightStates
+0045f370 0000c0 igViewerRenderer_PopLightStates Gap::Viewer::igViewerRenderer::popLightStates
+0045f430 00025c igViewerRenderer_Traverse Gap::Viewer::igViewerRenderer::traverse
+0045f690 0000f0 igViewerRenderer_InitializeDrawing Gap::Viewer::igViewerRenderer::initializeDrawing
+0045f780 0001ac Gap__Viewer__igViewerRenderer__Render Gap::Viewer::igViewerRenderer::draw
+0045f930 000440 igViewerRenderer_ApplyOptions Gap::Viewer::igViewerRenderer::resetParameters
+0045fd70 000450 igViewerRenderer_resetFields Gap::Viewer::igViewerRenderer::resetFields
+004601c0 00001c igViewerRenderer_ViewportResized Gap::Viewer::igViewerRenderer::viewportResized
+004601e0 00007c igViewerRenderer_UpdateProjection Gap::Viewer::igViewerRenderer::updatePerspective
+00460260 000060 igViewerRenderer_UpdateViewMatrix Gap::Viewer::igViewerRenderer::updateViewMatrix
+004602c0 000068 igViewerRenderer_UpdateSorting Gap::Viewer::igViewerRenderer::updateSorterParameters
+00460330 000460 igViewerRenderer_UpdateScene Gap::Viewer::igViewerRenderer::updateScene
+00460790 000110 igViewerRenderer_FindLights Gap::Viewer::igViewerRenderer::findLights
+004608a0 00021c igViewerRenderer_UpdateLighting Gap::Viewer::igViewerRenderer::updateLightState
+00460ac0 000114 igViewerRenderer_UpdateRenderStates Gap::Viewer::igViewerRenderer::updateLocalAttrs
 00460be0 000098 igViewerRenderer_FindAttrFromType
 00460c80 00010c igViewerRenderer_UpdateSharedAttr
 00460d90 000070 igViewerRenderer_TransferAttrFromType
-00460e00 000114 igViewerRenderer_UpdateAttr
-00460f20 000044 igViewerRenderer_SetOverride
-00460f70 00000c igViewerRenderer_GetMeta
-00460f80 000008 igViewerRenderer_ReleaseDrawing
+00460e00 000114 igViewerRenderer_UpdateAttr Gap::Viewer::igViewerRenderer::updateAttr
+00460f20 000044 igViewerRenderer_SetOverride Gap::Viewer::igViewerRenderer::setOverride
+00460f70 00000c igViewerRenderer_GetMeta Gap::Viewer::igViewerRenderer::getMeta
+00460f80 000008 igViewerRenderer_ReleaseDrawing Gap::Viewer::igViewerRenderer::terminateDrawing
 00460f90 000308 Gap__Viewer__igViewerSceneInfoManagerController__OnModelChange Gap::Viewer::igViewerSceneInfoManagerController::notify
-004612a0 000008 igViewerSceneInfoManager_OnPlaybackChanged
-004612b0 0001f8 igViewerSceneInfoManager_UpdateTime
+004612a0 000008 igViewerSceneInfoManager_OnPlaybackChanged Gap::Viewer::igViewerSceneInfoManager::computeTimeFactor
+004612b0 0001f8 igViewerSceneInfoManager_UpdateTime Gap::Viewer::igViewerSceneInfoManager::updateDrawTime
 004614b0 0007b8 Gap__Viewer__igViewerSceneInfoManager__resetFields Gap::Viewer::igViewerSceneInfoManager::resetFields
-00461c70 000418 igViewerSceneInfoManager_Activate
-00462090 00006c igViewerSceneInfoManager_Deactivate
-00462100 0000fc igViewerSceneInfoManager_HasGeometry
-00462200 000040 igViewerSceneInfoManager_CheckClipping
-00462240 000058 igViewerSceneInfoManager_Update
-004622a0 0003c4 igViewerSceneInfoManager_RemoveAllInfo
-00462670 000350 igViewerSceneInfoManager_AddInfo
-004629c0 000050 igViewerSceneInfoManager_HideGui
-00462a10 00000c igViewerSceneInfoManager_RemoveNormalsRenderer
-00462a20 00000c igViewerSceneInfoManager_RemoveBoundingBoxRenderer
-00462a30 00000c igViewerSceneInfoManager_RemoveFlushRenderer
-00462a40 000008 igViewerSceneInfoManager_OnSelectionChanged
-00462a50 000070 igViewerSceneInfoManager_HomeView
-00462ac0 000224 igViewerSceneInfoManager_ResetView
-00462cf0 000008 igViewerSceneInfoManager_OnButton1
-00462d00 000008 igViewerSceneInfoManager_OnButton2
-00462d10 000008 igViewerSceneInfoManager_OnSceneClipped
-00462d20 000008 igViewerSceneInfoManager_DebugZoomOut
-00462d30 000044 igViewerSceneInfoManager_Play
-00462d80 000040 igViewerSceneInfoManager_Pause
-00462dc0 000044 igViewerSceneInfoManager_ResetOperationMode
-00462e10 000008 igViewerSceneInfoManager_OnHotKeyT
-00462e20 000008 igViewerSceneInfoManager_OnHotKeyP
-00462e30 000008 igViewerSceneInfoManager_OnHotKeyM
-00462e40 000008 igViewerSceneInfoManager_OnHotKeyW
-00462e50 000008 igViewerSceneInfoManager_OnGuiShown
-00462e60 00000c igViewerSceneInfoManager_CenterSelection
-00462e70 000008 igViewerSceneInfoManager_FitSelection
-00462e80 000008 igViewerSceneInfoManager_PrintViewMatrix
-00462e90 000108 igViewerSceneInfoManager_CycleGuiVisibility
-00462fa0 000008 igViewerSceneInfoManager_OnDisablesChanged
-00462fb0 000418 igViewerSceneInfoManager_ApplyOperationMode
-004633d0 000008 igViewerSceneInfoManager_Start
-004633e0 000008 igViewerSceneInfoManager_Stop
-004633f0 000008 igViewerSceneInfoManager_OnActivate
-00463400 000008 igViewerSceneInfoManager_OnCamerasChanged
+00461c70 000418 igViewerSceneInfoManager_Activate Gap::Viewer::igViewerSceneInfoManager::registerToInsight
+00462090 00006c igViewerSceneInfoManager_Deactivate Gap::Viewer::igViewerSceneInfoManager::unRegisterFromInsight
+00462100 0000fc igViewerSceneInfoManager_HasGeometry hasGeometry
+00462200 000040 igViewerSceneInfoManager_CheckClipping Gap::Viewer::igViewerSceneInfoManager::checkClipping
+00462240 000058 igViewerSceneInfoManager_Update Gap::Viewer::igViewerSceneInfoManager::update
+004622a0 0003c4 igViewerSceneInfoManager_RemoveAllInfo Gap::Viewer::igViewerSceneInfoManager::removeAllInfos
+00462670 000350 igViewerSceneInfoManager_AddInfo Gap::Viewer::igViewerSceneInfoManager::appendInfo
+004629c0 000050 igViewerSceneInfoManager_HideGui Gap::Viewer::igViewerSceneInfoManager::updateGuiVisibility
+00462a10 00000c igViewerSceneInfoManager_RemoveNormalsRenderer Gap::Viewer::igViewerSceneInfoManager::updateNormalsVisibility
+00462a20 00000c igViewerSceneInfoManager_RemoveBoundingBoxRenderer Gap::Viewer::igViewerSceneInfoManager::updateBBoxVisibility
+00462a30 00000c igViewerSceneInfoManager_RemoveFlushRenderer Gap::Viewer::igViewerSceneInfoManager::updateFlushFrames
+00462a40 000008 igViewerSceneInfoManager_OnSelectionChanged Gap::Viewer::igViewerSceneInfoManager::selectObject
+00462a50 000070 igViewerSceneInfoManager_HomeView Gap::Viewer::igViewerSceneInfoManager::resetView
+00462ac0 000224 igViewerSceneInfoManager_ResetView Gap::Viewer::igViewerSceneInfoManager::resetParams
+00462cf0 000008 igViewerSceneInfoManager_OnButton1 Gap::Viewer::igViewerSceneInfoManager::saveHomeView
+00462d00 000008 igViewerSceneInfoManager_OnButton2 Gap::Viewer::igViewerSceneInfoManager::restoreHomeView
+00462d10 000008 igViewerSceneInfoManager_OnSceneClipped Gap::Viewer::igViewerSceneInfoManager::resetPlanes
+00462d20 000008 igViewerSceneInfoManager_DebugZoomOut Gap::Viewer::igViewerSceneInfoManager::debugZoomOut
+00462d30 000044 igViewerSceneInfoManager_Play Gap::Viewer::igViewerSceneInfoManager::play
+00462d80 000040 igViewerSceneInfoManager_Pause Gap::Viewer::igViewerSceneInfoManager::stop
+00462dc0 000044 igViewerSceneInfoManager_ResetOperationMode Gap::Viewer::igViewerSceneInfoManager::switchToRotate
+00462e10 000008 igViewerSceneInfoManager_OnHotKeyT Gap::Viewer::igViewerSceneInfoManager::switchToTranslate
+00462e20 000008 igViewerSceneInfoManager_OnHotKeyP Gap::Viewer::igViewerSceneInfoManager::switchToPick
+00462e30 000008 igViewerSceneInfoManager_OnHotKeyM Gap::Viewer::igViewerSceneInfoManager::switchToMaya
+00462e40 000008 igViewerSceneInfoManager_OnHotKeyW Gap::Viewer::igViewerSceneInfoManager::toggleWireframe
+00462e50 000008 igViewerSceneInfoManager_OnGuiShown Gap::Viewer::igViewerSceneInfoManager::stopCaptureStatisticMaximums
+00462e60 00000c igViewerSceneInfoManager_CenterSelection Gap::Viewer::igViewerSceneInfoManager::centerOnObject
+00462e70 000008 igViewerSceneInfoManager_FitSelection Gap::Viewer::igViewerSceneInfoManager::fitToObject
+00462e80 000008 igViewerSceneInfoManager_PrintViewMatrix Gap::Viewer::igViewerSceneInfoManager::dumpViewMatrix
+00462e90 000108 igViewerSceneInfoManager_CycleGuiVisibility Gap::Viewer::igViewerSceneInfoManager::toggleGuiVisibility
+00462fa0 000008 igViewerSceneInfoManager_OnDisablesChanged Gap::Viewer::igViewerSceneInfoManager::updateDisable
+00462fb0 000418 igViewerSceneInfoManager_ApplyOperationMode Gap::Viewer::igViewerSceneInfoManager::updateOperationMode
+004633d0 000008 igViewerSceneInfoManager_Start Gap::Viewer::igViewerSceneInfoManager::begin
+004633e0 000008 igViewerSceneInfoManager_Stop Gap::Viewer::igViewerSceneInfoManager::end
+004633f0 000008 igViewerSceneInfoManager_OnActivate Gap::Viewer::igViewerSceneInfoManager::generateGui
+00463400 000008 igViewerSceneInfoManager_OnCamerasChanged Gap::Viewer::igViewerSceneInfoManager::updateCameraMenu
 00463410 000038 Gap__Viewer__igViewerAction__Execute Gap::Viewer::igViewerAction::doIt
-00463450 00000c igViewerAction_GetMeta
-00463460 00000c igViewerSceneInfoManager_GetMeta
-00463470 00000c igViewerSceneInfoManagerController_GetMeta
-00463480 000010 igViewerSceneInfoManagerController_IsCompatible
+00463450 00000c igViewerAction_GetMeta Gap::Viewer::igViewerAction::getMeta
+00463460 00000c igViewerSceneInfoManager_GetMeta Gap::Viewer::igViewerSceneInfoManager::getMeta
+00463470 00000c igViewerSceneInfoManagerController_GetMeta Gap::Viewer::igViewerSceneInfoManagerController::getMeta
+00463480 000010 igViewerSceneInfoManagerController_IsCompatible Gap::Viewer::igViewerSceneInfoManagerController::isCompatible
 00463490 000008 igStatisticsItem_OnModelChange Gap::Viewer::igStatisticsItem::notify
 004634a0 000008 igViewerStatisticsManager_constructFields Gap::Viewer::igViewerStatisticsManager::constructFields
 004634b0 000008 igViewerStatisticsManager_destructFields Gap::Viewer::igViewerStatisticsManager::destructFields
@@ -20549,15 +20549,15 @@
 00466cd0 00000c igFlyMode_GetMeta
 00466ce0 00000c igCameraMode_GetMeta
 00466cf0 00000c igViewMode_GetMeta
-00466d00 0000ec igActorManager_Start
-00466df0 000008 igActorManager_Stop
-00466e00 00000c igActorManager_Activate
-00466e10 00000c igActorManager_Deactivate
-00466e20 000160 igActorManager_RemoveAllInfo
-00466f80 0000ac igActorManager_AddInfo
-00467030 000074 igActorManager_AddUniqueActor
-004670b0 000008 igActorManager_Update
-004670c0 00000c igActorManager_GetMeta
+00466d00 0000ec igActorManager_Start Gap::Viewer::igActorManager::begin
+00466df0 000008 igActorManager_Stop Gap::Viewer::igActorManager::end
+00466e00 00000c igActorManager_Activate Gap::Viewer::igActorManager::registerToInsight
+00466e10 00000c igActorManager_Deactivate Gap::Viewer::igActorManager::unRegisterFromInsight
+00466e20 000160 igActorManager_RemoveAllInfo Gap::Viewer::igActorManager::removeAllInfos
+00466f80 0000ac igActorManager_AddInfo Gap::Viewer::igActorManager::appendInfo
+00467030 000074 igActorManager_AddUniqueActor Gap::Viewer::igActorManager::addUniqueActor
+004670b0 000008 igActorManager_Update Gap::Viewer::igActorManager::update
+004670c0 00000c igActorManager_GetMeta Gap::Viewer::igActorManager::getMeta
 004670d0 000008 igBoundingBoxRenderer_Traverse Gap::Viewer::igBoundingBoxRenderer::traverse
 004670e0 000008 igBoundingBoxRenderer_InitializeDrawing Gap::Viewer::igBoundingBoxRenderer::initializeDrawing
 004670f0 000008 igBoundingBoxRenderer_ReleaseDrawing Gap::Viewer::igBoundingBoxRenderer::terminateDrawing

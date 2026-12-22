@@ -28,7 +28,7 @@ igMetaField *igRotateMode::k_translation;
 }
 }
 
-igMetaEnum *FUN_0045c540(void) {
+igMetaEnum *igRotateMode_GetCONSTRAINT_AXISMetaEnum(void) {
     if (g_igRotateMode_CONSTRAINT_AXISMetaEnum == 0) {
         g_igRotateMode_CONSTRAINT_AXISMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("CONSTRAINT_AXIS", g_igRotateMode_CONSTRAINT_AXISNames, g_igRotateMode_CONSTRAINT_AXISValues, 3);
     }
@@ -109,7 +109,7 @@ void igRotateMode::arkRegisterInitialize()
     {
         igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())FUN_0045c540;
+        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())igRotateMode_GetCONSTRAINT_AXISMetaEnum;
     }
     {
         igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);

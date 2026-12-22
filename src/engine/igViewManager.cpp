@@ -59,8 +59,8 @@ struct StringRef {
 };
 
 ViewerSetup::ViewerSetup(igObject *w)
-    : core((InsightCore *)Gap::Insight::igInsightCore::_instantiateFromPool(0), AdoptReference()), sceneInfo(igViewerSceneInfoManager_Create(0), AdoptReference()),
-      actors(igActorManager_Create(0), AdoptReference()), dataPump(igViewerDataPumpManager_Create(0), AdoptReference()), showLogo(1),
+    : core((InsightCore *)Gap::Insight::igInsightCore::_instantiateFromPool(0), AdoptReference()), sceneInfo((igObject *)Gap::Viewer::igViewerSceneInfoManager::_instantiateFromPool(0), AdoptReference()),
+      actors((igObject *)Gap::Viewer::igActorManager::_instantiateFromPool(0), AdoptReference()), dataPump((igObject *)Gap::Viewer::igViewerDataPumpManager::_instantiateFromPool(0), AdoptReference()), showLogo(1),
       logo((igObject *)Gap::Viewer::igLogoRenderer::_instantiateFromPool(0), AdoptReference()), window(w, kRetainReference) {
     igObject *next = window.p;
     if (next != 0) {
@@ -127,7 +127,7 @@ int ViewerSetup_Update(ViewerSetup *setup) {
             ((igLogoRenderer *)setup->logo.p)->_time = now;
         }
     }
-    igGuiSystem *gui = (igGuiSystem *)((igViewerSceneInfoManager *)setup->sceneInfo.p)->_gui;
+    igGuiSystem *gui = (igGuiSystem *)((Gap::Viewer::igViewerSceneInfoManager *)setup->sceneInfo.p)->_gui.p;
     int running = (((igGuiSystemModel *)gui->_model)->_windowCloseRequested != 0) ^ 1;
     if (running) {
         running = ((Gap::Display::igWindow *)setup->window.p)->isOpen() != 0;
@@ -137,7 +137,7 @@ int ViewerSetup_Update(ViewerSetup *setup) {
 
 void ViewerSetup_ResetView(ViewerSetup *setup)
 {
-    igViewerSceneInfoManager_ResetView((igViewerSceneInfoManager *)setup->sceneInfo.p);
+    ((Gap::Viewer::igViewerSceneInfoManager *)setup->sceneInfo.p)->resetParams();
 }
 
 void ViewerSetup_ClearInfos(ViewerSetup *setup)
@@ -275,7 +275,7 @@ void igViewManager::frameObject(igNode *object) {
     eye[2] = up[1];
     eye *= size;
     eye += center;
-    igMatrix44f_MakeLookAt(_viewModel->_viewMatrix.m, eye.vec, center.vec, up.vec);
+    _viewModel->_viewMatrix.makeLookAt(eye, center, up);
     igNotifyEvent event((Gap::Core::igMetaField *)Gap::Viewer::igViewModel::k_viewMatrix);
     ((Gap::Gui::igModel *)_viewModel)->notifyAllViews(event);
     ((Gap::Viewer::igViewModel *)_viewModel)->_selectedCenter = center;
@@ -319,10 +319,10 @@ void igViewManager::centerSelection(bool resetEye) {
         eye[2] = up[1];
         eye.scale(distance);
         eye.add(center);
-        igMatrix44f_MakeLookAt(_viewModel->_viewMatrix.m, eye.vec, center.vec, up.vec);
+        _viewModel->_viewMatrix.makeLookAt(eye, center, up);
     } else {
         Gap::Viewer::igViewModel *model = (Gap::Viewer::igViewModel *)_viewModel;
-        igMatrix44f_MakeLookAt(model->_viewMatrix.m, model->_position.vec, center.vec, model->_viewUpVector.vec);
+        model->_viewMatrix.makeLookAt(model->_position, center, model->_viewUpVector);
     }
     igNotifyEvent event((Gap::Core::igMetaField *)Gap::Viewer::igViewModel::k_viewMatrix);
     ((Gap::Gui::igModel *)_viewModel)->notifyAllViews(event);
@@ -343,7 +343,7 @@ void igViewManager::fitSelection() {
     eye.scale(1.5f * _viewModel->_selectedLength / distance);
     eye += center;
     Gap::Viewer::igViewModel *model = (Gap::Viewer::igViewModel *)_viewModel;
-    igMatrix44f_MakeLookAt(model->_viewMatrix.m, eye.vec, center.vec, model->_viewUpVector.vec);
+    model->_viewMatrix.makeLookAt(eye, center, model->_viewUpVector);
     igNotifyEvent event((Gap::Core::igMetaField *)Gap::Viewer::igViewModel::k_viewMatrix);
     ((Gap::Gui::igModel *)_viewModel)->notifyAllViews(event);
 }

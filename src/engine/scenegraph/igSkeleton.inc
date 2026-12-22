@@ -1,76 +1,137 @@
 namespace Gap {
 namespace Sg {
 
-igMetaObject *igSkeleton::_Meta;
-igMetaField *igSkeleton::k_boneInfoList;
-igMetaField *igSkeleton::k_invJointArray;
-igMetaField *igSkeleton::k_jointCount;
-
-igMetaObject *igSkeleton::getClassTypeSafe()
+void igSkeleton::update(igCommonTraversal *traversal, igActor *actor, const igMatrix44f *animResultArray, igMatrix44f *boneMatrixResultArray, igMatrix44f *blendMatrixResultArray, igAnimationModifierList *modifierList)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
+    igMatrix44f *invJoint;
+    int boneCount;
+    int modifierCount;
+    int i;
+    int j;
+    float translation[3];
+    float combined[16];
 
-void *igSkeleton::retrieveVTablePointer()
-{
-    igSkeleton temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-
-void igSkeleton::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igSkeleton::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igSkeletonBoneInfoList::arkRegister, 0 };
-
-    SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Sg::igAnimationHierarchy::arkRegisterInternal,
-        Gap::Sg::igAnimationHierarchy::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igSkeleton",
-        sizeof(igSkeleton),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-igMetaObject *igAnimationHierarchy::_Meta;
-igMetaField *igAnimationHierarchy::k_boneTranslationArray;
-
-void igSkeleton::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igMemoryRefMetaField_Create, igIntMetaField_Create };
-    static const char *names[] = { "_boneInfoList", "_invJointArray", "_jointCount" };
-    static igMetaField **enumStorage[] = { &k_boneInfoList, &k_invJointArray, &k_jointCount };
-    static int offsets[] = { 16, 20, 24 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Sg::igSkeletonBoneInfoList::getClassTypeLazy();
-        metaField->_construct = 1;
+    boneCount = ((igAnimationHierarchy *)this)->getBoneCount();
+    invJoint = _invJointArray;
+    if (modifierList == 0 || (modifierCount = modifierList->getCount()) == 0) {
+        for (i = 1; i < boneCount; i++) {
+            igSkeletonBoneInfo *info = _boneInfoList->get(i);
+            igMatrix44f *global;
+            int parent = info->_parentIdx;
+            if (parent == 0) {
+                global = &boneMatrixResultArray[i];
+                igMatrix44f_Copy(global->m, animResultArray[i].m);
+            } else {
+                global = &boneMatrixResultArray[i];
+                igMatrix44f_MultiplyAligned(global->m, animResultArray[i].m, boneMatrixResultArray[parent].m);
+            }
+            if (info->_bmIdx != -1) {
+                igMatrix44f_MultiplyAligned(blendMatrixResultArray[info->_bmIdx].m, invJoint->m, global->m);
+                invJoint++;
+            }
+        }
+        return;
     }
-    {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_memType = (int)Gap::Math::igMatrix44fMetaField::getMetaField();
-        metaField->_destruct = 1;
-        metaField->_releaseOnCopy = 1;
-        metaField->_releaseOnReset = 1;
+    for (i = 1; i < boneCount; i++) {
+        int offset;
+        igSkeletonBoneInfo *info;
+        igMatrix44f *global;
+        info = _boneInfoList->get(i);
+        offset = i << 6;
+        igMatrix44f_Copy(combined, (const float *)((char *)animResultArray + offset));
+        for (j = 0; j < modifierCount; j++) {
+            igAnimationModifier *modifier = modifierList->getArray()[j];
+            if (i == modifier->_boneIndex) {
+                igTransform *transform = modifier->getTransform();
+                igMatrix44f *source;
+                ((igTransformUpdateView *)transform)->update(((igCommonTraversalDispatchView *)traversal)->getTime());
+                source = modifier->getTransform()->getMatrix();
+                if (modifier->_type == igAnimationModifier::kOverride) {
+                    igMatrix44f_Copy(combined, source->m);
+                }
+                if (modifier->_type == igAnimationModifier::kOverrideOrientation) {
+                    igMatrix44f_GetTranslation(combined, translation);
+                    igMatrix44f_Copy(combined, source->m);
+                    igMatrix44f_SetTranslation(combined, translation);
+                } else if (modifier->_type == igAnimationModifier::kPre) {
+                    igMatrix44f_PreMultiply(combined, source->m);
+                } else if (modifier->_type == igAnimationModifier::kPost) {
+                    igMatrix44f_Multiply(combined, combined, source->m);
+                }
+            }
+        }
+        if (info->_parentIdx != 0) {
+            global = (igMatrix44f *)((char *)boneMatrixResultArray + offset);
+            igMatrix44f_Multiply(global->m, combined, boneMatrixResultArray[info->_parentIdx].m);
+        } else {
+            global = (igMatrix44f *)((char *)boneMatrixResultArray + offset);
+            igMatrix44f_Copy(global->m, combined);
+        }
+        if (info->_bmIdx != -1) {
+            igMatrix44f_Multiply(blendMatrixResultArray[info->_bmIdx].m, invJoint->m, global->m);
+            invJoint++;
+        }
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
 }
 
+int igSkeleton::getBoneCount() const
+{
+    return _boneInfoList->getCount();
+}
+
+int igSkeleton::findBoneIndex(const char *boneName) const
+{
+    int i;
+
+    for (i = 0; i < _boneInfoList->getCount(); i++) {
+        if (strcasecmp(_boneInfoList->get(i)->getName(), boneName) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int igSkeleton::getChild(int parentIndex, int &startIndex) const
+{
+    while (startIndex < getBoneCount()) {
+        igSkeletonBoneInfo *info = _boneInfoList->get(startIndex);
+        startIndex++;
+        if (info->_parentIdx == parentIndex) {
+            return startIndex - 1;
+        }
+    }
+    return -1;
+}
+
+int igSkeleton::getSpecifiedChild(int boneIndex, int number) const
+{
+    int startIndex = 0;
+    int count = 0;
+    int child;
+
+    do {
+        child = getChild(boneIndex, startIndex);
+        if (child != -1 && count == number) {
+            return child;
+        }
+        count++;
+    } while (child != -1);
+    return -1;
+}
+
+int igSkeleton::getChildCount(int boneIndex) const
+{
+    int startIndex = 0;
+    int count = 0;
+    int child;
+
+    do {
+        child = getChild(boneIndex, startIndex);
+        if (child != -1) {
+            count++;
+        }
+    } while (child != -1);
+    return count;
+}
+}
+}

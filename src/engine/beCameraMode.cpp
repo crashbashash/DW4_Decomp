@@ -158,7 +158,7 @@ void igViewMode::updateViewMatrix() {
     center[0] = center[0] + model->_direction[0];
     center[1] += model->_direction[1];
     center[2] += model->_direction[2];
-    igMatrix44f_MakeLookAt(model->_viewMatrix, &model->_position[0], center, &model->_viewUpVector[0]);
+    ((igMatrix44f *)model->_viewMatrix)->makeLookAt(*(igVec3f *)&model->_position[0], *(igVec3f *)center, *(igVec3f *)&model->_viewUpVector[0]);
 }
 
 void igCameraMode::setCameraPath(igObject *path) {
@@ -215,11 +215,11 @@ void igCameraMode::update(float seconds) {
         model = (::igViewModel *)_model;
         ((Gap::Sg::igGraphPath *)_cameraPath.get())->getTransformMatrixInclusive((igMatrix44f *)world, model->_drawTime);
         x = 0; y = 0; z = 0;
-        igMatrix44f_GetEulerAngles(world, &x, &y, &z);
+        ((igMatrix44f *)world)->getRotationRadians(x, y, z);
         igMatrix44f_GetTranslation(world, translation);
-        igMatrix44f_MakeEulerRotation(world, x, y, z);
+        ((igMatrix44f *)world)->makeRotationRadians(x, y, z);
         igMatrix44f_SetTranslation(world, translation);
-        igMatrix44f_InvertOrthonormal(model->_viewMatrix, world);
+        ((igMatrix44f *)model->_viewMatrix)->invertOrthonormal(*(const igMatrix44f *)world);
         igNotifyEvent changed((Gap::Core::igMetaField *)Gap::Viewer::igViewModel::k_viewMatrix);
         ((Gap::Gui::igModel *)model)->notifyAllViews(changed);
     }
@@ -306,7 +306,7 @@ void igFlyMode_AimingChanged(igFlyMode *self)
 }
 
 static inline float toRadians(float degrees) { return 0.017453292f * degrees; }
-static inline void rotateRef(float *m, const igVec3f *axis, const float &angle) { igMatrix44f_PostRotateAxisAngle(m, axis->vec, angle); }
+static inline void rotateRef(float *m, const igVec3f *axis, const float &angle) { ((igMatrix44f *)m)->postRotationRadians(angle, *axis); }
 namespace Gap {
 namespace Viewer {
 
@@ -326,7 +326,7 @@ void igFlyMode::applyTranslation(float seconds) {
     }
     _lastTranslation = velocity;
     velocity.scale(seconds);
-    igMatrix44f_TranslateWorld(((::igViewModel *)_model)->_viewMatrix, velocity);
+    ((igMatrix44f *)((::igViewModel *)_model)->_viewMatrix)->postTranslation(velocity);
 }
 
 /* Turns the eye by the right stick, at most 120 degrees per second more than the last frame: about the
@@ -358,8 +358,8 @@ void igFlyMode::applyRotation(float seconds) {
     up[0] *= scale;
     up[1] *= scale;
     up[2] *= scale;
-    igMatrix44f_PostRotateAxisAngle(model->_viewMatrix, up.vec, toRadians(head));
-    igMatrix44f_PostRotateAxisAngle(model->_viewMatrix, g_vec3XAxis.vec, toRadians(pitch));
+    ((igMatrix44f *)model->_viewMatrix)->postRotationRadians(toRadians(head), up);
+    ((igMatrix44f *)model->_viewMatrix)->postRotationRadians(toRadians(pitch), g_vec3XAxis);
 }
 
 /* While aiming, turns the eye by the mouse's movement since the last frame. */
@@ -374,9 +374,9 @@ void igFlyMode::applyAim() {
         up[0] *= scale;
         up[1] *= scale;
         up[2] *= scale;
-        igMatrix44f_PostRotateAxisAngle(model->_viewMatrix, up.vec, toRadians(head));
+        ((igMatrix44f *)model->_viewMatrix)->postRotationRadians(toRadians(head), up);
         /* matching construct: the (float) cast on the negated pitch orders the pi/180 constant before it. */
-        igMatrix44f_PostRotateAxisAngle(model->_viewMatrix, g_vec3XAxis.vec, toRadians((float)(-pitch)));
+        ((igMatrix44f *)model->_viewMatrix)->postRotationRadians(toRadians((float)(-pitch)), g_vec3XAxis);
     }
     _lastAim[0] = _mousePos[0];
     _lastAim[1] = _mousePos[1];
@@ -587,7 +587,7 @@ void igRotateMode::update(float seconds) {
         center[0] = -center[0];
         center[1] = -center[1];
         center[2] = -center[2];
-        igMatrix44f_TranslateWorld(model->_viewMatrix, center);
+        ((igMatrix44f *)model->_viewMatrix)->postTranslation(center);
         if (_maya) {
             if (_head != 0.0f) {
                 igVec3f up;
@@ -612,7 +612,7 @@ void igRotateMode::update(float seconds) {
         center[1] += _translation[1];
         center[2] += _translation[2];
         _distance = center.length();
-        igMatrix44f_TranslateWorld(model->_viewMatrix, center);
+        ((igMatrix44f *)model->_viewMatrix)->postTranslation(center);
         igNotifyEvent changed((Gap::Core::igMetaField *)Gap::Viewer::igViewModel::k_viewMatrix);
         ((Gap::Gui::igModel *)model)->notifyAllViews(changed);
     }

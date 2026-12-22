@@ -1,50 +1,23 @@
 namespace Gap {
 namespace Gui {
 
-igMetaObject *igBoxComponent::_Meta;
+igMetaField *igBoxModel::k_children;
 
-igMetaObject *igBoxComponent::getClassTypeLazy()
+void igBoxModel::appendChild(igGuiComponent *child)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    insertChild(_children->getCount(), child);
 }
 
-igMetaObject *igBoxComponent::getClassTypeSafe()
+void igBoxModel::insertChild(int i, igGuiComponent *child)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    child->setParent(_component);
+    _children->insert(i, child);
+    notifyAllViews(igNotifyEvent(igNotifyEvent::INSERT, k_children, i));
 }
 
-void *igBoxComponent::retrieveVTablePointer()
+void igBoxComponent::appendChild(igGuiComponent *child)
 {
-    igBoxComponent temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-
-void igBoxComponent::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igBoxComponent::arkRegisterInternal()
-{
-    GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Gui::igGuiComponent::arkRegisterInternal,
-        Gap::Gui::igGuiComponent::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igBoxComponent",
-        sizeof(igBoxComponent),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        0,
-        0,
-        0
-    );
+    ((igBoxModel *)_model.p)->appendChild(child);
 }
 }
 }
-

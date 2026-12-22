@@ -1,100 +1,111 @@
 namespace Gap {
 namespace Sg {
 
-igMetaObject *igAnimationDatabase::_Meta;
-igMetaField *igAnimationDatabase::k_skeletonList;
-igMetaField *igAnimationDatabase::k_animationList;
-igMetaField *igAnimationDatabase::k_skinList;
-igMetaField *igAnimationDatabase::k_appearanceList;
-igMetaField *igAnimationDatabase::k_combinerList;
-
-igMetaObject *igAnimationDatabase::getClassTypeLazy()
-{
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+/* The object a file refers to by {key}: the database itself, one of its named objects, or a track's transform source
+ * named "__TS__<animation> <track>". */
+void *igAnimationDatabase::resolve(const char *key) {
+    static igObjectRefMetaField *trackListField;
+    int trackIndex;
+    char animationName[4096];
+    if (strcmp(key, getName()) == 0) {
+        return this;
+    }
+    igObject *found = _skeletonList->search((igStringMetaField *)igNamedObject::k_name, key);
+    if (found == 0) {
+        found = _skinList->search((igStringMetaField *)igNamedObject::k_name, key);
+    }
+    if (found == 0) {
+        found = _animationList->search((igStringMetaField *)igNamedObject::k_name, key);
+    }
+    if (found == 0) {
+        found = _appearanceList->search((igStringMetaField *)igNamedObject::k_name, key);
+    }
+    if (found == 0) {
+        found = _combinerList->search((igStringMetaField *)igNamedObject::k_name, key);
+    }
+    if (strncmp(key, "__TS__", strlen("__TS__")) == 0) {
+        if (trackListField == 0) {
+            trackListField = dw4_cast_or_null<igObjectRefMetaField>((igObject *)igMetaObject_FindFieldByName(igAnimation::getClassMeta(), "_trackList"));
+        }
+        sscanf(key + strlen("__TS__"), "%s %d", animationName, &trackIndex);
+        igSmartPointer<igAnimation> animation((igAnimation *)_animationList->search((igStringMetaField *)igNamedObject::k_name, animationName), kRetainReference);
+        if (animation.get() != 0) {
+            igSmartPointer<igAnimationTrackList> tracks(dw4_cast_or_null<igAnimationTrackList>(*(igObject **)((char *)animation.get() + trackListField->_offset)), kRetainReference);
+            if (tracks.get() != 0) {
+                igSmartPointer<igAnimationTrack> track(tracks->get(trackIndex), kRetainReference);
+                if (track.get() != 0) {
+                    found = track->_source;
+                }
+            }
+        }
+    }
+    igSmartPointer<igObject> held = igSmartPointer<igObject>(found, kRetainReference);
+    return found;
+}
+}
 }
 
-igMetaObject *igAnimationDatabase::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igAnimationDatabase::retrieveVTablePointer()
-{
-    igAnimationDatabase temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-}
+/* Gives the object's name to the file when the list holds the object. */
+bool igAnimationDatabase_ResolveInList(Gap::Sg::igAnimationDatabase *database, Gap::Core::igObjectList *list, Gap::Core::igDirectory *file, Gap::Core::igObject *object) {
+    igSmartPointer<Gap::Core::igObject> held(object, kRetainReference);
+    if (list->find(held.get(), 0) != -1) {
+        igSmartPointer<Gap::Core::igNamedObject> named(dw4_cast_or_null<Gap::Core::igNamedObject>(held.get()), kRetainReference);
+        if (named.get() != 0) {
+            return igDirectory_AddExternalInfoRef(file, database, named->getName(), object);
+        }
+    }
+    return false;
 }
 
 namespace Gap {
 namespace Sg {
 
-void igAnimationDatabase::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igAnimationDatabase::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igSkeletonList::arkRegister, Gap::Sg::igAnimationList::arkRegister, Gap::Sg::igSkinList::arkRegister, Gap::Sg::igAppearanceList::arkRegister, Gap::Sg::igAnimationCombinerList::arkRegister, 0 };
-
-    SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igInfo::arkRegisterInternal,
-        Gap::Core::igInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igAnimationDatabase",
-        sizeof(igAnimationDatabase),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igAnimationDatabase::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create, igObjectRefMetaField_Create };
-    static const char *names[] = { "_skeletonList", "_animationList", "_skinList", "_appearanceList", "_combinerList" };
-    static igMetaField **enumStorage[] = { &k_skeletonList, &k_animationList, &k_skinList, &k_appearanceList, &k_combinerList };
-    static int offsets[] = { 20, 24, 28, 32, 36 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 5);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Sg::igSkeletonList::getClassTypeLazy();
-        metaField->_construct = 1;
+/* The reverse of resolve: gives the file the name of an object the database holds. */
+bool igAnimationDatabase::attemptResolve(igDirectory *file, void *ref) {
+    static igObjectRefMetaField *trackListField;
+    char name[4096];
+    igObject *object = (igObject *)ref;
+    if (object == this) {
+        return igDirectory_AddExternalInfoRef(file, this, getName(), object);
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Sg::igAnimationList::getClassTypeLazy();
-        metaField->_construct = 1;
+    if (igAnimationDatabase_ResolveInList(this, _animationList, file, object) == true) {
+        return true;
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Sg::igSkinList::getClassTypeLazy();
-        metaField->_construct = 1;
+    if (igAnimationDatabase_ResolveInList(this, _skeletonList, file, object) == true) {
+        return true;
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)Gap::Sg::igAppearanceList::getClassTypeLazy();
-        metaField->_construct = 1;
+    if (igAnimationDatabase_ResolveInList(this, _skinList, file, object) == true) {
+        return true;
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)Gap::Sg::igAnimationCombinerList::getClassTypeLazy();
-        metaField->_construct = 1;
+    if (igAnimationDatabase_ResolveInList(this, _appearanceList, file, object) == true) {
+        return true;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    if (igAnimationDatabase_ResolveInList(this, _combinerList, file, object) == true) {
+        return true;
+    }
+    igSmartPointer<igObject> held(object, kRetainReference);
+    igSmartPointer<igTransformSource> source(dw4_cast_or_null<igTransformSource>(held.get()), kRetainReference);
+    if (source.get() != 0 && _directory->binaryFind((igRefMetaField *)igDirEntry::k_ref, ref) < _directory->_count) {
+        if (trackListField == 0) {
+            trackListField = dw4_cast_or_null<igObjectRefMetaField>((igObject *)igMetaObject_FindFieldByName(igAnimation::getClassMeta(), "_trackList"));
+        }
+        int i;
+        int animationCount = _animationList->_count;
+        for (i = 0; i < animationCount; i++) {
+            igSmartPointer<igAnimation> animation(_animationList->get(i), kRetainReference);
+            igSmartPointer<igAnimationTrackList> tracks(dw4_cast_or_null<igAnimationTrackList>(*(igObject **)((char *)animation.get() + trackListField->_offset)), kRetainReference);
+            igAnimationTrackList *trackList = tracks.get();
+            igTransformSource *target = source.get();
+            int trackCount = trackList->_count;
+            for (int j = 0; j < trackCount; j++) {
+                if (trackList->get(j)->_source == target) {
+                    sprintf(name, "%s %s %d", "__TS__", animation->getName(), j);
+                    return igDirectory_AddExternalInfoRef(file, this, name, object);
+                }
+            }
+        }
+    }
+    return false;
 }
 }
 }
-

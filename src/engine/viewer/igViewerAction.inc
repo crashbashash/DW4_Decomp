@@ -35,7 +35,7 @@ void igViewerAction::arkRegister()
 
 CallbackArray *igViewerAction::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igViewerSceneInfoManager_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Viewer::igViewerSceneInfoManager::arkRegister, 0 };
 
     ViewerLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -65,7 +65,7 @@ void igViewerAction::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 2);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)igViewerSceneInfoManager_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Viewer::igViewerSceneInfoManager::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {

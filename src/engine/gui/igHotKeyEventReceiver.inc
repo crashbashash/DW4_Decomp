@@ -1,71 +1,66 @@
 namespace Gap {
 namespace Gui {
 
-igMetaObject *igHotKeyEventReceiver::_Meta;
-igMetaField *igHotKeyEventReceiver::k_hotKeyList;
-
-igMetaObject *igHotKeyEventReceiver::getClassTypeLazy()
+void igHotKeyEventReceiver::appendHotKey(Display::igKey::KEY_VALUES key, igAction *action)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    appendHotKey(key, Display::igController::MAX_BUTTONS, action);
 }
 
-igMetaObject *igHotKeyEventReceiver::getClassTypeSafe()
+void igHotKeyEventReceiver::appendHotKey(Display::igController::BUTTONS button, igAction *action)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    appendHotKey(Display::igKey::UNKNOWN, button, action);
 }
 
-void *igHotKeyEventReceiver::retrieveVTablePointer()
+void igHotKeyEventReceiver::appendHotKey(Display::igKey::KEY_VALUES key, Display::igController::BUTTONS button, igAction *action)
 {
-    igHotKeyEventReceiver temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    igSmartPointer<igHotKeyBinding> binding = igHotKeyBinding::_instantiateRefFromPool(getMemoryPool());
+    binding->_key = key;
+    binding->_button = button;
+    binding->_action = action;
+    _hotKeyList->append(binding);
 }
 
-void igHotKeyEventReceiver::arkRegister()
+void igHotKeyEventReceiver::removeHotKey(Display::igController::BUTTONS button)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igHotKeyEventReceiver::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igHotKeyBindingList::arkRegister, 0 };
-
-    GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Gui::igEventReceiver::arkRegisterInternal,
-        Gap::Gui::igEventReceiver::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igHotKeyEventReceiver",
-        sizeof(igHotKeyEventReceiver),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igHotKeyEventReceiver::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
-    static const char *names[] = { "_hotKeyList" };
-    static igMetaField **enumStorage[] = { &k_hotKeyList };
-    static int offsets[] = { 8 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Gui::igHotKeyBindingList::getClassTypeLazy();
-        metaField->_construct = 1;
+    for (int i = _hotKeyList->getCount() - 1; i >= 0; i--) {
+        igHotKeyBinding *binding = _hotKeyList->get(i);
+        if (binding->_button == button) {
+            if (binding->_key == Display::igKey::UNKNOWN)
+                _hotKeyList->remove(i);
+            else
+                binding->_button = Display::igController::MAX_BUTTONS;
+        }
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
 }
 
+bool igHotKeyEventReceiver::keyEvent(Display::igKey::KEY_VALUES key, bool status)
+{
+    if (!status)
+        return false;
+    int count = _hotKeyList->getCount();
+    for (int i = 0; i < count; i++) {
+        igHotKeyBinding *binding = _hotKeyList->get(i);
+        if (binding->_key == key) {
+            binding->_action->doIt();
+            return true;
+        }
+    }
+    return false;
+}
+
+bool igHotKeyEventReceiver::controllerButtonEvent(int controllerNum, Display::igController::BUTTONS button, bool status)
+{
+    if (!status)
+        return false;
+    int count = _hotKeyList->getCount();
+    for (int i = 0; i < count; i++) {
+        igHotKeyBinding *binding = _hotKeyList->get(i);
+        if (binding->_button == button) {
+            binding->_action->doIt();
+            return true;
+        }
+    }
+    return false;
+}
+}
+}

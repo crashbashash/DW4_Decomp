@@ -48,7 +48,7 @@ beFontImage among its objects is appended to `_fonts`.
 
 ## Open questions
 
-- `igVertexArrayLock` (the seven-word record `igVertexArrayLock_Init` clears and the vertex array's lock
+- `igVertexArrayLock` (the seven-word record `igComponentEditInfo_Construct` clears and the vertex array's lock
   slot fills) has guessed member names; only the component, count, data and stride words are confirmed by
   use.
 - `beFontImage_CountTriangles` and `beFontImage_CountTrianglesWide` sum `beFontImage`'s slot 23 over a

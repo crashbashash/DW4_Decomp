@@ -5,7 +5,7 @@
 /* The igViewerAction instance (reflected as igViewerAction in dw4/support/reflected.h, which types _function as a word): the object the action calls and the member function it calls on it. */
 struct ViewerAction : public igObject {
     igObject *_ref;
-    igViewerFunction _function;
+    void (Gap::Viewer::igViewerSceneInfoManager::*_function)();
 };
 
 #include "dw4/maths/igVec3f.h"
@@ -167,22 +167,27 @@ ViewerGuiStyle g_viewerGuiStyle;
 #include "dw4/viewer/igViewerAction.h"
 #include "dw4/viewer/igViewerGuiFactory.h"
 
-static inline void createAction(igSmartPointer<igViewerAction> &holder, AdoptReference) {
-    igObject::release(holder.p);
-    holder.p = igViewerAction_Create(0);
+static inline void createAction(igSmartPointer<Gap::Viewer::igViewerAction> &holder, AdoptReference) {
+    igObject::release((igObject *)holder.p);
+    holder.p = (Gap::Viewer::igViewerAction *)igViewerAction_Create(0);
 }
 
-extern "C" igSmartPointer<igViewerAction> igViewerGuiFactory_CreateAction(igViewerGuiFactory *factory, igViewerSceneInfoManager *app, igViewerFunction function) {
+namespace Gap {
+namespace Viewer {
+
+igSmartPointer<igViewerAction> igViewerGuiFactory::createAction(igViewerSceneInfoManager *app, void (igViewerSceneInfoManager::*function)()) {
     igSmartPointer<igViewerAction> action;
-    createAction(action, AdoptReference());
-    /* reflected igViewerAction types _ref and _function as words */
-    ((ViewerAction *)action.p)->_ref = (igObject *)app;
+    ::createAction(action, AdoptReference());
+    action->_ref = app;
+    /* reflected igViewerAction types _function as a word */
     ((ViewerAction *)action.p)->_function = function;
     return action;
 }
 
-extern "C" igSmartPointer<igObject> igViewerGuiFactory_CreateEmpty(igViewerGuiFactory *factory, int kind) {
-    return igSmartPointer<igObject>(0, kRetainReference);
+igSmartPointer<igMouseCursor> igViewerGuiFactory::createCursor(int kind) {
+    return igSmartPointer<igMouseCursor>(0, kRetainReference);
+}
+}
 }
 
 namespace Gap {

@@ -118,8 +118,8 @@ bool igGeometryAttr1_5::configurePrimitive(IG_GFX_DRAW type, unsigned int num, u
 }
 
 /* Position of vertex `index` in a locked vertex component. */
-static inline const igVec3f &lockedVertex(const igVertexArrayLock &lock, unsigned int index) {
-    return *(const igVec3f *)(lock.data + index * lock.stride);
+static inline const igVec3f &lockedVertex(const igComponentEditInfo &lock, unsigned int index) {
+    return *(const igVec3f *)((char *)lock._componentData + index * lock._stride);
 }
 
 namespace Gap {
@@ -130,7 +130,6 @@ namespace Attrs {
  * written back, so a caller passing `resume` walks every hit in turn. */
 bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, igRay::ISET_SIDES whichFaces, bool findNextIntersection)
 {
-    igVertexArrayLock lock;
     int prim = 0;
     int vertex = 0;
     unsigned short *indices;
@@ -139,21 +138,21 @@ bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, 
     int b;
     int c;
     bool found;
-    igVertexArrayLock_Init(&lock);
+    igComponentEditInfo lock;
     indices = 0;
     found = false;
     if (!findNextIntersection || primIndex == -1 || polyIndex == -1) {
         primIndex = -1;
         polyIndex = -1;
     }
-    lock.setType(IG_GFX_POSITION);
-    lock.componentIndex = _offset;
-    lock.count = 0;
+    lock._componentType.setType(IG_GFX_POSITION);
+    lock._startIndex = _offset;
+    lock._numComponents = 0;
     _vertexArray->getEditableComponent(&lock, 0);
     if (_primType == IG_GFX_DRAW_TRIANGLES) {
         if (_indexArray != 0) {
             indices = _indexArray->getEditableIndices16(0, 0, -1);
-            for (vertex = 0, prim = 0; prim < lock.count; prim++, vertex += 3) {
+            for (vertex = 0, prim = 0; prim < lock._numComponents; prim++, vertex += 3) {
                 unsigned short *triangle = indices + vertex;
                 if (Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, triangle[0]), lockedVertex(lock, triangle[1]),
                                  lockedVertex(lock, triangle[2]), intersectPoint, norm, whichFaces) >= 0.0f &&
@@ -163,7 +162,7 @@ bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, 
                 }
             }
         } else {
-            for (vertex = 0, prim = 0; prim < lock.count; prim++, vertex += 3) {
+            for (vertex = 0, prim = 0; prim < lock._numComponents; prim++, vertex += 3) {
                 if (Gap::Math::igIntersect::intersectRay(ray, lockedVertex(lock, vertex), lockedVertex(lock, vertex + 1),
                                  lockedVertex(lock, vertex + 2), intersectPoint, norm, whichFaces) >= 0.0f &&
                     prim > primIndex) {
@@ -176,7 +175,7 @@ bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, 
         if (_indexArray != 0) {
             indices = _indexArray->getEditableIndices16(0, 0, -1);
             int first = 0;
-            for (prim = 0; prim < lock.count; prim++) {
+            for (prim = 0; prim < lock._numComponents; prim++) {
                 unsigned int length = _stripLengths->getPrimLength(prim);
                 a = first;
                 b = first + 1;
@@ -201,7 +200,7 @@ bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, 
             }
         } else {
             int first = 0;
-            for (prim = 0; prim < lock.count; prim++) {
+            for (prim = 0; prim < lock._numComponents; prim++) {
                 unsigned int length = _stripLengths->getPrimLength(prim);
                 a = first;
                 b = first + 1;
@@ -238,19 +237,18 @@ bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, 
 
 void igGeometryAttr1_5::transformVectors(IG_GFX_VERTEX_COMPONENT component, igVertexArray *vertexArray, const float *matrix)
 {
-    igVertexArrayLock lock;
-    igVertexArrayLock_Init(&lock);
-    lock.setType(component);
+    igComponentEditInfo lock;
+    lock._componentType.setType(component);
     vertexArray->getEditableComponent(&lock, 0);
-    char *vertex = lock.data;
-    for (unsigned int i = 0; i < lock.count; i++) {
+    char *vertex = (char *)lock._componentData;
+    for (unsigned int i = 0; i < lock._numComponents; i++) {
         igVec3f *vector = (igVec3f *)vertex;
-        igMatrix44f_TransformVectors(matrix, vector->vec, vector->vec, 1);
+        ((igMatrix44f *)matrix)->transformVectors(vector, vector, 1);
         float length = vector->length();
         if (length > 5e-7f) {
             vector->scale(1.0f / length);
         }
-        vertex += lock.stride;
+        vertex += lock._stride;
     }
     vertexArray->commitComponentEdits(lock, 0);
 }
@@ -263,19 +261,18 @@ void igGeometryAttr1_5::transform(const igMatrix44f &m)
     igVertexFormat format = _vertexArray->getVertexFormat();
 
     if (format.hasPositions()) {
-        igVertexArrayLock lock;
-        igVertexArrayLock_Init(&lock);
-        lock.setType(IG_GFX_POSITION);
-        lock.componentIndex = _offset;
-        lock.count = 0;
+        igComponentEditInfo lock;
+        lock._componentType.setType(IG_GFX_POSITION);
+        lock._startIndex = _offset;
+        lock._numComponents = 0;
         _vertexArray->getEditableComponent(&lock, 0);
-        if (lock.stride == 12) {
-            igMatrix44f_TransformPoints(m.m, (float *)lock.data, (float *)lock.data, lock.count);
+        if (lock._stride == 12) {
+            m.transformPoints((igVec3f *)lock._componentData, (igVec3f *)lock._componentData, lock._numComponents);
         } else {
-            vertex = lock.data;
-            for (i = 0; i < lock.count; i++) {
-                igMatrix44f_TransformPoints(m.m, (float *)vertex, (float *)vertex, 1);
-                vertex += lock.stride;
+            vertex = (char *)lock._componentData;
+            for (i = 0; i < lock._numComponents; i++) {
+                m.transformPoints((igVec3f *)vertex, (igVec3f *)vertex, 1);
+                vertex += lock._stride;
             }
         }
         _vertexArray->commitComponentEdits(lock, 0);
@@ -356,7 +353,6 @@ static inline float vertexComponent(const igVec3f *vertex, int index) { return v
 
 void igGeometryAttr1_5::computeBound(igVec3f *min, igVec3f *max)
 {
-    igVertexArrayLock lock;
     float mz = 1e20f;
     float my = mz;
     float mx = mz;
@@ -365,13 +361,13 @@ void igGeometryAttr1_5::computeBound(igVec3f *min, igVec3f *max)
     float nx = nz;
     unsigned int i;
 
-    igVertexArrayLock_Init(&lock);
-    lock.setType(IG_GFX_POSITION);
-    lock.componentIndex = _offset;
-    lock.count = 0;
+    igComponentEditInfo lock;
+    lock._componentType.setType(IG_GFX_POSITION);
+    lock._startIndex = _offset;
+    lock._numComponents = 0;
     _vertexArray->getEditableComponent(&lock, 0);
-    for (i = 0; i < lock.count; i++) {
-        igVec3f *p = (igVec3f *)(lock.data + i * lock.stride);
+    for (i = 0; i < lock._numComponents; i++) {
+        igVec3f *p = (igVec3f *)((char *)lock._componentData + i * lock._stride);
         if (!(mx <= p->vec[0])) { mx = p->vec[0]; }
         if (!(my <= p->vec[1])) { my = p->vec[1]; }
         if (!(mz <= p->vec[2])) { mz = p->vec[2]; }

@@ -32,7 +32,7 @@ void igViewerSceneInfoManagerController::arkRegister()
 
 CallbackArray *igViewerSceneInfoManagerController::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igViewerSceneInfoManager_EnsureRegistered, igViewerRenderer_EnsureRegistered, 0 };
+    static igMetaObjectCallback regFunctions[] = { Gap::Viewer::igViewerSceneInfoManager::arkRegister, Gap::Viewer::igViewerRenderer::arkRegister, 0 };
 
     ViewerLibrary_MarkRegistered();
     return igMetaObject_RegisterClass(
@@ -62,12 +62,12 @@ void igViewerSceneInfoManagerController::arkRegisterInitialize()
     igMetaObject_CreateFields(metaObject, instFuncs, 2);
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)igViewerSceneInfoManager_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Viewer::igViewerSceneInfoManager::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
         igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)igViewerRenderer_GetOrCreateMetaObject();
+        metaField->_metaObject = (int)Gap::Viewer::igViewerRenderer::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);

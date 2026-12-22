@@ -7,7 +7,7 @@ Gap::Gfx::igVertexData *igVertexArray2::findVertexData(unsigned int type, unsign
     int i;
     int n = _objList->getCount();
     for (i = 0; i < n; i++) {
-        Gap::Gfx::igVertexData *data = dw4_cast_or_null<Gap::Gfx::igVertexData>((Gap::Core::igObject *)_objList->get(i));
+        Gap::Gfx::igVertexData *data = dw4_cast_or_null<Gap::Gfx::igVertexData>(_objList->get(i));
         if (type == data->_componentType && index == data->_componentIndex) {
             result = data;
             break;
@@ -105,9 +105,9 @@ void igVertexArray2::buildVertexDataList(igSmartPointer<Gap::Gfx::igVertexDataLi
     int i;
     ((igObjectList *)list.p)->setCount(0);
     for (i = 0; i < _objList->getCount(); i++) {
-        Gap::Gfx::igVertexData *data = dw4_cast_or_null<Gap::Gfx::igVertexData>((Gap::Core::igObject *)_objList->get(i));
+        Gap::Gfx::igVertexData *data = dw4_cast_or_null<Gap::Gfx::igVertexData>(_objList->get(i));
         if (data != 0 && isVertexDataSupported(data)) {
-            ((igObjectList *)list.p)->append((igObject *)data);
+            list->append(data);
         }
     }
 }

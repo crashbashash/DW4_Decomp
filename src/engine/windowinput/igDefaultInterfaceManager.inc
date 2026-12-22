@@ -1,72 +1,119 @@
 namespace Gap {
 namespace Display {
 
-igMetaObject *igDefaultInterfaceManager::_Meta;
-igMetaField *igDefaultInterfaceManager::k_mouseMotionFunction;
-igMetaField *igDefaultInterfaceManager::k_mouseButtonDownFunction;
-igMetaField *igDefaultInterfaceManager::k_mouseButtonUpFunction;
-igMetaField *igDefaultInterfaceManager::k_windowMoveFunction;
-igMetaField *igDefaultInterfaceManager::k_windowResizeFunction;
-igMetaField *igDefaultInterfaceManager::k_windowCloseFunction;
-igMetaField *igDefaultInterfaceManager::k_controllerJoystickMotionFunction;
-igMetaField *igDefaultInterfaceManager::k_controllerButtonDownFunction;
-igMetaField *igDefaultInterfaceManager::k_controllerButtonUpFunction;
-igMetaField *igDefaultInterfaceManager::k_controllerButtonPressureFunction;
-igMetaField *igDefaultInterfaceManager::k_controllerConnectionFunction;
-igMetaField *igDefaultInterfaceManager::k_controllerDisconnectionFunction;
-igMetaField *igDefaultInterfaceManager::k_controllerSliderFunction;
-igMetaField *igDefaultInterfaceManager::k_controllerPointOfViewFunction;
-igMetaField *igDefaultInterfaceManager::k_keyDownFunction;
-igMetaField *igDefaultInterfaceManager::k_keyUpFunction;
-
-igMetaObject *igDefaultInterfaceManager::getClassTypeSafe()
+void igDefaultInterfaceManager::mouseMotion(igWindow *window, igMouse *mouse)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    igMouseMotionFunction *function = getMouseMotionFunction();
+    if (function != 0)
+        function(window, mouse);
 }
 
-void *igDefaultInterfaceManager::retrieveVTablePointer()
+void igDefaultInterfaceManager::mouseButtonDown(igWindow *window, igMouse *mouse, igMouse::MOUSE_BUTTON button)
 {
-    igDefaultInterfaceManager temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    igMouseButtonDownFunction *function = getMouseButtonDownFunction();
+    if (function != 0)
+        function(window, mouse, button);
 }
 
-void igDefaultInterfaceManager::arkRegister()
+void igDefaultInterfaceManager::mouseButtonUp(igWindow *window, igMouse *mouse, igMouse::MOUSE_BUTTON button)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igMouseButtonUpFunction *function = getMouseButtonUpFunction();
+    if (function != 0)
+        function(window, mouse, button);
 }
 
-CallbackArray *igDefaultInterfaceManager::arkRegisterInternal()
+void igDefaultInterfaceManager::windowMove(igWindow *window, int positionX, int positionY)
 {
-    WindowInputLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Display::igInterfaceManager::arkRegisterInternal,
-        Gap::Display::igInterfaceManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igDefaultInterfaceManager",
-        sizeof(igDefaultInterfaceManager),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        0
-    );
+    igWindowMoveFunction *function = getWindowMoveFunction();
+    if (function != 0)
+        function(window, positionX, positionY);
 }
 
-void igDefaultInterfaceManager::arkRegisterInitialize()
+void igDefaultInterfaceManager::windowResize(igWindow *window, int width, int height)
 {
-    static FieldFactory instFuncs[] = { igRawRefMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create, igRawRefMetaField_Create };
-    static const char *names[] = { "_mouseMotionFunction", "_mouseButtonDownFunction", "_mouseButtonUpFunction", "_windowMoveFunction", "_windowResizeFunction", "_windowCloseFunction", "_controllerJoystickMotionFunction", "_controllerButtonDownFunction", "_controllerButtonUpFunction", "_controllerButtonPressureFunction", "_controllerConnectionFunction", "_controllerDisconnectionFunction", "_controllerSliderFunction", "_controllerPointOfViewFunction", "_keyDownFunction", "_keyUpFunction" };
-    static igMetaField **enumStorage[] = { &k_mouseMotionFunction, &k_mouseButtonDownFunction, &k_mouseButtonUpFunction, &k_windowMoveFunction, &k_windowResizeFunction, &k_windowCloseFunction, &k_controllerJoystickMotionFunction, &k_controllerButtonDownFunction, &k_controllerButtonUpFunction, &k_controllerButtonPressureFunction, &k_controllerConnectionFunction, &k_controllerDisconnectionFunction, &k_controllerSliderFunction, &k_controllerPointOfViewFunction, &k_keyDownFunction, &k_keyUpFunction };
-    static int offsets[] = { 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 16);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    igWindowResizeFunction *function = getWindowResizeFunction();
+    if (function != 0)
+        function(window, width, height);
 }
 
+void igDefaultInterfaceManager::windowClose(igWindow *window)
+{
+    bool close = true;
+    igWindowCloseFunction *function = getWindowCloseFunction();
+    if (function != 0)
+        close = function(window);
+    if (close)
+        window->close();
+}
+
+void igDefaultInterfaceManager::keyDown(igWindow *window, igKey::KEY_VALUES key)
+{
+    igKeyDownFunction *function = getKeyDownFunction();
+    if (function != 0)
+        function(window, key);
+}
+
+void igDefaultInterfaceManager::keyUp(igWindow *window, igKey::KEY_VALUES key)
+{
+    igKeyUpFunction *function = getKeyUpFunction();
+    if (function != 0)
+        function(window, key);
+}
+
+void igDefaultInterfaceManager::controllerJoystickMotion(igWindow *window, igController *controller, unsigned short joystick, float x, float y)
+{
+    igControllerJoystickMotionFunction *function = getControllerJoystickMotionFunction();
+    if (function != 0)
+        function(window, controller, joystick, x, y);
+}
+
+void igDefaultInterfaceManager::controllerButtonDown(igWindow *window, igController *controller, igController::BUTTONS button)
+{
+    igControllerButtonDownFunction *function = getControllerButtonDownFunction();
+    if (function != 0)
+        function(window, controller, button);
+}
+
+void igDefaultInterfaceManager::controllerButtonUp(igWindow *window, igController *controller, igController::BUTTONS button)
+{
+    igControllerButtonUpFunction *function = getControllerButtonUpFunction();
+    if (function != 0)
+        function(window, controller, button);
+}
+
+void igDefaultInterfaceManager::controllerButtonPressure(igWindow *window, igController *controller, igController::BUTTONS button, float pressure)
+{
+    igControllerButtonPressureFunction *function = getControllerButtonPressureFunction();
+    if (function != 0)
+        function(window, controller, button, pressure);
+}
+
+void igDefaultInterfaceManager::controllerConnection(igWindow *window, igController *controller)
+{
+    igControllerConnectionFunction *function = getControllerConnectionFunction();
+    if (function != 0)
+        function(window, controller);
+}
+
+void igDefaultInterfaceManager::controllerDisconnection(igWindow *window, igController *controller)
+{
+    igControllerDisconnectionFunction *function = getControllerDisconnectionFunction();
+    if (function != 0)
+        function(window, controller);
+}
+
+void igDefaultInterfaceManager::controllerSlider(igWindow *window, igController *controller, unsigned short slider, float value)
+{
+    igControllerSliderFunction *function = getControllerSliderFunction();
+    if (function != 0)
+        function(window, controller, slider, value);
+}
+
+void igDefaultInterfaceManager::controllerPointOfView(igWindow *window, igController *controller, unsigned short pov, float value)
+{
+    igControllerPointOfViewFunction *function = getControllerPointOfViewFunction();
+    if (function != 0)
+        function(window, controller, pov, value);
+}
+}
+}

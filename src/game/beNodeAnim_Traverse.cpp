@@ -49,7 +49,7 @@ extern "C" int beNodeAnim_Traverse(beNodeAnim *node, igCommonTraversal *traversa
     }
     ((AttrList *)stack)->set(count, &pushed);
     igAttrStackManager_MarkStackChanged(attrs, stack, index);
-    result = igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)node);
+    result = igTraversal_TraverseChildren((Gap::Sg::igTraversal *)traversal, (Gap::Sg::igNode *)node);
     ((Gap::Sg::igAttrStackManager *)attrs)->fastPopAttr(*timeUnitID + ((int *)attrs->_attrStackIndexTable)[*timeAttrIndex]);
     ((igCommonTraversalDispatchView *)traversal)->popTime();
     if (result == 2) {

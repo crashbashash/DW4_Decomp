@@ -95,8 +95,8 @@ void igPsx2VertexArray1_1::blendVertices(unsigned int blendIndex, const igMatrix
         }
     }
     _lastArrayUsed = found;
-    const float *positions = _vdata[0] != 0 ? (const float *)_vdata[0] : 0;
-    const float *normals = _vdata[1] != 0 ? (const float *)_vdata[1] : 0;
+    const float *positions = _vdata[VERTEX_STREAM_POSITION] != 0 ? (const float *)_vdata[VERTEX_STREAM_POSITION] : 0;
+    const float *normals = _vdata[VERTEX_STREAM_NORMAL] != 0 ? (const float *)_vdata[VERTEX_STREAM_NORMAL] : 0;
     const void *weights = _blendWeights;
     if (_blendIndices != 0) {
         p2SetSoftwareBlendSource(positions, (const float *)blendMatrices, weights, _blendIndices, format.getBlendWeightCount());
@@ -142,11 +142,11 @@ void igPsx2VisualContext::blendVertexStream(igPsx2VertexStream *stream, int coun
     srcNormals = 0;
     igSmartPointer<Gap::Gfx::igVertexData> outPositions((Gap::Gfx::igVertexData *)0, kRetainReference);
     igSmartPointer<Gap::Gfx::igVertexData> outNormals((Gap::Gfx::igVertexData *)0, kRetainReference);
-    weights = igVertexDataList_FindVertexData(list, IG_VERTEX_COMPONENT_WEIGHT, 0);
-    indices = igVertexDataList_FindVertexData(list, IG_VERTEX_COMPONENT_INDEX, 0);
+    weights = list->findVertexData(IG_VERTEX_COMPONENT_WEIGHT);
+    indices = list->findVertexData(IG_VERTEX_COMPONENT_INDEX);
     if (_bLightingEnabled != 0 || _texCoordSource[0] == 2) {
         if (_inverseTransposeNeedValidation != 0) computeBlendingInverseTranspose();
-        outNormals = igVertexDataList_FindVertexDataByUserID(list, IG_VERTEX_COMPONENT_NORMAL, IG_VERTEX_COMPONENT_NONE, SOFTWARE_BLEND_DATA);
+        outNormals = list->findVertexDataByUserID(IG_VERTEX_COMPONENT_NORMAL, IG_VERTEX_COMPONENT_NONE, SOFTWARE_BLEND_DATA);
         if (outNormals.p == 0) {
             igSmartPointer<igVec3fList> values(Gap::Math::igVec3fList::_instantiateFromPool(0), AdoptReference());
             values->setCount(count);
@@ -154,14 +154,14 @@ void igPsx2VisualContext::blendVertexStream(igPsx2VertexStream *stream, int coun
             setComponentList(outNormals, values);
             outNormals.p->_componentType = IG_VERTEX_COMPONENT_NORMAL;
             outNormals.p->_userID = SOFTWARE_BLEND_DATA;
-            ((Gap::Core::igObjectList *)list)->append((Gap::Core::igObject *)outNormals.p);
-            srcNormals = igVertexDataList_FindVertexData(list, IG_VERTEX_COMPONENT_NORMAL, 0);
+            list->append(outNormals);
+            srcNormals = list->findVertexData(IG_VERTEX_COMPONENT_NORMAL);
             srcNormals->_componentIndex = SOFTWARE_BLEND_DATA;
         } else {
-            srcNormals = igVertexDataList_FindVertexData(list, IG_VERTEX_COMPONENT_NORMAL, SOFTWARE_BLEND_DATA);
+            srcNormals = list->findVertexData(IG_VERTEX_COMPONENT_NORMAL, SOFTWARE_BLEND_DATA);
         }
     }
-    outPositions = igVertexDataList_FindVertexDataByUserID(list, IG_VERTEX_COMPONENT_POSITION, IG_VERTEX_COMPONENT_NONE, SOFTWARE_BLEND_DATA);
+    outPositions = list->findVertexDataByUserID(IG_VERTEX_COMPONENT_POSITION, IG_VERTEX_COMPONENT_NONE, SOFTWARE_BLEND_DATA);
     if (outPositions.p == 0) {
         igSmartPointer<igVec3fList> values(Gap::Math::igVec3fList::_instantiateFromPool(0), AdoptReference());
         values->setCount(count);
@@ -169,11 +169,11 @@ void igPsx2VisualContext::blendVertexStream(igPsx2VertexStream *stream, int coun
         setComponentList(outPositions, values);
         outPositions.p->_componentType = IG_VERTEX_COMPONENT_POSITION;
         outPositions.p->_userID = SOFTWARE_BLEND_DATA;
-        ((Gap::Core::igObjectList *)list)->append((Gap::Core::igObject *)outPositions.p);
-        srcPositions = igVertexDataList_FindVertexData(list, IG_VERTEX_COMPONENT_POSITION, 0);
+        list->append(outPositions);
+        srcPositions = list->findVertexData(IG_VERTEX_COMPONENT_POSITION);
         srcPositions->_componentIndex = SOFTWARE_BLEND_DATA;
     } else {
-        srcPositions = igVertexDataList_FindVertexData(list, IG_VERTEX_COMPONENT_POSITION, SOFTWARE_BLEND_DATA);
+        srcPositions = list->findVertexData(IG_VERTEX_COMPONENT_POSITION, SOFTWARE_BLEND_DATA);
     }
     stream->waitForSync();
     blendVertexData(srcPositions, outPositions.p, srcNormals, outNormals.p, weights, indices, igVertexArray2Helper::getIndexCount(indices));

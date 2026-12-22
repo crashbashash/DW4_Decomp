@@ -824,6 +824,10 @@ igLongTimer	Core
 igPsx2LongTimer	Core
 igPsx2Semaphore	Core
 igCreateCollisionDatabase	Collision
+igViewerDataPumpManager	Viewer
+igViewerRenderer	Viewer
+igViewerSceneInfoManager	Viewer
+igActorManager	Viewer
 igFileName	Gap
 igFileNameList	Gap	igTObjectList<igFileName>
 igAdxAfsFile	Gap

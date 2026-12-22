@@ -565,12 +565,21 @@ int igVisualContext::getLastError()
 }
 }
 
-igSmartPointer<igObject> igVertexArray2_GetInternalBuffer(Gap::Gfx::igVertexArray2 *array) {
-    return array->_internalBuffer;
-}
-
 namespace Gap {
 namespace Gfx {
+
+/* Makes `va` the vertex array of `stream` and binds the version 1.1 array inside it, which is made first where it
+ * has none. */
+void igVisualContext::setVertexArray(igVertexArray2 *va, unsigned int stream)
+{
+    _vertexArray2[stream] = va;
+    if (va != 0) {
+        if (!va->getInternalBuffer().p) { /* matching construct: the member read, not the conversion — the release's first load */
+            va->configure(IG_GFX_DRAW_POINTS);
+        }
+        setVertexArray((igVertexArray *)va->getInternalBuffer().p);
+    }
+}
 
 igVertexArray2 *igVisualContext::getVertexArray(unsigned int stream)
 {

@@ -38,9 +38,6 @@ extern "C" {
 void MathsLibrary_MarkRegistered(void);
 void registerMultiplyAlignedFunction(void);
 igMetaEnum *IG_MATH_SPATIAL_REGION_GetMetaEnum(void);
-/* The first three elements of the first three rows of igMatrix44f_MakeAxisAngleRotation's matrix. */
-void igMatrix44f_SetAxisAngleRotation(float *matrix, const float *axis, float radians);
-void igMatrix44f_Adjugate(float *self, const float *m, float *adjugate);
 void igVectorBlending_BlendWeighted(const igVec4f *inVectors, const unsigned int vectorCount, const float *weights,
                                     const unsigned char *indices, const unsigned int weightCount,
                                     const igMatrix44f *matrices, igVec3f *outVectors, unsigned int outStride);

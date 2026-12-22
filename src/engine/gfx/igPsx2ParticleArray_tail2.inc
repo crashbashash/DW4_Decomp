@@ -6,9 +6,9 @@ namespace Gfx {
  * take. */
 int igPsx2ParticleArray::configure(igParticleFormat *format, unsigned int maxNum, igVisualContext *context, float lifeStart, float lifeEnd) {
     if (_particleFormat == 0) {
-        _particleFormat = igSmartPointer<Gap::Gfx::igParticleFormat>((Gap::Gfx::igParticleFormat *)Gap::Gfx::igParticleFormat::_instantiateFromPool(getMemoryPool()));
+        _particleFormat = igSmartPointer<igParticleFormat>(igParticleFormat::_instantiateFromPool(getMemoryPool()));
     }
-    ((Gap::Core::igObject *)_particleFormat.p)->copy((Gap::Core::igObject *)format, 1);
+    _particleFormat->copy(format, 1);
     if (_particleFormat->getSpriteSpace() == IG_GFX_SPRITE_SIZE_SCREEN_COORDINATE && _particleFormat->getSpriteType() != IG_GFX_SPRITE_TYPE_NONE
         || _particleFormat->getPrimType() == IG_GFX_DRAW_TRIANGLE_STRIP && _particleFormat->getSpriteType() == IG_GFX_SPRITE_TYPE_NONE && _primLengthArrayNum > 1) {
         return igParticleArray::configure(format, maxNum, context, lifeStart, lifeEnd);
@@ -69,7 +69,7 @@ void igPsx2ParticleArray::draw() {
     if (!(time <= _particleLifeEnd + _particleLifetimeEndOffset) || time < _particleLifeStart) return;
     g_particleCount += _particleNum;
     if (p2IsCapabilityEnabled(0x17) != 0) {
-        p2DisableCapability(0x17);
+        p2DisableCapability(P2_CAP_MULTIPASS);
     }
     p2DrawParticles(_ps2ParticleFormat, _particleNum, _particleOffset, _currentTime);
     if (_bSynchronize) {
@@ -91,7 +91,7 @@ igParticleRecord *igPsx2ParticleArray::getParticle(unsigned int index) {
     if (index >= _arrayIndex) {
         return 0;
     }
-    igParticleRecord_Reset(&g_decodedParticle);
+    g_decodedParticle.reset();
     Psx2ParticleFormat *format = _ps2ParticleFormat;
     p2GetParticlePosition(format, index, g_decodedParticle.position.vec, g_decodedParticle.velocity.vec, g_decodedParticle.acceleration.vec);
     p2GetParticleColour(format, index, g_decodedParticle.color.vec, g_decodedParticle.colorVelocity.vec, g_decodedParticle.colorAcceleration.vec);

@@ -1,85 +1,37 @@
 namespace Gap {
 namespace Sg {
 
-igMetaObject *igLightSet::_Meta;
-igMetaField *igLightSet::k_lights;
-
-igMetaObject *igLightSet::getClassTypeLazy()
+unsigned int igLightSet::getInherantFlags()
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
+    return HAS_LIGHT;
 }
 
-igMetaObject *igLightSet::getClassTypeSafe()
+void igLightSet::userConstruct(int flag)
 {
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
+    igNode::userConstruct(flag);
+    if (flag == 0)
+        setFlags(HAS_LIGHT, true);
 }
 
-void *igLightSet::retrieveVTablePointer()
+void igLightSet::reset()
 {
-    igLightSet temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    unsigned int count = _lights->getCount();
+    for (unsigned int i = 0; i < count; i++)
+        _lights->get(i)->reset();
 }
 
-void igLightSet::arkRegister()
+void igLightSet::transform(const igMatrix44f &matrix)
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igLightSet::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igLightList::arkRegister, 0 };
-
-    SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Sg::igNode::arkRegisterInternal,
-        Gap::Sg::igNode::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igLightSet",
-        sizeof(igLightSet),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igLightSet::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
-    static const char *names[] = { "_lights" };
-    static igMetaField **enumStorage[] = { &k_lights };
-    static int offsets[] = { 28 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Attrs::igLightList::getClassTypeLazy();
-        metaField->_construct = 1;
-        metaField->_deepCopyMethod = 0;
-        metaField->_shallowCopyMethod = 2;
+    igVec4f position;
+    igVec4f direction;
+    unsigned int count = _lights->getCount();
+    for (unsigned int i = 0; i < count; i++) {
+        igLightAttr *light = _lights->get(i);
+        Vec3f_TransformProjective((float *)&position, (const float *)((char *)light + igLightAttr::k_position->_offset), (const float *)&matrix);
+        light->setPosition(*(igVec3f *)&position);
+        Vec3f_TransformDirection((float *)&direction, (const float *)((char *)light + igLightAttr::k_direction->_offset), (const float *)&matrix);
+        light->setDirection(*(igVec3f *)&direction);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
 }
 }
 }
-
-/* Retail's out-of-line copy of the inline getClassMeta, here for the registrars that name it in other units. */
-igMetaObject *igTransform_GetPublishedMetaObject(void) {
-    return Gap::Sg::igTransform::getClassMeta();
-}
-
-namespace Gap {
-namespace Sg {
-
-igMetaObject *igAnimationSequence::_Meta;
-}
-}
-

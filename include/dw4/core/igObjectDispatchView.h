@@ -32,7 +32,9 @@ public:
     virtual igMetaObject *GetMeta();
     unsigned int _refCount;
     /* the kit's static ref/release, forwarding to Gap::Core::igObject's members as the flat igObject's do */
-    static inline void release(igObjectDispatchView *obj) { if (obj != 0) ((const Gap::Core::igObject *)obj)->release(); }
+    /* matching construct: release takes the pointer by reference to const — the second load of the first temporary's
+     * pointer in igVisualContext::setVertexArray */
+    static inline void release(const igObjectDispatchView *const &obj) { if (obj != 0) ((const Gap::Core::igObject *)obj)->release(); }
     static inline void ref(igObjectDispatchView *obj) { if (obj != 0) ((const Gap::Core::igObject *)obj)->ref(); }
 };
 

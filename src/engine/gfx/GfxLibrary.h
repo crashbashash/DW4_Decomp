@@ -104,7 +104,7 @@ typedef void (*igMetaObjectCallback)();
 #include "dw4/maths/igVec3uc.h"
 #include "dw4/maths/igVec4uc.h"
 #include "dw4/gfx/igVertexData.h"
-#include "dw4/gfx/igVertexArrayLock.h"
+#include "dw4/gfx/igComponentEditInfo.h"
 #include "dw4/core/igMemoryPool.h"
 #include "dw4/core/igPointerList.h"
 #include "dw4/core/igReport.h"
@@ -173,15 +173,12 @@ struct ImageBlock16 { long long low; long long high; };
 extern "C" void igImage_MakeTiledCompressedFormat(const Gap::Gfx::igImage *self, ImageBlock16 *out);
 
 /* Clears `record`; the second corner's texture coordinates become (1, 1). */
-extern "C" void igParticleRecord_Reset(igParticleRecord *record);
 
 extern "C" int igVertexArray1_1_CountBits(unsigned int v);
 extern "C" igVertexFormat igVertexArray1_1_GetFormatFromType(unsigned int vtype);
 /* Copies vertex `srcIndex` of `src` to vertex `dstIndex` of `dst`, for the arrays `format` names. */
 extern "C" void igVertexArray1_1_CopyVertex(Gap::Gfx::igVertexArray *dst, unsigned int dstIndex, const Gap::Gfx::igVertexArray *src, unsigned int srcIndex, const igVertexFormat &format);
 /* Vertex-data lookups: by component type and index, and with a user ID. */
-extern "C" Gap::Gfx::igVertexData *igVertexDataList_FindVertexData(Gap::Gfx::igVertexDataList *list, int type, unsigned int index);
-extern "C" Gap::Gfx::igVertexData *igVertexDataList_FindVertexDataByUserID(Gap::Gfx::igVertexDataList *list, int type, int userID, int index);
 
 /* compressVertexData's fixed-point conversions: `value` with `fractionBits` fraction bits, and back (integer part). */
 extern "C" int igVertexArray2Helper_FloatToFixedPoint(float value, unsigned int fractionBits);
@@ -212,7 +209,6 @@ extern "C" float g_framesPerSecond;
 extern "C" float g_averageDrawMilliseconds;
 extern "C" char g_frameRateText[];
 
-extern "C" igSmartPointer<igObject> igVertexArray2_GetInternalBuffer(Gap::Gfx::igVertexArray2 *array);
 /* The object whose memory pool libpng's callbacks allocate from. */
 extern "C" Gap::Core::igObject *g_pngMemoryOwner;
 extern "C" void *pngAllocate(png_structp png, png_size_t size);
@@ -229,7 +225,6 @@ extern "C" unsigned char g_tgaKindFlags[13];
 /* A five-bit colour component scaled to eight bits. */
 extern "C" unsigned char g_tgaExpand5To8[32];
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
-extern "C" void igPsx2ClutRecord_Reset(igPsx2ClutRecord *record);
 
 typedef struct ImagePalette {
     char pad0[12];
@@ -247,13 +242,12 @@ typedef igTDataList<igMatrix44f> MatrixList;
 
 extern "C" void igPsx2VisualContext_ResetMaterial(p2Material *material);
 #include "dw4/p2/psx2ParticleFormat.h"
+
 /* The particle igPsx2ParticleArray's getParticle hands out, decoded from the PS2 block. */
 extern "C" igParticleRecord g_decodedParticle;
 
 #define TICKS_PER_SECOND 9216000
 
-extern "C" void igPsx2TextureRecord_Reset(igPsx2TextureRecord *record);
-extern "C" void igPsx2TextureRecord_ReleaseImages(igPsx2TextureRecord *record);
 extern "C" int igPsx2TextureFormat_GetP2Format(int format);
 extern "C" void igPsx2VertexStream_ScaleAlpha(igSmartPointer<Gap::Core::igUnsignedIntList> colors, igSmartPointer<Gap::Core::igUnsignedIntList> converted, int alphaRange);
 

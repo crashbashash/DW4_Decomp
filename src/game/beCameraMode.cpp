@@ -73,11 +73,11 @@ void beCameraMode_Update(beCameraMode *self) {
         model = (igViewModel *)self->_model;
         ((Gap::Sg::igGraphPath *)self->_cameraPath)->getTransformMatrixInclusive((igMatrix44f *)&matrix, self->_nowTimeL);
         a = 0; b = 0; c = 0;
-        igMatrix44f_GetEulerAngles(matrix.m, &a, &b, &c);
+        ((igMatrix44f *)matrix.m)->getRotationRadians(a, b, c);
         igMatrix44f_GetTranslation(matrix.m, translation.v);
-        igMatrix44f_MakeEulerRotation((float *)&matrix, a, b, c);
+        ((igMatrix44f *)&matrix)->makeRotationRadians(a, b, c);
         igMatrix44f_SetTranslation(matrix.m, translation.v);
-        igMatrix44f_InvertOrthonormal(model->_viewMatrix, matrix.m);
+        ((igMatrix44f *)model->_viewMatrix)->invertOrthonormal(*(const igMatrix44f *)matrix.m);
         igNotifyEvent changed((Gap::Core::igMetaField *)Gap::Viewer::igViewModel::k_viewMatrix);
         ((Gap::Gui::igModel *)model)->notifyAllViews(changed);
     }

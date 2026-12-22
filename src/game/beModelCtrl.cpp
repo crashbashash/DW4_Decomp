@@ -380,7 +380,7 @@ int beMeterCtrlNode_Traverse(void *node, igCommonTraversal *traversal, void *dat
             pushed = (igAttr *)timeAttr;
             stack->append(pushed);
             igAttrStackManager_MarkStackChanged(attrs, (igAttrStack *)stack, index);
-            result = igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)node);
+            result = igTraversal_TraverseChildren((Gap::Sg::igTraversal *)traversal, (Gap::Sg::igNode *)node);
             ((Gap::Sg::igAttrStackManager *)attrs)->fastPopAttr(*timeUnitID + ((int *)attrs->_attrStackIndexTable)[*timeAttrIndex]);
             ((igCommonTraversalDispatchView *)traversal)->popTime();
         }
@@ -1346,7 +1346,7 @@ void beModelCtrl_ApplyMoves(beModelCtrl *self, beBaseInfo *info, beBaseInfoRam *
             step[0] = beModelCtrlMoveObject_Step(MoveObjects(work)[0], frames);
             step[1] = beModelCtrlMoveObject_Step(MoveObjects(work)[1], frames);
             step[2] = beModelCtrlMoveObject_Step(MoveObjects(work)[2], frames);
-            igMatrix44f_TranslateLocal(matrix, step);
+            ((igMatrix44f *)matrix)->preTranslation(step);
             ((igTransformDispatchView *)ramData->_node)->SetMatrix(matrix);
             work->_isHitCheck = 1;
             box = (void *)work->_baseAABox;
@@ -2089,7 +2089,7 @@ void beModelCtrl_UpdateDirection(beModelCtrl *self, beBaseInfo *info, beBaseInfo
     }
     matrix = (int)NodeMatrix(((beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)((igObject *)ram->_dataList))->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, ONE_3))->_node);
     igMatrix44f_GetTranslation((const float *)matrix, translation);
-    igMatrix44f_MakeEulerRotation((float *)matrix, rotation[0], ((float*)&rotation)[1], ((float*)&rotation)[2]);
+    ((igMatrix44f *)matrix)->makeRotationRadians(rotation[0], ((float*)&rotation)[1], ((float*)&rotation)[2]);
     igMatrix44f_SetTranslation((float *)matrix, (const float *)translation);
     work->_direction[0] = rotation[0];
     work->_direction[1] = rotation[1];
@@ -2160,7 +2160,7 @@ void beModelCtrl_UpdateRam(beModelCtrl *self, beBaseInfoRam *ram) {
         } else {
             if (work->_posLockNode != 0) {
                 igMatrix44f_Copy(lockMatrix, NodeMatrix(work->_posLockNode));
-                igMatrix44f_TranslateLocal(lockMatrix, work->_posLockOffset);
+                ((igMatrix44f *)lockMatrix)->preTranslation(work->_posLockOffset);
                 ((igTransformDispatchView *)ramData->_node)->SetMatrix(lockMatrix);
             } else if (work->_posLockTrc != 0) {
                 ((igTransformDispatchView *)ramData->_node)->SetMatrix((float *)(*(int *)(work->_posLockTrc + 16) + g_igTransformRecorder_mMetaField->_offset));
@@ -2330,10 +2330,10 @@ void beModelCtrl__OnGenerateFromParent(beModelCtrl *self, beBaseInfoRam *ram) {
     igMatrix44f_SetIdentity(matrix);
     beMessenger_GetMatrix(parentMatrix, (beMessenger *)self->_messenger, 0);
     igMatrix44f_Copy(matrix, parentMatrix);
-    igMatrix44f_TranslateLocal(matrix, offset);
-    if (rotation[0] != 0.0f) igMatrix44f_PreRotateAxisAngle(matrix, g_vec3XAxis.vec, rotation[0]);
-    if (rotation[1] != 0.0f) igMatrix44f_PreRotateAxisAngle(matrix, g_vec3YAxis.vec, rotation[1]);
-    if (rotation[2] != 0.0f) igMatrix44f_PreRotateAxisAngle(matrix, (float *)&g_vec3ZAxis, rotation[2]);
+    ((igMatrix44f *)matrix)->preTranslation(offset);
+    if (rotation[0] != 0.0f) ((igMatrix44f *)matrix)->preRotationRadians(rotation[0], g_vec3XAxis);
+    if (rotation[1] != 0.0f) ((igMatrix44f *)matrix)->preRotationRadians(rotation[1], g_vec3YAxis);
+    if (rotation[2] != 0.0f) ((igMatrix44f *)matrix)->preRotationRadians(rotation[2], g_vec3ZAxis);
     ((igTransformDispatchView *)ramData->_node)->SetMatrix(matrix);
     work->_aIHOffsetY = offset[1];
 }
@@ -2365,7 +2365,7 @@ void beModelCtrl__OnGenerate(beModelCtrl *self, beBaseInfoRam *ram) {
         igMatrix44f_SetTranslation(matrix, beMessenger_GetVec3((beMessenger *)self->_messenger, 0).vec);
         if (beMessenger_GetVec3Count((beMessenger *)self->_messenger) == 2) {
             igVec3f rotation = beMessenger_GetVec3((beMessenger *)self->_messenger, 1);
-            igMatrix44f_SetEulerRotation(matrix, 0.017453292f * Component(rotation, 0), 0.017453292f * Component(rotation, 1), 0.017453292f * Component(rotation, 2));
+            ((igMatrix44f *)matrix)->setRotationRadians(0.017453292f * Component(rotation, 0), 0.017453292f * Component(rotation, 1), 0.017453292f * Component(rotation, 2));
         }
         ((igTransformDispatchView *)ramData->_node)->SetMatrix(matrix);
         return;
@@ -2648,10 +2648,10 @@ int beModelCtrl_OnMessageText(beModelCtrl *self, beBaseInfoRam *ram, const char 
             igVec3f movePosition = beMessenger_GetVec3((beMessenger *)MESSENGER, 0);
             igVec3f moveRotation = beMessenger_GetVec3((beMessenger *)MESSENGER, 1);
             igMatrix44f_SetIdentity(moveMatrix);
-            igMatrix44f_FromTranslation(moveMatrix, movePosition);
-            if (moveRotation[0] != 0.0f) igMatrix44f_PreRotateAxisAngle(moveMatrix, g_vec3XAxis.vec, 0.017453292f * moveRotation[0]);
-            if (moveRotation[1] != 0.0f) igMatrix44f_PreRotateAxisAngle(moveMatrix, g_vec3YAxis.vec, 0.017453292f * moveRotation[1]);
-            { float rz = moveRotation[2]; if (rz != 0.0f) igMatrix44f_PreRotateAxisAngle(moveMatrix, (float *)&g_vec3ZAxis, 0.017453292f * rz); }
+            ((igMatrix44f *)moveMatrix)->makeTranslation(movePosition);
+            if (moveRotation[0] != 0.0f) ((igMatrix44f *)moveMatrix)->preRotationRadians(0.017453292f * moveRotation[0], g_vec3XAxis);
+            if (moveRotation[1] != 0.0f) ((igMatrix44f *)moveMatrix)->preRotationRadians(0.017453292f * moveRotation[1], g_vec3YAxis);
+            { float rz = moveRotation[2]; if (rz != 0.0f) ((igMatrix44f *)moveMatrix)->preRotationRadians(0.017453292f * rz, g_vec3ZAxis); }
             ((igTransformDispatchView *)ramData->_node)->SetMatrix(moveMatrix);
             work->_targetDirection[1] = 0.017453292f * moveRotation[1];
             beModelCtrl_UpdateDirection(self, info, ram, work, 1);

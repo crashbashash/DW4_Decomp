@@ -1,76 +1,42 @@
 namespace Gap {
 namespace Gui {
 
-igMetaObject *igFieldSynchronizer::_Meta;
-igMetaField *igFieldSynchronizer::k_views;
-
-igFieldSynchronizer *igFieldSynchronizer::_instantiateFromPool(igMemoryPoolView *pool) {
-    arkRegister();
-    return (igFieldSynchronizer *)igMetaObject_CreateInstance(_Meta, pool);
-}
-
-igMetaObject *igFieldSynchronizer::getClassTypeLazy()
+void igFieldChangeView::notify(const igNotifyEvent &event)
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
-}
-
-igMetaObject *igFieldSynchronizer::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igFieldSynchronizer::retrieveVTablePointer()
-{
-    igFieldSynchronizer temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-
-void igFieldSynchronizer::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igFieldSynchronizer::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igFieldChangeViewList::arkRegister, 0 };
-
-    GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igFieldSynchronizer",
-        sizeof(igFieldSynchronizer),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igFieldSynchronizer::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create };
-    static const char *names[] = { "_views" };
-    static igMetaField **enumStorage[] = { &k_views };
-    static int offsets[] = { 8 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Gui::igFieldChangeViewList::getClassTypeLazy();
-        metaField->_construct = 1;
+    if (event._eventType == igNotifyEvent::ATTACH || _field.get() == event._field) {
+        if (_synchronizer) {
+            _synchronizer->synchronizeTo(this);
+        }
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
 }
 
+void igFieldChangeView::synchronizeTo(igModel *model, igMetaField *field)
+{
+    _field->setFromField(_model, field, model);
+    _model->notifyAllViews(igNotifyEvent(_field, this));
+}
+
+void igFieldSynchronizer::appendModelAndField(igModel *model, igMetaField *field)
+{
+    igSmartPointer<igFieldChangeView> view = igFieldChangeView::_instantiateRefFromPool(getMemoryPool());
+
+    _views->append(view);
+    view->setSynchronizer(this);
+    view->setField(field);
+    view->setModel(model);
+}
+
+void igFieldSynchronizer::synchronizeTo(igFieldChangeView *view)
+{
+    int count = _views->getCount();
+
+    for (int i = 0; i < count; i++) {
+        igFieldChangeView *other = _views->get(i);
+
+        if (other != view) {
+            other->synchronizeTo(view->_model, view->_field);
+        }
+    }
+}
+}
+}

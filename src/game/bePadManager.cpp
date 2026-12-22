@@ -54,7 +54,7 @@ void bePadManager_Start(bePadManager *self) {
     int dispatcher = insight->_dispatcher;
     ((Gap::Gui::igEventDispatcher *)dispatcher)->appendReceiverDependency((Gap::Gui::igEventReceiver *)self->_kbReceiver, (Gap::Gui::igEventReceiver *)insight->_windowResizeReceiver);
     ((Gap::Gui::igEventDispatcher *)dispatcher)->appendReceiver((Gap::Gui::igEventReceiver *)self->_kbReceiver);
-    igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(g_igViewerSceneInfoManager_metaObject);
+    igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta());
     int hotKeys = viewer->_hotKeyReceiver;
     ((Gap::Gui::igHotKeyEventReceiver *)hotKeys)->removeHotKey(Gap::Display::igController::BUTTON_15);
     ((Gap::Gui::igHotKeyEventReceiver *)hotKeys)->removeHotKey(Gap::Display::igController::BUTTON_3);
@@ -64,7 +64,7 @@ void bePadManager_Start(bePadManager *self) {
     ((Gap::Gui::igHotKeyEventReceiver *)hotKeys)->removeHotKey(Gap::Display::igController::BUTTON_1);
     ((Gap::Gui::igHotKeyEventReceiver *)hotKeys)->removeHotKey(Gap::Display::igController::BUTTON_2);
     ((Gap::Gui::igHotKeyEventReceiver *)hotKeys)->removeHotKey(Gap::Display::igController::BUTTON_12);
-    igViewerSceneInfoManager_CycleGuiVisibility(viewer);
+    ((Gap::Viewer::igViewerSceneInfoManager *)viewer)->toggleGuiVisibility();
 }
 
 void bePadManager_Stop(bePadManager *self) {

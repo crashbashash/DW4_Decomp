@@ -2,8 +2,8 @@
 
 #pragma push
 #pragma readonly_strings on
-#include "src/engine/lua/LibraryFront.inc"
-#include "src/engine/lua/igLuaState.inc"
-#include "src/engine/lua/igLuaGlue.inc"
-#include "src/engine/lua/InlineTail.inc"
+#include "src/engine/lua/odl/LuaLibrary.inc"
+#include "src/engine/lua/odl/igLuaState.inc"
+#include "src/engine/lua/odl/igLuaGlue.inc"
+#include "src/engine/lua/HeaderInlines.inc"
 #pragma pop

@@ -47,9 +47,9 @@ bool igPsx2VertexStream::configure(igSmartPointer<Gap::Gfx::igVertexDataList> ve
     _renderListHandle = 0;
     vc->setIndexArray(indexArray);
     vc->setPrimLengthArray(primLengthArray);
-    Gap::Gfx::igVertexData *colorData = igVertexDataList_FindVertexData(vertexDataList, IG_VERTEX_COMPONENT_COLOR, 0);
+    Gap::Gfx::igVertexData *colorData = vertexDataList->findVertexData(IG_VERTEX_COMPONENT_COLOR);
     if (colorData != 0 && _scaleAlphaState) {
-        int index = ((Gap::Core::igTObjectList<Gap::Core::igObject> *)vertexDataList.p)->find((Gap::Core::igObject *)colorData, 0);
+        int index = vertexDataList->find(colorData, 0);
         Gap::Core::igUnsignedIntList *colors = 0;
         if (isListOf(componentList(colorData), Gap::Core::igUnsignedIntList::getClassMeta())) {
             colors = (Gap::Core::igUnsignedIntList *)componentList(colorData);
@@ -63,7 +63,7 @@ bool igPsx2VertexStream::configure(igSmartPointer<Gap::Gfx::igVertexDataList> ve
         igSmartPointer<Gap::Gfx::igVertexData> replacement(Gap::Gfx::igVertexData::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
         ::setVertexDataList(replacement, scaled);
         replacement->_componentType = IG_VERTEX_COMPONENT_COLOR;
-        ((Gap::Core::igObjectList *)vertexDataList.p)->append((igObject *)replacement.p);
+        vertexDataList->append(replacement);
         ((Gap::Core::igObjectList *)vertexDataList.p)->remove(index);
     }
     if (_accessMode == IG_VERTEX_ACCESS_READ || vc == 0 || (indexArray != 0 && _streamMode == IG_VERTEX_STREAM_COMPILE_ALL)) {
@@ -75,10 +75,10 @@ bool igPsx2VertexStream::configure(igSmartPointer<Gap::Gfx::igVertexDataList> ve
         return false;
     }
     int mode = _accessMode == IG_VERTEX_ACCESS_READ_WRITE ? 2 : 1;
-    Gap::Gfx::igVertexData *positions = igVertexDataList_FindVertexData(vertexDataList, IG_VERTEX_COMPONENT_POSITION, 0);
+    Gap::Gfx::igVertexData *positions = vertexDataList->findVertexData(IG_VERTEX_COMPONENT_POSITION);
     unsigned int vertexCount = ((_primitive & IG_GFX_DRAW_DRAWMULTIPLE) && primLengthArray != 0) ? primLengthArray->_numStrips : ((Gap::Core::igDataList *)componentList(positions))->_count / positions->_componentSize;
     unsigned int blendIndexSize = 0;
-    Gap::Gfx::igVertexData *blendIndices = igVertexDataList_FindVertexData(vertexDataList, IG_VERTEX_COMPONENT_INDEX, 0);
+    Gap::Gfx::igVertexData *blendIndices = vertexDataList->findVertexData(IG_VERTEX_COMPONENT_INDEX);
     if (blendIndices != 0) {
         if (isListOf(componentList(blendIndices), Gap::Core::igUnsignedCharList::getClassMeta())) {
             blendIndexSize = blendIndices->_componentSize;

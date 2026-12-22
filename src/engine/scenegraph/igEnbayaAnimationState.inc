@@ -1,104 +1,106 @@
+unsigned char g_enbayaEnabled;
+
 namespace Gap {
 namespace Sg {
 
-igMetaObject *igEnbayaAnimationState::_Meta;
-igMetaField *igEnbayaAnimationState::k_context;
-igMetaField *igEnbayaAnimationState::k_fastCacheDecodingState;
-
-igMetaObject *igEnbayaAnimationState::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igEnbayaAnimationState::retrieveVTablePointer()
-{
-    igEnbayaAnimationState temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-
-void igEnbayaAnimationState::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igEnbayaAnimationState::arkRegisterInternal()
-{
-    SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Sg::igAnimationState::arkRegisterInternal,
-        Gap::Sg::igAnimationState::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igEnbayaAnimationState",
-        sizeof(igEnbayaAnimationState),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        arkRegisterUser,
-        0
-    );
-}
-
-igMetaObject *igAnimationState::_Meta;
-igMetaField *igAnimationState::k_animation;
-igMetaField *igAnimationState::k_combineMode;
-igMetaField *igAnimationState::k_transitionMode;
-igMetaField *igAnimationState::k_status;
-igMetaField *igAnimationState::k_baseState;
-igMetaField *igAnimationState::k_new;
-igMetaField *igAnimationState::k_currentBlendRatio;
-igMetaField *igAnimationState::k_localTime;
-igMetaField *igAnimationState::k_baseTransitionTime;
-igMetaField *igAnimationState::k_timeScale;
-igMetaField *igAnimationState::k_timeBias;
-igMetaField *igAnimationState::k_blendStartTime;
-igMetaField *igAnimationState::k_blendStartRatio;
-igMetaField *igAnimationState::k_blendRatioRange;
-igMetaField *igAnimationState::k_blendDuration;
-igMetaField *igAnimationState::k_animationStartTime;
-igMetaField *igAnimationState::k_cachedCycleTime;
-igMetaField *igAnimationState::k_cachedCycleNumber;
-igMetaField *igAnimationState::k_cycleMatchTargetState;
-igMetaField *igAnimationState::k_isCycleMatchTarget;
-igMetaField *igAnimationState::k_cycleMatchDisable;
-igMetaField *igAnimationState::k_manualCycleMatch;
-igMetaField *igAnimationState::k_cycleMatchBaseDuration;
-igMetaField *igAnimationState::k_cycleMatchDurationRange;
-igMetaField *igAnimationState::k_cycleMatchTargetDuration;
-igMetaField *igAnimationState::k_timeRequested;
-
-void igEnbayaAnimationState::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igRawRefMetaField_Create, igBoolMetaField_Create };
-    static const char *names[] = { "_context", "_fastCacheDecodingState" };
-    static igMetaField **enumStorage[] = { &k_context, &k_fastCacheDecodingState };
-    static int offsets[] = { 160, 164 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    {
-        igRawRefMetaField *metaField = (igRawRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_persistent = 0;
+/* While Enbaya is on, an animation state is created as an igEnbayaAnimationState. The states the pool already holds are
+ * released, and as many of the class now in force take their place. */
+void igEnbayaAnimationState::setEnbayaEnabled(int mode) {
+    if ((mode & 0xFF) != g_enbayaEnabled) {
+        int count = 0;
+        igAnimationStatePool *pool = igAnimationCombiner::statePool.p;
+        if (pool != 0) {
+            count = pool->getCount();
+            pool->removeAll();
+        }
+        if (mode != 0) {
+            _originalAnimationStateProxy = igAnimationState::getClassTypeSafe()->_abstractProxy;
+            igMetaObject *stateMeta = igAnimationState::getClassTypeSafe();
+            stateMeta->_abstractProxy = (int)getClassMeta;
+            igMemoryPoolView *memoryPool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
+            _contextPool.release();
+            _contextPool.p = igEnbayaContextPool::_instantiateFromPool(memoryPool);
+        } else {
+            igAnimationState::getClassTypeSafe()->_abstractProxy = _originalAnimationStateProxy;
+            _contextPool.clear();
+        }
+        if (igAnimationCombiner::statePool.p != 0) {
+            igAnimationCombiner::statePool->igObjectList::setCount(count);
+        }
+        g_enbayaEnabled = mode;
     }
-    {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->setDefault(1);
+}
+
+void igEnbayaAnimationState::userRegister() {
+    setEnbayaEnabled(1);
+}
+
+void igEnbayaAnimationState::userUnregister() {
+    setEnbayaEnabled(0);
+}
+
+void igEnbayaAnimationState::userPostLoad()
+{
+    if (g_enbayaEnabled != 0) {
+        activate();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    igMetaObject_AddExitCallback((int)_classDestructor);
+}
+}
 }
 
-void igEnbayaAnimationState::arkRegisterUser()
+unsigned char g_fastCacheDecodingEnabled;
+
+namespace Gap {
+namespace Sg {
+
+/* Starts a decoder on the stream of the first track that has one. */
+void igEnbayaAnimationState::activate()
 {
-    userRegister();
+    PgAnimationStream *stream;
+    int i;
+    igAnimationTrackList *tracks;
+    int trackCount;
+    igAnimationTrack *track;
+    igEnbayaTransformSource *source;
+    stream = 0;
+    tracks = _animation->getTrackList();
+    trackCount = tracks->getCount();
+    for (i = 0; i < trackCount; i++) {
+        track = tracks->get(i);
+        if (track != 0 && (source = (igEnbayaTransformSource *)track->getSource()) != 0 && source->isOfType(igEnbayaTransformSource::getClassMeta()) != 0) {
+            stream = source->getEnbayaAnimationSource()->_enbayaAnimationStream;
+            break;
+        }
+    }
+    if (stream != 0) {
+        _context = _contextPool->allocate(_animation->getTrackList()->getCount());
+        if (g_fastCacheDecodingEnabled == 0) {
+            _fastCacheDecodingState = 0;
+        }
+        _context->initialize(PgAnimationStreamImp::create(stream), _fastCacheDecodingState);
+    }
 }
 
-void igEnbayaAnimationState::_classDestructor()
+void igEnbayaAnimationState::deactivate()
 {
-    userUnregister();
+    PgAnimationContextImp *context = _context;
+    if (context != 0) {
+        _contextPool->deallocate(context, _animation->getTrackList()->getCount());
+    }
+}
+
+void igEnbayaAnimationState::preVisit()
+{
+    _currentContext = _context;
+}
+
+void igEnbayaAnimationState::postVisit()
+{
+    _currentContext = 0;
+    PgAnimationContextImp *context = _context;
+    if (context != 0 && context->_tracksInFastCache) {
+        context->storeFastCache();
+    }
 }
 }
 }

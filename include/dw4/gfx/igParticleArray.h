@@ -27,6 +27,7 @@ struct igParticleRecord {
     igVec3f rotation;    /* from the highest power of time down: acceleration, velocity, angle */
     igVec2f lifetime;    /* likewise: time scale, time offset */
 
+    void reset();
     const igVec3f &getPosition() const { return position; }
     const igVec3f &getVelocity() const { return velocity; }
     const igVec3f &getAcceleration() const { return acceleration; }

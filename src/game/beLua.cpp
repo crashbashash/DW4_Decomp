@@ -176,7 +176,7 @@ int beLOA_Traverse(beLOA *node, igCommonTraversal *traversal)
     for (i = 0; i < ((igObjectList *)node->_overrideAttrList)->_count; i++) {
         ((Gap::Sg::igAttrStackManager *)attrs)->pushOverride((Gap::Attrs::igAttr *)(((igAttr **)OverrideAttrsOf(node)->_data)[i]));
     }
-    result = igTraversal_TraverseChildren((igTraversal *)traversal, (igNode *)node);
+    result = igTraversal_TraverseChildren((Gap::Sg::igTraversal *)traversal, (Gap::Sg::igNode *)node);
     for (j = ((igObjectList *)node->_overrideAttrList)->_count - 1; j >= 0; j--) {
         ((Gap::Sg::igAttrStackManager *)attrs)->popOverride((Gap::Attrs::igAttr *)(((igAttr **)OverrideAttrsOf(node)->_data)[j]));
     }

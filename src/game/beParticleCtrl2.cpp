@@ -94,7 +94,7 @@ void beParticleCtrl2_UpdateRam(beParticleCtrl2 *self, beParticleCtrl2InfoRam *ra
             float matrix[16];
             igMatrix44f_SetIdentity(matrix);
             igMatrix44f_Copy(matrix, ((igTransform *)work->_positionLockNode)->_m);
-            igMatrix44f_TranslateLocal(matrix, *(igVec3f *)work->_positionLockOffset);
+            ((igMatrix44f *)matrix)->preTranslation(*(igVec3f *)work->_positionLockOffset);
             ((igTransformDispatchView *)ram->_transform)->SetMatrix(matrix);
         }
         switch (StateOf(ram)) {
@@ -201,15 +201,15 @@ int beParticleCtrl2_OnMessage(beParticleCtrl2 *self, beParticleCtrl2InfoRam *ram
                 Rel::go((igObject *)ram->_work);
                 ram->_work = (int)held;
             }
-            igMatrix44f_TranslateLocal(matrix, offset);
+            ((igMatrix44f *)matrix)->preTranslation(offset);
             if (rotationX != 0.0f) {
-                igMatrix44f_PreRotateAxisAngle(matrix, g_vec3XAxis.vec, rotationX);
+                ((igMatrix44f *)matrix)->preRotationRadians(rotationX, g_vec3XAxis);
             }
             if (rotationY != 0.0f) {
-                igMatrix44f_PreRotateAxisAngle(matrix, g_vec3YAxis.vec, rotationY);
+                ((igMatrix44f *)matrix)->preRotationRadians(rotationY, g_vec3YAxis);
             }
             if (rotationZ != 0.0f) {
-                igMatrix44f_PreRotateAxisAngle(matrix, g_vec3ZAxis.vec, rotationZ);
+                ((igMatrix44f *)matrix)->preRotationRadians(rotationZ, g_vec3ZAxis);
             }
             ((igTransformDispatchView *)ram->_transform)->SetMatrix(matrix);
         } else {

@@ -2454,6 +2454,10 @@
 0x0048acd0	g_p2TextureFilters	recovered-global
 0x0048acf0	g_p2TextureFunctions	recovered-global
 0x0048bcd0	g_igModelViewMatrixBoneSelectListSg_callbackList	callback-list
+0x0048d8d0	g_bitMaskNewWord	recovered-global
+0x0048da28	g_outerFrustCullScaleInverse	recovered-global
+0x0048da30	g_fullFrustCullScale	recovered-global
+0x0048dac0	g_selfShadowReceiverFunctions	recovered-global
 0x0048dae0	g_maxLightStateCount	recovered-global
 0x0048dc88	p2FogScale	recovered-global
 0x0048dc8c	p2FogOffset	recovered-global
@@ -7803,6 +7807,7 @@
 0x00546fb0	__exception_table_start__	recovered-global
 0x00554858	__exception_table_end__	recovered-global
 0x00554974	__small_data_start__	recovered-global
+0x00554980	g_compileKeepBound	recovered-global
 0x00554984	g_depthOfFieldCheckSupport	recovered-global
 0x0055499c	g_reportEchoToStdout	recovered-global
 0x005549dc	g_svMultitapState	recovered-global
@@ -7890,15 +7895,12 @@
 0x00561870	g_igMorphInstance2_metaObject	recovered-global
 0x00561878	g_igMorphInstance_metaObject	recovered-global
 0x00561880	g_igModelViewMatrixBoneSelectListSg_metaObject	class-handle
-0x005618f8	g_igJoint_metaObject	recovered-global
-0x00561900	g_igJoint_inverseOriginalTransformField	recovered-global
 0x00561908	g_igInverseKinematicsSolver_metaObject	recovered-global
 0x00561910	g_igInverseKinematicsJoint_metaObject	recovered-global
 0x00561918	g_igInverseKinematicsJoint_matrixField	recovered-global
 0x00561920	g_igInverseKinematicsHandle_metaObject	recovered-global
 0x00561928	g_igInverseKinematicsHandle_matrixField	recovered-global
 0x00561bd8	g_igDOFShader_metaObject	recovered-global
-0x00561ca0	g_igCompiledGraph_metaObject	recovered-global
 0x00561e98	g_igCartoonShader_metaObject	recovered-global
 0x00561ee8	g_igBumpMapShader_metaObject	recovered-global
 0x00562578	g_attrStackManagerAttrMetas	recovered-global

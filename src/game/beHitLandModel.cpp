@@ -107,7 +107,7 @@ void beHitLandModel_Prepare(beHitLandModel *self) {
         self->_probe = 0;
     }
     self->_isHitWall = 1;
-    igMatrix44f_MakeEulerRotation(self->_mat90, 0.0f, 1.5707964f, 0.0f);
+    ((igMatrix44f *)self->_mat90)->makeRotationRadians(0.0f, 1.5707964f, 0.0f);
 }
 
 igMetaObject *beHitLandModel_GetInfoMeta(void)
@@ -506,7 +506,7 @@ void beHitLandModel_CheckWallFull(beHitLandModel *self)
         order->_kind = kind | 0x1000;
         igVec3f direction(1.0f, 0.0f, 0.0f);
         igMatrix44f rotation;
-        igMatrix44f_MakeEulerRotation((float *)&rotation, 0.0f, 0.7853982f, 0.0f);
+        rotation.makeRotationRadians(0.0f, 0.7853982f, 0.0f);
         igVec3f centre(position[0], height + position[1], position[2]);
         igVec3f max(centre);
         igVec3f min(centre);
@@ -549,7 +549,7 @@ void beHitLandModel_CheckWallFull(beHitLandModel *self)
         order->_kind = kind;
         igVec3f direction(1.0f, 0.0f, 0.0f);
         igMatrix44f rotation;
-        igMatrix44f_MakeEulerRotation((float *)&rotation, 0.0f, 0.7853982f, 0.0f);
+        rotation.makeRotationRadians(0.0f, 0.7853982f, 0.0f);
         igVec3f centre(position[0], height + position[1], position[2]);
         igVec3f max(centre);
         igVec3f min(centre);

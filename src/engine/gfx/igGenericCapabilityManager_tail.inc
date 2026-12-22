@@ -2195,19 +2195,19 @@ void igIndexArray::commitIndexEdits(unsigned int *indices, unsigned int commitFl
 }
 
 /* Clears `record`; the second corner's texture coordinates become (1, 1). */
-void igParticleRecord_Reset(igParticleRecord *record) {
-    record->position.set(0.0f, 0.0f, 0.0f);
-    record->velocity.set(0.0f, 0.0f, 0.0f);
-    record->acceleration.set(0.0f, 0.0f, 0.0f);
-    record->color.set(0.0f, 0.0f, 0.0f, 0.0f);
-    record->colorVelocity.set(0.0f, 0.0f, 0.0f, 0.0f);
-    record->colorAcceleration.set(0.0f, 0.0f, 0.0f, 0.0f);
-    record->size.set(0.0f, 0.0f);
-    record->sizeVelocity.set(0.0f, 0.0f);
-    record->sizeAcceleration.set(0.0f, 0.0f);
-    record->textureCoord0.set(0.0f, 0.0f);
-    record->textureCoord1.set(1.0f, 1.0f);
-    record->rotation.set(0.0f, 0.0f, 0.0f);
-    record->lifetime.set(0.0f, 0.0f);
+void igParticleRecord::reset() {
+    position.set(0.0f, 0.0f, 0.0f);
+    velocity.set(0.0f, 0.0f, 0.0f);
+    acceleration.set(0.0f, 0.0f, 0.0f);
+    color.set(0.0f, 0.0f, 0.0f, 0.0f);
+    colorVelocity.set(0.0f, 0.0f, 0.0f, 0.0f);
+    colorAcceleration.set(0.0f, 0.0f, 0.0f, 0.0f);
+    size.set(0.0f, 0.0f);
+    sizeVelocity.set(0.0f, 0.0f);
+    sizeAcceleration.set(0.0f, 0.0f);
+    textureCoord0.set(0.0f, 0.0f);
+    textureCoord1.set(1.0f, 1.0f);
+    rotation.set(0.0f, 0.0f, 0.0f);
+    lifetime.set(0.0f, 0.0f);
 }
 

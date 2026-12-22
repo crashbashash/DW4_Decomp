@@ -82,3 +82,4 @@
 0x00183fc0	igParticleRecord_GetAcceleration	engine	high	inline accessor of igParticleRecord the update routines call: returns the address of that member of the record
 0x001810c0	igPsx2LongList_GetElementSize	engine	high	igTDataList<long long>::getElementSize, slot 21 of igPsx2LongList's vtable: returns 8
 0x002daab0	igDriverDatabase_ApplyInternalSettings	engine	high	the kit's igDriverDatabase::applyInternalSettings(destination, defaultSectionHandle, replaceDuplicates): applySettings' signature, called after it by loadDefaultDriverDatabase; applies nothing and returns true
+0x0015db90	igComponentEditInfo_Construct	engine	high	the constructor of the kit struct igComponentEditInfo (igGfx/igVertexArray.h): seven words cleared, declared where a caller opens a vertex component for editing

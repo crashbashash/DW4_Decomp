@@ -19,554 +19,362 @@
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igObjectRefMetaField.h"
 #include "dw4/viewer/igViewerParameters.h"
-#include "dw4/scenegraph/igCommonTraversalDispatchView.h"
-#include "dw4/scenegraph/igTransformDispatchView.h"
-#include "dw4/attrs/igLightAttrDispatchView.h"
-#include "dw4/attrs/igAlphaStateAttrDispatchView.h"
-#include "dw4/attrs/igCullFaceAttrDispatchView.h"
-#include "dw4/attrs/igLightStateAttrDispatchView.h"
 #include "dw4/gfx/GfxMetaEnums.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/core/igMetaObject.h"
-extern "C" {
-
-extern int text_igDisableExt[4];
-
-void igViewerRenderer_UpdateAttr(igViewerRenderer *self, igObject *attr);
-void igViewerRenderer_SetOverride(igViewerRenderer *self, igObject *attr, int override);
-void igViewerRenderer_FindLights(igViewerRenderer *self, igGroup *node);
-
-struct Tag { };
-static inline igObject *createColorAttr() {
-    Tag tag = Tag();
-    return (igObject *)Gap::Attrs::igColorAttr::_instantiateFromPool(0);
-}
-static inline igObject *createAlphaFunctionAttr() {
-    Tag tag = Tag();
-    return (igObject *)Gap::Attrs::igAlphaFunctionAttr::_instantiateFromPool(0);
-}
-static inline igObject *createFrustCullTraversal() {
-    Tag tag = Tag();
-    return (igObject *)Gap::Sg::igFrustCullTraversal::_instantiateFromPool(0);
-}
-
 #include "dw4/attrs/igViewportAttr.h"
-#include "dw4/support/list-services.h"
+#include "dw4/attrs/igAttrPool.h"
 #include "dw4/maths/igMatrix44f.h"
 
-/* Drops every reference `list` holds and empties it. */
-#define CLEAR(source) { \
-    igObjectList *l = (source); \
-    int n = l->_count; \
-    int i; \
-    int m; \
-    int j; \
-    igObject *o; \
-    for (i = 0; i < n; i++) { \
-        o = ((igObject **)l->_data)[i]; \
-        if (o != 0) { \
-            o->_refCount = o->_refCount - 1; \
-            if ((o->_refCount & 0x7FFFFF) == 0) igObject_Destroy(o); \
-        } \
-    } \
-    m = l->_count; \
-    for (j = 0; j < m; j++) { \
-        ((igObject **)l->_data)[j] = 0; \
-    } \
-    l->_count = 0; }
-static inline void release(igObject *object) {
-    igObject::release(object);
-}
-struct ItemType {};
-static inline igObject *createLightState(ItemType) { return (igObject *)Gap::Attrs::igLightStateAttr::_instantiateFromPool(0); }
+extern "C" int igViewerRenderer_ObjectsTraverseNodeSelect(igTraversal *traversal, Gap::Sg::igNode *node);
 
-extern int text_meta[4];
-#include "dw4/attrs/igAttrPool.h"
-static inline int asObjectRefField(int field) {
-    if (field != 0 && ((Gap::Core::igObject *)field)->isOfType(Gap::Core::igObjectRefMetaField::getClassMeta()) != 0) {
-        return field;
+static inline void removeAttr(Gap::Sg::igAttrSet *set, Gap::Attrs::igAttr *attribute) {
+    set->getAttrs()->removeByValue(attribute, 0);
+}
+
+/* The attribute in `set` of the same class as `attribute`. */
+extern "C" Gap::Attrs::igAttr *igViewerRenderer_FindAttrFromType(Gap::Attrs::igAttr *attribute, Gap::Sg::igAttrSet *set) {
+    Gap::Core::igObjectRefMetaField *field = Gap::Core::igObjectRefMetaField::dynamicCast(
+        (Gap::Core::igObject *)igMetaObject_FindFieldByName(Gap::Attrs::igAttr::getClassMeta(), "_meta"));
+    return (Gap::Attrs::igAttr *)set->getAttrs()->search(field, (Gap::Core::igObject *)attribute->getMeta());
+}
+
+/* Replaces the attribute of `attribute`'s class in `set` by the shared pool's copy of `attribute`. */
+extern "C" bool igViewerRenderer_UpdateSharedAttr(Gap::Attrs::igAttr *attribute, Gap::Sg::igAttrSet *set) {
+    Gap::Attrs::igAttr *found = igViewerRenderer_FindAttrFromType(attribute, set);
+    if (found) {
+        removeAttr(set, found);
+        igSmartPointer<Gap::Attrs::igAttr> unifiedAttr = Gap::Attrs::igAttrPool::getStaticAttrPool()->getSharedAttr(igSmartPointer<Gap::Attrs::igAttr>(attribute, kRetainReference));
+        set->getAttrs()->append(unifiedAttr);
+        return true;
     }
-    return 0;
+    return false;
 }
 
-static inline void removeFromList(int list, int object) {
-    ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)list))->removeByValue((Gap::Core::igObject *)object, 0);
+extern "C" void igViewerRenderer_TransferAttrFromType(Gap::Sg::igAttrSet *from, Gap::Sg::igAttrSet *to, Gap::Attrs::igAttr *attribute) {
+    Gap::Attrs::igAttr *found = igViewerRenderer_FindAttrFromType(attribute, from);
+    if (found) {
+        removeAttr(from, found);
+        to->getAttrs()->append(found);
+    }
 }
 
-/* The ids are held in a pointer-typed local so the compare puts the call result first (beq v0,s0). */
-int igViewerRenderer_ObjectsTraverseNodeSelect(igTraversal *traversal, igNode *node) {
-    int *kind;
-    if (node->_flags & 1) {
-        kind = (int *)Gap::Sg::igTransform::getClassMeta();
-        if ((int *)((igObjectDispatchView *)node)->GetMeta() == kind
-            || (kind = (int *)Gap::Sg::igLightSet::getClassMeta(), (int *)((igObjectDispatchView *)node)->GetMeta() == kind)) return 0;
-        if (((Gap::Core::igObject *)node)->isOfType(Gap::Sg::igGroup::getClassMeta()) != 0) return 2;
+int igViewerRenderer_ObjectsTraverseNodeSelect(igTraversal *traversal, Gap::Sg::igNode *node) {
+    if (node->_flags & Gap::Sg::igNode::HAS_LIGHT) {
+        if (node->getMeta() == Gap::Sg::igTransform::getClassMeta() || node->getMeta() == Gap::Sg::igLightSet::getClassMeta()) return 0;
+        if (node->isOfType(Gap::Sg::igGroup::getClassMeta())) return 2;
     }
     return 1;
 }
 
-void igViewerRenderer_PushLightStates(igViewerRenderer *self) {
-    igAttrStackManager *attrStack;
-    int count;
-    int i;
+namespace Gap {
+namespace Viewer {
 
-    attrStack = (igAttrStackManager *)((igFrustCullTraversal *)self->_sceneTraversal)->_attrStack;
-    ((Gap::Sg::igAttrStackManager *)attrStack)->pushLightState((Gap::Attrs::igLightStateAttr *)self->_headlightStateAttr, 0);
-    if (attrStack->_simpleLightMgr == 0 && ((igViewerParameters *)self->_parameters)->_useSceneLights == 0) {
-        count = ((igObjectList *)self->_lightStateList)->_count;
-        for (i = 0; i < count; i++) {
-            ((Gap::Sg::igAttrStackManager *)attrStack)->pushLightState((Gap::Attrs::igLightStateAttr *)(((igLightStateAttr **)((igObjectList *)self->_lightStateList)->_data)[i]), 1);
-        }
+void igViewerRenderer::pushLightStates() {
+    Sg::igAttrStackManager *stackManager = _sceneTraversal->_attrStack;
+    stackManager->pushLightState(_headlightStateAttr);
+
+    if (stackManager->_simpleLightMgr) return;
+    if (_parameters->_useSceneLights) return;
+
+    const int lightCount = _lightStateList->getCount();
+    for (int i = 0; i < lightCount; i++) {
+        stackManager->pushLightState(_lightStateList->get(i), true);
     }
 }
 
-void igViewerRenderer_PopLightStates(igViewerRenderer *self) {
-    igAttrStackManager *attrStack;
-    int count;
-    int i;
+void igViewerRenderer::popLightStates() {
+    Sg::igAttrStackManager *stackManager = _sceneTraversal->_attrStack;
+    stackManager->popLightState(_headlightStateAttr);
 
-    attrStack = (igAttrStackManager *)((igFrustCullTraversal *)self->_sceneTraversal)->_attrStack;
-    ((Gap::Sg::igAttrStackManager *)attrStack)->popLightState((Gap::Attrs::igLightStateAttr *)self->_headlightStateAttr, 0);
-    if ((attrStack->_simpleLightMgr == 0) && (((igViewerParameters *)self->_parameters)->_useSceneLights == 0)) {
-        count = ((igObjectList *)self->_lightStateList)->_count;
-        for (i = 0; i < count; i++) {
-            ((Gap::Sg::igAttrStackManager *)attrStack)->popLightState((Gap::Attrs::igLightStateAttr *)(((igLightStateAttr **)((igObjectList *)self->_lightStateList)->_data)[i]), 1);
-        }
+    if (stackManager->_simpleLightMgr) return;
+    if (_parameters->_useSceneLights) return;
+
+    const int lightCount = _lightStateList->getCount();
+    for (int i = 0; i < lightCount; i++) {
+        stackManager->popLightState(_lightStateList->get(i), true);
     }
 }
 
-void igViewerRenderer_Traverse(igViewerRenderer *self) {
-    igObject *previous;
-    igObject *output;
-    ((Gap::Gfx::igVisualContext *)self->_visualContext)->setMatrix(IG_GFX_MATRIX_STACK_PROJECTION, *(const igMatrix44f *)((igViewerParameters *)self->_parameters)->_projectionMatrix);
-    ((Gap::Gfx::igVisualContext *)self->_visualContext)->setViewMatrixHint(*(const igMatrix44f *)((igViewerParameters *)self->_parameters)->_viewMatrix);
-    previous = (igObject *)self->_lightOutput;
-    igObject::release(previous);
-    self->_lightOutput = 0;
-    previous = (igObject *)self->_sceneOutput;
-    igObject::release(previous);
-    self->_sceneOutput = 0;
-    if (((igViewerParameters *)self->_parameters)->_scene != 0) {
-        if (self->_lightingState != 0) {
-            ((igCommonTraversalDispatchView *)self->_lightTraversal)->reset();
-            ((igCommonTraversalDispatchView *)self->_lightTraversal)->setTime(((igViewerParameters *)self->_parameters)->_drawTime);
-            ((igCommonTraversalDispatchView *)self->_lightTraversal)->apply((igObject *)self->_attrSet);
-            output = ((igCommonTraversalDispatchView *)self->_lightTraversal)->getOutput();
-            igObject::ref(output);
-            previous = (igObject *)self->_lightOutput;
-            igObject::release(previous);
-            self->_lightOutput = (int)output;
+void igViewerRenderer::traverse() {
+    _visualContext->setMatrix(IG_GFX_MATRIX_STACK_PROJECTION, _parameters->_projectionMatrix);
+    _visualContext->setViewMatrixHint(_parameters->_viewMatrix);
+    _lightOutput = 0;
+    _sceneOutput = 0;
+    if (_parameters->_scene) {
+        if (_lightingState) {
+            _lightTraversal->reset();
+            _lightTraversal->setTimeAsLong(_parameters->_drawTime);
+            _lightTraversal->apply(_attrSet);
+            _lightOutput = _lightTraversal->getOutput();
         }
-        ((igCommonTraversalDispatchView *)self->_sceneTraversal)->reset();
-        ((igCommonTraversalDispatchView *)self->_sceneTraversal)->setTime(((igViewerParameters *)self->_parameters)->_drawTime);
-        igViewerRenderer_PushLightStates(self);
-        ((igCommonTraversalDispatchView *)self->_sceneTraversal)->apply((igObject *)self->_attrSet);
-        igViewerRenderer_PopLightStates(self);
-        output = ((igCommonTraversalDispatchView *)self->_sceneTraversal)->getOutput();
-        igObject::ref(output);
-        previous = (igObject *)self->_sceneOutput;
-        igObject::release(previous);
-        self->_sceneOutput = (int)output;
+        _sceneTraversal->reset();
+        _sceneTraversal->setTimeAsLong(_parameters->_drawTime);
+        pushLightStates();
+        _sceneTraversal->apply(_attrSet);
+        popLightStates();
+        _sceneOutput = _sceneTraversal->getOutput();
     }
 }
 
-void igViewerRenderer_InitializeDrawing(igViewerRenderer *self) {
-    igObject *extension = (igObject *)((Gap::Gfx::igVisualContext *)self->_visualContext)->getExt((char *)text_igDisableExt);
-    igObject::ref(extension);
-    igObject *previous = (igObject *)self->_disableExtension;
-    igObject::release(previous);
-    self->_disableExtension = (int)extension;
-    ((igCommonTraversalDispatchView *)self->_lightTraversal)->setVisualContext((igObject *)self->_visualContext);
-    ((igCommonTraversalDispatchView *)self->_sceneTraversal)->setVisualContext((igObject *)self->_visualContext);
-    igViewerRenderer_UpdateProjection(self);
-    igViewerRenderer_UpdateViewMatrix(self);
-    igViewerRenderer_UpdateSorting(self);
-    igViewerRenderer_UpdateLighting(self);
-    igViewerRenderer_UpdateRenderStates(self);
-    igViewerRenderer_UpdateScene(self);
+void igViewerRenderer::initializeDrawing() {
+    _disableExtension = (Gfx::igDisableExt *)_visualContext->getExt("igDisableExt");
+    _lightTraversal->setVisualContext(_visualContext);
+    _sceneTraversal->setVisualContext(_visualContext);
+
+    updatePerspective();
+    updateViewMatrix();
+    updateSorterParameters();
+    updateLightState();
+    updateLocalAttrs();
+    updateScene();
 }
 
-/* A render output's slot 22 renders it into a visual context.
- * ABI view only: never instantiated. */
-class igRenderOutputDispatchView : public igObjectDispatchView {
-public:
-    virtual void d21();
-    virtual void render(int visualContext);
-};
+void igViewerRenderer::draw() {
+    const int disableInfoNum = _parameters->_disables->getBitCount();
+    _visualContext->setMatrix(IG_GFX_MATRIX_STACK_PROJECTION, _parameters->_projectionMatrix);
 
-static inline bool BitMask_IsSet(igBitMask *mask, unsigned int bit) {
-    return (((unsigned int *)mask->_data)[bit >> 5] & (1 << (bit & 0x1F))) != 0;
-}
-
-/* Draws the light and scene outputs with the projection matrix of the parameters, switching off
- * for the duration of the draw the features the parameters' disable mask selects. */
-void Gap__Viewer__igViewerRenderer__Render(igViewerRenderer *self) {
-    igViewerParameters *params = (igViewerParameters *)self->_parameters;
-    int count = ((igBitMask *)params->_disables)->_bitCount;
-    int i;
-    int j;
-    ((Gap::Gfx::igVisualContext *)self->_visualContext)->setMatrix(IG_GFX_MATRIX_STACK_PROJECTION, *(const igMatrix44f *)params->_projectionMatrix);
-    if (self->_disableExtension != 0) {
-        for (i = 0; i < count; i++) {
-            if (g_viewerDisableFeatures[i].supported
-                && BitMask_IsSet((igBitMask *)((igViewerParameters *)self->_parameters)->_disables, i)) {
-                ((Gap::Gfx::igDisableExt *)self->_disableExtension)->setDisableCapability(
-                    (Gap::Gfx::igDisableExt::IG_GFX_DISABLE_STATE)g_viewerDisableFeatures[i].feature, true);
+    if (_disableExtension) {
+        for (int i = 0; i < disableInfoNum; i++) {
+            if (g_viewerDisableFeatures[i].supported && _parameters->_disables->isOn(i)) {
+                _disableExtension->setDisableCapability(
+                    (Gfx::igDisableExt::IG_GFX_DISABLE_STATE)g_viewerDisableFeatures[i].feature, true);
             }
         }
     }
-    if (self->_lightOutput != 0) {
-        ((igRenderOutputDispatchView *)self->_lightOutput)->render(self->_visualContext);
+    if (_lightOutput) {
+        _lightOutput->apply(_visualContext);
     }
-    if (self->_sceneOutput != 0) {
-        ((igRenderOutputDispatchView *)self->_sceneOutput)->render(self->_visualContext);
+    if (_sceneOutput) {
+        _sceneOutput->apply(_visualContext);
     }
-    if (self->_disableExtension != 0) {
-        for (j = 0; j < count; j++) {
-            if (g_viewerDisableFeatures[j].supported
-                && BitMask_IsSet((igBitMask *)((igViewerParameters *)self->_parameters)->_disables, j)) {
-                ((Gap::Gfx::igDisableExt *)self->_disableExtension)->setDisableCapability(
-                    (Gap::Gfx::igDisableExt::IG_GFX_DISABLE_STATE)g_viewerDisableFeatures[j].feature, false);
+    if (_disableExtension) {
+        for (int i = 0; i < disableInfoNum; i++) {
+            if (g_viewerDisableFeatures[i].supported && _parameters->_disables->isOn(i)) {
+                _disableExtension->setDisableCapability(
+                    (Gfx::igDisableExt::IG_GFX_DISABLE_STATE)g_viewerDisableFeatures[i].feature, false);
             }
         }
     }
 }
 
-void igViewerRenderer_ApplyOptions(igViewerRenderer *renderer) {
-    unsigned char hasSceneLights;
-    int useHeadLight;
-    int headLight;
-    Gap::Insight::igViewerDefaults *options = Gap::Insight::igViewerDefaults::getInstance();
-    hasSceneLights = ((igObjectList *)renderer->_lightList)->_count > 0;
-    if (options->autoSceneLights != 0) {
-        ((igViewerParameters *)renderer->_parameters)->_useSceneLights = hasSceneLights;
+void igViewerRenderer::resetParameters() {
+    Insight::igViewerDefaults *options = Insight::igViewerDefaults::getInstance();
+    bool sceneHasLights = _lightList->getCount() > 0;
+    if (options->autoSceneLights) {
+        _parameters->_useSceneLights = sceneHasLights;
     } else {
-        ((igViewerParameters *)renderer->_parameters)->_useSceneLights = options->sceneLights;
+        _parameters->_useSceneLights = options->sceneLights;
     }
-    igNotifyEvent useSceneLightsChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_useSceneLights);
-    ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(useSceneLightsChanged);
-    if (options->autoHeadLight != 0) {
-        /* matching construct: respell sweep under C++ — the C int-valued !s1 */
-        useHeadLight = (bool)hasSceneLights ^ 1;
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_useSceneLights));
+
+    bool headLight;
+    if (options->autoHeadLight) {
+        headLight = !sceneHasLights;
     } else {
-        useHeadLight = options->headLight;
+        headLight = options->headLight;
     }
-    headLight = useHeadLight & 0xFF;
-    ((igViewerParameters *)renderer->_parameters)->_useHeadLight = (headLight & ((!options->useHeadLightSpecular) & 0xFF)) != 0;
-    igNotifyEvent useHeadLightChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_useHeadLight);
-    ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(useHeadLightChanged);
-    ((igViewerParameters *)renderer->_parameters)->_useHeadLightSpecular = (headLight & options->useHeadLightSpecular) != 0;
-    igNotifyEvent useHeadLightSpecularChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_useHeadLightSpecular);
-    ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(useHeadLightSpecularChanged);
-    ((igViewerParameters *)renderer->_parameters)->_alphaTest = options->alphaTest;
-    igNotifyEvent alphaTestChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_alphaTest);
-    ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(alphaTestChanged);
-    ((igViewerParameters *)renderer->_parameters)->_alphaTestForce = options->forceAlphaTest;
-    igNotifyEvent alphaTestForceChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_alphaTestForce);
-    ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(alphaTestForceChanged);
-    ((igViewerParameters *)renderer->_parameters)->_backFaceCulling = options->backFaceCullingMode;
-    igNotifyEvent backFaceCullingChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_backFaceCulling);
-    ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(backFaceCullingChanged);
-    ((igViewerParameters *)renderer->_parameters)->_backFaceCullingForce = options->forceBackFaceCulling;
-    igNotifyEvent backFaceCullingForceChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_backFaceCullingForce);
-    ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(backFaceCullingForceChanged);
-    ((igViewerParameters *)renderer->_parameters)->_wireframe = options->wireframeMode;
-    igNotifyEvent wireframeChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_wireframe);
-    ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(wireframeChanged);
-    ((igViewerParameters *)renderer->_parameters)->_wireframeForce = options->forceWireframe;
-    igNotifyEvent wireframeForceChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_wireframeForce);
-    ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(wireframeForceChanged);
-    ((igViewerParameters *)renderer->_parameters)->_flatShading = 0;
-    igNotifyEvent flatShadingChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_flatShading);
-    ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(flatShadingChanged);
-    ((igViewerParameters *)renderer->_parameters)->_flatShadingForce = 0;
-    igNotifyEvent flatShadingForceChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_flatShadingForce);
-    ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(flatShadingForceChanged);
-    ((igViewerParameters *)renderer->_parameters)->_sortTexture = 0;
-    igNotifyEvent sortTextureChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_sortTexture);
-    ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(sortTextureChanged);
-    ((igViewerParameters *)renderer->_parameters)->_sortTransparent = 1;
-    igNotifyEvent sortTransparentChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_sortTransparent);
-    ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(sortTransparentChanged);
-    ((igViewerParameters *)renderer->_parameters)->_sortTransparentDistance = 0;
-    igNotifyEvent sortTransparentDistanceChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_sortTransparentDistance);
-    ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(sortTransparentDistanceChanged);
-    ((igViewerParameters *)renderer->_parameters)->_transparencyMode = 0;
-    igNotifyEvent transparencyModeChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_transparencyMode);
-    ((Gap::Gui::igModel *)renderer->_parameters)->notifyAllViews(transparencyModeChanged);
-    Gap::Insight::igViewerDefaults::releaseInstance();
+    _parameters->_useHeadLight = headLight & !options->useHeadLightSpecular;
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_useHeadLight));
+    _parameters->_useHeadLightSpecular = headLight & options->useHeadLightSpecular;
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_useHeadLightSpecular));
+
+    _parameters->_alphaTest = options->alphaTest;
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_alphaTest));
+    _parameters->_alphaTestForce = options->forceAlphaTest;
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_alphaTestForce));
+    _parameters->_backFaceCulling = options->backFaceCullingMode;
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_backFaceCulling));
+    _parameters->_backFaceCullingForce = options->forceBackFaceCulling;
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_backFaceCullingForce));
+    _parameters->_wireframe = options->wireframeMode;
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_wireframe));
+    _parameters->_wireframeForce = options->forceWireframe;
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_wireframeForce));
+    _parameters->_flatShading = false;
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_flatShading));
+    _parameters->_flatShadingForce = false;
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_flatShadingForce));
+    _parameters->_sortTexture = false;
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_sortTexture));
+    _parameters->_sortTransparent = true;
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_sortTransparent));
+    _parameters->_sortTransparentDistance = false;
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_sortTransparentDistance));
+    _parameters->_transparencyMode = 0;
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_transparencyMode));
+
+    Insight::igViewerDefaults::releaseInstance();
 }
 
-void igViewerRenderer_resetFields(igViewerRenderer *self) {
-    float white[4];
-    float direction[3];
-    igObject *previous;
-    igSmartPointer<igObject> color(createColorAttr());
-    white[0] = 1.0f; white[1] = 1.0f; white[2] = 1.0f; white[3] = 1.0f;
-    ((Gap::Attrs::igColorAttr *)color.p)->set(*(igVec4f *)white);
-    Gap::Insight::igViewerDefaults *options = Gap::Insight::igViewerDefaults::getInstance();
-    igSmartPointer<igObject> alphaFunction(createAlphaFunctionAttr());
-    ((Gap::Attrs::igAlphaFunctionAttr *)alphaFunction.p)->setAlphaFunc(IG_GFX_ALPHA_FUNCTION_GREATER);
-    ((Gap::Attrs::igAlphaFunctionAttr *)alphaFunction.p)->setRefValue(options->alphaTestReference);
-    ((igLightAttrDispatchView *)self->_headlightAttr)->setDiffuse(options->headLightDiffuse.vec);
-    ((igLightAttrDispatchView *)self->_headlightAttr)->setSpecular(g_vec4Zero.vec);
-    ((igLightAttrDispatchView *)self->_headlightAttr)->setAmbient(options->headLightAmbient.vec);
+void igViewerRenderer::resetFields(int persistent) {
+    igSmartPointer<Attrs::igColorAttr> color = Attrs::igColorAttr::_instantiateRef();
+    color->set(igVec4f(1.0f, 1.0f, 1.0f, 1.0f));
+
+    Insight::igViewerDefaults *options = Insight::igViewerDefaults::getInstance();
+
+    igSmartPointer<Attrs::igAlphaFunctionAttr> alphaFunctionAttr = Attrs::igAlphaFunctionAttr::_instantiateRef();
+    alphaFunctionAttr->setAlphaFunc(IG_GFX_ALPHA_FUNCTION_GREATER);
+    alphaFunctionAttr->setRefValue(options->alphaTestReference);
+
+    _headlightAttr->setDiffuse(options->headLightDiffuse);
+    _headlightAttr->setSpecular(g_vec4Zero);
+    _headlightAttr->setAmbient(options->headLightAmbient);
+    igVec3f direction;
     direction[0] = -g_vec3ZAxis[0];
     direction[1] = -g_vec3ZAxis[1];
     direction[2] = -g_vec3ZAxis[2];
-    ((igLightAttrDispatchView *)self->_headlightAttr)->setDirection(direction);
-    {
-        igLightAttr *headlight = (igLightAttr *)self->_headlightAttr;
-        headlight->_lightType = 0;
-        headlight->_changed = 1;
-    }
-    {
-        igObject *headlight = (igObject *)self->_headlightAttr;
-        igLightStateAttr *headlightState = (igLightStateAttr *)self->_headlightStateAttr;
-        igObject::ref(headlight);
-        previous = (igObject *)headlightState->_light;
-        igObject::release(previous);
-        headlightState->_light = (int)headlight;
-    }
-    Gap::Insight::igViewerDefaults::releaseInstance();
-    igViewerRenderer_UpdateAttr(self, color.p);
-    igViewerRenderer_UpdateAttr(self, alphaFunction.p);
-    igViewerRenderer_UpdateAttr(self, (igObject *)self->_backFaceCullingAttr);
-    igViewerRenderer_UpdateAttr(self, (igObject *)self->_alphaTestAttr);
-    igViewerRenderer_UpdateAttr(self, (igObject *)self->_shadeModelAttr);
-    igViewerRenderer_UpdateAttr(self, (igObject *)self->_polygonModeAttr);
-    igViewerRenderer_UpdateAttr(self, (igObject *)self->_lightingAttr);
-    ((Gap::Sg::igGroup *)self->_attrSet)->appendChild((Gap::Sg::igNode *)self->_headlightTransform);
-    ((Gap::Sg::igGroup *)self->_headlightTransform)->appendChild((Gap::Sg::igNode *)self->_headlightSet);
-    ((Gap::Core::igObjectList *)(((igLightSet *)self->_headlightSet)->_lights))->append((Gap::Core::igObject *)self->_headlightAttr);
-    ((Gap::Sg::igGroup *)self->_attrSet)->appendChild((Gap::Sg::igNode *)self->_attrSetOverride);
-    ((igTraversal *)self->_lightTraversal)->_nodeSelectProcEnabled = 1;
-    ((igTraversal *)self->_lightTraversal)->_nodeSelectProc = (int)&igViewerRenderer_ObjectsTraverseNodeSelect;
-    ((igTraversal *)self->_lightTraversal)->_userTimeState = 1;
-    igSmartPointer<igObject> sceneTraversal(createFrustCullTraversal());
-    ((igTraversal *)sceneTraversal.p)->_userTimeState = 1;
-    ((Gap::Sg::igFrustCullTraversal *)sceneTraversal.p)->setOuterFrustCullScale(1.1f);
-    previous = sceneTraversal.p;
-    if (previous) previous->_refCount = previous->_refCount + 1;
-    {
-        igObject *old = (igObject *)self->_sceneTraversal;
-        igObject::release(old);
-    }
-    self->_sceneTraversal = (int)previous;
+    _headlightAttr->setDirection(direction);
+    Attrs::igLightAttr *headlight = _headlightAttr;
+    headlight->_lightType = 0;
+    headlight->_changed = 1;
+    _headlightStateAttr->setLight(_headlightAttr);
+
+    Insight::igViewerDefaults::releaseInstance();
+
+    updateAttr(color);
+    updateAttr(alphaFunctionAttr);
+    updateAttr(_backFaceCullingAttr);
+    updateAttr(_alphaTestAttr);
+    updateAttr(_shadeModelAttr);
+    updateAttr(_polygonModeAttr);
+    updateAttr(_lightingAttr);
+
+    _attrSet->appendChild(_headlightTransform);
+    _headlightTransform->appendChild(_headlightSet);
+    _headlightSet->_lights->append(_headlightAttr);
+
+    _attrSet->appendChild(_attrSetOverride);
+
+    _lightTraversal->setNodeSelectFunctionState(true);
+    _lightTraversal->setNodeSelectFunction((igTravNodeSelectFunction *)&igViewerRenderer_ObjectsTraverseNodeSelect);
+    _lightTraversal->setUserTimeState(true);
+
+    igSmartPointer<Sg::igFrustCullTraversal> sceneTraversal = Sg::igFrustCullTraversal::_instantiateRef();
+    sceneTraversal->setUserTimeState(true);
+    sceneTraversal->setOuterFrustCullScale(1.1f);
+    _sceneTraversal = sceneTraversal;
 }
 
-void igViewerRenderer_ViewportResized(igViewerRenderer *self) {
-    igFrustCullTraversal *traversal;
-
-    traversal = (igFrustCullTraversal *)self->_sceneTraversal;
-    ((Gap::Sg::igAttrStackManager *)traversal->_attrStack)->setup(Gap::Attrs::igViewportAttr::getClassMeta(),
-                 (Gap::Attrs::igAttrDefaultManager *)traversal->_defaultManager, (Gap::Gfx::igCapabilityManager *)traversal->_capabilityManager);
+void igViewerRenderer::viewportResized(igMessage *message) {
+    Sg::igFrustCullTraversal *traversal = (Sg::igFrustCullTraversal *)_sceneTraversal.get();
+    traversal->_attrStack->setup(Attrs::igViewportAttr::getClassMeta(), traversal->getDefaultManager(),
+                                 traversal->getCapabilityManager());
 }
 
-void igViewerRenderer_UpdateProjection(igViewerRenderer *self) {
-    igViewerParameters *params;
-    params = (igViewerParameters *)self->_parameters;
-    ((Gap::Sg::igCommonTraversal *)self->_sceneTraversal)->setPerspective(params->_hfov, -1.0f, params->_ratio, params->_nearPlane, params->_farPlane);
-    igMatrix44f_Copy(((igViewerParameters *)self->_parameters)->_projectionMatrix, ((igFrustCullTraversal *)self->_sceneTraversal)->_projMat);
-    igNotifyEvent projectionChanged((Gap::Core::igMetaField *)Gap::Viewer::igViewerParameters::k_projectionMatrix);
-    ((Gap::Gui::igModel *)self->_parameters)->notifyAllViews(projectionChanged);
+void igViewerRenderer::updatePerspective() {
+    _sceneTraversal->setPerspective(_parameters->_hfov, -1.0f, _parameters->_ratio, _parameters->_nearPlane, _parameters->_farPlane);
+    igMatrix44f_Copy((float *)&_parameters->_projectionMatrix, (const float *)&((Sg::igFrustCullTraversal *)_sceneTraversal.get())->_projMat);
+    _parameters->notifyAllViews(igNotifyEvent(igViewerParameters::k_projectionMatrix));
 }
 
-void igViewerRenderer_UpdateViewMatrix(igViewerRenderer *self) {
-    float viewMatrix[16];
-
-    igMatrix44f_Copy(viewMatrix, ((igViewerParameters *)self->_parameters)->_viewMatrix);
-    ((Gap::Sg::igCommonTraversal *)self->_sceneTraversal)->setViewMatrix((const igMatrix44f *)viewMatrix);
-    ((Gap::Sg::igCommonTraversal *)self->_lightTraversal)->setViewMatrix((const igMatrix44f *)viewMatrix);
-    ((igTransformDispatchView *)self->_headlightTransform)->SetMatrix(((igFrustCullTraversal *)self->_sceneTraversal)->_viewMatInv);
+void igViewerRenderer::updateViewMatrix() {
+    igMatrix44f m = _parameters->_viewMatrix;
+    _sceneTraversal->setViewMatrix(&m);
+    _lightTraversal->setViewMatrix(&m);
+    _headlightTransform->setMatrix(&((Sg::igFrustCullTraversal *)_sceneTraversal.get())->_viewMatInv);
 }
 
-void igViewerRenderer_UpdateSorting(igViewerRenderer *self) {
-    int mode;
-    igSorter *sorter;
-    igViewerParameters *params;
+void igViewerRenderer::updateSorterParameters() {
+    Sg::igSorter *sorter = _sceneTraversal->_sorter;
+    int sorterMode = 0;
+    if (_parameters->_sortTexture) sorterMode |= 0x20;
+    if (_parameters->_sortTransparent) sorterMode |= 1;
+    if (_parameters->_sortTransparentDistance) sorterMode |= 4;
+    sorter->_mode &= sorterMode;
+    sorter->_mode |= sorterMode;
+    sorter->_transparencyDrawMode = _parameters->_transparencyMode;
+}
 
-    sorter = (igSorter *)((igFrustCullTraversal *)self->_sceneTraversal)->_sorter;
-    params = (igViewerParameters *)self->_parameters;
-    mode = 0;
-    if (params->_sortTexture != 0) {
-        mode |= 0x20;
+void igViewerRenderer::updateScene() {
+    if (_attrSetOverride->getChildCount() > 0) _attrSetOverride->removeChild(0);
+    _lightStateList->removeAll();
+    _lightList->removeAll();
+    if (_parameters->_scene) {
+        _attrSetOverride->appendChild(_parameters->_scene);
+        findLights(_parameters->_scene);
     }
-    if (params->_sortTransparent != 0) {
-        mode |= 1;
-    }
-    if (params->_sortTransparentDistance != 0) {
-        mode |= 4;
-    }
-    sorter->_mode = sorter->_mode & mode;
-    sorter->_mode = sorter->_mode | mode;
-    sorter->_transparencyDrawMode = ((igViewerParameters *)self->_parameters)->_transparencyMode;
-}
-
-void igViewerRenderer_UpdateScene(igViewerRenderer *self) {
     int i;
-    int count;
-    igObject *light;
-    igLightStateAttr *state;
-    int offset;
-    igGroup *sceneRoot = (igGroup *)self->_attrSetOverride;
-    igObjectList *children = (igObjectList *)sceneRoot->_childList;
-    int childCount;
-    if (children != 0) {
-        childCount = children->_count;
-    } else {
-        childCount = 0;
+    int count = _lightList->getCount();
+    for (i = 0; i < count; ++i) {
+        igSmartPointer<Attrs::igLightStateAttr> lightState = Attrs::igLightStateAttr::_instantiateRef();
+        lightState->setLight(_lightList->get(i));
+        lightState->setState(false);
+        _lightStateList->append(lightState);
     }
-    if (childCount > 0) {
-        ((Gap::Sg::igGroup *)sceneRoot)->removeChild(0);
-    }
-    CLEAR((igObjectList *)self->_lightStateList)
-    CLEAR((igObjectList *)self->_lightList)
-    if (((igViewerParameters *)self->_parameters)->_scene != 0) {
-        ((Gap::Sg::igGroup *)self->_attrSetOverride)->appendChild((Gap::Sg::igNode *)((igViewerParameters *)self->_parameters)->_scene);
-        igViewerRenderer_FindLights(self, (igGroup *)((igViewerParameters *)self->_parameters)->_scene);
-    }
-    count = ((igObjectList *)self->_lightList)->_count;
-    for (i = 0; i < count; i++) {
-            {
-            igSmartPointer<igObject> item(createLightState(ItemType()));
-            light = ((igObject **)((igObjectList *)self->_lightList)->_data)[i];
-            state = (igLightStateAttr *)item.p;
-            if (light != 0) light->_refCount = light->_refCount + 1;
-            release((igObject *)state->_light);
-            state->_light = (int)light;
-            ((igLightStateAttrDispatchView *)item.p)->SetState(0);
-            ((Gap::Core::igObjectList *)self->_lightStateList)->append((Gap::Core::igObject *)item.p);
-            }
-    }
-    release((igObject *)self->_sceneOutput);
-    self->_sceneOutput = 0;
+    _sceneOutput = 0;
 }
 
-void igViewerRenderer_FindLights(igViewerRenderer *self, igGroup *node) {
-    int count; int i; int offset;
-    if (node->_flags & 1) {
-        if (((Gap::Core::igObject *)node)->isOfType(Gap::Sg::igGroup::getClassMeta()) != 0) {
-            count = 0;
-            if (node->_childList != 0) count = ((igNodeList *)node->_childList)->_count;
-            i = 0;
-            if (0 < count) {
-                offset = 0;
-                do {
-                    igViewerRenderer_FindLights(self, *(igGroup **)((char *)((igNodeList *)node->_childList)->_data + offset));
-                    i += 1;
-                    offset += 4;
-                } while (i < count);
-            }
-        } else if (((Gap::Core::igObject *)node)->isOfType(Gap::Sg::igLightSet::getClassMeta()) != 0) {
-            count = ((igObjectList *)node->_childList)->_count;
-            i = 0;
-            if (0 < count) {
-                offset = 0;
-                do {
-                    ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)self->_lightList))->appendUnique((Gap::Core::igObject *)(*(igObject **)((char *)((igObjectList *)node->_childList)->_data + offset)));
-                    i += 1;
-                    offset += 4;
-                } while (i < count);
-            }
-        }
+void igViewerRenderer::findLights(igNode *node) {
+    if ((node->_flags & Sg::igNode::HAS_LIGHT) == 0) return;
+    if (node->isOfType(Sg::igGroup::getClassMeta())) {
+        Sg::igGroup *group = (Sg::igGroup *)node;
+        int count = group->getChildCount();
+        for (int i = 0; i < count; i++) findLights(group->getChild(i));
+    } else if (node->isOfType(Sg::igLightSet::getClassMeta())) {
+        Sg::igLightSet *lightSet = (Sg::igLightSet *)node;
+        int count = lightSet->_lights->getCount();
+        for (int i = 0; i < count; i++) _lightList->appendUnique(lightSet->_lights->get(i));
     }
 }
 
-void igViewerRenderer_UpdateLighting(igViewerRenderer *self) {
-    bool lighting = true;
-    bool lit = true;
-    igViewerParameters *params = (igViewerParameters *)self->_parameters;
-    if (params->_useSceneLights == 0 && params->_useHeadLight == 0) lit = false;
-    if (!lit && params->_useHeadLightSpecular == 0) lighting = false;
-    self->_lightingState = lighting;
-    params = (igViewerParameters *)self->_parameters;
-    if (params->_useHeadLight != 0 || params->_useHeadLightSpecular != 0) {
-        ((igLightStateAttrDispatchView *)self->_headlightStateAttr)->SetState(1);
-        if (((igViewerParameters *)self->_parameters)->_useHeadLightSpecular != 0) {
-            Gap::Insight::igViewerDefaults *options = Gap::Insight::igViewerDefaults::getInstance();
-            ((igLightAttrDispatchView *)self->_headlightAttr)->setSpecular(options->headLightSpecular.vec);
-            Gap::Insight::igViewerDefaults::releaseInstance();
+void igViewerRenderer::updateLightState() {
+    _lightingState = _parameters->_useSceneLights || _parameters->_useHeadLight || _parameters->_useHeadLightSpecular;
+
+    if (_parameters->_useHeadLight || _parameters->_useHeadLightSpecular) {
+        _headlightStateAttr->setState(true);
+        if (_parameters->_useHeadLightSpecular) {
+            Insight::igViewerDefaults *options = Insight::igViewerDefaults::getInstance();
+            _headlightAttr->setSpecular(options->headLightSpecular);
+            Insight::igViewerDefaults::releaseInstance();
         } else {
-            ((igLightAttrDispatchView *)self->_headlightAttr)->setSpecular(g_vec4Zero.vec);
+            _headlightAttr->setSpecular(g_vec4Zero);
         }
     } else {
-        ((igLightStateAttrDispatchView *)self->_headlightStateAttr)->SetState(0);
+        _headlightStateAttr->setState(false);
     }
-    ((Gap::Attrs::igLightingStateAttr *)self->_lightingAttr)->setState(self->_lightingState);
-    igViewerRenderer_UpdateAttr(self, (igObject *)self->_lightingAttr);
-    igViewerRenderer_SetOverride(self, (igObject *)self->_lightingAttr, (self->_lightingState != false) ^ 1);
+
+    _lightingAttr->setState(_lightingState);
+    updateAttr(_lightingAttr);
+    setOverride(_lightingAttr, !_lightingState);
 }
 
-void igViewerRenderer_UpdateRenderStates(igViewerRenderer *self) {
-    /* setState through the views: the kit's setState(igBool) would normalise these unsigned char fields, and typing
-     * them bool moves the normalisation into igViewerRenderer_ApplyOptions, whose ViewerOptions source, registry
-     * and command-line readers are unsigned char too. */
-    ((igAlphaStateAttrDispatchView *)self->_alphaTestAttr)->SetState(((igViewerParameters *)self->_parameters)->_alphaTest);
-    igViewerRenderer_UpdateAttr(self, (igObject *)self->_alphaTestAttr);
-    igViewerRenderer_SetOverride(self, (igObject *)self->_alphaTestAttr, ((igViewerParameters *)self->_parameters)->_alphaTestForce);
-    ((igCullFaceAttrDispatchView *)self->_backFaceCullingAttr)->SetState(((igViewerParameters *)self->_parameters)->_backFaceCulling);
-    igViewerRenderer_UpdateAttr(self, (igObject *)self->_backFaceCullingAttr);
-    igViewerRenderer_SetOverride(self, (igObject *)self->_backFaceCullingAttr, ((igViewerParameters *)self->_parameters)->_backFaceCullingForce);
-    ((Gap::Attrs::igShadeModelAttr *)self->_shadeModelAttr)->setMode(((igViewerParameters *)self->_parameters)->_flatShading ? IG_GFX_SHADING_MODE_FACET : IG_GFX_SHADING_MODE_SMOOTH);
-    igViewerRenderer_UpdateAttr(self, (igObject *)self->_shadeModelAttr);
-    igViewerRenderer_SetOverride(self, (igObject *)self->_shadeModelAttr, ((igViewerParameters *)self->_parameters)->_flatShadingForce);
-    ((Gap::Attrs::igPolygonModeAttr *)self->_polygonModeAttr)->setMode(((igViewerParameters *)self->_parameters)->_wireframe ? IG_GFX_RENDER_MODE_LINES : IG_GFX_RENDER_MODE_FILL);
-    igViewerRenderer_UpdateAttr(self, (igObject *)self->_polygonModeAttr);
-    igViewerRenderer_SetOverride(self, (igObject *)self->_polygonModeAttr, ((igViewerParameters *)self->_parameters)->_wireframeForce);
+void igViewerRenderer::updateLocalAttrs() {
+    _alphaTestAttr->setState(_parameters->_alphaTest);
+    updateAttr(_alphaTestAttr);
+    setOverride(_alphaTestAttr, _parameters->_alphaTestForce);
+
+    _backFaceCullingAttr->setState(_parameters->_backFaceCulling);
+    updateAttr(_backFaceCullingAttr);
+    setOverride(_backFaceCullingAttr, _parameters->_backFaceCullingForce);
+
+    _shadeModelAttr->setMode(_parameters->_flatShading ? IG_GFX_SHADING_MODE_FACET : IG_GFX_SHADING_MODE_SMOOTH);
+    updateAttr(_shadeModelAttr);
+    setOverride(_shadeModelAttr, _parameters->_flatShadingForce);
+
+    _polygonModeAttr->setMode(_parameters->_wireframe ? IG_GFX_RENDER_MODE_LINES : IG_GFX_RENDER_MODE_FILL);
+    updateAttr(_polygonModeAttr);
+    setOverride(_polygonModeAttr, _parameters->_wireframeForce);
 }
 
-/* The attribute in `attrSet` of the same class as `attr`. */
-int igViewerRenderer_FindAttrFromType(igObjectDispatchView *attr, igAttrSet *attrSet) {
-    int field = asObjectRefField((int)igMetaObject_FindFieldByName(Gap::Attrs::igAttr::getClassMeta(), (const char *)text_meta));
-    return (int)((Gap::Core::igObjectList *)attrSet->_attributes)->search((Gap::Core::igObjectRefMetaField *)field, (Gap::Core::igObject *)((int)attr->GetMeta()));
-}
+void igViewerRenderer::updateAttr(igAttr *attribute) {
+    if (!attribute) return;
+    bool updated = igViewerRenderer_UpdateSharedAttr(attribute, _attrSetOverride);
+    if (updated) return;
 
-/* Replaces the attribute of `attr`'s class in `attrSet` by the shared pool's copy of `attr`. */
-extern "C" int igViewerRenderer_UpdateSharedAttr(igObject *attr, igAttrSet *attrSet) {
-    int found = igViewerRenderer_FindAttrFromType((igObjectDispatchView *)attr, attrSet);
-    if (found != 0) {
-        removeFromList(attrSet->_attributes, found);
-        igSmartPointer<Gap::Attrs::igAttr> shared = Gap::Attrs::igAttrPool::getStaticAttrPool()->getSharedAttr(igSmartPointer<Gap::Attrs::igAttr>((Gap::Attrs::igAttr *)attr, kRetainReference));
-        ((Gap::Core::igObjectList *)attrSet->_attributes)->append((Gap::Core::igObject *)(shared.get()));
-        return 1;
-    }
-    return 0;
-}
-
-/* Moves the attribute of `attr`'s class from `from` to `to`. */
-void igViewerRenderer_TransferAttrFromType(igAttrSet *from, igAttrSet *to, igObject *attr) {
-    int found;
-
-    found = igViewerRenderer_FindAttrFromType((igObjectDispatchView *)attr, from);
-    if (found != 0) {
-        ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)from->_attributes))->removeByValue((Gap::Core::igObject *)found, 0);
-        ((Gap::Core::igObjectList *)to->_attributes)->append((Gap::Core::igObject *)found);
+    updated = igViewerRenderer_UpdateSharedAttr(attribute, _attrSet);
+    if (!updated) {
+        igSmartPointer<Attrs::igAttr> unifiedAttr = Attrs::igAttrPool::getStaticAttrPool()->getSharedAttr(igSmartPointer<Gap::Attrs::igAttr>(attribute, kRetainReference));
+        _attrSet->getAttrs()->append(unifiedAttr);
     }
 }
 
-void igViewerRenderer_UpdateAttr(igViewerRenderer *self, igObject *attr) {
-    if ((attr != 0) && !(igViewerRenderer_UpdateSharedAttr(attr, (igAttrSet *)self->_attrSetOverride) & 0xFF) && !(igViewerRenderer_UpdateSharedAttr(attr, (igAttrSet *)self->_attrSet) & 0xFF)) {
-        igSmartPointer<Gap::Attrs::igAttr> shared = Gap::Attrs::igAttrPool::getStaticAttrPool()->getSharedAttr(igSmartPointer<Gap::Attrs::igAttr>((Gap::Attrs::igAttr *)attr, kRetainReference));
-        ((Gap::Core::igObjectList *)(((igAttrSet *)self->_attrSet)->_attributes))->append((Gap::Core::igObject *)(shared.get()));
-    }
+void igViewerRenderer::setOverride(igAttr *attr, bool override_) {
+    if (override_) igViewerRenderer_TransferAttrFromType(_attrSet, _attrSetOverride, attr);
+    else igViewerRenderer_TransferAttrFromType(_attrSetOverride, _attrSet, attr);
 }
 
-/* Moves `attr`'s class of attribute into the override set when `override` is set, back otherwise. */
-void igViewerRenderer_SetOverride(igViewerRenderer *self, igObject *attr, int override) {
-    if (override != 0) {
-        igViewerRenderer_TransferAttrFromType((igAttrSet *)self->_attrSet, (igAttrSet *)self->_attrSetOverride, attr);
-        return;
-    }
-    igViewerRenderer_TransferAttrFromType((igAttrSet *)self->_attrSetOverride, (igAttrSet *)self->_attrSet, attr);
+void igViewerRenderer::terminateDrawing() {
 }
-
-int igViewerRenderer_GetMeta(void) {
-    return (int)g_igViewerRenderer_metaObject;
 }
-
-void igViewerRenderer_ReleaseDrawing(void) {
-
-}
-
 }

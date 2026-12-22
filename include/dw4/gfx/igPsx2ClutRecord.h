@@ -18,6 +18,8 @@ struct igPsx2ClutRecord {
     int layout;                   /* 0: 16 colours copied as they are, 1: 256 colours in the GS's swizzled order */
     void *palette;                /* the GS-ordered colours, allocated from the image memory pool */
     int state;                    /* 4 once uploaded, 5 once the palette texture is resident */
+
+    void reset();
 };
 
 typedef igPsx2HandlePool<igPsx2ClutRecord> igPsx2ClutPool;

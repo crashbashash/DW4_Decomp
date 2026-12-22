@@ -12,6 +12,9 @@ class igJoint : public Gap::Sg::igTransform {
 public:
     igMatrix44f _inverseOriginalTransform;                                                 /* +108 */
     igSmartPointer<igMatrixObject> _blendingMatrix;                                        /* +172 */
+    static igMetaObject *_Meta;
+    static igMetaField *k_inverseOriginalTransform;
+    static inline igMetaObject *getClassMeta() { return _Meta; }
     void traverseJoint(igCommonTraversal *traversal, const igMatrix44f &combinedTransform, long long time);
 };
 }

@@ -1,115 +1,117 @@
 namespace Gap {
 namespace Sg {
 
-unsigned int igNode::flagMask = 3;
-
-igMetaObject *igNode::_Meta;
-igMetaField *igNode::k_bound;
-igMetaField *igNode::k_parentList;
-igMetaField *igNode::k_flags;
-igMetaField *igNode::k_handle;
-
-igMetaObject *igNode::getClassTypeLazy()
+int igNode::getParentCount() const
 {
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
-}
-
-igMetaObject *igNode::getClassTypeSafe()
-{
-    if ((_Meta == 0) || !_Meta->isValid())
-        arkRegister();
-    return _Meta;
-}
-
-void *igNode::retrieveVTablePointer()
-{
-    igNode temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
-}
-
-void igNode::arkRegister()
-{
-    igMetaObject_RunStaticInit(arkRegisterInternal);
-}
-
-CallbackArray *igNode::arkRegisterInternal()
-{
-    static igMetaObjectCallback regFunctions[] = { Gap::Math::igVolume::arkRegister, Gap::Sg::igNonRefCountedNodeList::arkRegister, 0 };
-
-    SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        false,
-        &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
-        "igNode",
-        sizeof(igNode),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
-        &arkRegisterInitialize,
-        0,
-        regFunctions
-    );
-}
-
-void igNode::arkRegisterInitialize()
-{
-    static FieldFactory instFuncs[] = { igObjectRefMetaField_Create, igObjectRefMetaField_Create, igIntMetaField_Create, igIntMetaField_Create };
-    static const char *names[] = { "_bound", "_parentList", "_flags", "_handle" };
-    static igMetaField **enumStorage[] = { &k_bound, &k_parentList, &k_flags, &k_handle };
-    static int offsets[] = { 12, 16, 20, 24 };
-    igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
-
-    igMetaObject_CreateFields(metaObject, instFuncs, 4);
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Math::igVolume::getClassTypeLazy();
+    if (_parentList != 0) {
+        return _parentList->getCount();
     }
-    {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Sg::igNonRefCountedNodeList::getClassTypeLazy();
-        metaField->_resetMethod = 3;
-        metaField->_construct = 1;
-        metaField->_persistent = 0;
-        metaField->_deepCopyMethod = 4;
-        metaField->_shallowCopyMethod = 4;
-        metaField->_constructCopyMethod = 4;
-    }
-    {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->setDefault(-1);
-        metaField->_persistent = 0;
-    }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    return 0;
 }
 
-namespace Gap {
-namespace Sg {
-
-igMetaObject *igGeometry::_Meta;
-igMetaField *igGeometry::k_trigger;
-igMetaField *igGeometry::k_renderList;
-}
-}
-
-/* Retail's out-of-line getClassMeta, named by address only from the game's ParticleTimer registration: it stays the
- * C function it was (as igInfo's getMeta copy), since no unit that takes the inline's address emits it here. */
-igMetaObject *igGeometry_GetPublishedMetaObject(void) {
-    return Gap::Sg::igGeometry::getClassMeta();
-}
-
-igSmartPointer<igFloatList> *igSmartPointer_igFloatList_Construct(igSmartPointer<igFloatList> *self)
+igNode *igNode::getParent(int i) const
 {
-    self->p = 0;
-    return self;
+    return _parentList->get(i);
 }
 
-igSmartPointer<igObject> *igSmartPointer_igIntListList_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
+bool igNode::addParent(igNode *parent)
+{
+    if (_parentList != 0) {
+        _parentList->append(parent);
+    }
+    return true;
+}
+
+bool igNode::removeParent(igNode *parent)
+{
+    if (_parentList != 0) {
+        /* matching construct: variant sweep — the find's key is a local of this block, whose stack slot retail has */
+        igNode *node = parent;
+        igResult result = _parentList->igNonRefCountedObjectList::removeByValue((igObject *const &)node);
+        return result == g_resultSuccess;
+    }
+    return false;
+}
+
+void igNode::propagateFlagsUp(unsigned int flags)
+{
+    flags = flags & flagMask;
+    if (flags != (flags & _flags)) {
+        _flags = _flags | flags;
+        for (int i = 0; i < getParentCount(); i++) {
+            getParent(i)->propagateFlagsUp(_flags);
+        }
+    }
+}
+
+/* Third copy of the slot 8 forwarder. */
+void igNode::userDestruct()
+{
+    igNamedObject::userDestruct();
+}
+
+void igNode::userConstruct(int flag)
+{
+    igNamedObject::userConstruct(flag);
+    if (flag == 0) {
+        setFlags(getInherantFlags(), true);
+    }
+}
+
+unsigned int igNode::getInherantFlags()
+{
+    return 0;
+}
+
+/* matching construct: igNodeRef's retain and release written over the held slot — retail reads the pointer back
+ * from the slot for the null test, the increment and again after the decrement, which igSmartPointer's inlined
+ * ref/release (a register copy of the pointer) does not. */
+static inline void retainHeld(int *slot)
+{
+    ::igNode *node = (::igNode *)*slot;
+    if (node != 0) {
+        node->_refCount = node->_refCount + 1;
+    }
+}
+
+static inline void releaseHeld(int *slot)
+{
+    if (*slot != 0) {
+        ((::igNode *)*slot)->_refCount = ((::igNode *)*slot)->_refCount - 1;
+        if ((((::igNode *)*slot)->_refCount & 0x7fffff) == 0) {
+            igObject_Destroy((::igObject *)*slot);
+        }
+    }
+}
+
+void igNode::insertGroupAbove(igGroup *groupToInsert)
+{
+    ::igNode *held = (::igNode *)this;
+    retainHeld((int *)&held);
+    for (int i = getParentCount() - 1; i >= 0; i--) {
+        igGroup *parent = (igGroup *)getParent(i);
+        parent->insertChild(parent->getChild(this), groupToInsert);
+        parent->removeChild(this);
+    }
+    groupToInsert->appendChild(this);
+    releaseHeld((int *)&held);
+}
+
+void igNode::resetFields(int flag)
+{
+    igNamedObject::resetFields(flag);
+    _handle = getMeta()->_id;
+}
+
+void igNode::userPostLoad()
+{
+    igNamedObject::userPostLoad();
+    _handle = getMeta()->_id;
+}
+}
+}
+
+igSmartPointer<igObject> *igSmartPointer_igInfoList_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
     if (self) {
         igObject *object = self->p;
         igObject::release(object);
@@ -118,17 +120,20 @@ igSmartPointer<igObject> *igSmartPointer_igIntListList_Destruct(igSmartPointer<i
     return self;
 }
 
-namespace Gap {
-namespace Sg {
-
-igMetaObject *igModelViewMatrixBoneSelectList::_Meta;
-
-igMetaObject *igModelViewMatrixBoneSelectList::getClassTypeLazy()
-{
-    if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    return _Meta;
-}
-}
+igSmartPointer<igObject> *igSmartPointer_igSceneInfo_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
+    if (self) {
+        igObject *object = self->p;
+        igObject::release(object);
+        if (deleteFlag > 0) operator delete(self);
+    }
+    return self;
 }
 
+igSmartPointer<igObject> *igSmartPointer_igDirectory_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
+    if (self) {
+        igObject *object = self->p;
+        igObject::release(object);
+        if (deleteFlag > 0) operator delete(self);
+    }
+    return self;
+}

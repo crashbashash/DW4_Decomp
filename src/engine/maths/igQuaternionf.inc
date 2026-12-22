@@ -92,7 +92,7 @@ void igQuaternionf::getRotationMatrix(igMatrix44f &matrix) const {
 void igQuaternionf::getRotationRadians(float &radiansX, float &radiansY, float &radiansZ) const {
     igMatrix44f matrix;
 
-    igMatrix44f_MakeQuaternion(matrix.m, *this);
+    matrix.makeQuaternion(*this);
     radiansY = igAsinf(-matrix.m[2]);
     if (cosf(radiansY) != 0.0f) {
         radiansX = atan2f(matrix.m[6], matrix.m[10]);
@@ -111,6 +111,7 @@ float quaternionSlerpFromWeights[4][4] __attribute__((aligned(16))) = {
     { -0.584818542f, 0.202144668f, -0.0533686206f, 0.436042517f },
     { 0.0039327261f, -0.00403263187f, 0.00146585365f, 0.99863404f },
 };
+
 float quaternionSlerpToWeights[4][4] __attribute__((aligned(16))) = {
     { -1.09287894f, 0.730710685f, -0.248294786f, 1.61046302f },
     { 0.508060098f, -0.528565109f, 0.194925562f, -0.17442055f },

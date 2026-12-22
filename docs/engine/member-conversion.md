@@ -863,9 +863,11 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    `igVectorMorphing` and `igVectorBlending` are converted. igVolume's function tables are its static members; the
    functions each volume registers are the kit's statics. Their `igBool` results are `bool`: a test written `if (f())`
    compiles unmasked as in retail, and `f() != 0` adds the `andi 0xff`. The value classes `igVec3f`, `igVec4f`,
-   `igQuaternionf` and `igMatrix44d` stay outside `Gap`, with the kit's functions as members; `igIntersect`, which
-   DW4 does not register, holds the ray and triangle test. Not converted: `igMatrix44f`, whose callers hold `float *`,
-   and with it `igVec3f`'s transformVector and transformPoint.
+   `igQuaternionf`, `igMatrix44f` and `igMatrix44d` stay outside `Gap`, with the kit's functions as members;
+   `igIntersect`, which DW4 does not register, holds the ray and triangle test. A `float[16]` local that is set to the
+   identity is an `igMatrix44f`, declared where the call stood; one its user fills takes the kit's `igMatrix44f(int)`
+   constructor, which writes nothing. Still free functions, since most callers hold a `float *`: `igMatrix44f`'s
+   identity, transpose, inverse, translation, copy and products, and `igVec3f`'s transformVector and transformPoint.
 7. the game's `be*` classes last. Started with the leaf data rows and their lists (sixteen classes: nine rows,
    `beTimerData`, `bePlaySE`, `beWaterMoveData`, `beNumVerInsideData`, `beDemoKeepMes`, `beMessengerDelay`,
    `beHitLandResultData`, `beCriVolume` and `beCountry`, and seven of their lists). The patterns for Bec:
@@ -979,6 +981,21 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
 `igVec3fList` and `igQuaternionfList` are converted in `Gap::Math` over the kit's `igTDataList<T>` (alchemy-kit_202309
 igMath/igVec3fList.h); the quaternion list's elements are `igVec4f`, the type its `_data` registers. igVec3fList's
 vtable and inline copies (`getMeta`, `getElementSize`, `trimCapacity`) are the attrs unit's in retail and stay C there.
+
+### Scenegraph traversals and shaders
+
+The traversals (common, compile, frustum-cull, intersect), the attribute stack manager, the bounding boxes maker and
+the shadow, depth-of-field and environment-map shaders are written through their classes' members:
+`registerClass`, `userRegister` and `userUnregister` register each traversal's node functions, `begin`, `end` and
+`reset` bracket it, and the shaders' shared attributes are static members of the shader.
+
+- `igCompiledGraph`, `igJoint` and `igSelfShadowShader` are not registered in DW4: they are declared by hand in
+  include/dw4/scenegraph/. `igCompiledGraph` holds its lists by smart pointers; with raw pointers the list appends
+  take other registers.
+- A node function stays a free function `<Traversal>_Traverse<Class>` taking the `Gap::Sg` classes, since a function list
+  holds it. Pushing and popping go through the manager's `fastPushAttr` and `fastPopAttr`.
+- `igCompiledGraph::update` keeps file-local stand-ins for some of the kit's inlines, marked as a matching construct.
+- `igTextureCubeAttr::doesSphereMapExist` returns an `int`, as in the kit: a `bool` changes the test at its callers.
 
 ### Scenegraph leaf classes (SgRest)
 

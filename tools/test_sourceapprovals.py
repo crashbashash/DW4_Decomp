@@ -3,6 +3,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sourceapprovals as sa  # noqa: E402
@@ -253,10 +254,10 @@ class SourceApprovals(unittest.TestCase):
         self.assertEqual(sa.stale(), [])
 
     def test_a_row_naming_a_member_by_its_symbol_counts_that_member(self):
-        # Gap__Bec__beHitLandModelTraversal__vfunc_23 became igTraversal::apply: compiler-names.tsv binds its
-        # compiler name apply__Q33Gap2Sg11igTraversalFP6igNode to the symbol, and the library unit defines other
-        # `apply`s, one with an asm statement of its own
+        # compiler-names.tsv binds the compiler name apply__Q33Gap2Sg11igTraversalFP6igNode to the symbol, and the
+        # library unit defines other `apply`s, one with an asm statement of its own
         symbol = "Gap__Bec__beHitLandModelTraversal__vfunc_23"
+        self.enterContext(mock.patch.object(sa, "_bound", return_value={symbol: ["apply__Q33Gap2Sg11igTraversalFP6igNode"]}))
         path = self.write("a.cpp", 'void igOther::apply(igNode *root) { asm("nop"); }\n'
                                    'void igTraversal::apply(igNode *root) { asm("nop"); asm("nop"); }\n'
                                    "void igLast::apply(igNode *root) { }\n")

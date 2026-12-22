@@ -11,8 +11,6 @@ struct igObject;
 #ifdef __cplusplus
 extern "C" {
 #endif
-int igDataPumpManager_Update(struct igDataPumpManager *self, long long time);
-int igDataPumpManager_AppendInfo(struct igDataPumpManager *self, struct igDataPumpInfo *info);
 
 #ifdef __cplusplus
 }
