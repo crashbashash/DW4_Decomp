@@ -55,17 +55,16 @@ SfxZHn *SFXZ_Create(void) {
     return zhn;
 }
 
-/* matching construct: manual — the in-use word is read through a volatile pointer; retail leaves the loop branch's delay slot empty */
 SfxZHn *sfxzmv_SearchFreeHn(void) {
     int maxhn = sfxz_work.maxhn;
     SfxZHn *tbl = sfxz_work.hn;
-    volatile SfxZHn *zhn;
+    SfxZHn *zhn;
     int i;
 
     for (i = 0; i < maxhn; i++) {
         zhn = &tbl[i];
         if (zhn->used == 0) {
-            return (SfxZHn *)zhn;
+            return zhn;
         }
     }
     return 0;
@@ -79,8 +78,7 @@ void sfxzmv_InitHn(SfxZHn *zhn) {
     zhn->zbit = 0;
 }
 
-/* matching construct: manual — the in-use word is written through a volatile pointer; retail leaves the branch delay slot empty */
-void SFXZ_Destroy(volatile SfxZHn *zhn) {
+void SFXZ_Destroy(SfxZHn *zhn) {
     if (zhn != 0) {
         zhn->used = 0;
         sfxz_work.nhn--;

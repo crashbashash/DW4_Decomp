@@ -45,15 +45,15 @@ void igPsx2VisualContext::userConstruct(int flag) {
         _commandLineFrameRate = true;
     }
     renderListCount = 10;
-    igGetRegistryValue_Int(g_objectSystem->configRegistry, 4, "IG_GFX_VC_RENDERLIST_ARRAY_SIZE", &renderListCount, 10, 0);
-    _pDLists = (int)new ((igMemoryPoolView *)getListMemoryPool()) igPsx2RenderListPool(renderListCount, "IG_GFX_VC_RENDERLIST_ARRAY_SIZE");
+    igGetRegistryValue(ArkCore->getRegistry(), 4, "IG_GFX_VC_RENDERLIST_ARRAY_SIZE", renderListCount, 10);
+    _pDLists = new (getListMemoryPool()) igPsx2RenderListPool(renderListCount, "IG_GFX_VC_RENDERLIST_ARRAY_SIZE");
     _currentDListHandle = -1;
     _scissoringExt = (int)getExt("igPsx2ScissorExt");
 }
 
 void igPsx2VisualContext::userDestruct() {
     if (_inverseTranspose != 0) {
-        Memory_FreeBuffer(_inverseTranspose);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_inverseTranspose);
         _inverseTranspose = 0;
     }
     uninitializeRenderDestinations(0);
@@ -71,23 +71,13 @@ void igPsx2VisualContext::userDestruct() {
 }
 
 /* The context's render-destination pool, and the destination a handle names. */
-static inline igPsx2RenderDestinationPool *destinationPool(Gap::Gfx::igPsx2VisualContext *vc) {
-    return (igPsx2RenderDestinationPool *)vc->_pBufList;
+static inline igPsx2RenderDestinationPool *destinationPool(igPsx2VisualContext *vc) {
+    return vc->_pBufList;
 }
 
-static inline igPsx2RenderDestination *renderDestination(Gap::Gfx::igPsx2VisualContext *vc, int handle) {
+static inline igPsx2RenderDestination *renderDestination(igPsx2VisualContext *vc, int handle) {
     return &destinationPool(vc)->elements[handle];
 }
-
-struct ContextText : public igObject {
-    const char *_text;
-    int _length;
-    const char *text() const {
-        const char *t = _text;
-        if (t == 0) t = (const char *)Gap::Core::igStringObj::EMPTY_STRING;
-        return t;
-    }
-};
 
 #include "dw4/p2/p2core.h"
 #include "dw4/p2/p2swap.h"
@@ -97,7 +87,7 @@ namespace Gfx {
 
 igResult igPsx2VisualContext::open() {
     igPsx2RenderDestination *record;
-    ::igRegistry *registry;
+    igRegistry *registry;
     int colorBits;
     int alphaBits;
     int depthBits;
@@ -106,8 +96,8 @@ igResult igPsx2VisualContext::open() {
     int height;
 
     loadDefaultDriverDatabase();
-    igSmartPointer<ContextText> ucodeConfig((ContextText *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getInternalMemoryPool()));
-    igSmartPointer<ContextText> ucodeSym((ContextText *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getInternalMemoryPool()));
+    igSmartPointer<igStringObj> ucodeConfig = igStringObj::_instantiateRefFromPool(getInternalMemoryPool());
+    igSmartPointer<igStringObj> ucodeSym = igStringObj::_instantiateRefFromPool(getInternalMemoryPool());
     int size;
     int syncMode;
     record = renderDestination(this, _currentBuf);
@@ -169,45 +159,45 @@ igResult igPsx2VisualContext::open() {
     record->alphaBitsPerPixel = alphaBits;
     record->depthBitsPerPixel = depthBits;
     record->stencilBitsPerPixel = 0;
-    registry = (::igRegistry *)g_objectSystem->configRegistry;
-    igGetRegistryValue_StringObj(registry, 4, "ucodeConfig", (igStringObj **)&ucodeConfig, "", 0);
-    igGetRegistryValue_StringObj(registry, 4, "ucodeSym", (igStringObj **)&ucodeSym, "", 0);
-    igGetRegistryValue_Int(registry, 4, "IG_GFX_INTERNAL_STRUCT_CLUT_PSX2", &size, -1, 0);
+    registry = ArkCore->getRegistry();
+    igGetRegistryValue(registry, 4, "ucodeConfig", ucodeConfig);
+    igGetRegistryValue(registry, 4, "ucodeSym", ucodeSym);
+    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_CLUT_PSX2", size, -1);
     if (size > 0) p2SetPoolSize(P2_POOL_IMAGE, size);
-    igGetRegistryValue_Int(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMAPREDICATE_PSX2", &size, -1, 0);
+    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMAPREDICATE_PSX2", size, -1);
     if (size > 0) p2SetPoolSize(P2_POOL_DMA_PREDICATE, size);
-    igGetRegistryValue_Int(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMACOMPLETION_PSX2", &size, -1, 0);
+    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMACOMPLETION_PSX2", size, -1);
     if (size > 0) p2SetPoolSize(P2_POOL_DMA_COMPLETION, size);
-    igGetRegistryValue_Int(registry, 4, "IG_GFX_INTERNAL_STRUCT_FINISH_PSX2", &size, -1, 0);
+    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_FINISH_PSX2", size, -1);
     if (size > 0) p2SetPoolSize(P2_POOL_FINISH, size);
-    igGetRegistryValue_Int(registry, 4, "IG_GFX_INTERNAL_STRUCT_TEXTURE_PSX2", &size, -1, 0);
+    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_TEXTURE_PSX2", size, -1);
     if (size > 0) p2SetPoolSize(P2_POOL_TEXTURE, size);
-    igGetRegistryValue_Int(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF0_SIZE_PSX2", &size, -1, 0);
+    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF0_SIZE_PSX2", size, -1);
     if (size >= 0) p2SetPoolSize(P2_POOL_DMA_BUFFER_VIF0_SIZE, size);
-    igGetRegistryValue_Int(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF1_SIZE_PSX2", &size, -1, 0);
+    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF1_SIZE_PSX2", size, -1);
     if (size > 0) p2SetPoolSize(P2_POOL_DMA_BUFFER_VIF1_SIZE, size);
-    igGetRegistryValue_Int(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_GIF_SIZE_PSX2", &size, -1, 0);
+    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_GIF_SIZE_PSX2", size, -1);
     if (size > 0) p2SetPoolSize(P2_POOL_DMA_BUFFER_GIF_SIZE, size);
-    igGetRegistryValue_Int(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF0_PSX2", &size, -1, 0);
+    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF0_PSX2", size, -1);
     if (size >= 0) p2SetPoolSize(P2_POOL_DMA_BUFFER_VIF0, size);
-    igGetRegistryValue_Int(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF1_PSX2", &size, -1, 0);
+    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF1_PSX2", size, -1);
     if (size > 0) p2SetPoolSize(P2_POOL_DMA_BUFFER_VIF1, size);
-    igGetRegistryValue_Int(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_GIF_PSX2", &size, -1, 0);
+    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_DMABUFFER_GIF_PSX2", size, -1);
     if (size > 0) p2SetPoolSize(P2_POOL_DMA_BUFFER_GIF, size);
-    igGetRegistryValue_Int(registry, 4, "IG_GFX_INTERNAL_STRUCT_STATE_CACHE_PSX2", &size, -1, 0);
+    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_STATE_CACHE_PSX2", size, -1);
     if (size > 0) p2SetPoolSize(P2_POOL_STATE_CACHE, size);
-    igGetRegistryValue_Int(registry, 4, "IG_GFX_INTERNAL_STRUCT_MULTIPASS_PSX2", &size, -1, 0);
+    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_MULTIPASS_PSX2", size, -1);
     if (size > 0) p2SetPoolSize(P2_POOL_MULTIPASS, size);
-    igGetRegistryValue_Int(registry, 4, "IG_GFX_INTERNAL_STRUCT_RENDERLIST_PSX2", &size, -1, 0);
+    igGetRegistryValue(registry, 4, "IG_GFX_INTERNAL_STRUCT_RENDERLIST_PSX2", size, -1);
     if (size > 0) p2SetPoolSize(P2_POOL_DISPLAY_LIST, size);
-    ((Gap::Core::igRegistry *)registry)->getValue(4, "IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES", _maxStageNum, 1, 0);
+    registry->getValue(4, "IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES", _maxStageNum, 1, 0);
     _maxStageNum = _maxStageNum < 16 ? _maxStageNum : 16;
     _maxStageNum = _maxStageNum > 1 ? _maxStageNum : 1;
     syncMode = 0;
-    ((Gap::Core::igRegistry *)registry)->getValue(4, "IG_GFX_TEXTURE_SYNC_MODE_PSX2", syncMode, 1, 0);
+    registry->getValue(4, "IG_GFX_TEXTURE_SYNC_MODE_PSX2", syncMode, 1, 0);
     p2SetTextureWaitMode(syncMode);
     useWatchdog = true;
-    ((Gap::Core::igRegistry *)registry)->getValue(4, "useWatchdog", *(unsigned char *)&useWatchdog, 1, 0);
+    registry->getValue(4, "useWatchdog", useWatchdog, true, false);
     p2EnableWatchdog(useWatchdog);
     loadStatisticCaptures();
     {
@@ -228,8 +218,8 @@ igResult igPsx2VisualContext::open() {
                     record->height = 448;
                     break;
                 }
-                const char *config = ucodeConfig->text();
-                const char *symbols = ucodeSym->text();
+                const char *config = ucodeConfig->getBuffer();
+                const char *symbols = ucodeSym->getBuffer();
                 p2OpenDisplay(mode, bits, depthBits, config, symbols, record->width, record->height);
             } else if (_videoMode._iVideoType == 1) {
                 int mode;
@@ -244,8 +234,8 @@ igResult igPsx2VisualContext::open() {
                     record->height = 576;
                     break;
                 }
-                const char *config = ucodeConfig->text();
-                const char *symbols = ucodeSym->text();
+                const char *config = ucodeConfig->getBuffer();
+                const char *symbols = ucodeSym->getBuffer();
                 p2OpenDisplay(mode, bits, depthBits, config, symbols, record->width, record->height);
             }
         }
@@ -255,7 +245,7 @@ igResult igPsx2VisualContext::open() {
     _iDisplayHeight = height;
     {
         bool slowSpotLight;
-        if (igGetRegistryValue_Bool(registry, 4, "useSlowSpotLight", (unsigned char *)&slowSpotLight, 0, 0) != 0 && slowSpotLight) {
+        if (igGetRegistryValue(registry, 4, "useSlowSpotLight", slowSpotLight) != 0 && slowSpotLight) {
             p2DisableCapability(24);
         } else {
             p2EnableCapability(24);
@@ -263,24 +253,24 @@ igResult igPsx2VisualContext::open() {
     }
     {
         bool eyeLocalLight;
-        igGetRegistryValue_Bool(registry, 4, "useEyeLocalLight", (unsigned char *)&eyeLocalLight, 0, 0);
+        igGetRegistryValue(registry, 4, "useEyeLocalLight", eyeLocalLight);
         if (eyeLocalLight) p2EnableCapability(20); else p2DisableCapability(20);
     }
     {
         bool cpuLightLoading;
-        igGetRegistryValue_Bool(registry, 4, "useCpuLightLoading", (unsigned char *)&cpuLightLoading, 0, 0);
+        igGetRegistryValue(registry, 4, "useCpuLightLoading", cpuLightLoading);
         if (cpuLightLoading) p2EnableCapability(21); else p2DisableCapability(21);
     }
     {
         bool lock;
-        igGetRegistryValue_Bool(registry, 4, "lockDMAVif1", (unsigned char *)&lock, 0, 0);
+        igGetRegistryValue(registry, 4, "lockDMAVif1", lock);
         if (lock) p2FixDmaPacketPool(1);
-        igGetRegistryValue_Bool(registry, 4, "lockDMAGif", (unsigned char *)&lock, 0, 0);
+        igGetRegistryValue(registry, 4, "lockDMAGif", lock);
         if (lock) p2FixDmaPacketPool(2);
     }
     {
         bool showGuardBand;
-        igGetRegistryValue_Bool(registry, 4, "showGuardBand", (unsigned char *)&showGuardBand, 0, 0);
+        igGetRegistryValue(registry, 4, "showGuardBand", showGuardBand);
         if (showGuardBand) p2SetClearPasses(1);
     }
     initializeState();
@@ -350,12 +340,12 @@ int igPsx2VisualContext::getCapability(IG_GFX_CAPABILITY which) const {
 void igPsx2VisualContext::uninitializeRenderLists(int keepPool) {
     int handle;
     igPsx2RenderListPool *pool;
-    handle = ((igPsx2RenderListPool *)_pDLists)->capacity - 1;
+    handle = _pDLists->capacity - 1;
     for (; handle > -1; handle--) {
         deleteRenderList(handle);
     }
     if (keepPool == 0) {
-        pool = (igPsx2RenderListPool *)_pDLists;
+        pool = _pDLists;
         delete pool;
         _pDLists = 0;
     }
@@ -363,11 +353,11 @@ void igPsx2VisualContext::uninitializeRenderLists(int keepPool) {
 
 int igPsx2VisualContext::createRenderList() {
     int handle;
-    handle = ((igPsx2RenderListPool *)_pDLists)->getFreeElement();
+    handle = _pDLists->getFreeElement();
     {
-        igPsx2RenderList *list = new ((igMemoryPoolView *)getDriverDataMemoryPool()) igPsx2RenderList;
-        Gap::Core::igIntList *displayLists = (Gap::Core::igIntList *)Gap::Core::igIntList::_instantiateFromPool((igMemoryPoolView *)getDriverDataMemoryPool());
-        ((igPsx2RenderListPool *)_pDLists)->elements[handle] = list;
+        igPsx2RenderList *list = new (getDriverDataMemoryPool()) igPsx2RenderList;
+        igIntList *displayLists = igIntList::_instantiateFromPool(getDriverDataMemoryPool());
+        _pDLists->elements[handle] = list;
         list->displayLists = displayLists;
     }
     _dlistErrors = 0;
@@ -376,17 +366,17 @@ int igPsx2VisualContext::createRenderList() {
 
 void igPsx2VisualContext::deleteRenderList(int dlistHandle) {
     igPsx2RenderListPool *pool;
-    Gap::Core::igIntList *displayLists;
+    igIntList *displayLists;
     int i;
-    pool = (igPsx2RenderListPool *)_pDLists;
+    pool = _pDLists;
     if (pool->isIndexAllocated(dlistHandle) != 0) {
         displayLists = pool->elements[dlistHandle]->displayLists;
         for (i = 0; i < displayLists->_count; i++) {
             p2ReleaseDisplayList((p2DisplayList *)displayLists->get(i));
         }
         displayLists->release();
-        Memory_FreeBufferAliasB(((igPsx2RenderListPool *)_pDLists)->elements[dlistHandle]);
-        ((igPsx2RenderListPool *)_pDLists)->freeElement(dlistHandle);
+        Gap::Core::igMemory::operator delete(_pDLists->elements[dlistHandle]);
+        _pDLists->freeElement(dlistHandle);
     }
 }
 
@@ -408,13 +398,13 @@ bool igPsx2VisualContext::endRenderListDraw() {
 }
 
 bool igPsx2VisualContext::executeRenderList(int dlistHandle) {
-    Gap::Core::igIntList *displayLists;
+    igIntList *displayLists;
     int state;
     int weightCount;
     int i;
     int listWeights;
 
-    displayLists = ((igPsx2RenderListPool *)_pDLists)->elements[dlistHandle]->displayLists;
+    displayLists = _pDLists->elements[dlistHandle]->displayLists;
     if (displayLists->_count > 0) {
         state = prepareVertexArray(0, 0, displayLists->get(0), dlistHandle);
         if ((state == 1) || (state == 3)) {
@@ -442,11 +432,11 @@ void igPsx2VisualContext::setRenderListMode(int mode) {
 /* Starts recording a p2 display list into the current render list, in the render-list mode's p2 mode. */
 void igPsx2VisualContext::beginDisplayList() {
     int handle;
-    Gap::Core::igIntList *displayLists;
+    igIntList *displayLists;
     int list;
     handle = _currentDListHandle;
     if (handle >= 0) {
-        displayLists = ((igPsx2RenderListPool *)_pDLists)->elements[handle]->displayLists;
+        displayLists = _pDLists->elements[handle]->displayLists;
         list = (int)p2BeginDisplayList(g_p2DisplayListModes[_renderlistMode]);
         displayLists->append(list);
     }

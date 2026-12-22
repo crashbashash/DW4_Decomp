@@ -3,7 +3,7 @@ namespace Attrs {
 
 void igDepthWriteStateAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setDepthWriteState(_enabled);
+    APPLY_TO_VC(vc, setDepthWriteState(_enabled));
 }
 
 void igDepthWriteStateAttr::synchronizeDefault(igVisualContext *vc)

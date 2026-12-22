@@ -1,25 +1,16 @@
 #include "dw4/support/reflected.h"
 #include "dw4/audio/igAdx.h"
-#include "dw4/core/StringPool.h"
-#include "dw4/core/igBoolMetaField.h"
-#include "dw4/core/igEnumMetaField.h"
-#include "dw4/core/igFile.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igInfo.h"
-#include "dw4/core/igIntMetaField.h"
-#include "dw4/core/igMemoryPoolContext.h"
-#include "dw4/core/igMemoryPoolType.h"
+#include "dw4/core/igMemoryPoolHandles.h"
+#include "dw4/support/gap_classes.h"
 #include "dw4/core/igMetaEnum.h"
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
-#include "dw4/core/igObjectRefMetaField.h"
-#include "dw4/core/igObjectSystem.h"
-#include "dw4/core/igRawRefMetaField.h"
-#include "dw4/core/igShortMetaField.h"
+#include "dw4/core/igArkCore.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igStringMetaField.h"
-#include "dw4/core/igStructMetaField.h"
-#include "dw4/core/igUnsignedLongMetaField.h"
 #include "dw4/gfx/GfxMetaEnums.h"
 #include "dw4/insight/igInfoManager.h"
 #include "dw4/movie/igMovieRenderer.h"
@@ -27,7 +18,7 @@
 
 extern "C" void AdxMovieLibrary_MarkRegistered(void);
 
-unsigned char g_AdxMovieLibrary_registered;
+bool g_AdxMovieLibrary_registered;
 
 void AdxMovieLibrary_RegisterClasses(void) {
     Gap::igFileName::arkRegister();
@@ -69,35 +60,35 @@ igMetaObject *igAdx::getClassTypeSafe()
 void *igAdx::retrieveVTablePointer()
 {
     igAdx temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igAdx::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAdx::arkRegisterInternal()
+__internalFunctionList *igAdx::arkRegisterInternal()
 {
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igAdx",
         sizeof(igAdx),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
-        (igMetaObjectCallback)Gap::igAdx::userArkRegister,
+        Gap::igAdx::userArkRegister,
         0
     );
 }
 
 void igAdx::arkRegisterInitialize()
 {
-    igMetaObject_AddExitCallback((int)Gap::igAdx::userArkUnregister);
+    igMetaObject::registerClassDestructor(Gap::igAdx::userArkUnregister);
 }
 
 void igAdx::userArkRegister()
@@ -115,7 +106,7 @@ igMetaObject *igAdxAfsFileList::_Meta;
 igMetaObject *igAdxAfsFileList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -129,28 +120,28 @@ igMetaObject *igAdxAfsFileList::getClassTypeSafe()
 void *igAdxAfsFileList::retrieveVTablePointer()
 {
     igAdxAfsFileList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igAdxAfsFileList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAdxAfsFileList::arkRegisterInternal()
+__internalFunctionList *igAdxAfsFileList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::igAdxAfsFile::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { Gap::igAdxAfsFile::arkRegister, 0 };
 
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igAdxAfsFileList",
         sizeof(igAdxAfsFileList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions
@@ -171,26 +162,26 @@ igMetaObject *igAdxAfsFile::getClassTypeSafe()
 void *igAdxAfsFile::retrieveVTablePointer()
 {
     igAdxAfsFile temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igAdxAfsFile::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAdxAfsFile::arkRegisterInternal()
+__internalFunctionList *igAdxAfsFile::arkRegisterInternal()
 {
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
         Gap::igFileName::arkRegisterInternal,
         Gap::igFileName::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        getClassMetaSafe,
         "igAdxAfsFile",
         sizeof(igAdxAfsFile),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -199,15 +190,15 @@ CallbackArray *igAdxAfsFile::arkRegisterInternal()
 
 void igAdxAfsFile::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igShortMetaField::_instantiateFromPool, (FieldFactory)igShortMetaField::_instantiateFromPool };
     static const char *names[] = { "_ptNumber", "_fileNumber" };
     static igMetaField **enumStorage[] = { &k_ptNumber, &k_fileNumber };
     static int offsets[] = { 16, 18 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
 igMetaObject *igFileNameList::_Meta;
@@ -222,28 +213,28 @@ igMetaObject *igFileNameList::getClassTypeSafe()
 void *igFileNameList::retrieveVTablePointer()
 {
     igFileNameList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igFileNameList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igFileNameList::arkRegisterInternal()
+__internalFunctionList *igFileNameList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::igFileName::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { Gap::igFileName::arkRegister, 0 };
 
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igFileNameList",
         sizeof(igFileNameList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions
@@ -263,28 +254,28 @@ igMetaObject *igFileName::getClassTypeSafe()
 void *igFileName::retrieveVTablePointer()
 {
     igFileName temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igFileName::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igFileName::arkRegisterInternal()
+__internalFunctionList *igFileName::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igNamedObjectList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igNamedObjectList::arkRegister, 0 };
 
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "igFileName",
         sizeof(igFileName),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -293,19 +284,19 @@ CallbackArray *igFileName::arkRegisterInternal()
 
 void igFileName::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_pathList" };
     static igMetaField **enumStorage[] = { &k_pathList };
     static int offsets[] = { 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Core::igNamedObjectList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igNamedObjectList::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
 igMetaObject *igAdxFile::_Meta;
@@ -324,10 +315,10 @@ igMetaField *igAdxFile::k_iFileSize;
 igMetaField *igAdxFile::k_iSectorSize;
 igMetaField *igAdxFile::k_lSleepTime;
 
-igAdxFile *igAdxFile::_instantiateFromPool(igMemoryPoolView *pool)
+igAdxFile *igAdxFile::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igAdxFile *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igAdxFile *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igAdxFile::getClassTypeSafe()
@@ -340,69 +331,69 @@ igMetaObject *igAdxFile::getClassTypeSafe()
 void *igAdxFile::retrieveVTablePointer()
 {
     igAdxFile temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igAdxFile::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAdxFile::arkRegisterInternal()
+__internalFunctionList *igAdxFile::arkRegisterInternal()
 {
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igFile::arkRegisterInternal,
-        Gap::Core::igFile::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igFile::arkRegisterInternal,
+        igFile::getClassMeta,
+        getClassMetaSafe,
         "igAdxFile",
         sizeof(igAdxFile),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
-        (igMetaObjectCallback)Gap::igAdxFile::userArkRegister,
+        Gap::igAdxFile::userArkRegister,
         0
     );
 }
 
 void igAdxFile::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedLongMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedLongMetaField::_instantiateFromPool };
     static const char *names[] = { "_bIsOpen", "_pBuffer", "_pBufferPtr", "_pTmpBuffer", "_bUseAsync", "_bUseAlchemyAsync", "_bUseBuffer", "_bBufferFilled", "_iBufferSize", "_iBufferPos", "_iSeekPosition", "_iFileSize", "_iSectorSize", "_lSleepTime" };
     static igMetaField **enumStorage[] = { &k_bIsOpen, &k_pBuffer, &k_pBufferPtr, &k_pTmpBuffer, &k_bUseAsync, &k_bUseAlchemyAsync, &k_bUseBuffer, &k_bBufferFilled, &k_iBufferSize, &k_iBufferPos, &k_iSeekPosition, &k_iFileSize, &k_iSectorSize, &k_lSleepTime };
     static int offsets[] = { 44, 48, 52, 56, 60, 61, 62, 63, 64, 68, 72, 76, 80, 88 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 14);
+    metaObject->instantiateAndAppendFields(instFuncs, 14);
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->setDefault(1);
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->setDefault(1);
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 6);
         metaField->setDefault(1);
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 8);
         metaField->setDefault(131072);
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 12);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 12);
         metaField->setDefault(2048);
     }
     {
-        igUnsignedLongMetaField *metaField = (igUnsignedLongMetaField *)igMetaObject_GetFieldAt(metaObject, start + 13);
+        igUnsignedLongMetaField *metaField = (igUnsignedLongMetaField *)metaObject->getIndexedMetaField(start + 13);
         metaField->setDefault(16666666);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    *(void (**)())&_Meta->_writeProxy = (void (*)())Gap::Core::igFile::getClassMetaSafe;
-    igMetaObject_AddExitCallback((int)Gap::igAdxFile::userArkUnregister);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    _Meta->_writeProxy = igFile::getClassMetaSafe;
+    igMetaObject::registerClassDestructor(Gap::igAdxFile::userArkUnregister);
 }
 
 void igAdxFile::userArkRegister()
@@ -426,16 +417,16 @@ igMetaField *igAdxAudio::k_iMaxFrequency;
 igMetaField *igAdxAudio::k_bIsInitialized;
 igMetaField *igAdxAudio::k_filename;
 
-igAdxAudio *igAdxAudio::_instantiateFromPool(igMemoryPoolView *pool)
+igAdxAudio *igAdxAudio::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igAdxAudio *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igAdxAudio *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igAdxAudio::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -449,26 +440,26 @@ igMetaObject *igAdxAudio::getClassTypeSafe()
 void *igAdxAudio::retrieveVTablePointer()
 {
     igAdxAudio temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igAdxAudio::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAdxAudio::arkRegisterInternal()
+__internalFunctionList *igAdxAudio::arkRegisterInternal()
 {
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igAdxAudio",
         sizeof(igAdxAudio),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -477,49 +468,49 @@ CallbackArray *igAdxAudio::arkRegisterInternal()
 
 void igAdxAudio::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_pWorkArea", "_iWorkSize", "_iMaxHandles", "_iMaxChannels", "_iType", "_iMaxStreams", "_iMaxFrequency", "_bIsInitialized", "_filename" };
     static igMetaField **enumStorage[] = { &k_pWorkArea, &k_iWorkSize, &k_iMaxHandles, &k_iMaxChannels, &k_iType, &k_iMaxStreams, &k_iMaxFrequency, &k_bIsInitialized, &k_filename };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 9);
+    metaObject->instantiateAndAppendFields(instFuncs, 9);
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 2);
         metaField->setDefault(4);
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->setDefault(2);
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->setDefault(4);
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 6);
         metaField->setDefault(48000);
     }
     {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getIndexedMetaField(start + 8);
         metaField->setDefault(0);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
 igMetaObject *igMovieCodecList::_Meta;
 
-igMovieCodecList *igMovieCodecList::_instantiateFromPool(igMemoryPoolView *pool)
+igMovieCodecList *igMovieCodecList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igMovieCodecList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igMovieCodecList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igMovieCodecList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -533,28 +524,28 @@ igMetaObject *igMovieCodecList::getClassTypeSafe()
 void *igMovieCodecList::retrieveVTablePointer()
 {
     igMovieCodecList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igMovieCodecList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMovieCodecList::arkRegisterInternal()
+__internalFunctionList *igMovieCodecList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::igMovieCodec::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { Gap::igMovieCodec::arkRegister, 0 };
 
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igMovieCodecList",
         sizeof(igMovieCodecList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions
@@ -566,7 +557,7 @@ igMetaObject *igMovieCodec::_Meta;
 igMetaObject *igMovieCodec::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -580,26 +571,26 @@ igMetaObject *igMovieCodec::getClassTypeSafe()
 void *igMovieCodec::retrieveVTablePointer()
 {
     igMovieCodec temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igMovieCodec::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMovieCodec::arkRegisterInternal()
+__internalFunctionList *igMovieCodec::arkRegisterInternal()
 {
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "igMovieCodec",
         sizeof(igMovieCodec),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0
@@ -621,7 +612,7 @@ igMetaObject *igCriMovieCodec::getClassTypeSafe()
 void *igCriMovieCodec::retrieveVTablePointer()
 {
     igCriMovieCodec temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 
@@ -629,23 +620,23 @@ namespace Gap {
 
 void igCriMovieCodec::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igCriMovieCodec::arkRegisterInternal()
+__internalFunctionList *igCriMovieCodec::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igVisualContext::arkRegister, Gap::Audio::igAudioContext::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igVisualContext::arkRegister, igAudioContext::arkRegister, 0 };
 
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
         Gap::igMovieCodec::arkRegisterInternal,
         Gap::igMovieCodec::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        getClassMetaSafe,
         "igCriMovieCodec",
         sizeof(igCriMovieCodec),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -654,29 +645,29 @@ CallbackArray *igCriMovieCodec::arkRegisterInternal()
 
 void igCriMovieCodec::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_initialized", "_visualContext", "_audioContext" };
     static igMetaField **enumStorage[] = { &k_initialized, &k_visualContext, &k_audioContext };
     static int offsets[] = { 12, 16, 20 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Gfx::igVisualContext::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igVisualContext::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Audio::igAudioContext::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igAudioContext::getClassTypeLazy();
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
 igMetaObject *igCriMovieData::_Meta;
@@ -686,10 +677,10 @@ igMetaField *igCriMovieData::k_adxt;
 igMetaField *igCriMovieData::k_adxwork;
 igMetaField *igCriMovieData::k_macroFunction;
 
-igCriMovieData *igCriMovieData::_instantiateFromPool(igMemoryPoolView *pool)
+igCriMovieData *igCriMovieData::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igCriMovieData *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igCriMovieData *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igCriMovieData::getClassTypeSafe()
@@ -702,26 +693,26 @@ igMetaObject *igCriMovieData::getClassTypeSafe()
 void *igCriMovieData::retrieveVTablePointer()
 {
     igCriMovieData temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igCriMovieData::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igCriMovieData::arkRegisterInternal()
+__internalFunctionList *igCriMovieData::arkRegisterInternal()
 {
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igCriMovieData",
         sizeof(igCriMovieData),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -730,52 +721,52 @@ CallbackArray *igCriMovieData::arkRegisterInternal()
 
 void igCriMovieData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igStructMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igStructMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igStructMetaField::_instantiateFromPool };
     static const char *names[] = { "_mwply", "_cprmbuf", "_adxt", "_adxwork", "_macroFunction" };
     static igMetaField **enumStorage[] = { &k_mwply, &k_cprmbuf, &k_adxt, &k_adxwork, &k_macroFunction };
     static int offsets[] = { 8, 12, 16, 20, 24 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 5);
+    metaObject->instantiateAndAppendFields(instFuncs, 5);
     {
-        igStructMetaField *metaField = (igStructMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igStructMetaField *metaField = (igStructMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->_size = 4;
         metaField->_persistent = 0;
     }
     {
-        igRawRefMetaField *metaField = (igRawRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->_persistent = 0;
     }
     {
-        igStructMetaField *metaField = (igStructMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        igStructMetaField *metaField = (igStructMetaField *)metaObject->getIndexedMetaField(start + 2);
         metaField->_size = 4;
         metaField->_persistent = 0;
     }
     {
-        igRawRefMetaField *metaField = (igRawRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->_persistent = 0;
     }
     {
-        igStructMetaField *metaField = (igStructMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        igStructMetaField *metaField = (igStructMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->_size = 4;
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
 igMetaObject *igMovieInfoList::_Meta;
 
-igMovieInfoList *igMovieInfoList::_instantiateFromPool(igMemoryPoolView *pool)
+igMovieInfoList *igMovieInfoList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igMovieInfoList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igMovieInfoList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igMovieInfoList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -789,28 +780,28 @@ igMetaObject *igMovieInfoList::getClassTypeSafe()
 void *igMovieInfoList::retrieveVTablePointer()
 {
     igMovieInfoList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igMovieInfoList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMovieInfoList::arkRegisterInternal()
+__internalFunctionList *igMovieInfoList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::igMovieInfo::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { Gap::igMovieInfo::arkRegister, 0 };
 
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igMovieInfoList",
         sizeof(igMovieInfoList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions
@@ -819,16 +810,16 @@ CallbackArray *igMovieInfoList::arkRegisterInternal()
 
 igMetaObject *igTextureBindAttrList::_Meta;
 
-igTextureBindAttrList *igTextureBindAttrList::_instantiateFromPool(igMemoryPoolView *pool)
+igTextureBindAttrList *igTextureBindAttrList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igTextureBindAttrList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igTextureBindAttrList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igTextureBindAttrList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -842,28 +833,28 @@ igMetaObject *igTextureBindAttrList::getClassTypeSafe()
 void *igTextureBindAttrList::retrieveVTablePointer()
 {
     igTextureBindAttrList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igTextureBindAttrList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igTextureBindAttrList::arkRegisterInternal()
+__internalFunctionList *igTextureBindAttrList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igTextureBindAttr::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igTextureBindAttr::arkRegister, 0 };
 
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igTextureBindAttrList",
         sizeof(igTextureBindAttrList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions
@@ -887,7 +878,7 @@ igMetaEnum *igMovieInfo::IG_MOVIE_STATE_Meta;
 
 igMetaEnum *igMovieInfo::getIG_MOVIE_STATEMetaEnum() {
     if (IG_MOVIE_STATE_Meta == 0) {
-        IG_MOVIE_STATE_Meta = Gap::Core::igMetaEnum::createMetaEnum("IG_MOVIE_STATE", g_igMovieInfo_movieStateNames, g_igMovieInfo_movieStateValues, 3);
+        IG_MOVIE_STATE_Meta = igMetaEnum::createMetaEnum("IG_MOVIE_STATE", g_igMovieInfo_movieStateNames, g_igMovieInfo_movieStateValues, 3);
     }
     return IG_MOVIE_STATE_Meta;
 }
@@ -911,7 +902,7 @@ igMetaEnum *igMovieInfo::IG_MOVIE_TYPE_Meta;
 
 igMetaEnum *igMovieInfo::getIG_MOVIE_TYPEMetaEnum() {
     if (IG_MOVIE_TYPE_Meta == 0) {
-        IG_MOVIE_TYPE_Meta = Gap::Core::igMetaEnum::createMetaEnum("IG_MOVIE_TYPE", g_igMovieInfo_movieTypeNames, g_igMovieInfo_movieTypeValues, 4);
+        IG_MOVIE_TYPE_Meta = igMetaEnum::createMetaEnum("IG_MOVIE_TYPE", g_igMovieInfo_movieTypeNames, g_igMovieInfo_movieTypeValues, 4);
     }
     return IG_MOVIE_TYPE_Meta;
 }
@@ -939,10 +930,10 @@ igMetaField *igMovieInfo::k_imageFormat;
 igMetaField *igMovieInfo::k_userdata;
 igMetaField *igMovieInfo::k_bitrate;
 
-igMovieInfo *igMovieInfo::_instantiateFromPool(igMemoryPoolView *pool)
+igMovieInfo *igMovieInfo::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igMovieInfo *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igMovieInfo *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igMovieInfo::getClassTypeSafe()
@@ -955,7 +946,7 @@ igMetaObject *igMovieInfo::getClassTypeSafe()
 void *igMovieInfo::retrieveVTablePointer()
 {
     igMovieInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 
@@ -963,23 +954,23 @@ namespace Gap {
 
 void igMovieInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMovieInfo::arkRegisterInternal()
+__internalFunctionList *igMovieInfo::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::igTextureBindAttrList::arkRegister, Gap::igMovieCodec::arkRegister, Gap::Sg::igSceneInfo::arkRegister, Gap::Gfx::igImage::arkRegister, Gap::Attrs::igTextureList::arkRegister, Gap::Core::igObject::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { Gap::igTextureBindAttrList::arkRegister, Gap::igMovieCodec::arkRegister, igSceneInfo::arkRegister, igImage::arkRegister, igTextureList::arkRegister, igObject::arkRegister, 0 };
 
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igInfo::arkRegisterInternal,
-        Gap::Core::igInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igInfo::arkRegisterInternal,
+        igInfo::getClassMeta,
+        getClassMetaSafe,
         "igMovieInfo",
         sizeof(igMovieInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -988,106 +979,106 @@ CallbackArray *igMovieInfo::arkRegisterInternal()
 
 void igMovieInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_path", "_type", "_loop", "_width", "_height", "_audioChannel", "_audioVolume", "_videoTextures", "_minificationFilter", "_magnificationFilter", "_tileWidth", "_tileHeight", "_codecType", "_codec", "_state", "_sceneInfo", "_runtimeImage", "_runtimeTextures", "_imageFormat", "_userdata", "_bitrate" };
     static igMetaField **enumStorage[] = { &k_path, &k_type, &k_loop, &k_width, &k_height, &k_audioChannel, &k_audioVolume, &k_videoTextures, &k_minificationFilter, &k_magnificationFilter, &k_tileWidth, &k_tileHeight, &k_codecType, &k_codec, &k_state, &k_sceneInfo, &k_runtimeImage, &k_runtimeTextures, &k_imageFormat, &k_userdata, &k_bitrate };
     static int offsets[] = { 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 21);
+    metaObject->instantiateAndAppendFields(instFuncs, 21);
     {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(0);
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::igMovieInfo::getIG_MOVIE_TYPEMetaEnum;
+        metaField->_getMetaEnumFunction = Gap::igMovieInfo::getIG_MOVIE_TYPEMetaEnum;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->setDefault(-1);
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->setDefault(-1);
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->setDefault(-1);
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 6);
         metaField->setDefault(-1);
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        metaField->_metaObject = (int)Gap::igTextureBindAttrList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 7);
+        metaField->_metaObject = Gap::igTextureBindAttrList::getClassTypeLazy();
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 8);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_TEXTURE_FILTER_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_TEXTURE_FILTER_GetMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 9);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_TEXTURE_FILTER_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_TEXTURE_FILTER_GetMetaEnum;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 10);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 10);
         metaField->setDefault(-1);
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 11);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 11);
         metaField->setDefault(-1);
     }
     {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 12);
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getIndexedMetaField(start + 12);
         metaField->setDefault(0);
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 13);
-        metaField->_metaObject = (int)Gap::igMovieCodec::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 13);
+        metaField->_metaObject = Gap::igMovieCodec::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 14);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 14);
         metaField->setDefault(1);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::igMovieInfo::getIG_MOVIE_STATEMetaEnum;
+        metaField->_getMetaEnumFunction = Gap::igMovieInfo::getIG_MOVIE_STATEMetaEnum;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 15);
-        metaField->_metaObject = (int)Gap::Sg::igSceneInfo::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 15);
+        metaField->_metaObject = igSceneInfo::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 16);
-        metaField->_metaObject = (int)Gap::Gfx::igImage::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 16);
+        metaField->_metaObject = igImage::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 17);
-        metaField->_metaObject = (int)Gap::Attrs::igTextureList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 17);
+        metaField->_metaObject = igTextureList::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 18);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 18);
         metaField->setDefault(7);
         metaField->_persistent = 0;
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_TEXTURE_FORMAT_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_TEXTURE_FORMAT_GetMetaEnum;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 19);
-        metaField->_metaObject = (int)Gap::Core::igObject::getClassMeta();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 19);
+        metaField->_metaObject = igObject::getClassMeta();
         metaField->_persistent = 0;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 20);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 20);
         metaField->setDefault(-1);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
 igMetaObject *igMovieRenderer::_Meta;
@@ -1096,7 +1087,7 @@ igMetaField *igMovieRenderer::k_movieManager;
 igMetaObject *igMovieRenderer::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -1110,7 +1101,7 @@ igMetaObject *igMovieRenderer::getClassTypeSafe()
 void *igMovieRenderer::retrieveVTablePointer()
 {
     igMovieRenderer temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 
@@ -1118,23 +1109,23 @@ namespace Gap {
 
 void igMovieRenderer::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMovieRenderer::arkRegisterInternal()
+__internalFunctionList *igMovieRenderer::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::igMovieManager::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { Gap::igMovieManager::arkRegister, 0 };
 
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igRenderer::arkRegisterInternal,
-        Gap::Gui::igRenderer::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igRenderer::arkRegisterInternal,
+        igRenderer::getClassMeta,
+        getClassMetaSafe,
         "igMovieRenderer",
         sizeof(igMovieRenderer),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -1143,20 +1134,20 @@ CallbackArray *igMovieRenderer::arkRegisterInternal()
 
 void igMovieRenderer::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_movieManager" };
     static igMetaField **enumStorage[] = { &k_movieManager };
     static int offsets[] = { 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::igMovieManager::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = Gap::igMovieManager::getClassTypeLazy();
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
 igMetaObject *igMovieManager::_Meta;
@@ -1167,16 +1158,16 @@ igMetaField *igMovieManager::k_codecList;
 igMetaField *igMovieManager::k_movieRenderer;
 igMetaField *igMovieManager::k_rendererList;
 
-igMovieManager *igMovieManager::_instantiateFromPool(igMemoryPoolView *pool)
+igMovieManager *igMovieManager::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igMovieManager *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igMovieManager *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igMovieManager::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -1190,7 +1181,7 @@ igMetaObject *igMovieManager::getClassTypeSafe()
 void *igMovieManager::retrieveVTablePointer()
 {
     igMovieManager temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 
@@ -1198,23 +1189,23 @@ namespace Gap {
 
 void igMovieManager::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMovieManager::arkRegisterInternal()
+__internalFunctionList *igMovieManager::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::igMovieInfoList::arkRegister, Gap::Audio::igAudioContext::arkRegister, Gap::igMovieCodecList::arkRegister, Gap::igMovieRenderer::arkRegister, Gap::Gui::igRendererOrderedList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { Gap::igMovieInfoList::arkRegister, igAudioContext::arkRegister, Gap::igMovieCodecList::arkRegister, Gap::igMovieRenderer::arkRegister, igRendererOrderedList::arkRegister, 0 };
 
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Insight::igInfoManager::arkRegisterInternal,
-        Gap::Insight::igInfoManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igInfoManager::arkRegisterInternal,
+        igInfoManager::getClassMeta,
+        getClassMetaSafe,
         "igMovieManager",
         sizeof(igMovieManager),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -1223,43 +1214,43 @@ CallbackArray *igMovieManager::arkRegisterInternal()
 
 void igMovieManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_movieList", "_audioDisabled", "_audio", "_codecList", "_movieRenderer", "_rendererList" };
     static igMetaField **enumStorage[] = { &k_movieList, &k_audioDisabled, &k_audio, &k_codecList, &k_movieRenderer, &k_rendererList };
     static int offsets[] = { 16, 20, 24, 28, 32, 36 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 6);
+    metaObject->instantiateAndAppendFields(instFuncs, 6);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::igMovieInfoList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = Gap::igMovieInfoList::getClassTypeLazy();
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Audio::igAudioContext::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igAudioContext::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)Gap::igMovieCodecList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 3);
+        metaField->_metaObject = Gap::igMovieCodecList::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)Gap::igMovieRenderer::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 4);
+        metaField->_metaObject = Gap::igMovieRenderer::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->_metaObject = (int)Gap::Gui::igRendererOrderedList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 5);
+        metaField->_metaObject = igRendererOrderedList::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
 igMetaObject *igMoviePlugin::_Meta;
@@ -1275,28 +1266,28 @@ igMetaObject *igMoviePlugin::getClassTypeSafe()
 void *igMoviePlugin::retrieveVTablePointer()
 {
     igMoviePlugin temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igMoviePlugin::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMoviePlugin::arkRegisterInternal()
+__internalFunctionList *igMoviePlugin::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::igMovieManager::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { Gap::igMovieManager::arkRegister, 0 };
 
     AdxMovieLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Insight::igInsightPlugin::arkRegisterInternal,
-        Gap::Insight::igInsightPlugin::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igInsightPlugin::arkRegisterInternal,
+        igInsightPlugin::getClassMeta,
+        getClassMetaSafe,
         "igMoviePlugin",
         sizeof(igMoviePlugin),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -1305,18 +1296,18 @@ CallbackArray *igMoviePlugin::arkRegisterInternal()
 
 void igMoviePlugin::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_movieManager" };
     static igMetaField **enumStorage[] = { &k_movieManager };
     static int offsets[] = { 8 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::igMovieManager::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = Gap::igMovieManager::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }

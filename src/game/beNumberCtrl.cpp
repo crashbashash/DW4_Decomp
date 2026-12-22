@@ -1,33 +1,10 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/gfx/igComponentEditInfo.h"
-#include "dw4/game/beMessenger.h"
 #include "dw4/game/beNumberCtrl.h"
-#include "dw4/game/beNumberCtrlInfo.h"
-#include "dw4/game/beNumberCtrlInfoWork.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igObject.h"
 #include "dw4/support/emptyString.h"
-
-extern "C" void beNumberCtrl_DisplayNumber(beNumberCtrl *self, beNumberCtrlInfoRam *ram, int number, int reserved);
-extern "C" int beNumberCtrl_CalcChangeNum(beNumberCtrl *self, int difference);
-extern "C" char NUMBERCTRL_4[];
-
-/* The messages a beNumberCtrl answers, in the order of its message enum. */
-enum NumberCtrlMessage { kGetValue = 0, kSetValue = 1, kSetValueDirect = 2, kAddValue = 3 };
-
-/* The allocator new members come from: the owner's own, or the user pool. */
-static inline int allocatorFor(void *owner) {
-    int allocator = (int)(((Gap::Core::igObject *)owner)->getMemoryPool());
-    return g_useOwnerAllocator != 0 ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-}
-
-/* Makes `work` the ram's counter record, retaining it and releasing the one it held. */
-static inline void setWork(beNumberCtrlInfoRam *ram, igObject *work) {
-    if (work != 0) work->_refCount = work->_refCount + 1;
-    igObject::release((igObject *)ram->_work);
-    ram->_work = (int)work;
-}
 
 namespace Gap {
 namespace Bec {
@@ -43,13 +20,13 @@ igMetaObject *beNumberCtrl::getInfoMeta()
 
 /* Counts the displayed number toward the real one by the change step, one step a frame. */
 void beNumberCtrl::updateRam(beBaseInfoRam *ramArg) {
-    ::beNumberCtrlInfoRam *ram = (::beNumberCtrlInfoRam *)ramArg;
+    beNumberCtrlInfoRam *ram = (beNumberCtrlInfoRam *)ramArg;
     switch (ram->_st0) {
     case 0:
     default:
         if (ram->_work == 0) {
-            igSmartPointer< ::beNumberCtrlInfoWork> created((::beNumberCtrlInfoWork *)Gap::Bec::beNumberCtrlInfoWork::_instantiateFromPool((igMemoryPoolView *)allocatorFor((::beNumberCtrl *)this)));
-            setWork(ram, (::igObject *)created.p);
+            igSmartPointer<beNumberCtrlInfoWork> created = beNumberCtrlInfoWork::_instantiateRefFromPool(userPool(this));
+            ram->_work = created;
         }
         ram->_st0++;
         ram->_st3 = 0;
@@ -57,7 +34,7 @@ void beNumberCtrl::updateRam(beBaseInfoRam *ramArg) {
         ram->_st1 = 0;
     case 1: {
         int next;
-        ::beNumberCtrlInfoWork *work = (::beNumberCtrlInfoWork *)ram->_work;
+        beNumberCtrlInfoWork *work = ram->_work;
         if (work->_dispNum != work->_realNum) {
             next = work->_dispNum + work->_changeNum;
             if (work->_changeNum > 0) {
@@ -67,7 +44,7 @@ void beNumberCtrl::updateRam(beBaseInfoRam *ramArg) {
             } else {
                 next = work->_realNum;
             }
-            beNumberCtrl_DisplayNumber((::beNumberCtrl *)this, ram, next, 0);
+            displayNumber(ram, next, 0);
             work->_dispNum = next;
         }
         break;
@@ -81,33 +58,23 @@ void beNumberCtrl::updateRam(beBaseInfoRam *ramArg) {
 }
 }
 
-/* The digit lists as the classes hold them, with their inline accessors. */
-struct NumVerInsideDataList : beNumVerInsideDataList {
-    int getCount() const { return _count; }
-    beNumVerInsideData *get(int index) const { return ((beNumVerInsideData **)_data)[index]; }
-};
-struct NumVerDataList : beNumVerDataList {
-    int getCount() const { return _count; }
-    beNumVerData *get(int index) const { return ((beNumVerData **)_data)[index]; }
-};
-
-static inline NumVerDataList *Digits(const beNumberCtrlInfoRam &ram) { return (NumVerDataList *)ram._numList; }
-static inline NumVerInsideDataList *Corners(beNumVerData *digit) { return (NumVerInsideDataList *)digit->_verDataList; }
-
+static inline beNumVerDataList *Digits(const beNumberCtrlInfoRam &ram) { return ram._numList; }
 static inline float LeftEdge(int digit, const float width) { return (float)digit * width; }
 
 /* The vertex array of the number's geometry: the first attribute's. */
 static inline igVertexArray *VertexArray(const beNumberCtrlInfoRam *ram) {
-    igGeometryAttr *geometryAttr = ((igGeometryAttr **)((igObjectList *)((igGeometry *)ram->_geometry)->_attributes)->_data)[0];
-    return (igVertexArray *)geometryAttr->_vertexArray;
+    igGeometryAttr *geometryAttr = (igGeometryAttr *)ram->_geometry->_attributes->get(0);
+    return geometryAttr->_vertexArray;
 }
+
+namespace Gap {
+namespace Bec {
 
 /* Shows `number`: each digit takes its decimal digit, lowest first (leading zeros 0 or blank by
  * _mode, a negative number all of them), and each digit's six corners take the texture coordinates
  * of its cell in the digit strip. */
-void beNumberCtrl_DisplayNumber(beNumberCtrl *self, beNumberCtrlInfoRam *ram, int number, int reserved) {
+void beNumberCtrl::displayNumber(beNumberCtrlInfoRam *ram, int number, int reserved) {
     if (number >= 0) {
-        /* matching construct: register-allocator tracer — declared ahead of the loop index, the digit takes t2 and the index t1 */
         int digit;
         for (int i = 0; i < Digits(*ram)->getCount(); i++) {
             if (number != 0 || i == 0) digit = number % 10;
@@ -127,12 +94,12 @@ void beNumberCtrl_DisplayNumber(beNumberCtrl *self, beNumberCtrlInfoRam *ram, in
     texCoords._componentType.setType(IG_GFX_TEXTURE_COORD);
     texCoords._startIndex = 0;
     texCoords._numComponents = array->_numVerts;
-    ((Gap::Gfx::igVertexArray *)array)->getEditableComponent(&texCoords, 0);
+    array->getEditableComponent(&texCoords, 0);
     int stride = texCoords._stride;
     for (int i = 0; i < Digits(*ram)->getCount(); i++) {
         for (int k = 0; k < 6; k++) {
             beNumVerData *digit = Digits(*ram)->get(i);
-            beNumVerInsideData *corner = Corners(digit)->get(k);
+            beNumVerInsideData *corner = digit->_verDataList->get(k);
             float *uv = (float *)((char *)texCoords._componentData + stride * corner->_index);
             if (digit->_disp >= 0) {
                 switch (corner->_kind) {
@@ -159,12 +126,12 @@ void beNumberCtrl_DisplayNumber(beNumberCtrl *self, beNumberCtrlInfoRam *ram, in
             }
         }
     }
-    ((Gap::Gfx::igVertexArray *)array)->commitComponentEdits(texCoords, 0);
+    array->commitComponentEdits(texCoords, 0);
 }
 
 /* The step a frame for closing `difference`: one per 128 plus one, at most 99, never a multiple
  * of ten so the lowest digit keeps turning. */
-int beNumberCtrl_CalcChangeNum(beNumberCtrl *self, int difference) {
+int beNumberCtrl::calcChangeNum(int difference) {
     int step = 0;
     if (difference > 0) {
         step = difference / 128 + 1;
@@ -178,58 +145,55 @@ int beNumberCtrl_CalcChangeNum(beNumberCtrl *self, int difference) {
     return step;
 }
 
-namespace Gap {
-namespace Bec {
-
 /* Registers the ram with the messenger under NUMBERCTRL, by its info's name and its ram number. */
 void beNumberCtrl::onAddRam(beBaseInfoRam *ramArg) {
-    ::beNumberCtrlInfoRam *ram = (::beNumberCtrlInfoRam *)ramArg;
+    beNumberCtrlInfoRam *ram = (beNumberCtrlInfoRam *)ramArg;
     int ramNo = ram->_ramNo;
-    int *name = (int *)((::beNumberCtrlInfo *)ram->_parentInfo)->_name;
-    name = name != 0 ? name : (int *)emptyString;
-    _messenger->registerReceiver((beBaseInfoRam *)ram, NUMBERCTRL_4, (const char *)name, ramNo);
+    const char *name = ram->_parentInfo->getName();
+    _messenger->registerReceiver(ram, "NUMBERCTRL", name, ramNo);
 }
 
 /* GETVALUE answers the real number; SETVALUE shows a number at once, ADDVALUE adds to the real
  * number and has the display count toward it. */
-int beNumberCtrl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
-    ::beNumberCtrlInfoRam *ram = (::beNumberCtrlInfoRam *)ramArg;
-    ::beMessengerWork *work = (::beMessengerWork *)workArg;
-    int value = work->_message;
-    _messenger->resolveEnumValue((igMetaEnum *)(beNumberCtrl_GetMessageEnum()), (const char *)value);
-    ::beNumberCtrlInfoWork *counter = (::beNumberCtrlInfoWork *)ram->_work;
-    switch (_messenger->resolveEnumValue((igMetaEnum *)(beNumberCtrl_GetMessageEnum()), (const char *)value)) {
-    case kGetValue:
+bool beNumberCtrl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
+    beNumberCtrlInfoRam *ram = (beNumberCtrlInfoRam *)ramArg;
+    const char *message = work->_message;
+    _messenger->resolveEnumValue(getMessageMetaEnum(), message);
+    beNumberCtrlInfoWork *counter = ram->_work;
+    switch (_messenger->resolveEnumValue(getMessageMetaEnum(), message)) {
+    case GETVALUE:
         if (counter != 0) _messenger->appendInt(counter->_realNum);
         return 1;
-    case kSetValue:
+    case SETVALUE: {
         if (counter == 0) {
-            igSmartPointer< ::beNumberCtrlInfoWork> created((::beNumberCtrlInfoWork *)Gap::Bec::beNumberCtrlInfoWork::_instantiateFromPool((igMemoryPoolView *)allocatorFor((::beNumberCtrl *)this)));
-            setWork(ram, (::igObject *)created.p);
+            igSmartPointer<beNumberCtrlInfoWork> created = beNumberCtrlInfoWork::_instantiateRefFromPool(userPool(this));
+            ram->_work = created;
             counter = created.p;
         }
         if (_messenger->getIntCount() == 0) return 1;
-        value = _messenger->getInt(0);
+        int value = _messenger->getInt(0);
         if (value < 0) value = 0;
         if (ram->_maxValue < value) value = ram->_maxValue;
-        beNumberCtrl_DisplayNumber((::beNumberCtrl *)this, ram, value, 0);
+        displayNumber(ram, value, 0);
         counter->_dispNum = value;
         counter->_realNum = value;
         counter->_changeNum = 0;
         return 1;
-    case kAddValue:
+    }
+    case ADDVALUE: {
         if (counter == 0) {
-            igSmartPointer< ::beNumberCtrlInfoWork> created((::beNumberCtrlInfoWork *)Gap::Bec::beNumberCtrlInfoWork::_instantiateFromPool((igMemoryPoolView *)allocatorFor((::beNumberCtrl *)this)));
-            setWork(ram, (::igObject *)created.p);
+            igSmartPointer<beNumberCtrlInfoWork> created = beNumberCtrlInfoWork::_instantiateRefFromPool(userPool(this));
+            ram->_work = created;
             counter = created.p;
         }
         if (_messenger->getIntCount() == 0) return 1;
-        value = counter->_realNum;
-        counter->_realNum = value + _messenger->getInt(0);
+        int realNum = counter->_realNum;
+        counter->_realNum = realNum + _messenger->getInt(0);
         if (counter->_realNum < 0) counter->_realNum = 0;
         if (ram->_maxValue < counter->_realNum) counter->_realNum = ram->_maxValue;
-        counter->_changeNum = beNumberCtrl_CalcChangeNum((::beNumberCtrl *)this, counter->_realNum - counter->_dispNum);
+        counter->_changeNum = calcChangeNum(counter->_realNum - counter->_dispNum);
         return 1;
+    }
     default:
         return 0;
     }

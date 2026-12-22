@@ -5,9 +5,9 @@ igMetaObject *igFieldChangeView::_Meta;
 igMetaField *igFieldChangeView::k_synchronizer;
 igMetaField *igFieldChangeView::k_field;
 
-igFieldChangeView *igFieldChangeView::_instantiateFromPool(igMemoryPoolView *pool) {
+igFieldChangeView *igFieldChangeView::_instantiateFromPool(igMemoryPool *pool) {
     arkRegister();
-    return (igFieldChangeView *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igFieldChangeView *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igFieldChangeView::getClassTypeSafe()
@@ -20,28 +20,28 @@ igMetaObject *igFieldChangeView::getClassTypeSafe()
 void *igFieldChangeView::retrieveVTablePointer()
 {
     igFieldChangeView temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igFieldChangeView::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igFieldChangeView::arkRegisterInternal()
+__internalFunctionList *igFieldChangeView::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igFieldSynchronizer::arkRegister, Gap::Core::igMetaField::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igFieldSynchronizer::arkRegister, igMetaField::arkRegister, 0 };
 
     GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igView::arkRegisterInternal,
-        Gap::Gui::igView::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igView::arkRegisterInternal,
+        igView::getClassMeta,
+        getClassMetaSafe,
         "igFieldChangeView",
         sizeof(igFieldChangeView),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -50,24 +50,24 @@ CallbackArray *igFieldChangeView::arkRegisterInternal()
 
 void igFieldChangeView::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_synchronizer", "_field" };
     static igMetaField **enumStorage[] = { &k_synchronizer, &k_field };
     static int offsets[] = { 12, 16 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Gui::igFieldSynchronizer::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igFieldSynchronizer::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Core::igMetaField::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igMetaField::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -10,7 +10,7 @@ igMetaField *beBaseInfoManager::k_isUpdateRun;
 igMetaObject *beBaseInfoManager::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -23,20 +23,20 @@ igMetaObject *beBaseInfoManager::getClassTypeSafe()
 
 void beBaseInfoManager::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beBaseInfoManager::arkRegisterInternal()
+__internalFunctionList *beBaseInfoManager::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beSystem::arkRegister, Gap::Bec::beMessenger::arkRegister, Gap::Bec::beBaseInfoList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beSystem::arkRegister, beMessenger::arkRegister, beBaseInfoList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Insight::igInfoManager::arkRegisterInternal,
-        Gap::Insight::igInfoManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igInfoManager::arkRegisterInternal,
+        igInfoManager::getClassMeta,
+        getClassMetaSafe,
         "beBaseInfoManager",
         sizeof(beBaseInfoManager),
         0,
@@ -48,30 +48,30 @@ CallbackArray *beBaseInfoManager::arkRegisterInternal()
 
 void beBaseInfoManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_system", "_messenger", "_infoList", "_isUpdateRun" };
     static igMetaField **enumStorage[] = { &k_system, &k_messenger, &k_infoList, &k_isUpdateRun };
     static int offsets[] = { 16, 20, 24, 28 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    metaObject->instantiateAndAppendFields(instFuncs, 4);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Bec::beSystem::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = beSystem::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Bec::beMessenger::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = beMessenger::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Bec::beBaseInfoList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = beBaseInfoList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -13,26 +13,26 @@ igMetaObject *beMovieInfo::getClassTypeSafe()
 void *beMovieInfo::retrieveVTablePointer()
 {
     beMovieInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beMovieInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beMovieInfo::arkRegisterInternal()
+__internalFunctionList *beMovieInfo::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfo::arkRegisterInternal,
-        Gap::Bec::beBaseInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfo::arkRegisterInternal,
+        beBaseInfo::getClassMeta,
+        getClassMetaSafe,
         "beMovieInfo",
         sizeof(beMovieInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

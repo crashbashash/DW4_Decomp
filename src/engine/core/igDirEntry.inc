@@ -10,7 +10,7 @@ namespace Core {
 
 igMetaEnum *igDirEntry::getRefTypeMetaEnum() {
     if (RefType_Meta == 0) {
-        RefType_Meta = Gap::Core::igMetaEnum::createMetaEnum("RefType", g_igDirEntry_refTypeNames, g_igDirEntry_refTypeValues, 3);
+        RefType_Meta = igMetaEnum::createMetaEnum("RefType", g_igDirEntry_refTypeNames, g_igDirEntry_refTypeValues, 3);
     }
     return RefType_Meta;
 }
@@ -29,15 +29,15 @@ namespace Core {
 
 igMetaEnum *igDirEntry::getResolveMethodMetaEnum() {
     if (ResolveMethod_Meta == 0) {
-        ResolveMethod_Meta = Gap::Core::igMetaEnum::createMetaEnum("ResolveMethod", g_igDirEntry_resolveMethodNames, g_igDirEntry_resolveMethodValues, 3);
+        ResolveMethod_Meta = igMetaEnum::createMetaEnum("ResolveMethod", g_igDirEntry_resolveMethodNames, g_igDirEntry_resolveMethodValues, 3);
     }
     return ResolveMethod_Meta;
 }
 
-igDirEntry *igDirEntry::_instantiateFromPool(igMemoryPoolView *pool)
+igDirEntry *igDirEntry::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igDirEntry *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igDirEntry *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igDirEntry::getClassTypeSafe()
@@ -50,26 +50,26 @@ igMetaObject *igDirEntry::getClassTypeSafe()
 void *igDirEntry::retrieveVTablePointer()
 {
     igDirEntry temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igDirEntry::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igDirEntry::arkRegisterInternal()
+__internalFunctionList *igDirEntry::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "igDirEntry",
         sizeof(igDirEntry),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -78,36 +78,36 @@ CallbackArray *igDirEntry::arkRegisterInternal()
 
 void igDirEntry::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_index", "_resolveMethod", "_refType", "_ref" };
     static igMetaField **enumStorage[] = { &k_index, &k_resolveMethod, &k_refType, &k_ref };
     static int offsets[] = { 12, 16, 20, 24 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    metaObject->instantiateAndAppendFields(instFuncs, 4);
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(-1);
         metaField->_persistent = 0;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(0);
         metaField->_persistent = 0;
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Core::igDirEntry::getResolveMethodMetaEnum;
+        metaField->_getMetaEnumFunction = igDirEntry::getResolveMethodMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 2);
         metaField->setDefault(0);
         metaField->_persistent = 0;
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Core::igDirEntry::getRefTypeMetaEnum;
+        metaField->_getMetaEnumFunction = igDirEntry::getRefTypeMetaEnum;
     }
     {
-        igRawRefMetaField *metaField = (igRawRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -4,10 +4,10 @@ namespace Core {
 igMetaObject *igFolder::_Meta;
 igMetaField *igFolder::k_folderName;
 
-igFolder *igFolder::_instantiateFromPool(igMemoryPoolView *pool)
+igFolder *igFolder::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igFolder *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igFolder *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igFolder::getClassTypeSafe()
@@ -20,26 +20,26 @@ igMetaObject *igFolder::getClassTypeSafe()
 void *igFolder::retrieveVTablePointer()
 {
     igFolder temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igFolder::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igFolder::arkRegisterInternal()
+__internalFunctionList *igFolder::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igFolder",
         sizeof(igFolder),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -48,16 +48,16 @@ CallbackArray *igFolder::arkRegisterInternal()
 
 void igFolder::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_folderName" };
     static igMetaField **enumStorage[] = { &k_folderName };
     static int offsets[] = { 8 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Core::igPsx2Folder::getClassMetaSafe;
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    _Meta->_abstractProxy = igPsx2Folder::getClassMetaSafe;
 }
 }
 }

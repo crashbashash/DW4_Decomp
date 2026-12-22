@@ -1,0 +1,412 @@
+#ifndef DW4_IGARENACHUNK_H
+#define DW4_IGARENACHUNK_H
+
+#include "src/engine/core/igMemoryPoolMacros.h"
+
+/* The kit's name of the type (igCore/igTypes.h). */
+typedef unsigned int igUnsignedInt;
+
+/* The blocks of igArenaMemoryPool and igMallocMemoryPool. The arena is Doug Lea's malloc, version 2.7: igArenaState is
+ * its malloc_state, igArenaChunk stands for its malloc_chunk, and what works on them keeps the names of its macros.
+ * Unlike there, a chunk's header is one word, or three (`extended`) when the payload has 512 KB or more, the pool's
+ * index does not fit five bits, or the chunk did not come from the arena. The memory follows the header at once, so
+ * the last header byte is the one before it, and its top bit tells the two forms apart there too. */
+/* The kit's class (igCore/igArenaMemoryPool.h, which only declares it; igMemoryPool.h's block check calls its two
+ * functions). */
+struct igArenaChunk {
+    unsigned char prevInUse : 1;    /* the chunk before this one is in use: dlmalloc's PREV_INUSE */
+    unsigned char words : 4;        /* the chunk's bytes beside the rounded payload, in words, less one */
+    unsigned size : 19;
+    unsigned char poolLow : 5;
+    unsigned char gangMember : 1;   /* one of a gang allocation: a GangRecord is before it */
+    unsigned char aligned : 1;      /* igMallocMemoryPool moved it up in its block; the offset is in the two bytes before */
+    unsigned char extended : 1;     /* the header has the next two words */
+    int unused0;
+    unsigned short sizeHigh : 12;
+    unsigned poolHigh : 12;
+    unsigned char mapped : 1;       /* dlmalloc's IS_MMAPPED */
+    unsigned char external : 1;     /* taken from the system's allocator, not from the arena */
+    unsigned char unused : 5;
+    unsigned char tailExtended : 1; /* `extended` again, in the byte before the memory */
+
+    /* The size of the memory, as it was asked for. */
+    unsigned int getSize() {
+        if (extended == 0) {
+            return size;
+        }
+        return size + (sizeHigh << 19);
+    }
+    /* The index of the pool that owns the chunk. */
+    int getMemoryPoolIndex() {
+        if (extended == 0) {
+            return poolLow * 2;
+        }
+        return (poolLow + (poolHigh << 5)) * 2;
+    }
+};
+/* A bin of the arena: a chunk header that only anchors a free list, with room after it for the two
+ * links in either header form. */
+struct ArenaBin {
+    igArenaChunk header;
+    int linkRoom[2];
+};
+/* dlmalloc's malloc_state. The low two bits of max_fast are its ANYCHUNKS_BIT and FASTCHUNKS_BIT. The words from
+ * `blocks` to `rawMemory`, and the last three, are the arena's own: the bounds of each stretch of system memory it took
+ * (two entries a block), the memory it was given instead, and the range its blocks lie in. */
+struct igArenaState {
+    unsigned int max_fast;
+    igArenaChunk *fastbins[10];
+    igArenaChunk *top;
+    igArenaChunk *last_remainder;
+    ArenaBin bins[96];
+    unsigned int binmap[4];
+    unsigned int trim_threshold;
+    int top_pad;
+    unsigned int mmap_threshold;
+    int n_mmaps;
+    int n_mmaps_max;
+    int max_n_mmaps;
+    unsigned int pagesize;
+    int morecore_properties;
+    igArenaChunk **blocks;
+    int blockCapacity;
+    int blockCount;
+    int maxBlockPairs;
+    void *rawMemory;
+    int mmapped_mem;
+    int sbrked_mem;
+    int max_sbrked_mem;
+    int max_mmapped_mem;
+    int systemBytes;
+    char *lowestAddress;
+    char *highestAddress;
+};
+/* An arena chunk's payload size rounded up to a word; its header words follow in the chunk's bytes. */
+static inline unsigned int alignedPayloadSize(igArenaChunk *h) {
+    unsigned int size = h->size;
+    if (h->extended == 1) {
+        size += h->sizeHigh << 19;
+    }
+    size = (size + 3) & ~3;
+    return size;
+}
+/* Chunk size in bytes: the 19-bit size (12 more bits in the third word when extended), rounded to a word, plus the
+ * header words. */
+static inline unsigned int chunksize(igArenaChunk *h) {
+    unsigned int size = h->size;
+    if (h->extended == 1) {
+        size += h->sizeHigh << 19;
+    }
+    size = (size + 3) & ~3;
+    return size + (h->words + 1) * 4;
+}
+/* The chunk `offset` bytes from `h` (dlmalloc's chunk_at_offset). */
+#define chunk_at_offset(h, offset) ((igArenaChunk *)((char *)(h) + (offset)))
+/* dlmalloc's inuse: the chunk after `h` says whether `h` is in use. */
+#define inuse(h) (chunk_at_offset(h, chunksize(h))->prevInUse)
+/* The byte before a chunk's memory: the last of its header in either form. */
+struct ChunkTail {
+    unsigned char low : 7;
+    unsigned char extended : 1;
+};
+/* A free chunk's list links follow its header: after one word in the short form, after three in the
+ * 12-byte form. */
+struct ChunkLinks {
+    igArenaChunk *fd;
+    igArenaChunk *bk;
+};
+static inline ChunkLinks *chunkLinks(igArenaChunk *h) {
+    return (ChunkLinks *)((char *)h + (h->extended == 0 ? 4 : 12));
+}
+/* The bytes of a chunk's header, before its memory. */
+static inline int chunkHeaderBytes(igArenaChunk *h) {
+    return h->extended == 0 ? 4 : 12;
+}
+/* dlmalloc's largebin_index: the bin of a chunk of 256 bytes or more. */
+static inline unsigned int largebin_index(unsigned int size) {
+    unsigned int x = size >> 8;
+    unsigned int m;
+    if (x >= 0x10000) {
+        return 95;
+    }
+    {
+        unsigned int n = ((x - 0x100) >> 16) & 8;
+        x <<= n;
+        m = ((x - 0x1000) >> 16) & 4;
+        n += m;
+        x <<= m;
+        m = ((x - 0x4000) >> 16) & 2;
+        n += m;
+        x = (x << m) >> 14;
+        m = 13 - n + (x & ~(x >> 1));
+    }
+    return 32 + (m << 2) + ((size >> (m + 6)) & 3);
+}
+/* Whether the system mapped a chunk on its own (dlmalloc's IS_MMAPPED), which only the 12-byte
+ * header can say. */
+static inline int chunk_is_mmapped(igArenaChunk *h) {
+    if (h->extended == 1) {
+        return h->mapped;
+    }
+    return 0;
+}
+/* Whether a chunk was taken straight from the system allocator instead of the arena, which only the
+ * 12-byte header can say. */
+static inline int chunkIsExternal(igArenaChunk *h) {
+    if (h->extended == 1) {
+        return h->external;
+    }
+    return 0;
+}
+/* dlmalloc's prev_inuse. */
+static inline int prev_inuse(igArenaChunk *h) {
+    return h->prevInUse;
+}
+/* The memory a chunk hands out, after its header (dlmalloc's chunk2mem). */
+static inline char *chunk2mem(igArenaChunk *h) {
+    return (char *)h + (h->extended == 0 ? 4 : 12);
+}
+/* What stands around a block's memory when the pool uses sentinels: before it the distance back to the chunk's own
+ * memory and a mark, and a mark in the chunk's last word. */
+#define HEAD_SENTINEL 0xAAAAAAAF
+#define TAIL_SENTINEL 0xBBBBBBBF
+struct SentinelHead {
+    unsigned int offset;
+    unsigned int mark;
+};
+static inline unsigned int *tailSentinel(igArenaChunk *h) {
+    return (unsigned int *)((char *)h + chunksize(h) - 4);
+}
+/* The least size of a chunk, a multiple of the alignment (dlmalloc's MINSIZE). */
+#define MINSIZE ((_smallestChunkSize + 7) & ~7)
+/* dlmalloc's flags in the low bits of max_fast: whether the arena may hold chunks at all, and in its fast bins. */
+#define ANYCHUNKS_BIT 1U
+#define FASTCHUNKS_BIT 2U
+#define have_anychunks(state) ((state)->max_fast & ANYCHUNKS_BIT)
+#define set_anychunks(state) ((state)->max_fast |= ANYCHUNKS_BIT)
+#define have_fastchunks(state) ((state)->max_fast & FASTCHUNKS_BIT)
+#define set_fastchunks(state) ((state)->max_fast |= ANYCHUNKS_BIT | FASTCHUNKS_BIT)
+#define clear_fastchunks(state) ((state)->max_fast &= ~FASTCHUNKS_BIT)
+/* The chunk whose memory `mem` is (dlmalloc's mem2chunk). */
+static inline char *blockHeader(char *mem) {
+    char *h = mem - sizeof(int);
+    if (((ChunkTail *)(mem - 1))->extended == 1) h = mem - 12;
+    return h;
+}
+#define mem2chunk(mem) ((igArenaChunk *)blockHeader((char *)(mem)))
+/* The bytes of the free chunk before `h`, which lie in the last word of that chunk (dlmalloc's prev_size). */
+static inline unsigned int prev_size(igArenaChunk *h) {
+    return ((unsigned int *)h)[-1];
+}
+/* Writes the free chunk's size into its last word (dlmalloc's set_foot). */
+static inline void set_foot(igArenaChunk *h, unsigned int size) {
+    *(unsigned int *)((char *)h + chunksize(h) - 4) = size;
+}
+/* Bin `i`, and bin 1, which holds the chunks not sorted into bins yet (dlmalloc's bin_at and unsorted_chunks). */
+#define bin_at(state, i) (&(state)->bins[i].header)
+#define unsorted_chunks(state) bin_at(state, 1)
+/* The bin after `bin` (dlmalloc's next_bin). */
+static inline igArenaChunk *next_bin(igArenaChunk *bin) {
+    return (igArenaChunk *)((char *)bin + sizeof(ArenaBin));
+}
+/* The header a payload of `size` bytes needs in pool `pool`. */
+static inline unsigned int headerBytesFor(unsigned int size, unsigned int pool) {
+    if (size >= 0x80000 || pool >= 32) {
+        return 12;
+    }
+    return 4;
+}
+static inline void setForwardLink(igArenaChunk *h, igArenaChunk *to) {
+    chunkLinks(h)->fd = to;
+}
+/* Records the payload size of a chunk that keeps its `total` bytes, growing a short header's size
+ * field into the 12-byte form's when the payload needs it. */
+static inline void setChunkPayload(igArenaChunk *h, unsigned int size, unsigned int total) {
+    h->size = size;
+    if (size >= 0x80000) {
+        h->sizeHigh = size >> 19;
+        if (h->extended == 0) {
+            h->extended = 1;
+            h->tailExtended = 1;
+            h->mapped = 0;
+            h->external = 0;
+            h->unused = 0;
+            h->poolHigh = 0;
+        }
+    } else if (h->extended == 1) {
+        h->sizeHigh = 0;
+    }
+    h->words = ((total - ((size + 3) & ~3)) >> 2) - 1;
+}
+/* Takes a free chunk out of its bin's list. */
+static inline void unlink_chunk(igArenaChunk *p) {
+    igArenaChunk *fwd = chunkLinks(p)->fd;
+    igArenaChunk *bck = chunkLinks(p)->bk;
+    chunkLinks(fwd)->bk = bck;
+    chunkLinks(bck)->fd = fwd;
+}
+/* Gives an existing chunk a new size of `total` bytes, keeping its pool and flags: a 12-byte header
+ * drops its size extension when the size fits 19 bits and nothing else needs the extension word, and
+ * a short header grows to the 12-byte form when the size no longer fits. */
+static inline void set_head_size(igArenaChunk *h, unsigned int total) {
+    if (h->extended == 1) {
+        if (total - 4 < 0x80000 && h->poolHigh == 0 && !h->mapped && !h->external) {
+            h->size = total - 4;
+            h->words = 0;
+            h->tailExtended = 0;
+        } else {
+            h->size = total - 12;
+            h->sizeHigh = (total - 12) >> 19;
+            h->words = 2;
+        }
+    } else {
+        if (total - 4 >= 0x80000) {
+            h->size = total - 12;
+            h->sizeHigh = (total - 12) >> 19;
+            h->extended = 1;
+            h->tailExtended = 1;
+            h->mapped = 0;
+            h->external = 0;
+            h->unused = 0;
+            h->poolHigh = 0;
+            h->words = 2;
+        } else {
+            h->size = total - 4;
+            if (h->extended == 1) {
+                h->sizeHigh = 0;
+                h->words = 2;
+            } else {
+                h->words = 0;
+            }
+        }
+    }
+}
+/* Writes a fresh header for a chunk of the arena `self`, tagged with the pool's index: the 12-byte
+ * form when the payload size needs more than 19 bits, the pool index more than 5, or the chunk is
+ * system-mapped, else the short form. A caller that knows the chunk's `total` bytes but not its
+ * payload passes a size of -1; one that knows the payload may pass a total of 0 to take the
+ * header's own size. */
+static inline void set_head(igArenaMemoryPool *self, igArenaChunk *h, unsigned int size, unsigned int total, int mapped) {
+    unsigned int pool = (unsigned int)self->_poolIndex >> 1;
+    h->poolLow = pool;
+    h->aligned = 0;
+    h->gangMember = 0;
+    h->prevInUse = 0;
+    if (size == (unsigned int)-1 && total != 0) {
+        if (total >= 0x80004 || pool >= 32 || mapped) {
+            size = total - 12;
+            h->sizeHigh = size >> 19;
+            h->poolHigh = pool >> 5;
+            h->extended = 1;
+            h->tailExtended = 1;
+            h->mapped = mapped;
+            h->external = 0;
+            h->unused = 0;
+            h->words = 2;
+        } else {
+            size = total - 4;
+            h->extended = 0;
+            h->words = 0;
+        }
+    } else {
+        if (size >= 0x80000 || pool >= 32 || mapped) {
+            h->sizeHigh = size >> 19;
+            h->poolHigh = pool >> 5;
+            h->extended = 1;
+            h->tailExtended = 1;
+            h->mapped = mapped;
+            h->external = 0;
+            h->unused = 0;
+            if (total == 0) {
+                total = ((size + 3) & ~3) + 12;
+            }
+        } else {
+            h->extended = 0;
+            if (total == 0) {
+                total = ((size + 3) & ~3) + 4;
+            }
+        }
+        h->words = ((total - ((size + 3) & ~3)) >> 2) - 1;
+    }
+    h->size = size;
+}
+/* An empty in-use header: the two fenceposts that close off a top chunk the arena can no longer
+ * extend are written this way. */
+static inline void set_fencepost(igArenaChunk *h) {
+    h->poolLow = 0;
+    h->aligned = 0;
+    h->gangMember = 0;
+    h->prevInUse = 0;
+    h->extended = 0;
+    h->words = 0;
+    h->size = 0;
+}
+/* Checks the whole heap when it is made and again when it goes out of scope; the allocator entry
+ * points make one at integrity level 3 (the arena's friend in the kit). */
+class igArenaCheckMallocState {
+public:
+    igArenaMemoryPool *pool;
+    igArenaCheckMallocState(igArenaMemoryPool *p) : pool(p) { pool->checkHeapInternal(); }
+    ~igArenaCheckMallocState() { pool->checkHeapInternal(); }
+};
+/* Each member of a gang allocation is preceded by this record: its byte distance from the first
+ * member's record, and (first member only) the number of members still allocated. */
+struct GangRecord {
+    unsigned short offset;
+    unsigned short count;
+    int reserved;
+};
+/* The gang record of a member, which is before its header, or before the two bytes of its offset when it is aligned. */
+static inline GangRecord *gangRecord(igArenaChunk *h) {
+    if (h->aligned) return (GangRecord *)((char *)h - 10);
+    return (GangRecord *)((char *)h - 8);
+}
+/* chunksize in signed arithmetic, used where the gang allocators find a member's guard word. Retail
+ * loads a second -4 there instead of reusing the unsigned mask of the header code, which a signed
+ * mask gives. */
+static inline int chunksize_signed(igArenaChunk *h) {
+    int size = h->size;
+    if (h->extended == 1) {
+        size += h->sizeHigh << 19;
+    }
+    size = (size + 3) & ~3;
+    return size + (h->words + 1) * 4;
+}
+
+/* Rounds a byte count up to 8. The signed parameter keeps the caller's own addition apart from the
+ * rounding one (retail adds 12 and then 7). */
+static inline int roundUp8(int bytes) { return (bytes + 7) & ~7; }
+
+/* Writes the tagged header of a block a pool hands out whole: owner pool, payload size, and the
+ * 12-byte form when the size or the pool index does not fit the short one or the block is `external`
+ * (taken straight from the system allocator; the header then carries `extraMarked`). `total` is the
+ * block's byte count when the caller knows it, else 0 and the header's own bytes are added to the
+ * rounded payload. Gang members are `marked`. */
+static inline void initBlockHeader(igMemoryPool *self, igArenaChunk *h, unsigned size, unsigned total, bool marked, bool external) {
+    int id = self->getMemoryPoolIndex() >> 1;
+    h->poolLow = id;
+    h->aligned = 0;
+    h->gangMember = marked;
+    h->prevInUse = 0;
+    if (size >= 0x80000 || id >= 32 || external) {
+        h->sizeHigh = size >> 19;
+        h->poolHigh = id >> 5;
+        h->extended = 1;
+        h->tailExtended = 1;
+        h->mapped = 0;
+        h->external = external;
+        h->unused = 0;
+        if (total == 0) {
+            total = ((size + 3) & ~3) + 12;
+        }
+    } else {
+        h->extended = 0;
+        if (total == 0) {
+            total = ((size + 3) & ~3) + 4;
+        }
+    }
+    h->words = ((total - ((size + 3) & ~3)) >> 2) - 1;
+    h->size = size;
+}
+
+#endif

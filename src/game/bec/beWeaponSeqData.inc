@@ -14,26 +14,26 @@ igMetaObject *beWeaponSeqData::getClassTypeSafe()
 void *beWeaponSeqData::retrieveVTablePointer()
 {
     beWeaponSeqData temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beWeaponSeqData::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beWeaponSeqData::arkRegisterInternal()
+__internalFunctionList *beWeaponSeqData::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "beWeaponSeqData",
         sizeof(beWeaponSeqData),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -42,31 +42,15 @@ CallbackArray *beWeaponSeqData::arkRegisterInternal()
 
 void beWeaponSeqData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_label" };
     static igMetaField **enumStorage[] = { &k_label };
     static int offsets[] = { 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }
-
-igMetaEnum *g_beWeaponSeqData_msgActionMetaEnum;
-static const char *g_beWeaponSeqData_msgActionNames[] = {
-    "GENERATE", "REMOVE", "GETINFONAME",
-};
-static int g_beWeaponSeqData_msgActionValues[] = {
-    0, 1, 2,
-};
-
-igMetaEnum *beWeaponSeqData_GetMsgActionEnum(void) {
-    if (g_beWeaponSeqData_msgActionMetaEnum == 0) {
-        g_beWeaponSeqData_msgActionMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("MsgAction", g_beWeaponSeqData_msgActionNames, g_beWeaponSeqData_msgActionValues, 3);
-    }
-    return g_beWeaponSeqData_msgActionMetaEnum;
-}
-

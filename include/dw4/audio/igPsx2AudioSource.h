@@ -45,7 +45,7 @@ struct igPsx2AudioSource {
 };
 
 /* What a sound's samples are: setSourceFormat's argument. */
-struct igWaveFormat : public Gap::Core::igObject {
+struct igWaveFormat : public igObject {
     enum DataType { UNKNOWN, MS_WAV, RAW_PCM, PSX2_VAG, PSX2_ADPCM, GAMECUBE_ADPCM, RAW_PCM_BIG_ENDIAN, XBOX_ADPCM };
 
     float _sampleRate;

@@ -14,28 +14,28 @@ igMetaObject *igCharMetricsMetaField::getClassTypeSafe()
 void *igCharMetricsMetaField::retrieveVTablePointer()
 {
     igCharMetricsMetaField temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igCharMetricsMetaField::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igCharMetricsMetaField::arkRegisterInternal()
+__internalFunctionList *igCharMetricsMetaField::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { arkRegisterMetaValidate, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
 
     GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igCompoundMetaField::arkRegisterInternal,
-        Gap::Core::igCompoundMetaField::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igCompoundMetaField::arkRegisterInternal,
+        igCompoundMetaField::getClassMeta,
+        getClassMetaSafe,
         "igCharMetricsMetaField",
         sizeof(igCharMetricsMetaField),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions
@@ -47,12 +47,12 @@ void igCharMetricsMetaField::arkRegisterMetaValidate()
     igCharMetricsMetaField *metaField;
 
     if (_MetaField == 0) {
-        _MetaField = (igCharMetricsMetaField *)igMetaObject_CreateInstance(_Meta, Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _MetaField = (igCharMetricsMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         metaField = _MetaField;
         if (metaField != 0) {
             getMetaFieldTypes()->append(metaField);
             {
-                ::igObject *held = (::igObject *)_MetaField;
+                igObject *held = _MetaField;
                 held->release();
             }
             _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
@@ -81,7 +81,7 @@ void igCharMetricsMetaField::initDefaults()
 void igCharMetricsMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldList)
 {
     {
-        igMetaField *field = (igMetaField *)Gap::Core::igUnsignedShortMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igMetaField *field = igUnsignedShortMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("charNumber");
             field->setFieldName((void **)&name.p);
@@ -92,7 +92,7 @@ void igCharMetricsMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldLis
         field->release();
     }
     {
-        igMetaField *field = (igMetaField *)Gap::Core::igFloatMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igMetaField *field = igFloatMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("step");
             field->setFieldName((void **)&name.p);
@@ -103,7 +103,7 @@ void igCharMetricsMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldLis
         field->release();
     }
     {
-        igMetaField *field = (igMetaField *)Gap::Math::igVec2fMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igMetaField *field = igVec2fMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("offset");
             field->setFieldName((void **)&name.p);
@@ -114,7 +114,7 @@ void igCharMetricsMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldLis
         field->release();
     }
     {
-        igMetaField *field = (igMetaField *)Gap::Math::igVec2fMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igMetaField *field = igVec2fMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("size");
             field->setFieldName((void **)&name.p);
@@ -125,7 +125,7 @@ void igCharMetricsMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldLis
         field->release();
     }
     {
-        igMetaField *field = (igMetaField *)Gap::Math::igVec2fMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igMetaField *field = igVec2fMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("texCoordMin");
             field->setFieldName((void **)&name.p);
@@ -136,7 +136,7 @@ void igCharMetricsMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldLis
         field->release();
     }
     {
-        igMetaField *field = (igMetaField *)Gap::Math::igVec2fMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igMetaField *field = igVec2fMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("texCoordMax");
             field->setFieldName((void **)&name.p);

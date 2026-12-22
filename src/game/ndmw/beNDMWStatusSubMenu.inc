@@ -8,10 +8,10 @@ igMetaField *beNDMWStatusSubMenu::k_receipt;
 igMetaField *beNDMWStatusSubMenu::k_playerNoList;
 igMetaField *beNDMWStatusSubMenu::k_playerDeviceCnt;
 
-beNDMWStatusSubMenu *beNDMWStatusSubMenu::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWStatusSubMenu *beNDMWStatusSubMenu::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWStatusSubMenu *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWStatusSubMenu *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWStatusSubMenu::getClassTypeSafe()
@@ -24,7 +24,7 @@ igMetaObject *beNDMWStatusSubMenu::getClassTypeSafe()
 void *beNDMWStatusSubMenu::retrieveVTablePointer()
 {
     beNDMWStatusSubMenu temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 }
@@ -34,23 +34,23 @@ namespace Bec {
 
 void beNDMWStatusSubMenu::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWStatusSubMenu::arkRegisterInternal()
+__internalFunctionList *beNDMWStatusSubMenu::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWWindowCtrl::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beNDMWWindowCtrl::arkRegister, igIntList::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
-        Gap::Bec::beNDMWWindowCtrl::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWWindowCtrl::arkRegisterInternal,
+        beNDMWWindowCtrl::getClassMeta,
+        getClassMetaSafe,
         "beNDMWStatusSubMenu",
         sizeof(beNDMWStatusSubMenu),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -59,29 +59,29 @@ CallbackArray *beNDMWStatusSubMenu::arkRegisterInternal()
 
 void beNDMWStatusSubMenu::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_selectDevice", "_deviceFolderList", "_receipt", "_playerNoList", "_playerDeviceCnt" };
     static igMetaField **enumStorage[] = { &k_selectDevice, &k_deviceFolderList, &k_receipt, &k_playerNoList, &k_playerDeviceCnt };
     static int offsets[] = { 84, 88, 92, 96, 100 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 5);
+    metaObject->instantiateAndAppendFields(instFuncs, 5);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Bec::beNDMWWindowCtrl::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = beNDMWWindowCtrl::getClassTypeLazy();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 3);
+        metaField->_metaObject = igIntList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 4);
+        metaField->_metaObject = igIntList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

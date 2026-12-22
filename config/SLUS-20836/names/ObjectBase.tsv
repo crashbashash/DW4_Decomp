@@ -4,7 +4,6 @@
 0x00135530	igObject_GetMetaObject_ParentAccessor	engine
 0x00155b80	igObject_GetMetaObject_Virtual	engine
 0x002b6d20	igUnsignedIntMetaField_Create	engine
-0x002fde60	igMetaObject_FinalizeAndAppendField	engine
 0x002ff460	igObject_CreateEmptyInitCallbacks	engine
 0x002ff4e0	igObject_EnsureRegistered	engine
 0x002ff560	igObject_GetMetaObject	engine

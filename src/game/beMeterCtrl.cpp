@@ -1,13 +1,8 @@
 #include "dw4/support/reflected.h"
+#include "dw4/game/listAppend.h"
 #include "dw4/core/igTDataList.h"
-#include "dw4/game/beMessenger.h"
 #include "dw4/game/beMeterCtrl.h"
-#include "dw4/game/beMeterCtrlInfo.h"
 #include "dw4/core/igObject.h"
-
-extern "C" char METERCTRL_3[];
-extern "C" char MODELCTRL_11[];
-extern "C" char GETHP_2[];
 
 namespace Gap {
 namespace Bec {
@@ -23,7 +18,7 @@ igMetaObject *beMeterCtrl::getInfoMeta()
 
 void beMeterCtrl::onAddRam(beBaseInfoRam *ram)
 {
-    _messenger->registerReceiverFromInfo((beBaseInfoRam *)ram, METERCTRL_3);
+    _messenger->registerReceiverFromInfo(ram, "METERCTRL");
 }
 }
 }
@@ -38,7 +33,10 @@ static inline float PerFrame(const float value)
     return value / 60.0f;
 }
 
-void beMeterCtrl_SetupMaxValue(beMeterCtrl *self, beMeterCtrlOneData *data)
+namespace Gap {
+namespace Bec {
+
+void beMeterCtrl::setupMaxValue(beMeterCtrlOneData *data)
 {
     int digits = 1;
     int value = (int)data->_maxValueF;
@@ -58,24 +56,15 @@ void beMeterCtrl_SetupMaxValue(beMeterCtrl *self, beMeterCtrlOneData *data)
     }
     data->_isChange = 1;
 }
+}
+}
 
 /* Sets the meter's target value from a percentage of its maximum; any non-zero percentage shows at least 1. */
 static inline void SetNowPercent(beMeterCtrlOneData *one, float percent) {
-    unsigned char nonZero = (percent != 0.0f);
+    bool nonZero = (percent != 0.0f);
     float value = (percent * one->_maxValueF) / 100.0f;
     if (value < 1.0f && nonZero) value = 1.0f;
     one->_nowValueF = value;
-}
-
-static inline igTDataList<long long> *TimeListOf(beMeterCtrlNode *node) { return (igTDataList<long long> *)node->_timeList; }
-static inline void AppendTime(igTDataList<long long> *times, const long long &time) {
-    int n = times->_count;
-    if (n < times->_capacity) {
-        times->_count = n + 1;
-    } else {
-        ((Gap::Core::igDataList *)times)->resizeAndSetCount(n + 1, sizeof(long long));
-    }
-    times->_data[n] = time;
 }
 
 namespace Gap {
@@ -84,13 +73,11 @@ namespace Bec {
 /* Sets the meter up on its first update, follows the linked HP record, moves the shown value toward the target
  * by at most _addMaxValueF a frame and, when it changed, rewrites the node's time list: one time for a bar meter,
  * one per digit for a number. */
-void beMeterCtrl::updateRam(beBaseInfoRam *ramArg) {
-    ::beBaseInfoRam *ram = (::beBaseInfoRam *)ramArg;
-    ::beMeterCtrlOneData *one = ((::beMeterCtrlOneData **)((::igObjectList *)((::beMeterCtrlInfo *)ram->_parentInfo)->_oneDataList)->_data)[ram->_ramNo];
+void beMeterCtrl::updateRam(beBaseInfoRam *ram) {
+    beMeterCtrlOneData *one = ((beMeterCtrlOneData **)((igObjectList *)((beMeterCtrlInfo *)ram->_parentInfo)->_oneDataList)->_data)[ram->_ramNo];
     switch (ram->_st0) {
     case 0:
-        beMeterCtrl_SetupMaxValue((::beMeterCtrl *)this, one);
-        /* matching construct: the state steps by a reload-and-add and the other three counters clear in retail's order (st3, st2, st1) */
+        setupMaxValue(one);
         ram->_st0++;
         ram->_st3 = 0;
         ram->_st2 = 0;
@@ -98,56 +85,54 @@ void beMeterCtrl::updateRam(beBaseInfoRam *ramArg) {
         break;
     }
     if (one->_hp != 0) {
-        SetNowPercent(one, ((::beDataObjInt *)one->_hp)->_data * 100 / ((::beDataObjInt *)one->_mHp)->_data);
+        SetNowPercent(one, one->_hp->_data * 100 / one->_mHp->_data);
     }
     float diff = one->_nowValueF - one->_dspValueF;
     float shown;
     if (diff != 0.0f) {
-        /* matching construct: the direction is a byte flag set before the sign test, so the compare-and-negate branch shares one path */
-        unsigned char rising;
         one->_isChange = 1;
-        rising = 1;
+        bool rising = true;
         if (diff < 0.0f) {
             diff = -diff;
-            rising = 0;
+            rising = false;
         }
         if (diff > one->_addMaxValueF) diff = one->_addMaxValueF;
         if (rising) shown = diff + one->_dspValueF; else shown = one->_dspValueF - diff;
         if (shown < 0.0f) shown = 0.0f; else if (shown > one->_maxValueF) shown = one->_maxValueF;
         if (one->_isNotchMode) {
-            unsigned char nonZero = (shown != 0.0f);
+            bool nonZero = (shown != 0.0f);
             shown = (float)(int)shown;
             if (shown == 0.0f && nonZero) shown = 1.0f;
         }
         one->_dspValueF = shown;
     }
     if (one->_isChange) {
-        igTDataList<long long> *times;
+        igLongList *times;
         one->_isChange = 0;
-        times = TimeListOf((::beMeterCtrlNode *)one->_node);
+        times = one->_node->_timeList;
         times->_count = 0;
-        if (((::beMeterCtrlNode *)one->_node)->_isMeter) {
+        if (one->_node->_isMeter) {
             shown = one->_dspValueF;
             if (shown <= 0.0f) {
-                AppendTime(times, 1000000000LL);
+                appendTo(times, 1000000000LL);
                 one->_dspValueF = 0;
             } else {
                 float max = one->_maxValueF;
                 if (shown >= max) {
-                    AppendTime(times, 3000000000LL);
+                    appendTo(times, 3000000000LL);
                     one->_dspValueF = one->_maxValueF;
                 } else {
                     long long time = (long long)(shown * one->_ratioTimeValueF);
                     if (shown > 0.0f && time < one->_nonZeroTimeL) time = one->_nonZeroTimeL;
                     else if (shown < max && time > one->_nonMaxTimeL) time = one->_nonMaxTimeL;
-                    AppendTime(times, time + 1000000000LL);
+                    appendTo(times, time + 1000000000LL);
                 }
             }
         } else {
             int rest = (int)one->_dspValueF;
             int i;
             for (i = 0; i < one->_ketaKazu; i++) {
-                AppendTime(times, (long long)(rest % 10) * 1000000000LL + 1000000000LL);
+                appendTo(times, (long long)(rest % 10) * 1000000000LL + 1000000000LL);
                 rest = rest / 10;
                 if (one->_isZeroSupp && rest == 0) break;
             }
@@ -155,79 +140,57 @@ void beMeterCtrl::updateRam(beBaseInfoRam *ramArg) {
     }
 }
 
-int beMeterCtrl::onMessageText(beBaseInfoRam *ramArg, char const *messageArg) {
-    ::beBaseInfoRam *ram = (::beBaseInfoRam *)ramArg;
-    int message = (int)messageArg;
-    ::beMeterCtrlOneData *s1;
-    ::igObjectList *l;
-    float f0, f2, f3, v;
-    const char *s3;
-    int s0;
-    ::igObject *o;
-    l = (::igObjectList *)((::beMeterCtrlInfo *)ram->_parentInfo)->_oneDataList;
-    s1 = ((::beMeterCtrlOneData **)l->_data)[ram->_ramNo];
-    switch (_messenger->resolveEnumValue((igMetaEnum *)(beMeterCtrl_GetMsgActionEnum()), (const char *)message)) {
-    case 0:
-        _messenger->appendFloat(s1->_nowValueF);
+bool beMeterCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
+    beMeterCtrlOneData *one = (beMeterCtrlOneData *)((beMeterCtrlInfo *)ram->_parentInfo)->_oneDataList->get(ram->_ramNo);
+    switch (_messenger->resolveEnumValue(getMsgActionMetaEnum(), message)) {
+    case GETVALUE:
+        _messenger->appendFloat(one->_nowValueF);
         return 1;
-    case 1:
-        f0 = _messenger->getFloat(0);
-        s1->_nowValueF = f0;
-        s1->_dspValueF = f0;
-        s1->_isChange = 1;
+    case SETVALUE: {
+        float value = _messenger->getFloat(0);
+        one->_nowValueF = value;
+        one->_dspValueF = value;
+        one->_isChange = 1;
         return 1;
-    case 2:
-        v = _messenger->getFloat(0);
-        v += s1->_nowValueF;
-        if (v > s1->_maxValueF) v = s1->_maxValueF; else if (v < 0.0f) v = 0.0f;
-        s1->_nowValueF = v;
+    }
+    case ADDVALUE: {
+        float value = _messenger->getFloat(0);
+        value += one->_nowValueF;
+        if (value > one->_maxValueF) value = one->_maxValueF; else if (value < 0.0f) value = 0.0f;
+        one->_nowValueF = value;
         return 1;
-    case 3:
-        _messenger->appendFloat(s1->_nowValueF / s1->_maxValueF);
+    }
+    case GETPERCENT:
+        _messenger->appendFloat(one->_nowValueF / one->_maxValueF);
         return 1;
-    case 4:
-        if (s1->_hp == 0) {
-            SetNowPercent(s1, _messenger->getFloat(0));
+    case SETPERCENT:
+        if (one->_hp == 0) {
+            SetNowPercent(one, _messenger->getFloat(0));
         }
         return 1;
-    case 5:
-        f2 = s1->_maxValueF;
-        v = _messenger->getFloat(0); v = (v * f2) / 100.0f;
-        v += s1->_nowValueF;
-        if (v > s1->_maxValueF) v = s1->_maxValueF; else if (v < 0.0f) v = 0.0f;
-        s1->_nowValueF = v;
+    case ADDPERCENT: {
+        float maxValue = one->_maxValueF;
+        float value = _messenger->getFloat(0);
+        value = (value * maxValue) / 100.0f;
+        value += one->_nowValueF;
+        if (value > one->_maxValueF) value = one->_maxValueF; else if (value < 0.0f) value = 0.0f;
+        one->_nowValueF = value;
         return 1;
-    case 6:
-        s1->_maxValueF = _messenger->getFloat(0);
-        beMeterCtrl_SetupMaxValue((::beMeterCtrl *)this, s1);
+    }
+    case SETMAXVALUE:
+        one->_maxValueF = _messenger->getFloat(0);
+        setupMaxValue(one);
         return 1;
-    case 7:
-        s3 = _messenger->getString(0);
-        s0 = _messenger->getInt(0);
+    case SETMODELHP: {
+        const char *modelName = _messenger->getString(0);
+        int ramNo = _messenger->getInt(0);
         _messenger->pushArgContext();
-        _messenger->sendNamed((const char *)MODELCTRL_11, s3, s0, (const char *)GETHP_2);
-        o = (::igObject *)_messenger->getObject(0);
-        if (o != 0) o->_refCount = o->_refCount + 1;
-        {
-            ::igObject *old = (::igObject *)s1->_hp;
-            if (old != 0) {
-                old->_refCount = old->_refCount - 1;
-                if (((unsigned long long)(long long)old->_refCount & 0x7fffffULL) == 0) igObject_Destroy(old);
-            }
-        }
-        s1->_hp = (int)o;
-        o = (::igObject *)_messenger->getObject(1);
-        if (o != 0) o->_refCount = o->_refCount + 1;
-        {
-            ::igObject *old = (::igObject *)s1->_mHp;
-            if (old != 0) {
-                old->_refCount = old->_refCount - 1;
-                if (((unsigned long long)(long long)old->_refCount & 0x7fffffULL) == 0) igObject_Destroy(old);
-            }
-        }
-        s1->_mHp = (int)o;
+        _messenger->sendNamed("MODELCTRL", modelName, ramNo, "GETHP");
+        one->_hp = (beDataObjInt *)_messenger->getObject(0);
+        one->_mHp = (beDataObjInt *)_messenger->getObject(1);
         _messenger->popArgContext();
         return 1;
+    }
     default:
         return 0;
     }

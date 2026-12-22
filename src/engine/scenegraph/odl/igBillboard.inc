@@ -17,28 +17,28 @@ igMetaObject *igBillboard::getClassTypeSafe()
 void *igBillboard::retrieveVTablePointer()
 {
     igBillboard temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igBillboard::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igBillboard::arkRegisterInternal()
+__internalFunctionList *igBillboard::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igModelViewMatrixAttr::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igModelViewMatrixAttr::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igGroup::arkRegisterInternal,
-        Gap::Sg::igGroup::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igGroup::arkRegisterInternal,
+        igGroup::getClassMeta,
+        getClassMetaSafe,
         "igBillboard",
         sizeof(igBillboard),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -47,28 +47,28 @@ CallbackArray *igBillboard::arkRegisterInternal()
 
 void igBillboard::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igVec3fMetaField::_instantiateFromPool, (FieldFactory)igVec3fMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_mode", "_axis", "_origin", "_mvm" };
     static igMetaField **enumStorage[] = { &k_mode, &k_axis, &k_origin, &k_mvm };
     static int offsets[] = { 32, 36, 48, 60 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    metaObject->instantiateAndAppendFields(instFuncs, 4);
     {
-        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igVec3fMetaField *metaField = (igVec3fMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(igVec3f(0.0f, 0.0f, 1.0f));
     }
     {
-        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        igVec3fMetaField *metaField = (igVec3fMetaField *)metaObject->getIndexedMetaField(start + 2);
         metaField->setDefault(igVec3f(0.0f, 0.0f, 0.0f));
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)Gap::Attrs::igModelViewMatrixAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 3);
+        metaField->_metaObject = igModelViewMatrixAttr::getClassTypeLazy();
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

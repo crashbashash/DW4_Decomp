@@ -11,26 +11,26 @@ igMetaObject *igMetaFieldInfo::getClassTypeSafe()
 void *igMetaFieldInfo::retrieveVTablePointer()
 {
     igMetaFieldInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igMetaFieldInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMetaFieldInfo::arkRegisterInternal()
+__internalFunctionList *igMetaFieldInfo::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igInfo::arkRegisterInternal,
-        Gap::Core::igInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igInfo::arkRegisterInternal,
+        igInfo::getClassMeta,
+        getClassMetaSafe,
         "igMetaFieldInfo",
         sizeof(igMetaFieldInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

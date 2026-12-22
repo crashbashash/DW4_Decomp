@@ -6,7 +6,7 @@ igMetaObject *beAsTargetModelDataList::_Meta;
 igMetaObject *beAsTargetModelDataList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,28 +20,28 @@ igMetaObject *beAsTargetModelDataList::getClassTypeSafe()
 void *beAsTargetModelDataList::retrieveVTablePointer()
 {
     beAsTargetModelDataList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beAsTargetModelDataList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beAsTargetModelDataList::arkRegisterInternal()
+__internalFunctionList *beAsTargetModelDataList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beAsTargetModelData::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beAsTargetModelData::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "beAsTargetModelDataList",
         sizeof(beAsTargetModelDataList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

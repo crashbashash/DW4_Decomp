@@ -14,33 +14,33 @@ igCullFaceAttr *igPlanarShadowShader::cullingDisable;
 void igPlanarShadowShader::userConstruct(int flag)
 {
     igNode::userConstruct(flag);
-    if (igMetaObject_CountInstances(getMeta(), 1) == 0) {
-        bf_blend = igBlendFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-        bf_black = igBlendFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    if (getMeta()->getInstanceCount(true) == 0) {
+        bf_blend = igBlendFunctionAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+        bf_black = igBlendFunctionAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         bf_black->setSource(IG_GFX_BLENDING_FUNCTION_ZERO);
         bf_black->setDestination(IG_GFX_BLENDING_FUNCTION_ZERO);
-        blendEnable0 = igBlendStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        blendEnable0 = igBlendStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         blendEnable0->setState(true);
-        lightDisable0 = igLightingStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        lightDisable0 = igLightingStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         lightDisable0->setState(false);
-        textureDisable0 = igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        textureDisable0 = igTextureStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         textureDisable0->setState(false);
-        alphaDisable = igAlphaStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        alphaDisable = igAlphaStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         alphaDisable->setState(false);
-        gm = igGeometryMaskAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        gm = igGeometryMaskAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         gm->_mask = 1;
-        sf = igStencilFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        sf = igStencilFunctionAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         sf->setRefVal(1);
         sf->setFunc(IG_GFX_STENCIL_FUNCTION_EQUAL);
         sf->setOperations(IG_GFX_STENCIL_OPERATION_KEEP, IG_GFX_STENCIL_OPERATION_INCR, IG_GFX_STENCIL_OPERATION_INCR);
-        cullingDisable = igCullFaceAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        cullingDisable = igCullFaceAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         cullingDisable->setState(false);
     }
 }
 
 void igPlanarShadowShader::userDestruct()
 {
-    if (igMetaObject_CountInstances(getMeta(), 1) == 0) {
+    if (getMeta()->getInstanceCount(true) == 0) {
         igObject::release(bf_blend);
         igObject::release(bf_black);
         igObject::release(blendEnable0);
@@ -83,22 +83,22 @@ void igPlanarShadowShader::computeProjectionMatrices(igCommonTraversal *ct) {
         zProduct.scale(light[2], _shadowPlane);
         wProduct.scale(light[3], _shadowPlane);
         igMatrix44f shadow(0);
-        matrixRow(shadow.m, 0)[0] = dot - xProduct[0];
-        matrixRow(shadow.m, 0)[1] = -yProduct[0];
-        matrixRow(shadow.m, 0)[2] = -zProduct[0];
-        matrixRow(shadow.m, 0)[3] = -wProduct[0];
-        matrixRow(shadow.m, 1)[0] = -xProduct[1];
-        matrixRow(shadow.m, 1)[1] = dot - yProduct[1];
-        matrixRow(shadow.m, 1)[2] = -zProduct[1];
-        matrixRow(shadow.m, 1)[3] = -wProduct[1];
-        matrixRow(shadow.m, 2)[0] = -xProduct[2];
-        matrixRow(shadow.m, 2)[1] = -yProduct[2];
-        matrixRow(shadow.m, 2)[2] = dot - zProduct[2];
-        matrixRow(shadow.m, 2)[3] = -wProduct[2];
-        matrixRow(shadow.m, 3)[0] = -xProduct[3];
-        matrixRow(shadow.m, 3)[1] = -yProduct[3];
-        matrixRow(shadow.m, 3)[2] = -zProduct[3];
-        matrixRow(shadow.m, 3)[3] = dot - wProduct[3];
+        matrixRow(shadow.mat[0], 0)[0] = dot - xProduct[0];
+        matrixRow(shadow.mat[0], 0)[1] = -yProduct[0];
+        matrixRow(shadow.mat[0], 0)[2] = -zProduct[0];
+        matrixRow(shadow.mat[0], 0)[3] = -wProduct[0];
+        matrixRow(shadow.mat[0], 1)[0] = -xProduct[1];
+        matrixRow(shadow.mat[0], 1)[1] = dot - yProduct[1];
+        matrixRow(shadow.mat[0], 1)[2] = -zProduct[1];
+        matrixRow(shadow.mat[0], 1)[3] = -wProduct[1];
+        matrixRow(shadow.mat[0], 2)[0] = -xProduct[2];
+        matrixRow(shadow.mat[0], 2)[1] = -yProduct[2];
+        matrixRow(shadow.mat[0], 2)[2] = dot - zProduct[2];
+        matrixRow(shadow.mat[0], 2)[3] = -wProduct[2];
+        matrixRow(shadow.mat[0], 3)[0] = -xProduct[3];
+        matrixRow(shadow.mat[0], 3)[1] = -yProduct[3];
+        matrixRow(shadow.mat[0], 3)[2] = -zProduct[3];
+        matrixRow(shadow.mat[0], 3)[3] = dot - wProduct[3];
         _mvmList->get(i)->setMatrix(shadow);
     }
 }
@@ -107,7 +107,6 @@ void igPlanarShadowShader::computeProjectionMatrices(igCommonTraversal *ct) {
  * put, in world space, in front of the projection matrix. */
 void igPlanarShadowShader::shade(igCommonTraversal *ct)
 {
-    igMatrix44f shadow(0);
     igAttrStackManager *manager = ct->_attrStack;
     int i;
     _shadowColorAttr->set(_shadowColor);
@@ -130,7 +129,7 @@ void igPlanarShadowShader::shade(igCommonTraversal *ct)
     for (i = 0; i < _lights->_count; i++) {
         if (manager->getLightState(_lights->get(i))) {
             igModelViewMatrixAttr *projection = _mvmList->get(i);
-            shadow = ct->_viewMatInv;
+            igMatrix44f shadow(ct->_viewMatInv);
             shadow.multiply(shadow, projection->_m);
             shadow.multiply(shadow, ct->_viewMat);
             igProjectionMatrixAttr *current = (igProjectionMatrixAttr *)manager->getTopOrDefault(igProjectionMatrixAttr::getClassMeta());

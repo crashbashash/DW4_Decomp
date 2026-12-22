@@ -1475,8 +1475,8 @@ int p2GetPassProgramAddress(int pass, int combineMode) {
     if (p2ExtraPassCount < pass) {
         return 0;
     }
-    flagBit6 = ((unsigned int) p2ProgramFlags[0] >> 6) & 1;
-    flagBits15 = ((unsigned int) p2ProgramFlags[0] >> 0xF) & 3;
+    flagBit6 = (p2ProgramFlags[0] >> 6) & 1;
+    flagBits15 = (p2ProgramFlags[0] >> 0xF) & 3;
     if (pass == 1) {
         if (p2VertexArrayMask & 0x400) {
             return p2GetVuProgramAddress(p2VariantsBit11[p2VariantSlots[11].index]);

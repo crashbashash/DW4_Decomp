@@ -5,16 +5,16 @@ igMetaObject *beTextureCtrlWork::_Meta;
 igMetaField *beTextureCtrlWork::k_textureList;
 igMetaField *beTextureCtrlWork::k_attributeList;
 
-beTextureCtrlWork *beTextureCtrlWork::_instantiateFromPool(igMemoryPoolView *pool)
+beTextureCtrlWork *beTextureCtrlWork::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beTextureCtrlWork *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beTextureCtrlWork *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beTextureCtrlWork::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -28,28 +28,28 @@ igMetaObject *beTextureCtrlWork::getClassTypeSafe()
 void *beTextureCtrlWork::retrieveVTablePointer()
 {
     beTextureCtrlWork temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beTextureCtrlWork::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beTextureCtrlWork::arkRegisterInternal()
+__internalFunctionList *beTextureCtrlWork::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igNamedObjectList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igNamedObjectList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "beTextureCtrlWork",
         sizeof(beTextureCtrlWork),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -58,25 +58,25 @@ CallbackArray *beTextureCtrlWork::arkRegisterInternal()
 
 void beTextureCtrlWork::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_textureList", "_attributeList" };
     static igMetaField **enumStorage[] = { &k_textureList, &k_attributeList };
     static int offsets[] = { 8, 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Core::igNamedObjectList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igNamedObjectList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Core::igNamedObjectList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igNamedObjectList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

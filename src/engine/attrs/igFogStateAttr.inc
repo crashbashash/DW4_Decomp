@@ -3,7 +3,7 @@ namespace Attrs {
 
 void igFogStateAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setFogState(_enabled);
+    APPLY_TO_VC(vc, setFogState(_enabled));
 }
 
 void igFogStateAttr::synchronizeDefault(igVisualContext *vc)

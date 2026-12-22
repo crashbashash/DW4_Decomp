@@ -22,7 +22,7 @@ public:
     inline void insert(int index, int count, T **objects) { igObjectList::insert(index, count, (igObject **)objects); }
     inline void insert(int index, T *object) { insert(index, 1, &object); }
     inline void append(T *object) { igObjectList::append(object); }
-    inline void concatenate(const igTObjectList<T> *list) { igObjectList::concatenate((const igObjectList *)list); }
+    inline void concatenate(const igTObjectList<T> *list) { igObjectList::concatenate(list); }
     inline igResult removeByValue(const T *obj, int startAt) { return igObjectList::removeByValue(obj, startAt); }
     inline int removeAllByValue(const T *obj, int startIndex) { return igObjectList::removeAllByValue(obj, startIndex); }
     inline int find(const T *obj, int startIndex) const { return igObjectList::find(obj, startIndex); }

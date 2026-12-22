@@ -1,94 +1,70 @@
-igMetaObject *g_beLuaState_metaObject;
-igMetaField *g_beLuaState_lpMetaField;
+namespace Gap {
+namespace Bec {
 
-beLuaState *beLuaState_Create(int allocator) {
-    beLuaState_EnsureRegistered();
-    return (beLuaState *)igMetaObject_CreateInstance(g_beLuaState_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beLuaState::_Meta;
+igMetaField *beLuaState::k_lp;
 
-igMetaObject *beLuaState_GetOrCreateMetaObject(void) {
-    if (g_beLuaState_metaObject == 0) {
-        g_beLuaState_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beLuaState_metaObject;
-}
-
-void *beLuaState_GetMetaObject(void) {
-    igMetaObject *g = g_beLuaState_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false) {
-        beLuaState_EnsureRegistered();
-    }
-    return g_beLuaState_metaObject;
-}
-
-int beLuaState_GetVTable(void) {
-    beLuaState obj;
-    int vtable;
-    igObject **memPoolSlot;
-    char **nameSlot;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_igLuaState_vtable[0];
-    nameSlot = (char **)&obj._name;
-    *nameSlot = 0;
-    memPoolSlot = (igObject **)&obj._memPool;
-    *memPoolSlot = 0;
-    obj._vtable = (int)&g_beLuaState_vtable[0];
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_igLuaState_vtable[0];
-    igObjectRef_Release(memPoolSlot);
-    obj._vtable = (int)&g_igNamedObject_vtable[0];
-    igStringRef_Release(nameSlot);
-    return vtable;
-}
-
-void beLuaState_EnsureRegistered(void)
+beLuaState *beLuaState::_instantiateFromPool(igMemoryPool *pool)
 {
-    igMetaObject_RunStaticInit(beLuaState_Register);
+    arkRegister();
+    return (beLuaState *)_Meta->createInstance(pool);
 }
 
-CallbackArray *beLuaState_Register(void) {
+igMetaObject *beLuaState::getClassTypeLazy()
+{
+    if (_Meta == 0)
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
+    return _Meta;
+}
+
+igMetaObject *beLuaState::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
+
+void *beLuaState::retrieveVTablePointer()
+{
+    beLuaState temporary;
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+}
+
+void beLuaState::arkRegister()
+{
+    igArkRegister(arkRegisterInternal);
+}
+
+__internalFunctionList *beLuaState::arkRegisterInternal()
+{
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beLuaState_metaObject,
-        Gap::Lua::igLuaState::arkRegisterInternal,
-        Gap::Lua::igLuaState::getClassMeta,
-        beLuaState_GetMetaObjectFunction,
+    return igArkRegister(
+        false,
+        &_Meta,
+        igLuaState::arkRegisterInternal,
+        igLuaState::getClassMeta,
+        getClassMetaSafe,
         "beLuaState",
-        0x18, /* instance size */
-        beLuaState_GetVTable,
-        beLuaState_InitFields,
-        0, /* extra callback item */
-        0 /* callback list */
+        sizeof(beLuaState),
+        retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        0
     );
 }
 
-void beLuaState_GetMetaObjectFunction(void)
+void beLuaState::arkRegisterInitialize()
 {
-    beLuaState_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)igRawRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_lp" };
+    static igMetaField **enumStorage[] = { &k_lp };
+    static int offsets[] = { 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = metaObject->getMetaFieldCount();
+
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beLuaState_ctorTable[] = {
-    (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool,
-};
-static const char *g_beLuaState_fieldTable[] = {
-    "_lp",
-};
-static igMetaField **g_beLuaState_fieldHandles[] = {
-    &g_beLuaState_lpMetaField,
-};
-static int g_beLuaState_fieldOffsets[] = {
-    20,
-};
-
-void beLuaState_InitFields(void) {
-    int base;
-    igMetaObject *meta;
-
-    meta = g_beLuaState_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beLuaState_ctorTable, 1);
-    igMetaObject_NameFields(meta, g_beLuaState_fieldTable, g_beLuaState_fieldHandles, g_beLuaState_fieldOffsets, base);
+}
 }
 

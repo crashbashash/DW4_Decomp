@@ -9,15 +9,14 @@ igMetaField *beNDMWLogoCtrlData::k_st2;
 igMetaField *beNDMWLogoCtrlData::k_st3;
 }
 }
-igMetaEnum *g_beNDMWLogoCtrlData_messageMetaEnum;
 
 namespace Gap {
 namespace Bec {
 
-beNDMWLogoCtrlData *beNDMWLogoCtrlData::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWLogoCtrlData *beNDMWLogoCtrlData::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWLogoCtrlData *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWLogoCtrlData *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWLogoCtrlData::getClassTypeSafe()
@@ -30,26 +29,26 @@ igMetaObject *beNDMWLogoCtrlData::getClassTypeSafe()
 void *beNDMWLogoCtrlData::retrieveVTablePointer()
 {
     beNDMWLogoCtrlData temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWLogoCtrlData::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWLogoCtrlData::arkRegisterInternal()
+__internalFunctionList *beNDMWLogoCtrlData::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoData::arkRegisterInternal,
-        Gap::Bec::beBaseInfoData::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoData::arkRegisterInternal,
+        beBaseInfoData::getClassMeta,
+        getClassMetaSafe,
         "beNDMWLogoCtrlData",
         sizeof(beNDMWLogoCtrlData),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -58,39 +57,42 @@ CallbackArray *beNDMWLogoCtrlData::arkRegisterInternal()
 
 void beNDMWLogoCtrlData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_st0", "_st1", "_st2", "_st3" };
     static igMetaField **enumStorage[] = { &k_st0, &k_st1, &k_st2, &k_st3 };
     static int offsets[] = { 16, 20, 24, 28 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    metaObject->instantiateAndAppendFields(instFuncs, 4);
     {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getMetaField("_name");
+        int metaIndex = metaObject->_metaFields->find(metaField);
+        metaField = (igStringMetaField *)metaField->cloneViaMetadata(1);
         metaField->setDefault("CTRL");
-        metaField->_externalEnumStorage = (int)&k_name;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->_externalEnumStorage = &k_name;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
         metaField->release();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }
 
-static const char *g_beNDMWLogoCtrlData_messageNames[] = {
-    "RUN",
-};
-static int g_beNDMWLogoCtrlData_messageValues[] = {
-    0,
-};
+namespace Gap {
+namespace Bec {
 
-igMetaEnum *beNDMWLogoCtrlData_GetMessageEnum(void) {
-    if (g_beNDMWLogoCtrlData_messageMetaEnum == 0) {
-        g_beNDMWLogoCtrlData_messageMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("Message", g_beNDMWLogoCtrlData_messageNames, g_beNDMWLogoCtrlData_messageValues, 1);
-    }
-    return g_beNDMWLogoCtrlData_messageMetaEnum;
+igMetaEnum *beNDMWLogo::Message_Meta;
+
+igMetaEnum *beNDMWLogo::getMessageMetaEnum()
+{
+    static const char *names[] = { "RUN" };
+    static int values[] = { RUN };
+
+    if (Message_Meta == 0)
+        Message_Meta = igMetaEnum::createMetaEnum("Message", names, values, 1);
+    return Message_Meta;
+}
+}
 }
 

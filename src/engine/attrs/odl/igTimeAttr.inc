@@ -4,16 +4,16 @@ namespace Attrs {
 igMetaObject *igTimeAttr::_Meta;
 igMetaField *igTimeAttr::k_time;
 
-igTimeAttr *igTimeAttr::_instantiateFromPool(igMemoryPoolView *pool)
+igTimeAttr *igTimeAttr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igTimeAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igTimeAttr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igTimeAttr::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -27,26 +27,26 @@ igMetaObject *igTimeAttr::getClassTypeSafe()
 void *igTimeAttr::retrieveVTablePointer()
 {
     igTimeAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igTimeAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igTimeAttr::arkRegisterInternal()
+__internalFunctionList *igTimeAttr::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igTimeAttr",
         sizeof(igTimeAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -55,19 +55,19 @@ CallbackArray *igTimeAttr::arkRegisterInternal()
 
 void igTimeAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igLongMetaField::_instantiateFromPool };
     static const char *names[] = { "_time" };
     static igMetaField **enumStorage[] = { &k_time };
     static int offsets[] = { 16 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igLongMetaField *metaField = (igLongMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igLongMetaField *metaField = (igLongMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(0);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -81,47 +81,15 @@ tools are in [`dispatcher/`](dispatcher/README.md).
 | [`residual_census.py`](residual_census.py) | mask a candidate's residual hunks (or a retail window, or the call sequence) into a signature and list the matched functions whose retail code has it, with their `file:line` and, under `--lines`, the source lines behind the window |
 | [`listing.py`](listing.py) | the instruction listings and MWCC `-g` (DWARF 1) records the two tools above share |
 | [`cxx_sweep.py`](cxx_sweep.py) | search honest respellings of one C or C++ function (declaration order, scopes, statement order, loop tests, temporaries, loop forms, inline helpers), scored by the oracle standalone or inside a whole-file unit; refuses dead code, new `&x`, `volatile`, `asm` and byte-forcing casts |
-| [`permuter_one.py`](permuter_one.py) | turn one function into a decomp-permuter project and run it |
+| [`permuter_one.py`](permuter_one.py) | turn one function and a C source of it into a decomp-permuter project and run it |
 | [`perm_refine.py`](perm_refine.py) | search a permuter project in rounds that build on each other, merge the small changes of near-best outputs, and refuse candidates that lose the target's calls or stores |
-
-## Drafting functions that have no source
-
-Every function of this version has its source, so nothing in the build calls these. They draft and repair C for a
-function that has none, as in another version of the game ([drafting with m2c](../docs/engine/m2c-bulk.md)).
-
-| Tool | Purpose |
-| --- | --- |
-| [`m2c_batch.py`](m2c_batch.py) | bulk m2c → verify → bank, over the not-yet-matched functions |
-| [`m2c_one.py`](m2c_one.py) | feed one retail function through m2c (mipsee-mwcc-c) |
-| [`m2c_loop.py`](m2c_loop.py) | the per-function iteration harness for the m2c phase (M7) |
-| [`m2c_run.py`](m2c_run.py) | Run the vendored `m2c` with the pipeline's compatibility guard applied |
-| [`m2c_context.py`](m2c_context.py) | build an m2c `--context` file from the recovered metadata |
-| [`m2c_compat.py`](m2c_compat.py) | Guard the vendored `m2c` against recovery errors this pipeline can trigger |
-| [`m2c_errors.py`](m2c_errors.py) | bucket the worklist's compile failures by MWCC's own error message |
-| [`m2c_typed_fields.py`](m2c_typed_fields.py) | m2c_typed_fields.py DRAFT.c [--only VAR,...] - retype raw offset accesses of an m2c draft as struct fields |
-| [`automatch.py`](automatch.py) | bulk-decompile the idiomatic shapes, and let verification decide |
-| [`autofix.py`](autofix.py) | iteratively repair m2c drafts MWCC rejects, using the compiler's |
-| [`args_search.py`](args_search.py) | restore the call arguments m2c drops |
-| [`perm_fixed.py`](perm_fixed.py) | permute the drafts that only became compilable after the compile-repair pass (`autofix.py`) |
-| [`restore_dropped_args.py`](restore_dropped_args.py) | recover m2c's dropped or skipped call parameters |
-| [`retype_struct_member.py`](retype_struct_member.py) | apply mechanical source shapes to drafts that nearly match |
-| [`scan_near.py`](scan_near.py) | compile every unmatched build/m2c draft, record its instruction diff |
-| [`queue_diag.py`](queue_diag.py) | cluster the drafts by *why* each one misses |
-| [`asm_body_gen.py`](asm_body_gen.py) | emit a function as an MWCC `asm` body from the retail bytes, for local study (asm bodies are not committed) |
-| [`guard_b_gen.py`](guard_b_gen.py) | emit the 76-byte 'guard variant B' accessor as C++ |
-| [`register_gen.py`](register_gen.py) | emit the `<Class>_Register` registrars from the retail assembly |
-| [`initfields_gen.py`](initfields_gen.py) | retarget a verified `<Class>_InitFields` translation unit to another class (declaration order follows the unit's compiler) |
-| [`getvtable_members_gen.py`](getvtable_members_gen.py) | two-member (object-ref / string-chunk) stack-object *_GetVTable accessors as C++ (verify with the alternate compiler, -O3,p mostly) |
-| [`getvtable_ptr_gen.py`](getvtable_ptr_gen.py) | getvtable_ptr_gen.py [--out DIR] [--search] NAME... - stack-object `*_GetVTable` accessors with pointer locals |
-| [`getvtable_stack_gen.py`](getvtable_stack_gen.py) | emit the stack-object `*_GetVTable` accessors as C |
-| [`getvtable_union_conv.py`](getvtable_union_conv.py) | getvtable_union_conv.py DRAFT NAME SIZE |
-| [`flag_sweep.py`](flag_sweep.py) | compile the drafts of `build/m2c` under other MWCC optimisation flags |
 
 ## Targets and platform images
 
 | Tool | Purpose |
 | --- | --- |
 | [`platform_map.py`](platform_map.py) | Map the platform boundary of the image: which functions touch EE hardware |
+| [`retailasm.py`](retailasm.py) | print a retail function as symbolic assembly, with names for its calls and addresses (imported by `target_asm.py`, `jumptables.py` and `permuter_one.py`) |
 | [`mips_literals.py`](mips_literals.py) | Resolve the addresses MIPS code forms, from the `lui` that starts them |
 | [`sdk_bindings.py`](sdk_bindings.py) | Decode the SDK's library descriptors in game.elf's rodata |
 

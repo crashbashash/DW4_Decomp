@@ -59,7 +59,7 @@ void igBillboard::computeTransform(igMatrix44f *matrix, const igMatrix44f *model
     modelMat->getTranslation(position);
     origin.transformVector(_origin, *modelMat);
     position.add(origin);
-    igVec3f viewPosition(viewMatInv->m[12], viewMatInv->m[13], viewMatInv->m[14]);
+    igVec3f viewPosition(viewMatInv->mat[3][0], viewMatInv->mat[3][1], viewMatInv->mat[3][2]);
     igVec3f direction = viewPosition - position;
     switch (_mode) {
     case 1:
@@ -95,7 +95,7 @@ void igBillboard::computeTransform(igMatrix44f *matrix, const igMatrix44f *model
         up[2] = 0.0f;
         break;
     }
-    buildRotation(matrix->m, up.vec, direction.vec);
+    buildRotation(matrix->mat[0], up.vec, direction.vec);
     matrix->setTranslation(position);
 }
 }

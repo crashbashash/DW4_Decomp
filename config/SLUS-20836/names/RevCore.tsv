@@ -4,3 +4,5 @@
 0x002fa610	igInternalMemoryPoolList_Append	engine	high	kit append(pool): grows by four and adds at the end
 0x002fa6c0	igInternalMemoryPoolList_OperatorNew	engine	high	its operator new: Allocate(size) of the bootstrap pool
 0x002fa6e0	igInternalMemoryPoolList_OperatorDelete	engine	high	its operator delete: Free(ptr) of the bootstrap pool
+0x002f25d0	igMemoryPoolContext_Construct	engine	high	constructor of the kit's igMemoryPoolContext (igCore/igMemoryPoolContext.h): stores g_MemoryContext_vtable and clears the pool descriptors, not igMemoryPoolContextInfo
+0x002f2670	igMemoryPoolContext_Destruct	engine	high	its destructor: stores the same vtable and releases the context info it holds

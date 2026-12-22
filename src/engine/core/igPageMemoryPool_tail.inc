@@ -376,7 +376,7 @@ igEventTracker *igPageMemoryPool::getEventTracker()
 
 void igPageMemoryPool::setEventTracker(igEventTracker *eventTracker)
 {
-    if (eventTracker == 0 || ((igObject *)eventTracker)->getMemoryPool() != this) {
+    if (eventTracker == 0 || eventTracker->getMemoryPool() != this) {
         _eventTracker = eventTracker;
     }
 }
@@ -448,7 +448,7 @@ void *igPageMemoryPool::memoryOperation(void *oldMem, int newSize, unsigned shor
             if (isAssertOnMaxSizeReached()) {
                 if (_messageLevel > 0) {
                     if ((unsigned int)(newSize + (int)_localNetAllocated) > _maxSize && _messageLevel > 0) {
-                        Memory_PrintPoolStatistics(0, (void *)this);
+                        igDisplayMemoryPoolStatistics(0, this);
                         IG_REPORT_ALWAYS(NOTICE, ("igPageMemoryPool(E101): Maximum memory size limit of %d bytes reached.  %d bytes already allocated.", (int)_maxSize, (int)_localNetAllocated));
                     }
                 }
@@ -503,9 +503,9 @@ void *igPageMemoryPool::igPage_malloc(int size)
 {
     void *mem;
     if (_poolOptionFlags & kPhysicalAllocator) {
-        mem = g_activeSystemAllocator->AllocateAligned(size);
+        mem = igSystemMemoryManager->systemMallocPhysical(size);
     } else {
-        mem = g_activeSystemAllocator->AllocateSized(size);
+        mem = igSystemMemoryManager->systemMallocPage(size);
     }
     if (mem != 0) {
         setPageState(mem, size, true);
@@ -516,9 +516,9 @@ void *igPageMemoryPool::igPage_malloc(int size)
 void igPageMemoryPool::igPage_free(void *mem, int size)
 {
     if (isPhysicalAllocator()) {
-        g_activeSystemAllocator->FreeAligned(mem, size);
+        igSystemMemoryManager->systemFreePhysical(mem, size);
     } else {
-        g_activeSystemAllocator->FreeSized(mem, size);
+        igSystemMemoryManager->systemFreePage(mem, size);
     }
     if (mem != 0) {
         setPageState(mem, size, false);
@@ -535,9 +535,9 @@ void *igPageMemoryPool::igPage_realloc(void *mem, int newSize, int oldSize)
         setPageState(mem, oldSize, false);
     }
     if (_poolOptionFlags & kPhysicalAllocator) {
-        newMem = g_activeSystemAllocator->ReallocateAligned(mem, newSize, oldSize);
+        newMem = igSystemMemoryManager->systemReallocPhysical(mem, newSize, oldSize);
     } else {
-        newMem = g_activeSystemAllocator->ReallocateSized(mem, newSize, oldSize);
+        newMem = igSystemMemoryManager->systemReallocPage(mem, newSize, oldSize);
     }
     if (newMem != 0) {
         setPageState(newMem, newSize, true);
@@ -549,9 +549,9 @@ void *igPageMemoryPool::igPage_memalign(int alignment, int size)
 {
     void *mem;
     if (_poolOptionFlags & kPhysicalAllocator) {
-        mem = g_activeSystemAllocator->AllocateAligned(size);
+        mem = igSystemMemoryManager->systemMallocPhysical(size);
     } else {
-        mem = g_activeSystemAllocator->AllocateSized(size);
+        mem = igSystemMemoryManager->systemMallocPage(size);
     }
     if (mem != 0) {
         setPageState(mem, size, true);
@@ -673,7 +673,7 @@ unsigned int igPageMemoryPool::getBlockSize(const void *mem) const
                 size += 4096;
             }
             if (_messageLevel >= 1) {
-                Memory_PrintPoolStatistics(0, (void *)this);
+                igDisplayMemoryPoolStatistics(0, (igMemoryPool *)this);
                 IG_REPORT_ALWAYS(NOTICE, ("igPageMemoryPool::getBlockSize - Should not be reached."));
             }
         } else {
@@ -703,8 +703,7 @@ void igPageMemoryPool::displayOutstandingAllocations()
                     do {
                         if (*bits & (1 << page)) {
                             address = (page << 12) + (tableBase + (word << 17));
-                            igReport_Printf("    Outstanding allocation at 0x%08x size %d\n", address, getBlockSize((void *)address));
-                            igReport_Flush();
+                            IG_PRINTF(("    Outstanding allocation at 0x%08x size %d\n", address, getBlockSize((void *)address)));
                         }
                         page++;
                     } while (page < 32U);

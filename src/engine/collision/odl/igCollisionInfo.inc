@@ -4,10 +4,10 @@ namespace Collision {
 igMetaObject *igCollisionInfo::_Meta;
 igMetaField *igCollisionInfo::k_grid;
 
-igCollisionInfo *igCollisionInfo::_instantiateFromPool(igMemoryPoolView *pool)
+igCollisionInfo *igCollisionInfo::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igCollisionInfo *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igCollisionInfo *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igCollisionInfo::getClassTypeSafe()
@@ -20,28 +20,28 @@ igMetaObject *igCollisionInfo::getClassTypeSafe()
 void *igCollisionInfo::retrieveVTablePointer()
 {
     igCollisionInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igCollisionInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igCollisionInfo::arkRegisterInternal()
+__internalFunctionList *igCollisionInfo::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Collision::igCollisionGrid::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igCollisionGrid::arkRegister, 0 };
 
     CollisionLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igInfo::arkRegisterInternal,
-        Gap::Core::igInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igInfo::arkRegisterInternal,
+        igInfo::getClassMeta,
+        getClassMetaSafe,
         "igCollisionInfo",
         sizeof(igCollisionInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -50,19 +50,19 @@ CallbackArray *igCollisionInfo::arkRegisterInternal()
 
 void igCollisionInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_grid" };
     static igMetaField **enumStorage[] = { &k_grid };
     static int offsets[] = { 20 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Collision::igCollisionGrid::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igCollisionGrid::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

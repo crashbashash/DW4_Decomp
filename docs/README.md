@@ -52,12 +52,11 @@ Each folder also has its own `README.md` listing what is in it.
 | Original allocation and cleanup behind hub controllers | [Object creation/destruction](engine/object-creation.md), [window object cleanup](engine/window-object-lifetime.md) |
 | What the progress numbers mean | [`engine/progress-metrics.md`](engine/progress-metrics.md) |
 | Why a function stopped matching after a change | [`engine/understanding-shapes.md`](engine/understanding-shapes.md), [`engine/matching-decomp.md`](engine/matching-decomp.md) |
-| Drafting functions that have no source, as in another version of the game | [`engine/m2c-bulk.md`](engine/m2c-bulk.md) |
 | The debt ratchet: the counters that may only go down, and how to re-record them | [`engine/debt-ratchet.md`](engine/debt-ratchet.md) (`tools/progress.py --debt-check`, `config/debt-baseline.json`) |
 | What all the non-code bytes are | [`engine/data-regions.md`](engine/data-regions.md) |
 | Which code is the Sony SDK | [`engine/platform-boundary.md`](engine/platform-boundary.md) |
 | How much of the C is typed rather than casts | [`engine/typed-coverage.md`](engine/typed-coverage.md) |
-| Moving classes from flat structs to `Gap::` polymorphic classes: the root, boundary rules, order | [`engine/member-conversion.md`](engine/member-conversion.md) |
+| Moving classes from structs to `Gap::` polymorphic classes: the root, boundary rules, order | [`engine/member-conversion.md`](engine/member-conversion.md) |
 | What is still unknown, with status | [`systems/open-questions.md`](systems/open-questions.md) |
 | Original loading-card selection and node timing | [Stage loading recovery](engine/stage-loading.md) |
 | Hard/Soft lighting and shadows | [Retail recovery](engine/light-modes.md) |
@@ -149,7 +148,7 @@ Committed files, and the gitignored working directories the analysis writes to. 
 | [`../lua/`](../lua) | Every game Lua chunk decompiled, filed by stage with descriptive names; a stage folder's `_e<N>` is the pack entry and a file's numeric prefix its chunk index (`scripts/lua_tree.py`). Index: [`engine/lua-tree-layout.md`](engine/lua-tree-layout.md) | `scripts/lua_decompile.py` (with `lua_names.py`), `build_lua_tree.py` |
 | [`../data/`](../data) | A snapshot of the Ghidra dumps and derived tables (`functions.json`, `strings.json`, `vtables.json`, `script_api.json`, item and enemy tables) | `scripts/dump_*.py`, refreshed by `scripts/sync_data.sh` |
 | `../config/<GAMEID>/*.txt` | The build's generated tables: `symbols.txt` (the split), `layout.txt`, `jumptables.txt` (the `switch` tables), `syscalls.txt` (the 80 kernel syscall stubs and their numbers) | `tools/{split,layout,jumptables,syscalls}.py` |
-| `../local/` *(local)* | Your copies of what cannot be committed: `wibo`, `mwcps2/`, `m2c/`, `decomp-permuter/`, `permuter-venv/`, `lua-4.0.1/` (the host `luac`). The `DW4_*` variables default here | you |
+| `../local/` *(local)* | Your copies of what cannot be committed: `wibo`, `mwcps2/`, `decomp-permuter/`, `permuter-venv/`, `lua-4.0.1/` (the host `luac`). The `DW4_*` variables default here | you |
 | `../ghidra-projects/dw4/` *(local)* | The analysed Ghidra project and the live dump outputs | the `dump_*` scripts |
 | `../orig/<GAMEID>/` *(local)* | Your own copy of the game: the disc image and the extracted executable | `make` |
 | `../../local/extracted/` *(local)* | Extracted archives | the analysis scripts |

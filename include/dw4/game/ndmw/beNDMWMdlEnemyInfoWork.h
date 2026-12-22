@@ -1,7 +1,0 @@
-#ifndef DW4_BENDMWMDLENEMYINFOWORK_H
-#define DW4_BENDMWMDLENEMYINFOWORK_H
-
-struct beNDMWMdlEnemyInfoWork;
-
-
-#endif

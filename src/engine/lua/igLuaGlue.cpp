@@ -1,5 +1,6 @@
 /* The binding between C++ and Lua: what a binding generator describes, made reachable from scripts. */
 #include "src/engine/lua/LuaLibrary.h"
+#include "dw4/core/igMemoryPoolContext.h"
 
 int g_luaObjectTag = LUA_UNMADETAG;
 int g_luaMetaObjectTag = LUA_UNMADETAG;
@@ -7,23 +8,12 @@ int g_luaReservedTag = LUA_UNMADETAG;
 /* The tag method each operator binds, by setOperator's index. */
 const char *g_luaOperatorEvents[] = {"add", "sub", "mul", "div", "pow", "unm", "lt", "ctor"};
 
-igMemoryPoolView *igLuaGlue::_MemPool;
-Gap::Core::igIntList *g_luaObjectTags;
+igMemoryPool *igLuaGlue::_MemPool;
+igIntList *g_luaObjectTags;
 igLuaGlue::Class *g_luaArrayClasses[igLuaGlue::kNumTypeEnums];
 igLuaGlue::Class *g_luaGlobalClass;
 igLuaGlue::Registrar *igLuaGlue::Registrar::_First;
 int g_luaClassesAwaitingBase;
-
-/* Hands out the pools of the memory context in use; slot 21 gives the one for blocks of a size. */
-class MemoryContextPools {
-public:
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20();
-    virtual igMemoryPoolView *getPool(int size);
-};
 
 namespace Gap {
 namespace Lua {
@@ -68,7 +58,7 @@ igLuaGlue::Type::Type(int type, int numStars, int refConstStatic, const char *na
     if (_numStars < 2) {
         if (_type == kObject) {
             _class = Class::findClass(name);
-            _meta = _class ? _class->_meta : (::igMetaObject *)igObjectSystem_FindMetaByNameDefault(name);
+            _meta = _class ? _class->_meta : igMetaObject::findType(name);
         } else if (_numStars == 1 && (isNumber() || _type == kEnum)) {
             _class = g_luaArrayClasses[_type];
         } else if (_type == kEnum) {
@@ -142,13 +132,13 @@ int igLuaGlue::Type::isNumber() const {
 /* Whether a userdata of `tag` can stand for `type`, and how many derivations away it is. */
 int igLuaGlue::Type::checkTagType(int tag, void *val, int &depth) {
     if (_meta) {
-        ::igMetaObject *meta;
+        igMetaObject *meta;
         bool isObject = tag == g_luaObjectTag || g_luaObjectTags->sortedFind(tag) >= 0;
         if (!isObject) {
             return 0;
         }
         depth = 0;
-        for (meta = ((igObject *)val)->getMeta(); meta; meta = (::igMetaObject *)meta->_parent) {
+        for (meta = ((igObject *)val)->getMeta(); meta; meta = meta->_parent) {
             if (meta == _meta) {
                 return 1;
             }
@@ -195,9 +185,10 @@ void igLuaGlue::Type::pushUserTag(lua_State *L, void *val, Owner owner) {
         lua_pushusertag(L, val, g_luaObjectTag);
     }
     if (_meta != 0) {
-        if (!((igObject *)val)->getScriptFlag()) {
-            ((igObject *)val)->setScriptFlag(true);
-            ((igObject *)val)->ref();
+        igObject *object = (igObject *)val;
+        if (!object->getScriptFlag()) {
+            object->setScriptFlag(true);
+            object->ref();
         }
     }
 }
@@ -264,8 +255,8 @@ int igLuaGlue::Type::matchType(lua_State *L, int index, int &depth) {
 
 /* The type of a reflected field, from its meta-field class. A class whose name ends in
  * "MetaField" is a field of an embedded object of the class before the suffix. */
-igLuaGlue::Type igLuaGlue::Type::getMetaFieldType(::igMetaField *mf) {
-    ::igMetaObject *meta = ((igObject *)mf)->getMeta();
+igLuaGlue::Type igLuaGlue::Type::getMetaFieldType(igMetaField *mf) {
+    igMetaObject *meta = mf->getMeta();
     Type result(kUnknown, 0, 0, 0);
 
     if (igCharMetaField::getClassMeta() == meta) {
@@ -295,27 +286,27 @@ igLuaGlue::Type igLuaGlue::Type::getMetaFieldType(::igMetaField *mf) {
     } else if (igBoolMetaField::getClassMeta() == meta) {
         result._type = kBool;
     } else if (igMemoryRefMetaField::getClassMeta() == meta) {
-        result = getMetaFieldType((::igMetaField *)((::igMemoryRefMetaField *)mf)->_memType);
+        result = getMetaFieldType(((igMemoryRefMetaField *)mf)->_memType);
         result._numStars = 1;
         result._isRef = 0;
     } else if (igObjectRefMetaField::getClassMeta() == meta) {
         result._type = kObject;
-        result._meta = (::igMetaObject *)((::igObjectRefMetaField *)mf)->_metaObject;
+        result._meta = ((igObjectRefMetaField *)mf)->_metaObject;
         result._numStars = 1;
         if (result._meta != 0) {
-            result._class = Class::findClass((const char *)result._meta->_name);
+            result._class = Class::findClass(result._meta->getName());
         }
     } else {
-        char *suffix = strstr((char *)meta->_name, "MetaField");
+        char *suffix = strstr(meta->getName(), "MetaField");
         if (suffix != 0) {
             *suffix = 0;
             result._type = kObject;
-            result._class = Class::findClass((const char *)meta->_name);
+            result._class = Class::findClass(meta->getName());
             result._isRef = 1;
             *suffix = 'M';
         }
         if (result._class == 0) {
-            igLuaState::reportError("Unsupported metafield type %s\n", meta->_name);
+            igLuaState::reportError("Unsupported metafield type %s\n", meta->getName());
         }
     }
     result.init();
@@ -502,13 +493,13 @@ void igLuaGlue::Value::setTableRef(lua_State *L, int table) {
 
 /* A reflected field of an object, by its offset. */
 template <class T>
-static inline T &fieldOf(igObject &obj, ::igMetaField *mf) {
+static inline T &fieldOf(igObject &obj, igMetaField *mf) {
     return *(T *)((char *)&obj + mf->_offset);
 }
 
 /* Pushes the value of a reflected field of `object`; false when the binding cannot convert its
  * type. An embedded object is pushed as a reference to it. */
-bool igLuaGlue::Value::toLua(lua_State *L, ::igMetaField *mf, igObject &obj) {
+bool igLuaGlue::Value::toLua(lua_State *L, igMetaField *mf, igObject &obj) {
     Type type = getMetaFieldType(mf);
 
     if (type._type != kUnknown) {
@@ -567,13 +558,13 @@ bool igLuaGlue::Value::toLua(lua_State *L, ::igMetaField *mf, igObject &obj) {
         return true;
     }
 unsupported:
-    igLuaState::reportError("Unsupported field \"%s\" on class \"%s\"", mf->_fieldName, obj.getMeta()->_name);
+    igLuaState::reportError("Unsupported field \"%s\" on class \"%s\"", mf->_fieldName.p, obj.getMeta()->getName());
     return false;
 }
 
 /* Sets a reflected field of `object` from the Lua value at `index`; false when the binding cannot
  * convert its type. */
-int igLuaGlue::Value::fromLua(lua_State *L, ::igMetaField *mf, igObject &obj, int stackIndex) {
+int igLuaGlue::Value::fromLua(lua_State *L, igMetaField *mf, igObject &obj, int stackIndex) {
     Type type = getMetaFieldType(mf);
 
     if (type._type != kUnknown) {
@@ -634,7 +625,7 @@ int igLuaGlue::Value::fromLua(lua_State *L, ::igMetaField *mf, igObject &obj, in
         return true;
     }
 unsupported:
-    igLuaState::reportError("Unsupported field \"%s\" on class \"%s\"", mf->_fieldName, obj.getMeta()->_name);
+    igLuaState::reportError("Unsupported field \"%s\" on class \"%s\"", mf->_fieldName.p, obj.getMeta()->getName());
     return false;
 }
 
@@ -1030,7 +1021,7 @@ int igLuaGlue::getglobal(lua_State *L) {
         lua_pushusertag(L, g_luaGlobalClass, 0);
         return non_igObject_gettable(L);
     }
-    meta = (igMetaObject *)igObjectSystem_FindMetaByNameDefault(name);
+    meta = igMetaObject::findType(name);
     if (meta != 0) {
         setGlobalUserdata(L, name, meta, g_luaMetaObjectTag);
         lua_settop(L, 0);
@@ -1059,11 +1050,11 @@ int igLuaGlue::setglobal(lua_State *L) {
 }
 
 /* The field of `meta` named `name`, from the fields its class exposed. */
-static inline ::igMetaField *findMetaField(::igMetaObject *meta, const char *name) {
+static inline igMetaField *findMetaField(igMetaObject *meta, const char *name) {
     MetaFieldEntry::Iterator it(hashVoidString(meta, name));
     while (it) {
         MetaFieldEntry *entry = it;
-        if (entry->_meta == meta && strcmp(((igMetaField *)entry->_field)->getFieldName(), name) == 0) {
+        if (entry->_meta == meta && strcmp(entry->_field->getFieldName(), name) == 0) {
             return entry->_field;
         }
         it++;
@@ -1074,15 +1065,15 @@ static inline ::igMetaField *findMetaField(::igMetaObject *meta, const char *nam
 /* The `function` tag method of a bound meta-object: creates an instance and sets the fields a
  * table argument names. */
 int igLuaGlue::igObject_constructor(lua_State *L) {
-    ::igMetaObject *meta;
+    igMetaObject *meta;
     Class *luaClass;
     int tag;
     igObject *object;
     const char *key;
-    ::igMetaField *field;
+    igMetaField *field;
 
     if (g_luaMetaObjectTag == lua_tag(L, 1)) {
-        meta = (::igMetaObject *)lua_touserdata(L, 1);
+        meta = (igMetaObject *)lua_touserdata(L, 1);
         tag = g_luaObjectTag;
         luaClass = 0;
     } else {
@@ -1090,7 +1081,7 @@ int igLuaGlue::igObject_constructor(lua_State *L) {
         meta = luaClass->_meta;
         tag = luaClass->_luaIsOwnerTag;
     }
-    object = (igObject *)igMetaObject_CreateInstanceDefault(meta);
+    object = meta->createInstance();
     if (lua_type(L, 2) == LUA_TTABLE) {
         lua_pushnil(L);
         while (lua_next(L, 2)) {
@@ -1098,7 +1089,7 @@ int igLuaGlue::igObject_constructor(lua_State *L) {
             if (luaClass) {
                 field = findMetaField(meta, key);
             } else {
-                field = igMetaObject_FindFieldByName(meta, key);
+                field = meta->getMetaField(key);
             }
             setMetaField(L, field, *object, key, -1);
             lua_settop(L, -2);
@@ -1275,9 +1266,9 @@ int igLuaGlue::igObject_gettable(lua_State *L) {
     int tag;
     int keyType;
     igObject *object;
-    ::igMetaObject *meta;
+    igMetaObject *meta;
     Class *luaClass;
-    ::igMetaField *field;
+    igMetaField *field;
     const char *key;
 
     if (isPeer(L, 1) != 0) {
@@ -1297,20 +1288,20 @@ int igLuaGlue::igObject_gettable(lua_State *L) {
             return getIndexed(L, luaClass);
         }
     } else if (keyType == LUA_TSTRING) {
-        field = igMetaObject_FindFieldByName(meta, lua_tostring(L, 2));
+        field = meta->getMetaField(lua_tostring(L, 2));
         if (field) {
             return Value::toLua(L, field, *object);
         }
         return 0;
     }
-    igLuaState::reportError("Class \"%s\" does not have operator[] - cannot index this object", meta->_name);
+    igLuaState::reportError("Class \"%s\" does not have operator[] - cannot index this object", meta->getName());
     return 0;
 }
 
 /* The `settable` tag method of objects with a meta-object. */
 int igLuaGlue::igObject_settable(lua_State *L) {
     igObject *object;
-    ::igMetaObject *meta;
+    igMetaObject *meta;
     int keyType;
     int tag;
     const char *key;
@@ -1332,9 +1323,9 @@ int igLuaGlue::igObject_settable(lua_State *L) {
     }
     if (keyType == LUA_TSTRING) {
         key = lua_tostring(L, 2);
-        setMetaField(L, igMetaObject_FindFieldByName(meta, key), *object, key, 3);
+        setMetaField(L, meta->getMetaField(key), *object, key, 3);
     } else {
-        igLuaState::reportError("Class \"%s\" does not have operator[] - cannot index this object", meta->_name);
+        igLuaState::reportError("Class \"%s\" does not have operator[] - cannot index this object", meta->getName());
     }
     return 0;
 }
@@ -1403,13 +1394,13 @@ int igLuaGlue::peer_settable(lua_State *L) {
     return 0;
 }
 
-void igLuaGlue::setMetaField(lua_State *L, ::igMetaField *mf, igObject &obj, const char *fieldName, int stackIndex) {
+void igLuaGlue::setMetaField(lua_State *L, igMetaField *mf, igObject &obj, const char *fieldName, int stackIndex) {
     if (mf == 0) {
-        igLuaState::reportError("Cannot find field \"%s\" on class \"%s\"", fieldName, obj.getMeta()->_name);
+        igLuaState::reportError("Cannot find field \"%s\" on class \"%s\"", fieldName, obj.getMeta()->getName());
         return;
     }
     if (Value::fromLua(L, mf, obj, stackIndex) == 0) {
-        igLuaState::reportError("Unsupported field \"%s\" on class \"%s\"", fieldName, obj.getMeta()->_name);
+        igLuaState::reportError("Unsupported field \"%s\" on class \"%s\"", fieldName, obj.getMeta()->getName());
     }
 }
 
@@ -1477,12 +1468,12 @@ igLuaGlue::Class *igLuaGlue::Class::findClass(int tag) {
 }
 
 /* The Lua class of a meta-object or of its nearest ancestor that has one. */
-igLuaGlue::Class *igLuaGlue::Class::findClass(::igMetaObject *meta) {
-    ::igMetaObject *m;
+igLuaGlue::Class *igLuaGlue::Class::findClass(igMetaObject *meta) {
+    igMetaObject *m;
     Class *luaClass;
 
-    for (m = meta; m != 0; m = (::igMetaObject *)m->_parent) {
-        luaClass = Class::findClass((const char *)m->_name);
+    for (m = meta; m != 0; m = m->_parent) {
+        luaClass = Class::findClass(m->_name);
         if (luaClass != 0) return luaClass;
     }
     return 0;
@@ -1518,11 +1509,11 @@ void igLuaGlue::Class::deleteClasses() {
 igLuaGlue::Class::Class(const char *name, const char *parentName, lua_CFunction gcFunc, lua_CFunction peerConstructor,
                         lua_CFunction getfield, lua_CFunction setfield, lua_CFunction constructor)
     : Hashed<Class, 7>(hashString(name)), _name(name),
-      _meta((::igMetaObject *)igObjectSystem_FindMetaByNameDefault(name)), _parent(0), _parentName(parentName),
+      _meta(igMetaObject::findType(name)), _parent(0), _parentName(parentName),
       _getOperator(0), _setOperator(0), _gcFunc(gcFunc), _setfield(setfield), _getfield(getfield),
       _constructor(constructor), _peerConstructor(peerConstructor), _altClass(0)
 {
-    ::igMetaObject *meta;
+    igMetaObject *meta;
     int count;
     int i;
 
@@ -1532,9 +1523,9 @@ igLuaGlue::Class::Class(const char *name, const char *parentName, lua_CFunction 
     _parent = 0;
     meta = _meta;
     if (meta != 0) {
-        count = igMetaObject_GetFieldCount(meta);
+        count = meta->getMetaFieldCount();
         for (i = 0; i < count; i++) {
-            new (_MemPool) MetaFieldEntry(meta, (::igMetaField *)igMetaObject_GetFieldAt(meta, i));
+            new (_MemPool) MetaFieldEntry(meta, meta->getIndexedMetaField(i));
         }
     }
     {
@@ -1719,8 +1710,8 @@ int NumberArray<bool>::settable(lua_State *L)
 void igLuaGlue::initialize()
 {
     if (_MemPool == 0) {
-        _MemPool = ((MemoryContextPools *)Memory_GetCurrentContextAlias())->getPool(16);
-        ((igObject *)_MemPool)->ref();
+        _MemPool = igGetCurrentMemoryPoolContext()->getMemoryPool(kIGMemoryPoolHandleLevelID);
+        _MemPool->ref();
         g_luaArrayClasses[kChar] = new (_MemPool) NumberArray<char>("igCharArray");
         g_luaArrayClasses[kUnsignedChar] = new (_MemPool) NumberArray<unsigned char>("igUnsignedCharArray");
         g_luaArrayClasses[kShort] = new (_MemPool) NumberArray<short>("igShortArray");
@@ -1773,7 +1764,7 @@ void igLuaGlue::shutdown() {
     Class::deleteClasses();
     g_luaObjectTags->release();
     deleteMetaFields();
-    igObject::release((igObject *)_MemPool);
+    igObject::release(_MemPool);
 }
 
 /* Opens the binding in a state: makes the binding's tags (the first state keeps them), sets the

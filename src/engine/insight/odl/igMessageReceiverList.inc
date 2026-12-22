@@ -6,7 +6,7 @@ igMetaObject *igMessageReceiverList::_Meta;
 igMetaObject *igMessageReceiverList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,28 +20,28 @@ igMetaObject *igMessageReceiverList::getClassTypeSafe()
 void *igMessageReceiverList::retrieveVTablePointer()
 {
     igMessageReceiverList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igMessageReceiverList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMessageReceiverList::arkRegisterInternal()
+__internalFunctionList *igMessageReceiverList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Insight::igMessageReceiver::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igMessageReceiver::arkRegister, 0 };
 
     InsightLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igMessageReceiverList",
         sizeof(igMessageReceiverList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

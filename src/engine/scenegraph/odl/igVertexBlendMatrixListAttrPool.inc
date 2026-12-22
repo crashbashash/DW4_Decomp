@@ -6,7 +6,7 @@ igMetaObject *igVertexBlendMatrixListAttrPool::_Meta;
 igMetaObject *igVertexBlendMatrixListAttrPool::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,28 +20,28 @@ igMetaObject *igVertexBlendMatrixListAttrPool::getClassTypeSafe()
 void *igVertexBlendMatrixListAttrPool::retrieveVTablePointer()
 {
     igVertexBlendMatrixListAttrPool temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igVertexBlendMatrixListAttrPool::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igVertexBlendMatrixListAttrPool::arkRegisterInternal()
+__internalFunctionList *igVertexBlendMatrixListAttrPool::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igVertexBlendMatrixListAttr::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igVertexBlendMatrixListAttr::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igObjectPool::arkRegisterInternal,
-        Gap::Sg::igObjectPool::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectPool::arkRegisterInternal,
+        igObjectPool::getClassMeta,
+        getClassMetaSafe,
         "igVertexBlendMatrixListAttrPool",
         sizeof(igVertexBlendMatrixListAttrPool),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

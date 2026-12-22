@@ -14,26 +14,26 @@ igMetaObject *beModelCtrlMUTEKI::getClassTypeSafe()
 void *beModelCtrlMUTEKI::retrieveVTablePointer()
 {
     beModelCtrlMUTEKI temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlMUTEKI::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beModelCtrlMUTEKI::arkRegisterInternal()
+__internalFunctionList *beModelCtrlMUTEKI::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "beModelCtrlMUTEKI",
         sizeof(beModelCtrlMUTEKI),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -42,15 +42,15 @@ CallbackArray *beModelCtrlMUTEKI::arkRegisterInternal()
 
 void beModelCtrlMUTEKI::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igFloatMetaField::_instantiateFromPool };
     static const char *names[] = { "_frame" };
     static igMetaField **enumStorage[] = { &k_frame };
     static int offsets[] = { 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

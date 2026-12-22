@@ -1,7 +1,0 @@
-#ifndef DW4_BENDMWLOADINTF2DIFFSELECT_H
-#define DW4_BENDMWLOADINTF2DIFFSELECT_H
-
-struct beNDMWLoadIntf2Diffselect;
-
-
-#endif

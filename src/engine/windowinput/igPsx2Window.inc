@@ -51,7 +51,7 @@ bool igPsx2Window::open(const char *title, int width, int height)
         _width = renderWidth;
         _height = renderHeight;
     } else {
-        _vc = Gap::Gfx::igVisualContext::_instantiateFromPool(getMemoryPool());
+        _vc = igVisualContext::_instantiateFromPool(getMemoryPool());
         if (_vc == 0) {
             printf("error creating visual context\n");
             return 0;
@@ -166,7 +166,7 @@ void igPsx2Window::getEvents(igInterfaceManager *manager)
 
 }
 
-int igPsx2Window::isOpen() const
+bool igPsx2Window::isOpen() const
 {
     return _open;
 }

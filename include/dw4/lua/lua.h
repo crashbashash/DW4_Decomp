@@ -3,7 +3,7 @@
 #define DW4_LUA_H
 
 #include "dw4/core/igMemory.h"
-#include "dw4/core/igMemoryPoolType.h"
+#include "dw4/support/gap_classes.h"
 #include "dw4/support/reflected.h"
 
 /* Stock Lua 4.0.1's API (lua.h, lualib.h), compiled as C++ like the rest of Lua. */
@@ -11,7 +11,7 @@ struct lua_State;
 typedef int (*lua_CFunction)(lua_State *L);
 enum { LUA_TUSERDATA, LUA_TNIL, LUA_TNUMBER, LUA_TSTRING, LUA_TTABLE, LUA_TFUNCTION };
 enum { LUA_ERRRUN = 1, LUA_ERRFILE, LUA_ERRSYNTAX, LUA_ERRMEM, LUA_ERRERR };
-lua_State *lua_open(int stacksize, igMemoryPoolView *pool);
+lua_State *lua_open(int stacksize, igMemoryPool *pool);
 void lua_close(lua_State *L);
 int lua_gettop(lua_State *L);
 void lua_settop(lua_State *L, int index);

@@ -5,16 +5,16 @@ igMetaObject *igCullFaceAttr::_Meta;
 igMetaField *igCullFaceAttr::k_enabled;
 igMetaField *igCullFaceAttr::k_mode;
 
-igCullFaceAttr *igCullFaceAttr::_instantiateFromPool(igMemoryPoolView *pool)
+igCullFaceAttr *igCullFaceAttr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igCullFaceAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igCullFaceAttr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igCullFaceAttr::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -28,26 +28,26 @@ igMetaObject *igCullFaceAttr::getClassTypeSafe()
 void *igCullFaceAttr::retrieveVTablePointer()
 {
     igCullFaceAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igCullFaceAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igCullFaceAttr::arkRegisterInternal()
+__internalFunctionList *igCullFaceAttr::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igCullFaceAttr",
         sizeof(igCullFaceAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -56,20 +56,20 @@ CallbackArray *igCullFaceAttr::arkRegisterInternal()
 
 void igCullFaceAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_enabled", "_mode" };
     static igMetaField **enumStorage[] = { &k_enabled, &k_mode };
     static int offsets[] = { 12, 16 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_CULL_FACE_MODE_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_CULL_FACE_MODE_GetMetaEnum;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -18,20 +18,20 @@ igMetaObject *igInterfaced::getClassTypeSafe()
 
 void igInterfaced::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igInterfaced::arkRegisterInternal()
+__internalFunctionList *igInterfaced::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Opt::igOptInterface::arkRegister, Gap::Opt::igItemInterface::arkRegister, Gap::Opt::igListenerInterface::arkRegister, Gap::Opt::igMessageInterface::arkRegister, Gap::Opt::igLockInterface::arkRegister, Gap::Opt::igLogInterface::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igOptInterface::arkRegister, igItemInterface::arkRegister, igListenerInterface::arkRegister, igMessageInterface::arkRegister, igLockInterface::arkRegister, igLogInterface::arkRegister, 0 };
 
     BaseLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igInterfaced",
         sizeof(igInterfaced),
         0,
@@ -43,45 +43,45 @@ CallbackArray *igInterfaced::arkRegisterInternal()
 
 void igInterfaced::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_optInterface", "_itemInterface", "_listenerInterface", "_messageInterface", "_lockInterface", "_logInterface" };
     static igMetaField **enumStorage[] = { &k_optInterface, &k_itemInterface, &k_listenerInterface, &k_messageInterface, &k_lockInterface, &k_logInterface };
     static int offsets[] = { 8, 12, 16, 20, 24, 28 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 6);
+    metaObject->instantiateAndAppendFields(instFuncs, 6);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Opt::igOptInterface::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igOptInterface::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Opt::igItemInterface::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igItemInterface::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Opt::igListenerInterface::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igListenerInterface::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)Gap::Opt::igMessageInterface::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 3);
+        metaField->_metaObject = igMessageInterface::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)Gap::Opt::igLockInterface::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 4);
+        metaField->_metaObject = igLockInterface::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->_metaObject = (int)Gap::Opt::igLogInterface::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 5);
+        metaField->_metaObject = igLogInterface::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

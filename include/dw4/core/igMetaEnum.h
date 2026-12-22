@@ -1,12 +1,12 @@
 #ifndef DW4_IGMETAENUM_H
 #define DW4_IGMETAENUM_H
 
-struct igMetaEnum;
+#include "dw4/support/gap_classes.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-int igMetaEnum_GetEmpty(void);
+igMetaEnum *igMetaEnum_GetEmpty(void);
 
 #ifdef __cplusplus
 }

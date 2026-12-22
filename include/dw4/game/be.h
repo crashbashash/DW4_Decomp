@@ -1,9 +1,8 @@
 #ifndef DW4_BE_H
 #define DW4_BE_H
 
-struct be;
-struct beBaseInfoRam;
-struct igMetaObject;
+#include "dw4/support/gap_classes.h"
+
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,9 +15,9 @@ void SYSsetGateStage(const char *stageName, int stageNo);
 
 /* The model the running MDL / BLT / BLP script is about, cached by beModelCtrl before it calls
  * the script, and the hitter of the bullet that struck it. */
-extern struct beBaseInfoRam *g_mdlEntity;
+extern beBaseInfoRam *g_mdlEntity;
 extern int g_mdlRamNo;
-extern float *g_mdlMatrix;
+extern struct igMatrix44f *g_mdlMatrix;
 extern int g_mdlMaxHp;
 extern int g_mdlHp;
 extern int g_mdlRecNo;

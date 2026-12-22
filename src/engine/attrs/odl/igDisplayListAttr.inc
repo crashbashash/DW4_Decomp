@@ -7,7 +7,7 @@ igMetaField *igDisplayListAttr::k_contents;
 igMetaObject *igDisplayListAttr::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -21,28 +21,28 @@ igMetaObject *igDisplayListAttr::getClassTypeSafe()
 void *igDisplayListAttr::retrieveVTablePointer()
 {
     igDisplayListAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igDisplayListAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igDisplayListAttr::arkRegisterInternal()
+__internalFunctionList *igDisplayListAttr::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igNonRefCountedAttrList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igNonRefCountedAttrList::arkRegister, 0 };
 
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igAttr::arkRegisterInternal,
-        Gap::Attrs::igAttr::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igAttr::arkRegisterInternal,
+        igAttr::getClassMeta,
+        getClassMetaSafe,
         "igDisplayListAttr",
         sizeof(igDisplayListAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -51,20 +51,20 @@ CallbackArray *igDisplayListAttr::arkRegisterInternal()
 
 void igDisplayListAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_contents" };
     static igMetaField **enumStorage[] = { &k_contents };
     static int offsets[] = { 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Attrs::igNonRefCountedAttrList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igNonRefCountedAttrList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

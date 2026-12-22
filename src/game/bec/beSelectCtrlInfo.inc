@@ -13,26 +13,26 @@ igMetaObject *beSelectCtrlInfo::getClassTypeSafe()
 void *beSelectCtrlInfo::retrieveVTablePointer()
 {
     beSelectCtrlInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beSelectCtrlInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beSelectCtrlInfo::arkRegisterInternal()
+__internalFunctionList *beSelectCtrlInfo::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfo::arkRegisterInternal,
-        Gap::Bec::beBaseInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfo::arkRegisterInternal,
+        beBaseInfo::getClassMeta,
+        getClassMetaSafe,
         "beSelectCtrlInfo",
         sizeof(beSelectCtrlInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

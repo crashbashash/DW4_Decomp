@@ -6,7 +6,7 @@ igMetaObject *igTransformSource::_Meta;
 igMetaObject *igTransformSource::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -19,18 +19,18 @@ igMetaObject *igTransformSource::getClassTypeSafe()
 
 void igTransformSource::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igTransformSource::arkRegisterInternal()
+__internalFunctionList *igTransformSource::arkRegisterInternal()
 {
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igTransformSource",
         sizeof(igTransformSource),
         0,

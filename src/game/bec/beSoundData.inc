@@ -19,7 +19,7 @@ igMetaObject *beSoundData::getClassTypeSafe()
 void *beSoundData::retrieveVTablePointer()
 {
     beSoundData temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 }
@@ -29,21 +29,21 @@ namespace Bec {
 
 void beSoundData::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beSoundData::arkRegisterInternal()
+__internalFunctionList *beSoundData::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoData::arkRegisterInternal,
-        Gap::Bec::beBaseInfoData::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoData::arkRegisterInternal,
+        beBaseInfoData::getClassMeta,
+        getClassMetaSafe,
         "beSoundData",
         sizeof(beSoundData),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -52,54 +52,49 @@ CallbackArray *beSoundData::arkRegisterInternal()
 
 void beSoundData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igShortMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igShortMetaField::_instantiateFromPool, (FieldFactory)igShortMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igShortMetaField::_instantiateFromPool, (FieldFactory)igShortMetaField::_instantiateFromPool, (FieldFactory)igShortMetaField::_instantiateFromPool };
     static const char *names[] = { "_type", "_fnameIdx", "_memoryIdx", "_channel", "_volume", "_priority" };
     static igMetaField **enumStorage[] = { &k_type, &k_fnameIdx, &k_memoryIdx, &k_channel, &k_volume, &k_priority };
     static int offsets[] = { 16, 18, 20, 24, 26, 28 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 6);
+    metaObject->instantiateAndAppendFields(instFuncs, 6);
     {
-        igShortMetaField *metaField = (igShortMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igShortMetaField *metaField = (igShortMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(-1);
     }
     {
-        igShortMetaField *metaField = (igShortMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igShortMetaField *metaField = (igShortMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(-1);
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 2);
         metaField->setDefault(-1);
     }
     {
-        igShortMetaField *metaField = (igShortMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igShortMetaField *metaField = (igShortMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->setDefault(1);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }
 
-igMetaEnum *g_beSoundData_messageMetaEnum;
-static const char *g_beSoundData_messageNames[] = {
-    "MODENONE", "STOP", "PLAY", "PLAYatPAUSE",
-    "PAUSEOFF", "VOLUMECTL", "BGMSTOP", "ENVSTOP",
-    "SESTOP", "GETWORDLIST", "VOLUMECTL2", "FXCTL",
-    "ISREADY", "ISBGMREADY", "ISENVREADY", "ISALLREADY",
-    "GETCURRENTBGM", "SNDFVOLUME", "OFFREEZE", "ONFREEZE",
-    "MAKEBINLIST", "ISDONETRANS", "FREESFPDATA",
-};
-static int g_beSoundData_messageValues[] = {
-    0, 1, 2, 3, 4, 5, 6, 7,
-    8, 9, 0xa, 0xb, 0xc, 0xd, 0xe, 0xf,
-    0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16,
-};
+namespace Gap {
+namespace Bec {
 
-igMetaEnum *beSound_GetMessageEnum(void) {
-    if (g_beSoundData_messageMetaEnum == 0) {
-        g_beSoundData_messageMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("Message", g_beSoundData_messageNames, g_beSoundData_messageValues, 0x17);
-    }
-    return g_beSoundData_messageMetaEnum;
+igMetaEnum *beSound::Message_Meta;
+
+igMetaEnum *beSound::getMessageMetaEnum()
+{
+    static const char *names[] = { "MODENONE", "STOP", "PLAY", "PLAYatPAUSE", "PAUSEOFF", "VOLUMECTL", "BGMSTOP", "ENVSTOP", "SESTOP", "GETWORDLIST", "VOLUMECTL2", "FXCTL", "ISREADY", "ISBGMREADY", "ISENVREADY", "ISALLREADY", "GETCURRENTBGM", "SNDFVOLUME", "OFFREEZE", "ONFREEZE", "MAKEBINLIST", "ISDONETRANS", "FREESFPDATA" };
+    static int values[] = { MODENONE, STOP, PLAY, PLAYatPAUSE, PAUSEOFF, VOLUMECTL, BGMSTOP, ENVSTOP, SESTOP, GETWORDLIST, VOLUMECTL2, FXCTL, ISREADY, ISBGMREADY, ISENVREADY, ISALLREADY, GETCURRENTBGM, SNDFVOLUME, OFFREEZE, ONFREEZE, MAKEBINLIST, ISDONETRANS, FREESFPDATA };
+
+    if (Message_Meta == 0)
+        Message_Meta = igMetaEnum::createMetaEnum("Message", names, values, 23);
+    return Message_Meta;
+}
+}
 }
 

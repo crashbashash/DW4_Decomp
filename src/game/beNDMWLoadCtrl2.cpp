@@ -1,54 +1,21 @@
 #include "dw4/support/reflected.h"
-#include "dw4/game/ndmw/beNDMWDegiData.h"
 #include "dw4/game/ndmw/beNDMWLoadCtrl2.h"
-#include "dw4/game/ndmw/beNDMWLoadCtrl2CommonIntf.h"
-#include "dw4/game/ndmw/beNDMWLoadIntf2MesWin.h"
-#include "dw4/game/ndmw/beNDMWLoadIntf2TextOrder.h"
-#include "dw4/game/ndmw/beNDMWMcUtilCtrl.h"
-#include "dw4/core/StringPool.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/be.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/beBaseInfoRam.h"
-#include "dw4/game/beDBManager.h"
 #include "dw4/game/beFont.h"
-#include "dw4/game/beLua.h"
-#include "dw4/game/beMessenger.h"
-#include "dw4/game/ndmw/beNDMWItemAbilityChip.h"
-#include "dw4/game/ndmw/beNDMWItemBlueArmor.h"
-#include "dw4/game/ndmw/beNDMWItemDisk.h"
-#include "dw4/game/ndmw/beNDMWItemWeapon.h"
-#include "dw4/game/ndmw/beNDMWItemYellowArmor.h"
-#include "dw4/game/ndmw/beNDMWLoadCtrl2CtrlData.h"
-#include "dw4/game/ndmw/beNDMWLoadCtrl2Info.h"
 #include "dw4/game/ndmw/beNDMWLoadSavePlWork.h"
-#include "dw4/game/ndmw/beNDMWLoadSlotPlayer.h"
-#include "dw4/game/beInfoData.h"
 #include "dw4/game/beMemoryPool.h"
-#include "dw4/game/bePadManager.h"
-#include "dw4/game/beSystem.h"
-#include "dw4/game/beUnicodeObj.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include <string.h>
-#define PLW(common, i) (((beNDMWLoadSavePlWork **)((beNDMWLoadSavePlWorkList *)(common)->_flagWork)->_data)[i])
-#define MCU(common) ((beNDMWMcUtilCtrl *)(common)->_mcUtilCtrl)
-#define MCSLOT(common, i) (((beNDMWMcSlot **)((beNDMWMcSlotList *)MCU(common)->_slot)->_data)[i])
-#define PLW_AT(list, off) (*(beNDMWLoadSavePlWork **)((char *)((beNDMWLoadSavePlWorkList *)(list))->_data + (off)))
+#define PLW_AT(list, off) (*(beNDMWLoadSavePlWork **)(((list))->_data + (off)))
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igTDataList.h"
-#define IDS(DST, REC, CAP, RESIZE) { igObjectList *l = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, REC)->_data); int i; if (RESIZE) { if (l->_count > CAP) ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)l))->setCount(CAP); } i = 0; if (0 < l->_count) { do { DST[i] = ((IdObject **)l->_data)[i]->GetId(); i++; } while (i < l->_count); } if (i < CAP) { do { DST[i] = -1; i++; } while (i < CAP); } }
-#define BYTES(DST, FN, REC) { igTDataList<unsigned char> *l = (igTDataList<unsigned char> *)FN((igObject *)props, REC)->_data; int i = 0; if (0 < l->_count) { do { DST[i] = l->_data[i]; i++; } while (i < l->_count); } }
-#define FINDN(DST, REC, N) { igObjectList *l = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, REC)->_data); igTDataList<IdObject *> *t = (igTDataList<IdObject *> *)((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "DEVICEFOLDER")->_data); int a; for (a = 0; a < N; a++) { IdObject *v = ((IdObject **)l->_data)[a]; if (v == 0) { DST[a] = -1; } else { DST[a] = t->find(v); } } }
-#define FIND1(DSTV, REC) { igObjectList *l = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, REC)->_data); igTDataList<IdObject *> *t = (igTDataList<IdObject *> *)((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "DEVICEFOLDER")->_data); IdObject *v = ((IdObject **)l->_data)[0]; if (v == 0) { DSTV = -1; } else { DSTV = t->find(v); } }
-#define FINDV(DST, REC) { igObjectList *l = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, REC)->_data); igTDataList<IdObject *> *t = (igTDataList<IdObject *> *)((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "DEVICEFOLDER")->_data); int a; for (a = 0; a < l->_count; a++) { IdObject *v = ((IdObject **)l->_data)[a]; if (v == 0) { DST[a] = -1; } else { DST[a] = t->find(v); } } }
-#define INTS(DST, FN, REC) { igIntList *l = (igIntList *)FN((igObject *)props, REC)->_data; int i = 0; if (0 < l->_count) { do { DST[i] = ((int *)l->_data)[i]; i++; } while (i < l->_count); } }
 
-extern "C" void beNDMWDegiData__CopyFrom(beNDMWDegiData *dst, beNDMWDegiData *src);
 /* kept local: Gap::Core::igObjectList::setCount has no include/dw4 home (only CoreLibrary.h declares it). */
-extern "C" void TextOrder_Configure(beNDMWLoadIntf2TextOrder *order, const char *line, const char *font, const char *text, int align, int color);
-extern "C" void TextOrder_PublishLine(beNDMWLoadIntf2TextOrder *order, const char *line, const char *font);
 /* One text line of a load-screen message: the text-control line it fills and the font it uses. */
 struct LoadMessageLine { const char *line; int player; int fontIndex; };
 /* A load-screen message: its id (group in bits 12-15), the text call number the txt_ script plays,
@@ -486,19 +453,18 @@ const char *g_loadFontNames[4][20] = {
     {"font300", "font301", "font302", "font303", "font304", "font305", "font306", "font307", "font308", "font309", "font310", "font311", "font312", "font313", "font314", "font315", "font316", "font317", "font318", "font319"}
 };
 }
-extern "C" unsigned char beNDMWLoadIntf2MesWin__IsSequencePlaying(beNDMWLoadIntf2MesWin *win, int player, const char *target, const char *sequence);
 
 /* A Digimon's save block: the data block of a beNDMWDegiData, one record per property of the
  * save. playerName[0] is 0xFFFF once the name has been converted to unicode. */
 struct DegiSaveRecord {
-    unsigned char isUse; char pad1[3];
+    bool isUse; char pad1[3];
     int unique;
     char digimonName[32];
     unsigned short playerName[16];
     int level, hp, maxHp, mp, maxMp, xdata, bit;
     int deviceFolder[36];
     int diskFolder[12];
-    unsigned char cardList[50]; char pad294[2];
+    bool cardList[50]; char pad294[2];
     int bankDevice[96];
     int bankBit;
     int powerSocket[3];
@@ -506,135 +472,89 @@ struct DegiSaveRecord {
     int mainSlot;
     int mainPocket[5];
     int subSlot;
-    unsigned char baseFlag[1024];
-    unsigned char baseFlagFolder[12];
+    bool baseFlag[1024];
+    bool baseFlagFolder[12];
     int baseCounter[16];
-    unsigned char baseIsUse[16];
+    bool baseIsUse[16];
     int baseLevel[16];
     int baseExp[16];
     int baseSkill[144];
     int baseUpcnt[176];
 };
-extern "C" void beNDMWDegiData__UpdateFieldsFromData(beNDMWDegiData *degi);
-extern "C" void beNDMWDegiData__LoadFromBuffer(beNDMWDegiData *degi, int buffer);
-class IdObject {
-public:
-    virtual void d0(); virtual void d1(); virtual void d2(); virtual void d3(); virtual void d4();
-    virtual void d5(); virtual void d6(); virtual void d7(); virtual void d8(); virtual void d9();
-    virtual void d10(); virtual void d11(); virtual void d12(); virtual void d13(); virtual void d14();
-    virtual void d15(); virtual void d16(); virtual void d17(); virtual void d18(); virtual void d19();
-    virtual void d20(); virtual void d21(); virtual void d22();
-    virtual int GetId();
-};
 
-static inline int listCount(const igObjectList *l) { return l->_count; }
-struct RefCounted { int vtable; int refCount; };
-struct RefCountedOps {
-    static inline void Release(RefCounted *o) {
-        if (o) {
-            --o->refCount;
-            if (((unsigned long long)(long long)o->refCount & 0x7fffffULL) == 0)
-                igObject_Destroy((igObject *)o);
-        }
-    }
-};
-/* matching construct: one RAII releasing holder per retail destructor copy; the cleanup table at 0x544c5c names 0x3832d0 (chunk buffer) and 0x1363f0 (list element / created item) */
-struct ChunkRef { RefCounted *p; ChunkRef(RefCounted *x) : p(x) {} ~ChunkRef() { RefCounted *o = p; if (o != 0) { --o->refCount; if (((unsigned long long)(long long)o->refCount & 0x7fffffULL) == 0) igObject_Destroy((igObject *)o); } } };
-struct ItemRef { RefCounted *p; ItemRef() {} ItemRef(RefCounted *x) : p(x) {} ItemRef(RefCounted *x, RetainReference) : p(x) { RefCounted *o = p; if (o != 0) ++o->refCount; } ~ItemRef() { RefCounted *o = p; if (o != 0) { --o->refCount; if (((unsigned long long)(long long)o->refCount & 0x7fffffULL) == 0) igObject_Destroy((igObject *)o); } } };
-struct ObjectListOps {
-    static inline void ReleaseAll(igObjectList *l) {
-        int n = l->_count;
-        int i;
-        for (i = 0; i < n; i++)
-            RefCountedOps::Release(((RefCounted **)l->_data)[i]);
-    }
-    static inline void ZeroAll(igObjectList *l) {
-        int m = l->_count;
-        int j;
-        for (j = 0; j < m; j++)
-            ((RefCounted **)l->_data)[j] = 0;
-    }
-    static inline void Clear(igObjectList *l) {
-        if (listCount(l) > 0) {
-            ReleaseAll(l);
-            ZeroAll(l);
-            l->_count = 0;
-        }
-    }
-};
-extern "C" ItemRef beNDMWDegiData__CreateItem(void *owner, int id);
-extern "C" void beNDMWLoadSlotPlayer__WriteToBuffer(beNDMWLoadSlotPlayer *slotPlayer, int buffer, int replaceIndex, beNDMWDegiData *replacement);
-extern "C" void beNDMWLoadSlotPlayer__ReadFromBuffer(beNDMWLoadSlotPlayer *slotPlayer, int buffer);
 
-void TextOrder_Configure(beNDMWLoadIntf2TextOrder *order, const char *line, const char *font, const char *text, int align, int color) {
+namespace Gap {
+namespace Bec {
+
+void beNDMWLoadIntf2TextOrder::configure(const char *line, const char *font, const char *text, int align, int color) {
     switch (align) {
     case 0:
-        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString("LEFT");
-        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("ALIGN");
+        _messenger->selectReceivers("TEXTCTL", 0, -1);
+        _messenger->appendString(line);
+        _messenger->appendString(font);
+        _messenger->appendString("LEFT");
+        _messenger->dispatchSelected("ALIGN");
         break;
     case 1:
-        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString("CENTER");
-        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("ALIGN");
+        _messenger->selectReceivers("TEXTCTL", 0, -1);
+        _messenger->appendString(line);
+        _messenger->appendString(font);
+        _messenger->appendString("CENTER");
+        _messenger->dispatchSelected("ALIGN");
         break;
     case 2:
-        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString("RIGHT");
-        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("ALIGN");
+        _messenger->selectReceivers("TEXTCTL", 0, -1);
+        _messenger->appendString(line);
+        _messenger->appendString(font);
+        _messenger->appendString("RIGHT");
+        _messenger->dispatchSelected("ALIGN");
         break;
     }
     switch (color) {
     case 0:
-        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
-        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("DEFAULTCOLOR");
+        _messenger->selectReceivers("TEXTCTL", 0, -1);
+        _messenger->appendString(line);
+        _messenger->appendString(font);
+        _messenger->dispatchSelected("DEFAULTCOLOR");
         break;
     case 1:
-        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
-        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("CANCELCOLOR");
+        _messenger->selectReceivers("TEXTCTL", 0, -1);
+        _messenger->appendString(line);
+        _messenger->appendString(font);
+        _messenger->dispatchSelected("CANCELCOLOR");
         break;
     case 2:
         break;
     }
-    ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(text);
-    ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("TEXTSET");
-    ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendString("SET");
-    ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("SWITCH");
+    _messenger->selectReceivers("TEXTCTL", 0, -1);
+    _messenger->appendString(line);
+    _messenger->appendString(font);
+    _messenger->appendString(text);
+    _messenger->dispatchSelected("TEXTSET");
+    _messenger->selectReceivers("TEXTCTL", 0, -1);
+    _messenger->appendString(line);
+    _messenger->appendString(font);
+    _messenger->appendString("SET");
+    _messenger->dispatchSelected("SWITCH");
 }
 
-void TextOrder_PublishLine(beNDMWLoadIntf2TextOrder *order, const char *line, const char *font) {
-    ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendString("CLR");
-    ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("SWITCH");
+void beNDMWLoadIntf2TextOrder::publishLine(const char *line, const char *font) {
+    _messenger->selectReceivers("TEXTCTL", 0, -1);
+    _messenger->appendString(line);
+    _messenger->appendString(font);
+    _messenger->appendString("CLR");
+    _messenger->dispatchSelected("SWITCH");
 }
 
-void TextOrder_ConfigureFont(beNDMWLoadIntf2TextOrder *order, const char *line, int player, int fontIndex, const char *text, int align, int color) {
-    TextOrder_Configure(order, line, g_loadFontNames[player][fontIndex], text, align, color);
+void beNDMWLoadIntf2TextOrder::configureFont(const char *line, int player, int fontIndex, const char *text, int align, int color) {
+    configure(line, g_loadFontNames[player][fontIndex], text, align, color);
 }
 
-void TextOrder_ClearFont(beNDMWLoadIntf2TextOrder *order, const char *line, int player, int fontIndex) {
-    TextOrder_PublishLine(order, line, g_loadFontNames[player][fontIndex]);
+void beNDMWLoadIntf2TextOrder::clearFont(const char *line, int player, int fontIndex) {
+    publishLine(line, g_loadFontNames[player][fontIndex]);
 }
 
-void beNDMWLoadIntf2TextOrder_PublishIdLines(beNDMWLoadIntf2TextOrder *order, int messageId, int withFollowUp) {
+void beNDMWLoadIntf2TextOrder::publishIdLines(int messageId, int withFollowUp) {
     int group;
     int index;
     int i;
@@ -655,7 +575,7 @@ void beNDMWLoadIntf2TextOrder_PublishIdLines(beNDMWLoadIntf2TextOrder *order, in
         p = *(LoadMessageLine **)((char *)&g_loadMessageTable->lines + off);
         for (;;) {
             if (p->line == 0) break;
-            TextOrder_PublishLine(order, p->line, g_loadFontNames[p->player][p->fontIndex]);
+            publishLine(p->line, g_loadFontNames[p->player][p->fontIndex]);
             p++;
         }
         group = messageId & 0xF000;
@@ -663,12 +583,12 @@ void beNDMWLoadIntf2TextOrder_PublishIdLines(beNDMWLoadIntf2TextOrder *order, in
         g_mdlEntity = 0;
         switch (group) {
         case 0:
-            beLua__RunNamedChunk((beLua *)order->_lua, "txt_mem.lua", 0);
+            _lua->runNamedChunk("txt_mem.lua", 0);
             break;
         case 0x1000:
         case 0x2000:
         case 0x3000:
-            beLua__RunNamedChunk((beLua *)order->_lua, "txt_Tar.lua", 0);
+            _lua->runNamedChunk("txt_Tar.lua", 0);
             break;
         }
         if (withFollowUp == 1 && (*(int *)((char *)g_loadMessageTable + off) & 0x100000)) {
@@ -676,19 +596,19 @@ void beNDMWLoadIntf2TextOrder_PublishIdLines(beNDMWLoadIntf2TextOrder *order, in
             g_mdlEntity = 0;
             switch (group) {
             case 0:
-                beLua__RunNamedChunk((beLua *)order->_lua, "txt_mem.lua", 0);
+                _lua->runNamedChunk("txt_mem.lua", 0);
                 break;
             case 0x1000:
             case 0x2000:
             case 0x3000:
-                beLua__RunNamedChunk((beLua *)order->_lua, "txt_Tar.lua", 0);
+                _lua->runNamedChunk("txt_Tar.lua", 0);
                 break;
             }
         }
     }
 }
 
-void TextOrder_PublishLineListOnly(beNDMWLoadIntf2TextOrder *order, int messageId) {
+void beNDMWLoadIntf2TextOrder::publishLineListOnly(int messageId) {
     LoadMessage *e; int i; LoadMessageLine *q;
     i = 0;
     e = g_loadMessageTable;
@@ -697,88 +617,88 @@ void TextOrder_PublishLineListOnly(beNDMWLoadIntf2TextOrder *order, int messageI
         q = g_loadMessageTable[i].lines;
         for (;;) {
             if (q->line == 0) break;
-            TextOrder_PublishLine(order, q->line, g_loadFontNames[q->player][q->fontIndex]);
+            publishLine(q->line, g_loadFontNames[q->player][q->fontIndex]);
             q = q + 1;
         }
     }
 }
 
-void TextOrder_ConfigureUnicode(beNDMWLoadIntf2TextOrder *order, const char *line, int player, int fontIndex, beUnicodeObj *unicodeText, int align, int color) {
+void beNDMWLoadIntf2TextOrder::configureUnicode(const char *line, int player, int fontIndex, beUnicodeObj *unicodeText, int align, int color) {
     const char *font;
 
-    ((Gap::Bec::beMessenger *)order->_messenger)->selectGroup("TEXTCTL");
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendObject((Gap::Core::igObject *)unicodeText);
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendInt(0x3F);
-    ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("REPLACEUNKNOWN");
+    _messenger->selectGroup("TEXTCTL");
+    _messenger->appendObject(unicodeText);
+    _messenger->appendInt(0x3F);
+    _messenger->dispatchSelected("REPLACEUNKNOWN");
     font = g_loadFontNames[player][fontIndex];
     switch (align) {
     case 0:
-        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString("LEFT");
-        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("ALIGN");
+        _messenger->selectReceivers("TEXTCTL", 0, -1);
+        _messenger->appendString(line);
+        _messenger->appendString(font);
+        _messenger->appendString("LEFT");
+        _messenger->dispatchSelected("ALIGN");
         break;
     case 1:
-        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString("CENTER");
-        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("ALIGN");
+        _messenger->selectReceivers("TEXTCTL", 0, -1);
+        _messenger->appendString(line);
+        _messenger->appendString(font);
+        _messenger->appendString("CENTER");
+        _messenger->dispatchSelected("ALIGN");
         break;
     case 2:
-        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString("RIGHT");
-        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("ALIGN");
+        _messenger->selectReceivers("TEXTCTL", 0, -1);
+        _messenger->appendString(line);
+        _messenger->appendString(font);
+        _messenger->appendString("RIGHT");
+        _messenger->dispatchSelected("ALIGN");
         break;
     }
-    ((Gap::Bec::beMessenger *)order->_messenger)->selectGroup("TEXTCTL");
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendObject((Gap::Core::igObject *)unicodeText);
-    ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("TEXTSET");
-    ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
-    ((Gap::Bec::beMessenger *)order->_messenger)->appendString("SET");
-    ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("SWITCH");
+    _messenger->selectGroup("TEXTCTL");
+    _messenger->appendString(line);
+    _messenger->appendString(font);
+    _messenger->appendObject(unicodeText);
+    _messenger->dispatchSelected("TEXTSET");
+    _messenger->selectReceivers("TEXTCTL", 0, -1);
+    _messenger->appendString(line);
+    _messenger->appendString(font);
+    _messenger->appendString("SET");
+    _messenger->dispatchSelected("SWITCH");
     switch (color) {
     case 0:
-        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
-        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("DEFAULTCOLOR");
+        _messenger->selectReceivers("TEXTCTL", 0, -1);
+        _messenger->appendString(line);
+        _messenger->appendString(font);
+        _messenger->dispatchSelected("DEFAULTCOLOR");
         return;
     case 1:
-        ((Gap::Bec::beMessenger *)order->_messenger)->selectReceivers("TEXTCTL", 0, -1);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(line);
-        ((Gap::Bec::beMessenger *)order->_messenger)->appendString(font);
-        ((Gap::Bec::beMessenger *)order->_messenger)->dispatchSelected("CANCELCOLOR");
+        _messenger->selectReceivers("TEXTCTL", 0, -1);
+        _messenger->appendString(line);
+        _messenger->appendString(font);
+        _messenger->dispatchSelected("CANCELCOLOR");
     case 2:
         ;
     }
 }
 
-void beNDMWLoadIntf2MesWin__Update(beNDMWLoadIntf2MesWin *win) {
+void beNDMWLoadIntf2MesWin::update() {
     int line;
-    if (win->_isWinOpen == 1) {
-        if (win->_isSystemMes != 1) {
-            if (win->_isCtrl == 1) {
-                switch (win->_kindCtrl) {
+    if (_isWinOpen == 1) {
+        if (_isSystemMes != 1) {
+            if (_isCtrl == 1) {
+                switch (_kindCtrl) {
                 case 0:
-                    switch (win->_statCtrl) {
+                    switch (_statCtrl) {
                     case 0:
-                        if (win->_curPoint == 0) {
-                            ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINESL00");
+                        if (_curPoint == 0) {
+                            _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_LINESL00");
                         } else {
-                            ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINESL01");
+                            _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_LINESL01");
                         }
-                        win->_statCtrl = win->_statCtrl + 1;
+                        _statCtrl = _statCtrl + 1;
                         break;
                     case 1: {
-                        bePadData *pad = (::bePadData *)((Gap::Bec::bePadManager *)win->_padManager)->getPadForPlayer(win->_ramNo);
+                        bePadData *pad = _padManager->getPadForPlayer(_ramNo);
                         int trigger = pad->_trigger;
                         int repeat = pad->_repeat;
                         int stick = pad->_lTrg | pad->_lRpt;
@@ -787,65 +707,65 @@ void beNDMWLoadIntf2MesWin__Update(beNDMWLoadIntf2MesWin *win) {
                         bool down = true;
                         if (!(stick & 4) && !((trigger | repeat) & 0x40)) down = false;
                         if (up) {
-                            if (win->_curPoint == 1) {
-                                win->_curPoint = 0;
-                                ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINEUP00");
-                                win->_statCtrl = 2;
+                            if (_curPoint == 1) {
+                                _curPoint = 0;
+                                _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_LINEUP00");
+                                _statCtrl = 2;
                             }
                         } else if (down) {
-                            if (win->_curPoint == 0) {
-                                win->_curPoint = 1;
-                                ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINEDW01");
-                                win->_statCtrl = 3;
+                            if (_curPoint == 0) {
+                                _curPoint = 1;
+                                _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_LINEDW01");
+                                _statCtrl = 3;
                             }
                         } else if (trigger & 0x4000) {
-                            if (win->_curPoint == 0) {
-                                ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINEON00");
+                            if (_curPoint == 0) {
+                                _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_LINEON00");
                             } else {
-                                ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_LINEON01");
+                                _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_LINEON01");
                             }
-                            win->_statCtrl = 4;
+                            _statCtrl = 4;
                         }
                         break;
                     }
                     case 2:
-                        if (beNDMWLoadIntf2MesWin__IsSequencePlaying(win, win->_ramNo, "j_chrselmesswin", "SQ_LINEUP00") == 0) win->_statCtrl = 1;
+                        if (isSequencePlaying(_ramNo, "j_chrselmesswin", "SQ_LINEUP00") == 0) _statCtrl = 1;
                         break;
                     case 3:
-                        if (beNDMWLoadIntf2MesWin__IsSequencePlaying(win, win->_ramNo, "j_chrselmesswin", "SQ_LINEDW01") == 0) win->_statCtrl = 1;
+                        if (isSequencePlaying(_ramNo, "j_chrselmesswin", "SQ_LINEDW01") == 0) _statCtrl = 1;
                         break;
                     case 4:
-                        if (win->_curPoint == 0) {
-                            if (beNDMWLoadIntf2MesWin__IsSequencePlaying(win, win->_ramNo, "j_chrselmesswin", "SQ_LINEON00") == 0) {
-                                beNDMWLoadIntf2MesWin__RequestMesErase(win);
-                                win->_isSelect = 1;
-                                win->_isCtrl = 0;
+                        if (_curPoint == 0) {
+                            if (isSequencePlaying(_ramNo, "j_chrselmesswin", "SQ_LINEON00") == 0) {
+                                requestMesErase();
+                                _isSelect = 1;
+                                _isCtrl = 0;
                             }
-                        } else if (beNDMWLoadIntf2MesWin__IsSequencePlaying(win, win->_ramNo, "j_chrselmesswin", "SQ_LINEON01") == 0) {
-                            beNDMWLoadIntf2MesWin__RequestMesErase(win);
-                            win->_isSelect = 1;
-                            win->_isCtrl = 0;
+                        } else if (isSequencePlaying(_ramNo, "j_chrselmesswin", "SQ_LINEON01") == 0) {
+                            requestMesErase();
+                            _isSelect = 1;
+                            _isCtrl = 0;
                         }
                         break;
                     }
                     break;
                 case 1:
-                    switch (win->_statCtrl) {
+                    switch (_statCtrl) {
                     case 0:
-                        ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_NEXTSL00");
-                        win->_statCtrl = win->_statCtrl + 1;
+                        _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_NEXTSL00");
+                        _statCtrl = _statCtrl + 1;
                         break;
                     case 1:
-                        if (((Gap::Bec::bePadManager *)win->_padManager)->getPadForPlayer(win->_ramNo)->_trigger & 0x4000) {
-                            ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_NEXTON00");
-                            win->_statCtrl = win->_statCtrl + 1;
+                        if (_padManager->getPadForPlayer(_ramNo)->_trigger & 0x4000) {
+                            _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_NEXTON00");
+                            _statCtrl = _statCtrl + 1;
                         }
                         break;
                     case 2:
-                        if (beNDMWLoadIntf2MesWin__IsSequencePlaying(win, win->_ramNo, "j_chrselmesswin", "SQ_NEXTON00") == 0) {
-                            beNDMWLoadIntf2MesWin__RequestMesErase(win);
-                            win->_isSelect = 1;
-                            win->_isCtrl = 0;
+                        if (isSequencePlaying(_ramNo, "j_chrselmesswin", "SQ_NEXTON00") == 0) {
+                            requestMesErase();
+                            _isSelect = 1;
+                            _isCtrl = 0;
                         }
                         break;
                     }
@@ -853,158 +773,163 @@ void beNDMWLoadIntf2MesWin__Update(beNDMWLoadIntf2MesWin *win) {
                 }
             }
         } else {
-            switch (win->_sysStat) {
+            switch (_sysStat) {
             case 0:
-                ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_WAIT");
-                win->_sysStat = win->_sysStat + 1;
+                _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_WAIT");
+                _sysStat = _sysStat + 1;
                 break;
             case 1:
                 break;
             }
         }
-        if (win->_isMesCom == 1) {
-            if (win->_isSystemMes == 1) {
-                beNDMWLoadIntf2TextOrder_PublishIdLines((beNDMWLoadIntf2TextOrder *)win->_textOrder, win->_sysMesNo, 1);
-            } else if (win->_isMesErase == 0) {
-                win->_isDisp = 1;
-                beNDMWLoadIntf2TextOrder_PublishIdLines((beNDMWLoadIntf2TextOrder *)win->_textOrder, win->_mesNo, 1);
+        if (_isMesCom == 1) {
+            if (_isSystemMes == 1) {
+                _textOrder->publishIdLines(_sysMesNo, 1);
+            } else if (_isMesErase == 0) {
+                _isDisp = 1;
+                _textOrder->publishIdLines(_mesNo, 1);
             } else {
                 line = 0;
                 do {
-                    TextOrder_ClearFont((beNDMWLoadIntf2TextOrder *)win->_textOrder, "CHRSELFONT06", win->_ramNo, line);
+                    _textOrder->clearFont("CHRSELFONT06", _ramNo, line);
                     line += 1;
                 } while (line < 4);
                 line = 4;
                 do {
-                    TextOrder_ClearFont((beNDMWLoadIntf2TextOrder *)win->_textOrder, "CHRSELFONT16", win->_ramNo, line - 4);
+                    _textOrder->clearFont("CHRSELFONT16", _ramNo, line - 4);
                     line += 1;
                 } while (line < 6);
-                win->_isMesErase = 0;
-                win->_isDisp = 0;
-                if (win->_isWinClose == 1) {
-                    win->_isWinOpen = 0;
+                _isMesErase = 0;
+                _isDisp = 0;
+                if (_isWinClose == 1) {
+                    _isWinOpen = 0;
                 }
             }
-            win->_isMesCom = 0;
+            _isMesCom = 0;
         }
     }
 }
 
-unsigned char beNDMWLoadIntf2MesWin__IsSequencePlaying(beNDMWLoadIntf2MesWin *win, int player, const char *target, const char *sequence) {
-    ((Gap::Bec::beMessenger *)win->_messenger)->selectReceivers("MODELCTRL", target, player);
-    ((Gap::Bec::beMessenger *)win->_messenger)->appendString(sequence);
-    ((Gap::Bec::beMessenger *)win->_messenger)->dispatchSelected("ISSEQNAME");
-    return ((Gap::Bec::beMessenger *)win->_messenger)->getBool(0);
+bool beNDMWLoadIntf2MesWin::isSequencePlaying(int player, const char *target, const char *sequence) {
+    _messenger->selectReceivers("MODELCTRL", target, player);
+    _messenger->appendString(sequence);
+    _messenger->dispatchSelected("ISSEQNAME");
+    return _messenger->getBool(0);
 }
 
-void beNDMWLoadIntf2MesWin__RequestOpen(beNDMWLoadIntf2MesWin *win) {
-    win->_isWinOpen = 1;
-    win->_isWinClose = 0;
-    win->_isSelect = 0;
-    win->_isCtrl = 0;
-    win->_isSystemMes = 0;
-    win->_isMesErase = 0;
-    win->_isMesCom = 0;
+void beNDMWLoadIntf2MesWin::requestOpen() {
+    _isWinOpen = 1;
+    _isWinClose = 0;
+    _isSelect = 0;
+    _isCtrl = 0;
+    _isSystemMes = 0;
+    _isMesErase = 0;
+    _isMesCom = 0;
 }
 
-void beNDMWLoadIntf2MesWin__RequestClose(beNDMWLoadIntf2MesWin *win) {
-    beNDMWLoadIntf2MesWin__RequestMesErase(win);
-    win->_isWinClose = 1;
+void beNDMWLoadIntf2MesWin::requestClose() {
+    requestMesErase();
+    _isWinClose = 1;
 }
 
-void beNDMWLoadIntf2MesWin__RequestMessage(beNDMWLoadIntf2MesWin *win, int messageNo) {
-    win->_isMesCom = 1;
-    win->_mesNo = messageNo;
+void beNDMWLoadIntf2MesWin::requestMessage(int messageNo) {
+    _isMesCom = 1;
+    _mesNo = messageNo;
 }
 
-void beNDMWLoadIntf2MesWin__RequestQuestion(beNDMWLoadIntf2MesWin *win, int messageNo, int cursor) {
-    win->_isMesCom = 1;
-    win->_isCtrl = 1;
-    win->_mesNo = messageNo;
-    win->_curPoint = cursor;
-    win->_statCtrl = 0;
-    win->_kindCtrl = 0;
+void beNDMWLoadIntf2MesWin::requestQuestion(int messageNo, int cursor) {
+    _isMesCom = 1;
+    _isCtrl = 1;
+    _mesNo = messageNo;
+    _curPoint = cursor;
+    _statCtrl = 0;
+    _kindCtrl = 0;
 }
 
-void beNDMWLoadIntf2MesWin__RequestPrompt(beNDMWLoadIntf2MesWin *win, int messageNo) {
-    win->_isMesCom = 1;
-    win->_isCtrl = 1;
-    win->_mesNo = messageNo;
-    win->_statCtrl = 0;
-    win->_kindCtrl = 1;
+void beNDMWLoadIntf2MesWin::requestPrompt(int messageNo) {
+    _isMesCom = 1;
+    _isCtrl = 1;
+    _mesNo = messageNo;
+    _statCtrl = 0;
+    _kindCtrl = 1;
 }
 
-void beNDMWLoadIntf2MesWin__Cancel(beNDMWLoadIntf2MesWin *win) {
-    win->_isCtrl = 0;
-    ((Gap::Bec::beMessenger *)win->_messenger)->sendNamed("MODELCTRL", "j_chrselmesswin", win->_ramNo, "SQ_WAIT");
-    beNDMWLoadIntf2MesWin__RequestMesErase(win);
+void beNDMWLoadIntf2MesWin::cancel() {
+    _isCtrl = 0;
+    _messenger->sendNamed("MODELCTRL", "j_chrselmesswin", _ramNo, "SQ_WAIT");
+    requestMesErase();
 }
 
 /* Whether a question or prompt is still waiting for the player. */
-unsigned char beNDMWLoadIntf2MesWin__GetIsCtrl(beNDMWLoadIntf2MesWin *win)
+bool beNDMWLoadIntf2MesWin::getIsCtrl()
 {
-    return win->_isCtrl;
+    return _isCtrl;
 }
 
-int beNDMWLoadIntf2MesWin__GetCurPoint(beNDMWLoadIntf2MesWin *win)
+int beNDMWLoadIntf2MesWin::getCurPoint()
 {
-    return win->_curPoint;
+    return _curPoint;
 }
 
-void beNDMWLoadIntf2MesWin__RequestMesErase(beNDMWLoadIntf2MesWin *win) {
-    win->_isMesErase = 1;
-    win->_isMesCom = 1;
+void beNDMWLoadIntf2MesWin::requestMesErase() {
+    _isMesErase = 1;
+    _isMesCom = 1;
 }
 
-void beNDMWLoadIntf2MesWin__RequestSystemMessage(beNDMWLoadIntf2MesWin *win, int messageNo) {
-    win->_isMesCom = 1;
-    win->_isSystemMes = 1;
-    win->_sysMesNo = messageNo;
-    win->_sysStat = 0;
+void beNDMWLoadIntf2MesWin::requestSystemMessage(int messageNo) {
+    _isMesCom = 1;
+    _isSystemMes = 1;
+    _sysMesNo = messageNo;
+    _sysStat = 0;
 }
 
-void beNDMWLoadIntf2MesWin__EndSystemMessage(beNDMWLoadIntf2MesWin *win) {
-    win->_isSystemMes = 0;
-    if (win->_isDisp == 1) {
-        if (win->_isCtrl == 1) {
-            switch (win->_kindCtrl) {
+void beNDMWLoadIntf2MesWin::endSystemMessage() {
+    _isSystemMes = 0;
+    if (_isDisp == 1) {
+        if (_isCtrl == 1) {
+            switch (_kindCtrl) {
             case 0:
-                beNDMWLoadIntf2MesWin__RequestQuestion(win, win->_mesNo, win->_curPoint);
+                requestQuestion(_mesNo, _curPoint);
                 return;
             case 1:
-                beNDMWLoadIntf2MesWin__RequestPrompt(win, win->_mesNo);
+                requestPrompt(_mesNo);
                 return;
             }
         } else {
-            beNDMWLoadIntf2MesWin__RequestMessage(win, win->_mesNo);
+            requestMessage(_mesNo);
         }
     } else {
-        beNDMWLoadIntf2MesWin__RequestMesErase(win);
+        requestMesErase();
     }
+}
+}
 }
 
 /* The interface's const accessor for its memory-card utility; it takes the interface by reference, as
  * a member function takes `this`. The compiler does not reuse a loop guard's read of a const object
  * in the loop's body, so the loop below loads the utility again for each use. */
-static inline beNDMWMcUtilCtrl *mcUtilCtrl(const beNDMWLoadCtrl2CommonIntf &intf) { return (beNDMWMcUtilCtrl *)intf._mcUtilCtrl; }
+static inline beNDMWMcUtilCtrl *mcUtilCtrl(const beNDMWLoadCtrl2CommonIntf &intf) { return intf._mcUtilCtrl.p; }
 
-void beNDMWLoadCtrl2CommonIntf__UpdateCutConnect(beNDMWLoadCtrl2CommonIntf *intf) {
+namespace Gap {
+namespace Bec {
+
+void beNDMWLoadCtrl2CommonIntf::updateCutConnect() {
     int slot;
     int slotPlayer;
     igIntList *accessList;
     int k;
-    beNDMWMcUtilCtrl__Update(mcUtilCtrl(*intf));
-    PLW(intf, 0)->_isCutConnect = 0;
-    PLW(intf, 1)->_isCutConnect = 0;
-    PLW(intf, 2)->_isCutConnect = 0;
-    PLW(intf, 3)->_isCutConnect = 0;
-    for (slot = 0; slot < ((beNDMWMcSlotList *)mcUtilCtrl(*intf)->_slot)->_count; slot++) {
-        if (((beNDMWMcSlot **)((beNDMWMcSlotList *)mcUtilCtrl(*intf)->_slot)->_data)[slot]->_isConnect == 0) {
-            for (slotPlayer = 0; slotPlayer < ((beNDMWLoadSlotPlayerList *)intf->_slotSaveData)->_count; slotPlayer++) {
-                if (slot == ((beNDMWLoadSlotPlayer **)((beNDMWLoadSlotPlayerList *)intf->_slotSaveData)->_data)[slotPlayer]->_connectNO) {
-                    accessList = (igIntList *)((beNDMWLoadSlotPlayer **)((beNDMWLoadSlotPlayerList *)intf->_slotSaveData)->_data)[slotPlayer]->_accessPlList;
+    mcUtilCtrl(*this)->update();
+    _flagWork->get(0)->_isCutConnect = 0;
+    _flagWork->get(1)->_isCutConnect = 0;
+    _flagWork->get(2)->_isCutConnect = 0;
+    _flagWork->get(3)->_isCutConnect = 0;
+    for (slot = 0; slot < mcUtilCtrl(*this)->_slot->_count; slot++) {
+        if (((beNDMWMcSlot **)mcUtilCtrl(*this)->_slot->_data)[slot]->_isConnect == 0) {
+            for (slotPlayer = 0; slotPlayer < _slotSaveData.p->_count; slotPlayer++) {
+                if (slot == ((beNDMWLoadSlotPlayer **)_slotSaveData.p->_data)[slotPlayer]->_connectNO) {
+                    accessList = ((beNDMWLoadSlotPlayer **)_slotSaveData.p->_data)[slotPlayer]->_accessPlList.p;
                     for (k = 0; k < accessList->_count; k++) {
-                        PLW(intf, ((int *)accessList->_data)[k])->_isCutConnect = 1;
+                        _flagWork->get(((int *)accessList->_data)[k])->_isCutConnect = 1;
                     }
                 }
             }
@@ -1012,7 +937,7 @@ void beNDMWLoadCtrl2CommonIntf__UpdateCutConnect(beNDMWLoadCtrl2CommonIntf *intf
     }
 }
 
-int beNDMWLoadCtrl2CommonIntf__StepNoticeQuestion(beNDMWLoadCtrl2CommonIntf *intf, int player, beNDMWLoadIntf2MesWin *mesWin, int promptNo, int questionNo, int cursor, int depth) {
+int beNDMWLoadCtrl2CommonIntf::stepNoticeQuestion(int player, beNDMWLoadIntf2MesWin *mesWin, int promptNo, int questionNo, int cursor, int depth) {
     int point;
     int result;
     int state;
@@ -1022,35 +947,35 @@ int beNDMWLoadCtrl2CommonIntf__StepNoticeQuestion(beNDMWLoadCtrl2CommonIntf *int
     state = 0;
     switch (depth) {
     case 0:
-        state = PLW(intf, player)->_sysStat0;
+        state = _flagWork->get(player)->_sysStat0;
         break;
     case 1:
-        state = PLW(intf, player)->_sysStat1;
+        state = _flagWork->get(player)->_sysStat1;
         break;
     case 2:
-        state = PLW(intf, player)->_sysStat2;
+        state = _flagWork->get(player)->_sysStat2;
         break;
     case 3:
-        state = PLW(intf, player)->_sysStat3;
+        state = _flagWork->get(player)->_sysStat3;
         break;
     }
     switch (state) {
     case 0:
-        beNDMWLoadIntf2MesWin__RequestPrompt(mesWin, promptNo);
+        mesWin->requestPrompt(promptNo);
         state += 1;
         break;
     case 1:
-        if (beNDMWLoadIntf2MesWin__GetIsCtrl(mesWin) == 0) {
+        if (mesWin->getIsCtrl() == 0) {
             state += 1;
         }
         break;
     case 2:
-        beNDMWLoadIntf2MesWin__RequestQuestion(mesWin, questionNo, cursor);
+        mesWin->requestQuestion(questionNo, cursor);
         state += 1;
         break;
     case 3:
-        if (beNDMWLoadIntf2MesWin__GetIsCtrl(mesWin) == 0) {
-            point = beNDMWLoadIntf2MesWin__GetCurPoint(mesWin);
+        if (mesWin->getIsCtrl() == 0) {
+            point = mesWin->getCurPoint();
             switch (point) {
             case 0:
                 result = 1;
@@ -1064,49 +989,49 @@ int beNDMWLoadCtrl2CommonIntf__StepNoticeQuestion(beNDMWLoadCtrl2CommonIntf *int
     }
     switch (depth) {
     case 0:
-        work = PLW(intf, player);
+        work = _flagWork->get(player);
         work->_sysStat0 = state;
         work->_sysStat3 = 0;
         work->_sysStat2 = 0;
         work->_sysStat1 = 0;
         break;
     case 1:
-        work = PLW(intf, player);
+        work = _flagWork->get(player);
         work->_sysStat1 = state;
         work->_sysStat3 = 0;
         work->_sysStat2 = 0;
         break;
     case 2:
-        work = PLW(intf, player);
+        work = _flagWork->get(player);
         work->_sysStat2 = state;
         work->_sysStat3 = 0;
         break;
     case 3:
-        PLW(intf, player)->_sysStat3 = state;
+        _flagWork->get(player)->_sysStat3 = state;
         break;
     }
     return result;
 }
 
-int beNDMWLoadCtrl2CommonIntf__StepCheckMemoryCard(beNDMWLoadCtrl2CommonIntf *intf, int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int depth) {
+int beNDMWLoadCtrl2CommonIntf::stepCheckMemoryCard(int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int depth) {
     int result;
     int state;
     beNDMWMcUtilCtrl *util;
     result = 0;
     state = 0;
     switch (depth) {
-    case 0: state = PLW(intf, player)->_sysStat0; break;
-    case 1: state = PLW(intf, player)->_sysStat1; break;
-    case 2: state = PLW(intf, player)->_sysStat2; break;
-    case 3: state = PLW(intf, player)->_sysStat3; break;
+    case 0: state = _flagWork->get(player)->_sysStat0; break;
+    case 1: state = _flagWork->get(player)->_sysStat1; break;
+    case 2: state = _flagWork->get(player)->_sysStat2; break;
+    case 3: state = _flagWork->get(player)->_sysStat3; break;
     }
     switch (state) {
     case 0:
-        beNDMWMcUtilCtrl__Request((beNDMWMcUtilCtrl *)intf->_mcUtilCtrl, 3, slot);
+        _mcUtilCtrl->request(3, slot);
         state += 1;
         break;
     case 1:
-        util = MCU(intf);
+        util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) {
             case 2: state += 1; break;
@@ -1115,11 +1040,11 @@ int beNDMWLoadCtrl2CommonIntf__StepCheckMemoryCard(beNDMWLoadCtrl2CommonIntf *in
         }
         break;
     case 2:
-        beNDMWMcUtilCtrl__Request((beNDMWMcUtilCtrl *)intf->_mcUtilCtrl, 1, slot);
+        _mcUtilCtrl->request(1, slot);
         state += 1;
         break;
     case 3:
-        util = MCU(intf);
+        util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) {
             case 2: result = 1; break;
@@ -1130,22 +1055,24 @@ int beNDMWLoadCtrl2CommonIntf__StepCheckMemoryCard(beNDMWLoadCtrl2CommonIntf *in
     }
     switch (depth) {
     case 0: {
-        beNDMWLoadSavePlWork *r = PLW(intf, player);
+        beNDMWLoadSavePlWork *r = _flagWork->get(player);
         r->_sysStat0 = state; r->_sysStat3 = 0; r->_sysStat2 = 0; r->_sysStat1 = 0;
         break; }
     case 1: {
-        beNDMWLoadSavePlWork *r = PLW(intf, player);
+        beNDMWLoadSavePlWork *r = _flagWork->get(player);
         r->_sysStat1 = state; r->_sysStat3 = 0; r->_sysStat2 = 0;
         break; }
     case 2: {
-        beNDMWLoadSavePlWork *r = PLW(intf, player);
+        beNDMWLoadSavePlWork *r = _flagWork->get(player);
         r->_sysStat2 = state; r->_sysStat3 = 0;
         break; }
     case 3:
-        PLW(intf, player)->_sysStat3 = state;
+        _flagWork->get(player)->_sysStat3 = state;
         break;
     }
     return result;
+}
+}
 }
 
 extern "C" {
@@ -1170,7 +1097,10 @@ PlayerModelRow g_playerModelRow[17] = {
 };
 }
 
-int beNDMWLoadCtrl2CommonIntf__StepCreateSaveFile(beNDMWLoadCtrl2CommonIntf *intf, int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int depth) {
+namespace Gap {
+namespace Bec {
+
+int beNDMWLoadCtrl2CommonIntf::stepCreateSaveFile(int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int depth) {
     int result;
     int state;
     int messageNo;
@@ -1179,25 +1109,25 @@ int beNDMWLoadCtrl2CommonIntf__StepCreateSaveFile(beNDMWLoadCtrl2CommonIntf *int
     result = 0;
     state = 0;
     switch (depth) {
-    case 0: state = PLW(intf, player)->_sysStat0; break;
-    case 1: state = PLW(intf, player)->_sysStat1; break;
-    case 2: state = PLW(intf, player)->_sysStat2; break;
-    case 3: state = PLW(intf, player)->_sysStat3; break;
+    case 0: state = _flagWork->get(player)->_sysStat0; break;
+    case 1: state = _flagWork->get(player)->_sysStat1; break;
+    case 2: state = _flagWork->get(player)->_sysStat2; break;
+    case 3: state = _flagWork->get(player)->_sysStat3; break;
     }
     switch (state) {
     case 0:
         messageNo = -1;
-        switch (intf->_kindHard) {
+        switch (_kindHard) {
         case 0: messageNo = (player << 16) | 0x1003; break;
         case 1: messageNo = (player << 16) | 0x2003; break;
         case 2: messageNo = (player << 16) | 0x3003; break;
         }
-        beNDMWLoadIntf2MesWin__RequestMessage(mesWin, messageNo);
-        beNDMWMcUtilCtrl__Request((beNDMWMcUtilCtrl *)intf->_mcUtilCtrl, 6, slot);
+        mesWin->requestMessage(messageNo);
+        _mcUtilCtrl->request(6, slot);
         state += 1;
         break;
     case 1:
-        util = MCU(intf);
+        util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) {
             case 2: state += 1; break;
@@ -1206,23 +1136,19 @@ int beNDMWLoadCtrl2CommonIntf__StepCreateSaveFile(beNDMWLoadCtrl2CommonIntf *int
         }
         break;
     case 2:
-        beNDMWMcUtilCtrl__Request((beNDMWMcUtilCtrl *)intf->_mcUtilCtrl, 0, slot);
-        ((Gap::Bec::beBaseInfoRam *)intf->_inforam)->startTimer("MakeDataTime", 0xB2D05E00ULL);
+        _mcUtilCtrl->request(0, slot);
+        _inforam->startTimer("MakeDataTime", 0xB2D05E00ULL);
         state += 1;
         break;
     case 3:
-        if (MCSLOT(intf, slot)->_isConnect == 1) {
-            if (((Gap::Bec::beBaseInfoRam *)intf->_inforam)->isTimerExpired("MakeDataTime") == 1) {
-                state += 1;
-                goto waitResult;
-            }
-            break;
+        if (_mcUtilCtrl->_slot->get(slot)->_isConnect == 1) {
+            if (_inforam->isTimerExpired("MakeDataTime") != 1) break;
+            state += 1;
         } else {
             state += 1;
         }
     case 4:
-    waitResult:
-        util = MCU(intf);
+        util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) {
             case 2: result = 1; break;
@@ -1233,25 +1159,25 @@ int beNDMWLoadCtrl2CommonIntf__StepCreateSaveFile(beNDMWLoadCtrl2CommonIntf *int
     }
     switch (depth) {
     case 0:
-        work = PLW(intf, player);
+        work = _flagWork->get(player);
         work->_sysStat0 = state; work->_sysStat3 = 0; work->_sysStat2 = 0; work->_sysStat1 = 0;
         break;
     case 1:
-        work = PLW(intf, player);
+        work = _flagWork->get(player);
         work->_sysStat1 = state; work->_sysStat3 = 0; work->_sysStat2 = 0;
         break;
     case 2:
-        work = PLW(intf, player);
+        work = _flagWork->get(player);
         work->_sysStat2 = state; work->_sysStat3 = 0;
         break;
     case 3:
-        PLW(intf, player)->_sysStat3 = state;
+        _flagWork->get(player)->_sysStat3 = state;
         break;
     }
     return result;
 }
 
-int beNDMWLoadCtrl2CommonIntf__StepReadMedia(beNDMWLoadCtrl2CommonIntf *intf, int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int depth) {
+int beNDMWLoadCtrl2CommonIntf::stepReadMedia(int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int depth) {
     int result;
     int state;
     int i;
@@ -1259,43 +1185,41 @@ int beNDMWLoadCtrl2CommonIntf__StepReadMedia(beNDMWLoadCtrl2CommonIntf *intf, in
     beNDMWLoadSavePlWork *work;
     unsigned short *unicodeText;
     int charIndex;
-    int nextState;
     unsigned short *digimonName;
 
     result = 0;
     state = 0;
     switch (depth) {
-    case 0: state = PLW(intf, player)->_sysStat0; break;
-    case 1: state = PLW(intf, player)->_sysStat1; break;
-    case 2: state = PLW(intf, player)->_sysStat2; break;
-    case 3: state = PLW(intf, player)->_sysStat3; break;
+    case 0: state = _flagWork->get(player)->_sysStat0; break;
+    case 1: state = _flagWork->get(player)->_sysStat1; break;
+    case 2: state = _flagWork->get(player)->_sysStat2; break;
+    case 3: state = _flagWork->get(player)->_sysStat3; break;
     }
     switch (state) {
     case 0:
-        beNDMWMcUtilCtrl__Request((beNDMWMcUtilCtrl *)intf->_mcUtilCtrl, 4, (int)slot);
-        nextState = state + 1;
-        goto storeState;
+        _mcUtilCtrl->request(4, slot);
+        state += 1;
+        break;
     case 1:
-        if (MCU(intf)->_isResult == 1) {
-            result = 2;
-            switch (MCU(intf)->_result) {
+        if (_mcUtilCtrl->_isResult == 1) {
+            switch (_mcUtilCtrl->_result) {
             case 2: {
                 result = 1;
-                igSmartPointer<Gap::Bec::beNDMWLoadSlotPlayer> slotPlayer(Gap::Bec::beNDMWLoadSlotPlayer::_instantiateFromPool(userPool((Gap::Core::igObject *)intf)));
+                igSmartPointer<beNDMWLoadSlotPlayer> slotPlayer = beNDMWLoadSlotPlayer::_instantiateRefFromPool(userPool(this));
                 for (i = 0; i < 4; i++) {
-                    igSmartPointer<Gap::Bec::beNDMWDegiData> degi(Gap::Bec::beNDMWDegiData::_instantiateFromPool(userPool((Gap::Core::igObject *)intf)));
+                    igSmartPointer<beNDMWDegiData> degi = beNDMWDegiData::_instantiateRefFromPool(userPool(this));
                     slotPlayer->_saveDataList->append(degi);
                 }
-                beNDMWLoadSlotPlayer__ReadFromBuffer((beNDMWLoadSlotPlayer *)slotPlayer.p, (int)(((beSaveDataDeliver *)MCU(intf)->_svData)->_data));
+                slotPlayer.p->readFromBuffer((int)((_mcUtilCtrl->_svData.p)->_data));
                 slotPlayer->_connectNO = slot;
                 slotPlayer->_accessPlList->append(player);
-                ((Gap::Core::igObjectList *)intf->_slotSaveData)->append((Gap::Core::igObject *)slotPlayer.p);
+                ((igObjectList *)_slotSaveData)->append(slotPlayer.p);
                 for (j = 0; j < 4; j++) {
-                    igSmartPointer<Gap::Bec::beNDMWDegiData> degi(slotPlayer->_saveDataList->get(j), kRetainReference);
+                    igSmartPointer<beNDMWDegiData> degi(slotPlayer->_saveDataList->get(j), kRetainReference);
                     if (degi->_isUse == 1 && degi->_dmNameUni[0] != 0xFFFF) {
                         digimonName = (unsigned short *)(const char *)degi->_dmName;
-                        beFont *font = (beFont *)((Gap::Insight::igInsightCore *)intf->_insight)->getManagerByType(Gap::Bec::beFont::getClassMeta());
-                        igSmartPointer<beUnicodeObj> str(beFont_ConvertToUnicode(font, (const char *)digimonName));
+                        beFont *font = (beFont *)_insight->getManagerByType(beFont::getClassMeta());
+                        igSmartPointer<beUnicodeObj> str(font->convertToUnicode((const char *)digimonName));
                         unicodeText = (unsigned short *)str->_buffer;
                         for (charIndex = 0; ; ) {
                             degi->_dmNameUni[charIndex + 1] = unicodeText[charIndex];
@@ -1309,47 +1233,43 @@ int beNDMWLoadCtrl2CommonIntf__StepReadMedia(beNDMWLoadCtrl2CommonIntf *intf, in
                         degi->_dmNameUni[0] = 0xFFFF;
                     }
                 }
-                PLW(intf, player)->_haveSaveData = (int)slotPlayer.p;
-                /* matching construct: leaving the block through this jump to the state store releases the slot
-                 * player on the jump path, which keeps retail's branch after the release; falling out of the
-                 * switch folds it away */
-                nextState = state;
-                goto storeState;
+                _flagWork->get(player)->_haveSaveData = slotPlayer.p;
+                break;
             }
+            default:
+                result = 2;
+                break;
             }
         }
         break;
     }
-    nextState = state;
-storeState:
-    state = nextState;
     switch (depth) {
     case 0:
-        work = PLW(intf, player);
+        work = _flagWork->get(player);
         work->_sysStat0 = state;
         work->_sysStat3 = 0;
         work->_sysStat2 = 0;
         work->_sysStat1 = 0;
         break;
     case 1:
-        work = PLW(intf, player);
+        work = _flagWork->get(player);
         work->_sysStat1 = state;
         work->_sysStat3 = 0;
         work->_sysStat2 = 0;
         break;
     case 2:
-        work = PLW(intf, player);
+        work = _flagWork->get(player);
         work->_sysStat2 = state;
         work->_sysStat3 = 0;
         break;
     case 3:
-        PLW(intf, player)->_sysStat3 = state;
+        _flagWork->get(player)->_sysStat3 = state;
         break;
     }
     return result;
 }
 
-int beNDMWLoadCtrl2CommonIntf__StepWriteSaveData(beNDMWLoadCtrl2CommonIntf *intf, int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int saveIndex, int depth) {
+int beNDMWLoadCtrl2CommonIntf::stepWriteSaveData(int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int saveIndex, int depth) {
     int result;
     int state;
     beNDMWLoadSavePlWork *work;
@@ -1357,34 +1277,30 @@ int beNDMWLoadCtrl2CommonIntf__StepWriteSaveData(beNDMWLoadCtrl2CommonIntf *intf
     result = 0;
     state = 0;
     switch (depth) {
-    case 0: state = PLW(intf, player)->_sysStat0; break;
-    case 1: state = PLW(intf, player)->_sysStat1; break;
-    case 2: state = PLW(intf, player)->_sysStat2; break;
-    case 3: state = PLW(intf, player)->_sysStat3; break;
+    case 0: state = _flagWork->get(player)->_sysStat0; break;
+    case 1: state = _flagWork->get(player)->_sysStat1; break;
+    case 2: state = _flagWork->get(player)->_sysStat2; break;
+    case 3: state = _flagWork->get(player)->_sysStat3; break;
     }
     switch (state) {
     case 0:
-        beNDMWLoadSlotPlayer__WriteToBuffer((beNDMWLoadSlotPlayer *)PLW(intf, player)->_haveSaveData, ((beSaveDataDeliver *)MCU(intf)->_svData)->_data, saveIndex, ((beNDMWDegiData **)((beNDMWDegiDataList *)intf->_gameUseData)->_data)[player]);
-        beNDMWMcUtilCtrl__Request((beNDMWMcUtilCtrl *)intf->_mcUtilCtrl, 5, slot);
-        ((Gap::Bec::beBaseInfoRam *)intf->_inforam)->startTimer("SaveDataTime", 0xB2D05E00ULL);
+        ((_flagWork->get(player)->_haveSaveData))->writeToBuffer((int)(_mcUtilCtrl->_svData.p)->_data, saveIndex, (((beNDMWDegiData **)_gameUseData.p->_data)[player]));
+        _mcUtilCtrl->request(5, slot);
+        _inforam->startTimer("SaveDataTime", 0xB2D05E00ULL);
         state += 1;
         break;
     case 1:
-        if (MCSLOT(intf, slot)->_isConnect == 1) {
-            if (((Gap::Bec::beBaseInfoRam *)intf->_inforam)->isTimerExpired("SaveDataTime") == 1) {
-                state += 1;
-                goto waitResult;
-            }
-            break;
+        if (_mcUtilCtrl->_slot->get(slot)->_isConnect == 1) {
+            if (_inforam->isTimerExpired("SaveDataTime") != 1) break;
+            state += 1;
         } else {
             state += 1;
         }
     case 2:
-    waitResult:
-        util = MCU(intf);
+        util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) {
-            case 2: result = 1; beNDMWDegiData__CopyFrom(((beNDMWDegiData **)((beNDMWDegiDataList *)((beNDMWLoadSlotPlayer *)PLW(intf, player)->_haveSaveData)->_saveDataList)->_data)[saveIndex], ((beNDMWDegiData **)((beNDMWDegiDataList *)intf->_gameUseData)->_data)[player]); break;
+            case 2: result = 1; ((((beNDMWDegiData **)((_flagWork->get(player)->_haveSaveData)->_saveDataList)->_data)[saveIndex]))->copyFrom((((beNDMWDegiData **)_gameUseData.p->_data)[player])); break;
             default: result = 2; break;
             }
         }
@@ -1392,41 +1308,41 @@ int beNDMWLoadCtrl2CommonIntf__StepWriteSaveData(beNDMWLoadCtrl2CommonIntf *intf
     }
     switch (depth) {
     case 0:
-        work = PLW(intf, player);
+        work = _flagWork->get(player);
         work->_sysStat0 = state; work->_sysStat3 = 0; work->_sysStat2 = 0; work->_sysStat1 = 0;
         break;
     case 1:
-        work = PLW(intf, player);
+        work = _flagWork->get(player);
         work->_sysStat1 = state; work->_sysStat3 = 0; work->_sysStat2 = 0;
         break;
     case 2:
-        work = PLW(intf, player);
+        work = _flagWork->get(player);
         work->_sysStat2 = state; work->_sysStat3 = 0;
         break;
     case 3:
-        PLW(intf, player)->_sysStat3 = state;
+        _flagWork->get(player)->_sysStat3 = state;
         break;
     }
     return result;
 }
 
-int beNDMWLoadCtrl2CommonIntf__StepFormatMemoryCard(beNDMWLoadCtrl2CommonIntf *intf, int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int depth) {
+int beNDMWLoadCtrl2CommonIntf::stepFormatMemoryCard(int player, beNDMWLoadIntf2MesWin *mesWin, int slot, int depth) {
     int result = 0;
     int state = 0;
     switch (depth) {
-    case 0: state = PLW(intf, player)->_sysStat0; break;
-    case 1: state = PLW(intf, player)->_sysStat1; break;
-    case 2: state = PLW(intf, player)->_sysStat2; break;
-    case 3: state = PLW(intf, player)->_sysStat3; break;
+    case 0: state = _flagWork->get(player)->_sysStat0; break;
+    case 1: state = _flagWork->get(player)->_sysStat1; break;
+    case 2: state = _flagWork->get(player)->_sysStat2; break;
+    case 3: state = _flagWork->get(player)->_sysStat3; break;
     }
     switch (state) {
     case 0:
-        beNDMWMcUtilCtrl__Request((beNDMWMcUtilCtrl *)intf->_mcUtilCtrl, 2, slot);
+        _mcUtilCtrl->request(2, slot);
         state++;
-        MCU(intf)->_isFormatRun = 1;
+        _mcUtilCtrl->_isFormatRun = 1;
         break;
     case 1: {
-        beNDMWMcUtilCtrl *util = MCU(intf);
+        beNDMWMcUtilCtrl *util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) { case 2: result = 1; break; default: result = 2; break; }
         }
@@ -1435,7 +1351,7 @@ int beNDMWLoadCtrl2CommonIntf__StepFormatMemoryCard(beNDMWLoadCtrl2CommonIntf *i
     }
     switch (depth) {
     case 0: {
-        beNDMWLoadSavePlWork *work = PLW(intf, player);
+        beNDMWLoadSavePlWork *work = _flagWork->get(player);
         work->_sysStat0 = state;
         work->_sysStat3 = 0;
         work->_sysStat2 = 0;
@@ -1443,50 +1359,49 @@ int beNDMWLoadCtrl2CommonIntf__StepFormatMemoryCard(beNDMWLoadCtrl2CommonIntf *i
         break;
     }
     case 1: {
-        beNDMWLoadSavePlWork *work = PLW(intf, player);
+        beNDMWLoadSavePlWork *work = _flagWork->get(player);
         work->_sysStat1 = state;
         work->_sysStat3 = 0;
         work->_sysStat2 = 0;
         break;
     }
     case 2: {
-        beNDMWLoadSavePlWork *work = PLW(intf, player);
+        beNDMWLoadSavePlWork *work = _flagWork->get(player);
         work->_sysStat2 = state;
         work->_sysStat3 = 0;
         break;
     }
     case 3:
-        PLW(intf, player)->_sysStat3 = state;
+        _flagWork->get(player)->_sysStat3 = state;
         break;
     }
     return result;
 }
 
-void beNDMWLoadCtrl2CommonIntf__GiveCtrlTo(beNDMWLoadCtrl2CommonIntf *intf, int player) {
+void beNDMWLoadCtrl2CommonIntf::giveCtrlTo(int player) {
     int i;
     beNDMWLoadSavePlWork *work;
     i = 0;
     do {
-        work = PLW(intf, i);
+        work = _flagWork->get(i);
         work->_sysStat0 = 1;
         work->_sysStat3 = 0;
         work->_sysStat2 = 0;
         work->_sysStat1 = 0;
-        PLW(intf, i)->_isCtrl = 0;
-        PLW(intf, i)->_sysCount0 = 60;
+        _flagWork->get(i)->_isCtrl = 0;
+        _flagWork->get(i)->_sysCount0 = 60;
         i++;
     } while (i < 4);
-    work = PLW(intf, player);
+    work = _flagWork->get(player);
     work->_sysStat0 = 0;
     work->_sysStat3 = 0;
     work->_sysStat2 = 0;
     work->_sysStat1 = 0;
-    PLW(intf, player)->_isCtrl = 1;
-    PLW(intf, player)->_sysCount0 = 0;
+    _flagWork->get(player)->_isCtrl = 1;
+    _flagWork->get(player)->_sysCount0 = 0;
 }
 
-void beNDMWLoadCtrl2CommonIntf__StartUtilFor(beNDMWLoadCtrl2CommonIntf *intf, int player, int state) {
-    int playerOffset;
+void beNDMWLoadCtrl2CommonIntf::startUtilFor(int player, int state) {
     int i;
     int offset;
     int *count;
@@ -1495,13 +1410,13 @@ void beNDMWLoadCtrl2CommonIntf__StartUtilFor(beNDMWLoadCtrl2CommonIntf *intf, in
     i = 0;
     offset = 0;
     do {
-        work = PLW_AT(intf->_flagWork, offset);
+        work = PLW_AT(_flagWork, offset);
         work->_sysStat0 = 1;
         work->_sysStat3 = 0;
         work->_sysStat2 = 0;
         work->_sysStat1 = 0;
-        PLW_AT(intf->_flagWork, offset)->_isCtrl = 0;
-        work = PLW_AT(intf->_flagWork, offset);
+        PLW_AT(_flagWork, offset)->_isCtrl = 0;
+        work = PLW_AT(_flagWork, offset);
         count = &work->_sysCount0;
         if (*count <= 0) {
             *count = 0xA;
@@ -1509,94 +1424,151 @@ void beNDMWLoadCtrl2CommonIntf__StartUtilFor(beNDMWLoadCtrl2CommonIntf *intf, in
         i += 1;
         offset += 4;
     } while (i < 4);
-    playerOffset = player * 4;
-    work = PLW_AT(intf->_flagWork, playerOffset);
+    work = _flagWork->get(player);
     work->_sysStat0 = state;
     work->_sysStat3 = 0;
     work->_sysStat2 = 0;
     work->_sysStat1 = 0;
-    PLW_AT(intf->_flagWork, playerOffset)->_isCtrl = 1;
-    PLW_AT(intf->_flagWork, playerOffset)->_sysCount0 = 0;
-    intf->_utilUsePlNo = player;
+    _flagWork->get(player)->_isCtrl = 1;
+    _flagWork->get(player)->_sysCount0 = 0;
+    _utilUsePlNo = player;
 }
 
-void beNDMWLoadCtrl2CommonIntf__RemoveAccessPlayer(beNDMWLoadCtrl2CommonIntf *intf, int player) {
+void beNDMWLoadCtrl2CommonIntf::removeAccessPlayer(int player) {
     bool found = false;
-    beNDMWLoadSlotPlayerList *slotPlayers = (beNDMWLoadSlotPlayerList *)intf->_slotSaveData;
+    beNDMWLoadSlotPlayerList *slotPlayers = _slotSaveData.p;
     for (int i = slotPlayers->_count - 1; i >= 0; i--) {
         int offset; igIntList *accessList; int j; int count; igIntList *list;
-        accessList = (igIntList *)((beNDMWLoadSlotPlayer **)slotPlayers->_data)[i]->_accessPlList; count = accessList->_count; list = accessList; j = 0;
+        accessList = ((beNDMWLoadSlotPlayer **)slotPlayers->_data)[i]->_accessPlList.p; count = accessList->_count; list = accessList; j = 0;
         if (j < count) { offset = 0;
-          do { if (player == *(int*)(list->_data + offset)) { List_RemoveWordAt((igDataList *)accessList, j); found = true; break; } j++; offset += 4; list = accessList; } while (j < count); }
+          do { if (player == *(int*)(list->_data + offset)) { List_RemoveWordAt(accessList, j); found = true; break; } j++; offset += 4; list = accessList; } while (j < count); }
         if (found == true) break;
     }
     if (found == true) {
         for (int i = slotPlayers->_count - 1; i >= 0; i--) {
             beNDMWLoadSlotPlayer *slotPlayer = ((beNDMWLoadSlotPlayer **)slotPlayers->_data)[i];
-            if (((igIntList *)slotPlayer->_accessPlList)->_count == 0) {
+            if (slotPlayer->_accessPlList.p->_count == 0) {
                 igObject::release(slotPlayer);
-                List_RemoveWordAt((igDataList *)slotPlayers, i);
+                List_RemoveWordAt(slotPlayers, i);
                 ((beNDMWLoadSlotPlayer **)slotPlayers->_data)[slotPlayers->_count] = 0;
             }
         }
     }
 }
+}
+}
 
 /* The size reads as unsigned, so it is loaded before the copy's other arguments. */
 static inline unsigned dataSize(const beNDMWDegiData *data) { return data->_dataSize; }
 
-void beNDMWDegiData__CopyFrom(beNDMWDegiData *dst, beNDMWDegiData *src) {
-    memcpy((void *)dst->_data, (const void *)src->_data, dataSize(dst));
-    beNDMWDegiData__UpdateFieldsFromData(dst);
+/* Empties a property list before it is filled again. */
+static inline void ClearList(igObjectList *list) {
+    if (list->getCount() > 0) {
+        list->removeAll();
+    }
 }
 
-void beNDMWDegiData__UpdateFieldsFromData(beNDMWDegiData *degi) {
+/* A property list's values, copied into the save record. */
+static inline void ReadBools(bool *values, const igBoolList *list) {
+    for (int i = 0; i < list->getCount(); i++) {
+        values[i] = list->get(i);
+    }
+}
+
+static inline void ReadInts(int *values, const igIntList *list) {
+    for (int i = 0; i < list->getCount(); i++) {
+        values[i] = list->get(i);
+    }
+}
+
+/* Where each of the list's first `count` items stands in `folder`, -1 for an empty place. */
+static inline void FindIndices(int *indices, igObjectList *folder, const igObjectList *list, int count) {
+    for (int i = 0; i < count; i++) {
+        igObject *item = list->get(i);
+        if (item == 0) {
+            indices[i] = -1;
+        } else {
+            indices[i] = folder->find(item, 0);
+        }
+    }
+}
+
+/* The same for the whole list. */
+static inline void FindIndices(int *indices, igObjectList *folder, const igObjectList *list) {
+    for (int i = 0; i < list->getCount(); i++) {
+        igObject *item = list->get(i);
+        if (item == 0) {
+            indices[i] = -1;
+        } else {
+            indices[i] = folder->find(item, 0);
+        }
+    }
+}
+
+/* The same for the list's first place alone. */
+static inline void FindFirstIndex(int &index, igObjectList *folder, const igObjectList *list) {
+    igObject *item = list->get(0);
+    if (item == 0) {
+        index = -1;
+    } else {
+        index = folder->find(item, 0);
+    }
+}
+
+/* The list's item ids, the rest of `ids` set to -1; `isCut` first cuts the list to `capacity`. */
+static inline void ReadIds(int *ids, igObjectList *list, int capacity, bool isCut) {
+    if (isCut && list->getCount() > capacity) {
+        list->setCount(capacity);
+    }
+    int i;
+    for (i = 0; i < list->getCount(); i++) {
+        ids[i] = ((beNDMWItemBase *)list->get(i))->pack();
+    }
+    for (; i < capacity; i++) {
+        ids[i] = -1;
+    }
+}
+
+/* The lists a Digimon's properties hold. */
+static inline igObjectList *FolderList(int props, const char *name) {
+    return ((beDataObjList *)props)->searchObjectList(name)->_data;
+}
+
+static inline igBoolList *BoolList(int props, const char *name) {
+    return ((beDataObjList *)props)->searchBoolList(name)->_data;
+}
+
+static inline igIntList *IntList(int props, const char *name) {
+    return ((beDataObjList *)props)->searchIntList(name)->_data;
+}
+
+namespace Gap {
+namespace Bec {
+
+void beNDMWDegiData::copyFrom(beNDMWDegiData *src) {
+    memcpy((void *)_data, (const void *)src->_data, dataSize(this));
+    updateFieldsFromData();
+}
+
+void beNDMWDegiData::updateFieldsFromData() {
     DegiSaveRecord *record;
-    int name, v, old;
-    int *header;
-    record = (DegiSaveRecord *)degi->_data;
-    degi->_isUse = record->isUse;
-    degi->_lv = record->level;
-    degi->_hp = record->hp;
-    degi->_maxHp = record->maxHp;
-    degi->_mp = record->mp;
-    degi->_maxMp = record->maxMp;
-    if (g_stringPool == 0) {
-        v = ((int)StringPool_Allocate(16));
-        if (v != 0) v = ((int)StringPool_Construct((StringPool *)v));
-        g_stringPool = (StringPool *)v;
-    }
-    name = ((int)StringPool_Intern(g_stringPool, record->digimonName));
-    old = degi->_dmkind;
-    if (old != 0) {
-        header = (int *)(old - 8);
-        v = *(int *)(old - 4) - 1;
-        *(int *)(old - 4) = v;
-        if (v == 0) StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-    }
-    degi->_dmkind = name;
-    if (g_stringPool == 0) {
-        v = ((int)StringPool_Allocate(16));
-        if (v != 0) v = ((int)StringPool_Construct((StringPool *)v));
-        g_stringPool = (StringPool *)v;
-    }
-    name = ((int)StringPool_Intern(g_stringPool, (char *)record->playerName));
-    old = degi->_dmName;
-    if (old != 0) {
-        header = (int *)(old - 8);
-        v = *(int *)(old - 4) - 1;
-        *(int *)(old - 4) = v;
-        if (v == 0) StringChunk_ReleaseHeader((StringChunk *)*header, (StringTokenHeader *)header);
-    }
-    degi->_dmName = name;
+    record = (DegiSaveRecord *)_data;
+    _isUse = record->isUse;
+    _lv = record->level;
+    _hp = record->hp;
+    _maxHp = record->maxHp;
+    _mp = record->mp;
+    _maxMp = record->maxMp;
+    _dmkind = record->digimonName;
+    _dmName = (const char *)record->playerName;
     {
         int n;
         unsigned short *pa;
         char *p;
         pa = record->playerName;
         n = 0;
-        p = (char *)degi;
-        degi->_id = record->unique;
+        p = (char *)this;
+        _id = record->unique;
         do {
             unsigned short v = *pa;
             if (v == 0) break;
@@ -1606,169 +1578,142 @@ void beNDMWDegiData__UpdateFieldsFromData(beNDMWDegiData *degi) {
             p += 2;
         } while (n < 9);
         for (; n < 9; n++) {
-            *(unsigned short *)((char *)degi + n * 2 + 8) = 0;
+            *(unsigned short *)((char *)this + n * 2 + 8) = 0;
         }
     }
 }
 
 
-void beNDMWDegiData__LoadFromBuffer(beNDMWDegiData *degi, int buffer) {
-    memcpy((void *)degi->_data, (const void *)buffer, dataSize(degi));
-    beNDMWDegiData__UpdateFieldsFromData((beNDMWDegiData *)degi);
+void beNDMWDegiData::loadFromBuffer(int buffer) {
+    memcpy((void *)_data, (const void *)buffer, dataSize(this));
+    updateFieldsFromData();
 }
 
-void beNDMWDegiData__LoadFromProperties(beNDMWDegiData *degi, int props) {
-    DegiSaveRecord *record = (DegiSaveRecord *)degi->_data;
-    record->isUse = igProperty_GetRecordByte((igObject *)props, "ISUSE")->_data;
-    record->unique = igProperty_GetRecord((igObject *)props, "UNIQUE")->_data;
-    record->level = igProperty_GetRecord((igObject *)props, "LEVEL")->_data;
-    record->hp = igProperty_GetRecord((igObject *)props, "HP")->_data;
-    record->maxHp = igProperty_GetRecord((igObject *)props, "MHP")->_data;
-    record->mp = igProperty_GetRecord((igObject *)props, "MP")->_data;
-    record->maxMp = igProperty_GetRecord((igObject *)props, "MMP")->_data;
+void beNDMWDegiData::loadFromProperties(int props) {
+    DegiSaveRecord *record = (DegiSaveRecord *)_data;
+    record->isUse = ((beDataObjList *)props)->searchBool("ISUSE")->_data;
+    record->unique = ((beDataObjList *)props)->searchInt("UNIQUE")->_data;
+    record->level = ((beDataObjList *)props)->searchInt("LEVEL")->_data;
+    record->hp = ((beDataObjList *)props)->searchInt("HP")->_data;
+    record->maxHp = ((beDataObjList *)props)->searchInt("MHP")->_data;
+    record->mp = ((beDataObjList *)props)->searchInt("MP")->_data;
+    record->maxMp = ((beDataObjList *)props)->searchInt("MMP")->_data;
     {
-        Gap::Core::igStringObjList *sl = (Gap::Core::igStringObjList *)((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "PLAYERNAME")->_data);
+        igStringObjList *sl = (igStringObjList *)((igObjectList *)FolderList(props, "PLAYERNAME"));
         if (sl->_count != 0) {
             igSmartPointer<beUnicodeObj> s(((beUnicodeObj **)sl->_data)[0], kRetainReference);
             {
-                unsigned short *src;
-                unsigned short *base;
+                const unsigned short *text = (const unsigned short *)s.p->_buffer;
+                unsigned short *name = record->playerName;
                 int i;
-                unsigned short *dst;
-                base = record->playerName;
-                i = 0;
-                dst = base;
-                src = (unsigned short *)s.p->_buffer;
-            L1: dst[1] = *src;
-                if (*src == 0) { dst = base + i; goto T; }
-                src++; dst++; i++; goto L1;
-            B:  dst[1] = 0; dst++; i++;
-            T:  if (i < 8) goto B;
-                base[0] = 0xffff;
+                for (i = 0;; i++) {
+                    name[i + 1] = text[i];
+                    if (text[i] == 0) break;
+                }
+                for (; i < 8; i++) {
+                    name[i + 1] = 0;
+                }
+                name[0] = 0xffff;
             }
         }
     }
     {
-        beDataObjString *rs = igProperty_GetRecordString((igObject *)props, "DIGIMONNAME");
-        char *str = (char *)rs->_data;
+        beDataObjString *rs = ((beDataObjList *)props)->searchString("DIGIMONNAME");
+        char *str = rs->_data.p;
         if (str != 0) strcpy(record->digimonName, str);
     }
-    record->xdata = igProperty_GetRecord((igObject *)props, "XDATA")->_data;
-    record->bit = igProperty_GetRecord((igObject *)props, "BIT")->_data;
-    IDS(record->deviceFolder, "DEVICEFOLDER", 36, 1)
-    IDS(record->diskFolder, "DISKFOLDER", 12, 1)
-    BYTES(record->cardList, igProperty_GetRecordArray, "CARDLIST")
-    IDS(record->bankDevice, "BANKDEVICE", 96, 0)
-    record->bankBit = igProperty_GetRecord((igObject *)props, "BANKBIT")->_data;
-    FINDN(record->powerSocket, "POWERSOCKET", 3)
-    FINDN(record->powerPocket, "POWERPOCKET", 5)
-    FIND1(record->mainSlot, "MAINSLOT")
-    FINDV(record->mainPocket, "MAINPOCKET")
-    FIND1(record->subSlot, "SUBSLOT")
-    BYTES(record->baseFlag, igProperty_GetRecordArray, "BASE_FLAG")
-    BYTES(record->baseFlagFolder, igProperty_GetRecordArray, "BASE_FLAGFOLDER")
-    INTS(record->baseCounter, igProperty_GetRecordIntList, "BASE_COUNTER")
-    BYTES(record->baseIsUse, igProperty_GetRecordArray, "BASE_ISUSE")
-    INTS(record->baseLevel, igProperty_GetRecordIntList, "BASE_LEVEL")
-    INTS(record->baseExp, igProperty_GetRecordIntList, "BASE_EXP")
-    INTS(record->baseSkill, igProperty_GetRecordIntList, "BASE_SKILL")
-    INTS(record->baseUpcnt, igProperty_GetRecordIntList, "BASE_UPCNT")
-    beNDMWDegiData__UpdateFieldsFromData((beNDMWDegiData *)degi);
+    record->xdata = ((beDataObjList *)props)->searchInt("XDATA")->_data;
+    record->bit = ((beDataObjList *)props)->searchInt("BIT")->_data;
+    ReadIds(record->deviceFolder, FolderList(props, "DEVICEFOLDER"), 36, true);
+    ReadIds(record->diskFolder, FolderList(props, "DISKFOLDER"), 12, true);
+    ReadBools(record->cardList, BoolList(props, "CARDLIST"));
+    ReadIds(record->bankDevice, FolderList(props, "BANKDEVICE"), 96, false);
+    record->bankBit = ((beDataObjList *)props)->searchInt("BANKBIT")->_data;
+    FindIndices(record->powerSocket, FolderList(props, "DEVICEFOLDER"), FolderList(props, "POWERSOCKET"), 3);
+    FindIndices(record->powerPocket, FolderList(props, "DEVICEFOLDER"), FolderList(props, "POWERPOCKET"), 5);
+    FindFirstIndex(record->mainSlot, FolderList(props, "DEVICEFOLDER"), FolderList(props, "MAINSLOT"));
+    FindIndices(record->mainPocket, FolderList(props, "DEVICEFOLDER"), FolderList(props, "MAINPOCKET"));
+    FindFirstIndex(record->subSlot, FolderList(props, "DEVICEFOLDER"), FolderList(props, "SUBSLOT"));
+    ReadBools(record->baseFlag, BoolList(props, "BASE_FLAG"));
+    ReadBools(record->baseFlagFolder, BoolList(props, "BASE_FLAGFOLDER"));
+    ReadInts(record->baseCounter, IntList(props, "BASE_COUNTER"));
+    ReadBools(record->baseIsUse, BoolList(props, "BASE_ISUSE"));
+    ReadInts(record->baseLevel, IntList(props, "BASE_LEVEL"));
+    ReadInts(record->baseExp, IntList(props, "BASE_EXP"));
+    ReadInts(record->baseSkill, IntList(props, "BASE_SKILL"));
+    ReadInts(record->baseUpcnt, IntList(props, "BASE_UPCNT"));
+    updateFieldsFromData();
+}
+}
 }
 
-/* matching construct: one releasing holder class per retail destructor copy (the table at 0x544c20 names 0x3d9d50, 0x3d9cd0, 0x3d9c50, 0x3d9bd0 and 0x3b9ba0; the last is not the copy other members of this file name for their holders) */
-template <int K> struct CreatedItemRef { igObject *p; CreatedItemRef(igObject *o) : p(o) {} ~CreatedItemRef() { igObject *o = p; igObject::release(o); } };
-
-static inline int itemAllocator(void *owner) {
-    int alloc = (int)((Gap::Core::igObject *)owner)->getMemoryPool();
-    int a;
-    if (g_useOwnerAllocator != 0) {
-        a = alloc;
-    } else {
-        a = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
-    }
-    return a;
+/* The pool `owner` creates its objects in: its own, or the default selector's. */
+static inline igMemoryPool *itemPool(igObject *owner) {
+    igMemoryPool *pool = owner->getMemoryPool();
+    return g_useOwnerAllocator != 0 ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
 }
 
-ItemRef beNDMWDegiData__CreateItem(void *owner, int id) {
+namespace Gap {
+namespace Bec {
+
+igSmartPointer<beNDMWItemBase> beNDMWDegiData::createItem(int id) {
     int kind = (id >> 12) & 0xF;
     if (kind == 0) {
         {
-            CreatedItemRef<1> item((igObject *)Gap::Bec::beNDMWItemWeapon::_instantiateFromPool((igMemoryPoolView *)itemAllocator(owner)));
-            ((Gap::Bec::beNDMWItemBase *)item.p)->unpack(id);
-            return ItemRef((RefCounted *)item.p, kRetainReference);
+            igSmartPointer<beNDMWItemWeapon> item = beNDMWItemWeapon::_instantiateRefFromPool(itemPool(this));
+            item->unpack(id);
+            return igSmartPointer<beNDMWItemBase>(item, kRetainReference);
         }
     } else if (kind == 1) {
         {
-            CreatedItemRef<2> item((igObject *)Gap::Bec::beNDMWItemBlueArmor::_instantiateFromPool((igMemoryPoolView *)itemAllocator(owner)));
-            ((Gap::Bec::beNDMWItemBase *)item.p)->unpack(id);
-            return ItemRef((RefCounted *)item.p, kRetainReference);
+            igSmartPointer<beNDMWItemBlueArmor> item = beNDMWItemBlueArmor::_instantiateRefFromPool(itemPool(this));
+            item->unpack(id);
+            return igSmartPointer<beNDMWItemBase>(item, kRetainReference);
         }
     } else if (kind == 2) {
         {
-            CreatedItemRef<3> item((igObject *)Gap::Bec::beNDMWItemYellowArmor::_instantiateFromPool((igMemoryPoolView *)itemAllocator(owner)));
-            ((Gap::Bec::beNDMWItemBase *)item.p)->unpack(id);
-            return ItemRef((RefCounted *)item.p, kRetainReference);
+            igSmartPointer<beNDMWItemYellowArmor> item = beNDMWItemYellowArmor::_instantiateRefFromPool(itemPool(this));
+            item->unpack(id);
+            return igSmartPointer<beNDMWItemBase>(item, kRetainReference);
         }
     } else if (kind == 3) {
         {
-            CreatedItemRef<4> item((igObject *)Gap::Bec::beNDMWItemAbilityChip::_instantiateFromPool((igMemoryPoolView *)itemAllocator(owner)));
-            ((Gap::Bec::beNDMWItemBase *)item.p)->unpack(id);
-            return ItemRef((RefCounted *)item.p, kRetainReference);
+            igSmartPointer<beNDMWItemAbilityChip> item = beNDMWItemAbilityChip::_instantiateRefFromPool(itemPool(this));
+            item->unpack(id);
+            return igSmartPointer<beNDMWItemBase>(item, kRetainReference);
         }
     } else if (kind == 4) {
         {
-            CreatedItemRef<5> item((igObject *)Gap::Bec::beNDMWItemDisk::_instantiateFromPool((igMemoryPoolView *)itemAllocator(owner)));
-            ((Gap::Bec::beNDMWItemBase *)item.p)->unpack(id);
-            return ItemRef((RefCounted *)item.p, kRetainReference);
+            igSmartPointer<beNDMWItemDisk> item = beNDMWItemDisk::_instantiateRefFromPool(itemPool(this));
+            item->unpack(id);
+            return igSmartPointer<beNDMWItemBase>(item, kRetainReference);
         }
     } else {
-        return ItemRef(0, kRetainReference);
+        return igSmartPointer<beNDMWItemBase>(0, kRetainReference);
     }
 }
 
-void beNDMWDegiData__StoreToProperties(beNDMWDegiData *degi, void *props, int font) {
-    DegiSaveRecord *record = (DegiSaveRecord *)degi->_data;
-    igProperty_GetRecordByte((igObject *)props, "ISUSE")->_data = record->isUse;
-    igProperty_GetRecord((igObject *)props, "UNIQUE")->_data = record->unique;
-    igProperty_GetRecord((igObject *)props, "LEVEL")->_data = record->level;
-    igProperty_GetRecord((igObject *)props, "HP")->_data = record->hp;
-    igProperty_GetRecord((igObject *)props, "MHP")->_data = record->maxHp;
-    igProperty_GetRecord((igObject *)props, "MP")->_data = record->mp;
-    igProperty_GetRecord((igObject *)props, "MMP")->_data = record->maxMp;
+void beNDMWDegiData::storeToProperties(void *props, int font) {
+    DegiSaveRecord *record = (DegiSaveRecord *)_data;
+    ((beDataObjList *)props)->searchBool("ISUSE")->_data = record->isUse;
+    ((beDataObjList *)props)->searchInt("UNIQUE")->_data = record->unique;
+    ((beDataObjList *)props)->searchInt("LEVEL")->_data = record->level;
+    ((beDataObjList *)props)->searchInt("HP")->_data = record->hp;
+    ((beDataObjList *)props)->searchInt("MHP")->_data = record->maxHp;
+    ((beDataObjList *)props)->searchInt("MP")->_data = record->mp;
+    ((beDataObjList *)props)->searchInt("MMP")->_data = record->maxMp;
     char *digimonName = record->digimonName;
-    beDataObjString *rs = igProperty_GetRecordString((igObject *)props, "DIGIMONNAME");
-    if (g_stringPool == 0) {
-        StringPool *p = (StringPool *)StringPool_Allocate(16);
-        if (p != 0)
-            p = StringPool_Construct(p);
-        g_stringPool = p;
-    }
-    char *interned = StringPool_Intern((StringPool *)g_stringPool, digimonName);
-    char *old = (char *)rs->_data;
-    if (old != 0) {
-        int *hdr = (int *)old - 2;
-        int rc = hdr[1] - 1;
-        hdr[1] = rc;
-        if (rc == 0)
-            StringChunk_ReleaseHeader((StringChunk *)hdr[0], (StringTokenHeader *)hdr);
-    }
-    rs->_data = (int)interned;
-    igObjectList *playerNameList = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "PLAYERNAME")->_data);
-    ObjectListOps::Clear(playerNameList);
-    int alloc = (int)((Gap::Core::igObject *)degi)->getMemoryPool();
-    int a;
-    if (g_useOwnerAllocator != 0)
-        a = alloc;
-    else
-        a = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
+    beDataObjString *rs = ((beDataObjList *)props)->searchString("DIGIMONNAME");
+    rs->_data = digimonName;
+    igObjectList *playerNameList = ((beDataObjObjectList *)((beDataObjList *)props)->searchObjectList("PLAYERNAME"))->_data;
+    ClearList(playerNameList);
     {
-    ChunkRef nameText((RefCounted *)Gap::Bec::beUnicodeObj::_instantiateFromPool((igMemoryPoolView *)a));
-    beUnicodeObj_AllocateBuffer((beUnicodeObj *)nameText.p, 8);
-    unsigned short *dst = (unsigned short *)((beUnicodeObj *)nameText.p)->_buffer;
+    igSmartPointer<beUnicodeObj> nameText = beUnicodeObj::_instantiateRefFromPool(itemPool(this));
+    nameText->allocateBuffer(8);
+    unsigned short *dst = (unsigned short *)nameText->_buffer;
     unsigned short *q = record->playerName;
     if (q[0] != 0xffff) {
-        igSmartPointer<beUnicodeObj> converted(beFont_ConvertToUnicode((beFont *)font, (const char *)degi->_dmName));
+        igSmartPointer<beUnicodeObj> converted(((beFont *)font)->convertToUnicode((const char *)_dmName));
         unsigned short *src = (unsigned short *)converted->_buffer;
         int i = 0;
         for (; i < 8; i++) {
@@ -1788,161 +1733,142 @@ void beNDMWDegiData__StoreToProperties(beNDMWDegiData *degi, void *props, int fo
         for (; i < 8; i++)
             dst[i] = 0;
     }
-    ((Gap::Core::igObjectList *)playerNameList)->append((Gap::Core::igObject *)nameText.p);
+    playerNameList->append(nameText);
     }
-    igProperty_GetRecord((igObject *)props, "XDATA")->_data = record->xdata;
-    igProperty_GetRecord((igObject *)props, "BIT")->_data = record->bit;
-    igObjectList *deviceFolderList = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "DEVICEFOLDER")->_data);
-    ObjectListOps::Clear(deviceFolderList);
+    ((beDataObjList *)props)->searchInt("XDATA")->_data = record->xdata;
+    ((beDataObjList *)props)->searchInt("BIT")->_data = record->bit;
+    igObjectList *deviceFolderList = ((beDataObjObjectList *)((beDataObjList *)props)->searchObjectList("DEVICEFOLDER"))->_data;
+    ClearList(deviceFolderList);
     for (int i = 0; i < 36; i++) {
         int id = record->deviceFolder[i];
         if (id == -1)
             break;
-        ItemRef item = beNDMWDegiData__CreateItem(degi, id);
-        ((Gap::Core::igObjectList *)deviceFolderList)->append((Gap::Core::igObject *)item.p);
+        igSmartPointer<beNDMWItemBase> item(createItem(id));
+        deviceFolderList->append(item);
     }
-    igObjectList *diskFolderList = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "DISKFOLDER")->_data);
-    ObjectListOps::Clear(diskFolderList);
+    igObjectList *diskFolderList = ((beDataObjObjectList *)((beDataObjList *)props)->searchObjectList("DISKFOLDER"))->_data;
+    ClearList(diskFolderList);
     for (int i = 0; i < 12; i++) {
         int id = record->diskFolder[i];
         if (id == -1)
             break;
-        ItemRef item = beNDMWDegiData__CreateItem(degi, id);
-        ((Gap::Core::igObjectList *)diskFolderList)->append((Gap::Core::igObject *)item.p);
+        igSmartPointer<beNDMWItemBase> item(createItem(id));
+        diskFolderList->append(item);
     }
-    igUnsignedCharList *cardList = (igUnsignedCharList *)((igTDataList<unsigned char> *)igProperty_GetRecordArray((igObject *)props, "CARDLIST")->_data);
+    igBoolList *cardList = ((beDataObjList *)props)->searchBoolList("CARDLIST")->_data;
     for (int i = 0; i < 50; i++) {
-        unsigned char v = record->cardList[i];
-        if (cardList->_count != 0 && i >= 0 && i < cardList->_count)
-            ((unsigned char *)cardList->_data)[i] = v;
+        bool v = record->cardList[i];
+        cardList->set(i, v);
     }
-    igObjectList *bankDeviceList = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "BANKDEVICE")->_data);
-    ObjectListOps::Clear(bankDeviceList);
+    igObjectList *bankDeviceList = ((beDataObjObjectList *)((beDataObjList *)props)->searchObjectList("BANKDEVICE"))->_data;
+    ClearList(bankDeviceList);
     for (int i = 0; i < 96; i++) {
         int id = record->bankDevice[i];
         if (id == -1)
             break;
-        ItemRef item = beNDMWDegiData__CreateItem(degi, id);
-        ((Gap::Core::igObjectList *)bankDeviceList)->append((Gap::Core::igObject *)item.p);
+        igSmartPointer<beNDMWItemBase> item(createItem(id));
+        bankDeviceList->append(item);
     }
-    igProperty_GetRecord((igObject *)props, "BANKBIT")->_data = record->bankBit;
-    igObjectList *powerSocketList = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "POWERSOCKET")->_data);
-    ObjectListOps::Clear(powerSocketList);
+    ((beDataObjList *)props)->searchInt("BANKBIT")->_data = record->bankBit;
+    igObjectList *powerSocketList = ((beDataObjObjectList *)((beDataObjList *)props)->searchObjectList("POWERSOCKET"))->_data;
+    ClearList(powerSocketList);
     for (int i = 0; i < 3; i++) {
         int id = record->powerSocket[i];
         if (id != -1) {
-            ItemRef item(((RefCounted **)((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "DEVICEFOLDER")->_data)->_data)[id]);
-            if (item.p)
-                item.p->refCount++;
-            ((Gap::Core::igObjectList *)powerSocketList)->append((Gap::Core::igObject *)item.p);
+            igSmartPointer<beNDMWItemBase> item((beNDMWItemBase *)((igObjectList *)((igObjectList *)((beDataObjList *)props)->searchObjectList("DEVICEFOLDER")->_data))->get(id), kRetainReference);
+            powerSocketList->append(item);
         } else {
-            ((Gap::Core::igObjectList *)powerSocketList)->append(0);
+            powerSocketList->append(0);
         }
     }
-    igObjectList *powerPocketList = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "POWERPOCKET")->_data);
-    ObjectListOps::Clear(powerPocketList);
+    igObjectList *powerPocketList = ((beDataObjObjectList *)((beDataObjList *)props)->searchObjectList("POWERPOCKET"))->_data;
+    ClearList(powerPocketList);
     for (int i = 0; i < 5; i++) {
         int id = record->powerPocket[i];
         if (id != -1) {
-            ItemRef item(((RefCounted **)((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "DEVICEFOLDER")->_data)->_data)[id]);
-            if (item.p)
-                item.p->refCount++;
-            ((Gap::Core::igObjectList *)powerPocketList)->append((Gap::Core::igObject *)item.p);
+            igSmartPointer<beNDMWItemBase> item((beNDMWItemBase *)((igObjectList *)((igObjectList *)((beDataObjList *)props)->searchObjectList("DEVICEFOLDER")->_data))->get(id), kRetainReference);
+            powerPocketList->append(item);
         } else {
-            ((Gap::Core::igObjectList *)powerPocketList)->append(0);
+            powerPocketList->append(0);
         }
     }
-    igObjectList *mainSlotList = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "MAINSLOT")->_data);
-    ObjectListOps::Clear(mainSlotList);
+    igObjectList *mainSlotList = ((beDataObjObjectList *)((beDataObjList *)props)->searchObjectList("MAINSLOT"))->_data;
+    ClearList(mainSlotList);
     {
         int id = record->mainSlot;
         if (id != -1) {
-            ItemRef item(((RefCounted **)((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "DEVICEFOLDER")->_data)->_data)[id]);
-            if (item.p)
-                item.p->refCount++;
-            ((Gap::Core::igObjectList *)mainSlotList)->append((Gap::Core::igObject *)item.p);
+            igSmartPointer<beNDMWItemBase> item((beNDMWItemBase *)((igObjectList *)((igObjectList *)((beDataObjList *)props)->searchObjectList("DEVICEFOLDER")->_data))->get(id), kRetainReference);
+            mainSlotList->append(item);
         } else {
-            ((Gap::Core::igObjectList *)mainSlotList)->append(0);
+            mainSlotList->append(0);
         }
     }
-    igObjectList *mainPocketList = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "MAINPOCKET")->_data);
-    ObjectListOps::Clear(mainPocketList);
+    igObjectList *mainPocketList = ((beDataObjObjectList *)((beDataObjList *)props)->searchObjectList("MAINPOCKET"))->_data;
+    ClearList(mainPocketList);
     for (int i = 0; i < 5; i++) {
         int id = record->mainPocket[i];
         if (id != -1) {
-            ItemRef item(((RefCounted **)((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "DEVICEFOLDER")->_data)->_data)[id]);
-            if (item.p)
-                item.p->refCount++;
-            ((Gap::Core::igObjectList *)mainPocketList)->append((Gap::Core::igObject *)item.p);
+            igSmartPointer<beNDMWItemBase> item((beNDMWItemBase *)((igObjectList *)((igObjectList *)((beDataObjList *)props)->searchObjectList("DEVICEFOLDER")->_data))->get(id), kRetainReference);
+            mainPocketList->append(item);
         } else {
-            ((Gap::Core::igObjectList *)mainPocketList)->append(0);
+            mainPocketList->append(0);
         }
     }
-    igObjectList *subSlotList = ((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "SUBSLOT")->_data);
+    igObjectList *subSlotList = ((beDataObjObjectList *)((beDataObjList *)props)->searchObjectList("SUBSLOT"))->_data;
     int subSlotId = record->subSlot;
-    ObjectListOps::Clear(subSlotList);
+    ClearList(subSlotList);
     if (subSlotId != -1) {
-        ItemRef item(((RefCounted **)((igObjectList *)igProperty_GetRecordFolder((igObject *)props, "DEVICEFOLDER")->_data)->_data)[subSlotId]);
-        if (item.p)
-            item.p->refCount++;
-        ((Gap::Core::igObjectList *)subSlotList)->append((Gap::Core::igObject *)item.p);
+        igSmartPointer<beNDMWItemBase> item((beNDMWItemBase *)((igObjectList *)((igObjectList *)((beDataObjList *)props)->searchObjectList("DEVICEFOLDER")->_data))->get(subSlotId), kRetainReference);
+        subSlotList->append(item);
     } else {
-        ((Gap::Core::igObjectList *)subSlotList)->append(0);
+        subSlotList->append(0);
     }
-    igUnsignedCharList *baseFlagList = (igUnsignedCharList *)((igTDataList<unsigned char> *)igProperty_GetRecordArray((igObject *)props, "BASE_FLAG")->_data);
+    igBoolList *baseFlagList = ((beDataObjList *)props)->searchBoolList("BASE_FLAG")->_data;
     for (int i = 0; i < 1024; i++) {
-        unsigned char v = record->baseFlag[i];
-        if (baseFlagList->_count != 0 && i >= 0 && i < baseFlagList->_count)
-            ((unsigned char *)baseFlagList->_data)[i] = v;
+        bool v = record->baseFlag[i];
+        baseFlagList->set(i, v);
     }
-    igUnsignedCharList *baseFlagFolderList = (igUnsignedCharList *)((igTDataList<unsigned char> *)igProperty_GetRecordArray((igObject *)props, "BASE_FLAGFOLDER")->_data);
+    igBoolList *baseFlagFolderList = ((beDataObjList *)props)->searchBoolList("BASE_FLAGFOLDER")->_data;
     for (int i = 0; i < 12; i++) {
-        unsigned char v = record->baseFlagFolder[i];
-        if (baseFlagFolderList->_count != 0 && i >= 0 && i < baseFlagFolderList->_count)
-            ((unsigned char *)baseFlagFolderList->_data)[i] = v;
+        bool v = record->baseFlagFolder[i];
+        baseFlagFolderList->set(i, v);
     }
-    igIntList *baseCounterList = ((igIntList *)igProperty_GetRecordIntList((igObject *)props, "BASE_COUNTER")->_data);
+    igIntList *baseCounterList = (igIntList *)((beDataObjList *)props)->searchIntList("BASE_COUNTER")->_data;
     for (int i = 0; i < 16; i++) {
         int v = record->baseCounter[i];
-        if (baseCounterList->_count != 0 && i >= 0 && i < baseCounterList->_count)
-            ((int *)baseCounterList->_data)[i] = v;
+        baseCounterList->set(i, v);
     }
-    igUnsignedCharList *baseIsUseList = (igUnsignedCharList *)((igTDataList<unsigned char> *)igProperty_GetRecordArray((igObject *)props, "BASE_ISUSE")->_data);
+    igBoolList *baseIsUseList = ((beDataObjList *)props)->searchBoolList("BASE_ISUSE")->_data;
     for (int i = 0; i < 16; i++) {
-        unsigned char v = record->baseIsUse[i];
-        if (baseIsUseList->_count != 0 && i >= 0 && i < baseIsUseList->_count)
-            ((unsigned char *)baseIsUseList->_data)[i] = v;
+        bool v = record->baseIsUse[i];
+        baseIsUseList->set(i, v);
     }
-    igIntList *baseLevelList = ((igIntList *)igProperty_GetRecordIntList((igObject *)props, "BASE_LEVEL")->_data);
+    igIntList *baseLevelList = (igIntList *)((beDataObjList *)props)->searchIntList("BASE_LEVEL")->_data;
     for (int i = 0; i < 16; i++) {
         int v = record->baseLevel[i];
-        if (baseLevelList->_count != 0 && i >= 0 && i < baseLevelList->_count)
-            ((int *)baseLevelList->_data)[i] = v;
+        baseLevelList->set(i, v);
     }
-    igIntList *baseExpList = ((igIntList *)igProperty_GetRecordIntList((igObject *)props, "BASE_EXP")->_data);
+    igIntList *baseExpList = (igIntList *)((beDataObjList *)props)->searchIntList("BASE_EXP")->_data;
     for (int i = 0; i < 16; i++) {
         int v = record->baseExp[i];
-        if (baseExpList->_count != 0 && i >= 0 && i < baseExpList->_count)
-            ((int *)baseExpList->_data)[i] = v;
+        baseExpList->set(i, v);
     }
-    igIntList *baseSkillList = ((igIntList *)igProperty_GetRecordIntList((igObject *)props, "BASE_SKILL")->_data);
+    igIntList *baseSkillList = (igIntList *)((beDataObjList *)props)->searchIntList("BASE_SKILL")->_data;
     for (int i = 0; i < 144; i++) {
         int v = record->baseSkill[i];
-        if (baseSkillList->_count != 0 && i >= 0 && i < baseSkillList->_count)
-            ((int *)baseSkillList->_data)[i] = v;
+        baseSkillList->set(i, v);
     }
-    igIntList *baseUpcntList = ((igIntList *)igProperty_GetRecordIntList((igObject *)props, "BASE_UPCNT")->_data);
+    igIntList *baseUpcntList = (igIntList *)((beDataObjList *)props)->searchIntList("BASE_UPCNT")->_data;
     for (int i = 0; i < 176; i++) {
-        if (baseUpcntList->_count != 0 && i >= 0 && i < baseUpcntList->_count)
-            ((int *)baseUpcntList->_data)[i] = record->baseUpcnt[i];
+        baseUpcntList->set(i, record->baseUpcnt[i]);
     }
 }
 
-void beNDMWLoadSlotPlayer__WriteToBuffer(beNDMWLoadSlotPlayer *slotPlayer, int buffer, int replaceIndex, beNDMWDegiData *replacement) {
+void beNDMWLoadSlotPlayer::writeToBuffer(int buffer, int replaceIndex, beNDMWDegiData *replacement) {
     int index = replaceIndex;
     beNDMWDegiData *record = replacement;
     int pos = buffer;
-    beNDMWDegiDataList *list = (beNDMWDegiDataList *)slotPlayer->_saveDataList;
+    beNDMWDegiDataList *list = _saveDataList.p;
     int i = 0;
     int data, size;
     beNDMWDegiData *degi;
@@ -1956,24 +1882,24 @@ void beNDMWLoadSlotPlayer__WriteToBuffer(beNDMWLoadSlotPlayer *slotPlayer, int b
             size = degi->_dataSize;
         }
         memcpy((void *)pos, (const void *)data, size);
-        list = (beNDMWDegiDataList *)slotPlayer->_saveDataList;
+        list = _saveDataList.p;
         i++;
         pos += size;
     }
 }
 
-void beNDMWLoadSlotPlayer__ReadFromBuffer(beNDMWLoadSlotPlayer *slotPlayer, int buffer) {
+void beNDMWLoadSlotPlayer::readFromBuffer(int buffer) {
     int i;
     int offset;
     beNDMWDegiDataList *list;
 
-    list = (beNDMWDegiDataList *)slotPlayer->_saveDataList;
+    list = _saveDataList.p;
     i = 0;
     if (0 < list->_count) {
         offset = 0;
         do {
-            beNDMWDegiData__LoadFromBuffer((beNDMWDegiData *)(*(int *)(list->_data + offset)), buffer);
-            list = (beNDMWDegiDataList *)slotPlayer->_saveDataList;
+            ((beNDMWDegiData *)(*(int *)(list->_data + offset)))->loadFromBuffer(buffer);
+            list = _saveDataList.p;
             i += 1;
             buffer += ((beNDMWDegiData *)*(int *)(list->_data + offset))->_dataSize;
             offset += 4;
@@ -1981,75 +1907,72 @@ void beNDMWLoadSlotPlayer__ReadFromBuffer(beNDMWLoadSlotPlayer *slotPlayer, int 
     }
 }
 
-void beNDMWMcUtilCtrl__Init(beNDMWMcUtilCtrl *util, int messenger, int kindHard) {
+void beNDMWMcUtilCtrl::init(beMessenger *messenger, int kindHard) {
     int i;
 
-    util->_messenger = messenger;
-    util->_isRun = 0;
-    util->_isResult = 0;
-    util->_isRdy = 0;
+    _messenger = messenger;
+    _isRun = 0;
+    _isResult = 0;
+    _isRdy = 0;
     switch (kindHard) {
     case 0:
         for (i = 0; i < 5; i++) {
-            igSmartPointer<Gap::Bec::beNDMWMcSlotPS2> slot(
-                Gap::Bec::beNDMWMcSlotPS2::_instantiateFromPool(userPool((Gap::Core::igObject *)util)));
-            ((Gap::Core::igObjectList *)util->_slot)->append(slot);
+            igSmartPointer<beNDMWMcSlotPS2> slot = beNDMWMcSlotPS2::_instantiateRefFromPool(userPool(this));
+            _slot->append(slot);
         }
         return;
     case 1:
         for (i = 0; i < 2; i++) {
-            igSmartPointer<Gap::Bec::beNDMWMcSlotGC> slot(
-                Gap::Bec::beNDMWMcSlotGC::_instantiateFromPool(userPool((Gap::Core::igObject *)util)));
-            ((Gap::Core::igObjectList *)util->_slot)->append(slot);
+            igSmartPointer<beNDMWMcSlotGC> slot = beNDMWMcSlotGC::_instantiateRefFromPool(userPool(this));
+            _slot->append(slot);
         }
         return;
     case 2:
         for (i = 0; i < 9; i++) {
-            igSmartPointer<Gap::Bec::beNDMWMcSlotXbox> slot(
-                Gap::Bec::beNDMWMcSlotXbox::_instantiateFromPool(userPool((Gap::Core::igObject *)util)));
-            ((Gap::Core::igObjectList *)util->_slot)->append(slot);
+            igSmartPointer<beNDMWMcSlotXbox> slot = beNDMWMcSlotXbox::_instantiateRefFromPool(userPool(this));
+            _slot->append(slot);
         }
         break;
     }
 }
 
-void beNDMWMcUtilCtrl__Generate(beNDMWMcUtilCtrl *util) {
-    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
-    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(4);
-    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("GENERATE");
-    if (((Gap::Bec::beMessenger *)util->_messenger)->getBoolCount() > 0) {
-        util->_isUseUtil = 1;
+void beNDMWMcUtilCtrl::generate() {
+    _messenger->selectReceivers("SAVEUTILITY", 0, -1);
+    _messenger->appendInt(4);
+    _messenger->dispatchSelected("GENERATE");
+    if (_messenger->getBoolCount() > 0) {
+        _isUseUtil = 1;
     } else {
-        util->_isUseUtil = 0;
+        _isUseUtil = 0;
     }
 }
 
-unsigned char beNDMWMcUtilCtrl__CheckReady(beNDMWMcUtilCtrl *util) {
-    unsigned char ready = 0;
-    if (util->_isUseUtil == 1) {
-        ((Gap::Bec::beMessenger *)util->_messenger)->sendNamed("SAVEUTILITY", 0, -1, "ISRDY");
-        if (((Gap::Bec::beMessenger *)util->_messenger)->getBool(0) == 1) {
-            util->_isRdy = 1;
+bool beNDMWMcUtilCtrl::checkReady() {
+    bool ready = 0;
+    if (_isUseUtil == 1) {
+        _messenger->sendNamed("SAVEUTILITY", 0, -1, "ISRDY");
+        if (_messenger->getBool(0) == 1) {
+            _isRdy = 1;
             ready = 1;
         }
     } else {
-        util->_isRdy = 1;
+        _isRdy = 1;
         ready = 1;
     }
     return ready;
 }
 
-void beNDMWMcUtilCtrl__Remove(beNDMWMcUtilCtrl *util) {
-    if (util->_isUseUtil == 1) {
-        ((Gap::Bec::beMessenger *)util->_messenger)->sendNamed("SAVEUTILITY", 0, -1, "REMOVE");
+void beNDMWMcUtilCtrl::remove() {
+    if (_isUseUtil == 1) {
+        _messenger->sendNamed("SAVEUTILITY", 0, -1, "REMOVE");
     }
 }
 
-bool beNDMWMcUtilCtrl__IsRemoved(beNDMWMcUtilCtrl *util) {
+bool beNDMWMcUtilCtrl::isRemoved() {
     bool removed = false;
-    if (util->_isUseUtil == 1) {
-        ((Gap::Bec::beMessenger *)util->_messenger)->sendNamed("SAVEUTILITY", 0, -1, "ISRDY");
-        if (((Gap::Bec::beMessenger *)util->_messenger)->getBool(0) == 0) {
+    if (_isUseUtil == 1) {
+        _messenger->sendNamed("SAVEUTILITY", 0, -1, "ISRDY");
+        if (_messenger->getBool(0) == 0) {
             removed = true;
         }
     } else {
@@ -2058,164 +1981,166 @@ bool beNDMWMcUtilCtrl__IsRemoved(beNDMWMcUtilCtrl *util) {
     return removed;
 }
 
-void beNDMWMcUtilCtrl__Request(beNDMWMcUtilCtrl *util, int kind, int slot) {
-    util->_tgCon = slot;
-    util->_kind = kind;
-    util->_result = 0;
-    util->_isResult = 0;
-    util->_isRun = 1;
-    util->_isFormatRun = 0;
-    util->_st0 = 0;
-    util->_st3 = 0;
-    util->_st2 = 0;
-    util->_st1 = 0;
+void beNDMWMcUtilCtrl::request(int kind, int slot) {
+    _tgCon = slot;
+    _kind = kind;
+    _result = 0;
+    _isResult = 0;
+    _isRun = 1;
+    _isFormatRun = 0;
+    _st0 = 0;
+    _st3 = 0;
+    _st2 = 0;
+    _st1 = 0;
+}
+}
 }
 
 static inline unsigned int sizeOf(const beSaveDataDeliver *d) { return d->_size; }
 
-void beNDMWMcUtilCtrl__Update(beNDMWMcUtilCtrl *util) {
-    if (util->_isRdy == 1) {
-        if (util->_isUseUtil == 1) {
+namespace Gap {
+namespace Bec {
+
+void beNDMWMcUtilCtrl::update() {
+    if (_isRdy == 1) {
+        if (_isUseUtil == 1) {
             beSvDeliver *deliver;
             beNDMWMcSlotList *slots;
             int i;
             int off;
-            ((Gap::Bec::beMessenger *)util->_messenger)->sendNamed("SAVEUTILITY", 0, -1, "GETDELIVER");
-            deliver = (beSvDeliver *)((Gap::Bec::beMessenger *)util->_messenger)->getObject(0);
-            slots = (beNDMWMcSlotList *)util->_slot;
+            _messenger->sendNamed("SAVEUTILITY", 0, -1, "GETDELIVER");
+            deliver = (beSvDeliver *)_messenger->getObject(0);
+            slots = _slot.p;
             i = 0;
             if (i < slots->_count) {
                 off = 0;
                 do {
-                    if (*(int *)((char *)((igIntList *)deliver->_actConnect)->_data + off) == 1) {
-                        (*(beNDMWMcSlot **)((char *)slots->_data + off))->_isConnect = 1;
-                        (*(beNDMWMcSlot **)((char *)((beNDMWMcSlotList *)util->_slot)->_data + off))->_totalSize = *(int *)((char *)((igIntList *)deliver->_totalSizeList)->_data + off);
-                        (*(beNDMWMcSlot **)((char *)((beNDMWMcSlotList *)util->_slot)->_data + off))->_freeSize = *(int *)((char *)((igIntList *)deliver->_freeSizeList)->_data + off);
-                        if (*(int *)((char *)((igIntList *)deliver->_formatList)->_data + off) == 1) {
-                            (*(beNDMWMcSlot **)((char *)((beNDMWMcSlotList *)util->_slot)->_data + off))->_isFormat = 1;
+                    if (*(int *)(deliver->_actConnect->_data + off) == 1) {
+                        (*(beNDMWMcSlot **)(slots->_data + off))->_isConnect = 1;
+                        (*(beNDMWMcSlot **)(_slot.p->_data + off))->_totalSize = *(int *)(deliver->_totalSizeList->_data + off);
+                        (*(beNDMWMcSlot **)(_slot.p->_data + off))->_freeSize = *(int *)(deliver->_freeSizeList->_data + off);
+                        if (*(int *)(deliver->_formatList->_data + off) == 1) {
+                            (*(beNDMWMcSlot **)(_slot.p->_data + off))->_isFormat = 1;
                         } else {
-                            (*(beNDMWMcSlot **)((char *)((beNDMWMcSlotList *)util->_slot)->_data + off))->_isFormat = 0;
+                            (*(beNDMWMcSlot **)(_slot.p->_data + off))->_isFormat = 0;
                         }
                     } else {
-                        (*(beNDMWMcSlot **)((char *)slots->_data + off))->_isConnect = 0;
+                        (*(beNDMWMcSlot **)(slots->_data + off))->_isConnect = 0;
                     }
-                    slots = (beNDMWMcSlotList *)util->_slot;
+                    slots = _slot.p;
                     i++;
                     off += 4;
                 } while (i < slots->_count);
             }
             if (deliver->_useMtap == 1) {
-                util->_isMtap = 1;
+                _isMtap = 1;
             } else {
-                util->_isMtap = 0;
+                _isMtap = 0;
             }
         } else {
             int i;
             int offset;
             beNDMWMcSlotList *slots;
-            util->_isMtap = 1;
-            slots = (beNDMWMcSlotList *)util->_slot;
+            _isMtap = 1;
+            slots = _slot.p;
             i = 0;
             if (i < slots->_count) {
                 offset = 0;
                 do {
                     i++;
-                    (*(beNDMWMcSlot **)((char *)slots->_data + offset))->_isConnect = 1;
-                    slots = (beNDMWMcSlotList *)util->_slot;
+                    (*(beNDMWMcSlot **)(slots->_data + offset))->_isConnect = 1;
+                    slots = _slot.p;
                     offset += 4;
                 } while (i < slots->_count);
             }
         }
     }
-    if (util->_isRun == 1) {
-        if (util->_isUseUtil == 1) {
-            switch (util->_st0) {
+    if (_isRun == 1) {
+        if (_isUseUtil == 1) {
+            switch (_st0) {
             default:
                 break;
             case 0:
-                switch (util->_kind) {
+                switch (_kind) {
                 case 0:
-                    memset((void *)((beSaveDataDeliver *)util->_svData)->_data, 0, sizeOf((beSaveDataDeliver *)util->_svData));
-                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->appendObject((Gap::Core::igObject *)util->_svData);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REQUEST_FILEMAKE");
+                    memset(_svData.p->_data, 0, sizeOf(_svData.p));
+                    _messenger->selectReceivers("SAVEUTILITY", 0, -1);
+                    _messenger->appendInt(_tgCon);
+                    _messenger->appendObject(_svData);
+                    _messenger->dispatchSelected("REQUEST_FILEMAKE");
                     break;
                 case 1:
-                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REQUEST_FILEFIND");
+                    _messenger->selectReceivers("SAVEUTILITY", 0, -1);
+                    _messenger->appendInt(_tgCon);
+                    _messenger->dispatchSelected("REQUEST_FILEFIND");
                     break;
                 case 2:
-                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REQUEST_FORMAT");
+                    _messenger->selectReceivers("SAVEUTILITY", 0, -1);
+                    _messenger->appendInt(_tgCon);
+                    _messenger->dispatchSelected("REQUEST_FORMAT");
                     break;
                 case 3:
-                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REQUEST_USE_CHECK");
+                    _messenger->selectReceivers("SAVEUTILITY", 0, -1);
+                    _messenger->appendInt(_tgCon);
+                    _messenger->dispatchSelected("REQUEST_USE_CHECK");
                     break;
                 case 4:
-                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->appendObject((Gap::Core::igObject *)util->_svData);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REQUEST_READ_MEDIA");
+                    _messenger->selectReceivers("SAVEUTILITY", 0, -1);
+                    _messenger->appendInt(_tgCon);
+                    _messenger->appendObject(_svData);
+                    _messenger->dispatchSelected("REQUEST_READ_MEDIA");
                     break;
                 case 5:
-                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->appendObject((Gap::Core::igObject *)util->_svData);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REQUEST_WRITE_MEDIA");
+                    _messenger->selectReceivers("SAVEUTILITY", 0, -1);
+                    _messenger->appendInt(_tgCon);
+                    _messenger->appendObject(_svData);
+                    _messenger->dispatchSelected("REQUEST_WRITE_MEDIA");
                     break;
                 case 6:
-                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REQUEST_GETFREESIZE");
+                    _messenger->selectReceivers("SAVEUTILITY", 0, -1);
+                    _messenger->appendInt(_tgCon);
+                    _messenger->dispatchSelected("REQUEST_GETFREESIZE");
                     break;
                 case 7:
-                    ((Gap::Bec::beMessenger *)util->_messenger)->selectReceivers("SAVEUTILITY", 0, -1);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->appendInt(util->_tgCon);
-                    ((Gap::Bec::beMessenger *)util->_messenger)->dispatchSelected("REPORT_GAMEDATA");
+                    _messenger->selectReceivers("SAVEUTILITY", 0, -1);
+                    _messenger->appendInt(_tgCon);
+                    _messenger->dispatchSelected("REPORT_GAMEDATA");
                     break;
                 }
-                util->_st0 = util->_st0 + 1;
-                util->_st3 = 0;
-                util->_st2 = 0;
-                util->_st1 = 0;
+                _st0 = _st0 + 1;
+                _st3 = 0;
+                _st2 = 0;
+                _st1 = 0;
                 break;
             case 1:
-                ((Gap::Bec::beMessenger *)util->_messenger)->sendNamed("SAVEUTILITY", 0, -1, "ISBUSY");
-                if (((Gap::Bec::beMessenger *)util->_messenger)->getBool(0) == 0) {
-                    util->_st0 = util->_st0 + 1;
-                    util->_st3 = 0;
-                    util->_st2 = 0;
-                    util->_st1 = 0;
+                _messenger->sendNamed("SAVEUTILITY", 0, -1, "ISBUSY");
+                if (_messenger->getBool(0) == 0) {
+                    _st0 = _st0 + 1;
+                    _st3 = 0;
+                    _st2 = 0;
+                    _st1 = 0;
                 }
                 break;
             case 2:
-                ((Gap::Bec::beMessenger *)util->_messenger)->sendNamed("SAVEUTILITY", 0, -1, "GETRESULT");
-                util->_result = ((Gap::Bec::beMessenger *)util->_messenger)->getInt(0);
-                util->_isRun = 0;
-                util->_isResult = 1;
-                util->_st0 = util->_st0 + 1;
-                util->_st3 = 0;
-                util->_st2 = 0;
-                util->_st1 = 0;
+                _messenger->sendNamed("SAVEUTILITY", 0, -1, "GETRESULT");
+                _result = _messenger->getInt(0);
+                _isRun = 0;
+                _isResult = 1;
+                _st0 = _st0 + 1;
+                _st3 = 0;
+                _st2 = 0;
+                _st1 = 0;
                 break;
             case 3:
                 break;
             }
         } else {
-            util->_result = 2;
-            util->_isRun = 0;
-            util->_isResult = 1;
+            _result = 2;
+            _isRun = 0;
+            _isResult = 1;
         }
     }
 }
-
-namespace Gap {
-namespace Bec {
 
 void beNDMWLoadCtrl2::prepare() {
     if (_padManager == 0) {
@@ -2225,7 +2150,7 @@ void beNDMWLoadCtrl2::prepare() {
 }
 }
 
-static inline int st1(const Gap::Bec::beNDMWLoadCtrl2CtrlData *data) { return data->_st1; }
+static inline int st1(const beNDMWLoadCtrl2CtrlData *data) { return data->_st1; }
 
 namespace Gap {
 namespace Bec {
@@ -2235,29 +2160,28 @@ void beNDMWLoadCtrl2::updateRam(beBaseInfoRam *ram) {
     beNDMWLoadCtrl2CommonIntf *intf;
     int i;
     int readyCount;
-    unsigned char allClosed;
+    bool allClosed;
     int j;
     beNDMWLoadSavePlWorkList *flagWork;
     int k;
-    beNDMWLoadSavePlWorkList *flagList;
 
     if (ram->_dataList == 0) return;
     {
-        ctrl = (beNDMWLoadCtrl2CtrlData *)findData(ram, "CTRL");
-        intf = (beNDMWLoadCtrl2CommonIntf *)findData(ram, "COMMONINTF");
+        ctrl = (beNDMWLoadCtrl2CtrlData *)ram->getData("CTRL");
+        intf = (beNDMWLoadCtrl2CommonIntf *)ram->getData("COMMONINTF");
         switch (ctrl->_st0) {
         case 0:
             break;
         case 1:
             switch (ctrl->_st1) {
             case 0:
-                beNDMWMcUtilCtrl__Generate((::beNDMWMcUtilCtrl *)intf->_mcUtilCtrl.p);
+                intf->_mcUtilCtrl.p->generate();
                 ctrl->_st1 = ctrl->_st1 + 1;
                 ctrl->_st3 = 0;
                 ctrl->_st2 = 0;
                 break;
             case 1:
-                if (beNDMWMcUtilCtrl__CheckReady((::beNDMWMcUtilCtrl *)intf->_mcUtilCtrl.p) == 1) {
+                if (intf->_mcUtilCtrl.p->checkReady() == 1) {
                     ctrl->_st0 = 2;
                     ctrl->_st3 = 0;
                     ctrl->_st2 = 0;
@@ -2319,7 +2243,7 @@ void beNDMWLoadCtrl2::updateRam(beBaseInfoRam *ram) {
             case 3:
                 switch (intf->_intfStat) {
                 case 0:
-                    beNDMWLoadCtrl2CommonIntf__UpdateCutConnect((::beNDMWLoadCtrl2CommonIntf *)intf);
+                    intf->updateCutConnect();
                     break;
                 case 2:
                     break;
@@ -2352,7 +2276,7 @@ void beNDMWLoadCtrl2::updateRam(beBaseInfoRam *ram) {
                     j = 0;
                     flagWork = intf->_flagWork;
                     do {
-                        if (((::beNDMWLoadSavePlWork **)flagWork->_data)[j]->_isClose != 1) { allClosed = 0; break; }
+                        if (((beNDMWLoadSavePlWork **)flagWork->_data)[j]->_isClose != 1) { allClosed = 0; break; }
                         j++;
                         flagWork = intf->_flagWork;
                     } while (j < 4);
@@ -2381,24 +2305,20 @@ void beNDMWLoadCtrl2::updateRam(beBaseInfoRam *ram) {
                     _messenger->sendNamed("LOADINTF2_ALL", 0, -1, "SETSELECT_DATA");
                     {
                     readyCount = 0;
-                    k = 0;
-                    goto cnt_pre;
-                cnt_body:
-                    if (((::beNDMWLoadSavePlWork **)flagList->_data)[k]->_isRdy == 1) readyCount++;
-                    k++;
-                cnt_test:
-                    if (k < 4) goto cnt_body;
+                    for (k = 0; k < 4; k++) {
+                        if (intf->_flagWork->get(k)->_isRdy == 1) readyCount++;
+                    }
                     }
                     _messenger->sendGroup("GAMERAM", "GETCOMMON");
                     common = ((int)_messenger->getObject(0));
-                    igProperty_GetRecord((::igObject *)common, "NINZU")->_data = readyCount;
+                    ((beDataObjList *)common)->searchInt("NINZU")->_data = readyCount;
                     if (ctrl->_isTitle == 1) {
                         difficulty = intf->_difficultMode;
-                        igProperty_GetRecord((::igObject *)common, "DIFFICULTY")->_data = difficulty;
+                        ((beDataObjList *)common)->searchInt("DIFFICULTY")->_data = difficulty;
                         cameraMode = _cameraMode;
-                        igProperty_GetRecord((::igObject *)common, "CAMERAMODE")->_data = cameraMode;
+                        ((beDataObjList *)common)->searchInt("CAMERAMODE")->_data = cameraMode;
                         lightMode = _lightMode;
-                        igProperty_GetRecord((::igObject *)common, "LIGHTMODE")->_data = lightMode;
+                        ((beDataObjList *)common)->searchInt("LIGHTMODE")->_data = lightMode;
                         _messenger->sendGroup("TITLE2", "GAMESTART");
                     }
                     ctrl->_st0 = 3;
@@ -2414,20 +2334,20 @@ void beNDMWLoadCtrl2::updateRam(beBaseInfoRam *ram) {
         case 3:
             switch (ctrl->_st1) {
             case 0:
-                beNDMWMcUtilCtrl__Remove((::beNDMWMcUtilCtrl *)intf->_mcUtilCtrl.p);
+                intf->_mcUtilCtrl.p->remove();
                 ctrl->_st1 = ctrl->_st1 + 1;
                 ctrl->_st3 = 0;
                 ctrl->_st2 = 0;
                 break;
             case 1:
-                if (beNDMWMcUtilCtrl__IsRemoved((::beNDMWMcUtilCtrl *)intf->_mcUtilCtrl.p) == 1) {
+                if (intf->_mcUtilCtrl.p->isRemoved() == 1) {
                     if (ctrl->_isTitle == 0) {
                         _messenger->selectReceivers("PLAYERPOINT", 0, -1);
                         _messenger->appendInt(4);
                         _messenger->dispatchSelected("SETGENERATEPOS");
                     } else {
                         g_mdlEntity = 0;
-                        beLua__RunNamedChunk((beLua *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(g_beLua_metaObject), "gameStart.lua", 0);
+                        ((beLua *)_insight->getManagerByType(beLua::getClassMeta()))->runNamedChunk("gameStart.lua", 0);
                         _messenger->selectReceivers("PLAYERPOINT", 0, -1);
                         _messenger->appendInt(0);
                         _messenger->dispatchSelected("SETGENERATEPOS");
@@ -2445,10 +2365,6 @@ void beNDMWLoadCtrl2::updateRam(beBaseInfoRam *ram) {
             break;
         }
     }
-    return;
-cnt_pre:
-    flagList = intf->_flagWork;
-    goto cnt_test;
 }
 
 igMetaObject *beNDMWLoadCtrl2::getInfoMeta()
@@ -2462,13 +2378,13 @@ void beNDMWLoadCtrl2::onAddRam(beBaseInfoRam *info)
     _messenger->registerReceiverFromInfo(info, "LOADCTRL2");
 }
 
-int beNDMWLoadCtrl2::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
+bool beNDMWLoadCtrl2::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
     int message;
     int j;
     int i;
-    message = _messenger->resolveEnumValue((Gap::Core::igMetaEnum *)LoadCtrl2Message_GetMetaEnum(), (const char *)info->_message);
-    if (message == 0 || message == 1) {
-        if (message == 1) {
+    message = _messenger->resolveEnumValue(getMessageMetaEnum(), info->_message);
+    if (message == GENERATE || message == GENERATE_TITLE) {
+        if (message == GENERATE_TITLE) {
             if (_messenger->getIntCount() > 0) {
                 _cameraMode = _messenger->getInt(0);
                 _lightMode = _messenger->getInt(1);
@@ -2478,10 +2394,10 @@ int beNDMWLoadCtrl2::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
             }
         }
         if (ram->_dataList == 0) {
-            igSmartPointer<beBaseInfoDataList> list(beBaseInfoDataList::_instantiateFromPool(userPool(this)));
+            igSmartPointer<beBaseInfoDataList> list = beBaseInfoDataList::_instantiateRefFromPool(userPool(this));
             ram->_dataList = list;
             {
-            igSmartPointer<beNDMWLoadCtrl2CtrlData> ctrl(beNDMWLoadCtrl2CtrlData::_instantiateFromPool(userPool(this)));
+            igSmartPointer<beNDMWLoadCtrl2CtrlData> ctrl = beNDMWLoadCtrl2CtrlData::_instantiateRefFromPool(userPool(this));
             ram->_dataList->append(ctrl);
             beNDMWLoadCtrl2CtrlData *o = ctrl;
             i = 1;
@@ -2503,7 +2419,7 @@ int beNDMWLoadCtrl2::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
                     _messenger->selectGroup("GAMERAM");
                     _messenger->appendInt(i);
                     _messenger->dispatchSelected("GETPLAYER");
-                    if (igProperty_GetRecordByte((::igObject *)_messenger->getObject(0), "ISUSE")->_data != 1) {
+                    if (((beDataObjList *)_messenger->getObject(0))->searchBool("ISUSE")->_data != 1) {
                         _messenger->selectGroup("GAMERAM");
                         _messenger->appendInt(i);
                         _messenger->dispatchSelected("GAMEDATAINIT");
@@ -2514,7 +2430,7 @@ int beNDMWLoadCtrl2::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
             }
             }
             {
-            igSmartPointer<beNDMWLoadCtrl2CommonIntf> common(beNDMWLoadCtrl2CommonIntf::_instantiateFromPool(userPool(this)));
+            igSmartPointer<beNDMWLoadCtrl2CommonIntf> common = beNDMWLoadCtrl2CommonIntf::_instantiateRefFromPool(userPool(this));
             beSystem *system = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
             common->_system = system;
             common->_inforam = ram;
@@ -2525,30 +2441,30 @@ int beNDMWLoadCtrl2::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
             i = 0;
             do {
                 {
-                igSmartPointer<beNDMWDegiData> degi(beNDMWDegiData::_instantiateFromPool(userPool(this)));
+                igSmartPointer<beNDMWDegiData> degi = beNDMWDegiData::_instantiateRefFromPool(userPool(this));
                 common->_gameUseData->append(degi);
                 }
                 {
-                igSmartPointer<beNDMWLoadSavePlWork> flag(beNDMWLoadSavePlWork::_instantiateFromPool(userPool(this)));
+                igSmartPointer<beNDMWLoadSavePlWork> flag = beNDMWLoadSavePlWork::_instantiateRefFromPool(userPool(this));
                 common->_flagWork->append(flag);
                 }
                 i++;
             } while (i < 4);
             common->_kindHard = 0;
-            beNDMWMcUtilCtrl__Init((::beNDMWMcUtilCtrl *)common->_mcUtilCtrl.p, (int)_messenger, 0);
+            common->_mcUtilCtrl.p->init(_messenger, 0);
             ram->_dataList->append(common);
             }
         }
         return 1;
     }
     if (ram->_dataList == 0) return 1;
-    findData(ram, "CTRL");
+    ram->getData("CTRL");
     switch (message) {
-    case 2:
+    case CLOSE_WIN:
         return 1;
-    case 3:
+    case GETCOMMON:
         if (_messenger->getObjectCount() == 0) {
-            _messenger->appendObject((igObject *)findData(ram, "COMMONINTF"));
+            _messenger->appendObject(ram->getData("COMMONINTF"));
         }
         return 1;
     default:

@@ -5,10 +5,10 @@ igMetaObject *beNDMWShopCtrl00::_Meta;
 
 /* Factory used by the SUBWND lifecycle; registers on demand, then creates the instance from the
  * (possibly just published) metadata. */
-beNDMWShopCtrl00 *beNDMWShopCtrl00::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWShopCtrl00 *beNDMWShopCtrl00::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWShopCtrl00 *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWShopCtrl00 *)_Meta->createInstance(pool);
 }
 
 /* Lazy accessor. A null handle, or one whose _validity word lacks bit 4, runs the registrar; the
@@ -23,26 +23,26 @@ igMetaObject *beNDMWShopCtrl00::getClassTypeSafe()
 void *beNDMWShopCtrl00::retrieveVTablePointer()
 {
     beNDMWShopCtrl00 temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWShopCtrl00::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWShopCtrl00::arkRegisterInternal()
+__internalFunctionList *beNDMWShopCtrl00::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
-        Gap::Bec::beNDMWWindowCtrl::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWWindowCtrl::arkRegisterInternal,
+        beNDMWWindowCtrl::getClassMeta,
+        getClassMetaSafe,
         "beNDMWShopCtrl00",
         sizeof(beNDMWShopCtrl00),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

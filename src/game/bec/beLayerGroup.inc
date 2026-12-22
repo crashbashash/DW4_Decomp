@@ -13,26 +13,26 @@ igMetaObject *beLayerGroup::getClassTypeSafe()
 void *beLayerGroup::retrieveVTablePointer()
 {
     beLayerGroup temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beLayerGroup::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beLayerGroup::arkRegisterInternal()
+__internalFunctionList *beLayerGroup::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "beLayerGroup",
         sizeof(beLayerGroup),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0
@@ -41,35 +41,37 @@ CallbackArray *beLayerGroup::arkRegisterInternal()
 }
 }
 
-igMetaEnum *g_beLayerGroup_swtCtlMetaEnum;
-static const char *g_beLayerGroup_swtCtlNames[] = {
-    "CLR", "SET", "DISPOFF", "DISPON",
-    "FLIP",
-};
-static int g_beLayerGroup_swtCtlValues[] = {
-    0, 1, 0, 1, 2,
-};
+namespace Gap {
+namespace Bec {
 
-igMetaEnum *beLayerCtl_GetSwtCtlEnum(void) {
-    if (g_beLayerGroup_swtCtlMetaEnum == 0) {
-        g_beLayerGroup_swtCtlMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("SwtCtl", g_beLayerGroup_swtCtlNames, g_beLayerGroup_swtCtlValues, 5);
-    }
-    return g_beLayerGroup_swtCtlMetaEnum;
+igMetaEnum *beLayerCtl::SwtCtl_Meta;
+
+igMetaEnum *beLayerCtl::getSwtCtlMetaEnum()
+{
+    static const char *names[] = { "CLR", "SET", "DISPOFF", "DISPON", "FLIP" };
+    static int values[] = { CLR, SET, DISPOFF, DISPON, FLIP };
+
+    if (SwtCtl_Meta == 0)
+        SwtCtl_Meta = igMetaEnum::createMetaEnum("SwtCtl", names, values, 5);
+    return SwtCtl_Meta;
+}
+}
 }
 
-igMetaEnum *g_beLayerGroup_messageMetaEnum;
-static const char *g_beLayerGroup_messageNames[] = {
-    "ORDER", "SWITCH", "REMOVE", "GETNAMELIST",
-    "GETLAYERNODE", "INFO",
-};
-static int g_beLayerGroup_messageValues[] = {
-    0, 1, 2, 3, 4, 5,
-};
+namespace Gap {
+namespace Bec {
 
-igMetaEnum *beLayerCtl_GetMessageEnum(void) {
-    if (g_beLayerGroup_messageMetaEnum == 0) {
-        g_beLayerGroup_messageMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("Message", g_beLayerGroup_messageNames, g_beLayerGroup_messageValues, 6);
-    }
-    return g_beLayerGroup_messageMetaEnum;
+igMetaEnum *beLayerCtl::Message_Meta;
+
+igMetaEnum *beLayerCtl::getMessageMetaEnum()
+{
+    static const char *names[] = { "ORDER", "SWITCH", "REMOVE", "GETNAMELIST", "GETLAYERNODE", "INFO" };
+    static int values[] = { ORDER, SWITCH, REMOVE, GETNAMELIST, GETLAYERNODE, INFO };
+
+    if (Message_Meta == 0)
+        Message_Meta = igMetaEnum::createMetaEnum("Message", names, values, 6);
+    return Message_Meta;
+}
+}
 }
 

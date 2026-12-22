@@ -1,11 +1,10 @@
 #include "dw4/support/reflected.h"
 #include <string.h>
 #include "dw4/audio/igAdx.h"
-#include "dw4/core/igFile.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igObject.h"
-#include "dw4/core/igReport.h"
+#include "dw4/core/igOutput.h"
 #include "dw4/core/igResult.h"
 #include "dw4/core/igThread.h"
 #include "dw4/cri/cri_adxf.h"
@@ -26,12 +25,12 @@ void igAdxFile::staticFinalize()
 
 void igAdxFile::constructFields(int flags)
 {
-    Gap::Core::igObject::constructFields(flags);
+    igObject::constructFields(flags);
 }
 
 void igAdxFile::resetFields(int flags)
 {
-    Gap::Core::igObject::resetFields(flags);
+    igObject::resetFields(flags);
     _pBufferPtr = _pBuffer;
     _bBufferFilled = 0;
     _iBufferPos = 0;
@@ -40,9 +39,9 @@ void igAdxFile::resetFields(int flags)
 
 void igAdxFile::userConstruct(int flag)
 {
-    Gap::Core::igObject::userConstruct(flag);
-    igMetaObject_CountInstances(getMeta(), 1);
-    _pBuffer = (char *)Memory_AllocateAlignedWithAllocator(_iBufferSize, 0x40, getMemoryPool());
+    igObject::userConstruct(flag);
+    getMeta()->getInstanceCount(true);
+    _pBuffer = (char *)Gap::Core::igMemory::igMallocAlignedFromPool(_iBufferSize, 0x40, getMemoryPool());
     /* matching construct: hand search — the failed-allocation return folds into the epilogue, leaving the reload of
        _pBuffer; the GameCube build keeps the same compare with no branch after it */
     if (_pBuffer == 0) {
@@ -53,18 +52,18 @@ void igAdxFile::userConstruct(int flag)
 void igAdxFile::destructFields()
 {
     if (_pBuffer != 0) {
-        Memory_FreeBufferWithAllocator(_pBuffer, getMemoryPool());
+        Gap::Core::igMemory::igFreeToPool(_pBuffer, getMemoryPool());
         _pBufferPtr = 0;
     }
     if (_pTmpBuffer != 0) {
-        Memory_FreeBufferWithAllocator(_pTmpBuffer, getMemoryPool());
+        Gap::Core::igMemory::igFreeToPool(_pTmpBuffer, getMemoryPool());
     }
 }
 
 void igAdxFile::userDestruct()
 {
-    igMetaObject_CountInstances(getMeta(), 1);
-    Gap::Core::igObject::userDestruct();
+    getMeta()->getInstanceCount(true);
+    igObject::userDestruct();
 }
 
 int igAdxFile::getReadStatus()
@@ -76,7 +75,7 @@ int igAdxFile::waitForReadEnd()
 {
     while (getReadStatus() != ADXF_STAT_READEND) {
         if (_bUseAsync && _bUseAlchemyAsync) {
-            Gap::Core::igThreadManager::getThreadManager()->_threadList->get(0)->internalSleep(_lSleepTime);
+            igThreadManager::getThreadManager()->_threadList->get(0)->internalSleep(_lSleepTime);
         } else {
             Gap::igAdx::execVsync();
         }
@@ -99,7 +98,7 @@ igResult igAdxFile::open(OpenMode mode)
 {
     char fileName[256];
     int index;
-    Gap::igAdxAfsFile *entry;
+    igAdxAfsFile *entry;
 
     if (g_adxIopReady == 0) {
         return g_resultFailure;
@@ -229,7 +228,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
         return count;
     }
     if (_pTmpBuffer == 0) {
-        _pTmpBuffer = (char *)Memory_AllocateAlignedWithAllocator(_iBufferSize, 0x40, getMemoryPool());
+        _pTmpBuffer = (char *)Gap::Core::igMemory::igMallocAlignedFromPool(_iBufferSize, 0x40, getMemoryPool());
         if (_pTmpBuffer == 0) {
             return 0;
         }
@@ -246,8 +245,7 @@ int igAdxFile::fread(void *ptr, int size, int count)
                 }
                 ADXF_ReadNw(_adxf, sectors, _pTmpBuffer);
             } else {
-                igReport_Printf("igAdxFile::3 read cancel\n");
-                igReport_Flush();
+                IG_PRINTF(("igAdxFile::3 read cancel\n"));
             }
             if (_bUseAsync == 0 || _bUseAlchemyAsync != 0) {
                 waitForReadEnd();

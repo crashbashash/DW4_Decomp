@@ -5,10 +5,10 @@ igMetaObject *igVertexBlendMatrixAttr::_Meta;
 igMetaField *igVertexBlendMatrixAttr::k_m;
 igMetaField *igVertexBlendMatrixAttr::k_blendMatID;
 
-igVertexBlendMatrixAttr *igVertexBlendMatrixAttr::_instantiateFromPool(igMemoryPoolView *pool)
+igVertexBlendMatrixAttr *igVertexBlendMatrixAttr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igVertexBlendMatrixAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igVertexBlendMatrixAttr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igVertexBlendMatrixAttr::getClassTypeSafe()
@@ -21,26 +21,26 @@ igMetaObject *igVertexBlendMatrixAttr::getClassTypeSafe()
 void *igVertexBlendMatrixAttr::retrieveVTablePointer()
 {
     igVertexBlendMatrixAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igVertexBlendMatrixAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igVertexBlendMatrixAttr::arkRegisterInternal()
+__internalFunctionList *igVertexBlendMatrixAttr::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igVertexBlendMatrixAttr",
         sizeof(igVertexBlendMatrixAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -49,24 +49,24 @@ CallbackArray *igVertexBlendMatrixAttr::arkRegisterInternal()
 
 void igVertexBlendMatrixAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedShortMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)igUnsignedShortMetaField::_instantiateFromPool };
     static const char *names[] = { "_m", "_blendMatID" };
     static igMetaField **enumStorage[] = { &k_m, &k_blendMatID };
     static int offsets[] = { 12, 76 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igMatrix44fMetaField *metaField = (igMatrix44fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igMatrix44fMetaField *metaField = (igMatrix44fMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(igMatrix44f(igVec4f(1.0f, 0.0f, 0.0f, 0.0f), igVec4f(0.0f, 1.0f, 0.0f, 0.0f),
                                           igVec4f(0.0f, 0.0f, 1.0f, 0.0f), igVec4f(0.0f, 0.0f, 0.0f, 1.0f)));
     }
     {
-        igUnsignedShortMetaField *metaField = (igUnsignedShortMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igVertexBlendMatrixAttr::synchronizeCachedUnitID;
+        igUnsignedShortMetaField *metaField = (igUnsignedShortMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_invarianceFunction = igVertexBlendMatrixAttr::synchronizeCachedUnitID;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

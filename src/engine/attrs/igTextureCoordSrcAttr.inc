@@ -3,7 +3,7 @@ namespace Attrs {
 
 void igTextureCoordSourceAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTextureStageCoordSource(_unitID, getMode(), _texCoordIndex);
+    APPLY_TO_VC(vc, setTextureStageCoordSource(_unitID, getMode(), _texCoordIndex));
 }
 
 int igTextureCoordSourceAttr::getUnitCount(igCapabilityManager *capabilityManager)
@@ -11,12 +11,7 @@ int igTextureCoordSourceAttr::getUnitCount(igCapabilityManager *capabilityManage
     return capabilityManager->getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES_PSX2);
 }
 
-void igTextureCoordSourceAttr::synchronizeCachedUnitID(igObject *obj)
-{
-    igTextureCoordSourceAttr *attr = (igTextureCoordSourceAttr *)obj;
-
-    attr->setCachedUnitID(attr->_unitID);
-}
+IG_DEFINE_SYNCHRONIZE_CACHED_UNIT_ID(igTextureCoordSourceAttr)
 
 void igTextureCoordSourceAttr::userPostLoad()
 {

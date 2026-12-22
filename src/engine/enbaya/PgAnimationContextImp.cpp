@@ -47,7 +47,7 @@ void PgAnimationContextImp::resetReaders()
     _runReader.set(_runCodes, _runBytes, _runShorts, _runWords);
 }
 
-void PgAnimationContextImp::initialize(PgAnimationStreamImp *stream, unsigned char fastCache)
+void PgAnimationContextImp::initialize(PgAnimationStreamImp *stream, bool fastCache)
 {
     _time = -1.0f;
     _key = -1;

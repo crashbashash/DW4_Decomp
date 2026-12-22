@@ -125,13 +125,13 @@ void SFTIM_InitHn(void *sfd, SfdTim *tim)
     tim->sync_pending = -1.0f;
     tim->sync_last = 0;
     tim->sync_time = -1.0f;
-    *(volatile int *)&tim->count = -1;
-    tim->chg_base = *(volatile int *)&tim->stream_pos;
+    tim->count = -1;
+    tim->chg_base = tim->stream_pos;
     tim->clock_get = 0;
-    *(volatile int *)&tim->clock_last = -5;
-    *(volatile int *)&tim->decoded_pos = 0;
-    *(volatile int *)&tim->rate = 1;
-    *(volatile int *)&tim->clock_wrap = -1;
+    tim->clock_last = -5;
+    tim->decoded_pos = 0;
+    tim->rate = 1;
+    tim->clock_wrap = -1;
     tim->clock_ctx = 0;
     tim->ptsm.mgr = 0;
     tim->ptsm.rsv[0] = 0;
@@ -239,7 +239,7 @@ void sftim_CntupHnVbIn(SfdPly *hn)
         tim->stream_pos += tim->speed;
     }
     if (sftim_IsVbinStIncre(hn, tim)) {
-        *(volatile int *)&tim->count += tim->speed;
+        tim->count += tim->speed;
     }
 }
 
@@ -257,7 +257,7 @@ int sftim_IsTimeIncre(SfdPly *hn)
 
 int sftim_IsVbinStIncre(SfdPly *hn, SfdTim *tim)
 {
-    if (*(volatile int *)&tim->count == -1) {
+    if (tim->count == -1) {
         return 0;
     }
     return hn->reqStat == 4;
@@ -266,9 +266,9 @@ int sftim_IsVbinStIncre(SfdPly *hn, SfdTim *tim)
 void sftim_ResetVtimeTmr(SfdPly *hn, SfdTim *tim)
 {
     if (SFSET_GetCond(hn, 71) == 1) {
-        tim->chg_base = *(volatile int *)&tim->stream_pos;
+        tim->chg_base = tim->stream_pos;
     } else {
-        tim->chg_base = *(volatile int *)&tim->decoded_pos;
+        tim->chg_base = tim->decoded_pos;
     }
 }
 
@@ -279,8 +279,8 @@ void sftim_GetVtimeTmr(SfdPly *hn, SfdTim *tim, int *pos, int *rate)
         *pos = tim->stream_pos - tim->chg_base;
         *rate = lib->vrate;
     } else {
-        *pos = *(volatile int *)&tim->decoded_pos - tim->chg_base;
-        *rate = *(volatile int *)&tim->rate;
+        *pos = tim->decoded_pos - tim->chg_base;
+        *rate = tim->rate;
     }
 }
 
@@ -476,16 +476,16 @@ int sftim_GetTimeExtClock(void *sfd, int *time, int *unit)
         return 0;
     }
     ret = tim->clock_get(tim->clock_ctx, &now, &rate);
-    if (sftim_IsTimeIncre(hn) != 0 && *(volatile int *)&tim->clock_last != -5) {
+    if (sftim_IsTimeIncre(hn) != 0 && tim->clock_last != -5) {
         d = now - tim->clock_last;
         if (d < 0) {
             d += tim->clock_wrap + 1;
         }
-        *(volatile int *)&tim->decoded_pos += d;
+        tim->decoded_pos += d;
     }
     tim->clock_last = now;
-    *(volatile int *)&tim->rate = rate;
-    *time = *(volatile int *)&tim->decoded_pos;
+    tim->rate = rate;
+    *time = tim->decoded_pos;
     *unit = tim->rate;
     return ret;
 }
@@ -725,8 +725,8 @@ void sftim_AddHnVbIn(SfdPly *hn, int pos, int rate)
     int delta;
     delta = UTY_MulDiv(sfd_lib.tim.vrate, pos, rate);
     sfd_Lock(guard);
-    *(volatile int *)&tim->stream_pos += delta;
-    *(volatile int *)&tim->count += delta;
+    tim->stream_pos += delta;
+    tim->count += delta;
     sfd_Unlock(guard);
 }
 
@@ -878,7 +878,7 @@ void sftim_IsTakeOffExecTime(SfdPly *hn, int time, int unit, int *decision)
 {
     SfdTim *tim = &hn->tim;
     SfdTimLib *lib = &sfd_lib.tim;
-    if (*(volatile int *)&tim->count < 0) {
+    if (tim->count < 0) {
         tim->count = 0;
         *decision = 1;
     } else if (UTY_CmpTime(time, unit, tim->count, lib->vrate) != 0) {

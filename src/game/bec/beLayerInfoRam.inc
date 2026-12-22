@@ -13,26 +13,26 @@ igMetaObject *beLayerInfoRam::getClassTypeSafe()
 void *beLayerInfoRam::retrieveVTablePointer()
 {
     beLayerInfoRam temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beLayerInfoRam::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beLayerInfoRam::arkRegisterInternal()
+__internalFunctionList *beLayerInfoRam::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoRam::arkRegisterInternal,
-        Gap::Bec::beBaseInfoRam::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoRam::arkRegisterInternal,
+        beBaseInfoRam::getClassMeta,
+        getClassMetaSafe,
         "beLayerInfoRam",
         sizeof(beLayerInfoRam),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

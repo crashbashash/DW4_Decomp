@@ -6,10 +6,10 @@ igMetaField *igMetaEnum::k_name;
 igMetaField *igMetaEnum::k_names;
 igMetaField *igMetaEnum::k_values;
 
-igMetaEnum *igMetaEnum::_instantiateFromPool(igMemoryPoolView *pool)
+igMetaEnum *igMetaEnum::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igMetaEnum *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igMetaEnum *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igMetaEnum::getClassTypeSafe()
@@ -22,28 +22,28 @@ igMetaObject *igMetaEnum::getClassTypeSafe()
 void *igMetaEnum::retrieveVTablePointer()
 {
     igMetaEnum temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igMetaEnum::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMetaEnum::arkRegisterInternal()
+__internalFunctionList *igMetaEnum::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igStringRefList::arkRegister, igIntList::arkRegister, 0 };
 
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igMetaEnum",
         sizeof(igMetaEnum),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -52,23 +52,23 @@ CallbackArray *igMetaEnum::arkRegisterInternal()
 
 void igMetaEnum::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_name", "_names", "_values" };
     static igMetaField **enumStorage[] = { &k_name, &k_names, &k_values };
     static int offsets[] = { 8, 12, 16 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igStringRefList::getClassTypeLazy();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igIntList::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

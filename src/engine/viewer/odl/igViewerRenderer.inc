@@ -31,7 +31,7 @@ namespace Viewer {
 igMetaObject *igViewerRenderer::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -45,7 +45,7 @@ igMetaObject *igViewerRenderer::getClassTypeSafe()
 void *igViewerRenderer::retrieveVTablePointer()
 {
     igViewerRenderer temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 }
@@ -55,23 +55,23 @@ namespace Viewer {
 
 void igViewerRenderer::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igViewerRenderer::arkRegisterInternal()
+__internalFunctionList *igViewerRenderer::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Viewer::igViewerParameters::arkRegister, Gap::Attrs::igCullFaceAttr::arkRegister, Gap::Attrs::igAlphaStateAttr::arkRegister, Gap::Attrs::igShadeModelAttr::arkRegister, Gap::Attrs::igPolygonModeAttr::arkRegister, Gap::Attrs::igLightingStateAttr::arkRegister, Gap::Attrs::igLightAttr::arkRegister, Gap::Attrs::igLightStateAttr::arkRegister, Gap::Sg::igAttrSet::arkRegister, Gap::Sg::igOverrideAttrSet::arkRegister, Gap::Sg::igTransform::arkRegister, Gap::Sg::igLightSet::arkRegister, Gap::Attrs::igLightList::arkRegister, Gap::Attrs::igLightStateAttrList::arkRegister, Gap::Sg::igCommonTraversal::arkRegister, Gap::Attrs::igDisplayListAttr::arkRegister, Gap::Gfx::igDisableExt::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igViewerParameters::arkRegister, igCullFaceAttr::arkRegister, igAlphaStateAttr::arkRegister, igShadeModelAttr::arkRegister, igPolygonModeAttr::arkRegister, igLightingStateAttr::arkRegister, igLightAttr::arkRegister, igLightStateAttr::arkRegister, igAttrSet::arkRegister, igOverrideAttrSet::arkRegister, igTransform::arkRegister, igLightSet::arkRegister, igLightList::arkRegister, igLightStateAttrList::arkRegister, igCommonTraversal::arkRegister, igDisplayListAttr::arkRegister, igDisableExt::arkRegister, 0 };
 
     ViewerLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igRenderer::arkRegisterInternal,
-        Gap::Gui::igRenderer::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igRenderer::arkRegisterInternal,
+        igRenderer::getClassMeta,
+        getClassMetaSafe,
         "igViewerRenderer",
         sizeof(igViewerRenderer),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -80,105 +80,105 @@ CallbackArray *igViewerRenderer::arkRegisterInternal()
 
 void igViewerRenderer::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_parameters", "_backFaceCullingAttr", "_alphaTestAttr", "_shadeModelAttr", "_polygonModeAttr", "_lightingAttr", "_headlightAttr", "_headlightStateAttr", "_attrSet", "_attrSetOverride", "_headlightTransform", "_headlightSet", "_lightList", "_lightStateList", "_lightingState", "_lightTraversal", "_lightOutput", "_sceneTraversal", "_sceneOutput", "_disableExtension" };
     static igMetaField **enumStorage[] = { &k_parameters, &k_backFaceCullingAttr, &k_alphaTestAttr, &k_shadeModelAttr, &k_polygonModeAttr, &k_lightingAttr, &k_headlightAttr, &k_headlightStateAttr, &k_attrSet, &k_attrSetOverride, &k_headlightTransform, &k_headlightSet, &k_lightList, &k_lightStateList, &k_lightingState, &k_lightTraversal, &k_lightOutput, &k_sceneTraversal, &k_sceneOutput, &k_disableExtension };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 20);
+    metaObject->instantiateAndAppendFields(instFuncs, 20);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Viewer::igViewerParameters::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igViewerParameters::getClassTypeLazy();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Attrs::igCullFaceAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igCullFaceAttr::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Attrs::igAlphaStateAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igAlphaStateAttr::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)Gap::Attrs::igShadeModelAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 3);
+        metaField->_metaObject = igShadeModelAttr::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)Gap::Attrs::igPolygonModeAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 4);
+        metaField->_metaObject = igPolygonModeAttr::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->_metaObject = (int)Gap::Attrs::igLightingStateAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 5);
+        metaField->_metaObject = igLightingStateAttr::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)Gap::Attrs::igLightAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 6);
+        metaField->_metaObject = igLightAttr::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        metaField->_metaObject = (int)Gap::Attrs::igLightStateAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 7);
+        metaField->_metaObject = igLightStateAttr::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
-        metaField->_metaObject = (int)Gap::Sg::igAttrSet::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 8);
+        metaField->_metaObject = igAttrSet::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
-        metaField->_metaObject = (int)Gap::Sg::igOverrideAttrSet::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 9);
+        metaField->_metaObject = igOverrideAttrSet::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 10);
-        metaField->_metaObject = (int)Gap::Sg::igTransform::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 10);
+        metaField->_metaObject = igTransform::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 11);
-        metaField->_metaObject = (int)Gap::Sg::igLightSet::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 11);
+        metaField->_metaObject = igLightSet::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 12);
-        metaField->_metaObject = (int)Gap::Attrs::igLightList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 12);
+        metaField->_metaObject = igLightList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 13);
-        metaField->_metaObject = (int)Gap::Attrs::igLightStateAttrList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 13);
+        metaField->_metaObject = igLightStateAttrList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 15);
-        metaField->_metaObject = (int)Gap::Sg::igCommonTraversal::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 15);
+        metaField->_metaObject = igCommonTraversal::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 16);
-        metaField->_metaObject = (int)Gap::Attrs::igDisplayListAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 16);
+        metaField->_metaObject = igDisplayListAttr::getClassTypeLazy();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 17);
-        metaField->_metaObject = (int)Gap::Sg::igCommonTraversal::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 17);
+        metaField->_metaObject = igCommonTraversal::getClassTypeLazy();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 18);
-        metaField->_metaObject = (int)Gap::Attrs::igDisplayListAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 18);
+        metaField->_metaObject = igDisplayListAttr::getClassTypeLazy();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 19);
-        metaField->_metaObject = (int)Gap::Gfx::igDisableExt::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 19);
+        metaField->_metaObject = igDisableExt::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

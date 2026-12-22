@@ -8,7 +8,7 @@ igMetaField *igBitmapFont::k_textureBind;
 igMetaObject *igBitmapFont::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -22,28 +22,28 @@ igMetaObject *igBitmapFont::getClassTypeSafe()
 void *igBitmapFont::retrieveVTablePointer()
 {
     igBitmapFont temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igBitmapFont::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igBitmapFont::arkRegisterInternal()
+__internalFunctionList *igBitmapFont::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igCharMetricsList::arkRegister, Gap::Attrs::igTextureBindAttr::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igCharMetricsList::arkRegister, igTextureBindAttr::arkRegister, 0 };
 
     GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igFont::arkRegisterInternal,
-        Gap::Gui::igFont::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igFont::arkRegisterInternal,
+        igFont::getClassMeta,
+        getClassMetaSafe,
         "igBitmapFont",
         sizeof(igBitmapFont),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -52,25 +52,25 @@ CallbackArray *igBitmapFont::arkRegisterInternal()
 
 void igBitmapFont::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_charMetricsList", "_textureBind" };
     static igMetaField **enumStorage[] = { &k_charMetricsList, &k_textureBind };
     static int offsets[] = { 28, 32 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Gui::igCharMetricsList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igCharMetricsList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Attrs::igTextureBindAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igTextureBindAttr::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

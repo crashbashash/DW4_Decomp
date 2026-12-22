@@ -12,12 +12,12 @@ namespace Sg {
 
 /* The kit's igShader (alchemy-kit_202309 igSg/igShader.h): a list of attributes for each pass, with a matrix and
  * its attribute where the pass has one. */
-class igShader : public Gap::Sg::igGroup {
+class igShader : public igGroup {
 public:
     enum CHILD_MODE { ONE_PER_PASS, ALL_PER_PASS };
     igSmartPointer<igAttrListList> _attrLists;                                             /* +32 */
     int _defaultPass;                                                                      /* +36 */
-    unsigned char _passInherit;                                                            /* +40 */
+    bool _passInherit;                                                                     /* +40 */
     Gap::Core::igTDataList<igMatrix44f> *_transformList;                                   /* +44 */
     igSmartPointer<igModelViewMatrixAttrList> _mvmList;                                    /* +48 */
     igSmartPointer<igBitMask> _passMask;                                                   /* +52 */
@@ -36,7 +36,7 @@ class igMultiTextureShader : public Gap::Sg::igShader {
 public:
     unsigned short _numTextureStages;                                                      /* +60 */
     unsigned short _numTotalPasses;                                                        /* +62 */
-    unsigned char _isOptimized;                                                            /* +64 */
+    bool _isOptimized;                                                                     /* +64 */
     igSmartPointer<igAttrListList> _platformAttrLists;                                     /* +68 */
     inline igAttrList *getPlatformPassAttrs(int pass) const { return _platformAttrLists->get(pass); }
     inline int getPlatformPassCount() const { return _platformAttrLists->getCount(); }
@@ -46,11 +46,11 @@ public:
 };
 
 /* A shader that draws itself: configured for the hardware once, then updated and shaded each traversal. */
-class igShader2 : public Gap::Sg::igGroup {
+class igShader2 : public igGroup {
 public:
-    unsigned char _isTransparent;                                                          /* +32 */
-    unsigned char _configured;                                                             /* +33 */
-    unsigned char _useRenderPackage;                                                       /* +34 */
+    bool _isTransparent;                                                                   /* +32 */
+    bool _configured;                                                                      /* +33 */
+    bool _useRenderPackage;                                                                /* +34 */
     virtual bool configureRequired();                                                      /* slot 35 */
     virtual bool configure(igCapabilityManager *capabilityManager) = 0;
     virtual void update(igCommonTraversal *ct);

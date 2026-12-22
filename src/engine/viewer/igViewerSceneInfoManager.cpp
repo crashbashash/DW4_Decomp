@@ -175,13 +175,13 @@ void igViewerSceneInfoManager::registerToInsight() {
     igStringRef scenesDoneCP = "Scenes done";
     igStringRef overlaysDoneCP = "Overlays done";
 
-    _insight->appendRendererDependency((Core::igObject *)clearDoneCP.p, _normalsRenderer);
+    _insight->appendRendererDependency(clearDoneCP, _normalsRenderer);
     _insight->appendRendererDependency(_normalsRenderer, _viewerRenderer);
     _insight->appendRendererDependency(_viewerRenderer, _bboxRenderer);
-    _insight->appendRendererDependency(_bboxRenderer, (Core::igObject *)scenesDoneCP.p);
-    _insight->appendRendererDependency((Core::igObject *)scenesDoneCP.p, _gui->getRenderer());
-    _insight->appendRendererDependency(_gui->getRenderer(), (Core::igObject *)overlaysDoneCP.p);
-    _insight->appendRendererDependency((Core::igObject *)overlaysDoneCP.p, _flushRenderer);
+    _insight->appendRendererDependency(_bboxRenderer, scenesDoneCP);
+    _insight->appendRendererDependency(scenesDoneCP, _gui->getRenderer());
+    _insight->appendRendererDependency(_gui->getRenderer(), overlaysDoneCP);
+    _insight->appendRendererDependency(overlaysDoneCP, _flushRenderer);
 
     igSmartPointer<Insight::igMessageDefaultReceiver> receiver = Insight::igMessageDefaultReceiver::_instantiateRef();
     Insight::igMessageHandlerFunction func = (Insight::igMessageHandlerFunction)&igViewerRenderer::viewportResized;

@@ -6,6 +6,7 @@
 # include/dw4/<library>/<template>.h declares it; a template of another library than the parent's is spelled with it,
 # `Utils::igTDataStack<igMatrix44f>`>].
 igObject	Core
+igMetaObject	Core
 igClearRenderer	Gui
 igFlushRenderer	Insight
 igRenderer	Gui
@@ -857,7 +858,7 @@ igAdxAudio	Gap
 igMovieCodec	Gap
 igMovieCodecList	Gap	igTObjectList<igMovieCodec>
 igMovieInfo	Gap
-igTextureBindAttrList	Gap	igTObjectList<Gap::Attrs::igTextureBindAttr>
+igTextureBindAttrList	Gap	igTObjectList<igTextureBindAttr>
 igMovieInfoList	Gap	igTObjectList<igMovieInfo>
 igCriMovieData	Gap
 igCriMovieCodec	Gap
@@ -998,6 +999,12 @@ beNDMWItemYellowArmor	Bec
 beNDMWItemBlueArmor	Bec
 beNDMWItemWeapon	Bec
 beNDMWItemBaseList	Bec	igTObjectList<beNDMWItemBase>
+beLuaState	Bec
+beLua	Bec
+beCriAudio	Bec
+beWaterPlain	Bec
+beWeaponAttachData	Bec
+beWeaponAttachDataList	Bec	igTObjectList<beWeaponAttachData>
 libBecRuntimePlugin	Bec
 libNdmwRuntimePlugin	Bec
 beNDMWLoadCtrl2	Bec
@@ -1064,3 +1071,10 @@ igCallStackTable	Core
 igCallStackTracer	Core
 igPsx2CallStackTracer	Core
 igElfFile	Core
+beNDMWPanelObject	Bec
+beNDMWPanelObjectWaza	Bec
+beNDMWPanelObjectItem	Bec
+beNDMWPanelObjectStat	Bec
+igEventTracker	Core
+igMemoryPoolContextInfo	Core
+beNDMWGameRam	Bec

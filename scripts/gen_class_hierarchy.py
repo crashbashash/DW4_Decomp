@@ -4,9 +4,9 @@
 The RTTI records cannot give the hierarchy: every `__RTTI__`'s `+4` word points at
 `Gap::Core::igObject` for 578 of 579 records (see
 `docs/engine/rtti-and-vtables.md`).  The reflection registrars can.  The third code
-argument of `igMetaObject_RegisterClass` (`a3`, called "fn2") returns the **base
+argument of `igArkRegister` (`a3`, called "fn2") returns the **base
 class's MetaObject**, and the registrar passes it straight to
-`igMetaObject_InheritFromBase` — so
+`igMetaObject::initParentInfo` — so
 
     fn2(X)()  ==  *(Y's MetaObject handle)   =>   Y is X's immediate base
 

@@ -1,8 +1,6 @@
 #include "dw4/support/reflected.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/game/beTargetObj.h"
-#include "dw4/game/beMessenger.h"
 #include "dw4/game/listAppend.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMathConstants.h"
@@ -12,8 +10,8 @@
 
 /* The scene's one target object, and the messenger it asks the actors through. */
 extern "C" {
-Gap::Bec::beTargetObj *g_targetObj;
-Gap::Bec::beMessenger *g_targetMessenger;
+beTargetObj *g_targetObj;
+beMessenger *g_targetMessenger;
 
 /* The last target query: where it was asked from, and what it found. */
 igVec3f g_targetOrigin;
@@ -74,7 +72,7 @@ void beTargetObj::gatherPositions(igVec3fList *positions, igIntList *ramNos, cha
     for (int i = 0; i < count; i++) {
         igVec3f position;
         igMatrix44f matrix = g_targetMessenger->getMatrix(i);
-        igMatrix44f_GetTranslation(matrix.m, position.vec);
+        matrix.getTranslation(position);
         appendTo(positions, position);
         if (ramNos != 0) {
             ramNos->append(g_targetMessenger->getInt(i));
@@ -153,7 +151,7 @@ void beTargetObj::findFacing(igVec3fList *positions, igIntList *ramNos, igVec3f 
 }
 
 /* The mean position of the players, gathering them first if none are held. */
-int beTargetObj::getPlayerCentre(float *out)
+bool beTargetObj::getPlayerCentre(float *out)
 {
     int count, i;
 
@@ -195,7 +193,7 @@ int beTargetObj::getPlayerCentre(float *out)
     return 1;
 }
 
-unsigned char beTargetObj::targetPlayer(float *from, int nearest)
+bool beTargetObj::targetPlayer(float *from, int nearest)
 {
     float nearFrom[3];
     float facingFrom[3];
@@ -223,7 +221,7 @@ unsigned char beTargetObj::targetPlayer(float *from, int nearest)
     return 1;
 }
 
-unsigned char beTargetObj::targetEnemy(float *from, int nearest)
+bool beTargetObj::targetEnemy(float *from, int nearest)
 {
     float nearFrom[4];
     float facingFrom[4];
@@ -253,15 +251,15 @@ unsigned char beTargetObj::targetEnemy(float *from, int nearest)
 
 /* Targets a member of `group` ("PLAYER" or "ENEMY") as seen from `matrix`: the nearest one when
  * `mode` is "NEAR", otherwise the one most nearly ahead. */
-unsigned char beTargetObj::selectTarget(float *matrix, const char *group, const char *mode)
+bool beTargetObj::selectTarget(const igMatrix44f &matrix, const char *group, const char *mode)
 {
     igVec3f origin;
     igVec3f playerFrom;
     igVec3f enemyFrom;
     int nearest;
 
-    igMatrix44f_CopyMatrix(g_targetOriginMatrix.m, matrix);
-    igMatrix44f_GetTranslation(matrix, (float *)&origin);
+    g_targetOriginMatrix = matrix;
+    matrix.getTranslation(origin);
     g_targetOrigin[0] = origin[0];
     g_targetOrigin[1] = origin[1];
     g_targetOrigin[2] = origin[2];
@@ -283,16 +281,16 @@ unsigned char beTargetObj::selectTarget(float *matrix, const char *group, const 
 }
 
 /* Makes `position` the target as seen from `matrix`, with no RAM number. */
-unsigned char beTargetObj::setTarget(float *matrix, float *position)
+bool beTargetObj::setTarget(const igMatrix44f &matrix, float *position)
 {
-    float origin[3];
+    igVec3f origin;
     float dx, dy, dz;
 
-    igMatrix44f_GetTranslation(matrix, origin);
+    matrix.getTranslation(origin);
     g_targetOrigin[0] = origin[0];
     g_targetOrigin[1] = origin[1];
     g_targetOrigin[2] = origin[2];
-    igMatrix44f_CopyMatrix(g_targetOriginMatrix.m, matrix);
+    g_targetOriginMatrix = matrix;
     g_targetOriginHeading = TARGET_HEADING_UNSET;
     g_targetPosition[0] = position[0];
     g_targetPosition[1] = position[1];
@@ -316,7 +314,7 @@ float beTargetObj::getOriginHeading()
     float forward[4];
 
     if (g_targetOriginHeading == TARGET_HEADING_UNSET) {
-        igVec3f_TransformVector(forward, g_vec3ZAxis.vec, g_targetOriginMatrix.m);
+        ((igVec3f *)forward)->transformVector(g_vec3ZAxis, g_targetOriginMatrix);
         g_targetOriginHeading = atan2f(forward[0], forward[2]);
     }
     return g_targetOriginHeading;

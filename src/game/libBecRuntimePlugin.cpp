@@ -1,52 +1,33 @@
 #include "dw4/support/reflected.h"
 #include "dw4/game/be.h"
 #include "dw4/game/beAction2.h"
-#include "dw4/game/beActionStarter.h"
-#include "dw4/game/beBkColor.h"
-#include "dw4/game/beChangePosTransform.h"
-#include "dw4/game/beCri.h"
-#include "dw4/game/beDBManager.h"
 #include "dw4/game/beDemoManager.h"
-#include "dw4/game/beFileListInfoManager.h"
 #include "dw4/game/beFont.h"
 #include "dw4/game/beGenerater.h"
-#include "dw4/game/beHitLandDeliv.h"
-#include "dw4/game/beHitLandModel.h"
 #include "dw4/game/beLayerCtl.h"
 #include "dw4/game/beLightCtrl.h"
-#include "dw4/game/beLua.h"
 #include "dw4/game/beMatCtrl.h"
-#include "dw4/game/beMessenger.h"
 #include "dw4/game/beMeterCtrl.h"
 #include "dw4/game/beMovie.h"
 #include "dw4/game/beNumberCtrl.h"
-#include "dw4/game/bePadManager.h"
 #include "dw4/game/beParticleCtrl2.h"
 #include "dw4/game/bePoint01.h"
 #include "dw4/game/beSaveUtil.h"
-#include "dw4/game/beSeCtl.h"
 #include "dw4/game/beSelectCtrl.h"
-#include "dw4/game/beShadow01.h"
 #include "dw4/game/beSound.h"
 #include "dw4/game/beStaticInfoCtl.h"
 #include "dw4/game/beSwitchCtrl.h"
-#include "dw4/game/beSystem.h"
-#include "dw4/game/beTargetObj.h"
-#include "dw4/game/beTextureCtrl.h"
-#include "dw4/game/beTimer.h"
-#include "dw4/game/beWaterPlain.h"
-#include "dw4/game/beWeapon.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igObject.h"
 #include "dw4/game/beMemoryPool.h"
 
-static inline void addManager(Gap::Insight::igInsightCore *insight, Gap::Insight::igInfoManager *manager) {
+static inline void addManager(igInsightCore *insight, igInfoManager *manager) {
     if (manager != 0) {
         insight->registerManager(manager);
     }
 }
 
-static inline void removeManager(Gap::Insight::igInsightCore *insight, Gap::Insight::igInfoManager *manager) {
+static inline void removeManager(igInsightCore *insight, igInfoManager *manager) {
     if (manager != 0) {
         insight->unRegisterManager(manager);
     }
@@ -57,7 +38,6 @@ namespace Bec {
 
 /* Replaces every manager with a fresh instance, then registers them with the core. */
 void libBecRuntimePlugin::registerPlugin(igInsightCore *insight) {
-    igMemoryPoolView *pool;
 
     _system = beSystem::_instantiateRefFromPool(pluginPool(this));
     _luaInterface = be::_instantiateRefFromPool(pluginPool(this));
@@ -67,16 +47,12 @@ void libBecRuntimePlugin::registerPlugin(igInsightCore *insight) {
     _padManager = bePadManager::_instantiateRefFromPool(pluginPool(this));
     _staticInfoCtl = beStaticInfoCtl::_instantiateRefFromPool(pluginPool(this));
     _dbManager = beDBManager::_instantiateRefFromPool(pluginPool(this));
-    pool = pluginPool(this);
-    _luaManager.release();
-    _luaManager.p = (beLua *)beLua_CreateInstance((int)pool);
+    _luaManager = beLua::_instantiateRefFromPool(pluginPool(this));
     _demoManager = beDemoManager::_instantiateRefFromPool(pluginPool(this));
     _bkColor = beBkColor::_instantiateRefFromPool(pluginPool(this));
     _sound = beSound::_instantiateRefFromPool(pluginPool(this));
     _seCtl = beSeCtl::_instantiateRefFromPool(pluginPool(this));
-    pool = pluginPool(this);
-    _waterPlain.release();
-    _waterPlain.p = (beWaterPlain *)beWaterPlain_CreateInstance((int)pool);
+    _waterPlain = beWaterPlain::_instantiateRefFromPool(pluginPool(this));
     _layerCtl = beLayerCtl::_instantiateRefFromPool(pluginPool(this));
     _font = beFont::_instantiateRefFromPool(pluginPool(this));
     _movie = beMovie::_instantiateRefFromPool(pluginPool(this));
@@ -110,7 +86,7 @@ void libBecRuntimePlugin::registerPlugin(igInsightCore *insight) {
     addManager(insight, _padManager);
     addManager(insight, _staticInfoCtl);
     addManager(insight, _dbManager);
-    addManager(insight, (igInfoManager *)_luaManager.p);
+    addManager(insight, _luaManager.p);
     addManager(insight, _demoManager);
     addManager(insight, _bkColor);
     addManager(insight, _sound);
@@ -119,7 +95,7 @@ void libBecRuntimePlugin::registerPlugin(igInsightCore *insight) {
     addManager(insight, _font);
     addManager(insight, _movie);
     addManager(insight, _saveUtil);
-    addManager(insight, (igInfoManager *)_waterPlain.p);
+    addManager(insight, _waterPlain.p);
     addManager(insight, _cpTransform);
     addManager(insight, _hitLandModel);
     addManager(insight, _hitLandDeliv);
@@ -166,10 +142,10 @@ void libBecRuntimePlugin::unregisterPlugin(igInsightCore *insight) {
     removeManager(insight, _bkColor);
     removeManager(insight, _sound);
     removeManager(insight, _seCtl);
-    removeManager(insight, (igInfoManager *)_waterPlain.p);
+    removeManager(insight, _waterPlain.p);
     removeManager(insight, _matCtrl);
     removeManager(insight, _actionStarter);
-    removeManager(insight, (igInfoManager *)_luaManager.p);
+    removeManager(insight, _luaManager.p);
     removeManager(insight, _particleCtrl2);
     removeManager(insight, _layerCtl);
     removeManager(insight, _font);

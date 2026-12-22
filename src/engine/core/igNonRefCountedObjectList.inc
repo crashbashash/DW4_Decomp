@@ -14,26 +14,26 @@ igMetaObject *igNonRefCountedObjectList::getClassTypeSafe()
 void *igNonRefCountedObjectList::retrieveVTablePointer()
 {
     igNonRefCountedObjectList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igNonRefCountedObjectList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igNonRefCountedObjectList::arkRegisterInternal()
+__internalFunctionList *igNonRefCountedObjectList::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igDataList::arkRegisterInternal,
-        Gap::Core::igDataList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igDataList::arkRegisterInternal,
+        igDataList::getClassMeta,
+        getClassMetaSafe,
         "igNonRefCountedObjectList",
         sizeof(igNonRefCountedObjectList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -45,14 +45,14 @@ void igNonRefCountedObjectList::arkRegisterInitialize()
     igMetaObject *metaObject = _Meta;	// cache in a local variable
 
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_data");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igMemoryRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
-        metaField->_memType = (int)Gap::Core::igObjectRefMetaField::getMetaField();
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getMetaField("_data");
+        int metaIndex = metaObject->_metaFields->find(metaField);
+        metaField = (igMemoryRefMetaField *)metaField->cloneViaMetadata(1);
+        metaField->_memType = igObjectRefMetaField::getMetaField();
         metaField->_memSize = 0;
         metaField->_refCounted = 0;
-        metaField->_externalEnumStorage = (int)&k_data;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->_externalEnumStorage = &k_data;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
         metaField->release();
     }
 }

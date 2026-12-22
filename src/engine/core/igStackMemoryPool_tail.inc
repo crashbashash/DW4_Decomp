@@ -536,14 +536,14 @@ igEventTracker *igStackMemoryPool::getEventTracker()
 
 void igStackMemoryPool::setEventTracker(igEventTracker *eventTracker)
 {
-    if (eventTracker == 0 || ((igObject *)eventTracker)->getMemoryPool() != this) {
+    if (eventTracker == 0 || eventTracker->getMemoryPool() != this) {
         _eventTracker = eventTracker;
     }
 }
 
 void igStackMemoryPool::dump(unsigned int bytesPerGrouping, unsigned int groupingsPerLine, unsigned int digitsOfAddr, const char *filename)
 {
-    Memory_DumpMemory(bytesPerGrouping, groupingsPerLine, digitsOfAddr, (unsigned int)_rawMemory, (long long)(_stackPtr - (unsigned int)_rawMemory), filename);
+    igMemory::dump(bytesPerGrouping, groupingsPerLine, digitsOfAddr, _rawMemory, (_stackPtr - (unsigned int)_rawMemory), filename);
 }
 
 int igStackMemoryPool::getMemoryPoolIndex()
@@ -558,20 +558,17 @@ void igStackMemoryPool::setMemoryPoolIndex(int index)
 
 void igStackMemoryPool::loadPoolMemoryMap(igPointerList *memoryMap)
 {
-    DumpRegion *region;
-    DumpRegion *created;
+    igMemoryMapItem *region;
+    igMemoryMapItem *created;
 
     if (isActive()) {
-        created = DumpRegion_Allocate(sizeof(DumpRegion));
-        if (created != 0) {
-            created = DumpRegion_Init(created);
-        }
+        created = new igMemoryMapItem;
         region = created;
-        created->start = (unsigned int)_rawMemory;
-        region->size = _totalSize;
-        DumpRegion_SetAnnotation(region, "Pool igStackMemoryPool");
-        DumpRegion_SetPoolName(region, (const char *)Memory_GetPoolName((int)this));
-        List_InsertWords((::igDataList *)memoryMap, List_LowerBound((::igDataList *)memoryMap, &region, (Cmp)DumpRegion_CompareStart), 1, &region);
+        created->_start = (unsigned int)_rawMemory;
+        region->_size = _totalSize;
+        region->setAnnotation("Pool igStackMemoryPool");
+        region->setPoolName(igGetMemoryPoolName(this));
+        memoryMap->sortedAdd(region, igMemoryMapItemCompareFunction);
     }
 }
 }

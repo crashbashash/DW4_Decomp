@@ -6,7 +6,7 @@ igMetaObject *igOnOffColorChanger::_Meta;
 igMetaObject *igOnOffColorChanger::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,26 +20,26 @@ igMetaObject *igOnOffColorChanger::getClassTypeSafe()
 void *igOnOffColorChanger::retrieveVTablePointer()
 {
     igOnOffColorChanger temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igOnOffColorChanger::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igOnOffColorChanger::arkRegisterInternal()
+__internalFunctionList *igOnOffColorChanger::arkRegisterInternal()
 {
     GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igBasicColorChanger::arkRegisterInternal,
-        Gap::Gui::igBasicColorChanger::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igBasicColorChanger::arkRegisterInternal,
+        igBasicColorChanger::getClassMeta,
+        getClassMetaSafe,
         "igOnOffColorChanger",
         sizeof(igOnOffColorChanger),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

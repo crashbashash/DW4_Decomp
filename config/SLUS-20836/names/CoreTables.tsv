@@ -1,3 +1,8 @@
+0x002d1660	GlobalCtorLink_RunCtorsAndDtors	engine	medium	role name: first slot of the two-slot table 0x530d80, runs __do_global_ctors then __do_global_dtors; called by nothing. PS2 only, the GameCube and Xbox igRefAlchemy have no such object; own name not known
+0x002d1690	GlobalCtorLink_Link	engine	medium	role name: second slot of the table 0x530d80, empty; igRefAlchemy calls it on a stack object of that table. PS2 only; own name not known
+0x002d3400	__internalFunctionList_Construct	engine	high	the kit's __internalFunctionList (igCore/igArkCore.h), the list igArkRegister returns: the empty list
+0x002d3420	__internalFunctionList_Destruct	engine	high	the kit's __internalFunctionList (igCore/igArkCore.h): frees its storage
+0x002d3480	__internalFunctionList_Append	engine	high	the kit's __internalFunctionList::append (igCore/igArkCore.h): adds a function, growing the storage when full
 0x002d38f0	igCallStackTable_Activate	engine	high	the kit's igCallStackTable::activate (igCore/igCallStackTable.h): sets the lists to the capacities asked for and builds the hash index
 0x002d3950	igCallStackTable_Deactivate	engine	high	the kit's igCallStackTable::deactivate (igCore/igCallStackTable.h): empties the lists and frees their storage
 0x002d3a20	igCallStackTable_Reset	engine	high	the kit's igCallStackTable::reset (igCore/igCallStackTable.h): empties it, keeping its storage
@@ -20,6 +25,46 @@
 0x002dc9b0	igErrorHandler_UserRegister	engine	high	the kit's igErrorHandler::userRegister (igCore/igErrorHandler.h): makes the handler
 0x002dc9c0	igErrorHandler_UserUnregister	engine	high	the kit's igErrorHandler::userUnregister (igCore/igErrorHandler.h): releases the handler and marks it unregistered
 0x002dca20	igErrorHandler_GetErrorHandler	engine	high	the kit's igErrorHandler::getErrorHandler (igCore/igErrorHandler.h): returns _Handler, made on first use
+0x002dcaa0	igEventTracker_EnableLock	engine	high	the kit's igEventTracker::enableLock (igCore/igEventTracker.h): makes or drops the lock
+0x002dce80	igEventTracker_Activate	engine	high	the kit's igEventTracker::activate (igCore/igEventTracker.h): sizes the tables and stores the code reference
+0x002dd000	igEventTracker_Deactivate	engine	high	the kit's igEventTracker::deactivate (igCore/igEventTracker.h): empties the tables and frees the events
+0x002dd1c0	igEventTracker_RecordEvent	engine	high	the kit's igEventTracker::recordEvent (igCore/igEventTracker.h): packs an event into the records and enters memory events in the hash index
+0x002de480	igEventTracker_GetEvent	engine	high	the kit's igEventTracker::getEvent (igCore/igEventTracker.h): unpacks the event at an offset
+0x002df050	igEventTracker_GetEventType	engine	high	the kit's igEventTracker::getEventType (igCore/igEventTracker.h): the type of the event at an offset
+0x002df0c0	igEventTracker_GetMemoryEventAddress	engine	high	the kit's igEventTracker::getMemoryEventAddress (igCore/igEventTracker.h): the address in the memory event at an offset
+0x002df1c0	igEventTracker_GetMemoryEventSize	engine	high	the kit's igEventTracker::getMemoryEventSize (igCore/igEventTracker.h): the size in the memory event at an offset
+0x002df300	igEventTracker_GetEventStatistics	engine	high	the kit's igEventTracker::getEventStatistics (igCore/igEventTracker.h): counts and sums the events between two offsets
+0x002df6d0	igEventTracker_GetObjectStatistics	engine	high	the kit's igEventTracker::getObjectStatistics (igCore/igEventTracker.h): the same for one class name
+0x002df8a0	igEventTracker_FindMemoryEvent	engine	high	the kit's igEventTracker::findMemoryEvent (igCore/igEventTracker.h): offset of the last event of an address, or -1
+0x002df990	igEventTracker_NextRecordOffset	engine	high	the kit's igEventTracker::nextRecordOffset (igCore/igEventTracker.h): the offset after a record, or -1
+0x002dfa10	igEventTracker_GetOutstandingAllocationCount	engine	high	the kit's igEventTracker::getOutstandingAllocationCount (igCore/igEventTracker.h): indexed events that are no deallocation or detach
+0x002dfb50	igEventTracker_NextOutstandingAllocationOffset	engine	high	the kit's igEventTracker::nextOutstandingAllocationOffset (igCore/igEventTracker.h): steps through the hash index to the next of these
+0x002dfcd0	igEventTracker_ForceDeallocationEvent	engine	high	the kit's igEventTracker::forceDeallocationEvent (igCore/igEventTracker.h): records a deallocation for every live event with the given text in its call stack
+0x002dfef0	igEventTracker_HashMemoryEvent	engine	high	the kit's igEventTracker::hashMemoryEvent (igCore/igEventTracker.h): the bucket of an address
+0x002dff30	igEventTracker_AddHashMemoryEvent	engine	high	the kit's igEventTracker::addHashMemoryEvent (igCore/igEventTracker.h): enters an offset in the hash index, growing it when half full
+0x002e00b0	igEventTracker_Rehash	engine	high	the kit's igEventTracker::rehash (igCore/igEventTracker.h): resizes the hash index and enters every record again
+0x002e1640	igEventTracker_ConvertAddressToString	engine	high	the kit's igEventTracker::ConvertAddressToString (igCore/igEventTracker.h): ConvertAddressToComponents, then the tracer's FormatLocationString
+0x002e1710	igEventTracker_ConvertAddressToComponents	engine	high	the kit's igEventTracker::ConvertAddressToComponents (igCore/igEventTracker.h): from the location table, else the tracer, which is then remembered
+0x002e1ab0	igEventTracker_PrintOutstandingAllocations	engine	high	the kit's igEventTracker::printOutstandingAllocations (igCore/igEventTracker.h): prints the events getOutstandingAllocationCount counts
+0x002e1bb0	igEventTracker_WriteToFile	engine	high	the kit's igEventTracker::writeToFile (igCore/igEventTracker.h): writes the tracker as an igIGBFile
+0x002e1df0	igEventTracker_PrimeLocationTable	engine	high	the kit's igEventTracker::primeLocationTable (igCore/igEventTracker.h): resolves every address of every call stack
+0x002e1f10	igEventTracker_PreExitSetup	engine	high	the kit's igEventTracker::preExitSetup (igCore/igEventTracker.h): resolves the call stacks if asked for, then the tracer's preExitSetup
+0x002e1f30	igEventTracker_InExitSetup	engine	high	the kit's igEventTracker::inExitSetup (igCore/igEventTracker.h): calls the tracer's inExitSetup
+0x002e2130	igEventData_Construct	engine	high	the kit's constructor of igEventData (igCore/igEventTracker.h): the empty event
+0x002e2160	igEventData_ConstructCopy	engine	high	the kit's constructor of igEventData (igCore/igEventTracker.h): the copy
+0x002e2190	igEventData_ConstructMemoryEvent	engine	high	the kit's constructor of igEventData (igCore/igEventTracker.h): an event with an address
+0x002e2250	igEventData_ConstructMarkerEvent	engine	high	the kit's constructor of igEventData (igCore/igEventTracker.h): a marker
+0x002e2300	igEventData_Destruct	engine	high	the destructor the compiler writes for the kit's igEventData
+0x002e2350	igEventData_Reset	engine	high	the kit's igEventData::reset (igCore/igEventTracker.h): clears the event
+0x002e2360	igEventData_GetCount	engine	high	the kit's igEventData::getCount (igCore/igEventTracker.h): the number of leading data slots in use
+0x002e23b0	igEventData_GetType	engine	high	the kit's igEventData::getType (igCore/igEventTracker.h): the 2-bit type of a data slot
+0x002e23e0	igEventData_GetInteger	engine	high	the kit's igEventData::getInteger (igCore/igEventTracker.h): a data slot, -1 past the last
+0x002e2400	igEventData_SetInteger	engine	high	the kit's igEventData::setInteger (igCore/igEventTracker.h): stores a data slot and its type
+0x002e2450	igEventData_GetUnsignedInteger	engine	high	the kit's igEventData::getUnsignedInteger (igCore/igEventTracker.h): a data slot, -1 past the last
+0x002e2470	igEventData_SetUnsignedInteger	engine	high	the kit's igEventData::setUnsignedInteger (igCore/igEventTracker.h): stores a data slot and its type
+0x002e24c0	igEventData_GetString	engine	high	the kit's igEventData::getString (igCore/igEventTracker.h): a data slot, 0 past the last
+0x002e24e0	igEventData_SetString	engine	high	the kit's igEventData::setString (igCore/igEventTracker.h): stores a data slot and its type
+0x002e2520	igEventData_GetRuntimeProfilerData	engine	high	the kit's igEventData::getRuntimeProfilerData (igCore/igEventTracker.h): three data slots from an index on
 0x002eb090	igLocationTable_SetCapacity	engine	high	the kit's igLocationTable::setCapacity (igCore/igLocationTable.h): called with 0x4000 on the event tracker's location table right before setHashCapacity and activate; stands before setHashCapacity
 0x002eb0b0	igLocationTable_Activate	engine	high	the kit's igLocationTable::activate (igCore/igLocationTable.h): sets the lists to the capacities asked for and builds the hash index
 0x002eb150	igLocationTable_Deactivate	engine	high	the kit's igLocationTable::deactivate (igCore/igLocationTable.h): empties the lists and frees their storage
@@ -39,6 +84,38 @@
 0x002ee800	igMemoryDictionary_Add	engine	high	the kit's igMemoryDictionary::add (igCore/igMemoryDictionary.h): stores a block address with its pool index
 0x002eeab0	igMemoryDictionary_Hash	engine	high	the kit's igMemoryDictionary::hash (igCore/igMemoryDictionary.h): the bucket of the key
 0x002eeae0	igMemoryDictionary_Rehash	engine	high	the kit's igMemoryDictionary::rehash (igCore/igMemoryDictionary.h): resizes the hash index and enters everything again
+0x002f5cc0	igMemoryPoolContext_InitializeCustomPools	engine	high	the kit's igMemoryPoolContext::initializeCustomPools (igCore/igMemoryPoolContext.h): slot between resetMemoryPoolInfos and initializePool, called by the start-up between the two; returns success
+0x002fd7c0	igMetaObject_ConstructBootstrap	engine	high	the kit's bootstrap constructor of igMetaObject (IG_OBJECT_BOOTSTRAP): the default constructor in place, then the field list
+0x002fd820	igMetaObject_Construct	engine	high	the kit's default constructor of igMetaObject: every field its default
+0x002fd980	igMetaObject_BootstrapDestruct	engine	high	slot 0, the kit's __bootstrapDestruct: releases the field and child lists
+0x002fdb40	igMetaObject_CreatePersistentInstance	engine	high	the kit's igMetaObject::createPersistentInstance (igCore/igMetaObject.h): an instance for the file reader: constructDerivedFromFile instead of constructDerived, nothing for a class that is not valid
+0x002fdc50	igMetaObject_InitParentInfo	engine	high	the kit's igMetaObject::initParentInfo (igCore/igMetaObject.h): joins the parent's children and takes its vtable, alignment, sizes and fields
+0x002fdd20	igMetaObject_GetInstanceCount	engine	high	the kit's igMetaObject::getInstanceCount (igCore/igMetaObject.h): the live instances, with those of the derived classes when asked
+0x002fde50	igMetaObject_AppendMetaField	engine	high	the kit's igMetaObject::appendMetaField (igCore/igMetaObject.h): adds a field
+0x002fde60	igMetaObject_ValidateAndAppendMetaField	engine	high	the kit's igMetaObject::validateAndAppendMetaField (igCore/igMetaObject.h): validates a field, then adds it
+0x002fdea0	igMetaObject_ValidateAndSetMetaField	engine	high	the kit's igMetaObject::validateAndSetMetaField (igCore/igMetaObject.h): validates a field, then puts it at an index
+0x002fdf00	igMetaObject_GetIndexedMetaField	engine	high	the kit's igMetaObject::getIndexedMetaField (igCore/igMetaObject.h): the field at an index
+0x002fdf20	igMetaObject_GetMetaFieldByName	engine	high	the kit's igMetaObject::getMetaField(fieldName) (igCore/igMetaObject.h): the field of a name
+0x002fdf40	igMetaObject_InstantiateAndAppendFields	engine	high	the kit's igMetaObject::instantiateAndAppendFields (igCore/igMetaObject.h): makes each field through its factory and adds it
+0x002fe000	igMetaObject_SetMetaFieldBasicPropertiesAndValidateAll	engine	high	the kit's igMetaObject::setMetaFieldBasicPropertiesAndValidateAll (igCore/igMetaObject.h): gives the fields their names, handles and offsets and validates them
+0x002fe0d0	igMetaObject_Validate	engine	high	the kit's igMetaObject::validate (igCore/igMetaObject.h): lays the fields out, sets the alignment and the run-time size and marks the class valid
+0x002fe2e0	igMetaObject_GetChild	engine	high	the kit's igMetaObject::getChild (igCore/igMetaObject.h): the direct child at an index
+0x002fe300	igMetaObject_GetDerivedType	engine	high	the kit's igMetaObject::getDerivedType (igCore/igMetaObject.h): the class itself for 0, then its descendants in order
+0x002fe3d0	igMetaObject_GetDerivedTypeCount	engine	high	the kit's igMetaObject::getDerivedTypeCount (igCore/igMetaObject.h): the class and all its descendants
+0x002fe460	igMetaObject_FindType	engine	high	the kit's igMetaObject::findType (igCore/igMetaObject.h): the class of a name, from the object system's registry
+0x002fe470	igMetaObject_GetMetaFieldCount	engine	high	the kit's igMetaObject::getMetaFieldCount (igCore/igMetaObject.h): the number of fields
+0x002fe480	igMetaObject_RegisterClassDestructor	engine	high	the kit's igMetaObject::registerClassDestructor (igCore/igMetaObject.h): adds a function run when the object system goes
+0x002fe490	igMetaObject_RegisterClassRegistrationCallback	engine	high	the kit's igMetaObject::registerClassRegistrationCallback (igCore/igMetaObject.h): adds a function run for every class, those already registered first
+0x002fe4a0	igMetaObject_AppendRunTimeField	engine	high	the kit's igMetaObject::appendRunTimeField (igCore/igMetaObject.h): adds a run-time field to the class and its descendants
+0x002fe570	igMetaObject_AppendRunTimeFieldAndValidate	engine	high	the kit's igMetaObject::appendRunTimeFieldAndValidate (igCore/igMetaObject.h): appendRunTimeField, then validateWithChildren
+0x002fe5a0	igMetaObject_ValidateWithChildren	engine	high	the kit's igMetaObject::validateWithChildren (igCore/igMetaObject.h): validates the class and its descendants
+0x002fe600	igMetaObject_AppendUniqueMetaObjectToListWithParents	engine	high	the kit's igMetaObject::appendUniqueMetaObjectToListWithParents (igCore/igMetaObject.h): adds a class and its parents to a list unless they are in it, returns its index
+0x002fe730	igMetaObject_GetRegularFieldCount	engine	high	the kit's igMetaObject::getRegularFieldCount (igCore/igMetaObject.h): the fields that are no run-time fields
+0x002fe7a0	igMetaObject_AppendToArkCore	engine	high	the kit's igMetaObject::appendToArkCore (igCore/igMetaObject.h): its index in the object system's registry, entered when missing
+0x002fe810	igMetaObject_MoveVTable	engine	high	the kit's igMetaObject::moveVTable (igCore/igMetaObject.h): copies the vtable into a pool
+0x002fe930	igMetaObject_GetPool	engine	high	the kit's igMetaObject::getPool (igCore/igMetaObject.h): the name of the pool its instances come from
+0x002fe940	igArkRegister	engine	high	the kit's igArkRegister(registerFunc) (igCore/igMetaObject.h): runs a class's registration, then the functions it leaves
+0x002fe9c0	igArkRegisterClass	engine	high	the kit's igArkRegister(abstract, metaObjectPtr, ...) (igCore/igMetaObject.h): registers a class, returns the functions to run after it
 0x0030cf40	igStringTable_Activate	engine	high	the kit's igStringTable::activate (igCore/igStringTable.h): sets the lists to the capacities asked for and builds the hash index
 0x0030cfa0	igStringTable_Deactivate	engine	high	the kit's igStringTable::deactivate (igCore/igStringTable.h): empties the lists and frees their storage
 0x0030d050	igStringTable_Reset	engine	high	the kit's igStringTable::reset (igCore/igStringTable.h): empties it, keeping its storage
@@ -69,3 +146,4 @@
 0x0032aed0	igPsx2CallStackTracer_TraceCallStack	engine	high	the kit's igCallStackTracer::traceCallStack (igCore/igCallStackTracer.h): fills the inherited list and returns its array
 0x0032af40	igPsx2CallStackTracer_SupportsSymbols	engine	high	the kit's igCallStackTracer::supportsSymbols (igCore/igCallStackTracer.h): whether symbols are at hand
 0x0032af50	igPsx2CallStackTracer_TraceEmptyCallStack	engine	medium	slot 31, the class's own, called by nothing: appends the ending zero and returns the array, so the call stack has no levels
+0x0032d070	igPsx2_BeforeRebootIop	engine	medium	role name: empty, called by igPsx2_InitializeIop right before igPsx2_RebootIop; the kit has no PS2 sources and the other consoles have no counterpart; own name not known

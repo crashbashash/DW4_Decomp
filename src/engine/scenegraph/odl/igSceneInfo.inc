@@ -1,10 +1,10 @@
 namespace Gap {
 namespace Sg {
 
-igSceneInfo *igSceneInfo::_instantiateFromPool(igMemoryPoolView *pool)
+igSceneInfo *igSceneInfo::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igSceneInfo *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igSceneInfo *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igSceneInfo::_Meta;
@@ -19,7 +19,7 @@ igMetaField *igSceneInfo::k_sceneGraphList;
 igMetaObject *igSceneInfo::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -33,28 +33,28 @@ igMetaObject *igSceneInfo::getClassTypeSafe()
 void *igSceneInfo::retrieveVTablePointer()
 {
     igSceneInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igSceneInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igSceneInfo::arkRegisterInternal()
+__internalFunctionList *igSceneInfo::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igNode::arkRegister, Gap::Attrs::igTextureList::arkRegister, Gap::Sg::igGraphPathList::arkRegister, Gap::Sg::igNodeList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igNode::arkRegister, igTextureList::arkRegister, igGraphPathList::arkRegister, igNodeList::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igInfo::arkRegisterInternal,
-        Gap::Core::igInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igInfo::arkRegisterInternal,
+        igInfo::getClassMeta,
+        getClassMetaSafe,
         "igSceneInfo",
         sizeof(igSceneInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -63,42 +63,42 @@ CallbackArray *igSceneInfo::arkRegisterInternal()
 
 void igSceneInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igLongMetaField::_instantiateFromPool, (FieldFactory)igLongMetaField::_instantiateFromPool, (FieldFactory)igVec3fMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_sceneGraph", "_textures", "_cameras", "_animationBegin", "_animationEnd", "_upVector", "_sceneGraphList" };
     static igMetaField **enumStorage[] = { &k_sceneGraph, &k_textures, &k_cameras, &k_animationBegin, &k_animationEnd, &k_upVector, &k_sceneGraphList };
     static int offsets[] = { 20, 24, 28, 32, 40, 48, 60 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 7);
+    metaObject->instantiateAndAppendFields(instFuncs, 7);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Sg::igNode::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igNode::getClassTypeLazy();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Attrs::igTextureList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igTextureList::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_deepCopyMethod = 0;
         metaField->_shallowCopyMethod = 2;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Sg::igGraphPathList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igGraphPathList::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_deepCopyMethod = 0;
         metaField->_shallowCopyMethod = 2;
     }
     {
-        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igVec3fMetaField *metaField = (igVec3fMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->setDefault(igVec3f(0.0f, 1.0f, 0.0f));
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)Gap::Sg::igNodeList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 6);
+        metaField->_metaObject = igNodeList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

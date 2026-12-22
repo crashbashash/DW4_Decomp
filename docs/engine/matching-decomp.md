@@ -321,6 +321,17 @@ instruments that showed it are in [understanding a resisting shape](understandin
 * **A field added into or subtracted from memory** takes retail's register order through an
   unsigned temporary or a cast on the compound assignment: `{ unsigned q = r->f; r->f = q - n; }`,
   `*p += (int)x;`. The plain form swaps `v1` and `a0`.
+* **A multiply-high, a shift and an added sign bit** (`mult`, `mfhi`, `sra`, then `+ ((unsigned)x >> 31)`) is a signed division by a
+  constant, `x / N`. Without the sign term it would be wrong for a negative `x`, so the source has the plain division.
+* **Arguments five to eight arrive in `t0`-`t3`**, floats in `f12`-`f19`. Most differences of one or two instructions in a call are an
+  argument the source leaves out, and everything after it moves one register down. A leading parameter the body never reads still counts:
+  `void f(int unused, int a, int b) { T(a, b); }` is what `move a0,a1; j T; move a1,a2` comes from.
+* **A `switch` over a range that starts above zero** subtracts the first case with `addi`; retail's `addiu` there is
+  `switch ((unsigned)(x - 32))`.
+* **A varargs function that prints through a local buffer** takes its frame from that buffer: `__builtin_next_arg(d)` with
+  `char d[48]` gives a 128-byte frame and does not store the first argument, and passing the argument itself does.
+* **MWCC has no 128-bit scalar.** `lq`/`sq` come from copying a 16-byte struct, and `ldl`/`ldr` with `sdl`/`sdr` from copying a struct
+  aligned below 8 bytes.
 * **A one-byte guard flag** is a scalar `extern char X;`. As `char X[4]` it loses gp addressing
   under `-sdatathreshold 2`.
 * **The old compiler's workarounds go under b52:** `volatile`, inline `nop`s and function-address

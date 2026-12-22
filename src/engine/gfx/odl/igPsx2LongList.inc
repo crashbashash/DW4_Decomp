@@ -1,16 +1,16 @@
 namespace Gap {
 namespace Gfx {
 
-igPsx2LongList *igPsx2LongList::_instantiateFromPool(igMemoryPoolView *pool)
+igPsx2LongList *igPsx2LongList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igPsx2LongList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igPsx2LongList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igPsx2LongList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,26 +26,26 @@ igMetaObject *igPsx2LongList::getClassTypeSafe()
 void *igPsx2LongList::retrieveVTablePointer()
 {
     igPsx2LongList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igPsx2LongList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igPsx2LongList::arkRegisterInternal()
+__internalFunctionList *igPsx2LongList::arkRegisterInternal()
 {
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igDataList::arkRegisterInternal,
-        Gap::Core::igDataList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igDataList::arkRegisterInternal,
+        igDataList::getClassMeta,
+        getClassMetaSafe,
         "igPsx2LongList",
         sizeof(igPsx2LongList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -59,13 +59,13 @@ void igPsx2LongList::arkRegisterInitialize()
     igMetaObject *metaObject = _Meta;
 
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_data");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getMetaField("_data");
+        int metaIndex = metaObject->_metaFields->find(metaField);
         metaField = (igMemoryRefMetaField *)metaField->cloneViaMetadata(1);
-        metaField->_memType = (int)Gap::Core::igLongMetaField::getMetaField();
+        metaField->_memType = igLongMetaField::getMetaField();
         metaField->_memSize = 0;
-        metaField->_externalEnumStorage = (int)&k_data;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->_externalEnumStorage = &k_data;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
         metaField->release();
     }
 }

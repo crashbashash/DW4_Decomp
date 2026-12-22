@@ -8,10 +8,10 @@ igMetaField *beNDMWLoadIntf2MakeChr::k_degiName;
 igMetaField *beNDMWLoadIntf2MakeChr::k_nameCur;
 igMetaField *beNDMWLoadIntf2MakeChr::k_mojiSelPoint;
 
-beNDMWLoadIntf2MakeChr *beNDMWLoadIntf2MakeChr::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWLoadIntf2MakeChr *beNDMWLoadIntf2MakeChr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWLoadIntf2MakeChr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWLoadIntf2MakeChr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWLoadIntf2MakeChr::getClassTypeSafe()
@@ -24,26 +24,26 @@ igMetaObject *beNDMWLoadIntf2MakeChr::getClassTypeSafe()
 void *beNDMWLoadIntf2MakeChr::retrieveVTablePointer()
 {
     beNDMWLoadIntf2MakeChr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWLoadIntf2MakeChr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWLoadIntf2MakeChr::arkRegisterInternal()
+__internalFunctionList *beNDMWLoadIntf2MakeChr::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoData::arkRegisterInternal,
-        Gap::Bec::beBaseInfoData::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoData::arkRegisterInternal,
+        beBaseInfoData::getClassMeta,
+        getClassMetaSafe,
         "beNDMWLoadIntf2MakeChr",
         sizeof(beNDMWLoadIntf2MakeChr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -52,28 +52,28 @@ CallbackArray *beNDMWLoadIntf2MakeChr::arkRegisterInternal()
 
 void beNDMWLoadIntf2MakeChr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igCharArrayMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igCharArrayMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_chaSelDegi", "_degiName", "_nameCur", "_mojiSelPoint" };
     static igMetaField **enumStorage[] = { &k_chaSelDegi, &k_degiName, &k_nameCur, &k_mojiSelPoint };
     static int offsets[] = { 48, 16, 52, 56 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    metaObject->instantiateAndAppendFields(instFuncs, 4);
     {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getMetaField("_name");
+        int metaIndex = metaObject->_metaFields->find(metaField);
+        metaField = (igStringMetaField *)metaField->cloneViaMetadata(1);
         metaField->setDefault("MAKECHR");
-        metaField->_externalEnumStorage = (int)&k_name;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->_externalEnumStorage = &k_name;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
         metaField->release();
     }
     {
-        igCharArrayMetaField *metaField = (igCharArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igCharArrayMetaField *metaField = (igCharArrayMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->_num = 32;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

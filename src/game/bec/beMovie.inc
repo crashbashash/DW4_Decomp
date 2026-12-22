@@ -5,16 +5,16 @@ igMetaObject *beMovie::_Meta;
 igMetaField *beMovie::k_movie;
 igMetaField *beMovie::k_playingName;
 
-beMovie *beMovie::_instantiateFromPool(igMemoryPoolView *pool)
+beMovie *beMovie::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beMovie *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beMovie *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beMovie::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -28,28 +28,28 @@ igMetaObject *beMovie::getClassTypeSafe()
 void *beMovie::retrieveVTablePointer()
 {
     beMovie temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beMovie::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beMovie::arkRegisterInternal()
+__internalFunctionList *beMovie::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::igMovieManager::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { Gap::igMovieManager::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        Gap::Bec::beBaseInfoManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoManager::arkRegisterInternal,
+        beBaseInfoManager::getClassMeta,
+        getClassMetaSafe,
         "beMovie",
         sizeof(beMovie),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -58,23 +58,23 @@ CallbackArray *beMovie::arkRegisterInternal()
 
 void beMovie::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_movie", "_playingName" };
     static igMetaField **enumStorage[] = { &k_movie, &k_playingName };
     static int offsets[] = { 32, 36 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::igMovieManager::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = Gap::igMovieManager::getClassTypeLazy();
     }
     {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(0);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

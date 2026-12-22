@@ -7,10 +7,10 @@ igMetaField *igMemoryDictionary::k_count;
 igMetaField *igMemoryDictionary::k_memoryEntries;
 igMetaField *igMemoryDictionary::k_cachedIndex;
 
-igMemoryDictionary *igMemoryDictionary::_instantiateFromPool(igMemoryPoolView *pool)
+igMemoryDictionary *igMemoryDictionary::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igMemoryDictionary *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igMemoryDictionary *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igMemoryDictionary::getClassTypeSafe()
@@ -23,28 +23,28 @@ igMetaObject *igMemoryDictionary::getClassTypeSafe()
 void *igMemoryDictionary::retrieveVTablePointer()
 {
     igMemoryDictionary temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igMemoryDictionary::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMemoryDictionary::arkRegisterInternal()
+__internalFunctionList *igMemoryDictionary::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igUnsignedIntListNoClean::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igUnsignedIntListNoClean::arkRegister, 0 };
 
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igMemoryDictionary",
         sizeof(igMemoryDictionary),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -53,24 +53,24 @@ CallbackArray *igMemoryDictionary::arkRegisterInternal()
 
 void igMemoryDictionary::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_capacity", "_count", "_memoryEntries", "_cachedIndex" };
     static igMetaField **enumStorage[] = { &k_capacity, &k_count, &k_memoryEntries, &k_cachedIndex };
     static int offsets[] = { 8, 12, 16, 20 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    metaObject->instantiateAndAppendFields(instFuncs, 4);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Core::igUnsignedIntListNoClean::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igUnsignedIntListNoClean::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

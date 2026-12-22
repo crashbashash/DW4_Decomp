@@ -105,12 +105,10 @@ void igBitmapFont::resetFields(int persistent)
     igObject::resetFields(persistent);
     if (persistent != 0) {
         _attrList->append(_textureBind);
-        igSmartPointer<Gap::Attrs::igBlendStateAttr> blend(
-            Gap::Attrs::igBlendStateAttr::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igBlendStateAttr> blend = igBlendStateAttr::_instantiateRefFromPool(getMemoryPool());
         blend->setState(true);
         _attrList->append(blend);
-        igSmartPointer<Gap::Attrs::igTextureStateAttr> texture(
-            Gap::Attrs::igTextureStateAttr::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igTextureStateAttr> texture = igTextureStateAttr::_instantiateRefFromPool(getMemoryPool());
         texture->setState(true);
         _attrList->append(texture);
         _vertexFlags = 0x10001;

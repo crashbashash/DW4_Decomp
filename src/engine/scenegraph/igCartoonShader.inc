@@ -46,7 +46,7 @@ void igCartoonShader::generateTexCoords(igCommonTraversal *traversal)
     normalLock._componentType.setType(IG_GFX_NORMAL);
     normalLock._startIndex = 0;
     viewInverse = &traversal->_viewMatInv;
-    igVec3f eyePosition(viewInverse->m[12], viewInverse->m[13], viewInverse->m[14]);
+    igVec3f eyePosition(viewInverse->mat[3][0], viewInverse->mat[3][1], viewInverse->mat[3][2]);
     geometryCount = _geoms->_count;
     for (int g = 0; g < geometryCount; g++) {
         geometry = _geoms->getArray()[g];
@@ -135,7 +135,7 @@ void igCartoonShader::generateTexCoords(igCommonTraversal *traversal)
 IG_TRAVERSAL_RETURN igCartoonTraverseGeometry(igTraversal *trav, igObject *object) {
     igCommonTraversal *traversal = (igCommonTraversal *)trav;
     igGeometry *geometry = (igGeometry *)object;
-    Gap::Attrs::igModelViewMatrixAttr *mvm = (Gap::Attrs::igModelViewMatrixAttr *)traversal->_attrStack->getTop(Gap::Attrs::igModelViewMatrixAttr::getClassMeta());
+    igModelViewMatrixAttr *mvm = (igModelViewMatrixAttr *)traversal->_attrStack->getTop(igModelViewMatrixAttr::getClassMeta());
     g_cartoonShader->appendGeometry(geometry, mvm);
     return IG_TRAVERSAL_CONTINUE;
 }
@@ -168,9 +168,9 @@ void igCartoonShader::shade(igCommonTraversal *traversal)
     igAttrStackManager *manager = traversal->_attrStack;
     igTraversalFunctionList *functions = igCommonTraversal::_getTraversalFunctions();
     igMetaObject *meta = igGeometry::getClassMeta();
-    int count = igMetaObject_CountTree(meta);
+    int count = meta->getDerivedTypeCount();
     for (i = 0; i < count; i++) {
-        igMetaObject *geometryMeta = (igMetaObject *)igMetaObject_GetTreeNode(meta, i);
+        igMetaObject *geometryMeta = meta->getDerivedType(i);
         saved[i] = functions->get(igTraversal::getNodeHandle(geometryMeta));
         igTraversal::_setFunction(functions, geometryMeta, igCartoonTraverseGeometry);
     }
@@ -179,13 +179,13 @@ void igCartoonShader::shade(igCommonTraversal *traversal)
     _geoms->setCount(0);
     igTraverseGroup(traversal, this);
     for (i = 0; i < count; i++) {
-        igTraversal::_setFunction(functions, (igMetaObject *)igMetaObject_GetTreeNode(meta, i), saved[i]);
+        igTraversal::_setFunction(functions, meta->getDerivedType(i), saved[i]);
     }
     traversal->_sorter->beginCompoundRenderPackage(false, false);
     generateTexCoords(traversal);
     if (traversal->_capabilityManager->getCapability(IG_GFX_CAPABILITY_MAX_TEXTURE_STAGES) >= 2) {
         if (g_cartoonOutlineTextureStateAttr == 0) {
-            g_cartoonOutlineTextureStateAttr = igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+            g_cartoonOutlineTextureStateAttr = igTextureStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
             g_cartoonOutlineTextureStateAttr->setState(true);
             g_cartoonOutlineTextureStateAttr->setUnitID(1);
         }

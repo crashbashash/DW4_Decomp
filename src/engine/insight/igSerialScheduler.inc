@@ -3,17 +3,15 @@ namespace Insight {
 
 void igSerialScheduler::update()
 {
-    unsigned int count = _managerList->getCount();
-    int i;
-
-    _cachedManagerList->setCount(count);
-    /* matching construct: the manager is read through the ordered list's igObjectList with the int index (the
-     * template's get takes an unsigned one, and retail shares one scaled index between the read and the set). */
-    for (i = 0; i < count; i++) {
-        _cachedManagerList->set(i, (igInfoManager *)_managerList->_objectList->get(i));
+    const unsigned int managerCount = _managerList->getCount();
+    /* The managers updated are those of a copy, as an update may change the list. */
+    _cachedManagerList->setCount(managerCount);
+    unsigned int i;
+    for (i = 0; i < managerCount; ++i) {
+        _cachedManagerList->set((int)i, _managerList->get(i));
     }
-    for (i = 0; i < count; i++) {
-        _cachedManagerList->get(i)->update();
+    for (i = 0; i < managerCount; ++i) {
+        _cachedManagerList->get((int)i)->update();
     }
     _cachedManagerList->setCount(0);
 }
@@ -31,7 +29,8 @@ void igSerialScheduler::unschedule(igInfoManager *manager)
 /* Whether the scheduler already holds manager. */
 bool igSerialScheduler::isScheduled(igInfoManager *manager)
 {
-    return _managerList->find(manager) >= 0;
+    int index = _managerList->find(manager);
+    return index >= 0;
 }
 
 void igSerialScheduler::appendDependency(const void *before, const void *after)

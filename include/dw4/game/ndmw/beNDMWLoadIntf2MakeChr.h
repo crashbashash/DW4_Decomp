@@ -1,7 +1,0 @@
-#ifndef DW4_BENDMWLOADINTF2MAKECHR_H
-#define DW4_BENDMWLOADINTF2MAKECHR_H
-
-struct beNDMWLoadIntf2MakeChr;
-
-
-#endif

@@ -15,10 +15,7 @@
 #define IG_OBJECT_RELEASE(obj)                                                                    \
     do {                                                                                          \
         if ((obj) != 0) {                                                                         \
-            (obj)->_refCount = (int)(obj)->_refCount - 1;                                         \
-            if (((unsigned long long)((long long)(int)(obj)->_refCount << 0x29) >> 0x29) == 0) { \
-                igObject_Destroy((::igObject *)(obj));                                            \
-            }                                                                                     \
+            (obj)->release();                                                                                     \
         }                                                                                         \
     } while (0)
 #endif /* DW4_IGOBJECT_RELEASE_H */

@@ -1,100 +1,76 @@
-igMetaObject *g_beWeaponAttachData_metaObject;
-igMetaField *g_beWeaponAttachData_boneSelectListMetaField;
-igMetaField *g_beWeaponAttachData_appearanceListListMetaField;
+namespace Gap {
+namespace Bec {
 
-beWeaponAttachData *beWeaponAttachData_Create(int allocator) {
-    beWeaponAttachData_EnsureRegistered();
-    return (beWeaponAttachData *)igMetaObject_CreateInstance(g_beWeaponAttachData_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beWeaponAttachData::_Meta;
+igMetaField *beWeaponAttachData::k_boneSelectList;
+igMetaField *beWeaponAttachData::k_appearanceListList;
 
-igMetaObject *beWeaponAttachData_GetMetaObject(void) {
-    igMetaObject *g = g_beWeaponAttachData_metaObject;
-    int t;
-    if (!g || !(t = (g->_validity & 4) != 0))
-        beWeaponAttachData_EnsureRegistered();
-    return g_beWeaponAttachData_metaObject;
-}
-
-int beWeaponAttachData_GetVTable(void) {
-    beWeaponAttachData obj;
-    int vtable;
-    igObject **appearanceListListSlot;
-    igObject **boneSelectListSlot;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beWeaponAttachData_vtable[0];
-    boneSelectListSlot = (igObject **)&obj._boneSelectList;
-    *boneSelectListSlot = 0;
-    appearanceListListSlot = (igObject **)&obj._appearanceListList;
-    *appearanceListListSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beWeaponAttachData_vtable[0];
-    igObjectRef_Release(appearanceListListSlot);
-    igObjectRef_Release(boneSelectListSlot);
-    return vtable;
-}
-
-void beWeaponAttachData_EnsureRegistered(void)
+beWeaponAttachData *beWeaponAttachData::_instantiateFromPool(igMemoryPool *pool)
 {
-    igMetaObject_RunStaticInit(beWeaponAttachData_Register);
+    arkRegister();
+    return (beWeaponAttachData *)_Meta->createInstance(pool);
 }
 
-static igMetaObjectCallback g_beWeaponAttachData_callbackList[] = { igModelViewMatrixBoneSelectListBec_EnsureRegistered, Gap::Bec::igAppearanceListList::arkRegister, 0 };
+igMetaObject *beWeaponAttachData::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beWeaponAttachData_Register(void) {
+void *beWeaponAttachData::retrieveVTablePointer()
+{
+    beWeaponAttachData temporary;
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+}
+
+void beWeaponAttachData::arkRegister()
+{
+    igArkRegister(arkRegisterInternal);
+}
+
+__internalFunctionList *beWeaponAttachData::arkRegisterInternal()
+{
+    static igDeferredFunctionPtr regFunctions[] = { Gap::Bec::igModelViewMatrixBoneSelectList::arkRegister, igAppearanceListList::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beWeaponAttachData_metaObject,
-        Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        beWeaponAttachData_GetMetaObjectFunction,
+    return igArkRegister(
+        false,
+        &_Meta,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "beWeaponAttachData",
-        0x10, /* instance size */
-        beWeaponAttachData_GetVTable,
-        beWeaponAttachData_InitFields,
-        0, /* extra callback item */
-        g_beWeaponAttachData_callbackList /* callback list */
+        sizeof(beWeaponAttachData),
+        retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beWeaponAttachData_GetMetaObjectFunction(void)
+void beWeaponAttachData::arkRegisterInitialize()
 {
-    beWeaponAttachData_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_boneSelectList", "_appearanceListList" };
+    static igMetaField **enumStorage[] = { &k_boneSelectList, &k_appearanceListList };
+    static int offsets[] = { 8, 12 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = metaObject->getMetaFieldCount();
+
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = Gap::Bec::igModelViewMatrixBoneSelectList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igAppearanceListList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beWeaponAttachData_ctorTable[] = {
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-};
-static const char *g_beWeaponAttachData_fieldTable[] = {
-    "_boneSelectList",
-    "_appearanceListList",
-};
-static igMetaField **g_beWeaponAttachData_fieldHandles[] = {
-    &g_beWeaponAttachData_boneSelectListMetaField,
-    &g_beWeaponAttachData_appearanceListListMetaField,
-};
-static int g_beWeaponAttachData_fieldOffsets[] = {
-    8,
-    12,
-};
-
-void beWeaponAttachData_InitFields(void) {
-    int base;
-    void *appearanceListList;
-    void *boneSelectList;
-    igMetaObject *meta;
-
-    meta = g_beWeaponAttachData_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beWeaponAttachData_ctorTable, 2);
-    boneSelectList = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)boneSelectList)->_metaObject = (int)igModelViewMatrixBoneSelectListBec_GetOrCreateMetaObject();
-    ((igRefMetaField *)boneSelectList)->_construct = 1;
-    appearanceListList = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)appearanceListList)->_metaObject = (int)Gap::Bec::igAppearanceListList::getClassTypeLazy();
-    ((igRefMetaField *)appearanceListList)->_construct = 1;
-    igMetaObject_NameFields(meta, g_beWeaponAttachData_fieldTable, g_beWeaponAttachData_fieldHandles, g_beWeaponAttachData_fieldOffsets, base);
+}
 }
 

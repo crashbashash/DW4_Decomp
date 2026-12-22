@@ -15,10 +15,10 @@ void igCopyRenderDestinationAttr::apply(igVisualContext *pVC)
         if (_pTextureAttr->getHandle() < 0) {
             _pTextureAttr->apply(pVC);
         }
-        ((igPsx2VisualContext *)pVC)->igPsx2VisualContext::copyRenderDestinationToTexture(handle, _pTextureAttr->getHandle(), _sourceX, _sourceY, _sizeW, _sizeH, _destinationX, _destinationY);
+        APPLY_TO_VC(pVC, copyRenderDestinationToTexture(handle, _pTextureAttr->getHandle(), _sourceX, _sourceY, _sizeW, _sizeH, _destinationX, _destinationY));
         return;
     case FROM_RENDERDESTINATION_TO_MEMORY:
-        ((igPsx2VisualContext *)pVC)->igPsx2VisualContext::copyRenderDestinationToMemory(handle, (igImage *)_pImage, _sourceX, _sourceY, _sizeW, _sizeH);
+        APPLY_TO_VC(pVC, copyRenderDestinationToMemory(handle, _pImage, _sourceX, _sourceY, _sizeW, _sizeH));
         break;
     case NOT_SET:
         break;

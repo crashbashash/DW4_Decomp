@@ -1,23 +1,11 @@
 #include "dw4/support/reflected.h"
-#include "dw4/game/ndmw/beNDMWItemAbilityChip.h"
-#include "dw4/game/ndmw/beNDMWItemBase.h"
-#include "dw4/game/ndmw/beNDMWItemBlueArmor.h"
-#include "dw4/game/ndmw/beNDMWItemDisk.h"
 #include "dw4/game/ndmw/beNDMWItemImportant.h"
 #include "dw4/game/ndmw/beNDMWItemInstant.h"
 #include "dw4/game/ndmw/beNDMWItemRevisionPocketBase.h"
-#include "dw4/game/ndmw/beNDMWItemWaza.h"
-#include "dw4/game/ndmw/beNDMWItemWeapon.h"
-#include "dw4/game/ndmw/beNDMWItemYellowArmor.h"
 #include "dw4/maths/igVec3f.h"
-#include "dw4/datapump/igRandomNumberDispatchView.h"
 #include "dw4/game/be.h"
-#include "dw4/game/beDBManager.h"
 #include "dw4/game/beDataBase.h"
-#include "dw4/game/beLua.h"
-#include "dw4/game/beMessenger.h"
 #include "dw4/game/ndmw/beNDMWGameRam.h"
-#include "dw4/game/ndmw/beNDMWMdlPEBaseInfoWork.h"
 #include <string.h>
 
 
@@ -50,71 +38,38 @@ enum ItemKind {
 
 
 
-/* Dispatch-only ABI projection of an item: MW's two-word vtable prefix plus 21 slots puts the
- * database selector (vfunc_21) at 92. */
-class ItemDatabaseDispatch {
-  public:
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19();
-    virtual void slot20();
-    virtual beDataBase *databaseForStatus(beNDMWStatus *);
-};
-
-static inline igRandomNumberDispatchView *systemRandom(int system) {
-    return (igRandomNumberDispatchView *)((beSystem *)system)->_random;
+static inline igRandomNumber *systemRandom(beSystem *system) {
+    return system->_random;
 }
 
-extern "C" Gap::Bec::beDataBase *beNDMWItemBase_RequestDataBase(beNDMWItemBase *self, beNDMWStatus *status, const char *name);
-extern "C" void beNDMWItemRevisionBase_RollRevision(beNDMWItemRevisionBase *self, beNDMWStatus *status, unsigned int level);
-extern "C" void beNDMWItemRevisionPocketBase_RollPocket(beNDMWItemRevisionPocketBase *self, beNDMWStatus *status, int level);
+
+namespace Gap {
+namespace Bec {
 
 /* Send "DATABASE <name>" / "GETDATABASE" to the status messenger and return the database object it
  * answers with. */
-Gap::Bec::beDataBase *beNDMWItemBase_RequestDataBase(beNDMWItemBase *self, beNDMWStatus *status,
-                                           const char *name) {
-    beMessenger *messenger = (beMessenger *)status->_messenger;
-    ((Gap::Bec::beMessenger *)messenger)->sendNamed("DATABASE", name, 0, "GETDATABASE");
-    return (Gap::Bec::beDataBase *)(beDataBase *)((Gap::Bec::beMessenger *)messenger)->getObject(0);
+beDataBase *beNDMWItemBase::requestDataBase(beNDMWStatus *status, const char *name) {
+    beMessenger *messenger = status->_messenger;
+    messenger->sendNamed("DATABASE", name, 0, "GETDATABASE");
+    return (beDataBase *)messenger->getObject(0);
 }
 
-int beNDMWItemBase_GetRecordInt(beNDMWItemBase *self, beNDMWStatus *status, const char *key) {
-    return beDataBase_GetRecordInt(((ItemDatabaseDispatch *)self)->databaseForStatus(status),
-                                   self->_recNo, key);
+int beNDMWItemBase::getRecordInt(beBaseInfoManager *status, const char *key) {
+    return getDataBase((beNDMWStatus *)status)->getRecordInt(_recNo, key);
 }
 
-unsigned long long beNDMWItemBase_GetRecordBool(beNDMWItemBase *self, beNDMWStatus *status,
-                                                const char *key) {
-    return beDataBase_GetRecordBool(((ItemDatabaseDispatch *)self)->databaseForStatus(status),
-                                    self->_recNo, key);
+bool beNDMWItemBase::getRecordBool(beBaseInfoManager *status, const char *key) {
+    return getDataBase((beNDMWStatus *)status)->getRecordBool(_recNo, key);
 }
 
-char *beNDMWItemBase_GetRecordString(beNDMWItemBase *self, beNDMWStatus *status, const char *key) {
-    return beDataBase_GetRecordString(((ItemDatabaseDispatch *)self)->databaseForStatus(status),
-                                      self->_recNo, key);
+char *beNDMWItemBase::getRecordString(beBaseInfoManager *status, const char *key) {
+    return getDataBase((beNDMWStatus *)status)->getRecordString(_recNo, key);
 }
 
 /* Text colour of an item name: grey for chips, disks, consumables and key items and for the three
  * blank equipment records, otherwise by revision from cyan (1-30) through green, yellow and orange
  * to magenta (1000 and above). */
-void beNDMWItemBase_GetRevisionColor(igVec3f *out, beNDMWItemBase *item) {
+void beNDMWItemBase::getRevisionColor(igVec3f *out, beNDMWItemBase *item) {
     igVec3f color(0.9f, 0.9f, 0.9f);
     int kind = item->_kindNo;
 
@@ -148,34 +103,33 @@ void beNDMWItemBase_GetRevisionColor(igVec3f *out, beNDMWItemBase *item) {
 
 /* Shop price of a revised item: the record's HANBAI (sale) or KAITORI (buy-back) value, plus 100
  * or 25 per revision point, plus a pocket bonus for weapons and blue armor. */
-int beNDMWItemRevisionPocketBase_GetPrice(beNDMWItemRevisionPocketBase *self, beNDMWStatus *status,
-                                          const char *priceKey) {
+int beNDMWItemRevisionPocketBase::getPrice(beNDMWStatus *status, const char *priceKey) {
     int price;
 
     if (strcmp(priceKey, "HANBAI") == 0) {
-        price = beNDMWItemBase_GetRecordInt((beNDMWItemBase *)self, status, "HANBAI");
-        if (self->_kindNo == ITEM_KIND_YELLOW_ARMOR) {
-            price += self->_revision * 100;
-        } else if (self->_kindNo == ITEM_KIND_WEAPON || self->_kindNo == ITEM_KIND_BLUE_ARMOR) {
-            price += self->_revision * 100;
+        price = getRecordInt(status, "HANBAI");
+        if (_kindNo == ITEM_KIND_YELLOW_ARMOR) {
+            price += _revision * 100;
+        } else if (_kindNo == ITEM_KIND_WEAPON || _kindNo == ITEM_KIND_BLUE_ARMOR) {
+            price += _revision * 100;
             int pocketBonus[6] = {0, 500, 1500, 6000, 12000, 24000};
-            price += pocketBonus[self->_pocket];
+            price += pocketBonus[_pocket];
         }
     } else {
-        price = beNDMWItemBase_GetRecordInt((beNDMWItemBase *)self, status, "KAITORI");
-        if (self->_kindNo == ITEM_KIND_YELLOW_ARMOR) {
-            price += self->_revision * 25;
-        } else if (self->_kindNo == ITEM_KIND_WEAPON || self->_kindNo == ITEM_KIND_BLUE_ARMOR) {
-            price += self->_revision * 25;
+        price = getRecordInt(status, "KAITORI");
+        if (_kindNo == ITEM_KIND_YELLOW_ARMOR) {
+            price += _revision * 25;
+        } else if (_kindNo == ITEM_KIND_WEAPON || _kindNo == ITEM_KIND_BLUE_ARMOR) {
+            price += _revision * 25;
             int pocketBonus[6] = {0, 250, 750, 3000, 6000, 12000};
-            price += pocketBonus[self->_pocket];
+            price += pocketBonus[_pocket];
         }
     }
     return price;
 }
 
 /* Index of the first item in `items` whose record number is `recNo`, or -1. */
-int beNDMWItemBase_IndexOfRecNo(igObjectList *items, int recNo) {
+int beNDMWItemBase::indexOfRecNo(igObjectList *items, int recNo) {
     int i;
     beNDMWItemBase **item;
     int count = items->_count;
@@ -194,10 +148,9 @@ int beNDMWItemBase_IndexOfRecNo(igObjectList *items, int recNo) {
 
 /* One draw in 6000 gives revision level + 1; the first half of the range gives a random 1..level
  * less a tenth of the first draw, floored at 0; the rest give 0. */
-void beNDMWItemRevisionBase_RollRevision(beNDMWItemRevisionBase *self, beNDMWStatus *status,
-                                         unsigned int level) {
-    int roll = (systemRandom(status->_system)->genrand() % 6000U) + 1;
-    int bonus = (systemRandom(status->_system)->genrand() % level) + 1;
+void beNDMWItemRevisionBase::rollRevision(beNDMWStatus *status, unsigned int level) {
+    int roll = (systemRandom(status->_system)->getNumber() % 6000U) + 1;
+    int bonus = (systemRandom(status->_system)->getNumber() % level) + 1;
     int revision;
 
     if (roll == 1) {
@@ -208,14 +161,13 @@ void beNDMWItemRevisionBase_RollRevision(beNDMWItemRevisionBase *self, beNDMWSta
         revision = 0;
     }
     if (revision < 0) revision = 0;
-    self->_revision = revision;
+    _revision = revision;
 }
 
 /* A draw out of 620, shifted down by the level, picks 0 to 5 pockets: each extra pocket halves
  * the odds. */
-void beNDMWItemRevisionPocketBase_RollPocket(beNDMWItemRevisionPocketBase *self,
-                                             beNDMWStatus *status, int level) {
-    int roll = (systemRandom(status->_system)->genrand() % 620U) + 1 - ((level / 10 + 10) / 10);
+void beNDMWItemRevisionPocketBase::rollPocket(beNDMWStatus *status, int level) {
+    int roll = (systemRandom(status->_system)->getNumber() % 620U) + 1 - ((level / 10 + 10) / 10);
     int pocket = 1;
 
     if (roll == 1) {
@@ -231,34 +183,26 @@ void beNDMWItemRevisionPocketBase_RollPocket(beNDMWItemRevisionPocketBase *self,
     } else {
         pocket = 0;
     }
-    self->_pocket = pocket;
+    _pocket = pocket;
 }
-
-namespace Gap {
-namespace Bec {
 
 beDataBase *beNDMWItemWeapon::getDataBase(beNDMWStatus *status) {
-    return beNDMWItemBase_RequestDataBase((::beNDMWItemBase *)this, (::beNDMWStatus *)status, "weapon");
-}
-}
+    return requestDataBase(status, "weapon");
 }
 
-void beNDMWItemWeapon_Set(beNDMWItemWeapon *self, int recNo, int pocket, int revision) {
-    self->_kindNo = ITEM_KIND_WEAPON;
-    self->_recNo = recNo;
-    self->_isEquip = 0;
-    self->_pocket = pocket;
-    self->_revision = revision;
+void beNDMWItemWeapon::set(int recNo, int pocket, int revision) {
+    _kindNo = ITEM_KIND_WEAPON;
+    _recNo = recNo;
+    _isEquip = 0;
+    _pocket = pocket;
+    _revision = revision;
 }
 
-void beNDMWItemWeapon_SetRandom(beNDMWItemWeapon *self, int recNo, beNDMWStatus *status, int level) {
-    beNDMWItemRevisionPocketBase_RollPocket((beNDMWItemRevisionPocketBase *)self, status, level);
-    beNDMWItemRevisionBase_RollRevision((beNDMWItemRevisionBase *)self, status, level);
-    beNDMWItemWeapon_Set(self, recNo, self->_pocket, self->_revision);
+void beNDMWItemWeapon::setRandom(int recNo, beNDMWStatus *status, int level) {
+    rollPocket(status, level);
+    rollRevision(status, level);
+    set(recNo, _pocket, _revision);
 }
-
-namespace Gap {
-namespace Bec {
 
 /* Packs this item into an inventory word. */
 int beNDMWItemWeapon::pack() {
@@ -280,28 +224,22 @@ void beNDMWItemWeapon::unpack(int packed) {
 }
 
 beDataBase *beNDMWItemBlueArmor::getDataBase(beNDMWStatus *status) {
-    return beNDMWItemBase_RequestDataBase((::beNDMWItemBase *)this, (::beNDMWStatus *)status, "armor1");
-}
-}
+    return requestDataBase(status, "armor1");
 }
 
-void beNDMWItemBlueArmor_Set(beNDMWItemBlueArmor *self, int recNo, int pocket, int revision) {
-    self->_kindNo = ITEM_KIND_BLUE_ARMOR;
-    self->_recNo = recNo;
-    self->_isEquip = 0;
-    self->_pocket = pocket;
-    self->_revision = revision;
+void beNDMWItemBlueArmor::set(int recNo, int pocket, int revision) {
+    _kindNo = ITEM_KIND_BLUE_ARMOR;
+    _recNo = recNo;
+    _isEquip = 0;
+    _pocket = pocket;
+    _revision = revision;
 }
 
-void beNDMWItemBlueArmor_SetRandom(beNDMWItemBlueArmor *self, int recNo, beNDMWStatus *status,
-                                   int level) {
-    beNDMWItemRevisionPocketBase_RollPocket((beNDMWItemRevisionPocketBase *)self, status, level);
-    beNDMWItemRevisionBase_RollRevision((beNDMWItemRevisionBase *)self, status, level);
-    beNDMWItemBlueArmor_Set(self, recNo, self->_pocket, self->_revision);
+void beNDMWItemBlueArmor::setRandom(int recNo, beNDMWStatus *status, int level) {
+    rollPocket(status, level);
+    rollRevision(status, level);
+    set(recNo, _pocket, _revision);
 }
-
-namespace Gap {
-namespace Bec {
 
 /* Packs this item into an inventory word. */
 int beNDMWItemBlueArmor::pack() {
@@ -323,26 +261,20 @@ void beNDMWItemBlueArmor::unpack(int packed) {
 }
 
 beDataBase *beNDMWItemYellowArmor::getDataBase(beNDMWStatus *status) {
-    return beNDMWItemBase_RequestDataBase((::beNDMWItemBase *)this, (::beNDMWStatus *)status, "armor2");
-}
-}
+    return requestDataBase(status, "armor2");
 }
 
-void beNDMWItemYellowArmor_Set(beNDMWItemYellowArmor *self, int recNo, int revision) {
-    self->_kindNo = ITEM_KIND_YELLOW_ARMOR;
-    self->_recNo = recNo;
-    self->_isEquip = 0;
-    self->_revision = revision;
+void beNDMWItemYellowArmor::set(int recNo, int revision) {
+    _kindNo = ITEM_KIND_YELLOW_ARMOR;
+    _recNo = recNo;
+    _isEquip = 0;
+    _revision = revision;
 }
 
-void beNDMWItemYellowArmor_SetRandom(beNDMWItemYellowArmor *self, int recNo, beNDMWStatus *status,
-                                     int level) {
-    beNDMWItemRevisionBase_RollRevision((beNDMWItemRevisionBase *)self, status, level);
-    beNDMWItemYellowArmor_Set(self, recNo, self->_revision);
+void beNDMWItemYellowArmor::setRandom(int recNo, beNDMWStatus *status, int level) {
+    rollRevision(status, level);
+    set(recNo, _revision);
 }
-
-namespace Gap {
-namespace Bec {
 
 /* Packs this item into an inventory word. */
 int beNDMWItemYellowArmor::pack() {
@@ -362,19 +294,14 @@ void beNDMWItemYellowArmor::unpack(int packed) {
 }
 
 beDataBase *beNDMWItemAbilityChip::getDataBase(beNDMWStatus *status) {
-    return beNDMWItemBase_RequestDataBase((::beNDMWItemBase *)this, (::beNDMWStatus *)status, "abChip");
-}
-}
+    return requestDataBase(status, "abChip");
 }
 
-void beNDMWItemAbilityChip_Set(beNDMWItemAbilityChip *self, int recNo) {
-    self->_kindNo = ITEM_KIND_ABILITY_CHIP;
-    self->_recNo = recNo;
-    self->_isEquip = 0;
+void beNDMWItemAbilityChip::set(int recNo) {
+    _kindNo = ITEM_KIND_ABILITY_CHIP;
+    _recNo = recNo;
+    _isEquip = 0;
 }
-
-namespace Gap {
-namespace Bec {
 
 /* Packs this item into an inventory word. */
 int beNDMWItemAbilityChip::pack() {
@@ -392,20 +319,15 @@ void beNDMWItemAbilityChip::unpack(int packed) {
 }
 
 beDataBase *beNDMWItemDisk::getDataBase(beNDMWStatus *status) {
-    return beNDMWItemBase_RequestDataBase((::beNDMWItemBase *)this, (::beNDMWStatus *)status, "conItem");
-}
-}
+    return requestDataBase(status, "conItem");
 }
 
-void beNDMWItemDisk_Set(beNDMWItemDisk *self, int recNo) {
-    self->_kindNo = ITEM_KIND_DISK;
-    self->_recNo = recNo;
-    self->_isEquip = 0;
-    self->_kazu = 0;
+void beNDMWItemDisk::set(int recNo) {
+    _kindNo = ITEM_KIND_DISK;
+    _recNo = recNo;
+    _isEquip = 0;
+    _kazu = 0;
 }
-
-namespace Gap {
-namespace Bec {
 
 /* Packs this item into an inventory word. */
 int beNDMWItemDisk::pack() {
@@ -427,59 +349,61 @@ void beNDMWItemDisk::unpack(int packed) {
 /* Uses a disk on player `playerNo`. Records 0-2 restore HP, 3-5 MP and 9 both, by the record's HP
  * and MP values; 6 may clear the player's poison timer, 7 sends the player's fight calculation a
  * -50 magic effect and 8 runs the gate disc script, the only use that returns 1. */
-int beNDMWItemDisk::use(beNDMWGameRam *gameRam, int playerNo) {
+bool beNDMWItemDisk::use(beNDMWGameRam *gameRam, int playerNo) {
     int recNo = _recNo;
 
     switch (recNo) {
     case 9: {
-        beNDMWGameRam *ram = (beNDMWGameRam *)((Gap::Insight::igInsightCore *)gameRam->_insight)->getManagerByType(g_beNDMWGameRam_metaObject);
-        beNDMWGameRam_ChangeHp(ram, playerNo, beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)this, (::beNDMWStatus *)gameRam, "HP"), -1);
-        beNDMWGameRam_ChangeMp(ram, playerNo, beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)this, (::beNDMWStatus *)gameRam, "MP"));
+        beNDMWGameRam *ram = (beNDMWGameRam *)((igInsightCore *)gameRam->_insight)->getManagerByType(beNDMWGameRam::getClassMeta());
+        ram->changeHp(playerNo, getRecordInt((beNDMWStatus *)gameRam, "HP"), -1);
+        ram->changeMp(playerNo, getRecordInt((beNDMWStatus *)gameRam, "MP"));
         return 0;
     }
     }
     switch (recNo) {
     case 0: case 1: case 2: {
-        int hp = beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)this, (::beNDMWStatus *)gameRam, "HP");
-        beNDMWGameRam_ChangeHp((beNDMWGameRam *)((Gap::Insight::igInsightCore *)gameRam->_insight)->getManagerByType(g_beNDMWGameRam_metaObject), playerNo, hp, -1);
+        int hp = getRecordInt((beNDMWStatus *)gameRam, "HP");
+        beNDMWGameRam *ram = (beNDMWGameRam *)((igInsightCore *)gameRam->_insight)->getManagerByType(beNDMWGameRam::getClassMeta());
+        ram->changeHp(playerNo, hp, -1);
         return 0;
     }
     }
     switch (recNo) {
     case 3: case 4: case 5: {
-        int mp = beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)this, (::beNDMWStatus *)gameRam, "MP");
-        beNDMWGameRam_ChangeMp((beNDMWGameRam *)((Gap::Insight::igInsightCore *)gameRam->_insight)->getManagerByType(g_beNDMWGameRam_metaObject), playerNo, mp);
+        int mp = getRecordInt((beNDMWStatus *)gameRam, "MP");
+        beNDMWGameRam *ram = (beNDMWGameRam *)((igInsightCore *)gameRam->_insight)->getManagerByType(beNDMWGameRam::getClassMeta());
+        ram->changeMp(playerNo, mp);
         return 0;
     }
     }
     switch (recNo) {
     case 6: {
         beMessenger *messenger = (beMessenger *)gameRam->_messenger;
-        ((beMessenger *)messenger)->sendNamed("PLAYER", 0, playerNo, "GETPEBASEWORK");
-        void *model = ((beMessenger *)messenger)->getObject(0);
-        beNDMWMdlPEBaseInfoWork *work = (beNDMWMdlPEBaseInfoWork *)((beMessenger *)messenger)->getObject(1);
-        if (((Gap::Bec::beNDMWMdlPEBaseInfoWork *)work)->isPoisoned()) {
+        messenger->sendNamed("PLAYER", 0, playerNo, "GETPEBASEWORK");
+        void *model = messenger->getObject(0);
+        beNDMWMdlPEBaseInfoWork *work = (beNDMWMdlPEBaseInfoWork *)messenger->getObject(1);
+        if (work->isPoisoned()) {
             int endurance = work->_poisonEndurance;
-            if ((8 - endurance) >= (int)(systemRandom(gameRam->_system)->genrand() % 10U)) {
-                ((Gap::Bec::beNDMWMdlPEBaseInfoWork *)work)->curePoison((Gap::Bec::beBaseInfoRam *)model);
+            if ((8 - endurance) >= (int)(systemRandom((beSystem *)gameRam->_system)->getNumber() % 10U)) {
+                work->curePoison((beBaseInfoRam *)model);
             }
         }
         return 0;
     }
     case 7: {
         beMessenger *messenger = (beMessenger *)gameRam->_messenger;
-        ((beMessenger *)messenger)->selectGroup("GAMERAM");
-        ((beMessenger *)messenger)->appendString("P2PKOUKAMAGIC");
-        ((beMessenger *)messenger)->appendInt(playerNo);
-        ((beMessenger *)messenger)->appendInt(playerNo);
-        ((beMessenger *)messenger)->appendInt(-50);
-        ((beMessenger *)messenger)->dispatchSelected("FIGHTCALC");
+        messenger->selectGroup("GAMERAM");
+        messenger->appendString("P2PKOUKAMAGIC");
+        messenger->appendInt(playerNo);
+        messenger->appendInt(playerNo);
+        messenger->appendInt(-50);
+        messenger->dispatchSelected("FIGHTCALC");
         return 0;
     }
     case 8: {
-        ::igObject *lua = (::igObject *)((Gap::Insight::igInsightCore *)gameRam->_insight)->getManagerByType(g_beLua_metaObject);
+        igObject *lua = ((igInsightCore *)gameRam->_insight)->getManagerByType(beLua::getClassMeta());
         SYSsetGateStage("Player", playerNo);
-        beLua__RunNamedChunk((beLua *)lua, "gatedisc.lua", 0);
+        ((beLua *)lua)->runNamedChunk("gatedisc.lua", 0);
         return 1;
     }
     }
@@ -487,60 +411,55 @@ int beNDMWItemDisk::use(beNDMWGameRam *gameRam, int playerNo) {
 }
 
 beDataBase *beNDMWItemInstant::getDataBase(beNDMWStatus *status) {
-    return beNDMWItemBase_RequestDataBase((::beNDMWItemBase *)this, (::beNDMWStatus *)status, "insItem");
-}
-}
+    return requestDataBase(status, "insItem");
 }
 
-void beNDMWItemInstant_Set(beNDMWItemInstant *self, int recNo) {
-    self->_recNo = recNo;
-    self->_kindNo = ITEM_KIND_INSTANT;
+void beNDMWItemInstant::set(int recNo) {
+    _recNo = recNo;
+    _kindNo = ITEM_KIND_INSTANT;
 }
-
-namespace Gap {
-namespace Bec {
 
 /* Uses a consumable on player `playerNo`, by the record's UP value. Record 0 pays bits: a random
  * amount from a band set by the first player's level, raised by its BITRITSU percentage, kept in
  * _value. Records 1-3 add to the player's "XDATA"; 4-25 add to one UPCNT counter and recalculate the
  * player, the only use that returns 1. */
-int beNDMWItemInstant::use(beNDMWGameRam *gameRam, int playerNo) {
+bool beNDMWItemInstant::use(beNDMWGameRam *gameRam, int playerNo) {
     unsigned int recNo;
     int leader;
     int level;
     int low;
     int rate;
     int amount;
-    ::igDataList *counters;
+    igDataList *counters;
     int high;
     beMessenger *messenger;
     int common;
     int bits;
     int player;
     int up;
-    ::beDataObjInt *field;
-    ::beDataObjIntList *upcnt;
+    beDataObjInt *field;
+    beDataObjIntList *upcnt;
     int counter;
     int roll;
     int count;
 
     messenger = (beMessenger *)gameRam->_messenger;
-    ((beMessenger *)messenger)->selectGroup("GAMERAM");
-    ((beMessenger *)messenger)->appendInt(playerNo);
-    ((beMessenger *)messenger)->dispatchSelected("GETPLAYER");
-    player = (int)((beMessenger *)messenger)->getObject(0);
-    up = beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)this, (::beNDMWStatus *)gameRam, "UP");
+    messenger->selectGroup("GAMERAM");
+    messenger->appendInt(playerNo);
+    messenger->dispatchSelected("GETPLAYER");
+    player = (int)messenger->getObject(0);
+    up = getRecordInt((beNDMWStatus *)gameRam, "UP");
     recNo = _recNo;
     switch (recNo) {
     case 0: {
-        ((beMessenger *)messenger)->sendGroup("GAMERAM", "GETPLAYER1");
-        leader = (int)((beMessenger *)messenger)->getObject(0);
-        level = igProperty_GetRecord((::igObject *)leader, "LEVEL")->_data;
-        rate = igProperty_GetRecord((::igObject *)leader, "BITRITSU")->_data;
-        ((beMessenger *)messenger)->sendGroup("GAMERAM", "GETCOMMON");
-        common = (int)((beMessenger *)messenger)->getObject(0);
-        bits = igProperty_GetRecord((::igObject *)player, "BIT")->_data;
-        igProperty_GetRecord((::igObject *)common, "DIFFICULTY");
+        messenger->sendGroup("GAMERAM", "GETPLAYER1");
+        leader = (int)messenger->getObject(0);
+        level = ((beDataObjList *)leader)->searchInt("LEVEL")->_data;
+        rate = ((beDataObjList *)leader)->searchInt("BITRITSU")->_data;
+        messenger->sendGroup("GAMERAM", "GETCOMMON");
+        common = (int)messenger->getObject(0);
+        bits = ((beDataObjList *)player)->searchInt("BIT")->_data;
+        ((beDataObjList *)common)->searchInt("DIFFICULTY");
         if (level < 19) { low = 10; high = 55; }
         else if (level < 39) { low = 55; high = 100; }
         else if (level < 60) { low = 87; high = 195; }
@@ -550,18 +469,18 @@ int beNDMWItemInstant::use(beNDMWGameRam *gameRam, int playerNo) {
         else if (level < 203) { low = 446; high = 860; }
         else { low = 566; high = 1160; }
         {
-            unsigned int draw = systemRandom(gameRam->_system)->genrand() % (unsigned int)(high - low);
+            unsigned int draw = systemRandom((beSystem *)gameRam->_system)->getNumber() % (unsigned int)(high - low);
             roll = draw + low;
         }
         amount = roll * (rate + 100) / 100;
-        field = igProperty_GetRecord((::igObject *)player, "BIT");
+        field = ((beDataObjList *)player)->searchInt("BIT");
         field->_data = bits + amount;
         _value = amount;
         break;
     }
     case 1: case 2: case 3: {
-        int xdata = igProperty_GetRecord((::igObject *)player, "XDATA")->_data;
-        field = igProperty_GetRecord((::igObject *)player, "XDATA");
+        int xdata = ((beDataObjList *)player)->searchInt("XDATA")->_data;
+        field = ((beDataObjList *)player)->searchInt("XDATA");
         field->_data = xdata + up;
         break;
     }
@@ -582,18 +501,18 @@ int beNDMWItemInstant::use(beNDMWGameRam *gameRam, int playerNo) {
         case 18: case 19: counter = 9; break;
         case 20: case 21: counter = 10; break;
         }
-        upcnt = igProperty_GetRecordIntList((::igObject *)player, "UPCNT");
+        upcnt = ((beDataObjList *)player)->searchIntList("UPCNT");
         {
-            int current = ((int *)((::igDataList *)upcnt->_data)->_data)[counter];
+            int current = ((int *)((igDataList *)upcnt->_data)->_data)[counter];
             count = current + up;
         }
-        counters = (::igDataList *)igProperty_GetRecordIntList((::igObject *)player, "UPCNT")->_data;
+        counters = (igDataList *)((beDataObjList *)player)->searchIntList("UPCNT")->_data;
         if (counters->_count != 0 && counter >= 0 && counter < counters->_count) {
             ((int *)counters->_data)[counter] = count;
         }
-        ((beMessenger *)messenger)->selectGroup("GAMERAM");
-        ((beMessenger *)messenger)->appendInt(playerNo);
-        ((beMessenger *)messenger)->dispatchSelected("RECALCPLAYER");
+        messenger->selectGroup("GAMERAM");
+        messenger->appendInt(playerNo);
+        messenger->dispatchSelected("RECALCPLAYER");
         return 1;
     }
     }
@@ -601,28 +520,23 @@ int beNDMWItemInstant::use(beNDMWGameRam *gameRam, int playerNo) {
 }
 
 beDataBase *beNDMWItemImportant::getDataBase(beNDMWStatus *status) {
-    return beNDMWItemBase_RequestDataBase((::beNDMWItemBase *)this, (::beNDMWStatus *)status, "impItem");
-}
-}
+    return requestDataBase(status, "impItem");
 }
 
-void beNDMWItemImportant_Set(beNDMWItemImportant *self, int recNo) {
-    self->_recNo = recNo;
-    self->_kindNo = ITEM_KIND_IMPORTANT;
+void beNDMWItemImportant::set(int recNo) {
+    _recNo = recNo;
+    _kindNo = ITEM_KIND_IMPORTANT;
 }
-
-namespace Gap {
-namespace Bec {
 
 beDataBase *beNDMWItemWaza::getDataBase(beNDMWStatus *status) {
-    return beNDMWItemBase_RequestDataBase((::beNDMWItemBase *)this, (::beNDMWStatus *)status, "pcTech");
-}
-}
+    return requestDataBase(status, "pcTech");
 }
 
-void beNDMWItemWaza_Set(beNDMWItemWaza *self, int recNo, int baseNo) {
-    self->_recNo = recNo;
-    self->_baseNo = baseNo;
-    self->_kindNo = ITEM_KIND_WAZA;
-    self->_isEquip = 0;
+void beNDMWItemWaza::set(int recNo, int baseNo) {
+    _recNo = recNo;
+    _baseNo = baseNo;
+    _kindNo = ITEM_KIND_WAZA;
+    _isEquip = 0;
+}
+}
 }

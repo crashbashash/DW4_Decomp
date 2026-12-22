@@ -62,6 +62,8 @@ class ApplyNames(unittest.TestCase):
             (base/'config/source-approvals.tsv').write_text('# kind function count anchor\n'
                                                             'volatile\tFUN_00100000\t1\t#a\n')
             (base/'config/assembly-sources.tsv').write_text('FUN_00100000\tsrc/x.S\t#a\n')
+            row='0x00100000\t0x00100008\tlib\tLib\tGame\tmwcc\tLib\t%s\thigh\tthe latch FUN_00100000\n'
+            (base/'regions.tsv').write_text(row%'FUN_00100000')
             subprocess.run(['python3',str(ROOT/'tools/apply_names.py'),'--src',str(src),
                             '--asm',str(asm),'--names',str(names),'--symbols',str(base/'symbols.txt'),
                             '--apply','--no-regen'],check=True,capture_output=True,text=True)
@@ -71,6 +73,8 @@ class ApplyNames(unittest.TestCase):
             self.assertEqual((base/'config/source-approvals.tsv').read_text().splitlines()[1],
                              'volatile\tBuffer_Free\t1\t#a')
             self.assertEqual((base/'config/assembly-sources.tsv').read_text(),'Buffer_Free\tsrc/x.S\t#a\n')
+            # the anchor a region starts with; its evidence is prose
+            self.assertEqual((base/'regions.tsv').read_text(),row%'Buffer_Free')
 
     def test_string_literals_are_retail_data(self):
         # a CRI error string names its function; renaming the function must not touch .rodata

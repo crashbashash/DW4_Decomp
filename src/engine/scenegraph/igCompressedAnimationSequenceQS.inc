@@ -22,7 +22,7 @@ void igCompressedAnimationSequenceQS::configure(igTransformSequence1_5 *transSeq
     }
     if (channels & IG_MATH_TRANSFORM_TRANSLATION) {
         if (_compressedTranslationList == 0) {
-            igMemoryPoolView *pool = getMemoryPool();
+            igMemoryPool *pool = getMemoryPool();
             _compressedTranslationList = igUnsignedShortList::_instantiateRefFromPool(pool);
         }
         _compressedTranslationList->setCount(count * 3);
@@ -33,7 +33,7 @@ void igCompressedAnimationSequenceQS::configure(igTransformSequence1_5 *transSeq
     }
     if (channels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
         if (_compressedQuaternionList == 0) {
-            igMemoryPoolView *pool = getMemoryPool();
+            igMemoryPool *pool = getMemoryPool();
             _compressedQuaternionList = igUnsignedShortList::_instantiateRefFromPool(pool);
         }
         _compressedQuaternionList->setCount(count * 4);
@@ -43,7 +43,7 @@ void igCompressedAnimationSequenceQS::configure(igTransformSequence1_5 *transSeq
         _quaternionRangeOverMaxUShort = (1.0f / 65535.0f) * range;
     }
     if (_compressedTimeList == 0) {
-        igMemoryPoolView *pool = getMemoryPool();
+        igMemoryPool *pool = getMemoryPool();
         _compressedTimeList = igUnsignedShortList::_instantiateRefFromPool(pool);
     }
     _compressedTimeList->setCount(count);

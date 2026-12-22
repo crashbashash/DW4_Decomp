@@ -4,6 +4,7 @@
 # source stays and links, but it counts in no matched figure.
 # `local-decl` approves local declarations of a symbol outside its home, its count the copies in the whole tree
 # (the symbol is the declared one, not a function); approved copies are not declaration debt.
+# `volatile-member` approves the `volatile` members a type declares, its count how many; the symbol is the type.
 # kind	symbol	count	evidence (docs/engine/source-approvals.md)
 asm	__divdi3	1	#umul_ppmm
 asm	__moddi3	1	#umul_ppmm
@@ -367,8 +368,6 @@ volatile	iGetTimerCount	1	#sony-timer-state
 volatile	_sceTimerAlarmInit	1	#sony-alarm-id
 asm	DIntr	2	#sony-libkernl-cop0-and-syscall
 volatile	DIntr	1	#sony-libkernl-cop0-and-syscall
-volatile	mwPlyExecSvrHndl	1	#mwsfd-handle-used
-volatile	mwPlyCreateSofdec	1	#mwsfd-handle-used
 volatile	mwsfsvr_VsyncProc	1	#mwsfsvr-vsync-count
 volatile	UTY_InitTmr	8	#sud-timer
 volatile	UTY_GetTmr	7	#sud-timer
@@ -406,24 +405,14 @@ volatile	MPV_Init	1	#build-string-stores
 volatile	SFD_Init	1	#build-string-stores
 volatile	mwPlyInitSfdFx	2	#build-string-stores
 volatile	M2V_Init	1	#build-string-stores
-volatile	sfx_SearchFreeHn	1	#sfx-handle-used-flag
-volatile	sfxalp_SearchFreeHn	1	#sfx-handle-used-flag
-volatile	sfxzmv_SearchFreeHn	1	#sfx-handle-used-flag
-volatile	SFXA_Destroy	1	#sfx-handle-used-flag
-volatile	SFXZ_Destroy	1	#sfx-handle-used-flag
 asm-function	sfxzmv_GetZfrmInf	1	#sofdec-build-tool-asm-functions
-volatile	sfply_ExecOne	1	#sfd-play-pending
-volatile	SFTIM_InitHn	6	#sfd-time-counts
-volatile	sftim_CntupHnVbIn	1	#sfd-time-counts
-volatile	sftim_IsVbinStIncre	1	#sfd-time-counts
-volatile	sftim_AddHnVbIn	2	#sfd-time-counts
-volatile	sftim_ResetVtimeTmr	2	#sfd-time-counts
-volatile	sftim_GetVtimeTmr	2	#sfd-time-counts
-volatile	sftim_GetTimeExtClock	4	#sfd-time-counts
-volatile	sftim_IsTakeOffExecTime	1	#sfd-time-counts
+volatile-member	MwsfdPly	1	#mwsfd-handle-used
+volatile-member	SfdPly	1	#sfd-play-pending
+volatile-member	SfdTim	6	#sfd-time-counts
+volatile-member	SfxHn	1	#sfx-handle-used-flag
+volatile-member	SfxZHn	1	#sfx-handle-used-flag
+volatile-member	SfxaHn	1	#sfx-handle-used-flag
 local-decl	adxt_vsync_cnt	3	#local-decl-vsync-counts
 local-decl	mwsfsvr_vsync_cnt2	1	#local-decl-vsync-counts
-local-decl	SFXA_Destroy	1	#local-decl-sfx-unprototyped
-local-decl	SFXZ_Destroy	1	#local-decl-sfx-unprototyped
 local-decl	_ctype_	2	#local-decl-libc-types
 local-decl	fprintf	1	#local-decl-libc-types

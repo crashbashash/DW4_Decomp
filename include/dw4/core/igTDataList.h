@@ -55,7 +55,7 @@ public:
     inline void append(const T &item) {
         const int count = _count;
         if (count < _capacity) {
-            _count = getCount() + 1; /* the kit writes _count++; retail reads the count again */
+            _count = (const int &)_count + 1; /* the kit writes _count++; retail reads the count again */
         } else {
             Parent::resizeAndSetCount(count + 1, sizeof(T));
         }
@@ -245,7 +245,7 @@ public:
             _count = newCount;
             return;
         }
-        ((Gap::Core::igDataList *)this)->resizeAndSetCount(newCount, sizeof(T));
+        ((igDataList *)this)->resizeAndSetCount(newCount, sizeof(T));
     }
     int find(T v, int start = 0) const {
         int i;
@@ -335,7 +335,7 @@ public:
         if (n < _capacity) {
             _count = _count + 1;
         } else {
-            ((Gap::Core::igDataList *)this)->resizeAndSetCount(n + 1, sizeof(T));
+            ((igDataList *)this)->resizeAndSetCount(n + 1, sizeof(T));
         }
         const T *p = &v;
         _data[n] = *p;

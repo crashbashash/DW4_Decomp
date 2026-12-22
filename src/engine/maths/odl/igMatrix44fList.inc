@@ -7,7 +7,7 @@ igMetaField *igMatrix44fList::k_data;
 igMetaObject *igMatrix44fList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -21,26 +21,26 @@ igMetaObject *igMatrix44fList::getClassTypeSafe()
 void *igMatrix44fList::retrieveVTablePointer()
 {
     igMatrix44fList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igMatrix44fList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMatrix44fList::arkRegisterInternal()
+__internalFunctionList *igMatrix44fList::arkRegisterInternal()
 {
     MathsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igDataList::arkRegisterInternal,
-        Gap::Core::igDataList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igDataList::arkRegisterInternal,
+        igDataList::getClassMeta,
+        getClassMetaSafe,
         "igMatrix44fList",
         sizeof(igMatrix44fList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -52,13 +52,13 @@ void igMatrix44fList::arkRegisterInitialize()
     igMetaObject *metaObject = _Meta;	// cache in a local variable
 
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_data");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getMetaField("_data");
+        int metaIndex = metaObject->_metaFields->find(metaField);
         metaField = (igMemoryRefMetaField *)metaField->cloneViaMetadata(1);
-        metaField->_memType = (int)Gap::Math::igMatrix44fMetaField::getMetaField();
+        metaField->_memType = igMatrix44fMetaField::getMetaField();
         metaField->_memSize = 0;
-        metaField->_externalEnumStorage = (int)&k_data;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->_externalEnumStorage = &k_data;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
         metaField->release();
     }
 }

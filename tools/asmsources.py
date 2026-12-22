@@ -26,10 +26,13 @@ import srctext
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TABLE = os.path.join(ROOT, "config", "assembly-sources.tsv")
 EXT = ".S"
+VU_EXT, VU_FOLDER = ".vsm", "src/engine/gfx/vu1/"
 
 _GLOBL_RE = re.compile(r"^\s*\.globl\s+([A-Za-z_.$][\w.$]*)", re.M)
 _LABEL_RE = re.compile(r"^([A-Za-z_.$][\w.$]*):", re.M)
 _COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
+# where a file's data starts behind a function: it runs to the next function
+_DATA_RE = re.compile(r"^[ \t]*\.(?:bss|data|rdata|section)\b", re.M)
 
 
 def load(path=TABLE):
@@ -60,7 +63,9 @@ def definitions(text):
 def extract(text, name):
     """`text` with every function except `name` blanked: a function runs from its `.globl` line to
     the next function's `.globl` line, and what precedes the first one (`.set` modes, includes) is
-    kept for all. Line breaks survive, so the assembler's line numbers still point into the file."""
+    kept for all. The data behind a function belongs to none: it is the file's own data-only unit
+    (tools/eegcc_compile.py, `--data-only`). Line breaks survive, so the assembler's line numbers
+    still point into the file."""
     names = definitions(text)
     if name not in names:
         raise KeyError("%s is not defined here" % name)
@@ -71,11 +76,19 @@ def extract(text, name):
     out = list(text)
     for k, (start, symbol) in enumerate(starts):
         end = starts[k + 1][0] if k + 1 < len(starts) else len(text)
-        if symbol != name:
-            for i in range(start, end):
+        data = _DATA_RE.search(text, start, end)
+        if symbol != name or data:
+            for i in range(data.start() if symbol == name else start, end):
                 if out[i] != "\n":
                     out[i] = " "
     return "".join(out)
+
+
+def check_vu_source(path, root=ROOT):
+    """Refuse a VU assembly source outside the VU1 microcode's folder, the only one the owner approved."""
+    rel = os.path.relpath(os.path.abspath(path), root).replace(os.sep, "/")
+    if not rel.startswith(VU_FOLDER):
+        raise ValueError("%s is VU assembly outside %s: only the VU1 microcode is written in it" % (rel, VU_FOLDER))
 
 
 def is_assembly(path):

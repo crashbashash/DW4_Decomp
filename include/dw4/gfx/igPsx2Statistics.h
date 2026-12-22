@@ -11,8 +11,8 @@ struct StatisticsCapture {
     int index;                    /* the n of STATISTICS_CAPTURE_<n> */
     int frameCount;               /* numCapture */
     int startCapture;             /* frames left before the capture starts, counted down past -frameCount */
-    Gap::Core::igStringObj *name;            /* stringCapture */
-    unsigned char active;
+    igStringObj *name;            /* stringCapture */
+    bool active;
     p2Statistics start;           /* the counters when the capture started */
     p2Statistics end;             /* the counters when it completed */
     long long time;               /* the context's timer when the counters were last taken */

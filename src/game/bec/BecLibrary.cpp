@@ -10,7 +10,7 @@
 #include "src/game/bec/beWeaponAttachDataList.inc"
 #include "src/game/bec/beWeaponAttachData.inc"
 #include "src/game/bec/igAppearanceListList.inc"
-#include "src/game/bec/igModelViewMatrixBoneSelectList_587aa0.inc"
+#include "src/game/bec/igModelViewMatrixBoneSelectList.inc"
 #include "src/game/bec/beWaterPlainInfoRam.inc"
 #include "src/game/bec/beWaterMove.inc"
 #include "src/game/bec/beWaterMoveDataList.inc"

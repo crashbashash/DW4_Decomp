@@ -6,28 +6,28 @@ igMetaField *igVisualContextCapabilityManager::k_visualContext;
 }
 }
 
-unsigned char g_GfxLibrary_registered;
+bool g_GfxLibrary_registered;
 
 void GfxLibrary_MarkRegistered(void) {
     if (g_GfxLibrary_registered == 0) {
         g_GfxLibrary_registered = 1;
-        Gap::Gfx::igUserUCodeExt::arkRegister();
-        Gap::Gfx::igScissorExt::arkRegister();
-        Gap::Gfx::igPointSpriteExt::arkRegister();
-        Gap::Gfx::igMultiTextureExt::arkRegister();
-        Gap::Gfx::igLineWidthExt::arkRegister();
-        Gap::Gfx::igDisableExt::arkRegister();
-        Gap::Gfx::igDecalExt::arkRegister();
-        Gap::Gfx::igBlendEquationExt::arkRegister();
+        igUserUCodeExt::arkRegister();
+        igScissorExt::arkRegister();
+        igPointSpriteExt::arkRegister();
+        igMultiTextureExt::arkRegister();
+        igLineWidthExt::arkRegister();
+        igDisableExt::arkRegister();
+        igDecalExt::arkRegister();
+        igBlendEquationExt::arkRegister();
     }
 }
 
 namespace Gap {
 namespace Gfx {
 
-igVisualContextCapabilityManager *igVisualContextCapabilityManager::_instantiateFromPool(igMemoryPoolView *pool) {
+igVisualContextCapabilityManager *igVisualContextCapabilityManager::_instantiateFromPool(igMemoryPool *pool) {
     arkRegister();
-    return (igVisualContextCapabilityManager *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igVisualContextCapabilityManager *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igVisualContextCapabilityManager::getClassTypeSafe()
@@ -40,28 +40,28 @@ igMetaObject *igVisualContextCapabilityManager::getClassTypeSafe()
 void *igVisualContextCapabilityManager::retrieveVTablePointer()
 {
     igVisualContextCapabilityManager temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igVisualContextCapabilityManager::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igVisualContextCapabilityManager::arkRegisterInternal()
+__internalFunctionList *igVisualContextCapabilityManager::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igVisualContext::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igVisualContext::arkRegister, 0 };
 
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gfx::igCapabilityManager::arkRegisterInternal,
-        Gap::Gfx::igCapabilityManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igCapabilityManager::arkRegisterInternal,
+        igCapabilityManager::getClassMeta,
+        getClassMetaSafe,
         "igVisualContextCapabilityManager",
         sizeof(igVisualContextCapabilityManager),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -70,20 +70,20 @@ CallbackArray *igVisualContextCapabilityManager::arkRegisterInternal()
 
 void igVisualContextCapabilityManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_visualContext" };
     static igMetaField **enumStorage[] = { &k_visualContext };
     static int offsets[] = { 8 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Gfx::igVisualContext::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igVisualContext::getClassTypeLazy();
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

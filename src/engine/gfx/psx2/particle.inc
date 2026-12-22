@@ -6,7 +6,7 @@ namespace Gfx {
  * take. */
 int igPsx2ParticleArray::configure(igParticleFormat *format, unsigned int maxNum, igVisualContext *context, float lifeStart, float lifeEnd) {
     if (_particleFormat == 0) {
-        _particleFormat = igSmartPointer<igParticleFormat>(igParticleFormat::_instantiateFromPool(getMemoryPool()));
+        _particleFormat = igSmartPointer<igParticleFormat>(igParticleFormat::_instantiateRefFromPool(getMemoryPool()));
     }
     _particleFormat->copy(format, 1);
     if (_particleFormat->getSpriteSpace() == IG_GFX_SPRITE_SIZE_SCREEN_COORDINATE && _particleFormat->getSpriteType() != IG_GFX_SPRITE_TYPE_NONE
@@ -42,7 +42,7 @@ int igPsx2ParticleArray::update(unsigned int num, unsigned int offset, int *stat
     _particleNum = num;
     _particleOffset = offset;
     if (_context == 0) {
-        Gap::Gfx::igVisualContext *context = Gap::Gfx::igVisualContext::findFirst();
+        igVisualContext *context = igVisualContext::findFirst();
         if (context != 0) {
             configure(_particleFormat, _maxNum, context, _particleLifeStart, _particleLifeEnd);
             *status = 0;
@@ -231,7 +231,7 @@ int igPsx2ParticleArray::createParticleBlock() {
                 p2SetParticleTexCoord(format, i, particle->textureCoord0.vec);
             }
         }
-        Memory_FreeBuffer(_particleArray);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_particleArray);
     }
     _particleArray = data;
     return size;
@@ -247,7 +247,7 @@ void igPsx2ParticleArray::userApplyWriteProxy(int value) {
             *record = *particle;
         }
         if (_particleArray != 0) {
-            Memory_FreeBuffer(_particleArray);
+            Gap::Core::igMemory::igFree((Gap::igMemoryRef)_particleArray);
         }
         _particleArray = records;
     }
@@ -261,7 +261,7 @@ void igPsx2ParticleArray::releaseDefaults() {
                 p2WaitDmaSequence(1, sequence);
             }
         }
-        Memory_FreeBuffer(_ps2ParticleFormat);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_ps2ParticleFormat);
     }
     igParticleArray::releaseDefaults();
 }

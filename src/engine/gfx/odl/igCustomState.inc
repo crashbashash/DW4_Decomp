@@ -12,18 +12,18 @@ igMetaObject *igCustomState::getClassTypeSafe()
 
 void igCustomState::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igCustomState::arkRegisterInternal()
+__internalFunctionList *igCustomState::arkRegisterInternal()
 {
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "igCustomState",
         sizeof(igCustomState),
         0,

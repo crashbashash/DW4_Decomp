@@ -6,7 +6,7 @@ igMetaObject *igLibraryLoader::_Meta;
 igMetaObject *igLibraryLoader::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -19,18 +19,18 @@ igMetaObject *igLibraryLoader::getClassTypeSafe()
 
 void igLibraryLoader::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igLibraryLoader::arkRegisterInternal()
+__internalFunctionList *igLibraryLoader::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igLibraryLoader",
         sizeof(igLibraryLoader),
         0,

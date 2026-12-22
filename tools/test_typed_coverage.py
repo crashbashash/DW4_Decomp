@@ -261,7 +261,7 @@ POOL = {
     "include/dw4/pool.h": (
         "static inline void releaseString(const char *s) {\n    if (s != 0) StringChunk_Release(s);\n}\n"
         "struct igStringRef {\n    char *p;\n    igStringRef() : p(0) {}\n    ~igStringRef() { releaseString(p); }\n"
-        "    igStringRef &operator=(const char *chars) {\n        char *interned = (char *)StringPool_Intern(chars);\n"
+        "    igStringRef &operator=(const char *chars) {\n        char *interned = (char *)igInternalStringPool_SetString(chars);\n"
         "        releaseString(p);\n        p = interned;\n        return *this;\n    }\n};\n"
         "namespace Gap { namespace Core {\nclass igPool : public Gap::Core::igObject {\npublic:\n    int _size;\n"
         "    igStringRef _poolName;\n    igPool();\n    void setPool(const char *name);\n};\n}}\n"),

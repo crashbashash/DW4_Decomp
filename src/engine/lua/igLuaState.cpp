@@ -8,7 +8,7 @@ igLuaState::ErrorHandler igLuaState::_ErrorHandler;
 void *igLuaState::_ErrorHandlerData;
 }
 }
-Gap::Lua::igLuaState *g_currentLuaState;
+igLuaState *g_currentLuaState;
 namespace Gap {
 namespace Lua {
 
@@ -17,7 +17,7 @@ bool igLuaState::_Multithread;
 }
 int g_luaStateSlot;
 int g_threadLocalNextSlot;
-Gap::Core::igSemaphore *g_threadLocalSemaphore;
+igSemaphore *g_threadLocalSemaphore;
 
 namespace Gap {
 namespace Lua {
@@ -37,7 +37,7 @@ ThreadLocalEntry::~ThreadLocalEntry()
 /* Sets the calling thread's value of a slot. */
 void setThreadLocal(int slot, void *value)
 {
-    setThreadLocal(Gap::Core::igThreadManager::getThreadManager()->getCallingThread(), slot, value);
+    setThreadLocal(igThreadManager::getThreadManager()->getCallingThread(), slot, value);
 }
 
 /* Sets a thread's value of a slot, when the thread has taken it. */
@@ -65,7 +65,7 @@ int newThreadLocal(void *value)
         g_threadLocalSemaphore->ref();
     }
     SemaphoreLock lock(g_threadLocalSemaphore);
-    new ThreadLocalEntry(Gap::Core::igThreadManager::getThreadManager()->getCallingThread(), g_threadLocalNextSlot++, value);
+    new ThreadLocalEntry(igThreadManager::getThreadManager()->getCallingThread(), g_threadLocalNextSlot++, value);
     return g_threadLocalNextSlot - 1;
 }
 
@@ -109,10 +109,10 @@ void igLuaState::userConstruct(int flag) {
     igMemoryPool *pool;
     lua_State *L;
 
-    pool = (igMemoryPool *)getMemoryPool();
-    pool = g_useOwnerAllocator != 0 ? pool : (igMemoryPool *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleLevel);
+    pool = getMemoryPool();
+    pool = g_useOwnerAllocator != 0 ? pool : igGetMemoryPool(kIGMemoryPoolHandleLevel);
     _memPool = pool;
-    _luaState = lua_open(0, (igMemoryPoolView *)_memPool.get());
+    _luaState = lua_open(0, _memPool.get());
     if (!_Multithread) {
         setThreadLuaState(this);
     }

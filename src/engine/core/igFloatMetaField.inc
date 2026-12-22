@@ -4,10 +4,10 @@ namespace Core {
 igMetaObject *igFloatMetaField::_Meta;
 igFloatMetaField *igFloatMetaField::_MetaField;
 
-igFloatMetaField *igFloatMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+igFloatMetaField *igFloatMetaField::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igFloatMetaField *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igFloatMetaField *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igFloatMetaField::getClassTypeSafe()
@@ -20,28 +20,28 @@ igMetaObject *igFloatMetaField::getClassTypeSafe()
 void *igFloatMetaField::retrieveVTablePointer()
 {
     igFloatMetaField temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igFloatMetaField::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igFloatMetaField::arkRegisterInternal()
+__internalFunctionList *igFloatMetaField::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { arkRegisterMetaValidate, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
 
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igMetaField::arkRegisterInternal,
-        Gap::Core::igMetaField::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igMetaField::arkRegisterInternal,
+        igMetaField::getClassMeta,
+        getClassMetaSafe,
         "igFloatMetaField",
         sizeof(igFloatMetaField),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions
@@ -54,12 +54,12 @@ void igFloatMetaField::arkRegisterMetaValidate()
     igFloatMetaField *metaField;
 
     if (_MetaField == 0) {
-        _MetaField = (igFloatMetaField *)igMetaObject_CreateInstance(_Meta, Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _MetaField = (igFloatMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         metaField = _MetaField;
         if (metaField != 0) {
             getMetaFieldTypes()->append(metaField);
             {
-                ::igObject *held = (::igObject *)_MetaField;
+                igObject *held = _MetaField;
                 held->release();
             }
             _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);

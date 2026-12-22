@@ -12,18 +12,18 @@ igMetaObject *igEventProducer::getClassTypeSafe()
 
 void igEventProducer::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igEventProducer::arkRegisterInternal()
+__internalFunctionList *igEventProducer::arkRegisterInternal()
 {
     WindowInputLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igEventProducer",
         sizeof(igEventProducer),
         0,
@@ -35,7 +35,3 @@ CallbackArray *igEventProducer::arkRegisterInternal()
 }
 }
 
-/* Retail's copy of igNonRefCountedObjectStack::getClassMeta, kept in this unit. */
-igMetaObject *igNonRefCountedObjectStack_GetPublishedMetaObject(void) {
-    return Gap::Utils::igNonRefCountedObjectStack::getClassMeta();
-}

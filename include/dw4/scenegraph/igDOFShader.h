@@ -8,7 +8,7 @@ namespace Sg {
 
 /* Alchemy's depth of field shader (alchemy-kit_202309 igSg/igDOFShader.h): it draws its children in focus over a
  * blurred copy of what lies farther. The game does not register the class; the scene graph keeps its drawing code. */
-class igDOFShader : public Gap::Sg::igGroup {
+class igDOFShader : public igGroup {
 public:
     bool _bEnabled;                                                                        /* +32 */
     float _fBlurriness;                                                                    /* +36 */
@@ -30,22 +30,22 @@ public:
 
 /* The attributes and the quad of the blur. Nothing in the game creates them; they are named by what the drawing does
  * with them. */
-extern Gap::Attrs::igProjectionMatrixAttr *g_depthOfFieldNearProjectionAttr;
-extern Gap::Attrs::igProjectionMatrixAttr *g_depthOfFieldFarProjectionAttr;
-extern Gap::Attrs::igClearAttr *g_depthOfFieldClearAttr;
-extern Gap::Attrs::igAttr *g_depthOfFieldFarPassAttr0;
-extern Gap::Attrs::igAttr *g_depthOfFieldFarPassAttr1;
-extern Gap::Sg::igGeometry *g_depthOfFieldBlurQuad;
-extern Gap::Attrs::igAttr *g_depthOfFieldBlurAttr0;
-extern Gap::Attrs::igAttr *g_depthOfFieldBlurAttr1;
-extern Gap::Attrs::igAttr *g_depthOfFieldBlurAttr2;
-extern Gap::Attrs::igAttr *g_depthOfFieldFixedFunctionAttr;
-extern Gap::Attrs::igAttr *g_depthOfFieldPixelShaderAttr;
-extern Gap::Attrs::igAttr *g_depthOfFieldNearPassAttr0;
-extern Gap::Attrs::igAttr *g_depthOfFieldBlurAttr3;
-extern Gap::Attrs::igAttr *g_depthOfFieldNearPassAttr1;
-extern Gap::Attrs::igAttr *g_depthOfFieldNearPassAttr2;
-extern Gap::Attrs::igAttr *g_depthOfFieldBlurAttr4;
+extern igProjectionMatrixAttr *g_depthOfFieldNearProjectionAttr;
+extern igProjectionMatrixAttr *g_depthOfFieldFarProjectionAttr;
+extern igClearAttr *g_depthOfFieldClearAttr;
+extern igAttr *g_depthOfFieldFarPassAttr0;
+extern igAttr *g_depthOfFieldFarPassAttr1;
+extern igGeometry *g_depthOfFieldBlurQuad;
+extern igAttr *g_depthOfFieldBlurAttr0;
+extern igAttr *g_depthOfFieldBlurAttr1;
+extern igAttr *g_depthOfFieldBlurAttr2;
+extern igAttr *g_depthOfFieldFixedFunctionAttr;
+extern igAttr *g_depthOfFieldPixelShaderAttr;
+extern igAttr *g_depthOfFieldNearPassAttr0;
+extern igAttr *g_depthOfFieldBlurAttr3;
+extern igAttr *g_depthOfFieldNearPassAttr1;
+extern igAttr *g_depthOfFieldNearPassAttr2;
+extern igAttr *g_depthOfFieldBlurAttr4;
 /* Whether isSupported has still to be asked, and its answer. */
 extern bool g_depthOfFieldCheckSupport;
 extern bool g_depthOfFieldSupported;

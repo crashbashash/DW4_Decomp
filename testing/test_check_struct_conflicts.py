@@ -4,6 +4,7 @@ Run: python3 -m unittest discover -s testing -p 'test_check_struct_conflicts.py'
 """
 import os
 import sys
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -46,6 +47,15 @@ class Parser(unittest.TestCase):
 
 
 class Reports(unittest.TestCase):
+    def unit(self, name):
+        """A source file of that name with a function taking an `L`: the report reads the receiver from it."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = os.path.join(folder.name, name)
+        with open(path, "w") as source:
+            source.write("void f(L *self) { }\n")
+        return path
+
     def test_a_agreeing_views_are_not_reported(self):
         vs = (views_of("typedef struct IntList { char p0[8]; int count; int cap; int *data; } IntList;", "a.c")
               + views_of("typedef struct IntList { int vt; unsigned refs; int count; int cap; int *data; } IntList;", "b.cpp")
@@ -64,7 +74,7 @@ class Reports(unittest.TestCase):
         self.assertTrue(any("+8:" in line for line in out))
 
     def test_b_receiver_view_vs_reflected(self):
-        path = os.path.join("src", "unmatched", "igIntList_Append.c")
+        path = self.unit("igIntList_Append.c")
         vs = views_of("struct L { int vt; int rc; short count; short cap; int *data; int extra; int tail; };", path)
         out = []
         self.assertEqual(csc.report_b(vs, REFLECTED, out), 1)
@@ -74,7 +84,7 @@ class Reports(unittest.TestCase):
         self.assertIn("sits inside reflected int _count@8", text)  # cap at +10
 
     def test_b_consistent_view_and_dummy_vtable_are_silent(self):
-        path = os.path.join("src", "unmatched", "Gap__Core__igIntList__vfunc_12.cpp")
+        path = self.unit("Gap__Core__igIntList__vfunc_12.cpp")
         vs = (views_of("struct L { int vt; unsigned rc; int count; int cap; int *data; };", path)
               + views_of("class V { virtual void d0(); virtual void vfunc_01(); };", path))
         out = []
@@ -87,10 +97,10 @@ class Reports(unittest.TestCase):
         self.assertEqual([line for line in out if "is at" in line], ["  a.c:1 (struct O): int w20 is at +16"])
 
     def test_class_of_unit(self):
-        self.assertEqual(csc.class_of_unit("src/unmatched/Gap__Bec__beNDMWMdlPlayer__vfunc_38.cpp"), "beNDMWMdlPlayer")
+        self.assertEqual(csc.class_of_unit("src/engine/Gap__Bec__beNDMWMdlPlayer__vfunc_38.cpp"), "beNDMWMdlPlayer")
         self.assertEqual(csc.class_of_unit("src/game/beNDMWLoadIntf2NameSel__Update.c"), "beNDMWLoadIntf2NameSel")
-        self.assertEqual(csc.class_of_unit("src/unmatched/igMetaField_SetToDefault.c"), "igMetaField")
-        self.assertIsNone(csc.class_of_unit("src/unmatched/memcpy.c"))
+        self.assertEqual(csc.class_of_unit("src/engine/igMetaField_SetToDefault.c"), "igMetaField")
+        self.assertIsNone(csc.class_of_unit("src/engine/memcpy.c"))
 
 
 if __name__ == "__main__":

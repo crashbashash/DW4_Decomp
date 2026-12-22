@@ -15,7 +15,7 @@ public:
 #define DEFAULT_FIELD(TYPE, NAME, VALUE, REG, CL, COMM) TYPE NAME;
 #include "dw4/insight/DefaultFields.h"
 #undef DEFAULT_FIELD
-    igSmartPointer<Gap::Core::igIntList> instanceNumberList;
+    igSmartPointer<igIntList> instanceNumberList;
     igSmartPointer<igStringRefList> fileList;
     igViewerDefaults *vd;
 

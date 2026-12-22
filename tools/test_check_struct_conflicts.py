@@ -58,14 +58,13 @@ class SourcedNames(unittest.TestCase):
 
 REFLECTED = (
     "/* handle 0x1, 2 field(s), sizeof 12 (registered instance size) */\n"
-    "typedef struct igRenderer {\n    int _vtable;\n    unsigned int _refCount;\n"
-    "#ifdef __cplusplus\n    struct igVisualContext * _visualContext;       /* +8    igObjectRefMetaField */\n#else\n"
-    "    int _visualContext;                            /* +8    igObjectRefMetaField */\n#endif\n"
-    "#ifdef __cplusplus\n    IG_ABSTRACT_OBJECT_DEFINE(igRenderer)\n"
-    "    void setVisualContext(struct igVisualContext *context);\n#endif\n} igRenderer;\n\n"
+    "class igRenderer : public Gap::Core::igObject {\npublic:\n"
+    "    igSmartPointer<igVisualContext> _visualContext; /* +8    igObjectRefMetaField */\n"
+    "    IG_ABSTRACT_OBJECT_DEFINE(igRenderer)\n"
+    "    void setVisualContext(igVisualContext *context);\n};\n\n"
     "/* handle 0x2, 1 field(s), sizeof 12 (registered instance size) */\n"
-    "typedef struct igPlain {\n    int _vtable;\n    unsigned int _refCount;\n"
-    "    int _value;                                    /* +8    igIntMetaField */\n} igPlain;\n")
+    "struct igPlain : public igObjectWords {\n"
+    "    int _value;                                    /* +8    igIntMetaField */\n};\n")
 
 
 class MemberBearingClasses(unittest.TestCase):

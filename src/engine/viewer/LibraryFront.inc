@@ -1,4 +1,4 @@
-unsigned char g_ViewerLibrary_registered;
+bool g_ViewerLibrary_registered;
 
 void ViewerLibrary_MarkRegistered(void) {
     if (g_ViewerLibrary_registered == 0) {
@@ -29,7 +29,7 @@ igMetaField *igViewerStatisticsManager::k_mvmAttrCount;
 igMetaObject *igViewerStatisticsManager::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 }

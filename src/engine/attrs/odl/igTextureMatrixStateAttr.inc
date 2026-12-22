@@ -5,10 +5,10 @@ igMetaObject *igTextureMatrixStateAttr::_Meta;
 igMetaField *igTextureMatrixStateAttr::k_enabled;
 igMetaField *igTextureMatrixStateAttr::k_unitID;
 
-igTextureMatrixStateAttr *igTextureMatrixStateAttr::_instantiateFromPool(igMemoryPoolView *pool)
+igTextureMatrixStateAttr *igTextureMatrixStateAttr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igTextureMatrixStateAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igTextureMatrixStateAttr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igTextureMatrixStateAttr::getClassTypeSafe()
@@ -21,26 +21,26 @@ igMetaObject *igTextureMatrixStateAttr::getClassTypeSafe()
 void *igTextureMatrixStateAttr::retrieveVTablePointer()
 {
     igTextureMatrixStateAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igTextureMatrixStateAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igTextureMatrixStateAttr::arkRegisterInternal()
+__internalFunctionList *igTextureMatrixStateAttr::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igTextureMatrixStateAttr",
         sizeof(igTextureMatrixStateAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -49,19 +49,19 @@ CallbackArray *igTextureMatrixStateAttr::arkRegisterInternal()
 
 void igTextureMatrixStateAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_enabled", "_unitID" };
     static igMetaField **enumStorage[] = { &k_enabled, &k_unitID };
     static int offsets[] = { 12, 16 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igTextureMatrixStateAttr::synchronizeCachedUnitID;
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_invarianceFunction = igTextureMatrixStateAttr::synchronizeCachedUnitID;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

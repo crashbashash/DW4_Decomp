@@ -47,7 +47,7 @@ static void f_luaopen (lua_State *L, void *ud) {
   lua_register(L, LUA_ERRORMESSAGE, errormessage);
 }
 
-lua_State *lua_open (int stacksize, igMemoryPoolView *pool) {
+lua_State *lua_open (int stacksize, igMemoryPool *pool) {
   GameLuaState *L = luaM_new(NULL, GameLuaState);
   if (L == NULL) return NULL;  /* memory allocation error */
   L->stack = NULL;

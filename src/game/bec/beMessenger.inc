@@ -11,16 +11,16 @@ igMetaField *beMessenger::k_pushPopCount;
 igMetaField *beMessenger::k_freezeTime;
 igMetaField *beMessenger::k_isMemoryAssign;
 
-beMessenger *beMessenger::_instantiateFromPool(igMemoryPoolView *pool)
+beMessenger *beMessenger::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beMessenger *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beMessenger *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beMessenger::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -34,7 +34,7 @@ igMetaObject *beMessenger::getClassTypeSafe()
 void *beMessenger::retrieveVTablePointer()
 {
     beMessenger temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 }
@@ -44,23 +44,23 @@ namespace Bec {
 
 void beMessenger::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beMessenger::arkRegisterInternal()
+__internalFunctionList *beMessenger::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beMessengerArgData::arkRegister, Gap::Bec::beMessengerGroupList::arkRegister, Gap::Bec::beMessengerWorkList::arkRegister, Gap::Bec::beMessengerDelayList::arkRegister, Gap::Bec::beMessengerArgDataList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beMessengerArgData::arkRegister, beMessengerGroupList::arkRegister, beMessengerWorkList::arkRegister, beMessengerDelayList::arkRegister, beMessengerArgDataList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Insight::igInfoManager::arkRegisterInternal,
-        Gap::Insight::igInfoManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igInfoManager::arkRegisterInternal,
+        igInfoManager::getClassMeta,
+        getClassMetaSafe,
         "beMessenger",
         sizeof(beMessenger),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -69,39 +69,39 @@ CallbackArray *beMessenger::arkRegisterInternal()
 
 void beMessenger::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igLongMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_argData", "_groupList", "_workStack", "_delayStack", "_pushPopStack", "_pushPopCount", "_freezeTime", "_isMemoryAssign" };
     static igMetaField **enumStorage[] = { &k_argData, &k_groupList, &k_workStack, &k_delayStack, &k_pushPopStack, &k_pushPopCount, &k_freezeTime, &k_isMemoryAssign };
     static int offsets[] = { 16, 20, 24, 28, 32, 36, 40, 48 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 8);
+    metaObject->instantiateAndAppendFields(instFuncs, 8);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Bec::beMessengerArgData::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = beMessengerArgData::getClassTypeLazy();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Bec::beMessengerGroupList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = beMessengerGroupList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Bec::beMessengerWorkList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = beMessengerWorkList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)Gap::Bec::beMessengerDelayList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 3);
+        metaField->_metaObject = beMessengerDelayList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)Gap::Bec::beMessengerArgDataList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 4);
+        metaField->_metaObject = beMessengerArgDataList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

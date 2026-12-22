@@ -692,10 +692,7 @@ int SFBUF_VfrmGetWrite(void) {
 }
 
 int SFBUF_VfrmAddWrite(SfdPly *h, int index, int len) {
-    /* matching construct: hand search — the store in a do-while(0) statement keeps it ahead of the return value's set */
-    do {
-        h->pending = 1;
-    } while (0);
+    h->pending = 1;
     return 0;
 }
 

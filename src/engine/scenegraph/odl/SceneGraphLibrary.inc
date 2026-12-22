@@ -1,4 +1,4 @@
-unsigned char g_SceneGraphLibrary_registered;
+bool g_SceneGraphLibrary_registered;
 
 void SceneGraphLibrary_MarkRegistered(void) {
     if (g_SceneGraphLibrary_registered == 0) {

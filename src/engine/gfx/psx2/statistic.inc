@@ -191,8 +191,8 @@ bool igPsx2VisualContext::getStatisticCapability(unsigned int stat) {
 }
 }
 
-unsigned char g_dmaVu1SizeStatisticEnabled;
-unsigned char g_dmaGifSizeStatisticEnabled;
+bool g_dmaVu1SizeStatisticEnabled;
+bool g_dmaGifSizeStatisticEnabled;
 
 namespace Gap {
 namespace Gfx {
@@ -212,7 +212,7 @@ bool igPsx2VisualContext::setStatistic(unsigned int stat, bool enb)
         if (stat == IG_GFX_STATISTIC_DMA_VU1_SIZE) {
         } else if (stat == IG_GFX_STATISTIC_DMA_GIF_SIZE) {
         } else if (stat == IG_GFX_STATISTIC_CAPTURE_TRIGGER) {
-            for (node = (StatisticsCapture *)_statisticCaptures; node != 0; node = node->next) {
+            for (node = _statisticCaptures; node != 0; node = node->next) {
                 node->active = 1;
                 node->startCapture = 0;
             }
@@ -390,13 +390,13 @@ void igPsx2VisualContext::releaseStatisticCaptures(int keepStorage) {
     StatisticsCapture *next;
     igStringObj *name;
 
-    capture = (StatisticsCapture *)_statisticCaptures;
+    capture = _statisticCaptures;
     if (capture != 0) {
         do {
             name = capture->name;
             next = capture->next;
             name->release();
-            ((igMemoryPoolView *)this->getStatisticsMemoryPool())->free(capture);
+            this->getStatisticsMemoryPool()->free(capture);
         } while (next != 0);
     }
     _statisticCaptures = 0;
@@ -404,7 +404,7 @@ void igPsx2VisualContext::releaseStatisticCaptures(int keepStorage) {
 }
 }
 
-#define REPORT(args) { igReport_Printf args; igReport_Flush(); }
+#define REPORT(args) IG_PRINTF(args)
 #define PER_FRAME(field) ((int)((capture->end.field - capture->start.field) / frameCount))
 #define DMA_MS(field) (1000.0f * (__floatdisf(capture->end.field - capture->start.field) / (float)9216000) / frameCount)
 #define PERCENT(part, whole) (100.0f * ((float)(part) / (float)(whole)))
@@ -553,12 +553,12 @@ void igPsx2VisualContext::printStatisticCapture(StatisticsCapture *capture) {
         if (used <= 0) {
             heapSize = 0x8000000;
         } else {
-            void *probe = Memory_SystemAllocate(probeSize);
+            void *probe = Core::igSystemMalloc(probeSize);
             if (probe == 0) {
                 heapSize = 0x2000000;
             } else {
                 heapSize = 0x8000000;
-                Memory_SystemFree(probe);
+                Core::igSystemFree(probe);
             }
         }
     }
@@ -642,29 +642,29 @@ namespace Gfx {
 /* Reads the registry's STATISTICS_CAPTURE_<n> sections (n from 0 while a section exists) into the context's list of
  * captures, newest first. */
 void igPsx2VisualContext::loadStatisticCaptures() {
-    ::igRegistry *registry;
+    igRegistry *registry;
     int index;
     int section;
     StatisticsCapture *capture;
-    igSmartPointer<igStringObj> sectionName(igStringObj::_instantiateFromPool((igMemoryPoolView *)getStatisticsMemoryPool()));
-    igSmartPointer<igStringObj> indexText(igStringObj::_instantiateFromPool((igMemoryPoolView *)getStatisticsMemoryPool()));
-    registry = g_objectSystem->configRegistry;
+    igSmartPointer<igStringObj> sectionName = igStringObj::_instantiateRefFromPool(getStatisticsMemoryPool());
+    igSmartPointer<igStringObj> indexText = igStringObj::_instantiateRefFromPool(getStatisticsMemoryPool());
+    registry = ArkCore->getRegistry();
     index = 0;
     sectionName->set("STATISTICS_CAPTURE_");
     indexText->formatInt(0, "%d");
     sectionName->append(*indexText);
-    while ((section = ((Gap::Core::igRegistry *)registry)->findSection(sectionName->getBuffer(), false)) != -1) {
-        capture = (StatisticsCapture *)((igMemoryPoolView *)this->getStatisticsMemoryPool())->malloc(sizeof(StatisticsCapture));
+    while ((section = registry->findSection(sectionName->getBuffer(), false)) != -1) {
+        capture = (StatisticsCapture *)this->getStatisticsMemoryPool()->malloc(sizeof(StatisticsCapture));
         if (capture == 0) break;
         capture->active = 1;
         capture->index = index;
-        igGetRegistryValue_Int(registry, section, "numCapture", &capture->frameCount, 1, 0);
-        igGetRegistryValue_Int(registry, section, "startCapture", &capture->startCapture, -1 - capture->frameCount, 0);
-        capture->name = igStringObj::_instantiateFromPool((igMemoryPoolView *)getStatisticsMemoryPool());
-        igGetRegistryValue_StringObj(registry, section, "stringCapture", &capture->name, "", 0);
+        igGetRegistryValue(registry, section, "numCapture", capture->frameCount, 1);
+        igGetRegistryValue(registry, section, "startCapture", capture->startCapture, -1 - capture->frameCount);
+        capture->name = igStringObj::_instantiateFromPool(getStatisticsMemoryPool());
+        igGetRegistryValue(registry, section, "stringCapture", *(igStringObjRef *)&capture->name);
         index += 1;
-        capture->next = (StatisticsCapture *)_statisticCaptures;
-        _statisticCaptures = (int)capture;
+        capture->next = _statisticCaptures;
+        _statisticCaptures = capture;
         indexText->formatInt(index, "%d");
         sectionName->set("STATISTICS_CAPTURE_");
         sectionName->append(*indexText);

@@ -96,7 +96,7 @@ bytes stay `?` because no rule reaches them.
   MWCC); before a function the assembler pads with zero words to the function's alignment (Sony
   libkernl's `_kTLBException` at `0x113bc0` and `_kExitTLBHandler` at `0x113d00`, the static initialisers
   at `0x51fd00`). An unaligned reference is not a start: `luaX_token2str` forms `token2string - 0x404`
-  and `Memory_GetCurrentContext` forms `g_memoryContextStack - 4`.
+  and `igMemoryPoolContext::getCurrentMemoryPoolContext` forms `_memoryPoolContextStack - 4`.
 * **Short strings.** `data/strings.json` leaves out strings of a few characters (`"C"`, `"add"`,
   `"host0"`, `"fmt "`, Shift-JIS names); a pointer table naming text up to a zero byte identifies them.
 

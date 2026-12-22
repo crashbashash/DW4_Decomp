@@ -33,7 +33,7 @@ void igPsx2Controller::releaseDefaults()
 {
     scePadPortClose(_port, _slot);
     if (_dmaBuffer != 0)
-        Memory_FreeBuffer(_dmaBuffer);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_dmaBuffer);
     igObject::releaseDefaults();
 }
 

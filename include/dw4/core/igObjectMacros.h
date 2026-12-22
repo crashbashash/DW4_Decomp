@@ -1,7 +1,7 @@
 #ifndef DW4_IGOBJECTMACROS_H
 #define DW4_IGOBJECTMACROS_H
 
-#include "dw4/core/igMemoryPoolType.h"
+#include "dw4/support/gap_classes.h"
 
 /* The reflection members every registered class declares, as Alchemy's object macros spell them
  * (alchemy-kit_202309 include/igCore/igObjectMacros.h: IG_OBJECT_COMMON, IG_OBJECT_DEFINE,
@@ -22,14 +22,12 @@
  * _instantiateRefFromPool the pool as well,
  * and dynamicCast is the object when it is of the class, else null. */
 #ifdef __cplusplus
-struct igMetaObject;
-struct igMetaField;
-struct CallbackArray;
+#include "dw4/core/igArkCore.h"
 
 template <class T> class igTypeWrapper {};
 template <class T> struct igTypeWrapperWithMemoryPool {
-    igMemoryPoolView *_memoryPool;
-    igTypeWrapperWithMemoryPool(igMemoryPoolView *mp) : _memoryPool(mp) {}
+    igMemoryPool *_memoryPool;
+    igTypeWrapperWithMemoryPool(igMemoryPool *mp) : _memoryPool(mp) {}
 };
 
 #define IG_OBJECT_COMMON(CLASSNAME) \
@@ -40,17 +38,17 @@ template <class T> struct igTypeWrapperWithMemoryPool {
     static void arkRegisterInitialize(); \
     static void arkRegisterMetaValidate(); \
     public: \
-    static CLASSNAME *_instantiateFromPool(igMemoryPoolView *pool); \
+    static CLASSNAME *_instantiateFromPool(igMemoryPool *pool); \
     static inline CLASSNAME *_instantiate() { return _instantiateFromPool(0); } \
     static inline igTypeWrapper<CLASSNAME> _instantiateRef() { return igTypeWrapper<CLASSNAME>(); } \
-    static inline igTypeWrapperWithMemoryPool<CLASSNAME> _instantiateRefFromPool(igMemoryPoolView *mp) { return igTypeWrapperWithMemoryPool<CLASSNAME>(mp); } \
+    static inline igTypeWrapperWithMemoryPool<CLASSNAME> _instantiateRefFromPool(igMemoryPool *mp) { return igTypeWrapperWithMemoryPool<CLASSNAME>(mp); } \
     static void arkRegister(); \
-    static CallbackArray *arkRegisterInternal(); \
+    static __internalFunctionList *arkRegisterInternal(); \
     static inline igMetaObject *getClassMeta() { return _Meta; } \
     static inline igMetaObject *getClassMetaSafe() { return getClassTypeSafe(); } \
     static igMetaObject *getClassTypeSafe(); \
     static igMetaObject *getClassTypeLazy(); \
-    static inline CLASSNAME *dynamicCast(Gap::Core::igObject *object) \
+    static inline CLASSNAME *dynamicCast(igObject *object) \
     { \
         if (object && object->isOfType(CLASSNAME::getClassMeta())) \
             return (CLASSNAME *)object; \
@@ -81,7 +79,7 @@ template <class T> struct igTypeWrapperWithMemoryPool {
 /* A bootstrap class that can be instantiated also overrides the root's copy slot (the kit's createCopy). */
 #define IG_OBJECT_BOOTSTRAP_NON_ABSTRACT(CLASSNAME) \
     public: \
-    virtual Gap::Core::igObject *cloneViaMetadata(int copyMode);
+    virtual igObject *cloneViaMetadata(int copyMode);
 
 #define IG_BOOTSTRAP_OBJECT_DEFINE(CLASSNAME) \
     IG_OBJECT_NON_ABSTRACT(CLASSNAME) \
@@ -101,7 +99,7 @@ template <class T> struct igTypeWrapperWithMemoryPool {
     static METAFIELDTYPE *_MetaField; \
     public: \
     static METAFIELDTYPE *getMetaField(); \
-    inline virtual Gap::Core::igMetaField *getGenericMetaField() const { return _MetaField; } \
+    inline virtual igMetaField *getGenericMetaField() const { return _MetaField; } \
     static void setMetaField(METAFIELDTYPE *val) { _MetaField = val; }
 #endif
 

@@ -8,16 +8,16 @@ igMetaField *beTimer::k_luaManager;
 igMetaField *beTimer::k_dataList;
 igMetaField *beTimer::k_oldWorldTime;
 
-beTimer *beTimer::_instantiateFromPool(igMemoryPoolView *pool)
+beTimer *beTimer::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beTimer *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beTimer *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beTimer::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -31,28 +31,28 @@ igMetaObject *beTimer::getClassTypeSafe()
 void *beTimer::retrieveVTablePointer()
 {
     beTimer temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beTimer::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beTimer::arkRegisterInternal()
+__internalFunctionList *beTimer::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beSystem::arkRegister, Gap::Bec::bePadManager::arkRegister, beLua_EnsureRegistered, Gap::Bec::beTimerDataList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beSystem::arkRegister, bePadManager::arkRegister, beLua::arkRegister, beTimerDataList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Insight::igInfoManager::arkRegisterInternal,
-        Gap::Insight::igInfoManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igInfoManager::arkRegisterInternal,
+        igInfoManager::getClassMeta,
+        getClassMetaSafe,
         "beTimer",
         sizeof(beTimer),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -61,35 +61,35 @@ CallbackArray *beTimer::arkRegisterInternal()
 
 void beTimer::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igLongMetaField::_instantiateFromPool };
     static const char *names[] = { "_system", "_padManager", "_luaManager", "_dataList", "_oldWorldTime" };
     static igMetaField **enumStorage[] = { &k_system, &k_padManager, &k_luaManager, &k_dataList, &k_oldWorldTime };
     static int offsets[] = { 16, 20, 24, 28, 32 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 5);
+    metaObject->instantiateAndAppendFields(instFuncs, 5);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Bec::beSystem::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = beSystem::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Bec::bePadManager::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = bePadManager::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)beLua_GetOrCreateMetaObject();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = beLua::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)Gap::Bec::beTimerDataList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 3);
+        metaField->_metaObject = beTimerDataList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

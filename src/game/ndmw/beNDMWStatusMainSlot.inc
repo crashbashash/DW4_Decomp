@@ -3,10 +3,10 @@ namespace Bec {
 
 igMetaObject *beNDMWStatusMainSlot::_Meta;
 
-beNDMWStatusMainSlot *beNDMWStatusMainSlot::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWStatusMainSlot *beNDMWStatusMainSlot::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWStatusMainSlot *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWStatusMainSlot *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWStatusMainSlot::getClassTypeSafe()
@@ -19,26 +19,26 @@ igMetaObject *beNDMWStatusMainSlot::getClassTypeSafe()
 void *beNDMWStatusMainSlot::retrieveVTablePointer()
 {
     beNDMWStatusMainSlot temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWStatusMainSlot::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWStatusMainSlot::arkRegisterInternal()
+__internalFunctionList *beNDMWStatusMainSlot::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beNDMWStatusCtrlBaseEquip::arkRegisterInternal,
-        Gap::Bec::beNDMWStatusCtrlBaseEquip::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWStatusCtrlBaseEquip::arkRegisterInternal,
+        beNDMWStatusCtrlBaseEquip::getClassMeta,
+        getClassMetaSafe,
         "beNDMWStatusMainSlot",
         sizeof(beNDMWStatusMainSlot),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

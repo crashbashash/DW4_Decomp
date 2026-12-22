@@ -26,7 +26,7 @@ void igAttr::resetFields(int flag)
 
 void igAttr::registerClass(igMetaObject *meta)
 {
-    if (igMetaObject_IsOfType(meta, getClassTypeSafe()) && !meta->_abstractState) {
+    if (meta->isOfType(getClassTypeSafe()) && !meta->_abstractState) {
         short index = _gNextAttrIndex;
 
         _gNextAttrIndex = index + 1;

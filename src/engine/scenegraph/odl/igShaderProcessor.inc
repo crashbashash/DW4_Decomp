@@ -1,10 +1,10 @@
 namespace Gap {
 namespace Sg {
 
-igShaderProcessor *igShaderProcessor::_instantiateFromPool(igMemoryPoolView *pool)
+igShaderProcessor *igShaderProcessor::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igShaderProcessor *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igShaderProcessor *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igShaderProcessor::_Meta;
@@ -19,26 +19,26 @@ igMetaObject *igShaderProcessor::getClassTypeSafe()
 void *igShaderProcessor::retrieveVTablePointer()
 {
     igShaderProcessor temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igShaderProcessor::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igShaderProcessor::arkRegisterInternal()
+__internalFunctionList *igShaderProcessor::arkRegisterInternal()
 {
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igShaderProcessor",
         sizeof(igShaderProcessor),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

@@ -3,16 +3,16 @@ namespace Bec {
 
 igMetaObject *beSwitchCtrl::_Meta;
 
-beSwitchCtrl *beSwitchCtrl::_instantiateFromPool(igMemoryPoolView *pool)
+beSwitchCtrl *beSwitchCtrl::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beSwitchCtrl *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beSwitchCtrl *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beSwitchCtrl::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,26 +26,26 @@ igMetaObject *beSwitchCtrl::getClassTypeSafe()
 void *beSwitchCtrl::retrieveVTablePointer()
 {
     beSwitchCtrl temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beSwitchCtrl::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beSwitchCtrl::arkRegisterInternal()
+__internalFunctionList *beSwitchCtrl::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        Gap::Bec::beBaseInfoManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoManager::arkRegisterInternal,
+        beBaseInfoManager::getClassMeta,
+        getClassMetaSafe,
         "beSwitchCtrl",
         sizeof(beSwitchCtrl),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0
@@ -54,18 +54,20 @@ CallbackArray *beSwitchCtrl::arkRegisterInternal()
 }
 }
 
-igMetaEnum *g_beStaticInfoCtl_messageMetaEnum;
-static const char *g_beStaticInfoCtl_messageNames[] = {
-    "GETINFOLIST",
-};
-static int g_beStaticInfoCtl_messageValues[] = {
-    0,
-};
+namespace Gap {
+namespace Bec {
 
-igMetaEnum *beStaticInfoCtl_GetMessageEnum(void) {
-    if (g_beStaticInfoCtl_messageMetaEnum == 0) {
-        g_beStaticInfoCtl_messageMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("Message", g_beStaticInfoCtl_messageNames, g_beStaticInfoCtl_messageValues, 1);
-    }
-    return g_beStaticInfoCtl_messageMetaEnum;
+igMetaEnum *beStaticInfoCtl::Message_Meta;
+
+igMetaEnum *beStaticInfoCtl::getMessageMetaEnum()
+{
+    static const char *names[] = { "GETINFOLIST" };
+    static int values[] = { GETINFOLIST };
+
+    if (Message_Meta == 0)
+        Message_Meta = igMetaEnum::createMetaEnum("Message", names, values, 1);
+    return Message_Meta;
+}
+}
 }
 

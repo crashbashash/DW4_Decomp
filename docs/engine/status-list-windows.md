@@ -51,8 +51,8 @@ rows, and rewrite the description of the selected row. `beNDMWStatusCtrlD0::upda
 
 ## Source shapes
 
-Player records are `beDataObj*` objects: `igProperty_GetRecordFolder` returns a `beDataObjObjectList`
-whose `_data` is the object list, `igProperty_GetRecord` a `beDataObjInt`, and so on.
+A player's record, and the common one, is a `beDataObjList` of named `beDataObj*` entries: `searchObjectList(name)`
+returns a `beDataObjObjectList` whose `_data` is the object list, `searchInt(name)` a `beDataObjInt`, and so on.
 
 A bool passed to the list `append`/`set` helpers by `const bool &` becomes a one-byte `.sdata` constant
 per call (the `0x5549f8`..`0x554a34` words); a literal `int` would be a `.rodata` word. Local

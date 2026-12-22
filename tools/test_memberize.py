@@ -219,6 +219,13 @@ class Memberize(unittest.TestCase):
         self.assertEqual(self.run_tool("--apply"), 2)
         self.assertEqual(before, self.read("src/game/Widget.inc"))
 
+    def test_a_stepped_field_does_not_assign_the_receiver(self):
+        self.append("src/game/Widget.inc", "int Widget_Tick(Widget *self) {\n    return --self->_count;\n}\n")
+        self.append("config/SLUS-20836/symbols.txt", "00100100 000010 Widget_Tick\n")
+        write(self.table, TABLE + "Widget_Tick\tint Widget::tick()\n")
+        self.assertEqual(self.run_tool("--apply"), 0)
+        self.assertIn("return --_count;", self.read("src/game/Widget.inc"))
+
     def test_two_overloads_of_one_member_in_one_table(self):
         self.append("src/game/Widget.inc",
                     "\nint Widget_FindByKey(Widget *self, int key) {\n    return self->_count == key;\n}\n"
@@ -829,6 +836,21 @@ class Memberize(unittest.TestCase):
         row = json.loads(self.read("config/SLUS-20836/unit-objects.json"))["0x00100000"]
         self.assertEqual(row["stripped"], ["__dt__11igScopeLockFv", "__dt__25igSmartPointer<8igObject>Fv"])
         self.assertEqual(row["emitted"]["__dt__40igSmartPointer<Q33Gap4Core11igSemaphore>Fv"], "0x002ba970")
+
+    def test_a_call_of_a_retired_class_is_not_given_another_functions_name(self):
+        # HitBodyField became igSmartPointer<beModelCtrlInfoHitBody>: 0x3b04e0's `externals` kept __ct__12HitBodyFieldFv,
+        # and its object calls one constructor no row of it lists, igInternalStringPool's, placed elsewhere
+        self.append("src/game/Game.h", "struct Pool { Pool(); };\n")
+        rows = json.loads(self.read("config/SLUS-20836/unit-objects.json"))
+        rows["0x00400000"]["emitted"] = {"__ct__4PoolFv": "0x00400010"}
+        rows["0x00100000"]["externals"] = {"__ct__12HitBodyFieldFv": "0x00350f20", "__dt__7HpFieldFv": "0x00350b10"}
+        write(os.path.join(self.root, "config", "SLUS-20836", "unit-objects.json"), json.dumps(rows, indent=2))
+        objects = {"0x00100000": {"__ct__4PoolFv", "__dt__5FieldFv"}, "0x00400000": {"__ct__4PoolFv"}}
+        with mock.patch.object(memberize, "unit_object_names", lambda root, unit, row, hold: objects[unit]):
+            self.assertEqual(memberize.main(["--rekey", "--apply", "--root", self.root]), 0)
+        rows = json.loads(self.read("config/SLUS-20836/unit-objects.json"))
+        self.assertEqual(rows["0x00100000"]["externals"], {"__dt__5FieldFv": "0x00350b10"})
+        self.assertEqual(rows["0x00400000"]["emitted"], {"__ct__4PoolFv": "0x00400010"})
 
     def test_a_c_head_naming_a_nested_enum_by_its_owner_is_the_members(self):
         # IGBFile2: igIGBFile_OpenFile(..., igFile::OpenMode mode) was refused as "(char const*, igFile : :

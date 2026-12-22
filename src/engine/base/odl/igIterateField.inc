@@ -5,10 +5,10 @@ igMetaObject *igIterateField::_Meta;
 igMetaField *igIterateField::k_iterated;
 igMetaField *igIterateField::k_current;
 
-igIterateField *igIterateField::_instantiateFromPool(igMemoryPoolView *pool)
+igIterateField *igIterateField::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igIterateField *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igIterateField *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igIterateField::getClassTypeSafe()
@@ -21,28 +21,28 @@ igMetaObject *igIterateField::getClassTypeSafe()
 void *igIterateField::retrieveVTablePointer()
 {
     igIterateField temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igIterateField::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igIterateField::arkRegisterInternal()
+__internalFunctionList *igIterateField::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igMetaObject_EnsureRegistered, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igMetaObject::arkRegister, 0 };
 
     BaseLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Opt::igIterator::arkRegisterInternal,
-        Gap::Opt::igIterator::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igIterator::arkRegisterInternal,
+        igIterator::getClassMeta,
+        getClassMetaSafe,
         "igIterateField",
         sizeof(igIterateField),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -51,19 +51,19 @@ CallbackArray *igIterateField::arkRegisterInternal()
 
 void igIterateField::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_iterated", "_current" };
     static igMetaField **enumStorage[] = { &k_iterated, &k_current };
     static int offsets[] = { 8, 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)igMetaObject_GetOrCreateMetaObject();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igMetaObject::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

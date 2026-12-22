@@ -1,10 +1,10 @@
 namespace Gap {
 namespace Bec {
 
-beNDMWShopJunk *beNDMWShopJunk::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWShopJunk *beNDMWShopJunk::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWShopJunk *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWShopJunk *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWShopJunk::getClassTypeSafe()
@@ -17,7 +17,7 @@ igMetaObject *beNDMWShopJunk::getClassTypeSafe()
 void *beNDMWShopJunk::retrieveVTablePointer()
 {
     beNDMWShopJunk temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 }

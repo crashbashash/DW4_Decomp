@@ -8,16 +8,16 @@ igMetaField *beNDMWLoadIntf2ComMdlCtrl::k_openDataList;
 igMetaField *beNDMWLoadIntf2ComMdlCtrl::k_closeDataList;
 igMetaField *beNDMWLoadIntf2ComMdlCtrl::k_pos;
 
-beNDMWLoadIntf2ComMdlCtrl *beNDMWLoadIntf2ComMdlCtrl::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWLoadIntf2ComMdlCtrl *beNDMWLoadIntf2ComMdlCtrl::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWLoadIntf2ComMdlCtrl *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWLoadIntf2ComMdlCtrl *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWLoadIntf2ComMdlCtrl::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -31,7 +31,7 @@ igMetaObject *beNDMWLoadIntf2ComMdlCtrl::getClassTypeSafe()
 void *beNDMWLoadIntf2ComMdlCtrl::retrieveVTablePointer()
 {
     beNDMWLoadIntf2ComMdlCtrl temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 }
@@ -41,23 +41,23 @@ namespace Bec {
 
 void beNDMWLoadIntf2ComMdlCtrl::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWLoadIntf2ComMdlCtrl::arkRegisterInternal()
+__internalFunctionList *beNDMWLoadIntf2ComMdlCtrl::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beMessenger::arkRegister, Gap::Bec::beLoadIntf2ComMdlDataList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beMessenger::arkRegister, beLoadIntf2ComMdlDataList::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoData::arkRegisterInternal,
-        Gap::Bec::beBaseInfoData::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoData::arkRegisterInternal,
+        beBaseInfoData::getClassMeta,
+        getClassMetaSafe,
         "beNDMWLoadIntf2ComMdlCtrl",
         sizeof(beNDMWLoadIntf2ComMdlCtrl),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -66,39 +66,39 @@ CallbackArray *beNDMWLoadIntf2ComMdlCtrl::arkRegisterInternal()
 
 void beNDMWLoadIntf2ComMdlCtrl::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igVec3fMetaField::_instantiateFromPool };
     static const char *names[] = { "_messenger", "_openDataList", "_closeDataList", "_pos" };
     static igMetaField **enumStorage[] = { &k_messenger, &k_openDataList, &k_closeDataList, &k_pos };
     static int offsets[] = { 16, 20, 24, 28 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    metaObject->instantiateAndAppendFields(instFuncs, 4);
     {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getMetaField("_name");
+        int metaIndex = metaObject->_metaFields->find(metaField);
+        metaField = (igStringMetaField *)metaField->cloneViaMetadata(1);
         metaField->setDefault("COMMDLCTRL");
-        metaField->_externalEnumStorage = (int)&k_name;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->_externalEnumStorage = &k_name;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
         metaField->release();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Bec::beMessenger::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = beMessenger::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Bec::beLoadIntf2ComMdlDataList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = beLoadIntf2ComMdlDataList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Bec::beLoadIntf2ComMdlDataList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = beLoadIntf2ComMdlDataList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -5,37 +5,37 @@ bool igGeometrySetAttr::createRenderList(igVisualContext *vc)
 {
     bool ok;
     int handle;
-    igGeometryAttr **p;
-    igGeometryAttr **end;
-    handle = ((igPsx2VisualContext *)vc)->igPsx2VisualContext::createRenderList();
+    igGeometryAttr *const *p;
+    igGeometryAttr *const *end;
+    handle = APPLY_TO_VC(vc, createRenderList());
     if (handle < 0) {
         _renderListState = 0;
         return false;
     }
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::beginRenderListDraw(handle);
+    APPLY_TO_VC(vc, beginRenderListDraw(handle));
     ok = true;
-    p = (igGeometryAttr **)_geometryAttrList->_data;
+    p = _geometryAttrList->getArray();
     end = p + _geometryAttrList->getCount();
     for (; p < end; p++) {
-        if ((*p)->isOfType((igMetaObject *)igGeometryAttr::getClassMeta()) == 0) {
+        if ((*p)->isOfType(igGeometryAttr::getClassMeta()) == 0) {
             ok = false;
             break;
         }
         (*p)->apply(vc);
     }
-    bool recorded = ((igPsx2VisualContext *)vc)->igPsx2VisualContext::endRenderListDraw();
+    bool recorded = APPLY_TO_VC(vc, endRenderListDraw());
     if (recorded && ok) {
         setVisualContext(vc);
         _renderListHandle = handle;
         if (_renderListState == 2) {
-            igGeometryAttr **q = (igGeometryAttr **)_geometryAttrList->_data;
-            igGeometryAttr **qe = q + _geometryAttrList->getCount();
+            igGeometryAttr *const *q = _geometryAttrList->getArray();
+            igGeometryAttr *const *qe = q + _geometryAttrList->getCount();
             for (; q < qe; q++) {
                 (*q)->_vertexArray->releaseDefaults();
             }
         }
     } else {
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::deleteRenderList(handle);
+        APPLY_TO_VC(vc, deleteRenderList(handle));
         _renderListState = 0;
     }
     return ok;
@@ -54,12 +54,12 @@ void igGeometrySetAttr::apply(igVisualContext *vc)
             built = createRenderList(vc);
         }
         if (_renderListHandle >= 0 && _drawState != 0) {
-            built = ((igPsx2VisualContext *)vc)->igPsx2VisualContext::executeRenderList(_renderListHandle);
+            built = APPLY_TO_VC(vc, executeRenderList(_renderListHandle));
         }
     }
     if (built == 0 && _drawState != 0) {
-        igGeometryAttr **p = (igGeometryAttr **)_geometryAttrList->_data;
-        igGeometryAttr **e = p + _geometryAttrList->getCount();
+        igGeometryAttr *const *p = _geometryAttrList->getArray();
+        igGeometryAttr *const *e = p + _geometryAttrList->getCount();
         for (; p < e; p++) {
             (*p)->apply(vc);
         }

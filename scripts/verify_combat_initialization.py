@@ -19,7 +19,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import automatch
+import retailasm
 
 BEGIN, END = 0x3FCA10, 0x406D98
 REGS = ("zero at v0 v1 a0 a1 a2 a3 t0 t1 t2 t3 t4 t5 t6 t7 "
@@ -41,7 +41,7 @@ def signed(value, bits=32):
 class Flow:
     def __init__(self, image):
         self.image = image
-        self.ins = automatch.disassemble(image, BEGIN, END)
+        self.ins = retailasm.disassemble(image, BEGIN, END)
         if len(self.ins) != (END - BEGIN) // 4:
             raise ValueError("incomplete instruction decode")
         for pc, (mnemonic, _operands, _word) in self.ins.items():

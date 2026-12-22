@@ -3,10 +3,10 @@ namespace Bec {
 
 igMetaObject *beSvFormatApi::_Meta;
 
-beSvFormatApi *beSvFormatApi::_instantiateFromPool(igMemoryPoolView *pool)
+beSvFormatApi *beSvFormatApi::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beSvFormatApi *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beSvFormatApi *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beSvFormatApi::getClassTypeSafe()
@@ -19,26 +19,26 @@ igMetaObject *beSvFormatApi::getClassTypeSafe()
 void *beSvFormatApi::retrieveVTablePointer()
 {
     beSvFormatApi temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beSvFormatApi::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beSvFormatApi::arkRegisterInternal()
+__internalFunctionList *beSvFormatApi::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beSaveApi::arkRegisterInternal,
-        Gap::Bec::beSaveApi::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beSaveApi::arkRegisterInternal,
+        beSaveApi::getClassMeta,
+        getClassMetaSafe,
         "beSvFormatApi",
         sizeof(beSvFormatApi),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

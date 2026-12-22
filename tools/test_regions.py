@@ -28,6 +28,10 @@ def image(words):
 
 
 class Regions(unittest.TestCase):
+    def test_every_anchor_of_the_table_is_the_function_its_row_starts_with(self):
+        # reads the committed tables alone, so a rename that passes the anchor by fails here
+        self.assertEqual(cr.check_anchors(regions.load(), cr.load_symbols()), [])
+
     def test_a_gap_between_rows_fails(self):
         path = table((0x100000, 0x200000, "a", "mwcc", "-"), (0x200010, cr.IMAGE_END, "b", "mwcc", "-"))
         self.assertTrue(cr.check_tiling(regions.load(path)))

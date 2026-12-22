@@ -11,13 +11,13 @@ igSmartPointer<igSphere> igBoundingSphereMaker::createBoundingSphere(igGeometry 
     igVec3f maxX(-IGMAXFLOAT, -IGMAXFLOAT, -IGMAXFLOAT);
     igVec3f maxY(-IGMAXFLOAT, -IGMAXFLOAT, -IGMAXFLOAT);
     igVec3f maxZ(-IGMAXFLOAT, -IGMAXFLOAT, -IGMAXFLOAT);
-    ::igObjectList *attributes = (::igObjectList *)geometry->_attributes.p;
+    igAttrList *attributes = geometry->_attributes.p;
     int count = attributes->_count;
     int i;
 
     for (i = 0; i < count; i++) {
-        ::igObject *object = ((::igObject **)attributes->_data)[i];
-        igGeometryAttr *attr = igGeometryAttr::dynamicCast((igObject *)object);
+        igAttr *object = attributes->getArray()[i];
+        igGeometryAttr *attr = igGeometryAttr::dynamicCast(object);
         if (attr != 0) {
             unsigned int vertexCount = attr->_vertexArray->getCount();
             for (unsigned int v = 0; v < vertexCount; v++) {
@@ -55,8 +55,8 @@ igSmartPointer<igSphere> igBoundingSphereMaker::createBoundingSphere(igGeometry 
     float radiusSquared = toEdge.length2();
     float radius = sqrtf(radiusSquared);
     for (i = 0; i < count; i++) {
-        ::igObject *object = ((::igObject **)attributes->_data)[i];
-        igGeometryAttr *attr = igGeometryAttr::dynamicCast((igObject *)object);
+        igAttr *object = attributes->getArray()[i];
+        igGeometryAttr *attr = igGeometryAttr::dynamicCast(object);
         if (attr != 0) {
             unsigned int vertexCount = attr->_vertexArray->getCount();
             for (unsigned int v = 0; v < vertexCount; v++) {
@@ -87,16 +87,16 @@ void igBoundingSphereMaker::transformBound(igTransform *transform)
 
 void igBoundingSphereMaker::extendBound(igNode *node)
 {
-    if (node->isOfType(Gap::Sg::igGroup::getClassMeta())) {
+    if (node->isOfType(igGroup::getClassMeta())) {
         igGroup *group = (igGroup *)node;
         unsigned int count = group->getChildCount();
         for (unsigned int i = 0; i < count; i++)
             extendBound(group->getChild(i));
     }
-    if (node->isOfType(Gap::Sg::igGeometry::getClassMeta())) {
+    if (node->isOfType(igGeometry::getClassMeta())) {
         igSmartPointer<igSphere> sphere(createBoundingSphere((igGeometry *)node));
         igSphere::igSphereExtendBySphere(_sphere, sphere);
-    } else if (node->isOfType(Gap::Sg::igTransform::getClassMeta())) {
+    } else if (node->isOfType(igTransform::getClassMeta())) {
         transformBound((igTransform *)node);
     }
 }

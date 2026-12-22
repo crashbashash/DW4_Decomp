@@ -6,192 +6,109 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/scenegraph/igTraversalView.h"
-#include "dw4/game/beCopyModelCtrl2.h"
-#include "dw4/game/beCopyTransform.h"
-#include "dw4/game/beCri.h"
-#include "dw4/game/beCriSfpData.h"
-#include "dw4/game/beCriAcxData.h"
-#include "dw4/game/beCriAudio.h"
-#include "dw4/game/beCriFxInfo.h"
-#include "dw4/game/beCriHandle.h"
-#include "dw4/game/beCriVolume.h"
-#include "dw4/game/beSystem.h"
 #include "dw4/audio/igAdx.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMemory.h"
-#include "dw4/core/igMemoryPoolContext.h"
-#include "dw4/core/igMemoryRefMetaField.h"
+#include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
-#include "dw4/core/igObjectSystem.h"
+#include "dw4/core/igArkCore.h"
 #include "dw4/core/igRegistry.h"
 #include "dw4/core/igStringObj.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
 #include <string.h>
-#include "dw4/core/igFile.h"
-#include "dw4/core/igResource.h"
 
 #include "dw4/support/emptyString.h"
 #include "dw4/cri/cri_sndf.h"
 extern "C" {
-int g_savedIgFileAbstractProxy;
+igGetMetaObjectFunction *g_savedIgFileAbstractProxy;
 SndfTables g_sfpPortSizes;
 int g_sfpTransferState[32];
 }
 
-extern "C" {
-int beCopyModelCtrl2_TraverseCallback(igCommonTraversal *traversal, beCopyModelCtrl2 *node);
-int beCopyModelCtrl2_Traverse(beCopyModelCtrl2 *node, igCommonTraversal *traversal);
-int beCopyTransform_TraverseCallback(igCommonTraversal *traversal, beCopyTransform *node);
-int beCopyTransform_Traverse(beCopyTransform *node, igCommonTraversal *traversal);
-int beCri_AdxFileProxy(void);
-}
-
-int beCopyModelCtrl2_TraverseCallback(igCommonTraversal *traversal, beCopyModelCtrl2 *node) {
-    return beCopyModelCtrl2_Traverse(node, traversal);
-}
-
-/* Takes the source node's matrix and clock, pushes the composed model-view matrix and the clock as
- * attributes for the children, and pops both after them. */
-int beCopyModelCtrl2_Traverse(beCopyModelCtrl2 *node, igCommonTraversal *traversal)
-{
-    igAttrStackManager *attrs;
-    int timeIndex;
-    float modelView[16];
-    float identity[16];
-    long long time;
-    Gap::Sg::igModelViewMatrixAttrPool *matrixPool;
-    Gap::Sg::igTimeAttrPool *timePool;
-    Gap::Attrs::igModelViewMatrixAttr *matrixAttr;
-    Gap::Attrs::igTimeAttr *timeAttr;
-    igAttrStack *stack;
-    int matrixIndex;
-    int result;
-    int attrId;
-    short *matrixAttrIndex;
-    short *matrixUnitID;
-    short *timeAttrIndex;
-    short *timeUnitID;
-    int depth;
-
-    attrs = (igAttrStackManager *)traversal->_attrStack;
-    attrId = Gap::Attrs::igModelViewMatrixAttr::getClassMeta()->_id;
-    stack = ((igAttrStack **)((igObjectList *)attrs->_attrStacks)->_data)[((int *)attrs->_attrStackIndexTable)[attrId]];
-    igMatrix44f_CopyMatrix(node->_m, ((beModelCtrlNode2 *)node->_srcNode)->_m);
-    time = ((beModelCtrlNode2 *)node->_srcNode)->_time;
-    igMatrix44f_MakeIdentity(modelView);
-    if (stack->_count != 0) {
-        depth = stack->_count - 1;
-        igMatrix44f_Multiply(modelView, node->_m, (const float *)((char *)((void **)stack->_data)[depth] + 12));
-    } else {
-        igMatrix44f_MakeIdentity(identity);
-        igMatrix44f_Multiply(modelView, node->_m, identity);
-    }
-    matrixPool = (Gap::Sg::igModelViewMatrixAttrPool *)traversal->_matrixPool;
-    matrixAttr = matrixPool->allocate();
-    matrixAttr->setMatrix((const igMatrix44f &)modelView);
-    timePool = (Gap::Sg::igTimeAttrPool *)traversal->_timePool;
-    timeAttr = timePool->allocate();
-    timeAttr->_time = time;
-    ((igCommonTraversalDispatchView *)traversal)->pushTime(time);
-    matrixAttrIndex = &matrixAttr->_cachedAttrIndex;
-    matrixUnitID = &matrixAttr->_cachedUnitID;
-    matrixIndex = *matrixUnitID + ((int *)attrs->_attrStackIndexTable)[*matrixAttrIndex];
-    stack = ((igAttrStack **)((igObjectList *)attrs->_attrStacks)->_data)[matrixIndex];
-    ((igTDataList<Gap::Attrs::igModelViewMatrixAttr *> *)stack)->append(matrixAttr);
-    igAttrStackManager_MarkStackChanged(attrs, stack, matrixIndex);
-    timeAttrIndex = &timeAttr->_cachedAttrIndex;
-    timeUnitID = &timeAttr->_cachedUnitID;
-    timeIndex = *timeUnitID + ((int *)attrs->_attrStackIndexTable)[*timeAttrIndex];
-    stack = ((igAttrStack **)((igObjectList *)attrs->_attrStacks)->_data)[timeIndex];
-    ((igTDataList<Gap::Attrs::igTimeAttr *> *)stack)->append(timeAttr);
-    igAttrStackManager_MarkStackChanged(attrs, stack, timeIndex);
-    result = Gap::Sg::igTraverseGroup((Gap::Sg::igTraversal *)traversal, (Gap::Sg::igNode *)node);
-    ((Gap::Sg::igAttrStackManager *)attrs)->fastPopAttr(*timeUnitID + ((int *)attrs->_attrStackIndexTable)[*timeAttrIndex]);
-    /* matching construct: the second pop stays open-coded; with the kit's fastPopAttr for both pops the
-     * second one's instructions are scheduled differently. */
-    PopAttr(attrs, *matrixUnitID + ((int *)attrs->_attrStackIndexTable)[*matrixAttrIndex]);
-    ((igCommonTraversalDispatchView *)traversal)->popTime();
-    if (result == 2) {
-        return 2;
-    }
-    return 0;
-}
-
-void beCopyModelCtrl2_RegisterTraversal(void) {
-    igMetaObject *meta = (igMetaObject *)Gap::Bec::beCopyModelCtrl2::getClassTypeSafe();
-    Gap::Sg::igTraversal::_setFunction(Gap::Sg::igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)beCopyModelCtrl2_TraverseCallback);
-}
-
-int beCopyTransform_TraverseCallback(igCommonTraversal *traversal, beCopyTransform *node)
-{
-    return beCopyTransform_Traverse(node, traversal);
-}
-
-/* Takes the source transform's matrix and pushes the composed model-view matrix for the children. */
-int beCopyTransform_Traverse(beCopyTransform *node, igCommonTraversal *traversal)
-{
-    igAttrStackManager *attrs;
-    float modelView[16];
-    float identity[16];
-    Gap::Sg::igModelViewMatrixAttrPool *matrixPool;
-    Gap::Attrs::igModelViewMatrixAttr *matrixAttr;
-    igAttrStack *stack;
-    int index;
-    int result;
-    int attrId;
-    short *attrIndex;
-    short *unitID;
-    igAttrStack *matrices;
-    int depth;
-
-    attrs = (igAttrStackManager *)traversal->_attrStack;
-    attrId = Gap::Attrs::igModelViewMatrixAttr::getClassMeta()->_id;
-    matrices = ((igAttrStack **)((igObjectList *)attrs->_attrStacks)->_data)[((int *)attrs->_attrStackIndexTable)[attrId]];
-    igMatrix44f_CopyMatrix(node->_m, ((igTransform *)node->_srcTransform)->_m);
-    igMatrix44f_MakeIdentity(modelView);
-    if (matrices->_count != 0) {
-        depth = matrices->_count - 1;
-        igMatrix44f_Multiply(modelView, node->_m, (const float *)((char *)((void **)matrices->_data)[depth] + 12));
-    } else {
-        igMatrix44f_MakeIdentity(identity);
-        igMatrix44f_Multiply(modelView, node->_m, identity);
-    }
-    matrixPool = (Gap::Sg::igModelViewMatrixAttrPool *)traversal->_matrixPool;
-    matrixAttr = matrixPool->allocate();
-    matrixAttr->setMatrix((const igMatrix44f &)modelView);
-    attrIndex = &matrixAttr->_cachedAttrIndex;
-    unitID = &matrixAttr->_cachedUnitID;
-    stack = (igAttrStack *)attrs->_attrStacks;
-    index = *attrIndex;
-    index = *unitID + ((int *)attrs->_attrStackIndexTable)[index];
-    stack = ((igAttrStack **)stack->_data)[index];
-    ((igTDataList<Gap::Attrs::igModelViewMatrixAttr *> *)stack)->append(matrixAttr);
-    igAttrStackManager_MarkStackChanged(attrs, stack, index);
-    result = Gap::Sg::igTraverseGroup((Gap::Sg::igTraversal *)traversal, (Gap::Sg::igNode *)node);
-    ((Gap::Sg::igAttrStackManager *)attrs)->fastPopAttr(*unitID + ((int *)attrs->_attrStackIndexTable)[*attrIndex]);
-    if (result == 2) {
-        return 2;
-    }
-    return 0;
-}
-
-void beCopyTransform_RegisterTraversal(void) {
-    igMetaObject *meta = (igMetaObject *)Gap::Bec::beCopyTransform::getClassTypeSafe();
-    Gap::Sg::igTraversal::_setFunction(Gap::Sg::igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)beCopyTransform_TraverseCallback);
-}
 
 namespace Gap {
 namespace Bec {
 
-/* The memory pool for an object `owner` creates: its own, or the one behind `handle`. */
-static inline igMemoryPoolView *poolFor(igObject *owner, const igMemoryPoolHandle &handle) {
-    igMemoryPoolView *pool = owner->getMemoryPool();
-    return g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(handle);
+Gap::Sg::IG_TRAVERSAL_RETURN beCopyModelCtrl2::traversalFunction(igTraversal *traversal, igObject *node)
+{
+    return ((beCopyModelCtrl2 *)node)->traverse((igCommonTraversal *)traversal);
+}
+
+/* Takes the source node's matrix and clock, pushes the composed model-view matrix and the clock as
+ * attributes for the children, and pops both after them. */
+Gap::Sg::IG_TRAVERSAL_RETURN beCopyModelCtrl2::traverse(igCommonTraversal *traversal)
+{
+    igAttrStackManager *manager = traversal->_attrStack.p;
+    igAttrStack *stack = manager->getStack(igModelViewMatrixAttr::getClassMeta());
+    _m = _srcNode->_m;
+    long long time = _srcNode->_time;
+    igMatrix44f matrix;
+    if (!stack->isEmpty()) {
+        matrix.multiply(_m, ((igModelViewMatrixAttr *)stack->getTop())->_m);
+    } else {
+        igMatrix44f identity;
+        matrix.multiply(_m, identity);
+    }
+    igModelViewMatrixAttr *matrixAttr = traversal->_matrixPool->allocate();
+    matrixAttr->setMatrix(matrix);
+    igTimeAttr *timeAttr = traversal->_timePool->allocate();
+    timeAttr->set(time);
+    traversal->pushTime(time);
+    manager->fastPushAttr(matrixAttr);
+    manager->fastPushAttr(timeAttr);
+    const Gap::Sg::IG_TRAVERSAL_RETURN result = Gap::Sg::igTraverseGroup(traversal, this);
+    manager->fastPopAttr(timeAttr);
+    manager->fastPopAttr(matrixAttr);
+    traversal->popTime();
+    if (result == Gap::Sg::IG_TRAVERSAL_STOP) {
+        return Gap::Sg::IG_TRAVERSAL_STOP;
+    }
+    return Gap::Sg::IG_TRAVERSAL_CONTINUE;
+}
+
+void beCopyModelCtrl2::userRegister()
+{
+    igMetaObject *meta = getClassTypeSafe();
+    igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, traversalFunction);
+}
+
+Gap::Sg::IG_TRAVERSAL_RETURN beCopyTransform::traversalFunction(igTraversal *traversal, igObject *node)
+{
+    return ((beCopyTransform *)node)->traverse((igCommonTraversal *)traversal);
+}
+
+/* Takes the source transform's matrix and pushes the composed model-view matrix for the children. */
+Gap::Sg::IG_TRAVERSAL_RETURN beCopyTransform::traverse(igCommonTraversal *traversal)
+{
+    igAttrStackManager *manager = traversal->_attrStack.p;
+    igAttrStack *stack = manager->getStack(igModelViewMatrixAttr::getClassMeta());
+    _m = _srcTransform->_m;
+    igMatrix44f matrix;
+    if (!stack->isEmpty()) {
+        matrix.multiply(_m, ((igModelViewMatrixAttr *)stack->getTop())->_m);
+    } else {
+        igMatrix44f identity;
+        matrix.multiply(_m, identity);
+    }
+    igModelViewMatrixAttr *matrixAttr = traversal->_matrixPool->allocate();
+    matrixAttr->setMatrix(matrix);
+    manager->fastPushAttr(matrixAttr);
+    const Gap::Sg::IG_TRAVERSAL_RETURN result = Gap::Sg::igTraverseGroup(traversal, this);
+    manager->fastPopAttr(matrixAttr);
+    if (result == Gap::Sg::IG_TRAVERSAL_STOP) {
+        return Gap::Sg::IG_TRAVERSAL_STOP;
+    }
+    return Gap::Sg::IG_TRAVERSAL_CONTINUE;
+}
+
+void beCopyTransform::userRegister()
+{
+    igMetaObject *meta = getClassTypeSafe();
+    igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, traversalFunction);
 }
 
 /* Attach: registers with the insight, reads the IOP module path from the BECRUNTIME ini section (else
@@ -199,16 +116,14 @@ static inline igMemoryPoolView *poolFor(igObject *owner, const igMemoryPoolHandl
  * through igAdxFile. */
 void beCri::registerToInsight() {
     int section;
-    ::igRegistry *registry;
+    igRegistry *registry;
     _insight->schedule(this);
-    registry = g_objectSystem->configRegistry;
+    registry = ArkCore->getRegistry();
     if (registry == 0) return;
-    section = ((Gap::Core::igRegistry *)registry)->findSection("BECRUNTIME", 0);
+    section = registry->findSection("BECRUNTIME", 0);
     if (section == -1) return;
-    int allocator = (int)((Gap::Core::igObject *)this)->getMemoryPool();
-    allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-    igSmartPointer<Gap::Core::igStringObj> path((Gap::Core::igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)allocator));
-    if (!((Gap::Core::igRegistry *)registry)->getValue(section, "AdxModulePath", path, "", 0)) {
+    igSmartPointer<igStringObj> path = igStringObj::_instantiateRefFromPool(userPool(this));
+    if (!registry->getValue(section, "AdxModulePath", path, "", 0)) {
         if (strcmp("9.31s281", "9.18") == 0)
             path->set("C:/cri/ps2/iop/modules");
         else
@@ -219,24 +134,19 @@ void beCri::registerToInsight() {
     Gap::igAdx::setHostRootPath(0);
     g_adxMediaMode = 2;
     Gap::igAdx::initialize(1);
-    igMetaObject *file = Gap::Core::igFile::getClassMeta();
+    igMetaObject *file = igFile::getClassMeta();
     g_savedIgFileAbstractProxy = file->_abstractProxy;
-    file->_abstractProxy = (int)beCri_AdxFileProxy;
-}
-}
+    file->_abstractProxy = getAdxFileMeta;
 }
 
 /* igFile's abstract proxy while the controller is attached: files open as igAdxFile. */
-int beCri_AdxFileProxy(void) {
-    return (int)Gap::igAdxFile::getClassMeta();
+igMetaObject *beCri::getAdxFileMeta() {
+    return Gap::igAdxFile::getClassMeta();
 }
-
-namespace Gap {
-namespace Bec {
 
 /* Detach: restores igFile's proxy and leaves the insight. */
 void beCri::unRegisterFromInsight() {
-    Gap::Core::igFile::getClassMeta()->_abstractProxy = g_savedIgFileAbstractProxy;
+    igFile::getClassMeta()->_abstractProxy = g_savedIgFileAbstractProxy;
     _insight->unschedule(this);
 }
 
@@ -245,10 +155,10 @@ void beCri::unRegisterFromInsight() {
 void beCri::begin() {
     _system = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
     _hdBGM = beCriHandle::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
-    beCriAudio_Setup(_hdBGM->_audio, 2);
+    _hdBGM->_audio->setup(2);
     _hdBGM->setName(0);
     _hdENV = beCriHandle::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
-    beCriAudio_Setup(_hdENV->_audio, 2);
+    _hdENV->_audio->setup(2);
     _hdENV->setName(0);
     createEffectVoices();
     _pauseOnetime = 0;
@@ -262,8 +172,8 @@ void beCri::begin() {
 /* Stop: stops every handle and releases the voices. */
 void beCri::end() {
     stopGroup(5);
-    beCriAudio_Release(_hdBGM->_audio);
-    beCriAudio_Release(_hdENV->_audio);
+    _hdBGM->_audio->shutdown();
+    _hdENV->_audio->shutdown();
     releaseEffectVoices();
 }
 
@@ -304,7 +214,7 @@ void beCri::update() {
             _hdSEs->append(_hdENV);
             for (i = 0; i < _hdSEs->_count; i++) {
                 t = _hdSEs->get(i);
-                if (t->_playID != 0) beCriAudio_Resume(t->_audio);
+                if (t->_playID != 0) t->_audio->resume();
             }
             _hdSEs->removeByValue(_hdBGM, 0);
             _hdSEs->removeByValue(_hdENV, 0);
@@ -316,7 +226,7 @@ void beCri::update() {
             _hdSEs->append(_hdENV);
             for (j = 0; j < _hdSEs->_count; j++) {
                 t = _hdSEs->get(j);
-                if (t->_playID != 0) beCriAudio_Suspend(t->_audio);
+                if (t->_playID != 0) t->_audio->suspend();
             }
             _hdSEs->removeByValue(_hdBGM, 0);
             _hdSEs->removeByValue(_hdENV, 0);
@@ -330,17 +240,17 @@ void beCri::update() {
             if (handle->_playID == 0) continue;
             audio = handle->_audio;
             volume = handle->_volume;
-            switch (beCriAudio_GetStatus(audio)) {
+            switch (audio->getStatus()) {
             case 1:
-                if (beCriAudio_IsPaused(audio) == 0) {
+                if (audio->isPaused() == 0) {
                     switch (volume->_isExec) {
                     case 3: /* a fade runs */
                         if (audio->_audioType == 3) {
-                            level = beCriVolume_StepSndfLevel((::beCriVolume *)volume, _baseVolume);
+                            level = volume->stepSndfLevel(_baseVolume);
                         } else {
-                            level = beCriVolume_StepAdxLevel((::beCriVolume *)volume, _baseVolume);
+                            level = volume->stepAdxLevel(_baseVolume);
                         }
-                        beCriAudio_SetVolume(audio, level);
+                        audio->setVolume(level);
                         if (volume->_end == 0.0f) {
                             if (audio->_audioType == 3) {
                                 if (level < 13) stopHandle(handle);
@@ -367,42 +277,30 @@ void beCri::update() {
  * first idle capable handle, else the oldest capable handle whose priority is not above the request's,
  * which is stopped. */
 int beCri::acquireVoice(unsigned char kind, short priority) {
-    beCriHandle *handle; /* matching construct: declaration-order search — the handle and its audio declared before the lists */
-    beCriAudio *audio;
-    beCriHandleList *handles;
-    beCriHandleList *list;
-    beCriHandle *candidate;
-    beCriAudio *candidateAudio;
-    long long bestID;
-    short bestPriority;
-    int best;
     int i;
-    handles = _hdSEs;
-    for (i = 0, list = handles; i < list->_count; i++) {
-        handle = list->get(i);
-        audio = handle->_audio;
+    for (i = 0; i < _hdSEs->getCount(); i++) {
+        beCriHandle *handle = _hdSEs->get(i);
+        beCriAudio *audio = handle->_audio;
         if (!(kind == 1 && audio->_adxt == 0) && !(kind == 0 && audio->_sndf == 0)) {
             if (handle->_playID == 0) return i;
         }
-        /* matching construct: hand search — the list re-read from self each iteration keeps the element address unreduced */
-        list = _hdSEs;
     }
-    bestID = _request;
-    bestPriority = 0x7fff;
-    for (i = 0, list = handles; i < list->_count; i++) {
-        candidate = list->get(i);
-        candidateAudio = candidate->_audio;
-        if (!(kind == 1 && candidateAudio->_adxt == 0) && !(kind == 0 && candidateAudio->_sndf == 0)) {
-            if (candidate->_priority <= priority && candidate->_playID < bestID && candidate->_priority <= bestPriority) {
-                bestID = candidate->_playID;
-                bestPriority = candidate->_priority;
+    int best;
+    long long bestID = _request;
+    short bestPriority = 0x7fff;
+    for (i = 0; i < _hdSEs->getCount(); i++) {
+        beCriHandle *handle = _hdSEs->get(i);
+        beCriAudio *audio = handle->_audio;
+        if (!(kind == 1 && audio->_adxt == 0) && !(kind == 0 && audio->_sndf == 0)) {
+            if (handle->_priority <= priority && handle->_playID < bestID && handle->_priority <= bestPriority) {
+                bestID = handle->_playID;
+                bestPriority = handle->_priority;
                 best = i;
             }
         }
-        list = _hdSEs; /* matching construct: hand search — re-read as in the first scan */
     }
     /* the original never sets best to -1: with no handle to take, both lines use an unset value */
-    if (best != -1) stopHandle(handles->get(best));
+    if (best != -1) stopHandle(_hdSEs->get(best));
     return best;
 }
 
@@ -432,16 +330,16 @@ long long beCri::playStream(igObjectList *names, beSoundData *cue) {
         volume = handle->_volume;
         break;
     }
-    if (beCriAudio_GetStatus(audio) == 1) {
-        if (volume->_isExec == 0) beCriVolume_StartFade((::beCriVolume *)volume, _baseVolume, 1.0f, 0.0f, 10.0f);
+    if (audio->getStatus() == 1) {
+        if (volume->_isExec == 0) volume->startFade(_baseVolume, 1.0f, 0.0f, 10.0f);
         return 0;
     }
     volume->_max = cue->_volume;
     name = ((igNamedObject *)names->get(cue->_fnameIdx))->getName();
-    beCriAudio_Pause(audio, 1);
-    beCriAudio_SetVolume(audio, volume->_max + _baseVolume);
-    if (beCriAudio_PlayFile(audio, name) & 0xff) {
-        if (_pauseOnetime != 0) _pauseOnetime = 0; else beCriAudio_Pause(audio, 0);
+    audio->pause(1);
+    audio->setVolume(volume->_max + _baseVolume);
+    if (audio->playFile(name) & 0xff) {
+        if (_pauseOnetime != 0) _pauseOnetime = 0; else audio->pause(0);
         playID = _request + 1;
         _request = playID;
         handle->_playID = playID;
@@ -490,16 +388,16 @@ long long beCri::playEffect(igObjectList *names, beSoundData *cue) {
         fileVolume->_max = cue->_volume;
         name = ((igNamedObject *)names->get(cue->_fnameIdx))->getName();
         fileAudio->_audioType = 1;
-        beCriAudio_Pause(fileAudio, 1);
-        beCriAudio_SetVolume(fileAudio, fileVolume->_max + _baseVolume);
-        ok = beCriAudio_PlayFile(fileAudio, name);
+        fileAudio->pause(1);
+        fileAudio->setVolume(fileVolume->_max + _baseVolume);
+        ok = fileAudio->playFile(name);
         if (ok) {
-            if (_pauseOnetime) _pauseOnetime = 0; else beCriAudio_Pause(fileAudio, 0);
+            if (_pauseOnetime) _pauseOnetime = 0; else fileAudio->pause(0);
         }
     } else {
         if (_lsBinObjs->_count <= 0) return 0;
         name = ((igNamedObject *)names->get(cue->_fnameIdx))->getName();
-        igSmartPointer<Gap::Core::igStringObj> bankName((Gap::Core::igStringObj *)_system->_globalStrObj, kRetainReference);
+        igSmartPointer<igStringObj> bankName(_system->_globalStrObj, kRetainReference);
         bankName->set(name);
         bankName->removePathFromFileName();
         bankName->toLower();
@@ -525,11 +423,11 @@ long long beCri::playEffect(igObjectList *names, beSoundData *cue) {
                 memoryVolume = handle->_volume;
                 memoryVolume->_max = cue->_volume;
                 memoryAudio->_audioType = 2;
-                beCriAudio_Pause(memoryAudio, 1);
-                beCriAudio_SetVolume(memoryAudio, memoryVolume->_max + _baseVolume);
-                ok = beCriAudio_PlayMemory(memoryAudio, (void *)memoryBank->_dataBuffer, cue->_memoryIdx);
+                memoryAudio->pause(1);
+                memoryAudio->setVolume(memoryVolume->_max + _baseVolume);
+                ok = memoryAudio->playMemory(memoryBank->_dataBuffer, cue->_memoryIdx);
                 if (_pauseOnetime) _pauseOnetime = 0;
-                beCriAudio_Pause(memoryAudio, 0);
+                memoryAudio->pause(0);
             } else {
                 return 0;
             }
@@ -543,8 +441,8 @@ long long beCri::playEffect(igObjectList *names, beSoundData *cue) {
                 handle = _hdSEs->get(index);
                 sfpAudio = handle->_audio;
                 handle->_volume->_max = cue->_volume;
-                ok = beCriAudio_PlaySfp(sfpAudio, index, cue->_memoryIdx);
-                if (ok) beCriAudio_SetVolume(sfpAudio, 127);
+                ok = sfpAudio->playSfp(index, cue->_memoryIdx);
+                if (ok) sfpAudio->setVolume(127);
                 if (_pauseOnetime) _pauseOnetime = 0;
             } else {
                 return 0;
@@ -582,11 +480,11 @@ void beCri::stopHandle(beCriHandle *handle) {
     volume->_sta = 0;
     volume->_end = 0;
     if (audio->_audioType == 3) {
-        beCriAudio_SetVolume(audio, 0);
+        audio->setVolume(0);
     } else {
-        beCriAudio_SetVolume(audio, -999);
+        audio->setVolume(-999);
     }
-    beCriAudio_Stop(audio);
+    audio->stop();
     handle->setName(0);
 }
 
@@ -648,16 +546,16 @@ void beCri::unpauseByName(const char *name) {
     beCriHandle *handle;
 
     if (strcmp(_hdBGM->getName(), name) == 0) {
-        beCriAudio_Pause(_hdBGM->_audio, 0);
+        _hdBGM->_audio->pause(0);
     } else {
         if (strcmp(_hdENV->getName(), name) == 0) {
-            beCriAudio_Pause(_hdENV->_audio, 0);
+            _hdENV->_audio->pause(0);
         } else {
             for (i = 0; i < _hdSEs->_count; i++) {
                 handle = _hdSEs->get(i);
                 if (handle->getName() != 0 && strlen(handle->getName()) != 0
                     && strcmp(handle->getName(), name) == 0) {
-                    beCriAudio_Pause(handle->_audio, 0);
+                    handle->_audio->pause(0);
                 }
             }
         }
@@ -665,19 +563,19 @@ void beCri::unpauseByName(const char *name) {
 }
 
 /* Arms a fade on the BGM or ambience handle named `name`, else on every effect handle of that name. */
-void beCri::fadeByName(char *name, float from, float to, float frames) {
+void beCri::fadeByName(const char *name, float from, float to, float frames) {
     int i;
     beCriHandle *handle;
     if (_hdBGM->getName() != 0 && strcmp(_hdBGM->getName(), name) == 0) {
-        beCriVolume_StartFade((::beCriVolume *)_hdBGM->_volume.p, _baseVolume, from, to, frames);
+        _hdBGM->_volume->startFade(_baseVolume, from, to, frames);
     } else if (_hdENV->getName() != 0 && strcmp(_hdENV->getName(), name) == 0) {
-        beCriVolume_StartFade((::beCriVolume *)_hdENV->_volume.p, _baseVolume, from, to, frames);
+        _hdENV->_volume->startFade(_baseVolume, from, to, frames);
     } else {
         for (i = 0; i < _hdSEs->_count; i++) {
             handle = _hdSEs->get(i);
             if (handle->getName() != 0 && strlen(handle->getName()) != 0
                 && strcmp(name, handle->getName()) == 0) {
-                beCriVolume_StartFade((::beCriVolume *)handle->_volume.p, _baseVolume, from, to, frames);
+                handle->_volume->startFade(_baseVolume, from, to, frames);
             }
         }
     }
@@ -689,18 +587,18 @@ void beCri::fadeByID(long long playID, float from, float to, float frames) {
     int i;
     handle = _hdBGM;
     if (playID == handle->_playID) {
-        beCriVolume_StartFade((::beCriVolume *)handle->_volume.p, _baseVolume, from, to, frames);
+        handle->_volume->startFade(_baseVolume, from, to, frames);
         return;
     }
     handle = _hdENV;
     if (playID == handle->_playID) {
-        beCriVolume_StartFade((::beCriVolume *)handle->_volume.p, _baseVolume, from, to, frames);
+        handle->_volume->startFade(_baseVolume, from, to, frames);
         return;
     }
     for (i = 0; i < _hdSEs->_count; i++) {
         handle = _hdSEs->get(i);
         if (playID == handle->_playID) {
-            beCriVolume_StartFade((::beCriVolume *)handle->_volume.p, _baseVolume, from, to, frames);
+            handle->_volume->startFade(_baseVolume, from, to, frames);
         }
     }
 }
@@ -708,7 +606,7 @@ void beCri::fadeByID(long long playID, float from, float to, float frames) {
 /* beNDMWAfsSetup's partitions: their count and the inside-file list, then each partition's archive. */
 void beCri::setupPartitions(int count, int insideFiles) {
     Gap::igAdx::setPartitionCount(count);
-    Gap::igAdx::setInsideFiles((Gap::igAdxAfsFileList *)insideFiles);
+    Gap::igAdx::setInsideFiles((igAdxAfsFileList *)insideFiles);
 }
 
 void beCri::loadPartition(int partition, const char *path, int fileCount) {
@@ -724,8 +622,8 @@ void beCri::releasePartitions()
 }
 /* Appends an effect handle whose voice has `channels` (-1: a sound-bank voice). */
 static inline void appendVoice(beCri *cri, int channels) {
-    igSmartPointer<beCriHandle> handle(beCriHandle::_instantiateFromPool(poolFor(cri, kIGMemoryPoolHandleUser0)));
-    beCriAudio_Setup(handle->_audio, channels);
+    igSmartPointer<beCriHandle> handle = beCriHandle::_instantiateRefFromPool(poolFor(cri, kIGMemoryPoolHandleUser0));
+    handle->_audio->setup(channels);
     handle->setName(0);
     cri->_hdSEs->append(handle);
 }
@@ -746,7 +644,7 @@ void beCri::createEffectVoices() {
 void beCri::releaseEffectVoices() {
     stopGroup(3);
     while (_hdSEs->_count > 0) {
-        beCriAudio_Release(_hdSEs->get(0)->_audio);
+        _hdSEs->get(0)->_audio->shutdown();
         _hdSEs->remove(0);
     }
 }
@@ -758,11 +656,11 @@ void beCri::setFreezeAudible(int audible) {
         beCriHandle *handle = _hdSEs->get(i);
         if (handle->_playID != 0 && handle->_type == 4) {
             beCriAudio *audio = handle->_audio;
-            if (beCriAudio_GetStatus(audio) == 1) {
+            if (audio->getStatus() == 1) {
                 if (audible != 0) {
-                    beCriAudio_SetVolume(audio, audio->_audioType == 3 ? 127 : 0);
+                    audio->setVolume(audio->_audioType == 3 ? 127 : 0);
                 } else {
-                    beCriAudio_SetVolume(audio, audio->_audioType == 3 ? 0 : -999);
+                    audio->setVolume(audio->_audioType == 3 ? 0 : -999);
                 }
             }
         }
@@ -771,7 +669,7 @@ void beCri::setFreezeAudible(int audible) {
 
 /* Starts the transfer of a sound bank to its port: frees what the port held, records the bank's
  * sizes and sends the data. 0 when the module refuses. */
-int beCri::transferSfp(beCriSfpData *bank) {
+bool beCri::transferSfp(beCriSfpData *bank) {
     int port;
     if (bank->_isTransfer != 0) {
         return 1;
@@ -805,7 +703,7 @@ bool beCri::startSfpTransfers() {
             if (bank->_isTransfer == 0) {
                 bank->_portNo = i;
                 if (first) {
-                    if (transferSfp(bank) == 0) ok = false;
+                    if (!transferSfp(bank)) ok = false;
                     first = false;
                 } else {
                     g_sfpTransferState[i] = 1;
@@ -820,7 +718,7 @@ bool beCri::startSfpTransfers() {
 
 /* FREESFPDATA: frees the ports of the transferred sound banks, the first bank's only when
  * `includeFirst`, and empties the bank list. */
-int beCri::freeSfpData(int includeFirst) {
+bool beCri::freeSfpData(int includeFirst) {
     int i;
     int lowest = -(includeFirst & 0xFF);
     for (i = _lsBinObjs->_count - 1; i > lowest; i--) {
@@ -856,7 +754,7 @@ bool beCri::isTransferDone() {
                 return false;
             case 2: {
                 beCriSfpData *bank = (beCriSfpData *)_lsBinObjs->get(i);
-                Memory_FreeBuffer((void *)bank->_dataBuffer);
+                Gap::Core::igMemory::igFree((Gap::igMemoryRef)bank->_dataBuffer);
                 bank->_dataBuffer = 0;
                 bank->_isTransfer = 1;
                 if (i < _lsBinObjs->_count - 1) {
@@ -901,10 +799,10 @@ void beCri::setFx(const char *name) {
 
 /* ISREADY: 1 unless the handle named `name` plays an ADX voice not yet in state 3 (playing); ALL tests
  * every playing ADX file voice. */
-unsigned char beCri::isReady(const char *name) {
-    unsigned char allReady;
+bool beCri::isReady(const char *name) {
+    bool allReady;
     int i;
-    unsigned char ready;
+    bool ready;
     int j;
     beCriHandle *handle;
     beCriHandle *each;
@@ -914,7 +812,7 @@ unsigned char beCri::isReady(const char *name) {
         _hdSEs->append(_hdENV);
         for (i = 0; i < _hdSEs->_count; i++) {
             each = _hdSEs->get(i);
-            if (each->_playID != 0 && each->_audio->_audioType == 1 && ((Gap::igAdxAudio *)(each->_audio->_adxt))->getStatus() != 3) {
+            if (each->_playID != 0 && each->_audio->_audioType == 1 && (each->_audio->_adxt)->getStatus() != 3) {
                 allReady = 0;
                 break;
             }
@@ -925,15 +823,15 @@ unsigned char beCri::isReady(const char *name) {
     }
     ready = 1;
     if (_hdBGM->getName() != 0 && strcmp(_hdBGM->getName(), name) == 0) {
-        if (((Gap::igAdxAudio *)(_hdBGM->_audio->_adxt))->getStatus() != 3) ready = 0;
+        if ((_hdBGM->_audio->_adxt)->getStatus() != 3) ready = 0;
     } else if (_hdENV->getName() != 0 && strcmp(_hdENV->getName(), name) == 0) {
-        if (((Gap::igAdxAudio *)(_hdENV->_audio->_adxt))->getStatus() != 3) ready = 0;
+        if ((_hdENV->_audio->_adxt)->getStatus() != 3) ready = 0;
     } else {
         for (j = 0; j < _hdSEs->_count; j++) {
             handle = _hdSEs->get(j);
             if (handle->getName() != 0 && strlen(handle->getName()) != 0
                 && strcmp(name, handle->getName()) == 0 && handle->_playID != 0
-                && ((Gap::igAdxAudio *)(handle->_audio->_adxt))->getStatus() != 3) {
+                && (handle->_audio->_adxt)->getStatus() != 3) {
                 ready = 0;
                 break;
             }
@@ -953,24 +851,15 @@ void beCri::setSndfVolume(int volume) {
 }
 }
 
-static inline int AsMemoryRefField(int field) {
-    if (field != 0 && ((Gap::Core::igObject *)field)->isOfType(Gap::Core::igMemoryRefMetaField::getClassMeta()) != 0) {
-        return field;
-    }
-    return 0;
-}
+namespace Gap {
+namespace Bec {
 
 /* beCriSfpData's registration callback: a sound bank's _dataBuffer is allocated with the 32-byte
  * "sndfBuffer" alignment. */
-void beCriSfpData_SetupBufferAlignment(void) {
-    int field;
-
-    g_globalContext->addAlignmentPair("sndfBuffer", 0x20);
-    field = (int)igMetaObject_FindFieldByName(Gap::Bec::beCriSfpData::getClassMeta(), "_dataBuffer");
-    field = AsMemoryRefField(field);
-    ((Gap::Core::igMemoryRefMetaField *)field)->setAlignmentType("sndfBuffer");
+void beCriSfpData::userRegister()
+{
+    igIGBResource->addAlignmentPair("sndfBuffer", 32);
+    igMemoryRefMetaField::dynamicCast(getClassMeta()->getMetaField("_dataBuffer"))->setAlignmentType("sndfBuffer");
 }
-
-extern "C" igMetaObject *beCri_GetMeta(void) {
-    return Gap::Bec::beCri::getClassMeta();
+}
 }

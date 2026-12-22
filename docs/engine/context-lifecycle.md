@@ -3,11 +3,10 @@
 Seven bodies /1,928 bytes: constructor152,
 destructor188, name initialization116, retained slot setter184, allocation delete64,
 and the contiguous special delegate668/removal556 pair. All seven are in the context class's
-run of the Core library unit, [igMemoryPoolContextInfo_tail.inc](../../src/engine/core/igMemoryPoolContextInfo_tail.inc).
+run of the Core library unit, [igMemoryPoolContext_tail.inc](../../src/engine/core/igMemoryPoolContext_tail.inc).
 
-Six body-derived names are applied; the setter retains its evidenced generated
-class/slot name. ABI projections describe observed layout and are not claims of
-original C++ spelling.
+They are members of the kit's `igMemoryPoolContext`: its constructor, destructor, `setDefaults`,
+`setMemoryPool`, `operator delete`, `initializeOnDemandPool` and `destroyPool`.
 
 ## Constructor, destructor and original names
 

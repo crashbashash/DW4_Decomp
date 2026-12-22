@@ -3,10 +3,10 @@ namespace Core {
 
 igMetaObject *igErrorHandler::_Meta;
 
-igErrorHandler *igErrorHandler::_instantiateFromPool(igMemoryPoolView *pool)
+igErrorHandler *igErrorHandler::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igErrorHandler *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igErrorHandler *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igErrorHandler::getClassTypeSafe()
@@ -19,35 +19,35 @@ igMetaObject *igErrorHandler::getClassTypeSafe()
 void *igErrorHandler::retrieveVTablePointer()
 {
     igErrorHandler temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igErrorHandler::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igErrorHandler::arkRegisterInternal()
+__internalFunctionList *igErrorHandler::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igErrorHandler",
         sizeof(igErrorHandler),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
-        (igMetaObjectCallback)Gap::Core::igErrorHandler::arkRegisterUser,
+        igErrorHandler::arkRegisterUser,
         0
     );
 }
 
 void igErrorHandler::arkRegisterInitialize()
 {
-    igMetaObject_AddExitCallback((int)igErrorHandler_ExitCallback);
+    igMetaObject::registerClassDestructor(igErrorHandler_ExitCallback);
 }
 
 void igErrorHandler::arkRegisterUser()
@@ -58,6 +58,6 @@ void igErrorHandler::arkRegisterUser()
 }
 
 void igErrorHandler_ExitCallback(void) {
-    Gap::Core::igErrorHandler::userUnregister();
+    igErrorHandler::userUnregister();
 }
 

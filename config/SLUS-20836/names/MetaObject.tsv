@@ -960,13 +960,8 @@
 0x002d0230	igPsx2File_GetVTable	engine
 0x002d0410	igPsx2CallStackTracer_GetMetaObject	engine
 0x002d0460	igPsx2CallStackTracer_GetVTable	engine
-0x002d3480	igArray_Append	engine
 0x002fda40	igMetaObject_CreateInstance	engine
-0x002fdc50	igMetaObject_InheritFromBase	engine
 0x002fddb0	igMetaObject_SetName	engine
-0x002fdf00	igMetaObject_GetFieldAt	engine
-0x002fe470	igMetaObject_GetFieldCount	engine
-0x002fe7a0	igMetaObject_AssignTypeId	engine
 0x002ff4b0	igObject_GetVTable	engine
 0x003344b0	igAdx_GetVTable	audio
 0x003346b0	igAdxAfsFileList_GetVTable	audio

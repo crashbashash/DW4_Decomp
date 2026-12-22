@@ -138,18 +138,18 @@ bool igPsx2Image::platformConvert(IG_GFX_TEXTURE_FORMAT format, const igImage *s
 bool igPsx2Image::platformLoad(const char *fileName)
 {
     bool result = false;
-    const char *extension = Gap::Gfx::igImageUtils::getExt(fileName);
+    const char *extension = igImageUtils::getExt(fileName);
 
     if (extension != 0 && (strcmp(extension, ".tga") == 0 || strcmp(extension, ".TGA") == 0)) {
-        igStringObjRef name((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+        igStringObjRef name = igStringObj::_instantiateRefFromPool(getMemoryPool());
         name->set(fileName);
-        igSmartPointer<igTgaLoader> loader(igTgaLoader::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igTgaLoader> loader = igTgaLoader::_instantiateRefFromPool(getMemoryPool());
         result = loader->load(name.p, this);
         setName(fileName);
         return result;
     }
     if (extension != 0 && (strcmp(extension, ".png") == 0 || strcmp(extension, ".PNG") == 0)) {
-        igSmartPointer<igFileImagePng> reader(igFileImagePng::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igFileImagePng> reader = igFileImagePng::_instantiateRefFromPool(getMemoryPool());
         result = reader->load(fileName);
         if (result) {
             copy(reader, true);
@@ -189,7 +189,7 @@ bool igPsx2Image::platformLoad(igFile *file)
 
 bool igPsx2Image::platformSave(igFile *file)
 {
-    igSmartPointer<igImage> converted(igImage::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igImage> converted = igImage::_instantiateRefFromPool(getMemoryPool());
     int word;
     int masks;
     converted->copy(this, true);

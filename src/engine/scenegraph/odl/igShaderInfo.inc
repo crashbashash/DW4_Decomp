@@ -1,10 +1,10 @@
 namespace Gap {
 namespace Sg {
 
-igShaderInfo *igShaderInfo::_instantiateFromPool(igMemoryPoolView *pool)
+igShaderInfo *igShaderInfo::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igShaderInfo *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igShaderInfo *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igShaderInfo::_Meta;
@@ -20,51 +20,51 @@ igMetaObject *igShaderInfo::getClassTypeSafe()
 void *igShaderInfo::retrieveVTablePointer()
 {
     igShaderInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igShaderInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igShaderInfo::arkRegisterInternal()
+__internalFunctionList *igShaderInfo::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igShaderFactoryList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igShaderFactoryList::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igInfo::arkRegisterInternal,
-        Gap::Core::igInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igInfo::arkRegisterInternal,
+        igInfo::getClassMeta,
+        getClassMetaSafe,
         "igShaderInfo",
         sizeof(igShaderInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
-        (igMetaObjectCallback)arkRegisterUser,
+        arkRegisterUser,
         regFunctions
     );
 }
 
 void igShaderInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_factoryList" };
     static igMetaField **enumStorage[] = { &k_factoryList };
     static int offsets[] = { 20 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Sg::igShaderFactoryList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igShaderFactoryList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    igMetaObject_AddExitCallback((int)Gap::Sg::igShaderInfo::_classDestructor);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    igMetaObject::registerClassDestructor(igShaderInfo::_classDestructor);
 }
 
 void igShaderInfo::arkRegisterUser()

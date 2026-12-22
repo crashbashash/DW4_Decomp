@@ -10,12 +10,6 @@ template <class List, class T> static inline void ListSet(List *list, int index,
     if (list->_count != 0 && index >= 0 && index < list->_count) ((T *)list->_data)[index] = value;
 }
 
-/* Stores `value` in a list's storage at `index`, unchecked (a loop over a list's storage). */
-template <class T> static inline void ListStoreAt(T *data, int index, const T &value) { data[index] = value; }
-
-/* Stores `value` in a list's storage at `index`, unchecked (the slot an append has just made). */
-template <class List, class T> static inline void ListStore(List *list, int index, const T &value) { ((T *)list->_data)[index] = value; }
-
 /* The same for an int list whose storage is read through the list's data accessor (a call, as the game's
    code makes it). */
 template <class List> static inline void IntListSet(List *list, int index, const int &value) {

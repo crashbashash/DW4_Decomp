@@ -1,5 +1,3 @@
-unsigned char g_igExternalDirEntry_loadFailureWarned;
-
 namespace Gap {
 namespace Core {
 
@@ -11,7 +9,7 @@ void igExternalDirEntry::readSetup(igIGBFile *igb)
     if (_ref == 0) {
         IG_REPORT_ALWAYS(WARNING, ("igIGBFile::readFile() - External Entry \"%s\" failed to load with base path (\"%s\")\n", _entryName.p, _externalFilePath.p));
     }
-    ((igDirectory *)igb)->setRef(_index, (void *)_ref);
+    igb->setRef(_index, (void *)_ref);
 }
 
 void igExternalDirEntry::setDirectoryName(const char *dirName)
@@ -30,7 +28,7 @@ void igExternalDirEntry::setRef(void *refParam)
 
 bool igExternalDirEntry::load(igResolveFunction *userFunction)
 {
-    igSmartPointer<igIGBFile> stream(igIGBFile::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+    igSmartPointer<igIGBFile> stream = igIGBFile::_instantiateRefFromPool(getMemoryPool());
     char *s1;
     int len;
     int c;
@@ -60,10 +58,7 @@ bool igExternalDirEntry::load(igResolveFunction *userFunction)
 
 /* Drops the reference the clone was created with; the smart pointer holding it keeps its own. */
 static inline void dropCreationReference(igVirtualObject *object) {
-    object->_refCount = object->_refCount - 1;
-    if ((object->_refCount & 0x7FFFFF) == 0) {
-        igObject_Destroy(object);
-    }
+    object->release();
 }
 
 namespace Gap {
@@ -74,13 +69,12 @@ namespace Core {
  * then calls `loadFunction`; a resolved entry is cloned into the directory so later lookups find it. */
 bool igExternalDirEntry::resolve(igResolveFunction *userFunction)
 {
-    igMemoryPoolView *pool;
-    igResource *resource = g_objectSystem->resource;
+    igMemoryPool *pool;
+    igResource *resource = ArkCore->getResource();
     igSmartPointer<igDirectory> directory = resource->getDirectory(_directoryName.p);
     if (directory.get() == 0) {
         pool = getMemoryPool();
-        directory.release();
-        directory.p = igDirectory::_instantiateFromPool(pool);
+        directory = igDirectory::_instantiateRefFromPool(pool);
         directory->setDirectoryName(_directoryName.p);
         resource->appendDirectory(directory.get());
     }
@@ -110,7 +104,7 @@ void igExternalDirEntry::initDefaults()
 void igExternalDirEntry::releaseDefaults()
 {
     setRef(0);
-    igObject_ReleaseDefaults((::igObject *)this);
+    igObject_ReleaseDefaults(this);
 }
 }
 }

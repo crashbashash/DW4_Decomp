@@ -89,23 +89,19 @@ class Access(unittest.TestCase):
                                     "    " + union.split(": ", 1)[1], "};"])
 
 
-class FlatView(unittest.TestCase):
-    def test_a_flat_view_row_is_declared_in_the_struct_and_defined_after_the_gap_class(self):
-        decl, body = gth.split_inline("inline void release() const { ((const Gap::Core::igObject *)this)->release(); }",
-                                      "igObject")
-        self.assertEqual(decl, "inline void release() const;")
-        self.assertEqual(body, "inline void igObject::release() const { ((const Gap::Core::igObject *)this)->release(); }")
-        decl, body = gth.split_inline("static inline void ref(const igObject *obj) { if (obj != 0) obj->ref(); }",
-                                      "igObject")
-        self.assertEqual(decl, "static inline void ref(const igObject *obj);")
-        self.assertEqual(body, "inline void igObject::ref(const igObject *obj) { if (obj != 0) obj->ref(); }")
-
-    def test_the_definitions_follow_the_converted_classes(self):
-        members = {"igObject": ["virtual void destruct();"],
-                   "::igObject": ["inline void ref() const { ((const Gap::Core::igObject *)this)->ref(); }"]}
-        out = gth.converted_classes({"igObject": "Core"}, {}, LAYOUTS, members)
-        self.assertEqual(out[-3:], ["inline void igObject::ref() const { ((const Gap::Core::igObject *)this)->ref(); }",
-                                    "#endif", ""])
+class BareNames(unittest.TestCase):
+    def test_a_class_goes_by_its_bare_name_inside_and_outside_gap(self):
+        out = gth.forward_header({"igObject": "Core", "igRenderer": "Gui", "igAdxFile": "Gap"}, {"igMetaObject"})
+        self.assertIn("namespace Core { class igObject; }", out)
+        self.assertIn("class igAdxFile;", out)                       # a class of `Gap` itself
+        gap = out[out.index("namespace Gap {"):out.index("}")]
+        self.assertIn("using Gui::igRenderer;", gap)
+        self.assertFalse(any("igAdxFile;" in line and "using" in line for line in gap))
+        outside = out[out.index("}") + 1:]
+        self.assertIn("using Gap::Gui::igRenderer;", outside)
+        self.assertIn("using Gap::igAdxFile;", outside)
+        self.assertIn("struct igMetaObject;", outside)               # not converted yet: a struct
+        self.assertNotIn("struct igRenderer;", out)
 
 
 class SmartPointerInclude(unittest.TestCase):

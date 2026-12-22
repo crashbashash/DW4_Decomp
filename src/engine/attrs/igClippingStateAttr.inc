@@ -3,7 +3,7 @@ namespace Attrs {
 
 void igClippingStateAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setViewportClippingState(_enabled);
+    APPLY_TO_VC(vc, setViewportClippingState(_enabled));
 }
 
 void igClippingStateAttr::synchronizeDefault(igVisualContext *vc)

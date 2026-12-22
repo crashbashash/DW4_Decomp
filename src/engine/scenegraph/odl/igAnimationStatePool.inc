@@ -3,10 +3,10 @@ namespace Sg {
 
 igMetaObject *igAnimationStatePool::_Meta;
 
-igAnimationStatePool *igAnimationStatePool::_instantiateFromPool(igMemoryPoolView *pool)
+igAnimationStatePool *igAnimationStatePool::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igAnimationStatePool *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igAnimationStatePool *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igAnimationStatePool::getClassTypeSafe()
@@ -19,28 +19,28 @@ igMetaObject *igAnimationStatePool::getClassTypeSafe()
 void *igAnimationStatePool::retrieveVTablePointer()
 {
     igAnimationStatePool temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igAnimationStatePool::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAnimationStatePool::arkRegisterInternal()
+__internalFunctionList *igAnimationStatePool::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igAnimationState::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igAnimationState::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igObjectPool::arkRegisterInternal,
-        Gap::Sg::igObjectPool::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectPool::arkRegisterInternal,
+        igObjectPool::getClassMeta,
+        getClassMetaSafe,
         "igAnimationStatePool",
         sizeof(igAnimationStatePool),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

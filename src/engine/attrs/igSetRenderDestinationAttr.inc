@@ -24,13 +24,13 @@ void igSetRenderDestinationAttr::apply(igVisualContext *pVC)
         }
         texId = _pRDAttr->getTexture()->getHandle();
         if (texId > -1) {
-            ((igPsx2VisualContext *)pVC)->igPsx2VisualContext::setRenderDestination(_pRDAttr->getHandle(), &texId, 0);
+            APPLY_TO_VC(pVC, setRenderDestination(_pRDAttr->getHandle(), &texId, 0));
         } else if (_pRDAttr->getTextureCreateMode() == igRenderDestinationAttr::RENDERDESTINATION_TEXTURE_CREATE_MODE_AUTO_CREATE) {
-            ((igPsx2VisualContext *)pVC)->igPsx2VisualContext::setRenderDestination(_pRDAttr->getHandle(), &texId, 0);
+            APPLY_TO_VC(pVC, setRenderDestination(_pRDAttr->getHandle(), &texId, 0));
             _pRDAttr->getTexture()->setHandle(texId);
         }
     } else {
-        ((igPsx2VisualContext *)pVC)->igPsx2VisualContext::setRenderDestination(_pRDAttr->getHandle(), 0);
+        APPLY_TO_VC(pVC, setRenderDestination(_pRDAttr->getHandle(), 0));
     }
 }
 }
@@ -51,7 +51,7 @@ namespace Attrs {
 void igSetRenderDestinationAttr::synchronizeDefault(igVisualContext *vc)
 {
     if (_pRDAttr == 0) {
-        _pRDAttr = igSmartPointer<igRenderDestinationAttr>(igRenderDestinationAttr::_instantiateFromPool(getMemoryPool()));
+        _pRDAttr = igSmartPointer<igRenderDestinationAttr>(igRenderDestinationAttr::_instantiateRefFromPool(getMemoryPool()));
     }
     _pRDAttr->synchronizeDefault(vc);
 }

@@ -1,8 +1,8 @@
-static inline void dropNames(igTDataList<Gap::Core::igStringObj *> *o) {
+static inline void dropNames(igTDataList<igStringObj *> *o) {
     IG_OBJECT_RELEASE(o);
 }
 
-static inline int countOf(igTDataList<Gap::Core::igStringObj *> *l) { if (l != 0) { return l->_count; } return 0; }
+static inline int countOf(igTDataList<igStringObj *> *l) { if (l != 0) { return l->_count; } return 0; }
 
 namespace Gap {
 namespace Core {
@@ -16,7 +16,7 @@ void igMemoryRefMetaField::setAlignmentType(const char *name) {
         _alignmentType = -1;
         return;
     }
-    *(::igTDataList<igStringObj *> **)&names = (::igTDataList<igStringObj *> *)g_globalContext->_alignmentStrings.p;
+    *(::igTDataList<igStringObj *> **)&names = (::igTDataList<igStringObj *> *)igIGBResource->_alignmentStrings.p;
     held = names;
     if (held != 0) { held->ref(); }
     n = countOf(names);
@@ -44,22 +44,22 @@ int igMemoryRefMetaField::addToDirectory(igObject *obj, igDirectory *dir)
     if (p == 0) {
         return -1;
     }
-    if (((igMetaField *)_memType)->isOfType(igMemoryRefMetaField::getClassMeta()) != 0) {
-        n = Memory_GetBufferSize((void *)p) >> 2;
-        ref = ((igDirectory *)dir)->addMemoryRef((igMemoryRefMetaField *)((igMemoryRefMetaField *)this), (void *)p, (igMetaField *)(igMetaField *)_memType, _alignmentType, 0, 0, 1);
+    if (_memType->isOfType(igMemoryRefMetaField::getClassMeta()) != 0) {
+        n = ((Gap::igMemoryRef)p)->getSize() >> 2;
+        ref = dir->addMemoryRef(this, (void *)p, _memType, _alignmentType, 0, 0, 1);
         for (i = 0; i < (int)n; i++) {
             int e = *(int *)(p + i * 4);
             if (e != 0) {
-                ((igDirectory *)dir)->addMemoryRef((igMemoryRefMetaField *)((igMemoryRefMetaField *)this), (void *)e, 0, _alignmentType, 0, 0, 1);
+                dir->addMemoryRef(this, (void *)e, 0, _alignmentType, 0, 0, 1);
             }
         }
         return ref;
     }
-    if (((igMetaField *)_memType)->isOfType(igObjectRefMetaField::getClassMeta()) != 0) {
-        ref = ((igDirectory *)dir)->addMemoryRef((igMemoryRefMetaField *)((igMemoryRefMetaField *)this), (void *)p, (igMetaField *)(igMetaField *)_memType, _alignmentType, 0, 0, _refCounted);
+    if (_memType->isOfType(igObjectRefMetaField::getClassMeta()) != 0) {
+        ref = dir->addMemoryRef(this, (void *)p, _memType, _alignmentType, 0, 0, _refCounted);
         return ref;
     }
-    return ((igDirectory *)dir)->addMemoryRef((igMemoryRefMetaField *)((igMemoryRefMetaField *)this), (void *)p, (igMetaField *)(igMetaField *)_memType, _alignmentType, 0, 0, 1);
+    return dir->addMemoryRef(this, (void *)p, _memType, _alignmentType, 0, 0, 1);
 }
 
 bool igMemoryRefMetaField::isAlikeCompareExactly(const igObject *obj1, const igObject *obj2) const
@@ -78,7 +78,7 @@ bool igMemoryRefMetaField::isAlikeCompareDeep(const igObject *obj1, const igObje
     int b;
     int i;
 
-    if (((igMetaField *)_memType)->isOfType(igObjectRefMetaField::getClassMeta()) == 0) {
+    if (_memType->isOfType(igObjectRefMetaField::getClassMeta()) == 0) {
         return isAlikeCompareShallow(obj1, obj2);
     }
     off = _offset;
@@ -90,8 +90,8 @@ bool igMemoryRefMetaField::isAlikeCompareDeep(const igObject *obj1, const igObje
     if (a == 0 || b == 0) {
         return 0;
     }
-    n = (int)Memory_GetBufferSize((void *)a);
-    if (n != (int)Memory_GetBufferSize((void *)b)) {
+    n = (int)((Gap::igMemoryRef)a)->getSize();
+    if (n != (int)((Gap::igMemoryRef)b)->getSize()) {
         return 0;
     }
     for (i = 0; i < n; i++) {
@@ -114,7 +114,7 @@ int igMemoryRefMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem,
         if (endianSwap) {
             igIntMetaField::getMetaField()->endianSwapMemory(&index.w0, 1);
         }
-        entry = (igMemoryDirEntry *)((igDirectory *)dir)->get(index.w0);
+        entry = (igMemoryDirEntry *)dir->get(index.w0);
         if (entry != 0) {
             *out = entry->_ref;
             if (_memType == 0 && this != _MetaField) {
@@ -146,8 +146,8 @@ bool igMemoryRefMetaField::isAlikeCompareShallow(const igObject *obj1, const igO
     if (a == 0 || b == 0) {
         return 0;
     }
-    n = (int)Memory_GetBufferSize(a);
-    if (n != (int)Memory_GetBufferSize(b)) {
+    n = (int)((Gap::igMemoryRef)a)->getSize();
+    if (n != (int)((Gap::igMemoryRef)b)->getSize()) {
         return 0;
     }
     for (i = 0; i < n; i++) {

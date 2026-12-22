@@ -6,9 +6,9 @@ bool igMorphInstance::updateCoef(int coefCount) {
     bool changed = false;
     if (_coef == 0) {
         int count = _base->_coefCount;
-        _coef = igSmartPointer<igFloatList>(igFloatList::_instantiateFromPool(getMemoryPool()));
-        _oldCoef = igSmartPointer<igFloatList>(igFloatList::_instantiateFromPool(getMemoryPool()));
-        _coefSource = igSmartPointer<igUnsignedCharList>(igUnsignedCharList::_instantiateFromPool(getMemoryPool()));
+        _coef = igSmartPointer<igFloatList>(igFloatList::_instantiateRefFromPool(getMemoryPool()));
+        _oldCoef = igSmartPointer<igFloatList>(igFloatList::_instantiateRefFromPool(getMemoryPool()));
+        _coefSource = igSmartPointer<igUnsignedCharList>(igUnsignedCharList::_instantiateRefFromPool(getMemoryPool()));
         _coef->setCount(count);
         _oldCoef->setCount(count);
         _coefSource->setCount(count);

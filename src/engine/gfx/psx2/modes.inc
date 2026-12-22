@@ -30,7 +30,7 @@ void igPsx2VisualContext::resetToDefault(int which) {
     }
     igMatrix44f identity;
     identity.makeIdentity();
-    setMatrixPsx2(14, identity.m);
+    setMatrixPsx2(14, identity.mat[0]);
     setRenderListMode(0);
     float colorScale[4];
     colorScale[3] = 1.0f;
@@ -576,10 +576,10 @@ void igPsx2VisualContext::setFogColor(const igVec4f &color) {
 }
 
 void igPsx2VisualContext::getFogColor(igVec4f &color) const {
-    color.vec[0] = (float) _fogColor[0];
-    color.vec[1] = (float) _fogColor[1];
-    color.vec[2] = (float) _fogColor[2];
-    color.vec[3] = (float) _fogColor[3];
+    color.vec[0] = _fogColor[0];
+    color.vec[1] = _fogColor[1];
+    color.vec[2] = _fogColor[2];
+    color.vec[3] = _fogColor[3];
 }
 
 void igPsx2VisualContext::setFogNear(float fogNear) {
@@ -659,28 +659,28 @@ void igPsx2VisualContext::setColorScalerValue(const float *value) {
     p2SetColorScaler(g_p2ColorScalerStates[_colorScalerState], _colorScalerValue.vec);
 }
 
-void igPsx2VisualContext::setColorClampState(int state) {
-    if (_colorClampState == (state & 0xFF)) {
+void igPsx2VisualContext::setColorClampState(bool state) {
+    if (_colorClampState == state) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_COLOR_CLAMP_STATE) += 1;
     }
     _colorClampState = state;
-    if (state != 0) {
+    if (state) {
         p2SetColourClamp(1);
         return;
     }
     p2SetColourClamp(0);
 }
 
-void igPsx2VisualContext::setAlphaBlendingControl(int state) {
-    if (_alphaBlendingControl == (unsigned char)state) {
+void igPsx2VisualContext::setAlphaBlendingControl(bool state) {
+    if (_alphaBlendingControl == state) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_ALPHA_BLENDING_CONTROL) += 1;
     }
     _alphaBlendingControl = state;
     p2SetPixelAlphaBlend(state);
 }
 
-void igPsx2VisualContext::setAlphaBlendingCorrection(int state) {
-    if (_alphaBlendingCorrection == (unsigned char)state) {
+void igPsx2VisualContext::setAlphaBlendingCorrection(bool state) {
+    if (_alphaBlendingCorrection == state) {
         redundantCount(IG_GFX_STATISTIC_REDUNDANT_ALPHA_BLENDING_CORRECTION) += 1;
     }
     _alphaBlendingCorrection = state;

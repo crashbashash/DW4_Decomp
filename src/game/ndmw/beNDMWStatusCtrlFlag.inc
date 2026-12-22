@@ -4,10 +4,10 @@ namespace Bec {
 igMetaObject *beNDMWStatusCtrlFlag::_Meta;
 igMetaField *beNDMWStatusCtrlFlag::k_impItems;
 
-beNDMWStatusCtrlFlag *beNDMWStatusCtrlFlag::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWStatusCtrlFlag *beNDMWStatusCtrlFlag::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWStatusCtrlFlag *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWStatusCtrlFlag *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWStatusCtrlFlag::getClassTypeSafe()
@@ -20,28 +20,28 @@ igMetaObject *beNDMWStatusCtrlFlag::getClassTypeSafe()
 void *beNDMWStatusCtrlFlag::retrieveVTablePointer()
 {
     beNDMWStatusCtrlFlag temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWStatusCtrlFlag::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWStatusCtrlFlag::arkRegisterInternal()
+__internalFunctionList *beNDMWStatusCtrlFlag::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igIntList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igIntList::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
-        Gap::Bec::beNDMWWindowCtrl::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWWindowCtrl::arkRegisterInternal,
+        beNDMWWindowCtrl::getClassMeta,
+        getClassMetaSafe,
         "beNDMWStatusCtrlFlag",
         sizeof(beNDMWStatusCtrlFlag),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -50,20 +50,20 @@ CallbackArray *beNDMWStatusCtrlFlag::arkRegisterInternal()
 
 void beNDMWStatusCtrlFlag::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_impItems" };
     static igMetaField **enumStorage[] = { &k_impItems };
     static int offsets[] = { 84 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igIntList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -9,19 +9,19 @@ void igPsx2DisableExt::setContext(igContext *context)
 }
 
 /* What the extension has switched off: the visual context's setters read these. */
-unsigned char g_igPsx2DisableExt_lightingDisabled;
+bool g_igPsx2DisableExt_lightingDisabled;
 
-unsigned char g_igPsx2DisableExt_blendingDisabled;
-unsigned char g_igPsx2DisableExt_vertexBlendingDisabled;
-unsigned char g_igPsx2DisableExt_alphaTestDisabled;
-unsigned char g_igPsx2DisableExt_clippingDisabled;
-unsigned char g_igPsx2DisableExt_cullFaceDisabled;
-unsigned char g_igPsx2DisableExt_depthTestDisabled;
-unsigned char g_igPsx2DisableExt_fogDisabled;
-unsigned char g_igPsx2DisableExt_matrixOptimizationDisabled;
-unsigned char g_igPsx2DisableExt_particleRenderVu1Disabled;
-unsigned char g_igPsx2DisableExt_vertexBlendingVu1Disabled;
-unsigned char g_igPsx2DisableExt_textureDisabled;
+bool g_igPsx2DisableExt_blendingDisabled;
+bool g_igPsx2DisableExt_vertexBlendingDisabled;
+bool g_igPsx2DisableExt_alphaTestDisabled;
+bool g_igPsx2DisableExt_clippingDisabled;
+bool g_igPsx2DisableExt_cullFaceDisabled;
+bool g_igPsx2DisableExt_depthTestDisabled;
+bool g_igPsx2DisableExt_fogDisabled;
+bool g_igPsx2DisableExt_matrixOptimizationDisabled;
+bool g_igPsx2DisableExt_particleRenderVu1Disabled;
+bool g_igPsx2DisableExt_vertexBlendingVu1Disabled;
+bool g_igPsx2DisableExt_textureDisabled;
 
 namespace Gap {
 namespace Gfx {

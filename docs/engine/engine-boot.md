@@ -49,21 +49,20 @@ viewer setup (`0x463560`) built around a new window, reference holders, an `igFo
 and a loading-file message; `0x259f90` then stores two of the app's references into it, and `0x25a330`
 is its destructor.
 
-### The engine core init (`igObjectSystem_Acquire`)
+### The engine core init (`igRefAlchemy`)
 
-`igObjectSystem_Acquire` (`0x2d16a0`, called with `0xc80`) is the engine core init/acquire, refcounted on the
-64-bit global `0x586dd8`.  On the first call it sets `0x4fb410 = 0` and `0x4fb418 = 1`, calls
-`0x32d1f0`, allocates a 928-byte object, runs `0x2d1930` on it, stores it at `0x586dc8`, passes it to
-`0x2d1a00`, then runs the init chain `0x2b9620`/`0x2b9470`/`0x2c4d80`/`0x2bb200`/`0x2bad40` and
-`0x2d1690`/`0x2d1e40`.  Every call ends in `0x2d18d0(*(0x586dc8), arg0)`.  The test matches only as a
-post-increment, `if (counter++ == 0)`; m2c's `counter += 1; if (counter == 0)` leaves register and
-delay-slot differences.
+`Gap::Core::igRefAlchemy` (`0x2d16a0`, called with the header version `0xc80`) is the kit's counted start of the engine.
+The first call makes the one `igArkCore` (928 bytes, `ArkCore` at `0x586dc8`), runs its `initBootstrap` (the memory
+pools and the classes everything else needs), registers the string, file, registry and resource classes and runs `init`
+(the registry file, the media, the driver database, the plugin helper, the resource manager and the pools the registry
+file describes). Every call ends in `checkAlchemyVersion`. `igReleaseAlchemy` counts down and undoes both, `exit` then
+`exitBootstrap`.
 
 ### The managers are named
 
 Each of the three is `<Class>_Create`: it runs the class's static init
-(`igMetaObject_RunStaticInit(<Class>_Register)`, through the 12-byte `_RunStaticInit` thunks
-`0x1a1ca0`/`0x1a7d90`/`0x1a6890`) and then `igMetaObject_CreateInstance(<Class> MetaObject, owner)`.
+(`igArkRegister(<Class>_Register)`, through the 12-byte `_RunStaticInit` thunks
+`0x1a1ca0`/`0x1a7d90`/`0x1a6890`) and then `igMetaObject::createInstance(<Class> MetaObject, owner)`.
 The class is recovered from both ends and they agree: the `_Register` function the thunk tail-calls,
 and the MetaObject global the class's own `_GetMetaObject` accessor lazily fills:
 
@@ -74,7 +73,7 @@ and the MetaObject global the class's own `_GetMetaObject` accessor lazily fills
 | `0x1a67c0` | `igAnimationStatePool_Create` | `0x1a6890` | `0x5620d8` | `0x562540` (`g_igAnimationStatePool_instance`) |
 
 All six are C (`config/SLUS-20836/names/Managers.tsv`, `src/engine/`).  At the semantic level each is
-`igMetaObject_CreateInstance`: allocate the class's reflected size (0x20),
+`igMetaObject::createInstance`: allocate the class's reflected size (0x20),
 run `igObject_InitHeader`, stamp the vtable.
 
 ## The frame functions (`GameMain_RunGame` / `GameMain_RunBenchmark`)

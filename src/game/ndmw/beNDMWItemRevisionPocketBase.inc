@@ -13,18 +13,18 @@ igMetaObject *beNDMWItemRevisionPocketBase::getClassTypeSafe()
 
 void beNDMWItemRevisionPocketBase::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWItemRevisionPocketBase::arkRegisterInternal()
+__internalFunctionList *beNDMWItemRevisionPocketBase::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Bec::beNDMWItemRevisionBase::arkRegisterInternal,
-        Gap::Bec::beNDMWItemRevisionBase::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWItemRevisionBase::arkRegisterInternal,
+        beNDMWItemRevisionBase::getClassMeta,
+        getClassMetaSafe,
         "beNDMWItemRevisionPocketBase",
         sizeof(beNDMWItemRevisionPocketBase),
         0,
@@ -36,15 +36,15 @@ CallbackArray *beNDMWItemRevisionPocketBase::arkRegisterInternal()
 
 void beNDMWItemRevisionPocketBase::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_pocket" };
     static igMetaField **enumStorage[] = { &k_pocket };
     static int offsets[] = { 24 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

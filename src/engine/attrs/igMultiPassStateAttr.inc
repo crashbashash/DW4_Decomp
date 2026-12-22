@@ -3,12 +3,12 @@ namespace Attrs {
 
 void igMultiPassStateAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->setMultiPassCount(_numPasses);
+    APPLY_TO_VC(vc, setMultiPassCount(_numPasses));
 }
 
 void igMultiPassStateAttr::synchronizeDefault(igVisualContext *visualContext)
 {
-    setNumPasses(((igPsx2VisualContext *)visualContext)->_bMultiPassNum);
+    setNumPasses(APPLY_TO_VC(visualContext, _bMultiPassNum));
 }
 
 /* Setter for the pass count (`_numPasses`, +12). */

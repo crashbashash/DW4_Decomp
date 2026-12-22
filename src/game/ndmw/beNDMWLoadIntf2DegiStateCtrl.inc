@@ -5,16 +5,16 @@ igMetaObject *beNDMWLoadIntf2DegiStateCtrl::_Meta;
 igMetaField *beNDMWLoadIntf2DegiStateCtrl::k_name;
 igMetaField *beNDMWLoadIntf2DegiStateCtrl::k_statDataList;
 
-beNDMWLoadIntf2DegiStateCtrl *beNDMWLoadIntf2DegiStateCtrl::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWLoadIntf2DegiStateCtrl *beNDMWLoadIntf2DegiStateCtrl::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWLoadIntf2DegiStateCtrl *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWLoadIntf2DegiStateCtrl *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWLoadIntf2DegiStateCtrl::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -28,28 +28,28 @@ igMetaObject *beNDMWLoadIntf2DegiStateCtrl::getClassTypeSafe()
 void *beNDMWLoadIntf2DegiStateCtrl::retrieveVTablePointer()
 {
     beNDMWLoadIntf2DegiStateCtrl temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWLoadIntf2DegiStateCtrl::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWLoadIntf2DegiStateCtrl::arkRegisterInternal()
+__internalFunctionList *beNDMWLoadIntf2DegiStateCtrl::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWLoadIntf2DegiStateList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beNDMWLoadIntf2DegiStateList::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoData::arkRegisterInternal,
-        Gap::Bec::beBaseInfoData::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoData::arkRegisterInternal,
+        beBaseInfoData::getClassMeta,
+        getClassMetaSafe,
         "beNDMWLoadIntf2DegiStateCtrl",
         sizeof(beNDMWLoadIntf2DegiStateCtrl),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -58,29 +58,29 @@ CallbackArray *beNDMWLoadIntf2DegiStateCtrl::arkRegisterInternal()
 
 void beNDMWLoadIntf2DegiStateCtrl::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_statDataList" };
     static igMetaField **enumStorage[] = { &k_statDataList };
     static int offsets[] = { 16 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getMetaField("_name");
+        int metaIndex = metaObject->_metaFields->find(metaField);
+        metaField = (igStringMetaField *)metaField->cloneViaMetadata(1);
         metaField->setDefault("DEGISTATECTRL");
-        metaField->_externalEnumStorage = (int)&k_name;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->_externalEnumStorage = &k_name;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
         metaField->release();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Bec::beNDMWLoadIntf2DegiStateList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = beNDMWLoadIntf2DegiStateList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

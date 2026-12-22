@@ -13,26 +13,26 @@ igMetaObject *beSvSlotGC::getClassTypeSafe()
 void *beSvSlotGC::retrieveVTablePointer()
 {
     beSvSlotGC temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beSvSlotGC::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beSvSlotGC::arkRegisterInternal()
+__internalFunctionList *beSvSlotGC::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beSvSlotData::arkRegisterInternal,
-        Gap::Bec::beSvSlotData::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beSvSlotData::arkRegisterInternal,
+        beSvSlotData::getClassMeta,
+        getClassMetaSafe,
         "beSvSlotGC",
         sizeof(beSvSlotGC),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

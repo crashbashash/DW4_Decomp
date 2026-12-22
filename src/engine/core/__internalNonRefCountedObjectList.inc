@@ -1,13 +1,13 @@
 namespace Gap {
 namespace Core {
 
-__internalNonRefCountedObjectList *__internalNonRefCountedObjectList::_instantiateFromPool(igMemoryPoolView *pool)
+__internalNonRefCountedObjectList *__internalNonRefCountedObjectList::_instantiateFromPool(igMemoryPool *pool)
 {
     __internalNonRefCountedObjectList *list;
 
-    if (g_objectSystem->active != 0) {
+    if (ArkCore->_isBootstrapped != 0) {
         arkRegister();
-        list = (__internalNonRefCountedObjectList *)igMetaObject_CreateInstance(_Meta, pool);
+        list = (__internalNonRefCountedObjectList *)_Meta->createInstance(pool);
     } else {
         list = new (0, pool) __internalNonRefCountedObjectList(true);
         list->initDefaults();
@@ -18,7 +18,7 @@ __internalNonRefCountedObjectList *__internalNonRefCountedObjectList::_instantia
 
 igObject *__internalNonRefCountedObjectList::cloneViaMetadata(int copyMode)
 {
-    if (g_objectSystem->active != 0) {
+    if (ArkCore->_isBootstrapped != 0) {
         arkRegister();
         return igObject::cloneViaMetadata(copyMode);
     }
@@ -28,7 +28,7 @@ igObject *__internalNonRefCountedObjectList::cloneViaMetadata(int copyMode)
 igMetaObject *__internalNonRefCountedObjectList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -42,25 +42,25 @@ igMetaObject *__internalNonRefCountedObjectList::getClassTypeSafe()
 void *__internalNonRefCountedObjectList::retrieveVTablePointer()
 {
     __internalNonRefCountedObjectList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void __internalNonRefCountedObjectList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *__internalNonRefCountedObjectList::arkRegisterInternal()
+__internalFunctionList *__internalNonRefCountedObjectList::arkRegisterInternal()
 {
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "__internalNonRefCountedObjectList",
         sizeof(__internalNonRefCountedObjectList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -69,17 +69,17 @@ CallbackArray *__internalNonRefCountedObjectList::arkRegisterInternal()
 
 void __internalNonRefCountedObjectList::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_data", "_count" };
     static igMetaField **enumStorage[] = { &k_data, &k_count };
     static int offsets[] = { 8, 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_memType = (int)Gap::Core::igObjectRefMetaField::getMetaField();
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_memType = igObjectRefMetaField::getMetaField();
         metaField->_memSize = 64;
         metaField->_construct = 1;
         metaField->_destruct = 1;
@@ -87,7 +87,7 @@ void __internalNonRefCountedObjectList::arkRegisterInitialize()
         metaField->_releaseOnReset = 1;
         metaField->_refCounted = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

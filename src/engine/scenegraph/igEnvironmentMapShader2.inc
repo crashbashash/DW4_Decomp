@@ -13,7 +13,7 @@ void igEnvironmentMapShader2::userDestruct()
 {
     _attrPushLists->removeAll();
     _attrPopLists->removeAll();
-    if (igMetaObject_CountInstances(getMeta(), 1) == 0) {
+    if (getMeta()->getInstanceCount(true) == 0) {
         destroyStaticAttrs();
     }
     igGroup::userDestruct();
@@ -22,20 +22,20 @@ void igEnvironmentMapShader2::userDestruct()
 void igEnvironmentMapShader2::initStaticAttrs(igCapabilityManager *capabilityManager)
 {
     if (_texEnableStage0 == 0) {
-        _texEnableStage0 = igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        _texEnableStage0 = igTextureStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         _texEnableStage0->setState(true);
         _texEnableStage0->setUnitID(0);
     }
     if (_blendingEnable == 0) {
-        _blendingEnable = igBlendStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        _blendingEnable = igBlendStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         _blendingEnable->setState(true);
     }
     if (_blendingDisable == 0) {
-        _blendingDisable = igBlendStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        _blendingDisable = igBlendStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         _blendingDisable->setState(false);
     }
     if (_alphaTestDisable == 0) {
-        _alphaTestDisable = igAlphaStateAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        _alphaTestDisable = igAlphaStateAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         _alphaTestDisable->setState(false);
     }
 }
@@ -59,26 +59,26 @@ void igEnvironmentMapShader2::destroyStaticAttrs()
 
 void igEnvironmentMapShader2::initAttrs(igCapabilityManager *capabilityManager)
 {
-    ::igRegistry *registry = g_objectSystem->configRegistry;
+    igRegistry *registry = ArkCore->getRegistry();
     bool discard = true;
-    igGetRegistryValue_Bool(registry, 7, "envMapDiscardUnusedImages", (unsigned char *)&discard, true, true);
+    igGetRegistryValue(registry, 7, "envMapDiscardUnusedImages", discard, true, true);
     _discardUnusedImages = discard;
-    _envMapTextureBind = igSmartPointer<igTextureBindAttr>(igTextureBindAttr::_instantiateFromPool(getMemoryPool()));
+    _envMapTextureBind = igSmartPointer<igTextureBindAttr>(igTextureBindAttr::_instantiateRefFromPool(getMemoryPool()));
     _envMapTextureBind->setTexture(_envMapTexture);
     _envMapTextureBind->setUnitID(0);
-    _envMapCoordSource = igSmartPointer<igTextureCoordSourceAttr>(igTextureCoordSourceAttr::_instantiateFromPool(getMemoryPool()));
+    _envMapCoordSource = igSmartPointer<igTextureCoordSourceAttr>(igTextureCoordSourceAttr::_instantiateRefFromPool(getMemoryPool()));
     _envMapCoordSource->setMode(IG_GFX_TEXTURE_COORD_SOURCE_SPHERE_MAP);
     _envMapCoordSource->setUnitID(0);
-    _envMapTextureFunc = igSmartPointer<igTextureFunctionAttr>(igTextureFunctionAttr::_instantiateFromPool(getMemoryPool()));
+    _envMapTextureFunc = igSmartPointer<igTextureFunctionAttr>(igTextureFunctionAttr::_instantiateRefFromPool(getMemoryPool()));
     _envMapTextureFunc->setMode(2);
     _envMapTextureFunc->setUnitID(0);
     if (_diffuseTextureBind != 0) {
         _diffuseTextureBind->setUnitID(0);
-        _diffuseCoordSource = igSmartPointer<igTextureCoordSourceAttr>(igTextureCoordSourceAttr::_instantiateFromPool(getMemoryPool()));
+        _diffuseCoordSource = igSmartPointer<igTextureCoordSourceAttr>(igTextureCoordSourceAttr::_instantiateRefFromPool(getMemoryPool()));
         _diffuseCoordSource->setMode(IG_GFX_TEXTURE_COORD_SOURCE_VERTEX);
         _diffuseCoordSource->setUnitID(0);
         _diffuseCoordSource->setTexCoordIndex(_diffuseTextureCoordIndex);
-        _diffuseTextureFunc = igSmartPointer<igTextureFunctionAttr>(igTextureFunctionAttr::_instantiateFromPool(getMemoryPool()));
+        _diffuseTextureFunc = igSmartPointer<igTextureFunctionAttr>(igTextureFunctionAttr::_instantiateRefFromPool(getMemoryPool()));
         _diffuseTextureFunc->setMode(1);
         _diffuseTextureFunc->setUnitID(0);
         if (_isTransparent) {
@@ -88,18 +88,18 @@ void igEnvironmentMapShader2::initAttrs(igCapabilityManager *capabilityManager)
         }
     }
     if (_glossMapTexture != 0) {
-        _glossMapTextureBind = igSmartPointer<igTextureBindAttr>(igTextureBindAttr::_instantiateFromPool(getMemoryPool()));
+        _glossMapTextureBind = igSmartPointer<igTextureBindAttr>(igTextureBindAttr::_instantiateRefFromPool(getMemoryPool()));
         _glossMapTextureBind->setTexture(_glossMapTexture);
         _glossMapTextureBind->setUnitID(0);
         if (_diffuseCoordSource != 0 && _glossTextureCoordIndex == _diffuseTextureCoordIndex) {
             _glossMapCoordSource = _diffuseCoordSource;
         } else {
-            _glossMapCoordSource = igSmartPointer<igTextureCoordSourceAttr>(igTextureCoordSourceAttr::_instantiateFromPool(getMemoryPool()));
+            _glossMapCoordSource = igSmartPointer<igTextureCoordSourceAttr>(igTextureCoordSourceAttr::_instantiateRefFromPool(getMemoryPool()));
             _glossMapCoordSource->setMode(IG_GFX_TEXTURE_COORD_SOURCE_VERTEX);
             _glossMapCoordSource->setUnitID(0);
             _glossMapCoordSource->setTexCoordIndex(_glossTextureCoordIndex);
         }
-        _glossMapTextureFunc = igSmartPointer<igTextureFunctionAttr>(igTextureFunctionAttr::_instantiateFromPool(getMemoryPool()));
+        _glossMapTextureFunc = igSmartPointer<igTextureFunctionAttr>(igTextureFunctionAttr::_instantiateRefFromPool(getMemoryPool()));
         _glossMapTextureFunc->setMode(0);
         _glossMapTextureFunc->setUnitID(0);
     }
@@ -125,7 +125,7 @@ void igEnvironmentMapShader2::shade(igCommonTraversal *ct)
 {
     igAttrStackManager *manager = ct->_attrStack;
     if (!_configured) {
-        configure((igCapabilityManager *)ct->_capabilityManager.p);
+        configure(ct->_capabilityManager.p);
     }
     update(ct);
     int count = _attrPushLists->_count;
@@ -244,35 +244,35 @@ void igEnvironmentMapShader2::setRenderPackageState(bool enable)
 
 /* The pool for scratch buffers: the current pool when objects allocate from their owner's pool, else the
  * temporary pool. */
-static inline igMemoryPoolView *temporaryPool(void) {
+static inline igMemoryPool *temporaryPool(void) {
     if (g_useOwnerAllocator != 0) {
-        return Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent);
+        return igGetMemoryPool(kIGMemoryPoolHandleCurrent);
     }
-    return Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
+    return igGetMemoryPool(kIGMemoryPoolHandleTemporary);
 }
 
 /* Builds a sphere map from the six faces of a cube texture and makes it the texture's image. When the faces
  * have a palette, each is converted to RGBA 8888 first; if the first face cannot be converted, the faces are
  * used as they are. */
-void igCreateSphereMap(Gap::Attrs::igTextureCubeAttr *texture) {
-    igSmartPointer<Gap::Gfx::igImage> faces[6];
+void igCreateSphereMap(igTextureCubeAttr *texture) {
+    igSmartPointer<igImage> faces[6];
     int i;
     int bytesPerPixel;
     int size;
-    Gap::Gfx::igImage *first;
+    igImage *first;
     int width;
     int height;
     unsigned char *pixels;
 
     for (i = 0; i < 6; i++) {
-        faces[i] = texture->getCubeImage((Gap::Attrs::igTextureCubeAttr::CubeFaceID)i);
+        faces[i] = texture->getCubeImage((igTextureCubeAttr::CubeFaceID)i);
         if (faces[i].p == 0) {
             return;
         }
     }
     if (faces[0].p->_pClut != 0) {
         for (i = 0; i < 6; i++) {
-            igSmartPointer<Gap::Gfx::igImage> converted(Gap::Gfx::igImage::_instantiateFromPool(texture->getMemoryPool()));
+            igSmartPointer<igImage> converted = igImage::_instantiateRefFromPool(texture->getMemoryPool());
             if (!converted->convert(IG_GFX_TEXTURE_FORMAT_RGBA_8888_32, faces[i].p)) {
                 if (i > 0) {
                     return;
@@ -289,8 +289,8 @@ void igCreateSphereMap(Gap::Attrs::igTextureCubeAttr *texture) {
     size = bytesPerPixel * (width * height);
     pixels = (unsigned char *)temporaryPool()->malloc(size);
     memset(pixels, 0, size);
-    Gap::Sg::igEnvironmentMapShader2::GenerateSphereMapData(width, height, bytesPerPixel, faces[1].p, faces[0].p, faces[3].p, faces[2].p, faces[5].p, faces[4].p, pixels);
-    igSmartPointer<Gap::Gfx::igImage> image(Gap::Gfx::igImage::_instantiateFromPool(texture->getMemoryPool()));
+    igEnvironmentMapShader2::GenerateSphereMapData(width, height, bytesPerPixel, faces[1].p, faces[0].p, faces[3].p, faces[2].p, faces[5].p, faces[4].p, pixels);
+    igSmartPointer<igImage> image = igImage::_instantiateRefFromPool(texture->getMemoryPool());
     image->setName("SphereImage");
     image->load(pixels, (IG_GFX_TEXTURE_FORMAT)faces[0].p->_pfmt, width, height);
     temporaryPool()->free(pixels);
@@ -443,7 +443,7 @@ void igEnvironmentMapShader2::GetSpherePixel(igVec3f &ray, igImage *image, int &
     int bpp;
     int height;
     int y;
-    pixels = (unsigned char *)image->_pImage;
+    pixels = image->_pImage;
     x = 0;
     width = image->_px;
     height = image->_py;

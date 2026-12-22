@@ -79,7 +79,7 @@ and its code is never executed.
 
 ## Wrong source with the right words
 
-Four counterexamples against `igObjectSystem_FindMetaByNameDefault`
+Four counterexamples against `igMetaObject::findType`
 (0x2fe460, 16 bytes) compile to the retail instruction words although their source is wrong. Three of
 them fail verification; the fourth is a documented limit. The
 tests are `tools/test_oracle_holes.py` (the sources are embedded) and
@@ -197,7 +197,7 @@ with a `!! debt:` prefix.
 
 * **A wrong function name with the right address** (counterexample 3b,
   `extern int whatever_002d3070(...)` for the map's
-  `igObjectSystem_FindMetaByName` at 0x2d3070) still matches. The relocation
+  `igArkCore_GetObjectMeta` at 0x2d3070) still matches. The relocation
   resolves because 0x2d3070 is a recorded function start, and the retail
   bytes are the same `j 0x2d3070` either way; bytes cannot tell what the
   caller called it. The readability test catches it: a name holding an address fails

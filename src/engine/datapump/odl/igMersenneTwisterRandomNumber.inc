@@ -15,26 +15,26 @@ igMetaObject *igMersenneTwisterRandomNumber::getClassTypeSafe()
 void *igMersenneTwisterRandomNumber::retrieveVTablePointer()
 {
     igMersenneTwisterRandomNumber temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igMersenneTwisterRandomNumber::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMersenneTwisterRandomNumber::arkRegisterInternal()
+__internalFunctionList *igMersenneTwisterRandomNumber::arkRegisterInternal()
 {
     DataPumpLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Utils::igRandomNumber::arkRegisterInternal,
-        Gap::Utils::igRandomNumber::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igRandomNumber::arkRegisterInternal,
+        igRandomNumber::getClassMeta,
+        getClassMetaSafe,
         "igMersenneTwisterRandomNumber",
         sizeof(igMersenneTwisterRandomNumber),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -43,19 +43,19 @@ CallbackArray *igMersenneTwisterRandomNumber::arkRegisterInternal()
 
 void igMersenneTwisterRandomNumber::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntArrayMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntArrayMetaField::_instantiateFromPool };
     static const char *names[] = { "_mti", "_mt" };
     static igMetaField **enumStorage[] = { &k_mti, &k_mt };
     static int offsets[] = { 8, 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igUnsignedIntArrayMetaField *metaField = (igUnsignedIntArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igUnsignedIntArrayMetaField *metaField = (igUnsignedIntArrayMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->_num = 624;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

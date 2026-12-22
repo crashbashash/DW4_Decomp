@@ -86,7 +86,7 @@ struct SfdRec {
  * output modules' work, the seek record and the server statistics. */
 struct SfdPly {
     SfdCrePrm cre;               /* 0 */
-    int pending;                 /* 68: set by a change the server has to see */
+    volatile int pending;                 /* 68: set by a change the server has to see */
     int stat;                    /* 72 */
     int reqStat;                 /* 76 */
     int pause;                   /* 80 */

@@ -16,8 +16,8 @@ top-level function's stable retail address:
 ```json
 {
   "0x003fab90": {
-    "emitted": {"__dt__10IntListRefFv": "0x003fc670",
-                "beNDMWGameRam_CollectNearbyNonzeroHp": "0x003fc780"},
+    "emitted": {"__dt__42igSmartPointer<Q33Gap3Bec14beNDMWItemWaza>Fv": "0x003fc670",
+                "collectNearbyNonzeroHp__Q33Gap3Bec13beNDMWGameRamFPCciPC7igVec3f": "0x003fc780"},
     "externals": {"__dl__FPv": "0x00100610"}
   }
 }
@@ -31,7 +31,7 @@ The class name in the emitted symbol belongs to the source's ABI projection,
 not a claim about the original class/template spelling.
 
 An `emitted` or `duplicates` key is the compiler's mangled symbol, so a source rename of the class it names
-(a dispatch view, a local view) renames the key (`__dt__37igSmartPointer<19igTimerDispatchView>Fv`). The
+(a local view) renames the key (`__dt__33igSmartPointer<15igSemaphoreView>Fv`). The
 project name the symbols and name overlays give the retail address is separate and follows the
 [naming conventions](naming.md#conventions-the-game-and-alchemy-overlays-follow): `igSmartPointer_<T>_Destruct`,
 and `<Owner>_igSmartPointer_<T>_Destruct` where one instance is emitted in several files.
@@ -57,6 +57,14 @@ unowned section.
   an ordinary reference to the independently placed unit. Its `.exceptix` record and
   `.mwcats` section are discarded with it (the linker dropped them too), and only a
   structural check applies to that record: 12 bytes, one relocation to the copy.
+* **Lent copies.** Retail sometimes kept its one copy of an inline function from a file whose own calls no
+  longer make the compiler write one: another function of that file, which the linker dropped, had called it.
+  The source defines no C function in its place. A unit whose object does hold the copy names it in `emitted`
+  at the retail address, outside its own range, and the unit the address lies in leaves the place out
+  (`tools/whole_file_rows.py` keeps both rows so; a new one is introduced with `--at name=va` on the unit that
+  lends it). The copy must equal retail under the lending unit's own profile, so a library's copy comes from a
+  unit built with the same optimization and scheduling, and with exceptions on where retail keeps an index record
+  for it (the viewer's copies at 0x4583f0 have records its library, built without exceptions, does not write).
 * **Profile twins.** Retail's kept copy was compiled with *its* unit's compiler and
   flags (`config/SLUS-20836/unit-compilers.tsv`, `config/SLUS-20836/unit-flags.tsv` row of the duplicate's
   address, else the tool defaults), not the owner's. A copy built under a different
@@ -400,7 +408,9 @@ of it is in retail, so the row is keyed by the retail address of its first datum
 That is what marks it data-only (`Group.data_only`). `stripped` names the functions the file had and the
 linker dropped, and `source` the file's path under `src/`, since no function definition can lead a tool to
 it. A file that defines data alone in the original, such as newlib's `ctype_.c`, says so with an empty
-`stripped`; a function its source defines then rejects it:
+`stripped`; a function its source defines then rejects it. An assembly file's data (`tlbtrap.S`: the exception
+frame and its handler stack) is such a unit too: its functions have their own units, so the units.tsv row of the
+data carries the flag `--data-only`, which leaves them out of its object:
 
 ```json
 {

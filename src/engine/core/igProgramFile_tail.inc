@@ -14,8 +14,7 @@ igResult igProgramFile::open(const char *fileName)
     _file = igFile::_instantiateRefFromPool(getMemoryPool());
     _file->setFileName(_fileName);
     if (_file->open(igFile::kReadBinary) == g_resultFailure) {
-        igReport_Printf("Unable to open: %s\n", _fileName.p);
-        igReport_Flush();
+        IG_PRINTF(("Unable to open: %s\n", _fileName.p));
         return g_resultFailure;
     }
     return g_resultSuccess;
@@ -32,24 +31,21 @@ igResult igProgramFile::close()
 igResult igProgramFile::readBlock(unsigned int offset, unsigned int size, void **buffer)
 {
     if (_file->fseek(offset, 0) == -1) {
-        igReport_Printf("Error seeking to offset 0x%x in: %s\n", offset, _fileName.p);
-        igReport_Flush();
+        IG_PRINTF(("Error seeking to offset 0x%x in: %s\n", offset, _fileName.p));
         close();
         return g_resultFailure;
     }
     if (*buffer == 0) {
         *buffer = malloc(size);
         if (*buffer == 0) {
-            igReport_Printf("Error allocating buffer size 0x%x in: %s\n", size, _fileName.p);
-            igReport_Flush();
+            IG_PRINTF(("Error allocating buffer size 0x%x in: %s\n", size, _fileName.p));
             close();
             return g_resultFailure;
         }
     }
     memset(*buffer, 0, size);
     if (_file->fread(*buffer, size, 1) != 1) {
-        igReport_Printf("Error reading: %s\n", _fileName.p);
-        igReport_Flush();
+        IG_PRINTF(("Error reading: %s\n", _fileName.p));
         close();
         return g_resultFailure;
     }

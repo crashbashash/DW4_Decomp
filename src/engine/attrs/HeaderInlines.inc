@@ -68,18 +68,3 @@ void igDisplayListAttr::reset()
 }
 }
 
-igMetaObject *igVec3fList_GetMeta(void) {
-    return Gap::Math::igVec3fList::getClassMeta();
-}
-
-int igNamedObject_GetMeta(void) {
-    return (int)Gap::Core::igNamedObject::getClassMeta();
-}
-
-int igVec3fList_GetElementSize(void) {
-    return 0xC;
-}
-
-void igVec3fList_TrimCapacity(Gap::Math::igVec3fList *list) {
-    list->setCapacityToCount();
-}

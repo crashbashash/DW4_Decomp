@@ -6,7 +6,7 @@ igMetaObject *igInfoManagerOrderedList::_Meta;
 igMetaObject *igInfoManagerOrderedList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,28 +20,28 @@ igMetaObject *igInfoManagerOrderedList::getClassTypeSafe()
 void *igInfoManagerOrderedList::retrieveVTablePointer()
 {
     igInfoManagerOrderedList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igInfoManagerOrderedList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igInfoManagerOrderedList::arkRegisterInternal()
+__internalFunctionList *igInfoManagerOrderedList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Insight::igInfoManager::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igInfoManager::arkRegister, 0 };
 
     InsightLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igDependencyOrderedList::arkRegisterInternal,
-        Gap::Core::igDependencyOrderedList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igDependencyOrderedList::arkRegisterInternal,
+        igDependencyOrderedList::getClassMeta,
+        getClassMetaSafe,
         "igInfoManagerOrderedList",
         sizeof(igInfoManagerOrderedList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

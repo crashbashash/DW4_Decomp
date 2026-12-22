@@ -13,7 +13,7 @@ igMetaObject *igVirtualCFuncMetaField::getClassTypeSafe()
 }
 }
 
-ObjectSystemView *g_objectSystem;
+igArkCore *Gap::Core::ArkCore;
 
 namespace Gap {
 namespace Core {
@@ -21,28 +21,28 @@ namespace Core {
 void *igVirtualCFuncMetaField::retrieveVTablePointer()
 {
     igVirtualCFuncMetaField temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igVirtualCFuncMetaField::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igVirtualCFuncMetaField::arkRegisterInternal()
+__internalFunctionList *igVirtualCFuncMetaField::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { arkRegisterMetaValidate, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
 
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igMetaField::arkRegisterInternal,
-        Gap::Core::igMetaField::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igMetaField::arkRegisterInternal,
+        igMetaField::getClassMeta,
+        getClassMetaSafe,
         "igVirtualCFuncMetaField",
         sizeof(igVirtualCFuncMetaField),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions
@@ -54,12 +54,12 @@ void igVirtualCFuncMetaField::arkRegisterMetaValidate()
     igVirtualCFuncMetaField *metaField;
 
     if (_MetaField == 0) {
-        _MetaField = (igVirtualCFuncMetaField *)igMetaObject_CreateInstance(_Meta, Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _MetaField = (igVirtualCFuncMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         metaField = _MetaField;
         if (metaField != 0) {
             getMetaFieldTypes()->append(metaField);
             {
-                ::igObject *held = (::igObject *)_MetaField;
+                igObject *held = _MetaField;
                 held->release();
             }
             _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);

@@ -1,263 +1,42 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igTDataList.h"
-#include "dw4/datapump/igRandomNumberDispatchView.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/core/igobject_release.h"
-#define RELEASE(p) IG_OBJECT_RELEASE((::igObject *)(p));
+#define RELEASE(p) IG_OBJECT_RELEASE((p));
 #define CHIPS_PER_PAGE 12
 
 /* kept local: no include/dw4 home (only CoreLibrary.h declares these). */
-#include "dw4/game/ndmw/beNDMWWindowSelect.h"
-#include "dw4/core/StringPool.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igStringRef.h"
-#include "dw4/game/beDBManager.h"
 #include "dw4/game/beDataBase.h"
-#include "dw4/game/beLua.h"
-#include "dw4/game/beMessenger.h"
-#include "dw4/game/ndmw/beNDMWItemAbilityChip.h"
-#include "dw4/game/ndmw/beNDMWItemBase.h"
-#include "dw4/game/ndmw/beNDMWItemBaseList.h"
 #include "dw4/game/ndmw/beNDMWItemRevisionPocketBase.h"
-#include "dw4/game/ndmw/beNDMWShinkaCtrl.h"
-#include "dw4/game/ndmw/beNDMWShopCtrl00.h"
-#include "dw4/game/ndmw/beNDMWShopCtrl10.h"
-#include "dw4/game/ndmw/beNDMWShopCtrl30.h"
-#include "dw4/game/ndmw/beNDMWShopCtrl40.h"
-#include "dw4/game/ndmw/beNDMWShopCtrl50.h"
-#include "dw4/game/ndmw/beNDMWShopCtrlA0.h"
-#include "dw4/game/ndmw/beNDMWShopCtrlA1.h"
-#include "dw4/game/ndmw/beNDMWShopCtrlA2.h"
-#include "dw4/game/ndmw/beNDMWShopCtrlDeviceSell.h"
-#include "dw4/game/ndmw/beNDMWShopCtrlDigilabo.h"
-#include "dw4/game/ndmw/beNDMWShopCtrlDiskSell.h"
-#include "dw4/game/ndmw/beNDMWShopCtrlEditBit.h"
-#include "dw4/game/ndmw/beNDMWShopCtrlEvolve.h"
-#include "dw4/game/ndmw/beNDMWShopCtrlSales.h"
-#include "dw4/game/ndmw/beNDMWShopCtrlSell.h"
-#include "dw4/game/ndmw/beNDMWShopCtrlXdataChip.h"
-#include "dw4/game/ndmw/beNDMWShopDevice.h"
-#include "dw4/game/ndmw/beNDMWShopJunk.h"
-#include "dw4/game/ndmw/beNDMWShopSelect00.h"
-#include "dw4/game/ndmw/beNDMWShopSelect01.h"
-#include "dw4/game/ndmw/beNDMWShopSelect02.h"
-#include "dw4/game/ndmw/beNDMWShopSelect03.h"
-#include "dw4/game/ndmw/beNDMWShopSelect11.h"
-#include "dw4/game/ndmw/beNDMWShopSelect34.h"
-#include "dw4/game/ndmw/beNDMWShopSelect52.h"
-#include "dw4/game/ndmw/beNDMWShopSelectA0.h"
-#include "dw4/game/ndmw/beNDMWShopSelectB0.h"
-#include "dw4/game/ndmw/beNDMWShopTitle00.h"
-#include "dw4/game/ndmw/beNDMWShopTitle01.h"
-#include "dw4/game/ndmw/beNDMWShopTitle03.h"
-#include "dw4/game/ndmw/beNDMWStatus.h"
-#include "dw4/game/ndmw/beNDMWStatusCtrlD0.h"
-#include "dw4/game/ndmw/beNDMWStatusCtrlEquip.h"
-#include "dw4/game/ndmw/beNDMWStatusSelectE1.h"
-#include "dw4/game/ndmw/beNDMWStatusTitle01.h"
-#include "dw4/game/ndmw/beNDMWStatusTitle02.h"
-#include "dw4/game/ndmw/beNDMWStatusTitle03.h"
 #include "dw4/game/ndmw/beNDMWWindow.h"
-#include "dw4/game/bePadManager.h"
-#include "dw4/game/beSystem.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMathConstants.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igStringObj.h"
 #include <stdio.h>
 #include <string.h>
-#include "dw4/core/igBoolList.h"
 
-extern "C" char MODELCTRL_16[];
-extern "C" char i_messwn_3[];
-extern "C" char SQ_STOPEN_3[];
-extern "C" char ISSEQNAME_6[];
-extern "C" char i_bgclear_2[];
-extern "C" char OFFREEZE_3[];
-extern "C" char font011_3[];
-extern "C" char font012[];
-extern "C" char GAMERAM_14[];
-extern "C" char RECALCPLAYER_5[];
-extern "C" char txt_shop_lua_2[];
-extern "C" char TEXTCTL_3[];
-extern "C" char STWINFONT14[];
-extern "C" char DEFAULTCOLOR_5[];
-extern "C" char GETPLAYER_10[];
-extern "C" char TSUYOSA_4[];
-extern "C" char MAMORI_3[];
-extern "C" char KASHIKOSA_4[];
-extern "C" char SEISHIN_4[];
-extern "C" char SUBAYASA_4[];
-extern "C" char MHP_5[];
-extern "C" char MMP_6[];
-extern "C" char XDATA_4[];
-extern "C" char STWINFONT41[];
-extern "C" char plus1[];
-extern "C" char RIGHT_3[];
-extern "C" char percent_d[];
-extern "C" char STWINFONT29[];
-extern "C" char UPCNT_3[];
-extern "C" char HP_6[];
-extern "C" char MP_6[];
-extern "C" char SUBWND_8[];
-extern "C" char UPDATE_3[];
-extern "C" char DEVICEFOLDER_4[];
-extern "C" char BANKDEVICE_3[];
-extern "C" char font100_3[];
-extern "C" char DISPOFF[];
-extern "C" char SWITCH_2[];
-extern "C" char BIT_7[];
-extern "C" char BANKBIT_2[];
-extern "C" char space_2[];
-extern "C" char LEFT_4[];
-extern "C" char LEVEL_8[];
-extern "C" char coweapon[];
-extern "C" char coarmor1[];
-extern "C" char coarmor2[];
-extern "C" char DATABASE_11[];
-extern "C" char GETDATABASE_10[];
-extern "C" char ID[];
-extern "C" char RATE[];
-extern "C" char RANK[];
-extern "C" const char *g_fontNames[];
-extern "C" char j_shwin[];
-extern "C" char SQ_WAIT_5[];
-extern "C" char SQ_CLOSE_10[];
-extern "C" char i_stcursorleft_2[];
-extern "C" char SQ_HIDE_2[];
-extern "C" char i_stcursorright_2[];
-extern "C" char conItem_2[];
-extern "C" char STWINFONT13_2[];
-extern "C" char NAME_2[];
-extern "C" char STWINFONT17[];
-extern "C" char HANBAI_2[];
-extern "C" char SQ_CWINOPEN[];
-extern "C" char TXT[];
-extern "C" char TEXTSET[];
-extern "C" char DISPON[];
-extern "C" char DISKFOLDER_5[];
-extern "C" char SQ_DWINOPEN[];
-extern "C" char font010_3[];
-extern "C" char font021[];
-extern "C" char STWINFONT32[];
-extern "C" char font020[];
-extern "C" char i_stcursor04_2[];
-extern "C" char ISRUN_10[];
-extern "C" char GENERATE_13[];
-extern "C" char GETSHOPDATA[];
-extern "C" char CANCELCOLOR_4[];
-extern "C" char GETCOMMON_10[];
-extern "C" char COUNTER_4[];
-extern "C" char junkexit_lua[];
-extern "C" char stagML13_lua[];
-extern "C" char j_shback[];
-extern "C" char SQ_OPENCARD[];
-extern "C" char SQ_OPEN_8[];
-extern "C" char ISUSE_9[];
-extern "C" char font000_5[];
-extern "C" char font001_5[];
-extern "C" char j_shbase_2[];
-extern "C" char SOUND_8[];
-extern "C" char CURSOR_NG_4[];
-extern "C" char PLAY_6[];
-extern "C" char i_staccount_2[];
-extern "C" char STWINFONT34_2[];
-extern "C" char j_shcardwin[];
-extern "C" char STWINFONT33[];
-extern "C" char text_1[];
-extern "C" char text_9[];
-extern "C" char txt_status_lua_4[];
-extern "C" char CARDLIST_3[];
-extern "C" char card[];
-extern "C" char CARDINFO[];
-extern "C" char SQALBUM[];
-extern "C" char j_shcard00[];
-extern "C" char blank[];
-extern "C" char SQ_OPEN00_2[];
-extern "C" char SQ_OPEN01_3[];
-extern "C" char SQ_OPEN02_3[];
-extern "C" char SQ_OPEN03_2[];
-extern "C" char SQ_OPEN04_2[];
-extern "C" char SQ_OPEN05_2[];
-extern "C" char SQ_OPEN06_2[];
-extern "C" char SQ_OPEN07_2[];
-extern "C" char SQ_OPEN08_2[];
-extern "C" char j_shbooster[];
-extern "C" char KAKURITSU[];
-extern "C" char RARE[];
-extern "C" char TALKFONT01[];
-extern "C" char COLOR_4[];
-extern "C" char *g_fontName1[];
-extern "C" char *g_evolveStatRowTexts[];
-extern "C" char SQ_STCLOSE_2[];
-extern "C" char SQ_SINKAONOPEN[];
-extern "C" char STWINFONT31[];
-extern "C" char SQ_SINKAOFFOPEN[];
-extern "C" char STWINFONT37[];
-extern "C" char STWINFONT20[];
-extern "C" char STWINFONT43[];
-extern "C" char STWINFONT21[];
-extern "C" char STWINFONT22[];
-extern "C" char DIGIMONNO_6[];
-extern "C" char WEAPONEQUIPCHECK[];
-extern "C" char shinka_5[];
-extern "C" char EXPLANATION_2[];
-extern "C" char Lv_2[];
-extern "C" char CURRENT2BASE_2[];
-extern "C" char MODEL_NAME_2[];
-extern "C" char BASE2CURRENT_2[];
-extern "C" char WEAPONEQUIPSTRONG[];
-extern "C" char MAINSLOT_4[];
-extern "C" char SUBSLOT_4[];
-extern "C" char POWERPOCKET_4[];
-extern "C" char MAINPOCKET_4[];
-extern "C" char POWERSOCKETNAME_5[];
-extern "C" char PLAYERARMS_4[];
-extern "C" char demo_digilab_lua[];
-extern "C" char stagML12_lua[];
-extern "C" char NINZU_5[];
-extern "C" char POWERSOCKET_4[];
-extern "C" char font002_4[];
-extern "C" char SQ_BITPUTINOPEN[];
-extern "C" char STWINFONT36[];
-extern "C" char SQ_BITDRAWOUTOPEN[];
-extern "C" char SQ_JUNKOPEN[];
-extern "C" char font_03d_2[];
-extern "C" char font01_d[];
-extern "C" char font02_d[];
-extern "C" char SELECTCTRL_4[];
-extern "C" char i_stcursor03_2[];
-extern "C" char ISSELECTNOW_2[];
-extern "C" char CURSOR_MOVE_3[];
-extern "C" char STWINFONT25[];
-extern "C" char SQ_AWINOPEN[];
-extern "C" char STWINFONT30[];
-extern "C" char KAITORI_2[];
-extern "C" char equippedMark_2[];
-extern "C" char unequippedMark_2[];
-extern "C" char STWINFONT15_2[];
-extern "C" char CENTER_4[];
-extern "C" char SQ_EWINOPEN[];
-extern "C" char SQ_BWINOPEN[];
-extern "C" char SOUBI_3[];
-extern "C" char SKILL_3[];
-extern "C" char SKILLPOINT_3[];
-extern "C" char LVPOINT_2[];
-extern "C" char ONPREVIEW_2[];
-extern "C" char OFPREVIEW_2[];
-extern "C" int g_xdataChipStatPromptCodes[8];
-extern "C" char STWINFONT35[];
-extern "C" char SQ_XDATAITEMOPEN[];
-extern "C" char NEXTX[];
-extern "C" char RES_FIRE_3[];
-extern "C" char RES_ICE_3[];
-extern "C" char RES_THUNDER_3[];
-extern "C" char RES_DARK_3[];
-extern "C" char CHIMEIRITSU_3[];
-extern "C" char HPDRAIN_3[];
-extern "C" char MPDRAIN_3[];
-extern "C" char CHOHATURITSU_3[];
+static const char *g_fontNames[12] = {
+    "font000", "font001", "font002", "font003", "font004", "font005",
+    "font006", "font007", "font008", "font009", "font010", "font011",
+};
+static const char *g_evolveStatRowTexts[32] = {
+    "font000", "font030", "font001", "font031",
+    "font010", "font040", "font011", "font041",
+    "font012", "font042", "font013", "font043",
+    "font014", "font044", "font020", "font050",
+    "font021", "font051", "font022", "font052",
+    "font023", "font053", "font024", "font054",
+    "font025", "font055", "font026", "font056",
+    "font027", "font057", "font028", "font058",
+};
+static int g_xdataChipStatPromptCodes[8] = {
+    11765, 11769, 11773, 11777, 11781, 11785, 11789, 11793,
+};
 
 namespace Gap {
 namespace Bec {
@@ -265,30 +44,49 @@ namespace Bec {
 /* The seven stat rows of the X-data quote: their text fonts and their message prompt numbers. */
 struct XdataStatFonts { const char *font[7]; };
 struct XdataStatPrompts { int prompt[7]; };
-extern "C" XdataStatFonts g_xdataStatFontNames;
-extern "C" XdataStatPrompts g_xdataStatPromptIds;
+static XdataStatFonts g_xdataStatFontNames = {{
+    "font000", "font001", "font002", "font003", "font004", "font005", "font006",
+}};
+static XdataStatPrompts g_xdataStatPromptIds = {{
+    11730, 11735, 11740, 11745, 11750, 11755, 11760,
+}};
 
 /* The model sequence that places a list's row cursor on each of its rows. */
 struct RowCursorSequences { const char *row[12]; } __attribute__((aligned(16)));
-extern "C" RowCursorSequences g_diskListCursorSequences;
+static RowCursorSequences g_diskListCursorSequences = {{
+    "SQ_OPEN00", "SQ_OPEN01", "SQ_OPEN02", "SQ_OPEN03", "SQ_OPEN04", "SQ_OPEN05",
+    "SQ_OPEN06", "SQ_OPEN07", "SQ_OPEN08", "SQ_OPEN09", "SQ_OPEN10", "SQ_OPEN11",
+}};
 /* One text (font or model sequence name) per card of a booster pack. */
 struct BoosterCardTexts { const char *text[3]; };
-extern "C" BoosterCardTexts g_boosterCardNameTexts;
-extern "C" BoosterCardTexts g_boosterCardOpenSequences;
-extern "C" BoosterCardTexts g_boosterCardNameTextsReset;
+static BoosterCardTexts g_boosterCardNameTexts = {{
+    "font02", "font03", "font04",
+}};
+static BoosterCardTexts g_boosterCardOpenSequences = {{
+    "SQ_CARD06OPEN", "SQ_CARD07OPEN", "SQ_CARD08OPEN",
+}};
+static BoosterCardTexts g_boosterCardNameTextsReset = {{
+    "font02", "font03", "font04",
+}};
 
-extern "C" RowCursorSequences g_sellCursorOpenSequences;
+static RowCursorSequences g_sellCursorOpenSequences = {{
+    "SQ_OPEN00", "SQ_OPEN01", "SQ_OPEN02", "SQ_OPEN03", "SQ_OPEN04", "SQ_OPEN05",
+    "SQ_OPEN06", "SQ_OPEN07", "SQ_OPEN08", "SQ_OPEN09", "SQ_OPEN10", "SQ_OPEN11",
+}};
 
 struct ChipPriceText { char text[5]; } __attribute__((aligned(16)));
 extern "C" ChipPriceText dashdashdashdash_2;
 /* The window's own allocator, or the default selector's when owner allocation is off. */
-static inline igMemoryPoolView *OwnerAllocator(const igObject *owner)
+static inline igMemoryPool *OwnerAllocator(const igObject *owner)
 {
-    igMemoryPoolView *allocator = owner->getMemoryPool();
+    igMemoryPool *allocator = owner->getMemoryPool();
     if (g_useOwnerAllocator != 0) return allocator;
-    return Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
+    return igGetMemoryPool(kIGMemoryPoolHandleUser1);
 }
-extern "C" RowCursorSequences g_salesRowCursorSequences;
+static RowCursorSequences g_salesRowCursorSequences = {{
+    "SQ_OPEN00", "SQ_OPEN01", "SQ_OPEN02", "SQ_OPEN03", "SQ_OPEN04", "SQ_OPEN05",
+    "SQ_OPEN06", "SQ_OPEN07", "SQ_OPEN08", "SQ_OPEN09", "SQ_OPEN10", "SQ_OPEN11",
+}};
 
 /* `count` is declared ahead of the list it counts: MWCC numbers the locals in that order, which is
  * what gives the list the lower saved register where a caller keeps both across Gap::Core::igDataList::resizeAndSetCount. */
@@ -353,31 +151,31 @@ template <class Window> static inline int CurrentState(const Window *window)
     (window)->_messenger->appendInt((window)->_playerNo); \
     (window)->_messenger->dispatchSelected(selector); }
 /* GAMERAM: select the player's data object (the reply's first object). */
-#define REQUEST_PLAYER(window) SEND_PLAYER_MESSAGE(window, GAMERAM_14, GETPLAYER_10)
+#define REQUEST_PLAYER(window) SEND_PLAYER_MESSAGE(window, "GAMERAM", "GETPLAYER")
 /* GAMERAM: recompute the player's derived stats. */
-#define RECALC_PLAYER(window) SEND_PLAYER_MESSAGE(window, GAMERAM_14, RECALCPLAYER_5)
+#define RECALC_PLAYER(window) SEND_PLAYER_MESSAGE(window, "GAMERAM", "RECALCPLAYER")
 /* SUBWND: redraw the player's status windows. */
-#define UPDATE_SUBWINDOW(window) SEND_PLAYER_MESSAGE(window, SUBWND_8, UPDATE_3)
+#define UPDATE_SUBWINDOW(window) SEND_PLAYER_MESSAGE(window, "SUBWND", "UPDATE")
 
 /* The window player's data object. */
-template <class Window> static inline int GetPlayer(Window *window)
+template <class Window> static inline beDataObjList *GetPlayer(Window *window)
 {
-    window->_messenger->selectGroup(GAMERAM_14);
+    window->_messenger->selectGroup("GAMERAM");
     window->_messenger->appendInt(window->_playerNo);
-    window->_messenger->dispatchSelected(GETPLAYER_10);
-    return (int)window->_messenger->getObject(0);
+    window->_messenger->dispatchSelected("GETPLAYER");
+    return (beDataObjList *)window->_messenger->getObject(0);
 }
 
 /* A player's integer record (BIT, LEVEL, MHP...). */
-static inline ::beDataObjInt *PlayerInt(int player, const char *record)
+static inline beDataObjInt *PlayerInt(beDataObjList *player, const char *record)
 {
-    return igProperty_GetRecord((::igObject *)player, record);
+    return player->searchInt(record);
 }
 
 /* The item list of a player's folder record (DEVICEFOLDER, DISKFOLDER...). */
-static inline igObjectList *PlayerFolder(int player, const char *record)
+static inline igObjectList *PlayerFolder(beDataObjList *player, const char *record)
 {
-    return (igObjectList *)igProperty_GetRecordFolder((::igObject *)player, record)->_data;
+    return player->searchObjectList(record)->_data.p;
 }
 
 /* Drops one reference to a pooled string (reference count at text[-4], chunk header at text[-8]). */
@@ -387,12 +185,12 @@ static inline void ReleaseString(const char *text)
         int *header = (int *)text - 2;
         int references = header[1] - 1;
         header[1] = references;
-        if (references == 0) StringChunk_ReleaseHeader((StringChunk *)header[0], (StringTokenHeader *)header);
+        if (references == 0) ((Gap::Core::igStringPoolContainer *)header[0])->internalRelease((Gap::Core::igStringPoolItem *)header);
     }
 }
 
 /* Appends the pooled copy of `text` to a string list. */
-#define APPEND_INTERNED(list, text) { ((Gap::Core::igStringRefList *)(list))->append((const char *)(text)); }
+#define APPEND_INTERNED(list, text) { (list)->append((text)); }
 
 /* The window as a device list, or null when it is another kind of window. */
 static inline beNDMWStatusCtrlD0 *AsDeviceList(igObject *window)
@@ -421,12 +219,12 @@ static inline beNDMWWindowSelect *AsPageSelector(igObject *window)
     return 0;
 }
 
-static inline void FillHpMp(int player)
+static inline void FillHpMp(beDataObjList *player)
 {
-    int value = PlayerInt(player, MHP_5)->_data;
-    PlayerInt(player, HP_6)->_data = value;
-    value = PlayerInt(player, MMP_6)->_data;
-    PlayerInt(player, MP_6)->_data = value;
+    int value = PlayerInt(player, "MHP")->_data;
+    PlayerInt(player, "HP")->_data = value;
+    value = PlayerInt(player, "MMP")->_data;
+    PlayerInt(player, "MP")->_data = value;
 }
 
 /* The service a shop root opens, by its entry code. */
@@ -448,32 +246,32 @@ enum ShopRootStep {
 };
 
 void beNDMWShopCtrl00::update() {
-    igMemoryPoolView *allocator;
+    igMemoryPool *allocator;
 
     switch (_st0) {
     case SHOP_STATE_OPEN:
         {
-            igSmartPointer<beNDMWShopTitle00> shopTitle(beNDMWShopTitle00::_instantiateFromPool(OwnerAllocator(this)));
+            igSmartPointer<beNDMWShopTitle00> shopTitle = beNDMWShopTitle00::_instantiateRefFromPool(OwnerAllocator(this));
             shopTitle->bindContext(this, _insight, _playerNo, 0);
             _subWindow->append(shopTitle.p);
         }
         {
-            igSmartPointer<beNDMWStatusTitle01> statusTitle1(beNDMWStatusTitle01::_instantiateFromPool(OwnerAllocator(this)));
+            igSmartPointer<beNDMWStatusTitle01> statusTitle1 = beNDMWStatusTitle01::_instantiateRefFromPool(OwnerAllocator(this));
             statusTitle1->bindContext(this, _insight, _playerNo, 0);
             _subWindow->append(statusTitle1.p);
         }
         {
-            igSmartPointer<beNDMWStatusTitle02> statusTitle2(beNDMWStatusTitle02::_instantiateFromPool(OwnerAllocator(this)));
+            igSmartPointer<beNDMWStatusTitle02> statusTitle2 = beNDMWStatusTitle02::_instantiateRefFromPool(OwnerAllocator(this));
             statusTitle2->bindContext(this, _insight, _playerNo, 0);
             _subWindow->append(statusTitle2.p);
         }
         {
-            igSmartPointer<beNDMWStatusTitle03> statusTitle3(beNDMWStatusTitle03::_instantiateFromPool(OwnerAllocator(this)));
+            igSmartPointer<beNDMWStatusTitle03> statusTitle3 = beNDMWStatusTitle03::_instantiateRefFromPool(OwnerAllocator(this));
             statusTitle3->bindContext(this, _insight, _playerNo, 0);
             _subWindow->append(statusTitle3.p);
         }
         {
-            igSmartPointer<beNDMWShopTitle01> serviceTitle(beNDMWShopTitle01::_instantiateFromPool(OwnerAllocator(this)));
+            igSmartPointer<beNDMWShopTitle01> serviceTitle = beNDMWShopTitle01::_instantiateRefFromPool(OwnerAllocator(this));
             serviceTitle->bindContext(this, _insight, _playerNo, _entCode);
             _subWindow->append(serviceTitle.p);
         }
@@ -482,9 +280,9 @@ void beNDMWShopCtrl00::update() {
     case SHOP_STATE_RUN:
         switch (_st1) {
         case SHOP_ROOT_OPEN_SERVICE:
-            _messenger->selectReceivers(MODELCTRL_16, i_messwn_3, 0);
-            _messenger->appendString(SQ_STOPEN_3);
-            _messenger->dispatchSelected(ISSEQNAME_6);
+            _messenger->selectReceivers("MODELCTRL", "i_messwn", 0);
+            _messenger->appendString("SQ_STOPEN");
+            _messenger->dispatchSelected("ISSEQNAME");
             if (_messenger->getBool(0) == 1) {
                 /* the message window is still playing its open sequence */
                 return;
@@ -537,7 +335,7 @@ void beNDMWShopCtrl00::update() {
         }
         break;
     case SHOP_STATE_CLOSE:
-        _messenger->sendNamed(MODELCTRL_16, i_bgclear_2, 0, OFFREEZE_3);
+        _messenger->sendNamed("MODELCTRL", "i_bgclear", 0, "OFFREEZE");
         playQueuedModelClose();
         clearQueuedText();
         requestChildrenClose();
@@ -665,7 +463,7 @@ void beNDMWShopCtrl10::update() {
             switch (_st2) {
             case CHILD_OPEN:
                 {
-                    igSmartPointer<beNDMWShopSelect01> menu(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect01> menu = beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this));
                     menu->bindContext(this, _insight, _playerNo, XDATA_MSG_MAIN_MENU);
                     _subWindow->append(menu.p);
                     menu->_startPoint = _xdataMenu;
@@ -696,12 +494,12 @@ void beNDMWShopCtrl10::update() {
         case XDATA_STEP_STATS:
             switch (_st2) {
             case XDATA_STATS_OPEN_LIST:
-                _messenger->selectGroup(GAMERAM_14);
+                _messenger->selectGroup("GAMERAM");
                 _messenger->appendInt(_playerNo);
                 _messenger->appendBool(0);
-                _messenger->dispatchSelected(RECALCPLAYER_5);
+                _messenger->dispatchSelected("RECALCPLAYER");
                 {
-                    igSmartPointer<beNDMWShopSelect11> statList(beNDMWShopSelect11::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect11> statList = beNDMWShopSelect11::_instantiateRefFromPool(OwnerAllocator(this));
                     statList->bindContext(this, _insight, _playerNo, _parameter);
                     _subWindow->append(statList.p);
                 }
@@ -714,13 +512,13 @@ void beNDMWShopCtrl10::update() {
                 if (CHILD_COUNT(this) == _nowProcKazu) {
                     int highlighted = _retCode;
                     if (highlighted != SELECT_NONE && highlighted != _st3) {
-                        runMessageScript(txt_shop_lua_2, highlighted + XDATA_MSG_STAT_HELP);
+                        runMessageScript("txt_shop.lua", highlighted + XDATA_MSG_STAT_HELP);
                         _st3 = _retCode;
                     }
                     break;
                 }
                 {
-                    int player;
+                    beDataObjList *player;
                     int statCap;
                     int cost;
                     int xdata;
@@ -729,35 +527,35 @@ void beNDMWShopCtrl10::update() {
                     int i;
                     statFonts = g_xdataStatFontNames;
                     for (i = 0; i < XDATA_STAT_COUNT; i++) {
-                        _messenger->selectGroup(TEXTCTL_3);
-                        _messenger->appendString(STWINFONT14);
+                        _messenger->selectGroup("TEXTCTL");
+                        _messenger->appendString("STWINFONT14");
                         _messenger->appendString(statFonts.font[i]);
-                        _messenger->dispatchSelected(DEFAULTCOLOR_5);
+                        _messenger->dispatchSelected("DEFAULTCOLOR");
                     }
                     REQUEST_PLAYER(this);
-                    player = (int)_messenger->getObject(0);
+                    player = (beDataObjList *)_messenger->getObject(0);
                     statCap = XDATA_STAT_CAP;
                     switch (_retCode) {
                     default:
                         ENTER_STEP(this, XDATA_STEP_MAIN_MENU);
                         return;
-                    case XDATA_STAT_STRENGTH: statKey = TSUYOSA_4; break;
-                    case XDATA_STAT_DEFENSE: statKey = MAMORI_3; break;
-                    case XDATA_STAT_WISDOM: statKey = KASHIKOSA_4; break;
-                    case XDATA_STAT_SPIRIT: statKey = SEISHIN_4; break;
-                    case XDATA_STAT_SPEED: statKey = SUBAYASA_4; break;
-                    case XDATA_STAT_MAX_HP: statKey = MHP_5; statCap = XDATA_HP_MP_CAP; break;
-                    case XDATA_STAT_MAX_MP: statKey = MMP_6; statCap = XDATA_HP_MP_CAP; break;
+                    case XDATA_STAT_STRENGTH: statKey = "TSUYOSA"; break;
+                    case XDATA_STAT_DEFENSE: statKey = "MAMORI"; break;
+                    case XDATA_STAT_WISDOM: statKey = "KASHIKOSA"; break;
+                    case XDATA_STAT_SPIRIT: statKey = "SEISHIN"; break;
+                    case XDATA_STAT_SPEED: statKey = "SUBAYASA"; break;
+                    case XDATA_STAT_MAX_HP: statKey = "MHP"; statCap = XDATA_HP_MP_CAP; break;
+                    case XDATA_STAT_MAX_MP: statKey = "MMP"; statCap = XDATA_HP_MP_CAP; break;
                     }
                     statValue = PlayerInt(player, statKey)->_data;
                     ComputeXdataCost(cost, statValue);
                     _parameter = _retCode;
                     {
-                        igSmartPointer<beNDMWShopSelect00> quote(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                        igSmartPointer<beNDMWShopSelect00> quote = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                         quote->bindContext(this, _insight, _playerNo, 0);
                         _subWindow->append(quote.p);
                         NEXT_PHASE(this);
-                        xdata = PlayerInt(player, XDATA_4)->_data;
+                        xdata = PlayerInt(player, "XDATA")->_data;
                         /* _st3: whether the quote offers the upgrade */
                         if (statValue >= statCap) {
                             quote->_entCode = XDATA_MSG_STAT_AT_LIMIT;
@@ -767,18 +565,18 @@ void beNDMWShopCtrl10::update() {
                             _st3 = 0;
                         } else {
                             int j;
-                            quote->queueText(STWINFONT41, font011_3, plus1, RIGHT_3);
-                            sprintf(remainingText, percent_d, xdata - cost);
-                            quote->queueText(STWINFONT41, font012, remainingText, RIGHT_3);
+                            quote->queueText("STWINFONT41", "font011", "+1", "RIGHT");
+                            sprintf(remainingText, "%d", xdata - cost);
+                            quote->queueText("STWINFONT41", "font012", remainingText, "RIGHT");
                             for (j = 0; j < QUOTE_PROMPT_ROWS; j++) {
-                                quote->_textCloseTypeList->append(STWINFONT41);
+                                quote->_textCloseTypeList->append("STWINFONT41");
                                 quote->_textCloseNameList->append(statFonts.font[j]);
                             }
-                            quote->_textCloseTypeList->append(STWINFONT41);
-                            quote->_textCloseNameList->append(font011_3);
-                            quote->_textCloseTypeList->append(STWINFONT41);
-                            quote->_textCloseNameList->append(font012);
-                            quote->_textCloseTypeList->append(STWINFONT29);
+                            quote->_textCloseTypeList->append("STWINFONT41");
+                            quote->_textCloseNameList->append("font011");
+                            quote->_textCloseTypeList->append("STWINFONT41");
+                            quote->_textCloseNameList->append("font012");
+                            quote->_textCloseTypeList->append("STWINFONT29");
                             quote->_textCloseNameList->append(statFonts.font[2]);
                             quotePrompts = g_xdataStatPromptIds;
                             quote->_entCode = quotePrompts.prompt[_retCode];
@@ -800,7 +598,7 @@ void beNDMWShopCtrl10::update() {
                         break;
                     }
                     {
-                        igSmartPointer<beNDMWShopSelect01> confirm(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
+                        igSmartPointer<beNDMWShopSelect01> confirm = beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this));
                         confirm->bindContext(this, _insight, _playerNo, XDATA_MSG_CONFIRM);
                         _subWindow->append(confirm.p);
                     }
@@ -813,26 +611,26 @@ void beNDMWShopCtrl10::update() {
                 if (CHILD_COUNT(this) != _nowProcKazu) {
                     switch (_retCode) {
                     case ANSWER_YES: {
-                        int player;
+                        beDataObjList *player;
                         const char *statKey;
                         int cost;
                         int xdata;
                         igIntList *upgradeCounts;
                         REQUEST_PLAYER(this);
-                        player = (int)_messenger->getObject(0);
+                        player = (beDataObjList *)_messenger->getObject(0);
                         switch (_parameter) {
-                        case XDATA_STAT_STRENGTH: statKey = TSUYOSA_4; break;
-                        case XDATA_STAT_DEFENSE: statKey = MAMORI_3; break;
-                        case XDATA_STAT_WISDOM: statKey = KASHIKOSA_4; break;
-                        case XDATA_STAT_SPIRIT: statKey = SEISHIN_4; break;
-                        case XDATA_STAT_SPEED: statKey = SUBAYASA_4; break;
-                        case XDATA_STAT_MAX_HP: statKey = MHP_5; break;
-                        case XDATA_STAT_MAX_MP: statKey = MMP_6; break;
+                        case XDATA_STAT_STRENGTH: statKey = "TSUYOSA"; break;
+                        case XDATA_STAT_DEFENSE: statKey = "MAMORI"; break;
+                        case XDATA_STAT_WISDOM: statKey = "KASHIKOSA"; break;
+                        case XDATA_STAT_SPIRIT: statKey = "SEISHIN"; break;
+                        case XDATA_STAT_SPEED: statKey = "SUBAYASA"; break;
+                        case XDATA_STAT_MAX_HP: statKey = "MHP"; break;
+                        case XDATA_STAT_MAX_MP: statKey = "MMP"; break;
                         }
                         ComputeXdataCost(cost, PlayerInt(player, statKey)->_data);
-                        xdata = PlayerInt(player, XDATA_4)->_data;
-                        PlayerInt(player, XDATA_4)->_data = xdata - cost;
-                        upgradeCounts = (igIntList *)igProperty_GetRecordIntList((::igObject *)player, UPCNT_3)->_data;
+                        xdata = PlayerInt(player, "XDATA")->_data;
+                        PlayerInt(player, "XDATA")->_data = xdata - cost;
+                        upgradeCounts = player->searchIntList("UPCNT")->_data;
                         switch (_parameter) {
                         case XDATA_STAT_STRENGTH: IntList_Increment(upgradeCounts, UPCNT_STRENGTH); break;
                         case XDATA_STAT_DEFENSE: IntList_Increment(upgradeCounts, UPCNT_DEFENSE); break;
@@ -844,11 +642,11 @@ void beNDMWShopCtrl10::update() {
                         }
                         RECALC_PLAYER(this);
                         REQUEST_PLAYER(this);
-                        player = (int)_messenger->getObject(0);
+                        player = (beDataObjList *)_messenger->getObject(0);
                         FillHpMp(player);
                         UPDATE_SUBWINDOW(this);
                         {
-                            igSmartPointer<beNDMWShopSelect00> notice(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                            igSmartPointer<beNDMWShopSelect00> notice = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                             notice->bindContext(this, _insight, _playerNo, XDATA_MSG_UPGRADED);
                             _subWindow->append(notice.p);
                         }
@@ -866,7 +664,7 @@ void beNDMWShopCtrl10::update() {
             case XDATA_STATS_UPGRADED:
                 if (CHILD_COUNT(this) != _nowProcKazu) {
                     {
-                        igSmartPointer<beNDMWShopSelect01> question(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
+                        igSmartPointer<beNDMWShopSelect01> question = beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this));
                         question->bindContext(this, _insight, _playerNo, XDATA_MSG_CONTINUE);
                         _subWindow->append(question.p);
                     }
@@ -895,7 +693,7 @@ void beNDMWShopCtrl10::update() {
             case CHILD_OPEN:
                 RECALC_PLAYER(this);
                 {
-                    igSmartPointer<beNDMWShopCtrlXdataChip> chips(beNDMWShopCtrlXdataChip::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopCtrlXdataChip> chips = beNDMWShopCtrlXdataChip::_instantiateRefFromPool(OwnerAllocator(this));
                     chips->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(chips.p);
                 }
@@ -913,10 +711,10 @@ void beNDMWShopCtrl10::update() {
         }
         break;
     case SHOP_STATE_CLOSE: {
-        int player;
+        beDataObjList *player;
         RECALC_PLAYER(this);
         REQUEST_PLAYER(this);
-        player = (int)_messenger->getObject(0);
+        player = (beDataObjList *)_messenger->getObject(0);
         FillHpMp(player);
         playQueuedModelClose();
         clearQueuedText();
@@ -991,11 +789,11 @@ enum {
 /* Hides the device step's prompt (the STWINFONT29 font100 text of messages 1357/1364). */
 template <class Window> static inline void HideDevicePrompt(Window *window)
 {
-    window->_messenger->selectGroup(TEXTCTL_3);
-    window->_messenger->appendString(STWINFONT29);
-    window->_messenger->appendString(font100_3);
-    window->_messenger->appendString(DISPOFF);
-    window->_messenger->dispatchSelected(SWITCH_2);
+    window->_messenger->selectGroup("TEXTCTL");
+    window->_messenger->appendString("STWINFONT29");
+    window->_messenger->appendString("font100");
+    window->_messenger->appendString("DISPOFF");
+    window->_messenger->dispatchSelected("SWITCH");
 }
 
 void beNDMWShopCtrl30::update() {
@@ -1012,7 +810,7 @@ void beNDMWShopCtrl30::update() {
             switch (_st2) {
             case CHILD_OPEN:
                 {
-                    igSmartPointer<beNDMWShopSelect01> menu(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect01> menu = beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this));
                     menu->bindContext(this, _insight, _playerNo, BANK_MSG_MAIN_MENU);
                     _subWindow->append(menu.p);
                     menu->_startPoint = _bankMenu;
@@ -1040,7 +838,7 @@ void beNDMWShopCtrl30::update() {
             switch (_st2) {
             case CHILD_OPEN:
                 {
-                    igSmartPointer<beNDMWShopSelect01> menu(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect01> menu = beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this));
                     menu->bindContext(this, _insight, _playerNo, BANK_MSG_KIND_MENU);
                     _subWindow->append(menu.p);
                 }
@@ -1050,12 +848,12 @@ void beNDMWShopCtrl30::update() {
                 if (CHILD_COUNT(this) != _nowProcKazu) {
                     switch (_retCode) {
                     case BANK_KIND_DEVICES: {
-                        int player;
+                        beDataObjList *player;
                         igObjectList *bank;
                         REQUEST_PLAYER(this);
-                        player = (int)_messenger->getObject(0);
-                        igProperty_GetRecordFolder((::igObject *)player, DEVICEFOLDER_4);
-                        bank = (igObjectList *)igProperty_GetRecordFolder((::igObject *)player, BANKDEVICE_3)->_data;
+                        player = (beDataObjList *)_messenger->getObject(0);
+                        player->searchObjectList("DEVICEFOLDER");
+                        bank = player->searchObjectList("BANKDEVICE")->_data;
                         if (_bankMenu == BANK_MENU_DEPOSIT) {
                             ENTER_STEP(this, BANK_STEP_DEPOSIT_DEVICES);
                             return;
@@ -1089,7 +887,7 @@ void beNDMWShopCtrl30::update() {
             switch (_st2) {
             case BANK_DEVICES_OPEN_LIST:
                 {
-                    igSmartPointer<beNDMWStatusCtrlD0> list(beNDMWStatusCtrlD0::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWStatusCtrlD0> list = beNDMWStatusCtrlD0::_instantiateRefFromPool(OwnerAllocator(this));
                     list->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(list.p);
                     list->_isAutoClose = 0;
@@ -1098,10 +896,10 @@ void beNDMWShopCtrl30::update() {
                 }
                 switch (_st1) {
                 case BANK_STEP_DEPOSIT_DEVICES:
-                    runMessageScript(txt_shop_lua_2, BANK_MSG_DEPOSIT_DEVICE);
+                    runMessageScript("txt_shop.lua", BANK_MSG_DEPOSIT_DEVICE);
                     break;
                 case BANK_STEP_WITHDRAW_DEVICES:
-                    runMessageScript(txt_shop_lua_2, BANK_MSG_WITHDRAW_DEVICE);
+                    runMessageScript("txt_shop.lua", BANK_MSG_WITHDRAW_DEVICE);
                     break;
                 }
                 _nowProcKazu = CHILD_COUNT(this);
@@ -1118,39 +916,39 @@ void beNDMWShopCtrl30::update() {
                         return;
                     }
                     if (list->_st0 == SHOP_STATE_RUN && list->_st1 == DEVICE_LIST_STEP_PICKED) {
-                        int player;
+                        beDataObjList *player;
                         igObjectList *folder;
                         igObjectList *bank;
-                        ::beNDMWItemBase *device;
+                        beNDMWItemBase *device;
                         int picked;
                         REQUEST_PLAYER(this);
-                        player = (int)_messenger->getObject(0);
-                        folder = (igObjectList *)igProperty_GetRecordFolder((::igObject *)player, DEVICEFOLDER_4)->_data;
-                        bank = (igObjectList *)igProperty_GetRecordFolder((::igObject *)player, BANKDEVICE_3)->_data;
+                        player = (beDataObjList *)_messenger->getObject(0);
+                        folder = player->searchObjectList("DEVICEFOLDER")->_data;
+                        bank = player->searchObjectList("BANKDEVICE")->_data;
                         picked = _retCode;
                         switch (_st1) {
                         case BANK_STEP_DEPOSIT_DEVICES:
-                            device = (::beNDMWItemBase *)folder->get(picked);
+                            device = (beNDMWItemBase *)folder->get(picked);
                             if (bank->_count >= BANK_DEVICE_CAPACITY) {
                                 ENTER_PHASE(this, BANK_DEVICES_OPEN_NOTICE);
                                 _st3 = BANK_MSG_BANK_FULL;
                                 return;
                             }
                             if (device->_isEquip == 0) {
-                                bank->append((igObject *)device);
-                                ((Gap::Core::igObjectList *)((igTDataList< ::igObject *> *)folder))->removeByValue((Gap::Core::igObject *)device, 0);
+                                bank->append(device);
+                                ((igObjectList *)((igTDataList<igObject *> *)folder))->removeByValue(device, 0);
                             }
                             ENTER_PHASE(list, DEVICE_LIST_REOPEN);
                             return;
                         case BANK_STEP_WITHDRAW_DEVICES:
-                            device = (::beNDMWItemBase *)bank->get(picked);
+                            device = (beNDMWItemBase *)bank->get(picked);
                             if (folder->_count >= DEVICE_FOLDER_CAPACITY) {
                                 ENTER_PHASE(this, BANK_DEVICES_OPEN_NOTICE);
                                 _st3 = BANK_MSG_DEVICE_FOLDER_FULL;
                                 return;
                             }
-                            folder->append((igObject *)device);
-                            ((Gap::Core::igObjectList *)((igTDataList< ::igObject *> *)bank))->removeByValue((Gap::Core::igObject *)device, 0);
+                            folder->append(device);
+                            ((igObjectList *)((igTDataList<igObject *> *)bank))->removeByValue(device, 0);
                             if (bank->_count <= 0) {
                                 ENTER_PHASE(this, BANK_DEVICES_OPEN_NOTICE);
                                 _st3 = BANK_MSG_BANK_EMPTY;
@@ -1167,7 +965,7 @@ void beNDMWShopCtrl30::update() {
             case BANK_DEVICES_OPEN_NOTICE:
                 HideDevicePrompt(this);
                 {
-                    igSmartPointer<beNDMWShopSelect00> notice(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> notice = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                     notice->bindContext(this, _insight, _playerNo, _st3);
                     _subWindow->append(notice.p);
                 }
@@ -1200,7 +998,7 @@ void beNDMWShopCtrl30::update() {
             switch (_st2) {
             case CHILD_OPEN:
                 {
-                    igSmartPointer<beNDMWShopCtrlEditBit> editor(beNDMWShopCtrlEditBit::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopCtrlEditBit> editor = beNDMWShopCtrlEditBit::_instantiateRefFromPool(OwnerAllocator(this));
                     editor->bindContext(this, _insight, _playerNo, _bankMenu);
                     _subWindow->append(editor.p);
                 }
@@ -1210,26 +1008,26 @@ void beNDMWShopCtrl30::update() {
                 if (CHILD_COUNT(this) != _nowProcKazu) {
                     if (_retCode != SELECT_NONE) {
                         int amount;
-                        int player;
+                        beDataObjList *player;
                         int bits;
                         int bankBits;
                         REQUEST_PLAYER(this);
-                        player = (int)_messenger->getObject(0);
+                        player = (beDataObjList *)_messenger->getObject(0);
                         amount = _retCode;
                         if (_bankMenu == BANK_MENU_DEPOSIT) {
-                            bits = PlayerInt(player, BIT_7)->_data;
-                            bankBits = PlayerInt(player, BANKBIT_2)->_data;
+                            bits = PlayerInt(player, "BIT")->_data;
+                            bankBits = PlayerInt(player, "BANKBIT")->_data;
                             bits = bits - amount;
                             bankBits = bankBits + amount;
-                            PlayerInt(player, BIT_7)->_data = bits;
-                            PlayerInt(player, BANKBIT_2)->_data = bankBits;
+                            PlayerInt(player, "BIT")->_data = bits;
+                            PlayerInt(player, "BANKBIT")->_data = bankBits;
                         } else {
-                            bits = PlayerInt(player, BIT_7)->_data;
-                            bankBits = PlayerInt(player, BANKBIT_2)->_data;
+                            bits = PlayerInt(player, "BIT")->_data;
+                            bankBits = PlayerInt(player, "BANKBIT")->_data;
                             bits = bits + amount;
                             bankBits = bankBits - amount;
-                            PlayerInt(player, BIT_7)->_data = bits;
-                            PlayerInt(player, BANKBIT_2)->_data = bankBits;
+                            PlayerInt(player, "BIT")->_data = bits;
+                            PlayerInt(player, "BANKBIT")->_data = bankBits;
                         }
                         UPDATE_SUBWINDOW(this);
                     }
@@ -1243,7 +1041,7 @@ void beNDMWShopCtrl30::update() {
             switch (_st2) {
             case CHILD_OPEN:
                 {
-                    igSmartPointer<beNDMWShopSelect00> notice(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> notice = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                     notice->bindContext(this, _insight, _playerNo, _st3);
                     _subWindow->append(notice.p);
                 }
@@ -1275,11 +1073,11 @@ void beNDMWShopCtrl30::update() {
 
 /* Switches a text label of a font window off. */
 #define HIDE_TEXT(window, font, label) { \
-    (window)->_messenger->selectGroup(TEXTCTL_3); \
+    (window)->_messenger->selectGroup("TEXTCTL"); \
     (window)->_messenger->appendString(font); \
     (window)->_messenger->appendString(label); \
-    (window)->_messenger->appendString(DISPOFF); \
-    (window)->_messenger->dispatchSelected(SWITCH_2); }
+    (window)->_messenger->appendString("DISPOFF"); \
+    (window)->_messenger->dispatchSelected("SWITCH"); }
 
 /* beNDMWStatusCtrlD0::_st1 while its selection is paused on a decided row, and the substep that
  * reopens the selection. */
@@ -1303,7 +1101,7 @@ void beNDMWShopCtrl40::update() {
     beNDMWStatusCtrlD0 *closingList;
     switch (_st0) {
     case SHOP_STATE_OPEN:
-        queueText(STWINFONT29, font100_3, space_2, LEFT_4);
+        queueText("STWINFONT29", "font100", " ", "LEFT");
         NEXT_STATE(this)
     case SHOP_STATE_RUN:
         switch (_st1) {
@@ -1311,13 +1109,13 @@ void beNDMWShopCtrl40::update() {
             switch (_st2) {
             case SELECT_OPEN_LIST:
                 {
-                    igSmartPointer<beNDMWStatusCtrlD0> list(beNDMWStatusCtrlD0::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWStatusCtrlD0> list = beNDMWStatusCtrlD0::_instantiateRefFromPool(OwnerAllocator(this));
                     list->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(list.p);
                     list->_isAutoClose = 0;
                     list->_isUnknownEnable = 1;
                 }
-                runMessageScript(txt_shop_lua_2, 0x5AA);
+                runMessageScript("txt_shop.lua", 0x5AA);
                 _nowProcKazu = CHILD_COUNT(this);
                 NEXT_PHASE(this)
                 return;
@@ -1331,12 +1129,12 @@ void beNDMWShopCtrl40::update() {
                     if (decidedList->_st0 == SHOP_STATE_RUN && decidedList->_st1 == DEVICE_LIST_DECIDED) {
                         _selectCursor = _retCode;
                         REQUEST_PLAYER(this)
-                        if (PlayerInt((int)_messenger->getObject(0), BIT_7)->_data < CNOS_PRICE) {
+                        if (PlayerInt((beDataObjList *)_messenger->getObject(0), "BIT")->_data < CNOS_PRICE) {
                             ENTER_STEP(this, CNOS_SHORT_OF_BITS)
                         } else {
                             ENTER_STEP(this, CNOS_CONVERT)
                         }
-                        HIDE_TEXT(this, STWINFONT29, font100_3)
+                        HIDE_TEXT(this, "STWINFONT29", "font100")
                         return;
                     }
                 }
@@ -1347,7 +1145,7 @@ void beNDMWShopCtrl40::update() {
             switch (_st2) {
             case 0:
                 {
-                    igSmartPointer<beNDMWShopSelect00> message(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> message = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                     message->bindContext(this, _insight, _playerNo, 0x5AC);
                     _subWindow->append(message.p);
                 }
@@ -1356,7 +1154,7 @@ void beNDMWShopCtrl40::update() {
             case 1:
                 if (CHILD_COUNT(this) == _nowProcKazu) break;
                 {
-                    igSmartPointer<beNDMWShopSelect01> yesNo(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect01> yesNo = beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this));
                     yesNo->bindContext(this, _insight, _playerNo, 0x5AD);
                     _subWindow->append(yesNo.p);
                 }
@@ -1373,19 +1171,19 @@ void beNDMWShopCtrl40::update() {
                     int rateSum;
                     int entryCount;
                     int entry;
-                    int player;
-                    ::beNDMWItemBase *device;
+                    beDataObjList *player;
+                    beNDMWItemBase *device;
                     int row;
                     REQUEST_PLAYER(this)
-                    player = (int)_messenger->getObject(0);
+                    player = (beDataObjList *)_messenger->getObject(0);
                     {
-                        int bits = PlayerInt(player, BIT_7)->_data;
-                        ::beDataObjInt *money = PlayerInt(player, BIT_7);
+                        int bits = PlayerInt(player, "BIT")->_data;
+                        beDataObjInt *money = PlayerInt(player, "BIT");
                         money->_data = bits - CNOS_PRICE;
                     }
                     UPDATE_SUBWINDOW(this)
-                    device = ((::beNDMWItemBase **)PlayerFolder(player, DEVICEFOLDER_4)->_data)[_selectCursor];
-                    level = PlayerInt(player, LEVEL_8)->_data;
+                    device = ((beNDMWItemBase **)PlayerFolder(player, "DEVICEFOLDER")->_data)[_selectCursor];
+                    level = PlayerInt(player, "LEVEL")->_data;
                     if (level <= 40) band = 1;
                     else if (level <= 100) band = 2;
                     else if (level <= 200) band = 3;
@@ -1394,27 +1192,27 @@ void beNDMWShopCtrl40::update() {
                     else band = 6;
                     igStringRef tableName;
                     if (device->_kindNo == DEVICE_WEAPON) {
-                        tableName = coweapon;
+                        tableName = "coweapon";
                     } else if (device->_kindNo == DEVICE_BLUE_ARMOR) {
-                        tableName = coarmor1;
+                        tableName = "coarmor1";
                     } else if (device->_kindNo == DEVICE_YELLOW_ARMOR) {
-                        tableName = coarmor2;
+                        tableName = "coarmor2";
                     }
-                    _messenger->sendNamed(DATABASE_11, tableName.p, 0, GETDATABASE_10);
+                    _messenger->sendNamed("DATABASE", tableName.p, 0, "GETDATABASE");
                     table = (int)_messenger->getObject(0);
                     /* Row band*100 holds the band's entry count; its entries follow it. */
                     bandRow = band * 100;
-                    entryCount = beDataBase_GetRecordInt((::beDataBase *)table, bandRow, ID);
-                    roll = ((igRandomNumberDispatchView *)((beSystem *)((::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()))->_system)->_random.p)->genrand() % RATE_TOTAL;
+                    entryCount = ((beDataBase *)table)->getRecordInt(bandRow, "ID");
+                    roll = ((beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()))->_system->_random.p->getNumber() % RATE_TOTAL;
                     rateSum = 0;
                     entry = 1;
                     if (entryCount > 0) {
                         do {
                             row = bandRow + entry;
-                            rateSum += beDataBase_GetRecordInt((::beDataBase *)table, row, RATE);
+                            rateSum += ((beDataBase *)table)->getRecordInt(row, "RATE");
                             if (rateSum >= (int)roll) {
-                                int id = beDataBase_GetRecordInt((::beDataBase *)table, row, ID);
-                                beDataBase_GetRecordInt((::beDataBase *)table, row, RANK);
+                                int id = ((beDataBase *)table)->getRecordInt(row, "ID");
+                                ((beDataBase *)table)->getRecordInt(row, "RANK");
                                 device->_recNo = id;
                                 break;
                             }
@@ -1428,7 +1226,7 @@ void beNDMWShopCtrl40::update() {
                     ENTER_STEP(this, CNOS_SELECT_DEVICE)
                     ENTER_PHASE(this, SELECT_WAIT_DECISION)
                     ENTER_PHASE(convertedList, DEVICE_LIST_RESELECT)
-                    HIDE_TEXT(this, STWINFONT29, font100_3)
+                    HIDE_TEXT(this, "STWINFONT29", "font100")
                     return;
                 }
                 break;
@@ -1438,7 +1236,7 @@ void beNDMWShopCtrl40::update() {
             switch (_st2) {
             case 0:
                 {
-                    igSmartPointer<beNDMWShopSelect00> message(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> message = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                     message->bindContext(this, _insight, _playerNo, 0x5AB);
                     _subWindow->append(message.p);
                 }
@@ -1503,11 +1301,11 @@ enum DiskPurchaseSubstep { PURCHASE_CHECK_BITS, PURCHASE_ANNOUNCE, PURCHASE_CONF
 /* Appends field `key` of `database` record `record` to the selected message. */
 static inline void AppendRecordString(beMessenger *messenger, int database, int record, const char *key)
 {
-    messenger->appendString(beDataBase_GetRecordString((::beDataBase *)database, record, key));
+    messenger->appendString(((beDataBase *)database)->getRecordString(record, key));
 }
 
 /* How many of a disk item the player holds. */
-static inline int DiskCount(const ::beNDMWItemDisk *disk) { return disk->_kazu; }
+static inline int DiskCount(const beNDMWItemDisk *disk) { return disk->_kazu; }
 
 void beNDMWShopCtrl50::update() {
     const igObjectList *heldDisks;
@@ -1515,15 +1313,15 @@ void beNDMWShopCtrl50::update() {
     int row;
     int cost;
     int totalPrice;
-    int player;
+    beDataObjList *player;
     int heldCount;
     int slot;
     int bits;
-    ::beDataObjInt *money;
+    beDataObjInt *money;
     const igObjectList *ownedDisks;
     int ownedSlot;
-    ::beNDMWItemDisk *disk;
-    ::beNDMWItemDisk *ownedDisk;
+    beNDMWItemDisk *disk;
+    beNDMWItemDisk *ownedDisk;
     const char **font;
 
     switch (_st0) {
@@ -1541,7 +1339,7 @@ void beNDMWShopCtrl50::update() {
             switch (_st2) {
             case 0:
                 {
-                    igSmartPointer<beNDMWShopSelect01> menu(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect01> menu = beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this));
                     menu->bindContext(this, _insight, _playerNo, 0x60E);
                     _subWindow->append(menu.p);
                 }
@@ -1569,55 +1367,55 @@ void beNDMWShopCtrl50::update() {
         case DISK_LIST:
             switch (_st2) {
             case LIST_PRESENT:
-                presentModelAtOrigin(j_shwin, 0, SQ_WAIT_5, SQ_CLOSE_10);
-                presentModel(i_stcursorleft_2, 0, SQ_HIDE_2, SQ_CLOSE_10, igVec3f(-146.0f, 25.0f, 0.0f));
-                presentModel(i_stcursorright_2, 0, SQ_HIDE_2, SQ_CLOSE_10, igVec3f(236.0f, 25.0f, 0.0f));
-                _messenger->sendNamed(DATABASE_11, conItem_2, 0, GETDATABASE_10);
+                presentModelAtOrigin("j_shwin", 0, "SQ_WAIT", "SQ_CLOSE");
+                presentModel("i_stcursorleft", 0, "SQ_HIDE", "SQ_CLOSE", igVec3f(-146.0f, 25.0f, 0.0f));
+                presentModel("i_stcursorright", 0, "SQ_HIDE", "SQ_CLOSE", igVec3f(236.0f, 25.0f, 0.0f));
+                _messenger->sendNamed("DATABASE", "conItem", 0, "GETDATABASE");
                 conItems = (int)_messenger->getObject(0);
-                _textCloseTypeList->append(STWINFONT13_2);
+                _textCloseTypeList->append("STWINFONT13");
                 _textCloseNameList->append(g_fontNames[0]);
-                runMessageScript(txt_shop_lua_2, 0x5DD);
+                runMessageScript("txt_shop.lua", 0x5DD);
                 row = 0;
                 font = g_fontNames;
                 do {
-                    queueText(STWINFONT14, *font, beDataBase_GetRecordString((::beDataBase *)conItems, row, NAME_2), LEFT_4);
-                    queueNumberText(STWINFONT17, *font, beDataBase_GetRecordInt((::beDataBase *)conItems, row, HANBAI_2), RIGHT_3);
+                    queueText("STWINFONT14", *font, ((beDataBase *)conItems)->getRecordString(row, "NAME"), "LEFT");
+                    queueNumberText("STWINFONT17", *font, ((beDataBase *)conItems)->getRecordInt(row, "HANBAI"), "RIGHT");
                     row += 1;
                     font += 1;
                 } while (row < DISK_ROWS);
-                queueText(STWINFONT29, g_fontNames[0], space_2, LEFT_4);
+                queueText("STWINFONT29", g_fontNames[0], " ", "LEFT");
                 NEXT_PHASE(this)
             case LIST_SELECT:
                 moveRowCursor(-1);
-                _messenger->sendNamed(MODELCTRL_16, j_shwin, 0, SQ_CWINOPEN);
+                _messenger->sendNamed("MODELCTRL", "j_shwin", 0, "SQ_CWINOPEN");
                 {
-                    igSmartPointer<beNDMWStatusSelectE1> select(beNDMWStatusSelectE1::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWStatusSelectE1> select = beNDMWStatusSelectE1::_instantiateRefFromPool(OwnerAllocator(this));
                     select->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(select.p);
                     select->_offsetPos.set(-121.0f, 128.0f, 0.0f);
                     select->_startPoint = _cursor;
                     select->_selectMax = DISK_ROWS;
-                    select->_textCloseTypeList->append(STWINFONT29);
-                    select->_textCloseNameList->append(font100_3);
-                    select->runMessageScript(txt_shop_lua_2, 0x611);
+                    select->_textCloseTypeList->append("STWINFONT29");
+                    select->_textCloseNameList->append("font100");
+                    select->runMessageScript("txt_shop.lua", 0x611);
                 }
                 _nowProcKazu = CHILD_COUNT(this);
                 NEXT_PHASE(this)
                 _retCode = _cursor;
             case LIST_DESCRIBE:
                 if (_retCode != -1) {
-                    _messenger->sendNamed(DATABASE_11, conItem_2, 0, GETDATABASE_10);
+                    _messenger->sendNamed("DATABASE", "conItem", 0, "GETDATABASE");
                     conItems = (int)_messenger->getObject(0);
-                    _messenger->selectGroup(TEXTCTL_3);
-                    _messenger->appendString(STWINFONT29);
+                    _messenger->selectGroup("TEXTCTL");
+                    _messenger->appendString("STWINFONT29");
                     _messenger->appendString(g_fontNames[0]);
-                    AppendRecordString(_messenger, conItems, _retCode, TXT);
-                    _messenger->dispatchSelected(TEXTSET);
-                    _messenger->selectGroup(TEXTCTL_3);
-                    _messenger->appendString(STWINFONT29);
+                    AppendRecordString(_messenger, conItems, _retCode, "TXT");
+                    _messenger->dispatchSelected("TEXTSET");
+                    _messenger->selectGroup("TEXTCTL");
+                    _messenger->appendString("STWINFONT29");
                     _messenger->appendString(g_fontNames[0]);
-                    _messenger->appendString(DISPON);
-                    _messenger->dispatchSelected(SWITCH_2);
+                    _messenger->appendString("DISPON");
+                    _messenger->dispatchSelected("SWITCH");
                 }
                 NEXT_PHASE(this)
                 _st3 = _retCode;
@@ -1635,12 +1433,12 @@ void beNDMWShopCtrl50::update() {
                         moveRowCursor(_cursor);
                         _conItemNo = _retCode;
                         REQUEST_PLAYER(this)
-                        heldDisks = PlayerFolder((int)_messenger->getObject(0), DISKFOLDER_5);
+                        heldDisks = PlayerFolder((beDataObjList *)_messenger->getObject(0), "DISKFOLDER");
                         heldCount = 0;
                         slot = 0;
                         if (0 < heldDisks->_count) {
                             do {
-                                disk = ((::beNDMWItemDisk **)heldDisks->_data)[slot];
+                                disk = ((beNDMWItemDisk **)heldDisks->_data)[slot];
                                 if (disk != 0 && _conItemNo == disk->_recNo) {
                                     heldCount = DiskCount(disk);
                                     break;
@@ -1666,16 +1464,16 @@ void beNDMWShopCtrl50::update() {
         case DISK_QUANTITY:
             switch (_st2) {
             case 0:
-                _messenger->sendNamed(MODELCTRL_16, j_shwin, 0, SQ_DWINOPEN);
+                _messenger->sendNamed("MODELCTRL", "j_shwin", 0, "SQ_DWINOPEN");
                 {
-                    igSmartPointer<beNDMWShopSelect52> quantity(beNDMWShopSelect52::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect52> quantity = beNDMWShopSelect52::_instantiateRefFromPool(OwnerAllocator(this));
                     quantity->bindContext(this, _insight, _playerNo, DISK_STACK_MAX - _diskCnt);
                     _subWindow->append(quantity.p);
                     quantity->_offsetPos.set(52.0f, -69.0f, 0.0f);
-                    quantity->_textCloseTypeList->append(STWINFONT29);
-                    quantity->_textCloseNameList->append(font100_3);
-                    runMessageScript(txt_shop_lua_2, 0x624);
-                    runMessageScript(txt_shop_lua_2, 0x5DE);
+                    quantity->_textCloseTypeList->append("STWINFONT29");
+                    quantity->_textCloseNameList->append("font100");
+                    runMessageScript("txt_shop.lua", 0x624);
+                    runMessageScript("txt_shop.lua", 0x5DE);
                     _retCode = (DISK_STACK_MAX - 1) - _diskCnt;
                     showQuantity();
                 }
@@ -1709,12 +1507,12 @@ void beNDMWShopCtrl50::update() {
         case DISK_PURCHASE:
             switch (_st2) {
             case PURCHASE_CHECK_BITS:
-                _messenger->sendNamed(DATABASE_11, conItem_2, 0, GETDATABASE_10);
-                _tanka = beDataBase_GetRecordInt((::beDataBase *)_messenger->getObject(0), _conItemNo, HANBAI_2);
+                _messenger->sendNamed("DATABASE", "conItem", 0, "GETDATABASE");
+                _tanka = ((beDataBase *)(_messenger->getObject(0)))->getRecordInt(_conItemNo, "HANBAI");
                 _kazu = _st3;
                 cost = _tanka * _kazu;
                 REQUEST_PLAYER(this)
-                if (cost <= PlayerInt((int)_messenger->getObject(0), BIT_7)->_data) {
+                if (cost <= PlayerInt((beDataObjList *)_messenger->getObject(0), "BIT")->_data) {
                     NEXT_PHASE(this)
                     return;
                 }
@@ -1723,7 +1521,7 @@ void beNDMWShopCtrl50::update() {
                 return;
             case PURCHASE_ANNOUNCE:
                 {
-                    igSmartPointer<beNDMWShopSelect00> message(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> message = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                     message->bindContext(this, _insight, _playerNo, 0x613);
                     _subWindow->append(message.p);
                 }
@@ -1732,7 +1530,7 @@ void beNDMWShopCtrl50::update() {
             case PURCHASE_CONFIRM:
                 if (CHILD_COUNT(this) != _nowProcKazu) {
                     {
-                        igSmartPointer<beNDMWShopSelect01> yesNo(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
+                        igSmartPointer<beNDMWShopSelect01> yesNo = beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this));
                         yesNo->bindContext(this, _insight, _playerNo, 0x614);
                         _subWindow->append(yesNo.p);
                     }
@@ -1748,16 +1546,16 @@ void beNDMWShopCtrl50::update() {
                     case ANSWER_YES:
                         totalPrice = _tanka * _kazu;
                         REQUEST_PLAYER(this)
-                        player = (int)_messenger->getObject(0);
-                        bits = PlayerInt(player, BIT_7)->_data;
-                        money = PlayerInt(player, BIT_7);
+                        player = (beDataObjList *)_messenger->getObject(0);
+                        bits = PlayerInt(player, "BIT")->_data;
+                        money = PlayerInt(player, "BIT");
                         money->_data = bits - totalPrice;
                         UPDATE_SUBWINDOW(this)
-                        ownedDisks = PlayerFolder(player, DISKFOLDER_5);
+                        ownedDisks = PlayerFolder(player, "DISKFOLDER");
                         ownedSlot = 0;
                         if (0 < ownedDisks->_count) {
                             do {
-                                ownedDisk = ((::beNDMWItemDisk **)ownedDisks->_data)[ownedSlot];
+                                ownedDisk = ((beNDMWItemDisk **)ownedDisks->_data)[ownedSlot];
                                 if (ownedDisk != 0 && _conItemNo == ownedDisk->_recNo) {
                                     ownedDisk->_kazu = DiskCount(ownedDisk) + _kazu;
                                     break;
@@ -1781,7 +1579,7 @@ void beNDMWShopCtrl50::update() {
             switch (_st2) {
             case 0:
                 {
-                    igSmartPointer<beNDMWShopSelect00> message(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> message = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                     message->bindContext(this, _insight, _playerNo, _st3);
                     _subWindow->append(message.p);
                 }
@@ -1800,7 +1598,7 @@ void beNDMWShopCtrl50::update() {
             switch (_st2) {
             case 0:
                 {
-                    igSmartPointer<beNDMWShopCtrlSell> sell(beNDMWShopCtrlSell::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopCtrlSell> sell = beNDMWShopCtrlSell::_instantiateRefFromPool(OwnerAllocator(this));
                     sell->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(sell.p);
                 }
@@ -1837,29 +1635,29 @@ void beNDMWShopCtrl50::showQuantity() {
     int quantity;
     int unitPrice;
 
-    _messenger->sendNamed(DATABASE_11, conItem_2, 0, GETDATABASE_10);
+    _messenger->sendNamed("DATABASE", "conItem", 0, "GETDATABASE");
     conItems = (int)_messenger->getObject(0);
     quantity = (DISK_STACK_MAX - _diskCnt) - _retCode;
-    unitPrice = beDataBase_GetRecordInt((::beDataBase *)conItems, _conItemNo, HANBAI_2);
-    sprintf(text, percent_d, quantity);
-    _messenger->selectGroup(TEXTCTL_3);
-    _messenger->appendString(STWINFONT32);
-    _messenger->appendString(font010_3);
+    unitPrice = ((beDataBase *)conItems)->getRecordInt(_conItemNo, "HANBAI");
+    sprintf(text, "%d", quantity);
+    _messenger->selectGroup("TEXTCTL");
+    _messenger->appendString("STWINFONT32");
+    _messenger->appendString("font010");
     _messenger->appendString(text);
-    _messenger->dispatchSelected(TEXTSET);
-    sprintf(text, percent_d, quantity * unitPrice);
-    _messenger->selectGroup(TEXTCTL_3);
-    _messenger->appendString(STWINFONT32);
-    _messenger->appendString(font021);
+    _messenger->dispatchSelected("TEXTSET");
+    sprintf(text, "%d", quantity * unitPrice);
+    _messenger->selectGroup("TEXTCTL");
+    _messenger->appendString("STWINFONT32");
+    _messenger->appendString("font021");
     _messenger->appendString(text);
-    _messenger->dispatchSelected(TEXTSET);
+    _messenger->dispatchSelected("TEXTSET");
 }
 
 /* Hides the quantity window's labels: the caption (font020), the quantity and the total price. */
 void beNDMWShopCtrl50::hideQuantity() {
-    HIDE_TEXT(this, STWINFONT32, font020)
-    HIDE_TEXT(this, STWINFONT32, font010_3)
-    HIDE_TEXT(this, STWINFONT32, font021)
+    HIDE_TEXT(this, "STWINFONT32", "font020")
+    HIDE_TEXT(this, "STWINFONT32", "font010")
+    HIDE_TEXT(this, "STWINFONT32", "font021")
 }
 
 /* Moves the disk list's row cursor model to `row` (generating it on first use), or closes it
@@ -1868,20 +1666,20 @@ void beNDMWShopCtrl50::moveRowCursor(int row) {
     RowCursorSequences rowSequences;
     if (row > -1) {
         rowSequences = g_diskListCursorSequences;
-        _messenger->sendNamed(MODELCTRL_16, i_stcursor04_2, 0, ISRUN_10);
+        _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "ISRUN");
         if (_messenger->getBool(0)) {
-            _messenger->sendNamed(MODELCTRL_16, i_stcursor04_2, 0, rowSequences.row[row]);
+            _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, rowSequences.row[row]);
             return;
         }
-        _messenger->selectReceivers(MODELCTRL_16, i_stcursor04_2, 0);
+        _messenger->selectReceivers("MODELCTRL", "i_stcursor04", 0);
         _messenger->appendString(rowSequences.row[row]);
         _messenger->appendVec3(igVec3f(-121.0f, 128.0f, 0));
-        _messenger->dispatchSelected(GENERATE_13);
+        _messenger->dispatchSelected("GENERATE");
         return;
     }
-    _messenger->sendNamed(MODELCTRL_16, i_stcursor04_2, 0, ISRUN_10);
+    _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "ISRUN");
     if (_messenger->getBool(0)) {
-        _messenger->sendNamed(MODELCTRL_16, i_stcursor04_2, 0, SQ_CLOSE_10);
+        _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "SQ_CLOSE");
     }
 }
 
@@ -1902,9 +1700,9 @@ enum { EDITBIT_MODE_DONATE = 2 };
 void beNDMWShopJunk::update() {
     switch (_st0) {
     case SHOP_STATE_OPEN:
-        _messenger->selectGroup(SUBWND_8);
+        _messenger->selectGroup("SUBWND");
         _messenger->appendInt(SUBWND_MODE_JUNK);
-        _messenger->dispatchSelected(GETSHOPDATA);
+        _messenger->dispatchSelected("GETSHOPDATA");
         if (_messenger->getObjectCount() > 0) {
             _junkItemList = (beNDMWItemBaseList *)_messenger->getObject(0);
             _totalGift = _messenger->getInt(1);
@@ -1917,11 +1715,11 @@ void beNDMWShopJunk::update() {
             switch (_st2) {
             case CHILD_OPEN:
                 {
-                    igSmartPointer<beNDMWShopSelect01> menu(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect01> menu = beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this));
                     menu->bindContext(this, _insight, _playerNo, 0x79e);
                     _subWindow->append(menu.p);
                     menu->_startPoint = _junkMenu;
-                    igSmartPointer<igBoolList> enabled(igBoolList::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<igBoolList> enabled = igBoolList::_instantiateRefFromPool(OwnerAllocator(this));
                     if (_totalGift >= JUNK_GIFT_MAX) {
                         BoolList_Append(enabled, false);
                     } else {
@@ -1935,13 +1733,13 @@ void beNDMWShopJunk::update() {
                     BoolList_Append(enabled, true);
                     int i;
                     for (i = 0; i < enabled->_count; i++) {
-                        _messenger->selectGroup(TEXTCTL_3);
-                        _messenger->appendString(STWINFONT29);
+                        _messenger->selectGroup("TEXTCTL");
+                        _messenger->appendString("STWINFONT29");
                         _messenger->appendString(g_fontNames[i]);
                         if (enabled->get(i)) {
-                            _messenger->dispatchSelected(DEFAULTCOLOR_5);
+                            _messenger->dispatchSelected("DEFAULTCOLOR");
                         } else {
-                            _messenger->dispatchSelected(CANCELCOLOR_4);
+                            _messenger->dispatchSelected("CANCELCOLOR");
                         }
                     }
                     beNDMWShopSelect01 *window = menu.p;
@@ -1954,10 +1752,10 @@ void beNDMWShopJunk::update() {
                     {
                         int i;
                         for (i = 0; i < JUNK_MENU_CHOICES; i++) {
-                            _messenger->selectGroup(TEXTCTL_3);
-                            _messenger->appendString(STWINFONT29);
+                            _messenger->selectGroup("TEXTCTL");
+                            _messenger->appendString("STWINFONT29");
                             _messenger->appendString(g_fontNames[i]);
-                            _messenger->dispatchSelected(DEFAULTCOLOR_5);
+                            _messenger->dispatchSelected("DEFAULTCOLOR");
                         }
                     }
                     switch (_retCode) {
@@ -1982,7 +1780,7 @@ void beNDMWShopJunk::update() {
             switch (_st2) {
             case CHILD_OPEN:
                 {
-                    igSmartPointer<beNDMWShopCtrlEditBit> amount(beNDMWShopCtrlEditBit::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopCtrlEditBit> amount = beNDMWShopCtrlEditBit::_instantiateRefFromPool(OwnerAllocator(this));
                     amount->bindContext(this, _insight, _playerNo, EDITBIT_MODE_DONATE);
                     _subWindow->append(amount.p);
                 }
@@ -1992,25 +1790,25 @@ void beNDMWShopJunk::update() {
                 if (CHILD_COUNT(this) != _nowProcKazu) {
                     if (_retCode != RET_CANCEL) {
                         igIntList *counters;
-                        _messenger->sendGroup(GAMERAM_14, GETCOMMON_10);
-                        counters = (igIntList *)igProperty_GetRecordIntList((::igObject *)_messenger->getObject(0), COUNTER_4)->_data;
+                        _messenger->sendGroup("GAMERAM", "GETCOMMON");
+                        counters = (igIntList *)((beDataObjList *)_messenger->getObject(0))->searchIntList("COUNTER")->_data;
                         {
                             int count = counters->_count;
                             int *giftTotal = &counters->get(COUNTER_JUNK_GIFT);
                             int newTotal = *giftTotal + (int)_retCode;
                             if (count != 0 && count > COUNTER_JUNK_GIFT) *giftTotal = newTotal;
                         }
-                        _messenger->selectGroup(GAMERAM_14);
+                        _messenger->selectGroup("GAMERAM");
                         _messenger->appendInt(_playerNo);
-                        _messenger->dispatchSelected(GETPLAYER_10);
+                        _messenger->dispatchSelected("GETPLAYER");
                         {
-                            int player = (int)_messenger->getObject(0);
-                            int bitsLeft = igProperty_GetRecord((::igObject *)player, BIT_7)->_data - _retCode;
-                            igProperty_GetRecord((::igObject *)player, BIT_7)->_data = bitsLeft;
+                            beDataObjList *player = (beDataObjList *)_messenger->getObject(0);
+                            int bitsLeft = player->searchInt("BIT")->_data - _retCode;
+                            player->searchInt("BIT")->_data = bitsLeft;
                         }
-                        _messenger->selectGroup(SUBWND_8);
+                        _messenger->selectGroup("SUBWND");
                         _messenger->appendInt(_playerNo);
-                        _messenger->dispatchSelected(UPDATE_3);
+                        _messenger->dispatchSelected("UPDATE");
                         ENTER_STEP(this, JUNK_STEP_MENU);
                         {
                             int thresholds[] = { 1000, 6000, 26000, 86000, 206000, 456000, 956000, 1956000, 3956000, -1 };
@@ -2018,7 +1816,7 @@ void beNDMWShopJunk::update() {
                             if (*threshold != -1) {
                                 do {
                                     if (_totalGift < *threshold && counters->get(COUNTER_JUNK_GIFT) >= *threshold) {
-                                        beLua__RunNamedChunk((beLua *)_insight->getManagerByType(g_beLua_metaObject), junkexit_lua, stagML13_lua);
+                                        ((beLua *)_insight->getManagerByType(beLua::getClassMeta()))->runNamedChunk("junkexit.lua", "stagML13/lua");
                                         ENTER_STEP(this, JUNK_STEP_FAREWELL);
                                         return;
                                     }
@@ -2038,7 +1836,7 @@ void beNDMWShopJunk::update() {
             switch (_st2) {
             case CHILD_OPEN:
                 {
-                    igSmartPointer<beNDMWShopCtrlSales> sales(beNDMWShopCtrlSales::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopCtrlSales> sales = beNDMWShopCtrlSales::_instantiateRefFromPool(OwnerAllocator(this));
                     sales->bindContext(this, _insight, _playerNo, SUBWND_MODE_JUNK);
                     _subWindow->append(sales.p);
                 }
@@ -2056,7 +1854,7 @@ void beNDMWShopJunk::update() {
             switch (_st2) {
             case CHILD_OPEN:
                 {
-                    igSmartPointer<beNDMWShopSelect00> message(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> message = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                     message->bindContext(this, _insight, _playerNo, 0x7b2);
                     _subWindow->append(message.p);
                 }
@@ -2100,42 +1898,42 @@ void beNDMWShopCtrlA0::update() {
     case SHOP_STATE_OPEN:
         switch (_st1) {
         case CARD_SETUP_PRESENT:
-            presentModelAtOrigin(j_shback, 0, SQ_OPENCARD, SQ_CLOSE_10);
-            presentModelAtOrigin(i_bgclear_2, 0, SQ_OPEN_8, SQ_CLOSE_10);
+            presentModelAtOrigin("j_shback", 0, "SQ_OPENCARD", "SQ_CLOSE");
+            presentModelAtOrigin("i_bgclear", 0, "SQ_OPEN", "SQ_CLOSE");
             NEXT_STEP(this);
             return;
         case CARD_SETUP_TITLES:
-            _messenger->selectReceivers(MODELCTRL_16, j_shback, 0);
-            _messenger->appendString(SQ_OPENCARD);
-            _messenger->dispatchSelected(ISSEQNAME_6);
+            _messenger->selectReceivers("MODELCTRL", "j_shback", 0);
+            _messenger->appendString("SQ_OPENCARD");
+            _messenger->dispatchSelected("ISSEQNAME");
             if (_messenger->getBool(0) != 1) {
                 {
-                    igSmartPointer<beNDMWShopTitle03> shopTitle(beNDMWShopTitle03::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopTitle03> shopTitle(beNDMWShopTitle03::_instantiateRefFromPool(OwnerAllocator(this)));
                     shopTitle->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(shopTitle.p);
                 }
                 {
-                    igSmartPointer<beNDMWStatusTitle03> account(beNDMWStatusTitle03::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWStatusTitle03> account(beNDMWStatusTitle03::_instantiateRefFromPool(OwnerAllocator(this)));
                     account->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(account.p);
                     _account = account;
                     _account->setCancelPromptEnabled(0);
                 }
                 {
-                    igSmartPointer<beNDMWShopTitle01> serviceTitle(beNDMWShopTitle01::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopTitle01> serviceTitle(beNDMWShopTitle01::_instantiateRefFromPool(OwnerAllocator(this)));
                     serviceTitle->bindContext(this, _insight, _playerNo, _entCode);
                     _subWindow->append(serviceTitle.p);
                 }
                 for (i = 0; i < MAX_PLAYERS; i++) {
-                    _messenger->selectGroup(GAMERAM_14);
+                    _messenger->selectGroup("GAMERAM");
                     _messenger->appendInt(i);
-                    _messenger->dispatchSelected(GETPLAYER_10);
-                    if (igProperty_GetRecordByte((::igObject *)_messenger->getObject(0), ISUSE_9)->_data != 0) {
+                    _messenger->dispatchSelected("GETPLAYER");
+                    if (((beDataObjList *)_messenger->getObject(0))->searchBool("ISUSE")->_data != 0) {
                         _playerNoList->append(i);
                     }
                 }
                 {
-                    igSmartPointer<beNDMWStatusTitle01> playerTitle(beNDMWStatusTitle01::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWStatusTitle01> playerTitle(beNDMWStatusTitle01::_instantiateRefFromPool(OwnerAllocator(this)));
                     playerTitle->bindContext(this, _insight, _playerNo, 1);
                     _subWindow->append(playerTitle.p);
                 }
@@ -2148,9 +1946,9 @@ void beNDMWShopCtrlA0::update() {
     case SHOP_STATE_RUN:
         switch (_st1) {
         case CARD_STEP_WAIT_OPEN:
-            _messenger->selectReceivers(MODELCTRL_16, i_messwn_3, 0);
-            _messenger->appendString(SQ_OPEN_8);
-            _messenger->dispatchSelected(ISSEQNAME_6);
+            _messenger->selectReceivers("MODELCTRL", "i_messwn", 0);
+            _messenger->appendString("SQ_OPEN");
+            _messenger->dispatchSelected("ISSEQNAME");
             if ((_messenger->getBool(0) != 1) && (_entCode == SUBWND_MODE_CARD)) {
                 ENTER_STEP(this, CARD_STEP_MENU);
                 return;
@@ -2160,7 +1958,7 @@ void beNDMWShopCtrlA0::update() {
             switch (_st2) {
             case CHILD_OPEN:
                 {
-                    igSmartPointer<beNDMWShopSelect02> menu(beNDMWShopSelect02::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect02> menu(beNDMWShopSelect02::_instantiateRefFromPool(OwnerAllocator(this)));
                     menu->bindContext(this, _insight, _playerNo, 0x7D3);
                     _subWindow->append(menu.p);
                     _account->setCancelPromptEnabled(0);
@@ -2187,7 +1985,7 @@ void beNDMWShopCtrlA0::update() {
             switch (_st2) {
             case CHILD_OPEN:
                 {
-                    igSmartPointer<beNDMWShopSelect02> picker(beNDMWShopSelect02::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect02> picker(beNDMWShopSelect02::_instantiateRefFromPool(OwnerAllocator(this)));
                     picker->bindContext(this, _insight, _playerNo, -1);
                     _subWindow->append(picker.p);
                     {
@@ -2217,7 +2015,7 @@ void beNDMWShopCtrlA0::update() {
                             }
                         }
                         {
-                            igSmartPointer<beNDMWShopCtrlA1> playerMenu(beNDMWShopCtrlA1::_instantiateFromPool(OwnerAllocator(this)));
+                            igSmartPointer<beNDMWShopCtrlA1> playerMenu(beNDMWShopCtrlA1::_instantiateRefFromPool(OwnerAllocator(this)));
                             playerMenu.p->bindContext(this, _insight, _playerNoList->get(_retCode), 0);
                             _subWindow->append(playerMenu.p);
                         }
@@ -2267,7 +2065,7 @@ void beNDMWShopCtrlA1::update() {
     const igObjectList *disks;
     int boosters;
     int i;
-    ::beNDMWItemDisk *disk;
+    beNDMWItemDisk *disk;
     switch (_st0) {
     case SHOP_STATE_OPEN:
         _st0 = CurrentState(this) + 1;
@@ -2281,14 +2079,14 @@ void beNDMWShopCtrlA1::update() {
         case CARD_PLAYER_STEP_MENU:
             switch (_st2) {
             case CHILD_OPEN:
-                _messenger->selectReceivers(MODELCTRL_16, j_shbase_2, _playerNo);
-                _messenger->appendString(SQ_OPEN_8);
-                _messenger->dispatchSelected(ISSEQNAME_6);
+                _messenger->selectReceivers("MODELCTRL", "j_shbase", _playerNo);
+                _messenger->appendString("SQ_OPEN");
+                _messenger->dispatchSelected("ISSEQNAME");
                 if (_messenger->getBool(0) == 1) {
                     return;
                 }
                 {
-                    igSmartPointer<beNDMWShopSelect02> menu(beNDMWShopSelect02::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect02> menu = beNDMWShopSelect02::_instantiateRefFromPool(OwnerAllocator(this));
                     menu->bindContext(this, _insight, _playerNo, 0x7D5);
                     _subWindow->append(menu.p);
                 }
@@ -2314,14 +2112,14 @@ void beNDMWShopCtrlA1::update() {
         case CARD_PLAYER_STEP_BOOSTER:
             switch (_st2) {
             case CHILD_OPEN:
-                _messenger->selectGroup(GAMERAM_14);
+                _messenger->selectGroup("GAMERAM");
                 _messenger->appendInt(_playerNo);
-                _messenger->dispatchSelected(GETPLAYER_10);
-                disks = (igObjectList *)igProperty_GetRecordFolder((::igObject *)_messenger->getObject(0), DISKFOLDER_5)->_data;
+                _messenger->dispatchSelected("GETPLAYER");
+                disks = ((beDataObjList *)_messenger->getObject(0))->searchObjectList("DISKFOLDER")->_data;
                 boosters = 0;
                 i = 0;
                 while (i < disks->_count) {
-                    disk = ((::beNDMWItemDisk **)disks->_data)[i];
+                    disk = ((beNDMWItemDisk **)disks->_data)[i];
                     if (disk != 0 && disk->_recNo == CARD_BOOSTER_REC_NO) {
                         boosters = DiskCount(disk);
                         break;
@@ -2329,16 +2127,16 @@ void beNDMWShopCtrlA1::update() {
                     i++;
                 }
                 if (boosters > 0) {
-                    igSmartPointer<beNDMWShopCtrlA2> opener(beNDMWShopCtrlA2::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopCtrlA2> opener = beNDMWShopCtrlA2::_instantiateRefFromPool(OwnerAllocator(this));
                     opener->bindContext(this, _insight, _playerNo, boosters);
                     _subWindow->append(opener.p);
                 } else {
-                    igSmartPointer<beNDMWShopSelect03> message(beNDMWShopSelect03::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect03> message = beNDMWShopSelect03::_instantiateRefFromPool(OwnerAllocator(this));
                     message->bindContext(this, _insight, _playerNo, 0x7D7);
                     _subWindow->append(message.p);
-                    _messenger->selectGroup(SOUND_8);
-                    _messenger->appendString(CURSOR_NG_4);
-                    _messenger->dispatchSelected(PLAY_6);
+                    _messenger->selectGroup("SOUND");
+                    _messenger->appendString("CURSOR_NG");
+                    _messenger->dispatchSelected("PLAY");
                 }
                 _nowProcKazu = CHILD_COUNT(this);
                 NEXT_PHASE(this);
@@ -2363,15 +2161,15 @@ void beNDMWShopCtrlA1::update() {
         case CARD_PLAYER_STEP_ALBUM:
             switch (_st2) {
             case ALBUM_OPEN:
-                _messenger->sendNamed(MODELCTRL_16, i_staccount_2, 0, SQ_CLOSE_10);
-                _messenger->sendNamed(MODELCTRL_16, i_messwn_3, 0, SQ_CLOSE_10);
-                _messenger->selectGroup(TEXTCTL_3);
-                _messenger->appendString(STWINFONT34_2);
+                _messenger->sendNamed("MODELCTRL", "i_staccount", 0, "SQ_CLOSE");
+                _messenger->sendNamed("MODELCTRL", "i_messwn", 0, "SQ_CLOSE");
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT34");
                 _messenger->appendString(g_fontNames[2]);
-                _messenger->appendString(DISPOFF);
-                _messenger->dispatchSelected(SWITCH_2);
+                _messenger->appendString("DISPOFF");
+                _messenger->dispatchSelected("SWITCH");
                 {
-                    igSmartPointer<beNDMWShopSelectA0> pager(beNDMWShopSelectA0::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelectA0> pager = beNDMWShopSelectA0::_instantiateRefFromPool(OwnerAllocator(this));
                     pager->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(pager.p);
                 }
@@ -2380,22 +2178,22 @@ void beNDMWShopCtrlA1::update() {
                 NEXT_PHASE(this);
                 return;
             case ALBUM_SHOW_PAGE_COUNT:
-                _messenger->selectReceivers(MODELCTRL_16, j_shcardwin, 0);
-                _messenger->appendString(SQ_OPEN_8);
-                _messenger->dispatchSelected(ISSEQNAME_6);
+                _messenger->selectReceivers("MODELCTRL", "j_shcardwin", 0);
+                _messenger->appendString("SQ_OPEN");
+                _messenger->dispatchSelected("ISSEQNAME");
                 if (_messenger->getBool(0) == 1) {
                     return;
                 }
-                _messenger->selectGroup(TEXTCTL_3);
-                _messenger->appendString(STWINFONT33);
-                _messenger->appendString(font000_5);
-                _messenger->appendString(text_1);
-                _messenger->dispatchSelected(TEXTSET);
-                _messenger->selectGroup(TEXTCTL_3);
-                _messenger->appendString(STWINFONT33);
-                _messenger->appendString(font001_5);
-                _messenger->appendString(text_9);
-                _messenger->dispatchSelected(TEXTSET);
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT33");
+                _messenger->appendString("font000");
+                _messenger->appendString("1");
+                _messenger->dispatchSelected("TEXTSET");
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT33");
+                _messenger->appendString("font001");
+                _messenger->appendString("9");
+                _messenger->dispatchSelected("TEXTSET");
                 NEXT_PHASE(this);
             case ALBUM_BROWSE:
                 /* While the page selector is open its _retCode is the selected page; _st3 holds the page shown. */
@@ -2407,20 +2205,20 @@ void beNDMWShopCtrlA1::update() {
                     }
                 } else {
                     closeAlbumPage();
-                    runMessageScript(txt_status_lua_4, 0);
-                    _messenger->selectGroup(TEXTCTL_3);
-                    _messenger->appendString(STWINFONT34_2);
+                    runMessageScript("txt_status.lua", 0);
+                    _messenger->selectGroup("TEXTCTL");
+                    _messenger->appendString("STWINFONT34");
                     _messenger->appendString(g_fontNames[2]);
-                    _messenger->appendString(DISPON);
-                    _messenger->dispatchSelected(SWITCH_2);
-                    _messenger->selectReceivers(MODELCTRL_16, i_staccount_2, 0);
-                    _messenger->appendString(SQ_OPEN_8);
+                    _messenger->appendString("DISPON");
+                    _messenger->dispatchSelected("SWITCH");
+                    _messenger->selectReceivers("MODELCTRL", "i_staccount", 0);
+                    _messenger->appendString("SQ_OPEN");
                     _messenger->appendVec3(igVec3f(g_vec3Zero[0], g_vec3Zero[1], g_vec3Zero[2]));
-                    _messenger->dispatchSelected(GENERATE_13);
-                    _messenger->selectReceivers(MODELCTRL_16, i_messwn_3, 0);
-                    _messenger->appendString(SQ_OPEN_8);
+                    _messenger->dispatchSelected("GENERATE");
+                    _messenger->selectReceivers("MODELCTRL", "i_messwn", 0);
+                    _messenger->appendString("SQ_OPEN");
                     _messenger->appendVec3(igVec3f(g_vec3Zero[0], g_vec3Zero[1], g_vec3Zero[2]));
-                    _messenger->dispatchSelected(GENERATE_13);
+                    _messenger->dispatchSelected("GENERATE");
                     ENTER_STEP(this, CARD_PLAYER_STEP_MENU);
                     return;
                 }
@@ -2446,14 +2244,7 @@ void beNDMWShopCtrlA1::update() {
 /* The pooled empty string token. */
 static inline const char *EmptyString()
 {
-    if (g_stringPool == 0) {
-        int pool = (int)StringPool_Allocate(0x10);
-        if (pool != 0) {
-            pool = (int)StringPool_Construct((StringPool *)pool);
-        }
-        g_stringPool = (StringPool *)pool;
-    }
-    return StringPool_Intern(g_stringPool, 0);
+    return Gap::Core::igInternalStringPool::getDefault()->setString(0);
 }
 
 /* Pooled strings keep their reference count in the word before the text and their chunk header
@@ -2493,11 +2284,11 @@ void beNDMWShopCtrlA1::showFirstAlbumPage() {
     igBoolList *owned;
     int database;
     int slot;
-    _messenger->selectGroup(GAMERAM_14);
+    _messenger->selectGroup("GAMERAM");
     _messenger->appendInt(_playerNo);
-    _messenger->dispatchSelected(GETPLAYER_10);
-    owned = (igBoolList *)igProperty_GetRecordArray((::igObject *)_messenger->getObject(0), CARDLIST_3)->_data;
-    _messenger->sendNamed(DATABASE_11, card, 0, GETDATABASE_10);
+    _messenger->dispatchSelected("GETPLAYER");
+    owned = ((beDataObjList *)_messenger->getObject(0))->searchBoolList("CARDLIST")->_data;
+    _messenger->sendNamed("DATABASE", "card", 0, "GETDATABASE");
     if (_messenger->getObjectCount() > 0) {
         database = (int)_messenger->getObject(0);
     } else {
@@ -2505,16 +2296,16 @@ void beNDMWShopCtrlA1::showFirstAlbumPage() {
     }
     for (slot = 0; slot < CARDS_PER_PAGE; slot++) {
         /* Both lookups are repeated below; these results are unused. */
-        beDataBase_GetRecordString((::beDataBase *)database, slot, CARDINFO);
-        beDataBase_GetRecordString((::beDataBase *)database, slot, SQALBUM);
-        if (*(unsigned char *)(owned->_data + slot) != 0) {
-            igStringRef name(beDataBase_GetRecordString((::beDataBase *)database, slot, CARDINFO));
-            presentModelAtOrigin(name.p, 0, beDataBase_GetRecordString((::beDataBase *)database, slot, SQALBUM), 0);
+        ((beDataBase *)database)->getRecordString(slot, "CARDINFO");
+        ((beDataBase *)database)->getRecordString(slot, "SQALBUM");
+        if (*(owned->_data + slot) != 0) {
+            igStringRef name(((beDataBase *)database)->getRecordString(slot, "CARDINFO"));
+            presentModelAtOrigin(name.p, 0, ((beDataBase *)database)->getRecordString(slot, "SQALBUM"), 0);
             _cardInfoList->append(name);
             _cardRamNoList->append(0);
         } else {
-            presentModelAtOrigin(j_shcard00, slot, beDataBase_GetRecordString((::beDataBase *)database, slot, SQALBUM), 0);
-            _cardInfoList->append(j_shcard00);
+            presentModelAtOrigin("j_shcard00", slot, ((beDataBase *)database)->getRecordString(slot, "SQALBUM"), 0);
+            _cardInfoList->append("j_shcard00");
             _cardRamNoList->append(slot);
         }
     }
@@ -2526,12 +2317,12 @@ void beNDMWShopCtrlA1::showAlbumPage() {
     int page;
     int database;
     int slot;
-    _messenger->selectGroup(GAMERAM_14);
+    _messenger->selectGroup("GAMERAM");
     _messenger->appendInt(_playerNo);
-    _messenger->dispatchSelected(GETPLAYER_10);
-    owned = (igBoolList *)igProperty_GetRecordArray((::igObject *)_messenger->getObject(0), CARDLIST_3)->_data;
+    _messenger->dispatchSelected("GETPLAYER");
+    owned = ((beDataObjList *)_messenger->getObject(0))->searchBoolList("CARDLIST")->_data;
     page = _retCode;
-    _messenger->sendNamed(DATABASE_11, card, 0, GETDATABASE_10);
+    _messenger->sendNamed("DATABASE", "card", 0, "GETDATABASE");
     if (_messenger->getObjectCount() > 0) {
         database = (int)_messenger->getObject(0);
     } else {
@@ -2539,11 +2330,11 @@ void beNDMWShopCtrlA1::showAlbumPage() {
     }
     pageText[1] = 0;
     pageText[0] = page + '1';
-    _messenger->selectGroup(TEXTCTL_3);
-    _messenger->appendString(STWINFONT33);
-    _messenger->appendString(font000_5);
+    _messenger->selectGroup("TEXTCTL");
+    _messenger->appendString("STWINFONT33");
+    _messenger->appendString("font000");
     _messenger->appendString(pageText);
-    _messenger->dispatchSelected(TEXTSET);
+    _messenger->dispatchSelected("TEXTSET");
     switch (page) {
     case 0: case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8:
         for (slot = 0; slot < CARDS_PER_PAGE; slot++) {
@@ -2551,23 +2342,23 @@ void beNDMWShopCtrlA1::showAlbumPage() {
             int cardNo = page * CARDS_PER_PAGE + slot;
             int ramNo = _cardRamNoList->get(slot);
             if (cardNo > LAST_CARD_NO) {
-                sendModelSequence(shown.p, ramNo, SQ_CLOSE_10);
-                StringList_SetRetained((int)_cardInfoList.p, slot, igStringRef(blank));
+                sendModelSequence(shown.p, ramNo, "SQ_CLOSE");
+                StringList_SetRetained((int)_cardInfoList.p, slot, igStringRef("blank"));
                 IntList_SetAt((int)_cardRamNoList.p, slot, NO_MODEL);
-            } else if (*(unsigned char *)(owned->_data + cardNo) != 0) {
-                if (ramNo != NO_MODEL) sendModelSequence(shown.p, ramNo, SQ_CLOSE_10);
-                igStringRef name(beDataBase_GetRecordString((::beDataBase *)database, cardNo, CARDINFO));
-                presentModelAtOrigin(name.p, 0, beDataBase_GetRecordString((::beDataBase *)database, cardNo, SQALBUM), 0);
+            } else if (*(owned->_data + cardNo) != 0) {
+                if (ramNo != NO_MODEL) sendModelSequence(shown.p, ramNo, "SQ_CLOSE");
+                igStringRef name(((beDataBase *)database)->getRecordString(cardNo, "CARDINFO"));
+                presentModelAtOrigin(name.p, 0, ((beDataBase *)database)->getRecordString(cardNo, "SQALBUM"), 0);
                 StringList_SetRetained((int)_cardInfoList.p, slot, name);
                 IntList_SetAt((int)_cardRamNoList.p, slot, 0);
             } else {
                 if (ramNo != NO_MODEL) {
-                    if (strcmp(shown.p, j_shcard00) == 0)
+                    if (strcmp(shown.p, "j_shcard00") == 0)
                         continue;
-                    sendModelSequence(shown.p, ramNo, SQ_CLOSE_10);
+                    sendModelSequence(shown.p, ramNo, "SQ_CLOSE");
                 }
-                presentModelAtOrigin(j_shcard00, slot, beDataBase_GetRecordString((::beDataBase *)database, slot, SQALBUM), 0);
-                StringList_SetRetained((int)_cardInfoList.p, slot, igStringRef(j_shcard00));
+                presentModelAtOrigin("j_shcard00", slot, ((beDataBase *)database)->getRecordString(slot, "SQALBUM"), 0);
+                StringList_SetRetained((int)_cardInfoList.p, slot, igStringRef("j_shcard00"));
                 IntList_SetAt((int)_cardRamNoList.p, slot, slot);
             }
         }
@@ -2588,7 +2379,7 @@ void beNDMWShopCtrlA1::closeAlbumPage() {
             igStringRef name = names->get(slot);
             int ramNo = _cardRamNoList->get(slot);
             if (ramNo != NO_MODEL) {
-                sendModelSequence(name.p, ramNo, SQ_CLOSE_10);
+                sendModelSequence(name.p, ramNo, "SQ_CLOSE");
             }
         }
         names = _cardInfoList;
@@ -2609,9 +2400,9 @@ void beNDMWShopCtrlA1::closeAlbumPage() {
 #define CLEAR_STRING_LIST(list) (list)->removeAll();
 
 #define PLAY_CURSOR_NG(window) { \
-    (window)->_messenger->selectGroup(SOUND_8); \
-    (window)->_messenger->appendString(CURSOR_NG_4); \
-    (window)->_messenger->dispatchSelected(PLAY_6); }
+    (window)->_messenger->selectGroup("SOUND"); \
+    (window)->_messenger->appendString("CURSOR_NG"); \
+    (window)->_messenger->dispatchSelected("PLAY"); }
 
 enum BoosterStep { BOOSTER_STEP_OFFER = 7, BOOSTER_STEP_OPEN_PACK = 8 };
 enum BoosterOfferSubstep { OFFER_SHOW_PACKS, OFFER_WAIT_DESCRIPTION, OFFER_ASK, OFFER_WAIT_ANSWER };
@@ -2656,19 +2447,19 @@ enum {
     EVOLVE_STAT_ROWS = 16
 };
 
-static inline ::beNDMWShinkaObjectList *EvolutionList(const beNDMWShopCtrlEvolve *self)
+static inline beNDMWShinkaObjectList *EvolutionList(const beNDMWShopCtrlEvolve *self)
 {
-    return (::beNDMWShinkaObjectList *)self->_shinkaCtrl->_list.p;
+    return self->_shinkaCtrl->_list.p;
 }
 
 /* Sends TEXTCTL `command` with `value` to text element `name` of text type `type`. */
 #define TEXT_CONTROL(window, type, name, value, command) { \
-    (window)->_messenger->selectGroup(TEXTCTL_3); \
+    (window)->_messenger->selectGroup("TEXTCTL"); \
     (window)->_messenger->appendString(type); \
     (window)->_messenger->appendString(name); \
     (window)->_messenger->appendString(value); \
     (window)->_messenger->dispatchSelected(command); }
-#define EVOLUTION_AT(list, index) (((::beNDMWShinkaObject **)(list)->_data)[index])
+#define EVOLUTION_AT(list, index) (((beNDMWShinkaObject **)(list)->_data)[index])
 
 /* The two text-element names of one stat row: its label and its value. */
 struct StatRowNames {
@@ -2684,8 +2475,8 @@ void beNDMWShopCtrlA2::update() {
     BoosterCardTexts cardTextNames;
     BoosterCardTexts cardModelSequences;
     BoosterCardTexts cardTextNamesToReset;
-    int player;
-    ::beNDMWStatus *status;
+    beDataObjList *player;
+    beNDMWStatus *status;
     int bestRarity;
     int i;
     switch (_st0) {
@@ -2703,19 +2494,19 @@ void beNDMWShopCtrlA2::update() {
             case OFFER_SHOW_PACKS:
                 /* The entry code is the number of packs the player holds. */
                 switch ((unsigned)_entCode) {
-                case 1: packSequence = SQ_OPEN00_2; break;
-                case 2: packSequence = SQ_OPEN01_3; break;
-                case 3: packSequence = SQ_OPEN02_3; break;
-                case 4: packSequence = SQ_OPEN03_2; break;
-                case 5: packSequence = SQ_OPEN04_2; break;
-                case 6: packSequence = SQ_OPEN05_2; break;
-                case 7: packSequence = SQ_OPEN06_2; break;
-                case 8: packSequence = SQ_OPEN07_2; break;
-                case 9: packSequence = SQ_OPEN08_2; break;
+                case 1: packSequence = "SQ_OPEN00"; break;
+                case 2: packSequence = "SQ_OPEN01"; break;
+                case 3: packSequence = "SQ_OPEN02"; break;
+                case 4: packSequence = "SQ_OPEN03"; break;
+                case 5: packSequence = "SQ_OPEN04"; break;
+                case 6: packSequence = "SQ_OPEN05"; break;
+                case 7: packSequence = "SQ_OPEN06"; break;
+                case 8: packSequence = "SQ_OPEN07"; break;
+                case 9: packSequence = "SQ_OPEN08"; break;
                 }
-                presentModelAtOrigin(j_shbooster, 0, packSequence, SQ_CLOSE_10);
+                presentModelAtOrigin("j_shbooster", 0, packSequence, "SQ_CLOSE");
                 {
-                    igSmartPointer<beNDMWShopSelect03> description(beNDMWShopSelect03::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect03> description = beNDMWShopSelect03::_instantiateRefFromPool(OwnerAllocator(this));
                     description->bindContext(this, _insight, _playerNo, 0x7DD);
                     _subWindow->append(description.p);
                 }
@@ -2728,7 +2519,7 @@ void beNDMWShopCtrlA2::update() {
                 break;
             case OFFER_ASK:
                 {
-                    igSmartPointer<beNDMWShopSelect02> question(beNDMWShopSelect02::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect02> question = beNDMWShopSelect02::_instantiateRefFromPool(OwnerAllocator(this));
                     question->bindContext(this, _insight, _playerNo, 0x7D8);
                     _subWindow->append(question.p);
                 }
@@ -2761,63 +2552,63 @@ void beNDMWShopCtrlA2::update() {
             switch (_st2) {
             case OPEN_DRAW_CARDS:
                 {
-                    igSmartPointer<beNDMWShopSelect03> result(beNDMWShopSelect03::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect03> result = beNDMWShopSelect03::_instantiateRefFromPool(OwnerAllocator(this));
                     result->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(result.p);
-                    SEND_PLAYER_MESSAGE(this, GAMERAM_14, GETPLAYER_10);
-                    player = (int)_messenger->getObject(0);
+                    SEND_PLAYER_MESSAGE(this, "GAMERAM", "GETPLAYER");
+                    player = (beDataObjList *)_messenger->getObject(0);
                     {
-                        const igObjectList *disks = (igObjectList *)igProperty_GetRecordFolder((::igObject *)player, DISKFOLDER_5)->_data;
+                        const igObjectList *disks = player->searchObjectList("DISKFOLDER")->_data.p;
                         int slot;
                         for (slot = 0; slot < disks->_count; slot++) {
-                            ::beNDMWItemDisk *disk = ((::beNDMWItemDisk **)disks->_data)[slot];
+                            beNDMWItemDisk *disk = ((beNDMWItemDisk **)disks->_data)[slot];
                             if (disk != 0 && disk->_recNo == BOOSTER_PACK_REC_NO) {
                                 if (DiskCount(disk) > 0) disk->_kazu = DiskCount(disk) - 1;
                                 break;
                             }
                         }
                     }
-                    _messenger->sendNamed(DATABASE_11, card, 0, GETDATABASE_10);
+                    _messenger->sendNamed("DATABASE", "card", 0, "GETDATABASE");
                     {
                         int cards = (int)_messenger->getObject(0);
-                        status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+                        status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
                         bestRarity = 0;
                         cardTextNames = g_boosterCardNameTexts;
                         cardModelSequences = g_boosterCardOpenSequences;
                         for (i = 0; i < BOOSTER_PACK_CARDS; i++) {
-                            unsigned char drawn;
+                            bool drawn;
                             int chance;
-                            int card;
+                            int cardNo;
                             int cardCount;
-                            cardRolls[i] = (((igRandomNumberDispatchView *)((beSystem *)status->_system)->_random.p)->genrand() % CARD_CHANCE_SCALE) * CARD_CHANCE_SCALE;
+                            cardRolls[i] = (status->_system->_random.p->getNumber() % CARD_CHANCE_SCALE) * CARD_CHANCE_SCALE;
                             drawn = 0;
                             chance = 0;
-                            card = 0;
-                            cardCount = beDataBase_GetRecordCount((::beDataBase *)cards);
-                            for (; card < cardCount; card++) {
-                                chance += beDataBase_GetRecordInt((::beDataBase *)cards, card, KAKURITSU) * CARD_CHANCE_SCALE;
+                            cardNo = 0;
+                            cardCount = ((beDataBase *)cards)->getRecordCount();
+                            for (; cardNo < cardCount; cardNo++) {
+                                chance += ((beDataBase *)cards)->getRecordInt(cardNo, "KAKURITSU") * CARD_CHANCE_SCALE;
                                 if (cardRolls[i] < (unsigned)chance) { drawn = 1; break; }
                             }
-                            if (drawn == 0) card = cardCount - 1;
+                            if (drawn == 0) cardNo = cardCount - 1;
                             {
-                                igBoolList *obtainedCards = (igBoolList *)igProperty_GetRecordArray((::igObject *)player, CARDLIST_3)->_data;
-                                BoolList_Set(obtainedCards, card, true);
+                                igBoolList *obtainedCards = player->searchBoolList("CARDLIST")->_data;
+                                BoolList_Set(obtainedCards, cardNo, true);
                             }
-                            if (bestRarity < beDataBase_GetRecordInt((::beDataBase *)cards, card, RARE)) bestRarity = beDataBase_GetRecordInt((::beDataBase *)cards, card, RARE);
-                            ((beNDMWWindow *)result.get())->queueText(TALKFONT01, cardTextNames.text[i], beDataBase_GetRecordString((::beDataBase *)cards, card, NAME_2), LEFT_4);
-                            result.p->presentModelAtOrigin(beDataBase_GetRecordString((::beDataBase *)cards, card, CARDINFO), i, cardModelSequences.text[i], SQ_CLOSE_10);
+                            if (bestRarity < ((beDataBase *)cards)->getRecordInt(cardNo, "RARE")) bestRarity = ((beDataBase *)cards)->getRecordInt(cardNo, "RARE");
+                            result.get()->queueText("TALKFONT01", cardTextNames.text[i], ((beDataBase *)cards)->getRecordString(cardNo, "NAME"), "LEFT");
+                            result.p->presentModelAtOrigin(((beDataBase *)cards)->getRecordString(cardNo, "CARDINFO"), i, cardModelSequences.text[i], "SQ_CLOSE");
                             {
                                 float red, green, blue;
-                                switch (beDataBase_GetRecordInt((::beDataBase *)cards, card, RARE)) {
+                                switch (((beDataBase *)cards)->getRecordInt(cardNo, "RARE")) {
                                 case CARD_RARITY_SUPER_RARE: red = 0.0f; green = 1.0f; blue = 0.0f; break;
                                 case CARD_RARITY_RARE: red = 1.0f; green = 1.0f; blue = 0.0f; break;
                                 default: red = 1.0f; green = 1.0f; blue = 1.0f; break;
                                 }
-                                _messenger->selectGroup(TEXTCTL_3);
-                                _messenger->appendString(TALKFONT01);
+                                _messenger->selectGroup("TEXTCTL");
+                                _messenger->appendString("TALKFONT01");
                                 _messenger->appendString(cardTextNames.text[i]);
                                 _messenger->appendVec3(igVec3f(red, green, blue));
-                                _messenger->dispatchSelected(COLOR_4);
+                                _messenger->dispatchSelected("COLOR");
                             }
                         }
                     }
@@ -2834,10 +2625,10 @@ void beNDMWShopCtrlA2::update() {
                     int k;
                     cardTextNamesToReset = g_boosterCardNameTextsReset;
                     for (k = 0; k < BOOSTER_PACK_CARDS; k++) {
-                        _messenger->selectGroup(TEXTCTL_3);
-                        _messenger->appendString(TALKFONT01);
+                        _messenger->selectGroup("TEXTCTL");
+                        _messenger->appendString("TALKFONT01");
                         _messenger->appendString(cardTextNamesToReset.text[k]);
-                        _messenger->dispatchSelected(DEFAULTCOLOR_5);
+                        _messenger->dispatchSelected("DEFAULTCOLOR");
                     }
                     _mother->_retCode = BOOSTER_RESULT_MENU;
                     NEXT_STATE(this);
@@ -2866,19 +2657,19 @@ void beNDMWShopCtrlA2::update() {
  * to a page with the selected one's stats and explanation, and evolves after two confirmations. */
 void beNDMWShopCtrlEvolve::update() {
     int count;
-    ::beNDMWShinkaObject *evolution;
+    beNDMWShinkaObject *evolution;
     int currentSpecies;
 
     switch (_st0) {
     case SHOP_STATE_OPEN:
         switch (_st1) {
         case EVOLVE_OPEN_MESSAGE_WINDOW:
-            presentModelAtOrigin(i_messwn_3, 0, SQ_STOPEN_3, SQ_STCLOSE_2);
+            presentModelAtOrigin("i_messwn", 0, "SQ_STOPEN", "SQ_STCLOSE");
             NEXT_STEP(this);
         case EVOLVE_SET_UP_LIST:
-            _messenger->selectReceivers(MODELCTRL_16, i_messwn_3, 0);
-            _messenger->appendString(SQ_STOPEN_3);
-            _messenger->dispatchSelected(ISSEQNAME_6);
+            _messenger->selectReceivers("MODELCTRL", "i_messwn", 0);
+            _messenger->appendString("SQ_STOPEN");
+            _messenger->dispatchSelected("ISSEQNAME");
             if (_messenger->getBool(0) != 1) {
                 _shinkaCtrl->setup(_insight, _playerNo);
                 if (EvolutionList(this)->_count > EVOLVE_PAGE_ROWS) {
@@ -2889,40 +2680,40 @@ void beNDMWShopCtrlEvolve::update() {
                 _nowPage = 0;
                 _cursor = 0;
                 if (_maxPage > 1) {
-                    presentModelAtOrigin(j_shwin, 0, SQ_SINKAONOPEN, SQ_CLOSE_10);
+                    presentModelAtOrigin("j_shwin", 0, "SQ_SINKAONOPEN", "SQ_CLOSE");
                     presentPageArrows(igVec3f(-308.0f, 25.0f, 0.0f), igVec3f(-51.0f, 25.0f, 0.0f));
-                    queueText(STWINFONT31, g_fontNames[0], space_2, RIGHT_3);
-                    queueText(STWINFONT31, g_fontName1[0], space_2, RIGHT_3);
+                    queueText("STWINFONT31", g_fontNames[0], " ", "RIGHT");
+                    queueText("STWINFONT31", g_fontNames[1], " ", "RIGHT");
                 } else {
-                    presentModelAtOrigin(j_shwin, 0, SQ_SINKAOFFOPEN, SQ_CLOSE_10);
+                    presentModelAtOrigin("j_shwin", 0, "SQ_SINKAOFFOPEN", "SQ_CLOSE");
                 }
-                APPEND_INTERNED(_textCloseTypeList, STWINFONT29);
-                APPEND_INTERNED(_textCloseNameList, font100_3);
-                runMessageScript(txt_shop_lua_2, 0x4E6);
-                APPEND_INTERNED(_textCloseTypeList, STWINFONT37);
+                APPEND_INTERNED(_textCloseTypeList, "STWINFONT29");
+                APPEND_INTERNED(_textCloseNameList, "font100");
+                runMessageScript("txt_shop.lua", 0x4E6);
+                APPEND_INTERNED(_textCloseTypeList, "STWINFONT37");
                 APPEND_INTERNED(_textCloseNameList, g_fontNames[0]);
-                APPEND_INTERNED(_textCloseTypeList, STWINFONT37);
-                APPEND_INTERNED(_textCloseNameList, g_fontName1[0]);
-                runMessageScript(txt_shop_lua_2, 0x4C2);
+                APPEND_INTERNED(_textCloseTypeList, "STWINFONT37");
+                APPEND_INTERNED(_textCloseNameList, g_fontNames[1]);
+                runMessageScript("txt_shop.lua", 0x4C2);
                 {
                     int row;
                     const char **rowName;
                     for (row = 0, rowName = g_fontNames; row < EVOLVE_PAGE_ROWS; row++, rowName++) {
-                        queueText(STWINFONT20, *rowName, space_2, LEFT_4);
-                        queueText(STWINFONT43, *rowName, space_2, LEFT_4);
-                        queueText(STWINFONT21, *rowName, space_2, RIGHT_3);
+                        queueText("STWINFONT20", *rowName, " ", "LEFT");
+                        queueText("STWINFONT43", *rowName, " ", "LEFT");
+                        queueText("STWINFONT21", *rowName, " ", "RIGHT");
                     }
                 }
                 {
                     int stat;
                     const StatRowNames *statRow;
                     for (stat = 0, statRow = (const StatRowNames *)g_evolveStatRowTexts; stat < EVOLVE_STAT_ROWS; stat++, statRow++) {
-                        queueText(STWINFONT22, (const char *)statRow->label, space_2, LEFT_4);
-                        queueText(STWINFONT22, (const char *)statRow->value, space_2, RIGHT_3);
+                        queueText("STWINFONT22", statRow->label, " ", "LEFT");
+                        queueText("STWINFONT22", statRow->value, " ", "RIGHT");
                     }
                 }
-                runMessageScript(txt_shop_lua_2, 0x4B2);
-                queueText(STWINFONT29, g_fontNames[0], space_2, LEFT_4);
+                runMessageScript("txt_shop.lua", 0x4B2);
+                queueText("STWINFONT29", g_fontNames[0], " ", "LEFT");
                 NEXT_STATE(this);
                 ENTER_STEP(this, EVOLVE_STEP_OPEN_LIST);
                 return;
@@ -2934,7 +2725,7 @@ void beNDMWShopCtrlEvolve::update() {
         switch (_st1) {
         case EVOLVE_STEP_OPEN_LIST:
             {
-                igSmartPointer<beNDMWStatusSelectE1> selector(beNDMWStatusSelectE1::_instantiateFromPool(OwnerAllocator(this)));
+                igSmartPointer<beNDMWStatusSelectE1> selector = beNDMWStatusSelectE1::_instantiateRefFromPool(OwnerAllocator(this));
                 selector->bindContext(this, _insight, _playerNo, 0);
                 _subWindow->append(selector.p);
                 {
@@ -3025,11 +2816,11 @@ void beNDMWShopCtrlEvolve::update() {
                 default:
                     _cursor = _retCode;
                     evolution = EVOLUTION_AT(EvolutionList(this), _cursor + _nowPage * EVOLVE_PAGE_ROWS);
-                    currentSpecies = igProperty_GetRecord((::igObject *)GetPlayer(this), DIGIMONNO_6)->_data;
-                    _messenger->selectGroup(GAMERAM_14);
+                    currentSpecies = GetPlayer(this)->searchInt("DIGIMONNO")->_data;
+                    _messenger->selectGroup("GAMERAM");
                     _messenger->appendInt(_playerNo);
                     _messenger->appendInt(evolution->_id);
-                    _messenger->dispatchSelected(WEAPONEQUIPCHECK);
+                    _messenger->dispatchSelected("WEAPONEQUIPCHECK");
                     if (currentSpecies == evolution->_id) {
                         ENTER_STEP(this, EVOLVE_STEP_REFUSE);
                         _st2 = REFUSE_CURRENT_SPECIES;
@@ -3053,7 +2844,7 @@ void beNDMWShopCtrlEvolve::update() {
             switch (_st2) {
             case CONFIRM_ASK:
                 {
-                    igSmartPointer<beNDMWShopSelect01> question(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect01> question = beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this));
                     question->bindContext(this, _insight, _playerNo, 0x4E7);
                     _subWindow->append(question.p);
                 }
@@ -3074,7 +2865,7 @@ void beNDMWShopCtrlEvolve::update() {
                 break;
             case CONFIRM_NOTICE:
                 {
-                    igSmartPointer<beNDMWShopSelect00> notice(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> notice = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                     notice->bindContext(this, _insight, _playerNo, 0x4E9);
                     _subWindow->append(notice.p);
                 }
@@ -3085,7 +2876,7 @@ void beNDMWShopCtrlEvolve::update() {
                 NEXT_PHASE(this);
             case CONFIRM_ASK_AGAIN:
                 {
-                    igSmartPointer<beNDMWShopSelect01> question(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect01> question = beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this));
                     question->bindContext(this, _insight, _playerNo, 0x4EA);
                     _subWindow->append(question.p);
                 }
@@ -3105,27 +2896,27 @@ void beNDMWShopCtrlEvolve::update() {
                 }
                 break;
             case CONFIRM_EVOLVE: {
-                ::beNDMWShinkaObjectList *evolutions;
+                beNDMWShinkaObjectList *evolutions;
                 int evolutionCount;
                 int index;
                 {
-                    igSmartPointer<beNDMWShopSelect00> message(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> message = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                     message->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(message.p);
-                    APPEND_INTERNED(message->_textCloseTypeList, STWINFONT29);
-                    APPEND_INTERNED(message->_textCloseNameList, font100_3);
-                    runMessageScript(txt_shop_lua_2, 0x4EC);
+                    APPEND_INTERNED(message->_textCloseTypeList, "STWINFONT29");
+                    APPEND_INTERNED(message->_textCloseNameList, "font100");
+                    runMessageScript("txt_shop.lua", 0x4EC);
                 }
                 evolutions = EvolutionList(this);
                 index = _cursor + _nowPage * EVOLVE_PAGE_ROWS;
                 evolutionCount = evolutions->_count;
                 if (evolutionCount > 0 && index < evolutionCount) {
-                    ::beNDMWShinkaObject *chosen = EVOLUTION_AT(evolutions, index);
+                    beNDMWShinkaObject *chosen = EVOLUTION_AT(evolutions, index);
                     char *explanation;
-                    _messenger->sendNamed(DATABASE_11, shinka_5, 0, GETDATABASE_10);
-                    explanation = beDataBase_GetRecordString((::beDataBase *)_messenger->getObject(0), chosen->_id, EXPLANATION_2);
-                    TEXT_CONTROL(this, STWINFONT29, g_fontNames[0], explanation, TEXTSET);
-                    TEXT_CONTROL(this, STWINFONT29, g_fontNames[0], DISPON, SWITCH_2);
+                    _messenger->sendNamed("DATABASE", "shinka", 0, "GETDATABASE");
+                    explanation = ((beDataBase *)(_messenger->getObject(0)))->getRecordString(chosen->_id, "EXPLANATION");
+                    TEXT_CONTROL(this, "STWINFONT29", g_fontNames[0], explanation, "TEXTSET");
+                    TEXT_CONTROL(this, "STWINFONT29", g_fontNames[0], "DISPON", "SWITCH");
                     applyEvolution();
                 }
                 _nowProcKazu = CHILD_COUNT(this);
@@ -3144,15 +2935,15 @@ void beNDMWShopCtrlEvolve::update() {
             switch (_st3) {
             case REFUSE_SHOW_MESSAGE:
                 {
-                    igSmartPointer<beNDMWShopSelect00> message(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> message = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                     message->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(message.p);
-                    APPEND_INTERNED(message->_textCloseTypeList, STWINFONT29);
-                    APPEND_INTERNED(message->_textCloseNameList, font000_5);
+                    APPEND_INTERNED(message->_textCloseTypeList, "STWINFONT29");
+                    APPEND_INTERNED(message->_textCloseNameList, "font000");
                     if (_st2 == REFUSE_CURRENT_SPECIES) {
-                        message->runMessageScript(txt_shop_lua_2, 0x7E4);
+                        message->runMessageScript("txt_shop.lua", 0x7E4);
                     } else {
-                        message->runMessageScript(txt_shop_lua_2, 0x7E5);
+                        message->runMessageScript("txt_shop.lua", 0x7E5);
                     }
                 }
                 _nowProcKazu = CHILD_COUNT(this);
@@ -3189,7 +2980,7 @@ void beNDMWShopCtrlEvolve::refreshText(int refreshRows, int refreshDescription) 
     int stats[EVOLVE_STAT_ROWS];
     char statText[16];
     char pageText[4];
-    ::beNDMWShinkaObjectList *evolutions;
+    beNDMWShinkaObjectList *evolutions;
     int row;
     char *name;
     const char **rowName;
@@ -3197,10 +2988,10 @@ void beNDMWShopCtrlEvolve::refreshText(int refreshRows, int refreshDescription) 
     int pageStart;
     int cursor;
     int selected;
-    ::beNDMWShinkaObjectList *selectionList;
+    beNDMWShinkaObjectList *selectionList;
     int index;
-    ::beNDMWShinkaObject *evolution;
-    ::beNDMWShinkaObject *selection;
+    beNDMWShinkaObject *evolution;
+    beNDMWShinkaObject *selection;
     char *explanation;
     int *statValue;
     const StatRowNames *statRow;
@@ -3209,27 +3000,27 @@ void beNDMWShopCtrlEvolve::refreshText(int refreshRows, int refreshDescription) 
         for (row = 0, rowName = g_fontNames; row < EVOLVE_PAGE_ROWS; row++, rowName++) {
             index = row + _nowPage * EVOLVE_PAGE_ROWS;
             if (evolutions->_count - 1 < index) {
-                TEXT_CONTROL(this, STWINFONT20, *rowName, DISPOFF, SWITCH_2);
-                TEXT_CONTROL(this, STWINFONT43, *rowName, DISPOFF, SWITCH_2);
-                TEXT_CONTROL(this, STWINFONT21, *rowName, DISPOFF, SWITCH_2);
+                TEXT_CONTROL(this, "STWINFONT20", *rowName, "DISPOFF", "SWITCH");
+                TEXT_CONTROL(this, "STWINFONT43", *rowName, "DISPOFF", "SWITCH");
+                TEXT_CONTROL(this, "STWINFONT21", *rowName, "DISPOFF", "SWITCH");
             } else {
                 evolution = EVOLUTION_AT(evolutions, index);
-                name = (char *)evolution->_name;
-                TEXT_CONTROL(this, STWINFONT20, *rowName, name, TEXTSET);
-                TEXT_CONTROL(this, STWINFONT20, *rowName, DISPON, SWITCH_2);
-                TEXT_CONTROL(this, STWINFONT43, *rowName, Lv_2, TEXTSET);
-                TEXT_CONTROL(this, STWINFONT43, *rowName, DISPON, SWITCH_2);
-                sprintf(levelText, percent_d, EVOLUTION_AT(evolutions, index)->_level);
-                TEXT_CONTROL(this, STWINFONT21, *rowName, levelText, TEXTSET);
-                TEXT_CONTROL(this, STWINFONT21, *rowName, DISPON, SWITCH_2);
+                name = evolution->_name.p;
+                TEXT_CONTROL(this, "STWINFONT20", *rowName, name, "TEXTSET");
+                TEXT_CONTROL(this, "STWINFONT20", *rowName, "DISPON", "SWITCH");
+                TEXT_CONTROL(this, "STWINFONT43", *rowName, "Lv", "TEXTSET");
+                TEXT_CONTROL(this, "STWINFONT43", *rowName, "DISPON", "SWITCH");
+                sprintf(levelText, "%d", EVOLUTION_AT(evolutions, index)->_level);
+                TEXT_CONTROL(this, "STWINFONT21", *rowName, levelText, "TEXTSET");
+                TEXT_CONTROL(this, "STWINFONT21", *rowName, "DISPON", "SWITCH");
             }
         }
         if (_maxPage > 1) {
             pageText[1] = 0;
             pageText[0] = '1' + _nowPage;
-            TEXT_CONTROL(this, STWINFONT31, g_fontNames[0], pageText, TEXTSET);
+            TEXT_CONTROL(this, "STWINFONT31", g_fontNames[0], pageText, "TEXTSET");
             pageText[0] = '0' + _maxPage;
-            TEXT_CONTROL(this, STWINFONT31, g_fontNames[1], pageText, TEXTSET);
+            TEXT_CONTROL(this, "STWINFONT31", g_fontNames[1], pageText, "TEXTSET");
         }
     }
     if (refreshDescription != 0) {
@@ -3257,13 +3048,13 @@ void beNDMWShopCtrlEvolve::refreshText(int refreshRows, int refreshDescription) 
                 stats[14] = selection->_heal;
                 stats[15] = selection->_force;
                 for (stat = 0, statValue = stats, statRow = (const StatRowNames *)g_evolveStatRowTexts; stat < EVOLVE_STAT_ROWS; stat++, statValue++, statRow++) {
-                    sprintf(statText, percent_d, *statValue);
-                    TEXT_CONTROL(this, STWINFONT22, statRow->value, statText, TEXTSET);
+                    sprintf(statText, "%d", *statValue);
+                    TEXT_CONTROL(this, "STWINFONT22", statRow->value, statText, "TEXTSET");
                 }
-                _messenger->sendNamed(DATABASE_11, shinka_5, 0, GETDATABASE_10);
-                explanation = beDataBase_GetRecordString((::beDataBase *)_messenger->getObject(0), selection->_id, EXPLANATION_2);
-                TEXT_CONTROL(this, STWINFONT29, g_fontNames[0], explanation, TEXTSET);
-                TEXT_CONTROL(this, STWINFONT29, g_fontNames[0], DISPON, SWITCH_2);
+                _messenger->sendNamed("DATABASE", "shinka", 0, "GETDATABASE");
+                explanation = ((beDataBase *)(_messenger->getObject(0)))->getRecordString(selection->_id, "EXPLANATION");
+                TEXT_CONTROL(this, "STWINFONT29", g_fontNames[0], explanation, "TEXTSET");
+                TEXT_CONTROL(this, "STWINFONT29", g_fontNames[0], "DISPON", "SWITCH");
             }
         }
     }
@@ -3273,57 +3064,42 @@ void beNDMWShopCtrlEvolve::refreshText(int refreshRows, int refreshDescription) 
  * base, switches the model to the evolution's MODEL_NAME, re-equips the strongest weapons, empties
  * the four item slot lists and refreshes the status windows. */
 void beNDMWShopCtrlEvolve::applyEvolution() {
-    int player;
+    beDataObjList *player;
     int shinkaDataBase;
-    ::beNDMWShinkaObject *evolution;
+    beNDMWShinkaObject *evolution;
 
     player = GetPlayer(this);
     evolution = EVOLUTION_AT(EvolutionList(this), _cursor + _nowPage * EVOLVE_PAGE_ROWS);
-    _messenger->sendNamed(DATABASE_11, shinka_5, 0, GETDATABASE_10);
+    _messenger->sendNamed("DATABASE", "shinka", 0, "GETDATABASE");
     shinkaDataBase = (int)_messenger->getObject(0);
-    SEND_PLAYER_MESSAGE(this, GAMERAM_14, CURRENT2BASE_2);
-    _messenger->selectGroup(GAMERAM_14);
+    SEND_PLAYER_MESSAGE(this, "GAMERAM", "CURRENT2BASE");
+    _messenger->selectGroup("GAMERAM");
     _messenger->appendInt(_playerNo);
-    AppendRecordString(_messenger, shinkaDataBase, evolution->_id, MODEL_NAME_2);
-    _messenger->dispatchSelected(BASE2CURRENT_2);
-    _messenger->selectReceivers(GAMERAM_14, 0, 0);
+    AppendRecordString(_messenger, shinkaDataBase, evolution->_id, "MODEL_NAME");
+    _messenger->dispatchSelected("BASE2CURRENT");
+    _messenger->selectReceivers("GAMERAM", 0, 0);
     _messenger->appendInt(_playerNo);
-    _messenger->dispatchSelected(RECALCPLAYER_5);
-    SEND_PLAYER_MESSAGE(this, GAMERAM_14, GETPLAYER_10);
-    SEND_PLAYER_MESSAGE(this, GAMERAM_14, WEAPONEQUIPSTRONG);
-    clearItemSlots(PlayerFolder(player, MAINSLOT_4));
-    clearItemSlots(PlayerFolder(player, SUBSLOT_4));
-    clearItemSlots(PlayerFolder(player, POWERPOCKET_4));
-    clearItemSlots(PlayerFolder(player, MAINPOCKET_4));
-    _messenger->selectReceivers(GAMERAM_14, 0, 0);
+    _messenger->dispatchSelected("RECALCPLAYER");
+    SEND_PLAYER_MESSAGE(this, "GAMERAM", "GETPLAYER");
+    SEND_PLAYER_MESSAGE(this, "GAMERAM", "WEAPONEQUIPSTRONG");
+    clearItemSlots(PlayerFolder(player, "MAINSLOT"));
+    clearItemSlots(PlayerFolder(player, "SUBSLOT"));
+    clearItemSlots(PlayerFolder(player, "POWERPOCKET"));
+    clearItemSlots(PlayerFolder(player, "MAINPOCKET"));
+    _messenger->selectReceivers("GAMERAM", 0, 0);
     _messenger->appendInt(_playerNo);
-    _messenger->dispatchSelected(RECALCPLAYER_5);
-    SEND_PLAYER_MESSAGE(this, SUBWND_8, UPDATE_3);
+    _messenger->dispatchSelected("RECALCPLAYER");
+    SEND_PLAYER_MESSAGE(this, "SUBWND", "UPDATE");
     ((beNDMWShopCtrlDigilabo *)_mother.p)->showPlayerTitle(_playerNo, 1);
 }
 
-/* Unequips every item of an item slot list, drops the list's reference to it and empties the slot.
- * The entry test sits after the loop, as in the retail block order. */
+/* Unequips every item of an item slot list, drops the list's reference to it and empties the slot. */
 void beNDMWShopCtrlEvolve::clearItemSlots(igObjectList *slots) {
-    int i;
-    ::beNDMWItemBase *item;
-    ::beNDMWItemBase *held;
-    i = 0;
-    goto check_first;
-clear_slot:
-    item = ((::beNDMWItemBase **)slots->_data)[i];
-    if (item != 0) item->_isEquip = 0;
-    held = ((::beNDMWItemBase **)slots->_data)[i];
-    IG_OBJECT_RELEASE(held);
-    if (slots->_count != 0 && i >= 0 && i < slots->_count) ((::beNDMWItemBase **)slots->_data)[i] = 0;
-    i++;
-check_next:
-    if (i < slots->_count) goto clear_slot;
-done:
-    return;
-check_first:
-    if (0 < slots->_count) goto check_next;
-    goto done;
+    for (int i = 0; i < slots->_count; i++) {
+        beNDMWItemBase *item = (beNDMWItemBase *)slots->get(i);
+        if (item != 0) item->_isEquip = 0;
+        slots->set(i, 0);
+    }
 }
 
 #define PLAYER_COUNT(self) ((self)->_playerNoList->_count)
@@ -3331,7 +3107,7 @@ check_first:
 
 /* Creates a child window of `Type` for this window's player and adds it to the sub-windows. */
 #define OPEN_CHILD(Type, entCode) { \
-    igSmartPointer<Type> child(Type::_instantiateFromPool(OwnerAllocator(this))); \
+    igSmartPointer<Type> child = Type::_instantiateRefFromPool(OwnerAllocator(this)); \
     child->bindContext(this, _insight, _playerNo, entCode); \
     _subWindow->append(child.p); }
 /* Remembers the child count and moves on to the phase that waits for the child to close. */
@@ -3389,9 +3165,9 @@ void beNDMWShopCtrlDigilabo::update() {
                 NEXT_PHASE(this)
                 return;
             case 1:
-                _messenger->selectReceivers(MODELCTRL_16, i_messwn_3, 0);
-                _messenger->appendString(SQ_OPEN_8);
-                _messenger->dispatchSelected(ISSEQNAME_6);
+                _messenger->selectReceivers("MODELCTRL", "i_messwn", 0);
+                _messenger->appendString("SQ_OPEN");
+                _messenger->dispatchSelected("ISSEQNAME");
                 if (_messenger->getBool(0) != 1) {
                     OPEN_CHILD(beNDMWShopSelect02, PLAYER_COUNT(this))
                     AWAIT_CHILD(this)
@@ -3458,11 +3234,11 @@ void beNDMWShopCtrlDigilabo::update() {
                 return;
             case 1:
                 {
-                    igMemoryPoolView *allocator;
-                    igSmartPointer<beNDMWStatusCtrlEquip> equip(beNDMWStatusCtrlEquip::_instantiateFromPool(OwnerAllocator(this)));
+                    igMemoryPool *allocator;
+                    igSmartPointer<beNDMWStatusCtrlEquip> equip = beNDMWStatusCtrlEquip::_instantiateRefFromPool(OwnerAllocator(this));
                     equip->bindContext(this, _insight, _playerNo, 1);
                     _subWindow->append(equip.p);
-                    equip->presentModelAtOrigin(i_messwn_3, 0, SQ_STOPEN_3, SQ_STCLOSE_2);
+                    equip->presentModelAtOrigin("i_messwn", 0, "SQ_STOPEN", "SQ_STCLOSE");
                 }
                 AWAIT_CHILD(this)
             case 2:
@@ -3482,9 +3258,9 @@ void beNDMWShopCtrlDigilabo::update() {
         case LABO_OFFER_EQUIP:
             switch (_st2) {
             case 0:
-                _messenger->selectReceivers(MODELCTRL_16, i_messwn_3, 0);
-                _messenger->appendString(SQ_OPEN_8);
-                _messenger->dispatchSelected(ISSEQNAME_6);
+                _messenger->selectReceivers("MODELCTRL", "i_messwn", 0);
+                _messenger->appendString("SQ_OPEN");
+                _messenger->dispatchSelected("ISSEQNAME");
                 if (_messenger->getBool(0) == 1) break;
                 OPEN_CHILD(beNDMWShopSelect03, 0x4ED)
                 AWAIT_CHILD(this)
@@ -3518,8 +3294,8 @@ void beNDMWShopCtrlDigilabo::update() {
             case 1:
                 if (!CHILD_CLOSED(this)) break;
                 {
-                    igMemoryPoolView *allocator;
-                    igSmartPointer<beNDMWShopSelect02> chooser(beNDMWShopSelect02::_instantiateFromPool(OwnerAllocator(this)));
+                    igMemoryPool *allocator;
+                    igSmartPointer<beNDMWShopSelect02> chooser = beNDMWShopSelect02::_instantiateRefFromPool(OwnerAllocator(this));
                     chooser->bindContext(this, _insight, _playerNo, -1);
                     _subWindow->append(chooser.p);
                     for (j = 0; j < PLAYER_COUNT(this); j++) {
@@ -3552,7 +3328,7 @@ void beNDMWShopCtrlDigilabo::update() {
         case LABO_LEAVE:
             switch (_st2) {
             case 0:
-                if (hasPartyChanged() != 0) {
+                if (hasPartyChanged()) {
                     ENTER_PHASE(this, 2)
                     return;
                 }
@@ -3562,11 +3338,11 @@ void beNDMWShopCtrlDigilabo::update() {
                 p = 0;
                 if (0 < PLAYER_COUNT(this)) {
                     do {
-                        _messenger->selectGroup(GAMERAM_14);
+                        _messenger->selectGroup("GAMERAM");
                         _messenger->appendInt(PLAYER_NO(this, p));
-                        _messenger->dispatchSelected(GETPLAYER_10);
-                        igStringRefList *socketNames = (igStringRefList *)igProperty_GetRecordStringList((::igObject *)_messenger->getObject(0), POWERSOCKETNAME_5)->_data;
-                        _messenger->sendNamed(PLAYERARMS_4, socketNames->get(0).p, PLAYER_NO(this, p), GENERATE_13);
+                        _messenger->dispatchSelected("GETPLAYER");
+                        igStringRefList *socketNames = ((beDataObjList *)_messenger->getObject(0))->searchStringList("POWERSOCKETNAME")->_data;
+                        _messenger->sendNamed("PLAYERARMS", socketNames->get(0).p, PLAYER_NO(this, p), "GENERATE");
                         p += 1;
                     } while (p < PLAYER_COUNT(this));
                 }
@@ -3606,13 +3382,13 @@ void beNDMWShopCtrlDigilabo::update() {
         }
         break;
     case SHOP_STATE_CLOSE:
-        _messenger->sendNamed(MODELCTRL_16, i_bgclear_2, 0, OFFREEZE_3);
+        _messenger->sendNamed("MODELCTRL", "i_bgclear", 0, "OFFREEZE");
         playQueuedModelClose();
         clearQueuedText();
         requestChildrenClose();
         NEXT_STATE(this)
         if (_isDemoRun != 0) {
-            beLua__RunNamedChunk((beLua *)_insight->getManagerByType(g_beLua_metaObject), demo_digilab_lua, stagML12_lua);
+            ((beLua *)_insight->getManagerByType(beLua::getClassMeta()))->runNamedChunk("demo_digilab.lua", "stagML12/lua");
             return;
         }
         break;
@@ -3628,28 +3404,28 @@ void beNDMWShopCtrlDigilabo::update() {
  * the lab can tell whether anything changed. */
 void beNDMWShopCtrlDigilabo::snapshotParty() {
     int playerNo;
-    int player;
+    beDataObjList *player;
     igObjectList *sockets;
     int i;
     int digimonNo;
     int weaponNo;
 
-    _messenger->sendGroup(GAMERAM_14, GETCOMMON_10);
-    igProperty_GetRecord((::igObject *)_messenger->getObject(0), NINZU_5);
+    _messenger->sendGroup("GAMERAM", "GETCOMMON");
+    ((beDataObjList *)_messenger->getObject(0))->searchInt("NINZU");
     playerNo = 0;
     do {
-        _messenger->selectGroup(GAMERAM_14);
+        _messenger->selectGroup("GAMERAM");
         _messenger->appendInt(playerNo);
-        _messenger->dispatchSelected(GETPLAYER_10);
-        player = (int)_messenger->getObject(0);
-        if (igProperty_GetRecordByte((::igObject *)player, ISUSE_9)->_data != 0) {
+        _messenger->dispatchSelected("GETPLAYER");
+        player = (beDataObjList *)_messenger->getObject(0);
+        if (player->searchBool("ISUSE")->_data != 0) {
             _playerNoList->append(playerNo);
-            digimonNo = igProperty_GetRecord((::igObject *)player, DIGIMONNO_6)->_data;
+            digimonNo = player->searchInt("DIGIMONNO")->_data;
             _digimonNoList->append(digimonNo);
-            sockets = (igObjectList *)igProperty_GetRecordFolder((::igObject *)player, POWERSOCKET_4)->_data;
-            igSmartPointer<igIntList> weaponNos(igIntList::_instantiateFromPool(OwnerAllocator(this)));
+            sockets = player->searchObjectList("POWERSOCKET")->_data;
+            igSmartPointer<igIntList> weaponNos = igIntList::_instantiateRefFromPool(OwnerAllocator(this));
             for (i = 0; i < sockets->_count; i++) {
-                ::beNDMWItemBase *weapon = ((::beNDMWItemBase **)sockets->_data)[i];
+                beNDMWItemBase *weapon = ((beNDMWItemBase **)sockets->_data)[i];
                 if (weapon != 0) {
                     weaponNo = weapon->_recNo;
                     weaponNos->append(weaponNo);
@@ -3664,17 +3440,17 @@ void beNDMWShopCtrlDigilabo::snapshotParty() {
 void beNDMWShopCtrlDigilabo::recalcPlayers() {
     int i;
     for (i = 0; i < PLAYER_COUNT(this); i++) {
-        _messenger->selectReceivers(GAMERAM_14, 0, 0);
+        _messenger->selectReceivers("GAMERAM", 0, 0);
         _messenger->appendInt(PLAYER_NO(this, i));
-        _messenger->dispatchSelected(RECALCPLAYER_5);
+        _messenger->dispatchSelected("RECALCPLAYER");
     }
 }
 
 /* Whether the party differs from the snapshot taken on entry: another digimon, or another set of
  * power-socket weapons. Only checked after an evolution or an equipment change was confirmed. */
-int beNDMWShopCtrlDigilabo::hasPartyChanged() {
+bool beNDMWShopCtrlDigilabo::hasPartyChanged() {
     int p;
-    int player;
+    beDataObjList *player;
     igObjectList *sockets;
     igIntList *savedWeaponNos;
     int weaponCount;
@@ -3687,22 +3463,22 @@ int beNDMWShopCtrlDigilabo::hasPartyChanged() {
     if (_isDigimonChange != 0 || _isWeaponChange != 0) {
         for (p = 0; p < PLAYER_COUNT(this); p++) {
             int playerNo = PLAYER_NO(this, p);
-            _messenger->selectGroup(GAMERAM_14);
+            _messenger->selectGroup("GAMERAM");
             _messenger->appendInt(playerNo);
-            _messenger->dispatchSelected(GETPLAYER_10);
-            player = (int)_messenger->getObject(0);
-            ::beDataObjInt *digimon = igProperty_GetRecord((::igObject *)player, DIGIMONNO_6);
+            _messenger->dispatchSelected("GETPLAYER");
+            player = (beDataObjList *)_messenger->getObject(0);
+            beDataObjInt *digimon = player->searchInt("DIGIMONNO");
             if (digimon->_data != _digimonNoList->get(p)) return 1;
-            sockets = (igObjectList *)igProperty_GetRecordFolder((::igObject *)player, POWERSOCKET_4)->_data;
+            sockets = player->searchObjectList("POWERSOCKET")->_data.p;
             savedWeaponNos = ((igIntList **)_wpuNoListList->_data)[p];
-            igSmartPointer<igIntList> unmatched(igIntList::_instantiateFromPool(OwnerAllocator(this)));
+            igSmartPointer<igIntList> unmatched = igIntList::_instantiateRefFromPool(OwnerAllocator(this));
             for (i = 0; i < savedWeaponNos->_count; i++) {
                 unmatched->append(savedWeaponNos->get(i));
             }
             /* Strike every equipped weapon off the saved list. */
             weaponCount = 0;
             for (s = 0; s < sockets->_count; s++) {
-                ::beNDMWItemBase *weapon = ((::beNDMWItemBase **)sockets->_data)[s];
+                beNDMWItemBase *weapon = ((beNDMWItemBase **)sockets->_data)[s];
                 if (weapon != 0) {
                     weaponNo = weapon->_recNo;
                     weaponCount++;
@@ -3729,7 +3505,7 @@ void beNDMWShopCtrlDigilabo::showPlayerTitle(int playerNo, int unused) {
 
     FIND_CHILD(title, this, AsPlayerTitle)
     if (title == 0) {
-        igSmartPointer<beNDMWStatusTitle01> created(beNDMWStatusTitle01::_instantiateFromPool(OwnerAllocator(this)));
+        igSmartPointer<beNDMWStatusTitle01> created = beNDMWStatusTitle01::_instantiateRefFromPool(OwnerAllocator(this));
         created->bindContext(this, _insight, playerNo, 1);
         _subWindow->append(created.p);
     } else {
@@ -3739,12 +3515,12 @@ void beNDMWShopCtrlDigilabo::showPlayerTitle(int playerNo, int unused) {
 }
 
 void beNDMWShopCtrlDigilabo::presentMessageWindow() {
-    presentModelAtOrigin(i_messwn_3, 0, SQ_OPEN_8, SQ_CLOSE_10);
+    presentModelAtOrigin("i_messwn", 0, "SQ_OPEN", "SQ_CLOSE");
 }
 
 void beNDMWShopCtrlEditBit::update() {
     char slotName[20];
-    int player;
+    beDataObjList *player;
     beNDMWShopSelect34 *input;
     int carried;
     int banked;
@@ -3765,26 +3541,26 @@ void beNDMWShopCtrlEditBit::update() {
     case SHOP_STATE_OPEN:
         switch (_entCode) {
         case EDITBIT_DEPOSIT:
-            presentModelAtOrigin(j_shwin, 0, SQ_BITPUTINOPEN, SQ_CLOSE_10);
-            QUEUE_TEXT_CLOSE(this, STWINFONT36, font000_5)
-            QUEUE_TEXT_CLOSE(this, STWINFONT36, font001_5)
-            runMessageScript(txt_shop_lua_2, 0x515);
-            QUEUE_TEXT_CLOSE(this, STWINFONT29, font100_3)
-            runMessageScript(txt_shop_lua_2, 0x550);
+            presentModelAtOrigin("j_shwin", 0, "SQ_BITPUTINOPEN", "SQ_CLOSE");
+            QUEUE_TEXT_CLOSE(this, "STWINFONT36", "font000")
+            QUEUE_TEXT_CLOSE(this, "STWINFONT36", "font001")
+            runMessageScript("txt_shop.lua", 0x515);
+            QUEUE_TEXT_CLOSE(this, "STWINFONT29", "font100")
+            runMessageScript("txt_shop.lua", 0x550);
             break;
         case EDITBIT_WITHDRAW:
-            presentModelAtOrigin(j_shwin, 0, SQ_BITDRAWOUTOPEN, SQ_CLOSE_10);
-            QUEUE_TEXT_CLOSE(this, STWINFONT36, font000_5)
-            QUEUE_TEXT_CLOSE(this, STWINFONT36, font001_5)
-            QUEUE_TEXT_CLOSE(this, STWINFONT36, font002_4)
-            runMessageScript(txt_shop_lua_2, 0x55F);
-            QUEUE_TEXT_CLOSE(this, STWINFONT29, font100_3)
-            runMessageScript(txt_shop_lua_2, 0x557);
+            presentModelAtOrigin("j_shwin", 0, "SQ_BITDRAWOUTOPEN", "SQ_CLOSE");
+            QUEUE_TEXT_CLOSE(this, "STWINFONT36", "font000")
+            QUEUE_TEXT_CLOSE(this, "STWINFONT36", "font001")
+            QUEUE_TEXT_CLOSE(this, "STWINFONT36", "font002")
+            runMessageScript("txt_shop.lua", 0x55F);
+            QUEUE_TEXT_CLOSE(this, "STWINFONT29", "font100")
+            runMessageScript("txt_shop.lua", 0x557);
             break;
         case EDITBIT_JUNK:
-            presentModelAtOrigin(j_shwin, 0, SQ_JUNKOPEN, SQ_CLOSE_10);
-            QUEUE_TEXT_CLOSE(this, STWINFONT36, font000_5)
-            runMessageScript(txt_shop_lua_2, 0x562);
+            presentModelAtOrigin("j_shwin", 0, "SQ_JUNKOPEN", "SQ_CLOSE");
+            QUEUE_TEXT_CLOSE(this, "STWINFONT36", "font000")
+            runMessageScript("txt_shop.lua", 0x562);
             break;
         }
         NEXT_STATE(this)
@@ -3795,31 +3571,31 @@ void beNDMWShopCtrlEditBit::update() {
             AWAIT_CHILD(this)
             return;
         case EDITBIT_SHOW_AMOUNTS:
-            _messenger->selectGroup(GAMERAM_14);
+            _messenger->selectGroup("GAMERAM");
             _messenger->appendInt(_playerNo);
-            _messenger->dispatchSelected(GETPLAYER_10);
-            player = (int)_messenger->getObject(0);
+            _messenger->dispatchSelected("GETPLAYER");
+            player = (beDataObjList *)_messenger->getObject(0);
             _editBit = 0;
             input = (beNDMWShopSelect34 *)_subWindow->get(0);
-            carried = igProperty_GetRecord((::igObject *)player, BIT_7)->_data;
-            banked = igProperty_GetRecord((::igObject *)player, BANKBIT_2)->_data;
+            carried = player->searchInt("BIT")->_data;
+            banked = player->searchInt("BANKBIT")->_data;
             switch (_entCode) {
             case EDITBIT_DEPOSIT:
-                input->showPaddedDigits(_editBit, 1, font_03d_2);
+                input->showPaddedDigits(_editBit, 1, "font%03d");
                 room = MAX_BANK_BIT - banked;
                 carried = carried < room ? carried : room;
                 _editMax = carried;
                 input->showValueDigits(_entCode, banked);
                 break;
             case EDITBIT_WITHDRAW:
-                input->showPaddedDigits(_editBit, 1, font01_d);
+                input->showPaddedDigits(_editBit, 1, "font01%d");
                 room = MAX_BANK_BIT - carried;
                 _editMax = banked < room ? banked : room;
                 input->showValueDigits(_entCode, carried);
-                input->showPaddedDigits(banked, 1, font02_d);
+                input->showPaddedDigits(banked, 1, "font02%d");
                 break;
             case EDITBIT_JUNK:
-                input->showPaddedDigits(_editBit, 1, font_03d_2);
+                input->showPaddedDigits(_editBit, 1, "font%03d");
                 room = MAX_JUNK_BIT - carried;
                 carried = carried < room ? carried : room;
                 _editMax = carried;
@@ -3832,7 +3608,7 @@ void beNDMWShopCtrlEditBit::update() {
                 column = _retCode;
                 if (column != -1) {
                     if (_st3 == column) {
-                        _messenger->sendNamed(SELECTCTRL_4, i_stcursor03_2, _playerNo, ISSELECTNOW_2);
+                        _messenger->sendNamed("SELECTCTRL", "i_stcursor03", _playerNo, "ISSELECTNOW");
                         if (_messenger->getBool(0) != 0) {
                             pad = _padManager->getPadForPlayer(_playerNo);
                             pressed = pad->_trigger;
@@ -3857,15 +3633,15 @@ void beNDMWShopCtrlEditBit::update() {
                                     switch (_entCode) {
                                     case EDITBIT_JUNK:
                                     case EDITBIT_DEPOSIT:
-                                        input->showPaddedDigits(_editBit, digits, font_03d_2);
+                                        input->showPaddedDigits(_editBit, digits, "font%03d");
                                         break;
                                     case EDITBIT_WITHDRAW:
-                                        input->showPaddedDigits(_editBit, digits, font01_d);
+                                        input->showPaddedDigits(_editBit, digits, "font01%d");
                                         break;
                                     }
-                                    _messenger->selectGroup(SOUND_8);
-                                    _messenger->appendString(CURSOR_MOVE_3);
-                                    _messenger->dispatchSelected(PLAY_6);
+                                    _messenger->selectGroup("SOUND");
+                                    _messenger->appendString("CURSOR_MOVE");
+                                    _messenger->dispatchSelected("PLAY");
                                     return;
                                 }
                             }
@@ -3876,10 +3652,10 @@ void beNDMWShopCtrlEditBit::update() {
                         switch (_entCode) {
                         case EDITBIT_JUNK:
                         case EDITBIT_DEPOSIT:
-                            input->showPaddedDigits(_editBit, digits, font_03d_2);
+                            input->showPaddedDigits(_editBit, digits, "font%03d");
                             break;
                         case EDITBIT_WITHDRAW:
-                            input->showPaddedDigits(_editBit, digits, font01_d);
+                            input->showPaddedDigits(_editBit, digits, "font01%d");
                             break;
                         }
                         _st3 = _retCode;
@@ -3894,18 +3670,18 @@ void beNDMWShopCtrlEditBit::update() {
                 } else {
                     _mother->_retCode = _editBit;
                     NEXT_PHASE(this)
-                    _messenger->selectGroup(TEXTCTL_3);
-                    _messenger->appendString(STWINFONT29);
-                    _messenger->appendString(font100_3);
-                    _messenger->appendString(DISPOFF);
-                    _messenger->dispatchSelected(SWITCH_2);
+                    _messenger->selectGroup("TEXTCTL");
+                    _messenger->appendString("STWINFONT29");
+                    _messenger->appendString("font100");
+                    _messenger->appendString("DISPOFF");
+                    _messenger->dispatchSelected("SWITCH");
                     return;
                 }
             }
             break;
         case EDITBIT_OPEN_CONFIRM:
             {
-                igSmartPointer<beNDMWShopSelect00> confirm(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                igSmartPointer<beNDMWShopSelect00> confirm = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                 confirm->bindContext(this, _insight, _playerNo, 0);
                 _subWindow->append(confirm.p);
                 switch (_entCode) {
@@ -3955,24 +3731,24 @@ void beNDMWShopCtrlEditBit::update() {
         i = 0;
         NEXT_STATE(this)
         do {
-            sprintf(slotName, font_03d_2, i);
-            _messenger->selectGroup(TEXTCTL_3);
-            _messenger->appendString(STWINFONT25);
+            sprintf(slotName, "font%03d", i);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT25");
             _messenger->appendString(slotName);
-            _messenger->appendString(DISPOFF);
-            _messenger->dispatchSelected(SWITCH_2);
-            sprintf(slotName, font01_d, i);
-            _messenger->selectGroup(TEXTCTL_3);
-            _messenger->appendString(STWINFONT25);
+            _messenger->appendString("DISPOFF");
+            _messenger->dispatchSelected("SWITCH");
+            sprintf(slotName, "font01%d", i);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT25");
             _messenger->appendString(slotName);
-            _messenger->appendString(DISPOFF);
-            _messenger->dispatchSelected(SWITCH_2);
-            sprintf(slotName, font02_d, i);
-            _messenger->selectGroup(TEXTCTL_3);
-            _messenger->appendString(STWINFONT25);
+            _messenger->appendString("DISPOFF");
+            _messenger->dispatchSelected("SWITCH");
+            sprintf(slotName, "font02%d", i);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT25");
             _messenger->appendString(slotName);
-            _messenger->appendString(DISPOFF);
-            _messenger->dispatchSelected(SWITCH_2);
+            _messenger->appendString("DISPOFF");
+            _messenger->dispatchSelected("SWITCH");
             i += 1;
         } while (i < BIT_DIGITS);
         return;
@@ -3998,33 +3774,33 @@ enum SellChoiceLimit { SELL_CHOICE_ALL = 0, SELL_CHOICE_NO_DEVICES = 1, SELL_CHO
 enum DeviceSellStep { DEVICESELL_STEP_LIST = 4, DEVICESELL_STEP_CONFIRM = 5 };
 
 /* The object list held by the player's folder record `name` (DEVICEFOLDER, DISKFOLDER). */
-#define PlayerFolder(player, name) ((igObjectList *)igProperty_GetRecordFolder((::igObject *)player, name)->_data)
+#define PlayerFolder(player, name) ((player)->searchObjectList(name)->_data.p)
 
 void beNDMWShopCtrlSell::update() {
     igObjectList *devices;
     const igObjectList *disks;
-    ::beNDMWItemDisk *disk;
+    beNDMWItemDisk *disk;
     bool hasDevice;
     bool hasDisk;
     int i;
-    int player;
+    beDataObjList *player;
 
     switch (CurrentState(this)) {
     case SHOP_STATE_OPEN:
         NEXT_STATE(this)
-        _messenger->selectGroup(GAMERAM_14);
+        _messenger->selectGroup("GAMERAM");
         _messenger->appendInt(_playerNo);
-        _messenger->dispatchSelected(GETPLAYER_10);
-        player = (int)_messenger->getObject(0);
-        devices = PlayerFolder(player, DEVICEFOLDER_4);
-        disks = PlayerFolder(player, DISKFOLDER_5);
+        _messenger->dispatchSelected("GETPLAYER");
+        player = (beDataObjList *)_messenger->getObject(0);
+        devices = PlayerFolder(player, "DEVICEFOLDER");
+        disks = PlayerFolder(player, "DISKFOLDER");
         hasDevice = false;
         if (devices->_count > 0) {
             hasDevice = true;
         }
         hasDisk = false;
         for (i = 0; i < disks->_count; i++) {
-            disk = ((::beNDMWItemDisk **)disks->_data)[i];
+            disk = ((beNDMWItemDisk **)disks->_data)[i];
             if (disk != 0 && DiskCount(disk) > 0) {
                 hasDisk = true;
                 break;
@@ -4046,19 +3822,19 @@ void beNDMWShopCtrlSell::update() {
             switch (_st2) {
             case 0:
                 {
-                igSmartPointer<beNDMWShopSelectB0> choice(beNDMWShopSelectB0::_instantiateFromPool(OwnerAllocator(this)));
+                igSmartPointer<beNDMWShopSelectB0> choice = beNDMWShopSelectB0::_instantiateRefFromPool(OwnerAllocator(this));
                 choice->bindContext(this, _insight, _playerNo, 0);
                 _subWindow->append(choice.p);
                 switch (_st3) {
                 case SELL_CHOICE_NO_DEVICES: {
-                    igSmartPointer<igBoolList> enabled(igBoolList::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<igBoolList> enabled = igBoolList::_instantiateRefFromPool(OwnerAllocator(this));
                     BoolList_Append(enabled, false);
                     BoolList_Append(enabled, true);
                     choice->setDecideList(enabled);
                     break;
                 }
                 case SELL_CHOICE_NO_DISKS: {
-                    igSmartPointer<igBoolList> enabled(igBoolList::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<igBoolList> enabled = igBoolList::_instantiateRefFromPool(OwnerAllocator(this));
                     BoolList_Append(enabled, true);
                     BoolList_Append(enabled, false);
                     choice->setDecideList(enabled);
@@ -4070,14 +3846,14 @@ void beNDMWShopCtrlSell::update() {
                 NEXT_PHASE(this)
             case 1:
                 if (CHILD_COUNT(this) != _nowProcKazu) {
-                    _messenger->selectGroup(TEXTCTL_3);
-                    _messenger->appendString(STWINFONT29);
+                    _messenger->selectGroup("TEXTCTL");
+                    _messenger->appendString("STWINFONT29");
                     _messenger->appendString(g_fontNames[0]);
-                    _messenger->dispatchSelected(DEFAULTCOLOR_5);
-                    _messenger->selectGroup(TEXTCTL_3);
-                    _messenger->appendString(STWINFONT29);
-                    _messenger->appendString(g_fontName1[0]);
-                    _messenger->dispatchSelected(DEFAULTCOLOR_5);
+                    _messenger->dispatchSelected("DEFAULTCOLOR");
+                    _messenger->selectGroup("TEXTCTL");
+                    _messenger->appendString("STWINFONT29");
+                    _messenger->appendString(g_fontNames[1]);
+                    _messenger->dispatchSelected("DEFAULTCOLOR");
                     switch (_retCode) {
                     case 0:
                         ENTER_STEP(this, SELL_STEP_DEVICES)
@@ -4098,11 +3874,11 @@ void beNDMWShopCtrlSell::update() {
             switch (_st2) {
             case 0:
                 if (_st1 == SELL_STEP_DEVICES) {
-                    igSmartPointer<beNDMWShopCtrlDeviceSell> list(beNDMWShopCtrlDeviceSell::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopCtrlDeviceSell> list = beNDMWShopCtrlDeviceSell::_instantiateRefFromPool(OwnerAllocator(this));
                     list->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(list.p);
                 } else {
-                    igSmartPointer<beNDMWShopCtrlDiskSell> list(beNDMWShopCtrlDiskSell::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopCtrlDiskSell> list = beNDMWShopCtrlDiskSell::_instantiateRefFromPool(OwnerAllocator(this));
                     list->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(list.p);
                 }
@@ -4120,7 +3896,7 @@ void beNDMWShopCtrlSell::update() {
             switch (_st2) {
             case 0:
                 {
-                igSmartPointer<beNDMWShopSelect00> notice(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                igSmartPointer<beNDMWShopSelect00> notice = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                 notice->bindContext(this, _insight, _playerNo, 0x628);
                 _subWindow->append(notice.p);
                 }
@@ -4155,20 +3931,20 @@ void beNDMWShopCtrlSell::moveRowCursor(int row) {
     RowCursorSequences rowSequences;
     if (row > -1) {
         rowSequences = g_sellCursorOpenSequences;
-        _messenger->sendNamed(MODELCTRL_16, i_stcursor04_2, 0, ISRUN_10);
+        _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "ISRUN");
         if (_messenger->getBool(0)) {
-            _messenger->sendNamed(MODELCTRL_16, i_stcursor04_2, 0, rowSequences.row[row]);
+            _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, rowSequences.row[row]);
             return;
         }
-        _messenger->selectReceivers(MODELCTRL_16, i_stcursor04_2, 0);
+        _messenger->selectReceivers("MODELCTRL", "i_stcursor04", 0);
         _messenger->appendString(rowSequences.row[row]);
         _messenger->appendVec3(igVec3f(-121.0f, 128.0f, 0));
-        _messenger->dispatchSelected(GENERATE_13);
+        _messenger->dispatchSelected("GENERATE");
         return;
     }
-    _messenger->sendNamed(MODELCTRL_16, i_stcursor04_2, 0, ISRUN_10);
+    _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "ISRUN");
     if (_messenger->getBool(0)) {
-        _messenger->sendNamed(MODELCTRL_16, i_stcursor04_2, 0, SQ_CLOSE_10);
+        _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "SQ_CLOSE");
     }
 }
 
@@ -4176,27 +3952,27 @@ void beNDMWShopCtrlDeviceSell::update() {
     switch (_st0) {
     case SHOP_STATE_OPEN: {
         int row;
-        presentModelAtOrigin(j_shwin, 0, SQ_AWINOPEN, SQ_CLOSE_10);
+        presentModelAtOrigin("j_shwin", 0, "SQ_AWINOPEN", "SQ_CLOSE");
         updatePageCount();
         presentPageArrows(igVec3f(-146.0f, 25.0f, 0.0f), igVec3f(236.0f, 25.0f, 0.0f));
-        APPEND_INTERNED(_textCloseTypeList, STWINFONT29)
-        APPEND_INTERNED(_textCloseNameList, font100_3)
-        runMessageScript(txt_shop_lua_2, 0x676);
-        APPEND_INTERNED(_textCloseTypeList, STWINFONT13_2)
+        APPEND_INTERNED(_textCloseTypeList, "STWINFONT29")
+        APPEND_INTERNED(_textCloseNameList, "font100")
+        runMessageScript("txt_shop.lua", 0x676);
+        APPEND_INTERNED(_textCloseTypeList, "STWINFONT13")
         APPEND_INTERNED(_textCloseNameList, g_fontNames[0])
-        runMessageScript(txt_shop_lua_2, 0x3E8);
+        runMessageScript("txt_shop.lua", 0x3E8);
         row = 0;
         {
             const char **rowFont = g_fontNames;
             do {
-                queueText(STWINFONT14, *rowFont, space_2, LEFT_4);
-                queueText(STWINFONT17, *rowFont, space_2, RIGHT_3);
+                queueText("STWINFONT14", *rowFont, " ", "LEFT");
+                queueText("STWINFONT17", *rowFont, " ", "RIGHT");
                 row++;
                 rowFont++;
             } while (row < SELL_PAGE_ROWS);
         }
-        queueText(STWINFONT30, g_fontNames[0], space_2, RIGHT_3);
-        queueText(STWINFONT30, g_fontName1[0], space_2, RIGHT_3);
+        queueText("STWINFONT30", g_fontNames[0], " ", "RIGHT");
+        queueText("STWINFONT30", g_fontNames[1], " ", "RIGHT");
         _cursor = 0;
         _nowPage = 0;
         NEXT_STATE(this)
@@ -4207,9 +3983,9 @@ void beNDMWShopCtrlDeviceSell::update() {
         case DEVICESELL_STEP_LIST:
             switch (_st2) {
             case 0: {
-                igMemoryPoolView *allocator;
+                igMemoryPool *allocator;
                 {
-                    igSmartPointer<beNDMWStatusSelectE1> selectWin(beNDMWStatusSelectE1::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWStatusSelectE1> selectWin = beNDMWStatusSelectE1::_instantiateRefFromPool(OwnerAllocator(this));
                     _retCode = _cursor;
                     selectWin->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(selectWin.p);
@@ -4220,7 +3996,7 @@ void beNDMWShopCtrlDeviceSell::update() {
                         select->_offsetPos[2] = 0.0f;
                     }
                     selectWin->_startPoint = _cursor;
-                    selectWin->queueText(STWINFONT29, g_fontNames[0], space_2, LEFT_4);
+                    selectWin->queueText("STWINFONT29", g_fontNames[0], " ", "LEFT");
                     selectWin.p->_selectMax = updatePageCount();
                     selectWin->setDecideList(_decideList);
                 }
@@ -4281,9 +4057,9 @@ void beNDMWShopCtrlDeviceSell::update() {
         case DEVICESELL_STEP_CONFIRM:
             switch (_st2) {
             case 0: {
-                igMemoryPoolView *allocator;
+                igMemoryPool *allocator;
                 {
-                    igSmartPointer<beNDMWShopSelect00> priceWin(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> priceWin = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                     priceWin->bindContext(this, _insight, _playerNo, 0x619);
                     _subWindow->append(priceWin.p);
                 }
@@ -4292,9 +4068,9 @@ void beNDMWShopCtrlDeviceSell::update() {
                 NEXT_PHASE(this)
             case 1:
                 if (CHILD_COUNT(this) != _nowProcKazu) {
-                    igMemoryPoolView *allocator;
+                    igMemoryPool *allocator;
                     {
-                        igSmartPointer<beNDMWShopSelect01> yesNoWin(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
+                        igSmartPointer<beNDMWShopSelect01> yesNoWin = beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this));
                         yesNoWin->bindContext(this, _insight, _playerNo, 0x61A);
                         _subWindow->append(yesNoWin.p);
                     }
@@ -4308,32 +4084,32 @@ void beNDMWShopCtrlDeviceSell::update() {
                     int answer = _retCode;
                     switch (answer) {
                     case 0: {
-                        int player;
+                        beDataObjList *player;
                         igObjectList *devices;
                         int remaining;
                         int index;
                         int money;
                         int price;
-                        ::beNDMWStatus *status;
-                        ::beNDMWItemBase *device;
-                        _messenger->selectGroup(GAMERAM_14);
+                        beNDMWStatus *status;
+                        beNDMWItemBase *device;
+                        _messenger->selectGroup("GAMERAM");
                         _messenger->appendInt(_playerNo);
-                        _messenger->dispatchSelected(GETPLAYER_10);
-                        player = (int)_messenger->getObject(0);
-                        devices = PlayerFolder(player, DEVICEFOLDER_4);
+                        _messenger->dispatchSelected("GETPLAYER");
+                        player = (beDataObjList *)_messenger->getObject(0);
+                        devices = PlayerFolder(player, "DEVICEFOLDER");
                         index = _cursor + _nowPage * SELL_PAGE_ROWS;
                         if (index < devices->_count) {
-                            status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
-                            device = ((::beNDMWItemBase **)devices->_data)[index];
-                            price = beNDMWItemRevisionPocketBase_GetPrice((::beNDMWItemRevisionPocketBase *)device, status, KAITORI_2);
-                            money = igProperty_GetRecord((::igObject *)player, BIT_7)->_data;
+                            status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+                            device = ((beNDMWItemBase **)devices->_data)[index];
+                            price = ((beNDMWItemRevisionPocketBase *)device)->getPrice(status, "KAITORI");
+                            money = player->searchInt("BIT")->_data;
                             money = money + price;
                             if (money > MONEY_MAX) money = MONEY_MAX;
-                            igProperty_GetRecord((::igObject *)player, BIT_7)->_data = money;
-                            ((Gap::Core::igObjectList *)((igTDataList< ::igObject *> *)devices))->removeByValue((Gap::Core::igObject *)device, 0);
-                            _messenger->selectGroup(SUBWND_8);
+                            player->searchInt("BIT")->_data = money;
+                            ((igObjectList *)((igTDataList<igObject *> *)devices))->removeByValue(device, 0);
+                            _messenger->selectGroup("SUBWND");
                             _messenger->appendInt(_playerNo);
-                            _messenger->dispatchSelected(UPDATE_3);
+                            _messenger->dispatchSelected("UPDATE");
                             remaining = devices->_count;
                             if (remaining <= 0) {
                                 NEXT_STATE(this)
@@ -4346,9 +4122,9 @@ void beNDMWShopCtrlDeviceSell::update() {
                                     }
                                 }
                                 if (_nowPage == 0)
-                                    _messenger->sendNamed(MODELCTRL_16, i_stcursorleft_2, 0, SQ_HIDE_2);
+                                    _messenger->sendNamed("MODELCTRL", "i_stcursorleft", 0, "SQ_HIDE");
                                 if (devices->_count <= (_nowPage + 1) * SELL_PAGE_ROWS)
-                                    _messenger->sendNamed(MODELCTRL_16, i_stcursorright_2, 0, SQ_HIDE_2);
+                                    _messenger->sendNamed("MODELCTRL", "i_stcursorright", 0, "SQ_HIDE");
                             }
                         } else {
                             NEXT_STATE(this)
@@ -4384,11 +4160,11 @@ void beNDMWShopCtrlDeviceSell::update() {
 
 /* Shows the page's device names, buy-back prices and page numbers (drawRows) and the selected device's description (drawDescription). */
 void beNDMWShopCtrlDeviceSell::refreshText(int refreshRows, bool refreshDescription) {
-    _messenger->selectGroup(GAMERAM_14);
+    _messenger->selectGroup("GAMERAM");
     _messenger->appendInt(_playerNo);
-    _messenger->dispatchSelected(GETPLAYER_10);
-    igObjectList *devices = PlayerFolder((::igObject *)_messenger->getObject(0), DEVICEFOLDER_4);
-    igSmartPointer<Gap::Core::igStringObj> text((Gap::Core::igStringObj *)((beSystem *)_insight->getManagerByType(beSystem::getClassMeta()))->_globalStrObj, kRetainReference);
+    _messenger->dispatchSelected("GETPLAYER");
+    igObjectList *devices = PlayerFolder((beDataObjList *)_messenger->getObject(0), "DEVICEFOLDER");
+    igSmartPointer<igStringObj> text(((beSystem *)_insight->getManagerByType(beSystem::getClassMeta()))->_globalStrObj, kRetainReference);
     char pageText[2];
     char pocketText[2];
     char chipPocketText[2];
@@ -4399,74 +4175,74 @@ void beNDMWShopCtrlDeviceSell::refreshText(int refreshRows, bool refreshDescript
             int index = row + _nowPage * SELL_PAGE_ROWS;
             const char *visibility;
             if (index < devices->_count) {
-                ::beNDMWStatus *status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
-                ::beNDMWItemBase *device = ((::beNDMWItemBase **)devices->_data)[index];
-                const char *deviceName = beNDMWItemBase_GetRecordString(device, status, NAME_2);
+                beNDMWStatus *status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+                beNDMWItemBase *device = ((beNDMWItemBase **)devices->_data)[index];
+                const char *deviceName = device->getRecordString(status, "NAME");
                 text->set(deviceName);
-                if (device->_isEquip != 0) { Gap::Core::igStringObj *name = text.p; name->prepend(equippedMark_2); }
-                else { Gap::Core::igStringObj *name = text.p; name->prepend(unequippedMark_2); }
-                _messenger->selectGroup(TEXTCTL_3);
-                _messenger->appendString(STWINFONT14);
+                if (device->_isEquip != 0) { igStringObj *name = text.p; name->prepend("\x81\xba"); }
+                else { igStringObj *name = text.p; name->prepend("\x8aq"); }
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT14");
                 _messenger->appendString(g_fontNames[row]);
                 {
                     beMessenger *messenger = _messenger;
                     messenger->appendString(text->getBuffer());
                 }
-                _messenger->dispatchSelected(TEXTSET);
-                sprintf(priceText, percent_d, beNDMWItemRevisionPocketBase_GetPrice((::beNDMWItemRevisionPocketBase *)device, status, KAITORI_2));
-                _messenger->selectGroup(TEXTCTL_3);
-                _messenger->appendString(STWINFONT17);
+                _messenger->dispatchSelected("TEXTSET");
+                sprintf(priceText, "%d", ((beNDMWItemRevisionPocketBase *)device)->getPrice(status, "KAITORI"));
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT17");
                 _messenger->appendString(g_fontNames[row]);
                 _messenger->appendString(priceText);
-                _messenger->dispatchSelected(TEXTSET);
+                _messenger->dispatchSelected("TEXTSET");
                 igVec3f revisionColor;
-                beNDMWItemBase_GetRevisionColor(&revisionColor, device);
-                _messenger->selectGroup(TEXTCTL_3);
-                _messenger->appendString(STWINFONT14);
+                beNDMWItemBase::getRevisionColor(&revisionColor, device);
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT14");
                 _messenger->appendString(g_fontNames[row]);
                 igVec3f colorArgument(revisionColor);
                 _messenger->appendVec3(colorArgument);
-                _messenger->dispatchSelected(COLOR_4);
-                if (*(unsigned char *)(_decideList->_data + row) != 0) {
-                    _messenger->selectGroup(TEXTCTL_3);
-                    _messenger->appendString(STWINFONT17);
+                _messenger->dispatchSelected("COLOR");
+                if (*(_decideList->_data + row) != 0) {
+                    _messenger->selectGroup("TEXTCTL");
+                    _messenger->appendString("STWINFONT17");
                     _messenger->appendString(g_fontNames[row]);
-                    _messenger->dispatchSelected(DEFAULTCOLOR_5);
+                    _messenger->dispatchSelected("DEFAULTCOLOR");
                 } else {
-                    _messenger->selectGroup(TEXTCTL_3);
-                    _messenger->appendString(STWINFONT17);
+                    _messenger->selectGroup("TEXTCTL");
+                    _messenger->appendString("STWINFONT17");
                     _messenger->appendString(g_fontNames[row]);
-                    _messenger->dispatchSelected(CANCELCOLOR_4);
+                    _messenger->dispatchSelected("CANCELCOLOR");
                 }
-                visibility = DISPON;
+                visibility = "DISPON";
             } else {
-                visibility = DISPOFF;
+                visibility = "DISPOFF";
             }
-            _messenger->selectGroup(TEXTCTL_3);
-            _messenger->appendString(STWINFONT14);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT14");
             _messenger->appendString(g_fontNames[row]);
             _messenger->appendString(visibility);
-            _messenger->dispatchSelected(SWITCH_2);
-            _messenger->selectGroup(TEXTCTL_3);
-            _messenger->appendString(STWINFONT17);
+            _messenger->dispatchSelected("SWITCH");
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT17");
             _messenger->appendString(g_fontNames[row]);
             _messenger->appendString(visibility);
-            _messenger->dispatchSelected(SWITCH_2);
+            _messenger->dispatchSelected("SWITCH");
             row++;
         } while (row < SELL_PAGE_ROWS);
         pageText[1] = 0;
         pageText[0] = _nowPage + '1';
-        _messenger->selectGroup(TEXTCTL_3);
-        _messenger->appendString(STWINFONT30);
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT30");
         _messenger->appendString(g_fontNames[0]);
         _messenger->appendString(pageText);
-        _messenger->dispatchSelected(TEXTSET);
+        _messenger->dispatchSelected("TEXTSET");
         pageText[0] = _maxPage + '0';
-        _messenger->selectGroup(TEXTCTL_3);
-        _messenger->appendString(STWINFONT30);
-        _messenger->appendString(g_fontName1[0]);
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT30");
+        _messenger->appendString(g_fontNames[1]);
         _messenger->appendString(pageText);
-        _messenger->dispatchSelected(TEXTSET);
+        _messenger->dispatchSelected("TEXTSET");
     }
     if (refreshDescription) {
         int selected = _retCode;
@@ -4475,50 +4251,50 @@ void beNDMWShopCtrlDeviceSell::refreshText(int refreshRows, bool refreshDescript
         const char *visibility;
         if (index < devices->_count) {
             char *description;
-            ::beNDMWStatus *status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
-            ::beNDMWItemBase *device = ((::beNDMWItemBase **)devices->_data)[index];
+            beNDMWStatus *status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+            beNDMWItemBase *device = ((beNDMWItemBase **)devices->_data)[index];
             int kind;
-            description = beNDMWItemBase_GetRecordString(device, status, TXT);
+            description = device->getRecordString(status, "TXT");
             kind = device->_kindNo;
             if (kind == 0) {
                 if (device->_recNo != 0x114) {
                     pocketText[1] = 0;
-                    pocketText[0] = ((::beNDMWItemRevisionPocketBase *)device)->_pocket + '0';
+                    pocketText[0] = ((beNDMWItemRevisionPocketBase *)device)->_pocket + '0';
                     text->set(description);
                     text->append(pocketText);
                     description = (char *)text->getBuffer();
                 }
             } else if (kind == 1 && device->_recNo != 0x1f) {
                 chipPocketText[1] = 0;
-                chipPocketText[0] = ((::beNDMWItemRevisionPocketBase *)device)->_pocket + '0';
+                chipPocketText[0] = ((beNDMWItemRevisionPocketBase *)device)->_pocket + '0';
                 text->set(description);
                 text->append(chipPocketText);
                 description = (char *)text->getBuffer();
             }
-            _messenger->selectGroup(TEXTCTL_3);
-            _messenger->appendString(STWINFONT29);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT29");
             _messenger->appendString(g_fontNames[0]);
             _messenger->appendString(description);
-            _messenger->dispatchSelected(TEXTSET);
-            visibility = DISPON;
+            _messenger->dispatchSelected("TEXTSET");
+            visibility = "DISPON";
         } else {
-            visibility = DISPOFF;
+            visibility = "DISPOFF";
         }
-        _messenger->selectGroup(TEXTCTL_3);
-        _messenger->appendString(STWINFONT29);
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT29");
         _messenger->appendString(g_fontNames[0]);
         _messenger->appendString(visibility);
-        _messenger->dispatchSelected(SWITCH_2);
+        _messenger->dispatchSelected("SWITCH");
     }
 }
 
 int beNDMWShopCtrlDeviceSell::updatePageCount() {
-    igObjectList *devices; int count; int pages; int remaining; int rows; int row; int index; ::beNDMWStatus *status;
-    ::beNDMWItemBase *device; bool sellable; int slot; igBoolList *decide;
-    _messenger->selectGroup(GAMERAM_14);
+    igObjectList *devices; int count; int pages; int remaining; int rows; int row; int index; beNDMWStatus *status;
+    beNDMWItemBase *device; bool sellable; int slot; igBoolList *decide;
+    _messenger->selectGroup("GAMERAM");
     _messenger->appendInt(_playerNo);
-    _messenger->dispatchSelected(GETPLAYER_10);
-    devices = PlayerFolder((::igObject *)_messenger->getObject(0), DEVICEFOLDER_4);
+    _messenger->dispatchSelected("GETPLAYER");
+    devices = PlayerFolder((beDataObjList *)_messenger->getObject(0), "DEVICEFOLDER");
     count = devices->_count;
     if (count % SELL_PAGE_ROWS != 0) pages = count / SELL_PAGE_ROWS + 1; else pages = count / SELL_PAGE_ROWS;
     _maxPage = pages;
@@ -4529,11 +4305,11 @@ int beNDMWShopCtrlDeviceSell::updatePageCount() {
     do {
         index = row + _nowPage * SELL_PAGE_ROWS;
         if (index < count) {
-            status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
-            device = ((::beNDMWItemBase **)devices->_data)[index];
+            status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+            device = ((beNDMWItemBase **)devices->_data)[index];
             sellable = true;
             if (device->_isEquip != 0) sellable = false;
-            else if (beNDMWItemRevisionPocketBase_GetPrice((::beNDMWItemRevisionPocketBase *)device, status, KAITORI_2) <= 0) sellable = false;
+            else if (((beNDMWItemRevisionPocketBase *)device)->getPrice((beNDMWStatus *)status, "KAITORI") <= 0) sellable = false;
             decide = _decideList;
             slot = decide->_count;
             if (slot < decide->_capacity) decide->_count = slot + 1; else decide->resizeAndSetCount(slot + 1, 1);
@@ -4548,38 +4324,37 @@ void beNDMWShopCtrlDeviceSell::resetRowColors() {
     int row;
     const char **rowFont = g_fontNames;
     for (row = 0; row < SELL_PAGE_ROWS; row++) {
-        _messenger->selectGroup(TEXTCTL_3);
-        _messenger->appendString(STWINFONT14);
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT14");
         _messenger->appendString(*rowFont);
-        _messenger->dispatchSelected(DEFAULTCOLOR_5);
-        _messenger->selectGroup(TEXTCTL_3);
-        _messenger->appendString(STWINFONT17);
+        _messenger->dispatchSelected("DEFAULTCOLOR");
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT17");
         _messenger->appendString(*rowFont);
-        _messenger->dispatchSelected(DEFAULTCOLOR_5);
+        _messenger->dispatchSelected("DEFAULTCOLOR");
         rowFont++;
     }
 }
 
 #define SET_TEXT(window, font, label, text) { \
-    (window)->_messenger->selectGroup(TEXTCTL_3); \
+    (window)->_messenger->selectGroup("TEXTCTL"); \
     (window)->_messenger->appendString(font); \
     (window)->_messenger->appendString(label); \
     (window)->_messenger->appendString(text); \
-    (window)->_messenger->dispatchSelected(TEXTSET); }
+    (window)->_messenger->dispatchSelected("TEXTSET"); }
 #define SWITCH_TEXT(window, font, label, display) { \
-    (window)->_messenger->selectGroup(TEXTCTL_3); \
+    (window)->_messenger->selectGroup("TEXTCTL"); \
     (window)->_messenger->appendString(font); \
     (window)->_messenger->appendString(label); \
     (window)->_messenger->appendString(display); \
-    (window)->_messenger->dispatchSelected(SWITCH_2); }
+    (window)->_messenger->dispatchSelected("SWITCH"); }
 
 enum { MAX_BITS = 9999999 };
 
-static inline void ReleaseObject(::igObject *o)
+static inline void ReleaseObject(igObject *o)
 {
     if (o) {
-        --o->_refCount;
-        if (!(o->_refCount & 0x7fffff)) igObject_Destroy(o);
+        o->release();
     }
 }
 
@@ -4588,10 +4363,10 @@ enum DiskSellStep { DISKSELL_PICK_DISK = 6, DISKSELL_PICK_QUANTITY, DISKSELL_CON
 void beNDMWShopCtrlDiskSell::update() {
     igObjectList *disks;
     igObjectList *offered;
-    ::beNDMWItemDisk *disk;
+    beNDMWItemDisk *disk;
     int i;
     int j;
-    int player;
+    beDataObjList *player;
     igObjectList *stock;
     int sale;
     int bits;
@@ -4600,19 +4375,19 @@ void beNDMWShopCtrlDiskSell::update() {
     default:
         return;
     case SHOP_STATE_OPEN:
-        presentModelAtOrigin(j_shwin, 0, SQ_WAIT_5, SQ_CLOSE_10);
-        presentModel(i_stcursorleft_2, 0, SQ_HIDE_2, SQ_CLOSE_10, igVec3f(-146.0f, 25.0f, 0.0f));
-        presentModel(i_stcursorright_2, 0, SQ_HIDE_2, SQ_CLOSE_10, igVec3f(236.0f, 25.0f, 0.0f));
-        _textCloseTypeList->append(STWINFONT29);
-        _textCloseNameList->append(font100_3);
-        _textCloseTypeList->append(STWINFONT13_2);
+        presentModelAtOrigin("j_shwin", 0, "SQ_WAIT", "SQ_CLOSE");
+        presentModel("i_stcursorleft", 0, "SQ_HIDE", "SQ_CLOSE", igVec3f(-146.0f, 25.0f, 0.0f));
+        presentModel("i_stcursorright", 0, "SQ_HIDE", "SQ_CLOSE", igVec3f(236.0f, 25.0f, 0.0f));
+        _textCloseTypeList->append("STWINFONT29");
+        _textCloseNameList->append("font100");
+        _textCloseTypeList->append("STWINFONT13");
         _textCloseNameList->append(g_fontNames[0]);
-        runMessageScript(txt_shop_lua_2, 1001);
-        disks = PlayerFolder(GetPlayer(this), DISKFOLDER_5);
+        runMessageScript("txt_shop.lua", 1001);
+        disks = PlayerFolder(GetPlayer(this), "DISKFOLDER");
         for (i = 0; i < disks->_count; i++) {
-            queueText(STWINFONT14, g_fontNames[i], space_2, LEFT_4);
-            queueText(STWINFONT15_2, g_fontNames[i], space_2, CENTER_4);
-            queueText(STWINFONT17, g_fontNames[i], space_2, RIGHT_3);
+            queueText("STWINFONT14", g_fontNames[i], " ", "LEFT");
+            queueText("STWINFONT15", g_fontNames[i], " ", "CENTER");
+            queueText("STWINFONT17", g_fontNames[i], " ", "RIGHT");
         }
         _cursor = 0;
         NEXT_STATE(this)
@@ -4622,10 +4397,10 @@ void beNDMWShopCtrlDiskSell::update() {
         case DISKSELL_PICK_DISK:
             switch (_st2) {
             case 0:
-                _messenger->sendNamed(MODELCTRL_16, j_shwin, 0, SQ_EWINOPEN);
+                _messenger->sendNamed("MODELCTRL", "j_shwin", 0, "SQ_EWINOPEN");
                 ((beNDMWShopCtrlSell *)_mother.p)->moveRowCursor(-1);
                 {
-                igSmartPointer<beNDMWStatusSelectE1> selector(beNDMWStatusSelectE1::_instantiateFromPool(OwnerAllocator(this)));
+                igSmartPointer<beNDMWStatusSelectE1> selector = beNDMWStatusSelectE1::_instantiateRefFromPool(OwnerAllocator(this));
                 _retCode = _cursor;
                 selector->bindContext(this, _insight, _playerNo, 0);
                 _subWindow->append(selector.p);
@@ -4636,19 +4411,19 @@ void beNDMWShopCtrlDiskSell::update() {
                     window->_offsetPos[2] = 0.0f;
                 }
                 selector->_startPoint = _cursor;
-                selector->queueText(STWINFONT29, g_fontNames[0], space_2, LEFT_4);
-                offered = PlayerFolder(GetPlayer(this), DISKFOLDER_5);
+                selector->queueText("STWINFONT29", g_fontNames[0], " ", "LEFT");
+                offered = PlayerFolder(GetPlayer(this), "DISKFOLDER");
                 selector->_selectMax = offered->_count;
-                igSmartPointer<igBoolList> sellable(igBoolList::_instantiateFromPool(OwnerAllocator(this)));
+                igSmartPointer<igBoolList> sellable = igBoolList::_instantiateRefFromPool(OwnerAllocator(this));
                 for (j = 0; j < offered->_count; j++) {
-                    if (DiskCount(((::beNDMWItemDisk **)offered->_data)[j]) > 0) {
+                    if (DiskCount(((beNDMWItemDisk **)offered->_data)[j]) > 0) {
                         BoolList_Append(sellable, true);
                     } else {
                         BoolList_Append(sellable, false);
                     }
                 }
                 selector->setDecideList(sellable);
-                runMessageScript(txt_shop_lua_2, 1654);
+                runMessageScript("txt_shop.lua", 1654);
                 }
                 _nowProcKazu = CHILD_COUNT(this);
                 NEXT_PHASE(this)
@@ -4670,7 +4445,7 @@ void beNDMWShopCtrlDiskSell::update() {
                         ENTER_STEP(this, DISKSELL_PICK_QUANTITY)
                         _cursor = _retCode;
                         ((beNDMWShopCtrlSell *)_mother.p)->moveRowCursor(_cursor);
-                        _maxSell = DiskCount(((::beNDMWItemDisk **)PlayerFolder(GetPlayer(this), DISKFOLDER_5)->_data)[_cursor]);
+                        _maxSell = DiskCount(((beNDMWItemDisk **)PlayerFolder(GetPlayer(this), "DISKFOLDER")->_data)[_cursor]);
                         if (_maxSell == 0) {
                             ENTER_STEP(this, DISKSELL_PICK_DISK)
                             return;
@@ -4687,9 +4462,9 @@ void beNDMWShopCtrlDiskSell::update() {
         case DISKSELL_PICK_QUANTITY:
             switch (_st2) {
             case 0:
-                _messenger->sendNamed(MODELCTRL_16, j_shwin, 0, SQ_BWINOPEN);
+                _messenger->sendNamed("MODELCTRL", "j_shwin", 0, "SQ_BWINOPEN");
                 {
-                igSmartPointer<beNDMWShopSelect52> quantity(beNDMWShopSelect52::_instantiateFromPool(OwnerAllocator(this)));
+                igSmartPointer<beNDMWShopSelect52> quantity = beNDMWShopSelect52::_instantiateRefFromPool(OwnerAllocator(this));
                 quantity->bindContext(this, _insight, _playerNo, _maxSell);
                 _subWindow->append(quantity.p);
                 {
@@ -4698,10 +4473,10 @@ void beNDMWShopCtrlDiskSell::update() {
                     window->_offsetPos[1] = -104.0f;
                     window->_offsetPos[2] = 0.0f;
                 }
-                quantity->_textCloseTypeList->append(STWINFONT29);
-                quantity->_textCloseNameList->append(font100_3);
-                runMessageScript(txt_shop_lua_2, 1572);
-                runMessageScript(txt_shop_lua_2, 1505);
+                quantity->_textCloseTypeList->append("STWINFONT29");
+                quantity->_textCloseNameList->append("font100");
+                runMessageScript("txt_shop.lua", 1572);
+                runMessageScript("txt_shop.lua", 1505);
                 _retCode = _maxSell - 1;
                 showQuantity();
                 }
@@ -4733,7 +4508,7 @@ void beNDMWShopCtrlDiskSell::update() {
             switch (_st2) {
             case 0:
                 {
-                igSmartPointer<beNDMWShopSelect00> question(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                igSmartPointer<beNDMWShopSelect00> question = beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this));
                 question->bindContext(this, _insight, _playerNo, 1561);
                 _subWindow->append(question.p);
                 }
@@ -4742,7 +4517,7 @@ void beNDMWShopCtrlDiskSell::update() {
             case 1:
                 if (CHILD_COUNT(this) != _nowProcKazu) {
                     {
-                    igSmartPointer<beNDMWShopSelect01> answer(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect01> answer = beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this));
                     answer->bindContext(this, _insight, _playerNo, 1562);
                     _subWindow->append(answer.p);
                     }
@@ -4757,18 +4532,18 @@ void beNDMWShopCtrlDiskSell::update() {
                     switch (_retCode) {
                     case ANSWER_YES:
                         player = GetPlayer(this);
-                        stock = PlayerFolder(player, DISKFOLDER_5);
+                        stock = PlayerFolder(player, "DISKFOLDER");
                         sale = _tanka * _kazu;
-                        bits = PlayerInt(player, BIT_7)->_data;
+                        bits = PlayerInt(player, "BIT")->_data;
                         bits += sale;
                         if (bits > MAX_BITS) {
                             bits = MAX_BITS;
                         }
-                        PlayerInt(player, BIT_7)->_data = bits;
-                        _messenger->selectGroup(SUBWND_8);
+                        PlayerInt(player, "BIT")->_data = bits;
+                        _messenger->selectGroup("SUBWND");
                         _messenger->appendInt(_playerNo);
-                        _messenger->dispatchSelected(UPDATE_3);
-                        disk = ((::beNDMWItemDisk **)stock->_data)[_cursor];
+                        _messenger->dispatchSelected("UPDATE");
+                        disk = ((beNDMWItemDisk **)stock->_data)[_cursor];
                         disk->_kazu = DiskCount(disk) - _kazu;
                         break;
                     case ANSWER_NO:
@@ -4802,42 +4577,42 @@ void beNDMWShopCtrlDiskSell::refreshText(int refreshRows, int refreshDescription
     char price[28];
     char count[2];
     igObjectList *disks;
-    ::beNDMWStatus *status;
+    beNDMWStatus *status;
     int i;
-    ::beNDMWItemDisk *disk;
+    beNDMWItemDisk *disk;
     char *text;
 
-    disks = PlayerFolder(GetPlayer(this), DISKFOLDER_5);
-    status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+    disks = PlayerFolder(GetPlayer(this), "DISKFOLDER");
+    status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
     if (refreshRows != 0) {
         for (i = 0; i < disks->_count; i++) {
-            disk = ((::beNDMWItemDisk **)disks->_data)[i];
-            text = beNDMWItemBase_GetRecordString((::beNDMWItemBase *)disk, status, NAME_2);
-            SET_TEXT(this, STWINFONT14, g_fontNames[i], text)
+            disk = ((beNDMWItemDisk **)disks->_data)[i];
+            text = disk->getRecordString(status, "NAME");
+            SET_TEXT(this, "STWINFONT14", g_fontNames[i], text)
             count[0] = '0' + DiskCount(disk);
             count[1] = 0;
-            SET_TEXT(this, STWINFONT15_2, g_fontNames[i], count)
-            sprintf(price, percent_d, beNDMWItemRevisionPocketBase_GetPrice((::beNDMWItemRevisionPocketBase *)disk, status, KAITORI_2));
-            SET_TEXT(this, STWINFONT17, g_fontNames[i], price)
-            SWITCH_TEXT(this, STWINFONT14, g_fontNames[i], DISPON)
-            SWITCH_TEXT(this, STWINFONT15_2, g_fontNames[i], DISPON)
-            SWITCH_TEXT(this, STWINFONT17, g_fontNames[i], DISPON)
+            SET_TEXT(this, "STWINFONT15", g_fontNames[i], count)
+            sprintf(price, "%d", ((beNDMWItemRevisionPocketBase *)disk)->getPrice(status, "KAITORI"));
+            SET_TEXT(this, "STWINFONT17", g_fontNames[i], price)
+            SWITCH_TEXT(this, "STWINFONT14", g_fontNames[i], "DISPON")
+            SWITCH_TEXT(this, "STWINFONT15", g_fontNames[i], "DISPON")
+            SWITCH_TEXT(this, "STWINFONT17", g_fontNames[i], "DISPON")
         }
     }
     if (refreshDescription != 0) {
         int row = _retCode;
         disk = 0;
         if (row != -1) {
-            disk = ((::beNDMWItemDisk **)disks->_data)[row];
+            disk = ((beNDMWItemDisk **)disks->_data)[row];
         }
         if (disk != 0) {
-            text = beNDMWItemBase_GetRecordString((::beNDMWItemBase *)disk, status, TXT);
-            SET_TEXT(this, STWINFONT29, g_fontNames[0], text)
-            SWITCH_TEXT(this, STWINFONT29, g_fontNames[0], DISPON)
-            _tanka = beNDMWItemRevisionPocketBase_GetPrice((::beNDMWItemRevisionPocketBase *)disk, status, KAITORI_2);
+            text = disk->getRecordString(status, "TXT");
+            SET_TEXT(this, "STWINFONT29", g_fontNames[0], text)
+            SWITCH_TEXT(this, "STWINFONT29", g_fontNames[0], "DISPON")
+            _tanka = ((beNDMWItemRevisionPocketBase *)disk)->getPrice(status, "KAITORI");
             return;
         }
-        SWITCH_TEXT(this, STWINFONT29, g_fontNames[0], DISPOFF)
+        SWITCH_TEXT(this, "STWINFONT29", g_fontNames[0], "DISPOFF")
     }
 }
 
@@ -4847,16 +4622,16 @@ void beNDMWShopCtrlDiskSell::showQuantity() {
     int quantity;
 
     quantity = _maxSell - _retCode;
-    sprintf(text, percent_d, quantity);
-    SET_TEXT(this, STWINFONT30, font010_3, text)
-    sprintf(text, percent_d, quantity * _tanka);
-    SET_TEXT(this, STWINFONT30, font021, text)
+    sprintf(text, "%d", quantity);
+    SET_TEXT(this, "STWINFONT30", "font010", text)
+    sprintf(text, "%d", quantity * _tanka);
+    SET_TEXT(this, "STWINFONT30", "font021", text)
 }
 
 void beNDMWShopCtrlDiskSell::hideQuantity() {
-    SWITCH_TEXT(this, STWINFONT30, font020, DISPOFF)
-    SWITCH_TEXT(this, STWINFONT30, font010_3, DISPOFF)
-    SWITCH_TEXT(this, STWINFONT30, font021, DISPOFF)
+    SWITCH_TEXT(this, "STWINFONT30", "font020", "DISPOFF")
+    SWITCH_TEXT(this, "STWINFONT30", "font010", "DISPOFF")
+    SWITCH_TEXT(this, "STWINFONT30", "font021", "DISPOFF")
 }
 
 enum { SALES_PAGE_ROWS = 12 };
@@ -4865,12 +4640,12 @@ enum ItemKind { ITEM_WEAPON, ITEM_BLUE_ARMOR, ITEM_YELLOW_ARMOR, ITEM_ABILITY_CH
 enum { UNPRICED_CHIP_RECORD = 185 };
 /* Puts `item` (retained) into slot 0, releasing what was there. */
 #define EQUIP_FIRST_SLOT(slots, item) { \
-    ::beNDMWItemBase *replaced; \
-    if ((item) != 0) (item)->_refCount++; \
-    replaced = ((::beNDMWItemBase **)(slots)->_data)[0]; \
+    beNDMWItemBase *replaced; \
+    if ((item) != 0) (item)->ref(); \
+    replaced = ((beNDMWItemBase **)(slots)->_data)[0]; \
     ReleaseObject(replaced); \
-    if ((slots)->_count != 0 && 0 < (slots)->_count) ((::beNDMWItemBase **)(slots)->_data)[0] = (item); }
-#define SALES_ITEMS(self) ((igObjectList *)(self)->_salesItemList.p)
+    if ((slots)->_count != 0 && 0 < (slots)->_count) ((beNDMWItemBase **)(slots)->_data)[0] = (item); }
+#define SALES_ITEMS(self) ((self)->_salesItemList.p)
 
 /* beNDMWShopCtrlSales's steps (_st1) while running. */
 enum SalesStep { SALES_STEP_LIST, SALES_STEP_CONFIRM, SALES_STEP_MESSAGE };
@@ -4880,18 +4655,18 @@ enum { SALES_MESSAGE_FOLDER_FULL = 0x686, SALES_MESSAGE_TOO_EXPENSIVE = 0x622 };
 enum { DEVICE_FOLDER_MAX = 36 };
 
 /* Stores `object` in slot `index` of the list, retaining it, and releases the object the slot held. */
-static inline void ObjectList_SetRetained(igObjectList *list, int index, ::igObject *object)
+static inline void ObjectList_SetRetained(igObjectList *list, int index, igObject *object)
 {
-    if (object != 0) object->_refCount = object->_refCount + 1;
-    ReleaseObject(((::igObject **)list->_data)[index]);
-    if (list->_count != 0 && index >= 0 && index < list->_count) ((::igObject **)list->_data)[index] = object;
+    if (object != 0) object->ref();
+    ReleaseObject(((igObject **)list->_data)[index]);
+    if (list->_count != 0 && index >= 0 && index < list->_count) ((igObject **)list->_data)[index] = object;
 }
 
 /* The stock item shown in row `row` of the current page. */
-static inline ::beNDMWItemRevisionPocketBase *SalesItemOnPage(beNDMWShopCtrlSales *self, int row)
+static inline beNDMWItemRevisionPocketBase *SalesItemOnPage(beNDMWShopCtrlSales *self, int row)
 {
     int pageStart = self->_nowPage * SALES_PAGE_ROWS;
-    return ((::beNDMWItemRevisionPocketBase **)SALES_ITEMS(self)->_data)[pageStart + row];
+    return ((beNDMWItemRevisionPocketBase **)SALES_ITEMS(self)->_data)[pageStart + row];
 }
 
 /* Walks the stock list of one shop (WPU, APU, CHIP or JUNK entry code): a page of up to twelve
@@ -4904,48 +4679,48 @@ void beNDMWShopCtrlSales::update() {
 
     switch (_st0) {
     case SHOP_STATE_OPEN:
-        _messenger->selectGroup(SUBWND_8);
+        _messenger->selectGroup("SUBWND");
         _messenger->appendInt(_entCode);
-        _messenger->dispatchSelected(GETSHOPDATA);
+        _messenger->dispatchSelected("GETSHOPDATA");
         if (_messenger->getObjectCount() <= 0) {
             ENTER_STATE(this, SHOP_STATE_CLOSE)
         } else {
             _salesItemList = (beNDMWItemBaseList *)_messenger->getObject(0);
-            presentModelAtOrigin(j_shwin, 0, SQ_AWINOPEN, SQ_CLOSE_10);
+            presentModelAtOrigin("j_shwin", 0, "SQ_AWINOPEN", "SQ_CLOSE");
             updatePageCount();
             presentPageArrows(igVec3f(-146.0f, 25.0f, 0.0f), igVec3f(236.0f, 25.0f, 0.0f));
-            APPEND_INTERNED(_textCloseTypeList, STWINFONT29)
-            APPEND_INTERNED(_textCloseNameList, font100_3)
-            APPEND_INTERNED(_textCloseTypeList, STWINFONT13_2)
-            APPEND_INTERNED(_textCloseNameList, font000_5)
+            APPEND_INTERNED(_textCloseTypeList, "STWINFONT29")
+            APPEND_INTERNED(_textCloseNameList, "font100")
+            APPEND_INTERNED(_textCloseTypeList, "STWINFONT13")
+            APPEND_INTERNED(_textCloseNameList, "font000")
             switch (_entCode) {
             case SHOP_SERVICE_WPU:
-                runMessageScript(txt_shop_lua_2, 0x675);
-                runMessageScript(txt_shop_lua_2, 0x641);
+                runMessageScript("txt_shop.lua", 0x675);
+                runMessageScript("txt_shop.lua", 0x641);
                 break;
             case SHOP_SERVICE_APU:
-                runMessageScript(txt_shop_lua_2, 0x6D9);
-                runMessageScript(txt_shop_lua_2, 0x6A5);
+                runMessageScript("txt_shop.lua", 0x6D9);
+                runMessageScript("txt_shop.lua", 0x6A5);
                 break;
             case SHOP_SERVICE_CHIP:
-                runMessageScript(txt_shop_lua_2, 0x73D);
-                runMessageScript(txt_shop_lua_2, 0x709);
+                runMessageScript("txt_shop.lua", 0x73D);
+                runMessageScript("txt_shop.lua", 0x709);
                 break;
             case SHOP_SERVICE_JUNK:
-                runMessageScript(txt_shop_lua_2, 0x7A1);
-                runMessageScript(txt_shop_lua_2, 0x76D);
+                runMessageScript("txt_shop.lua", 0x7A1);
+                runMessageScript("txt_shop.lua", 0x76D);
                 break;
             }
             row = 0;
             rowFont = g_fontNames;
             do {
-                queueText(STWINFONT14, *rowFont, space_2, LEFT_4);
-                queueText(STWINFONT17, *rowFont, space_2, RIGHT_3);
+                queueText("STWINFONT14", *rowFont, " ", "LEFT");
+                queueText("STWINFONT17", *rowFont, " ", "RIGHT");
                 row++;
                 rowFont++;
             } while (row < SALES_PAGE_ROWS);
-            queueText(STWINFONT30, g_fontNames[0], space_2, RIGHT_3);
-            queueText(STWINFONT30, g_fontName1[0], space_2, RIGHT_3);
+            queueText("STWINFONT30", g_fontNames[0], " ", "RIGHT");
+            queueText("STWINFONT30", g_fontNames[1], " ", "RIGHT");
             _cursor = 0;
             NEXT_STATE(this)
             ENTER_STEP(this, SALES_STEP_LIST)
@@ -4956,7 +4731,7 @@ void beNDMWShopCtrlSales::update() {
             switch (_st2) {
             case 0:
                 {
-                    igSmartPointer<beNDMWStatusSelectE1> selectWin(beNDMWStatusSelectE1::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWStatusSelectE1> selectWin(beNDMWStatusSelectE1::_instantiateRefFromPool(OwnerAllocator(this)));
                     _retCode = _cursor;
                     selectWin->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(selectWin.p);
@@ -4967,7 +4742,7 @@ void beNDMWShopCtrlSales::update() {
                         select->_offsetPos[2] = 0.0f;
                     }
                     selectWin->_startPoint = _cursor;
-                    selectWin->queueText(STWINFONT29, g_fontNames[0], space_2, LEFT_4);
+                    selectWin->queueText("STWINFONT29", g_fontNames[0], " ", "LEFT");
                     selectWin.p->_selectMax = updatePageCount();
                     selectWin->setDecideList(_decideList);
                 }
@@ -5010,16 +4785,16 @@ void beNDMWShopCtrlSales::update() {
                     previewSelected(0);
                     switch (_retCode) {
                     default: {
-                        ::beNDMWItemRevisionPocketBase *item = SalesItemOnPage(this, _retCode);
-                        int price = beNDMWItemRevisionPocketBase_GetPrice(item, (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), HANBAI_2);
-                        int player;
+                        beNDMWItemRevisionPocketBase *item = SalesItemOnPage(this, _retCode);
+                        int price = item->getPrice((beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), "HANBAI");
+                        beDataObjList *player;
                         int bits;
-                        _messenger->selectGroup(GAMERAM_14);
+                        _messenger->selectGroup("GAMERAM");
                         _messenger->appendInt(_playerNo);
-                        _messenger->dispatchSelected(GETPLAYER_10);
-                        player = (int)_messenger->getObject(0);
-                        bits = PlayerInt(player, BIT_7)->_data;
-                        if (PlayerFolder(player, DEVICEFOLDER_4)->_count >= DEVICE_FOLDER_MAX) {
+                        _messenger->dispatchSelected("GETPLAYER");
+                        player = (beDataObjList *)_messenger->getObject(0);
+                        bits = PlayerInt(player, "BIT")->_data;
+                        if (PlayerFolder(player, "DEVICEFOLDER")->_count >= DEVICE_FOLDER_MAX) {
                             ENTER_STEP(this, SALES_STEP_MESSAGE)
                             _st3 = SALES_MESSAGE_FOLDER_FULL;
                         } else if (bits < price) {
@@ -5045,15 +4820,15 @@ void beNDMWShopCtrlSales::update() {
         case SALES_STEP_CONFIRM:
             switch (_st2) {
             case 0: {
-                ::beNDMWItemRevisionPocketBase *item;
+                beNDMWItemRevisionPocketBase *item;
                 {
-                    igSmartPointer<beNDMWShopSelect00> questionWin(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> questionWin(beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this)));
                     message = 0;
                     item = SalesItemOnPage(this, _retCode);
-                    if (canPlayerUse((beNDMWItemBase *)item) == false) {
-                        APPEND_INTERNED(questionWin->_textCloseTypeList, STWINFONT29)
-                        APPEND_INTERNED(questionWin->_textCloseNameList, font000_5)
-                        runMessageScript(txt_shop_lua_2, 0x7F8);
+                    if (canPlayerUse(item) == false) {
+                        APPEND_INTERNED(questionWin->_textCloseTypeList, "STWINFONT29")
+                        APPEND_INTERNED(questionWin->_textCloseNameList, "font000")
+                        runMessageScript("txt_shop.lua", 0x7F8);
                     } else {
                         if (item->_kindNo == ITEM_WEAPON) {
                             message = 0x677;
@@ -5072,8 +4847,8 @@ void beNDMWShopCtrlSales::update() {
             case 1:
                 if (CHILD_COUNT(this) != _nowProcKazu) {
                     {
-                        igSmartPointer<beNDMWShopSelect01> yesNoWin(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
-                        kind = ((::beNDMWItemRevisionPocketBase **)SALES_ITEMS(this)->_data)[_cursor + _nowPage * SALES_PAGE_ROWS]->_kindNo;
+                        igSmartPointer<beNDMWShopSelect01> yesNoWin(beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this)));
+                        kind = ((beNDMWItemRevisionPocketBase **)SALES_ITEMS(this)->_data)[_cursor + _nowPage * SALES_PAGE_ROWS]->_kindNo;
                         if (kind == ITEM_WEAPON) {
                             message = 0x678;
                         } else if (kind == ITEM_BLUE_ARMOR || kind == ITEM_YELLOW_ARMOR) {
@@ -5094,30 +4869,30 @@ void beNDMWShopCtrlSales::update() {
                     switch (_retCode) {
                     case ANSWER_YES: {
                         int slot;
-                        int player;
-                        ::beNDMWItemRevisionPocketBase *item;
+                        beDataObjList *player;
+                        beNDMWItemRevisionPocketBase *item;
                         int price;
                         int bits;
                         slot = _cursor + _nowPage * SALES_PAGE_ROWS;
-                        item = ((::beNDMWItemRevisionPocketBase **)SALES_ITEMS(this)->_data)[slot];
-                        price = beNDMWItemRevisionPocketBase_GetPrice(item, (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), HANBAI_2);
-                        _messenger->selectGroup(GAMERAM_14);
+                        item = ((beNDMWItemRevisionPocketBase **)SALES_ITEMS(this)->_data)[slot];
+                        price = item->getPrice((beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), "HANBAI");
+                        _messenger->selectGroup("GAMERAM");
                         _messenger->appendInt(_playerNo);
-                        _messenger->dispatchSelected(GETPLAYER_10);
-                        player = (int)_messenger->getObject(0);
-                        bits = PlayerInt(player, BIT_7)->_data;
-                        PlayerInt(player, BIT_7)->_data = bits - price;
-                        ((Gap::Core::igObjectList *)(PlayerFolder(player, DEVICEFOLDER_4)))->append((igObject *)item);
+                        _messenger->dispatchSelected("GETPLAYER");
+                        player = (beDataObjList *)_messenger->getObject(0);
+                        bits = PlayerInt(player, "BIT")->_data;
+                        PlayerInt(player, "BIT")->_data = bits - price;
+                        (PlayerFolder(player, "DEVICEFOLDER"))->append(item);
                         {
-                            igSmartPointer< ::beNDMWItemAbilityChip> soldOut((::beNDMWItemAbilityChip *)beNDMWItemAbilityChip::_instantiateFromPool(OwnerAllocator(this)));
-                            beNDMWItemAbilityChip_Set(soldOut.p, UNPRICED_CHIP_RECORD);
-                            ::igObject *chip = soldOut.p;
+                            igSmartPointer<beNDMWItemAbilityChip> soldOut(beNDMWItemAbilityChip::_instantiateRefFromPool(OwnerAllocator(this)));
+                            soldOut.p->set(UNPRICED_CHIP_RECORD);
+                            igObject *chip = soldOut.p;
                             igObjectList *items = SALES_ITEMS(this);
                             ObjectList_SetRetained(items, slot, chip);
                         }
-                        _messenger->selectGroup(SUBWND_8);
+                        _messenger->selectGroup("SUBWND");
                         _messenger->appendInt(_playerNo);
-                        _messenger->dispatchSelected(UPDATE_3);
+                        _messenger->dispatchSelected("UPDATE");
                         break;
                     }
                     case ANSWER_NO:
@@ -5134,7 +4909,7 @@ void beNDMWShopCtrlSales::update() {
             switch (_st2) {
             case 0:
                 {
-                    igSmartPointer<beNDMWShopSelect00> messageWin(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> messageWin(beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this)));
                     messageWin->bindContext(this, _insight, _playerNo, _st3);
                     _subWindow->append(messageWin.p);
                 }
@@ -5158,10 +4933,10 @@ void beNDMWShopCtrlSales::update() {
         row = 0;
         rowFont = g_fontNames;
         do {
-            _messenger->selectGroup(TEXTCTL_3);
-            _messenger->appendString(STWINFONT14);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT14");
             _messenger->appendString(*rowFont);
-            _messenger->dispatchSelected(DEFAULTCOLOR_5);
+            _messenger->dispatchSelected("DEFAULTCOLOR");
             row++;
             rowFont++;
         } while (row < SALES_PAGE_ROWS);
@@ -5177,73 +4952,73 @@ void beNDMWShopCtrlSales::update() {
 /* Writes the page's rows (name in its revision colour, price) and page numbers, and/or the
  * selected item's description. */
 void beNDMWShopCtrlSales::refreshText(int refreshRows, bool refreshDescription) {
-    ::beNDMWStatus *status;
+    beNDMWStatus *status;
     int row;
-    ::beNDMWItemRevisionPocketBase *item;
+    beNDMWItemRevisionPocketBase *item;
     char *text;
-    status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+    status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
     if (refreshRows != 0) {
         row = 0;
         do {
             igStringRef display;
             item = 0;
             int index = row + _nowPage * SALES_PAGE_ROWS;
-            if (index < SALES_ITEMS(this)->_count) item = ((::beNDMWItemRevisionPocketBase **)SALES_ITEMS(this)->_data)[index];
+            if (index < SALES_ITEMS(this)->_count) item = ((beNDMWItemRevisionPocketBase **)SALES_ITEMS(this)->_data)[index];
             if (item != 0) {
                 ChipPriceText price;
-                text = beNDMWItemBase_GetRecordString((::beNDMWItemBase *)item, status, NAME_2);
-                SET_TEXT(this, STWINFONT14, g_fontNames[row], text)
+                text = item->getRecordString(status, "NAME");
+                SET_TEXT(this, "STWINFONT14", g_fontNames[row], text)
                 igVec3f color;
-                beNDMWItemBase_GetRevisionColor(&color, (::beNDMWItemBase *)item);
-                _messenger->selectGroup(TEXTCTL_3);
-                _messenger->appendString(STWINFONT14);
+                beNDMWItemBase::getRevisionColor(&color, item);
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT14");
                 _messenger->appendString(g_fontNames[row]);
                 igVec3f colorArgument(color);
                 _messenger->appendVec3(colorArgument);
-                _messenger->dispatchSelected(COLOR_4);
+                _messenger->dispatchSelected("COLOR");
                 if (item->_kindNo == ITEM_ABILITY_CHIP && item->_recNo == UNPRICED_CHIP_RECORD) {
                     price = dashdashdashdash_2;
                 } else {
-                    sprintf(price.text, percent_d, beNDMWItemRevisionPocketBase_GetPrice(item, status, HANBAI_2));
+                    sprintf(price.text, "%d", item->getPrice(status, "HANBAI"));
                 }
-                SET_TEXT(this, STWINFONT17, g_fontNames[row], (char *)&price)
-                display = DISPON;
+                SET_TEXT(this, "STWINFONT17", g_fontNames[row], (char *)&price)
+                display = "DISPON";
             } else {
-                display = DISPOFF;
+                display = "DISPOFF";
             }
-            SWITCH_TEXT(this, STWINFONT14, g_fontNames[row], display.p)
-            SWITCH_TEXT(this, STWINFONT17, g_fontNames[row], display.p)
+            SWITCH_TEXT(this, "STWINFONT14", g_fontNames[row], display.p)
+            SWITCH_TEXT(this, "STWINFONT17", g_fontNames[row], display.p)
         } while (++row < SALES_PAGE_ROWS);
         char digit[2];
         digit[1] = 0;
         digit[0] = '1' + _nowPage;
-        SET_TEXT(this, STWINFONT30, g_fontNames[0], digit)
+        SET_TEXT(this, "STWINFONT30", g_fontNames[0], digit)
         digit[0] = '0' + _maxPage;
-        SET_TEXT(this, STWINFONT30, g_fontNames[1], digit)
+        SET_TEXT(this, "STWINFONT30", g_fontNames[1], digit)
     }
     if (refreshDescription) {
         int base = _nowPage * SALES_PAGE_ROWS;
-        item = ((::beNDMWItemRevisionPocketBase **)SALES_ITEMS(this)->_data)[base + _retCode];
+        item = ((beNDMWItemRevisionPocketBase **)SALES_ITEMS(this)->_data)[base + _retCode];
         char *shown;
         if (item != 0) {
-            text = beNDMWItemBase_GetRecordString((::beNDMWItemBase *)item, status, TXT);
+            text = item->getRecordString(status, "TXT");
             if (item->_kindNo == ITEM_WEAPON || item->_kindNo == ITEM_BLUE_ARMOR) {
                 char pocket[2];
                 pocket[1] = 0;
                 pocket[0] = '0' + item->_pocket;
-                igSmartPointer<Gap::Core::igStringObj> label((Gap::Core::igStringObj *)((beSystem *)_insight->getManagerByType(beSystem::getClassMeta()))->_globalStrObj, kRetainReference);
+                igSmartPointer<igStringObj> label(((beSystem *)_insight->getManagerByType(beSystem::getClassMeta()))->_globalStrObj, kRetainReference);
                 label->set(text);
                 label->append(pocket);
                 text = (char *)label->getBuffer();
             }
-            SET_TEXT(this, STWINFONT29, g_fontNames[0], text)
-            shown = DISPON;
+            SET_TEXT(this, "STWINFONT29", g_fontNames[0], text)
+            shown = "DISPON";
             previewSelected(1);
         } else {
-            shown = DISPOFF;
+            shown = "DISPOFF";
             previewSelected(0);
         }
-        SWITCH_TEXT(this, STWINFONT29, g_fontNames[0], shown)
+        SWITCH_TEXT(this, "STWINFONT29", g_fontNames[0], shown)
     }
 }
 
@@ -5260,7 +5035,7 @@ int beNDMWShopCtrlSales::updatePageCount() {
     int rows;
     igObjectList *items;
     int j;
-    ::beNDMWItemBase *item;
+    beNDMWItemBase *item;
     igObjectList *scan;
     scan = SALES_ITEMS(this);
     listed = scan->_count;
@@ -5289,7 +5064,7 @@ int beNDMWShopCtrlSales::updatePageCount() {
     else if (rows > SALES_PAGE_ROWS) rows = SALES_PAGE_ROWS;
     _decideList->_count = 0;
     for (j = 0; j < rows; j++) {
-        item = ((::beNDMWItemBase **)SALES_ITEMS(this)->_data)[base + j];
+        item = ((beNDMWItemBase **)SALES_ITEMS(this)->_data)[base + j];
         if (item == 0) {
             BoolList_Append(_decideList, false);
         } else if (item->_kindNo == ITEM_ABILITY_CHIP && item->_recNo == UNPRICED_CHIP_RECORD) {
@@ -5303,23 +5078,23 @@ int beNDMWShopCtrlSales::updatePageCount() {
 
 /* Whether `player` can use `item`: a weapon needs the digimon's equip bit and enough points in
  * its skill, armour enough level; kind 3 always can. */
-static inline bool PlayerCanUse(beNDMWShopCtrlSales *self, beNDMWItemBase *item, int player)
+static inline bool PlayerCanUse(beNDMWShopCtrlSales *self, beNDMWItemBase *item, beDataObjList *player)
 {
-    ::beNDMWStatus *status;
+    beNDMWStatus *status;
     if (item == 0) return false;
     if (item->_kindNo == 3) return true;
-    status = (::beNDMWStatus *)self->_insight->getManagerByType(beNDMWStatus::getClassMeta());
+    status = (beNDMWStatus *)self->_insight->getManagerByType(beNDMWStatus::getClassMeta());
     if (item->_kindNo == 0) {
-        int digimonNo = PlayerInt(player, DIGIMONNO_6)->_data;
-        int equippable = (1 << digimonNo) & beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)item, status, SOUBI_3);
-        igIntList *skills = (igIntList *)igProperty_GetRecordIntList((::igObject *)player, SKILL_3)->_data;
-        int skill = beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)item, status, SKILL_3);
-        int required = beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)item, status, SKILLPOINT_3);
+        int digimonNo = PlayerInt(player, "DIGIMONNO")->_data;
+        int equippable = (1 << digimonNo) & item->getRecordInt(status, "SOUBI");
+        igIntList *skills = player->searchIntList("SKILL")->_data;
+        int skill = item->getRecordInt(status, "SKILL");
+        int required = item->getRecordInt(status, "SKILLPOINT");
         if (equippable != 0 && skills->get(skill) >= required) return true;
         return false;
     } else if (item->_kindNo == 1 || item->_kindNo == 2) {
-        int level = PlayerInt(player, LEVEL_8)->_data;
-        if (level >= beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)item, status, LVPOINT_2)) return true;
+        int level = PlayerInt(player, "LEVEL")->_data;
+        if (level >= item->getRecordInt(status, "LVPOINT")) return true;
         return false;
     }
     return false;
@@ -5332,8 +5107,8 @@ bool beNDMWShopCtrlSales::canPlayerUse(beNDMWItemBase *item) {
 /* Previews the selected item: equips it with the slot's current equipment stashed, has GAMERAM
  * recalculate the player for SUBWND's preview, then puts the equipment back. */
 void beNDMWShopCtrlSales::previewSelected(int preview) {
-    int player;
-    ::beNDMWItemBase *item;
+    beDataObjList *player;
+    beNDMWItemBase *item;
     igObjectList *weaponSockets, *mainSlots, *subSlots;
     igObjectList *weaponPockets, *mainPockets;
     int kind;
@@ -5344,16 +5119,16 @@ void beNDMWShopCtrlSales::previewSelected(int preview) {
     item = 0;
     if (show == 1) {
         base = _nowPage * SALES_PAGE_ROWS;
-        item = ((::beNDMWItemBase **)SALES_ITEMS(this)->_data)[base + _retCode];
+        item = ((beNDMWItemBase **)SALES_ITEMS(this)->_data)[base + _retCode];
     }
     if (show == 1 && item != 0) {
-        weaponSockets = PlayerFolder(player, POWERSOCKET_4);
-        weaponPockets = PlayerFolder(player, POWERPOCKET_4);
-        mainSlots = PlayerFolder(player, MAINSLOT_4);
-        mainPockets = PlayerFolder(player, MAINPOCKET_4);
-        subSlots = PlayerFolder(player, SUBSLOT_4);
-        igSmartPointer<beNDMWItemBaseList> stashedSlots(beNDMWItemBaseList::_instantiateFromPool(OwnerAllocator(this)));
-        igSmartPointer<beNDMWItemBaseList> stashedPockets(beNDMWItemBaseList::_instantiateFromPool(OwnerAllocator(this)));
+        weaponSockets = PlayerFolder(player, "POWERSOCKET");
+        weaponPockets = PlayerFolder(player, "POWERPOCKET");
+        mainSlots = PlayerFolder(player, "MAINSLOT");
+        mainPockets = PlayerFolder(player, "MAINPOCKET");
+        subSlots = PlayerFolder(player, "SUBSLOT");
+        igSmartPointer<beNDMWItemBaseList> stashedSlots = beNDMWItemBaseList::_instantiateRefFromPool(OwnerAllocator(this));
+        igSmartPointer<beNDMWItemBaseList> stashedPockets = beNDMWItemBaseList::_instantiateRefFromPool(OwnerAllocator(this));
         kind = item->_kindNo;
         if (kind == ITEM_WEAPON) {
             stashEquipment(weaponSockets, stashedSlots, weaponPockets, stashedPockets);
@@ -5365,135 +5140,61 @@ void beNDMWShopCtrlSales::previewSelected(int preview) {
             stashEquipment(subSlots, stashedSlots, 0, 0);
             EQUIP_FIRST_SLOT(subSlots, item)
         }
-        _messenger->selectReceivers(GAMERAM_14, 0, 0);
+        _messenger->selectReceivers("GAMERAM", 0, 0);
         _messenger->appendInt(_playerNo);
-        _messenger->dispatchSelected(RECALCPLAYER_5);
-        _messenger->selectGroup(SUBWND_8);
+        _messenger->dispatchSelected("RECALCPLAYER");
+        _messenger->selectGroup("SUBWND");
         _messenger->appendInt(_playerNo);
-        _messenger->dispatchSelected(ONPREVIEW_2);
+        _messenger->dispatchSelected("ONPREVIEW");
         kind = item->_kindNo;
-        if (kind == ITEM_WEAPON) restoreEquipment((igObjectList *)weaponSockets, stashedSlots, (igObjectList *)weaponPockets, stashedPockets);
-        else if (kind == ITEM_BLUE_ARMOR) restoreEquipment((igObjectList *)mainSlots, stashedSlots, (igObjectList *)mainPockets, stashedPockets);
-        else if (kind == ITEM_YELLOW_ARMOR) restoreEquipment((igObjectList *)subSlots, stashedSlots, 0, 0);
-        _messenger->selectReceivers(GAMERAM_14, 0, 0);
+        if (kind == ITEM_WEAPON) restoreEquipment(weaponSockets, stashedSlots, weaponPockets, stashedPockets);
+        else if (kind == ITEM_BLUE_ARMOR) restoreEquipment(mainSlots, stashedSlots, mainPockets, stashedPockets);
+        else if (kind == ITEM_YELLOW_ARMOR) restoreEquipment(subSlots, stashedSlots, 0, 0);
+        _messenger->selectReceivers("GAMERAM", 0, 0);
         _messenger->appendInt(_playerNo);
-        _messenger->dispatchSelected(RECALCPLAYER_5);
+        _messenger->dispatchSelected("RECALCPLAYER");
     } else {
-        _messenger->selectGroup(SUBWND_8);
+        _messenger->selectGroup("SUBWND");
         _messenger->appendInt(_playerNo);
-        _messenger->dispatchSelected(OFPREVIEW_2);
+        _messenger->dispatchSelected("OFPREVIEW");
     }
 }
 
 /* Moves every item of the slot list (and of the pocket list, when given) into the stash lists,
  * unequipped, and empties the slots. */
 void beNDMWShopCtrlSales::stashEquipment(igObjectList *slots, igObjectList *stashedSlots, igObjectList *pockets, igObjectList *stashedPockets) {
-    int pocket;
-    ::igObject *held;
-    int slot;
-    ::beNDMWItemBase *item;
-    slot = 0;
-    goto enterSlots;
-nextSlot:
-    item = ((::beNDMWItemBase **)slots->_data)[slot];
-    stashedSlots->append((igObject *)item);
-    if (item != 0) item->_isEquip = 0;
-    held = ((::igObject **)slots->_data)[slot];
-    ReleaseObject(held);
-    if (slots->_count != 0 && slot >= 0 && slot < slots->_count) {
-        ((::igObject **)slots->_data)[slot] = 0;
+    for (int slot = 0; slot < slots->_count; slot++) {
+        beNDMWItemBase *item = (beNDMWItemBase *)slots->get(slot);
+        stashedSlots->append(item);
+        if (item != 0) item->_isEquip = 0;
+        slots->set(slot, 0);
     }
-    slot++;
-testSlot:
-    if (slot < slots->_count) goto nextSlot;
-slotsDone:
-    if (pockets != 0) {
-        if (stashedPockets != 0) {
-            pocket = 0;
-            goto enterPockets;
-nextPocket:
-            item = ((::beNDMWItemBase **)pockets->_data)[pocket];
-            stashedPockets->append((igObject *)item);
+    if (pockets != 0 && stashedPockets != 0) {
+        for (int pocket = 0; pocket < pockets->_count; pocket++) {
+            beNDMWItemBase *item = (beNDMWItemBase *)pockets->get(pocket);
+            stashedPockets->append(item);
             if (item != 0) item->_isEquip = 0;
-            held = ((::igObject **)pockets->_data)[pocket];
-            ReleaseObject(held);
-            if (pockets->_count != 0 && pocket >= 0 && pocket < pockets->_count) {
-                ((::igObject **)pockets->_data)[pocket] = 0;
-            }
-            pocket++;
-testPocket:
-            if (pocket < pockets->_count) goto nextPocket;
+            pockets->set(pocket, 0);
         }
     }
-done:
-    return;
-enterPockets:
-    if (0 < pockets->_count) goto testPocket;
-    goto done;
-enterSlots:
-    if (0 < slots->_count) goto testSlot;
-    goto slotsDone;
 }
 
 /* Puts the stashed items back into their slots (and pockets), equipped, and empties the stash. */
 void beNDMWShopCtrlSales::restoreEquipment(igObjectList *slots, igObjectList *stashedSlots, igObjectList *pockets, igObjectList *stashedPockets) {
-    int pocket;
-    ::beNDMWItemBase *pocketItem;
-    int slot;
-    ::igObject *pocketHeld;
-    ::igObject *held;
-    ::beNDMWItemBase *item;
-    slot = 0;
-    goto enterSlots;
-nextSlot:
-    item = ((::beNDMWItemBase **)stashedSlots->_data)[slot];
-    if (item != 0) item->_refCount++;
-    held = ((::igObject **)slots->_data)[slot];
-    ReleaseObject(held);
-    if (slots->_count != 0 && slot >= 0 && slot < slots->_count) {
-        ((::beNDMWItemBase **)slots->_data)[slot] = item;
+    for (int slot = 0; slot < stashedSlots->_count; slot++) {
+        beNDMWItemBase *item = (beNDMWItemBase *)stashedSlots->get(slot);
+        slots->set(slot, item);
+        if (item != 0) item->_isEquip = 1;
+        stashedSlots->set(slot, 0);
     }
-    if (item != 0) item->_isEquip = 1;
-    held = ((::igObject **)stashedSlots->_data)[slot];
-    ReleaseObject(held);
-    if (stashedSlots->_count != 0 && slot >= 0 && slot < stashedSlots->_count) {
-        ((::igObject **)stashedSlots->_data)[slot] = 0;
-    }
-    slot++;
-testSlot:
-    if (slot < stashedSlots->_count) goto nextSlot;
-slotsDone:
-    if (pockets != 0) {
-        if (stashedPockets != 0) {
-            pocket = 0;
-            goto enterPockets;
-nextPocket:
-            pocketItem = ((::beNDMWItemBase **)stashedPockets->_data)[pocket];
-            if (pocketItem != 0) pocketItem->_refCount++;
-            pocketHeld = ((::igObject **)pockets->_data)[pocket];
-            ReleaseObject(pocketHeld);
-            if (pockets->_count != 0 && pocket >= 0 && pocket < pockets->_count) {
-                ((::beNDMWItemBase **)pockets->_data)[pocket] = pocketItem;
-            }
-            if (pocketItem != 0) pocketItem->_isEquip = 1;
-            pocketHeld = ((::igObject **)stashedPockets->_data)[pocket];
-            ReleaseObject(pocketHeld);
-            if (stashedPockets->_count != 0 && pocket >= 0 && pocket < stashedPockets->_count) {
-                ((::igObject **)stashedPockets->_data)[pocket] = 0;
-            }
-            pocket++;
-testPocket:
-            if (pocket < stashedPockets->_count) goto nextPocket;
+    if (pockets != 0 && stashedPockets != 0) {
+        for (int pocket = 0; pocket < stashedPockets->_count; pocket++) {
+            beNDMWItemBase *item = (beNDMWItemBase *)stashedPockets->get(pocket);
+            pockets->set(pocket, item);
+            if (item != 0) item->_isEquip = 1;
+            stashedPockets->set(pocket, 0);
         }
     }
-done:
-    return;
-enterPockets:
-    if (0 < stashedPockets->_count) goto testPocket;
-    goto done;
-enterSlots:
-    if (0 < stashedSlots->_count) goto testSlot;
-    goto slotsDone;
 }
 
 /* Moves the row cursor model to `row` (opening it at the list's origin first), or closes it for -1. */
@@ -5501,27 +5202,27 @@ void beNDMWShopCtrlSales::moveRowCursor(int row) {
     RowCursorSequences rowSequences;
     if (row > -1) {
         rowSequences = g_salesRowCursorSequences;
-        _messenger->sendNamed(MODELCTRL_16, i_stcursor04_2, 0, ISRUN_10);
+        _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "ISRUN");
         if (_messenger->getBool(0)) {
-            _messenger->sendNamed(MODELCTRL_16, i_stcursor04_2, 0, rowSequences.row[row]);
+            _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, rowSequences.row[row]);
             return;
         }
-        _messenger->selectReceivers(MODELCTRL_16, i_stcursor04_2, 0);
+        _messenger->selectReceivers("MODELCTRL", "i_stcursor04", 0);
         _messenger->appendString(rowSequences.row[row]);
         _messenger->appendVec3(igVec3f(-121.0f, 128.0f, 0.0f));
-        _messenger->dispatchSelected(GENERATE_13);
+        _messenger->dispatchSelected("GENERATE");
         return;
     }
-    _messenger->sendNamed(MODELCTRL_16, i_stcursor04_2, 0, ISRUN_10);
+    _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "ISRUN");
     if (_messenger->getBool(0)) {
-        _messenger->sendNamed(MODELCTRL_16, i_stcursor04_2, 0, SQ_CLOSE_10);
+        _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "SQ_CLOSE");
     }
 }
 
 #define RECALC_PLAYER_SELECTED(window) { \
-    (window)->_messenger->selectReceivers(GAMERAM_14, 0, 0); \
+    (window)->_messenger->selectReceivers("GAMERAM", 0, 0); \
     (window)->_messenger->appendInt((window)->_playerNo); \
-    (window)->_messenger->dispatchSelected(RECALCPLAYER_5); }
+    (window)->_messenger->dispatchSelected("RECALCPLAYER"); }
 
 /* _st1 of beNDMWShopCtrlXdataChip in SHOP_STATE_RUN. */
 enum XdataChipStep {
@@ -5556,7 +5257,7 @@ enum XdataChipMessage {
 
 enum { CHIP_KIND = 3, CHIP_STAT_PROMPTS = 8 };
 
-#define CHIP_AT(window, index) (((::beNDMWItemBase **)(window)->_itemBaseList.p->_data)[index])
+#define CHIP_AT(window, index) (((beNDMWItemBase **)(window)->_itemBaseList.p->_data)[index])
 
 /* Info-window message codes for the first stat a chip raises, in statKeys order (resistances last);
  * the table is copied by quadwords. */
@@ -5568,13 +5269,13 @@ union ChipStatPrompts { int code[CHIP_STAT_PROMPTS]; unsigned __int128 quad[2]; 
 void beNDMWShopCtrlXdataChip::update() {
     char numberText[16];
     ChipStatPrompts statPrompts;
-    igMemoryPoolView *allocator;
+    igMemoryPool *allocator;
     int row;
     int count;
     const char **font;
     igObjectList *deviceFolder;
     igObjectList *chips;
-    ::beDataObjObjectList *folderRecord;
+    beDataObjObjectList *folderRecord;
     int rowsOnPage;
     int nextCost;
     int balance;
@@ -5592,44 +5293,44 @@ void beNDMWShopCtrlXdataChip::update() {
 
     switch (_st0) {
     case SHOP_STATE_OPEN:
-        APPEND_INTERNED(_textCloseTypeList, STWINFONT13_2);
-        APPEND_INTERNED(_textCloseNameList, font000_5);
-        APPEND_INTERNED(_textCloseTypeList, STWINFONT35);
-        APPEND_INTERNED(_textCloseNameList, font000_5);
+        APPEND_INTERNED(_textCloseTypeList, "STWINFONT13");
+        APPEND_INTERNED(_textCloseNameList, "font000");
+        APPEND_INTERNED(_textCloseTypeList, "STWINFONT35");
+        APPEND_INTERNED(_textCloseNameList, "font000");
         for (row = 0, font = g_fontNames; row < CHIPS_PER_PAGE; row++, font++) {
-            queueText(STWINFONT14, *font, space_2, LEFT_4);
-            queueText(STWINFONT17, *font, space_2, RIGHT_3);
+            queueText("STWINFONT14", *font, " ", "LEFT");
+            queueText("STWINFONT17", *font, " ", "RIGHT");
         }
-        queueText(STWINFONT29, g_fontNames[0], space_2, LEFT_4);
-        queueText(STWINFONT29, font100_3, space_2, LEFT_4);
-        queueText(STWINFONT30, g_fontNames[0], space_2, CENTER_4);
-        queueText(STWINFONT30, g_fontName1[0], space_2, CENTER_4);
+        queueText("STWINFONT29", g_fontNames[0], " ", "LEFT");
+        queueText("STWINFONT29", "font100", " ", "LEFT");
+        queueText("STWINFONT30", g_fontNames[0], " ", "CENTER");
+        queueText("STWINFONT30", g_fontNames[1], " ", "CENTER");
         NEXT_STATE(this)
     case SHOP_STATE_RUN:
         switch (_st1) {
         case CHIP_STEP_LIST:
-            SEND_PLAYER_MESSAGE(this, GAMERAM_14, GETPLAYER_10)
-            folderRecord = igProperty_GetRecordFolder((::igObject *)_messenger->getObject(0), DEVICEFOLDER_4);
+            SEND_PLAYER_MESSAGE(this, "GAMERAM", "GETPLAYER")
+            folderRecord = ((beDataObjList *)_messenger->getObject(0))->searchObjectList("DEVICEFOLDER");
             chips = _itemBaseList;
-            deviceFolder = (igObjectList *)folderRecord->_data;
+            deviceFolder = folderRecord->_data;
             count = chips->_count;
             for (slot = 0; slot < count; slot++) {
-                ::igObject *held = ((::igObject **)chips->_data)[slot];
+                igObject *held = ((igObject **)chips->_data)[slot];
                 RELEASE(held)
             }
             {
                 int clearCount = chips->_count;
                 int clearSlot;
                 for (clearSlot = 0; clearSlot < clearCount; clearSlot++) {
-                    ((::igObject **)chips->_data)[clearSlot] = 0;
+                    ((igObject **)chips->_data)[clearSlot] = 0;
                 }
             }
             chips->_count = 0;
             for (folderIndex = 0; folderIndex < deviceFolder->_count; folderIndex++) {
-                ::beNDMWItemBase *device = ((::beNDMWItemBase **)deviceFolder->_data)[folderIndex];
+                beNDMWItemBase *device = ((beNDMWItemBase **)deviceFolder->_data)[folderIndex];
                 if (device != 0) {
                     int isChip = device->_kindNo == CHIP_KIND;
-                    if (isChip) _itemBaseList->append((Gap::Bec::beNDMWItemBase *)device);
+                    if (isChip) _itemBaseList->append(device);
                 }
             }
             if (_itemBaseList->_count <= 0) {
@@ -5639,12 +5340,12 @@ void beNDMWShopCtrlXdataChip::update() {
             }
             rowsOnPage = updatePageCount();
             if (_st2 == LIST_OPEN) {
-                presentModelAtOrigin(j_shwin, 0, SQ_XDATAITEMOPEN, SQ_CLOSE_10);
-                runMessageScript(txt_shop_lua_2, CHIP_MSG_GUIDE_SCRIPT);
+                presentModelAtOrigin("j_shwin", 0, "SQ_XDATAITEMOPEN", "SQ_CLOSE");
+                runMessageScript("txt_shop.lua", CHIP_MSG_GUIDE_SCRIPT);
                 presentPageArrows(igVec3f(-146.0f, 25.0f, 0.0f), igVec3f(236.0f, 25.0f, 0.0f));
             }
             {
-                igSmartPointer<beNDMWStatusSelectE1> pageWin(beNDMWStatusSelectE1::_instantiateFromPool(OwnerAllocator(this)));
+                igSmartPointer<beNDMWStatusSelectE1> pageWin(beNDMWStatusSelectE1::_instantiateRefFromPool(OwnerAllocator(this)));
                 pageWin->bindContext(this, _insight, _playerNo, 0);
                 _subWindow->append(pageWin.p);
                 {
@@ -5675,7 +5376,7 @@ void beNDMWShopCtrlXdataChip::update() {
                         _st3 = _retCode;
                         return;
                     }
-                    selector = AsPageSelector((igObject *)((::igObject **)subWindows->_data)[0]);
+                    selector = AsPageSelector(((igObject **)subWindows->_data)[0]);
                     if (selector != 0 && selector->canRequestFO2TOP()) {
                         pageTurned = false;
                         if (prevPage()) {
@@ -5705,10 +5406,10 @@ void beNDMWShopCtrlXdataChip::update() {
             }
             break;
         case CHIP_STEP_CHECK_COST:
-            SEND_PLAYER_MESSAGE(this, GAMERAM_14, GETPLAYER_10)
-            balance = igProperty_GetRecord((::igObject *)_messenger->getObject(0), XDATA_4)->_data;
+            SEND_PLAYER_MESSAGE(this, "GAMERAM", "GETPLAYER")
+            balance = ((beDataObjList *)_messenger->getObject(0))->searchInt("XDATA")->_data;
             index = _cursor + _nowPage * CHIPS_PER_PAGE;
-            nextCost = beNDMWItemBase_GetRecordInt(CHIP_AT(this, index), (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), NEXTX);
+            nextCost = (CHIP_AT(this, index))->getRecordInt((beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), "NEXTX");
             if (nextCost == -1) {
                 ENTER_STEP(this, CHIP_STEP_REFUSED)
                 _st3 = CHIP_MSG_MAX_LEVEL;
@@ -5724,11 +5425,11 @@ void beNDMWShopCtrlXdataChip::update() {
         case CHIP_STEP_UPGRADE:
             switch (_st2) {
             case UPGRADE_SHOW_INFO: {
-                ::beNDMWItemBase *chip;
+                beNDMWItemBase *chip;
                 void *chipStatusManager;
                 int level;
                 {
-                    igSmartPointer<beNDMWShopSelect00> infoWin(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> infoWin(beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this)));
                     infoWin->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(infoWin.p);
                     int chipIndex = _cursor + _nowPage * CHIPS_PER_PAGE;
@@ -5739,40 +5440,40 @@ void beNDMWShopCtrlXdataChip::update() {
                         /* Preview the equipped chip one level up, then restore it. */
                         chip->_recNo = level + 1;
                         RECALC_PLAYER_SELECTED(this)
-                        SEND_PLAYER_MESSAGE(this, SUBWND_8, ONPREVIEW_2)
+                        SEND_PLAYER_MESSAGE(this, "SUBWND", "ONPREVIEW")
                         chip->_recNo = level;
                         RECALC_PLAYER_SELECTED(this)
                     }
-                    igSmartPointer< ::beNDMWItemAbilityChip> nextLevel((::beNDMWItemAbilityChip *)beNDMWItemAbilityChip::_instantiateFromPool(OwnerAllocator(this)));
-                    beNDMWItemAbilityChip_Set(nextLevel.p, level + 1);
-                    infoWin.p->queueText(STWINFONT29, g_fontNames[0], beNDMWItemBase_GetRecordString((::beNDMWItemBase *)nextLevel.p, (::beNDMWStatus *)chipStatusManager, NAME_2), LEFT_4);
-                    infoWin->queueText(STWINFONT41, g_fontName1[0], space_2, LEFT_4);
-                    infoWin->queueText(STWINFONT41, g_fontNames[2], space_2, LEFT_4);
-                    infoWin->queueText(STWINFONT41, g_fontNames[3], space_2, LEFT_4);
-                    infoWin->queueText(STWINFONT29, g_fontNames[2], space_2, LEFT_4);
+                    igSmartPointer<beNDMWItemAbilityChip> nextLevel(beNDMWItemAbilityChip::_instantiateRefFromPool(OwnerAllocator(this)));
+                    nextLevel.p->set(level + 1);
+                    infoWin.p->queueText("STWINFONT29", g_fontNames[0], nextLevel.p->getRecordString((beNDMWStatus *)chipStatusManager, "NAME"), "LEFT");
+                    infoWin->queueText("STWINFONT41", g_fontNames[1], " ", "LEFT");
+                    infoWin->queueText("STWINFONT41", g_fontNames[2], " ", "LEFT");
+                    infoWin->queueText("STWINFONT41", g_fontNames[3], " ", "LEFT");
+                    infoWin->queueText("STWINFONT29", g_fontNames[2], " ", "LEFT");
                     {
                         allocator = OwnerAllocator(this);
-                        igSmartPointer<igStringRefList> statKeys((igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)allocator));
-                        APPEND_INTERNED(statKeys.p, TSUYOSA_4);
-                        APPEND_INTERNED(statKeys.p, KASHIKOSA_4);
-                        APPEND_INTERNED(statKeys.p, SEISHIN_4);
-                        APPEND_INTERNED(statKeys.p, SUBAYASA_4);
-                        APPEND_INTERNED(statKeys.p, RES_FIRE_3);
-                        APPEND_INTERNED(statKeys.p, RES_ICE_3);
-                        APPEND_INTERNED(statKeys.p, RES_THUNDER_3);
-                        APPEND_INTERNED(statKeys.p, RES_DARK_3);
-                        APPEND_INTERNED(statKeys.p, CHIMEIRITSU_3);
-                        APPEND_INTERNED(statKeys.p, HPDRAIN_3);
-                        APPEND_INTERNED(statKeys.p, MPDRAIN_3);
-                        APPEND_INTERNED(statKeys.p, CHOHATURITSU_3);
+                        igSmartPointer<igStringRefList> statKeys(igStringRefList::_instantiateRefFromPool(allocator));
+                        APPEND_INTERNED(statKeys.p, "TSUYOSA");
+                        APPEND_INTERNED(statKeys.p, "KASHIKOSA");
+                        APPEND_INTERNED(statKeys.p, "SEISHIN");
+                        APPEND_INTERNED(statKeys.p, "SUBAYASA");
+                        APPEND_INTERNED(statKeys.p, "RES_FIRE");
+                        APPEND_INTERNED(statKeys.p, "RES_ICE");
+                        APPEND_INTERNED(statKeys.p, "RES_THUNDER");
+                        APPEND_INTERNED(statKeys.p, "RES_DARK");
+                        APPEND_INTERNED(statKeys.p, "CHIMEIRITSU");
+                        APPEND_INTERNED(statKeys.p, "HPDRAIN");
+                        APPEND_INTERNED(statKeys.p, "MPDRAIN");
+                        APPEND_INTERNED(statKeys.p, "CHOHATURITSU");
                         statusManager = _insight->getManagerByType(beNDMWStatus::getClassMeta());
-                        igSmartPointer<igIntList> unusedValues = igSmartPointer<igIntList>(igIntList::_instantiateFromPool(OwnerAllocator(this)));
+                        igSmartPointer<igIntList> unusedValues = igIntList::_instantiateRefFromPool(OwnerAllocator(this));
                         /* Show the first stat the next level raises, with its explanation. */
                         for (statIndex = 0; statIndex < statKeys->_count; statIndex++) {
-                            statValue = beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)nextLevel.p, (::beNDMWStatus *)statusManager, statKeys->get(statIndex).p);
+                            statValue = nextLevel.p->getRecordInt((beNDMWStatus *)statusManager, statKeys->get(statIndex).p);
                             if (statValue > 0) {
-                                sprintf(numberText, percent_d, statValue);
-                                infoWin->queueText(STWINFONT41, font011_3, numberText, RIGHT_3);
+                                sprintf(numberText, "%d", statValue);
+                                infoWin->queueText("STWINFONT41", "font011", numberText, "RIGHT");
                                 if (statIndex >= CHIP_STAT_PROMPTS) statIndex = CHIP_STAT_PROMPTS - 1;
                                 statPrompts = *(const ChipStatPrompts *)g_xdataChipStatPromptCodes;
                                 infoWin->_entCode = statPrompts.code[statIndex];
@@ -5780,10 +5481,10 @@ void beNDMWShopCtrlXdataChip::update() {
                             }
                         }
                     }
-                    SEND_PLAYER_MESSAGE(this, GAMERAM_14, GETPLAYER_10)
-                    remaining = igProperty_GetRecord((::igObject *)_messenger->getObject(0), XDATA_4)->_data;
-                    sprintf(numberText, percent_d, remaining - beNDMWItemBase_GetRecordInt(chip, (::beNDMWStatus *)chipStatusManager, NEXTX));
-                    infoWin->queueText(STWINFONT41, font012, numberText, RIGHT_3);
+                    SEND_PLAYER_MESSAGE(this, "GAMERAM", "GETPLAYER")
+                    remaining = ((beDataObjList *)_messenger->getObject(0))->searchInt("XDATA")->_data;
+                    sprintf(numberText, "%d", remaining - chip->getRecordInt((beNDMWStatus *)chipStatusManager, "NEXTX"));
+                    infoWin->queueText("STWINFONT41", "font012", numberText, "RIGHT");
                 }
                 _nowProcKazu = CHILD_COUNT(this);
                 NEXT_PHASE(this)
@@ -5791,7 +5492,7 @@ void beNDMWShopCtrlXdataChip::update() {
             case UPGRADE_CONFIRM:
                 if (CHILD_COUNT(this) == _nowProcKazu) break;
                 {
-                    igSmartPointer<beNDMWShopSelect01> confirmWin(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect01> confirmWin(beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this)));
                     confirmWin->bindContext(this, _insight, _playerNo, CHIP_MSG_CONFIRM);
                     _subWindow->append(confirmWin.p);
                 }
@@ -5799,26 +5500,26 @@ void beNDMWShopCtrlXdataChip::update() {
                 NEXT_PHASE(this)
             case UPGRADE_COMMIT:
                 if (CHILD_COUNT(this) == _nowProcKazu) break;
-                SEND_PLAYER_MESSAGE(this, SUBWND_8, OFPREVIEW_2)
+                SEND_PLAYER_MESSAGE(this, "SUBWND", "OFPREVIEW")
                 switch (_retCode) {
                 case ANSWER_YES: {
-                    ::beNDMWItemBase *upgraded;
+                    beNDMWItemBase *upgraded;
                     void *upgradeStatusManager;
                     int cost;
-                    int player;
+                    beDataObjList *player;
                     int held;
                     int chipIndex = _cursor + _nowPage * CHIPS_PER_PAGE;
                     upgradeStatusManager = _insight->getManagerByType(beNDMWStatus::getClassMeta());
                     upgraded = CHIP_AT(this, chipIndex);
-                    SEND_PLAYER_MESSAGE(this, GAMERAM_14, GETPLAYER_10)
-                    player = (int)_messenger->getObject(0);
-                    held = igProperty_GetRecord((::igObject *)player, XDATA_4)->_data;
-                    cost = beNDMWItemBase_GetRecordInt(upgraded, (::beNDMWStatus *)upgradeStatusManager, NEXTX);
-                    ::beDataObjInt *xdata = igProperty_GetRecord((::igObject *)player, XDATA_4);
+                    SEND_PLAYER_MESSAGE(this, "GAMERAM", "GETPLAYER")
+                    player = (beDataObjList *)_messenger->getObject(0);
+                    held = player->searchInt("XDATA")->_data;
+                    cost = upgraded->getRecordInt((beNDMWStatus *)upgradeStatusManager, "NEXTX");
+                    beDataObjInt *xdata = player->searchInt("XDATA");
                     xdata->_data = held - cost;
                     upgraded->_recNo = upgraded->_recNo + 1;
-                    SEND_PLAYER_MESSAGE(this, GAMERAM_14, RECALCPLAYER_5)
-                    SEND_PLAYER_MESSAGE(this, SUBWND_8, UPDATE_3)
+                    SEND_PLAYER_MESSAGE(this, "GAMERAM", "RECALCPLAYER")
+                    SEND_PLAYER_MESSAGE(this, "SUBWND", "UPDATE")
                     break;
                 }
                 default:
@@ -5833,10 +5534,10 @@ void beNDMWShopCtrlXdataChip::update() {
             switch (_st2) {
             case NOTICE_OPEN:
                 {
-                    igSmartPointer<beNDMWShopSelect00> noticeWin(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> noticeWin(beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this)));
                     noticeWin->bindContext(this, _insight, _playerNo, _st3);
                     _subWindow->append(noticeWin.p);
-                    noticeWin->setPanelName(font100_3);
+                    noticeWin->setPanelName("font100");
                 }
                 _nowProcKazu = CHILD_COUNT(this);
                 NEXT_PHASE(this)
@@ -5852,7 +5553,7 @@ void beNDMWShopCtrlXdataChip::update() {
             switch (_st2) {
             case NOTICE_OPEN:
                 {
-                    igSmartPointer<beNDMWShopSelect00> noticeWin(beNDMWShopSelect00::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> noticeWin(beNDMWShopSelect00::_instantiateRefFromPool(OwnerAllocator(this)));
                     noticeWin->bindContext(this, _insight, _playerNo, _st3);
                     _subWindow->append(noticeWin.p);
                 }
@@ -5914,7 +5615,7 @@ int beNDMWShopCtrlXdataChip::updatePageCount() {
 /* Sends `value` to the text cell (`textType`, `cell`) through TEXTCTL: TEXTSET sets the text,
  * SWITCH shows (DISPON) or hides (DISPOFF) it. */
 #define SEND_TEXT(window, textType, cell, value, selector) { \
-    (window)->_messenger->selectGroup(TEXTCTL_3); \
+    (window)->_messenger->selectGroup("TEXTCTL"); \
     (window)->_messenger->appendString(textType); \
     (window)->_messenger->appendString(cell); \
     (window)->_messenger->appendString(value); \
@@ -5929,12 +5630,12 @@ void beNDMWShopCtrlXdataChip::refreshText(int refreshRows, int refreshDescriptio
     int row;
     int index;
     char *name;
-    ::beNDMWItemBase *item;
+    beNDMWItemBase *item;
     int nextCost;
     char *visibility;
     const char **font;
     int selectedIndex;
-    ::beNDMWItemBase *selectedItem;
+    beNDMWItemBase *selectedItem;
     char *description;
 
     statusManager = _insight->getManagerByType(beNDMWStatus::getClassMeta());
@@ -5947,36 +5648,36 @@ void beNDMWShopCtrlXdataChip::refreshText(int refreshRows, int refreshDescriptio
                 if (item == 0) {
                     continue;
                 }
-                name = beNDMWItemBase_GetRecordString(item, (::beNDMWStatus *)statusManager, NAME_2);
-                nextCost = beNDMWItemBase_GetRecordInt(item, (::beNDMWStatus *)statusManager, NEXTX);
-                SEND_TEXT(this, STWINFONT14, *font, name, TEXTSET)
+                name = item->getRecordString((beNDMWStatus *)statusManager, "NAME");
+                nextCost = item->getRecordInt((beNDMWStatus *)statusManager, "NEXTX");
+                SEND_TEXT(this, "STWINFONT14", *font, name, "TEXTSET")
                 if (nextCost > 0) {
-                    sprintf(priceText.text, percent_d, nextCost);
+                    sprintf(priceText.text, "%d", nextCost);
                 } else {
                     priceText = dashdashdashdash_2;
                 }
-                SEND_TEXT(this, STWINFONT17, *font, priceText.text, TEXTSET)
-                visibility = DISPON;
+                SEND_TEXT(this, "STWINFONT17", *font, priceText.text, "TEXTSET")
+                visibility = "DISPON";
             } else {
-                visibility = DISPOFF;
+                visibility = "DISPOFF";
             }
-            SEND_TEXT(this, STWINFONT14, *font, visibility, SWITCH_2)
-            SEND_TEXT(this, STWINFONT17, *font, visibility, SWITCH_2)
+            SEND_TEXT(this, "STWINFONT14", *font, visibility, "SWITCH")
+            SEND_TEXT(this, "STWINFONT17", *font, visibility, "SWITCH")
         }
         pageDigit[1] = 0;
         pageDigit[0] = _nowPage + '1';
-        SEND_TEXT(this, STWINFONT30, g_fontNames[0], pageDigit, TEXTSET)
+        SEND_TEXT(this, "STWINFONT30", g_fontNames[0], pageDigit, "TEXTSET")
         pageDigit[0] = _maxPage + '0';
-        SEND_TEXT(this, STWINFONT30, g_fontName1[0], pageDigit, TEXTSET)
+        SEND_TEXT(this, "STWINFONT30", g_fontNames[1], pageDigit, "TEXTSET")
     }
     if (refreshDescription != 0) {
         selectedIndex = _nowPage * CHIPS_PER_PAGE + SelectedRow(this);
         if (selectedIndex < _itemBaseList->_count) {
             selectedItem = CHIP_AT(this, selectedIndex);
             if (selectedItem != 0) {
-                description = beNDMWItemBase_GetRecordString(selectedItem, (::beNDMWStatus *)statusManager, TXT);
-                SEND_TEXT(this, STWINFONT29, g_fontNames[0], description, TEXTSET)
-                SEND_TEXT(this, STWINFONT29, g_fontNames[0], DISPON, SWITCH_2)
+                description = selectedItem->getRecordString((beNDMWStatus *)statusManager, "TXT");
+                SEND_TEXT(this, "STWINFONT29", g_fontNames[0], description, "TEXTSET")
+                SEND_TEXT(this, "STWINFONT29", g_fontNames[0], "DISPON", "SWITCH")
             }
         }
     }
@@ -6021,7 +5722,7 @@ void beNDMWShopDevice::update() {
             switch (_st2) {
             case CHILD_OPEN:
                 {
-                    igSmartPointer<beNDMWShopSelect01> menuWin(beNDMWShopSelect01::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect01> menuWin = beNDMWShopSelect01::_instantiateRefFromPool(OwnerAllocator(this));
                     menuWin->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(menuWin.p);
                     switch (_entCode) {
@@ -6054,7 +5755,7 @@ void beNDMWShopDevice::update() {
             switch (_st2) {
             case CHILD_OPEN:
                 {
-                    igSmartPointer<beNDMWShopCtrlSales> salesWin(beNDMWShopCtrlSales::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopCtrlSales> salesWin = beNDMWShopCtrlSales::_instantiateRefFromPool(OwnerAllocator(this));
                     salesWin->bindContext(this, _insight, _playerNo, _entCode);
                     _subWindow->append(salesWin.p);
                 }
@@ -6072,7 +5773,7 @@ void beNDMWShopDevice::update() {
             switch (_st2) {
             case CHILD_OPEN:
                 {
-                    igSmartPointer<beNDMWShopCtrlSell> sellWin(beNDMWShopCtrlSell::_instantiateFromPool(OwnerAllocator(this)));
+                    igSmartPointer<beNDMWShopCtrlSell> sellWin = beNDMWShopCtrlSell::_instantiateRefFromPool(OwnerAllocator(this));
                     sellWin->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(sellWin.p);
                 }

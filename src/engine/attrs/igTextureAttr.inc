@@ -19,12 +19,12 @@ static char *getFileName(char *path) {
     return name;
 }
 
-char *igTextureAttr::generateKey(bool stripPath, igMemoryPoolView *mp)
+char *igTextureAttr::generateKey(bool stripPath, igMemoryPool *mp)
 {
     char text[8204];
 
     if (mp == 0) {
-        mp = (igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleDefault);
+        mp = igGetMemoryPool(kIGMemoryPoolHandleDefault);
     }
     igSmartPointer<igImage> image(getImage(0), kRetainReference);
     const char *name = "NO_IMAGE";
@@ -100,15 +100,15 @@ void igTextureAttr::apply(igVisualContext *vc)
             if (image == 0) {
                 return;
             }
-            _texId = ((igPsx2VisualContext *)vc)->igPsx2VisualContext::createTexture(image->_px, image->_py, (IG_GFX_TEXTURE_FORMAT)image->_pfmt, (IG_GFX_TEXTURE_SOURCE)0, _mipmapMode, _imageCount);
+            _texId = APPLY_TO_VC(vc, createTexture(image->_px, image->_py, (IG_GFX_TEXTURE_FORMAT)image->_pfmt, (IG_GFX_TEXTURE_SOURCE)0, _mipmapMode, _imageCount));
             for (level = 0; level < _imageCount; level++) {
                 igImage *levelImage;
                 if (level == 0) {
                     levelImage = _image;
                 } else {
-                    levelImage = ((igImage **)((::igImageMipMapList *)(igImageMipMapList *)_imageMipMaps)->_data)[level - 1];
+                    levelImage = ((igImage **)(_imageMipMaps)->_data)[level - 1];
                 }
-                ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTextureSource(_texId, levelImage, level);
+                APPLY_TO_VC(vc, setTextureSource(_texId, levelImage, level));
             }
             break;
         }
@@ -117,7 +117,7 @@ void igTextureAttr::apply(igVisualContext *vc)
             if (image == 0) {
                 return;
             }
-            _texId = ((igPsx2VisualContext *)vc)->igPsx2VisualContext::createTexture(image->_px, image->_py, (IG_GFX_TEXTURE_FORMAT)image->_pfmt, (IG_GFX_TEXTURE_SOURCE)2, 0, 1);
+            _texId = APPLY_TO_VC(vc, createTexture(image->_px, image->_py, (IG_GFX_TEXTURE_FORMAT)image->_pfmt, (IG_GFX_TEXTURE_SOURCE)2, 0, 1));
             break;
         case IG_GFX_TEXTURE_SOURCE_BUFFER:
         case IG_GFX_TEXTURE_SOURCE_BUFFER_REF:
@@ -125,17 +125,17 @@ void igTextureAttr::apply(igVisualContext *vc)
             if (image == 0) {
                 return;
             }
-            _texId = ((igPsx2VisualContext *)vc)->igPsx2VisualContext::createTexture(image->_px, image->_py, (IG_GFX_TEXTURE_FORMAT)image->_pfmt, (IG_GFX_TEXTURE_SOURCE)3, 0, 1);
+            _texId = APPLY_TO_VC(vc, createTexture(image->_px, image->_py, (IG_GFX_TEXTURE_FORMAT)image->_pfmt, (IG_GFX_TEXTURE_SOURCE)3, 0, 1));
             break;
         }
         _vc = vc;
     }
     if (_source == IG_GFX_TEXTURE_SOURCE_VIDEO) {
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTextureSource(_texId, _videoBuffer);
+        APPLY_TO_VC(vc, setTextureSource(_texId, _videoBuffer));
     }
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTextureAddressingMode(_texId, getWrapS(), getWrapT());
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTextureMinificationFilter(_texId, getMinificationFilter());
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTextureMagnificationFilter(_texId, getMagnificationFilter());
+    APPLY_TO_VC(vc, setTextureAddressingMode(_texId, getWrapS(), getWrapT()));
+    APPLY_TO_VC(vc, setTextureMinificationFilter(_texId, getMinificationFilter()));
+    APPLY_TO_VC(vc, setTextureMagnificationFilter(_texId, getMagnificationFilter()));
 }
 
 void igTextureAttr::setImage(igImage *img, int level)
@@ -147,12 +147,12 @@ void igTextureAttr::setImage(igImage *img, int level)
     if (_imageMipMaps->getCount() == 0) {
         _imageMipMaps->setCount(_imageCount - 1);
     }
-    /* the kit's _imageMipMaps->set(level - 1, img), written through the flat list: retail keeps level * 4 for both
-     * the read of the old image and the store */
-    ::igImageMipMapList *list = (::igImageMipMapList *)(igImageMipMapList *)_imageMipMaps;
-    ::igObject::ref((::igObject *)img);
+    /* matching construct: _imageMipMaps->set(level - 1, img), written out, as retail keeps level * 4 for both the read
+     * of the old image and the store; with the list's set() 57 of 75 words differ */
+    igImageMipMapList *list = _imageMipMaps.p;
+    igObject::ref(img);
     int offset = level * 4;
-    ::igObject::release(*(::igObject **)((char *)list->_data + offset - 4));
+    igObject::release(*(igObject **)((char *)list->_data + offset - 4));
     int count = list->_count;
     int index = level - 1;
     if (count != 0 && index >= 0 && index < count) {
@@ -165,8 +165,9 @@ igImage *igTextureAttr::getImage(int level) const
     if (level == 0) {
         return _image;
     }
-    /* through the flat list's data word: with the kit's get() MWCC swaps the list and index registers */
-    return ((igImage **)((::igImageMipMapList *)(igImageMipMapList *)_imageMipMaps)->_data)[level - 1];
+    /* matching construct: _imageMipMaps->get(level - 1), read through the list's data word; get() is one instruction
+     * longer, getArray()[level - 1] has the list and index registers exchanged */
+    return ((igImage **)(_imageMipMaps)->_data)[level - 1];
 }
 
 void igTextureAttr::releaseDefaults()

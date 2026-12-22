@@ -23,7 +23,7 @@ void igGeometryAttr1_5::userMakeConcrete(igMetaObject *meta)
         /* matching construct: retail releases the old array here without clearing the field (a store of 0 adds a
          * `sw zero,48(s1)`); the assignment below releases the same pointer once more */
         _stripLengths.release();
-        _stripLengths = igSmartPointer<igPrimLengthArray>(igPrimLengthArray::_instantiateFromPool(getMemoryPool()));
+        _stripLengths = igSmartPointer<igPrimLengthArray>(igPrimLengthArray::_instantiateRefFromPool(getMemoryPool()));
         _stripLengths->configure(_primLengths->getCount(), 32, 0);
         for (i = 0; i < _primLengths->getCount(); i++) {
             igGeometryAttr1_5::setPrimitiveLength(i, igGeometryAttr::getPrimitiveLength(i));
@@ -43,14 +43,14 @@ void igGeometryAttr1_5::apply(igVisualContext *vc)
     int overlap;
     igPrimLengthArray *lengths;
 
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setVertexArray(_vertexArray);
+    APPLY_TO_VC(vc, setVertexArray(_vertexArray));
     offset = _offset;
     numPrims = _numPrims;
     primType = _primType;
     lengths = _stripLengths;
     indexArray = _indexArray;
     if (indexArray != 0) {
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setIndexArray(indexArray);
+        APPLY_TO_VC(vc, setIndexArray(indexArray));
     }
     if (lengths != 0) {
         if (primType == IG_GFX_DRAW_LINE_STRIP) {
@@ -70,20 +70,20 @@ void igGeometryAttr1_5::apply(igVisualContext *vc)
         case 0:
             break;
         case 1:
-            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::draw((IG_GFX_DRAW)primType, lengths->getPrimLength(0) - overlap, offset);
+            APPLY_TO_VC(vc, draw((IG_GFX_DRAW)primType, lengths->getPrimLength(0) - overlap, offset));
             break;
         default:
-            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setPrimLengthArray(lengths);
-            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::drawMultiple((IG_GFX_DRAW_MULTIPLE)drawMultiple, numPrims, offset, 0);
+            APPLY_TO_VC(vc, setPrimLengthArray(lengths));
+            APPLY_TO_VC(vc, drawMultiple((IG_GFX_DRAW_MULTIPLE)drawMultiple, numPrims, offset, 0));
         }
         if (lengths != 0) {
-            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setPrimLengthArray(0);
+            APPLY_TO_VC(vc, setPrimLengthArray(0));
         }
     } else {
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::draw((IG_GFX_DRAW)primType, numPrims, offset);
+        APPLY_TO_VC(vc, draw((IG_GFX_DRAW)primType, numPrims, offset));
     }
     if (indexArray != 0) {
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setIndexArray(0);
+        APPLY_TO_VC(vc, setIndexArray(0));
     }
 }
 
@@ -94,7 +94,7 @@ bool igGeometryAttr1_5::configurePrimitive(IG_GFX_DRAW type, unsigned int num, u
     _offset = offset;
     if (_primType == IG_GFX_DRAW_TRIANGLE_STRIP || _primType == IG_GFX_DRAW_TRIANGLE_FAN || _primType == IG_GFX_DRAW_LINE_STRIP) {
         if (_stripLengths == 0) {
-            _stripLengths = igSmartPointer<igPrimLengthArray>(igPrimLengthArray::_instantiateFromPool(getMemoryPool()));
+            _stripLengths = igSmartPointer<igPrimLengthArray>(igPrimLengthArray::_instantiateRefFromPool(getMemoryPool()));
         }
         if (_stripLengths->getCount() < num) {
             _stripLengths->configure(num, 32, 0);
@@ -224,7 +224,7 @@ bool igGeometryAttr1_5::intersectRay(const igRay *ray, igVec3f &intersectPoint, 
     return found;
 }
 
-void igGeometryAttr1_5::transformVectors(IG_GFX_VERTEX_COMPONENT component, igVertexArray *vertexArray, const float *matrix)
+void igGeometryAttr1_5::transformVectors(IG_GFX_VERTEX_COMPONENT component, igVertexArray *vertexArray, const igMatrix44f &matrix)
 {
     igComponentEditInfo lock;
     lock._componentType.setType(component);
@@ -232,7 +232,7 @@ void igGeometryAttr1_5::transformVectors(IG_GFX_VERTEX_COMPONENT component, igVe
     char *vertex = (char *)lock._componentData;
     for (unsigned int i = 0; i < lock._numComponents; i++) {
         igVec3f *vector = (igVec3f *)vertex;
-        ((igMatrix44f *)matrix)->transformVectors(vector, vector, 1);
+        matrix.transformVectors(vector, vector, 1);
         float length = vector->length();
         if (length > 5e-7f) {
             vector->scale(1.0f / length);
@@ -268,13 +268,13 @@ void igGeometryAttr1_5::transform(const igMatrix44f &m)
         normalMatrix.invert(m);
         normalMatrix.transpose();
         if (format.hasNormals()) {
-            transformVectors(IG_GFX_NORMAL, _vertexArray, normalMatrix.m);
+            transformVectors(IG_GFX_NORMAL, _vertexArray, normalMatrix);
         }
         if (format.hasBinormals()) {
-            transformVectors(IG_GFX_BINORMAL, _vertexArray, normalMatrix.m);
+            transformVectors(IG_GFX_BINORMAL, _vertexArray, normalMatrix);
         }
         if (format.hasTangents()) {
-            transformVectors(IG_GFX_TANGENT, _vertexArray, normalMatrix.m);
+            transformVectors(IG_GFX_TANGENT, _vertexArray, normalMatrix);
         }
     }
 }
@@ -284,7 +284,7 @@ void igGeometryAttr1_5::setPrimitiveLength(unsigned int uiPrim, unsigned int uiL
     unsigned int count;
 
     if (_stripLengths == 0) {
-        _stripLengths = igSmartPointer<igPrimLengthArray>(igPrimLengthArray::_instantiateFromPool(getMemoryPool()));
+        _stripLengths = igSmartPointer<igPrimLengthArray>(igPrimLengthArray::_instantiateRefFromPool(getMemoryPool()));
     }
     count = uiPrim + 1;
     if (_stripLengths->getCount() < count) {
@@ -393,14 +393,14 @@ void igGeometryAttr1_5::userPostLoad()
         i = 0;
         if (_dPdt != 0) {
             for (; i < count; i++) {
-                _vertexArray->setBinormal(i, ((igVec3f *)_dPdt->_data)[i]);
+                _vertexArray->setBinormal(i, _dPdt->get(i));
             }
             _dPdt = 0;
         }
         i = 0;
         if (_dPds != 0) {
             for (; i < count; i++) {
-                _vertexArray->setTangent(i, ((igVec3f *)_dPds->_data)[i]);
+                _vertexArray->setTangent(i, _dPds->get(i));
             }
             _dPds = 0;
         }
@@ -412,7 +412,7 @@ igResult igGeometryAttr1_5::setTangents(igVec3fList *tangents)
     unsigned int count;
     unsigned int i;
 
-    count = tangents->_count;
+    count = tangents->getCount();
     if (_vertexArray->getCount() < count) {
         return g_resultFailure;
     }
@@ -422,7 +422,7 @@ igResult igGeometryAttr1_5::setTangents(igVec3fList *tangents)
         _vertexArray->reconfigure(vertexFormat, _vertexArray->getCount(), _vertexArray->getUsageFlags(), 0);
     }
     for (i = 0; i < count; i++) {
-        _vertexArray->setTangent(i, ((igVec3f *)tangents->_data)[i]);
+        _vertexArray->setTangent(i, tangents->get(i));
     }
     return g_resultSuccess;
 }
@@ -432,7 +432,7 @@ igResult igGeometryAttr1_5::setBinormals(igVec3fList *bn)
     unsigned int count;
     unsigned int i;
 
-    count = bn->_count;
+    count = bn->getCount();
     if (_vertexArray->getCount() < count) {
         return g_resultFailure;
     }
@@ -442,13 +442,10 @@ igResult igGeometryAttr1_5::setBinormals(igVec3fList *bn)
         _vertexArray->reconfigure(vertexFormat, _vertexArray->getCount(), _vertexArray->getUsageFlags(), 0);
     }
     for (i = 0; i < count; i++) {
-        _vertexArray->setBinormal(i, ((igVec3f *)bn->_data)[i]);
+        _vertexArray->setBinormal(i, bn->get(i));
     }
     return g_resultSuccess;
 }
 }
 }
 
-void igVertexArray2_Reset(void) {
-
-}

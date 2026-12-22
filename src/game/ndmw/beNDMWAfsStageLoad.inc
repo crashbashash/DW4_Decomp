@@ -15,28 +15,28 @@ igMetaObject *beNDMWAfsStageLoad::getClassTypeSafe()
 void *beNDMWAfsStageLoad::retrieveVTablePointer()
 {
     beNDMWAfsStageLoad temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWAfsStageLoad::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWAfsStageLoad::arkRegisterInternal()
+__internalFunctionList *beNDMWAfsStageLoad::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Insight::igInsightCore::arkRegister, Gap::Core::igNamedObject::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igInsightCore::arkRegister, igNamedObject::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igAction::arkRegisterInternal,
-        Gap::Gui::igAction::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igAction::arkRegisterInternal,
+        igAction::getClassMeta,
+        getClassMetaSafe,
         "beNDMWAfsStageLoad",
         sizeof(beNDMWAfsStageLoad),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -45,25 +45,25 @@ CallbackArray *beNDMWAfsStageLoad::arkRegisterInternal()
 
 void beNDMWAfsStageLoad::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_insight", "_stage" };
     static igMetaField **enumStorage[] = { &k_insight, &k_stage };
     static int offsets[] = { 8, 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Insight::igInsightCore::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igInsightCore::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Core::igNamedObject::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igNamedObject::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

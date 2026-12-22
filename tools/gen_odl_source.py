@@ -25,7 +25,7 @@ out-of-line copies itself where their address is taken.
 
 Where the facts come from:
 
-  * the registrar call (`igMetaObject_RegisterClass`, `jal` in the function holding the class's
+  * the registrar call (`igArkRegister`, `jal` in the function holding the class's
     `register_site` in data/reflection.json) gives every role: argument 1 the `_Meta` handle, 2 and 3
     the parent's registrar and accessor, 4 `getClassMetaSafe`, 5 the name, 6 the instance size, 7
     `retrieveVTablePointer`, stack 0 `arkRegisterInitialize`, stack 16 the `regFunctions` list; the
@@ -37,9 +37,7 @@ Where the facts come from:
     listed in config/converted-classes.tsv), otherwise by its config/SLUS-20836/symbols.txt name (or the
     member config/SLUS-20836/compiler-names.tsv binds the address to).
 
-The metaobject services keep the names the tree gives them (`igMetaObject_CreateFields` for igen's
-`metaObject->instantiateAndAppendFields`): SERVICES lists them with igen's spelling, and a service the
-tree defines as a member (compiler-names.tsv) is written as the member call.
+The metaobject services are found by the name config/SLUS-20836 gives each (SERVICES).
 
 Usage:
   tools/gen_odl_source.py --library Gui [--out FILE] [--members] [--write-members]
@@ -61,28 +59,32 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cxxscope  # noqa: E402
+import reflectedclasses  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = "SLUS-20836"
 VADDR_BASE, FILE_BASE = 0x100000, 0x80
 IMAGE_LO, IMAGE_HI = 0x100000, 0x600000
 
-# The metaobject services the boilerplate calls: the tree's name, igen's spelling (for the docstring
-# and the report) and the role the tracer gives each.
+# The metaobject services the boilerplate calls, by igen's spelling, and the name each has in config/SLUS-20836: a member
+# or an overload by its compiler name, a C function by its symbol.
 SERVICES = {
-    "igMetaObject_RegisterClass": "Gap::Core::igArkRegister",
-    "igMetaObject_RunStaticInit": "Gap::Core::igArkRegister (the static-init form)",
-    "igMetaObject_Create": "igMetaObject::instantiateFromPoolAnnotated",
-    "igMetaObject_CreateInstance": "_Meta->createInstance",
-    "Memory_GetAllocatorBySelector": "kIGMemoryPoolMetaData",
-    "igMetaObject_GetFieldCount": "metaObject->getMetaFieldCount",
-    "igMetaObject_CreateFields": "metaObject->instantiateAndAppendFields",
-    "igMetaObject_GetFieldAt": "metaObject->getIndexedMetaField",
-    "igMetaObject_NameFields": "metaObject->setMetaFieldBasicPropertiesAndValidateAll",
-    "igMetaObject_FindFieldByName": "metaObject->getMetaField",
-    "ObjectPointerList_FindIndex": "metaObject->getMetaFields()->find",
-    "igMetaObject_FinalizeAndReplaceField": "metaObject->validateAndSetMetaField",
-    "igObject_Destroy": "metaField->release",
+    "igArkRegister(class)": "igArkRegister__Q23Gap4CoreFbPPQ33Gap4Core12igMetaObjectPFv_PQ33Gap4Core22__internalFunctionList"
+                            "PFv_PQ33Gap4Core12igMetaObjectPFv_PQ33Gap4Core12igMetaObjectPCciPFv_PvPFv_vPFv_vPPFv_v",
+    "igArkRegister": "igArkRegister__Q23Gap4CoreFPFv_PQ33Gap4Core22__internalFunctionList",
+    "_instantiateFromPool": "_instantiateFromPool__Q33Gap4Core12igMetaObjectFPQ33Gap4Core12igMemoryPool",
+    "createInstance": "createInstance__Q33Gap4Core12igMetaObjectCFPQ33Gap4Core12igMemoryPool",
+    "igGetMemoryPool": "igGetMemoryPool__Q23Gap4CoreFi",
+    "getMetaFieldCount": "getMetaFieldCount__Q33Gap4Core12igMetaObjectCFv",
+    "instantiateAndAppendFields": "instantiateAndAppendFields__Q33Gap4Core12igMetaObjectFPPFPQ33Gap4Core12igMemoryPool_"
+                                  "PQ33Gap4Core11igMetaFieldi",
+    "getIndexedMetaField": "getIndexedMetaField__Q33Gap4Core12igMetaObjectCFi",
+    "setMetaFieldBasicPropertiesAndValidateAll": "setMetaFieldBasicPropertiesAndValidateAll__Q33Gap4Core12igMetaObject"
+                                                 "FPPCcPPPQ33Gap4Core11igMetaFieldPii",
+    "getMetaField": "getMetaField__Q33Gap4Core12igMetaObjectCFPCc",
+    "getMetaFields()->find": "ObjectPointerList_FindIndex",
+    "validateAndSetMetaField": "validateAndSetMetaField__Q33Gap4Core12igMetaObjectFiPQ33Gap4Core11igMetaField",
+    "release": "igObject_Destroy",
 }
 
 # a class's factory, as a member or under the C name of a class not converted yet
@@ -92,7 +94,7 @@ CLONE_SLOT = 19
 # the kit vectors a field adder passes as a stack temporary (`setDefault(igVec4f(0.0f, 0.0f, 0.0f, 1.0f))`):
 # their element counts
 KIT_VECTORS = {"igVec2f": 2, "igVec3f": 3, "igVec4f": 4}
-CLONE_NAME = "CloneViaMetadata"
+CLONE_NAME = "cloneViaMetadata"
 
 # Saved and argument registers of the EE ABI the tracer follows.
 ARG_REGS = ("a0", "a1", "a2", "a3", "t0", "t1", "t2", "t3")
@@ -104,12 +106,12 @@ ROLE_ORDER = ("_instantiateFromPool", "getClassTypeLazy", "getClassTypeSafe", "r
 
 # The members the object macros declare, as (return type, parameter types).
 ROLE_SIGNATURES = {
-    "_instantiateFromPool": (None, ["igMemoryPoolView *"]),
+    "_instantiateFromPool": (None, ["igMemoryPool *"]),
     "getClassTypeLazy": ("igMetaObject *", []),
     "getClassTypeSafe": ("igMetaObject *", []),
     "retrieveVTablePointer": ("void *", []),
     "arkRegister": ("void", []),
-    "arkRegisterInternal": ("CallbackArray *", []),
+    "arkRegisterInternal": ("__internalFunctionList *", []),
     "getClassMetaSafe": ("igMetaObject *", []),
     "getClassMeta": ("igMetaObject *", []),
     "arkRegisterInitialize": ("void", []),
@@ -384,7 +386,9 @@ class Library:
         self.reflection = json.load(open(reflection or os.path.join(root, "data", "reflection.json")))
         self.sorted_va, self.by_va, self.by_name = load_symbols(
             symbols or os.path.join(root, "config", GAME, "symbols.txt"))
-        self.svc = {name: self.by_name.get(name) for name in SERVICES}
+        members = {name: va for va, name in load_compiler_names(
+            os.path.join(root, "config", GAME, "compiler-names.tsv")).items()}
+        self.svc = {name: self.by_name.get(symbol, members.get(symbol)) for name, symbol in SERVICES.items()}
         self.svc_by_va = {va: name for name, va in self.svc.items() if va is not None}
         self.parent = {row[0]: row[1].split("\t")[0] for row in
                        load_table(os.path.join(root, "data", "class-hierarchy.tsv"), 2) if len(row) == 2}
@@ -457,9 +461,9 @@ class Library:
             raise Unsupported("no symbol holds the register site 0x%x" % site)
         events = trace(self.asm(reg), self.image)
         calls = [e for e in events if e["k"] == "call"]
-        regcall = [e for e in calls if e["target"] == self.svc["igMetaObject_RegisterClass"]]
+        regcall = [e for e in calls if e["target"] == self.svc["igArkRegister(class)"]]
         if not regcall:
-            raise Unsupported("registrar 0x%x does not call igMetaObject_RegisterClass" % reg)
+            raise Unsupported("registrar 0x%x does not call igArkRegister" % reg)
         rc = regcall[0]
         a = rc["args"]
 
@@ -528,13 +532,13 @@ class Library:
         targets = [e["target"] for e in ev if e["k"] == "call"]
         stores = [e for e in ev if e["k"] == "store" and e["base"][0] == "k"
                   and (e["base"][1] + e["off"]) & 0xFFFFFFFF == meta]
-        return self.svc["igMetaObject_Create"] in targets and bool(stores)
+        return self.svc["_instantiateFromPool"] in targets and bool(stores)
 
     def _is_instantiate(self, va, meta, ark_register):
         """`arkRegister(); return _Meta->createInstance(pool);`"""
         calls = [e for e in self._events(va) if e["k"] == "call"]
         return len(calls) == 2 and calls[0]["target"] == ark_register \
-            and calls[1]["target"] == self.svc["igMetaObject_CreateInstance"] \
+            and calls[1]["target"] == self.svc["createInstance"] \
             and is_global(calls[1]["args"][0], meta)
 
     def library_of(self, cls):
@@ -704,19 +708,11 @@ class Sources:
         return out
 
 
-REFLECTED_STRUCT_RE = re.compile(r"typedef struct (\w+)\b[^{]*\{(.*?)\n\} \1;", re.S)
-MEMBER_LINE_RE = re.compile(r"^\s+(.+?)\s+(\**)(\w+)(\[\d+\])?;\s+/\* \+(\d+)\s", re.M)
-
-
 def reflected_layouts(path):
-    """{struct: {offset: (member, C type)}} from include/dw4/support/reflected.h."""
-    out = {}
-    text = open(path).read()
-    for m in REFLECTED_STRUCT_RE.finditer(text):
-        fields = out.setdefault(m.group(1), {})
-        for f in MEMBER_LINE_RE.finditer(m.group(2)):
-            fields.setdefault(int(f.group(5)), (f.group(3), f.group(1) + (" " + f.group(2) if f.group(2) else "")))
-    return out
+    """{class: {offset: (member, C type)}} from include/dw4/support/reflected.h."""
+    root = os.path.join(os.path.dirname(os.path.abspath(path)), os.pardir, os.pardir, os.pardir)
+    return {name: {f.offset: (f.name, f.type) for f in cls.layout}
+            for name, cls in reflectedclasses.load(path, os.path.join(root, reflectedclasses.HIERARCHY)).items()}
 
 
 # ----------------------------------------------------------------------------- rendering
@@ -768,6 +764,15 @@ class Writer:
             cls = self.lib.parent.get(cls) if self.lib is not None else None
         return None
 
+    def static_params(self, qualified):
+        """-> [parameter type] of the static member function a class-members.tsv row declares, else None."""
+        m = re.match(r"Gap::\w+::(\w+)::(\w+)$", qualified)
+        for decl in self.member_rows.get(m.group(1), ()) if m else ():
+            d = re.match(r".*\bstatic\b[^(]*\b%s\((.*)\);$" % re.escape(m.group(2)), decl)
+            if d:
+                return [param_type(p) for p in split_params(d.group(1))]
+        return None
+
     def derives(self, cls, base):
         """Is `cls` the class `base` or one of its descendants?"""
         while cls:
@@ -794,7 +799,9 @@ class Writer:
         if va in self.compiler_names:
             demangled = demangle_name(self.compiler_names[va])
             if demangled:
-                return demangled
+                # a function of the namespace itself: its header names it for the file as well
+                free = re.fullmatch(r"Gap::\w+::(\w+)", demangled)
+                return free.group(1) if free else demangled
         if here is not None:
             # the name the class's own unit binds the address to (another unit's copy of an
             # accessor is often known there under a name of its own)
@@ -837,35 +844,35 @@ class Writer:
                 w = self.lib.image.word(at)
                 if not w:
                     break
-                reg_list.append(self.callback(w, cls, "igMetaObjectCallback", ("void", [])))
+                reg_list.append(self.callback(w, cls, "igDeferredFunctionPtr", ("void", [])))
                 at += 4
             reg_list.append("0")
         latch = self.lib.name_at(roles["latch"]) if roles["latch"] else None
-        lines.append("CallbackArray *%s::arkRegisterInternal()" % cls)
+        lines.append("__internalFunctionList *%s::arkRegisterInternal()" % cls)
         lines.append("{")
         if reg_list:
-            lines.append("    static igMetaObjectCallback regFunctions[] = { %s };" % ", ".join(reg_list))
+            lines.append("    static igDeferredFunctionPtr regFunctions[] = { %s };" % ", ".join(reg_list))
             lines.append("")
         if latch:
             lines.append("    %s();" % latch)
-        vtable = self.callback(a["vtable"], cls, "igMetaObjectGetVTableFunction", ("int", [])) \
+        vtable = self.callback(a["vtable"], cls, "void *(*)()", ("void *", [])) \
             if a["vtable"] else "0"
         args = [
             "true" if a["abstract"] else "false",
             "&_Meta",
-            self.callback(a["parentRegister"], cls, "igMetaObjectRegisterFunction", ("CallbackArray *", []))
+            self.callback(a["parentRegister"], cls, "__internalFunctionList *(*)()", ("__internalFunctionList *", []))
             if a["parentRegister"] else "0",
-            self.callback(a["parentAccessor"], cls, "igMetaObjectGetFunction", ("igMetaObject *", []))
+            self.callback(a["parentAccessor"], cls, "igGetMetaObjectFunction *", ("igMetaObject *", []))
             if a["parentAccessor"] else "0",
-            "(igMetaObjectCallback)getClassMetaSafe",
+            "getClassMetaSafe",
             '"%s"' % cls,
             "sizeof(%s)" % cls if roles.get("sized") else "%d" % a["size"],
             vtable,
             "&arkRegisterInitialize" if a["initialize"] else "0",
-            self.callback(a["user"], cls, "igMetaObjectCallback", ("void", [])) if a["user"] else "0",
+            self.callback(a["user"], cls, "igDeferredFunctionPtr", ("void", [])) if a["user"] else "0",
             "regFunctions" if reg_list else "0",
         ]
-        lines.append("    return igMetaObject_RegisterClass(")
+        lines.append("    return igArkRegister(")
         for i, arg in enumerate(args):
             lines.append("        %s%s" % (arg, "," if i + 1 < len(args) else ""))
         lines.append("    );")
@@ -885,7 +892,7 @@ class Writer:
         # (a class that only sets a metaobject property) reads _Meta where it uses it
         meta = next((v for e in events for v in values_of(e) for g in globals_in(v)
                      if is_global(g, roles["meta"]) for v in [g]), None)
-        counted = bool(calls) and calls[0]["target"] == svc["igMetaObject_GetFieldCount"] \
+        counted = bool(calls) and calls[0]["target"] == svc["getMetaFieldCount"] \
             and meta is not None and calls[0]["args"][0] == meta
         if fields and not counted:
             raise Unsupported("the adder does not start with the field count of _Meta")
@@ -912,10 +919,10 @@ class Writer:
             if e["k"] == "branch":
                 i += 1
                 continue
-            if e["k"] == "call" and e["target"] == svc["igMetaObject_GetFieldCount"]:
+            if e["k"] == "call" and e["target"] == svc["getMetaFieldCount"]:
                 i += 1
                 continue
-            if e["k"] == "call" and e["target"] == svc["igMetaObject_CreateFields"]:
+            if e["k"] == "call" and e["target"] == svc["instantiateAndAppendFields"]:
                 if e["args"][0] != meta or e["args"][2][0] != "k":
                     raise Unsupported("CreateFields with an unexpected argument")
                 count = e["args"][2][1]
@@ -923,20 +930,20 @@ class Writer:
                 expect = [f["ctor"] for f in fields]
                 if ctors != expect[:count] or count != len(fields):
                     raise Unsupported("the constructor table does not list the reflected fields")
-                body.append("    igMetaObject_CreateFields(metaObject, instFuncs, %d);" % count)
+                body.append("    metaObject->instantiateAndAppendFields(instFuncs, %d);" % count)
                 i += 1
                 continue
-            if e["k"] == "call" and e["target"] == svc["igMetaObject_NameFields"]:
+            if e["k"] == "call" and e["target"] == svc["setMetaFieldBasicPropertiesAndValidateAll"]:
                 close(body, block)
                 block = None
                 a = e["args"]
                 if a[0] != meta or a[4] != start:
                     raise Unsupported("NameFields with an unexpected argument")
                 tables = self.name_tables(cls, fields, a[1][1], a[2][1], a[3][1], handles)
-                body.append("    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);")
+                body.append("    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);")
                 i += 1
                 continue
-            if e["k"] == "call" and e["target"] == svc["igMetaObject_GetFieldAt"]:
+            if e["k"] == "call" and e["target"] == svc["getIndexedMetaField"]:
                 a = e["args"]
                 idx = field_index(a[1], start)
                 if a[0] != meta or idx is None or idx >= len(fields):
@@ -945,11 +952,11 @@ class Writer:
                 mtype = self.field_type(fields[idx]["type"])
                 ctx["names"][("ret", i)] = "metaField"
                 ctx["types"][("ret", i)] = mtype
-                block = ["    {", "        %s *metaField = (%s *)igMetaObject_GetFieldAt(metaObject, start + %d);"
+                block = ["    {", "        %s *metaField = (%s *)metaObject->getIndexedMetaField(start + %d);"
                          % (mtype, mtype, idx)]
                 i += 1
                 continue
-            if e["k"] == "call" and e["target"] == svc["igMetaObject_FindFieldByName"]:
+            if e["k"] == "call" and e["target"] == svc["getMetaField"]:
                 i = self.override(events, i, ctx, body, block, handles)
                 block = None
                 continue
@@ -968,7 +975,7 @@ class Writer:
         if meta is not None:
             out.append("    igMetaObject *metaObject = _Meta;\t// cache in a local variable")
         if counted:
-            out.append("    int start = igMetaObject_GetFieldCount(metaObject);")
+            out.append("    int start = metaObject->getMetaFieldCount();")
         if meta is not None:
             out.append("")
         out.extend(body)
@@ -997,7 +1004,7 @@ class Writer:
         if offsets != [f["offset"] for f in fields]:
             raise Unsupported("the offset table does not list the reflected offsets")
         # a factory declared with its own class or argument type is cast to the table's type
-        ctors = [self.callback(f["ctor"], cls, "FieldFactory", ("igMetaField *", ["igMemoryPoolView *"]))
+        ctors = [self.callback(f["ctor"], cls, "FieldFactory", ("igMetaField *", ["igMemoryPool *"]))
                  for f in fields]
         for f in fields:
             handles.setdefault(f["desc"], field_handle_name(f["name"]))
@@ -1022,7 +1029,7 @@ class Writer:
         # FindIndex(metaObject->_metaFields, metaField)
         j = i + 1
         e = events[j]
-        if not (e["k"] == "call" and e["target"] == svc["ObjectPointerList_FindIndex"]
+        if not (e["k"] == "call" and e["target"] == svc["getMetaFields()->find"]
                 and e["args"][0] == ("fld", ctx["meta"], 40) and e["args"][1] == found):
             raise Unsupported("an override without the index lookup")
         index = ("ret", j)
@@ -1057,7 +1064,7 @@ class Writer:
                      "        __internalNonRefCountedObjectList *metaFields = "
                      "(__internalNonRefCountedObjectList *)metaObject->_metaFields;",
                      "        int metaIndex = metaFields->find("
-                     "(igObject *)igMetaObject_FindFieldByName(metaObject, \"%s\"));" % name,
+                     "metaObject->getMetaField(\"%s\"));" % name,
                      "        %s *metaField = (%s *)%s;" % (mtype, mtype, self.call_expr(e, j, events, ctx))]
         else:
             if not (e["k"] == "vcall" and e["target"] == ("fld", ("fld", found, 0), 8 + 4 * CLONE_SLOT)
@@ -1074,11 +1081,11 @@ class Writer:
             # the kit's igObject a Gap metafield converts to; a flat one is cast
             found_arg = "metaField" if mtype in self.converted else "(igObject *)metaField"
             lines = ["    {",
-                     "        %s *metaField = (%s *)igMetaObject_FindFieldByName(metaObject, \"%s\");"
+                     "        %s *metaField = (%s *)metaObject->getMetaField(\"%s\");"
                      % (mtype, mtype, name),
                      "        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)"
                      "->find(%s);" % found_arg,
-                     "        metaField = (%s *)((igObjectDispatchView *)metaField)->%s(%d);"
+                     "        metaField = (%s *)((igObject *)metaField)->%s(%d);"
                      % (mtype, CLONE_NAME, copy_mode)]
         j += 1
         while j < len(events):
@@ -1086,10 +1093,10 @@ class Writer:
             if e["k"] == "branch":
                 j += 1
                 continue
-            if e["k"] == "call" and e["target"] == svc["igMetaObject_FinalizeAndReplaceField"]:
+            if e["k"] == "call" and e["target"] == svc["validateAndSetMetaField"]:
                 if e["args"] != [ctx["meta"], index, clone] + e["args"][3:]:
                     raise Unsupported("an override replaced with unexpected arguments")
-                lines.append("        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, %s);"
+                lines.append("        metaObject->validateAndSetMetaField(metaIndex, %s);"
                              % self.cast_to("igMetaField *", "metaField", mtype + " *"))
                 j += 1
                 # the copy's release (refcount store, the masked test, the destroy call): the kit's release()
@@ -1099,7 +1106,7 @@ class Writer:
                     while j < len(events) and events[j]["k"] == "branch":
                         j += 1
                     e = events[j]
-                    if not (e["k"] == "call" and e["target"] == svc["igObject_Destroy"] and e["cond"]):
+                    if not (e["k"] == "call" and e["target"] == svc["release"] and e["cond"]):
                         raise Unsupported("an override without the release of its copy")
                     lines.append("        metaField->release();")
                     j += 1
@@ -1109,7 +1116,7 @@ class Writer:
             if e["k"] == "store" and e["base"] == clone and e["off"] == 28 and e["val"][0] == "k":
                 # the overridden field's handle: the class's own k_<field>
                 handles.setdefault(e["val"][1], field_handle_name(name))
-                lines.append("        metaField->_externalEnumStorage = (int)&%s;" % field_handle_name(name))
+                lines.append("        metaField->_externalEnumStorage = &%s;" % field_handle_name(name))
                 j += 1
                 continue
             if e["k"] == "call" and any(v == ("ret", j) for k2 in range(j + 1, len(events))
@@ -1153,12 +1160,9 @@ class Writer:
                 raise Unsupported("a store through an unknown base")
             member, ctype = self.member_at(owner, e["off"], e["w"])
             val = e["val"]
-            if val[0] == "k" and val[1] in self.lib.by_va and "*" not in ctype and "(" not in ctype:
-                # a function stored in a member reflection types as a word: the member is the kit's
-                # function pointer (setGetMetaEnumFunction, setInvarianceFunction), so the store is
-                # one of a pointer -- as a word MWCC would keep the address in a register for a reuse
-                return "*(void (**)())&%s->%s = (void (*)())%s;" % (name, member,
-                                                                   self.function(val[1], ctx["cls"]))
+            if val[0] == "k" and val[1] in self.lib.by_va:
+                # a function for a function-pointer member (_getMetaEnumFunction, _invarianceFunction)
+                return "%s->%s = %s;" % (name, member, self.function(val[1], ctx["cls"]))
             value = self.value(val, ctype, events, ctx, e)
             return "%s->%s = %s;" % (name, member, value)
         raise Unsupported("a %s the generator has no template for" % e["k"])
@@ -1190,7 +1194,7 @@ class Writer:
         role = self.lib.role_at.get(e["target"])
         receiver = None
         if role and role[0] in self.members_form:
-            params = ["igMemoryPoolView *"] if role[1] == "_instantiateFromPool" else []
+            params = ["igMemoryPool *"] if role[1] == "_instantiateFromPool" else []
         else:
             params = self.member_signature(name)
             if params is not None:
@@ -1213,7 +1217,7 @@ class Writer:
                     if macro.group(1) == ctx["cls"]:
                         name = macro.group(2)
                 else:
-                    params = self.protos.params(name)
+                    params = self.static_params(name) or self.protos.params(name)
         if params is None:
             raise Unsupported("no declaration of %s" % name)
         args, ints, floats = [], 1 if receiver is not None else 0, 0
@@ -1306,17 +1310,17 @@ class Writer:
     # --- the other roles
 
     def instantiate(self, cls):
-        return ["%s *%s::_instantiateFromPool(igMemoryPoolView *pool)" % (cls, cls),
+        return ["%s *%s::_instantiateFromPool(igMemoryPool *pool)" % (cls, cls),
                 "{",
                 "    arkRegister();",
-                "    return (%s *)igMetaObject_CreateInstance(_Meta, pool);" % cls,
+                "    return (%s *)_Meta->createInstance(pool);" % cls,
                 "}"]
 
     def lazy(self, cls):
         return ["igMetaObject *%s::getClassTypeLazy()" % cls,
                 "{",
                 "    if (_Meta == 0)",
-                "        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));",
+                "        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));",
                 "    return _Meta;",
                 "}"]
 
@@ -1331,14 +1335,14 @@ class Writer:
     def ark_register(self, cls):
         return ["void %s::arkRegister()" % cls,
                 "{",
-                "    igMetaObject_RunStaticInit(arkRegisterInternal);",
+                "    igArkRegister(arkRegisterInternal);",
                 "}"]
 
     def vtable_pointer(self, cls):
         return ["void *%s::retrieveVTablePointer()" % cls,
                 "{",
                 "    %s temporary;" % cls,
-                "    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);",
+                "    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());",
                 "}"]
 
     def write_class(self, cls):
@@ -1450,14 +1454,6 @@ def demangle_name(mangled):
 
 # ----------------------------------------------------------------------------- members table
 
-# Members of other classes the generated code calls: the kit's inline igMetaObject::isValid, which
-# getClassTypeSafe tests (alchemy-kit_202309 include/igCore/igMetaObject.h; validity bit 4 is the
-# finished layout, docs/engine/reflection-registration.md).
-SUPPORT_ROWS = (
-    ("igMetaObject", "bool isValid() const { return (_validity & 4) ? true : false; }"),
-)
-
-
 def merge_member_rows(path, rows, classes):
     """config/class-members.tsv with each written class's object macro and field handles in front of its
     other rows (an existing macro or handle row of the class is replaced, keeping its access label: a field
@@ -1490,8 +1486,6 @@ def merge_member_rows(path, rows, classes):
     for cls in classes:
         if cls not in placed:
             out.extend(labelled(r) for r in rows if r[0] == cls)
-    present = {tuple(ln.split("\t", 1)) for ln in out if "\t" in ln}
-    out.extend("%s\t%s" % row for row in SUPPORT_ROWS if row not in present)
     with open(path, "w") as fh:
         fh.write("\n".join(header + out) + "\n")
 

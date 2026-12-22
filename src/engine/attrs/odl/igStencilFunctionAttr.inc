@@ -10,10 +10,10 @@ igMetaField *igStencilFunctionAttr::k_stenFailOp;
 igMetaField *igStencilFunctionAttr::k_stenPassZPassOp;
 igMetaField *igStencilFunctionAttr::k_stenPassZFailOp;
 
-igStencilFunctionAttr *igStencilFunctionAttr::_instantiateFromPool(igMemoryPoolView *pool)
+igStencilFunctionAttr *igStencilFunctionAttr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igStencilFunctionAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igStencilFunctionAttr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igStencilFunctionAttr::getClassTypeSafe()
@@ -26,26 +26,26 @@ igMetaObject *igStencilFunctionAttr::getClassTypeSafe()
 void *igStencilFunctionAttr::retrieveVTablePointer()
 {
     igStencilFunctionAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igStencilFunctionAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igStencilFunctionAttr::arkRegisterInternal()
+__internalFunctionList *igStencilFunctionAttr::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igStencilFunctionAttr",
         sizeof(igStencilFunctionAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -54,50 +54,48 @@ CallbackArray *igStencilFunctionAttr::arkRegisterInternal()
 }
 }
 
-int g_igStencilFunctionAttr_funcDefault = 7;
-
 namespace Gap {
 namespace Attrs {
 
 void igStencilFunctionAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_refVal", "_func", "_writeMask", "_readMask", "_stenFailOp", "_stenPassZPassOp", "_stenPassZFailOp" };
     static igMetaField **enumStorage[] = { &k_refVal, &k_func, &k_writeMask, &k_readMask, &k_stenFailOp, &k_stenPassZPassOp, &k_stenPassZFailOp };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 7);
+    metaObject->instantiateAndAppendFields(instFuncs, 7);
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(7);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_STENCIL_FUNCTION_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_STENCIL_FUNCTION_GetMetaEnum;
     }
     {
-        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)metaObject->getIndexedMetaField(start + 2);
         metaField->setDefault(-1);
     }
     {
-        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->setDefault(-1);
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_STENCIL_OPERATION_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_STENCIL_OPERATION_GetMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_STENCIL_OPERATION_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_STENCIL_OPERATION_GetMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 6);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_STENCIL_OPERATION_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_STENCIL_OPERATION_GetMetaEnum;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

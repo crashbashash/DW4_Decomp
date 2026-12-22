@@ -1,7 +1,7 @@
 #ifndef DW4_IGACTOR_H
 #define DW4_IGACTOR_H
 
-struct igActor;
+#include "dw4/support/gap_classes.h"
 
 #ifdef __cplusplus
 namespace Gap {

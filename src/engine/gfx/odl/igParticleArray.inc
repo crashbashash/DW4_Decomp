@@ -37,11 +37,11 @@ static int g_igParticleArray_particleArrayLifeControlValues[] = {
 
 igMetaEnum *g_igParticleArray_particleArrayLifeControlMetaEnum;
 
-int IG_GFX_PARTICLE_ARRAY_LIFE_CONTROL_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_PARTICLE_ARRAY_LIFE_CONTROL_GetMetaEnum(void) {
     if (g_igParticleArray_particleArrayLifeControlMetaEnum == 0) {
-        g_igParticleArray_particleArrayLifeControlMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_PARTICLE_ARRAY_LIFE_CONTROL", g_igParticleArray_particleArrayLifeControlNames, g_igParticleArray_particleArrayLifeControlValues, 3);
+        g_igParticleArray_particleArrayLifeControlMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_PARTICLE_ARRAY_LIFE_CONTROL", g_igParticleArray_particleArrayLifeControlNames, g_igParticleArray_particleArrayLifeControlValues, 3);
     }
-    return (int)g_igParticleArray_particleArrayLifeControlMetaEnum;
+    return g_igParticleArray_particleArrayLifeControlMetaEnum;
 }
 
 namespace Gap {
@@ -50,7 +50,7 @@ namespace Gfx {
 igMetaObject *igParticleArray::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -64,28 +64,28 @@ igMetaObject *igParticleArray::getClassTypeSafe()
 void *igParticleArray::retrieveVTablePointer()
 {
     igParticleArray temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igParticleArray::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igParticleArray::arkRegisterInternal()
+__internalFunctionList *igParticleArray::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igParticleFormat::arkRegister, Gap::Gfx::igVertexArray::arkRegister, Gap::Gfx::igVisualContext::arkRegister, Gap::Gfx::igPointSpriteExt::arkRegister, Gap::Gfx::igPrimLengthArray::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igParticleFormat::arkRegister, igVertexArray::arkRegister, igVisualContext::arkRegister, igPointSpriteExt::arkRegister, igPrimLengthArray::arkRegister, 0 };
 
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igParticleArray",
         sizeof(igParticleArray),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -94,72 +94,72 @@ CallbackArray *igParticleArray::arkRegisterInternal()
 
 void igParticleArray::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_particleFormat", "_maxNum", "_arrayIndex", "_particleLifeStart", "_particleLifeEnd", "_currentTime", "_particleDataSize", "_particleArray", "_internalVertexArray", "_context", "_pointSpriteInterface", "_particleOffset", "_particleNum", "_primLengthArrayNum", "_primLengthArrayOffset", "_primLengthArray", "_setConstant", "_configured", "_updateFunction", "_timeControlState", "_particleLifetimeEndOffset", "_aliveParticleNum" };
     static igMetaField **enumStorage[] = { &k_particleFormat, &k_maxNum, &k_arrayIndex, &k_particleLifeStart, &k_particleLifeEnd, &k_currentTime, &k_particleDataSize, &k_particleArray, &k_internalVertexArray, &k_context, &k_pointSpriteInterface, &k_particleOffset, &k_particleNum, &k_primLengthArrayNum, &k_primLengthArrayOffset, &k_primLengthArray, &k_setConstant, &k_configured, &k_updateFunction, &k_timeControlState, &k_particleLifetimeEndOffset, &k_aliveParticleNum };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 73, 76, 80, 84, 88 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 22);
+    metaObject->instantiateAndAppendFields(instFuncs, 22);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Gfx::igParticleFormat::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igParticleFormat::getClassTypeLazy();
     }
     {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        igFloatMetaField *metaField = (igFloatMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->setDefault(1.0f);
     }
     {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igFloatMetaField *metaField = (igFloatMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->_persistent = 0;
     }
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        metaField->_memType = (int)Gap::Core::igFloatMetaField::getMetaField();
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 7);
+        metaField->_memType = igFloatMetaField::getMetaField();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
-        metaField->_metaObject = (int)Gap::Gfx::igVertexArray::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 8);
+        metaField->_metaObject = igVertexArray::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
-        metaField->_metaObject = (int)Gap::Gfx::igVisualContext::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 9);
+        metaField->_metaObject = igVisualContext::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 10);
-        metaField->_metaObject = (int)Gap::Gfx::igPointSpriteExt::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 10);
+        metaField->_metaObject = igPointSpriteExt::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 15);
-        metaField->_metaObject = (int)Gap::Gfx::igPrimLengthArray::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 15);
+        metaField->_metaObject = igPrimLengthArray::getClassTypeLazy();
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 16);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 16);
         metaField->_persistent = 0;
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 17);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 17);
         metaField->_persistent = 0;
     }
     {
-        igRawRefMetaField *metaField = (igRawRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 18);
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 18);
         metaField->_persistent = 0;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 19);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 19);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_PARTICLE_ARRAY_LIFE_CONTROL_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_PARTICLE_ARRAY_LIFE_CONTROL_GetMetaEnum;
     }
     {
-        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 21);
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)metaObject->getIndexedMetaField(start + 21);
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Gfx::igPsx2ParticleArray::getClassMetaSafe;
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    _Meta->_abstractProxy = igPsx2ParticleArray::getClassMetaSafe;
 }
 }
 }

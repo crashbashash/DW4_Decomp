@@ -5,10 +5,10 @@ igMetaObject *igObjectRefArrayMetaField::_Meta;
 igObjectRefArrayMetaField *igObjectRefArrayMetaField::_MetaField;
 igMetaField *igObjectRefArrayMetaField::k_num;
 
-igObjectRefArrayMetaField *igObjectRefArrayMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+igObjectRefArrayMetaField *igObjectRefArrayMetaField::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igObjectRefArrayMetaField *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igObjectRefArrayMetaField *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igObjectRefArrayMetaField::getClassTypeSafe()
@@ -21,28 +21,28 @@ igMetaObject *igObjectRefArrayMetaField::getClassTypeSafe()
 void *igObjectRefArrayMetaField::retrieveVTablePointer()
 {
     igObjectRefArrayMetaField temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igObjectRefArrayMetaField::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igObjectRefArrayMetaField::arkRegisterInternal()
+__internalFunctionList *igObjectRefArrayMetaField::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { arkRegisterMetaValidate, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
 
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectRefMetaField::arkRegisterInternal,
-        Gap::Core::igObjectRefMetaField::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectRefMetaField::arkRegisterInternal,
+        igObjectRefMetaField::getClassMeta,
+        getClassMetaSafe,
         "igObjectRefArrayMetaField",
         sizeof(igObjectRefArrayMetaField),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -51,19 +51,19 @@ CallbackArray *igObjectRefArrayMetaField::arkRegisterInternal()
 
 void igObjectRefArrayMetaField::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_num" };
     static igMetaField **enumStorage[] = { &k_num };
     static int offsets[] = { 68 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(1);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
 void igObjectRefArrayMetaField::arkRegisterMetaValidate()
@@ -71,12 +71,12 @@ void igObjectRefArrayMetaField::arkRegisterMetaValidate()
     igObjectRefArrayMetaField *metaField;
 
     if (_MetaField == 0) {
-        _MetaField = (igObjectRefArrayMetaField *)igMetaObject_CreateInstance(_Meta, Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _MetaField = (igObjectRefArrayMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         metaField = _MetaField;
         if (metaField != 0) {
             getMetaFieldTypes()->append(metaField);
             {
-                ::igObject *held = (::igObject *)_MetaField;
+                igObject *held = _MetaField;
                 held->release();
             }
             _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);

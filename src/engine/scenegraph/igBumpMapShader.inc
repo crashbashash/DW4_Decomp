@@ -228,11 +228,11 @@ void igBumpMapShader::generateEmboss(igCommonTraversal *traversal) {
 IG_TRAVERSAL_RETURN igBumpMapTraverseGeometry(igTraversal *trav, igObject *object) {
     igCommonTraversal *traversal = (igCommonTraversal *)trav;
     igGeometry *geometry = (igGeometry *)object;
-    Gap::Attrs::igModelViewMatrixAttr *mvm = (Gap::Attrs::igModelViewMatrixAttr *)traversal->_attrStack->getTop(Gap::Attrs::igModelViewMatrixAttr::getClassMeta());
+    igModelViewMatrixAttr *mvm = (igModelViewMatrixAttr *)traversal->_attrStack->getTop(igModelViewMatrixAttr::getClassMeta());
     g_bumpMapShader->appendGeometry(geometry, mvm);
-    igAttrStack *textures = traversal->_attrStack->getStack(Gap::Attrs::igTextureBindAttr::getClassTypeSafe());
+    igAttrStack *textures = traversal->_attrStack->getStack(igTextureBindAttr::getClassTypeSafe());
     bool hasTexture = textures != 0 ? !textures->isEmpty() : false;
-    Gap::Core::igBitMask *mask = g_bumpMapShader->_geomHasTexture;
+    igBitMask *mask = g_bumpMapShader->_geomHasTexture;
     unsigned int index = mask->_bitCount;
     mask->setBitCount(index + 1);
     g_bumpMapShader->_geomHasTexture->setBit(index, hasTexture);
@@ -378,10 +378,10 @@ void igBumpMapShader::collectGeometry(igCommonTraversal *traversal)
     igTraversalFunction *saved[32];
     igTraversalFunctionList *functions = igCommonTraversal::_getTraversalFunctions();
     igMetaObject *meta = igGeometry::getClassMeta();
-    const int count = igMetaObject_CountTree(meta);
+    const int count = meta->getDerivedTypeCount();
     int i;
     for (i = 0; i < count; i++) {
-        igMetaObject *geometryMeta = (igMetaObject *)igMetaObject_GetTreeNode(meta, i);
+        igMetaObject *geometryMeta = meta->getDerivedType(i);
         saved[i] = functions->get(igTraversal::getNodeHandle(geometryMeta));
         igTraversal::_setFunction(functions, geometryMeta, igBumpMapTraverseGeometry);
     }
@@ -390,7 +390,7 @@ void igBumpMapShader::collectGeometry(igCommonTraversal *traversal)
     _geoms->removeAll();
     igTraverseGroup(traversal, this);
     for (i = 0; i < count; i++) {
-        igTraversal::_setFunction(functions, (igMetaObject *)igMetaObject_GetTreeNode(meta, i), saved[i]);
+        igTraversal::_setFunction(functions, meta->getDerivedType(i), saved[i]);
     }
 }
 }

@@ -70,7 +70,7 @@ void igMousePosObserver::hit(igHit *hit)
     if (hit->_len <= _impactLength) {
         _hit = true;
         _impactLength = hit->_len;
-        _hitPath = igSmartPointer<igGraphPath>(igGraphPath::_instantiateFromPool(getMemoryPool()));
+        _hitPath = igSmartPointer<igGraphPath>(igGraphPath::_instantiateRefFromPool(getMemoryPool()));
         _hitPath->configure(path);
     }
 }
@@ -261,7 +261,7 @@ void igGuiSystem::setRootComponent(igGuiComponent *component)
     if (_root->getChildCount() > 1)
         _root->removeChild(0);
     if (component)
-        _root->insertChild(0, (Sg::igNode *)component->getNode());
+        _root->insertChild(0, component->getNode());
     if (component)
         component->setGuiSystem(this);
 }

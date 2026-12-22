@@ -1,5 +1,4 @@
 #include "dw4/support/reflected.h"
-#include "dw4/game/beMessenger.h"
 #include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
@@ -23,7 +22,7 @@ void beNDMWMdlMapBase::onGenerate(beBaseInfoRam *ram)
 {
     beModelCtrlInfoRamData *data = (beModelCtrlInfoRamData *)ram->getData("ONE");
     {
-        igSmartPointer<beModelCtrlInfoWork> work(beModelCtrlInfoWork::_instantiateFromPool(userPool(this)));
+        igSmartPointer<beModelCtrlInfoWork> work(beModelCtrlInfoWork::_instantiateRefFromPool(userPool(this)));
         data->_work = work.p;
         if (_messenger->getIntCount() != 0) {
             /* matching construct: setHitParentName written out; its inline keeps the work and the new string in each
@@ -31,7 +30,7 @@ void beNDMWMdlMapBase::onGenerate(beBaseInfoRam *ram)
             const char *name = _messenger->getString(0);
             char *interned;
             beModelCtrlInfoWork *made = work.p;
-            interned = StringPool_Intern(InternedStrings::get(), name);
+            interned = (char *)Gap::Core::igInternalStringPool::getDefault()->setString(name);
             releaseString(made->_hitParentName.p);
             made->_hitParentName.p = interned;
             work.p->_hitParentRamNo = _messenger->getInt(0);
@@ -51,7 +50,7 @@ void beNDMWMdlMapBase::onUpdateRam(beBaseInfoRam *ram)
         count = _messenger->getMatrixCount();
         for (i = 0; i < count; i++) {
             igMatrix44f matrix = _messenger->getMatrix(i);
-            igMatrix44f_GetTranslation(matrix.m, position.vec);
+            matrix.getTranslation(position);
             middle += position;
         }
         switch (count) {
@@ -65,7 +64,7 @@ void beNDMWMdlMapBase::onUpdateRam(beBaseInfoRam *ram)
         middle[1] = 0.0f;
         middle[2] = -middle[2];
     }
-    igMatrix44f_SetTranslation(((beModelCtrlInfoRamData *)ram->getData("ONE"))->_node->_m.m, middle.vec);
+    ((beModelCtrlInfoRamData *)ram->getData("ONE"))->_node->_m.setTranslation(middle);
 }
 }
 }

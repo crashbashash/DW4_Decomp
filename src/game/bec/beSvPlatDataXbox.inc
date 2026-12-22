@@ -18,28 +18,28 @@ igMetaObject *beSvPlatDataXbox::getClassTypeSafe()
 void *beSvPlatDataXbox::retrieveVTablePointer()
 {
     beSvPlatDataXbox temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beSvPlatDataXbox::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beSvPlatDataXbox::arkRegisterInternal()
+__internalFunctionList *beSvPlatDataXbox::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beXboxImage24k::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beXboxImage24k::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beSvPlatBaseData::arkRegisterInternal,
-        Gap::Bec::beSvPlatBaseData::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beSvPlatBaseData::arkRegisterInternal,
+        beSvPlatBaseData::getClassMeta,
+        getClassMetaSafe,
         "beSvPlatDataXbox",
         sizeof(beSvPlatDataXbox),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -48,33 +48,33 @@ CallbackArray *beSvPlatDataXbox::arkRegisterInternal()
 
 void beSvPlatDataXbox::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntArrayMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igIntArrayMetaField::_instantiateFromPool };
     static const char *names[] = { "_imageSize", "_image", "_saveDataSize", "_dataOffSet" };
     static igMetaField **enumStorage[] = { &k_imageSize, &k_image, &k_saveDataSize, &k_dataOffSet };
     static int offsets[] = { 32, 36, 40, 24 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    metaObject->instantiateAndAppendFields(instFuncs, 4);
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_FindFieldByName(metaObject, "_connectMax");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igIntMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getMetaField("_connectMax");
+        int metaIndex = metaObject->_metaFields->find(metaField);
+        metaField = (igIntMetaField *)metaField->cloneViaMetadata(1);
         metaField->setDefault(9);
-        metaField->_externalEnumStorage = (int)&k_connectMax;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->_externalEnumStorage = &k_connectMax;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
         metaField->release();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Bec::beXboxImage24k::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = beXboxImage24k::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igIntArrayMetaField *metaField = (igIntArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igIntArrayMetaField *metaField = (igIntArrayMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->_num = 2;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

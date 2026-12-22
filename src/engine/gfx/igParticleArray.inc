@@ -28,11 +28,7 @@ int igParticleArray::configure(igParticleFormat *format, unsigned int maxNum, ig
     _currentTime = 0.0f;
     _context = context;
     _maxNum = maxNum;
-    if (_particleFormat == 0) {
-        igMemoryPoolView *pool = getMemoryPool();
-        _particleFormat.release();
-        _particleFormat.p = igParticleFormat::_instantiateFromPool(pool);
-    }
+    if (_particleFormat == 0) _particleFormat = igParticleFormat::_instantiateRefFromPool(getMemoryPool());
     _particleFormat->copy(format, 1);
     if (_particleDataSize == 0) {
         _particleDataSize = sizeof(igParticleRecord);
@@ -42,7 +38,7 @@ int igParticleArray::configure(igParticleFormat *format, unsigned int maxNum, ig
     }
     if (_particleArray != 0 && context != 0) {
         size = _particleDataSize * maxNum;
-        _internalVertexArray = igSmartPointer<Gap::Gfx::igVertexArray>(Gap::Gfx::igVertexArray::_instantiateFromPool(getMemoryPool()));
+        _internalVertexArray = igSmartPointer<igVertexArray>(igVertexArray::_instantiateRefFromPool(getMemoryPool()));
         igVertexFormat vertexFormat;
         vertexFormat.setHasPositions(true);
         vertexFormat.setHasNormals(false);
@@ -64,7 +60,7 @@ int igParticleArray::configure(igParticleFormat *format, unsigned int maxNum, ig
                 vertexFormat.setHasSpriteRadians(true);
             }
             if (_pointSpriteInterface == 0) {
-                _pointSpriteInterface = (Gap::Gfx::igPointSpriteExt *)_context->getExt("igPointSpriteExt");
+                _pointSpriteInterface = (igPointSpriteExt *)_context->getExt("igPointSpriteExt");
             }
             _pointSpriteInterface->setSpriteSizeSpace(_particleFormat->getSpriteSpace());
             size += _pointSpriteInterface->configureVertexArray(_internalVertexArray, vertexFormat, maxNum, IG_GFX_USAGE_UPDATE_AFTER_DRAW);
@@ -238,11 +234,11 @@ void igParticleArray::writeParticles(int checkLife, int written) {
 }
 
 /* Finds the visual context, and the point-sprite interface when a configured array draws sprites. */
-static inline void createContext(Gap::Gfx::igParticleArray *self) {
+static inline void createContext(igParticleArray *self) {
     if (self->_context == 0) {
-        self->_context = Gap::Gfx::igVisualContext::findFirst();
+        self->_context = igVisualContext::findFirst();
         if (self->_configured && self->_particleFormat->getSpriteType() != IG_GFX_SPRITE_TYPE_NONE && self->_pointSpriteInterface == 0) {
-            self->_pointSpriteInterface = (Gap::Gfx::igPointSpriteExt *)self->_context->getExt("igPointSpriteExt");
+            self->_pointSpriteInterface = (igPointSpriteExt *)self->_context->getExt("igPointSpriteExt");
         }
     }
 }
@@ -379,7 +375,7 @@ unsigned int igParticleArray::getMaxNum() {
 
 void igParticleArray::releaseDefaults() {
     if (_particleArray != 0) {
-        Memory_FreeBuffer(_particleArray);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_particleArray);
     }
     _particleArray = 0;
     if (_pointSpriteInterface != 0 && _pointSpriteInterface->_vertexArray == _internalVertexArray) {
@@ -392,7 +388,7 @@ void igParticleArray::resetFields(int flag) {
 }
 
 void igParticleArray::userPostLoad() {
-    Gap::Gfx::igVisualContext *context = Gap::Gfx::igVisualContext::findFirst();
+    igVisualContext *context = igVisualContext::findFirst();
     if (context != 0) {
         configure(_particleFormat, _maxNum, context, _particleLifeStart, _particleLifeEnd);
     }
@@ -439,7 +435,7 @@ inline void evaluateParticle(const igParticleRecord *particle, igVec3f &position
 /* Writes `count` particles from `first` on at `time` into `vertexArray`, through `sprites` when the particles are
  * sprites: the position and each attribute whose IG_GFX_PARTICLE_COORD says it moves. */
 template <IG_GFX_PARTICLE_COORD positionCoord, IG_GFX_PARTICLE_COORD colorCoord, IG_GFX_PARTICLE_COORD sizeCoord, class Size>
-void updateParticles(float time, int count, unsigned int first, const void *particles, unsigned int particleSize, Gap::Gfx::igVertexArray *vertexArray, Gap::Gfx::igPointSpriteExt *sprites)
+void updateParticles(float time, int count, unsigned int first, const void *particles, unsigned int particleSize, igVertexArray *vertexArray, igPointSpriteExt *sprites)
 {
     igVec3f position;
     igVec4f color;

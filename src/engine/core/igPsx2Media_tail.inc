@@ -11,10 +11,10 @@ igMetaField *igPsx2Media::k_handlePool;
 igMetaField *igPsx2Media::k_conversionString;
 igMetaField *igPsx2Media::k_initialized;
 
-igPsx2Media *igPsx2Media::_instantiateFromPool(igMemoryPoolView *pool)
+igPsx2Media *igPsx2Media::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igPsx2Media *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igPsx2Media *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igPsx2Media::getClassTypeSafe()
@@ -27,28 +27,28 @@ igMetaObject *igPsx2Media::getClassTypeSafe()
 void *igPsx2Media::retrieveVTablePointer()
 {
     igPsx2Media temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igPsx2Media::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igPsx2Media::arkRegisterInternal()
+__internalFunctionList *igPsx2Media::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igPsx2IopRpcConnection::arkRegister, Gap::Core::igSemaphore::arkRegister, Gap::Core::igStringObj::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igPsx2IopRpcConnection::arkRegister, igSemaphore::arkRegister, igStringObj::arkRegister, 0 };
 
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igMedia::arkRegisterInternal,
-        Gap::Core::igMedia::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igMedia::arkRegisterInternal,
+        igMedia::getClassMeta,
+        getClassMetaSafe,
         "igPsx2Media",
         sizeof(igPsx2Media),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -57,58 +57,58 @@ CallbackArray *igPsx2Media::arkRegisterInternal()
 
 void igPsx2Media::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_headAndTailBuffer", "_connection", "_sema", "_commandBuffer", "_writeBuffer", "_handlePool", "_conversionString", "_initialized" };
     static igMetaField **enumStorage[] = { &k_headAndTailBuffer, &k_connection, &k_sema, &k_commandBuffer, &k_writeBuffer, &k_handlePool, &k_conversionString, &k_initialized };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 8);
+    metaObject->instantiateAndAppendFields(instFuncs, 8);
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_memType = (int)Gap::Core::igUnsignedCharMetaField::getMetaField();
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_memType = igUnsignedCharMetaField::getMetaField();
         metaField->_resetMethod = 3;
         metaField->_destruct = 1;
         metaField->_releaseOnCopy = 1;
         metaField->_releaseOnReset = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Core::igPsx2IopRpcConnection::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igPsx2IopRpcConnection::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Core::igSemaphore::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igSemaphore::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_memType = (int)Gap::Core::igUnsignedCharMetaField::getMetaField();
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 3);
+        metaField->_memType = igUnsignedCharMetaField::getMetaField();
         metaField->_resetMethod = 3;
         metaField->_destruct = 1;
         metaField->_releaseOnCopy = 1;
         metaField->_releaseOnReset = 1;
     }
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_memType = (int)Gap::Core::igUnsignedCharMetaField::getMetaField();
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 4);
+        metaField->_memType = igUnsignedCharMetaField::getMetaField();
         metaField->_resetMethod = 3;
         metaField->_destruct = 1;
         metaField->_releaseOnCopy = 1;
         metaField->_releaseOnReset = 1;
     }
     {
-        igRawRefMetaField *metaField = (igRawRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->_resetMethod = 3;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)Gap::Core::igStringObj::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 6);
+        metaField->_metaObject = igStringObj::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

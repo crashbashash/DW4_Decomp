@@ -3,47 +3,47 @@ namespace Gfx {
 
 /* The classes of list each component of a vertex may be kept in, each list ended by a null. */
 static igMetaObject **getPositionListMetas(void) {
-    static igMetaObject *listMetaObjects[6] = { Gap::Math::igVec3fList::getClassMeta(), Gap::Core::igCharList::getClassMeta(), Gap::Core::igUnsignedCharList::getClassMeta(), Gap::Core::igShortList::getClassMeta(), Gap::Core::igUnsignedShortList::getClassMeta() };
+    static igMetaObject *listMetaObjects[6] = { igVec3fList::getClassMeta(), igCharList::getClassMeta(), igUnsignedCharList::getClassMeta(), igShortList::getClassMeta(), igUnsignedShortList::getClassMeta() };
     return listMetaObjects;
 }
 
 static igMetaObject **getColorListMetas(void) {
-    static igMetaObject *listMetaObjects[3] = { Gap::Core::igUnsignedIntList::getClassMeta(), Gap::Math::igVec4ucList::getClassMeta() };
+    static igMetaObject *listMetaObjects[3] = { igUnsignedIntList::getClassMeta(), igVec4ucList::getClassMeta() };
     return listMetaObjects;
 }
 
 static igMetaObject **getNormalListMetas(void) {
-    static igMetaObject *listMetaObjects[6] = { Gap::Math::igVec3fList::getClassMeta(), Gap::Core::igCharList::getClassMeta(), Gap::Core::igUnsignedCharList::getClassMeta(), Gap::Core::igShortList::getClassMeta(), Gap::Core::igUnsignedShortList::getClassMeta() };
+    static igMetaObject *listMetaObjects[6] = { igVec3fList::getClassMeta(), igCharList::getClassMeta(), igUnsignedCharList::getClassMeta(), igShortList::getClassMeta(), igUnsignedShortList::getClassMeta() };
     return listMetaObjects;
 }
 
 static igMetaObject **getTexCoordListMetas(void) {
-    static igMetaObject *listMetaObjects[6] = { Gap::Math::igVec2fList::getClassMeta(), Gap::Core::igCharList::getClassMeta(), Gap::Core::igUnsignedCharList::getClassMeta(), Gap::Core::igShortList::getClassMeta(), Gap::Core::igUnsignedShortList::getClassMeta() };
+    static igMetaObject *listMetaObjects[6] = { igVec2fList::getClassMeta(), igCharList::getClassMeta(), igUnsignedCharList::getClassMeta(), igShortList::getClassMeta(), igUnsignedShortList::getClassMeta() };
     return listMetaObjects;
 }
 
 static igMetaObject **getWeightListMetas(void) {
-    static igMetaObject *listMetaObjects[9] = { Gap::Core::igFloatList::getClassMeta(), Gap::Math::igVec2fList::getClassMeta(), Gap::Math::igVec3fList::getClassMeta(), g_igVec4fList_metaObject, Gap::Core::igCharList::getClassMeta(), Gap::Core::igUnsignedCharList::getClassMeta(), Gap::Core::igShortList::getClassMeta(), Gap::Core::igUnsignedShortList::getClassMeta() };
+    static igMetaObject *listMetaObjects[9] = { igFloatList::getClassMeta(), igVec2fList::getClassMeta(), igVec3fList::getClassMeta(), g_igVec4fList_metaObject, igCharList::getClassMeta(), igUnsignedCharList::getClassMeta(), igShortList::getClassMeta(), igUnsignedShortList::getClassMeta() };
     return listMetaObjects;
 }
 
 static igMetaObject **getIndexListMetas(void) {
-    static igMetaObject *listMetaObjects[4] = { Gap::Core::igUnsignedCharList::getClassMeta(), g_igVec3ucList_metaObject, Gap::Math::igVec4ucList::getClassMeta() };
+    static igMetaObject *listMetaObjects[4] = { igUnsignedCharList::getClassMeta(), g_igVec3ucList_metaObject, igVec4ucList::getClassMeta() };
     return listMetaObjects;
 }
 
 static igMetaObject **getBinormalListMetas(void) {
-    static igMetaObject *listMetaObjects[2] = { Gap::Math::igVec3fList::getClassMeta() };
+    static igMetaObject *listMetaObjects[2] = { igVec3fList::getClassMeta() };
     return listMetaObjects;
 }
 
 static igMetaObject **getTangentListMetas(void) {
-    static igMetaObject *listMetaObjects[2] = { Gap::Math::igVec3fList::getClassMeta() };
+    static igMetaObject *listMetaObjects[2] = { igVec3fList::getClassMeta() };
     return listMetaObjects;
 }
 
 static igMetaObject **getSizeListMetas(void) {
-    static igMetaObject *listMetaObjects[7] = { Gap::Core::igFloatList::getClassMeta(), Gap::Math::igVec2fList::getClassMeta(), Gap::Core::igCharList::getClassMeta(), Gap::Core::igUnsignedCharList::getClassMeta(), Gap::Core::igShortList::getClassMeta(), Gap::Core::igUnsignedShortList::getClassMeta() };
+    static igMetaObject *listMetaObjects[7] = { igFloatList::getClassMeta(), igVec2fList::getClassMeta(), igCharList::getClassMeta(), igUnsignedCharList::getClassMeta(), igShortList::getClassMeta(), igUnsignedShortList::getClassMeta() };
     return listMetaObjects;
 }
 
@@ -51,7 +51,7 @@ static igMetaObject **getCustomListMetas(void) {
     return g_customListMetaObjects;
 }
 
-bool igVertexArray2::isVertexDataSupported(const Gap::Gfx::igVertexData *vertexData) const
+bool igVertexArray2::isVertexDataSupported(const igVertexData *vertexData) const
 {
     igMetaObject **metas = 0;
     igMetaObject *meta;

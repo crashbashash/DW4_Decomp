@@ -7,16 +7,16 @@ igMetaField *igBlendMatrixPaletteAttr::k_matrixIndices;
 igMetaField *igBlendMatrixPaletteAttr::k_currentMatrixCount;
 igMetaField *igBlendMatrixPaletteAttr::k_capacity;
 
-igBlendMatrixPaletteAttr *igBlendMatrixPaletteAttr::_instantiateFromPool(igMemoryPoolView *pool)
+igBlendMatrixPaletteAttr *igBlendMatrixPaletteAttr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igBlendMatrixPaletteAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igBlendMatrixPaletteAttr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igBlendMatrixPaletteAttr::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -30,26 +30,26 @@ igMetaObject *igBlendMatrixPaletteAttr::getClassTypeSafe()
 void *igBlendMatrixPaletteAttr::retrieveVTablePointer()
 {
     igBlendMatrixPaletteAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igBlendMatrixPaletteAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igBlendMatrixPaletteAttr::arkRegisterInternal()
+__internalFunctionList *igBlendMatrixPaletteAttr::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igBlendMatrixPaletteAttr",
         sizeof(igBlendMatrixPaletteAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -58,29 +58,29 @@ CallbackArray *igBlendMatrixPaletteAttr::arkRegisterInternal()
 
 void igBlendMatrixPaletteAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_matrixCache", "_matrixIndices", "_currentMatrixCount", "_capacity" };
     static igMetaField **enumStorage[] = { &k_matrixCache, &k_matrixIndices, &k_currentMatrixCount, &k_capacity };
     static int offsets[] = { 12, 16, 20, 24 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    metaObject->instantiateAndAppendFields(instFuncs, 4);
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_memType = (int)Gap::Math::igMatrix44fMetaField::getMetaField();
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_memType = igMatrix44fMetaField::getMetaField();
         metaField->_destruct = 1;
         metaField->_releaseOnCopy = 1;
         metaField->_releaseOnReset = 1;
     }
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_memType = (int)Gap::Core::igUnsignedIntMetaField::getMetaField();
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_memType = igUnsignedIntMetaField::getMetaField();
         metaField->_destruct = 1;
         metaField->_releaseOnCopy = 1;
         metaField->_releaseOnReset = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -16,14 +16,14 @@ class igPsx2VertexArray1_1;
  * between beginRenderListDraw and endRenderListDraw, and the vertex array they were compiled against, which
  * executeRenderList's validation compares with the current one. */
 struct igPsx2RenderList {
-    Gap::Core::igIntList *displayLists;            /* counted reference; each element a p2DisplayList */
-    Gap::Gfx::igPsx2VertexArray1_1 *vertexArray;
+    igIntList *displayLists;            /* counted reference; each element a p2DisplayList */
+    igPsx2VertexArray1_1 *vertexArray;
 
     igPsx2RenderList() {
         displayLists = 0;
         vertexArray = 0;
     }
-    static void *operator new(unsigned size, igMemoryPoolView *pool) { return Memory_AllocateBufferDirect(size, pool); }
+    static void *operator new(unsigned size, igMemoryPool *pool) { return Gap::Core::igMemory::igMallocFromPool(size, pool); }
 };
 
 typedef igPsx2HandlePool<igPsx2RenderList *> igPsx2RenderListPool;

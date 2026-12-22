@@ -12,7 +12,7 @@ const char *const g_registrySectionNames[11] = {
     "OPT"
 };
 
-static inline void appendValueText(Gap::Core::igStringObj *string, const char *text) {
+static inline void appendValueText(igStringObj *string, const char *text) {
     int length = string->_length;
     string->insertBefore((char *)text, length, strlen(text));
 }
@@ -41,17 +41,17 @@ bool igRegistry::load(const char *registryFile, const char *path) {
     found = (int)_registryFile.p->fopen(fileName.p, "r");
     if (found == 0) {
         if (path == 0 || strlen(path) == 0) {
-            path = ((char *)igObjectSystem_GetRootPath((int *)(((*(void * *)&g_objectSystem)))));
+            path = ArkCore->getAlchemyPath();
         }
         if (path != 0 && strlen(path) != 0) {
-            igSmartPointer<igFolder> folder(igFolder::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+            igSmartPointer<igFolder> folder(igFolder::_instantiateRefFromPool(getMemoryPool()));
             folder.p->setFolderName(path);
             found = openPath(this, folder.p->getPathToFile(fileName.p));
         }
     }
     if (found == 0) {
-        igSmartPointer<igFolder> folder(igFolder::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
-        folder.p->setFolderName((char *)igObjectSystem_GetBasePath((int *)(((*(void * *)&g_objectSystem)))));
+        igSmartPointer<igFolder> folder(igFolder::_instantiateRefFromPool(getMemoryPool()));
+        folder.p->setFolderName(ArkCore->getApplicationPath());
         found = openPath(this, folder.p->getPathToFile(fileName.p));
     }
     if (found == 0) {
@@ -63,7 +63,7 @@ bool igRegistry::load(const char *registryFile, const char *path) {
     return true;
 }
 
-bool igRegistry::merge(igRegistry *sourceRegistry, unsigned char replaceDuplicates) {
+bool igRegistry::merge(igRegistry *sourceRegistry, bool replaceDuplicates) {
     int i = 0;
     igSmartPointer<igRegistryValue> value;
     for (; i < sourceRegistry->_valueTable->getCount(); i++) {
@@ -83,7 +83,7 @@ bool igRegistry::merge(igRegistry *sourceRegistry, unsigned char replaceDuplicat
 
 /* The index of section `name`: the standard sections first, then the registry's own, added at the
  * end when `create` is set; -1 when it is missing. */
-int igRegistry::findSection(const char *sectionName, unsigned char create) {
+int igRegistry::findSection(const char *sectionName, bool create) {
     int n;
     int i;
     for (i = 0; i < 11; i++) {
@@ -98,9 +98,9 @@ int igRegistry::findSection(const char *sectionName, unsigned char create) {
         }
     }
     if (create) {
-        igStringObjRef section((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
-        ((igStringObj *)(section.get()))->set(sectionName);
-        ((igObjectList *)_additionalSectionNames.p)->append((igObject *)section.get());
+        igStringObjRef section = igStringObj::_instantiateRefFromPool(getMemoryPool());
+        (section.get())->set(sectionName);
+        ((igObjectList *)_additionalSectionNames.p)->append(section.get());
         return n + 11;
     }
     return -1;
@@ -137,10 +137,10 @@ bool igRegistry::getKeyName(int sectionHandle, const unsigned int index, igStrin
     return found;
 }
 
-bool igRegistry::getValue(int sectionHandle, const char *valueName, int &intVal, int defaultVal, unsigned char createValue) {
+bool igRegistry::getValue(int sectionHandle, const char *valueName, int &intVal, int defaultVal, bool createValue) {
     bool found = false;
     igRegistryValue *value = findValue(sectionHandle, valueName, false);
-    if (value != 0 && value->_value->asInt(intVal) != 0) {
+    if (value != 0 && value->_value->asInt(intVal)) {
         found = true;
     }
     if (!found) {
@@ -152,10 +152,10 @@ bool igRegistry::getValue(int sectionHandle, const char *valueName, int &intVal,
     return found;
 }
 
-bool igRegistry::getValue(int sectionHandle, const char *valueName, float &floatVal, float defaultVal, unsigned char createValue) {
+bool igRegistry::getValue(int sectionHandle, const char *valueName, float &floatVal, float defaultVal, bool createValue) {
     bool found = false;
     igRegistryValue *value = findValue(sectionHandle, valueName, false);
-    if (value != 0 && value->_value->asFloat(floatVal) != 0) {
+    if (value != 0 && value->_value->asFloat(floatVal)) {
         found = true;
     }
     if (!found) {
@@ -168,12 +168,12 @@ bool igRegistry::getValue(int sectionHandle, const char *valueName, float &float
 }
 
 bool igRegistry::getValue(int sectionHandle, const char *valueName, igStringObjRef &strVal, const char *defaultVal,
-                          unsigned char createValue) {
+                          bool createValue) {
     igRegistryValue *value = findValue(sectionHandle, valueName, false);
     if (value != 0) {
         strVal = value->_value;
     } else {
-        igStringObjRef created((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+        igStringObjRef created = igStringObj::_instantiateRefFromPool(getMemoryPool());
         created->set(defaultVal);
         strVal = created;
         if (createValue) {
@@ -184,7 +184,7 @@ bool igRegistry::getValue(int sectionHandle, const char *valueName, igStringObjR
 }
 
 bool igRegistry::getValue(int sectionHandle, const char *valueName, igStringRef &strVal, const char *defaultVal,
-                          unsigned char createValue) {
+                          bool createValue) {
     igRegistryValue *value = findValue(sectionHandle, valueName, false);
     if (value != 0) {
         strVal = value->_value->getBuffer();
@@ -197,19 +197,19 @@ bool igRegistry::getValue(int sectionHandle, const char *valueName, igStringRef 
     return value != 0;
 }
 
-bool igRegistry::getValue(int sectionHandle, const char *valueName, igStringRefList *strListVal, unsigned char createValue)
+bool igRegistry::getValue(int sectionHandle, const char *valueName, igStringRefList *strListVal, bool createValue)
 {
     igRegistryValue *value = findValue(sectionHandle, valueName, false);
     if (value != 0) {
         value->_value->tokenize(',', (igStringRefList *)((::igTDataList<char *> *)strListVal));
-        igStringObjRef text((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+        igStringObjRef text = igStringObj::_instantiateRefFromPool(getMemoryPool());
         for (int i = 0; i < strListVal->getCount(); i++) {
             text->set(strListVal->get(i));
             text->trimSpace();
             strListVal->set(i, text->getBuffer());
         }
     } else if (createValue) {
-        igStringObjRef text((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+        igStringObjRef text = igStringObj::_instantiateRefFromPool(getMemoryPool());
         int count = strListVal->getCount();
         if (count != 0) {
             text->set(strListVal->get(0));
@@ -225,8 +225,8 @@ bool igRegistry::getValue(int sectionHandle, const char *valueName, igStringRefL
 
 /* Read a boolean value; when it is missing or unreadable, `defaultVal` is returned through `boolVal`
  * and, with `createValue`, written into the registry. */
-bool igRegistry::getValue(int sectionHandle, const char *valueName, unsigned char &boolVal, unsigned char defaultVal,
-                          unsigned char createValue) {
+bool igRegistry::getValue(int sectionHandle, const char *valueName, bool &boolVal, bool defaultVal,
+                          bool createValue) {
     bool found = false;
     igRegistryValue *value = findValue(sectionHandle, valueName, false);
     if (value != 0 && value->_value->asBool(*(bool *)&boolVal)) {
@@ -246,7 +246,7 @@ bool igRegistry::getValue(int sectionHandle, const char *valueName, unsigned cha
 /* Parse a flags value: a number (decimal or 0x hex), or names of the enum's values separated by spaces
  * and or-ed together. Leading text that matches `format` up to its `%s` is skipped, and the rest of
  * `format` ends the value. False when part of it is not understood. */
-bool igRegistry_ParseEnumFlags(const char *text, unsigned int *value, const Gap::Core::igMetaEnum *metaEnum, const char *format) {
+bool igRegistry_ParseEnumFlags(const char *text, unsigned int *value, const igMetaEnum *metaEnum, const char *format) {
     const char *s;
     const char *end;
     bool ok;
@@ -305,7 +305,7 @@ static inline bool sameChar(int a, int b) { return (char)a == (char)b; }
 static inline int isSpaceChar(char c) { return _ctype_[c + 1] & 8; }
 
 /* Parse a single enum value the same way: a number, or one value name. */
-bool igRegistry_ParseEnumValue(const char *text, int *value, const Gap::Core::igMetaEnum *metaEnum, const char *format) {
+bool igRegistry_ParseEnumValue(const char *text, int *value, const igMetaEnum *metaEnum, const char *format) {
     char name[260];
     const char *end;
     int length;
@@ -369,7 +369,7 @@ namespace Gap {
 namespace Core {
 
 bool igRegistry::getEnumValue(int sectionHandle, const char *valueName, igMetaEnum *metaEnum, int &enumVal,
-                              int defaultVal, unsigned char createValue) {
+                              int defaultVal, bool createValue) {
     igRegistryValue *value = findValue(sectionHandle, valueName, false);
     if (value != 0) {
         igRegistry_ParseEnumValue(value->_value->getBuffer(), &enumVal, metaEnum, (const char *)percent_s);
@@ -383,7 +383,7 @@ bool igRegistry::getEnumValue(int sectionHandle, const char *valueName, igMetaEn
 }
 
 bool igRegistry::getFlagsValue(int sectionHandle, const char *valueName, igMetaEnum *metaEnum, unsigned int &flagsVal,
-                               unsigned int defaultVal, unsigned char createValue) {
+                               unsigned int defaultVal, bool createValue) {
     igRegistryValue *value = findValue(sectionHandle, valueName, false);
     if (value != 0) {
         igRegistry_ParseEnumFlags(value->_value->getBuffer(), &flagsVal, metaEnum, (const char *)percent_s);
@@ -427,7 +427,7 @@ bool igRegistry::setValue(int sectionHandle, const char *valueName, const char *
     return true;
 }
 
-bool igRegistry::setValue(int sectionHandle, const char *valueName, unsigned char boolVal) {
+bool igRegistry::setValue(int sectionHandle, const char *valueName, bool boolVal) {
     igRegistryValue *value = findValue(sectionHandle, valueName, true);
     if (value == 0) {
         return false;
@@ -439,16 +439,16 @@ bool igRegistry::setValue(int sectionHandle, const char *valueName, unsigned cha
 void igRegistry::reset() {
     int n2;
     int j;
-    ::igTDataList< ::igObject *> *l;
+    ::igTDataList<igObject *> *l;
     int n1;
     int i;
-    ::igObject *p;
+    igObject *p;
 
-    l = (::igTDataList< ::igObject *> *)_additionalSectionNames.p;
+    l = (::igTDataList<igObject *> *)_additionalSectionNames.p;
     n1 = l->_count;
     for (i = 0; i < n1; i++) {
         p = l->_data[i];
-        ::igObject::release(p);
+        igObject::release(p);
     }
     n2 = l->_count;
     for (j = 0; j < n2; j++) {
@@ -460,9 +460,9 @@ void igRegistry::reset() {
 
 /* Read registry text: `[section]` lines open a section, `key = value` lines set values (only new ones
  * unless `replaceDuplicates`), and `#` lines are directives. */
-void igRegistry::parseRegistry(igFile *file, unsigned char replaceDuplicates) {
+void igRegistry::parseRegistry(igFile *file, bool replaceDuplicates) {
     char equals;
-    unsigned char showQueries;
+    bool showQueries;
     int lineNum;
     char line[4096];
     char key[4096];
@@ -500,7 +500,7 @@ void igRegistry::parseRegistry(igFile *file, unsigned char replaceDuplicates) {
         }
         setValue(section, key, (const char *)value);
     }
-    config = (igRegistry *)g_objectSystem->configRegistry;
+    config = ArkCore->getRegistry();
     showQueries = _showQueries;
     config->getValue(2, "showRegistryQueries", showQueries, showQueries, false);
     _showQueries = showQueries;
@@ -531,13 +531,12 @@ bool igRegistry::readLine(igFile *file, char *buffer, int *lineNum) {
                     n += 1;
                 }
             }
-            goto next;
+        } else {
+            if (prev != 0x5C) break;
+            lead = true;
+            *lineNum += 1;
+            if (!comment) n -= 1;
         }
-        if (prev != 0x5C) break;
-        lead = true;
-        *lineNum += 1;
-        if (!comment) n -= 1;
-    next:
         prev = c;
         c = file->fgetc();
     }
@@ -550,7 +549,7 @@ bool igRegistry::readLine(igFile *file, char *buffer, int *lineNum) {
     return ret;
 }
 
-igRegistryValue *igRegistry::findValue(int sectionHandle, const char *valueName, unsigned char create) {
+igRegistryValue *igRegistry::findValue(int sectionHandle, const char *valueName, bool create) {
     int i = 0;
     int freeSlot = -1;
     igSmartPointer<igRegistryValue> value;
@@ -576,9 +575,7 @@ igRegistryValue *igRegistry::findValue(int sectionHandle, const char *valueName,
             freeSlot = _valueTable->getCount();
             _valueTable->setCount(freeSlot * 2);
         }
-        igMemoryPoolView *pool = (igMemoryPoolView *)getMemoryPool();
-        value.release();
-        value.p = igRegistryValue::_instantiateFromPool(pool);
+        value = igRegistryValue::_instantiateRefFromPool(getMemoryPool());
         values = _valueTable;
         values->set(freeSlot, value);
         value->_section = sectionHandle;
@@ -597,7 +594,7 @@ const char *igRegistry::getSectionName(int sectionHandle) {
 
 /* An `#include "file"` or `#include <file>` directive: read the named file, relative to this file's
  * directory first, into the registry. Includes nest at most 12 deep. */
-void igRegistry::preProcessLine(igFile *file, char *lineBuffer, int lineNum, unsigned char replaceDuplicates) {
+void igRegistry::preProcessLine(igFile *file, char *lineBuffer, int lineNum, bool replaceDuplicates) {
     char open;
     char close;
     char path[4096];
@@ -610,11 +607,11 @@ void igRegistry::preProcessLine(igFile *file, char *lineBuffer, int lineNum, uns
     if ((open == '"' && close != '"') || (open == '<' && close != '>')) return;
     if (g_registryIncludeDepth < 12) {
         g_registryIncludeDepth += 1;
-        igSmartPointer<igRegistry> include(_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igRegistry> include = _instantiateRefFromPool(getMemoryPool());
         found = 0;
-        igStringObjRef directory((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
-        ((igStringObj *)(directory.get()))->set(file->_fileName.p);
-        ((igStringObj *)(directory.get()))->keepPathFromFileName();
+        igStringObjRef directory = igStringObj::_instantiateRefFromPool(getMemoryPool());
+        (directory.get())->set(file->_fileName.p);
+        (directory.get())->keepPathFromFileName();
         if (directory.get()->_length != 0) {
             igRegistry *target = include.get();
             found = target->load(path, directory->getBuffer()) & 0xFF;
@@ -629,128 +626,129 @@ void igRegistry::preProcessLine(igFile *file, char *lineBuffer, int lineNum, uns
 }
 
 int igReportNotice(const char *format, ...) {
-    int named = __builtin_args_info(2);
-    int offset;
-    if (named >= 8) offset = 0; else offset = (8 - named) * 8;
-    return igReport_VReport(4, format, (int)((char*)__builtin_next_arg(format) - offset));
+    va_list args;
+    va_start(args, format);
+    return Gap::Core::igReportHandler::reportVaList(Gap::Core::igReportHandler::kNotice, format, args);
 }
 
-int igReport_Detail(const char *format, ...) {
-    int named = __builtin_args_info(2);
-    int offset;
-    if (named >= 8) offset = 0; else offset = (8 - named) * 8;
-    return igReport_VReport(6, format, (int)((char*)__builtin_next_arg(format) - offset));
+int igReportDetail(const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    return Gap::Core::igReportHandler::reportVaList(Gap::Core::igReportHandler::kDetail, format, args);
 }
 
-int igReport_Info(const char *format, ...) {
-    int named = __builtin_args_info(2);
-    int offset;
-    if (named >= 8) offset = 0; else offset = (8 - named) * 8;
-    return igReport_VReport(5, format, (int)((char *)__builtin_next_arg(format) - offset));
+int igReportInfo(const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    return Gap::Core::igReportHandler::reportVaList(Gap::Core::igReportHandler::kInfo, format, args);
 }
 
 int igReportError(const char *format, ...) {
-    int named = __builtin_args_info(2);
-    int offset;
-    if (named >= 8) offset = 0; else offset = (8 - named) * 8;
-    return igReport_VReport(1, format, (int)((char*)__builtin_next_arg(format) - offset));
+    va_list args;
+    va_start(args, format);
+    return Gap::Core::igReportHandler::reportVaList(Gap::Core::igReportHandler::kError, format, args);
 }
 
-int igReport_Warning(const char *format, ...) {
-    int named = __builtin_args_info(2);
-    int offset;
-    if (named >= 8) offset = 0; else offset = (8 - named) * 8;
-    return igReport_VReport(2, format, (int)((char*)__builtin_next_arg(format) - offset));
+int igReportWarning(const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    return Gap::Core::igReportHandler::reportVaList(Gap::Core::igReportHandler::kWarning, format, args);
 }
 
-int g_reportLevel = 5;
-unsigned char g_reportAssertOnErrors = 1;
+namespace Gap {
+namespace Core {
 
-int igReport_DefaultHandler(int level, int message) {
-    const char *levelName;
-    if (((int *)&g_reportLevel)[0] < level) {
-        return 0;
+igReportHandler::ReportType igReportHandler::_ReportLevel = igReportHandler::kInfo;
+bool igReportHandler::_AssertOnErrors = true;
+
+/* Prints a report the level lets through: the first four kinds to standard error, the rest to standard output. */
+int igReportHandler::defaultReportHandler(ReportType reportType, const char *reportString) {
+    const char *typeName;
+    if (_ReportLevel < reportType) {
+        return IG_REPORT_RETURN_CONTINUE;
     }
-    levelName = "UNKNOWN";
-    switch (level) {
-    case 0: levelName = "INTERNAL ERROR"; break;
-    case 1: levelName = "ERROR"; break;
-    case 2: levelName = "WARNING"; break;
-    case 3: levelName = "DEPRECATION"; break;
-    case 4: levelName = "NOTICE"; break;
-    case 5: levelName = "INFO"; break;
-    case 6: levelName = "DETAIL"; break;
+    typeName = "UNKNOWN";
+    switch (reportType) {
+    case kInternalError: typeName = "INTERNAL ERROR"; break;
+    case kError: typeName = "ERROR"; break;
+    case kWarning: typeName = "WARNING"; break;
+    case kDeprecated: typeName = "DEPRECATION"; break;
+    case kNotice: typeName = "NOTICE"; break;
+    case kInfo: typeName = "INFO"; break;
+    case kDetail: typeName = "DETAIL"; break;
     }
-    if (level < 4) {
-        igReport_ErrorPrintf((int)"%s: %s\n", levelName, message);
-        igReport_FlushError();
+    if (reportType < kNotice) {
+        igOutput::toStandardError("%s: %s\n", typeName, reportString);
+        igOutput::flushStandardError();
     } else {
-        igReport_Printf("%s: %s\n", levelName, message);
-        igReport_Flush();
-        return 0;
+        IG_PRINTF(("%s: %s\n", typeName, reportString));
+        return IG_REPORT_RETURN_CONTINUE;
     }
-    igReport_ErrorPrintf((int)"No stack trace available in this build.\n");
-    igReport_FlushError();
-    if (g_reportAssertOnErrors != 0) {
-        if (level == 0 || level == 1) return 1;
+    igOutput::toStandardError("No stack trace available in this build.\n");
+    igOutput::flushStandardError();
+    if (_AssertOnErrors) {
+        if (reportType == kInternalError || reportType == kError) return IG_REPORT_RETURN_DEBUG;
     }
-    return 0;
+    return IG_REPORT_RETURN_CONTINUE;
 }
 
-int (*g_reportHandler)(int, char *) = (int (*)(int, char *))igReport_DefaultHandler;
+igReportHandler::igReportHandlerFunction *igReportHandler::_Handler = igReportHandler::defaultReportHandler;
 
-int igReport_VReport(int level, const char *format, int args) {
-    char buf[0x1000];
+int igReportHandler::reportVaList(ReportType reportType, const char *format, va_list ap) {
+    char message[4096];
     int length;
 
-    if (g_reportHandler == 0) {
-        return 0;
+    if (_Handler == 0) {
+        return IG_REPORT_RETURN_CONTINUE;
     }
-    length = vsnprintf(buf, 0x1000, format, (char *)args);
-    if ((length < 0) || (length >= 0x1000)) {
-        buf[0xFFF] = 0;
+    length = vsnprintf(message, sizeof(message), format, ap);
+    if (length < 0 || length >= (int)sizeof(message)) {
+        message[sizeof(message) - 1] = 0;
     }
-    return g_reportHandler(level, buf);
+    return _Handler(reportType, message);
 }
 
-static inline int allocator(void) {
-    int a = ((int)Memory_GetCurrentAllocator());
+static inline igMemoryPool *stringPool() {
+    igMemoryPool *current = Memory_GetCurrentAllocator();
     if (g_useOwnerAllocator != 0) {
-        return a;
+        return current;
     }
-    return ((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString));
+    return igGetMemoryPool(kIGMemoryPoolHandleString);
 }
 
-char g_reportSettingsLoaded;
+bool igReportHandler::_CoreInited;
 
-void igReport_ReadSettings(void) {
-    g_reportSettingsLoaded = 1;
-    igRegistry *config = g_objectSystem->configRegistry;
-    if (config != 0) {
-        ((Gap::Core::igRegistry *)config)->getValue(2,"assertOnErrors", g_reportAssertOnErrors, 1, 0);
-        Gap::Core::igStringObj *name = (Gap::Core::igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)allocator());
-        if (((Gap::Core::igRegistry *)config)->getValue(2,"defaultReportLevel", *(igStringObjRef *)&name, (char *)"", 0)) {
-            const char *t = name->getBuffer();
-            if (strcmp(t,"kDetail") == 0) {
-                g_reportLevel = 6;
-            } else if (strcmp(t,"kInfo") == 0) {
-                g_reportLevel = 5;
-            } else if (strcmp(t,"kNotice") == 0) {
-                g_reportLevel = 4;
-            } else if (strcmp(t,"kWarning") == 0) {
-                g_reportLevel = 2;
-            } else if (strcmp(t,"kError") == 0) {
-                g_reportLevel = 1;
+/* Reads the two settings the registry file has for the reports. */
+void igReportHandler::checkIniFile() {
+    _CoreInited = true;
+    igRegistry *registry = ArkCore->getRegistry();
+    if (registry != 0) {
+        registry->getValue(2, "assertOnErrors", _AssertOnErrors, true, false);
+        igStringObj *level = igStringObj::_instantiateFromPool(stringPool());
+        if (registry->getValue(2, "defaultReportLevel", *(igStringObjRef *)&level, "", false)) {
+            const char *name = level->getBuffer();
+            if (strcmp(name, "kDetail") == 0) {
+                _ReportLevel = kDetail;
+            } else if (strcmp(name, "kInfo") == 0) {
+                _ReportLevel = kInfo;
+            } else if (strcmp(name, "kNotice") == 0) {
+                _ReportLevel = kNotice;
+            } else if (strcmp(name, "kWarning") == 0) {
+                _ReportLevel = kWarning;
+            } else if (strcmp(name, "kError") == 0) {
+                _ReportLevel = kError;
             }
         }
-        Gap::Core::igObject::release(name);
+        igObject::release(level);
     }
 }
 
-void igReport_RestoreDefaults(void) {
-    g_reportHandler = (int (*)(int, char *))igReport_DefaultHandler;
-    g_reportSettingsLoaded = 0;
-    ((int *)&g_reportLevel)[0] = 5;
+void igReportHandler::arkCoreExit() {
+    _Handler = defaultReportHandler;
+    _CoreInited = false;
+    _ReportLevel = kInfo;
+}
+}
 }
 
 namespace Gap {
@@ -770,18 +768,18 @@ void igResource::appendDirectory(igDirectory *directory)
 
 void igResource::addAlignmentPair(const char *name, int value) {
     if (_alignmentStrings.p == 0) {
-        _alignmentStrings = igSmartPointer< igStringObjList>((igStringObjList *)Gap::Core::igStringObjList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
-        _alignmentValues = igSmartPointer<igIntList>((igIntList *)Gap::Core::igIntList::_instantiateFromPool((igMemoryPoolView *)(int)getMemoryPool()));
+        _alignmentStrings = igSmartPointer<igStringObjList>(igStringObjList::_instantiateRefFromPool(getMemoryPool()));
+        _alignmentValues = igSmartPointer<igIntList>(igIntList::_instantiateRefFromPool(getMemoryPool()));
     }
-    igSmartPointer<igStringObj> entry((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+    igSmartPointer<igStringObj> entry = igStringObj::_instantiateRefFromPool(getMemoryPool());
     entry->set(name);
-    ((Gap::Core::igObjectList *)_alignmentStrings.p)->append((Gap::Core::igObject *)entry.p);
+    ((igObjectList *)_alignmentStrings.p)->append(entry.p);
     _alignmentValues->append(value);
 }
 
 igDirectory *igResource::getImageDirectory() {
     if (_imageDirectory.p == 0) {
-        _imageDirectory = igSmartPointer<igDirectory>(igDirectory::_instantiateFromPool(getMemoryPool()));
+        _imageDirectory = igSmartPointer<igDirectory>(igDirectory::_instantiateRefFromPool(getMemoryPool()));
         _imageDirectory->setName("igImageDirectory");
         _imageDirectory->setManagingResource(this);
         appendDirectory(_imageDirectory);
@@ -792,15 +790,15 @@ igDirectory *igResource::getImageDirectory() {
 }
 }
 
-void igResource_AsyncLoadThreadProc(int *result, Gap::Core::igDirectory *file) {
-    Gap::Core::igResource *resource;
+void igResource_AsyncLoadThreadProc(int *result, igDirectory *file) {
+    igResource *resource;
 
     if (file == 0) {
         *result = g_resultFailure.v;
     } else {
         resource = file->_managingResource;
         if (file->_loadedRefCount > 1) {
-            resource->doLoad((Gap::Core::igIGBFile *)file);
+            resource->doLoad((igIGBFile *)file);
             resource->unload(file->_name.p);
         }
         *result = g_resultSuccess.v;

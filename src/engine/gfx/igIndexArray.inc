@@ -17,9 +17,9 @@ unsigned int igIndexArray::configure(unsigned int num, unsigned int usageFlags, 
         size = _numIndices * 4;
     }
     if (_memPool == 0) {
-        _memPool = (igMemoryPool *)getMemoryPool();
+        _memPool = getMemoryPool();
     }
-    _indexData = (unsigned char *)((igMemoryPoolView *)_memPool.p)->malloc(size);
+    _indexData = (unsigned char *)_memPool.p->malloc(size);
     return size;
 }
 
@@ -55,7 +55,7 @@ unsigned int igIndexArray::reconfigure(unsigned int num, unsigned int usageFlags
                 indices32[i] = oldIndices16[i];
             }
         }
-        Memory_FreeBuffer(oldIndices16);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)oldIndices16);
     } else {
         if (dataSize == IG_GFX_INDEX_SIZE_32_BIT) {
             memcpy(_indexData, oldIndices32, count * 4);
@@ -65,7 +65,7 @@ unsigned int igIndexArray::reconfigure(unsigned int num, unsigned int usageFlags
                 indices16[i] = oldIndices32[i];
             }
         }
-        Memory_FreeBuffer(oldIndices32);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)oldIndices32);
     }
     cache();
     return result;

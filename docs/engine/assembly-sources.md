@@ -126,7 +126,7 @@ name them (`config/SLUS-20836/names/newlib.tsv`).
   in Status (`ori 0x13`) and returns from the exception with `eret`.
 * The file keeps the member's name for each register-save datum, which is data of the image (`EEREG`, the frame and
   the top of the handler stack, `EERH0`, `EERH1`, `EERL0`, `EERL1`, `EERSA` and `EEEPC`, at `0x55a700` and
-  `0x55a900` to `0x55a928`), and takes the handler words `_kTLBRefillHandler` and `_kDebugHandler` from `tlbfunc.c`.
+  `0x55a900` to `0x55a928`), defines them in its `.bss` behind the 0x1000-byte handler stack, and takes the handler words `_kTLBRefillHandler` and `_kDebugHandler` from `tlbfunc.c`.
   Instructions are mnemonics in `noreorder` mode, as in the other kernel files; the member's two local labels, which
   the stubs' addresses are formed from, are the stub's own.
 * No upstream text of the file exists. The `.S` is written from the member's symbols and the executable's code, as

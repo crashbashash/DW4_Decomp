@@ -8,7 +8,7 @@ void igVectorBlending_BlendWeighted(const igVec4f *inVectors, const unsigned int
             float weight = *weights++;
             unsigned char index = *indices++;
             if (weight > 0.0001f) {
-                const float *m = matrices[index].m;
+                const float *m = matrices[index].mat[0];
                 float x = inVectors->vec[0];
                 float y = inVectors->vec[1];
                 float z = inVectors->vec[2];
@@ -28,7 +28,7 @@ void igVectorBlending_BlendOneWeight(const igVec4f *inVectors, const unsigned in
                                      const unsigned char *indices, const unsigned int weightCount,
                                      const igMatrix44f *matrices, igVec3f *outVectors, unsigned int outStride) {
     for (unsigned int i = 0; i < vectorCount; i++) {
-        const float *m = matrices[*indices].m;
+        const float *m = matrices[*indices].mat[0];
         float x = inVectors->vec[0];
         float y = inVectors->vec[1];
         float z = inVectors->vec[2];

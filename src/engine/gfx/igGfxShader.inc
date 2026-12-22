@@ -11,9 +11,9 @@ igMetaObject *igVisualContext::getShaderConstantMeta(unsigned int constant)
         case 10: case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19:
         case 20: case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29:
         case 30: case 31: case 32: case 33: case 34: case 35: case 36: case 37: case 38: case 39:
-            return Gap::Math::igVec4fMetaField::getClassMeta();
+            return igVec4fMetaField::getClassMeta();
         case 40: case 41: case 42: case 43: case 44: case 45: case 46:
-            return Gap::Math::igMatrix44fMetaField::getClassMeta();
+            return igMatrix44fMetaField::getClassMeta();
         default:
             return 0;
         }
@@ -32,8 +32,8 @@ igMetaObject *igVisualContext::getShaderConstantMeta(unsigned int constant)
 }
 }
 
-static inline char &charAt(Gap::Core::igStringObj *string, int index) {
-    return ((char *)string->_buffer)[index];
+static inline char &charAt(igStringObj *string, int index) {
+    return string->_buffer[index];
 }
 
 namespace Gap {
@@ -41,7 +41,7 @@ namespace Gfx {
 
 /* The name as the lists of custom states hold it: lower case, without underscores. */
 static igStringRef normalizeStateName(const char *name) {
-    igSmartPointer<Gap::Core::igStringObj> text((Gap::Core::igStringObj *)Gap::Core::igStringObj::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)));
+    igSmartPointer<igStringObj> text = igStringObj::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleString));
     text->set(name);
     text->toLower();
     for (int i = text->_length - 1; i >= 0; i--) {
@@ -65,7 +65,7 @@ static inline void appendText(igStringObj *string, const char *text)
 int igVisualContext::createCustomStateCollection(igCustomState **states, unsigned int count, const char *name)
 {
     igStringRef stateName = normalizeStateName(name);
-    igSmartPointer<igCustomStateCollection> collection(igCustomStateCollection::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+    igSmartPointer<igCustomStateCollection> collection = igCustomStateCollection::_instantiateRefFromPool(getMemoryPool());
     unsigned int i;
     int handle;
     collection->setName(stateName);
@@ -84,14 +84,14 @@ int igVisualContext::createCustomStateCollection(igCustomState **states, unsigne
     } else {
         _customStates->set(handle, collection.p);
     }
-    for (i = 0; (int)i < igMetaObject_GetFieldCount(((Gap::Core::igObject *)states[0])->getMeta()); i++) {
-        Gap::Core::igMetaField *field = (Gap::Core::igMetaField *)igMetaObject_GetFieldAt(((Gap::Core::igObject *)states[0])->getMeta(), i);
-        if (Gap::Math::igVec4fMetaField::getClassMeta() == field->getMeta() ||
-            Gap::Math::igMatrix44fMetaField::getClassMeta() == field->getMeta()) {
-            igSmartPointer<igCustomStateField> stateField(igCustomStateField::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+    for (i = 0; (int)i < (states[0]->getMeta())->getMetaFieldCount(); i++) {
+        igMetaField *field = (states[0]->getMeta())->getIndexedMetaField(i);
+        if (igVec4fMetaField::getClassMeta() == field->getMeta() ||
+            igMatrix44fMetaField::getClassMeta() == field->getMeta()) {
+            igSmartPointer<igCustomStateField> stateField = igCustomStateField::_instantiateRefFromPool(getMemoryPool());
             stateField->_stateCollectionHandle = handle;
             stateField->_stateField = field;
-            igSmartPointer<igStringObj> fullName((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+            igSmartPointer<igStringObj> fullName = igStringObj::_instantiateRefFromPool(getMemoryPool());
             fullName->set(stateName.p);
             char dot = '.';
             fullName->insertBefore(&dot, fullName->_length, 1);
@@ -164,7 +164,7 @@ int igVisualContext::findCustomStateCollection(const char *name)
 }
 }
 
-static inline const char *nameOf(const Gap::Gfx::igCustomStateField *field) {
+static inline const char *nameOf(const igCustomStateField *field) {
     return field->_name.p ? field->_name.p : emptyString;
 }
 

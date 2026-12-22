@@ -1,15 +1,13 @@
 #ifndef DW4_BEMOVIE_H
 #define DW4_BEMOVIE_H
 
-struct beMovie;
-struct igMetaEnum;
-struct igMetaObject;
+#include "dw4/support/gap_classes.h"
+
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-struct igMetaEnum *beMovie_GetMessageEnum(void);
 
 
 #ifdef __cplusplus

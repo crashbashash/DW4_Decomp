@@ -1,13 +1,13 @@
 # The matrix class
 
 `igMatrix44f` ([header](../../include/dw4/maths/igMatrix44f.h), [source](../../src/engine/maths/igMatrix44f.inc)) is
-Alchemy's 4x4 float matrix: sixteen floats, 64 bytes, by rows. Points are row vectors, multiplied from the left, so the
-rows are the images of the axes and the last row is the translation (elements 12 to 14). Element 15 is the w a
-point starts with; elements 3, 7 and 11 take part in the products and are zero in an affine matrix.
+Alchemy's 4x4 float matrix: `float mat[4][4]`, row then column, 64 bytes. Points are row vectors, multiplied from the
+left, so the rows are the images of the axes and the first three elements of the last row are the translation.
+`mat[3][3]` is the w a point starts with; the rest of the last column takes part in the products and is zero in an affine
+matrix. `mat[0]` is the matrix as a `float *`, which the VU0 code and the packet builders take.
 
 The class stands outside `Gap`, like the vectors, and its members have the kit's names and parameters
-(`igMath/igMatrix44f.h`). The header also declares some of them as C functions over `float *`, by the names in
-`symbols.txt`: these are the same functions, for the game's files whose matrices are still float arrays.
+(`igMath/igMatrix44f.h`).
 
 ## Construction
 
@@ -24,7 +24,7 @@ identity first.
 ## Which side an operation is on
 
 - `make...` replaces the whole matrix. `set...` replaces only its own elements: the rotation leaves the fourth row and
-  column, the translation leaves element 15.
+  column, the translation leaves `mat[3][3]`.
 - `pre...` applies before the matrix, in the space it maps from; `post...` after it, in the space it maps into.
 - `multiply(a, b)` is `a * b`: `a` applies first. `multiply(a)` is `a * this`, so it puts `a` before the matrix.
 - `preTranslation` adds the vector, taken along the matrix's own rows, to all four elements of the last row.
@@ -47,7 +47,7 @@ identity first.
 | `multiply` | yes: both operands are in VU0 registers before the first store |
 | `transpose()`, `invert` | yes: both work in a local matrix |
 | `invertOrthonormal` | no: it writes the transposed rotation while it reads the source |
-| `makeTranslation` | the matrix's own last row may be the vector; elements 0 to 11 are written before it is read |
+| `makeTranslation` | the matrix's own last row may be the vector; the other rows are written before it is read |
 | `makeScale` | no: the identity is written before the vector is read |
 | `preTranslation` | a vector in the last row is read again after each element is written |
 

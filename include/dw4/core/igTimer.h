@@ -5,7 +5,7 @@
 #include "dw4/support/reflected.h"
 
 /* The timer the core starts with; the kit's igTimer::_GlobalTimer. */
-extern Gap::Core::igTimer *g_globalTimer;
+extern igTimer *g_globalTimer;
 #endif
 
 #endif

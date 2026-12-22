@@ -4,19 +4,15 @@
 #include "dw4/lua/lua.h"
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igObjectSystem.h"
+#include "dw4/core/igArkCore.h"
 #include "dw4/lua/igLuaGlue.h"
 #include "dw4/core/igNamedObject.h"
-#include "dw4/core/igObjectRefMetaField.h"
-#include "dw4/core/igRawRefMetaField.h"
 #include "dw4/core/igStringMetaField.h"
-#include "dw4/core/igFile.h"
 #include "dw4/core/igMetaObject.h"
-#include "dw4/core/igMemoryPool.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igSemaphore.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/core/StringPool.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/support/ClassRegistration.h"
 #include "src/third_party/libc/stdarg.h"
 #include <string.h>
@@ -36,7 +32,7 @@ enum { LUA_ANYTAG = -1 };
 enum { LUA_UNMADETAG = -9999 };
 
 extern "C" {
-extern Gap::Core::igIntList *g_luaObjectTags; /* the tags of userdata that are Alchemy objects, sorted */
+extern igIntList *g_luaObjectTags; /* the tags of userdata that are Alchemy objects, sorted */
 extern igLuaGlue::Class *g_luaArrayClasses[igLuaGlue::kNumTypeEnums];
 extern igLuaGlue::Class *g_luaGlobalClass; /* the class of no name: global functions and variables */
 extern int g_luaClassesAwaitingBase;       /* classes made before the parent they name */
@@ -44,18 +40,18 @@ extern int g_luaObjectTag;
 extern int g_luaMetaObjectTag;
 extern int g_luaReservedTag;
 extern const char *g_luaOperatorEvents[];
-extern Gap::Lua::igLuaState *g_currentLuaState;
+extern igLuaState *g_currentLuaState;
 extern int g_luaStateSlot;
 extern int g_threadLocalNextSlot;
-extern Gap::Core::igSemaphore *g_threadLocalSemaphore;
+extern igSemaphore *g_threadLocalSemaphore;
 }
 
 inline void *operator new(unsigned int, void *memory) {
     return memory;
 }
 
-inline void *operator new(unsigned int size, igMemoryPoolView *pool) {
-    return Memory_AllocateBufferDirect(size, pool);
+inline void *operator new(unsigned int size, igMemoryPool *pool) {
+    return Gap::Core::igMemory::igMallocFromPool(size, pool);
 }
 
 namespace Gap {
@@ -64,15 +60,15 @@ namespace Lua {
 /* A reflected field scripts can reach by its class and name. */
 class MetaFieldEntry : public Hashed<MetaFieldEntry, 10> {
 public:
-    ::igMetaObject *_meta;
-    ::igMetaField *_field;
+    igMetaObject *_meta;
+    igMetaField *_field;
 
-    MetaFieldEntry(::igMetaObject *meta, ::igMetaField *field)
-        : Hashed<MetaFieldEntry, 10>(hashVoidString(meta, (const char *)field->_fieldName)) {
+    MetaFieldEntry(igMetaObject *meta, igMetaField *field)
+        : Hashed<MetaFieldEntry, 10>(hashVoidString(meta, field->_fieldName)) {
         _meta = meta;
         _field = field;
     }
-    void operator delete(void *memory) { Memory_FreeBufferWithAllocator(memory, igLuaGlue::_MemPool); }
+    void operator delete(void *memory) { Gap::Core::igMemory::igFreeToPool(memory, igLuaGlue::_MemPool); }
 };
 
 /* A plain C array of numbers a script makes, indexes and frees: the array is the userdata, the class the upvalue. */

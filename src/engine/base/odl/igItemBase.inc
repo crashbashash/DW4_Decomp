@@ -12,18 +12,18 @@ igMetaObject *igItemBase::getClassTypeSafe()
 
 void igItemBase::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igItemBase::arkRegisterInternal()
+__internalFunctionList *igItemBase::arkRegisterInternal()
 {
     BaseLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Opt::igBase::arkRegisterInternal,
-        Gap::Opt::igBase::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igBase::arkRegisterInternal,
+        igBase::getClassMeta,
+        getClassMetaSafe,
         "igItemBase",
         sizeof(igItemBase),
         0,

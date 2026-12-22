@@ -3,12 +3,7 @@ namespace Attrs {
 
 igMultiTextureExt *igTextureFunctionAttr::_extension;
 
-void igTextureFunctionAttr::synchronizeCachedUnitID(igObject *obj)
-{
-    igTextureFunctionAttr *attr = (igTextureFunctionAttr *)obj;
-
-    attr->setCachedUnitID(attr->_unitID);
-}
+IG_DEFINE_SYNCHRONIZE_CACHED_UNIT_ID(igTextureFunctionAttr)
 
 void igTextureFunctionAttr::setUnitID(short id)
 {
@@ -25,7 +20,7 @@ void igTextureFunctionAttr::userPostLoad()
 /* The PlayStation 2 takes the modes of its own texture functions. */
 void igTextureFunctionAttr::userRegister()
 {
-    ((igEnumMetaField *)k_mode)->_getMetaEnumFunction = (int)(&Gap::Gfx::igPsx2MultiTextureExt::getTEXTURE_FUNCTION_PSX2MetaEnum);
+    ((igEnumMetaField *)k_mode)->_getMetaEnumFunction = igPsx2MultiTextureExt::getTEXTURE_FUNCTION_PSX2MetaEnum;
 }
 
 void igTextureFunctionAttr::initDefaults()
@@ -39,7 +34,7 @@ void igTextureFunctionAttr::initDefaults()
 
 void igTextureFunctionAttr::releaseDefaults()
 {
-    if (igMetaObject_CountInstances(getMeta(), 1) == 0)
+    if (getMeta()->getInstanceCount(true) == 0)
         _extension = 0;
     igVisualAttribute::releaseDefaults();
 }
@@ -71,7 +66,7 @@ void igTextureFunctionAttr::apply(igVisualContext *vc)
         int functionType = _functionType;
 
         if (_call_state == 2) {
-            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTextureStageFunc(_unitID, _mode);
+            APPLY_TO_VC(vc, setTextureStageFunc(_unitID, _mode));
             return;
         }
         if (_unitID > 0)
@@ -81,7 +76,7 @@ void igTextureFunctionAttr::apply(igVisualContext *vc)
                                         (igMultiTextureExt::TEXTURE_STAGE_TYPE)_type);
         return;
     }
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTextureStageFunc(_unitID, _mode);
+    APPLY_TO_VC(vc, setTextureStageFunc(_unitID, _mode));
 }
 }
 }

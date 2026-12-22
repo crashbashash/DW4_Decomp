@@ -10,7 +10,7 @@ not a claim about the original source.
 | Address | Bytes | Function | Source |
 | --- | ---: | --- | --- |
 | `0x002d6790` | 120 | `igDataList_ResizeAndSetCount` (grow capacity: min 4, double below 1024, then +1024) | `src/engine/core/igDataList_tail.inc` |
-| `0x002eaf60` | 172 | `StringPool_Intern` | `src/engine/core/StringPool.inc` |
+| `0x002eaf60` | 172 | `igInternalStringPool_SetString` | `src/engine/core/igInternalStringPool.inc` |
 | `0x002fba30` | 260 | `igMetaEnum_GetEnumValue` | `src/engine/core/igMetaEnum_tail.inc` |
 | `0x0038d860` | 2036 | `beMessenger_SelectReceivers` (calls the work-record holder destructor `0x0038c410`, 128, emitted after `beMessenger_InitializeMemory`) | `src/game/beMessenger.cpp` |
 | `0x0038e6b0` | 576 | `beMessenger_PrepareDelayedSelection` | `src/game/beMessenger.cpp` |
@@ -20,7 +20,7 @@ not a claim about the original source.
 | `0x0038e060` | 1228 | `beMessenger_DispatchSelected` (+ emitted holder destructor `0x0038e530`, 128) | `src/game/beMessenger.cpp` |
 | `0x0038e8f0` | 932 | `beMessenger_EnqueueSelected` (its cleanups are the destructors `0x0038c390`, emitted after `beMessenger_InitializeMemory`, and `0x00357a90`, 128 each) | `src/game/beMessenger.cpp` |
 | `0x003fab90` | 6872 | player stat recompute (derived stats, WAZALIST rebuild, rates); owns the `0x003fc670` destructor and the `0x003fc780` query | `src/game/beNDMWGameRam.cpp` |
-| `0x003f8760` | 548 | current-to-BASE save preparation (mirror of `beNDMWGameRam_SelectSpecies`) | `src/game/beNDMWGameRam.cpp` |
+| `0x003f8760` | 548 | current-to-BASE save preparation (mirror of `beNDMWGameRam::selectSpecies`) | `src/game/beNDMWGameRam.cpp` |
 | `0x003f9c80` | 408 | HP gauge update (delta or absolute, clamp to [0, MHP], `hpmt`/`hpnm`) | `src/game/beNDMWGameRam.cpp` |
 | `0x003f9e20` | 344 | MP gauge update (`mpmt`/`mpnm`) | `src/game/beNDMWGameRam.cpp` |
 | `0x00447b00` | 56 | list slot nonzero test | `src/game/beNDMWMdlPEBase.cpp` |
@@ -34,12 +34,11 @@ not a claim about the original source.
 - **`EnqueueSelected`**: the insertion loop gets retail's separate index and byte-offset inductions when the list base goes through an
   inline static helper that takes it as a parameter; the row pointer is typed `unsigned`; the two stack-resident references are two
   classes (`RowRef`, `SavedRef`), emitted as two copies of the same destructor body.
-- **`beNDMWGameRam_RecomputeStats`**: the register rotation was graph-colouring order, not declaration order. An offline replica of the compiler's
+- **`beNDMWGameRam::recomputeStats`**: the register rotation was graph-colouring order, not declaration order. An offline replica of the compiler's
   optimistic colouring showed that `player` needs the late virtual-register index that small inline accessors
-  (`GetPlayer`, `GetProp`) give it. The body is 6,872 bytes: the return sequence lies past the raw symbol extent and needs a reviewed
+  (`playerData`, the records' `getData`) give it. The body is 6,872 bytes: the return sequence lies past the raw symbol extent and needs a reviewed
   row in `data/function-extents.json`. A retail destructor address can belong to one ownership group only, so the nearby query
   is written in this unit and both bodies are verified together.
-  Helpers are struct static members because `tools/units.py` blanks free top-level helpers.
 
 ## The two that are not plain C
 

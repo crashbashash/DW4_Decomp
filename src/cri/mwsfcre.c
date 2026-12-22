@@ -649,9 +649,8 @@ SfdSj *mwsfcre_CreateSj(MwsfdPly *ply) {
 
 /* Creates a player and wires every part of it: the SFD handle, the input SJs, the MWSTM stream, the link
  * controller, the sfx and the additional-information SJ. Any failure reports it and destroys the half-made
- * player. The search for a free entry reads each in-use word as the server pass does, through a volatile
- * cast: the server reads that word from its own context, and the last statement here publishes the player
- * to it. */
+ * player. The search for a free entry reads each in-use word, which the server pass reads from its
+ * own context; the last statement here publishes the player to it. */
 MwsfdPly *mwPlyCreateSofdec(MwsfdCreInf *cprm) {
     MwsfdWork *work;
     MwsfdInitPrm *prm;
@@ -677,7 +676,7 @@ MwsfdPly *mwPlyCreateSofdec(MwsfdCreInf *cprm) {
     prm = &work->prm;
     for (i = 0; i < MWSFD_NPLY; i++) {
         ply = &work->ply[i];
-        if (*(volatile int *)&ply->used == 0) {
+        if (ply->used == 0) {
             break;
         }
     }

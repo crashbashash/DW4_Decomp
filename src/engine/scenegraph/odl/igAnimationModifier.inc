@@ -13,7 +13,7 @@ igMetaEnum *igAnimationModifier::ModifierType_Meta;
 
 igMetaEnum *igAnimationModifier::getModifierTypeMetaEnum() {
     if (ModifierType_Meta == 0) {
-        ModifierType_Meta = Gap::Core::igMetaEnum::createMetaEnum("ModifierType", g_igAnimationModifier_modifierTypeNames, g_igAnimationModifier_modifierTypeValues, 4);
+        ModifierType_Meta = igMetaEnum::createMetaEnum("ModifierType", g_igAnimationModifier_modifierTypeNames, g_igAnimationModifier_modifierTypeValues, 4);
     }
     return ModifierType_Meta;
 }
@@ -33,7 +33,7 @@ igMetaObject *igAnimationModifier::getClassTypeSafe()
 void *igAnimationModifier::retrieveVTablePointer()
 {
     igAnimationModifier temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 }
@@ -43,23 +43,23 @@ namespace Sg {
 
 void igAnimationModifier::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAnimationModifier::arkRegisterInternal()
+__internalFunctionList *igAnimationModifier::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igTransform::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igTransform::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igAnimationModifier",
         sizeof(igAnimationModifier),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -68,28 +68,28 @@ CallbackArray *igAnimationModifier::arkRegisterInternal()
 
 void igAnimationModifier::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_boneIndex", "_transform", "_type" };
     static igMetaField **enumStorage[] = { &k_boneIndex, &k_transform, &k_type };
     static int offsets[] = { 8, 12, 16 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(-1);
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Sg::igTransform::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igTransform::getClassTypeLazy();
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 2);
         metaField->setDefault(2);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Sg::igAnimationModifier::getModifierTypeMetaEnum;
+        metaField->_getMetaEnumFunction = igAnimationModifier::getModifierTypeMetaEnum;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

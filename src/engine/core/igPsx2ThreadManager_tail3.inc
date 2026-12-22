@@ -50,30 +50,21 @@ void igPsx2ThreadManager::removeThread(igThread *thread)
 }
 }
 
-int Memory_GetAllocatorOrDefault(int extra0) {
-    int r = ((int)Memory_GetAllocatorBySelector(extra0));
-    if (r != 0) return r;
-    return ((int)Memory_GetDefaultAllocator());
+igMemoryPool *Memory_GetAllocatorOrDefault(int selector) {
+    igMemoryPool *pool = igGetMemoryPool(selector);
+    if (pool != 0) return pool;
+    return igMemoryPool::getCurrentMemoryPool();
 }
 
 void *Memory_AllocateAligned16(unsigned int size, int selector) {
-    igMemoryPoolView *allocator;
-
-    allocator = (igMemoryPoolView *)Memory_GetAllocatorOrDefault(selector);
-    return allocator->mallocAligned(size, 0x10);
+    return Memory_GetAllocatorOrDefault(selector)->mallocAligned(size, 0x10);
 }
 
 void Memory_FreeToSelector(void *block, int selector) {
-    igMemoryPoolView *allocator;
-
-    allocator = (igMemoryPoolView *)Memory_GetAllocatorOrDefault(selector);
-    allocator->free(block);
+    Memory_GetAllocatorOrDefault(selector)->free(block);
 }
 
 void *Memory_ReallocateAligned16(void *block, unsigned int size, int selector) {
-    igMemoryPoolView *allocator;
-
-    allocator = (igMemoryPoolView *)Memory_GetAllocatorOrDefault(selector);
-    return allocator->reallocAligned(block, size, 0x10);
+    return Memory_GetAllocatorOrDefault(selector)->reallocAligned(block, size, 0x10);
 }
 

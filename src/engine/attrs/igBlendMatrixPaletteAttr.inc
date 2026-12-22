@@ -3,7 +3,7 @@ namespace Attrs {
 
 void igBlendMatrixPaletteAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setBlendingMatrices(_currentMatrixCount, getMatrixArray());
+    APPLY_TO_VC(vc, setBlendingMatrices(_currentMatrixCount, getMatrixArray()));
 }
 
 /* Empty override of igAttr slot 26 (+0x68). Other attributes use this slot for a per-attribute

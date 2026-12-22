@@ -3,8 +3,8 @@ namespace Attrs {
 
 void igDisplayListAttr::apply(igVisualContext *rc)
 {
-    igAttr **attr = (igAttr **)_contents->_data;
-    igAttr **end = attr + _contents->_count;
+    igAttr *const *attr = _contents->getArray();
+    igAttr *const *end = attr + _contents->getCount();
 
     while (attr < end) {
         (*attr)->apply(rc);
@@ -15,8 +15,8 @@ void igDisplayListAttr::apply(igVisualContext *rc)
 void igDisplayListAttr::setup(igVisualContext *vc)
 {
     igNonRefCountedAttrList *contents = getAttrs();
-    igAttr **attr = (igAttr **)contents->_data;
-    igAttr **end = attr + contents->_count;
+    igAttr *const *attr = contents->getArray();
+    igAttr *const *end = attr + contents->getCount();
 
     while (attr < end) {
         (*attr)->setup(vc);

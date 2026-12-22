@@ -10,10 +10,10 @@ igMetaField *igVertexBlendMatrixListAttr::k_isSkeletonTransformIdentity;
 igMetaField *igVertexBlendMatrixListAttr::k_isSkeletonTransformSet;
 igMetaField *igVertexBlendMatrixListAttr::k_currentMatrixCount;
 
-igVertexBlendMatrixListAttr *igVertexBlendMatrixListAttr::_instantiateFromPool(igMemoryPoolView *pool)
+igVertexBlendMatrixListAttr *igVertexBlendMatrixListAttr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igVertexBlendMatrixListAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igVertexBlendMatrixListAttr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igVertexBlendMatrixListAttr::getClassTypeSafe()
@@ -26,28 +26,28 @@ igMetaObject *igVertexBlendMatrixListAttr::getClassTypeSafe()
 void *igVertexBlendMatrixListAttr::retrieveVTablePointer()
 {
     igVertexBlendMatrixListAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igVertexBlendMatrixListAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igVertexBlendMatrixListAttr::arkRegisterInternal()
+__internalFunctionList *igVertexBlendMatrixListAttr::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Utils::igMatrixObjectList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igMatrixObjectList::arkRegister, 0 };
 
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igVertexBlendMatrixListAttr",
         sizeof(igVertexBlendMatrixListAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -56,38 +56,38 @@ CallbackArray *igVertexBlendMatrixListAttr::arkRegisterInternal()
 
 void igVertexBlendMatrixListAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_matrixList", "_skeletonTransform", "_skeletonInverseTransform", "_matrixCache", "_isSkeletonTransformIdentity", "_isSkeletonTransformSet", "_currentMatrixCount" };
     static igMetaField **enumStorage[] = { &k_matrixList, &k_skeletonTransform, &k_skeletonInverseTransform, &k_matrixCache, &k_isSkeletonTransformIdentity, &k_isSkeletonTransformSet, &k_currentMatrixCount };
     static int offsets[] = { 24, 28, 92, 16, 12, 13, 20 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 7);
+    metaObject->instantiateAndAppendFields(instFuncs, 7);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Utils::igMatrixObjectList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igMatrixObjectList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igRawRefMetaField *metaField = (igRawRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->_persistent = 0;
         metaField->_isAlikeShallowMethod = 3;
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->_persistent = 0;
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->_persistent = 0;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 6);
         metaField->setDefault(-1);
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

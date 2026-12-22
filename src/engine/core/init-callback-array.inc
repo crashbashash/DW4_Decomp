@@ -1,85 +1,80 @@
-MemoryContext *g_currentMemoryContext;
-Gap::Core::__internalObjectList *g_metaFieldList;
+igMemoryPoolContext *Gap::Core::igAlchemyMemoryPoolContext;
+__internalObjectList *g_metaFieldList;
 
-void igObjectSystem_Startup(ObjectSystemView *self) {
+void Gap::Core::igArkCore::initBootstrap()
+{
     void *m;
     __internalObjectList *l;
     unsigned int n;
-    int b;
-    self->started = 1;
-    SystemAllocator_EnsureCreated();
-    self->vtableProbeOffset = 0;
-    if (g_currentMemoryContext == 0) {
-        m = igMemoryPoolContextInfo_Allocate(0x19F4);
-        if (m != 0) m = igMemoryPoolContextInfo_Construct((MemoryContext *)m);
-        g_currentMemoryContext = (MemoryContext *)m;
+    _initStarted = 1;
+    Gap::Core::igSystemMemoryStartup();
+    _vTableOffset = 0;
+    if (igAlchemyMemoryPoolContext == 0) {
+        igAlchemyMemoryPoolContext = new igMemoryPoolContext;
     }
-    g_currentMemoryContext->CreateDefaultPools();
-    self->metaRegistry = Gap::Core::__internalObjectList::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleBootstrap));
-    l = (__internalObjectList *)self->metaRegistry;
-    if (l->_data == 0) n = 0; else n = Memory_GetBufferSize((void *)l->_data) >> 2;
-    if ((int)n < 0x401) ((Gap::Core::__internalNonRefCountedObjectList *)l)->setCapacity(0x400);
-    self->metaEnumList = Gap::Core::__internalObjectList::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleBootstrap));
-    b = ((int)Memory_AllocateDefaultBuffer((unsigned int)12));
-    if (b != 0) b = ((int)igArray_Construct((CallbackArray *)b));
-    self->exitCallbacks = (void *)b;
-    b = ((int)Memory_AllocateDefaultBuffer((unsigned int)12));
-    if (b != 0) b = ((int)igArray_Construct((CallbackArray *)b));
-    self->registrationCallbacks = (void *)b;
-    igMetaObject_EnsureRegistered();
-    self->active = 1;
-    self->bootMetaObjectCount = ((__internalObjectList *)self->metaRegistry)->_count;
-    self->bootMetaFieldCount = g_metaFieldList->_count;
-    Gap::Core::igMetaEnum::arkRegister();
-    Gap::Core::igMallocMemoryPool::arkRegister();
-    Gap::Core::igArenaMemoryPool::arkRegister();
-    Gap::Core::igAliasMemoryPool::arkRegister();
-    Gap::Core::igPageMemoryPool::arkRegister();
-    Gap::Core::igMemoryDictionary::arkRegister();
-    Gap::Core::igCharList::arkRegister();
-    Gap::Core::igCharListNoClean::arkRegister();
-    Gap::Core::igIntList::arkRegister();
-    Gap::Core::igIntListNoClean::arkRegister();
-    Gap::Core::igUnsignedIntList::arkRegister();
-    Gap::Core::igUnsignedIntListNoClean::arkRegister();
-    Gap::Core::igStringTable::arkRegister();
-    Gap::Core::igSymbolTable::arkRegister();
-    Gap::Core::igCallStackTable::arkRegister();
-    Gap::Core::igCallStackTracer::arkRegister();
-    Gap::Core::igPsx2CallStackTracer::arkRegister();
-    Gap::Core::igLocationTable::arkRegister();
-    igEventTracker_EnsureRegistered();
-    Gap::Core::igFloatMetaField::arkRegister();
-    Gap::Core::igLongMetaField::arkRegister();
-    Gap::Core::igUnsignedCharMetaField::arkRegister();
-    Gap::Core::igRefMetaField::setMetaField(Gap::Core::igRawRefMetaField::getMetaField());
-    g_currentMemoryContext->OnStartupComplete();
+    igAlchemyMemoryPoolContext->bootstrapMemoryPoolInitialization();
+    _metaObjectList = __internalObjectList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleBootstrap));
+    l = _metaObjectList;
+    if (l->_data == 0) n = 0; else n = ((Gap::igMemoryRef)l->_data)->getSize() >> 2;
+    if ((int)n < 0x401) l->setCapacity(0x400);
+    _metaEnums = __internalObjectList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleBootstrap));
+    _classDestructorFunctions = new __internalFunctionList;
+    _classRegistrationFunctions = new __internalFunctionList;
+    igMetaObject::arkRegister();
+    _isBootstrapped = 1;
+    _numBSMetaObjects = _metaObjectList->_count;
+    _numBSMetaFields = g_metaFieldList->_count;
+    igMetaEnum::arkRegister();
+    igMallocMemoryPool::arkRegister();
+    igArenaMemoryPool::arkRegister();
+    igAliasMemoryPool::arkRegister();
+    igPageMemoryPool::arkRegister();
+    igMemoryDictionary::arkRegister();
+    igCharList::arkRegister();
+    igCharListNoClean::arkRegister();
+    igIntList::arkRegister();
+    igIntListNoClean::arkRegister();
+    igUnsignedIntList::arkRegister();
+    igUnsignedIntListNoClean::arkRegister();
+    igStringTable::arkRegister();
+    igSymbolTable::arkRegister();
+    igCallStackTable::arkRegister();
+    igCallStackTracer::arkRegister();
+    igPsx2CallStackTracer::arkRegister();
+    igLocationTable::arkRegister();
+    igEventTracker::arkRegister();
+    igFloatMetaField::arkRegister();
+    igLongMetaField::arkRegister();
+    igUnsignedCharMetaField::arkRegister();
+    igRefMetaField::setMetaField(igRawRefMetaField::getMetaField());
+    igAlchemyMemoryPoolContext->bootstrapPostInitialization();
 }
 
-int igObjectSystem_GetRootPath(int *p)
+const char *Gap::Core::igArkCore::getAlchemyPath()
 {
-    return (int)((ObjectSystemView *)p)->rootPath.p;
+    return _alchemyPath;
 }
 
-int igObjectSystem_GetBasePath(int *p)
+const char *Gap::Core::igArkCore::getApplicationPath()
 {
-    return (int)((ObjectSystemView *)p)->basePath.p;
+    return _applicationPath;
 }
 
-void igObjectSystem_InitPaths(ObjectSystemView *self) {
+void Gap::Core::igArkCore::setupPaths()
+{
     igStringRef env;
-    env = (char *)getenv("IG_ROOT");
-    self->rootPath = env;
-    self->basePath = (char *)".";
-    self->basePath = (char *)"..";
+    env = getenv("IG_ROOT");
+    _alchemyPath = env;
+    _applicationPath = (char *)".";
+    _applicationPath = (char *)"..";
 }
 
-unsigned char g_useOwnerAllocator;
+bool g_useOwnerAllocator;
 
 /* The current allocator when objects follow their owner's, otherwise the system pool. */
-static inline igMemoryPoolView *ownerOrSystemPool() {
-    igMemoryPoolView *current = (igMemoryPoolView *)Memory_GetCurrentAllocator();
-    return g_useOwnerAllocator != 0 ? current : (igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
+static inline igMemoryPool *ownerOrSystemPool() {
+    igMemoryPool *current = Memory_GetCurrentAllocator();
+    return g_useOwnerAllocator != 0 ? current : igGetMemoryPool(kIGMemoryPoolHandleSystem);
 }
 
 /* Give the file an empty prefix. */
@@ -87,57 +82,58 @@ static inline void clearPrefix(const igSmartPointer<igObject> &holder) {
     char *interned;
     /* matching construct: register-allocator tracer — the file pointer, numbered after the token, takes s1; assigning
      * `_prefix = (const char *)0` computes the member's address into s2 first */
-    Gap::Core::igPsx2File *file = (Gap::Core::igPsx2File *)holder.p;
-    interned = (char *)StringPool_Intern(InternedStrings::get(), (char *)0);
+    igPsx2File *file = (igPsx2File *)holder.p;
+    interned = (char *)Gap::Core::igInternalStringPool::getDefault()->setString((char *)0);
     releaseString(file->_prefix.p);
     file->_prefix.p = interned;
 }
 
 static inline void setRegistryFile(igRegistry *registry, const igSmartPointer<igObject> &value) {
     igObject *file = value.p;
-    if (file != 0) file->_refCount = file->_refCount + 1;
-    igObject::release((igObject *)registry->_registryFile);
-    registry->_registryFile = (int)file;
+    if (file != 0) file->ref();
+    igObject::release(registry->_registryFile);
+    registry->_registryFile.p = (igFile *)file;
 }
 
 char *g_alchemyVersionString = "Intrinsic Alchemy  v3.2 -0810 (Static/Release) \nBuilt by terada on Tue Aug 10 11:05:06 JST 2004";
-unsigned char g_loadAlchemyIni = 1;
-Gap::Core::igResource *g_globalContext;
-char *g_alchemyIniText;
-Gap::Core::igTimer *g_globalTimer;
+bool g_loadAlchemyIni = 1;
+igResource *Gap::Core::igIGBResource;
+const char *Gap::Core::igArkCore::_alchemyIniContents;
+igTimer *g_globalTimer;
 char *g_alchemyIniPath;
 int g_igPsx2_atfilePrefix;
 
 /* Set the object system up after its classes are registered: read alchemy.ini (from a file, or from the
  * text the game embeds), open the media, create the driver database, the plugin helper and the resource
  * manager with its "system" directory, read the core settings, and cache the vtables the ini lists. */
-void igObjectSystem_Initialize(ObjectSystemView *self) {
-    igObjectSystem_InitPaths(self);
-    self->configRegistry = (igRegistry *)Gap::Core::igRegistry::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleBootstrap));
+void Gap::Core::igArkCore::init()
+{
+    setupPaths();
+    _registry = igRegistry::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleBootstrap));
     if (g_loadAlchemyIni && Gap::igAutoLoadRegistry()) {
         if (g_alchemyIniPath != 0) {
-            igSmartPointer<igObject> file((igObject *)Gap::Core::igPsx2File::_instantiateFromPool(ownerOrSystemPool()));
+            igSmartPointer<igObject> file(igPsx2File::_instantiateRefFromPool(ownerOrSystemPool()));
             clearPrefix(file);
-            setRegistryFile(self->configRegistry, file);
-            ((Gap::Core::igRegistry *)self->configRegistry)->load(g_alchemyIniPath, (char *)"");
+            setRegistryFile(_registry, file);
+            _registry->load(g_alchemyIniPath, (char *)"");
         } else {
-            if (g_alchemyIniText != 0) {
-                igSmartPointer<igObject> file((igObject *)Gap::Core::igMemoryFile::_instantiateFromPool(ownerOrSystemPool()));
-                Gap::Core::igMemoryFile::setMemoryFile((char const *)("alchemy.ini"), (void const *)g_alchemyIniText, strlen(g_alchemyIniText));
-                setRegistryFile(self->configRegistry, file);
+            if (_alchemyIniContents != 0) {
+                igSmartPointer<igObject> file(igMemoryFile::_instantiateRefFromPool(ownerOrSystemPool()));
+                igMemoryFile::setMemoryFile((char const *)("alchemy.ini"), (void const *)_alchemyIniContents, strlen(_alchemyIniContents));
+                setRegistryFile(_registry, file);
             }
-            ((Gap::Core::igRegistry *)self->configRegistry)->load((char *)"", (char *)"");
+            _registry->load((char *)"", (char *)"");
         }
     }
     bool useFileIO = true;
-    ((Gap::Core::igRegistry *)self->configRegistry)->getValue(2,"useFileIO", *(unsigned char *)&useFileIO, 1, 0);
+    _registry->getValue(2,"useFileIO", useFileIO, true, false);
     if (useFileIO) {
-        igSmartPointer<Gap::Core::igPsx2Media> media(Gap::Core::igPsx2Media::_instantiateFromPool(ownerOrSystemPool()));
+        igSmartPointer<igPsx2Media> media = igPsx2Media::_instantiateRefFromPool(ownerOrSystemPool());
         if (media->_initialized == 1) {
-            Gap::Core::igMedia::registerMedia(media);
-            Gap::Core::igMedia::setDefaultMedia(media);
-            Gap::Core::igMediaFile::arkRegister();
-            Gap::Core::igFile::getClassMeta()->_abstractProxy = (int)Gap::Core::igMediaFile::getClassMeta;
+            igMedia::registerMedia(media);
+            igMedia::setDefaultMedia(media);
+            igMediaFile::arkRegister();
+            igFile::getClassMeta()->_abstractProxy = igMediaFile::getClassMeta;
         }
     } else {
         igPsx2_LoadIopModule((char *)"libsd.irx", 1, 0, 0);
@@ -145,71 +141,70 @@ void igObjectSystem_Initialize(ObjectSystemView *self) {
     if (g_igPsx2_atfilePrefix != 0) {
         igPsx2_SetupOutputFiles();
     }
-    self->driverDatabase = Gap::Core::igDriverDatabase::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleBootstrap));
-    self->driverDatabase->detectAllProperties(0);
-    Gap::Core::igIGBFile::arkRegister();
-    self->pluginHelper = Gap::Core::igPluginHelper::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleBootstrap));
-    self->pluginHelper->loadDefaultRepositories();
-    self->pluginHelper->appendRepository("Alchemy", "plugins", Gap::Core::igPluginRepository::ALCHEMY_BASE);
-    self->metaObjectCount = ((__internalObjectList *)self->metaRegistry)->_count;
-    self->metaFieldCount = g_metaFieldList->_count;
-    igReport_ReadSettings();
-    self->resource = Gap::Core::igResource::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleBootstrap));
-    g_globalContext = self->resource;
-    igSmartPointer<Gap::Core::igDirectory> directory(Gap::Core::igDirectory::_instantiateFromPool(ownerOrSystemPool()));
+    _driverDatabase = igDriverDatabase::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleBootstrap));
+    _driverDatabase->detectAllProperties(0);
+    igIGBFile::arkRegister();
+    _pluginHelper = igPluginHelper::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleBootstrap));
+    _pluginHelper->loadDefaultRepositories();
+    _pluginHelper->appendRepository("Alchemy", "plugins", igPluginRepository::ALCHEMY_BASE);
+    _numTrackedObjects = _metaObjectList->_count;
+    _numTrackedFields = g_metaFieldList->_count;
+    Gap::Core::igReportHandler::checkIniFile();
+    _resource = igResource::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleBootstrap));
+    igIGBResource = _resource;
+    igSmartPointer<igDirectory> directory = igDirectory::_instantiateRefFromPool(ownerOrSystemPool());
     directory->setName("system");
-    self->resource->appendDirectory(directory.p);
+    _resource->appendDirectory(directory.p);
     directory->loadRef();
-    igSmartPointer<igObject> metaFieldInfo((igObject *)Gap::Core::igMetaFieldInfo::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData)));
-    ((Gap::Core::igNamedObject *)metaFieldInfo.p)->setName("metafield info");
-    directory->appendInfo((Gap::Core::igInfo *)metaFieldInfo.p);
-    ((Gap::Core::igRegistry *)self->configRegistry)->getValue(2,"failOnDllVersionMismatch", self->reportHeaderVersionMismatch, 1, 0);
-    ((Gap::Core::igRegistry *)self->configRegistry)->getValue(2,"warnOnDllDateMismatch", self->warnOnDllDateMismatch, 1, 0);
-    ((Gap::Core::igRegistry *)self->configRegistry)->getValue(2,"resourceTempMemoryPoolSize", *(int *)(&self->resourceTempPoolSize), 0, 0);
-    if (g_currentMemoryContext != 0) {
-        g_currentMemoryContext->Initialize();
+    igSmartPointer<igObject> metaFieldInfo(igMetaFieldInfo::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData)));
+    ((igNamedObject *)metaFieldInfo.p)->setName("metafield info");
+    directory->appendInfo((igInfo *)metaFieldInfo.p);
+    _registry->getValue(2,"failOnDllVersionMismatch", _failOnDllVersionMismatch, 1, 0);
+    _registry->getValue(2,"warnOnDllDateMismatch", _warnOnDllDateMismatch, 1, 0);
+    _registry->getValue(2,"resourceTempMemoryPoolSize", *(int *)(&_resourceTempMemoryPoolSize), 0, 0);
+    if (igAlchemyMemoryPoolContext != 0) {
+        igAlchemyMemoryPoolContext->globalMemoryPoolInitialize();
     }
-    if (self->resourceTempPoolSize != 0) {
-        self->resourceTempPool = (igMemoryPoolView *)Gap::Core::igStackMemoryPool::_instantiateFromPool(0);
-        int memory = (int)Memory_AllocateDefaultBuffer(self->resourceTempPoolSize);
-        memset((void *)memory, 0, self->resourceTempPoolSize);
-        self->resourceTempPool->setRawMemoryForPool((void *)memory, self->resourceTempPoolSize, 1);
-        self->resourceTempPool->setPoolSize(self->resourceTempPool->getMaxSize());
-        if (self->useGlobalEventTracker && self->saveEventTrackerOnExit) {
-            igEventTrackerView *tracker = (igEventTrackerView *)igEventTracker_Create(Memory_GetNonTrackedAllocator());
-            igEventTracker_SetCapacity((int)tracker, 0x4000);
-            tracker->Initialize();
-            self->resourceTempPool->setEventTracker((igEventTracker *)tracker);
+    if (_resourceTempMemoryPoolSize != 0) {
+        _resourceTempMemoryPool = igStackMemoryPool::_instantiateFromPool(0);
+        int memory = (int)Gap::Core::igMemory::igMalloc(_resourceTempMemoryPoolSize);
+        memset((void *)memory, 0, _resourceTempMemoryPoolSize);
+        _resourceTempMemoryPool->setRawMemoryForPool((void *)memory, _resourceTempMemoryPoolSize, 1);
+        _resourceTempMemoryPool->setPoolSize(_resourceTempMemoryPool->getMaxSize());
+        if (_useGlobalEventTracker && _saveEventTrackerOnExit) {
+            igEventTracker *tracker = igEventTracker::_instantiateFromPool(igMemoryPool::getNonTrackedMemoryPool());
+            tracker->setCapacity(0x4000);
+            tracker->activate();
+            _resourceTempMemoryPool->setEventTracker(tracker);
         }
-        self->resourceTempPool->activate();
-        self->resource->setTemporaryMemoryPool((igMemoryPool *)self->resourceTempPool);
+        _resourceTempMemoryPool->activate();
+        _resource->setTemporaryMemoryPool(_resourceTempMemoryPool);
     }
-    ((Gap::Core::igRegistry *)self->configRegistry)->getValue(2,"stringPoolStatisticsLevel", *(int *)(&self->stringPoolStatisticsLevel), 0, 0);
-    Gap::Core::igFile::setSearchPathFromRegistry();
-    g_globalTimer = Gap::Core::igTimer::_instantiateFromPool((igMemoryPoolView *)self->systemPool);
+    _registry->getValue(2,"stringPoolStatisticsLevel", *(&_stringPoolStatisticsLevel), 0, 0);
+    igFile::setSearchPathFromRegistry();
+    g_globalTimer = igTimer::_instantiateFromPool(_systemMemoryPool);
     g_globalTimer->start();
-    igReport_Printf("\n%s\n\n", g_alchemyVersionString);
-    igReport_Flush();
-    if (self->copyVTables != 0) {
-        int section = ((Gap::Core::igRegistry *)self->configRegistry)->findSection("CLASSES_TO_VTABLE_CACHE", 1);
+    IG_PRINTF(("\n%s\n\n", g_alchemyVersionString));
+    if (_moveVTablesToScratchPad != 0) {
+        int section = _registry->findSection("CLASSES_TO_VTABLE_CACHE", 1);
         if (section != -1) {
-            int count = ((Gap::Core::igRegistry *)self->configRegistry)->getRawValueCount();
+            int count = _registry->getRawValueCount();
             int i;
-            self->vtableClassNames = Gap::Core::igStringTable::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleBootstrap));
-            self->vtableClassNames->setCapacity(512);
-            self->vtableClassNames->setHashCapacity(16);
-            self->vtableClassNames->activate();
+            _classNamesToVTableCache = igStringTable::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleBootstrap));
+            _classNamesToVTableCache->setCapacity(512);
+            _classNamesToVTableCache->setHashCapacity(16);
+            _classNamesToVTableCache->activate();
             for (i = 0; i < count; i++) {
-                igRegistryValue *entry = (igRegistryValue *)((Gap::Core::igRegistry *)self->configRegistry)->getRawValue(i);
+                igRegistryValue *entry = _registry->getRawValue(i);
                 if (entry != 0 && entry->_section == section) {
-                    Gap::Core::igStringObj *value = (Gap::Core::igStringObj *)entry->_value;
+                    igStringObj *value = entry->_value;
                     if (value == 0 || value->getBuffer() == 0 || *value->getBuffer() != '0') {
-                        const char *className = ((Gap::Core::igStringObj *)entry->_valueName)->getBuffer();
-                        self->vtableClassNames->append(className);
-                        if (self->fastPool != 0) {
-                            igMetaObject *meta = (igMetaObject *)igObjectSystem_FindMetaByName(self, className);
+                        const char *className = entry->_valueName->getBuffer();
+                        _classNamesToVTableCache->append(className);
+                        if (_scratchMemoryPool != 0) {
+                            igMetaObject *meta = getObjectMeta(className);
                             if (meta != 0) {
-                                igMetaObject_CopyVTable(meta, self->fastPool);
+                                meta->moveVTable(_scratchMemoryPool);
                             }
                         }
                     }
@@ -217,17 +212,18 @@ void igObjectSystem_Initialize(ObjectSystemView *self) {
             }
         }
     }
-    StringTable_SetSynchronization(1);
+    Gap::Core::igStringPoolAlgorithm::enableLock(true);
 }
 
-void igObjectSystem_PreExit(ObjectSystemView *self) {
-    igEventTrackerView *tracker;
+void Gap::Core::igArkCore::preExit()
+{
+    igEventTracker *tracker;
 
-    self->preExitDone = 1;
-    tracker = self->globalEventTracker;
+    _preExitStarted = 1;
+    tracker = _eventTracker;
     if (tracker != 0) {
-        tracker->PreExit();
-        igEventTracker_SetEventTag((igEventTrackerView *)self->globalEventTracker, (int)"exitPre");
+        tracker->preExitSetup();
+        _eventTracker->setEventTag("exitPre");
     }
 }
 
@@ -236,285 +232,313 @@ static inline void releaseObject(igObject *object) {
     object->release();
 }
 
-Gap::Core::igInternalMemoryPoolList *Gap::Core::igMemoryPool::_MemoryPools;
-Gap::Core::igInternalMemoryPoolList *Gap::Core::igMemoryPool::_RawMemoryPools;
+namespace Gap {
+namespace Core {
 
-/* Undo igObjectSystem_Initialize: stop the resource manager, run the exit callbacks, drop the classes
+igInternalMemoryPoolList *igMemoryPool::_MemoryPools;
+igInternalMemoryPoolList *igMemoryPool::_RawMemoryPools;
+}
+}
+
+/* Undo init: stop the resource manager, run the exit callbacks, drop the classes
  * registered since the set-up, and release the configuration registry, the resource manager and the
  * other managers the set-up created. */
-void igObjectSystem_Finalize(ObjectSystemView *self) {
-    Gap::Core::igResource *resource;
-    igMemoryPoolView *pool;
-    igEventTrackerView *tracker;
+void Gap::Core::igArkCore::exit()
+{
+    igResource *resource;
+    igMemoryPool *pool;
+    igEventTracker *tracker;
     int count;
     int i;
-    self->resource->unloadAllIGBs();
-    if (self->resource->_asyncLoadState) {
-        self->resource->disableAsynchronousLoading();
+    _resource->unloadAllIGBs();
+    if (_resource->_asyncLoadState) {
+        _resource->disableAsynchronousLoading();
     }
-    resource = self->resource;
+    resource = _resource;
     resource->_temporaryMemoryPool.clear();
-    resource = self->resource;
+    resource = _resource;
     resource->_objectMemoryPool.clear();
-    resource = self->resource;
+    resource = _resource;
     resource->_dataMemoryPool.clear();
-    StringTable_SetSynchronization(0);
-    count = Gap::Core::igMemoryPool::_RawMemoryPools->getCount();
+    Gap::Core::igStringPoolAlgorithm::enableLock(false);
+    count = igMemoryPool::_RawMemoryPools->getCount();
     for (i = 0; i < count; i++) {
-        pool = Gap::Core::igMemoryPool::_RawMemoryPools->get(i);
+        pool = igMemoryPool::_RawMemoryPools->get(i);
         if (pool != 0) {
             pool->setAutoLockAllocationState(0);
-            tracker = (igEventTrackerView *)pool->getEventTracker();
+            tracker = pool->getEventTracker();
             if (tracker != 0) {
-                igEventTracker_SetThreadSafe(tracker, 0);
+                tracker->enableLock(false);
             }
         }
     }
-    count = Gap::Core::igMemoryPool::_MemoryPools->getCount();
+    count = igMemoryPool::_MemoryPools->getCount();
     for (i = 0; i < count; i++) {
-        pool = Gap::Core::igMemoryPool::_MemoryPools->get(i);
+        pool = igMemoryPool::_MemoryPools->get(i);
         if (pool != 0) {
             pool->setAutoLockAllocationState(0);
-            tracker = (igEventTrackerView *)pool->getEventTracker();
+            tracker = pool->getEventTracker();
             if (tracker != 0) {
-                igEventTracker_SetThreadSafe(tracker, 0);
+                tracker->enableLock(false);
             }
         }
     }
-    if (g_currentMemoryContext != 0) {
-        g_currentMemoryContext->ReleaseContextInfo();
+    if (igAlchemyMemoryPoolContext != 0) {
+        igAlchemyMemoryPoolContext->resetMemoryPoolInfos();
     }
-    igObjectSystem_Exit(self);
-    self->exitDone = 1;
-    for (i = ((CallbackArray *)self->exitCallbacks)->count; --i >= 0;) {
-        ((void (*)())((CallbackArray *)self->exitCallbacks)->data[i])();
+    memoryTrackingExit();
+    _exitStarted = 1;
+    for (i = _classDestructorFunctions->getCount(); --i >= 0;) {
+        _classDestructorFunctions->get(i)();
     }
-    igArray_Destruct((CallbackArray *)self->exitCallbacks, 1);
-    self->exitCallbacks = 0;
-    self->resource->unloadAll();
-    releaseObject((igObject *)self->driverDatabase);
-    releaseObject((igObject *)g_globalTimer);
-    g_metaFieldList->setCount(self->metaFieldCount);
-    for (i = ((__internalObjectList *)self->metaRegistry)->_count - 1; i >= self->metaObjectCount; i--) {
-        ((Gap::Core::__internalObjectList *)self->metaRegistry)->set(i, (Gap::Core::igObject *)0);
+    delete _classDestructorFunctions;
+    _classDestructorFunctions = 0;
+    _resource->unloadAll();
+    releaseObject(_driverDatabase);
+    releaseObject(g_globalTimer);
+    g_metaFieldList->setCount(_numTrackedFields);
+    for (i = _metaObjectList->_count - 1; i >= _numTrackedObjects; i--) {
+        _metaObjectList->set(i, (igObject *)0);
     }
-    releaseObject((igObject *)self->pluginHelper);
-    self->pluginHelper = 0;
-    if (self->resourceTempPool != 0) {
-        self->resourceTempPool->deactivate();
-        void *memory = self->resourceTempPool->getRawMemoryForPool();
+    releaseObject(_pluginHelper);
+    _pluginHelper = 0;
+    if (_resourceTempMemoryPool != 0) {
+        _resourceTempMemoryPool->deactivate();
+        void *memory = _resourceTempMemoryPool->getRawMemoryForPool();
         if (memory != 0) {
-            self->resourceTempPool->setRawMemoryForPool(0, 0, 0);
-            Memory_FreeBuffer(memory);
+            _resourceTempMemoryPool->setRawMemoryForPool(0, 0, 0);
+            Gap::Core::igMemory::igFree((Gap::igMemoryRef)memory);
         }
-        resource = self->resource;
+        resource = _resource;
         resource->_temporaryMemoryPool.clear();
-        releaseObject((igObject *)self->resourceTempPool);
-        self->resourceTempPool = 0;
+        releaseObject(_resourceTempMemoryPool);
+        _resourceTempMemoryPool = 0;
     }
-    if (self->vtableClassNames != 0) {
-        releaseObject((igObject *)self->vtableClassNames);
-        self->vtableClassNames = 0;
+    if (_classNamesToVTableCache != 0) {
+        releaseObject(_classNamesToVTableCache);
+        _classNamesToVTableCache = 0;
     }
-    if (self->symbolTable != 0) {
-        releaseObject((igObject *)self->symbolTable);
-        self->symbolTable = 0;
+    if (_symbolTable != 0) {
+        releaseObject(_symbolTable);
+        _symbolTable = 0;
     }
-    releaseObject((igObject *)self->configRegistry);
-    releaseObject((igObject *)self->resource);
-    igReport_RestoreDefaults();
-    igReport_SetOutputFile(0);
-    igReport_SetErrorFile(0);
-    self->rootPath = (char *)0;
-    self->basePath = (char *)0;
+    releaseObject(_registry);
+    releaseObject(_resource);
+    Gap::Core::igReportHandler::arkCoreExit();
+    Gap::Core::igOutput::setStandardOutFile(0);
+    Gap::Core::igOutput::setStandardErrorFile(0);
+    _alchemyPath = (char *)0;
+    _applicationPath = (char *)0;
 }
 
-void igObjectSystem_Exit(ObjectSystemView *self) {
-    if (self->globalEventTracker != 0) {
-        self->globalEventTracker->Exit();
-        igEventTracker_SetEventTag((igEventTrackerView *)self->globalEventTracker, (int)("exitIn"));
+void Gap::Core::igArkCore::memoryTrackingExit()
+{
+    if (_eventTracker != 0) {
+        _eventTracker->inExitSetup();
+        _eventTracker->setEventTag("exitIn");
     }
-    if (self->saveEventTrackerOnExit != 0 && g_currentMemoryContext != 0) {
-        g_currentMemoryContext->SaveEventTrackers();
+    if (_saveEventTrackerOnExit != 0 && igAlchemyMemoryPoolContext != 0) {
+        igAlchemyMemoryPoolContext->globalEventTrackingOutput();
     }
 }
 
-void igObjectSystem_Shutdown(ObjectSystemView *self) {
+void Gap::Core::igArkCore::exitBootstrap()
+{
     int i;
     int pool;
     igObject *o;
-    o = (igObject *)self->metaEnumList;
+    o = _metaEnums;
     o->release();
-    self->metaEnumList = 0;
-    Gap::Core::igFile::setSearchPath(0);
-    igArray_Destruct((CallbackArray *)self->registrationCallbacks, 1);
-    if (g_currentMemoryContext != 0) {
-        g_currentMemoryContext->RemoveAllAllocators();
+    _metaEnums = 0;
+    igFile::setSearchPath(0);
+    delete _classRegistrationFunctions;
+    if (igAlchemyMemoryPoolContext != 0) {
+        igAlchemyMemoryPoolContext->globalMemoryPoolReset();
     }
-    g_metaFieldList->setCount(self->bootMetaFieldCount);
-    for (i = self->metaObjectCount - 1; i >= self->bootMetaObjectCount; i--) {
-        ((Gap::Core::__internalObjectList *)self->metaRegistry)->set(i, (Gap::Core::igObject *)0);
+    g_metaFieldList->setCount(_numBSMetaFields);
+    for (i = _numTrackedObjects - 1; i >= _numBSMetaObjects; i--) {
+        _metaObjectList->set(i, (igObject *)0);
     }
-    self->active = 0;
-    o = (igObject *)g_metaFieldList;
+    _isBootstrapped = 0;
+    o = g_metaFieldList;
     o->release();
-    o = (igObject *)self->metaRegistry;
+    o = _metaObjectList;
     o->release();
-    o = self->retainedObject;
+    o = _unknown112;
     igObject::release(o);
-    if (g_stringPool == 0) {
-        pool = ((int)StringPool_Allocate(16));
-        if (pool != 0) pool = ((int)StringPool_Construct((StringPool *)pool));
-        g_stringPool = (StringPool *)pool;
+    delete Gap::Core::igInternalStringPool::getDefault();
+    _initStarted = 0;
+    if (igAlchemyMemoryPoolContext != 0) {
+        igAlchemyMemoryPoolContext->bootstrapMemoryPoolReset();
+        delete igAlchemyMemoryPoolContext;
+        igAlchemyMemoryPoolContext = 0;
     }
-    StringPool_Destroy((StringPool *)g_stringPool, 1);
-    self->started = 0;
-    if (g_currentMemoryContext != 0) {
-        g_currentMemoryContext->Shutdown();
-        if (g_currentMemoryContext != 0) {
-            g_currentMemoryContext->Destruct(1);
-        }
-        g_currentMemoryContext = 0;
-    }
-    SystemAllocator_EnsureDestroyed();
+    Gap::Core::igSystemMemoryShutdown();
 }
 
-/* Register a metaobject in the object system's registry, retaining it. */
-void igObjectSystem_AppendMetaObject(void *system,igMetaObject *meta){
-    ((Gap::Core::__internalObjectList *)(((ObjectSystemView *)system)->metaRegistry))->append((Gap::Core::igObject *)meta);
+void Gap::Core::igArkCore::addObjectMeta(igMetaObject *meta)
+{
+    _metaObjectList->append(meta);
 }
 
-int igObjectSystem_FindMetaByName(ObjectSystemView *objectSystem, const char *className) {
-    if (objectSystem->active != 0) {
-        return (int)((Gap::Core::__internalNonRefCountedObjectList *)objectSystem->metaRegistry)->search((Gap::Core::igStringMetaField *)g_igMetaObjectNameField, className);
+igMetaObject *Gap::Core::igArkCore::getObjectMeta(const char *metaName)
+{
+    if (_isBootstrapped) {
+        return (igMetaObject *)_metaObjectList->search((igStringMetaField *)igMetaObject::k_name, metaName);
     }
     return 0;
 }
 
-int igObjectSystem_AppendMetaEnum(int *p, int metaEnum)
+void Gap::Core::igArkCore::registerMetaEnum(igMetaEnum *metaEnum)
 {
-    return ((Gap::Core::__internalObjectList *)(((ObjectSystemView *)p)->metaEnumList))->append((Gap::Core::igObject *)metaEnum);
+    _metaEnums->append(metaEnum);
 }
 
-void igObjectSystem_AddExitCallback(int *p, int callback)
+void Gap::Core::igArkCore::registerClassDestructor(void (*f)())
 {
-    igArray_Append((CallbackArray *)((ObjectSystemView *)p)->exitCallbacks, callback);
+    _classDestructorFunctions->append(f);
 }
 
-void igObjectSystem_AddRegistrationCallback(ObjectSystemView *self, int (*callback)(int)) {
+/* Runs for the classes registered so far as well. */
+void Gap::Core::igArkCore::registerClassRegistrationCallback(void (*f)(igMetaObject *))
+{
     int i;
 
-    for (i = 0; i < ((__internalObjectList *)self->metaRegistry)->_count; i++) {
-        callback(((int *)((__internalObjectList *)self->metaRegistry)->_data)[i]);
+    for (i = 0; i < _metaObjectList->_count; i++) {
+        f(((igMetaObject **)_metaObjectList->_data)[i]);
     }
-    igArray_Append((CallbackArray *)self->registrationCallbacks, (int)callback);
+    _classRegistrationFunctions->append((igDeferredFunctionPtr)f);
 }
 
-void igObjectSystem_RunRegistrationCallbacks(int *self, int meta) {
-    int n = ((CallbackArray *)self[11])->count;
+void Gap::Core::igArkCore::callClassRegistrationFunctions(igMetaObject *meta)
+{
+    int n = _classRegistrationFunctions->getCount();
     int i = 0;
     while (i < n) {
-        ((void (*)(int))(*(int **)self[11])[i])(meta);
+        ((void (*)(igMetaObject *))_classRegistrationFunctions->get(i))(meta);
         i++;
     }
 }
 
-char *g_memoryEventFormat = "ka(s)[i]: p(l)r', %s'";
+const char *Gap::Core::igEventTracker::kDefaultMemoryEventReportFormat = "ka(s)[i]: p(l)r', %s'";
 
-void igObjectSystem_SetMemoryEventFormat(ObjectSystemView *objectSystem, char *format) {
-    if (format != 0) {
-        strncpy(objectSystem->memoryEventFormat, format, 0x7F);
-        objectSystem->memoryEventFormat[127] = 0;
-    } else {
-        objectSystem->memoryEventFormat[0] = 0;
-    }
-    if ((format != 0) && (*format != 0)) {
-        g_memoryEventFormat = objectSystem->memoryEventFormat;
-    }
-}
-
-char *g_markerEventFormat = "k[i] u v w j ";
-
-void igObjectSystem_SetMarkerEventFormat(ObjectSystemView *objectSystem, char *format) {
-    if (format != 0) {
-        strncpy(objectSystem->markerEventFormat, format, 0x7F);
-        objectSystem->markerEventFormat[127] = 0;
-    } else {
-        objectSystem->markerEventFormat[0] = 0;
-    }
-    if ((format != 0) && (*format != 0)) {
-        g_markerEventFormat = (char *)objectSystem->markerEventFormat;
-    }
-}
-
-char *g_notificationEventFormat = "p(l)[i]: x: y - zc^s+o'0x%x' : f(l)^'\n    %s'";
-
-void igObjectSystem_SetNotificationEventFormat(ObjectSystemView *objectSystem, char *format) {
-    if (format != 0) {
-        strncpy(objectSystem->notificationEventFormat, format, 0x7F);
-        objectSystem->notificationEventFormat[127] = 0;
-    } else {
-        objectSystem->notificationEventFormat[0] = 0;
-    }
-    if ((format != 0) && (*format != 0)) {
-        g_notificationEventFormat = objectSystem->notificationEventFormat;
-    }
-}
-
-void igObjectSystem_SetEventTrackerFileName(char *self, char *fileName) {
-    if ((fileName != 0) && (*fileName != 0)) {
-        strncpy(((ObjectSystemView *)self)->eventTrackerFileName, fileName, 0x7F);
-        ((ObjectSystemView *)self)->eventTrackerFileName[127] = 0;
-        return;
-    }
-    ((ObjectSystemView *)self)->eventTrackerFileName[0] = 0;
-}
-
-void igObjectSystem_SetSystemPoolEventTrackerFileName(char *a, char *b) {
-    if (b != 0 && *b != 0) {
-        strncpy(a + 656, b, 127);
-        a[783] = 0;
-        return;
-    }
-    a[656] = 0;
-}
-
-void igObjectSystem_SetSymbolsFileName(void *self, int fileName) {
-    if (fileName != 0) {
-        strncpy(((ObjectSystemView *)self)->symbolsFileName, (const char *)fileName, 0x7F);
-        ((ObjectSystemView *)self)->symbolsFileName[127] = 0;
-        return;
-    }
-    ((ObjectSystemView *)self)->symbolsFileName[0] = 0;
-}
-
-CallbackArray *igArray_Construct(CallbackArray *array){array->data=0;array->capacity=0;array->count=0;return array;}
-
-/* Free the data buffer, and the array object itself when `deleteFlag` is positive. */
-CallbackArray *igArray_Destruct(CallbackArray *array,short deleteFlag){
-    if(array){if(array->data)Memory_FreeBuffer(array->data);if(deleteFlag>0)Memory_FreeBufferAliasB(array);}
-    return array;
-}
-
-/* Grow only when count equals capacity, then store `item` at the end. */
-void igArray_Append(CallbackArray *array,int item){
-    int capacity=array->capacity;
-    if(array->count==capacity){
-        if(capacity==0)array->capacity=4;
-        else array->capacity*=((capacity*3)/2);
-        if(array->data==0)array->data=(int *)(Memory_AllocateBufferDirect((unsigned int)(array->capacity*4), (igMemoryPoolView *)(g_objectSystem->systemPool)));
-        else array->data=(int *)(Memory_ReallocateBuffer(array->data, (unsigned int)(array->capacity*4)));
-    }
-    array->data[array->count++]=item;
-}
-
-void *igObjectSystem_OperatorNew(unsigned int size)
+void Gap::Core::igArkCore::setMemoryEventFormat(const char *value)
 {
-    return malloc(size);
+    if (value != 0) {
+        strncpy(_memoryEventFormat, value, 127);
+        _memoryEventFormat[127] = 0;
+    } else {
+        _memoryEventFormat[0] = 0;
+    }
+    if ((value != 0) && (*value != 0)) {
+        igEventTracker::kDefaultMemoryEventReportFormat = _memoryEventFormat;
+    }
 }
 
-void igObjectSystem_OperatorDelete(void *block)
+const char *Gap::Core::igEventTracker::kDefaultMarkerEventReportFormat = "k[i] u v w j ";
+
+void Gap::Core::igArkCore::setMarkerEventFormat(const char *value)
 {
-    free(block);
+    if (value != 0) {
+        strncpy(_markerEventFormat, value, 127);
+        _markerEventFormat[127] = 0;
+    } else {
+        _markerEventFormat[0] = 0;
+    }
+    if ((value != 0) && (*value != 0)) {
+        igEventTracker::kDefaultMarkerEventReportFormat = _markerEventFormat;
+    }
+}
+
+const char *Gap::Core::igEventTracker::kDefaultNotificationEventReportFormat = "p(l)[i]: x: y - zc^s+o'0x%x' : f(l)^'\n    %s'";
+
+void Gap::Core::igArkCore::setNotificationEventFormat(const char *value)
+{
+    if (value != 0) {
+        strncpy(_notificationEventFormat, value, 127);
+        _notificationEventFormat[127] = 0;
+    } else {
+        _notificationEventFormat[0] = 0;
+    }
+    if ((value != 0) && (*value != 0)) {
+        igEventTracker::kDefaultNotificationEventReportFormat = _notificationEventFormat;
+    }
+}
+
+void Gap::Core::igArkCore::setEventTrackerFileName(const char *value)
+{
+    if (value != 0 && *value != 0) {
+        strncpy(_eventTrackerFileName, value, sizeof(_eventTrackerFileName) - 1);
+        _eventTrackerFileName[sizeof(_eventTrackerFileName) - 1] = 0;
+        return;
+    }
+    _eventTrackerFileName[0] = 0;
+}
+
+void Gap::Core::igArkCore::setSystemPoolEventTrackerFileName(const char *value)
+{
+    if (value != 0 && *value != 0) {
+        strncpy(_systemPoolEventTrackerFileName, value, sizeof(_systemPoolEventTrackerFileName) - 1);
+        _systemPoolEventTrackerFileName[sizeof(_systemPoolEventTrackerFileName) - 1] = 0;
+        return;
+    }
+    _systemPoolEventTrackerFileName[0] = 0;
+}
+
+void Gap::Core::igArkCore::setSymbolsFileName(const char *value)
+{
+    if (value != 0) {
+        strncpy(_symbolsFileName, value, sizeof(_symbolsFileName) - 1);
+        _symbolsFileName[sizeof(_symbolsFileName) - 1] = 0;
+        return;
+    }
+    _symbolsFileName[0] = 0;
+}
+
+namespace Gap {
+namespace Core {
+
+__internalFunctionList::__internalFunctionList()
+{
+    _data = 0;
+    _allocCount = 0;
+    _count = 0;
+}
+
+__internalFunctionList::~__internalFunctionList()
+{
+    if (_data) {
+        igMemory::igFree((Gap::igMemoryRef)_data);
+    }
+}
+
+void __internalFunctionList::append(igDeferredFunctionPtr function)
+{
+    int allocCount = _allocCount;
+    if (_count == allocCount) {
+        if (allocCount == 0) {
+            _allocCount = 4;
+        } else {
+            _allocCount *= (allocCount * 3) / 2;
+        }
+        if (_data == 0) {
+            _data = (igDeferredFunctionPtr *)igMemory::igMallocFromPool(_allocCount * 4, ArkCore->getSystemMemoryPool());
+        } else {
+            _data = (igDeferredFunctionPtr *)igMemory::igRealloc((Gap::igMemoryRef)_data, _allocCount * 4);
+        }
+    }
+    _data[_count++] = function;
+}
+}
+}
+
+void *Gap::Core::igArkCore::operator new(unsigned int size)
+{
+    return ::malloc(size);
+}
+
+void Gap::Core::igArkCore::operator delete(void *ptr)
+{
+    ::free(ptr);
 }
 

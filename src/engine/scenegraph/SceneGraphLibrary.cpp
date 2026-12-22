@@ -16,20 +16,20 @@ namespace Sg {
 igSmartPointer<igEnbayaContextPool> igEnbayaAnimationState::_contextPool;
 }
 }
-igSmartPointer<Gap::Attrs::igAlphaStateAttr> Gap::Sg::igEnvironmentMapShader2::_alphaTestDisable(0, kRetainReference);
-igSmartPointer<Gap::Core::igFolder> Gap::Sg::igIniShaderManager::_shaderFolder(0, kRetainReference);
+igSmartPointer<igAlphaStateAttr> Gap::Sg::igEnvironmentMapShader2::_alphaTestDisable(0, kRetainReference);
+igSmartPointer<igFolder> Gap::Sg::igIniShaderManager::_shaderFolder(0, kRetainReference);
 igMatrix44f g_projectiveShadowViewportMatrix;
-igSmartPointer<Gap::Attrs::igMatrixOptStateAttr> g_envMapMatrixOptStateAttr(0, kRetainReference);
-igSmartPointer<Gap::Attrs::igTextureMatrixStateAttr> g_envMapTextureMatrixStateAttr(0, kRetainReference);
-igSmartPointer<Gap::Attrs::igTextureStateAttr> g_envMapTextureUnit1On(0, kRetainReference);
-igSmartPointer<Gap::Attrs::igTextureStateAttr> g_envMapTextureUnit2On(0, kRetainReference);
-igSmartPointer<Gap::Attrs::igTextureStateAttr> g_envMapTextureUnit1Off(0, kRetainReference);
-igSmartPointer<Gap::Attrs::igTextureStateAttr> g_envMapTextureUnit2Off(0, kRetainReference);
-igSmartPointer<Gap::Attrs::igBlendFunctionAttr> g_envMapBlendOneOneUnit1(0, kRetainReference);
-igSmartPointer<Gap::Attrs::igBlendFunctionAttr> g_envMapBlendOneOneUnit2(0, kRetainReference);
-igSmartPointer<Gap::Attrs::igColorMaskAttr> g_envMapColorMaskAttr(0, kRetainReference);
-igSmartPointer<Gap::Attrs::igPixelPipelineModeAttr> g_envMapPixelPipelineModeAttr(0, kRetainReference);
-igSmartPointer<Gap::Attrs::igBlendFunctionAttr> g_envMapBlendZeroSrcAlphaUnit1(0, kRetainReference);
+igSmartPointer<igMatrixOptStateAttr> g_envMapMatrixOptStateAttr(0, kRetainReference);
+igSmartPointer<igTextureMatrixStateAttr> g_envMapTextureMatrixStateAttr(0, kRetainReference);
+igSmartPointer<igTextureStateAttr> g_envMapTextureUnit1On(0, kRetainReference);
+igSmartPointer<igTextureStateAttr> g_envMapTextureUnit2On(0, kRetainReference);
+igSmartPointer<igTextureStateAttr> g_envMapTextureUnit1Off(0, kRetainReference);
+igSmartPointer<igTextureStateAttr> g_envMapTextureUnit2Off(0, kRetainReference);
+igSmartPointer<igBlendFunctionAttr> g_envMapBlendOneOneUnit1(0, kRetainReference);
+igSmartPointer<igBlendFunctionAttr> g_envMapBlendOneOneUnit2(0, kRetainReference);
+igSmartPointer<igColorMaskAttr> g_envMapColorMaskAttr(0, kRetainReference);
+igSmartPointer<igPixelPipelineModeAttr> g_envMapPixelPipelineModeAttr(0, kRetainReference);
+igSmartPointer<igBlendFunctionAttr> g_envMapBlendZeroSrcAlphaUnit1(0, kRetainReference);
 
 #include "src/engine/scenegraph/odl/SceneGraphLibrary.inc"
 #include "src/engine/scenegraph/odl/igTraversal.inc"

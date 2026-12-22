@@ -1,10 +1,10 @@
 namespace Gap {
 namespace Bec {
 
-beNDMWStatusSubSlot *beNDMWStatusSubSlot::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWStatusSubSlot *beNDMWStatusSubSlot::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWStatusSubSlot *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWStatusSubSlot *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWStatusSubSlot::getClassTypeSafe()
@@ -17,7 +17,7 @@ igMetaObject *beNDMWStatusSubSlot::getClassTypeSafe()
 void *beNDMWStatusSubSlot::retrieveVTablePointer()
 {
     beNDMWStatusSubSlot temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 }

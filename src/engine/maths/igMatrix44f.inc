@@ -3,59 +3,59 @@ void registerMultiplyAlignedFunction(void)
 }
 
 void igMatrix44f::makeIdentity() {
-    m[0] = 1.0f;
-    m[1] = 0.0f;
-    m[2] = 0.0f;
-    m[3] = 0.0f;
-    m[4] = 0.0f;
-    m[5] = 1.0f;
-    m[6] = 0.0f;
-    m[7] = 0.0f;
-    m[8] = 0.0f;
-    m[9] = 0.0f;
-    m[10] = 1.0f;
-    m[11] = 0.0f;
-    m[12] = 0.0f;
-    m[13] = 0.0f;
-    m[14] = 0.0f;
-    m[15] = 1.0f;
+    mat[0][0] = 1.0f;
+    mat[0][1] = 0.0f;
+    mat[0][2] = 0.0f;
+    mat[0][3] = 0.0f;
+    mat[1][0] = 0.0f;
+    mat[1][1] = 1.0f;
+    mat[1][2] = 0.0f;
+    mat[1][3] = 0.0f;
+    mat[2][0] = 0.0f;
+    mat[2][1] = 0.0f;
+    mat[2][2] = 1.0f;
+    mat[2][3] = 0.0f;
+    mat[3][0] = 0.0f;
+    mat[3][1] = 0.0f;
+    mat[3][2] = 0.0f;
+    mat[3][3] = 1.0f;
 }
 
 void igMatrix44f::transpose() {
     igMatrix44f transposed(0);
-    transposed.m[0] = m[0];
-    transposed.m[1] = m[4];
-    transposed.m[2] = m[8];
-    transposed.m[3] = m[12];
-    transposed.m[4] = m[1];
-    transposed.m[5] = m[5];
-    transposed.m[6] = m[9];
-    transposed.m[7] = m[13];
-    transposed.m[8] = m[2];
-    transposed.m[9] = m[6];
-    transposed.m[10] = m[10];
-    transposed.m[11] = m[14];
-    transposed.m[12] = m[3];
-    transposed.m[13] = m[7];
-    transposed.m[14] = m[11];
-    transposed.m[15] = m[15];
-    copyMatrix(m, transposed.m);
+    transposed.mat[0][0] = mat[0][0];
+    transposed.mat[0][1] = mat[1][0];
+    transposed.mat[0][2] = mat[2][0];
+    transposed.mat[0][3] = mat[3][0];
+    transposed.mat[1][0] = mat[0][1];
+    transposed.mat[1][1] = mat[1][1];
+    transposed.mat[1][2] = mat[2][1];
+    transposed.mat[1][3] = mat[3][1];
+    transposed.mat[2][0] = mat[0][2];
+    transposed.mat[2][1] = mat[1][2];
+    transposed.mat[2][2] = mat[2][2];
+    transposed.mat[2][3] = mat[3][2];
+    transposed.mat[3][0] = mat[0][3];
+    transposed.mat[3][1] = mat[1][3];
+    transposed.mat[3][2] = mat[2][3];
+    transposed.mat[3][3] = mat[3][3];
+    copyMatrix(mat[0], transposed.mat[0]);
 }
 
 void igMatrix44f::multiplyAlignedPs2(const igMatrix44f &matrix1, const igMatrix44f &matrix2) {
-    MultiplyAlignedMatrices(m, matrix1.m, matrix2.m);
+    MultiplyAlignedMatrices(mat[0], matrix1.mat[0], matrix2.mat[0]);
 }
 
 void igMatrix44f::multiply(const igMatrix44f &matrix1, const igMatrix44f &matrix2) {
-    MultiplyMatrices(m, matrix1.m, matrix2.m);
+    MultiplyMatrices(mat[0], matrix1.mat[0], matrix2.mat[0]);
 }
 
 void igMatrix44f::multiply(const igMatrix44f &matrix) {
-    if ((((unsigned int)matrix.m | (unsigned int)m) & 15) == 0) {
-        MultiplyAlignedMatrices(m, matrix.m, m);
+    if ((((unsigned int)matrix.mat[0] | (unsigned int)mat[0]) & 15) == 0) {
+        MultiplyAlignedMatrices(mat[0], matrix.mat[0], mat[0]);
     } else {
-        LoadMatrices(matrix.m, m);
-        MultiplyLoadedMatrices(m);
+        LoadMatrices(matrix.mat[0], mat[0]);
+        MultiplyLoadedMatrices(mat[0]);
     }
 }
 
@@ -92,81 +92,81 @@ void igMatrix44f::copyMatrix(float *destination, const float *source) {
 }
 
 void igMatrix44f::makeTranslation(const igVec3f &translation) {
-    m[0]=1.0f; m[1]=0; m[2]=0; m[3]=0;
-    m[4]=0; m[5]=1.0f; m[6]=0; m[7]=0;
-    m[8]=0; m[9]=0; m[10]=1.0f; m[11]=0;
-    m[12]=translation[0]; m[13]=translation[1]; m[14]=translation[2]; m[15]=1.0f;
+    mat[0][0]=1.0f; mat[0][1]=0; mat[0][2]=0; mat[0][3]=0;
+    mat[1][0]=0; mat[1][1]=1.0f; mat[1][2]=0; mat[1][3]=0;
+    mat[2][0]=0; mat[2][1]=0; mat[2][2]=1.0f; mat[2][3]=0;
+    mat[3][0]=translation[0]; mat[3][1]=translation[1]; mat[3][2]=translation[2]; mat[3][3]=1.0f;
 }
 
 void igMatrix44f::setTranslation(const igVec3f &translation) {
-    m[12] = translation[0];
-    m[13] = translation[1];
-    m[14] = translation[2];
+    mat[3][0] = translation[0];
+    mat[3][1] = translation[1];
+    mat[3][2] = translation[2];
 }
 
 void igMatrix44f::getTranslation(igVec3f &translation) const {
-    translation[0] = m[12];
-    translation[1] = m[13];
-    translation[2] = m[14];
+    translation[0] = mat[3][0];
+    translation[1] = mat[3][1];
+    translation[2] = mat[3][2];
 }
 
 void igMatrix44f::preTranslation(const igVec3f &vector) {
-    m[12] += m[0] * vector[0] + m[4] * vector[1] + m[8] * vector[2];
-    m[13] += m[1] * vector[0] + m[5] * vector[1] + m[9] * vector[2];
-    m[14] += m[2] * vector[0] + m[6] * vector[1] + m[10] * vector[2];
-    m[15] += m[3] * vector[0] + m[7] * vector[1] + m[11] * vector[2];
+    mat[3][0] += mat[0][0] * vector[0] + mat[1][0] * vector[1] + mat[2][0] * vector[2];
+    mat[3][1] += mat[0][1] * vector[0] + mat[1][1] * vector[1] + mat[2][1] * vector[2];
+    mat[3][2] += mat[0][2] * vector[0] + mat[1][2] * vector[1] + mat[2][2] * vector[2];
+    mat[3][3] += mat[0][3] * vector[0] + mat[1][3] * vector[1] + mat[2][3] * vector[2];
 }
 
 void igMatrix44f::postTranslation(const igVec3f &vector) {
-    m[0] += m[3] * vector[0];
-    m[1] += m[3] * vector[1];
-    m[2] += m[3] * vector[2];
-    m[4] += m[7] * vector[0];
-    m[5] += m[7] * vector[1];
-    m[6] += m[7] * vector[2];
-    m[8] += m[11] * vector[0];
-    m[9] += m[11] * vector[1];
-    m[10] += m[11] * vector[2];
-    m[12] += m[15] * vector[0];
-    m[13] += m[15] * vector[1];
-    m[14] += m[15] * vector[2];
+    mat[0][0] += mat[0][3] * vector[0];
+    mat[0][1] += mat[0][3] * vector[1];
+    mat[0][2] += mat[0][3] * vector[2];
+    mat[1][0] += mat[1][3] * vector[0];
+    mat[1][1] += mat[1][3] * vector[1];
+    mat[1][2] += mat[1][3] * vector[2];
+    mat[2][0] += mat[2][3] * vector[0];
+    mat[2][1] += mat[2][3] * vector[1];
+    mat[2][2] += mat[2][3] * vector[2];
+    mat[3][0] += mat[3][3] * vector[0];
+    mat[3][1] += mat[3][3] * vector[1];
+    mat[3][2] += mat[3][3] * vector[2];
 }
 
 void igMatrix44f::makeScale(const igVec3f &scale) {
     makeIdentity();
-    m[0] = scale[0];
-    m[5] = scale[1];
-    m[10] = scale[2];
+    mat[0][0] = scale[0];
+    mat[1][1] = scale[1];
+    mat[2][2] = scale[2];
 }
 
 void igMatrix44f::preScale(const igVec3f &scale) {
-    m[0] *= scale[0];
-    m[1] *= scale[0];
-    m[2] *= scale[0];
-    m[3] *= scale[0];
-    m[4] *= scale[1];
-    m[5] *= scale[1];
-    m[6] *= scale[1];
-    m[7] *= scale[1];
-    m[8] *= scale[2];
-    m[9] *= scale[2];
-    m[10] *= scale[2];
-    m[11] *= scale[2];
+    mat[0][0] *= scale[0];
+    mat[0][1] *= scale[0];
+    mat[0][2] *= scale[0];
+    mat[0][3] *= scale[0];
+    mat[1][0] *= scale[1];
+    mat[1][1] *= scale[1];
+    mat[1][2] *= scale[1];
+    mat[1][3] *= scale[1];
+    mat[2][0] *= scale[2];
+    mat[2][1] *= scale[2];
+    mat[2][2] *= scale[2];
+    mat[2][3] *= scale[2];
 }
 
 void igMatrix44f::postScale(const igVec3f &scale) {
-    m[0] *= scale[0];
-    m[1] *= scale[1];
-    m[2] *= scale[2];
-    m[4] *= scale[0];
-    m[5] *= scale[1];
-    m[6] *= scale[2];
-    m[8] *= scale[0];
-    m[9] *= scale[1];
-    m[10] *= scale[2];
-    m[12] *= scale[0];
-    m[13] *= scale[1];
-    m[14] *= scale[2];
+    mat[0][0] *= scale[0];
+    mat[0][1] *= scale[1];
+    mat[0][2] *= scale[2];
+    mat[1][0] *= scale[0];
+    mat[1][1] *= scale[1];
+    mat[1][2] *= scale[2];
+    mat[2][0] *= scale[0];
+    mat[2][1] *= scale[1];
+    mat[2][2] *= scale[2];
+    mat[3][0] *= scale[0];
+    mat[3][1] *= scale[1];
+    mat[3][2] *= scale[2];
 }
 
 /* The last row and column of a matrix without translation or projection. */
@@ -182,18 +182,18 @@ static inline void setLastRowAndColumn(float *matrix) {
 
 void igMatrix44f::makeRotationRadians(const float radians, const igVec3f &axis) {
     setRotationRadians(radians, axis);
-    setLastRowAndColumn(m);
+    setLastRowAndColumn(mat[0]);
 }
 
 void igMatrix44f::makeRotationRadians(const float radiansX, const float radiansY, const float radiansZ) {
     setRotationRadians(radiansX, radiansY, radiansZ);
-    setLastRowAndColumn(m);
+    setLastRowAndColumn(mat[0]);
 }
 
 void igMatrix44f::setRotationRadians(const float radians, const igVec3f &axis) {
     if (igAbsf(radians) < IGMINVALUE) {
-        m[0] = m[5] = m[10] = 1.0f;
-        m[1] = m[2] = m[4] = m[6] = m[8] = m[9] = 0.0f;
+        mat[0][0] = mat[1][1] = mat[2][2] = 1.0f;
+        mat[0][1] = mat[0][2] = mat[1][0] = mat[1][2] = mat[2][0] = mat[2][1] = 0.0f;
         return;
     }
     float sine, cosine, rest, sineX, sineY, sineZ, restX, restY, restZ, xy, yz, zx;
@@ -204,20 +204,20 @@ void igMatrix44f::setRotationRadians(const float radians, const igVec3f &axis) {
     sineZ = sine * axis[2];
     rest = 1.0f - cosine;
     restX = rest * axis[0];
-    m[0] = cosine + restX * axis[0];
+    mat[0][0] = cosine + restX * axis[0];
     xy = restX * axis[1];
-    m[1] = xy + sineZ;
-    m[2] = restX * axis[2] - sineY;
+    mat[0][1] = xy + sineZ;
+    mat[0][2] = restX * axis[2] - sineY;
     restY = rest * axis[1];
-    m[4] = restY * axis[0] - sineZ;
-    m[5] = cosine + restY * axis[1];
+    mat[1][0] = restY * axis[0] - sineZ;
+    mat[1][1] = cosine + restY * axis[1];
     yz = restY * axis[2];
-    m[6] = yz + sineX;
+    mat[1][2] = yz + sineX;
     restZ = rest * axis[2];
     zx = restZ * axis[0];
-    m[8] = zx + sineY;
-    m[9] = restZ * axis[1] - sineX;
-    m[10] = cosine + restZ * axis[2];
+    mat[2][0] = zx + sineY;
+    mat[2][1] = restZ * axis[1] - sineX;
+    mat[2][2] = cosine + restZ * axis[2];
 }
 
 void igMatrix44f::setRotationRadians(const float radiansX, const float radiansY, const float radiansZ) {
@@ -255,16 +255,16 @@ void igMatrix44f::setRotationRadians(const float radiansX, const float radiansY,
         cosZ = 1.0f;
         cosXsinZ = sinZ;
     }
-    m[0] = cosY * cosZ;
-    m[1] = cosY * sinZ;
-    m[2] = -sinY;
-    m[4] = sinXsinY * cosZ - cosXsinZ;
-    m[5] = sinXsinY * sinZ + cosX * cosZ;
-    m[6] = sinX * cosY;
+    mat[0][0] = cosY * cosZ;
+    mat[0][1] = cosY * sinZ;
+    mat[0][2] = -sinY;
+    mat[1][0] = sinXsinY * cosZ - cosXsinZ;
+    mat[1][1] = sinXsinY * sinZ + cosX * cosZ;
+    mat[1][2] = sinX * cosY;
     cosXcosZ = cosX * cosZ;
-    m[8] = cosXcosZ * sinY + sinX * sinZ;
-    m[9] = cosXsinZ * sinY - sinX * cosZ;
-    m[10] = cosX * cosY;
+    mat[2][0] = cosXcosZ * sinY + sinX * sinZ;
+    mat[2][1] = cosXsinZ * sinY - sinX * cosZ;
+    mat[2][2] = cosX * cosY;
 }
 
 /* Recovers the Euler angles of the matrix's rotation: the rows are scaled by 1/w, Gram-Schmidt
@@ -278,11 +278,11 @@ void igMatrix44f::getRotationRadians(float &radiansX, float &radiansY, float &ra
     igVec3f r2;
     float s;
     float f;
-    r0.set(&m[0]);
-    r1.set(&m[4]);
-    r2.set(&m[8]);
-    if (m[15] != 1.0f) {
-        s = 1.0f / m[15];
+    r0.set(&mat[0][0]);
+    r1.set(&mat[1][0]);
+    r2.set(&mat[2][0]);
+    if (mat[3][3] != 1.0f) {
+        s = 1.0f / mat[3][3];
         r0.scale(s);
         r1.scale(s);
         r2.scale(s);
@@ -323,7 +323,7 @@ void igMatrix44f::postRotationRadians(const float radians, const igVec3f &axis) 
 
 void igMatrix44f::makeQuaternion(const igQuaternionf &quaternion) {
     setQuaternion(quaternion);
-    setLastRowAndColumn(m);
+    setLastRowAndColumn(mat[0]);
 }
 
 void igMatrix44f::setQuaternion(const igQuaternionf &quaternion) {
@@ -333,62 +333,62 @@ void igMatrix44f::setQuaternion(const igQuaternionf &quaternion) {
     z = z * n;
     w = w * n;
     x = x * n;
-    m[0] = 1.0f - 2.0f * (y * y + z * z);
-    m[1] = 2.0f * (x * y - z * w);
-    m[2] = 2.0f * (z * x + y * w);
-    m[4] = 2.0f * (x * y + z * w);
-    m[5] = 1.0f - 2.0f * (z * z + x * x);
-    m[6] = 2.0f * (y * z - x * w);
-    m[8] = 2.0f * (z * x - y * w);
-    m[9] = 2.0f * (y * z + x * w);
-    m[10] = 1.0f - 2.0f * (y * y + x * x);
+    mat[0][0] = 1.0f - 2.0f * (y * y + z * z);
+    mat[0][1] = 2.0f * (x * y - z * w);
+    mat[0][2] = 2.0f * (z * x + y * w);
+    mat[1][0] = 2.0f * (x * y + z * w);
+    mat[1][1] = 1.0f - 2.0f * (z * z + x * x);
+    mat[1][2] = 2.0f * (y * z - x * w);
+    mat[2][0] = 2.0f * (z * x - y * w);
+    mat[2][1] = 2.0f * (y * z + x * w);
+    mat[2][2] = 1.0f - 2.0f * (y * y + x * x);
 }
 
 void igMatrix44f::makeOrthographicProjection(const float left, const float right, const float bottom, const float top,
                                              const float zNear, const float zFar) {
     float inverseWidth = 1.0f / (right - left);
-    m[0] = 2.0f * inverseWidth;
-    m[4] = 0.0f;
-    m[8] = 0.0f;
-    m[12] = inverseWidth * -(right + left);
+    mat[0][0] = 2.0f * inverseWidth;
+    mat[1][0] = 0.0f;
+    mat[2][0] = 0.0f;
+    mat[3][0] = inverseWidth * -(right + left);
     float inverseHeight = 1.0f / (top - bottom);
-    m[1] = 0.0f;
-    m[5] = 2.0f * inverseHeight;
-    m[9] = 0.0f;
-    m[13] = inverseHeight * -(top + bottom);
+    mat[0][1] = 0.0f;
+    mat[1][1] = 2.0f * inverseHeight;
+    mat[2][1] = 0.0f;
+    mat[3][1] = inverseHeight * -(top + bottom);
     float inverseDepth = 1.0f / (zFar - zNear);
-    m[2] = 0.0f;
-    m[6] = 0.0f;
-    m[10] = -2.0f * inverseDepth;
-    m[14] = inverseDepth * -(zFar + zNear);
-    m[3] = 0.0f;
-    m[7] = 0.0f;
-    m[11] = 0.0f;
-    m[15] = 1.0f;
+    mat[0][2] = 0.0f;
+    mat[1][2] = 0.0f;
+    mat[2][2] = -2.0f * inverseDepth;
+    mat[3][2] = inverseDepth * -(zFar + zNear);
+    mat[0][3] = 0.0f;
+    mat[1][3] = 0.0f;
+    mat[2][3] = 0.0f;
+    mat[3][3] = 1.0f;
 }
 
 void igMatrix44f::makePerspectiveProjection(const float left, const float right, const float bottom, const float top,
                                             const float zNear, const float zFar) {
     float inverseWidth = 1.0f / (right - left);
     float twiceNear = 2.0f * zNear;
-    m[0] = twiceNear * inverseWidth;
-    m[4] = 0.0f;
-    m[8] = inverseWidth * (right + left);
-    m[12] = 0.0f;
+    mat[0][0] = twiceNear * inverseWidth;
+    mat[1][0] = 0.0f;
+    mat[2][0] = inverseWidth * (right + left);
+    mat[3][0] = 0.0f;
     float inverseHeight = 1.0f / (top - bottom);
-    m[1] = 0.0f;
-    m[5] = twiceNear * inverseHeight;
-    m[9] = inverseHeight * (top + bottom);
-    m[13] = 0.0f;
+    mat[0][1] = 0.0f;
+    mat[1][1] = twiceNear * inverseHeight;
+    mat[2][1] = inverseHeight * (top + bottom);
+    mat[3][1] = 0.0f;
     float inverseDepth = 1.0f / (zFar - zNear);
-    m[2] = 0.0f;
-    m[6] = 0.0f;
-    m[10] = inverseDepth * -(zFar + zNear);
-    m[14] = inverseDepth * (-2.0f * zFar * zNear);
-    m[3] = 0.0f;
-    m[7] = 0.0f;
-    m[11] = -1.0f;
-    m[15] = 0.0f;
+    mat[0][2] = 0.0f;
+    mat[1][2] = 0.0f;
+    mat[2][2] = inverseDepth * -(zFar + zNear);
+    mat[3][2] = inverseDepth * (-2.0f * zFar * zNear);
+    mat[0][3] = 0.0f;
+    mat[1][3] = 0.0f;
+    mat[2][3] = -1.0f;
+    mat[3][3] = 0.0f;
 }
 
 void igMatrix44f::makePerspectiveProjectionRadians(float hfovRad, float vfovRad, const float aspect, const float zNear,
@@ -428,33 +428,33 @@ void igMatrix44f::makeLookAt(const igVec3f &eye, const igVec3f &point, const igV
     x.cross(upAxis, z);
     normalizeAxis(x);
     y.cross(z, x);
-    m[0] = x[0];
-    m[1] = y[0];
-    m[2] = z[0];
-    m[3] = 0.0f;
-    m[4] = x[1];
-    m[5] = y[1];
-    m[6] = z[1];
-    m[7] = 0.0f;
-    m[8] = x[2];
-    m[9] = y[2];
-    m[10] = z[2];
-    m[11] = 0.0f;
-    m[12] = -(m[0] * eye[0] + m[4] * eye[1] + m[8] * eye[2]);
-    m[13] = -(m[1] * eye[0] + m[5] * eye[1] + m[9] * eye[2]);
-    m[14] = -(m[2] * eye[0] + m[6] * eye[1] + m[10] * eye[2]);
-    m[15] = 1.0f - (m[3] * eye[0] + m[7] * eye[1] + m[11] * eye[2]);
+    mat[0][0] = x[0];
+    mat[0][1] = y[0];
+    mat[0][2] = z[0];
+    mat[0][3] = 0.0f;
+    mat[1][0] = x[1];
+    mat[1][1] = y[1];
+    mat[1][2] = z[1];
+    mat[1][3] = 0.0f;
+    mat[2][0] = x[2];
+    mat[2][1] = y[2];
+    mat[2][2] = z[2];
+    mat[2][3] = 0.0f;
+    mat[3][0] = -(mat[0][0] * eye[0] + mat[1][0] * eye[1] + mat[2][0] * eye[2]);
+    mat[3][1] = -(mat[0][1] * eye[0] + mat[1][1] * eye[1] + mat[2][1] * eye[2]);
+    mat[3][2] = -(mat[0][2] * eye[0] + mat[1][2] * eye[1] + mat[2][2] * eye[2]);
+    mat[3][3] = 1.0f - (mat[0][3] * eye[0] + mat[1][3] * eye[1] + mat[2][3] * eye[2]);
 }
 
 igResult igMatrix44f::invertOrthonormal(const igMatrix44f &matrix) {
-    m[0] = matrix.m[0]; m[1] = matrix.m[4]; m[2] = matrix.m[8];
-    m[4] = matrix.m[1]; m[5] = matrix.m[5]; m[6] = matrix.m[9];
-    m[8] = matrix.m[2]; m[9] = matrix.m[6]; m[10] = matrix.m[10];
-    m[11] = 0; m[7] = 0; m[3] = 0;
-    m[15] = 1.0f;
-    m[12] = -(matrix.m[12] * m[0] + matrix.m[13] * m[4] + matrix.m[14] * m[8]);
-    m[13] = -(matrix.m[12] * m[1] + matrix.m[13] * m[5] + matrix.m[14] * m[9]);
-    m[14] = -(matrix.m[12] * m[2] + matrix.m[13] * m[6] + matrix.m[14] * m[10]);
+    mat[0][0] = matrix.mat[0][0]; mat[0][1] = matrix.mat[1][0]; mat[0][2] = matrix.mat[2][0];
+    mat[1][0] = matrix.mat[0][1]; mat[1][1] = matrix.mat[1][1]; mat[1][2] = matrix.mat[2][1];
+    mat[2][0] = matrix.mat[0][2]; mat[2][1] = matrix.mat[1][2]; mat[2][2] = matrix.mat[2][2];
+    mat[2][3] = 0; mat[1][3] = 0; mat[0][3] = 0;
+    mat[3][3] = 1.0f;
+    mat[3][0] = -(matrix.mat[3][0] * mat[0][0] + matrix.mat[3][1] * mat[1][0] + matrix.mat[3][2] * mat[2][0]);
+    mat[3][1] = -(matrix.mat[3][0] * mat[0][1] + matrix.mat[3][1] * mat[1][1] + matrix.mat[3][2] * mat[2][1]);
+    mat[3][2] = -(matrix.mat[3][0] * mat[0][2] + matrix.mat[3][1] * mat[1][2] + matrix.mat[3][2] * mat[2][2]);
     return g_resultSuccess;
 }
 
@@ -468,7 +468,7 @@ igResult igMatrix44f::invert(const igMatrix44f &matrix) {
     float inverseDeterminant = 1.0f / determinant;
     for (int row = 0; row < 4; row++) {
         for (int column = 0; column < 4; column++) {
-            ((float (*)[4])m)[row][column] = inverseDeterminant * ((float (*)[4])adjugate.m)[row][column];
+            mat[row][column] = inverseDeterminant * adjugate.mat[row][column];
         }
     }
     return g_resultSuccess;
@@ -480,59 +480,59 @@ void igMatrix44f::adjoint(const igMatrix44f &in, igMatrix44f &out) {
     float m02, m12, m22, m32;
     float m03, m13, m23, m33;
 
-    m00 = in.m[0];
-    m01 = in.m[1];
-    m02 = in.m[2];
-    m03 = in.m[3];
-    m10 = in.m[4];
-    m11 = in.m[5];
-    m12 = in.m[6];
-    m13 = in.m[7];
-    m20 = in.m[8];
-    m21 = in.m[9];
-    m22 = in.m[10];
-    m23 = in.m[11];
-    m30 = in.m[12];
-    m31 = in.m[13];
-    m32 = in.m[14];
-    m33 = in.m[15];
-    out.m[0] = m11 * (m22 * m33 - m32 * m23) - m12 * (m21 * m33 - m31 * m23) + m13 * (m21 * m32 - m31 * m22);
-    out.m[4] = -(m10 * (m22 * m33 - m32 * m23) - m12 * (m20 * m33 - m30 * m23) + m13 * (m20 * m32 - m30 * m22));
-    out.m[8] = m10 * (m21 * m33 - m31 * m23) - m11 * (m20 * m33 - m30 * m23) + m13 * (m20 * m31 - m30 * m21);
-    out.m[12] = -(m10 * (m21 * m32 - m31 * m22) - m11 * (m20 * m32 - m30 * m22) + m12 * (m20 * m31 - m30 * m21));
-    out.m[1] = -(m01 * (m22 * m33 - m32 * m23) - m02 * (m21 * m33 - m31 * m23) + m03 * (m21 * m32 - m31 * m22));
-    out.m[5] = m00 * (m22 * m33 - m32 * m23) - m02 * (m20 * m33 - m30 * m23) + m03 * (m20 * m32 - m30 * m22);
-    out.m[9] = -(m00 * (m21 * m33 - m31 * m23) - m01 * (m20 * m33 - m30 * m23) + m03 * (m20 * m31 - m30 * m21));
-    out.m[13] = m00 * (m21 * m32 - m31 * m22) - m01 * (m20 * m32 - m30 * m22) + m02 * (m20 * m31 - m30 * m21);
-    out.m[2] = m01 * (m12 * m33 - m32 * m13) - m02 * (m11 * m33 - m31 * m13) + m03 * (m11 * m32 - m31 * m12);
-    out.m[6] = -(m00 * (m12 * m33 - m32 * m13) - m02 * (m10 * m33 - m30 * m13) + m03 * (m10 * m32 - m30 * m12));
-    out.m[10] = m00 * (m11 * m33 - m31 * m13) - m01 * (m10 * m33 - m30 * m13) + m03 * (m10 * m31 - m30 * m11);
-    out.m[14] = -(m00 * (m11 * m32 - m31 * m12) - m01 * (m10 * m32 - m30 * m12) + m02 * (m10 * m31 - m30 * m11));
-    out.m[3] = -(m01 * (m12 * m23 - m22 * m13) - m02 * (m11 * m23 - m21 * m13) + m03 * (m11 * m22 - m21 * m12));
-    out.m[7] = m00 * (m12 * m23 - m22 * m13) - m02 * (m10 * m23 - m20 * m13) + m03 * (m10 * m22 - m20 * m12);
-    out.m[11] = -(m00 * (m11 * m23 - m21 * m13) - m01 * (m10 * m23 - m20 * m13) + m03 * (m10 * m21 - m20 * m11));
-    out.m[15] = m00 * (m11 * m22 - m21 * m12) - m01 * (m10 * m22 - m20 * m12) + m02 * (m10 * m21 - m20 * m11);
+    m00 = in.mat[0][0];
+    m01 = in.mat[0][1];
+    m02 = in.mat[0][2];
+    m03 = in.mat[0][3];
+    m10 = in.mat[1][0];
+    m11 = in.mat[1][1];
+    m12 = in.mat[1][2];
+    m13 = in.mat[1][3];
+    m20 = in.mat[2][0];
+    m21 = in.mat[2][1];
+    m22 = in.mat[2][2];
+    m23 = in.mat[2][3];
+    m30 = in.mat[3][0];
+    m31 = in.mat[3][1];
+    m32 = in.mat[3][2];
+    m33 = in.mat[3][3];
+    out.mat[0][0] = m11 * (m22 * m33 - m32 * m23) - m12 * (m21 * m33 - m31 * m23) + m13 * (m21 * m32 - m31 * m22);
+    out.mat[1][0] = -(m10 * (m22 * m33 - m32 * m23) - m12 * (m20 * m33 - m30 * m23) + m13 * (m20 * m32 - m30 * m22));
+    out.mat[2][0] = m10 * (m21 * m33 - m31 * m23) - m11 * (m20 * m33 - m30 * m23) + m13 * (m20 * m31 - m30 * m21);
+    out.mat[3][0] = -(m10 * (m21 * m32 - m31 * m22) - m11 * (m20 * m32 - m30 * m22) + m12 * (m20 * m31 - m30 * m21));
+    out.mat[0][1] = -(m01 * (m22 * m33 - m32 * m23) - m02 * (m21 * m33 - m31 * m23) + m03 * (m21 * m32 - m31 * m22));
+    out.mat[1][1] = m00 * (m22 * m33 - m32 * m23) - m02 * (m20 * m33 - m30 * m23) + m03 * (m20 * m32 - m30 * m22);
+    out.mat[2][1] = -(m00 * (m21 * m33 - m31 * m23) - m01 * (m20 * m33 - m30 * m23) + m03 * (m20 * m31 - m30 * m21));
+    out.mat[3][1] = m00 * (m21 * m32 - m31 * m22) - m01 * (m20 * m32 - m30 * m22) + m02 * (m20 * m31 - m30 * m21);
+    out.mat[0][2] = m01 * (m12 * m33 - m32 * m13) - m02 * (m11 * m33 - m31 * m13) + m03 * (m11 * m32 - m31 * m12);
+    out.mat[1][2] = -(m00 * (m12 * m33 - m32 * m13) - m02 * (m10 * m33 - m30 * m13) + m03 * (m10 * m32 - m30 * m12));
+    out.mat[2][2] = m00 * (m11 * m33 - m31 * m13) - m01 * (m10 * m33 - m30 * m13) + m03 * (m10 * m31 - m30 * m11);
+    out.mat[3][2] = -(m00 * (m11 * m32 - m31 * m12) - m01 * (m10 * m32 - m30 * m12) + m02 * (m10 * m31 - m30 * m11));
+    out.mat[0][3] = -(m01 * (m12 * m23 - m22 * m13) - m02 * (m11 * m23 - m21 * m13) + m03 * (m11 * m22 - m21 * m12));
+    out.mat[1][3] = m00 * (m12 * m23 - m22 * m13) - m02 * (m10 * m23 - m20 * m13) + m03 * (m10 * m22 - m20 * m12);
+    out.mat[2][3] = -(m00 * (m11 * m23 - m21 * m13) - m01 * (m10 * m23 - m20 * m13) + m03 * (m10 * m21 - m20 * m11));
+    out.mat[3][3] = m00 * (m11 * m22 - m21 * m12) - m01 * (m10 * m22 - m20 * m12) + m02 * (m10 * m21 - m20 * m11);
 }
 
 float igMatrix44f::determinant(const igMatrix44f &matrix) {
     float m10, m20, m30, m11, m21, m31, m12, m22,
         m32, m13, m23, m33, m00, m01, m02, m03;
-    m00 = matrix.m[0];
-    m01 = matrix.m[1];
-    m02 = matrix.m[2];
-    m03 = matrix.m[3];
-    m10 = matrix.m[4];
-    m11 = matrix.m[5];
-    m12 = matrix.m[6];
-    m13 = matrix.m[7];
-    m20 = matrix.m[8];
-    m21 = matrix.m[9];
-    m22 = matrix.m[10];
-    m23 = matrix.m[11];
-    m30 = matrix.m[12];
-    m31 = matrix.m[13];
-    m32 = matrix.m[14];
-    m33 = matrix.m[15];
+    m00 = matrix.mat[0][0];
+    m01 = matrix.mat[0][1];
+    m02 = matrix.mat[0][2];
+    m03 = matrix.mat[0][3];
+    m10 = matrix.mat[1][0];
+    m11 = matrix.mat[1][1];
+    m12 = matrix.mat[1][2];
+    m13 = matrix.mat[1][3];
+    m20 = matrix.mat[2][0];
+    m21 = matrix.mat[2][1];
+    m22 = matrix.mat[2][2];
+    m23 = matrix.mat[2][3];
+    m30 = matrix.mat[3][0];
+    m31 = matrix.mat[3][1];
+    m32 = matrix.mat[3][2];
+    m33 = matrix.mat[3][3];
     return m00 * (m11 * (m22 * m33 - m32 * m23) - m12 * (m21 * m33 - m31 * m23) + m13 * (m21 * m32 - m31 * m22)) -
            m01 * (m10 * (m22 * m33 - m32 * m23) - m12 * (m20 * m33 - m30 * m23) + m13 * (m20 * m32 - m30 * m22)) +
            m02 * (m10 * (m21 * m33 - m31 * m23) - m11 * (m20 * m33 - m30 * m23) + m13 * (m20 * m31 - m30 * m21)) -
@@ -570,7 +570,7 @@ static inline void LoadVectorTransform(const float *matrix) {
 
 /* Rotates count packed three-float vectors by the matrix's upper 3x3. */
 void igMatrix44f::transformVectors(igVec3f *vectorsIn, igVec3f *vectorsOut, unsigned int count) const {
-    LoadVectorTransform(m);
+    LoadVectorTransform(mat[0]);
     for (unsigned int i = 0; i < count; i++) {
         const float *vector = vectorsIn[i].vec;
         float *result = vectorsOut[i].vec;
@@ -595,7 +595,7 @@ void igMatrix44f::transformVectors(igVec3f *vectorsIn, igVec3f *vectorsOut, unsi
 
 /* Transforms count packed three-float points by the matrix and divides by w. */
 void igMatrix44f::transformPoints(igVec3f *pointsIn, igVec3f *pointsOut, unsigned int count) const {
-    LoadVectorTransform(m);
+    LoadVectorTransform(mat[0]);
     for (unsigned int i = 0; i < count; i++) {
         const float *point = pointsIn[i].vec;
         float *result = pointsOut[i].vec;
@@ -624,17 +624,17 @@ void igMatrix44f::transformPoints(igVec3f *pointsIn, igVec3f *pointsOut, unsigne
 
 void igMatrix44f::getFrustumParameters(float &frustumLeft, float &frustumRight, float &frustumBottom,
                                        float &frustumTop, float &frustumNear, float &frustumFar) {
-    float halfDepth = m[14] / 2.0f;
-    float sum = 1.0f + m[10];
-    float difference = 1.0f - m[10];
-    if (difference == 0.0f || sum == 0.0f || m[0] == 0.0f) {
+    float halfDepth = mat[3][2] / 2.0f;
+    float sum = 1.0f + mat[2][2];
+    float difference = 1.0f - mat[2][2];
+    if (difference == 0.0f || sum == 0.0f || mat[0][0] == 0.0f) {
         return;
     }
     frustumNear = -halfDepth * (1.0f + sum / difference);
     frustumFar = halfDepth * (1.0f + difference / sum);
-    float halfWidth = frustumNear / m[0];
-    frustumLeft = -(halfWidth * (1.0f - m[8]));
+    float halfWidth = frustumNear / mat[0][0];
+    frustumLeft = -(halfWidth * (1.0f - mat[2][0]));
     frustumRight = 2.0f * halfWidth + frustumLeft;
-    frustumBottom = -(halfWidth * (1.0f - m[9]));
+    frustumBottom = -(halfWidth * (1.0f - mat[2][1]));
     frustumTop = 2.0f * halfWidth + frustumBottom;
 }

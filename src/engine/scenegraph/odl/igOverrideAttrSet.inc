@@ -5,7 +5,7 @@ igMetaObject *igOverrideAttrSet::_Meta;
 
 igMetaObject *igOverrideAttrSet::getClassTypeLazy() {
     if (_Meta == 0) {
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     }
     return _Meta;
 }
@@ -20,26 +20,26 @@ igMetaObject *igOverrideAttrSet::getClassTypeSafe()
 void *igOverrideAttrSet::retrieveVTablePointer()
 {
     igOverrideAttrSet temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igOverrideAttrSet::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igOverrideAttrSet::arkRegisterInternal()
+__internalFunctionList *igOverrideAttrSet::arkRegisterInternal()
 {
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igAttrSet::arkRegisterInternal,
-        Gap::Sg::igAttrSet::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igAttrSet::arkRegisterInternal,
+        igAttrSet::getClassMeta,
+        getClassMetaSafe,
         "igOverrideAttrSet",
         sizeof(igOverrideAttrSet),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0
@@ -48,11 +48,3 @@ CallbackArray *igOverrideAttrSet::arkRegisterInternal()
 }
 }
 
-igSmartPointer<igObject> *igSmartPointer_igMetaObject_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
-}

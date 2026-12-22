@@ -123,7 +123,7 @@ STRINGS = ["virtual int setMemoryByString(void *dstMem, const char *strVal, igDi
 BOOT = ("Clone", "Construct", "Init", "CopyConstruct", "Destruct")
 
 DESCRIPTOR = ("void {C}::arkRegisterMetaValidate()\n{{\n    {C} *metaField;\n\n    if (_MetaField == 0) {{\n"
-              "        _MetaField = ({C} *)igMetaObject_CreateInstance(_Meta, Memory_GetAllocatorBySelector("
+              "        _MetaField = ({C} *)_Meta->createInstance(igGetMemoryPool("
               "kIGMemoryPoolHandleMetaData));\n        metaField = _MetaField;\n        if (metaField != 0) {{\n"
               "            getMetaFieldTypes()->append(metaField);\n"
               "            {{\n                ::igObject *held = (::igObject *)_MetaField;\n"
@@ -431,7 +431,7 @@ def stub_text(text, cname, head):
     return text[:span[0]] + head + "\n{\n}" + text[span[1]:], True
 
 
-FILE_TABLES = (r"(?m)^(static )?(igMetaObjectCallback |FieldFactory |const char \*|igMetaField \*\*|int )"
+FILE_TABLES = (r"(?m)^(static )?(igDeferredFunctionPtr |FieldFactory |const char \*|igMetaField \*\*|int )"
                r"g_%s_(callbackList|ctorTable|fieldTable|fieldDescriptors|fieldHandles|fieldOffsets)\[\] = \{[^}]*\};"
                r"[ \t]*(?:\n|$)")
 
@@ -455,7 +455,7 @@ def drop_file_tables(text, cls):
 def boot_bodies(C, base):
     """{C suffix: (definition, member, parameters)} of a bootstrap class's constructors, copy slot and destruct."""
     return {
-        "Clone": ("igObject *{C}::cloneViaMetadata(int copyMode)\n{{\n    if (g_objectSystem->active != 0) {{\n"
+        "Clone": ("igObject *{C}::cloneViaMetadata(int copyMode)\n{{\n    if (ArkCore->_isBootstrapped) {{\n"
                   "        arkRegister();\n        return igObject::cloneViaMetadata(copyMode);\n    }}\n"
                   "    return new (igObject_AllocateRawStorageDefault(sizeof({C}), 0), 0) {C}(*this);\n}}\n",
                   "cloneViaMetadata", ["int"]),
@@ -697,7 +697,7 @@ def step_tables(tree, classes, specs):
 
 
 # the members the object macros declare (include/dw4/core/igObjectMacros.h), as decl_of reads a row
-MACRO_DECLS = {"_instantiateFromPool": (True, "{C} *", "igMemoryPoolView *pool"),
+MACRO_DECLS = {"_instantiateFromPool": (True, "{C} *", "igMemoryPool *pool"),
                "getMetaField": (True, "{C} *", ""),
                "arkRegisterMetaValidate": (True, "void", ""),
                "arkRegisterInitialize": (True, "void", ""),
@@ -880,8 +880,8 @@ def untyped_references(registration, spec):
     names = re.findall(r'"([^"]*)"', names.group(1))
     known = {f for f, _ in spec.get("typed", ())} | set(spec.get("untyped", ()))
     out = []
-    for m in re.finditer(r"GetFieldAt\(metaObject, start \+ (\d+)\);(.*?)\n    \}", registration, re.S):
-        referenced = re.search(r"->_metaObject = \(int\)(?:Gap::\w+::)?(?:(\w+?)(?:::|_))?\w+\(\);", m.group(2))
+    for m in re.finditer(r"getIndexedMetaField\(start \+ (\d+)\);(.*?)\n    \}", registration, re.S):
+        referenced = re.search(r"->_metaObject = (?:Gap::\w+::)?(?:(\w+?)(?:::|_))?\w+\(\);", m.group(2))
         field = names[int(m.group(1))]
         # a field a base declares under the same name is spelled with a trailing underscore
         if referenced and not known & {field, field + "_"}:
@@ -980,13 +980,7 @@ def step_splice(tree, classes, specs):
     for c in classes:
         splice_class(tree, c, specs[c], frag)
     tree.run(["tools/memberize.py", "--respell", "--apply"])
-    # a list's element field and the like store the descriptor as a word
     for lib in sorted({lib_of(specs[c]) for c in classes}):
-        for path in tree.files(lib):
-            t = tree.read(path)
-            n = re.sub(r"_memType = (Gap::(?:\w+::)?\w+::getMetaField\(\);)", r"_memType = (int)\1", t)
-            if n != t:
-                tree.write(path, n)
         drop_empty_fragments(tree, lib)
 
 

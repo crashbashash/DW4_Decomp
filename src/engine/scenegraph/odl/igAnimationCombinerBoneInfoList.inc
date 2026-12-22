@@ -13,28 +13,28 @@ igMetaObject *igAnimationCombinerBoneInfoList::getClassTypeSafe()
 void *igAnimationCombinerBoneInfoList::retrieveVTablePointer()
 {
     igAnimationCombinerBoneInfoList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igAnimationCombinerBoneInfoList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAnimationCombinerBoneInfoList::arkRegisterInternal()
+__internalFunctionList *igAnimationCombinerBoneInfoList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igAnimationCombinerBoneInfo::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igAnimationCombinerBoneInfo::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igAnimationCombinerBoneInfoList",
         sizeof(igAnimationCombinerBoneInfoList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

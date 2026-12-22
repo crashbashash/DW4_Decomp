@@ -35,7 +35,6 @@ typedef const igCodeAddress *igCallStack;
 class igExternalDirEntry;
 /* An external entry's load callback (alchemy-kit_202309 igCore/igExternalDirEntry.h). */
 typedef bool igResolveFunction(igExternalDirEntry *externalEntry);
-typedef igResolveFunction *igResolveFunctionPtr;
 /* A library's registration function (alchemy-kit_202309 igCore/igLibrary.h). */
 typedef void igRegisterFunction();
 typedef igRegisterFunction *igRegisterFunctionPtr;

@@ -7,7 +7,7 @@ igMetaField *beKeyboardReceiver::k_keyboard;
 igMetaObject *beKeyboardReceiver::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -21,28 +21,28 @@ igMetaObject *beKeyboardReceiver::getClassTypeSafe()
 void *beKeyboardReceiver::retrieveVTablePointer()
 {
     beKeyboardReceiver temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beKeyboardReceiver::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beKeyboardReceiver::arkRegisterInternal()
+__internalFunctionList *beKeyboardReceiver::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igBoolList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igBoolList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igEventReceiver::arkRegisterInternal,
-        Gap::Gui::igEventReceiver::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igEventReceiver::arkRegisterInternal,
+        igEventReceiver::getClassMeta,
+        getClassMetaSafe,
         "beKeyboardReceiver",
         sizeof(beKeyboardReceiver),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -51,20 +51,20 @@ CallbackArray *beKeyboardReceiver::arkRegisterInternal()
 
 void beKeyboardReceiver::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_keyboard" };
     static igMetaField **enumStorage[] = { &k_keyboard };
     static int offsets[] = { 8 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Core::igBoolList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igBoolList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

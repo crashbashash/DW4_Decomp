@@ -13,26 +13,26 @@ igMetaObject *beSaveUtilInfo::getClassTypeSafe()
 void *beSaveUtilInfo::retrieveVTablePointer()
 {
     beSaveUtilInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beSaveUtilInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beSaveUtilInfo::arkRegisterInternal()
+__internalFunctionList *beSaveUtilInfo::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfo::arkRegisterInternal,
-        Gap::Bec::beBaseInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfo::arkRegisterInternal,
+        beBaseInfo::getClassMeta,
+        getClassMetaSafe,
         "beSaveUtilInfo",
         sizeof(beSaveUtilInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0
@@ -41,24 +41,20 @@ CallbackArray *beSaveUtilInfo::arkRegisterInternal()
 }
 }
 
-igMetaEnum *g_beSaveUtil_messageMetaEnum;
-static const char *g_beSaveUtil_messageNames[] = {
-    "GENERATE", "REMOVE", "REQUEST_FILEMAKE", "REQUEST_FILEFIND",
-    "REQUEST_FORMAT", "REQUEST_USE_CHECK", "REQUEST_READ_MEDIA", "REQUEST_WRITE_MEDIA",
-    "REQUEST_GETFREESIZE", "GETDELIVER", "REPORT", "ISBUSY",
-    "GETRESULT", "ISRDY", "CHECKMEM", "GETOPERATE",
-    "ISUSESAVEPOINT", "XBOX_HD_CAPACHK",
-};
-static int g_beSaveUtil_messageValues[] = {
-    0, 1, 2, 3, 4, 5, 6, 7,
-    8, 9, 0xa, 0xb, 0xc, 0xd, 0xe, 0xf,
-    0x10, 0x11,
-};
+namespace Gap {
+namespace Bec {
 
-igMetaEnum *beSaveUtil_GetMessageEnum(void) {
-    if (g_beSaveUtil_messageMetaEnum == 0) {
-        g_beSaveUtil_messageMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("Message", g_beSaveUtil_messageNames, g_beSaveUtil_messageValues, 0x12);
-    }
-    return g_beSaveUtil_messageMetaEnum;
+igMetaEnum *beSaveUtil::Message_Meta;
+
+igMetaEnum *beSaveUtil::getMessageMetaEnum()
+{
+    static const char *names[] = { "GENERATE", "REMOVE", "REQUEST_FILEMAKE", "REQUEST_FILEFIND", "REQUEST_FORMAT", "REQUEST_USE_CHECK", "REQUEST_READ_MEDIA", "REQUEST_WRITE_MEDIA", "REQUEST_GETFREESIZE", "GETDELIVER", "REPORT", "ISBUSY", "GETRESULT", "ISRDY", "CHECKMEM", "GETOPERATE", "ISUSESAVEPOINT", "XBOX_HD_CAPACHK" };
+    static int values[] = { GENERATE, REMOVE, REQUEST_FILEMAKE, REQUEST_FILEFIND, REQUEST_FORMAT, REQUEST_USE_CHECK, REQUEST_READ_MEDIA, REQUEST_WRITE_MEDIA, REQUEST_GETFREESIZE, GETDELIVER, REPORT, ISBUSY, GETRESULT, ISRDY, CHECKMEM, GETOPERATE, ISUSESAVEPOINT, XBOX_HD_CAPACHK };
+
+    if (Message_Meta == 0)
+        Message_Meta = igMetaEnum::createMetaEnum("Message", names, values, 18);
+    return Message_Meta;
+}
+}
 }
 

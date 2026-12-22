@@ -15,11 +15,11 @@ static int g_igPsx2Image_contextTrackableValues[] = {
 
 igMetaEnum *g_igPsx2Image_contextTrackableMetaEnum;
 
-int CONTEXT_TRACKABLE_GetMetaEnum(void) {
+igMetaEnum *CONTEXT_TRACKABLE_GetMetaEnum(void) {
     if (g_igPsx2Image_contextTrackableMetaEnum == 0) {
-        g_igPsx2Image_contextTrackableMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("CONTEXT_TRACKABLE", g_igPsx2Image_contextTrackableNames, g_igPsx2Image_contextTrackableValues, 22);
+        g_igPsx2Image_contextTrackableMetaEnum = igMetaEnum::createMetaEnum("CONTEXT_TRACKABLE", g_igPsx2Image_contextTrackableNames, g_igPsx2Image_contextTrackableValues, 22);
     }
-    return (int)g_igPsx2Image_contextTrackableMetaEnum;
+    return g_igPsx2Image_contextTrackableMetaEnum;
 }
 
 namespace Gap {
@@ -37,28 +37,28 @@ igMetaObject *igTrackedElementMetaField::getClassTypeSafe()
 void *igTrackedElementMetaField::retrieveVTablePointer()
 {
     igTrackedElementMetaField temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igTrackedElementMetaField::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igTrackedElementMetaField::arkRegisterInternal()
+__internalFunctionList *igTrackedElementMetaField::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { arkRegisterMetaValidate, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
 
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igCompoundMetaField::arkRegisterInternal,
-        Gap::Core::igCompoundMetaField::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igCompoundMetaField::arkRegisterInternal,
+        igCompoundMetaField::getClassMeta,
+        getClassMetaSafe,
         "igTrackedElementMetaField",
         sizeof(igTrackedElementMetaField),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions
@@ -72,12 +72,12 @@ void igTrackedElementMetaField::arkRegisterMetaValidate()
     igTrackedElementMetaField *metaField;
 
     if (_MetaField == 0) {
-        _MetaField = (igTrackedElementMetaField *)igMetaObject_CreateInstance(_Meta, Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _MetaField = (igTrackedElementMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         metaField = _MetaField;
         if (metaField != 0) {
             getMetaFieldTypes()->append(metaField);
             {
-                ::igObject *held = (::igObject *)_MetaField;
+                igObject *held = _MetaField;
                 held->release();
             }
             _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
@@ -99,19 +99,19 @@ void igTrackedElementMetaField::initDefaults()
 void igTrackedElementMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldList)
 {
     {
-        igMetaField *field = (igMetaField *)Gap::Core::igEnumMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igMetaField *field = igEnumMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("which");
             field->setFieldName((void **)&name.p);
         }
         field->_offset = 0;
-        ((igEnumMetaField *)field)->_getMetaEnumFunction = (int)CONTEXT_TRACKABLE_GetMetaEnum;
+        ((igEnumMetaField *)field)->_getMetaEnumFunction = CONTEXT_TRACKABLE_GetMetaEnum;
         field->validate();
         ((igObjectList *)fieldList)->append(field);
         field->release();
     }
     {
-        igMetaField *field = (igMetaField *)Gap::Core::igIntMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igMetaField *field = igIntMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("place");
             field->setFieldName((void **)&name.p);
@@ -122,7 +122,7 @@ void igTrackedElementMetaField::arkRegisterCompoundFields(igMetaFieldList *field
         field->release();
     }
     {
-        igMetaField *field = (igMetaField *)Gap::Core::igIntMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igMetaField *field = igIntMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("arg0");
             field->setFieldName((void **)&name.p);

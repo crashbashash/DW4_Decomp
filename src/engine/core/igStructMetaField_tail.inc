@@ -57,7 +57,7 @@ void igStructMetaField::resetByReference(igObject *src)
 
 /* Predicate: true when the struct field metadata has a C++ constructor hook (`_cppConstructor`,
  * igRawRefMetaField, +56) set. */
-int igStructMetaField::constructPerformsReset() const
+bool igStructMetaField::constructPerformsReset() const
 {
     return _cppConstructor != 0;
 }

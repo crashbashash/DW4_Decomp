@@ -5,10 +5,10 @@ igMetaObject *beNDMWShopCtrlEditBit::_Meta;
 igMetaField *beNDMWShopCtrlEditBit::k_editBit;
 igMetaField *beNDMWShopCtrlEditBit::k_editMax;
 
-beNDMWShopCtrlEditBit *beNDMWShopCtrlEditBit::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWShopCtrlEditBit *beNDMWShopCtrlEditBit::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWShopCtrlEditBit *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWShopCtrlEditBit *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWShopCtrlEditBit::getClassTypeSafe()
@@ -21,26 +21,26 @@ igMetaObject *beNDMWShopCtrlEditBit::getClassTypeSafe()
 void *beNDMWShopCtrlEditBit::retrieveVTablePointer()
 {
     beNDMWShopCtrlEditBit temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWShopCtrlEditBit::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWShopCtrlEditBit::arkRegisterInternal()
+__internalFunctionList *beNDMWShopCtrlEditBit::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beNDMWWindowCtrl::arkRegisterInternal,
-        Gap::Bec::beNDMWWindowCtrl::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWWindowCtrl::arkRegisterInternal,
+        beNDMWWindowCtrl::getClassMeta,
+        getClassMetaSafe,
         "beNDMWShopCtrlEditBit",
         sizeof(beNDMWShopCtrlEditBit),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -49,15 +49,15 @@ CallbackArray *beNDMWShopCtrlEditBit::arkRegisterInternal()
 
 void beNDMWShopCtrlEditBit::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_editBit", "_editMax" };
     static igMetaField **enumStorage[] = { &k_editBit, &k_editMax };
     static int offsets[] = { 84, 88 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

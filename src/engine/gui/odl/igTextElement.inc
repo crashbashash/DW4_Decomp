@@ -9,7 +9,7 @@ igMetaField *igTextElement::k_text;
 igMetaObject *igTextElement::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -23,28 +23,28 @@ igMetaObject *igTextElement::getClassTypeSafe()
 void *igTextElement::retrieveVTablePointer()
 {
     igTextElement temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igTextElement::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igTextElement::arkRegisterInternal()
+__internalFunctionList *igTextElement::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igFont::arkRegister, Gap::Attrs::igGeometryAttr::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igFont::arkRegister, igGeometryAttr::arkRegister, 0 };
 
     GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igGeometryElement::arkRegisterInternal,
-        Gap::Gui::igGeometryElement::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igGeometryElement::arkRegisterInternal,
+        igGeometryElement::getClassMeta,
+        getClassMetaSafe,
         "igTextElement",
         sizeof(igTextElement),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -53,28 +53,28 @@ CallbackArray *igTextElement::arkRegisterInternal()
 
 void igTextElement::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_font", "_geometryAttr", "_text" };
     static igMetaField **enumStorage[] = { &k_font, &k_geometryAttr, &k_text };
     static int offsets[] = { 44, 48, 52 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Gui::igFont::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igFont::getClassTypeLazy();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Attrs::igGeometryAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igGeometryAttr::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getIndexedMetaField(start + 2);
         metaField->setDefault("");
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

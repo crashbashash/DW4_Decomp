@@ -5,45 +5,32 @@
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/maths/igVec3f.h"
 
-#include "dw4/core/igBoolMetaField.h"
-#include "dw4/core/igFloatMetaField.h"
-#include "dw4/core/igIntMetaField.h"
-#include "dw4/core/igObjectRefMetaField.h"
 #include "dw4/core/igStringMetaField.h"
-#include "dw4/core/igUnsignedIntArrayMetaField.h"
 #include "dw4/core/igObject.h"
-#include "dw4/core/igMetaField.h"
 
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igRegistry.h"
 extern "C" void DataPumpLibrary_MarkRegistered(void);
-#include "dw4/core/igMemoryPoolContext.h"
-#include "dw4/core/igObjectSystem.h"
+#include "dw4/core/igMemoryPoolHandles.h"
+#include "dw4/core/igArkCore.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/core/igLongMetaField.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/core/StringPool.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igInfo.h"
-extern "C" void igCompressVec3fListRange(Gap::Math::igVec3fList *list, unsigned short *quantized, float minimum, float range);
+extern "C" void igCompressVec3fListRange(igVec3fList *list, unsigned short *quantized, float minimum, float range);
 
 typedef void (*Notify)(int);
 #include <stdio.h>
-#include "dw4/datapump/igRegistryValue.h"
+#include "dw4/datapump/igUtils.h"
 #include "dw4/core/igStringRef.h"
 #include "dw4/core/igStringObj.h"
 #include "dw4/datapump/igMatrixObject.h"
 #include "dw4/datapump/igCompressVec.h"
 
-/* A new Gap::Core::igStringObj, a class core still declares as a flat struct; its conversion gives it _instantiateRef. */
-static inline Gap::Core::igStringObj *instantiateStringObj() {
-    igTypeWrapper<Gap::Core::igStringObj> type = igTypeWrapper<Gap::Core::igStringObj>();
-    return (Gap::Core::igStringObj *)Gap::Core::igStringObj::_instantiateFromPool(0);
-}
-
 /* The kit's igMetaObject::isNotOfType. */
-static inline bool isNotOfType(igMetaObject *meta, igMetaObject *type) { return !(igMetaObject_IsOfType(meta, type) != 0); }
+static inline bool isNotOfType(igMetaObject *meta, igMetaObject *type) { return !(meta->isOfType(type) != 0); }
 
-extern "C" void igCompressVec4fListRange(Gap::Math::igQuaternionfList *list, short *quantized, float minimum, float range);
+extern "C" void igCompressVec4fListRange(igQuaternionfList *list, short *quantized, float minimum, float range);
 
 #endif

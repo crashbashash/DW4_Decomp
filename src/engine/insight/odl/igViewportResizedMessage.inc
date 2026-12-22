@@ -5,10 +5,10 @@ igMetaObject *igViewportResizedMessage::_Meta;
 igMetaField *igViewportResizedMessage::k_origin;
 igMetaField *igViewportResizedMessage::k_size;
 
-igViewportResizedMessage *igViewportResizedMessage::_instantiateFromPool(igMemoryPoolView *pool)
+igViewportResizedMessage *igViewportResizedMessage::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igViewportResizedMessage *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igViewportResizedMessage *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igViewportResizedMessage::getClassTypeSafe()
@@ -21,26 +21,26 @@ igMetaObject *igViewportResizedMessage::getClassTypeSafe()
 void *igViewportResizedMessage::retrieveVTablePointer()
 {
     igViewportResizedMessage temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igViewportResizedMessage::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igViewportResizedMessage::arkRegisterInternal()
+__internalFunctionList *igViewportResizedMessage::arkRegisterInternal()
 {
     InsightLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Insight::igMessage::arkRegisterInternal,
-        Gap::Insight::igMessage::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igMessage::arkRegisterInternal,
+        igMessage::getClassMeta,
+        getClassMetaSafe,
         "igViewportResizedMessage",
         sizeof(igViewportResizedMessage),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -49,15 +49,15 @@ CallbackArray *igViewportResizedMessage::arkRegisterInternal()
 
 void igViewportResizedMessage::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec2fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec2fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igVec2fMetaField::_instantiateFromPool, (FieldFactory)igVec2fMetaField::_instantiateFromPool };
     static const char *names[] = { "_origin", "_size" };
     static igMetaField **enumStorage[] = { &k_origin, &k_size };
     static int offsets[] = { 8, 16 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

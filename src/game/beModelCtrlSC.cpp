@@ -1,13 +1,9 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/game/beModelCtrlNode2.h"
-#include "dw4/game/beModelCtrlSubCom.h"
-#include "dw4/core/StringPool.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/beMessenger.h"
-#include "dw4/game/beModelCtrl.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/scenegraph/igTraversal.h"
@@ -48,18 +44,16 @@ Gap::Sg::IG_TRAVERSAL_RETURN beModelCtrlNode2::traverse(igCommonTraversal *trav)
     igAttrStackManager *manager = trav->_attrStack;
     igAttrStack *stack = manager->getStack(igModelViewMatrixAttr::getClassMeta());
     long long time = localTime(trav->getTime());
-    float matrix[16];
-    float identity[16];
     _time = time;
-    igMatrix44f_MakeIdentity(matrix);
+    igMatrix44f matrix;
     if (!stack->isEmpty()) {
-        igMatrix44f_Multiply(matrix, _m.m, ((igModelViewMatrixAttr *)stack->getTop())->_m.m);
+        matrix.multiply(_m, ((igModelViewMatrixAttr *)stack->getTop())->_m);
     } else {
-        igMatrix44f_MakeIdentity(identity);
-        igMatrix44f_Multiply(matrix, _m.m, identity);
+        igMatrix44f identity;
+        matrix.multiply(_m, identity);
     }
     igModelViewMatrixAttr *matrixAttr = trav->_matrixPool->allocate();
-    matrixAttr->setMatrix((const igMatrix44f &)matrix);
+    matrixAttr->setMatrix(matrix);
     igTimeAttr *timeAttr = trav->_timePool->allocate();
     timeAttr->set(time);
     trav->pushTime(time);
@@ -101,18 +95,15 @@ bool beModelCtrlSCHitBox::start(beBaseInfoRam *ram, int frames)
     float offsetY;
     beModelCtrlInfoRamData *ramData;
     beModelCtrlInfoWork *work;
-    ::beModelCtrl *ctrl;
+    beModelCtrl *ctrl;
     beBaseInfo *info;
     info = ram->_parentInfo;
-    if (ram->_dataList == 0) {
-        createDataList(ram);
-    }
-    ramData = (beModelCtrlInfoRamData *)ram->_dataList->search((igStringMetaField *)igNamedObject::k_name, "ONE");
+    ramData = (beModelCtrlInfoRamData *)ram->getData("ONE");
     work = ramData->_work.p;
-    ctrl = (::beModelCtrl *)ram->_parentManager;
-    igSmartPointer<igAABox> hitBox(igAABox::_instantiateFromPool(userPool(this)));
-    /* matching construct: retail keeps the box's two set-up blocks behind the function's end; no loop or inline
-     * function tried puts them there */
+    ctrl = (beModelCtrl *)ram->_parentManager;
+    igSmartPointer<igAABox> hitBox = igAABox::_instantiateRefFromPool(userPool(this));
+    /* matching construct: two loops over the axes, whose unrolled bodies retail keeps behind the function's end; plain
+     * loops, one counter for both, inline functions and an invariant local inside the loop all leave them in line */
     goto placeAtOffset;
 toNodeSpace:
     igAABox::igAABoxTransform(hitBox, ramData->_node->_m);
@@ -121,41 +112,41 @@ toNodeSpace:
     goto sizeAroundCenter;
 send:
     if (ctrl->_isDebugHitBox && work != 0) {
-        ::igNode *debugNode = (::igNode *)work->_debugHitBoxNode.p;
+        igNode *debugNode = work->_debugHitBoxNode.p;
         if (debugNode != 0) {
             /* RGBA for each bullet mode */
             static igVec4f debugColors[3] = { igVec4f(0.0f, 0.0f, 1.0f, 0.5f), igVec4f(1.0f, 1.0f, 0.0f, 0.5f), igVec4f(1.0f, 0.0f, 0.0f, 0.5f) };
             igVec4f color = debugColors[_bulletMode];
-            ((beModelCtrl *)ctrl)->drawDebugHitBox((igNode *)debugNode, (igAABox *)hitBox.p, color.vec);
+            ctrl->drawDebugHitBox(debugNode, hitBox.p, color.vec);
         }
     }
     switch (_bulletMode) {
     case 0:
-        ((beMessenger *)ctrl->_messenger)->selectGroup("HITPLAYERBULLET");
+        ctrl->_messenger->selectGroup("HITPLAYERBULLET");
         break;
     case 1:
-        ((beMessenger *)ctrl->_messenger)->selectGroup("HITPLAYERTALK");
+        ctrl->_messenger->selectGroup("HITPLAYERTALK");
         break;
     default:
-        ((beMessenger *)ctrl->_messenger)->selectGroup("HITENEMYBULLET");
+        ctrl->_messenger->selectGroup("HITENEMYBULLET");
         break;
     }
-    ((beMessenger *)ctrl->_messenger)->appendInt(_kind);
-    ((beMessenger *)ctrl->_messenger)->appendObject((igObject *)hitBox.p);
-    ((beMessenger *)ctrl->_messenger)->appendMatrix(ramData->_node->_m);
+    ctrl->_messenger->appendInt(_kind);
+    ctrl->_messenger->appendObject(hitBox.p);
+    ctrl->_messenger->appendMatrix(ramData->_node->_m);
     if (work->_hitParentName == 0) {
-        ((beMessenger *)ctrl->_messenger)->appendString(info->getName());
-        ((beMessenger *)ctrl->_messenger)->appendInt(ram->_ramNo);
+        ctrl->_messenger->appendString(info->getName());
+        ctrl->_messenger->appendInt(ram->_ramNo);
     } else {
-        ((beMessenger *)ctrl->_messenger)->appendString((const char *)work->_hitParentName);
-        ((beMessenger *)ctrl->_messenger)->appendInt(work->_hitParentRamNo);
+        ctrl->_messenger->appendString(work->_hitParentName);
+        ctrl->_messenger->appendInt(work->_hitParentRamNo);
     }
-    ((beMessenger *)ctrl->_messenger)->setRunCheck(1);
-    ((beMessenger *)ctrl->_messenger)->dispatchSelected("CHKBULLET");
-    if (((beMessenger *)ctrl->_messenger)->getBoolCount() != 0) {
-        const char *luaBHit = (const char *)ramData->_work->_luaBHit;
+    ctrl->_messenger->setRunCheck(1);
+    ctrl->_messenger->dispatchSelected("CHKBULLET");
+    if (ctrl->_messenger->getBoolCount() != 0) {
+        const char *luaBHit = ramData->_work->_luaBHit;
         if (luaBHit != 0) {
-            ((beModelCtrl *)ctrl)->callLua((beBaseInfoRam *)ram, luaBHit, "BHit", info->getName(), 0, 0, 0, 0, 0);
+            ctrl->callLua(ram, luaBHit, "BHit", info->getName(), 0, 0, 0, 0, 0);
         }
     }
     return true;
@@ -195,28 +186,25 @@ bool beModelCtrlSCEffect::start(beBaseInfoRam *ram, int frames)
     beBaseInfoManager *manager;
     manager = ram->_parentManager;
     info = ram->_parentInfo;
-    ((beMessenger *)manager->_messenger)->sendNamed("MODELCTRL", _modelName, -1, "FIND_SPACE");
-    if (((beMessenger *)manager->_messenger)->getObjectCount() != 0) {
-        _geneRamNo = ((beBaseInfoRam *)((beMessenger *)manager->_messenger)->getObject(0))->_ramNo;
-        ((beMessenger *)manager->_messenger)->selectReceivers("MODELCTRL", _modelName, _geneRamNo);
-        ((beMessenger *)manager->_messenger)->appendInt(ram->_ramNo);
-        ((beMessenger *)manager->_messenger)->appendString(info->getName());
-        ((beMessenger *)manager->_messenger)->appendString(_seqName);
-        if (ram->_dataList == 0) {
-            createDataList(ram);
-        }
-        beModelCtrlInfoWork *work = ((beModelCtrlInfoRamData *)ram->_dataList->search((igStringMetaField *)igNamedObject::k_name, "ONE"))->_work;
+    manager->_messenger->sendNamed("MODELCTRL", _modelName, -1, "FIND_SPACE");
+    if (manager->_messenger->getObjectCount() != 0) {
+        _geneRamNo = ((beBaseInfoRam *)manager->_messenger->getObject(0))->_ramNo;
+        manager->_messenger->selectReceivers("MODELCTRL", _modelName, _geneRamNo);
+        manager->_messenger->appendInt(ram->_ramNo);
+        manager->_messenger->appendString(info->getName());
+        manager->_messenger->appendString(_seqName);
+        beModelCtrlInfoWork *work = ((beModelCtrlInfoRamData *)ram->getData("ONE"))->_work;
         if (work->_hitParentName == 0) {
-            ((beMessenger *)manager->_messenger)->appendString(info->getName());
-            ((beMessenger *)manager->_messenger)->appendInt(ram->_ramNo);
+            manager->_messenger->appendString(info->getName());
+            manager->_messenger->appendInt(ram->_ramNo);
         } else {
-            ((beMessenger *)manager->_messenger)->appendString((const char *)work->_hitParentName);
-            ((beMessenger *)manager->_messenger)->appendInt(work->_hitParentRamNo);
+            manager->_messenger->appendString(work->_hitParentName);
+            manager->_messenger->appendInt(work->_hitParentRamNo);
         }
-        ((beMessenger *)manager->_messenger)->appendVec3(igVec3f(_offset));
-        ((beMessenger *)manager->_messenger)->appendVec3(igVec3f(_rotation));
-        ((beMessenger *)manager->_messenger)->appendBool(_isPositionLock);
-        ((beMessenger *)manager->_messenger)->dispatchSelected("GENERATE");
+        manager->_messenger->appendVec3(igVec3f(_offset));
+        manager->_messenger->appendVec3(igVec3f(_rotation));
+        manager->_messenger->appendBool(_isPositionLock);
+        manager->_messenger->dispatchSelected("GENERATE");
     } else {
         return false;
     }
@@ -227,7 +215,7 @@ bool beModelCtrlSCEffect::start(beBaseInfoRam *ram, int frames)
 void beModelCtrlSCEffect::stop(beBaseInfoRam *ram)
 {
     if (_isOneSet && _geneRamNo != -1) {
-        ((beMessenger *)ram->_parentManager->_messenger)->sendNamed("MODELCTRL", _modelName, _geneRamNo, "SQ_ERAS");
+        ram->_parentManager->_messenger->sendNamed("MODELCTRL", _modelName, _geneRamNo, "SQ_ERAS");
     }
 }
 
@@ -235,17 +223,17 @@ void beModelCtrlSCEffect::stop(beBaseInfoRam *ram)
 bool beModelCtrlSCSound::start(beBaseInfoRam *ram, int frames)
 {
     beBaseInfoManager *manager = ram->_parentManager;
-    ((beMessenger *)manager->_messenger)->selectGroup("SOUND");
-    ((beMessenger *)manager->_messenger)->appendString(_sndName);
-    ((beMessenger *)manager->_messenger)->dispatchSelected("PLAY");
-    long long handle = ((beMessenger *)manager->_messenger)->getLong(0);
+    manager->_messenger->selectGroup("SOUND");
+    manager->_messenger->appendString(_sndName);
+    manager->_messenger->dispatchSelected("PLAY");
+    long long handle = manager->_messenger->getLong(0);
     if (handle == -1) {
         return false;
     }
     if (handle == 0) {
         return false;
     }
-    if (((beMessenger *)manager->_messenger)->getInt(0) != 4) {
+    if (manager->_messenger->getInt(0) != 4) {
         return false;
     }
     _sndHandle = handle;
@@ -257,10 +245,10 @@ void beModelCtrlSCSound::stop(beBaseInfoRam *ram)
 {
     beBaseInfoManager *manager = ram->_parentManager;
     if (_sndHandle != 0) {
-        ((beMessenger *)manager->_messenger)->selectGroup("SOUND");
-        ((beMessenger *)manager->_messenger)->appendString("DOWN");
-        ((beMessenger *)manager->_messenger)->appendLong(_sndHandle);
-        ((beMessenger *)manager->_messenger)->dispatchSelected("VOLUMECTL");
+        manager->_messenger->selectGroup("SOUND");
+        manager->_messenger->appendString("DOWN");
+        manager->_messenger->appendLong(_sndHandle);
+        manager->_messenger->dispatchSelected("VOLUMECTL");
     }
 }
 
@@ -327,9 +315,9 @@ void beModelCtrlSubCom::stopType(beBaseInfoRam *ram, igMetaObject *metaObject)
 }
 
 /* Appends an effect sub-command. */
-void beModelCtrlSubCom::addEffect(const char *modelName, const char *seqName, float startFrame, const igVec3f &offset, igVec3f rotation, unsigned char isSeqDead, unsigned char isPositionLock)
+void beModelCtrlSubCom::addEffect(const char *modelName, const char *seqName, float startFrame, const igVec3f &offset, igVec3f rotation, bool isSeqDead, bool isPositionLock)
 {
-    igSmartPointer<beModelCtrlSCEffect> effect(beModelCtrlSCEffect::_instantiateFromPool(userPool(this)));
+    igSmartPointer<beModelCtrlSCEffect> effect = beModelCtrlSCEffect::_instantiateRefFromPool(userPool(this));
     effect->setModelName(modelName);
     effect->_geneRamNo = -1;
     effect->setSeqName(seqName);
@@ -346,7 +334,7 @@ void beModelCtrlSubCom::addEffect(const char *modelName, const char *seqName, fl
  * digit: 6 is mode 1, 7 and 8 are mode 2, and below 10000 a kind from 1000 on is mode 2. */
 void beModelCtrlSubCom::addHitBox(beModelCtrlHITBOX *hitBox)
 {
-    igSmartPointer<beModelCtrlSCHitBox> command(beModelCtrlSCHitBox::_instantiateFromPool(userPool(this)));
+    igSmartPointer<beModelCtrlSCHitBox> command = beModelCtrlSCHitBox::_instantiateRefFromPool(userPool(this));
     command->_startFrame = hitBox->_start;
     command->_endFrame = hitBox->_length == -1.0f ? 100000000.0f : hitBox->_start + hitBox->_length;
     command->_offset = hitBox->_offset;
@@ -383,7 +371,7 @@ void beModelCtrlSubCom::addHitBox(beModelCtrlHITBOX *hitBox)
 /* Appends a sound sub-command. */
 void beModelCtrlSubCom::addSound(const char *sndName, float startFrame)
 {
-    igSmartPointer<beModelCtrlSCSound> command(beModelCtrlSCSound::_instantiateFromPool(userPool(this)));
+    igSmartPointer<beModelCtrlSCSound> command = beModelCtrlSCSound::_instantiateRefFromPool(userPool(this));
     command->setSndName(sndName);
     command->_startFrame = startFrame;
     _comList->append(command);

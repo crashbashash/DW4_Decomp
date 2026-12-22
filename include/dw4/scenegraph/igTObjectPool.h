@@ -12,7 +12,7 @@ namespace Sg {
  * none left. DW4's pool takes the class's create function where the kit's takes its meta object. */
 template <class T> class igTObjectPool : public igObjectPool {
 private:
-    typedef igObject *(*CreateFunction)(igMemoryPoolView *pool);
+    typedef igObject *(*CreateFunction)(igMemoryPool *pool);
 public:
     inline T *allocate() {
         if (_freeIndex >= _count) {

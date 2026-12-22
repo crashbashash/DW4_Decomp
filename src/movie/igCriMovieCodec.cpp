@@ -10,14 +10,13 @@ extern "C" {
 enum { kMwPlyStatPlayEnd = 3, kMwPlyStatError = 4 };
 
 #include "dw4/core/igObject.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/gfx/igPsx2VisualContext.h"
 #include "dw4/audio/igAdx.h"
 #include "dw4/cri/adx_ps2.h"
 #include "dw4/cri/cri_adxf.h"
-#include "dw4/core/igFile.h"
-#include "dw4/core/igReport.h"
+#include "dw4/core/igOutput.h"
 #include <math.h>
 extern "C" {
 int CriMovie_BuildTileUpload(void *packet, char *image, int tileBytes, int x, int y, int width, int height, int called);
@@ -29,7 +28,7 @@ static void Gif_SetTrxpos(void *qword, unsigned int dir, unsigned int dsax, unsi
 static void Gif_SetTrxreg(void *qword, unsigned int rrw, unsigned int rrh);
 static void Gif_SetTrxdir(void *qword, unsigned int xdir);
 int CriMovie_BuildFrameUpload(void *packet, const unsigned int *image, int x, int y, int width, int height, int called);
-bool CriMovie_SubmitFrame(Gap::igMovieInfo *mi, const unsigned int *image);
+bool CriMovie_SubmitFrame(igMovieInfo *mi, const unsigned int *image);
 
 
 void mwPlySetMallocFn(void *(*allocate)(void *, unsigned int), void (*release)(void *, void *), void *context);
@@ -40,7 +39,7 @@ extern int g_criMovieUploadPacketSize;
 
 /* The visual context the movie draws through, released when the program exits. */
 extern "C" {
-igSmartPointer<Gap::Gfx::igPsx2VisualContext> g_criMovieVisualContext;
+igSmartPointer<igPsx2VisualContext> g_criMovieVisualContext;
 }
 
 static inline void mwPlyDestroy(MwsfdPly *ply)
@@ -170,32 +169,32 @@ namespace Gap {
 /* Allocates the upload packet for the movie's frame size (six quadwords per 16x16 tile plus the
  * chain's head and tail) and takes a reference to the visual context it is sent through. */
 bool igCriMovieCodec::initializeDrawing(igMovieInfo *mi, igSmartPointer<igVisualContext> visualContext) {
-    igMemoryPoolView *pool;
+    igMemoryPool *pool;
     unsigned int columns;
     unsigned int rows;
 
     columns = (unsigned int)mi->getWidth() >> 4;
     rows = (unsigned int)mi->getHeight() >> 4;
     pool = getMemoryPool();
-    pool = g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
-    g_criMovieUploadPacket = Memory_AllocateAlignedWithAllocator(((unsigned int)((((columns * rows * 6) + 0xA) * 4) + 0x3F) >> 6) << 8, 0x40, pool);
-    g_criMovieVisualContext = Gap::Gfx::igPsx2VisualContext::dynamicCast(visualContext);
+    pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
+    g_criMovieUploadPacket = Gap::Core::igMemory::igMallocAlignedFromPool((((((columns * rows * 6) + 0xA) * 4) + 0x3F) >> 6) << 8, 0x40, pool);
+    g_criMovieVisualContext = igPsx2VisualContext::dynamicCast(visualContext);
     return true;
 }
 
 bool igCriMovieCodec::releaseDrawing(igMovieInfo *mi) {
-    igMemoryPoolView *pool;
+    igMemoryPool *pool;
 
     pool = getMemoryPool();
-    pool = g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
-    Memory_FreeBufferWithAllocator(g_criMovieUploadPacket, pool);
+    pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
+    Gap::Core::igMemory::igFreeToPool(g_criMovieUploadPacket, pool);
     return true;
 }
 }
 
 /* Builds the packet that copies the decoded frame into the frame-buffer half the GS buffer index
  * selects, then hands it to the visual context. */
-bool CriMovie_SubmitFrame(Gap::igMovieInfo *mi, const unsigned int *image) {
+bool CriMovie_SubmitFrame(igMovieInfo *mi, const unsigned int *image) {
     int firstBuffer;
     int width;
     int height;
@@ -214,7 +213,7 @@ bool CriMovie_SubmitFrame(Gap::igMovieInfo *mi, const unsigned int *image) {
 namespace Gap {
 
 void igCriMovieData::resetFields(int flags) {
-    Gap::Core::igObject::resetFields(flags);
+    igObject::resetFields(flags);
     _mwply = 0;
     _adxt = 0;
     _macroFunction = 0;
@@ -222,13 +221,13 @@ void igCriMovieData::resetFields(int flags) {
 
 /* Routes MWSFD's allocations through the codec's memory pool. */
 void igCriMovieCodec::constructFields(int flags) {
-    Gap::Core::igObject::constructFields(flags);
+    igObject::constructFields(flags);
     mwPlySetMallocFn(&criMalloc, &criFree, this);
 }
 
 void igCriMovieCodec::destructFields()
 {
-    Gap::Core::igObject::destructFields();
+    igObject::destructFields();
 }
 
 bool igCriMovieCodec::isReentrant()
@@ -240,14 +239,14 @@ bool igCriMovieCodec::isReentrant()
  * MWSFD for the display's refresh rate: NTSC 59.94 Hz or PAL 50 Hz, 60 Hz when the context
  * reports neither. */
 void igCriMovieCodec::setContext(igVisualContext *visualContext, igAudioContext *audioContext) {
-    Gap::Gfx::igVisualContext *display;
+    igVisualContext *display;
     float refreshRate;
 
     if (_initialized == 0) {
         _visualContext = visualContext;
         _audioContext = audioContext;
         refreshRate = 60.0f;
-        display = (Gap::Gfx::igVisualContext *)visualContext;
+        display = visualContext;
         if (display != 0) {
             igVideoFormat mode;
 
@@ -277,11 +276,11 @@ void igCriMovieCodec::setContext(igVisualContext *visualContext, igAudioContext 
 bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
     char *path;
     int afsIndex;
-    igMemoryPoolView *pool;
+    igMemoryPool *pool;
     AdxfHandle *adxFile;
     void *pBuf;
     int stat;
-    unsigned char isAdx;
+    bool isAdx;
     MwsfdCreInf cprm;
     MwsfdHdrInf hdrInfo;
     AdxtHdrInfo adxhinfo;
@@ -291,13 +290,13 @@ bool igCriMovieCodec::loadMovie(igMovieInfo *mi) {
         path = (char *)mi->getPath();
     } else {
         pool = getMemoryPool();
-        pool = g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        igSmartPointer<Gap::Core::igFile> file(Gap::Core::igFile::_instantiateFromPool(pool));
+        pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser1);
+        igSmartPointer<igFile> file(igFile::_instantiateRefFromPool(pool));
         path = (char *)file->generateFilename(mi->getPath());
     }
     afsIndex = igAdx::findAfsFile(path);
     pool = getMemoryPool();
-    pool = g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
+    pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser1);
     igSmartPointer<igCriMovieData> md(igCriMovieData::_instantiateRefFromPool(pool));
     if (afsIndex != -1) {
         afsFile = g_adxAfsFileList.p->get(afsIndex);

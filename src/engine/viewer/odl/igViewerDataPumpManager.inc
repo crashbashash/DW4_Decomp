@@ -5,10 +5,10 @@ igMetaObject *igViewerDataPumpManager::_Meta;
 igMetaField *igViewerDataPumpManager::k_name;
 igMetaField *igViewerDataPumpManager::k_dataPumpManager;
 
-igViewerDataPumpManager *igViewerDataPumpManager::_instantiateFromPool(igMemoryPoolView *pool)
+igViewerDataPumpManager *igViewerDataPumpManager::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igViewerDataPumpManager *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igViewerDataPumpManager *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igViewerDataPumpManager::getClassTypeSafe()
@@ -21,28 +21,28 @@ igMetaObject *igViewerDataPumpManager::getClassTypeSafe()
 void *igViewerDataPumpManager::retrieveVTablePointer()
 {
     igViewerDataPumpManager temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igViewerDataPumpManager::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igViewerDataPumpManager::arkRegisterInternal()
+__internalFunctionList *igViewerDataPumpManager::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Utils::igDataPumpManager::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igDataPumpManager::arkRegister, 0 };
 
     ViewerLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Insight::igInfoManager::arkRegisterInternal,
-        Gap::Insight::igInfoManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igInfoManager::arkRegisterInternal,
+        igInfoManager::getClassMeta,
+        getClassMetaSafe,
         "igViewerDataPumpManager",
         sizeof(igViewerDataPumpManager),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -51,29 +51,29 @@ CallbackArray *igViewerDataPumpManager::arkRegisterInternal()
 
 void igViewerDataPumpManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_dataPumpManager" };
     static igMetaField **enumStorage[] = { &k_dataPumpManager };
     static int offsets[] = { 16 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getMetaField("_name");
+        int metaIndex = metaObject->_metaFields->find(metaField);
         metaField = (igStringMetaField *)metaField->cloneViaMetadata(1);
         metaField->setDefault("Viewer data pump manager");
-        metaField->_externalEnumStorage = (int)&k_name;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->_externalEnumStorage = &k_name;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
         metaField->release();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Utils::igDataPumpManager::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igDataPumpManager::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

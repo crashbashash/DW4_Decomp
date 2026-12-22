@@ -32,7 +32,7 @@ table. `tools/verify.py` uses it to compare the compiler's `.rodata` against the
 retail table bytes, `tools/layout.py` to make the table its own layout unit and
 `tools/linkgen.py` to place the compiled table at the retail address. Without that
 plumbing a switch function could "verify" while its table was never looked at, and
-the relink would orphan the table (see docs/engine/m2c-bulk.md).
+the relink would orphan the table.
 
 Usage:
   jumptables.py --write                 # regenerate config/SLUS-20836/jumptables.txt
@@ -47,7 +47,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import automatch as am  # noqa: E402
+import retailasm  # noqa: E402
+from retailasm import eff_addr, imm  # noqa: E402
 
 VADDR_BASE, FILE_BASE = 0x100000, 0x80
 ROOT = os.path.dirname(HERE)
@@ -67,16 +68,6 @@ def va_bytes(img, va, n):
 
 def splits(ops):
     return [x.strip() for x in ops.split(",")] if ops else []
-
-
-def eff_addr(hi, off, is_addiu):
-    """Effective address of a `lui`/`addiu`-or-`ori` pair (see automatch.eff_addr).
-
-    Kept as a one-line wrapper so the sign convention lives in exactly one place:
-    objdump prints an `addiu` immediate already sign-extended and an `ori` immediate
-    raw, and getting that wrong shifts half the globals by 0x10000.
-    """
-    return am.eff_addr(hi, off, is_addiu)
 
 
 def _def_before(ins, idx, reg):
@@ -105,7 +96,7 @@ def table_base(ins, jl, rb):
             continue
         mn, p = ins[j][1], splits(ins[j][2])
         if mn == "lui" and len(p) == 2 and p[0] == r:
-            hi = am.imm(p[1])
+            hi = imm(p[1])
             if hi is not None:
                 himap.setdefault(r, (hi, j))
         elif mn in ("addu", "or", "move", "daddu", "add", "addi") and len(p) >= 3:
@@ -120,7 +111,7 @@ def table_base(ins, jl, rb):
         for k in range(j + 1, min(j + 10, len(ins))):
             mn, p = ins[k][1], splits(ins[k][2])
             if mn in ("addiu", "ori") and len(p) == 3 and p[0] == r and p[1] == r:
-                off = am.imm(p[2])
+                off = imm(p[2])
                 if off is not None:
                     out.append(eff_addr(hi, off, mn == "addiu"))
                     done = True
@@ -138,7 +129,7 @@ def table_base(ins, jl, rb):
                 continue
             m = MEMOP.match(p[1].replace(" ", ""))
             if m and m.group(2) == r:
-                off = am.imm(m.group(1))
+                off = imm(m.group(1))
                 if off is not None:
                     out.append(eff_addr(hi, off, True))
                 break
@@ -185,12 +176,12 @@ def find_tables(va, size, table, img):
         fallback = None
         for j in range(idx - 1, max(-1, idx - 60), -1):
             p = splits(ins[j][2])
-            if ins[j][1] == "sltiu" and len(p) == 3 and am.imm(p[2]):
+            if ins[j][1] == "sltiu" and len(p) == 3 and imm(p[2]):
                 if idxreg is not None and p[1] == idxreg:
-                    cnt = am.imm(p[2])
+                    cnt = imm(p[2])
                     break
                 if fallback is None:
-                    fallback = am.imm(p[2])
+                    fallback = imm(p[2])
         if cnt is None:
             cnt = fallback
         if not cnt or cnt <= 0 or cnt > 0x4000:
@@ -208,11 +199,11 @@ def find_tables(va, size, table, img):
 def scan(elf=ELF_DEFAULT, symbols=SYMBOLS_DEFAULT, table=None):
     """Every (function, jump table) pair in the image. -> [(va, size, name, tables)]."""
     img = open(elf, "rb").read()
-    syms = am.load_symbols(symbols)
+    syms = retailasm.load_symbols(symbols)
     if table is None:
         lo = min(v for v, s, n in syms)
         hi = max(v + s for v, s, n in syms)
-        table = am.disassemble(img, lo, hi)
+        table = retailasm.disassemble(img, lo, hi)
     out = []
     for va, size, name in syms:
         ts = find_tables(va, size, table, img)
@@ -280,11 +271,11 @@ def main(argv=None):
     if a.show:
         va = int(a.show, 0)
         img = open(a.elf, "rb").read()
-        syms = am.load_symbols(a.symbols)
+        syms = retailasm.load_symbols(a.symbols)
         size, name = next((s, n) for v, s, n in syms if v == va)
         lo = min(v for v, s, n in syms)
         hi = max(v + s for v, s, n in syms)
-        table = am.disassemble(img, lo, hi)
+        table = retailasm.disassemble(img, lo, hi)
         for t in find_tables(va, size, table, img):
             print("0x%08x %s tbl 0x%08x count %d" % (va, name, t["va"], t["count"]))
             print("   " + " ".join("0x%08x" % e for e in t["entries"]))

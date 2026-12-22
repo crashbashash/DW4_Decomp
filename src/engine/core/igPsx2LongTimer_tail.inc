@@ -13,28 +13,28 @@ igMetaObject *igPsx2LongTimer::getClassTypeSafe()
 void *igPsx2LongTimer::retrieveVTablePointer()
 {
     igPsx2LongTimer temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igPsx2LongTimer::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igPsx2LongTimer::arkRegisterInternal()
+__internalFunctionList *igPsx2LongTimer::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igLongTimer::arkRegisterInternal,
-        Gap::Core::igLongTimer::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igLongTimer::arkRegisterInternal,
+        igLongTimer::getClassMeta,
+        getClassMetaSafe,
         "igPsx2LongTimer",
         sizeof(igPsx2LongTimer),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
-        (igMetaObjectCallback)Gap::Core::igPsx2LongTimer::arkRegisterUser,
+        igPsx2LongTimer::arkRegisterUser,
         0
     );
 }

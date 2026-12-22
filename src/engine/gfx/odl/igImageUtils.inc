@@ -12,18 +12,18 @@ igMetaObject *igImageUtils::getClassTypeSafe()
 
 void igImageUtils::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igImageUtils::arkRegisterInternal()
+__internalFunctionList *igImageUtils::arkRegisterInternal()
 {
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igImageUtils",
         sizeof(igImageUtils),
         0,
@@ -35,11 +35,3 @@ CallbackArray *igImageUtils::arkRegisterInternal()
 }
 }
 
-igSmartPointer<igObject> *igSmartPointer_igObjectStringMap_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
-}

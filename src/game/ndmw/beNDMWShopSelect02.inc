@@ -4,10 +4,10 @@ namespace Bec {
 igMetaObject *beNDMWShopSelect02::_Meta;
 igMetaField *beNDMWShopSelect02::k_playerNoList;
 
-beNDMWShopSelect02 *beNDMWShopSelect02::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWShopSelect02 *beNDMWShopSelect02::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWShopSelect02 *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWShopSelect02 *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWShopSelect02::getClassTypeSafe()
@@ -20,28 +20,28 @@ igMetaObject *beNDMWShopSelect02::getClassTypeSafe()
 void *beNDMWShopSelect02::retrieveVTablePointer()
 {
     beNDMWShopSelect02 temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWShopSelect02::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWShopSelect02::arkRegisterInternal()
+__internalFunctionList *beNDMWShopSelect02::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igIntList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igIntList::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beNDMWWindowSelect::arkRegisterInternal,
-        Gap::Bec::beNDMWWindowSelect::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWWindowSelect::arkRegisterInternal,
+        beNDMWWindowSelect::getClassMeta,
+        getClassMetaSafe,
         "beNDMWShopSelect02",
         sizeof(beNDMWShopSelect02),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -50,20 +50,20 @@ CallbackArray *beNDMWShopSelect02::arkRegisterInternal()
 
 void beNDMWShopSelect02::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_playerNoList" };
     static igMetaField **enumStorage[] = { &k_playerNoList };
     static int offsets[] = { 112 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igIntList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

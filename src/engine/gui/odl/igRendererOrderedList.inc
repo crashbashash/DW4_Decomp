@@ -3,16 +3,16 @@ namespace Gui {
 
 igMetaObject *igRendererOrderedList::_Meta;
 
-igRendererOrderedList *igRendererOrderedList::_instantiateFromPool(igMemoryPoolView *pool)
+igRendererOrderedList *igRendererOrderedList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igRendererOrderedList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igRendererOrderedList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igRendererOrderedList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,28 +26,28 @@ igMetaObject *igRendererOrderedList::getClassTypeSafe()
 void *igRendererOrderedList::retrieveVTablePointer()
 {
     igRendererOrderedList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igRendererOrderedList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igRendererOrderedList::arkRegisterInternal()
+__internalFunctionList *igRendererOrderedList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igRenderer::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igRenderer::arkRegister, 0 };
 
     GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igDependencyOrderedList::arkRegisterInternal,
-        Gap::Core::igDependencyOrderedList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igDependencyOrderedList::arkRegisterInternal,
+        igDependencyOrderedList::getClassMeta,
+        getClassMetaSafe,
         "igRendererOrderedList",
         sizeof(igRendererOrderedList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

@@ -24,7 +24,7 @@ static inline void setRenderListState(igGeometrySetAttr *geoSet, int flags)
 
 void igGeometry::userRegister() {
     if (k_geoSet == 0) {
-        igSmartPointer<Gap::Core::igObjectRefMetaField> field((Gap::Core::igObjectRefMetaField *)Gap::Core::igObjectRefMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
+        igSmartPointer<igObjectRefMetaField> field = igObjectRefMetaField::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         k_geoSet = field;
         {
             igStringRef name("_geoSet");
@@ -32,8 +32,8 @@ void igGeometry::userRegister() {
         }
         field->_construct = 1;
         field->_persistent = 0;
-        field.p->_metaObject = (int)Gap::Attrs::igGeometrySetAttr::getClassTypeSafe();
-        igMetaObject_AddFieldAndFinalize(_Meta, (::igMetaField *)field.p);
+        field.p->_metaObject = igGeometrySetAttr::getClassTypeSafe();
+        _Meta->appendRunTimeFieldAndValidate(field.p);
     }
 }
 
@@ -83,35 +83,17 @@ void igGeometry::transform(const igMatrix44f &matrix)
  * strips (4) add the vertex count less two per strip. */
 unsigned int igGeometry::getTotalTriangles() const
 {
-    /* matching construct: the order of the declarations sets the registers (attrs last) */
-    unsigned int triangles;
-    unsigned int count;
-    unsigned int i;
-    igGeometryAttr *geometry;
-    igAttrList *attrs;
-
-    attrs = _attributes;
-    triangles = 0;
-    count = attrs->getCount();
-    i = 0;
-    /* matching construct: retail enters the loop through a zero-trip guard placed after the return (as
-     * igGroup::userPostLoad); a for loop has none and is 24 bytes shorter */
-    goto guard;
-    next:
-    geometry = (igGeometryAttr *)attrs->get(i);
-    if (geometry->_primType == 3) {
-        triangles += geometry->_numPrims;
-    } else if (geometry->_primType == 4) {
-        triangles += geometry->_vertexArray->_numVerts - geometry->_numPrims * 2;
+    unsigned int triangles = 0;
+    unsigned int count = _attributes->getCount();
+    for (unsigned int i = 0; i < count; i++) {
+        igGeometryAttr *geometry = (igGeometryAttr *)_attributes->get(i);
+        if (geometry->_primType == 3) {
+            triangles += geometry->_numPrims;
+        } else if (geometry->_primType == 4) {
+            triangles += geometry->_vertexArray->_numVerts - geometry->_numPrims * 2;
+        }
     }
-    i++;
-    test:
-    if (i < count) goto next;
-    done:
     return triangles;
-    guard:
-    if (i < count) goto test;
-    goto done;
 }
 
 void igGeometry::reset()

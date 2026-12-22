@@ -1,25 +1,18 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igobject_release.h"
-#include "dw4/core/igObjectDispatchView.h"
+#include "dw4/core/igObject.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/core/StringPool.h"
-#include "dw4/game/beHitLandModel.h"
-#include "dw4/game/beHitLandModelInfo.h"
-#include "dw4/game/beHitLandResultData.h"
-#include "dw4/game/beMessenger.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/scenegraph/igIntersectTraversal.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igObject.h"
 #include <math.h>
 #include <string.h>
 #include "dw4/core/igStringObj.h"
 #include "dw4/support/emptyString.h"
-#include "dw4/core/igStringObjList.h"
-
-extern "C" char HITLANDMODEL[];
 
 namespace Gap {
 namespace Bec {
@@ -45,33 +38,22 @@ igMetaObject *beHitLandModel::getInfoMeta()
 
 void beHitLandModel::onAddRam(beBaseInfoRam *ram)
 {
-    _messenger->registerReceiver(ram, HITLANDMODEL, 0, -1);
+    _messenger->registerReceiver(ram, "HITLANDMODEL", 0, -1);
 }
 
 void beHitLandModel::updateRam(beBaseInfoRam *ram)
 {
 }
 
-/* beMessenger_ResolveEnumValue values of the model's message names. */
-enum HitLandModelMessage {
-    MESSAGE_CHECKWALL, MESSAGE_CHECKWALLFULL, MESSAGE_CHECKLAND, MESSAGE_ONHIT, MESSAGE_OFFHIT
-};
-
 /* strcmp of a name against a string object's text, an unset string reading as empty. */
-static inline int CompareStringObj(const char *name, Gap::Core::igStringObj *string)
+static inline int CompareStringObj(const char *name, igStringObj *string)
 {
     return strcmp(name, string->getBuffer());
 }
 
-/* The memory pool for an object `owner` creates: its own, or the default one. */
-static inline igMemoryPoolView *poolFor(igObject *owner) {
-    igMemoryPoolView *pool = owner->getMemoryPool();
-    return g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-}
-
 /* Answers a message to one of the model's rams: the wall and land checks, or switching the check
  * switch's child of the sent name on or off. */
-int beHitLandModel::onMessage(beBaseInfoRam *ram, beMessengerWork *work)
+bool beHitLandModel::onMessage(beBaseInfoRam *ram, beMessengerWork *work)
 {
     if (_order == 0) {
         int count = _infoList->getCount();
@@ -80,12 +62,12 @@ int beHitLandModel::onMessage(beBaseInfoRam *ram, beMessengerWork *work)
             if (names != 0) names->getMeta();
         }
     }
-    if (_order == 0) _order = beHitLandModelOrder::_instantiateRefFromPool(poolFor(this));
-    if (_hitTraversal == 0) _hitTraversal = beHitLandModelTraversal::_instantiateRefFromPool(poolFor(this));
-    if (_probe == 0) _probe = igProbe::_instantiateRefFromPool(poolFor(this));
+    if (_order == 0) _order = beHitLandModelOrder::_instantiateRefFromPool(userPool(this));
+    if (_hitTraversal == 0) _hitTraversal = beHitLandModelTraversal::_instantiateRefFromPool(userPool(this));
+    if (_probe == 0) _probe = igProbe::_instantiateRefFromPool(userPool(this));
     beHitLandModelInfo *info = (beHitLandModelInfo *)ram->_parentInfo;
-    switch (_messenger->resolveEnumValue((igMetaEnum *)beHitLandModel_GetMessageEnum(), work->_message)) {
-    case MESSAGE_CHECKWALL:
+    switch (_messenger->resolveEnumValue(getMessageMetaEnum(), work->_message)) {
+    case CHECKWALL:
         if (_isHitWall) {
             checkWall();
         } else {
@@ -93,7 +75,7 @@ int beHitLandModel::onMessage(beBaseInfoRam *ram, beMessengerWork *work)
             _messenger->appendBool(0);
         }
         break;
-    case MESSAGE_CHECKWALLFULL:
+    case CHECKWALLFULL:
         if (_isHitWall) {
             checkWallFull();
         } else {
@@ -101,13 +83,14 @@ int beHitLandModel::onMessage(beBaseInfoRam *ram, beMessengerWork *work)
             _messenger->appendBool(0);
         }
         break;
-    case MESSAGE_CHECKLAND:
+    case CHECKLAND:
         findLand();
         break;
-    /* matching construct: register-allocator tracer — i declared before count in each name loop gives retail's i and count registers */
-    case MESSAGE_ONHIT:
+    /* matching construct: with i declared in the for statement the count takes s4 instead of s3 (word 193), and getCount() in
+     * the loop test is 32 bytes longer; i stands ahead of the count in the four name loops */
+    case ONHIT:
         if (info->_nameList != 0) {
-            if (Gap::Core::igStringObjList::getClassMeta() == info->_nameList->getMeta()) {
+            if (igStringObjList::getClassMeta() == info->_nameList->getMeta()) {
                 igStringObjList *names = (igStringObjList *)info->_nameList.p;
                 int i;
                 int count = names->_count;
@@ -130,9 +113,9 @@ int beHitLandModel::onMessage(beBaseInfoRam *ram, beMessengerWork *work)
             }
         }
         break;
-    case MESSAGE_OFFHIT:
+    case OFFHIT:
         if (info->_nameList != 0) {
-            if (Gap::Core::igStringObjList::getClassMeta() == info->_nameList->getMeta()) {
+            if (igStringObjList::getClassMeta() == info->_nameList->getMeta()) {
                 igStringObjList *names = (igStringObjList *)info->_nameList.p;
                 int i;
                 int count = names->_count;
@@ -212,7 +195,7 @@ void beHitLandModel::checkWall()
     igVec3f start(position[0], height + position[1], position[2]);
     igVec3f end(start);
     igVec3f side;
-    igVec3f_TransformVector(side.vec, direction.vec, _mat90.m);
+    side.transformVector(direction, _mat90);
     side.normalize();
     {
         igVec3f offset(0.0f, 0.0f, 0.0f);
@@ -268,7 +251,6 @@ void beHitLandModel::checkWall()
     } else {
         wallAhead = true;
     }
-    /* matching construct: hand search — the comparison with true is what keeps the andi/li/bne test */
     if (wallAhead == true) {
         _order->reset();
         beHitLandModelOrder *order = _order;
@@ -330,11 +312,10 @@ void beHitLandModel::checkWall()
                 beHitLandResultData *result = order->_hitdataList->get(best);
                 const char *name = result->_infoName.p;
                 _messenger->appendInt(result->_ramNo);
-                _messenger->appendString((const char *)name);
+                _messenger->appendString(name);
                 hit = true;
             }
         }
-        /* matching construct: hand search — this probe's locals in their own scope give its order retail's register */
         {
             _order->reset();
             beHitLandModelOrder *order = _order;
@@ -372,7 +353,7 @@ void beHitLandModel::checkWall()
                 beHitLandResultData *result = order->_hitdataList->get(nearest);
                 const char *name = result->_infoName.p;
                 _messenger->appendInt(result->_ramNo);
-                _messenger->appendString((const char *)name);
+                _messenger->appendString(name);
                 hit = true;
             }
         }
@@ -426,7 +407,7 @@ void beHitLandModel::checkWallFull()
             updateBound(min.vec, end.vec, 1);
             updateBound(&min.vec[2], &end.vec[2], 1);
             if (i >= 7) break;
-            igVec3f_TransformVector(direction.vec, (const float *)&direction[0], (const float *)&rotation);
+            direction.transformVector(direction, rotation);
             direction.normalize();
         }
         order->_raymax.set(max[0], position[1], max[2]);
@@ -444,11 +425,10 @@ void beHitLandModel::checkWallFull()
             beHitLandResultData *result = order->_hitdataList->get(nearest);
             const char *name = result->_infoName.p;
             _messenger->appendInt(result->_ramNo);
-            _messenger->appendString((const char *)name);
+            _messenger->appendString(name);
             hit = true;
         }
     }
-    /* matching construct: hand search — the comparison with false is what keeps the lbu/move test */
     if (hit == false) {
         float reach = 2.15f * radius;
         _order->reset();
@@ -469,7 +449,7 @@ void beHitLandModel::checkWallFull()
             updateBound(min.vec, end.vec, 1);
             updateBound(&min.vec[2], &end.vec[2], 1);
             if (i >= 7) break;
-            igVec3f_TransformVector(direction.vec, (const float *)&direction[0], (const float *)&rotation);
+            direction.transformVector(direction, rotation);
             direction.normalize();
         }
         order->_raymax.set(max[0], position[1], max[2]);
@@ -487,7 +467,7 @@ void beHitLandModel::checkWallFull()
             beHitLandResultData *result = order->_hitdataList->get(nearest);
             const char *name = result->_infoName.p;
             _messenger->appendInt(result->_ramNo);
-            _messenger->appendString((const char *)name);
+            _messenger->appendString(name);
             hit = true;
         }
     }
@@ -628,7 +608,7 @@ void beHitLandModel::findLand()
         result = order->_hitdataList->get(best);
         name = result->_infoName.p;
         _messenger->appendInt(result->_ramNo);
-        _messenger->appendString((const char *)name);
+        _messenger->appendString(name);
         found = true;
     } else {
         position[1] = -1.0f;
@@ -667,8 +647,7 @@ bool beHitLandModel::boundsOverlapXZ(float *boundMax, float *rayMax, float *boun
 /* Whether the switch's index-th child is on. */
 static inline bool IsChildOn(igSwitch *node, int index)
 {
-    /* matching construct: hand search — `? true : false` keeps the bool (sltu) ahead of the branch, which isOn folds */
-    return ((1 << (index & 31)) & node->_childMask->get((unsigned)index >> 5)) ? true : false;
+    return node->_childMask->isOn(index) != 0;
 }
 
 /* Runs the order's rays through the check switch of every info whose kind the order asks for,
@@ -692,7 +671,8 @@ void beHitLandModel::traceOrder(beHitLandModelOrder *order)
         _hitTraversal->setMode(igIntersectTraversal::RAYS_POLYGON);
         igVec3f rayMax(order->_raymax);
         igVec3f rayMin(order->_raymin);
-        /* matching construct: hand search — kinds declared before infoCount orders their two spill slots */
+        /* matching construct: kinds and infoCount initialised in either order swap their spill slots or their loads (words 131 to
+         * 136), through const accessors too; declared first and set second matches */
         int kinds;
         int infoCount = _infoList->getCount();
         kinds = order->_kind & 0x1FF;
@@ -712,7 +692,7 @@ void beHitLandModel::traceOrder(beHitLandModelOrder *order)
                             igVec3f boundMin;
                             igVec3f translation;
                             part->_m = part->_srcTransform->_m;
-                            igMatrix44f_GetTranslation(part->_m.m, translation.vec);
+                            part->_m.getTranslation(translation);
                             igAABox *bound = (igAABox *)part->getChild(0)->_bound.p;
                             boundMax = bound->_max;
                             boundMin = bound->_min;
@@ -746,10 +726,10 @@ void beHitLandModel::traceOrder(beHitLandModelOrder *order)
 
 void beHitLandModelOrder::addHitResult(igHit *hit) {
     if (_hitdataCount >= _hitdataList->getCount()) {
-        igSmartPointer<beHitLandResultData> created(beHitLandResultData::_instantiateFromPool(poolFor(this)));
+        igSmartPointer<beHitLandResultData> created = beHitLandResultData::_instantiateRefFromPool(userPool(this));
         _hitdataList->append(created);
     }
-    igVec3f_TransformVector(hit->_normal.vec, hit->_normal.vec, hit->_modelMat->m);
+    hit->_normal.transformVector(hit->_normal, *hit->_modelMat);
     _hitdataList->get(_hitdataCount)->setHit(*hit);
     beHitLandResultData *result = _hitdataList->get(_hitdataCount);
     result->_infoName = _infoName.p;
@@ -759,7 +739,7 @@ void beHitLandModelOrder::addHitResult(igHit *hit) {
 
 void beHitLandModelOrder::addRay(const igVec3f &start, const igVec3f &end) {
     if (_rayCount >= _rayList->getCount()) {
-        igSmartPointer<igRay> created(igRay::_instantiateFromPool(poolFor(this)));
+        igSmartPointer<igRay> created = igRay::_instantiateRefFromPool(userPool(this));
         _rayList->append(created);
     }
     _rayList->get(_rayCount)->make(start, end);

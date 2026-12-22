@@ -3,16 +3,16 @@ namespace Core {
 
 igMetaObject *igMetaObjectList::_Meta;
 
-igMetaObjectList *igMetaObjectList::_instantiateFromPool(igMemoryPoolView *pool)
+igMetaObjectList *igMetaObjectList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igMetaObjectList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igMetaObjectList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igMetaObjectList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,28 +26,28 @@ igMetaObject *igMetaObjectList::getClassTypeSafe()
 void *igMetaObjectList::retrieveVTablePointer()
 {
     igMetaObjectList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igMetaObjectList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMetaObjectList::arkRegisterInternal()
+__internalFunctionList *igMetaObjectList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igMetaObject_EnsureRegistered, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igMetaObject::arkRegister, 0 };
 
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igMetaObjectList",
         sizeof(igMetaObjectList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

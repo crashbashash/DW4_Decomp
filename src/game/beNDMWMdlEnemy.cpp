@@ -1,5 +1,4 @@
 #include "dw4/support/reflected.h"
-#include "dw4/game/beMessenger.h"
 #include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/game/beDataBase.h"
 #include <string.h>
@@ -32,7 +31,7 @@ void beNDMWMdlEnemy::onGenerate(beBaseInfoRam *ram)
     info = ram->_parentInfo;
     data = (beModelCtrlInfoRamData *)ram->getData("ONE");
     {
-        igSmartPointer<beNDMWMdlEnemyInfoWork> work(beNDMWMdlEnemyInfoWork::_instantiateFromPool(userPool(this)));
+        igSmartPointer<beNDMWMdlEnemyInfoWork> work = beNDMWMdlEnemyInfoWork::_instantiateRefFromPool(userPool(this));
         data->_work = work.p;
         if (_messenger->getIntCount() != 0) {
             work.p->_recNo = _messenger->getInt(0);
@@ -40,7 +39,7 @@ void beNDMWMdlEnemy::onGenerate(beBaseInfoRam *ram)
             work.p->_hp.p->_data = _messenger->getInt(1);
             _messenger->pushArgContext();
             _messenger->sendNamed("DATABASE", "enemy", 0, "GETDATABASE");
-            int rarity = beDataBase_GetRecordInt((::beDataBase *)_messenger->getObject(0), work->_recNo, "RARITY");
+            int rarity = ((beDataBase *)(_messenger->getObject(0)))->getRecordInt(work->_recNo, "RARITY");
             if (rarity != 0) {
                 int ramNo = ram->_ramNo;
                 _messenger->prepareDelayedSelection("ENEMY", info->getName(), ramNo);

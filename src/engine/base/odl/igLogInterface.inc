@@ -7,7 +7,7 @@ igMetaField *igLogInterface::k_verbose;
 igMetaObject *igLogInterface::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -21,26 +21,26 @@ igMetaObject *igLogInterface::getClassTypeSafe()
 void *igLogInterface::retrieveVTablePointer()
 {
     igLogInterface temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igLogInterface::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igLogInterface::arkRegisterInternal()
+__internalFunctionList *igLogInterface::arkRegisterInternal()
 {
     BaseLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Opt::igInterface::arkRegisterInternal,
-        Gap::Opt::igInterface::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igInterface::arkRegisterInternal,
+        igInterface::getClassMeta,
+        getClassMetaSafe,
         "igLogInterface",
         sizeof(igLogInterface),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -49,15 +49,15 @@ CallbackArray *igLogInterface::arkRegisterInternal()
 
 void igLogInterface::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_verbose" };
     static igMetaField **enumStorage[] = { &k_verbose };
     static int offsets[] = { 32 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

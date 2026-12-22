@@ -1,7 +1,7 @@
 """One translation unit, one profile: the units table, its resolution and the foreign-profile category.
 
 The table and override tests need no compiler. The category tests compile the 16-byte
-`igObjectSystem_FindMetaByNameDefault` (0x2fe460, the body tools/test_oracle_holes.py uses)
+`igMetaObject_FindType` (0x2fe460, the body tools/test_oracle_holes.py uses)
 under a fixture units table and skip without the private compiler and retail image.
 """
 import hashlib
@@ -18,11 +18,11 @@ import unitprofiles
 import verify
 
 ROOT = Path(unitprofiles.ROOT)
-VA, NAME = 0x2fe460, "igObjectSystem_FindMetaByNameDefault"
-SOURCE = ("extern int igObjectSystem_FindMetaByName(void *objectSystem, const char *name);\n"
+VA, NAME = 0x2fe460, "igMetaObject_FindType"
+SOURCE = ("extern int igArkCore_GetObjectMeta(void *objectSystem, const char *name);\n"
           "extern void *g_objectSystem_00586dc8[4];\n"
-          "int igObjectSystem_FindMetaByNameDefault(const char *name)"
-          "{return igObjectSystem_FindMetaByName(g_objectSystem_00586dc8[0],name);}\n")
+          "int igMetaObject_FindType(const char *name)"
+          "{return igArkCore_GetObjectMeta(g_objectSystem_00586dc8[0],name);}\n")
 
 
 def retail_available():

@@ -10,6 +10,8 @@ class igImage;
 }
 }
 
+struct P2Texture;
+
 /* One texture of igPsx2VisualContext (an element of its _pTexList pool, 136 bytes): the format, filters and
  * wrap modes the game gave it, the images it was made from, and the GS textures (`buffers`) that back it once
  * it is resident. Enumerated fields hold the kit's igGfx enums as words, as igPsx2RenderDestination does. */
@@ -26,13 +28,13 @@ struct igPsx2TextureRecord {
     int height;
     int depth;                    /* -1, never set otherwise */
     int unused44;
-    igSmartPointer<Gap::Gfx::igImage> sourceImage;  /* the image setTextureSource was given (getTextureImage) */
-    igSmartPointer<Gap::Gfx::igImage> image;        /* the level 0 image the GS texture is built from */
-    igSmartPointer<Gap::Gfx::igImage> *mipImages;   /* the six mip level images, allocated when mipCount is not 0 */
+    igSmartPointer<igImage> sourceImage;  /* the image setTextureSource was given (getTextureImage) */
+    igSmartPointer<igImage> image;        /* the level 0 image the GS texture is built from */
+    igSmartPointer<igImage> *mipImages;   /* the six mip level images, allocated when mipCount is not 0 */
     unsigned int mipCount;        /* mip levels below level 0, at most 6 */
     int unused64[2];
-    int *buffers;                 /* eight P2Texture words: level 0, its mip levels, then the CLUT's palette texture */
-    int buffer;                   /* the P2Texture of a render destination's depth buffer */
+    P2Texture **buffers;          /* eight textures: level 0, its mip levels, then the CLUT's palette texture */
+    P2Texture *buffer;            /* a render destination's depth buffer */
     unsigned char stateChanged;   /* a filter or wrap mode was stored since the texture was last bound */
     unsigned char reload;         /* the image changed, so the GS texture is refilled on the next bind */
     char pad82[2];

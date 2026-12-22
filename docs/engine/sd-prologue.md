@@ -38,7 +38,7 @@ The 2.9-ee compiler reproduces their signs: register saves at 16-byte spacing wi
 function whose only call is a tail call (which 2.96 cannot produce), a final `jal` with an epilogue
 after other work, unfilled delay slots, real `mult` for small constants, `lwu` zero-extension and
 `__muldf3`-style libcalls. Every function of those libraries that matched under 2.96 still matches
-under it apart from a few in libmpeg and libkernl, and raw m2c drafts match under it where none match
+under it apart from a few in libmpeg and libkernl, and raw decompiler drafts match under it where none match
 under 2.96. Its release keeps the assembler at `ee/bin/as`, which `tools/eegcc_compile.py` falls back
 to. CRI, newlib and libgcc fail under 2.9-ee and stay on 2.96.
 
@@ -156,7 +156,7 @@ It reproduces the `sd` callee-saved prologue, so the functions above are matchab
 
 ### Recurring source shapes
 
-* m2c drops pass-through arguments, so prototypes are read from the retail code.
+* A pass-through argument leaves no trace in the function's own code, so prototypes are read from callers and callees too.
 * A final `jal` that is not a sibling call has a test of its result after it
   (`r = f(h); if (r != 0) return r; return 0;`, the test itself being dropped), or ends an `if` block of a
   `void` function that returned early above it. It does not mean a function with no return statement.

@@ -9,7 +9,7 @@ igMetaField *beMeterCtrlNode::k_numberOffset;
 igMetaObject *beMeterCtrlNode::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -23,56 +23,56 @@ igMetaObject *beMeterCtrlNode::getClassTypeSafe()
 void *beMeterCtrlNode::retrieveVTablePointer()
 {
     beMeterCtrlNode temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beMeterCtrlNode::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beMeterCtrlNode::arkRegisterInternal()
+__internalFunctionList *beMeterCtrlNode::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igLongList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igLongList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igGroup::arkRegisterInternal,
-        Gap::Sg::igGroup::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igGroup::arkRegisterInternal,
+        igGroup::getClassMeta,
+        getClassMetaSafe,
         "beMeterCtrlNode",
         sizeof(beMeterCtrlNode),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
-        beMeterCtrlNode_StaticInitCallback,
+        arkRegisterUser,
         regFunctions
     );
 }
 
 void beMeterCtrlNode::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igVec3fMetaField::_instantiateFromPool };
     static const char *names[] = { "_isMeter", "_timeList", "_numberOffset" };
     static igMetaField **enumStorage[] = { &k_isMeter, &k_timeList, &k_numberOffset };
     static int offsets[] = { 32, 36, 40 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Core::igLongList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igLongList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
-void beMeterCtrlNode_StaticInitCallback(void)
+void beMeterCtrlNode::arkRegisterUser()
 {
-    Gap::Bec::beMeterCtrlNode::userRegister();
+    beMeterCtrlNode::userRegister();
+}
+}
 }
 

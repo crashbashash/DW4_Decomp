@@ -1,331 +1,225 @@
-igMetaObject *g_igMetaObject_metaObject;
-igMetaField *g_igMetaObject_idMetaField;
-igMetaField *g_igMetaObject_indexMetaField;
-igMetaField *g_igMetaObject_majorVersionMetaField;
-igMetaField *g_igMetaObject_minorVersionMetaField;
-igMetaField *g_igMetaObject_volatileMetaField;
-igMetaField *g_igMetaObject_persistentMetaField;
-igMetaField *g_igMetaObject_abstractStateMetaField;
-igMetaField *g_igMetaObjectNameField;
-igMetaField *g_igMetaObject_runTimeSizeMetaField;
-igMetaField *g_igMetaObject_validityMetaField;
-igMetaField *g_igMetaObject_metaFieldsMetaField;
-igMetaField *g_igMetaObject_instanceCountMetaField;
-igMetaField *g_igMetaObject_instancesMetaField;
-igMetaField *g_igMetaObject_childrenMetaField;
-igMetaField *g_igMetaObject_parentMetaField;
-igMetaField *g_igMetaObject_abstractProxyMetaField;
-igMetaField *g_igMetaObject_writeProxyMetaField;
-igMetaField *g_igMetaObject_templateObjectMetaField;
-igMetaField *g_igMetaObject_sizeofSizeMetaField;
-igMetaField *g_igMetaObject_setupFunctionMetaField;
-igMetaField *g_igMetaObject_cleanupFunctionMetaField;
-igMetaField *g_igMetaObject_getMetaObjectFunctionMetaField;
-igMetaField *g_igMetaObject_requiredAlignmentMetaField;
-igMetaField *g_igMetaObject_vTablePointerMetaField;
-igMetaField *g_igMetaObject_poolNameMetaField;
+namespace Gap {
+namespace Core {
 
-igMetaObject *igMetaObject_Create(igMemoryPoolView *allocator) {
+igMetaObject *igMetaObject::_Meta;
+igMetaField *igMetaObject::k_id;
+igMetaField *igMetaObject::k_index;
+igMetaField *igMetaObject::k_majorVersion;
+igMetaField *igMetaObject::k_minorVersion;
+igMetaField *igMetaObject::k_volatile;
+igMetaField *igMetaObject::k_persistent;
+igMetaField *igMetaObject::k_abstractState;
+igMetaField *igMetaObject::k_name;
+igMetaField *igMetaObject::k_runTimeSize;
+igMetaField *igMetaObject::k_validity;
+igMetaField *igMetaObject::k_metaFields;
+igMetaField *igMetaObject::k_instanceCount;
+igMetaField *igMetaObject::k_instances;
+igMetaField *igMetaObject::k_children;
+igMetaField *igMetaObject::k_parent;
+igMetaField *igMetaObject::k_abstractProxy;
+igMetaField *igMetaObject::k_writeProxy;
+igMetaField *igMetaObject::k_templateObject;
+igMetaField *igMetaObject::k_sizeofSize;
+igMetaField *igMetaObject::k_setupFunction;
+igMetaField *igMetaObject::k_cleanupFunction;
+igMetaField *igMetaObject::k_getMetaObjectFunction;
+igMetaField *igMetaObject::k_requiredAlignment;
+igMetaField *igMetaObject::k_vTablePointer;
+igMetaField *igMetaObject::k_poolName;
+
+igMetaObject *igMetaObject::_instantiateFromPool(igMemoryPool *pool)
+{
     igMetaObject *metaObject;
 
-    if (g_objectSystem->active != 0) {
-        igMetaObject_EnsureRegistered();
-        metaObject = (igMetaObject *)igMetaObject_CreateInstance(g_igMetaObject_metaObject, allocator);
+    if (ArkCore->_isBootstrapped != 0) {
+        arkRegister();
+        metaObject = (igMetaObject *)_Meta->createInstance(pool);
     } else {
-        metaObject = (igMetaObject *)Gap::Core::igObject::operator new(0x64, 0, allocator);
-        if (metaObject != 0) {
-            metaObject = (igMetaObject *)igMetaObject_Construct(metaObject, 1);
-        }
-        ((igObjectDispatchView *)(metaObject))->InitDefaults();
-        ((igObjectDispatchView *)(metaObject))->userConstruct((int)(0));
+        metaObject = new (0, pool) igMetaObject(true);
+        metaObject->initDefaults();
+        metaObject->userConstruct(0);
     }
     return metaObject;
 }
 
-void *igMetaObject_Clone(int source, int pool) {
-    void *r;
-    if (g_objectSystem->active != 0) {
-        igMetaObject_EnsureRegistered();
-        r = ((void *)igObject_CloneViaMetadata((void **)source, pool));
-    } else {
-        r = Gap::Core::igObject::operator new(0x64, 0);
-        if (r != 0) {
-            r = igMetaObject_CopyConstruct((igMetaObject *)r, (void *)source);
-        }
-    }
-    return r;
-}
-
-igMetaObject *igMetaObject_GetOrCreateMetaObject(void) {
-    if (g_igMetaObject_metaObject == 0) {
-        g_igMetaObject_metaObject = (igMetaObject *)igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_igMetaObject_metaObject;
-}
-
-igMetaObject *igMetaObject_GetMetaObject(void)
+igObject *igMetaObject::cloneViaMetadata(int copyMode)
 {
-    igMetaObject *g = g_igMetaObject_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igMetaObject_EnsureRegistered();
-    return g_igMetaObject_metaObject;
+    if (ArkCore->_isBootstrapped != 0) {
+        arkRegister();
+        return igObject::cloneViaMetadata(copyMode);
+    }
+    return new (0) igMetaObject(*this);
 }
 
-int igMetaObject_GetVTable(void) {
-    igMetaObject prototype;
-    int *header;
-    int *nameHeader;
-    int vtable;
-    int refCount;
-    int nameRefCount;
-    void *text;
-    void *nameText;
-
-    igMetaObject_Init((igMetaObject *)&prototype);
-    vtable = *(int *)((char *)&prototype + g_objectSystem->vtableProbeOffset);
-    prototype._vtable = (int)&g_igMetaObject_vtable[0];
-    if ((void **)&prototype._poolName != 0) {
-        text = (void *)((void *)prototype._poolName);
-        if (text != 0) {
-            header = (int *)((char *)text - 8);
-            refCount = *(int *)((char *)(text) - 4) - 1;
-            *(int *)((char *)(text) - 4) = refCount;
-            if (refCount == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)(*header), (StringTokenHeader *)header);
-            }
-        }
-    }
-    if ((void **)&prototype._name != 0) {
-        nameText = (void *)((void *)prototype._name);
-        if (nameText != 0) {
-            nameHeader = (int *)((char *)nameText - 8);
-            nameRefCount = *(int *)((char *)(nameText) - 4) - 1;
-            *(int *)((char *)(nameText) - 4) = nameRefCount;
-            if (nameRefCount == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)(*nameHeader), (StringTokenHeader *)nameHeader);
-            }
-        }
-    }
-    return vtable;
-}
-
-void igMetaObject_EnsureRegistered(void)
+igMetaObject *igMetaObject::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(igMetaObject_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igMetaObject_callbackList[] = { Gap::Core::__internalObjectList::arkRegister, Gap::Core::__internalNonRefCountedObjectList::arkRegister, Gap::Core::igObject::arkRegister, 0 };
+igMetaObject *igMetaObject::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *igMetaObject_Register(void) {
-    return igMetaObject_RegisterClass(
-        0,
-        &g_igMetaObject_metaObject,
-        Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        igMetaObject_GetMetaObjectFunction,
+void *igMetaObject::retrieveVTablePointer()
+{
+    igMetaObject temporary;
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+}
+
+void igMetaObject::arkRegister()
+{
+    igArkRegister(arkRegisterInternal);
+}
+
+__internalFunctionList *igMetaObject::arkRegisterInternal()
+{
+    static igDeferredFunctionPtr regFunctions[] = { __internalObjectList::arkRegister, __internalNonRefCountedObjectList::arkRegister, igObject::arkRegister, 0 };
+
+    return igArkRegister(
+        false,
+        &_Meta,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igMetaObject",
-        0x64,
-        igMetaObject_GetVTable,
-        igMetaObject_InitFields,
+        sizeof(igMetaObject),
+        retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
-        g_igMetaObject_callbackList
+        regFunctions
     );
 }
 
-void igMetaObject_GetMetaObjectFunction(void) {
-    igMetaObject_GetMetaObject();
+void igMetaObject::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igUnsignedShortMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool };
+    static const char *names[] = { "_id", "_index", "_majorVersion", "_minorVersion", "_volatile", "_persistent", "_abstractState", "_name", "_runTimeSize", "_validity", "_metaFields", "_instanceCount", "_instances", "_children", "_parent", "_abstractProxy", "_writeProxy", "_templateObject", "_sizeofSize", "_setupFunction", "_cleanupFunction", "_getMetaObjectFunction", "_requiredAlignment", "_vTablePointer", "_poolName" };
+    static igMetaField **enumStorage[] = { &k_id, &k_index, &k_majorVersion, &k_minorVersion, &k_volatile, &k_persistent, &k_abstractState, &k_name, &k_runTimeSize, &k_validity, &k_metaFields, &k_instanceCount, &k_instances, &k_children, &k_parent, &k_abstractProxy, &k_writeProxy, &k_templateObject, &k_sizeofSize, &k_setupFunction, &k_cleanupFunction, &k_getMetaObjectFunction, &k_requiredAlignment, &k_vTablePointer, &k_poolName };
+    static int offsets[] = { 8, 12, 16, 20, 24, 25, 26, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = metaObject->getMetaFieldCount();
+
+    metaObject->instantiateAndAppendFields(instFuncs, 25);
+    {
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->setDefault(-1);
+        metaField->_persistent = 0;
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->setDefault(-1);
+        metaField->_persistent = 0;
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->setDefault(1);
+    }
+    {
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 5);
+        metaField->setDefault(1);
+    }
+    {
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getIndexedMetaField(start + 7);
+        metaField->setDefault(0);
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 8);
+        metaField->setDefault(-1);
+        metaField->_persistent = 0;
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 9);
+        metaField->_persistent = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 10);
+        metaField->_metaObject = __internalObjectList::getClassTypeLazy();
+        metaField->_construct = 1;
+        metaField->_destruct = 1;
+        metaField->_refCounted = 0;
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 11);
+        metaField->_persistent = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 12);
+        metaField->_metaObject = __internalNonRefCountedObjectList::getClassTypeLazy();
+        metaField->_destruct = 1;
+        metaField->_refCounted = 0;
+        metaField->_persistent = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 13);
+        metaField->_metaObject = __internalNonRefCountedObjectList::getClassTypeLazy();
+        metaField->_destruct = 1;
+        metaField->_refCounted = 0;
+        metaField->_persistent = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 14);
+        metaField->_metaObject = getClassTypeLazy();
+        metaField->_refCounted = 0;
+        metaField->_persistent = 0;
+    }
+    {
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 15);
+        metaField->_persistent = 0;
+    }
+    {
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 16);
+        metaField->_persistent = 0;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 17);
+        metaField->_metaObject = igObject::getClassMeta();
+        metaField->_destruct = 1;
+        metaField->_refCounted = 0;
+        metaField->_persistent = 0;
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 18);
+        metaField->setDefault(-1);
+        metaField->_persistent = 0;
+    }
+    {
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 19);
+        metaField->_persistent = 0;
+    }
+    {
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 20);
+        metaField->_persistent = 0;
+    }
+    {
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 21);
+        metaField->_persistent = 0;
+    }
+    {
+        igUnsignedShortMetaField *metaField = (igUnsignedShortMetaField *)metaObject->getIndexedMetaField(start + 22);
+        metaField->setDefault(4);
+        metaField->_persistent = 0;
+    }
+    {
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 23);
+        metaField->_persistent = 0;
+    }
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igMetaObject_ctorTable[] = {
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igUnsignedShortMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool,
-};
-static const char *g_igMetaObject_fieldTable[] = {
-    "_id",
-    "_index",
-    "_majorVersion",
-    "_minorVersion",
-    "_volatile",
-    "_persistent",
-    "_abstractState",
-    "_name",
-    "_runTimeSize",
-    "_validity",
-    "_metaFields",
-    "_instanceCount",
-    "_instances",
-    "_children",
-    "_parent",
-    "_abstractProxy",
-    "_writeProxy",
-    "_templateObject",
-    "_sizeofSize",
-    "_setupFunction",
-    "_cleanupFunction",
-    "_getMetaObjectFunction",
-    "_requiredAlignment",
-    "_vTablePointer",
-    "_poolName",
-};
-static igMetaField **g_igMetaObject_fieldDescriptors[] = {
-    &g_igMetaObject_idMetaField,
-    &g_igMetaObject_indexMetaField,
-    &g_igMetaObject_majorVersionMetaField,
-    &g_igMetaObject_minorVersionMetaField,
-    &g_igMetaObject_volatileMetaField,
-    &g_igMetaObject_persistentMetaField,
-    &g_igMetaObject_abstractStateMetaField,
-    &g_igMetaObjectNameField,
-    &g_igMetaObject_runTimeSizeMetaField,
-    &g_igMetaObject_validityMetaField,
-    &g_igMetaObject_metaFieldsMetaField,
-    &g_igMetaObject_instanceCountMetaField,
-    &g_igMetaObject_instancesMetaField,
-    &g_igMetaObject_childrenMetaField,
-    &g_igMetaObject_parentMetaField,
-    &g_igMetaObject_abstractProxyMetaField,
-    &g_igMetaObject_writeProxyMetaField,
-    &g_igMetaObject_templateObjectMetaField,
-    &g_igMetaObject_sizeofSizeMetaField,
-    &g_igMetaObject_setupFunctionMetaField,
-    &g_igMetaObject_cleanupFunctionMetaField,
-    &g_igMetaObject_getMetaObjectFunctionMetaField,
-    &g_igMetaObject_requiredAlignmentMetaField,
-    &g_igMetaObject_vTablePointerMetaField,
-    &g_igMetaObject_poolNameMetaField,
-};
-static int g_igMetaObject_fieldOffsets[] = {
-    8,
-    12,
-    16,
-    20,
-    24,
-    25,
-    26,
-    28,
-    32,
-    36,
-    40,
-    44,
-    48,
-    52,
-    56,
-    60,
-    64,
-    68,
-    72,
-    76,
-    80,
-    84,
-    88,
-    92,
-    96,
-};
-
-void igMetaObject_InitFields(void) {
-    int base;
-    void *field4;
-    void *field5;
-    void *field6;
-    void *field7;
-    void *field;
-    void *field2;
-    void *field3;
-    void *field8;
-    void *field9;
-    void *field10;
-    void *meta;
-
-    meta = (void *)g_igMetaObject_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igMetaObject_ctorTable, 0x19);
-    field = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base)));
-    ((Gap::Core::igIntMetaField *)field)->setDefault(-1);
-    ((igMetaField *)field)->_persistent = 0;
-    field2 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1)));
-    ((Gap::Core::igIntMetaField *)field2)->setDefault(-1);
-    ((igMetaField *)field2)->_persistent = 0;
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 2)))->setDefault(1);
-    ((Gap::Core::igBoolMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 5)))->setDefault(1);
-    ((Gap::Core::igStringMetaField *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 7)))->setDefault(0);
-    field3 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 8)));
-    ((Gap::Core::igIntMetaField *)field3)->setDefault(-1);
-    ((igMetaField *)field3)->_persistent = 0;
-    ((igMetaField *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 9))))->_persistent = 0;
-    field4 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0xA)));
-    ((igObjectRefMetaField *)field4)->_metaObject = (int)Gap::Core::__internalObjectList::getClassTypeLazy();
-    ((igObjectRefMetaField *)field4)->_construct = 1;
-    ((igObjectRefMetaField *)field4)->_destruct = 1;
-    ((igObjectRefMetaField *)field4)->_refCounted = 0;
-    ((igMetaField *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0xB))))->_persistent = 0;
-    field5 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0xC)));
-    ((igObjectRefMetaField *)field5)->_metaObject = (int)Gap::Core::__internalNonRefCountedObjectList::getClassTypeLazy();
-    ((igObjectRefMetaField *)field5)->_destruct = 1;
-    ((igObjectRefMetaField *)field5)->_refCounted = 0;
-    ((igObjectRefMetaField *)field5)->_persistent = 0;
-    field6 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0xD)));
-    ((igObjectRefMetaField *)field6)->_metaObject = (int)Gap::Core::__internalNonRefCountedObjectList::getClassTypeLazy();
-    ((igObjectRefMetaField *)field6)->_destruct = 1;
-    ((igObjectRefMetaField *)field6)->_refCounted = 0;
-    ((igObjectRefMetaField *)field6)->_persistent = 0;
-    field7 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0xE)));
-    ((igObjectRefMetaField *)field7)->_metaObject = (int)igMetaObject_GetOrCreateMetaObject();
-    ((igObjectRefMetaField *)field7)->_refCounted = 0;
-    ((igObjectRefMetaField *)field7)->_persistent = 0;
-    ((igMetaField *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0xF))))->_persistent = 0;
-    ((igMetaField *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x10))))->_persistent = 0;
-    field8 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x11)));
-    ((igObjectRefMetaField *)field8)->_metaObject = (int)((int) Gap::Core::igObject::getClassMeta());
-    ((igObjectRefMetaField *)field8)->_destruct = 1;
-    ((igObjectRefMetaField *)field8)->_refCounted = 0;
-    ((igObjectRefMetaField *)field8)->_persistent = 0;
-    field9 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x12)));
-    ((Gap::Core::igIntMetaField *)field9)->setDefault(-1);
-    ((igMetaField *)field9)->_persistent = 0;
-    ((igMetaField *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x13))))->_persistent = 0;
-    ((igMetaField *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x14))))->_persistent = 0;
-    ((igMetaField *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x15))))->_persistent = 0;
-    field10 = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x16)));
-    ((Gap::Core::igUnsignedShortMetaField *)field10)->setDefault(4);
-    ((igMetaField *)field10)->_persistent = 0;
-    ((igMetaField *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base + 0x17))))->_persistent = 0;
-    igMetaObject_NameFields((igMetaObject *)meta, g_igMetaObject_fieldTable, g_igMetaObject_fieldDescriptors, g_igMetaObject_fieldOffsets, base);
-}
-
-namespace Gap {
-namespace Core {
 
 igMetaObject *igMetaFieldInfo::_Meta;
 
 igMetaEnum *igMetaField::ResetType_Meta;
 
-igMetaFieldInfo *igMetaFieldInfo::_instantiateFromPool(igMemoryPoolView *pool)
+igMetaFieldInfo *igMetaFieldInfo::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igMetaFieldInfo *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igMetaFieldInfo *)_Meta->createInstance(pool);
 }
 }
 }

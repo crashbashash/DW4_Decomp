@@ -13,26 +13,26 @@ igMetaObject *igExternalImageEntry::getClassTypeSafe()
 void *igExternalImageEntry::retrieveVTablePointer()
 {
     igExternalImageEntry temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igExternalImageEntry::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igExternalImageEntry::arkRegisterInternal()
+__internalFunctionList *igExternalImageEntry::arkRegisterInternal()
 {
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igExternalDirEntry::arkRegisterInternal,
-        Gap::Core::igExternalDirEntry::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igExternalDirEntry::arkRegisterInternal,
+        igExternalDirEntry::getClassMeta,
+        getClassMetaSafe,
         "igExternalImageEntry",
         sizeof(igExternalImageEntry),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

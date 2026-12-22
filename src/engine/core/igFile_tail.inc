@@ -37,16 +37,16 @@ igMetaEnum *igFile::getOpenModeMetaEnum() {
     return OpenMode_Meta;
 }
 
-igFile *igFile::_instantiateFromPool(igMemoryPoolView *pool)
+igFile *igFile::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igFile *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igFile *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igFile::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -59,18 +59,18 @@ igMetaObject *igFile::getClassTypeSafe()
 
 void igFile::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igFile::arkRegisterInternal()
+__internalFunctionList *igFile::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "igFile",
         sizeof(igFile),
         0,
@@ -82,50 +82,50 @@ CallbackArray *igFile::arkRegisterInternal()
 
 void igFile::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_fileName", "_readMode", "_openMode", "_fileHandle", "_optimalReadChunkSize", "_optimalWriteChunkSize", "_pageSize", "_completeFilename" };
     static igMetaField **enumStorage[] = { &k_fileName, &k_readMode, &k_openMode, &k_fileHandle, &k_optimalReadChunkSize, &k_optimalWriteChunkSize, &k_pageSize, &k_completeFilename };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36, 40 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 8);
+    metaObject->instantiateAndAppendFields(instFuncs, 8);
     {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault("DefaultFileName");
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Core::igFile::getReadModeMetaEnum;
+        metaField->_getMetaEnumFunction = igFile::getReadModeMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 2);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Core::igFile::getOpenModeMetaEnum;
+        metaField->_getMetaEnumFunction = igFile::getOpenModeMetaEnum;
     }
     {
-        igRawRefMetaField *metaField = (igRawRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->_persistent = 0;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->setDefault(1048576);
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->setDefault(1048576);
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 6);
         metaField->setDefault(4096);
     }
     {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getIndexedMetaField(start + 7);
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Core::igPsx2File::getClassMetaSafe;
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    _Meta->_abstractProxy = igPsx2File::getClassMetaSafe;
 }
 }
 }

@@ -3,16 +3,16 @@ namespace Core {
 
 igMetaObject *igTimer::_Meta;
 
-igTimer *igTimer::_instantiateFromPool(igMemoryPoolView *pool)
+igTimer *igTimer::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igTimer *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igTimer *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igTimer::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -25,18 +25,18 @@ igMetaObject *igTimer::getClassTypeSafe()
 
 void igTimer::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igTimer::arkRegisterInternal()
+__internalFunctionList *igTimer::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igTimer",
         sizeof(igTimer),
         0,
@@ -48,7 +48,7 @@ CallbackArray *igTimer::arkRegisterInternal()
 
 void igTimer::arkRegisterInitialize()
 {
-    _Meta->_abstractProxy = (int)&Gap::Core::igLongTimer::getClassMetaSafe;
+    _Meta->_abstractProxy = igLongTimer::getClassMetaSafe;
 }
 }
 }

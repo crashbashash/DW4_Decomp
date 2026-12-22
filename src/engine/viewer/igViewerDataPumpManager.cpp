@@ -4,8 +4,8 @@ namespace Gap {
 namespace Viewer {
 
 bool igViewerDataPumpManager::appendInfo(igInfo *info) {
-    if (info->isOfType(Gap::Utils::igDataPumpInfo::getClassMeta())) {
-        _dataPumpManager->appendInfo((Gap::Utils::igDataPumpInfo *)info);
+    if (info->isOfType(igDataPumpInfo::getClassMeta())) {
+        _dataPumpManager->appendInfo((igDataPumpInfo *)info);
         _insight->schedule(this);
         return true;
     }

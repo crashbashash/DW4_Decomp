@@ -1,56 +1,27 @@
 namespace Gap {
 namespace Sg {
 
-/* matching construct: the two counting loops keep retail's entry test, which sits after the function's exit
- * (a guard block each: `0 < count`, then the loop's own test); for loops have none and are 8 bytes shorter, with the counting
- * in an inline function 44 */
 void igGroup::userPostLoad()
 {
-    int n;
-    int i;
-    igNode *child;
-    int have;
-    int j;
-    igNodeList *children;
-    int want;
-    int parentCount;
-    igNonRefCountedNodeList *parents;
-    int k;
-
     igNode::userPostLoad();
-    n = getChildCount();
-    for (i = 0; i < n; i++) {
-        child = _childList->get(i);
+    int n = getChildCount();
+    for (int i = 0; i < n; i++) {
+        igNode *child = _childList->get(i);
         if (child != 0) {
-            have = 0;
-            children = _childList;
-            j = 0;
-            goto guardHave;
-        countHave:
-            if (children->get(j) == child) {
-                have++;
+            int j;
+            int have = 0;
+            for (j = 0; j < n; j++) {
+                if (_childList->get(j) == child) {
+                    have++;
+                }
             }
-            j++;
-        testHave:
-            if (j < n) {
-                goto countHave;
+            int want = 0;
+            int parentCount = child->_parentList->getCount();
+            for (j = 0; j < parentCount; j++) {
+                if (child->_parentList->get(j) == this) {
+                    want++;
+                }
             }
-        haveCounted:
-            parents = child->_parentList;
-            want = 0;
-            parentCount = parents->getCount();
-            k = 0;
-            goto guardWant;
-        countWant:
-            if (parents->get(k) == this) {
-                want++;
-            }
-            k++;
-        testWant:
-            if (k < parentCount) {
-                goto countWant;
-            }
-        wantCounted:
             for (j = want; j < have; j++) {
                 child->addParent(this);
             }
@@ -59,17 +30,6 @@ void igGroup::userPostLoad()
             }
         }
     }
-    return;
-guardWant:
-    if (0 < parentCount) {
-        goto testWant;
-    }
-    goto wantCounted;
-guardHave:
-    if (0 < n) {
-        goto testHave;
-    }
-    goto haveCounted;
 }
 
 int igGroup::appendChild(igNode *child)
@@ -112,7 +72,7 @@ igSmartPointer<igNode> igGroup::removeChild(int i)
         node->removeParent(this);
         igNodeList *list = _childList;
         igObject::release(list->get(i));
-        List_RemoveWordAt((::igDataList *)list, i);
+        List_RemoveWordAt((igDataList *)list, i);
         ((igNode **)list->_data)[list->_count] = 0;
         removeFlagsUp(node->getFlags());
         return node;

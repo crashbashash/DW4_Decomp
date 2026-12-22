@@ -3,10 +3,10 @@ namespace Attrs {
 
 igMetaObject *igGenericAttrDefaultManager::_Meta;
 
-igGenericAttrDefaultManager *igGenericAttrDefaultManager::_instantiateFromPool(igMemoryPoolView *pool)
+igGenericAttrDefaultManager *igGenericAttrDefaultManager::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igGenericAttrDefaultManager *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igGenericAttrDefaultManager *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igGenericAttrDefaultManager::getClassTypeSafe()
@@ -19,26 +19,26 @@ igMetaObject *igGenericAttrDefaultManager::getClassTypeSafe()
 void *igGenericAttrDefaultManager::retrieveVTablePointer()
 {
     igGenericAttrDefaultManager temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igGenericAttrDefaultManager::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igGenericAttrDefaultManager::arkRegisterInternal()
+__internalFunctionList *igGenericAttrDefaultManager::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igAttrDefaultManager::arkRegisterInternal,
-        Gap::Attrs::igAttrDefaultManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igAttrDefaultManager::arkRegisterInternal,
+        igAttrDefaultManager::getClassMeta,
+        getClassMetaSafe,
         "igGenericAttrDefaultManager",
         sizeof(igGenericAttrDefaultManager),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

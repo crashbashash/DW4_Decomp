@@ -13,18 +13,9 @@ igMetaObject *beWeaponInfoRam::getClassTypeSafe()
 void *beWeaponInfoRam::retrieveVTablePointer()
 {
     beWeaponInfoRam temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
-}
-
-igSmartPointer<igObject> *beWeaponInfoRam_igSmartPointer_igObject_Destruct(igSmartPointer<igObject> *self, int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
 }
 
 namespace Gap {
@@ -32,21 +23,21 @@ namespace Bec {
 
 void beWeaponInfoRam::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beWeaponInfoRam::arkRegisterInternal()
+__internalFunctionList *beWeaponInfoRam::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoRam::arkRegisterInternal,
-        Gap::Bec::beBaseInfoRam::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoRam::arkRegisterInternal,
+        beBaseInfoRam::getClassMeta,
+        getClassMetaSafe,
         "beWeaponInfoRam",
         sizeof(beWeaponInfoRam),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

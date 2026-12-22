@@ -5,16 +5,16 @@ igMetaObject *igAttrSet::_Meta;
 igMetaField *igAttrSet::k_attributes;
 igMetaField *igAttrSet::k_trigger;
 
-igAttrSet *igAttrSet::_instantiateFromPool(igMemoryPoolView *pool)
+igAttrSet *igAttrSet::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igAttrSet *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igAttrSet *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igAttrSet::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -28,28 +28,28 @@ igMetaObject *igAttrSet::getClassTypeSafe()
 void *igAttrSet::retrieveVTablePointer()
 {
     igAttrSet temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igAttrSet::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAttrSet::arkRegisterInternal()
+__internalFunctionList *igAttrSet::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igAttrList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igAttrList::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igGroup::arkRegisterInternal,
-        Gap::Sg::igGroup::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igGroup::arkRegisterInternal,
+        igGroup::getClassMeta,
+        getClassMetaSafe,
         "igAttrSet",
         sizeof(igAttrSet),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -58,22 +58,22 @@ CallbackArray *igAttrSet::arkRegisterInternal()
 
 void igAttrSet::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_attributes", "_trigger" };
     static igMetaField **enumStorage[] = { &k_attributes, &k_trigger };
     static int offsets[] = { 32, 36 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Attrs::igAttrList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igAttrList::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_deepCopyMethod = 0;
         metaField->_shallowCopyMethod = 2;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

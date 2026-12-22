@@ -6,7 +6,7 @@ igMetaObject *igCollisionGroupList::_Meta;
 igMetaObject *igCollisionGroupList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,28 +20,28 @@ igMetaObject *igCollisionGroupList::getClassTypeSafe()
 void *igCollisionGroupList::retrieveVTablePointer()
 {
     igCollisionGroupList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igCollisionGroupList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igCollisionGroupList::arkRegisterInternal()
+__internalFunctionList *igCollisionGroupList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Collision::igCollisionGroup::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igCollisionGroup::arkRegister, 0 };
 
     CollisionLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igCollisionGroupList",
         sizeof(igCollisionGroupList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

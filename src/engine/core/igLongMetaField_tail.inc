@@ -55,13 +55,7 @@ igMedia *igMedia::findMedia(const char *filename) {
 }
 
 void igMedia::userRegister() {
-    int pool;
-    igMediaList *list;
-
-    pool = ((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    list = gRegisteredMedia.p;
-    ::igObject::release((::igObject *)list);
-    gRegisteredMedia.p = igMediaList::_instantiateFromPool((igMemoryPoolView *)pool);
+    gRegisteredMedia = igMediaList::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
 }
 
 void igMedia::registerMedia(igMedia *media)

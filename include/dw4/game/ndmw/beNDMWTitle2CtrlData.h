@@ -1,11 +1,7 @@
 #ifndef DW4_BENDMWTITLE2CTRLDATA_H
 #define DW4_BENDMWTITLE2CTRLDATA_H
 
-struct beNDMWTitle2CtrlData;
-struct igMetaEnum;
+#include "dw4/support/gap_classes.h"
 
-extern "C" {
-igMetaEnum *beNDMWTitle2CtrlData_GetMessageEnum(void);
-}
 
 #endif

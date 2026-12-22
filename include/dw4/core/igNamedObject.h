@@ -1,11 +1,9 @@
 #ifndef DW4_IGNAMEDOBJECT_H
 #define DW4_IGNAMEDOBJECT_H
 
+#include "dw4/support/gap_classes.h"
+
 /* igNamedObject: an igObject with a name. Gap::Core::igNamedObject::k_name is its `_name` field, the key the property lookups search on. */
-struct igNamedObject;
-struct igMetaObject;
-struct igMetaField;
-struct CallbackArray;
 
 #ifdef __cplusplus
 extern "C" {
@@ -13,7 +11,6 @@ extern "C" {
 
 extern int g_igNamedObject_vtable[4];
 
-struct igNamedObject *igNamedObject_Destroy(struct igNamedObject *self, short deleteFlag);
 
 #ifdef __cplusplus
 }

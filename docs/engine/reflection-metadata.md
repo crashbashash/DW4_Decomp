@@ -15,19 +15,19 @@ offset + type**.
 [Registration and descriptor construction](reflection-registration.md) covers the
 registrar, the descriptor builders and the original Work schema path.
 
-## 1. The registrar: `igMetaObject_RegisterClass`
+## 1. The registrar: `igArkRegister`
 
 Every class registers itself in a static-init function that calls `0x002fe9c0`.
 Verified from the decompilation:
 
 ```c
-long igMetaObject_RegisterClass(
+long igArkRegister(
     int   abstract_state, // a0  stored as a byte at metaobj+0x1a; getter called for 0
     int  *handle_slot,    // a1  BSS slot; *handle_slot is the MetaObject* (created if 0)
     code *fn1,            // a2  the BASE class's registrar; returns pending initializer callback state
-                           //     (RegisterClass returns that callback state; igArray_Append appends items)
+                           //     (RegisterClass returns that callback state; __internalFunctionList::append appends items)
     code *fn2,            // a3  the BASE class's MetaObject accessor; its result is inherited by
-                           //     igMetaObject_InheritFromBase (fields, +0x20, +0x48, +0x5c)
+                           //     igMetaObject::initParentInfo (fields, +0x20, +0x48, +0x5c)
     int   v54,            // t0  the class's own get-or-register MetaObject accessor, stored at
                            //     metaobj+0x54  (`if (!*handle || flags&4==0) register(); return *handle;`)
     char *class_name,     // t1  <-- the class-name string
@@ -36,8 +36,8 @@ long igMetaObject_RegisterClass(
                            //     result is stored at +0x5c, which the igMetaObject reflection struct
                            //     names `_vTablePointer`, and is then inherited
     code *post_init,      // sp+0  <-- no-argument field adder; Work reads its global handle
-    int   arg10,          // sp+8  passed to igArray_Append when non-zero
-    int  *list_ptrs);     // sp+16 0-terminated word list, one igArray_Append call per entry
+    int   arg10,          // sp+8  passed to __internalFunctionList::append when non-zero
+    int  *list_ptrs);     // sp+16 0-terminated word list, one __internalFunctionList::append call per entry
 ```
 
 The only fields needed for the extraction are `handle_slot` (a1) and `class_name` (t1).
@@ -68,9 +68,9 @@ The `post_init` function adds the class's fields in two steps:
 
 ```c
 /* a0 = metaobj, a1 = ctor table, a2 = field count */
-igMetaObject_CreateFields(metaobj, ctor_table, n);            /* 0x002fdf40: create n MetaFields */
+igMetaObject::instantiateAndAppendFields(metaobj, ctor_table, n);            /* 0x002fdf40: create n MetaFields */
 /* a0 = metaobj, a1 = names, a2 = descs, a3 = offsets, t0 = start index */
-igMetaObject_NameFields(metaobj, names, descs, offsets, start); /* 0x002fe000: name/offset them */
+igMetaObject::setMetaFieldBasicPropertiesAndValidateAll(metaobj, names, descs, offsets, start); /* 0x002fe000: name/offset them */
 ```
 
 `ctor_table`, `names`, `descs` and `offsets` are **four parallel rodata arrays of `n` words**,
@@ -109,7 +109,7 @@ Every field's byte offset is exact. `igViewportAttr` gives `_x` at `+0x0c`, `_y`
 ## 3. Field types
 
 The ctor function is a per-type factory. It loads that MetaField class's `MetaObject` handle from a
-`0x58xxxx` global and calls `igMetaObject_CreateInstance(type, ctx)`; the same handle names the class at its own
+`0x58xxxx` global and calls `igMetaObject::createInstance(type, ctx)`; the same handle names the class at its own
 registration site, so the type is recoverable exactly. All 32 types observed in `game.elf`:
 
 | ctor | type | fields |
@@ -365,7 +365,7 @@ function matches:
 
 * **It is C++.** A unit compiled with exceptions on keeps a 12-byte exception index record for every one of these bodies, since they
   all call, and only the C++ front end emits it.
-* **The registrar returns the registrar's state** (`return igMetaObject_RegisterClass(...)`), which `igMetaObject_RunStaticInit`
+* **The registrar returns the registrar's state** (`return igArkRegister(...)`), which `igArkRegister`
   consumes.
 * **The metaobject slot is not small data.** Declared as a plain pointer in a unit that has no data threshold it is addressed through
   `gp`, where retail has `lui`/`addiu`.

@@ -5,7 +5,6 @@ igMetaObject *beNDMWWindowCtrl::_Meta;
 igMetaField *beNDMWWindowCtrl::k_nowProcKazu;
 }
 }
-igMetaEnum *g_beNDMWWindowCtrl_messageMetaEnum;
 
 namespace Gap {
 namespace Bec {
@@ -13,7 +12,7 @@ namespace Bec {
 igMetaObject *beNDMWWindowCtrl::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,18 +25,18 @@ igMetaObject *beNDMWWindowCtrl::getClassTypeSafe()
 
 void beNDMWWindowCtrl::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWWindowCtrl::arkRegisterInternal()
+__internalFunctionList *beNDMWWindowCtrl::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Bec::beNDMWWindow::arkRegisterInternal,
-        Gap::Bec::beNDMWWindow::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWWindow::arkRegisterInternal,
+        beNDMWWindow::getClassMeta,
+        getClassMetaSafe,
         "beNDMWWindowCtrl",
         sizeof(beNDMWWindowCtrl),
         0,
@@ -49,42 +48,33 @@ CallbackArray *beNDMWWindowCtrl::arkRegisterInternal()
 
 void beNDMWWindowCtrl::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_nowProcKazu" };
     static igMetaField **enumStorage[] = { &k_nowProcKazu };
     static int offsets[] = { 80 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }
 
-static const char *g_beNDMWWindowCtrl_messageNames[] = {
-    "GENERATE",
-    "REMOVE",
-    "UPDATE",
-    "GETSHOPDATA",
-    "ONPREVIEW",
-    "OFPREVIEW",
-    "ISRUN",
-};
-static int g_beNDMWWindowCtrl_messageValues[] = {
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-};
+namespace Gap {
+namespace Bec {
 
-igMetaEnum *StatusMessage_GetMetaEnum(void) {
-    if (g_beNDMWWindowCtrl_messageMetaEnum == 0) {
-        g_beNDMWWindowCtrl_messageMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("Message", g_beNDMWWindowCtrl_messageNames, g_beNDMWWindowCtrl_messageValues, 7);
-    }
-    return g_beNDMWWindowCtrl_messageMetaEnum;
+igMetaEnum *beNDMWStatus::Message_Meta;
+
+igMetaEnum *beNDMWStatus::getMessageMetaEnum()
+{
+    static const char *names[] = { "GENERATE", "REMOVE", "UPDATE", "GETSHOPDATA", "ONPREVIEW", "OFPREVIEW", "ISRUN" };
+    static int values[] = { GENERATE, REMOVE, UPDATE, GETSHOPDATA, ONPREVIEW, OFPREVIEW, ISRUN };
+
+    if (Message_Meta == 0)
+        Message_Meta = igMetaEnum::createMetaEnum("Message", names, values, 7);
+    return Message_Meta;
+}
+}
 }
 

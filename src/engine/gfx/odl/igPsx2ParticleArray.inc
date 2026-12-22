@@ -18,26 +18,26 @@ igMetaObject *igPsx2ParticleArray::getClassTypeSafe()
 void *igPsx2ParticleArray::retrieveVTablePointer()
 {
     igPsx2ParticleArray temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igPsx2ParticleArray::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igPsx2ParticleArray::arkRegisterInternal()
+__internalFunctionList *igPsx2ParticleArray::arkRegisterInternal()
 {
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gfx::igParticleArray::arkRegisterInternal,
-        Gap::Gfx::igParticleArray::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igParticleArray::arkRegisterInternal,
+        igParticleArray::getClassMeta,
+        getClassMetaSafe,
         "igPsx2ParticleArray",
         sizeof(igPsx2ParticleArray),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -46,36 +46,36 @@ CallbackArray *igPsx2ParticleArray::arkRegisterInternal()
 
 void igPsx2ParticleArray::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igLongMetaField::_instantiateFromPool };
     static const char *names[] = { "_hardwareSupport", "_currentEditIndex", "_ps2ParticleFormat", "_bSynchronize", "_lSequence" };
     static igMetaField **enumStorage[] = { &k_hardwareSupport, &k_currentEditIndex, &k_ps2ParticleFormat, &k_bSynchronize, &k_lSequence };
     static int offsets[] = { 92, 96, 100, 104, 112 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 5);
+    metaObject->instantiateAndAppendFields(instFuncs, 5);
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->_persistent = 0;
     }
     {
-        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->_persistent = 0;
     }
     {
-        igRawRefMetaField *metaField = (igRawRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 2);
         metaField->_persistent = 0;
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->setDefault(1);
     }
     {
-        igLongMetaField *metaField = (igLongMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        igLongMetaField *metaField = (igLongMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    *(void (**)())&_Meta->_writeProxy = (void (*)())Gap::Gfx::igParticleArray::getClassMetaSafe;
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    _Meta->_writeProxy = igParticleArray::getClassMetaSafe;
 }
 }
 }

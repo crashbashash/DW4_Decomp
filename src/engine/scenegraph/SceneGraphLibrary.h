@@ -28,7 +28,6 @@
 #include "dw4/scenegraph/igShader.h"
 #include "dw4/scenegraph/igTimeSwitch.h"
 #include "dw4/scenegraph/igMorphInstance.h"
-#include "dw4/scenegraph/igAttrStackManager.h"
 #include "dw4/scenegraph/igIniShaderManager.h"
 #include "dw4/scenegraph/igShaderFunction.h"
 #include "dw4/scenegraph/igSimpleShader.h"
@@ -48,12 +47,12 @@
 #include "dw4/core/igDriverDatabase.h"
 #include "dw4/core/igResult.h"
 #include "dw4/core/igRegistry.h"
-#include "dw4/core/igObjectSystem.h"
+#include "dw4/datapump/igUtils.h"
+#include "dw4/core/igArkCore.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igMetaObject.h"
-#include "dw4/core/igMetaField.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igMatrix44fVu0.h"
 #include "dw4/attrs/igLightAttr.h"
@@ -62,59 +61,33 @@
 #include "dw4/core/igStringRef.h"
 #include "dw4/cri/sndf.h"
 #include "dw4/cri/cri_adxt.h"
-#include "dw4/game/beModelCtrlInfo.h"
-#include "dw4/core/StringPool.h"
-#include "dw4/core/igObjectRefMetaField.h"
-#include "dw4/core/igMetaObjectList.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/core/igInfo.h"
-#include "dw4/core/igBoolMetaField.h"
-#include "dw4/core/igCharArrayMetaField.h"
-#include "dw4/core/igCharMetaField.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
 #include "dw4/core/igDirectory.h"
-#include "dw4/core/igDoubleMetaField.h"
-#include "dw4/core/igEnumMetaField.h"
-#include "dw4/core/igFile.h"
-#include "dw4/core/igFloatList.h"
-#include "dw4/core/igFloatMetaField.h"
-#include "dw4/core/igIntMetaField.h"
-#include "dw4/core/igLongMetaField.h"
 #include "dw4/core/igMemory.h"
-#include "dw4/core/igMemoryPool.h"
 #include "dw4/core/igMetaEnum.h"
-#include "dw4/core/igObjectStringMap.h"
-#include "dw4/core/igPointerList.h"
-#include "dw4/core/igRawRefMetaField.h"
-#include "dw4/core/igResource.h"
 #include "dw4/core/igStringMetaField.h"
-#include "dw4/core/igStringObjList.h"
-#include "dw4/core/igUnsignedCharArrayMetaField.h"
 #include "dw4/core/igUnsignedCharList.h"
-#include "dw4/core/igUnsignedCharMetaField.h"
 #include "dw4/core/igTimer.h"
-#include "dw4/core/igUnsignedLongMetaField.h"
 #include "dw4/core/igUnsignedShortList.h"
 #include "dw4/maths/igVec3fList.h"
 #include "dw4/support/typecast.h"
 #include "dw4/maths/igIntersect.h"
 #include "dw4/maths/igQuaternionf.h"
 #include "dw4/maths/igVec4f.h"
-#include "dw4/maths/igVolume.h"
 
-typedef void (*igMetaObjectCallback)();
 
-#include "dw4/core/igMemoryRefMetaField.h"
-#include "dw4/core/igUnsignedIntMetaField.h"
 #include "dw4/support/emptyString.h"
 #include "dw4/attrs/igTextureCubeAttr.h"
 #include "dw4/datapump/igMatrixObject.h"
 #include "dw4/datapump/igCompressVec.h"
 
 /* The live attribute stack managers, and the registered attribute types each new manager builds stacks for. */
-extern Gap::Sg::igNonRefCountedAttrStackManagerList *g_attrStackManagers; /* every manager there is */
+extern igNonRefCountedAttrStackManagerList *g_attrStackManagers; /* every manager there is */
 
-extern Gap::Core::igObjectList *g_attrStackManagerAttrMetas; /* the registered concrete attribute classes */
+extern igObjectList *g_attrStackManagerAttrMetas; /* the registered concrete attribute classes */
 
 /* An igAttrStack seen as its object stack. The pushes follow the stack classes' layering: the
  * override push marks where the overrides start, the object stack's push hands the object to the
@@ -128,7 +101,7 @@ struct AttrObjectStack : igTDataList<igObject *> {
         if (count < _capacity) {
             _count++;
         } else {
-            ((Gap::Core::igDataList *)this)->resizeAndSetCount(count + 1, sizeof(igObject *));
+            ((igDataList *)this)->resizeAndSetCount(count + 1, sizeof(igObject *));
         }
         _data[count] = item;
         return count;
@@ -167,7 +140,7 @@ extern "C" igMetaField *g_igInverseKinematicsJoint_matrixField;
 
 extern "C" igMetaField *g_igVertexBlendMatrixAttr_mField[4];
 
-extern "C" void igCreateSphereMap(Gap::Attrs::igTextureCubeAttr *texture);
+extern "C" void igCreateSphereMap(igTextureCubeAttr *texture);
 
 extern "C" float g_outerFrustCullScaleInverse;
 extern "C" float g_fullFrustCullScale;
@@ -191,13 +164,12 @@ extern "C" const int g_shadowTexFormats[3];
 
 extern "C" int g_maxLightStateCount;
 
-extern Gap::Sg::igRenderPackageList *g_sortedPackages; /* the packages whose indices are being sorted */
+extern igRenderPackageList *g_sortedPackages; /* the packages whose indices are being sorted */
 
 extern "C" void SceneGraphLibrary_MarkRegistered(void);
 
-extern "C" igSmartPointer<igFloatList> *igSmartPointer_igFloatList_Construct(igSmartPointer<igFloatList> *self);
 
-extern unsigned char g_cleanCombinerStates;
+extern bool g_cleanCombinerStates;
 extern "C" void igAttrStackManager_FlushAttrs(igAttrStackManager *manager, igNonRefCountedAttrList *attrs);
 namespace Gap {
 namespace Attrs {
@@ -209,23 +181,19 @@ inline const igVec3f &igLightAttr::getDirection() const {
 }
 }
 }
-extern unsigned char g_compileKeepBound;
+extern bool g_compileKeepBound;
 /* The kit's igObjectList::get, which returns the pointer. */
-static inline Gap::Core::igObject *objectAt(const Gap::Core::igObjectList *list, int index) { return list->get(index); }
+static inline igObject *objectAt(const igObjectList *list, int index) { return list->get(index); }
 /* The kit's igObject::isNotOfType. */
-static inline bool isNotOfType(const Gap::Core::igObject *object, const igMetaObject *meta) { return !object->isOfType(meta); }
+static inline bool isNotOfType(const igObject *object, const igMetaObject *meta) { return !object->isOfType(meta); }
 
-extern "C" igSmartPointer<igStringRefList> igFolder_ListDirectories(const Gap::Core::igFolder *folder);
 extern "C" int getSgMaxLightStateCount(void);
 /* Eight-sample jitter offsets, in unit coordinates. */
 extern "C" const float g_blurTapOffsets[8][2];
 
-extern "C" int igDoubleList_GetMeta(void);
-extern "C" int igDoubleList_GetElementSize(void);
 
-extern "C" void igDoubleList_TrimCapacity(Gap::Core::igDoubleList *list);
 
-extern "C" int igSelfShadowShader_BuildQuad(Gap::Attrs::igGeometryAttr **out);
+extern "C" int igSelfShadowShader_BuildQuad(igGeometryAttr **out);
 static inline Gap::Sg::IG_TRAVERSAL_RETURN passStop(Gap::Sg::IG_TRAVERSAL_RETURN r) {
     if (r == Gap::Sg::IG_TRAVERSAL_STOP) {
         return Gap::Sg::IG_TRAVERSAL_STOP;
@@ -247,7 +215,7 @@ namespace Sg {
 int getLightStackCount(igMetaObject *meta);
 void buildRotation(float *matrix, const float *up, const float *direction);
 /* The bounds of a geometry attribute's vertices. */
-void getGeometryBound(Gap::Attrs::igGeometryAttr *geometry, igVec3f *min, igVec3f *max);
+void getGeometryBound(igGeometryAttr *geometry, igVec3f *min, igVec3f *max);
 void getGeometryBound(igGeometryAttr2 *geometry, igVec3f *min, igVec3f *max);
 /* The halves of a transform's traversal: its matrix goes on the stack, its children follow. */
 igMatrix44f *pushTransformMatrix(igTransform *self, igCommonTraversal *traversal);

@@ -1,14 +1,10 @@
 #include "dw4/support/reflected.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igMath.h"
-#include "dw4/attrs/igLightAttrDispatchView.h"
+#include "dw4/attrs/igLightAttr.h"
 #include "dw4/game/beLightCtrl.h"
-#include "dw4/game/beLightCtrlInfo.h"
-#include "dw4/game/beMessenger.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igNamedObject.h"
-
-extern "C" char LIGHTCTRL[];
 
 namespace Gap {
 namespace Bec {
@@ -24,39 +20,32 @@ igMetaObject *beLightCtrl::getInfoMeta()
 
 void beLightCtrl::onAddRam(beBaseInfoRam *ram)
 {
-    _messenger->registerReceiverFromInfo((beBaseInfoRam *)ram, LIGHTCTRL);
+    _messenger->registerReceiverFromInfo(ram, "LIGHTCTRL");
 }
 
 void beLightCtrl::updateRam(beBaseInfoRam *ram)
 {
 }
 
-int beLightCtrl::onMessageText(beBaseInfoRam *ramArg, const char *message) {
-    ::beBaseInfoRam *ram = (::beBaseInfoRam *)ramArg;
-    ::beLightCtrlInfo *info;
-    igLightAttrDispatchView *light;
-    igLightAttrDispatchView **lights;
-    int name;
-    ::igLightSet *lightSet;
-    info = (::beLightCtrlInfo *)ram->_parentInfo;
-    switch (_messenger->resolveEnumValue((igMetaEnum *)(beLightCtrl_GetMsgActionEnum()), message)) {
-    case 0: {
-        name = (int)(_messenger->getString(0));
+bool beLightCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
+    beLightCtrlInfo *info = (beLightCtrlInfo *)ram->_parentInfo;
+    switch (_messenger->resolveEnumValue(getMsgActionMetaEnum(), message)) {
+    case SETCOLOR: {
+        const char *name = _messenger->getString(0);
         igVec3f ambient = _messenger->getVec3(0);
         igVec3f diffuse = _messenger->getVec3(1);
         igVec3f specular = _messenger->getVec3(2);
         igVec4f colour;
-        lightSet = (::igLightSet *)((Gap::Core::igObjectList *)info->_lightSetList)->search((igStringMetaField *)igNamedObject::k_name, (const char *)name);
+        igLightSet *lightSet = info->_lightSetList->search((igStringMetaField *)igNamedObject::k_name, name);
         if (lightSet != 0) {
-            lights = (igLightAttrDispatchView **)((::igLightList *)lightSet->_lights)->_data;
-            light = *lights;
+            igLightAttr *light = lightSet->_lights->get(0);
             colour[3] = 1.0f;
             colour.set(ambient);
-            light->setAmbient(colour.vec);
+            light->setAmbient(colour);
             colour.set(diffuse);
-            light->setDiffuse(colour.vec);
+            light->setDiffuse(colour);
             colour.set(specular);
-            light->setSpecular(colour.vec);
+            light->setSpecular(colour);
         }
         return 1;
     }

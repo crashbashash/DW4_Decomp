@@ -18,8 +18,8 @@ public:
     Token(int tokenType) { _tokenType = tokenType; }
     virtual ~Token() {}
 
-    static void *operator new(unsigned int size, igMemoryPoolView *pool) { return Memory_AllocateBufferDirect(size, pool); }
-    static void operator delete(void *memory) { Memory_FreeBufferAliasB(memory); }
+    static void *operator new(unsigned int size, igMemoryPool *pool) { return igMemory::igMallocFromPool(size, pool); }
+    static void operator delete(void *memory) { igMemory::operator delete(memory); }
 };
 
 /* `_id = _value`, in a settings token. */
@@ -31,8 +31,8 @@ public:
     Assignment();
     virtual ~Assignment();
 
-    static void *operator new(unsigned int size, igMemoryPoolView *pool) { return Memory_AllocateBufferDirect(size, pool); }
-    static void operator delete(void *memory) { Memory_FreeBufferAliasB(memory); }
+    static void *operator new(unsigned int size, igMemoryPool *pool) { return igMemory::igMallocFromPool(size, pool); }
+    static void operator delete(void *memory) { igMemory::operator delete(memory); }
 };
 
 class igDriverDatabase::SettingsToken : public igDriverDatabase::Token {

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Generate C structs for the classes the reflection metadata recovered.
+"""Generate the class declarations the reflection metadata recovered: include/dw4/support/reflected.h and the
+forward declarations of include/dw4/support/gap_classes.h.
 
-`data/reflection.json` holds 659 classes with 3,680 fields, each with a name, a byte
-offset and a MetaField type. That is enough to state the layout of every reflected class
-as a real C struct — the thing m2c's `*(int *)((char *)p + 12)` cannot express, and the
-first half of typed coverage (the second half applies them to the C).
+`data/reflection.json` holds each reflected class with its fields: a name, a byte offset and a MetaField type.
+Every class config/converted-classes.tsv lists is declared as Alchemy's polymorphic class in its Gap namespace,
+with the members config/class-members.tsv gives it; that class is what its bare name means inside and outside
+`Gap`. A class not converted yet is a struct of its fields over the object header's two words.
 
-Three decisions make the output trustworthy rather than plausible:
+Three decisions fix the layouts:
 
   * **the layout comes from the offsets, the type and size from the metadata.** A field sits
     at the offset reflection recorded; gaps become explicit padding. Its *size* is fixed by
@@ -15,8 +16,8 @@ Three decisions make the output trustworthy rather than plausible:
     field), a vector is 2/3/4 floats, a matrix is 16 floats, and a reference or string is a
     4-byte handle. Only an inline *array* (`ig*ArrayMetaField`) takes its element count from
     the distance to the next field, because reflection does not record it.
-  * **the registered instance size closes the struct.** Every class passes its `sizeof` to
-    `igMetaObject_RegisterClass` (`li t2,N` in `asm/<Class>_Register.s`, docs/engine/
+  * **the registered instance size closes the class.** Every class passes its `sizeof` to
+    `igArkRegister` (`li t2,N` in `asm/<Class>_Register.s`, docs/engine/
     reflection-metadata.md section 1). That is what sizes a *last* field that is an array
     (`igMersenneTwisterRandomNumber._mt`: 2508 - 12 = 624 words, the MT19937 state) and what
     pads the tail, so `sizeof(Class)` on the host equals the retail instance size
@@ -42,7 +43,7 @@ from typed_coverage import META_TO_C  # noqa: E402  (one source of truth for the
 
 # Natural size of each C type we emit, for the last field of a class (where no next
 # offset bounds it) and for validating the metadata.
-C_SIZE = {"char": 1, "unsigned char": 1, "short": 2, "unsigned short": 2,
+C_SIZE = {"bool": 1, "char": 1, "unsigned char": 1, "short": 2, "unsigned short": 2,
           "int": 4, "unsigned int": 4, "long long": 8, "unsigned long long": 8,
           "float": 4, "double": 8}
 
@@ -66,7 +67,7 @@ BY_SIZE = {
 # member -- without it a bool span of 4 was emitted as `int` and could not take a 1-byte
 # write.  Refs are 4-byte handles stored inline, not inline aggregates, so they are here too.
 SCALAR = {
-    "igBoolMetaField": ("unsigned char", 1),
+    "igBoolMetaField": ("bool", 1),
     "igCharMetaField": ("char", 1),
     "igUnsignedCharMetaField": ("unsigned char", 1),
     "igShortMetaField": ("short", 2),
@@ -107,17 +108,19 @@ KIT_VECTOR = {
     "igVec4fMetaField": ("igVec4f", "dw4/maths/igVec4f.h"),
 }
 # Kit types a converted class's member rows name by reference or pointer only (igMatrix44fMetaField's
-# `setDefault(const igMatrix44f &)`, igAttr's `getUnitCount(igCapabilityManager *)`): declared ahead under C++.
+# `setDefault(const igMatrix44f &)`): declared ahead under C++.
 # A matrix field stays sixteen floats unless config/typed-fields.tsv types it igMatrix44f, the kit's type whose
 # constructor gives the class holding it one (the matrix attrs' retail vtable probes construct theirs);
-# igCapabilityManager has no reflected record here. igVertexArray's slots take the component lock (the kit's
+# igVertexArray's slots take the component lock (the kit's
 # igComponentEditInfo) by reference or pointer, igVertexStream's the kit's igComponentEditInfo2. igPsx2VisualContext's
-# PS2-only members take the pool records and the p2 light and material by pointer (dw4/gfx/igPsx2TextureRecord.h,
-# igPsx2ClutRecord.h, dw4/p2/p2lighting.h, GfxLibrary.h's StatisticsCapture). igItemBase's slots name the kit's parameter sets, which DW4 has no
+# PS2-only members and fields hold the element pools, their records and the p2 light, material and texture by pointer
+# (dw4/gfx/igPsx2HandlePool.h, igPsx2TextureRecord.h, igPsx2ClutRecord.h, igPsx2RenderDestination.h,
+# igPsx2RenderList.h, dw4/p2/p2lighting.h, p2texture.h, GfxLibrary.h's StatisticsCapture). igItemBase's slots name the kit's parameter sets, which DW4 has no
 # class of.
-FORWARD_TYPES = ("igArenaState", "igArenaChunk", "MediaIoRequest", "MediaHandlePool", "MediaRpcCompletion", "_sif_client_data", "MwsfdPly", "AdxtObj", "AdxfHandle", "igMatrix44f", "igParticleRecord", "Psx2ParticleFormat", "igCapabilityManager", "igComponentEditInfo",
-                 "igComponentEditInfo2", "igPsx2TextureRecord", "igPsx2ClutRecord", "p2Light", "p2Material",
-                 "StatisticsCapture", "igCharMetrics", "igHit",
+FORWARD_TYPES = ("igArenaState", "igArenaChunk", "MediaIoRequest", "MediaHandlePool", "MediaRpcCompletion", "_sif_client_data", "MwsfdPly", "AdxtObj", "AdxfHandle", "igMatrix44f", "igParticleRecord", "Psx2ParticleFormat", "igComponentEditInfo",
+                 "igComponentEditInfo2", "igPsx2TextureRecord", "igPsx2ClutRecord", "p2Light", "p2Material", "P2Texture", "p2DisplayList",
+                 "igPsx2RenderDestination", "igPsx2RenderList",
+                 "StatisticsCapture", "igCharMetrics", "igHit", "igNodeView",
                  "igPsx2AudioSource", "igWaveFormat", "igParameterSet", "igParameterSetConstraintList", "lua_State")
 # Kit headers reflected.h reads under C++ for the types converted classes name: the kit's enums (igGfx/igGfx.h:
 # IG_GFX_ALPHA_FUNCTION, ...) the attributes' accessors take and return while their fields keep the reflected
@@ -148,6 +151,11 @@ LIBRARY_FOLDER = {"opt": "base", "utils": "datapump", "sg": "scenegraph", "math"
 # window for the size, and the classes whose rows take its button enum are declared after both.
 UNREGISTERED = {"igMouse": ("igWindow", "dw4/windowinput/igMouse.h")}
 
+# Classes config/typed-fields.tsv names by their namespace that converted-classes.tsv does not list, declared ahead:
+# igLuaGlue has no reflected fields and its own header (dw4/lua/igLuaGlue.h), and the game registers a second
+# igModelViewMatrixBoneSelectList beside the scene graph's (src/game/bec/BecLibrary.h).
+FORWARD_CLASSES = {"Lua": ("igLuaGlue",), "Bec": ("igModelViewMatrixBoneSelectList",)}
+
 # Inline arrays: the element type comes from the kind, the element count from the distance to the
 # next field (reflection records no count), or for a last field from the registered instance size.
 ARRAY = {
@@ -157,7 +165,7 @@ ARRAY = {
     "igFloatArrayMetaField": "float",
     "igCharArrayMetaField": "char",
     "igUnsignedCharArrayMetaField": "unsigned char",
-    "igBoolArrayMetaField": "unsigned char",
+    "igBoolArrayMetaField": "bool",
     "igShortArrayMetaField": "short",
     "igUnsignedShortArrayMetaField": "unsigned short",
     "igVec4fArrayMetaField": "float",
@@ -206,7 +214,7 @@ def load_hierarchy(path):
 def load_instance_sizes(asm_dir, classes):
     """{class: registered instance size} read from `asm/<Class>_Register.s`.
 
-    The registrar passes `sizeof(Class)` as the seventh argument of igMetaObject_RegisterClass
+    The registrar passes `sizeof(Class)` as the seventh argument of igArkRegister
     (`li t2,N`; docs/engine/reflection-metadata.md section 1, `_sizeofSize` at metaobj+0x48).
     The assembly split is generated text, so a tree without it simply gets no sizes.
     """
@@ -321,7 +329,23 @@ def member_lines(decls, access):
     return out, access
 
 
-_ENUM_ROW = re.compile(r"^(?:public\s*:\s*)?(enum\s+\w+\s*\{[^}]*\};|typedef\s[^;()]*\(\*\w+\)\([^;]*\);)$")
+_ENUM_ROW = re.compile(r"^(?:public\s*:\s*)?(enum\s+\w+\s*\{[^}]*\};|struct\s+\w+\s*(?:\{[^}]*\})?;|typedef\s[^;()]*\(\*\w+\)\([^;]*\);)$")
+
+
+_DATA_ROW = re.compile(r"^.*;\s*/\* \+(\d+), (\d+) bytes \*/$")
+
+
+def split_data_rows(decls):
+    """([(offset, size, line)], other rows): data a class declares that reflection does not list, its row ending in
+    `/* +offset, size bytes */`; it takes its place among the reflected fields."""
+    data, rest = [], []
+    for decl in decls:
+        m = _DATA_ROW.match(decl)
+        if m:
+            data.append((int(m.group(1)), int(m.group(2)), "    " + decl))
+        else:
+            rest.append(decl)
+    return data, rest
 
 
 def split_enum_rows(decls):
@@ -334,26 +358,6 @@ def split_enum_rows(decls):
     return enums, rest
 
 
-# A class-members.tsv key `::<class>` gives rows for a converted class's flat struct (its C view, which
-# unconverted code still reads): kit inlines it carries under C++ that forward to the `Gap::` class, so a
-# call site already reads in the kit's form (`p->release()`) before its class converts.
-FLAT_VIEW = "::"
-_INLINE = re.compile(r"^(static\s+)?(inline\s+)?(.*?\b)(\w+)(\s*\([^)]*\)(?:\s*const)?)\s*(\{.*\})$")
-
-
-def split_inline(decl, cls=None):
-    """A flat-view row's (in-class declaration, out-of-class definition as `cls`'s member): the struct is
-    declared before the Gap class its body forwards to, so the body is defined after it."""
-    access, text = split_access(decl)
-    m = _INLINE.match(text)
-    if not m:
-        sys.exit("config/class-members.tsv: flat-view row is not an inline function with a body: %s" % decl)
-    static, _inline, ret, name, params, body = m.groups()
-    declared = ("" if access == "public" else access + ": ") + \
-        "%sinline %s%s%s;" % (static or "", ret, name, params)
-    return declared, "inline %s%s::%s%s %s" % (ret, cls, name, params, body)
-
-
 def load_typed_fields(path):
     """{(class, field): C++ type} from `config/typed-fields.tsv`: an object-reference field a class declares
     with its referenced type under C++ (C keeps the word)."""
@@ -361,13 +365,13 @@ def load_typed_fields(path):
 
 
 def typed_declaration(typed, field_name, flat_decl="", meta=""):
-    """A typed field's C++ declaration. `flat_decl` is the flat struct's declaration of a field the typed-fields
+    """A typed field's C++ declaration. `flat_decl` is the declaration the metadata alone gives a field the typed-fields
     table types and `meta` its MetaField kind: an array metafield keeps its dimensions (igTextureCubeAttr's six
     image references, a table of sixteen bools or enums); a value the type replaces whole (a matrix's sixteen
     floats, a structure's words) does not. Without the kind, an array of words keeps them."""
     keep = meta.endswith("ArrayMetaField") if meta else flat_decl.startswith("int ")
     dims = re.search(r"(\[\d+\])+(?=;$)", flat_decl) if keep else None
-    # a typed spelling with its own extent ("igVec4f[4]") replaces the flat element count
+    # a typed spelling with its own extent ("igVec4f[4]") replaces that element count
     own = re.match(r"(.*?)(\[\d+\])$", typed)
     if own:
         return "%s %s%s;" % (own.group(1), field_name, own.group(2))
@@ -376,8 +380,28 @@ def typed_declaration(typed, field_name, flat_decl="", meta=""):
 
 def load_converted(path):
     """{class: library namespace} from `config/converted-classes.tsv`: the classes declared, under C++, as
-    `Gap::<library>::<class>` polymorphic classes beside their flat struct."""
+    `Gap::<library>::<class>` polymorphic classes."""
     return {row[0]: row[1].strip() for row in table_rows(path, 2, 3)}
+
+
+def forward_header(converted, plain):
+    """include/dw4/support/gap_classes.h: every converted class declared in its namespace and promoted into `Gap`,
+    as the kit's headers do, and outside it as well, so the bare name is the class everywhere; then the reflected
+    classes not converted yet (`plain`), which are C structs."""
+    out = ["/* GENERATED by scripts/gen_type_headers.py — do not edit.",
+           " *",
+           " * The engine's and the game's classes, declared: a header that only names one of them reads this instead of",
+           " * include/dw4/support/reflected.h. Inside and outside `Gap` a class goes by its bare name. */",
+           "#ifndef DW4_GAP_CLASSES_H", "#define DW4_GAP_CLASSES_H", "", "#ifdef __cplusplus", "namespace Gap {"]
+    for lib in sorted(set(converted.values())):
+        declared = " ".join("class %s;" % c for c in sorted([c for c in converted if converted[c] == lib]
+                                                            + list(FORWARD_CLASSES.get(lib, ()))))
+        out.append(declared if lib == "Gap" else "namespace %s { %s }" % (lib, declared))
+    out.extend("using %s::%s;" % (converted[c], c) for c in sorted(converted) if converted[c] != "Gap")
+    out.append("}")
+    out.extend("using %s::%s;" % (gap_namespace(converted[c]), c) for c in sorted(converted))
+    out.extend("struct %s;" % c for c in sorted(plain))
+    return out + ["#endif", "", "#endif", ""]
 
 
 def load_bases(path):
@@ -408,12 +432,12 @@ def table_rows(path, columns, most=None):
 # destructors are not virtual, and slot 0 is an ordinary method.
 
 
-def converted_classes(converted, parent, layouts, members, bases=None):
+def converted_classes(converted, parent, layouts, members, bases=None, words=False):
     """The C++ declarations of the converted classes: each `Gap::<library>::<class>` derives from its
     converted parent (the root `Gap::Core::igObject` at the top) and declares only its own fields, at
     their reflected offsets after the parent's registered size, then its config/class-members.tsv rows.
     Every converted class is promoted into `Gap` (`using <library>::<class>;`), as the kit's headers do,
-    so code in any Gap library names it unqualified; outside `Gap` the flat struct keeps the name. A class
+    so code in any Gap library names it unqualified; dw4/support/gap_classes.h does the same outside `Gap`. A class
     whose row names a C++ base (`bases`, a kit template instance over its registered parent) derives from that
     instead; the template's header, `include/dw4/<library>/<template>.h`, is read just before the first such
     class, once the parent it derives from is declared. A class holding an `igSmartPointer<Class>` of another
@@ -478,14 +502,14 @@ def converted_classes(converted, parent, layouts, members, bases=None):
         seen.add(cls)
         order.append(cls)
 
-    for cls in sorted(converted):
+    # inline members of the classes read a metaobject: its class follows the root
+    for cls in ["igMetaObject"] * ("igMetaObject" in converted) + sorted(converted):
         if cls not in layouts:
             sys.exit("config/converted-classes.tsv: %s has no reflected layout" % cls)
         visit(cls)
 
-    out = ["#ifdef __cplusplus",
-           "/* The converted classes: Alchemy's polymorphic classes in their Gap namespaces",
-           " * (config/converted-classes.tsv). The flat structs above stay the C view. */",
+    out = ["/* The converted classes: Alchemy's polymorphic classes in their Gap namespaces",
+           " * (config/converted-classes.tsv). */",
            "#include \"dw4/core/igObject.h\""]
     if any("igCompareFunction" in decl for cls in order for decl in members.get(cls, [])):
         # a list's comparison callback is the core library's typedef
@@ -511,12 +535,6 @@ def converted_classes(converted, parent, layouts, members, bases=None):
     if any(re.search(r"\bigStringRef \w+;", line) for cls in order for _off, _size, line in layouts[cls][4]):
         # a string member is the pool's counted reference
         out.append("#include \"dw4/core/igStringRef.h\"")
-    out.append("namespace Gap {")
-    for lib in sorted(set(converted.values())):
-        declared = " ".join("class %s;" % c for c in sorted(converted) if converted[c] == lib)
-        out.append(declared if lib == "Gap" else "namespace %s { %s }" % (lib, declared))
-    out.extend("using %s::%s;" % (converted[c], c) for c in sorted(converted) if converted[c] != "Gap")
-    out.append("}")
     for cls in order:
         handle, nfields, size_note, size, placed = layouts[cls]
         lib = converted[cls]
@@ -566,6 +584,8 @@ def converted_classes(converted, parent, layouts, members, bases=None):
             cursor = layouts[base][3]
             enums, class_rows = split_enum_rows(members.get(cls, []))
             out.extend("    " + decl for decl in enums)
+            data, class_rows = split_data_rows(class_rows)
+            placed = sorted(placed + data, key=lambda p: p[0])
         for off, fsize, line in placed:
             if off < cursor:
                 sys.exit("%s: field at +%d lies inside its parent (%d bytes)" % (cls, off, cursor))
@@ -582,17 +602,16 @@ def converted_classes(converted, parent, layouts, members, bases=None):
             out.append("}")
         out.append("}")
         out.extend("#include \"%s\"" % header for needed, header in UNREGISTERED.values() if needed == cls)
+        if cls == "igObject" and words:
+            out.extend(["", "/* The object header as two words, which the structs of the classes not converted yet start with. */",
+                        "struct igObjectWords {", "    int _vtable;", "    unsigned int _refCount;",
+                        "    void ref() const { ((const igObject *)this)->ref(); }",
+                        "    void release() const { ((const igObject *)this)->release(); }",
+                        "    static void ref(const igObjectWords *obj) { if (obj != 0) obj->ref(); }",
+                        "    static void release(const igObjectWords *obj) { if (obj != 0) obj->release(); }",
+                        "};"])
         if cls == "igObject" and smart:
             out.append("#include \"dw4/core/igSmartPointer.h\"")
-            # igVolume's flat C view, which has no reflected fields
-            out.append("#include \"dw4/maths/igVolume.h\"")
-    for cls in order:
-        view = members.get(FLAT_VIEW + cls)
-        if view:
-            # the flat struct's kit inlines, defined once the Gap class they forward to is complete
-            out.append("")
-            out.extend(split_inline(decl, cls)[1] for decl in view)
-    out.append("#endif")
     out.append("")
     return out
 
@@ -611,6 +630,7 @@ def main(argv=None):
                     help="object-reference fields typed under C++ (class, field, C++ type)")
     ap.add_argument("--converted", default="config/converted-classes.tsv",
                     help="classes declared as Gap::<Library>::<Class> polymorphic classes (class, library)")
+    ap.add_argument("--forward", help="the forward declarations (default: gap_classes.h beside --out)")
     args = ap.parse_args(argv)
 
     data = json.load(open(args.reflection))
@@ -662,11 +682,11 @@ def main(argv=None):
             if len(f) > 1 and not line.startswith("#"):
                 scope_classes.add(f[1])
 
-    # a converted class needs its layout for the namespaced declaration even when it gets no flat struct
+    # a converted class needs its layout for its declaration even when it adds no field
     converted_names = set(load_converted(args.converted))
 
     classes = []
-    unflat = set()
+    declared_as_class = set()
     seen = set()
     for handle, o in data["classes"].items():
         if o["class"] in seen:
@@ -680,42 +700,35 @@ def main(argv=None):
                           and all(f.get("overlay") for f in fields)):
             if not fields or o["class"] not in converted_names:
                 continue
-            unflat.add(o["class"])
+            declared_as_class.add(o["class"])
         seen.add(o["class"])
         classes.append((o["class"], int(handle, 16), fields))
+    # a converted class has one declaration, its class
+    declared_as_class |= converted_names
     # igObject comes first: under C++ every other class derives from it.
     classes.sort(key=lambda c: (c[0] != "igObject", c[0]))
     inst_sizes = load_instance_sizes(args.asm, [c[0] for c in classes])
-    flat_classes = [c for c in classes if c[0] not in unflat]
+    struct_classes = [c for c in classes if c[0] not in declared_as_class]
 
     lines = [
         "/* GENERATED by scripts/gen_type_headers.py — do not edit.",
         " *",
-        " * Structs for every class the reflection metadata recovered (%d classes, %d fields,"
-        % (len(flat_classes), sum(len(c[2]) for c in flat_classes)),
-        " * from data/reflection.json). Each struct carries its **ancestors' fields too**",
-        " * (data/class-hierarchy.tsv): reflection lists only a class's own fields, so a subclass",
-        " * whose fields are all inherited (igVec3fList, whose _count/_capacity/_data come from",
-        " * igDataList) would otherwise have no struct at all. The layout is unchanged — a base",
-        " * sits at offset 0, so inherited fields keep their absolute offsets.",
+        " * Every class the reflection metadata recovered, as the engine declares it: the polymorphic classes of",
+        " * config/converted-classes.tsv in their Gap namespaces, each with its own fields after its parent's and",
+        " * its config/class-members.tsv rows. dw4/support/gap_classes.h brings each name to `Gap` and outside it, so",
+        " * a class goes by its bare name everywhere. A class not converted yet is a struct with its ancestors' fields",
+        " * too, over the object header as two words (igObjectWords).",
         " *",
-        " * Field offsets are the reflected ones; gaps are explicit padding, so each field sits",
-        " * exactly where reflection recorded it. A field's *type and size* come from its MetaField",
-        " * kind: a bool is one byte (igMetaField has a bool at +38 and a char at +39), a vector is",
-        " * float[2]/[3]/[4], a matrix float[16], a string or object reference a 4-byte handle",
-        " * (`int`), and an inline array takes its element type from",
-        " * the kind and its count from the distance to the next field. The struct's size is the",
-        " * instance size the class registers (`li t2,N` in asm/<Class>_Register.s), which sizes a",
-        " * trailing array and the tail padding; `sizeof N` in each struct's comment records it and",
-        " * scripts/check_reflected_layout.py asserts it on the host.",
-        " *",
-        " * These are the recovered types, not the ones the matched C happens to use: where the",
-        " * two disagree the C wins and the disagreement is a measurement (tools/typed_coverage.py).",
-        " * A field marked `typed int: N matched units read it as a word` is such a measured",
-        " * exception, kept as a word so those units keep their bytes.",
+        " * Field offsets are the reflected ones, gaps are explicit padding. A field's type and size come from its",
+        " * MetaField kind (a bool is one byte, a vector two to four floats, a matrix sixteen, a string or an object",
+        " * reference four bytes), its class from config/typed-fields.tsv; an inline array takes its element type from",
+        " * the kind and its count from the distance to the next field. A class's size is the instance size it",
+        " * registers (`li t2,N` in asm/<Class>_Register.s), which sizes a trailing array and the tail padding; the",
+        " * `sizeof N` in its comment records it and scripts/check_reflected_layout.py asserts it on the host.",
         " */",
         "#ifndef DW4_REFLECTED_H",
         "#define DW4_REFLECTED_H",
+        "#ifdef __cplusplus",
         "",
     ]
     members = load_members(args.members)
@@ -726,10 +739,12 @@ def main(argv=None):
         converted.setdefault("igObject", "Core")
     kit_headers = sorted({header for _type, header in KIT_VECTOR.values()} | set(KIT_TYPE_HEADERS))
     if members or converted or kit_headers:
-        lines.extend(["#ifdef __cplusplus"]
+        lines.extend((["#include \"dw4/support/gap_classes.h\""] if converted else [])
                      + (["#include \"dw4/core/igObjectMacros.h\""] if members or converted else [])
                      + ["#include \"%s\"" % header for header in kit_headers]
-                     + ["struct %s;" % name for name in FORWARD_TYPES] + ["#endif", ""])
+                     + ["struct %s;" % name for name in FORWARD_TYPES if name not in converted]
+                     + ["template <class T> struct igPsx2HandlePool;", ""])
+    first_struct = len(lines)
     mismatches = []
     aggregates = 0
     sized = 0
@@ -739,7 +754,6 @@ def main(argv=None):
         cursor = 0
         maxalign = 1
         inst_size = inst_sizes.get(name)
-        flat = name not in converted
         own_ids = {id(f) for f in own.get(name, [])}
         placed = []
         for i, f in enumerate(fields):
@@ -778,11 +792,7 @@ def main(argv=None):
             if typed:
                 spelled = typed_declaration(typed, field_name, array, f["type"])
                 typed_line = "    %-46s /* +%-4d %s */" % (spelled, off, f["type"])
-            # a converted class's flat struct keeps the words, unless a `::<class>` row types the field there too
-            if typed and (flat or ("::" + name, raw_name) in typed_fields):
-                body.extend(["#ifdef __cplusplus", typed_line, "#else", line, "#endif"])
-            else:
-                body.append(line)
+            body.append(typed_line if typed else line)
             if id(f) in own_ids:
                 placed.append((off, size, typed_line if typed else line))
             cursor = off + size
@@ -797,56 +807,44 @@ def main(argv=None):
             sized += 1
         else:
             if inst_size is not None:
-                mismatches.append((name, "<instance size>", inst_size, "igMetaObject_RegisterClass",
+                mismatches.append((name, "<instance size>", inst_size, "igArkRegister",
                                    inst_size, cursor, "fields-overrun-instance-size"))
             struct_size = (cursor + maxalign - 1) // maxalign * maxalign
             size_note = "sizeof %d (from the fields; %s)" % (
                 struct_size, "no registrar found" if inst_size is None
                 else "registered %d is smaller" % inst_size)
         layouts[name] = (handle, len(fields), size_note, struct_size, placed)
-        if name in unflat:
+        if name in declared_as_class:
             continue
-        # Under C++ a class holding igObject's two words derives from it, so a smart pointer can
-        # convert T * to igObject * implicitly. The layout is the same, and C keeps the flat view.
-        derives = name != "igObject" and [f["name"] for f in fields[:2]] == ["_vtable", "_refCount"] \
-            and len(body) >= 2
-        if derives:
-            lines.append("#ifdef __cplusplus")
-            lines.append("typedef struct %s : public igObject {" % name)
-            lines.append("#else")
+        # a class not converted yet: its ancestors' fields and its own over the object header's two words
         lines.append("/* handle 0x%06x, %d field(s), %s */" % (handle, len(fields), size_note))
-        lines.append("typedef struct %s {" % name)
-        if derives:
-            lines.extend(body[:2])
-            lines.append("#endif")
-            lines.extend(body[2:])
+        if [f["name"] for f in fields[:2]] == ["_vtable", "_refCount"]:
+            lines.append("struct %s : public igObjectWords {" % name)
+            del body[:2]
         else:
-            lines.extend(body)
-        view = members.get(name) if flat else members.get(FLAT_VIEW + name)
-        if view:
-            lines.append("#ifdef __cplusplus")
-            lines.extend(member_lines(view if flat else [split_inline(d)[0] for d in view], "public")[0])
-            lines.append("#endif")
-        lines.append("} %s;" % name)
-        lines.append("")
+            lines.append("struct %s {" % name)
+        lines.extend(body)
+        lines.extend(member_lines(members.get(name, []), "public")[0])
+        lines.extend(["};", ""])
 
     if converted:
-        lines.extend(converted_classes(converted, parent, layouts, members, load_bases(args.converted)))
+        # the classes come first: the structs left are over igObjectWords, declared after igObject's class
+        lines[first_struct:first_struct] = converted_classes(converted, parent, layouts, members,
+                                                             load_bases(args.converted), bool(struct_classes))
     for cls in sorted(members):
-        if cls.startswith(FLAT_VIEW):
-            if cls[len(FLAT_VIEW):] not in converted or cls[len(FLAT_VIEW):] in unflat:
-                sys.exit("config/class-members.tsv: %s names no converted class with a flat struct" % cls)
-        elif cls not in converted and cls not in layouts:
+        if cls not in converted and cls not in layouts:
             sys.exit("config/class-members.tsv: %s has no reflected struct to hold members; "
                      "declare it in config/converted-classes.tsv" % cls)
-    lines.append("#endif /* DW4_REFLECTED_H */")
+    lines.extend(["#endif", "#endif /* DW4_REFLECTED_H */"])
+    args.forward = args.forward or os.path.join(os.path.dirname(args.out), "gap_classes.h")
+    open(args.forward, "w").write("\n".join(forward_header(converted, {c[0] for c in struct_classes})) + "\n")
     open(args.out, "w").write("\n".join(lines) + "\n")
-    print("wrote %s: %d classes, %d fields" % (args.out, len(flat_classes),
-                                               sum(len(c[2]) for c in flat_classes)))
+    print("wrote %s: %d classes, %d of them structs not converted yet; %s"
+          % (args.out, len(classes), len(struct_classes), args.forward))
     print("  %d field(s) are inline aggregates (vectors, matrices, arrays): emitted as "
           "arrays of the element type" % aggregates)
     print("  %d of %d classes closed at their registered instance size (%s)"
-          % (sized, len(flat_classes), args.asm))
+          % (sized, len(classes), args.asm))
     if WORD_TYPED:
         print("  %d field(s) kept as `int` because matched units read them as a word"
               % len(WORD_TYPED))

@@ -1,11 +1,8 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igobject_release.h"
-#include "dw4/game/beTextureCtrl.h"
-#include "dw4/game/beTextureCtrlInfo.h"
-#include "dw4/game/beTextureCtrlWork.h"
+
 #include "dw4/core/igDataLists.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/support/emptyString.h"
@@ -21,14 +18,12 @@ void beTextureCtrl::prepare() {
 
 igMetaObject *beTextureCtrl::getInfoMeta()
 {
-    return Gap::Bec::beTextureCtrlInfo::getClassMeta();
+    return beTextureCtrlInfo::getClassMeta();
 }
 
 void beTextureCtrl::onAddRam(beBaseInfoRam *ram) {
     if (_work == 0) {
-        void *pool = getMemoryPool();
-        pool = g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        _work = beTextureCtrlWork::_instantiateRefFromPool((igMemoryPoolView *)pool);
+        _work = beTextureCtrlWork::_instantiateRefFromPool(userPool(this));
     }
     beTextureCtrlInfo *info = (beTextureCtrlInfo *)ram->_parentInfo;
     if (info->_isTexture != 0) {
@@ -54,8 +49,8 @@ void beTextureCtrl::updateRam(beBaseInfoRam *ram) {
                 beTextureCtrlData *texture = (beTextureCtrlData *)_work->_textureList->search((igStringMetaField *)igNamedObject::k_name, entry->getName());
                 if (texture != 0) {
                     void *pool = getMemoryPool();
-                    pool = g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-                    igSmartPointer<igTextureBindAttr> attr(igTextureBindAttr::_instantiateFromPool((igMemoryPoolView *)pool));
+                    pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser1);
+                    igSmartPointer<igTextureBindAttr> attr = igTextureBindAttr::_instantiateRefFromPool((igMemoryPool *)pool);
                     attr->setTexture(texture->_tex);
                     igAttrSet *attrSet = entry->_attrSet;
                     int boundCount = attrSet->_attributes->getCount();

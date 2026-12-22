@@ -6,7 +6,7 @@ igMetaObject *igMessageDispatcher::_Meta;
 igMetaObject *igMessageDispatcher::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -19,18 +19,18 @@ igMetaObject *igMessageDispatcher::getClassTypeSafe()
 
 void igMessageDispatcher::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMessageDispatcher::arkRegisterInternal()
+__internalFunctionList *igMessageDispatcher::arkRegisterInternal()
 {
     InsightLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igMessageDispatcher",
         sizeof(igMessageDispatcher),
         0,
@@ -42,7 +42,7 @@ CallbackArray *igMessageDispatcher::arkRegisterInternal()
 
 void igMessageDispatcher::arkRegisterInitialize()
 {
-    _Meta->_abstractProxy = (int)&Gap::Insight::igFilterMessageDispatcher::getClassMetaSafe;
+    _Meta->_abstractProxy = igFilterMessageDispatcher::getClassMetaSafe;
 }
 }
 }

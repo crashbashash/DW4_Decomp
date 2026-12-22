@@ -128,9 +128,9 @@ void igPsx2Media::deleteFile(int fileHandle)
 }
 }
 
-static inline void appendPath(const char *text, Gap::Core::igStringObj *buffer) {
+static inline void appendPath(const char *text, igStringObj *buffer) {
     int length = buffer->_length;
-    buffer->insertBefore((char *)text, (unsigned int)length, (unsigned int)(strlen(text)));
+    buffer->insertBefore((char *)text, (unsigned int)length, (strlen(text)));
 }
 
 namespace Gap {
@@ -174,7 +174,7 @@ void igPsx2Media::setHandlePath(int fileHandle, igStringRef name)
             appendPath(name.p, _conversionString.p);
             end = strlen(name.p) + 6;
             for (i = 6; i < end; i++) {
-                p = (char *)_conversionString->_buffer + i;
+                p = _conversionString->_buffer + i;
                 if (*p == '/') {
                     *p = '\\';
                 } else {
@@ -191,7 +191,7 @@ void igPsx2Media::setHandlePath(int fileHandle, igStringRef name)
         _conversionString->set(name.p);
         stop = strlen(name.p);
         for (j = 6; j < stop; j++) {
-            p = (char *)_conversionString->_buffer + j;
+            p = _conversionString->_buffer + j;
             if (*p == '/') {
                 *p = '\\';
             } else {

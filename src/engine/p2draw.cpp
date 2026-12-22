@@ -531,7 +531,7 @@ void p2DrawTriangleStrips(int count, const int *lengths) {
                 p2NextStripHeader.slot++;
                 p2PrimitiveCount += batch[i] - 2;
             }
-            p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)header;
+            p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (char *)header;
             p2VertexSubmitter(total, first);
             p2VertexCount += total;
             p2CountStatVertices(total);
@@ -934,7 +934,7 @@ void p2SubmitVertices(unsigned int count, int first) {
     p2DmaTag *tag;
     int pass;
 
-    cursor.address = p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
+    cursor.byte = p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     if (p2SubmitNeedsProgramAddress) {
         p2SubmitRecordedProgramCall.immediate = p2GetVuProgramAddress(p2VariantsBit30[6]);
         p2SubmitNeedsProgramAddress = 0;

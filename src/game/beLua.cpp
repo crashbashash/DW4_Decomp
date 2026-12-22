@@ -1,342 +1,184 @@
 #include "dw4/support/reflected.h"
-#include "dw4/core/igobject_release.h"
-#include "dw4/core/igObjectDispatchView.h"
-#include "dw4/game/beLOA.h"
-#include "dw4/game/beLua.h"
-#include "dw4/core/StringPool.h"
-#include "dw4/game/beLuaInfo.h"
-#include "dw4/game/beLuaState.h"
-#include "dw4/game/beSystem.h"
-#include "dw4/scenegraph/igAttrStackManager.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/core/igMemoryPoolContext.h"
-#include "dw4/core/igObject.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
 #include <stdio.h>
 #include <string.h>
-#include "dw4/support/emptyString.h"
 
-extern "C" int beLOA_Traverse(beLOA *node, igCommonTraversal *traversal);
-extern "C" int beLOA_TraversalFunction(igCommonTraversal *traversal, beLOA *node);
-extern "C" void beLua_Stop(void);
-extern "C" void beLua_Update(void);
-extern "C" igMetaObject *beLua_GetMeta(void);
-/* Resolves a script name through the interned-string pool (the given name, or "<stage>/lua" when none
- * is given), walks every beLuaInfo in the receiver's info list and every beLuaData in that info's data
- * list, and runs the first data object whose name equals `name` through the Lua state's buffer-run
- * virtual (slot 100). When nothing ran (-1), it builds "<interned>/<name>" and runs that path through
- * the file-run virtual (slot 96).
- * Matching constructs: the interned-name holder's inline destructor releases the string on every
- * exit; the `unsigned size` parameter fixes the lw a2/a1 load order. */
+#pragma push
+#pragma readonly_strings on
 
+namespace Gap {
+namespace Bec {
 
-/* beLuaState's virtual functions past igObject's: slot 22 runs a Lua file (beLuaState_RunFile) and
- * slot 23 a Lua chunk held in memory (beLuaState_RunBuffer).
- * ABI view only: never instantiated. */
-class beLuaStateDispatchView : public igObjectDispatchView {
-public:
-    virtual void d21();
-    virtual int RunFile(char *path);                                        /* slot 22 */
-    virtual int RunBuffer(void *data, unsigned size, const char *name);     /* slot 23 */
-};
-extern "C" char text_s_lua[];
-extern "C" char percent_s_slash_percent_s_2[];
-/* stack holder for the interned name: the destructor drops one reference to the pooled string and frees its chunk at zero */
-class LuaStrRef {
-public:
-    char *value;
-    LuaStrRef() : value(0) {}
-    ~LuaStrRef() { char *o = value; if (o) { int *hd = (int *)o - 2; int r = *(int *)(o - 4) - 1; *(int *)(o - 4) = r; if (r == 0) StringChunk_ReleaseHeader((StringChunk *)*hd, (StringTokenHeader *)hd); } }
-};
-extern "C" void beLua_Activate(beLua *self, int unusedArg);
-extern "C" void beLua_Deactivate(beLua *self, int unusedArg);
-extern "C" void beLua_Start(beLua *self);
-extern "C" int beLua_AddInfo(beLua *self, int info);
-extern "C" void beLua_RemoveAllInfo(beLua *self);
-
-int beLOA_TraversalFunction(igCommonTraversal *traversal, beLOA *node) {
-    return beLOA_Traverse(node, traversal);
+/* The attribute of the class in effect. */
+static inline igAttr *currentAttr(const igCommonTraversal *traversal, const igMetaObject *meta) {
+    return traversal->_attrStack->getTopOrDefault(meta);
 }
 
-/* the colour attribute's value setter is virtual slot 30 (vtable offset 128) */
-class OverrideAttr {
-public:
-    virtual void vfunc_00(); virtual void vfunc_01(); virtual void vfunc_02(); virtual void vfunc_03();
-    virtual void vfunc_04(); virtual void vfunc_05(); virtual void vfunc_06(); virtual void vfunc_07();
-    virtual void vfunc_08(); virtual void vfunc_09(); virtual void vfunc_10(); virtual void vfunc_11();
-    virtual void vfunc_12(); virtual void vfunc_13(); virtual void vfunc_14(); virtual void vfunc_15();
-    virtual void vfunc_16(); virtual void vfunc_17(); virtual void vfunc_18(); virtual void vfunc_19();
-    virtual void vfunc_20(); virtual void vfunc_21(); virtual void vfunc_22(); virtual void vfunc_23();
-    virtual void vfunc_24(); virtual void vfunc_25(); virtual void vfunc_26(); virtual void vfunc_27();
-    virtual void vfunc_28(); virtual void vfunc_29();
-    virtual void SetValue(void *value);
-};
+static inline igAttrList *overrideAttrs(beLOA *node) { return *(igAttrList **)&node->_overrideAttrList; }
 
-/* matching construct: these read the reference field through a typed pointer; the compiler does
- * not merge such a load with the field's plain int reads, which keeps retail's separate reloads */
-static inline igAttrStackManager *AttrManagerOf(igCommonTraversal *traversal) { return *(igAttrStackManager **)&traversal->_attrStack; }
-static inline igObjectList *OverrideAttrsOf(beLOA *node) { return *(igObjectList **)&node->_overrideAttrList; }
-
-/* the attribute currently in effect for a type: the cached override, else the top of its stack, else the default */
-static inline igAttr *CurrentAttr(igCommonTraversal *traversal, igMetaObject *meta)
-{
-    igAttrStackManager *manager = AttrManagerOf(traversal);
-    igAttrStack *stack = ((igAttrStack **)((igObjectList *)manager->_attrStacks)->_data)
-        [((int *)manager->_attrStackIndexTable)[meta->_id]];
-    int top = stack->_cachedOverride;
-    if (top >= 0) {
-        return ((igAttr **)stack->_data)[top];
-    }
-    top = stack->_count;
-    if (top != 0) {
-        int last = top - 1;
-        return ((igAttr **)stack->_data)[last];
-    }
-    return (igAttr *)stack->_default;
+Gap::Sg::IG_TRAVERSAL_RETURN beLOA::traversalFunction(igTraversal *traversal, igObject *node) {
+    return ((beLOA *)node)->traverse((igCommonTraversal *)traversal);
 }
 
-/* beLOA fades its subtree by camera distance. Status 0 (opaque) / 2 (faded): the model-view
+/* Fades the subtree by camera distance. Status 0 (opaque) / 2 (faded): the model-view
  * translation's squared length against _range starts a fade out (1) / in (3). Fading moves the
  * alpha _color[3] by _addAlpha per 1/60 s of traversal time towards _maxAlpha (out) or 1 (in).
  * At alpha 1 the override attributes are dropped; otherwise the blend state, blend function and
  * colour attributes are pushed around the children with the colour set to _color. */
-int beLOA_Traverse(beLOA *node, igCommonTraversal *traversal)
+Gap::Sg::IG_TRAVERSAL_RETURN beLOA::traverse(igCommonTraversal *traversal)
 {
-    igAttrStackManager *attrs;
-    long long now;
-    igModelViewMatrixAttr *modelView;
-    float position[3];
+    igAttrStackManager *manager = traversal->_attrStack.p;
+    long long now = traversal->_timeStack->get(0);
+    igVec3f position;
     float *alpha;
     float frames;
-    igObjectList *list;
-    igObject *attr;
-    int i;
-    int result;
-    int j;
-
-    attrs = (igAttrStackManager *)traversal->_attrStack;
-    now = *(long long *)((igLongList *)traversal->_timeStack)->_data;
-    switch (node->_status) {
+    switch (_status) {
     case 0:
-    case 2:
-        modelView = (igModelViewMatrixAttr *)CurrentAttr(traversal, Gap::Attrs::igModelViewMatrixAttr::getClassMeta());
-        igMatrix44f_GetTranslation(modelView->_m, position);
-        if (position[0] * position[0] + position[1] * position[1] + position[2] * position[2] < node->_range) {
-            if (node->_status == 0) {
-                node->_status = 1;
+    case 2: {
+        igModelViewMatrixAttr *modelView = (igModelViewMatrixAttr *)currentAttr(traversal, igModelViewMatrixAttr::getClassMeta());
+        modelView->_m.getTranslation(position);
+        if (position[0] * position[0] + position[1] * position[1] + position[2] * position[2] < _range) {
+            if (_status == 0) {
+                _status = 1;
             }
-        } else if (node->_status == 2) {
-            node->_status = 3;
+        } else if (_status == 2) {
+            _status = 3;
         }
         break;
+    }
     case 1:
-        if (node->_color[3] > node->_maxAlpha) {
-            alpha = &node->_color[3];
-            frames = (float)(now - node->_oldTime) / 16666667.0f;
-            *alpha -= frames * node->_addAlpha;
-            if (*alpha < node->_maxAlpha) {
-                *alpha = node->_maxAlpha;
-                node->_status = 2;
+        if (_color[3] > _maxAlpha) {
+            alpha = &_color.vec[3];
+            frames = (float)(now - _oldTime) / 16666667.0f;
+            *alpha -= frames * _addAlpha;
+            if (*alpha < _maxAlpha) {
+                *alpha = _maxAlpha;
+                _status = 2;
             }
         }
         break;
     case 3:
-        alpha = &node->_color[3];
+        alpha = &_color[3];
         if (*alpha < 1.0f) {
-            frames = (float)(now - node->_oldTime) / 16666667.0f;
-            if ((*alpha += frames * node->_addAlpha) > 1.0f) {
+            frames = (float)(now - _oldTime) / 16666667.0f;
+            if ((*alpha += frames * _addAlpha) > 1.0f) {
                 *alpha = 1.0f;
-                node->_status = 0;
+                _status = 0;
             }
         }
         break;
     }
-    if (node->_color[3] == 1.0f) {
-        while (((igObjectList *)node->_overrideAttrList)->_count != 0) {
-            list = OverrideAttrsOf(node);
-            attr = ((igObject **)list->_data)[0];
-            igObject::release(attr);
-            List_RemoveWordAt((igDataList *)list, 0);
-            ((igObject **)list->_data)[list->_count] = 0;
+    if (_color[3] == 1.0f) {
+        while (_overrideAttrList->getCount() != 0) {
+            overrideAttrs(this)->remove(0);
         }
     } else {
-        list = (igObjectList *)node->_overrideAttrList;
-        if (list->_count == 0) {
-            ((Gap::Core::igObjectList *)list)->append((Gap::Core::igObject *)node->_blendStateAttr);
-            ((Gap::Core::igObjectList *)node->_overrideAttrList)->append((Gap::Core::igObject *)node->_blendFunctionAttr);
-            ((Gap::Core::igObjectList *)node->_overrideAttrList)->append((Gap::Core::igObject *)node->_colorAttr);
+        if (_overrideAttrList->getCount() == 0) {
+            _overrideAttrList->append(_blendStateAttr);
+            _overrideAttrList->append(_blendFunctionAttr);
+            _overrideAttrList->append(_colorAttr);
         }
-        ((OverrideAttr *)node->_colorAttr)->SetValue(&node->_color);
+        _colorAttr->set(_color);
     }
-    node->_oldTime = now;
-    for (i = 0; i < ((igObjectList *)node->_overrideAttrList)->_count; i++) {
-        ((Gap::Sg::igAttrStackManager *)attrs)->pushOverride((Gap::Attrs::igAttr *)(((igAttr **)OverrideAttrsOf(node)->_data)[i]));
+    _oldTime = now;
+    for (int i = 0; i < _overrideAttrList->getCount(); i++) {
+        manager->pushOverride(overrideAttrs(this)->get(i));
     }
-    result = Gap::Sg::igTraverseGroup((Gap::Sg::igTraversal *)traversal, (Gap::Sg::igNode *)node);
-    for (j = ((igObjectList *)node->_overrideAttrList)->_count - 1; j >= 0; j--) {
-        ((Gap::Sg::igAttrStackManager *)attrs)->popOverride((Gap::Attrs::igAttr *)(((igAttr **)OverrideAttrsOf(node)->_data)[j]));
+    const Gap::Sg::IG_TRAVERSAL_RETURN result = Gap::Sg::igTraverseGroup(traversal, this);
+    for (int i = _overrideAttrList->getCount() - 1; i >= 0; i--) {
+        manager->popOverride(overrideAttrs(this)->get(i));
     }
-    if (result == 2) {
-        return 2;
+    if (result == Gap::Sg::IG_TRAVERSAL_STOP) {
+        return Gap::Sg::IG_TRAVERSAL_STOP;
     }
-    return 0;
+    return Gap::Sg::IG_TRAVERSAL_CONTINUE;
 }
 
-void beLOA_RegisterTraversalFunction(void) {
-    igMetaObject *meta = (igMetaObject *)Gap::Bec::beLOA::getClassTypeSafe();
-    Gap::Sg::igTraversal::_setFunction(Gap::Sg::igCommonTraversal::_getTraversalFunctions(), meta, (igTraversalFunction *)beLOA_TraversalFunction);
+void beLOA::userRegister() {
+    igMetaObject *meta = getClassTypeSafe();
+    igTraversal::_setFunction(igCommonTraversal::_getTraversalFunctions(), meta, traversalFunction);
 }
 
-int beLua__RunNamedChunk(beLua *self, const char *name, const char *given)
+/* Runs the loaded chunk called `name`, looked for in every beLuaInfo's data, or else the file of that name
+ * in `directory` ("<stage>/lua" when none is given). */
+int beLua::runNamedChunk(const char *name, const char *directory)
 {
-    LuaStrRef ref;
+    igStringRef path;
     char buf1[256];
     char buf2[256];
     int result = -1;
-    int count;
-    int i;
-    char *s;
-    int a;
-    char *old;
 
-    if (given == 0) {
-        sprintf(buf1, text_s_lua, (char *)((beSystem *)self->_system)->_stageName);
-        if (g_stringPool == 0) {
-            a = (int)StringPool_Allocate(16);
-            if (a) a = (int)(StringPool_Construct((StringPool *)a));
-            g_stringPool = (StringPool *)a;
-        }
-        s = (char *)StringPool_Intern(g_stringPool, buf1);
-        old = ref.value;
-        if (old) {
-            int *hd = (int *)old - 2;
-            int r = *(int *)(old - 4) - 1;
-            *(int *)(old - 4) = r;
-            if (r == 0) StringChunk_ReleaseHeader((StringChunk *)*hd, (StringTokenHeader *)hd);
-        }
-        ref.value = s;
+    if (directory == 0) {
+        sprintf(buf1, "%s/lua", _system->_stageName.p);
+        path = buf1;
     } else {
-        if (g_stringPool == 0) {
-            a = (int)StringPool_Allocate(16);
-            if (a) a = (int)(StringPool_Construct((StringPool *)a));
-            g_stringPool = (StringPool *)a;
-        }
-        s = (char *)StringPool_Intern(g_stringPool, given);
-        old = ref.value;
-        if (old) {
-            int *hd = (int *)old - 2;
-            int r = *(int *)(old - 4) - 1;
-            *(int *)(old - 4) = r;
-            if (r == 0) StringChunk_ReleaseHeader((StringChunk *)*hd, (StringTokenHeader *)hd);
-        }
-        ref.value = s;
+        path = directory;
     }
-
-    count = ((beLuaDataList *)self->_infoList)->_count;
-    for (i = 0; i < count; i++) {
-        beLuaInfo *info = ((beLuaInfo **)((beLuaDataList *)self->_infoList)->_data)[i];
-        int n = ((beLuaDataList *)info->_dataList_)->_count;
-        int j;
-        for (j = 0; j < n; j++) {
-            beLuaData *d = ((beLuaData **)((beLuaDataList *)info->_dataList_)->_data)[j];
-            const char *nm = d->_name ? (const char *)d->_name : emptyString;
-            if (nm != 0 && strcmp(d->_name ? (const char *)d->_name : emptyString, name) == 0) {
-                beLuaDataObject *o = (beLuaDataObject *)d->_dataObject;
-                result = ((beLuaStateDispatchView *)self->_luaState)->RunBuffer((void *)o->_data, o->_dataSize, name);
+    int count = _infoList->_count;
+    for (int i = 0; i < count; i++) {
+        beLuaInfo *info = (beLuaInfo *)_infoList->get(i);
+        int dataCount = info->_dataList_->getCount();
+        for (int j = 0; j < dataCount; j++) {
+            beLuaData *data = info->_dataList_->get(j);
+            if (data->getName() != 0 && strcmp(data->getName(), name) == 0) {
+                beLuaDataObject *object = data->_dataObject;
+                result = _luaState->runBuffer(object->_data, object->_dataSize, name);
                 break;
             }
         }
     }
     if (result == -1) {
-        sprintf(buf2, percent_s_slash_percent_s_2, ref.value, name);
-        result = ((beLuaStateDispatchView *)self->_luaState)->RunFile(buf2);
+        sprintf(buf2, "%s/%s", path.p, name);
+        result = _luaState->runFile(buf2);
     }
     return result;
 }
 
-void beLua_ResetLuaState(beLua *self) {
-    int allocator;
-    int ownerAllocator;
-    igObject *luaState;
+void beLua::resetLuaState() {
+    igMemoryPool *pool = getMemoryPool();
+    pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser1);
+    _luaState = beLuaState::_instantiateRefFromPool(pool);
+}
 
-    ownerAllocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-    if (g_useOwnerAllocator != 0) {
-        allocator = ownerAllocator;
-    } else {
-        allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
+void beLua::registerToInsight()
+{
+    _insight->schedule(this);
+}
+
+void beLua::unRegisterFromInsight()
+{
+    _insight->unschedule(this);
+}
+
+void beLua::begin() {
+    _system = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
+    _luaState = 0;
+}
+
+void beLua::end()
+{
+}
+
+bool beLua::appendInfo(igInfo *info) {
+    if (info->isOfType(beLuaInfo::getClassMeta())) {
+        _infoList->append((beBaseInfo *)info);
+        return true;
     }
-    luaState = (igObject *)self->_luaState;
-    igObject::release(luaState);
-    self->_luaState = (int)beLuaState_Create(allocator);
+    return false;
 }
 
-/* Hands the object to the insight core's helper igInsightCore_AddToScheduler, which asks the scheduler at +12 of
- * the insight object (_insight) whether it already has the object (scheduler slot 26) and, if not,
- * calls scheduler slot 24 with it. Same body as beMessenger slot 21. The second argument is
- * unused. */
-void beLua_Activate(beLua *self, int unusedArg)
-{
-    ((Gap::Insight::igInsightCore *)self->_insight)->schedule((Gap::Insight::igInfoManager *)self);
+void beLua::removeAllInfos() {
+    _infoList->removeAll();
+    _luaState = 0;
 }
 
-/* Counterpart of slot 21 through igInsightCore_RemoveFromScheduler, which calls scheduler slot 25 with the object only
- * when scheduler slot 26 reports it present. Same body as beMessenger slot 22. The second argument
- * is unused. */
-void beLua_Deactivate(beLua *self, int unusedArg)
-{
-    ((Gap::Insight::igInsightCore *)self->_insight)->unschedule((Gap::Insight::igInfoManager *)self);
-}
-
-void beLua_Start(beLua *self) {
-    igObject *luaState;
-    self->_system = (int)(((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beSystem::getClassMeta()));
-    luaState = (igObject *)(self->_luaState);
-    IG_OBJECT_RELEASE(luaState);
-    self->_luaState = 0;
-}
-
-void beLua_Stop(void)
+void beLua::update()
 {
 }
-
-int beLua_AddInfo(beLua *self, int info) {
-    if (((Gap::Core::igObject *)info)->isOfType(Gap::Bec::beLuaInfo::getClassMeta()) != 0) {
-        ((Gap::Core::igObjectList *)self->_infoList)->append((Gap::Core::igObject *)info);
-        return 1;
-    }
-    return 0;
+}
 }
 
-void beLua_RemoveAllInfo(beLua *self) {
-    igInfoList *infos;
-    int infoCount;
-    int i;
-    int clearCount;
-    igObject *object;
-    infos = (igInfoList *)self->_infoList;
-    infoCount = infos->_count;
-    for (i = 0; i < infoCount; i++) {
-        object = ((igObject **)infos->_data)[i];
-        IG_OBJECT_RELEASE(object);
-    }
-    clearCount = infos->_count;
-    for (i = 0; i < clearCount; i++) {
-        ((int *)infos->_data)[i] = 0;
-    }
-    infos->_count = 0;
-    object = (igObject *)self->_luaState;
-    IG_OBJECT_RELEASE(object);
-    self->_luaState = 0;
-}
-
-void beLua_Update(void)
-{
-}
-
-igMetaObject *beLua_GetMeta(void)
-{
-    return g_beLua_metaObject;
-}
-
+#pragma pop

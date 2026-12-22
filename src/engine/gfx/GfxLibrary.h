@@ -9,7 +9,6 @@
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/support/ClassRegistration.h"
-#include "dw4/core/igDirEntry.h"
 #include "dw4/gfx/png.h"
 #include "dw4/gfx/igParticleArray.h"
 #include "dw4/gfx/igPsx2VisualContext.h"
@@ -40,51 +39,28 @@ typedef igPsx2HandlePool<p2Light> igPsx2LightPool;
 #include "dw4/core/igStringObj.h"
 #include "dw4/core/igResult.h"
 #include "dw4/core/igRegistry.h"
-#include "dw4/core/igObjectSystem.h"
+#include "dw4/datapump/igUtils.h"
+#include "dw4/core/igArkCore.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igMetaObject.h"
-#include "dw4/core/igMetaField.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igMemory.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/p2/dmaChannel.h"
 #include "dw4/cri/sndf.h"
 #include "dw4/cri/cri_adxt.h"
-#include "dw4/core/StringPool.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igStringRef.h"
 #include <math.h>
-#include "dw4/core/igMemoryRefMetaField.h"
 #include "dw4/maths/igMathConstants.h"
-#include "dw4/core/igCompoundMetaField.h"
 #include "dw4/maths/igVec3f.h"
 
-typedef void (*igMetaObjectCallback)();
-#include "dw4/core/igBoolArrayMetaField.h"
-#include "dw4/core/igBoolMetaField.h"
-#include "dw4/core/igCharMetaField.h"
-#include "dw4/core/igEnumArrayMetaField.h"
-#include "dw4/core/igEnumMetaField.h"
-#include "dw4/core/igFloatMetaField.h"
-#include "dw4/core/igIntArrayMetaField.h"
-#include "dw4/core/igIntMetaField.h"
-#include "dw4/core/igLongMetaField.h"
 #include "dw4/core/igMetaEnum.h"
-#include "dw4/core/igObjectRefArrayMetaField.h"
-#include "dw4/core/igObjectRefMetaField.h"
-#include "dw4/core/igRawRefMetaField.h"
 #include "dw4/core/igStringMetaField.h"
-#include "dw4/core/igStructMetaField.h"
-#include "dw4/core/igUnsignedCharMetaField.h"
-#include "dw4/core/igUnsignedIntArrayMetaField.h"
-#include "dw4/core/igUnsignedIntMetaField.h"
-#include "dw4/core/igUnsignedLongMetaField.h"
 #include "dw4/support/emptyString.h"
 #include "dw4/maths/igVec4f.h"
 #include "dw4/core/igCharList.h"
-#include "dw4/core/igFile.h"
-#include "dw4/core/igFloatList.h"
-#include "dw4/core/igResource.h"
 #include "dw4/core/igShortList.h"
 #include "dw4/core/igUnsignedCharList.h"
 #include "dw4/core/igUnsignedShortList.h"
@@ -95,9 +71,7 @@ typedef void (*igMetaObjectCallback)();
 #include "dw4/maths/igVec4uc.h"
 #include "dw4/gfx/igVertexData.h"
 #include "dw4/gfx/igComponentEditInfo.h"
-#include "dw4/core/igMemoryPool.h"
-#include "dw4/core/igPointerList.h"
-#include "dw4/core/igReport.h"
+#include "dw4/core/igOutput.h"
 #include "dw4/core/igDriverDatabase.h"
 #include "dw4/runtime/New.h"
 #include "dw4/p2/p2textureCalls.h"
@@ -105,51 +79,50 @@ typedef void (*igMetaObjectCallback)();
 #include "dw4/support/eekernel.h"
 #include "dw4/newlib/newlib_mallinfo.h"
 
-extern "C" int IG_GFX_INDEX_DATA_SIZE_GetMetaEnum(void);
-extern "C" int IG_GFX_SCISSOR_TYPE_GetMetaEnum(void);
-extern "C" int IG_GFX_STENCIL_OPERATION_GetMetaEnum(void);
-extern "C" int IG_GFX_STENCIL_FUNCTION_GetMetaEnum(void);
-extern "C" int IG_GFX_FOG_MODE_GetMetaEnum(void);
-extern "C" int IG_GFX_RENDER_MODE_GetMetaEnum(void);
-extern "C" int IG_GFX_CULL_FACE_MODE_GetMetaEnum(void);
-extern "C" int IG_GFX_SHADING_MODE_GetMetaEnum(void);
-extern "C" int IG_GFX_ALPHA_FUNCTION_GetMetaEnum(void);
-extern "C" int IG_GFX_BLENDING_FUNCTION_GetMetaEnum(void);
-extern "C" int IG_GFX_TEXTURE_COORD_SOURCE_GetMetaEnum(void);
-extern "C" int IG_GFX_PIXEL_PIPELINE_MODE_GetMetaEnum(void);
-extern "C" int IG_GFX_TEXTURE_MODE_GetMetaEnum(void);
-extern "C" int IG_GFX_TEXTURE_SOURCE_GetMetaEnum(void);
-extern "C" int IG_GFX_TEXTURE_WRAP_GetMetaEnum(void);
-extern "C" int IG_GFX_LIGHT_TYPE_GetMetaEnum(void);
-extern "C" int IG_GFX_DRAW_GetMetaEnum(void);
-extern "C" int IG_GFX_RENDERDESTINATION_TYPE_GetMetaEnum(void);
-extern "C" int IG_GFX_STATISTIC_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_INDEX_DATA_SIZE_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_SCISSOR_TYPE_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_STENCIL_OPERATION_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_STENCIL_FUNCTION_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_FOG_MODE_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_RENDER_MODE_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_CULL_FACE_MODE_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_SHADING_MODE_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_ALPHA_FUNCTION_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_BLENDING_FUNCTION_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_TEXTURE_COORD_SOURCE_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_PIXEL_PIPELINE_MODE_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_TEXTURE_MODE_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_TEXTURE_SOURCE_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_TEXTURE_WRAP_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_LIGHT_TYPE_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_DRAW_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_RENDERDESTINATION_TYPE_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_STATISTIC_GetMetaEnum(void);
 extern "C" void GfxLibrary_MarkRegistered(void);
 
-extern "C" int IG_GFX_SPRITE_TYPE_GetMetaEnum(void);
-extern "C" int IG_GFX_SPRITE_SIZE_SPACE_GetMetaEnum(void);
-extern "C" int IG_GFX_PARTICLE_ARRAY_LIFE_CONTROL_GetMetaEnum(void);
-extern "C" int IG_GFX_PARTICLE_COORD_GetMetaEnum(void);
-extern "C" int TEXTURE_ARGUMENT_GetMetaEnum(void);
-extern "C" int TEXTURE_STAGE_TYPE_GetMetaEnum(void);
-extern "C" int TEXTURE_FUNCTION_TYPE_GetMetaEnum(void);
-extern "C" igSmartPointer<igObject> *igSmartPointer_igObjectStringMap_Destruct(igSmartPointer<igObject> *self, short deleteFlag);
-extern "C" int CONTEXT_TRACKABLE_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_SPRITE_TYPE_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_SPRITE_SIZE_SPACE_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_PARTICLE_ARRAY_LIFE_CONTROL_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_PARTICLE_COORD_GetMetaEnum(void);
+extern "C" igMetaEnum *TEXTURE_ARGUMENT_GetMetaEnum(void);
+extern "C" igMetaEnum *TEXTURE_STAGE_TYPE_GetMetaEnum(void);
+extern "C" igMetaEnum *TEXTURE_FUNCTION_TYPE_GetMetaEnum(void);
+extern "C" igMetaEnum *CONTEXT_TRACKABLE_GetMetaEnum(void);
 
-extern "C" int IG_GFX_CLEARRENDERDESTINATION_TYPE_PSX2_GetMetaEnum(void);
-extern "C" int IG_GFX_CLIPPING_TYPE_PSX2_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_CLEARRENDERDESTINATION_TYPE_PSX2_GetMetaEnum(void);
+extern "C" igMetaEnum *IG_GFX_CLIPPING_TYPE_PSX2_GetMetaEnum(void);
 
 extern "C" int text_igImageDirectory[4];
 
 /* `name` in lower case without its underscores, as the custom states are looked up. */
 struct NamedValue { const char *name; int value; };
-static inline igMemoryPoolView *poolOf(igObject *object, const igMemoryPoolHandle &handle) {
-    igMemoryPoolView *pool = ((Gap::Core::igObject *)object)->getMemoryPool();
-    return (g_useOwnerAllocator != 0) ? pool : Memory_GetAllocatorBySelector(handle);
+static inline igMemoryPool *poolOf(igObject *object, const igMemoryPoolHandle &handle) {
+    igMemoryPool *pool = object->getMemoryPool();
+    return (g_useOwnerAllocator != 0) ? pool : igGetMemoryPool(handle);
 }
-static inline igMemoryPoolView *poolOf(const Gap::Core::igObject *object, const igMemoryPoolHandle &handle) {
-    igMemoryPoolView *pool = object->getMemoryPool();
-    return (g_useOwnerAllocator != 0) ? pool : Memory_GetAllocatorBySelector(handle);
+static inline igMemoryPool *poolOf(const igObject *object, const igMemoryPoolHandle &handle) {
+    igMemoryPool *pool = object->getMemoryPool();
+    return (g_useOwnerAllocator != 0) ? pool : igGetMemoryPool(handle);
 }
 
 struct ImageBlock16 { long long low; long long high; };
@@ -158,7 +131,7 @@ struct ImageBlock16 { long long low; long long high; };
 
 /* The metaobjects custom vertex data may hold: none. */
 extern "C" igMetaObject *g_customListMetaObjects[4];
-typedef igTDataList<Gap::Gfx::igVisualContext *> LiveContextList;
+typedef igTDataList<igVisualContext *> LiveContextList;
 /* The visual contexts alive, whose index in the list is their _contextIndex. */
 extern "C" LiveContextList *g_visualContexts;
 
@@ -173,7 +146,7 @@ extern "C" float g_averageDrawMilliseconds;
 extern "C" char g_frameRateText[];
 
 /* The object whose memory pool libpng's callbacks allocate from. */
-extern "C" Gap::Core::igObject *g_pngMemoryOwner;
+extern "C" igObject *g_pngMemoryOwner;
 extern "C" void *pngAllocate(png_structp png, png_size_t size);
 extern "C" void pngFree(png_structp png, void *storage);
 extern "C" void pngRead(png_structp png, png_bytep data, png_size_t length);
@@ -195,7 +168,7 @@ typedef struct ImagePalette {
     char pad10[4];
     unsigned int *colors;
     char pad18[4];
-    unsigned char used;
+    bool used;
 } ImagePalette;
 extern igMatrix44f g_gfxIdentityMatrix;
 

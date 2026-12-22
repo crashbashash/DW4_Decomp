@@ -4,10 +4,10 @@ namespace Bec {
 igMetaObject *beSvStartApi::_Meta;
 igMetaField *beSvStartApi::k_orderType;
 
-beSvStartApi *beSvStartApi::_instantiateFromPool(igMemoryPoolView *pool)
+beSvStartApi *beSvStartApi::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beSvStartApi *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beSvStartApi *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beSvStartApi::getClassTypeSafe()
@@ -20,26 +20,26 @@ igMetaObject *beSvStartApi::getClassTypeSafe()
 void *beSvStartApi::retrieveVTablePointer()
 {
     beSvStartApi temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beSvStartApi::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beSvStartApi::arkRegisterInternal()
+__internalFunctionList *beSvStartApi::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beSaveApi::arkRegisterInternal,
-        Gap::Bec::beSaveApi::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beSaveApi::arkRegisterInternal,
+        beSaveApi::getClassMeta,
+        getClassMetaSafe,
         "beSvStartApi",
         sizeof(beSvStartApi),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -51,12 +51,12 @@ void beSvStartApi::arkRegisterInitialize()
     igMetaObject *metaObject = _Meta;	// cache in a local variable
 
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_FindFieldByName(metaObject, "_orderType");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igIntMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getMetaField("_orderType");
+        int metaIndex = metaObject->_metaFields->find(metaField);
+        metaField = (igIntMetaField *)metaField->cloneViaMetadata(1);
         metaField->setDefault(10);
-        metaField->_externalEnumStorage = (int)&k_orderType;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->_externalEnumStorage = &k_orderType;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
         metaField->release();
     }
 }

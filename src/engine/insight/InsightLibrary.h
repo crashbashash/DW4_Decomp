@@ -7,27 +7,22 @@
 #include "dw4/insight/igCommandLine.h"
 #include "dw4/insight/igInfoManager.h"
 
-#include "dw4/core/igIntMetaField.h"
-#include "dw4/core/igLongMetaField.h"
-#include "dw4/core/igObjectRefMetaField.h"
-#include "dw4/core/igStructMetaField.h"
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igTimer.h"
-#include "dw4/core/igReport.h"
-#include "dw4/core/igMemoryPoolType.h"
+#include "dw4/core/igOutput.h"
+#include "dw4/support/gap_classes.h"
 extern "C" void InsightLibrary_MarkRegistered(void);
-#include "dw4/core/StringPool.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igNamedObject.h"
-#include "dw4/core/igObjectSystem.h"
-#include "dw4/core/igMemoryPoolContext.h"
-#include "dw4/core/igDependencyOrderedList.h"
+#include "dw4/core/igArkCore.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igStringRef.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 #include "dw4/support/softfloat.h"
-#include "dw4/datapump/igRegistryValue.h"
+#include "dw4/datapump/igUtils.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/core/igStringObj.h"

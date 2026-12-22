@@ -7,7 +7,7 @@ void igDriverDatabase::initDefaults()
 {
     bool verbose;
     igObject::initDefaults();
-    ((igRegistry *)g_objectSystem->configRegistry)->getValue(2, "driverDatabaseVerbose", (unsigned char &)verbose, _verbose, true);
+    ArkCore->getRegistry()->getValue(2, "driverDatabaseVerbose", verbose, _verbose, true);
     _verbose = verbose;
     _currentProperties->setCount(NUM_PROPERTY_TYPES);
     _subPropertyNames->setCount(NUM_PROPERTY_TYPES);
@@ -38,7 +38,7 @@ const char *igDriverDatabase::getProperty(DRIVER_PROPERTY_TYPE propertyType)
 }
 }
 
-typedef igSmartPointer<Gap::Core::igObjectList> igObjectListRef;
+typedef igSmartPointer<igObjectList> igObjectListRef;
 
 namespace Gap {
 namespace Core {
@@ -98,7 +98,7 @@ void igDriverDatabase::detectAllProperties(igContextList *contexts)
         return;
     }
     for (int i = 0; i < contexts->getCount(); i++) {
-        ((Gap::Gfx::igVisualContext *)contexts->get(i))->detectDriverDatabaseProperties(this);
+        ((igVisualContext *)contexts->get(i))->detectDriverDatabaseProperties(this);
     }
 }
 
@@ -114,7 +114,7 @@ bool igDriverDatabase::load(const char *databaseFile, const char *path)
     igFile *opened = _databaseFile->fopen(name, "r");
     if (opened == 0) {
         if (path == 0 || strlen(path) == 0) {
-            path = (const char *)igObjectSystem_GetRootPath((int *)g_objectSystem);
+            path = ArkCore->getAlchemyPath();
         }
         if (path != 0 && strlen(path) != 0) {
             igSmartPointer<igFolder> folder = igFolder::_instantiateRefFromPool(getMemoryPool());
@@ -124,7 +124,7 @@ bool igDriverDatabase::load(const char *databaseFile, const char *path)
     }
     if (opened == 0) {
         igSmartPointer<igFolder> folder = igFolder::_instantiateRefFromPool(getMemoryPool());
-        folder->setFolderName((const char *)igObjectSystem_GetBasePath((int *)g_objectSystem));
+        folder->setFolderName(ArkCore->getApplicationPath());
         opened = _databaseFile->fopen(folder->getPathToFile(name)->getBuffer(), "r");
     }
     if (opened == 0) {
@@ -696,18 +696,18 @@ bool igDriverDatabase::testExpression(bool leftOperand, OPERATOR op, bool rightO
 }
 
 /* The pool a token's list comes from. */
-static inline igMemoryPoolView *tokenListPool()
+static inline igMemoryPool *tokenListPool()
 {
     if (g_useOwnerAllocator != 0) {
-        return Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent);
+        return igGetMemoryPool(kIGMemoryPoolHandleCurrent);
     }
-    return Memory_GetAllocatorBySelector(kIGMemoryPoolHandleList);
+    return igGetMemoryPool(kIGMemoryPoolHandleList);
 }
 
 igDriverDatabase::Assignment::Assignment()
 {
-    _id = igStringObj::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString));
-    _value = igStringObj::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString));
+    _id = igStringObj::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleString));
+    _value = igStringObj::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleString));
 }
 
 igDriverDatabase::Assignment::~Assignment()
@@ -721,7 +721,7 @@ igDriverDatabase::Assignment::~Assignment()
 igDriverDatabase::SettingsToken::SettingsToken() : Token(SETTINGS)
 {
     _assignments = (AssignmentList *)AssignmentList::_instantiateFromPool(tokenListPool());
-    _sectionName = igStringObj::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString));
+    _sectionName = igStringObj::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleString));
 }
 
 igDriverDatabase::SettingsToken::~SettingsToken()
@@ -741,7 +741,7 @@ igDriverDatabase::PropertyToken::PropertyToken(DRIVER_PROPERTY_TYPE propertyType
     _propertyType = propertyType;
     _operator = OP_EQUAL;
     _subType = 0;
-    _property = igStringObj::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString));
+    _property = igStringObj::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleString));
     _children = (TokenList *)TokenList::_instantiateFromPool(tokenListPool());
 }
 

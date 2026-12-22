@@ -50,11 +50,11 @@ typedef struct p2DmaPacket {
     p2DmaPredicate *lastPredicate;
     p2DmaCompletion *completions;
     void *memory;                     /* the allocation a packet heading a block owns */
-    unsigned int chain;               /* the first DMA tag, where the transfer starts */
-    unsigned int end;                 /* the end of the chain buffer */
-    unsigned int limit;               /* past this the packet is full and is handed over */
-    int softLimit;                    /* 1536 quadwords in, a display list packet: limit; nothing reads it */
-    unsigned int cursor;              /* where the next chain data goes; equals chain while empty */
+    char *chain;                      /* the first DMA tag, where the transfer starts */
+    char *end;                        /* the end of the chain buffer */
+    char *limit;                      /* past this the packet is full and is handed over */
+    char *softLimit;                  /* 1536 quadwords in, a display list packet: limit; nothing reads it */
+    char *cursor;                     /* where the next chain data goes; equals chain while empty */
     struct p2DmaPacket *next;
     p2StoreImageTarget storeImageTarget;
     unsigned char ready : 1;          /* submitted; may start */

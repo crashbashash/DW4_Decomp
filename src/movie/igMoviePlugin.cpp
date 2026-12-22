@@ -1,18 +1,18 @@
 #include "dw4/support/reflected.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igObject.h"
 
 namespace Gap {
 
-void igMoviePlugin::registerPlugin(Gap::Insight::igInsightCore *insight) {
-    igMemoryPoolView *pool = getMemoryPool();
-    pool = g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
+void igMoviePlugin::registerPlugin(igInsightCore *insight) {
+    igMemoryPool *pool = getMemoryPool();
+    pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
     _movieManager = igMovieManager::_instantiateRefFromPool(pool);
     _movieManager->_audioDisabled = true;
     insight->registerManager(_movieManager);
 }
 
-void igMoviePlugin::unregisterPlugin(Gap::Insight::igInsightCore *insight) {
+void igMoviePlugin::unregisterPlugin(igInsightCore *insight) {
     insight->unRegisterManager(_movieManager);
 }
 }

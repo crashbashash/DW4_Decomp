@@ -4,7 +4,6 @@ namespace Bec {
 igMetaObject *beNDMWStageCtlInfo::_Meta;
 }
 }
-igMetaEnum *g_beNDMWStageCtlInfo_messageMetaEnum;
 
 namespace Gap {
 namespace Bec {
@@ -19,26 +18,26 @@ igMetaObject *beNDMWStageCtlInfo::getClassTypeSafe()
 void *beNDMWStageCtlInfo::retrieveVTablePointer()
 {
     beNDMWStageCtlInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWStageCtlInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWStageCtlInfo::arkRegisterInternal()
+__internalFunctionList *beNDMWStageCtlInfo::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfo::arkRegisterInternal,
-        Gap::Bec::beBaseInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfo::arkRegisterInternal,
+        beBaseInfo::getClassMeta,
+        getClassMetaSafe,
         "beNDMWStageCtlInfo",
         sizeof(beNDMWStageCtlInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0
@@ -47,21 +46,20 @@ CallbackArray *beNDMWStageCtlInfo::arkRegisterInternal()
 }
 }
 
-static const char *g_beNDMWStageCtlInfo_messageNames[] = {
-    "NEXTSTAGE",
-    "PADINPUT",
-    "ISRESETSTART",
-};
-static int g_beNDMWStageCtlInfo_messageValues[] = {
-    0,
-    1,
-    2,
-};
+namespace Gap {
+namespace Bec {
 
-igMetaEnum *beNDMWStageCtlInfo_GetMessageEnum(void) {
-    if (g_beNDMWStageCtlInfo_messageMetaEnum == 0) {
-        g_beNDMWStageCtlInfo_messageMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("Message", g_beNDMWStageCtlInfo_messageNames, g_beNDMWStageCtlInfo_messageValues, 3);
-    }
-    return g_beNDMWStageCtlInfo_messageMetaEnum;
+igMetaEnum *beNDMWStageCtl::Message_Meta;
+
+igMetaEnum *beNDMWStageCtl::getMessageMetaEnum()
+{
+    static const char *names[] = { "NEXTSTAGE", "PADINPUT", "ISRESETSTART" };
+    static int values[] = { NEXTSTAGE, PADINPUT, ISRESETSTART };
+
+    if (Message_Meta == 0)
+        Message_Meta = igMetaEnum::createMetaEnum("Message", names, values, 3);
+    return Message_Meta;
+}
+}
 }
 

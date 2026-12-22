@@ -122,7 +122,7 @@ bool igCommandLine::getDefaultValue(igStringRefList *args, int &index, const cha
 {
     const char *param;
     if (getOptionString(args, index, option, param))
-        return igConvertString_Vec3f(param, value.vec, " < %f , %f , %f > ");
+        return igConvertString(param, value);
     return false;
 }
 
@@ -130,18 +130,18 @@ bool igCommandLine::getDefaultValue(igStringRefList *args, int &index, const cha
 {
     const char *param;
     if (getOptionString(args, index, option, param))
-        return igConvertString_Vec4f(param, value.vec, " < %f , %f , %f , %f > ");
+        return igConvertString(param, value);
     return false;
 }
 
 /* The pool what only parsing needs comes from: the owner's when it brings its own, the temporary one otherwise. */
-static inline igMemoryPoolView *getTemporaryPool()
+static inline igMemoryPool *getTemporaryPool()
 {
     if (g_useOwnerAllocator) {
-        igMemoryPoolView *pool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent);
+        igMemoryPool *pool = igGetMemoryPool(kIGMemoryPoolHandleCurrent);
         return pool;
     } else {
-        igMemoryPoolView *pool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
+        igMemoryPool *pool = igGetMemoryPool(kIGMemoryPoolHandleTemporary);
         return pool;
     }
 }
@@ -151,8 +151,8 @@ igCommandLine::igCommandLine()
     :
 #include "dw4/insight/DefaultFields.h"
 #undef DEFAULT_FIELD
-      instanceNumberList((Gap::Core::igIntList *)Gap::Core::igIntList::_instantiateFromPool((igMemoryPoolView *)getTemporaryPool())),
-      fileList(igStringRefList::_instantiateFromPool(getTemporaryPool()))
+      instanceNumberList(igIntList::_instantiateRefFromPool(getTemporaryPool())),
+      fileList(igStringRefList::_instantiateRefFromPool(getTemporaryPool()))
 {
     vd = igViewerDefaults::getInstance();
     parse(vd->extraCommandLine);
@@ -165,7 +165,7 @@ igCommandLine::~igCommandLine()
 
 void igCommandLine::parse(int argc, char **argv)
 {
-    igSmartPointer<igStringRefList> args(igStringRefList::_instantiateFromPool(getTemporaryPool()));
+    igSmartPointer<igStringRefList> args = igStringRefList::_instantiateRefFromPool(getTemporaryPool());
     for (int i = 0; i < argc; i++) {
         args->append(argv[i]);
     }
@@ -178,9 +178,9 @@ void igCommandLine::parse(const char *line)
 {
     if (line == 0)
         return;
-    igSmartPointer<igStringRefList> list(igStringRefList::_instantiateFromPool(getTemporaryPool()));
+    igSmartPointer<igStringRefList> list = igStringRefList::_instantiateRefFromPool(getTemporaryPool());
     list->append("");
-    igSmartPointer<igStringObj> token((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getTemporaryPool()));
+    igSmartPointer<igStringObj> token = igStringObj::_instantiateRefFromPool(getTemporaryPool());
     bool inToken = false;
     bool escaped = false;
     bool quoted = false;
@@ -213,9 +213,7 @@ void igCommandLine::parse(const char *line)
         }
         if (!inToken) {
             inToken = true;
-            igMemoryPoolView *pool = getTemporaryPool();
-            token.release();
-            token.p = (igStringObj *)Gap::Core::igStringObj::_instantiateFromPool(pool);
+            token = igStringObj::_instantiateRefFromPool(getTemporaryPool());
         }
         if (escaped) {
             escaped = false;

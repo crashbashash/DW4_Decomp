@@ -5,10 +5,10 @@ igMetaObject *beNumVerInsideData::_Meta;
 igMetaField *beNumVerInsideData::k_index;
 igMetaField *beNumVerInsideData::k_kind;
 
-beNumVerInsideData *beNumVerInsideData::_instantiateFromPool(igMemoryPoolView *pool)
+beNumVerInsideData *beNumVerInsideData::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNumVerInsideData *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNumVerInsideData *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNumVerInsideData::getClassTypeSafe()
@@ -21,26 +21,26 @@ igMetaObject *beNumVerInsideData::getClassTypeSafe()
 void *beNumVerInsideData::retrieveVTablePointer()
 {
     beNumVerInsideData temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNumVerInsideData::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNumVerInsideData::arkRegisterInternal()
+__internalFunctionList *beNumVerInsideData::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "beNumVerInsideData",
         sizeof(beNumVerInsideData),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -49,15 +49,15 @@ CallbackArray *beNumVerInsideData::arkRegisterInternal()
 
 void beNumVerInsideData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_index", "_kind" };
     static igMetaField **enumStorage[] = { &k_index, &k_kind };
     static int offsets[] = { 8, 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

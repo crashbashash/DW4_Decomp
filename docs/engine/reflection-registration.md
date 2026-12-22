@@ -18,7 +18,7 @@ not original C++ type declarations, and must not be instantiated.
 
 ## Registrar arguments and validity states
 
-`igMetaObject_RegisterClass` (`2fe9c0`) receives the first eight arguments in EE
+`igArkRegister` (`2fe9c0`) receives the first eight arguments in EE
 registers and the last three in caller stack slots +0/+8/+16:
 
 | Argument | Meaning |
@@ -76,10 +76,10 @@ child metadata and stores parent linkage. It copies vtable, alignment, runtime
 prefix and declared size, then appends retained pointers for the parent's captured
 field count. Parent metadata is not cloned and shared field records stay shared.
 
-`igMetaObject_CreateFields` (`2fdf40`) iterates a constructor-address table with
+`igMetaObject::instantiateAndAppendFields` (`2fdf40`) iterates a constructor-address table with
 the supplied signed count. Every iteration re-queries the metadata allocator,
 invokes that field factory, appends a retained descriptor, and releases the
-factory-owned reference. The original assumes a non-null factory result. `igMetaObject_AppendField` (`2fde50`) and the
+factory-owned reference. The original assumes a non-null factory result. `igMetaObject::appendMetaField` (`2fde50`) and the
 retaining append at `2ead30` preserve the original tail-call behavior.
 
 Internal field-pointer storage is accessed at buffer +8 / count +12. The matching
@@ -92,7 +92,7 @@ C++ declaration for that type.
 
 ## Field names, default storage and publication
 
-`igMetaObject_NameFields` (`2fe000`) captures final count and uses its starting
+`igMetaObject::setMetaFieldBasicPropertiesAndValidateAll` (`2fe000`) captures final count and uses its starting
 index to select newly added descriptors while independently indexing parallel
 name/handle/offset arrays from zero. For each field it configures the descriptor
 and then finalizes/publishes it. The field buffer is re-read for subsequent rows.
@@ -168,8 +168,8 @@ out where their address is taken.
   symbolically into statements, and reflection gives the tables. A reference to another class's role is
   that class's member when the class is in member form, otherwise its tree name (the unit's own row name
   first, then `symbols.txt`, or the compiler name `config/SLUS-20836/compiler-names.tsv` binds).
-- The metaobject services keep their tree names (`igMetaObject_CreateFields` for igen's
-  `instantiateAndAppendFields`; `SERVICES` lists igen's spelling of each).
+- The metaobject services are igen's calls (`metaObject->instantiateAndAppendFields`); `SERVICES` lists the name each has
+  in the tables.
 - `retrieveVTablePointer` is igen's temporary-object form for a converted class; an unconverted class
   keeps the tree's `<Class>_GetVTable` definition, copied as it is.
 - A function stored in a metafield member that reflection types as a word is stored through a

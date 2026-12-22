@@ -6,14 +6,14 @@ A snapshot of how much of `game.elf` has been rebuilt as matching source. Regene
 fully matched (C/C++ and approved assembly)
   functions  ████████████████████████ 100.0 %   20,576 / 20,576
   code bytes ████████████████████████ 100.0 %   3,472,700 / 3,472,700   (make check `match` and `assembly`: code bytes, exception metadata and symbol rules)
-fully linked ███████████████████████░  96.3 %   4,371,718 / 4,541,184 bytes of the section linked from C/C++, alignment included
-  written or emitted by the source   92.3 %   4,189,698
-  alignment between it                4.0 %   182,020
-data bytes █████████████████████░░░  86.9 %   1,129,353 / 1,299,780   (compared with retail by make check)
-  written or emitted by the source   71.1 %   924,249
-  alignment between it               15.8 %   205,104
-retail data the link still copies: 161,178 bytes, of them VU1 microcode, 109,280 bytes, not from source
-data identified ████████████████████████  99.7 %   1,295,596 / 1,299,780   (matched, or classified; 0.4 % of the data only by where a datum starts)
+fully linked ███████████████████████░  97.4 %   4,421,584 / 4,541,184 bytes of the section linked from C/C++, alignment included
+  written or emitted by the source   93.2 %   4,232,647
+  alignment between it                4.2 %   188,937
+data bytes ██████████████████████░░  91.1 %   1,184,646 / 1,299,780   (compared with retail by make check)
+  written or emitted by the source   74.8 %   972,558
+  alignment between it               16.3 %   212,088
+retail data the link still copies: 111,312 bytes, of them VU1 microcode, 109,184 bytes, not from source
+data identified ████████████████████████ 100.0 %   1,299,664 / 1,299,780   (matched, or classified; 0.2 % of the data only by where a datum starts)
 kernel patches built from source: 4/4   (their bytes match retail in their owner files' .data)
 assembly   : 165 assembly sources, 8,288 code bytes (0.2 %), in the matched figures above: owner-approved `.S` routines (config/assembly-sources.tsv) and MWCC `asm` or EE GCC file-scope `__asm__` functions (`asm-function` rows, config/source-approvals.tsv)
 ```
@@ -27,24 +27,24 @@ assembly   : 165 assembly sources, 8,288 code bytes (0.2 %), in the matched figu
 | **`match`** | 20,411 | 3,464,412 | 99.8 | code bytes, exception metadata and symbol rules all pass; fully verified |
 | `assembly` | 165 | 8,288 | 0.2 | owner-approved assembly, byte-identical: a hand-written `.S` source (config/assembly-sources.tsv), or an MWCC `asm` function or EE GCC file-scope `__asm__` function with an `asm-function` row (config/source-approvals.tsv); matched, though not C (docs/engine/assembly-sources.md) |
 
-**Fully linked** is the sibling number a decompilation is read on, and the bar above measures bytes built from recovered C/C++ over the **4,541,184-byte section** that `make link` emits and `tools/linkcheck.py` compares (`0x100000..0x554b00`, code + data). Behind it the link allocates the units' zeroed data (`.bss`), which `tools/linkcheck.py` bounds by retail's end at `0x58d280`; it has no bytes in the file, so it is not in the denominator, and 8,612 bytes of it are defined by no unit yet. Elsewhere the two headlines differ (Twilight Princess: 12.07 % decompiled, 8.12 % fully linked) since a translation-unit build can only drop a unit's asm stub once the *whole* unit is decompiled. Counting **code alone**, this repo's two numbers are identical, **99.8 %** C/C++, because of how the pipeline works: `tools/layout.py` tiles the section per function, so `tools/linkgen.py` replaces retail one function at a time and a match is linked from source immediately. The data a unit verifies is placed from its object at the same time (`tools/verify.py` `isolate_unit_data`). The bar counts **20,411 units / 4,189,698 bytes from C/C++**, of them **725,286 bytes of data** (the units' verified data sections, their exception metadata and literals, and the compiler-generated jump tables), with the alignment between them shown apart, beside **8,288 bytes of assembly sources**; `make link` prints the same accounting from the link itself, and the section then compares byte-identical, so nothing decompiled is waiting to be linked.
+**Fully linked** is the sibling number a decompilation is read on, and the bar above measures bytes built from recovered C/C++ over the **4,541,184-byte section** that `make link` emits and `tools/linkcheck.py` compares (`0x100000..0x554b00`, code + data). Behind it the link allocates the units' zeroed data (`.bss`), which `tools/linkcheck.py` bounds by retail's end at `0x58d280`; it has no bytes in the file, so it is not in the denominator, and 3,185 bytes of it are defined by no unit yet. Elsewhere the two headlines differ (Twilight Princess: 12.07 % decompiled, 8.12 % fully linked) since a translation-unit build can only drop a unit's asm stub once the *whole* unit is decompiled. Counting **code alone**, this repo's two numbers are identical, **99.8 %** C/C++, because of how the pipeline works: `tools/layout.py` tiles the section per function, so `tools/linkgen.py` replaces retail one function at a time and a match is linked from source immediately. The data a unit verifies is placed from its object at the same time (`tools/verify.py` `isolate_unit_data`). The bar counts **20,411 units / 4,232,647 bytes from C/C++**, of them **768,235 bytes of data** (the units' verified data sections, their exception metadata and literals, and the compiler-generated jump tables), with the alignment between them shown apart, beside **8,288 bytes of assembly sources**; `make link` prints the same accounting from the link itself, and the section then compares byte-identical, so nothing decompiled is waiting to be linked.
 
 ## Readable
 
 Matching proves the bytes; it does not make the source readable. A matched function counts as **readable** when it also passes every test below. The tests are mechanical, so this is a floor: a function can pass them all and still be hard to follow. An owner-approved assembly source counts as readable when it has a recovered name, because its approval records that no C reproduces it. A static initialiser (`__sinit_<file>`) has no source text of its own, so the tests read its file's global definitions: the file without its function definitions.
 
-**20,536** of the 20,576 matched functions are readable: **3,464,032** code bytes, **99.8 %** of the code.
+**20,546** of the 20,576 matched functions are readable: **3,463,780** code bytes, **99.7 %** of the code.
 
 | A matched function is readable when | matched functions failing it | code bytes |
 | --- | ---: | ---: |
-| the function has a recovered name, not `FUN_<address>` or a numbered virtual slot | 26 | 680 |
-| no name holds an address: not the function's own, nor any function, variable or type it uses | 16 | 1,460 |
+| the function has a recovered name, not `FUN_<address>` or a numbered virtual slot | 16 | 540 |
+| no name holds an address: not the function's own, nor any function, variable or type it uses | 2 | 340 |
 | the types it uses have real names, not a placeholder such as `S`, `Obj`, `Info176` or `DW4VC_232_2` | 0 | 0 |
 | it sits in its class or module file, not `src/unmatched/` | 0 | 0 |
-| what it calls and reads is named: no `FUN_`/`DAT_` references | 4 | 980 |
+| what it calls and reads is named: no `FUN_`/`DAT_` references | 0 | 0 |
 | no decompiler leftovers: `temp_*`, `var_*`, `argN`, stack-offset locals such as `sp5C` | 2 | 736 |
-| fields are reached through named struct members: no `fNN`/`unkNN` members, no cast of a pointer plus an offset | 8 | 5,400 |
-| virtual calls go through a named method, not a slot number such as `v216` or a cast function pointer | 8 | 2,468 |
+| fields are reached through named struct members: no `fNN`/`unkNN` members, no cast of a pointer plus an offset | 11 | 7,700 |
+| virtual calls go through a named method, not a slot number such as `v216` or a cast function pointer | 7 | 804 |
 | what it calls and reads is declared once, in a header, with its real type: no local `extern` of another unit's symbol (a copy with an owner `local-decl` row aside), no `(...)` or C `()` prototype in place of the parameters, no type that differs from the definition | 0 | 0 |
 
 ## Debt
@@ -80,7 +80,7 @@ The debt ratchet ([`docs/engine/debt-ratchet.md`](docs/engine/debt-ratchet.md)):
 | `struct.b` | 0 | 0 | 0 | struct-report groups: receiver view disagrees with the reflected class |
 | `struct.c` | 0 | 0 | 0 | struct-report groups: offset-named member whose number is not its offset |
 | `m2c_idiom.units` | 0 | 0 | 0 | source files (asm bodies excluded) still carrying m2c idioms: `temp_*`, `var_*` or `argN` |
-| `raw_casts.reflected` | 0 | 0 | 0 | raw offset casts on a named receiver where reflection names the field (tools/typed_coverage.py `typeable`) |
+| `raw_casts.reflected` | 1 | 1 | 0 | raw offset casts on a named receiver where reflection names the field (tools/typed_coverage.py `typeable`) |
 | `fun_dat_refs` | 0 | 0 | 0 | FUN_/DAT_-named references in matched units' code (comments and strings excluded, definitions subtracted) |
 | `foreign_profile.functions` | 0 | 0 | 0 | code bytes match only under a provisional per-function override that differs from the unit's profile in config/SLUS-20836/units.tsv (data/check-categories.tsv) |
 | `foreign_profile.bytes` | 0 | 0 | 0 | bytes of those |
@@ -97,20 +97,20 @@ The debt ratchet ([`docs/engine/debt-ratchet.md`](docs/engine/debt-ratchet.md)):
 | `decl.header_conflicts` | 0 | 0 | 0 | symbols declared in two or more headers that disagree on the type |
 | `decl.named_placeholders` | 0 | 0 | 0 | `FUN_<va>`/`DAT_<va>` identifiers in src/ and include/ whose address config/SLUS-20836/symbols.txt or data-names.tsv names: a copy of a named symbol the build binds by address and a rename passes by |
 | `decl.member_conflicts` | 0 | 0 | 0 | members defined out of their class (`T Class::name(...) {`) that no declaration in the class body states the same way: parameters, constness, return or data type, or another view of the class declaring the name otherwise (tools/declarations.py) |
-| `free_methods.functions` | 590 | 590 | 0 | functions of C++ units written as `<Class>_<Method>` free functions with C linkage, for a class reflection names, where the original was most likely a member function |
-| `free_methods.bytes` | 195,308 | 195,308 | 0 | bytes of those |
+| `free_methods.functions` | 52 | 52 | 0 | functions of C++ units written as `<Class>_<Method>` free functions with C linkage, for a class reflection names, where the original was most likely a member function |
+| `free_methods.bytes` | 10,172 | 10,172 | 0 | bytes of those |
 | `vfunc_slots.functions` | 14 | 14 | 0 | virtual methods known only by their slot (`Gap__<Lib>__<Class>__vfunc_N`) |
-| `virtual_views.types` | 15 | 15 | 0 | stand-in classes for virtual dispatch (`…DispatchView`, `DW4VC_*`) instead of the real class declarations |
-| `virtual_views.slots` | 232 | 232 | 0 | placeholder virtual slots in stand-in classes (`virtual void d21();`, `vX(...)`) |
-| `boilerplate.functions` | 123 | 123 | 0 | reflection plumbing written out as function definitions (`<Class>_GetMetaObject`, `_Register`, `_EnsureRegistered`, `_InitFields`, `_GetVTable`, `_GetMeta`, ...) where the kit generates it with its declare/define macros |
-| `reflected.untyped_refs` | 2,776 | 2,776 | 0 | object-reference fields include/dw4/support/reflected.h types as `int` instead of a typed reference |
-| `layout.tail_fragments` | 116 | 116 | 0 | `.inc` fragments of src/ named `_tail` after how the work was split, not after the original's per-class files |
-| `matching_constructs` | 228 | 228 | 0 | `matching construct` comments in src/: shapes chosen from the compiler's output, not from evidence of the original |
-| `views.local` | 27 | 27 | 0 | local `…View` structs standing in for real types (dispatch views counted apart) |
-| `members.offset_named` | 32 | 32 | 0 | struct members still named by offset (`fNN`) in src/ and include/ |
-| `link.retail_data.bytes` | 161,178 | 161,178 | 0 | data bytes `make link` still copies from retail: what no unit defines, the VU1 microcode included (tools/linkgen.py prints the same number) |
-| `link.undefined_zeroed.bytes` | 8,612 | 8,612 | 0 | bytes of the `.bss` behind the linked section that no unit's data covers (tools/linkgen.py prints the same number) |
-| `strings.externs` | 35 | 35 | 0 | strings declared as `text_…` externs instead of written as literals |
+| `virtual_views.types` | 0 | 0 | 0 | stand-in classes for virtual dispatch (`…DispatchView`, `DW4VC_*`) instead of the real class declarations |
+| `virtual_views.slots` | 50 | 50 | 0 | placeholder virtual slots in stand-in classes (`virtual void d21();`, `vX(...)`) |
+| `boilerplate.functions` | 0 | 0 | 0 | reflection plumbing written out as function definitions (`<Class>_GetMetaObject`, `_Register`, `_EnsureRegistered`, `_InitFields`, `_GetVTable`, `_GetMeta`, ...) where the kit generates it with its declare/define macros |
+| `reflected.untyped_refs` | 2 | 2 | 0 | object-reference fields include/dw4/support/reflected.h types as `int` instead of a typed reference |
+| `layout.tail_fragments` | 117 | 117 | 0 | `.inc` fragments of src/ named `_tail` after how the work was split, not after the original's per-class files |
+| `matching_constructs` | 172 | 172 | 0 | `matching construct` comments in src/: shapes chosen from the compiler's output, not from evidence of the original |
+| `views.local` | 13 | 13 | 0 | local `…View` structs standing in for real types (dispatch views counted apart) |
+| `members.offset_named` | 25 | 25 | 0 | struct members still named by offset (`fNN`) in src/ and include/ |
+| `link.retail_data.bytes` | 111,312 | 111,312 | 0 | data bytes `make link` still copies from retail: what no unit defines, the VU1 microcode included (tools/linkgen.py prints the same number) |
+| `link.undefined_zeroed.bytes` | 3,185 | 3,185 | 0 | bytes of the `.bss` behind the linked section that no unit's data covers (tools/linkgen.py prints the same number) |
+| `strings.externs` | 7 | 7 | 0 | strings declared as `text_…` externs instead of written as literals |
 
 ## The data half
 
@@ -129,27 +129,27 @@ alignment padding), and data known only by where it starts (`named`, `ref`, `ptr
 the next known start and is shown apart in the identified line. Bytes in `?` are what no evidence 
 reaches yet.
 
-A datum compiled into another section kind than the one retail's region holds (a literal in `.data` at a read-only address, a zero global in `.bss` at a `.data` address) compares equal and links, but its source still differs from the original: **307 bytes** are such data and are not counted as matched.
+A datum compiled into another section kind than the one retail's region holds (a literal in `.data` at a read-only address, a zero global in `.bss` at a `.data` address) compares equal and links, but its source still differs from the original: **311 bytes** are such data and are not counted as matched.
 
-The **VU1 microcode** is 109,280 bytes of the `region` row: data in the denominator, not from source.
+The **VU1 microcode** is 109,184 bytes of the `region` row: data in the denominator, not from source.
 
 | kind | bytes | % of data |
 | --- | ---: | ---: |
-| `source` | 924,249 | 71.1 |
-| `align` | 205,104 | 15.8 |
+| `source` | 972,558 | 74.8 |
+| `align` | 212,088 | 16.3 |
 | `jtbl` | 0 | 0.0 |
 | `exc` | 0 | 0.0 |
 | `literal` | 0 | 0.0 |
-| `vtable` | 24,968 | 1.9 |
-| `str` | 11,299 | 0.9 |
+| `vtable` | 1,200 | 0.1 |
+| `str` | 411 | 0.0 |
 | `handle` | 0 | 0.0 |
-| `table` | 7,092 | 0.5 |
-| `region` | 109,312 | 8.4 |
-| `pad` | 7,973 | 0.6 |
-| `named` | 3,323 | 0.3 |
-| `ref` | 2,276 | 0.2 |
+| `table` | 404 | 0.0 |
+| `region` | 109,200 | 8.4 |
+| `pad` | 740 | 0.1 |
+| `named` | 1,499 | 0.1 |
+| `ref` | 1,564 | 0.1 |
 | `ptr` | 0 | 0.0 |
-| `?` | 4,184 | 0.3 |
+| `?` | 116 | 0.0 |
 
 ## By size
 
@@ -206,14 +206,14 @@ The code of the section in 16 equal parts. `0x00100000` is the start of everythi
 
 | | |
 | --- | --- |
-| functions with a recovered name (any: role names included) | 20,564 of 20,576 |
-| functions with a **semantic** name (not `FUN_`/`thunk_`, not `::vfunc_NN`, not `*_GetMetaObject`/`_GetVTable`/`_Register`/`_InitFields`) | 16,715 of 20,576 |
+| functions with a recovered name (any: role names included) | 20,574 of 20,576 |
+| functions with a **semantic** name (not `FUN_`/`thunk_`, not `::vfunc_NN`, not `*_GetMetaObject`/`_GetVTable`/`_Register`/`_InitFields`) | 16,726 of 20,576 |
 | RTTI records / vtables / vfunc names | 579 / 478 / 1,286 |
 | reflection MetaObjects (with fields) | 1,075 (659) |
 | reflection fields with offset and type | 3,680 |
 | switch jump tables recovered | 209 tables, 4,147 entries, in 172 functions |
 | Lua chunks decompiled | 5,291 |
-| field accesses using a **recovered** type (not an offset cast) | 38,453 of 76,787 (50.08 %) |
+| field accesses using a **recovered** type (not an offset cast) | 37,842 of 83,314 (45.42 %) |
 | functions in the retail split (`asm/`, generated) | 20,576 |
 
 ## How these numbers are produced

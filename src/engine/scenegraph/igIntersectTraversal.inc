@@ -78,7 +78,7 @@ bool igIntersectTraversal::intersectRay(igAttr *geoAttr, const igRay *ray, igVec
         break;
     case IG_GFX_DRAW_TRIANGLE_STRIP:
         step = 1;
-        if (whichFaces != Gap::Math::igRay::BOTH_SIDES) {
+        if (whichFaces != igRay::BOTH_SIDES) {
             alternating = true;
         }
         break;
@@ -166,7 +166,7 @@ void igIntersectTraversal::userDestruct()
 }
 
 void igIntersectTraversal::userRegister() {
-    travProcs = igTraversalFunctionList::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    travProcs = igTraversalFunctionList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
 }
 
 void igIntersectTraversal::userUnregister() {
@@ -176,16 +176,16 @@ void igIntersectTraversal::userUnregister() {
 void igIntersectTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaObject *meta)
 {
     igTraversal::_registerClass(tpl, meta);
-    if (igMetaObject_IsOfType(meta, igNode::getClassTypeSafe())) {
-        if (igMetaObject_IsOfType(meta, igGeometry::getClassTypeSafe())) {
+    if (meta->isOfType(igNode::getClassTypeSafe())) {
+        if (meta->isOfType(igGeometry::getClassTypeSafe())) {
             _setFunction(tpl, meta, igIntersectGeometry);
             return;
         }
-        if (igMetaObject_IsOfType(meta, igTransform::getClassTypeSafe())) {
+        if (meta->isOfType(igTransform::getClassTypeSafe())) {
             _setFunction(tpl, meta, igIntersectTransform);
             return;
         }
-        if (igMetaObject_IsOfType(meta, igGroup::getClassTypeSafe())) {
+        if (meta->isOfType(igGroup::getClassTypeSafe())) {
             _setFunction(tpl, meta, igIntersectGroup);
             return;
         }
@@ -195,7 +195,7 @@ void igIntersectTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaOb
 
 void igIntersectTraversal::resetFields(int flags) {
     igObject::resetFields(flags);
-    _volumes = Gap::Math::igVolume::getRegisteredVolumesCopy(getMemoryPool());
+    _volumes = igVolume::getRegisteredVolumesCopy(getMemoryPool());
     reset();
 }
 
@@ -417,7 +417,7 @@ IG_TRAVERSAL_RETURN igIntersectGeometry(igTraversal *trav, igObject *object) {
             }
         }
     }
-    Gap::Math::igVolume *bound = geometry->_bound;
+    igVolume *bound = geometry->_bound;
     if (bound == 0) {
         bool found = false;
         unsigned int count = geometry->_attributes->getCount();
@@ -428,14 +428,14 @@ IG_TRAVERSAL_RETURN igIntersectGeometry(igTraversal *trav, igObject *object) {
         boundMin[0] = boundMin[1] = boundMin[2] = 1e20f;
         boundMax[0] = boundMax[1] = boundMax[2] = -1e20f;
         for (unsigned int i = 0; i < count; i++) {
-            Gap::Attrs::igAttr *attr = geometry->_attributes->get(i);
-            if (attr->isOfType(Gap::Attrs::igGeometryAttr::getClassMeta())) {
-                const igVertexFormat &format = ((Gap::Attrs::igGeometryAttr *)attr)->_vertexArray->getVertexFormat();
+            igAttr *attr = geometry->_attributes->get(i);
+            if (attr->isOfType(igGeometryAttr::getClassMeta())) {
+                const igVertexFormat &format = ((igGeometryAttr *)attr)->_vertexArray->getVertexFormat();
                 if (format.getBlendIndexCount() != 0 || format.getBlendWeightCount() != 0) {
                     continue;
                 }
                 found = true;
-                getGeometryBound((Gap::Attrs::igGeometryAttr *)attr, &min, &max);
+                getGeometryBound((igGeometryAttr *)attr, &min, &max);
                 if (min[0] < boundMin[0]) {
                     boundMin[0] = min[0];
                 }
@@ -455,7 +455,7 @@ IG_TRAVERSAL_RETURN igIntersectGeometry(igTraversal *trav, igObject *object) {
                     boundMax[2] = max[2];
                 }
             } else if (attr->isOfType(igGeometryAttr2::getClassMeta())) {
-                Gap::Gfx::igVertexData *weights = ((igGeometryAttr2 *)attr)->getVertexArray()->findVertexData(IG_VERTEX_COMPONENT_WEIGHT, 0);
+                igVertexData *weights = ((igGeometryAttr2 *)attr)->getVertexArray()->findVertexData(IG_VERTEX_COMPONENT_WEIGHT, 0);
                 /* Retail skips an attribute with no weight stream, the reverse of the test above. */
                 if (weights == 0) {
                     continue;
@@ -483,11 +483,11 @@ IG_TRAVERSAL_RETURN igIntersectGeometry(igTraversal *trav, igObject *object) {
             }
         }
         if (found) {
-            igSmartPointer<Gap::Math::igAABox> box = Gap::Math::igAABox::_instantiateRefFromPool(self->getMemoryPool());
+            igSmartPointer<igAABox> box = igAABox::_instantiateRefFromPool(self->getMemoryPool());
             box->_min = boundMin;
             box->_max = boundMax;
-            geometry->_bound = (Gap::Math::igVolume *)box.p;
-            bound = (Gap::Math::igVolume *)box.p;
+            geometry->_bound = box.p;
+            bound = box.p;
         }
     }
     IG_TRAVERSAL_RETURN result = IG_TRAVERSAL_CONTINUE;

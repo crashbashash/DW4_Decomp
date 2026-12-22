@@ -1,11 +1,8 @@
 #ifndef DW4_BENDMWITEMIMPORTANT_H
 #define DW4_BENDMWITEMIMPORTANT_H
 
-struct beNDMWItemImportant;
-struct igMetaObject;
+#include "dw4/support/gap_classes.h"
 
-extern "C" {
-void beNDMWItemImportant_Set(beNDMWItemImportant *self, int recNo);
-}
+
 
 #endif

@@ -22,7 +22,7 @@ store folded away). This tool works on the same project folder and adds three th
 DIR is the project folder; its name is the function's symbol (`--function NAME` otherwise). The
 score used here is the number of instruction-level differences from `target.o`; like the
 permuter's own, it is a search measure and not proof. Nothing is written to `src/`: a result that
-reaches 0 still has to pass `tools/verify.py`, and its source carries the usual
+reaches 0 still has to pass `tools/check.py` in the function's own file, and its source carries the usual
 `/* matching construct: permuter — … */` note where a shape came from the search.
 """
 import argparse
@@ -352,7 +352,7 @@ def main(argv=None):
             print("base.c replaced (the previous one is kept beside it)")
         return 0
     score = rounds(project, args.rounds, args.budget, args.jobs, args.stall, args.merge_every, args.within, args.max_lines)
-    print("final score: %s%s" % (score, "  (run tools/verify.py on base.c before believing it)" if score == 0 else ""))
+    print("final score: %s%s" % (score, "  (proof: tools/check.py on the function's own file)" if score == 0 else ""))
     return 0
 
 

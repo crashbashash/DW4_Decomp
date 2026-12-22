@@ -2,16 +2,9 @@
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/be.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/beLua.h"
-#include "dw4/game/beMessenger.h"
-#include "dw4/game/ndmw/beNDMWLogo.h"
 #include "dw4/game/ndmw/beNDMWLogoCtrlData.h"
-#include "dw4/game/ndmw/beNDMWLogoInfo.h"
-#include "dw4/game/ndmw/beNDMWMcUtilCtrl.h"
-#include "dw4/game/bePadManager.h"
-#include "dw4/game/beSystem.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 
@@ -52,8 +45,8 @@ enum CardFlag { CardUnusable = 0x04, CardFull = 0x08, CardPresent = 0x80 };
 
 /* The owner's allocator, or the default selector's when owner allocation is off. */
 #define PICK_ALLOCATOR(allocator, owner) { \
-    allocator = ((igObject *)(owner))->getMemoryPool(); \
-    allocator = g_useOwnerAllocator ? allocator : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1); }
+    allocator = (owner)->getMemoryPool(); \
+    allocator = g_useOwnerAllocator ? allocator : igGetMemoryPool(kIGMemoryPoolHandleUser1); }
 
 /* The step read afresh: `_st1 = CurrentStep(ctrl) + 1` reloads the value the switch tested. */
 static inline int CurrentStep(const beNDMWLogoCtrlData *ctrl) {
@@ -70,8 +63,8 @@ static inline int &cardResult(beNDMWLogo *self, int slot) {
 }
 
 /* The card result of the slot being checked (_connect).
- * matching construct: hand trial — indexing from the array start puts the index first in the
- * address `addu`; cardResult's byte offset keeps the loops' pointer at `self`. */
+ * matching construct: cardResult(self, self->_connect) adds the index second (addu, words 372 and 394); indexing from the
+ * array start puts it first, and cardResult's byte offset keeps the loops' pointer at `self`. */
 static inline int &connectResult(beNDMWLogo *self) {
     return ((int *)self->_pad72)[self->_connect];
 }
@@ -170,10 +163,10 @@ static inline void showAllSlots(beNDMWLogo *self) {
 
 void beNDMWLogo::prepare() {
     if (_padManager == 0) {
-        _padManager = (bePadManager *)_insight->getManagerByType(Gap::Bec::bePadManager::getClassMeta());
+        _padManager = (bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta());
     }
     if (_system_ == 0) {
-        _system_ = (beSystem *)_insight->getManagerByType(Gap::Bec::beSystem::getClassMeta());
+        _system_ = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
     }
 }
 
@@ -183,21 +176,21 @@ void beNDMWLogo::prepare() {
  * on without saving or to check again. The numbers given to beNDMWLogo_RunMessageScript are
  * txt_Tar.lua call numbers. */
 void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
-    igMemoryPoolView *allocator;
+    igMemoryPool *allocator;
     beNDMWLogoCtrlData *ctrl;
     beNDMWMcUtilCtrl *util;
 
     if (infoRam->_dataList == 0) {
         PICK_ALLOCATOR(allocator, this);
-        igSmartPointer<beBaseInfoDataList> createdList(beBaseInfoDataList::_instantiateFromPool((igMemoryPoolView *)allocator));
+        igSmartPointer<beBaseInfoDataList> createdList = beBaseInfoDataList::_instantiateRefFromPool(allocator);
         infoRam->_dataList = createdList;
         PICK_ALLOCATOR(allocator, this);
-        igSmartPointer<beNDMWLogoCtrlData> createdCtrl(beNDMWLogoCtrlData::_instantiateFromPool(allocator));
+        igSmartPointer<beNDMWLogoCtrlData> createdCtrl = beNDMWLogoCtrlData::_instantiateRefFromPool(allocator);
         infoRam->_dataList->append(createdCtrl);
     }
     if (infoRam->_dataList == 0) {
         PICK_ALLOCATOR(allocator, infoRam);
-        igSmartPointer<beBaseInfoDataList> createdList(beBaseInfoDataList::_instantiateFromPool((igMemoryPoolView *)allocator));
+        igSmartPointer<beBaseInfoDataList> createdList = beBaseInfoDataList::_instantiateRefFromPool(allocator);
         infoRam->_dataList = createdList;
     }
     ctrl = (beNDMWLogoCtrlData *)infoRam->_dataList->search((igStringMetaField *)igNamedObject::k_name, "CTRL");
@@ -228,22 +221,22 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
             case 1:
                 PICK_ALLOCATOR(allocator, this);
                 _mcUtilCtrl = beNDMWMcUtilCtrl::_instantiateRefFromPool(allocator);
-                beNDMWMcUtilCtrl__Init((::beNDMWMcUtilCtrl *)_mcUtilCtrl.p, *(int *)&_messenger, 0);
+                _mcUtilCtrl.p->init(_messenger, 0);
                 NEXT_PHASE(ctrl);
                 break;
             case 2:
-                beNDMWMcUtilCtrl__Generate((::beNDMWMcUtilCtrl *)mcUtil(this));
+                ((mcUtil(this)))->generate();
                 NEXT_PHASE(ctrl);
                 break;
             case 3:
-                if (beNDMWMcUtilCtrl__CheckReady((::beNDMWMcUtilCtrl *)mcUtil(this)) == 1) {
+                if (((mcUtil(this)))->checkReady() == 1) {
                     ENTER_STEP(ctrl, CardCheckUse);
                 }
                 break;
             }
             break;
         case CardCheckUse:
-            beNDMWMcUtilCtrl__Update((::beNDMWMcUtilCtrl *)mcUtil(this));
+            ((mcUtil(this)))->update();
             switch (ctrl->_st2) {
             case 0:
                 _errTarget = -1;
@@ -261,7 +254,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
             case 1:
                 switch (ctrl->_st3) {
                 case 0:
-                    beNDMWMcUtilCtrl__Request((::beNDMWMcUtilCtrl *)mcUtil(this), McRequestUseCheck, _connect);
+                    ((mcUtil(this)))->request(McRequestUseCheck, _connect);
                     _isMtap = mcUtil(this)->_isMtap;
                     if (_isMtap == 0) {
                         cardResult(this, 2) = 0;
@@ -298,7 +291,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
             case 2:
                 switch (ctrl->_st3) {
                 case 0:
-                    beNDMWMcUtilCtrl__Request((::beNDMWMcUtilCtrl *)mcUtil(this), McRequestFileFind, _connect);
+                    ((mcUtil(this)))->request(McRequestFileFind, _connect);
                     ctrl->_st3 = ctrl->_st3 + 1;
                     break;
                 case 1:
@@ -325,7 +318,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
             }
             break;
         case CardCheckFreeSize:
-            beNDMWMcUtilCtrl__Update((::beNDMWMcUtilCtrl *)mcUtil(this));
+            ((mcUtil(this)))->update();
             switch (ctrl->_st2) {
             case 0:
                 _connect = 0;
@@ -340,7 +333,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
                 if (connectResult(this) & CardPresent) {
                     switch (ctrl->_st3) {
                     case 0:
-                        beNDMWMcUtilCtrl__Request((::beNDMWMcUtilCtrl *)mcUtil(this), McRequestGetFreeSize, _connect);
+                        ((mcUtil(this)))->request(McRequestGetFreeSize, _connect);
                         ctrl->_st3 = ctrl->_st3 + 1;
                         break;
                     case 1:
@@ -376,11 +369,11 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
             switch (ctrl->_st2) {
             case 0:
                 _isMtap = mcUtil(this)->_isMtap;
-                beNDMWMcUtilCtrl__Remove((::beNDMWMcUtilCtrl *)mcUtil(this));
+                ((mcUtil(this)))->remove();
                 NEXT_PHASE(ctrl);
                 break;
             case 1:
-                if (beNDMWMcUtilCtrl__IsRemoved((::beNDMWMcUtilCtrl *)mcUtil(this)) == true) {
+                if (((mcUtil(this)))->isRemoved() == true) {
                     _mcUtilCtrl = 0;
                     NEXT_PHASE(ctrl);
                 }
@@ -571,7 +564,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
         break;
     case LogoStateRunLogo:
         g_mdlEntity = 0;
-        beLua__RunNamedChunk((beLua *)_insight->getManagerByType(g_beLua_metaObject), "logo.lua", 0);
+        ((beLua *)_insight->getManagerByType(beLua::getClassMeta()))->runNamedChunk("logo.lua", 0);
         ENTER_STATE(ctrl, LogoStateDone);
         break;
     case LogoStateDone:
@@ -581,18 +574,18 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
 
 /* Shows message `callNo` through txt_Tar.lua. */
 void beNDMWLogo::runMessageScript(int callNo) {
-    igObject *lua = (igObject *)_insight->getManagerByType(g_beLua_metaObject);
+    beLua *lua = (beLua *)_insight->getManagerByType(beLua::getClassMeta());
     g_txtCallNo = callNo;
     g_mdlEntity = 0;
-    beLua__RunNamedChunk((beLua *)lua, "txt_Tar.lua", 0);
+    lua->runNamedChunk("txt_Tar.lua", 0);
 }
 
 static inline void clearTextElement(beNDMWLogo *self, const char *textType, const char *textName) {
-    ((beMessenger *)self->_messenger)->selectReceivers("TEXTCTL", 0, -1);
-    ((beMessenger *)self->_messenger)->appendString(textType);
-    ((beMessenger *)self->_messenger)->appendString(textName);
-    ((beMessenger *)self->_messenger)->appendString("CLR");
-    ((beMessenger *)self->_messenger)->dispatchSelected("SWITCH");
+    self->_messenger->selectReceivers("TEXTCTL", 0, -1);
+    self->_messenger->appendString(textType);
+    self->_messenger->appendString(textName);
+    self->_messenger->appendString("CLR");
+    self->_messenger->dispatchSelected("SWITCH");
 }
 
 /* Clears every text element the message scripts write. */
@@ -612,15 +605,15 @@ igMetaObject *beNDMWLogo::getInfoMeta() {
 }
 
 void beNDMWLogo::onAddRam(beBaseInfoRam *info) {
-    _messenger->registerReceiverFromInfo((beBaseInfoRam *)info, "LOGO");
+    _messenger->registerReceiverFromInfo(info, "LOGO");
 }
 
 /* The controller's one message is resolved and ignored. */
-int beNDMWLogo::onMessage(beBaseInfoRam *infoRam, beMessengerWork *message) {
+bool beNDMWLogo::onMessage(beBaseInfoRam *infoRam, beMessengerWork *message) {
     if (infoRam->_dataList == 0) {
         return 1;
     }
-    _messenger->resolveEnumValue((igMetaEnum *)(beNDMWLogoCtrlData_GetMessageEnum()), (const char *)message->_message);
+    _messenger->resolveEnumValue(getMessageMetaEnum(), message->_message);
     return 1;
 }
 }

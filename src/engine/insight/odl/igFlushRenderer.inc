@@ -6,7 +6,7 @@ igMetaObject *igFlushRenderer::_Meta;
 igMetaObject *igFlushRenderer::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,26 +20,26 @@ igMetaObject *igFlushRenderer::getClassTypeSafe()
 void *igFlushRenderer::retrieveVTablePointer()
 {
     igFlushRenderer temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igFlushRenderer::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igFlushRenderer::arkRegisterInternal()
+__internalFunctionList *igFlushRenderer::arkRegisterInternal()
 {
     InsightLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igRenderer::arkRegisterInternal,
-        Gap::Gui::igRenderer::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igRenderer::arkRegisterInternal,
+        igRenderer::getClassMeta,
+        getClassMetaSafe,
         "igFlushRenderer",
         sizeof(igFlushRenderer),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

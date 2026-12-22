@@ -384,7 +384,7 @@ void p2QueueDisplayPacket(void) {
     p2DisplayPacketTag.addr = (unsigned int)p2DisplayPacket & ~0xF;
     p2DisplayPacketTag.qwc = p2DisplayPacketQwc;
     *(p2DmaTag *)p = p2DisplayPacketTag;
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)(p + 4);
+    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (char *)(p + 4);
     p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
     p2GsDirtyRegisters |= 0x40122140 | ((long long)0x50A1 << 32);
 }

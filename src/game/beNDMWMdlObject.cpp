@@ -1,4 +1,3 @@
-#include "dw4/game/beMessenger.h"
 #include "dw4/game/beBaseInfoDataList.h"
 #include <string.h>
 
@@ -19,7 +18,7 @@ void beNDMWMdlObject::onGenerate(beBaseInfoRam *ram)
 {
     beModelCtrlInfoRamData *data = (beModelCtrlInfoRamData *)ram->getData("ONE");
     {
-        igSmartPointer<beModelCtrlInfoWork> work(beModelCtrlInfoWork::_instantiateFromPool(userPool(this)));
+        igSmartPointer<beModelCtrlInfoWork> work(beModelCtrlInfoWork::_instantiateRefFromPool(userPool(this)));
         data->_work = work.p;
         if (_messenger->getIntCount() != 0) {
             /* matching construct: setHitParentName written out; its inline keeps the work and the new string in each
@@ -27,7 +26,7 @@ void beNDMWMdlObject::onGenerate(beBaseInfoRam *ram)
             const char *name = _messenger->getString(0);
             char *interned;
             beModelCtrlInfoWork *made = work.p;
-            interned = StringPool_Intern(InternedStrings::get(), name);
+            interned = (char *)Gap::Core::igInternalStringPool::getDefault()->setString(name);
             releaseString(made->_hitParentName.p);
             made->_hitParentName.p = interned;
             work.p->_hitParentRamNo = _messenger->getInt(0);

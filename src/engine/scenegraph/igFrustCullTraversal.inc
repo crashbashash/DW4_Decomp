@@ -9,7 +9,7 @@ void igFrustCullTraversal::registerClass(igMetaObject *meta) {
 }
 
 void igFrustCullTraversal::userRegister() {
-    travProcs = igTraversalFunctionList::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    travProcs = igTraversalFunctionList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
 }
 
 void igFrustCullTraversal::userUnregister() {
@@ -36,10 +36,10 @@ void igFrustCullTraversal::userConstruct(int flag)
 void igFrustCullTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaObject *meta)
 {
     igCommonTraversal::_registerClass(tpl, meta);
-    if (igMetaObject_IsOfType(meta, igNode::getClassTypeSafe())) {
+    if (meta->isOfType(igNode::getClassTypeSafe())) {
         _setFunction(tpl, meta, igFrustCullNode);
     }
-    if (igMetaObject_IsOfType(meta, igPlanarShadowShader::getClassTypeSafe())) {
+    if (meta->isOfType(igPlanarShadowShader::getClassTypeSafe())) {
         _setFunction(tpl, meta, igFrustCullPlanarShadowShader);
     }
 }
@@ -61,7 +61,7 @@ void igFrustCullTraversal::computeCompositeMatrix(const igMatrix44f *mat, const 
 int igFrustCullTraversal::testBoxAgainstMatrix(const float *matrix, const float *boxMin, const float *boxMax) {
     unsigned int all;
     unsigned int any;
-    unsigned char narrow;
+    bool narrow;
     float scale = g_outerFrustCullScaleInverse;
 
     if (scale == 1.0f) {
@@ -232,11 +232,11 @@ int igFrustCullTraversal::testBoxAgainstMatrix(const float *matrix, const float 
 }
 
 /* Tests a box where the attribute stacks have the node, against the frustum. */
-int igFrustCullTraversal::testBound(const Gap::Math::igAABox *box) {
-    const igMatrix44f *mat = &((Gap::Attrs::igModelViewMatrixAttr *)_attrStack->getTopOrDefault(Gap::Attrs::igModelViewMatrixAttr::getClassMeta()))->_m;
-    const igMatrix44f *proj = &((Gap::Attrs::igProjectionMatrixAttr *)_attrStack->getTopOrDefault(Gap::Attrs::igProjectionMatrixAttr::getClassMeta()))->_m;
+int igFrustCullTraversal::testBound(const igAABox *box) {
+    const igMatrix44f *mat = &((igModelViewMatrixAttr *)_attrStack->getTopOrDefault(igModelViewMatrixAttr::getClassMeta()))->_m;
+    const igMatrix44f *proj = &((igProjectionMatrixAttr *)_attrStack->getTopOrDefault(igProjectionMatrixAttr::getClassMeta()))->_m;
     updateCompositeMatrix(mat, proj);
-    return testBoxAgainstMatrix(_compMat.m, box->_min.vec, box->_max.vec);
+    return testBoxAgainstMatrix(_compMat.mat[0], box->_min.vec, box->_max.vec);
 }
 
 /* Goes on with a node whose bound tested so: an outside one is skipped, one the hardware need not clip is drawn with
@@ -281,14 +281,14 @@ IG_TRAVERSAL_RETURN igFrustCullNode(igTraversal *trav, igObject *object) {
     igFrustCullTraversal *traversal = (igFrustCullTraversal *)trav;
     igNode *node = (igNode *)object;
     if (traversal->_modeMask & igFrustCullTraversal::FRUST_CULL) {
-        Gap::Math::igVolume *bound = node->_bound;
-        const Gap::Math::igAABox *box = (Gap::Math::igAABox *)bound;
+        igVolume *bound = node->_bound;
+        const igAABox *box = (igAABox *)bound;
         if (bound != 0) {
-            igMetaObject *boxMeta = Gap::Math::igAABox::getClassMeta();
+            igMetaObject *boxMeta = igAABox::getClassMeta();
             if (boxMeta == bound->getMeta()) {
-                box = (Gap::Math::igAABox *)bound;
+                box = (igAABox *)bound;
             } else {
-                Gap::Math::igAABox *around = traversal->_boundingBox;
+                igAABox *around = traversal->_boundingBox;
                 box = around;
                 float *min = around->_min.vec;
                 float *max = around->_max.vec;
@@ -320,7 +320,7 @@ bool igFrustCullTraversal::setOuterFrustCullScale(float scale) {
 }
 
 int igFrustCullTraversal::testBox(const igVec3f &min, const igVec3f &max, const igMatrix44f &modelViewProj) {
-    return testBoxAgainstMatrix(modelViewProj.m, min.vec, max.vec);
+    return testBoxAgainstMatrix(modelViewProj.mat[0], min.vec, max.vec);
 }
 }
 }

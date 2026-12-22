@@ -5,10 +5,10 @@ igMetaObject *igMessageDefaultReceiver::_Meta;
 igMetaField *igMessageDefaultReceiver::k_msgHandler;
 igMetaField *igMessageDefaultReceiver::k_msgHandlerFunc;
 
-igMessageDefaultReceiver *igMessageDefaultReceiver::_instantiateFromPool(igMemoryPoolView *pool)
+igMessageDefaultReceiver *igMessageDefaultReceiver::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igMessageDefaultReceiver *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igMessageDefaultReceiver *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igMessageDefaultReceiver::getClassTypeSafe()
@@ -21,28 +21,28 @@ igMetaObject *igMessageDefaultReceiver::getClassTypeSafe()
 void *igMessageDefaultReceiver::retrieveVTablePointer()
 {
     igMessageDefaultReceiver temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igMessageDefaultReceiver::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMessageDefaultReceiver::arkRegisterInternal()
+__internalFunctionList *igMessageDefaultReceiver::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igObject::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igObject::arkRegister, 0 };
 
     InsightLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Insight::igMessageReceiver::arkRegisterInternal,
-        Gap::Insight::igMessageReceiver::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igMessageReceiver::arkRegisterInternal,
+        igMessageReceiver::getClassMeta,
+        getClassMetaSafe,
         "igMessageDefaultReceiver",
         sizeof(igMessageDefaultReceiver),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -51,23 +51,23 @@ CallbackArray *igMessageDefaultReceiver::arkRegisterInternal()
 
 void igMessageDefaultReceiver::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igStructMetaField::_instantiateFromPool };
     static const char *names[] = { "_msgHandler", "_msgHandlerFunc" };
     static igMetaField **enumStorage[] = { &k_msgHandler, &k_msgHandlerFunc };
     static int offsets[] = { 8, 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Core::igObject::getClassMeta();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igObject::getClassMeta();
     }
     {
-        igStructMetaField *metaField = (igStructMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igStructMetaField *metaField = (igStructMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->_size = 12;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

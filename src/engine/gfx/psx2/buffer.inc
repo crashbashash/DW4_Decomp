@@ -7,23 +7,25 @@ void igPsx2VisualContext::initializeRenderDestinations() {
     int destinationCount;
     igPsx2RenderDestinationPool *pool;
     destinationCount = 4;
-    igGetRegistryValue_Int(g_objectSystem->configRegistry, 4, "IG_GFX_VC_RD_ARRAY_SIZE", &destinationCount, 4, 0);
-    pool = new ((igMemoryPoolView *)getListMemoryPool()) igPsx2RenderDestinationPool(destinationCount, "IG_GFX_VC_RD_ARRAY_SIZE");
-    _pBufList = (int)pool;
+    igGetRegistryValue(ArkCore->getRegistry(), 4, "IG_GFX_VC_RD_ARRAY_SIZE", destinationCount, 4);
+    pool = new (getListMemoryPool()) igPsx2RenderDestinationPool(destinationCount, "IG_GFX_VC_RD_ARRAY_SIZE");
+    _pBufList = pool;
     _currentBuf = -1;
 }
 
 void igPsx2VisualContext::uninitializeRenderDestinations(int keepPool) {
     int handle;
     igPsx2RenderDestinationPool *pool;
-    handle = ((igPsx2RenderDestinationPool *)_pBufList)->capacity - 1;
+    handle = _pBufList->capacity - 1;
     for (; handle > -1; handle--) {
-        if (((igPsx2RenderDestinationPool *)_pBufList)->isIndexAllocated(handle)) {
-            ((igPsx2RenderDestinationPool *)_pBufList)->freeElement(handle);
+        if (_pBufList->isIndexAllocated(handle)) {
+            /* matching construct: through the word the pool's capacity is read again, as in retail; without the cast
+             * the test's value is kept, 8 bytes less */
+            ((igPsx2RenderDestinationPool *)(int)_pBufList)->freeElement(handle);
         }
     }
     if (keepPool == 0) {
-        pool = (igPsx2RenderDestinationPool *)_pBufList;
+        pool = _pBufList;
         delete pool;
         _pBufList = 0;
     }
@@ -39,7 +41,7 @@ static inline igPsx2RenderDestination *destinationAt(igPsx2RenderDestinationPool
 
 /* A word of a destination read through the pool as an igDataList: the element array's address plus a byte offset
  * (the compiler's address arithmetic differs from indexing the typed element array). */
-static inline int *destinationWord(::igDataList *pool, int handle, int field) {
+static inline int *destinationWord(igDataList *pool, int handle, int field) {
     return (int *)(pool->_data + handle * (int)sizeof(igPsx2RenderDestination) + field);
 }
 
@@ -49,8 +51,8 @@ namespace Gfx {
 int igPsx2VisualContext::createRenderDestination(igRenderDestinationFormat *pFormat) {
     igPsx2RenderDestination *destination;
     int handle;
-    handle = ((igPsx2RenderDestinationPool *)_pBufList)->getFreeElement();
-    destination = ((igPsx2RenderDestinationPool *)_pBufList)->elements + handle;
+    handle = _pBufList->getFreeElement();
+    destination = _pBufList->elements + handle;
     destination->type = pFormat->_iType;
     destination->width = pFormat->_iWidth;
     destination->height = pFormat->_iHeight;
@@ -71,14 +73,14 @@ void igPsx2VisualContext::deleteRenderDestination(int handle) {
     igPsx2RenderDestinationPool *pool;
     igPsx2RenderDestinationPool *current;
 
-    pool = (igPsx2RenderDestinationPool *)_pBufList;
+    pool = _pBufList;
     /* matching construct: the record's address in bytes from the element array, as the getters read it; indexing the
      * array computes the offset before the registers are saved */
-    textureHandle = *destinationWord((::igDataList *)pool, handle, offsetof(igPsx2RenderDestination, textureHandle));
+    textureHandle = *destinationWord((igDataList *)pool, handle, offsetof(igPsx2RenderDestination, textureHandle));
     if (-1 < textureHandle) {
         deleteTexture(textureHandle);
     }
-    current = (igPsx2RenderDestinationPool *)_pBufList;
+    current = _pBufList;
     current->freeElement(handle);
 }
 
@@ -87,7 +89,7 @@ void igPsx2VisualContext::setRenderDestination(int iHandle, int unused) {
     igPsx2RenderDestination *destination;
     igPsx2RenderDestination *current;
     int type;
-    destinations = ((igPsx2RenderDestinationPool *)_pBufList)->elements;
+    destinations = _pBufList->elements;
     destination = destinations + iHandle;
     current = destinations + _currentBuf;
     type = destination->type;
@@ -95,7 +97,7 @@ void igPsx2VisualContext::setRenderDestination(int iHandle, int unused) {
         p2RestoreRenderTarget();
         p2SetViewport(_iViewportX, _iViewportY, _iViewportW, _iViewportH, 1.0f - _viewportNear, 1.0f - _viewportFar);
     } else if (type == 2) {
-        p2SetRenderTarget((P2Texture *)destination->colorTarget, (P2Texture *)destination->depthTarget);
+        p2SetRenderTarget(destination->colorTarget, destination->depthTarget);
         p2SetViewport(0, 0, destination->width, destination->height, 1.0f - _viewportNear, 1.0f - _viewportFar);
     }
     _currentBuf = iHandle;
@@ -114,14 +116,14 @@ void igPsx2VisualContext::setRenderDestination(int iHandle, int *piTex, int unus
     igPsx2TextureRecord *tex;
     int colorFormat;
     igPsx2RenderDestination *buf;
-    buf = &((igPsx2RenderDestinationPool *)_pBufList)->elements[iHandle];
+    buf = &_pBufList->elements[iHandle];
     tex = 0;
     index = *piTex;
     create = false;
     if (index == -1) {
         create = true;
     } else {
-        tex = &((igPsx2TexturePool *)_pTexList)->elements[index];
+        tex = &_pTexList->elements[index];
         if (*tex->buffers == 0) {
             create = true;
         }
@@ -152,7 +154,7 @@ void igPsx2VisualContext::setRenderDestination(int iHandle, int *piTex, int unus
         if (index == -1) {
             *piTex = allocateTexture(buf->width, buf->height, format, 3, 0, 1);
             buf->textureHandle = *piTex;
-            tex = &((igPsx2TexturePool *)_pTexList)->elements[*piTex];
+            tex = &_pTexList->elements[*piTex];
         }
         if (buf->colorTarget != 0) {
             unloadTexture(buf->textureHandle);
@@ -171,9 +173,9 @@ void igPsx2VisualContext::setRenderDestination(int iHandle, int *piTex, int unus
                 depthFormat = 9;
                 break;
             }
-            buf->depthTarget = (int)p2LoadTexture(0, buf->width, buf->height, depthFormat, 0);
+            buf->depthTarget = p2LoadTexture(0, buf->width, buf->height, depthFormat, 0);
         }
-        buf->colorTarget = (int)p2LoadTexture(0, buf->width, buf->height, colorFormat, 0);
+        buf->colorTarget = p2LoadTexture(0, buf->width, buf->height, colorFormat, 0);
         if (buf->colorTarget != 0) {
             *tex->buffers = buf->colorTarget;
             tex->buffer = buf->depthTarget;
@@ -184,7 +186,7 @@ void igPsx2VisualContext::setRenderDestination(int iHandle, int *piTex, int unus
             return;
         }
     }
-    p2SetRenderTarget((P2Texture *)buf->colorTarget, (P2Texture *)buf->depthTarget);
+    p2SetRenderTarget(buf->colorTarget, buf->depthTarget);
     _currentBuf = iHandle;
     p2SetViewport(0, 0, buf->width, buf->height, 1.0f - _viewportNear, 1.0f - _viewportFar);
     updateScissor();
@@ -196,13 +198,13 @@ void igPsx2VisualContext::setRenderDestination(int iHandle, int *piTex, int unus
 }
 
 void igPsx2VisualContext::getRenderDestinationSize(int iHandle, int &piWidth, int &piHeight) const {
-    piWidth = destinationAt((igPsx2RenderDestinationPool *)_pBufList, iHandle)->width;
-    piHeight = destinationAt((igPsx2RenderDestinationPool *)_pBufList, iHandle)->height;
+    piWidth = destinationAt(_pBufList, iHandle)->width;
+    piHeight = destinationAt(_pBufList, iHandle)->height;
 }
 
 bool igPsx2VisualContext::setRenderDestinationSize(int iHandle, int iWidth, int iHeight) {
-    destinationAt((igPsx2RenderDestinationPool *)_pBufList, iHandle)->width = iWidth;
-    destinationAt((igPsx2RenderDestinationPool *)_pBufList, iHandle)->height = iHeight;
+    destinationAt(_pBufList, iHandle)->width = iWidth;
+    destinationAt(_pBufList, iHandle)->height = iHeight;
     return 1;
 }
 
@@ -211,7 +213,7 @@ int igPsx2VisualContext::getCurrentRenderDestination() const {
 }
 
 IG_GFX_RENDERDESTINATION_TYPE igPsx2VisualContext::getRenderDestinationType(int iHandle) const {
-    return (IG_GFX_RENDERDESTINATION_TYPE)*destinationWord((::igDataList *)_pBufList, iHandle, offsetof(igPsx2RenderDestination, type));
+    return (IG_GFX_RENDERDESTINATION_TYPE)*destinationWord((igDataList *)_pBufList, iHandle, offsetof(igPsx2RenderDestination, type));
 }
 
 void igPsx2VisualContext::setClearType(int type) {
@@ -242,10 +244,10 @@ bool igPsx2VisualContext::copyRenderDestinationToTexture(int srcHandle, int hTex
     igPsx2TextureRecord *texture;
     int filter;
 
-    source = &((igPsx2RenderDestinationPool *)_pBufList)->elements[srcHandle];
-    texture = &((igPsx2TexturePool *)_pTexList)->elements[hTexture];
+    source = &_pBufList->elements[srcHandle];
+    texture = &_pTexList->elements[hTexture];
     if (*texture->buffers == 0) {
-        *texture->buffers = (int)p2LoadTexture(0, texture->width, texture->height, igPsx2TextureFormat_GetP2Format(texture->format), 0);
+        *texture->buffers = p2LoadTexture(0, texture->width, texture->height, igPsx2TextureFormat_GetP2Format(texture->format), 0);
     }
     if ((destX == -1) || (destY == -1)) {
         if (_textureStateFilter != 0) {
@@ -255,12 +257,12 @@ bool igPsx2VisualContext::copyRenderDestinationToTexture(int srcHandle, int hTex
                 p2SetTextureFilter(g_p2TextureFilters[_textureMagFilter], g_p2TextureFilters[_textureMinFilter]);
             }
         }
-        p2DrawFramebufferToTexture((P2Texture *)source->colorTarget, (P2Texture *)*texture->buffers, srcX, srcY, width,
+        p2DrawFramebufferToTexture(source->colorTarget, *texture->buffers, srcX, srcY, width,
                                    height, 0);
     } else if (source->type == 2) {
-        p2CopyTexture((void *)source->colorTarget, srcX, srcY, (void *)*texture->buffers, destX, destY, width, height);
+        p2CopyTexture(source->colorTarget, srcX, srcY, *texture->buffers, destX, destY, width, height);
     } else {
-        p2CopyFramebufferToTexture((P2Texture *)*texture->buffers, srcX, srcY, destX, destY, width, height, 0);
+        p2CopyFramebufferToTexture(*texture->buffers, srcX, srcY, destX, destY, width, height, 0);
     }
     texture->state = 3;
     return 1;
@@ -275,17 +277,17 @@ bool igPsx2VisualContext::copyRenderDestinationToMemory(int srcHandle, igImage *
 bool igPsx2VisualContext::readRenderDestination(int handle, igImage *image, int x, int y, int width, int height, int flags) {
     void *pixels;
     igPsx2RenderDestination *destination;
-    destination = &((igPsx2RenderDestinationPool *)_pBufList)->elements[handle];
+    destination = &_pBufList->elements[handle];
     pixels = image->_pImage;
     bool allocated = false;
     int format;
     if (pixels == 0 || image->_imageSize < 0 || ((int)pixels & 15) != 0) {
-        pixels = ((igMemoryPoolView *)this->getImageMemoryPool())->mallocAligned(width * height * 4, 16);
+        pixels = this->getImageMemoryPool()->mallocAligned(width * height * 4, 16);
         allocated = true;
     }
     if (destination->type == 2) {
         p2ReadTexture(x, y, width, height, destination->colorTarget, pixels, (int *)flags);
-        format = ((igPsx2TexturePool *)_pTexList)->elements[destination->textureHandle].format;
+        format = _pTexList->elements[destination->textureHandle].format;
     } else {
         p2ReadBuffer(x, y, width, height, P2_READ_BACK_BUFFER, pixels, (int *)flags);
         if (destination->colorBitsPerPixel == 32) {
@@ -303,8 +305,8 @@ bool igPsx2VisualContext::readRenderDestination(int handle, igImage *image, int 
         }
     }
     if (allocated) {
-        image->load(pixels, (IG_GFX_TEXTURE_FORMAT)format, (IG_GFX_IMAGE_ORDER)IG_GFX_IMAGE_ORDER_DEFAULT, width, height);
-        Memory_FreeBuffer(pixels);
+        image->load(pixels, (IG_GFX_TEXTURE_FORMAT)format, IG_GFX_IMAGE_ORDER_DEFAULT, width, height);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)pixels);
     } else {
         image->load(pixels, (IG_GFX_TEXTURE_FORMAT)format, width, height);
     }
@@ -356,7 +358,7 @@ unsigned igPsx2VisualContext::getClearColor() const {
     unsigned int alphaHigh;
 
     color = _uiClearColor;
-    alphaHigh = (unsigned int)(color & 0x80000000) >> 7;
+    alphaHigh = (color & 0x80000000) >> 7;
     return (color & 0xFFFFFF) | (alphaHigh + (((color & 0xFF000000) - alphaHigh) * 2));
 }
 
@@ -386,23 +388,23 @@ unsigned igPsx2VisualContext::getClearStencil() const {
 }
 
 int igPsx2VisualContext::getColorBitsPerPixel(int iHandle) const {
-    return *destinationWord((::igDataList *)_pBufList, iHandle, offsetof(igPsx2RenderDestination, colorBitsPerPixel));
+    return *destinationWord((igDataList *)_pBufList, iHandle, offsetof(igPsx2RenderDestination, colorBitsPerPixel));
 }
 
 int igPsx2VisualContext::getAlphaBitsPerPixel(int iHandle) const {
-    return *destinationWord((::igDataList *)_pBufList, iHandle, offsetof(igPsx2RenderDestination, alphaBitsPerPixel));
+    return *destinationWord((igDataList *)_pBufList, iHandle, offsetof(igPsx2RenderDestination, alphaBitsPerPixel));
 }
 
 int igPsx2VisualContext::getDepthBitsPerPixel(int iHandle) const {
-    return *destinationWord((::igDataList *)_pBufList, iHandle, offsetof(igPsx2RenderDestination, depthBitsPerPixel));
+    return *destinationWord((igDataList *)_pBufList, iHandle, offsetof(igPsx2RenderDestination, depthBitsPerPixel));
 }
 
 int igPsx2VisualContext::getStencilBitsPerPixel(int iHandle) const {
-    return *destinationWord((::igDataList *)_pBufList, iHandle, offsetof(igPsx2RenderDestination, stencilBitsPerPixel));
+    return *destinationWord((igDataList *)_pBufList, iHandle, offsetof(igPsx2RenderDestination, stencilBitsPerPixel));
 }
 
 float igPsx2VisualContext::getPixelAspectRatio(int iHandle) const {
-    return *(float *)destinationWord((::igDataList *)_pBufList, iHandle, offsetof(igPsx2RenderDestination, pixelAspectRatio));
+    return *(float *)destinationWord((igDataList *)_pBufList, iHandle, offsetof(igPsx2RenderDestination, pixelAspectRatio));
 }
 }
 }
@@ -425,7 +427,7 @@ namespace Gfx {
 /* Sets the GS scissor to the viewport (scissor type 0) or the scissor rectangle, clipped to the current
  * render destination. */
 void igPsx2VisualContext::updateScissor() {
-    igPsx2RenderDestination *destination = ((igPsx2RenderDestinationPool *)_pBufList)->elements + _currentBuf;
+    igPsx2RenderDestination *destination = _pBufList->elements + _currentBuf;
     if (destination != 0) {
         if (_scissorType == 0) {
             int y = _iViewportY; int height = destination->height; int h = _iViewportH;

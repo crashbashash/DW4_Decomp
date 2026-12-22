@@ -9,7 +9,7 @@ bool igMovieCodec::isReentrant()
     return false;
 }
 
-void igMovieCodec::setContext(Gap::Gfx::igVisualContext *visualContext, Gap::Audio::igAudioContext *audioContext)
+void igMovieCodec::setContext(igVisualContext *visualContext, igAudioContext *audioContext)
 {
 }
 
@@ -38,7 +38,7 @@ bool igMovieCodec::nextFrame(igMovieInfo *mi)
     return false;
 }
 
-bool igMovieCodec::initializeDrawing(igMovieInfo *mi, igSmartPointer<Gap::Gfx::igVisualContext> visualContext)
+bool igMovieCodec::initializeDrawing(igMovieInfo *mi, igSmartPointer<igVisualContext> visualContext)
 {
     return false;
 }

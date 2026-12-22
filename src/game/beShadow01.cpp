@@ -1,10 +1,6 @@
 #include "dw4/support/reflected.h"
 #include "dw4/maths/igVec3f.h"
-#include "dw4/attrs/igLightAttrDispatchView.h"
-#include "dw4/game/beBaseInfoManager.h"
-#include "dw4/game/beShadow01.h"
-#include "dw4/game/beShadow01Info.h"
-#include "dw4/game/beTargetObj.h"
+#include "dw4/attrs/igLightAttr.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/attrs/igLightAttr.h"
 #include "dw4/core/igObject.h"
@@ -24,7 +20,7 @@ void beShadow01::prepare() {
 
 igMetaObject *beShadow01::getInfoMeta()
 {
-    return Gap::Bec::beShadow01Info::getClassMeta();
+    return beShadow01Info::getClassMeta();
 }
 
 /* Adds the casters and receivers of the infos that arrived before a shader was there to info's shader, then
@@ -46,7 +42,7 @@ void beShadow01::attachPendingInfos(beShadow01Info *info) {
 }
 
 bool beShadow01::appendInfo(igInfo *info) {
-    if (info->isOfType(Gap::Bec::beShadow01Info::getClassMeta())) {
+    if (info->isOfType(beShadow01Info::getClassMeta())) {
         beShadow01Info *shadowInfo = (beShadow01Info *)info;
         igProjectiveShadowShader *shader = shadowInfo->_projShadowShader;
         if (shader != 0) {
@@ -107,17 +103,14 @@ void beShadow01::updateRam(beBaseInfoRam *ram) {
         break;
     }
     }
-    if (Gap::Bec::beTargetObj::getPlayerCentre(centre.vec)) {
+    if (beTargetObj::getPlayerCentre(centre.vec)) {
         centre[1] += 200.0f;
-        /* matching construct: fdiff — the saved-position reference is a variable of its own, so its address
-         * (addiu a0,s2,36) is kept for the second and third compares. */
-        igVec3f &saved = _savePos;
-        if (Vec3Differs(centre, saved)) {
-            ::igLightAttr *light = (::igLightAttr *)info->_projShadowShader->_light.get();
+        if (Vec3Differs(centre, getSavePos())) {
+            igLightAttr *light = (igLightAttr *)info->_projShadowShader->_light.get();
             float *direction = (float *)((char *)light + g_igLightAttr_directionMetaField->_offset);
-            ((igLightAttrDispatchView *)light)->setPosition(centre.vec);
-            Vec3Copy(light->_cachedPosition, centre.vec);
-            Vec3Copy(light->_cachedDirection, direction);
+            light->setPosition(centre);
+            Vec3Copy(light->_cachedPosition.vec, centre.vec);
+            Vec3Copy(light->_cachedDirection.vec, direction);
             Vec3Copy(_savePos.vec, centre.vec);
         }
     }

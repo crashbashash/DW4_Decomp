@@ -76,7 +76,7 @@ void igAABox::transform(const igMatrix44f &matrix)
     igVec3f corner[8];
     igVec3f x, y, z;
     int i;
-    const float *elements = matrix.m;
+    const float *elements = matrix.mat[0];
     if (!(_min[0] <= _max.vec[0])) {
         return;
     }

@@ -6,9 +6,9 @@ allocation wrappers. They include the 140-byte
 encoder, the 72-byte index search, the 56-byte default
 allocation wrapper, which uses an explicit allocator ABI view, and
 the 292-byte owner lookup in `src/engine/core/igObject_tail.inc`.
-The shared-tail wrapper `Memory_AllocateBufferViaSharedTail` opens the memory API's run of the Core library unit,
-[igMemory.inc](../../src/engine/core/igMemory.inc). Its shared tail is `Memory_AllocateFromPool`;
-the 28-byte direct tail is `Memory_AllocateBufferDirect` (`2ed240`).
+The shared-tail wrapper `igMemory_Instantiate` opens the memory API's run of the Core library unit,
+[igMemory.inc](../../src/engine/core/igMemory.inc). Its shared tail is `igMemory_OperatorNew`;
+the 28-byte direct tail is `igMemory_IgMallocFromPool` (`2ed240`).
 
 Seven names in `config/SLUS-20836/names/AllocatorRegistry.tsv` describe observed operations.
 The adjacent status/constant/no-op leaves retain address names because their wider
@@ -52,7 +52,7 @@ negative indices. The status leaf (`2f0620`) writes the current word at `4fb418`
 
 ## Allocation dispatch and repaired boundary
 
-`Memory_GetDefaultAllocator` (`2f00d0`) tail-calls `2f88e0` with selector2. The [bootstrap/context recovery](registry-bootstrap.md) covers
+`igMemoryPool::getCurrentMemoryPool` (`2f00d0`) tail-calls `2f88e0` with selector2. The [bootstrap/context recovery](registry-bootstrap.md) covers
 that dispatch and its concrete selector/name receivers. The wrappers preserve these paths:
 
 | Entry | Operation |
@@ -70,7 +70,7 @@ twelve additional bytes are classified as code. `tools/test_function_extents.py`
 complete wrapper alongside the four other reviewed spans. Retail objdump confirms the
 shared tail. The layout keeps it as two
 symbols: `extent-overrides.tsv` cuts the wrapper to `2ed1c0..2ed1d4`, and the shared tail is
-`Memory_AllocateFromPool` at `2ed1e0..2ed1f4`.
+`igMemory_OperatorNew` at `2ed1e0..2ed1f4`.
 
 ## Boundaries
 

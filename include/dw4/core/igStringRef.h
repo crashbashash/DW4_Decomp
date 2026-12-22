@@ -1,41 +1,31 @@
 #ifndef DW4_IGSTRINGREF_H
 #define DW4_IGSTRINGREF_H
-#include "dw4/core/StringPool.h"
 
-/* igStringRef: a counted reference to a string interned in the shared pool, with the token header
- * the pool keeps in front of each string. */
+#include "dw4/support/gap_classes.h"
 
+#include "dw4/core/igInternalStringPool.h"
+
+/* igStringRef (alchemy-kit_202309 igCore/igStringRef.h): a counted reference to a string of the shared pool.
+ * Constructing or assigning from characters interns them; copies share the string and count it. */
+
+/* Both write the item's count themselves, a level of inlining less than igStringPoolItem::ref and release: that
+ * decides which copies retail has out of line. */
 static inline void retainString(const char *string) {
     if (string != 0) {
-        StringTokenHeader *header = (StringTokenHeader *)string - 1;
-        header->refCount = header->refCount + 1;
+        Gap::Core::igStringPoolItemId item = (Gap::Core::igStringPoolItemId)string - 1;
+        item->_refCount = item->_refCount + 1;
     }
 }
 static inline void releaseString(const char *string) {
     if (string != 0) {
-        StringTokenHeader *header = (StringTokenHeader *)string - 1;
-        int count = header->refCount - 1;
-        header->refCount = count;
+        Gap::Core::igStringPoolItemId item = (Gap::Core::igStringPoolItemId)string - 1;
+        int count = item->_refCount - 1;
+        item->_refCount = count;
         if (count == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)header->owner, (StringTokenHeader *)header);
+            item->_pool->internalRelease(item);
         }
     }
 }
-/* The shared intern pool g_stringPool, created on first use. */
-struct InternedStrings {
-    static inline StringPool *get() {
-        if (g_stringPool == 0) {
-            StringPool *pool = (StringPool *)StringPool_Allocate(16);
-            if (pool != 0) {
-                pool = StringPool_Construct(pool);
-            }
-            g_stringPool = pool;
-        }
-        return (StringPool *)g_stringPool;
-    }
-};
-/* A reference to a string interned in the shared pool. Constructing or assigning from characters
- * interns them; copies share the token and count it. */
 struct igStringRef {
     char *p;
     igStringRef() : p(0) {}
@@ -44,7 +34,7 @@ struct igStringRef {
         if (chars == 0) {
             interned = 0;
         } else {
-            interned = (char *)StringPool_Intern(InternedStrings::get(), chars);
+            interned = (char *)Gap::Core::igInternalStringPool::getDefault()->setString(chars);
         }
         p = interned;
     }
@@ -52,15 +42,15 @@ struct igStringRef {
     ~igStringRef() { release(); }
     void ref() const {
         if (p != 0) {
-            StringTokenHeader *header = (StringTokenHeader *)p - 1;
-            header->refCount = header->refCount + 1;
+            Gap::Core::igStringPoolItemId item = (Gap::Core::igStringPoolItemId)p - 1;
+            item->_refCount = item->_refCount + 1;
         }
     }
     void release() const {
         if (p != 0) {
-            StringTokenHeader *header = (StringTokenHeader *)p - 1;
-            if (--header->refCount == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)header->owner, header);
+            Gap::Core::igStringPoolItemId item = (Gap::Core::igStringPoolItemId)p - 1;
+            if (--item->_refCount == 0) {
+                item->_pool->internalRelease(item);
             }
         }
     }
@@ -71,21 +61,18 @@ struct igStringRef {
         return *this;
     }
     igStringRef &operator=(const char *chars) {
-        char *interned = (char *)StringPool_Intern(InternedStrings::get(), chars);
+        char *interned = (char *)Gap::Core::igInternalStringPool::getDefault()->setString(chars);
         releaseString(p);
         p = interned;
         return *this;
     }
     operator const char *() const { return p; }
     /* The order of the sorted string lists, by address. */
-    bool operator<(const igStringRef &other) const { return header() < other.header(); }
-    bool operator>(const igStringRef &other) const { return header() > other.header(); }
-
-private:
-    StringTokenHeader *header() const { return (StringTokenHeader *)p - 1; }
+    bool operator<(const igStringRef &other) const { return getId() < other.getId(); }
+    bool operator>(const igStringRef &other) const { return getId() > other.getId(); }
+    Gap::Core::igStringPoolItemId getId() const { return (Gap::Core::igStringPoolItemId)p - 1; }
 };
 
 /* The list read that hands out an igStringRef with a reference taken for it. */
-struct igStringRefList;
 
 #endif

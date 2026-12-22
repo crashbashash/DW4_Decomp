@@ -39,7 +39,7 @@ void __internalNonRefCountedObjectList::__bootstrapDestruct()
 
 
 static inline unsigned int pointerListCapacity(__internalNonRefCountedObjectList *list) {
-    return list->_data == 0 ? 0 : Memory_GetBufferSize((void *)list->_data) >> 2;
+    return list->_data == 0 ? 0 : ((Gap::igMemoryRef)list->_data)->getSize() >> 2;
 }
 
 namespace Gap {
@@ -48,7 +48,7 @@ namespace Core {
 void __internalNonRefCountedObjectList::setCapacity(int capacity)
 {
     if (capacity >= getCapacity()) {
-        unsigned int old = _data == 0 ? 0 : Memory_GetBufferSize(_data) / sizeof(igObject *);
+        unsigned int old = _data == 0 ? 0 : ((Gap::igMemoryRef)_data)->getSize() / sizeof(igObject *);
         unsigned int size = old;
 
         if (old == 0) {

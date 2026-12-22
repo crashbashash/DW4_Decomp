@@ -100,8 +100,7 @@ igResult igElfFile::open(const char *fileName)
         return g_resultFailure;
     }
     if (_file->fread(&_header, sizeof(_header), 1) != 1) {
-        igReport_Printf("Error reading: %s\n", _fileName.p);
-        igReport_Flush();
+        IG_PRINTF(("Error reading: %s\n", _fileName.p));
         close();
         return g_resultFailure;
     }
@@ -110,14 +109,12 @@ igResult igElfFile::open(const char *fileName)
     }
     if (_header.e_ident[EI_MAG0] != ELFMAG0 || _header.e_ident[EI_MAG1] != ELFMAG1 ||
         _header.e_ident[EI_MAG2] != ELFMAG2 || _header.e_ident[EI_MAG3] != ELFMAG3) {
-        igReport_Printf("Invalid file signature: %s\n", _fileName.p);
-        igReport_Flush();
+        IG_PRINTF(("Invalid file signature: %s\n", _fileName.p));
         close();
         return g_resultFailure;
     }
     if (_header.e_shoff == 0) {
-        igReport_Printf("No section headers in: %s\n", _fileName.p);
-        igReport_Flush();
+        IG_PRINTF(("No section headers in: %s\n", _fileName.p));
         close();
         return g_resultFailure;
     }
@@ -191,8 +188,7 @@ igResult igElfFile::loadSymbols()
 {
     int index = findSectionHeader(SHT_SYMTAB, 0);
     if (index == -1) {
-        igReport_Printf("No symbol section in: %s\n", _fileName.p);
-        igReport_Flush();
+        IG_PRINTF(("No symbol section in: %s\n", _fileName.p));
         close();
         return g_resultFailure;
     }
@@ -216,8 +212,7 @@ igResult igElfFile::loadSymbols()
             return g_resultFailure;
         }
     } else {
-        igReport_Printf("Can't find symbol string table in: %s\n", _fileName.p);
-        igReport_Flush();
+        IG_PRINTF(("Can't find symbol string table in: %s\n", _fileName.p));
         close();
         return g_resultFailure;
     }
@@ -244,8 +239,7 @@ igResult igElfFile::loadSymbolTable(igSymbolTable *symbolTable, bool globalFunct
         return g_resultFailure;
     }
     if (_symbolCount == 0) {
-        igReport_Printf("No symbols in: %s", _fileName.p);
-        igReport_Flush();
+        IG_PRINTF(("No symbols in: %s", _fileName.p));
         return g_resultFailure;
     }
     if (!globalFunctionsOnly) {
@@ -629,60 +623,35 @@ namespace Core {
 
 void igElfFile::dumpHeader()
 {
-    igReport_Printf("    ELF header:\n");
-    igReport_Flush();
-    igReport_Printf("        e_ident[EI_NIDENT]:\n");
-    igReport_Flush();
-    igReport_Printf("            EI_MAG0:    0x%2x\n", _header.e_ident[EI_MAG0]);
-    igReport_Flush();
-    igReport_Printf("            EI_MAG1:    '%c'\n", _header.e_ident[EI_MAG1]);
-    igReport_Flush();
-    igReport_Printf("            EI_MAG2:    '%c'\n", _header.e_ident[EI_MAG2]);
-    igReport_Flush();
-    igReport_Printf("            EI_MAG3:    '%c'\n", _header.e_ident[EI_MAG3]);
-    igReport_Flush();
-    igReport_Printf("            EI_CLASS:   %s\n", lookupValueName(_header.e_ident[EI_CLASS], g_elfClassNames));
-    igReport_Flush();
-    igReport_Printf("            EI_DATA:    %s\n", lookupValueName(_header.e_ident[EI_DATA], g_elfDataNames));
-    igReport_Flush();
-    igReport_Printf("            EI_VERSION: %d\n", _header.e_ident[EI_VERSION]);
-    igReport_Flush();
-    igReport_Printf("            EI_PAD:\n");
-    igReport_Flush();
-    igReport_Printf("        e_type:\t        %s\n", lookupValueName(_header.e_type, g_elfTypeNames));
-    igReport_Flush();
-    igReport_Printf("        e_machine:      %s\n", lookupValueName(_header.e_machine, g_elfMachineNames));
-    igReport_Flush();
-    igReport_Printf("        e_version:      %d\n", _header.e_version);
-    igReport_Flush();
-    igReport_Printf("        e_entry:        0x%08x\n", _header.e_entry);
-    igReport_Flush();
-    igReport_Printf("        e_phoff:        0x%08x\n", _header.e_phoff);
-    igReport_Flush();
-    igReport_Printf("        e_shoff:        0x%08x\n", _header.e_shoff);
-    igReport_Flush();
-    igReport_Printf("        e_flags:        0x%08x\n", _header.e_flags);
-    igReport_Flush();
-    igReport_Printf("        e_ehsize:       0x%08x\n", _header.e_ehsize);
-    igReport_Flush();
-    igReport_Printf("        e_phentsize:    0x%08x\n", _header.e_phentsize);
-    igReport_Flush();
-    igReport_Printf("        e_phnum:        0x%08x\n", _header.e_phnum);
-    igReport_Flush();
-    igReport_Printf("        e_shentsize:    0x%08x\n", _header.e_shentsize);
-    igReport_Flush();
-    igReport_Printf("        e_shnum:        0x%08x\n", _header.e_shnum);
-    igReport_Flush();
-    igReport_Printf("        e_shstrndx:     0x%08x\n", _header.e_shstrndx);
-    igReport_Flush();
-    igReport_Printf("\n");
-    igReport_Flush();
+    IG_PRINTF(("    ELF header:\n"));
+    IG_PRINTF(("        e_ident[EI_NIDENT]:\n"));
+    IG_PRINTF(("            EI_MAG0:    0x%2x\n", _header.e_ident[EI_MAG0]));
+    IG_PRINTF(("            EI_MAG1:    '%c'\n", _header.e_ident[EI_MAG1]));
+    IG_PRINTF(("            EI_MAG2:    '%c'\n", _header.e_ident[EI_MAG2]));
+    IG_PRINTF(("            EI_MAG3:    '%c'\n", _header.e_ident[EI_MAG3]));
+    IG_PRINTF(("            EI_CLASS:   %s\n", lookupValueName(_header.e_ident[EI_CLASS], g_elfClassNames)));
+    IG_PRINTF(("            EI_DATA:    %s\n", lookupValueName(_header.e_ident[EI_DATA], g_elfDataNames)));
+    IG_PRINTF(("            EI_VERSION: %d\n", _header.e_ident[EI_VERSION]));
+    IG_PRINTF(("            EI_PAD:\n"));
+    IG_PRINTF(("        e_type:\t        %s\n", lookupValueName(_header.e_type, g_elfTypeNames)));
+    IG_PRINTF(("        e_machine:      %s\n", lookupValueName(_header.e_machine, g_elfMachineNames)));
+    IG_PRINTF(("        e_version:      %d\n", _header.e_version));
+    IG_PRINTF(("        e_entry:        0x%08x\n", _header.e_entry));
+    IG_PRINTF(("        e_phoff:        0x%08x\n", _header.e_phoff));
+    IG_PRINTF(("        e_shoff:        0x%08x\n", _header.e_shoff));
+    IG_PRINTF(("        e_flags:        0x%08x\n", _header.e_flags));
+    IG_PRINTF(("        e_ehsize:       0x%08x\n", _header.e_ehsize));
+    IG_PRINTF(("        e_phentsize:    0x%08x\n", _header.e_phentsize));
+    IG_PRINTF(("        e_phnum:        0x%08x\n", _header.e_phnum));
+    IG_PRINTF(("        e_shentsize:    0x%08x\n", _header.e_shentsize));
+    IG_PRINTF(("        e_shnum:        0x%08x\n", _header.e_shnum));
+    IG_PRINTF(("        e_shstrndx:     0x%08x\n", _header.e_shstrndx));
+    IG_PRINTF(("\n"));
 }
 
 void igElfFile::dumpSectionHeaders()
 {
-    igReport_Printf("    Section headers:  %d (0x%x)\n", _sectionHeaderCount, _sectionHeaderCount);
-    igReport_Flush();
+    IG_PRINTF(("    Section headers:  %d (0x%x)\n", _sectionHeaderCount, _sectionHeaderCount));
     for (int i = 0; i < _sectionHeaderCount; i++) {
         dumpSectionHeader(i, getSectionHeader(i));
     }
@@ -724,36 +693,23 @@ void igElfFile::dumpSectionHeader(int index, Elf32_Shdr *sectionHeader)
 {
     char flagText[128];
 
-    igReport_Printf("    Section header [%d]:\n");
-    igReport_Flush();
-    igReport_Printf("        sh_name:\t     0x%x \"%s\"\n", sectionHeader->sh_name, _sectionHeaderStringTable + sectionHeader->sh_name);
-    igReport_Flush();
-    igReport_Printf("        sh_type:\t     %s\n", lookupValueName(sectionHeader->sh_type, g_elfSectionTypeNames));
-    igReport_Flush();
-    igReport_Printf("        sh_flags:        0x%08x (%s)\n", sectionHeader->sh_flags, formatFlags(sectionHeader->sh_flags, g_elfSectionFlagNames, flagText));
-    igReport_Flush();
-    igReport_Printf("        sh_addr:         0x%08x\n", sectionHeader->sh_addr);
-    igReport_Flush();
-    igReport_Printf("        sh_offset:       0x%08x\n", sectionHeader->sh_offset);
-    igReport_Flush();
-    igReport_Printf("        sh_size:         0x%08x\n", sectionHeader->sh_size);
-    igReport_Flush();
-    igReport_Printf("        sh_link:         0x%08x\n", sectionHeader->sh_link);
-    igReport_Flush();
-    igReport_Printf("        sh_info:         0x%08x\n", sectionHeader->sh_info);
-    igReport_Flush();
-    igReport_Printf("        sh_addralign:    0x%08x\n", sectionHeader->sh_addralign);
-    igReport_Flush();
-    igReport_Printf("        sh_entsize:      0x%08x\n", sectionHeader->sh_entsize);
-    igReport_Flush();
-    igReport_Printf("\n");
-    igReport_Flush();
+    IG_PRINTF(("    Section header [%d]:\n"));
+    IG_PRINTF(("        sh_name:\t     0x%x \"%s\"\n", sectionHeader->sh_name, _sectionHeaderStringTable + sectionHeader->sh_name));
+    IG_PRINTF(("        sh_type:\t     %s\n", lookupValueName(sectionHeader->sh_type, g_elfSectionTypeNames)));
+    IG_PRINTF(("        sh_flags:        0x%08x (%s)\n", sectionHeader->sh_flags, formatFlags(sectionHeader->sh_flags, g_elfSectionFlagNames, flagText)));
+    IG_PRINTF(("        sh_addr:         0x%08x\n", sectionHeader->sh_addr));
+    IG_PRINTF(("        sh_offset:       0x%08x\n", sectionHeader->sh_offset));
+    IG_PRINTF(("        sh_size:         0x%08x\n", sectionHeader->sh_size));
+    IG_PRINTF(("        sh_link:         0x%08x\n", sectionHeader->sh_link));
+    IG_PRINTF(("        sh_info:         0x%08x\n", sectionHeader->sh_info));
+    IG_PRINTF(("        sh_addralign:    0x%08x\n", sectionHeader->sh_addralign));
+    IG_PRINTF(("        sh_entsize:      0x%08x\n", sectionHeader->sh_entsize));
+    IG_PRINTF(("\n"));
 }
 
 void igElfFile::dumpSymbols()
 {
-    igReport_Printf("    Symbols:  %d (0x%x)\n", _symbolCount, _symbolCount);
-    igReport_Flush();
+    IG_PRINTF(("    Symbols:  %d (0x%x)\n", _symbolCount, _symbolCount));
     for (int i = 0; i < _symbolCount; i++) {
         dumpSymbol(i, getSymbol(i));
     }
@@ -792,26 +748,16 @@ void igElfFile::dumpSymbol(int index, Elf32_Sym *symbol)
     } else {
         sectionName = "";
     }
-    igReport_Printf("    Symbol [%d]:\n", index);
-    igReport_Flush();
-    igReport_Printf("        st_name:\t     0x%x \"%s\"\n", symbol->st_name, _symbolStringTable + symbol->st_name);
-    igReport_Flush();
-    igReport_Printf("        st_value:        0x%08x\n", symbol->st_value);
-    igReport_Flush();
-    igReport_Printf("        st_size:         0x%08x\n", symbol->st_size);
-    igReport_Flush();
-    igReport_Printf("        st_info:         0x%08x\n", symbol->st_info);
-    igReport_Flush();
-    igReport_Printf("            bind:            %s\n", lookupValueName(ELF32_ST_BIND(symbol->st_info), g_elfSymbolBindNames));
-    igReport_Flush();
-    igReport_Printf("            type:            %s\n", lookupValueName(ELF32_ST_TYPE(symbol->st_info), g_elfSymbolTypeNames));
-    igReport_Flush();
-    igReport_Printf("        st_other:        0x%08x\n", symbol->st_other);
-    igReport_Flush();
-    igReport_Printf("        st_shndx:        0x%08x \"%s\"\n", symbol->st_shndx, sectionName);
-    igReport_Flush();
-    igReport_Printf("\n");
-    igReport_Flush();
+    IG_PRINTF(("    Symbol [%d]:\n", index));
+    IG_PRINTF(("        st_name:\t     0x%x \"%s\"\n", symbol->st_name, _symbolStringTable + symbol->st_name));
+    IG_PRINTF(("        st_value:        0x%08x\n", symbol->st_value));
+    IG_PRINTF(("        st_size:         0x%08x\n", symbol->st_size));
+    IG_PRINTF(("        st_info:         0x%08x\n", symbol->st_info));
+    IG_PRINTF(("            bind:            %s\n", lookupValueName(ELF32_ST_BIND(symbol->st_info), g_elfSymbolBindNames)));
+    IG_PRINTF(("            type:            %s\n", lookupValueName(ELF32_ST_TYPE(symbol->st_info), g_elfSymbolTypeNames)));
+    IG_PRINTF(("        st_other:        0x%08x\n", symbol->st_other));
+    IG_PRINTF(("        st_shndx:        0x%08x \"%s\"\n", symbol->st_shndx, sectionName));
+    IG_PRINTF(("\n"));
 }
 }
 }

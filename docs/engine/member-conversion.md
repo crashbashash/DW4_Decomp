@@ -1,6 +1,6 @@
 # Member conversion: the polymorphic root and staging rules
 
-The engine's classes move from flat structs with free `<Class>_<Method>` functions to Alchemy's polymorphic
+The engine's classes move from structs with free `<Class>_<Method>` functions to Alchemy's polymorphic
 classes (`Gap::<library>::<class>`), one class at a time, with every touched unit byte-identical at every step.
 This page is the design of that migration and the rules for staging it. The tools are described in
 [build-system.md](../build-system.md#member-conversion), the tables in
@@ -12,14 +12,14 @@ Three `#`-commented TSV tables drive `scripts/gen_type_headers.py`, which writes
 
 | Table | Row | Effect |
 | --- | --- | --- |
-| `config/converted-classes.tsv` | `<class> <library namespace>` | the class is declared as `namespace Gap { namespace <library> { class <class> : public <parent> … } }` after the flat structs, and promoted into `Gap` with `using` |
+| `config/converted-classes.tsv` | `<class> <library namespace>` | the class is declared as `namespace Gap { namespace <library> { class <class> : public <parent> … } }`, and its bare name is that class inside and outside `Gap` |
 | `config/class-members.tsv` | `<class> <declaration>` | the class's members in table order: object macros, `k_<field>` handles, kit inlines (`igMetaObject::isValid`), member functions, virtual slots; each in the kit header's access (`protected: igObject();`, unlabelled is public), a section opening where the access changes |
-| `config/typed-fields.tsv` | `<class> <field> <C++ type>` | an object-reference field typed under C++ (`igSmartPointer<igVisualContext>`); C keeps the reference word |
+| `config/typed-fields.tsv` | `<class> <field> <C++ type>` | an object-reference field typed as the kit types it (`igSmartPointer<igVisualContext>`) |
 
 A converted class's parent must be converted too. A converted class declares only its own fields, at their
 reflected offsets after its parent's registered size, and then its member rows. Access follows the kit header
 (owner ruling 6): igObject's constructors and `_Meta` are protected, igRenderer's `k_visualContext` protected,
-igClearRenderer's `k_buffersToClear` private; the fields stay public, since C code reads them as data. Code outside
+igClearRenderer's `k_buffersToClear` private; the fields stay public, since free functions read them as data. Code outside
 a class reads a protected `_Meta` through the public `getClassMeta()`, as igen's code does
 (`Gap::Core::igObject::getClassMeta()`), which compiles to the same load.
 
@@ -31,8 +31,8 @@ writes the root's virtual slots before `_refCount`, so the vptr sits at +0 as re
 order:
 
 - the constructor (`igObject::igObject()`, retail's header initialisation) and `operator delete`, which frees
-  through `Memory_FreeBufferAliasC`;
-- the 20 virtual slots in `igObjectDispatchView`'s order, `destruct` through `cloneViaMetadata`, then the
+  through `igObject_OperatorDelete`;
+- the 20 virtual slots in vtable order, `__bootstrapDestruct` through `cloneViaMetadata`, then the
   inline virtual `getMeta` as slot 20. The macros override `getMeta` in every class, so every class writes its
   vtable the way retail's does. The root declares no destructor;
 - the kit's static members: `_Meta`, `arkRegister`, `arkRegisterInternal`, `getClassMeta`,
@@ -40,32 +40,33 @@ order:
 
 The core unit defines these as members and emits igObject's vtable itself.
 
-## Coexistence with flat structs
+## One type per class
 
-Every class keeps its flat struct as the C view: the C units and the classes not yet converted still use it.
-A converted class's members and typed fields go only into its `Gap::` declaration, and code outside `Gap`
-still names the flat struct. A typed field's flat struct still spells the reference as `int`, so
-`reflected.untyped_refs` (`tools/progress.py`) leaves out the fields `typed-fields.tsv` lists.
+A converted class has one declaration, its `Gap::` class. `include/dw4/support/gap_classes.h`, which the generator
+writes as well, declares every class and brings its name into `Gap` and to file scope, so `igNode` is `Gap::Sg::igNode`
+wherever it is written; a header that only names classes reads it instead of `reflected.h`. All the classes
+of the reflection data are converted.
 
-A flat struct's C++ view may carry the kit's inlines of its converted class, forwarding to the `Gap::` class, so
-code holding a flat pointer already reads in the kit's form and keeps it when its class converts. Their rows are
-`class-members.tsv` rows keyed `::<class>`: the generator declares them in the flat struct under `#ifdef
-__cplusplus` and defines them after the `Gap::` classes. The flat `igObject` has `ref()`, `release()` and the
-static `ref`/`release(igObject *)`, each forwarding to `Gap::Core::igObject`'s; C keeps the word. The views that
-stand in for igObject in C++ (`igVirtualObject`, `igObjectDispatchView`) carry the same
-static `ref`/`release` forwarders.
+A field reads as its type: a string is an `igStringRef` and an object reference an `igSmartPointer`, whose pointer is
+`.p`; a vector's floats are `.vec`, a matrix's `.m`. Three things keep retail's code where a word was read before:
+
+- a reference read for a cast goes through `.p` (`(igObjectList *)record->_data.p`): the conversion operator takes a
+  register of its own;
+- assigning releases the object held (`_work = 0;`, `_directory = directory;`), so no release is written before it;
+- an address computed from an index and a list's data keeps the order of its sum through a word
+  (`*(char *)(index + (int)list->_data)`).
 
 **Smart pointers** (include/dw4/core/igSmartPointer.h) are the kit's igCore/igSmartPointer.h in their count
 handling: every ref and release is the kit's static `igObject::ref/release`, which the kit calls as
 `igObject::release((igObject *)_ptr)`. DW4 calls it through the held class, `T::release(p)` / `T::ref(p)`: a Gap
-class inherits the root's statics, a flat struct its C++ view's forwarders, a view its own. So
+class inherits the root's statics, a view its own. So
 `igSmartPointer<GapClass>` works (`igMemoryRefMetaField::_memTypeRef` is `igSmartPointer<igMetaField>`, and core's
 copy of its destructor is retail's 0x14ec50), the call binds at instantiation, and the pointer reaches the static
 uncast. That last point is what retail's codegen needs: MWCC substitutes an inline's argument that has the
 parameter's type, and copies one that needs a conversion (an explicit cast, or even `T *` to `const T *`). A copied
 argument loses the reload retail shows when a temporary's release re-reads `p` from its stack slot
-(`igDirectory::replaceObjectInstance`, and the shader processor's temporaries in scenegraph). This is why the flat and
-view statics take a non-const pointer, while the Gap root keeps the kit's `const igObject *`. `clear()` releases
+(`igDirectory::replaceObjectInstance`, and the shader processor's temporaries in scenegraph). This is why
+`release` takes a non-const pointer here, where the kit's takes `const igObject *`; `ref` keeps the kit's. `clear()` releases
 directly, and the depth from a
 destructor to the count body is the template, then the static, then `release()`. That is the depth retail's
 units built without `-inline level=8` inline. The assignments are the kit's `igSmartPointerAssign` written inline
@@ -88,8 +89,7 @@ Where converted and unconverted code meet, the boundary keeps the retail **C nam
   of them once nothing names the C name. `tools/memberize.py --check` reports a C-name declaration no longer
   needed.
 
-A converted class calls through a typed member of the converted class. A `…DispatchView` with named slots, such as
-`igTransformDispatchView`, is for a caller whose own file is not converted yet. Stand-in views with `dN` slots
+A converted class calls through a typed member of the converted class. Stand-in views with `dN` slots
 (`O_…`/`E_…`, local `…View` classes) go away as their users convert.
 
 ## Converting a class, in order
@@ -307,14 +307,11 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    `getElementSize`) stay there, and core's compiled copies are duplicates, until scenegraph builds those lists in
    C++. `igDependencyList` is `igTDataList<igDependency>` (the kit's two-pointer pair, include/dw4/core/igCore.h),
    its `trimCapacity`/`getElementSize` the compiler's copies at retail's places in core's inline tail. The
-   `igTObjectList<T>` lists follow. Then
-   `igMetaObject`: converting it makes `igMetaObject` in every Gap scope the class, so every converted class's
-   `_Meta`, the registrar's `igMetaObject_RegisterClass(…, &_Meta, …)` and the ~2,250 field-adder calls
-   (`igMetaObject_GetFieldAt` is the kit's `getIndexedMetaField`, `CreateFields` `instantiateAndAppendFields`,
-   `NameFields` `setMetaFieldBasicPropertiesAndValidateAll`, `GetFieldCount` `getMetaFieldCount`) change type at
-   once, across ~1,100 files; the generator's templates change with it, and `RegisterClass`/`RunStaticInit` are the
-   kit's free `igArkRegister` overloads. igMetaObject, igIGBFile and igObjectDirEntry then also call igObject's
-   protected and private construction members directly (the kit makes them friends). `igMetaEnum` is converted
+   `igTObjectList<T>` lists follow. `igMetaObject` is converted (alchemy-kit_202309 igCore/igMetaObject.h) with all its
+   functions as members; registration goes through the kit's two free `igArkRegister` overloads and its
+   `__internalFunctionList` (include/dw4/core/igArkCore.h), and igObject names it a friend as the kit does, for
+   `constructDerived` and `constructDerivedFromFile`. Its name is an igStringRef: pass `getName()` to a function with
+   variable arguments, since the reference itself goes there as an object. `igMetaEnum` is converted
    (alchemy-kit_202309 igCore/igMetaEnum.h: `_name` the kit's igStringRef, `_names`/`_values` smart pointers, the
    private field handles, `getEnumValue(const char *, igEnum &)`, `getEnumName`, `getEnumCount`,
    `getIndexedEnumName`, `getIndexedEnumValue` and the static `createMetaEnum`; `igEnum` is the kit's `int`,
@@ -406,13 +403,12 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    `getValue` overloads (int, igBool, igStringObjRef, igStringRef, igStringRefList, float), `getEnumValue`,
    `getFlagsValue`, `getRawValue`, `getRawValueCount`, the four `setValue` overloads, the protected `parseRegistry`,
    `readLine`, `findValue` (returning the raw value: retail returns no smart pointer) and `preProcessLine`, and
-   slot 9 `initDefaults` (the kit's `userInstantiate`). Retail shows the kit's igBool parameters (`createValue`,
-   `replaceDuplicates`, the bool value) as `unsigned char`: a `bool` or `unsigned char` parameter is not masked
-   where it is tested (`if (createValue)`), but is where it is compared (`!= 0`) or widened to an `int`
-   parameter, and every caller holds the flag in an `unsigned char`, which a `bool` parameter would normalise
-   (`igStringObj_SetBool` takes its flags the same way). A caller tests the `bool` result directly (`if
+   slot 9 `initDefaults` (the kit's `userInstantiate`). The flags are the kit's igBool (`createValue`,
+   `replaceDuplicates`, the bool value), and every caller holds them in a `bool`: a `bool` parameter is not masked
+   where it is tested (`if (createValue)`), but is where it is compared (`!= 0`) or widened to an `int` parameter,
+   and a caller's `unsigned char` or `int` would be normalised (`sltu`) on the way in. A caller tests the `bool` result directly (`if
    (r->getValue(...))`), since `!= 0` masks it. The enum parsers stay free, as do the data-pump library's
-   tail-jump readers `igGetRegistryValue_*`, whose flags are the members' types;
+   overloads of `Gap::Utils::igGetRegistryValue`, whose flags are the members' types;
    Files and folders (alchemy-kit_202309 igCore/igFile.h, igMediaFile.h, igMemoryFile.h, igFolder.h) are converted:
    `igFile` (abstract; DW4's slots 21-39 are `open` ... `ftell`, `readPastChar` and `generateFilename`, with no
    `getSize`; `_openMode`/`_readMode` are the kit's enum-typed fields, whose `enum` rows gen_type_headers.py writes
@@ -454,7 +450,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    `readReadSharedIndexes`, `readProcessSharedDirectory`, `readProcessDirectory`, `readNextDirEntry`,
    `readProcessObjectEntries`, `readProcessAllOtherEntries`, `readErrorCleanup`, ...; `writeOpen` through
    `writeReleaseAllBuffers`), and `open`, `close` and `getReadSizeFromMemory` are public; the kit's `igResult`
-   returns replace the C heads' out-parameters. The pools are flat, so their calls go through `igMemoryPoolView`.
+   returns replace the C heads' out-parameters. The pools are flat, so their calls go through `igMemoryPool`.
    The entries' slots, igResource's loaders, the external entries and the event tracker call the Gap class, and
    `igIGBFileView` is gone. Not yet the kit's: the protected igObject construction members are still reached
    through the C names (no `friend class igIGBFile`), and the entries' slots read the file through `igDirEntryView` elsewhere.
@@ -495,10 +491,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    `igBlendEquationExtDispatchView` and `igMultiTextureExtDispatchView`. A field naming another Gap class is an
    `igSmartPointer<GapClass>` (smart pointers, above).
    igViewerRenderer calls the converted colour, alpha-function, shade, polygon and lighting-state attrs' members
-   (`_lightingState` is the kit's igBool), and their dispatch views are gone; the alpha-test and cull-face calls keep
-   their views, since typing igViewerParameters' `_alphaTest`/`_backFaceCulling` bool moves the kit's igBool
-   normalisation into `igViewerRenderer_ApplyOptions`, whose ViewerOptions, registry and command-line readers are
-   unsigned char. The game's matrix attrs (beCri, beModelCtrl, beModelCtrlSC, beSeCtl) are
+   (`_lightingState` is the kit's igBool), and their dispatch views are gone. The game's matrix attrs (beCri, beModelCtrl, beModelCtrlSC, beSeCtl) are
    `Gap::Attrs::igModelViewMatrixAttr` and call `setMatrix`. The default managers (`igAttrDefaultManager`,
    `igGenericAttrDefaultManager`, `igVisualContextAttrDefaultManager`) and `igAttrPool` are converted, the kit's
    igAttrRef the Gap `igSmartPointer<igAttr>` (igAttrPool's list fields stay flat smart pointers for now: its code
@@ -557,7 +550,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    `scratch/Attrs3/specs/unit.py`, `simple.py`, `ext.py`; `scratch/Attrs4/specs/mgr.py`;
    `scratch/Attrs5/specs/light.py`, `texture.py`; `scratch/CoreWave9/specs/`; `scratch/Gfx1/specs/context.py`;
    `scratch/GeomAttr/specs/primlength.py`, `geom15.py`).
-   memberize casts a pool passed as `int` to a factory taking `igMemoryPoolView *` (or drops the `int` cast).
+   memberize casts a pool passed as `int` to a factory taking `igMemoryPool *` (or drops the `int` cast).
    Core's `igContext` is converted (alchemy-kit_202309 igCore/igContext.h: `IG_ABSTRACT_OBJECT_DEFINE`, the protected
    handles, `generateExtList`, `getExtMeta`, `findExtInstance`, DW4's slots 21-25 `makeCurrent`, `isCurrent`,
    `getExtList`, `getExt` and the inline `detectDriverDatabaseProperties`; the kit's `synchronizeContextExt` and
@@ -849,7 +842,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    `igViewModel`, `igViewerParameters` and `igActorManagerParams` follow (registration only; the matrices are typed
    `igMatrix44f`, so their probes initialise them to identity as retail's do). Code that needs a converted viewer
    class's `igVec3f` members or its matrix as a class casts to `Gap::Viewer::<class>`; the flat struct keeps raw
-   floats (`.m` passes a typed matrix to the C math functions).
+   floats (`.mat[0]` passes a typed matrix where a function takes a `float *`).
    Maths (`Gap::Math`): the twelve function lists over `igTDataList<ig<Kind>FunctionPtr>`, the matrix, two-float and
    packed-colour lists, `igVolume`, `igAABox`, `igSphere`, `igPlane`, `igRay`, the volume, box and ray lists,
    `igVectorMorphing` and `igVectorBlending` are converted. igVolume's function tables are its static members; the
@@ -858,8 +851,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
    `igQuaternionf`, `igMatrix44f` and `igMatrix44d` stay outside `Gap`, with the kit's functions as members;
    `igIntersect`, which DW4 does not register, holds the ray and triangle test. A `float[16]` local that is set to the
    identity is an `igMatrix44f`, declared where the call stood; one its user fills takes the kit's `igMatrix44f(int)`
-   constructor, which writes nothing. The C names of `igMatrix44f` and of `igVec3f`'s two transforms are left for
-   `src/game` alone.
+   constructor, which writes nothing.
 7. the game's `be*` classes last. Started with the leaf data rows and their lists (sixteen classes: nine rows,
    `beTimerData`, `bePlaySE`, `beWaterMoveData`, `beNumVerInsideData`, `beDemoKeepMes`, `beMessengerDelay`,
    `beHitLandResultData`, `beCriVolume` and `beCountry`, and seven of their lists). The patterns for Bec:
@@ -890,7 +882,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
      `::beX` cast, dispatch view or `(igObjectList *)` stays but where a function that is still C takes the pointer;
      where the bytes move, the read through `.p` or `getArray()[i]` for `get(i)` is the first thing to try. A free
      function whose first argument is the class becomes a member of it in the same batch.
-   - **Callers.** `<Class>_Create(int)` becomes `Gap::Bec::<Class>::_instantiateFromPool((igMemoryPoolView *)alloc)`,
+   - **Callers.** `<Class>_Create(int)` becomes `Gap::Bec::<Class>::_instantiateFromPool((igMemoryPool *)alloc)`,
      returning the Gap class: a flat `igSmartPointer<beX>` takes it through a `(beX *)` cast, or the pointer is
      `igSmartPointer<Gap::Bec::beX>` (bePlaySE; its destructor name then spells the Gap class).
    - **`igNamedObject` bases.** A class over `igNamedObject` (`beSeData`) makes the RTTI-on Bec unit emit
@@ -913,7 +905,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
      override first, so it waits; and every `igSmartPointer_<X>_Destruct` C copy of an element now typed in a row
      (`igTransformList`, `igSwitch`, `beAction2Data`, `beBaseInfoRamList`) goes, prototype kept. A `WorkRef`/flat
      `igSmartPointer<beX>` caller takes `(beX *)` before `_instantiateFromPool`; a `GROUP` macro allocation argument
-     is `(igMemoryPoolView *)`; a flat `float[3]` field read where the Gap class says `igVec3f` is `*(igVec3f *)`.
+     is `(igMemoryPool *)`; a flat `float[3]` field read where the Gap class says `igVec3f` is `*(igVec3f *)`.
 
    A controller's body matches in a few recurring forms. A part of a RAM row's or an info's data is
    `(beModelCtrlInfoRamData *)ram->getData("ONE")`: the cast stays with the caller, for a helper that casts moves
@@ -942,12 +934,7 @@ construction steps (`constructDerived`, `constructDerivedFromFile`, `finishConst
   signature; a pointer for a value or a reference, a float for an integer, or another parameter count is refused,
   naming the parameter. A local the retyping adds is the tool's: check the unit, and fold it into the body when the
   unit matches without it.
-- The flat struct `igObject` and the class `Gap::Core::igObject` are two types of one name, and
-  `tools/memberize.py` writes the casts between them: a receiver or a `Class *` argument declared as the flat struct
-  (or a flat subclass, or not declared) is cast to the Gap class (`((Gap::Core::igObject *)m)->realloc(…)`,
-  `->copy((Gap::Core::igObject *)g_x, 1)`, `igObject` alone in Gap's scope), a cast of `this` to the flat struct
-  passed to a Gap parameter goes, and a body moving into the class keeps what its types meant: its bare receiver
-  passed on is `(::igObject *)this`, and every other bare `igObject` in it `::igObject`. A C form taking a reference
+- An argument that needs a conversion the C call did not is cast by `tools/memberize.py`. A C form taking a reference
   where the member takes one (`igObject(const igObject &)`) is refused and written by hand; a caller passing a
   pointer where the member takes a reference dereferences it (`setDefault(*(const igVec3f *)v)`), passes the
   temporary whose array or address it passed (`igVec4f(…).vec` becomes `igVec4f(…)`, `&igStringRef(…)`

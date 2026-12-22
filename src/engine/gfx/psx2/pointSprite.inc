@@ -63,7 +63,7 @@ void igPsx2PointSpriteExt::endSprites()
 int igPsx2PointSpriteExt::configureVertexArray(igVertexArray *vertexArray, const igVertexFormat &format, unsigned int maxNum, int usageFlags)
 {
     _vertexArray = vertexArray;
-    if (useHardwareSprites(format) == 0) {
+    if (!useHardwareSprites(format)) {
         return igPointSpriteExt::configureVertexArray(vertexArray, format, maxNum, (usageFlags & ~IG_GFX_USAGE_POINT_SPRITES) | IG_GFX_USAGE_UPDATE_AFTER_DRAW);
     }
     igVertexFormat spriteFormat(format);
@@ -73,7 +73,7 @@ int igPsx2PointSpriteExt::configureVertexArray(igVertexArray *vertexArray, const
     return vertexArray->configure(spriteFormat, maxNum, usageFlags | IG_GFX_USAGE_POINT_SPRITES, _context_);
 }
 
-int igPsx2PointSpriteExt::useHardwareSprites(const igVertexFormat &format) const
+bool igPsx2PointSpriteExt::useHardwareSprites(const igVertexFormat &format) const
 {
     return _spriteSizeSpace != IG_GFX_SPRITE_SIZE_SCREEN_COORDINATE;
 }

@@ -1,45 +1,21 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/StringPool.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/beMessenger.h"
-#include "dw4/game/ndmw/beNDMWDegiData.h"
-#include "dw4/game/ndmw/beNDMWLoadCtrl2CommonIntf.h"
 #include "dw4/game/ndmw/beNDMWLoadSavePlWork.h"
-#include "dw4/game/ndmw/beNDMWMcUtilCtrl.h"
-#include "dw4/game/ndmw/beNDMWSaveCtrl.h"
-#include "dw4/game/ndmw/beNDMWSaveCtrlCtrlData.h"
-#include "dw4/game/ndmw/beNDMWSaveCtrlInfo.h"
-#include "dw4/game/bePadManager.h"
-#include "dw4/game/beSystem.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
-#include "dw4/game/beDBManager.h"
 
 namespace Gap {
 namespace Bec {
-
-/* The memory pool for an object `owner` creates: its own, or the default one. */
-static inline igMemoryPoolView *poolFor(igObject *owner) {
-    igMemoryPoolView *pool = owner->getMemoryPool();
-    return g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-}
-
-/* A ram without a data list gets a fresh one. */
-static inline void ensureDataList(beBaseInfoRam *ram) {
-    if (ram->_dataList == 0) {
-        igSmartPointer<beBaseInfoDataList> list(beBaseInfoDataList::_instantiateFromPool(poolFor(ram)));
-        ram->_dataList = list;
-    }
-}
 
 static inline int st1(const beNDMWSaveCtrlCtrlData *data) { return data->_st1; }
 
 void beNDMWSaveCtrl::prepare() {
     if (_padManager == 0) {
-        _padManager = (bePadManager *)_insight->getManagerByType(Gap::Bec::bePadManager::getClassMeta());
+        _padManager = (bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta());
     }
 }
 
@@ -52,36 +28,31 @@ void beNDMWSaveCtrl::updateRam(beBaseInfoRam *ram) {
     beNDMWLoadCtrl2CommonIntf *common;
     int i;
     int playerCount;
-    unsigned char allClosed;
+    bool allClosed;
     int j;
-    beNDMWLoadSavePlWorkList *flagWork;
     int k;
     int readyCount;
-    int m;
-    beNDMWLoadSavePlWorkList *flagList;
-    igObject *gameCommon;
+    beDataObjList *gameCommon;
 
     if (ram->_dataList == 0) {
         _messenger->sendNamed("SAVECTRL", 0, -1, "GENERATE");
         return;
     }
-    ensureDataList(ram);
-    ctrl = (beNDMWSaveCtrlCtrlData *)ram->_dataList->search((igStringMetaField *)igNamedObject::k_name, "CTRL");
-    ensureDataList(ram);
-    common = (beNDMWLoadCtrl2CommonIntf *)ram->_dataList->search((igStringMetaField *)igNamedObject::k_name, "COMMONINTF");
+    ctrl = (beNDMWSaveCtrlCtrlData *)ram->getData("CTRL");
+    common = (beNDMWLoadCtrl2CommonIntf *)ram->getData("COMMONINTF");
     switch (ctrl->_st0) {
     case 0:
         break;
     case 1:
         switch (ctrl->_st1) {
         case 0:
-            beNDMWMcUtilCtrl__Generate((::beNDMWMcUtilCtrl *)common->_mcUtilCtrl.p);
+            common->_mcUtilCtrl.p->generate();
             ctrl->_st1 = ctrl->_st1 + 1;
             ctrl->_st3 = 0;
             ctrl->_st2 = 0;
             break;
         case 1:
-            if (beNDMWMcUtilCtrl__CheckReady((::beNDMWMcUtilCtrl *)common->_mcUtilCtrl.p) == 1) {
+            if (common->_mcUtilCtrl.p->checkReady() == 1) {
                 ctrl->_st0 = 2;
                 ctrl->_st3 = 0;
                 ctrl->_st2 = 0;
@@ -118,7 +89,7 @@ void beNDMWSaveCtrl::updateRam(beBaseInfoRam *ram) {
         case 3:
             switch (common->_intfStat) {
             case 0:
-                beNDMWLoadCtrl2CommonIntf__UpdateCutConnect((::beNDMWLoadCtrl2CommonIntf *)common);
+                common->updateCutConnect();
                 break;
             case 2:
                 break;
@@ -148,13 +119,9 @@ void beNDMWSaveCtrl::updateRam(beBaseInfoRam *ram) {
                 break;
             case 1:
                 allClosed = 1;
-                j = 0;
-                flagWork = common->_flagWork;
-                do {
-                    if (flagWork->get(j)->_isClose != 1) { allClosed = 0; break; }
-                    j++;
-                    flagWork = common->_flagWork;
-                } while (j < 4);
+                for (j = 0; j < 4; j++) {
+                    if (common->_flagWork->get(j)->_isClose != 1) { allClosed = 0; break; }
+                }
                 if (allClosed == 1) {
                     ctrl->_st2 = ctrl->_st2 + 1;
                     ctrl->_st3 = 0;
@@ -178,16 +145,16 @@ void beNDMWSaveCtrl::updateRam(beBaseInfoRam *ram) {
                 /* The players who did not join lose their stage chip; the rest are counted into NINZU. */
                 _messenger->sendNamed("SAVEINTF_ALL", 0, -1, "SETSELECT_DATA");
                 _messenger->sendGroup("GAMERAM", "GETCOMMON");
-                gameCommon = (igObject *)_messenger->getObject(0);
+                gameCommon = (beDataObjList *)_messenger->getObject(0);
                 playerCount = 0;
                 for (k = 0; k < 4; k++) {
                     if (common->_flagWork->get(k)->_isRdy == 1) {
                         playerCount++;
                     } else {
-                        ((igStringRefList *)igProperty_GetRecordStringList((::igObject *)gameCommon, "BKCHIPSTAGE")->_data)->set(k, igStringRef((const char *)0));
+                        gameCommon->searchStringList("BKCHIPSTAGE")->_data->set(k, igStringRef((const char *)0));
                     }
                 }
-                igProperty_GetRecord((::igObject *)gameCommon, "NINZU")->_data = playerCount;
+                gameCommon->searchInt("NINZU")->_data = playerCount;
                 ctrl->_st0 = 3;
                 ctrl->_st3 = 0;
                 ctrl->_st2 = 0;
@@ -200,23 +167,17 @@ void beNDMWSaveCtrl::updateRam(beBaseInfoRam *ram) {
     case 3:
         switch (ctrl->_st1) {
         case 0:
-            beNDMWMcUtilCtrl__Remove((::beNDMWMcUtilCtrl *)common->_mcUtilCtrl.p);
+            common->_mcUtilCtrl.p->remove();
             ctrl->_st1 = ctrl->_st1 + 1;
             ctrl->_st3 = 0;
             ctrl->_st2 = 0;
             break;
         case 1:
-            if (beNDMWMcUtilCtrl__IsRemoved((::beNDMWMcUtilCtrl *)common->_mcUtilCtrl.p) == 1) {
-                /* matching construct: hand search — the count loop's list load is the out-of-line block
-                 * after the return, as retail lays it out */
+            if (common->_mcUtilCtrl.p->isRemoved() == 1) {
                 readyCount = 0;
-                m = 0;
-                goto count_start;
-            count_body:
-                if (flagList->get(m)->_isRdy == 1) readyCount++;
-                m++;
-            count_test:
-                if (m < 4) goto count_body;
+                for (int player = 0; player < 4; player++) {
+                    if (common->_flagWork->get(player)->_isRdy == 1) readyCount++;
+                }
                 if (readyCount <= 0) {
                     _messenger->selectGroup("STAGECTL");
                     _messenger->appendString("stagis10");
@@ -238,10 +199,6 @@ void beNDMWSaveCtrl::updateRam(beBaseInfoRam *ram) {
         }
         break;
     }
-    return;
-count_start:
-    flagList = common->_flagWork;
-    goto count_test;
 }
 
 igMetaObject *beNDMWSaveCtrl::getInfoMeta()
@@ -252,19 +209,19 @@ igMetaObject *beNDMWSaveCtrl::getInfoMeta()
 /* Registers the save controller with its messenger as the SAVECTRL receiver. */
 void beNDMWSaveCtrl::onAddRam(beBaseInfoRam *info)
 {
-    _messenger->registerReceiverFromInfo((beBaseInfoRam *)info, "SAVECTRL");
+    _messenger->registerReceiverFromInfo(info, "SAVECTRL");
 }
 
 /* Handles a message to the save controller: 0 builds the controller list (the ctrl data at state 1 and
  * the common interface with four players' data and work records), 3 hands the common interface back. */
-int beNDMWSaveCtrl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
-    int message = _messenger->resolveEnumValue((igMetaEnum *)(SaveCtrlMessage_GetMetaEnum()), (const char *)work->_message);
-    if (message == 0) {
+bool beNDMWSaveCtrl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
+    int message = _messenger->resolveEnumValue(getMessageMetaEnum(), work->_message);
+    if (message == GENERATE) {
         if (ram->_dataList == 0) {
-            igSmartPointer<beBaseInfoDataList> list(beBaseInfoDataList::_instantiateFromPool(poolFor(this)));
+            igSmartPointer<beBaseInfoDataList> list = beBaseInfoDataList::_instantiateRefFromPool(userPool(this));
             ram->_dataList = list;
             {
-                igSmartPointer<beNDMWSaveCtrlCtrlData> ctrl(beNDMWSaveCtrlCtrlData::_instantiateFromPool(poolFor(this)));
+                igSmartPointer<beNDMWSaveCtrlCtrlData> ctrl = beNDMWSaveCtrlCtrlData::_instantiateRefFromPool(userPool(this));
                 ram->_dataList->append(ctrl);
                 beNDMWSaveCtrlCtrlData *data = ctrl.p;
                 data->_st0 = 1;
@@ -272,41 +229,37 @@ int beNDMWSaveCtrl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
                 data->_st2 = 0;
                 data->_st1 = 0;
             }
-            igSmartPointer<beNDMWLoadCtrl2CommonIntf> common(beNDMWLoadCtrl2CommonIntf::_instantiateFromPool(poolFor(this)));
-            beSystem *system = (beSystem *)_insight->getManagerByType(Gap::Bec::beSystem::getClassMeta());
+            igSmartPointer<beNDMWLoadCtrl2CommonIntf> common = beNDMWLoadCtrl2CommonIntf::_instantiateRefFromPool(userPool(this));
+            beSystem *system = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
             common->_system = system;
             common->_inforam = ram;
             common->_insight = _insight;
-            int i = 0;
-            do {
+            for (int i = 0; i < 4; i++) {
                 {
-                    igSmartPointer<beNDMWDegiData> degi(beNDMWDegiData::_instantiateFromPool(poolFor(this)));
+                    igSmartPointer<beNDMWDegiData> degi = beNDMWDegiData::_instantiateRefFromPool(userPool(this));
                     common->_gameUseData->append(degi);
                 }
                 {
-                    igSmartPointer<beNDMWLoadSavePlWork> flag(beNDMWLoadSavePlWork::_instantiateFromPool(poolFor(this)));
+                    igSmartPointer<beNDMWLoadSavePlWork> flag = beNDMWLoadSavePlWork::_instantiateRefFromPool(userPool(this));
                     common->_flagWork->append(flag);
                 }
-                i++;
-            } while (i < 4);
+            }
             common->_kindHard = 0;
-            beNDMWMcUtilCtrl__Init((::beNDMWMcUtilCtrl *)common->_mcUtilCtrl.p, (int)_messenger, 0);
+            common->_mcUtilCtrl.p->init(_messenger, 0);
             ram->_dataList->append(common);
         }
         return 1;
     }
     if (ram->_dataList == 0) return 1;
-    ensureDataList(ram);
-    ram->_dataList->search((igStringMetaField *)igNamedObject::k_name, "CTRL");
+    ram->getData("CTRL"); /* looked up, not used */
     switch (message) {
-    case 1:
+    case GENERATE_PS:
         return 1;
-    case 2:
+    case CLOSE_WIN:
         return 1;
-    case 3:
+    case GETCOMMON:
         if (_messenger->getObjectCount() == 0) {
-            ensureDataList(ram);
-            _messenger->appendObject((igObject *)ram->_dataList->search((igStringMetaField *)igNamedObject::k_name, "COMMONINTF"));
+            _messenger->appendObject(ram->getData("COMMONINTF"));
         }
         return 1;
     default:

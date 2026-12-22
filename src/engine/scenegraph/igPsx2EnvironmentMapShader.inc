@@ -8,7 +8,7 @@ void igPsx2EnvironmentMapShader::userConstruct(int flag)
 
 void igPsx2EnvironmentMapShader::userDestruct()
 {
-    if (igMetaObject_CountInstances(getMeta(), 1) == 0)
+    if (getMeta()->getInstanceCount(true) == 0)
         destroyStaticAttrs();
     igEnvironmentMapShader2::userDestruct();
 }
@@ -17,56 +17,56 @@ void igPsx2EnvironmentMapShader::initStaticAttrs(igCapabilityManager *capability
 {
     igEnvironmentMapShader2::initStaticAttrs(capabilityManager);
     if (g_envMapMatrixOptStateAttr == 0) {
-        g_envMapMatrixOptStateAttr = igMatrixOptStateAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        g_envMapMatrixOptStateAttr = igMatrixOptStateAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         g_envMapMatrixOptStateAttr->setState(false);
-        g_envMapTextureMatrixStateAttr = igTextureMatrixStateAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        g_envMapTextureMatrixStateAttr = igTextureMatrixStateAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         g_envMapTextureMatrixStateAttr->setState(false);
         g_envMapTextureMatrixStateAttr->setUnitID(0);
     }
     if (g_envMapBlendZeroSrcAlphaUnit1 == 0) {
-        g_envMapBlendZeroSrcAlphaUnit1 = igBlendFunctionAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        g_envMapBlendZeroSrcAlphaUnit1 = igBlendFunctionAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         g_envMapBlendZeroSrcAlphaUnit1->setUnitID(1);
         g_envMapBlendZeroSrcAlphaUnit1->setSource(IG_GFX_BLENDING_FUNCTION_ZERO);
         g_envMapBlendZeroSrcAlphaUnit1->setDestination(IG_GFX_BLENDING_FUNCTION_SOURCE_ALPHA);
     }
     if (g_envMapPixelPipelineModeAttr == 0) {
-        g_envMapPixelPipelineModeAttr = igPixelPipelineModeAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        g_envMapPixelPipelineModeAttr = igPixelPipelineModeAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         g_envMapPixelPipelineModeAttr->setPipelineMode(IG_GFX_PIXEL_PIPELINE_MODE_PSX2_MULTISTAGE);
     }
     if (g_envMapTextureUnit1On == 0) {
-        g_envMapTextureUnit1On = igTextureStateAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        g_envMapTextureUnit1On = igTextureStateAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         g_envMapTextureUnit1On->setState(true);
         g_envMapTextureUnit1On->setUnitID(1);
     }
     if (g_envMapTextureUnit2On == 0) {
-        g_envMapTextureUnit2On = igTextureStateAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        g_envMapTextureUnit2On = igTextureStateAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         g_envMapTextureUnit2On->setState(true);
         g_envMapTextureUnit2On->setUnitID(2);
     }
     if (g_envMapTextureUnit1Off == 0) {
-        g_envMapTextureUnit1Off = igTextureStateAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        g_envMapTextureUnit1Off = igTextureStateAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         g_envMapTextureUnit1Off->setState(false);
         g_envMapTextureUnit1Off->setUnitID(1);
     }
     if (g_envMapTextureUnit2Off == 0) {
-        g_envMapTextureUnit2Off = igTextureStateAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        g_envMapTextureUnit2Off = igTextureStateAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         g_envMapTextureUnit2Off->setState(false);
         g_envMapTextureUnit2Off->setUnitID(2);
     }
     if (g_envMapBlendOneOneUnit1 == 0) {
-        g_envMapBlendOneOneUnit1 = igBlendFunctionAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        g_envMapBlendOneOneUnit1 = igBlendFunctionAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         g_envMapBlendOneOneUnit1->setUnitID(1);
         g_envMapBlendOneOneUnit1->setSource(IG_GFX_BLENDING_FUNCTION_ONE);
         g_envMapBlendOneOneUnit1->setDestination(IG_GFX_BLENDING_FUNCTION_ONE);
     }
     if (g_envMapBlendOneOneUnit2 == 0) {
-        g_envMapBlendOneOneUnit2 = igBlendFunctionAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        g_envMapBlendOneOneUnit2 = igBlendFunctionAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         g_envMapBlendOneOneUnit2->setUnitID(2);
         g_envMapBlendOneOneUnit2->setSource(IG_GFX_BLENDING_FUNCTION_ONE);
         g_envMapBlendOneOneUnit2->setDestination(IG_GFX_BLENDING_FUNCTION_ONE);
     }
     if (g_envMapColorMaskAttr == 0) {
-        g_envMapColorMaskAttr = igColorMaskAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        g_envMapColorMaskAttr = igColorMaskAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         g_envMapColorMaskAttr->setMask(false, false, false, true);
     }
 }
@@ -100,11 +100,11 @@ void igPsx2EnvironmentMapShader::initAttrs(igCapabilityManager *capabilityManage
         _envMapTexture->releaseImage(igTextureCubeAttr::CUBE_MAP);
     }
     _envMapCoordSource->setMode(IG_GFX_TEXTURE_COORD_SOURCE_SPHERE_MAP);
-    _envMapTexGenMatrix = igTexGenMatrixAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _envMapBlendFunc = igBlendFunctionAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _envMapTexGenMatrix = igTexGenMatrixAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _envMapBlendFunc = igBlendFunctionAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
     _envMapBlendFunc->setSource(IG_GFX_BLENDING_FUNCTION_ONE);
     _envMapBlendFunc->setDestination(IG_GFX_BLENDING_FUNCTION_ONE);
-    _multiPassEnable = igMultiPassStateAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _multiPassEnable = igMultiPassStateAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
 }
 
 void igPsx2EnvironmentMapShader::destroyAttrs() {
@@ -118,9 +118,8 @@ void igPsx2EnvironmentMapShader::destroyAttrs() {
 void igPsx2EnvironmentMapShader::update(igCommonTraversal *ct)
 {
     static igVec4f origin(0.0f, 0.0f, 0.0f, 1.0f);
-    igMatrix44f matrix(0);
-    matrix = ct->_viewMatInv;
-    float *row = &matrix.m[12];
+    igMatrix44f matrix(ct->_viewMatInv);
+    float *row = &matrix.mat[3][0];
     row[0] = origin[0];
     row[1] = origin[1];
     row[2] = origin[2];
@@ -156,8 +155,8 @@ void igPsx2EnvironmentMapShader::configure(igCapabilityManager *capabilityManage
 /* Draws the diffuse and the environment map in one pass of two texture stages. */
 void igPsx2EnvironmentMapShader::configureMultiStage(igCapabilityManager *capabilityManager)
 {
-    igSmartPointer<igAttrList> pushList(igAttrList::_instantiateFromPool(getMemoryPool()));
-    igSmartPointer<igAttrList> popList(igAttrList::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igAttrList> pushList = igAttrList::_instantiateRefFromPool(getMemoryPool());
+    igSmartPointer<igAttrList> popList = igAttrList::_instantiateRefFromPool(getMemoryPool());
     _attrPushLists->append(pushList);
     _attrPopLists->append(popList);
     _multiPassEnable->setNumPasses(2);
@@ -198,7 +197,7 @@ void igPsx2EnvironmentMapShader::configureMultiStage(igCapabilityManager *capabi
     if (_diffuseTextureBind != 0) {
         pushList->append(g_envMapTextureUnit1On);
         popList->append(g_envMapTextureUnit1On);
-        igSmartPointer<igTextureBindAttr> textureBind(igTextureBindAttr::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igTextureBindAttr> textureBind = igTextureBindAttr::_instantiateRefFromPool(getMemoryPool());
         textureBind->setUnitID(1);
         textureBind->setTexture(_diffuseTextureBind->getTexture());
         pushList->append(textureBind);
@@ -218,12 +217,12 @@ void igPsx2EnvironmentMapShader::configureMultiStage(igCapabilityManager *capabi
 /* Draws the diffuse map in one pass and adds the environment map in another. */
 void igPsx2EnvironmentMapShader::configureMultiPass(igCapabilityManager *capabilityManager)
 {
-    igSmartPointer<igAttrList> pushList(igAttrList::_instantiateFromPool(getMemoryPool()));
-    igSmartPointer<igAttrList> popList(igAttrList::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igAttrList> pushList = igAttrList::_instantiateRefFromPool(getMemoryPool());
+    igSmartPointer<igAttrList> popList = igAttrList::_instantiateRefFromPool(getMemoryPool());
     _attrPushLists->append(pushList);
     _attrPopLists->append(popList);
-    igSmartPointer<igAttrList> pushEnvMap(igAttrList::_instantiateFromPool(getMemoryPool()));
-    igSmartPointer<igAttrList> popEnvMap(igAttrList::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igAttrList> pushEnvMap = igAttrList::_instantiateRefFromPool(getMemoryPool());
+    igSmartPointer<igAttrList> popEnvMap = igAttrList::_instantiateRefFromPool(getMemoryPool());
     _attrPushLists->append(pushEnvMap);
     _attrPopLists->append(popEnvMap);
     pushList->append(g_envMapMatrixOptStateAttr);
@@ -272,16 +271,16 @@ void igPsx2EnvironmentMapShader::configureMultiPass(igCapabilityManager *capabil
  * three passes. */
 void igPsx2EnvironmentMapShader::configureGlossMultiPass(igCapabilityManager *capabilityManager)
 {
-    igSmartPointer<igAttrList> pushDiffuse(igAttrList::_instantiateFromPool(getMemoryPool()));
-    igSmartPointer<igAttrList> popDiffuse(igAttrList::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igAttrList> pushDiffuse = igAttrList::_instantiateRefFromPool(getMemoryPool());
+    igSmartPointer<igAttrList> popDiffuse = igAttrList::_instantiateRefFromPool(getMemoryPool());
     _attrPushLists->append(pushDiffuse);
     _attrPopLists->append(popDiffuse);
-    igSmartPointer<igAttrList> pushGloss(igAttrList::_instantiateFromPool(getMemoryPool()));
-    igSmartPointer<igAttrList> popGloss(igAttrList::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igAttrList> pushGloss = igAttrList::_instantiateRefFromPool(getMemoryPool());
+    igSmartPointer<igAttrList> popGloss = igAttrList::_instantiateRefFromPool(getMemoryPool());
     _attrPushLists->append(pushGloss);
     _attrPopLists->append(popGloss);
-    igSmartPointer<igAttrList> pushEnvMap(igAttrList::_instantiateFromPool(getMemoryPool()));
-    igSmartPointer<igAttrList> popEnvMap(igAttrList::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igAttrList> pushEnvMap = igAttrList::_instantiateRefFromPool(getMemoryPool());
+    igSmartPointer<igAttrList> popEnvMap = igAttrList::_instantiateRefFromPool(getMemoryPool());
     _attrPushLists->append(pushEnvMap);
     _attrPopLists->append(popEnvMap);
     pushDiffuse->append(g_envMapMatrixOptStateAttr);
@@ -333,12 +332,12 @@ void igPsx2EnvironmentMapShader::configureGlossMultiPass(igCapabilityManager *ca
 void igPsx2EnvironmentMapShader::configureGlossMultiStage(igCapabilityManager *capabilityManager)
 {
     if (_glossMapCoordSource == _diffuseCoordSource) {
-        _glossMapCoordSource = igSmartPointer<igTextureCoordSourceAttr>(igTextureCoordSourceAttr::_instantiateFromPool(getMemoryPool()));
+        _glossMapCoordSource = igSmartPointer<igTextureCoordSourceAttr>(igTextureCoordSourceAttr::_instantiateRefFromPool(getMemoryPool()));
         _glossMapCoordSource->setMode(IG_GFX_TEXTURE_COORD_SOURCE_VERTEX);
         _glossMapCoordSource->setTexCoordIndex(_glossTextureCoordIndex);
     }
-    igSmartPointer<igAttrList> pushList(igAttrList::_instantiateFromPool(getMemoryPool()));
-    igSmartPointer<igAttrList> popList(igAttrList::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igAttrList> pushList = igAttrList::_instantiateRefFromPool(getMemoryPool());
+    igSmartPointer<igAttrList> popList = igAttrList::_instantiateRefFromPool(getMemoryPool());
     _attrPushLists->append(pushList);
     _attrPopLists->append(popList);
     _multiPassEnable->setNumPasses(3);
@@ -386,7 +385,7 @@ void igPsx2EnvironmentMapShader::configureGlossMultiStage(igCapabilityManager *c
     if (_diffuseTextureBind != 0) {
         pushList->append(g_envMapTextureUnit2On);
         popList->append(g_envMapTextureUnit2On);
-        igSmartPointer<igTextureBindAttr> textureBind(igTextureBindAttr::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igTextureBindAttr> textureBind = igTextureBindAttr::_instantiateRefFromPool(getMemoryPool());
         textureBind->setUnitID(2);
         textureBind->setTexture(_diffuseTextureBind->getTexture());
         pushList->append(textureBind);

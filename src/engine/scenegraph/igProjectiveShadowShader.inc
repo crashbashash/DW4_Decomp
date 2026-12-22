@@ -33,35 +33,35 @@ const float g_blurTapOffsets[8][2] = {
 
 void igProjectiveShadowShader::createStatics()
 {
-    _whiteTexBind = igTextureBindAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _pTexStage0On = igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _pTexStage1On = igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _pTexStage0Off = igTextureStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _pBlendFunc = igBlendFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _pBlendAdd = igBlendFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _pBlendOn = igBlendStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _pBlendOff = igBlendStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _lightingDisable = igLightingStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _pOneClear = igClearAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _pZeroClear = igClearAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _frameBufferClear = igClearAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _pDepthOff = igDepthStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _texgenCameraXYZ0 = igTextureCoordSourceAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _texgenCameraXYZ1 = igTextureCoordSourceAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _textureFunctionModulate0 = igTextureFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _textureFunctionModulate1 = igTextureFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _textureMatrixEnable0 = igTextureMatrixStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _textureMatrixEnable1 = igTextureMatrixStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _pAlphaFuncGreater = igAlphaFunctionAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _pAlphaOn = igAlphaStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _pAlphaOff = igAlphaStateAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    _frameBufferRD = igRenderDestinationAttr::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _whiteTexBind = igTextureBindAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _pTexStage0On = igTextureStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _pTexStage1On = igTextureStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _pTexStage0Off = igTextureStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _pBlendFunc = igBlendFunctionAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _pBlendAdd = igBlendFunctionAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _pBlendOn = igBlendStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _pBlendOff = igBlendStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _lightingDisable = igLightingStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _pOneClear = igClearAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _pZeroClear = igClearAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _frameBufferClear = igClearAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _pDepthOff = igDepthStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _texgenCameraXYZ0 = igTextureCoordSourceAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _texgenCameraXYZ1 = igTextureCoordSourceAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _textureFunctionModulate0 = igTextureFunctionAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _textureFunctionModulate1 = igTextureFunctionAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _textureMatrixEnable0 = igTextureMatrixStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _textureMatrixEnable1 = igTextureMatrixStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _pAlphaFuncGreater = igAlphaFunctionAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _pAlphaOn = igAlphaStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _pAlphaOff = igAlphaStateAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    _frameBufferRD = igRenderDestinationAttr::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
 }
 
 void igProjectiveShadowShader::userConstruct(int flag)
 {
     igNode::userConstruct(flag);
-    if (igMetaObject_CountInstances(getMeta(), 1) == 0)
+    if (getMeta()->getInstanceCount(true) == 0)
         createStatics();
 }
 
@@ -69,9 +69,9 @@ void igProjectiveShadowShader::initStaticAttrs()
 {
     _whiteTexBind->setUnitID(0);
     {
-        igSmartPointer<igTextureAttr> texture = igTextureAttr::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        igSmartPointer<igTextureAttr> texture = igTextureAttr::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         _whiteTexBind->setTexture(texture);
-        igSmartPointer<igImage> image = igImage::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        igSmartPointer<igImage> image = igImage::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         texture->setImage(image, 0);
         image->setWidth(1);
         image->setHeight(1);
@@ -149,7 +149,7 @@ namespace Sg {
 
 /* Builds the shadow blur: one quad per tap, four rings of taps with their own alpha, each quad's texture coordinates
  * shifted by a jitter offset. Grows `border` to the largest offset in texels. */
-static int buildBlurQuads(Gap::Attrs::igGeometryAttr **out, int width, int height, int *border) {
+static int buildBlurQuads(igGeometryAttr **out, int width, int height, int *border) {
     BlurRing rings[4];
     int total;
     unsigned int r;
@@ -179,7 +179,7 @@ static int buildBlurQuads(Gap::Attrs::igGeometryAttr **out, int width, int heigh
     for (unsigned int i = 0; i < 4; i++) {
         total += rings[i].samples;
     }
-    igSmartPointer<Gap::Attrs::igGeometryAttr> quads(Gap::Attrs::igGeometryAttr::_instantiateFromPool(Memory_GetCurrentAllocator()));
+    igSmartPointer<igGeometryAttr> quads = igGeometryAttr::_instantiateRefFromPool(Memory_GetCurrentAllocator());
     igVertexFormat format;
     format.setHasPositions(true);
     format.setHasVertexColors(true);
@@ -216,7 +216,7 @@ static int buildBlurQuads(Gap::Attrs::igGeometryAttr **out, int width, int heigh
         }
     }
     *out = quads;
-    Gap::Core::igObject::ref(*out);
+    igObject::ref(*out);
     return 0;
 }
 
@@ -240,23 +240,23 @@ void igProjectiveShadowShader::initAttrs()
     float scaleY = (float)(_shadowTexH - border * 2) / (float)_shadowTexH;
     float offsetX = (float)border / (float)_shadowTexW;
     float offsetY = (float)border / (float)_shadowTexH;
-    float *matrix = g_projectiveShadowViewportMatrix.m;
-    matrix[12] = offsetX;
-    matrix[13] = offsetY;
-    matrix[0] = scaleX;
-    matrix[5] = scaleY;
-    matrix[1] = 0.0f;
-    matrix[2] = 0.0f;
-    matrix[3] = 0.0f;
-    matrix[4] = 0.0f;
-    matrix[6] = 0.0f;
-    matrix[7] = 0.0f;
-    matrix[8] = 0.0f;
-    matrix[9] = 0.0f;
-    matrix[10] = 1.0f;
-    matrix[11] = 0.0f;
-    matrix[14] = 0.0f;
-    matrix[15] = 1.0f;
+    igMatrix44f &matrix = g_projectiveShadowViewportMatrix;
+    matrix.mat[3][0] = offsetX;
+    matrix.mat[3][1] = offsetY;
+    matrix.mat[0][0] = scaleX;
+    matrix.mat[1][1] = scaleY;
+    matrix.mat[0][1] = 0.0f;
+    matrix.mat[0][2] = 0.0f;
+    matrix.mat[0][3] = 0.0f;
+    matrix.mat[1][0] = 0.0f;
+    matrix.mat[1][2] = 0.0f;
+    matrix.mat[1][3] = 0.0f;
+    matrix.mat[2][0] = 0.0f;
+    matrix.mat[2][1] = 0.0f;
+    matrix.mat[2][2] = 1.0f;
+    matrix.mat[2][3] = 0.0f;
+    matrix.mat[3][2] = 0.0f;
+    matrix.mat[3][3] = 1.0f;
 
     if (_blurState) {
         _pShadowTex->setMagnificationFilter(IG_GFX_TEXTURE_FILTER_NEAREST);
@@ -347,7 +347,7 @@ void igProjectiveShadowShader::destructStatics()
 
 void igProjectiveShadowShader::userDestruct()
 {
-    if (igMetaObject_CountInstances(getMeta(), 1) == 0)
+    if (getMeta()->getInstanceCount(true) == 0)
         destructStatics();
     igGroup::userDestruct();
 }

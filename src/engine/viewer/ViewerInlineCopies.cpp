@@ -1,6 +1,7 @@
-/* The Viewer library's out-of-line copies of shared inlines, which the linker placed at the head of the
- * library: smart-pointer destructors and constructors for the field types of igViewerSceneInfoManager,
- * igViewerStatisticsManager and igActorManager, and igInfoManager's constructor. */
+/* The Viewer library's copies of inline functions that retail keeps with an exception record: four smart-pointer destructors
+ * and igInfoManager's constructor. They are written out because the units that compile them are built without exceptions
+ * and write no such record, and MWCC's `template class` does not write inline members. The four smart-pointer constructors
+ * beside them have no record and come from ViewerRegistration.cpp. */
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/insight/igInfoManager.h"
@@ -44,31 +45,11 @@ igSmartPointer<igObject> *igSmartPointer_igStatisticsItem_Destruct(igSmartPointe
     return self;
 }
 
-int *igSmartPointer_igStatisticsItem_Construct(int *p) {
-    *p = 0;
-    return p;
-}
-
-int *igSmartPointer_igGuiComponent_Construct(int *p) {
-    *p = 0;
-    return p;
-}
-
-int *igSmartPointer_igBoxComponent_Construct(int *p) {
-    *p = 0;
-    return p;
-}
-
-int *igSmartPointer_igViewerGuiFactory_Construct(int *p) {
-    *p = 0;
-    return p;
-}
-
 igInfoManager *igInfoManager_Construct(igInfoManager *self) {
-    igObject_InitHeader((igObject *)self);
-    self->_vtable = (int)&g_igNamedObject_vtable[0];
-    self->_name = 0;
-    self->_vtable = (int)&g_igInfoManager_vtable[0];
+    igObject_InitHeader(self);
+    *(int **)self = g_igNamedObject_vtable;
+    self->_name.p = 0;
+    *(int **)self = g_igInfoManager_vtable;
     return self;
 }
 

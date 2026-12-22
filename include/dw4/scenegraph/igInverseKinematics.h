@@ -9,14 +9,14 @@ class igJoint;
 
 /* The inverse kinematics classes of Alchemy's scene graph. The game registers none of them and no kit header has
  * them; the members are the ones the scene graph's traversals read. */
-class igInverseKinematicsHandle : public Gap::Sg::igTransform {
+class igInverseKinematicsHandle : public igTransform {
 public:
     int _reserved108[2];
     igSmartPointer<igNodeList> _joints;                                                    /* +116 the chain, from its root */
 };
 
 /* A node that bends the chains its handles hold. */
-class igInverseKinematicsSolver : public Gap::Sg::igNode {
+class igInverseKinematicsSolver : public igNode {
 public:
     igSmartPointer<igNodeList> _handles;                                                   /* +28 */
     virtual void solve();                                                                  /* slot 33 */

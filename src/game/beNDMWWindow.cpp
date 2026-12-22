@@ -1,9 +1,6 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/game/be.h"
-#include "dw4/game/beLua.h"
-#include "dw4/game/beMessenger.h"
-#include "dw4/game/bePadManager.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/maths/igVec3f.h"
 #include <stdio.h>
@@ -59,16 +56,16 @@ void beNDMWWindow::queueObjectText(const char *textType, const char *textName, i
 }
 
 static inline beLua *castToLuaManager(igObject *object) {
-    if (object != 0 && object->isOfType(g_beLua_metaObject)) {
+    if (object != 0 && object->isOfType(beLua::getClassMeta())) {
         return (beLua *)object;
     }
     return 0;
 }
 
 void beNDMWWindow::runMessageScript(const char *chunk, int callNo) {
-    beLua *manager = castToLuaManager(_insight->getManagerByType(g_beLua_metaObject));
+    beLua *manager = castToLuaManager(_insight->getManagerByType(beLua::getClassMeta()));
     g_txtCallNo = callNo;
-    beLua__RunNamedChunk(manager, chunk, 0);
+    manager->runNamedChunk(chunk, 0);
 }
 
 void beNDMWWindow::clearTextElement(const char *textType, const char *textName) {

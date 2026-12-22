@@ -55,9 +55,9 @@ bool igClut::unScaleAlphaWork()
     return done;
 }
 
-int igClut::unScaleAlpha()
+bool igClut::unScaleAlpha()
 {
-    int result;
+    bool result;
 
     if (_isAlphaScaled) {
         result = unScaleAlphaWork();
@@ -109,9 +109,9 @@ void igClut::copy(const igClut *src, bool copy)
     }
 }
 
-int igClut::scaleAlpha()
+bool igClut::scaleAlpha()
 {
-    int result;
+    bool result;
 
     if (!_isAlphaScaled) {
         result = scaleAlphaWork();
@@ -161,7 +161,7 @@ bool igClut::load(const char *fileName)
 {
     const char *extension;
 
-    extension = Gap::Gfx::igImageUtils::getExt(fileName);
+    extension = igImageUtils::getExt(fileName);
     if (extension != 0 && (strcmp(extension, ".act") == 0 || strcmp(extension, ".ACT") == 0)) {
         return loadAct(fileName);
     }

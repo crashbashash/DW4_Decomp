@@ -8,7 +8,7 @@ igResult igMemoryPoolInfo::loadFromRegistry(igRegistry *registry, const char *se
     igStringObjRef value;
     int sectionHandle = -1;
     if (registry == 0) {
-        registry = (igRegistry *)g_objectSystem->configRegistry;
+        registry = ArkCore->getRegistry();
     }
     if (registry == 0) {
         return g_resultFailure;
@@ -61,7 +61,7 @@ namespace Core {
 igResult igMemoryPoolInfo::loadFromRegistry(igRegistry *registry, int sectionHandle)
 {
     if (registry == 0) {
-        registry = (igRegistry *)g_objectSystem->configRegistry;
+        registry = ArkCore->getRegistry();
     }
     if (registry == 0) {
         return g_resultFailure;
@@ -117,40 +117,23 @@ namespace Core {
 #define TEXT_OR_NONE(text) ((text) != 0 ? (const char *)(text) : "")
 void igMemoryPoolInfo::dump()
 {
-    igReport_Printf("igMemoryPoolInfo:          %s\n", TEXT_OR_NONE(_name != 0 ? (const char *)_name : (const char *)emptyString));
-    igReport_Flush();
-    igReport_Printf("    _handleName:           %s\n", TEXT_OR_NONE(_handleName));
-    igReport_Flush();
-    igReport_Printf("    _aliasedTo:            %s\n", TEXT_OR_NONE(_aliasedTo));
-    igReport_Flush();
-    igReport_Printf("    _size:                 %d\n", _size);
-    igReport_Flush();
-    igReport_Printf("    _maxSize:              %d\n", _maxSize);
-    igReport_Flush();
-    igReport_Printf("    _address:              0x%08x\n", _address);
-    igReport_Flush();
-    igReport_Printf("    _class:                %s\n", TEXT_OR_NONE(_class));
-    igReport_Flush();
-    igReport_Printf("    _arenaType:            %s\n", TEXT_OR_NONE(_arenaType));
-    igReport_Flush();
-    igReport_Printf("    _source:               %s\n", TEXT_OR_NONE(_source));
-    igReport_Flush();
-    igReport_Printf("    _scope:                %s\n", TEXT_OR_NONE(_scope));
-    igReport_Flush();
-    igReport_Printf("    _debugOptions:         %s\n", TEXT_OR_NONE(_debugOptions));
-    igReport_Flush();
-    igReport_Printf("    _releaseOptions:       %s\n", TEXT_OR_NONE(_releaseOptions));
-    igReport_Flush();
-    igReport_Printf("    _debugChecking:        %s\n", TEXT_OR_NONE(_debugChecking));
-    igReport_Flush();
-    igReport_Printf("    _releaseChecking:      %s\n", TEXT_OR_NONE(_releaseChecking));
-    igReport_Flush();
-    igReport_Printf("    _debugMessages:        %s\n", TEXT_OR_NONE(_debugMessages));
-    igReport_Flush();
-    igReport_Printf("    _releaseMessages:      %s\n", TEXT_OR_NONE(_releaseMessages));
-    igReport_Flush();
-    igReport_Printf("    _eventTrackerCapacity: %d\n", _eventTrackerCapacity);
-    igReport_Flush();
+    IG_PRINTF(("igMemoryPoolInfo:          %s\n", TEXT_OR_NONE(_name != 0 ? (const char *)_name : (const char *)emptyString)));
+    IG_PRINTF(("    _handleName:           %s\n", TEXT_OR_NONE(_handleName)));
+    IG_PRINTF(("    _aliasedTo:            %s\n", TEXT_OR_NONE(_aliasedTo)));
+    IG_PRINTF(("    _size:                 %d\n", _size));
+    IG_PRINTF(("    _maxSize:              %d\n", _maxSize));
+    IG_PRINTF(("    _address:              0x%08x\n", _address));
+    IG_PRINTF(("    _class:                %s\n", TEXT_OR_NONE(_class)));
+    IG_PRINTF(("    _arenaType:            %s\n", TEXT_OR_NONE(_arenaType)));
+    IG_PRINTF(("    _source:               %s\n", TEXT_OR_NONE(_source)));
+    IG_PRINTF(("    _scope:                %s\n", TEXT_OR_NONE(_scope)));
+    IG_PRINTF(("    _debugOptions:         %s\n", TEXT_OR_NONE(_debugOptions)));
+    IG_PRINTF(("    _releaseOptions:       %s\n", TEXT_OR_NONE(_releaseOptions)));
+    IG_PRINTF(("    _debugChecking:        %s\n", TEXT_OR_NONE(_debugChecking)));
+    IG_PRINTF(("    _releaseChecking:      %s\n", TEXT_OR_NONE(_releaseChecking)));
+    IG_PRINTF(("    _debugMessages:        %s\n", TEXT_OR_NONE(_debugMessages)));
+    IG_PRINTF(("    _releaseMessages:      %s\n", TEXT_OR_NONE(_releaseMessages)));
+    IG_PRINTF(("    _eventTrackerCapacity: %d\n", _eventTrackerCapacity));
 }
 #undef TEXT_OR_NONE
 }

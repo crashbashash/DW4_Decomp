@@ -6,10 +6,10 @@ igMetaField *igHotKeyBinding::k_key;
 igMetaField *igHotKeyBinding::k_button;
 igMetaField *igHotKeyBinding::k_action;
 
-igHotKeyBinding *igHotKeyBinding::_instantiateFromPool(igMemoryPoolView *pool)
+igHotKeyBinding *igHotKeyBinding::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igHotKeyBinding *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igHotKeyBinding *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igHotKeyBinding::getClassTypeSafe()
@@ -22,28 +22,28 @@ igMetaObject *igHotKeyBinding::getClassTypeSafe()
 void *igHotKeyBinding::retrieveVTablePointer()
 {
     igHotKeyBinding temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igHotKeyBinding::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igHotKeyBinding::arkRegisterInternal()
+__internalFunctionList *igHotKeyBinding::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igAction::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igAction::arkRegister, 0 };
 
     GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igHotKeyBinding",
         sizeof(igHotKeyBinding),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -52,29 +52,29 @@ CallbackArray *igHotKeyBinding::arkRegisterInternal()
 
 void igHotKeyBinding::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_key", "_button", "_action" };
     static igMetaField **enumStorage[] = { &k_key, &k_button, &k_action };
     static int offsets[] = { 8, 12, 16 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Display::igInterfaceManager::getKEY_VALUESMetaEnum;
+        metaField->_getMetaEnumFunction = igInterfaceManager::getKEY_VALUESMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(32);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Display::igController::getBUTTONSMetaEnum;
+        metaField->_getMetaEnumFunction = igController::getBUTTONSMetaEnum;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Gui::igAction::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igAction::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

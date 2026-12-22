@@ -12,10 +12,10 @@ igMetaField *beCameraCtrlInfoRamShake::k_oneTime;
 igMetaField *beCameraCtrlInfoRamShake::k_endTime;
 igMetaField *beCameraCtrlInfoRamShake::k_movePoint;
 
-beCameraCtrlInfoRamShake *beCameraCtrlInfoRamShake::_instantiateFromPool(igMemoryPoolView *pool)
+beCameraCtrlInfoRamShake *beCameraCtrlInfoRamShake::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beCameraCtrlInfoRamShake *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beCameraCtrlInfoRamShake *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beCameraCtrlInfoRamShake::getClassTypeSafe()
@@ -28,26 +28,26 @@ igMetaObject *beCameraCtrlInfoRamShake::getClassTypeSafe()
 void *beCameraCtrlInfoRamShake::retrieveVTablePointer()
 {
     beCameraCtrlInfoRamShake temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beCameraCtrlInfoRamShake::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beCameraCtrlInfoRamShake::arkRegisterInternal()
+__internalFunctionList *beCameraCtrlInfoRamShake::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoData::arkRegisterInternal,
-        Gap::Bec::beBaseInfoData::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoData::arkRegisterInternal,
+        beBaseInfoData::getClassMeta,
+        getClassMetaSafe,
         "beCameraCtrlInfoRamShake",
         sizeof(beCameraCtrlInfoRamShake),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -56,24 +56,24 @@ CallbackArray *beCameraCtrlInfoRamShake::arkRegisterInternal()
 
 void beCameraCtrlInfoRamShake::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igVec3fMetaField::_instantiateFromPool, (FieldFactory)igVec3fMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_isFirst", "_svEyePos", "_svIntPos", "_moveCode", "_value", "_oneTime", "_endTime", "_movePoint" };
     static igMetaField **enumStorage[] = { &k_isFirst, &k_svEyePos, &k_svIntPos, &k_moveCode, &k_value, &k_oneTime, &k_endTime, &k_movePoint };
     static int offsets[] = { 16, 20, 32, 44, 48, 52, 56, 60 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 8);
+    metaObject->instantiateAndAppendFields(instFuncs, 8);
     {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_FindFieldByName(metaObject, "_name");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igStringMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getMetaField("_name");
+        int metaIndex = metaObject->_metaFields->find(metaField);
+        metaField = (igStringMetaField *)metaField->cloneViaMetadata(1);
         metaField->setDefault("SHK");
-        metaField->_externalEnumStorage = (int)&k_name;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->_externalEnumStorage = &k_name;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
         metaField->release();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

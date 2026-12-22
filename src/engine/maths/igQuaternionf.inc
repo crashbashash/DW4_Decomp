@@ -1,5 +1,5 @@
 void igQuaternionf::setMatrix(const igMatrix44f &mat) {
-    const float *m = mat.m;
+    const float *m = mat.mat[0];
     float trace = m[10] + (m[0] + m[5]);
     if (trace >= 0.0f) {
         float root = sqrtf(1.0f + trace);
@@ -75,30 +75,30 @@ static inline void setRotationElements(float *m, const igQuaternionf &quaternion
 }
 
 void igQuaternionf::getMatrix(igMatrix44f &matrix) const {
-    setRotationElements(matrix.m, *this);
-    matrix.m[3] = 0.0f;
-    matrix.m[7] = 0.0f;
-    matrix.m[11] = 0.0f;
-    matrix.m[12] = 0.0f;
-    matrix.m[13] = 0.0f;
-    matrix.m[14] = 0.0f;
-    matrix.m[15] = 1.0f;
+    setRotationElements(matrix.mat[0], *this);
+    matrix.mat[0][3] = 0.0f;
+    matrix.mat[1][3] = 0.0f;
+    matrix.mat[2][3] = 0.0f;
+    matrix.mat[3][0] = 0.0f;
+    matrix.mat[3][1] = 0.0f;
+    matrix.mat[3][2] = 0.0f;
+    matrix.mat[3][3] = 1.0f;
 }
 
 void igQuaternionf::getRotationMatrix(igMatrix44f &matrix) const {
-    setRotationElements(matrix.m, *this);
+    setRotationElements(matrix.mat[0], *this);
 }
 
 void igQuaternionf::getRotationRadians(float &radiansX, float &radiansY, float &radiansZ) const {
     igMatrix44f matrix;
 
     matrix.makeQuaternion(*this);
-    radiansY = igAsinf(-matrix.m[2]);
+    radiansY = igAsinf(-matrix.mat[0][2]);
     if (cosf(radiansY) != 0.0f) {
-        radiansX = atan2f(matrix.m[6], matrix.m[10]);
-        radiansZ = atan2f(matrix.m[1], matrix.m[0]);
+        radiansX = atan2f(matrix.mat[1][2], matrix.mat[2][2]);
+        radiansZ = atan2f(matrix.mat[0][1], matrix.mat[0][0]);
     } else {
-        radiansY = atan2f(matrix.m[4], matrix.m[5]);
+        radiansY = atan2f(matrix.mat[1][0], matrix.mat[1][1]);
         radiansZ = 0.0f;
     }
 }

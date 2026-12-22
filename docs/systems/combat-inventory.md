@@ -83,10 +83,10 @@ their own recovery. Source presence does not substitute for `make check`.
 | `0x001908f0` | `igMatrix44f_CopyMatrix` | 188 | [src/engine/maths/MathsLibrary.cpp](../../src/engine/maths/MathsLibrary.cpp) |
 | `0x00190a30` | `igMatrix44f_GetTranslation` | 28 | [src/engine/maths/MathsLibrary.cpp](../../src/engine/maths/MathsLibrary.cpp) |
 | `0x002d6790` | `igDataList_ResizeAndSetCount` | 120 | [src/engine/core/CoreLibrary.cpp](../../src/engine/core/CoreLibrary.cpp) |
-| `0x002eaf60` | `StringPool_Intern` | 172 | [src/engine/core/CoreLibrary.cpp](../../src/engine/core/CoreLibrary.cpp) |
+| `0x002eaf60` | `igInternalStringPool_SetString` | 172 | [src/engine/core/CoreLibrary.cpp](../../src/engine/core/CoreLibrary.cpp) |
 | `0x002fba30` | `igMetaEnum_GetEnumValue` | 260 | [src/engine/core/CoreLibrary.cpp](../../src/engine/core/CoreLibrary.cpp) |
 | `0x00301000` | `igObject_GetAllocator` | 8 | [src/engine/core/CoreLibrary.cpp](../../src/engine/core/CoreLibrary.cpp) |
-| `0x0033e9c0` | `beWeaponInfoRam_igSmartPointer_igObject_Destruct` | 128 | [src/game/bec/BecLibrary.cpp](../../src/game/bec/BecLibrary.cpp) |
+| `0x0033e9c0` | `beWeaponInfoRam_igSmartPointer_igObject_Destruct` | 128 | [src/game/be.cpp](../../src/game/be.cpp) |
 | `0x0038d860` | `beMessenger_SelectReceivers` | 2036 | [src/game/beMessenger.cpp](../../src/game/beMessenger.cpp) |
 | `0x0038e060` | `beMessenger_DispatchSelected` | 1228 | [src/game/beMessenger.cpp](../../src/game/beMessenger.cpp) |
 | `0x0038e5f0` | `beMessenger_SendNamed` | 60 | [src/game/beMessenger.cpp](../../src/game/beMessenger.cpp) |
@@ -106,10 +106,10 @@ their own recovery. Source presence does not substitute for `make check`.
 | `0x0038f800` | `beMessenger_GetObject` | 28 | [src/game/beMessenger.cpp](../../src/game/beMessenger.cpp) |
 | `0x0038f830` | `beMessenger_AppendString` | 188 | [src/game/beMessenger.cpp](../../src/game/beMessenger.cpp) |
 | `0x0038f8f0` | `beMessenger_GetString` | 92 | [src/game/beMessenger.cpp](../../src/game/beMessenger.cpp) |
-| `0x003a9220` | `igProperty_GetRecord` | 36 | [src/game/beDBManager.cpp](../../src/game/beDBManager.cpp) |
-| `0x003a9250` | `igProperty_GetRecordIntList` | 36 | [src/game/beDBManager.cpp](../../src/game/beDBManager.cpp) |
-| `0x003a9280` | `igProperty_GetRecordByte` | 36 | [src/game/beDBManager.cpp](../../src/game/beDBManager.cpp) |
-| `0x003a92e0` | `igProperty_GetRecordString` | 36 | [src/game/beDBManager.cpp](../../src/game/beDBManager.cpp) |
+| `0x003a9220` | `beDataObjList_SearchInt` | 36 | [src/game/beDBManager.cpp](../../src/game/beDBManager.cpp) |
+| `0x003a9250` | `beDataObjList_SearchIntList` | 36 | [src/game/beDBManager.cpp](../../src/game/beDBManager.cpp) |
+| `0x003a9280` | `beDataObjList_SearchBool` | 36 | [src/game/beDBManager.cpp](../../src/game/beDBManager.cpp) |
+| `0x003a92e0` | `beDataObjList_SearchString` | 36 | [src/game/beDBManager.cpp](../../src/game/beDBManager.cpp) |
 | `0x003a9460` | `beDataBase_GetRecordInt` | 216 | [src/game/beDBManager.cpp](../../src/game/beDBManager.cpp) |
 | `0x003a9580` | `beDataBase_GetRecordString` | 88 | [src/game/beDBManager.cpp](../../src/game/beDBManager.cpp) |
 | `0x003c9be0` | `FightCom_GetMetaEnum` | 84 | [src/game/ndmw/NdmwLibrary.cpp](../../src/game/ndmw/NdmwLibrary.cpp) |

@@ -3,6 +3,8 @@
 
 #include "dw4/gfx/igPsx2HandlePool.h"
 
+struct P2Texture;
+
 /* One render destination of igPsx2VisualContext (an element of its _pBufList pool): the format
  * createRenderDestination was given, and, once the destination is bound as a texture, the texture handle and the
  * GS color and depth targets that back it. */
@@ -17,8 +19,8 @@ struct igPsx2RenderDestination {
     int type;                   /* IG_GFX_RENDERDESTINATION_TYPE; 2 renders into a texture */
     int unused32;
     int textureHandle;          /* the context texture bound to this destination, -1 for none */
-    int colorTarget;            /* P2Texture of the color buffer, 0 until a texture is bound */
-    int depthTarget;            /* P2Texture of the depth buffer */
+    P2Texture *colorTarget;     /* the color buffer, 0 until a texture is bound */
+    P2Texture *depthTarget;     /* the depth buffer */
 };
 
 typedef igPsx2HandlePool<igPsx2RenderDestination> igPsx2RenderDestinationPool;

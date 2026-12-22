@@ -3,10 +3,10 @@ namespace Audio {
 
 igMetaObject *igPsx2AudioSourceList::_Meta;
 
-igPsx2AudioSourceList *igPsx2AudioSourceList::_instantiateFromPool(igMemoryPoolView *pool)
+igPsx2AudioSourceList *igPsx2AudioSourceList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (Gap::Audio::igPsx2AudioSourceList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igPsx2AudioSourceList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igPsx2AudioSourceList::getClassTypeSafe()
@@ -19,26 +19,26 @@ igMetaObject *igPsx2AudioSourceList::getClassTypeSafe()
 void *igPsx2AudioSourceList::retrieveVTablePointer()
 {
     igPsx2AudioSourceList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igPsx2AudioSourceList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igPsx2AudioSourceList::arkRegisterInternal()
+__internalFunctionList *igPsx2AudioSourceList::arkRegisterInternal()
 {
     AudioLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igDataList::arkRegisterInternal,
-        Gap::Core::igDataList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igDataList::arkRegisterInternal,
+        igDataList::getClassMeta,
+        getClassMetaSafe,
         "igPsx2AudioSourceList",
         sizeof(igPsx2AudioSourceList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

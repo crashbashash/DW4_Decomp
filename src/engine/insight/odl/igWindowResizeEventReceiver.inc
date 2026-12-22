@@ -7,7 +7,7 @@ igMetaField *igWindowResizeEventReceiver::k_insightCore;
 igMetaObject *igWindowResizeEventReceiver::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -21,28 +21,28 @@ igMetaObject *igWindowResizeEventReceiver::getClassTypeSafe()
 void *igWindowResizeEventReceiver::retrieveVTablePointer()
 {
     igWindowResizeEventReceiver temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igWindowResizeEventReceiver::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igWindowResizeEventReceiver::arkRegisterInternal()
+__internalFunctionList *igWindowResizeEventReceiver::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Insight::igInsightCore::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igInsightCore::arkRegister, 0 };
 
     InsightLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igEventReceiver::arkRegisterInternal,
-        Gap::Gui::igEventReceiver::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igEventReceiver::arkRegisterInternal,
+        igEventReceiver::getClassMeta,
+        getClassMetaSafe,
         "igWindowResizeEventReceiver",
         sizeof(igWindowResizeEventReceiver),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -51,20 +51,20 @@ CallbackArray *igWindowResizeEventReceiver::arkRegisterInternal()
 
 void igWindowResizeEventReceiver::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_insightCore" };
     static igMetaField **enumStorage[] = { &k_insightCore };
     static int offsets[] = { 8 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Insight::igInsightCore::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igInsightCore::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

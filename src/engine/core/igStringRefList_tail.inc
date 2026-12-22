@@ -1,15 +1,3 @@
-static inline int getStringPool(void) {
-    int p;
-    if (g_stringPool == 0) {
-        p = ((int)StringPool_Allocate(0x10));
-        if (p != 0) {
-            p = ((int)StringPool_Construct((StringPool *)p));
-        }
-        g_stringPool = (StringPool *)p;
-    }
-    return (int)g_stringPool;
-}
-
 namespace Gap {
 namespace Core {
 

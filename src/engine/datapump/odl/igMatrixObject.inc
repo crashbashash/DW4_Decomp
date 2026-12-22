@@ -4,10 +4,10 @@ namespace Utils {
 igMetaObject *igMatrixObject::_Meta;
 igMetaField *igMatrixObject::k_m;
 
-igMatrixObject *igMatrixObject::_instantiateFromPool(igMemoryPoolView *pool)
+igMatrixObject *igMatrixObject::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igMatrixObject *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igMatrixObject *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igMatrixObject::getClassTypeSafe()
@@ -20,26 +20,26 @@ igMetaObject *igMatrixObject::getClassTypeSafe()
 void *igMatrixObject::retrieveVTablePointer()
 {
     igMatrixObject temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igMatrixObject::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMatrixObject::arkRegisterInternal()
+__internalFunctionList *igMatrixObject::arkRegisterInternal()
 {
     DataPumpLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igMatrixObject",
         sizeof(igMatrixObject),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -48,15 +48,15 @@ CallbackArray *igMatrixObject::arkRegisterInternal()
 
 void igMatrixObject::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igMatrix44fMetaField::_instantiateFromPool };
     static const char *names[] = { "_m" };
     static igMetaField **enumStorage[] = { &k_m };
     static int offsets[] = { 8 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

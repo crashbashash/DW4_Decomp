@@ -1,4 +1,4 @@
-unsigned char g_DataPumpLibrary_registered;
+bool g_DataPumpLibrary_registered;
 
 void DataPumpLibrary_MarkRegistered(void) {
     if (g_DataPumpLibrary_registered == 0) {

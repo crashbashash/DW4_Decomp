@@ -1,4 +1,3 @@
-#include "dw4/game/beMessenger.h"
 #include "dw4/game/beBaseInfoDataList.h"
 #include <string.h>
 
@@ -18,7 +17,7 @@ void beNDMWMdlPBullet::registerReceiver(beBaseInfoRam *ram)
 void beNDMWMdlPBullet::onGenerate(beBaseInfoRam *ram)
 {
     beModelCtrlInfoRamData *data = (beModelCtrlInfoRamData *)ram->getData("ONE");
-    igSmartPointer<beModelCtrlInfoWork> work(beModelCtrlInfoWork::_instantiateFromPool(userPool(this)));
+    igSmartPointer<beModelCtrlInfoWork> work(beModelCtrlInfoWork::_instantiateRefFromPool(userPool(this)));
     data->_work = work.p;
     generateFromParent(ram);
 }

@@ -6,7 +6,7 @@
 extern "C" {
 extern int g_igPsx2_useCdrom;
 extern const char *g_igPsx2_iopImagePath;
-extern unsigned char g_igPsx2_resetIopServices;
+extern bool g_igPsx2_resetIopServices;
 
 /* Takes the "atfile:<host>," prefix from a program argument as the default file prefix; fails for
  * any other argument. */

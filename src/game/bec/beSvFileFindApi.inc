@@ -3,10 +3,10 @@ namespace Bec {
 
 igMetaObject *beSvFileFindApi::_Meta;
 
-beSvFileFindApi *beSvFileFindApi::_instantiateFromPool(igMemoryPoolView *pool)
+beSvFileFindApi *beSvFileFindApi::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beSvFileFindApi *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beSvFileFindApi *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beSvFileFindApi::getClassTypeSafe()
@@ -19,26 +19,26 @@ igMetaObject *beSvFileFindApi::getClassTypeSafe()
 void *beSvFileFindApi::retrieveVTablePointer()
 {
     beSvFileFindApi temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beSvFileFindApi::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beSvFileFindApi::arkRegisterInternal()
+__internalFunctionList *beSvFileFindApi::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beSaveApi::arkRegisterInternal,
-        Gap::Bec::beSaveApi::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beSaveApi::arkRegisterInternal,
+        beSaveApi::getClassMeta,
+        getClassMetaSafe,
         "beSvFileFindApi",
         sizeof(beSvFileFindApi),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

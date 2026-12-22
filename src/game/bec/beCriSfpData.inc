@@ -17,49 +17,49 @@ igMetaObject *beCriSfpData::getClassTypeSafe()
 void *beCriSfpData::retrieveVTablePointer()
 {
     beCriSfpData temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beCriSfpData::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beCriSfpData::arkRegisterInternal()
+__internalFunctionList *beCriSfpData::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBinDataObject::arkRegisterInternal,
-        Gap::Bec::beBinDataObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBinDataObject::arkRegisterInternal,
+        beBinDataObject::getClassMeta,
+        getClassMetaSafe,
         "beCriSfpData",
         sizeof(beCriSfpData),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
-        beCriSfpData_StaticInitCallback,
+        arkRegisterUser,
         0
     );
 }
 
 void beCriSfpData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_portNo", "_tblSize", "_pcmSize", "_isTransfer" };
     static igMetaField **enumStorage[] = { &k_portNo, &k_tblSize, &k_pcmSize, &k_isTransfer };
     static int offsets[] = { 24, 28, 32, 36 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 4);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    metaObject->instantiateAndAppendFields(instFuncs, 4);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
-void beCriSfpData_StaticInitCallback(void)
+void beCriSfpData::arkRegisterUser()
 {
-    beCriSfpData_SetupBufferAlignment();
+    userRegister();
+}
+}
 }
 

@@ -2,14 +2,14 @@ namespace Gap {
 namespace Core {
 
 void igDirectory::userRegister() {
-    Gap::Core::igDirEntry::getClassTypeSafe();
-    Gap::Core::igObjectDirEntry::getClassTypeSafe();
-    Gap::Core::igMemoryDirEntry::getClassTypeSafe();
-    Gap::Core::igExternalDirEntry::getClassTypeSafe();
-    Gap::Core::igExternalIndexedEntry::getClassTypeSafe();
-    Gap::Core::igExternalInfoEntry::getClassTypeSafe();
-    Gap::Core::igInfo::getClassTypeSafe();
-    Gap::Core::igResource::getClassTypeSafe();
+    igDirEntry::getClassTypeSafe();
+    igObjectDirEntry::getClassTypeSafe();
+    igMemoryDirEntry::getClassTypeSafe();
+    igExternalDirEntry::getClassTypeSafe();
+    igExternalIndexedEntry::getClassTypeSafe();
+    igExternalInfoEntry::getClassTypeSafe();
+    igInfo::getClassTypeSafe();
+    igResource::getClassTypeSafe();
 }
 
 void igDirectory::releaseDefaults() {
@@ -38,35 +38,10 @@ void igDirectory::releaseDefaults() {
 
 igDirEntry *igDirectory::fastFindRefEntry(void *ref) const {
     igPointerList *refs = _refList;
-    int lo, hi, mid, idx, n;
+    int idx;
     void *value;
     if (refs != 0) {
-        n = refs->_count;
-        lo = 0;
-        hi = n - 1;
-        while (lo < hi) {
-            mid = (lo + hi) >> 1;
-            value = refs->get(mid);
-            if (value < ref) {
-                lo = mid + 1;
-            } else if (ref < value) {
-                hi = mid - 1;
-            } else {
-                idx = mid;
-                goto found;
-            }
-        }
-        if (n == 0) {
-            idx = -1;
-        } else {
-            value = refs->get(lo);
-            if (ref < value || value < ref) {
-                idx = -1;
-            } else {
-                idx = lo;
-            }
-        }
-found:
+        idx = refs->sortedFind(ref);
         value = refs->get(idx);
         if (value == ref) {
             return get(idx);
@@ -115,14 +90,14 @@ igDirEntry *igDirectory::get(int index) const {
 }
 
 static inline igObjectDirEntry *castBinding(igObjectDirEntry *o) {
-    if (o != 0 && ((Gap::Core::igObject *)o)->isOfType((igMetaObject *)Gap::Core::igObjectDirEntry::getClassMeta()) != 0) {
+    if (o != 0 && o->isOfType(igObjectDirEntry::getClassMeta()) != 0) {
         return o;
     }
     return 0;
 }
 
 static inline igObjectRefMetaField *castRefField(igObjectRefMetaField *o) {
-    if (o != 0 && ((Gap::Core::igObject *)o)->isOfType((igMetaObject *)(((int)Gap::Core::igObjectRefMetaField::getClassMeta()))) != 0) {
+    if (o != 0 && o->isOfType(igObjectRefMetaField::getClassMeta()) != 0) {
         return o;
     }
     return 0;
@@ -139,7 +114,7 @@ int igDirectory::replaceObjectInstance(igSmartPointer<igObject> fromReference, i
     int j;
     int n;
     igObject *current;
-    ::igObjectDirEntry *item;
+    igObjectDirEntry *item;
     for (i = 0; i < _count; i++) {
         current = fromReference.p;
         if ((igObject *)getRef(i) == current) {
@@ -154,19 +129,19 @@ int igDirectory::replaceObjectInstance(igSmartPointer<igObject> fromReference, i
             }
             changed++;
         }
-        item = castBinding((::igObjectDirEntry *)get(i));
+        item = castBinding((igObjectDirEntry *)get(i));
         if (item != 0) {
-            igSmartPointer< ::igObject> source((::igObject *)item->_ref, kRetainReference);
+            igSmartPointer<igObject> source((igObject *)item->_ref, kRetainReference);
             if (source.get() == 0) {
                 continue;
             }
-            n = igMetaObject_GetFieldCount(((igObject *)source.get())->getMeta());
+            n = (source.get()->getMeta())->getMetaFieldCount();
             for (j = 0; j < n; j++) {
-                ::igObjectRefMetaField *f;
-                f = castRefField((::igObjectRefMetaField *)igMetaObject_GetFieldAt(((igObject *)source.get())->getMeta(), j));
+                igObjectRefMetaField *f;
+                f = castRefField((igObjectRefMetaField *)(source.get()->getMeta())->getIndexedMetaField(j));
                 if (f != 0) {
                     if (*(igObject **)((char *)source.get() + f->_offset) == fromReference.p) {
-                        ((igObjectRefMetaField *)f)->set((igObject *)source.get(), toReference.p);
+                        f->set(source.get(), toReference.p);
                         changed++;
                     }
                 }
@@ -182,11 +157,11 @@ void igDirectory::removeInfo(const char *infoName) {
 
 void igDirectory::removeInfo(igInfo *info) {
     int idx;
-    ::igTDataList< ::igObject *> *f;
-    f = (::igTDataList< ::igObject *> *)_infoList.p;
-    idx = f->find((::igObject *)info);
+    ::igTDataList<igObject *> *f;
+    f = (::igTDataList<igObject *> *)_infoList.p;
+    idx = f->find(info);
     if (-1 < idx) {
-        objectListRemoveRetained((::igTDataList< ::igObject *> *)_infoList.p, idx);
+        objectListRemoveRetained((::igTDataList<igObject *> *)_infoList.p, idx);
     }
 }
 
@@ -232,7 +207,7 @@ bool igDirectory::contains(void *ref) {
 }
 }
 
-int igDirectory_AddObjectCallback(int object, igMetaFieldView *field, Gap::Core::igDirectory *directory) {
+int igDirectory_AddObjectCallback(int object, igMetaFieldView *field, igDirectory *directory) {
     int i;
     int n;
     if (object == 0) {
@@ -250,7 +225,7 @@ int igDirectory_AddObjectCallback(int object, igMetaFieldView *field, Gap::Core:
             return 1;
         }
     }
-    directory->addObjectRef((Gap::Core::igObject *)object, 0, 0);
+    directory->addObjectRef((igObject *)object, 0, 0);
     return 0;
 }
 
@@ -312,7 +287,7 @@ int igDirectory::addObjectRef(igObject *obj, const char *name, int resolveMethod
     }
     if (obj != 0) {
         obj->trimCapacity();
-        if (isOfType((igMetaObject *)(((int)Gap::Core::igIGBFile::getClassMeta()))) != 0) {
+        if (isOfType(igIGBFile::getClassMeta()) != 0) {
             if (_autoWriteFilePreProcessState == 1) {
                 obj->userWriteFilePreProcess();
             }
@@ -326,9 +301,9 @@ int igDirectory::addObjectRef(igObject *obj, const char *name, int resolveMethod
             }
         }
     }
-    igSmartPointer<igObjectDirEntry> record(igObjectDirEntry::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igObjectDirEntry> record = igObjectDirEntry::_instantiateRefFromPool(getMemoryPool());
     record->_index = index;
-    insertObject((::igDataList *)this, index, record.get());
+    insertObject((igDataList *)this, index, record.get());
     if (name != 0) {
         record->setName(name);
     }
@@ -338,14 +313,14 @@ int igDirectory::addObjectRef(igObject *obj, const char *name, int resolveMethod
     if (_useMemoryPoolAssignmentsState != 0) {
         info = obj->getMeta();
         pool = 0;
-        if (_forceWriteMemoryPoolInfoFromMetaState != 0 && info != 0 && ((char *)igMetaObject_GetPoolName((int *)info)) != 0) {
-            pool = Memory_GetAllocatorByName((char *)igMetaObject_GetPoolName((int *)info));
+        if (_forceWriteMemoryPoolInfoFromMetaState != 0 && info != 0 && info->getPool() != 0) {
+            pool = igGetMemoryPool(info->getPool());
         }
         if (pool == 0) {
             pool = ((void *)obj->getMemoryPool());
         }
         if (pool != 0) {
-            mode = ((MemoryContext *)Memory_GetCurrentContextAlias())->IndexOfAllocator(pool);
+            mode = igGetCurrentMemoryPoolContext()->getMemoryPoolHandle((igMemoryPool *)pool);
             if (mode == 1 || mode == 2) {
                 mode = -1;
             }
@@ -358,7 +333,7 @@ int igDirectory::addObjectRef(igObject *obj, const char *name, int resolveMethod
     return index;
 }
 
-int igDirectory::addMemoryRef(igMemoryRefMetaField *containingMetaField, void *mem, igMetaField *memType, int alignmentIndex, const char *name, int resolveMethod, unsigned char doRefOnRead) {
+int igDirectory::addMemoryRef(igMemoryRefMetaField *containingMetaField, void *mem, igMetaField *memType, int alignmentIndex, const char *name, int resolveMethod, bool doRefOnRead) {
     int index;
     void *pool;
     int poolIndex;
@@ -369,24 +344,24 @@ int igDirectory::addMemoryRef(igMemoryRefMetaField *containingMetaField, void *m
         if (index < _count) { void *r = getRef(index); if (r == mem) return -1; }
     }
     if (memType == 0) memType = igCharMetaField::getMetaField();
-    igSmartPointer<igMemoryDirEntry> record(igMemoryDirEntry::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igMemoryDirEntry> record = igMemoryDirEntry::_instantiateRefFromPool(getMemoryPool());
     record->_index = index;
-    insertObject((::igDataList *)this, index, record.get());
+    insertObject((igDataList *)this, index, record.get());
     if (name) record->setName(name);
     record->_resolveMethod = resolveMethod;
     record->_refType = 1;
     record->setMemType(memType);
-    int size = ((int)Memory_GetBufferSize(mem));
+    int size = ((int)((Gap::igMemoryRef)mem)->getSize());
     record->_memSize = size;
     record->_alignmentTypeIndex = alignmentIndex;
     record->setRef(mem);
     record->_refCounted = doRefOnRead;
     if (_useMemoryPoolAssignmentsState) {
         pool = 0;
-        if (_forceWriteMemoryPoolInfoFromMetaState && containingMetaField && containingMetaField->getPool()) pool = Memory_GetAllocatorByName(containingMetaField->getPool());
-        if (pool == 0) pool = Gap::Core::igMemoryPool::getContainingMemoryPool(mem);
+        if (_forceWriteMemoryPoolInfoFromMetaState && containingMetaField && containingMetaField->getPool()) pool = igGetMemoryPool(containingMetaField->getPool());
+        if (pool == 0) pool = igMemoryPool::getContainingMemoryPool(mem);
         if (pool) {
-            poolIndex = ((MemoryContext *)Memory_GetCurrentContextAlias())->IndexOfAllocator(pool);
+            poolIndex = igGetCurrentMemoryPoolContext()->getMemoryPoolHandle((igMemoryPool *)pool);
             if (poolIndex == 1 || poolIndex == 2) poolIndex = -1;
             record->setMemoryPoolHandle(poolIndex);
         }
@@ -407,13 +382,13 @@ int igDirectory::addRawRef(void *raw, const char *name, int resolveMethod) {
             if (f == raw) return -1;
         }
     }
-    igSmartPointer<igDirEntry> entry(igDirEntry::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igDirEntry> entry = igDirEntry::_instantiateRefFromPool(getMemoryPool());
     entry->setName(name);
     entry->_resolveMethod = resolveMethod;
     entry->_refType = 2;
     entry->setRef(raw);
     entry->_index = idx;
-    insertObject((::igDataList *)this, idx, entry.get());
+    insertObject((igDataList *)this, idx, entry.get());
     return entry->_index;
 }
 }

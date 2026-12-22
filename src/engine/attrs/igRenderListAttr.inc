@@ -8,7 +8,7 @@ void igRenderListAttr::apply(igVisualContext *vc)
     int handle = _handle;
 
     if (handle >= 0)
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::executeRenderList(handle);
+        APPLY_TO_VC(vc, executeRenderList(handle));
 }
 
 void igRenderListAttr::synchronizeDefault(igVisualContext *vc)
@@ -32,8 +32,3 @@ void igRenderListAttr::reset()
 }
 }
 
-/* Retail's attrs copy of igVisualContext's inline getScissorType (slot 189), which the igVisualContext and
- * igPsx2VisualContext vtables bind; no attrs code names the member, so the copy stays a C definition. */
-int igVisualContext_GetScissorType(igVisualContext *self) {
-    return self->_scissorType;
-}

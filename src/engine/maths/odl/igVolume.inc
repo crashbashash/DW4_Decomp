@@ -8,8 +8,8 @@ igMetaObject *igVolume::_Meta;
 void MathsLibrary_MarkRegistered(void) {
     if (g_MathsLibrary_registered == 0) {
         g_MathsLibrary_registered = 1;
-        Gap::Math::igVectorMorphing::arkRegister();
-        Gap::Math::igVectorBlending::arkRegister();
+        igVectorMorphing::arkRegister();
+        igVectorBlending::arkRegister();
         registerMultiplyAlignedFunction();
     }
 }
@@ -20,7 +20,7 @@ namespace Math {
 igMetaObject *igVolume::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -33,18 +33,18 @@ igMetaObject *igVolume::getClassTypeSafe()
 
 void igVolume::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igVolume::arkRegisterInternal()
+__internalFunctionList *igVolume::arkRegisterInternal()
 {
     MathsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igVolume",
         sizeof(igVolume),
         0,
@@ -56,13 +56,13 @@ CallbackArray *igVolume::arkRegisterInternal()
 
 void igVolume::arkRegisterInitialize()
 {
-    igMetaObject_AddExitCallback((int)&arkUnregisterUser);
+    igMetaObject::registerClassDestructor(arkUnregisterUser);
 }
 
 void igVolume::arkRegisterUser()
 {
     userRegister();
-    igMetaObject_AddRegistrationCallback((int)&registerClass);
+    igMetaObject::registerClassRegistrationCallback(registerClass);
 }
 
 void igVolume::arkUnregisterUser()

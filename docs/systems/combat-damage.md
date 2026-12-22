@@ -8,7 +8,7 @@ property system in [`../engine/property-system.md`](../engine/property-system.md
 
 ## Where the rules sit
 
-FIGHTCALC is a nested command family of `beNDMWGameRam_OnMessage` ([the dispatcher](combat-dispatcher.md)), not a function of its own. Its
+FIGHTCALC is a nested command family of `beNDMWGameRam::onMessage` ([the dispatcher](combat-dispatcher.md)), not a function of its own. Its
 cases occupy `0x003fde30..0x00406ad0` (36,000 bytes) of the 41,864-byte dispatcher and share its frame and return, so the case addresses below
 are labels inside it. The name table is `FightCom`, with 22 commands for hits, damage and statuses in both directions, experience, skill growth,
 player-to-player magic and the attack's element. Around it:

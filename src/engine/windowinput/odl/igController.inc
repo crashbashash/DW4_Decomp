@@ -24,7 +24,7 @@ static int g_igController_buttonsValues[] = {
     0x20,
 };
 
-Gap::Core::igMetaEnum *g_igController_buttonsMetaEnum;
+igMetaEnum *g_igController_buttonsMetaEnum;
 
 namespace Gap {
 namespace Display {
@@ -32,7 +32,7 @@ namespace Display {
 igMetaEnum *igController::getBUTTONSMetaEnum()
 {
     if (g_igController_buttonsMetaEnum == 0) {
-        g_igController_buttonsMetaEnum = Gap::Core::igMetaEnum::createMetaEnum("BUTTONS",
+        g_igController_buttonsMetaEnum = igMetaEnum::createMetaEnum("BUTTONS",
             g_igController_buttonsNames, g_igController_buttonsValues, 49);
     }
     return g_igController_buttonsMetaEnum;
@@ -51,18 +51,18 @@ igMetaObject *igController::getClassTypeSafe()
 
 void igController::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igController::arkRegisterInternal()
+__internalFunctionList *igController::arkRegisterInternal()
 {
     WindowInputLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Display::igEventProducer::arkRegisterInternal,
-        Gap::Display::igEventProducer::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igEventProducer::arkRegisterInternal,
+        igEventProducer::getClassMeta,
+        getClassMetaSafe,
         "igController",
         sizeof(igController),
         0,
@@ -74,23 +74,23 @@ CallbackArray *igController::arkRegisterInternal()
 
 void igController::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_buttonMap", "_isMapped" };
     static igMetaField **enumStorage[] = { &k_buttonMap, &k_isMapped };
     static int offsets[] = { 8, 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_memType = (int)Gap::Core::igIntMetaField::getMetaField();
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_memType = igIntMetaField::getMetaField();
         metaField->_destruct = 1;
         metaField->_releaseOnCopy = 1;
         metaField->_releaseOnReset = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Display::igPsx2Controller::getClassMetaSafe;
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    _Meta->_abstractProxy = igPsx2Controller::getClassMetaSafe;
 }
 }
 }

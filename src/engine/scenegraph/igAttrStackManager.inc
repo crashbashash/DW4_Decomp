@@ -31,14 +31,14 @@ void igAttrStackManager::userConstruct(int flag)
     igObject::userConstruct(flag);
     if (flag == 0) {
         if (g_attrStackManagers == 0) {
-            igMemoryPoolView *pool = getMemoryPool();
-            pool = g_useOwnerAllocator != 0 ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleAttribute);
+            igMemoryPool *pool = getMemoryPool();
+            pool = g_useOwnerAllocator != 0 ? pool : igGetMemoryPool(kIGMemoryPoolHandleAttribute);
             g_attrStackManagers = igNonRefCountedAttrStackManagerList::_instantiateFromPool(pool);
         }
         g_attrStackManagers->append(this);
-        igRegistry *registry = (igRegistry *)g_objectSystem->configRegistry;
+        igRegistry *registry = ArkCore->getRegistry();
         bool simpleLightMgr = _simpleLightMgr;
-        registry->getValue(7, "simpleLightManagementState", (unsigned char &)simpleLightMgr, 0, 0);
+        registry->getValue(7, "simpleLightManagementState", simpleLightMgr, 0, 0);
         _simpleLightMgr = simpleLightMgr;
     }
 }
@@ -64,12 +64,12 @@ void igAttrStackManager::userUnregister()
 /* Every manager keeps stacks for a concrete attribute class once it is registered. */
 void igAttrStackManager::registerClass(igMetaObject *meta)
 {
-    if (igMetaObject_IsOfType(meta, igAttr::getClassTypeSafe()) && !meta->_abstractState) {
+    if (meta->isOfType(igAttr::getClassTypeSafe()) && !meta->_abstractState) {
         if (g_attrStackManagerAttrMetas == 0) {
-            g_attrStackManagerAttrMetas = (igObjectList *)Gap::Core::igMetaObjectList::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+            g_attrStackManagerAttrMetas = (igObjectList *)igMetaObjectList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
         }
-        if (g_attrStackManagerAttrMetas->find((igObject *)meta, 0) < 0) {
-            g_attrStackManagerAttrMetas->append((igObject *)meta);
+        if (g_attrStackManagerAttrMetas->find(meta, 0) < 0) {
+            g_attrStackManagerAttrMetas->append(meta);
             if (g_attrStackManagers != 0) {
                 const int count = g_attrStackManagers->_count;
                 for (int i = 0; i < count; i++) {
@@ -301,7 +301,7 @@ void igAttrStackManager::clearLightHandles() {
     int count, i;
     count = _lightAttrAddrs->_count;
     for (i = 0; i < count; i++) {
-        igAttrStack *stack = _attrStacks->get(i + _attrStackIndexTable[Gap::Attrs::igLightStateAttr::getClassMeta()->_id]);
+        igAttrStack *stack = _attrStacks->get(i + _attrStackIndexTable[igLightStateAttr::getClassMeta()->_id]);
         ((igLightStateAttr *)stack->_default.get())->_light = 0;
     }
     _lightAttrAddrs->_count = 0;

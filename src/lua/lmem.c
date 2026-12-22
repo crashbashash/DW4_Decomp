@@ -35,7 +35,7 @@ void *luaM_realloc (lua_State *L, void *block, lint32 size) {
     return NULL;
   }
   if (L != NULL) {
-    igMemoryPoolView *pool = ((GameLuaState *)L)->pool;
+    igMemoryPool *pool = ((GameLuaState *)L)->pool;
     /* lua_open allocates the state itself before it has a pool, so that block never goes back
        to the pool: lua_close frees it through the default path below. */
     if (pool != NULL && block != L) {
@@ -53,10 +53,10 @@ void *luaM_realloc (lua_State *L, void *block, lint32 size) {
     }
   }
   if (size == 0) {
-    Memory_FreeBufferAliasA(block);
+    Gap::Core::igMemory::igFree(block);
     return NULL;
   }
   if (block != NULL)
-    return Memory_ReallocateBufferAlias(block, size);
-  return Memory_AllocateDefaultBuffer(size);
+    return Gap::Core::igMemory::igRealloc(block, size);
+  return Gap::Core::igMemory::igMalloc(size);
 }

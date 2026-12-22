@@ -6497,7 +6497,7 @@
 0x0052f330	g_igMemoryRefArrayMetaField_vtable	recovered-global
 0x0052f430	g_igMemoryPoolInfo_vtable	recovered-global
 0x0052f4a0	g_igMemoryPoolContextInfo_vtable	recovered-global
-0x0052f510	g_MemoryContext_vtable	recovered-global
+0x0052f510	g_igMemoryPoolContext_vtable	recovered-global
 0x0052f620	g_igMemoryPool_vtable	recovered-global
 0x0052f7b0	g_igMemoryFile_vtable	recovered-global
 0x0052f860	g_igMemoryDirEntry_vtable	recovered-global

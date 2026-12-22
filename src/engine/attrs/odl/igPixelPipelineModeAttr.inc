@@ -4,10 +4,10 @@ namespace Attrs {
 igMetaObject *igPixelPipelineModeAttr::_Meta;
 igMetaField *igPixelPipelineModeAttr::k_pipelineMode;
 
-igPixelPipelineModeAttr *igPixelPipelineModeAttr::_instantiateFromPool(igMemoryPoolView *pool)
+igPixelPipelineModeAttr *igPixelPipelineModeAttr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igPixelPipelineModeAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igPixelPipelineModeAttr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igPixelPipelineModeAttr::getClassTypeSafe()
@@ -20,26 +20,26 @@ igMetaObject *igPixelPipelineModeAttr::getClassTypeSafe()
 void *igPixelPipelineModeAttr::retrieveVTablePointer()
 {
     igPixelPipelineModeAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igPixelPipelineModeAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igPixelPipelineModeAttr::arkRegisterInternal()
+__internalFunctionList *igPixelPipelineModeAttr::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igPixelPipelineModeAttr",
         sizeof(igPixelPipelineModeAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -48,20 +48,20 @@ CallbackArray *igPixelPipelineModeAttr::arkRegisterInternal()
 
 void igPixelPipelineModeAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_pipelineMode" };
     static igMetaField **enumStorage[] = { &k_pipelineMode };
     static int offsets[] = { 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_PIXEL_PIPELINE_MODE_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_PIXEL_PIPELINE_MODE_GetMetaEnum;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

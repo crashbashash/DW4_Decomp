@@ -6,10 +6,10 @@ igMetaField *beSvGetFreeSizeApi::k_memNeed;
 igMetaField *beSvGetFreeSizeApi::k_memCapa;
 igMetaField *beSvGetFreeSizeApi::k_fileCapa;
 
-beSvGetFreeSizeApi *beSvGetFreeSizeApi::_instantiateFromPool(igMemoryPoolView *pool)
+beSvGetFreeSizeApi *beSvGetFreeSizeApi::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beSvGetFreeSizeApi *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beSvGetFreeSizeApi *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beSvGetFreeSizeApi::getClassTypeSafe()
@@ -22,26 +22,26 @@ igMetaObject *beSvGetFreeSizeApi::getClassTypeSafe()
 void *beSvGetFreeSizeApi::retrieveVTablePointer()
 {
     beSvGetFreeSizeApi temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beSvGetFreeSizeApi::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beSvGetFreeSizeApi::arkRegisterInternal()
+__internalFunctionList *beSvGetFreeSizeApi::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beSaveApi::arkRegisterInternal,
-        Gap::Bec::beSaveApi::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beSaveApi::arkRegisterInternal,
+        beSaveApi::getClassMeta,
+        getClassMetaSafe,
         "beSvGetFreeSizeApi",
         sizeof(beSvGetFreeSizeApi),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -50,15 +50,15 @@ CallbackArray *beSvGetFreeSizeApi::arkRegisterInternal()
 
 void beSvGetFreeSizeApi::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_memNeed", "_memCapa", "_fileCapa" };
     static igMetaField **enumStorage[] = { &k_memNeed, &k_memCapa, &k_fileCapa };
     static int offsets[] = { 64, 68, 72 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -3,16 +3,16 @@ namespace Core {
 
 igMetaObject *igMetaFieldList::_Meta;
 
-igMetaFieldList *igMetaFieldList::_instantiateFromPool(igMemoryPoolView *pool)
+igMetaFieldList *igMetaFieldList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igMetaFieldList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igMetaFieldList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igMetaFieldList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,28 +26,28 @@ igMetaObject *igMetaFieldList::getClassTypeSafe()
 void *igMetaFieldList::retrieveVTablePointer()
 {
     igMetaFieldList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igMetaFieldList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMetaFieldList::arkRegisterInternal()
+__internalFunctionList *igMetaFieldList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igMetaField::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igMetaField::arkRegister, 0 };
 
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igMetaFieldList",
         sizeof(igMetaFieldList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

@@ -7,10 +7,10 @@ igMetaField *igLogoRenderer::k_geometryAttr;
 igMetaField *igLogoRenderer::k_colorAttr;
 igMetaField *igLogoRenderer::k_attrList;
 
-igLogoRenderer *igLogoRenderer::_instantiateFromPool(igMemoryPoolView *pool)
+igLogoRenderer *igLogoRenderer::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igLogoRenderer *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igLogoRenderer *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igLogoRenderer::getClassTypeSafe()
@@ -23,28 +23,28 @@ igMetaObject *igLogoRenderer::getClassTypeSafe()
 void *igLogoRenderer::retrieveVTablePointer()
 {
     igLogoRenderer temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igLogoRenderer::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igLogoRenderer::arkRegisterInternal()
+__internalFunctionList *igLogoRenderer::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igGeometryAttr::arkRegister, Gap::Attrs::igColorAttr::arkRegister, Gap::Attrs::igAttrList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igGeometryAttr::arkRegister, igColorAttr::arkRegister, igAttrList::arkRegister, 0 };
 
     ViewerLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igRenderer::arkRegisterInternal,
-        Gap::Gui::igRenderer::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igRenderer::arkRegisterInternal,
+        igRenderer::getClassMeta,
+        getClassMetaSafe,
         "igLogoRenderer",
         sizeof(igLogoRenderer),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -53,29 +53,29 @@ CallbackArray *igLogoRenderer::arkRegisterInternal()
 
 void igLogoRenderer::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igLongMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_time", "_geometryAttr", "_colorAttr", "_attrList" };
     static igMetaField **enumStorage[] = { &k_time, &k_geometryAttr, &k_colorAttr, &k_attrList };
     static int offsets[] = { 16, 24, 28, 32 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    metaObject->instantiateAndAppendFields(instFuncs, 4);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Attrs::igGeometryAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igGeometryAttr::getClassTypeLazy();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Attrs::igColorAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igColorAttr::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)Gap::Attrs::igAttrList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 3);
+        metaField->_metaObject = igAttrList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

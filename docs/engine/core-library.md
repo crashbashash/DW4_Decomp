@@ -17,15 +17,14 @@ each section.
   [Alchemy library initialisers](emitted-functions.md#the-alchemy-library-initialisers)).
 - **`CoreLibrary.cpp`** is only includes and the globals: `CoreLibrary.h`, then the `.inc` fragments in retail
   address order, then the objects `__sinit_CoreLibrary.cpp` constructs (the file-device list, the 46
-  `kIGMemoryPoolHandle*` handles, `g_resultSuccess`/`g_resultFailure` and `g_systemAllocator`).
+  `kIGMemoryPoolHandle*` handles, `g_resultSuccess`/`g_resultFailure`).
 - **`CoreLibrary.h`** is the unit's one header: every declaration, struct, view class and inline helper the
   fragments share, so each class has exactly one definition. Reflected data layouts come from the generated
   `include/dw4/support/reflected.h`; `igTDataList<T>` is `include/dw4/core/igTDataList.h`, and `igSmartPointer<T>` with
   `igVirtualObject` (an `igObject` whose vtable is a real vptr) is `include/dw4/core/igSmartPointer.h`.
-  `igObject_Destroy` and `igObject_IsOfType` take `igObject *` (`include/dw4/core/igObject.h`); the views with a real
-  vptr (`igVirtualObject` and `igObjectDispatchView`) have inline overloads next to
-  their class that pass the object on as `igObject *`, and a local view of the object header is cast at the call.
-- **`include/dw4/core/igMemoryPoolView.h`** is the memory-pool vtable (slots 0-96) as a class. It is shared outside
+  `igObject_Destroy` and `igObject_IsOfType` take `igObject *` (`include/dw4/core/igObject.h`); `igVirtualObject`, the view with a real
+  vptr, has an inline overload next to its class that passes the object on as `igObject *`.
+- **`include/dw4/core/igMemoryPool.h`** is the memory-pool vtable (slots 0-96) as a class. It is shared outside
   core: `src/movie/igCriMovieCodec.cpp` and, through `include/dw4/lua/lua_game_state.h`, the Lua units
   `src/lua/lmem.c` and `src/lua/lstate.c`. Those build with `-Dlong=int`, so the slots with a 64-bit argument or
   return have an `#ifndef long` arm that keeps the slot without its signature. A change to this header is
@@ -39,10 +38,10 @@ each section.
      grouped after `igDataList`; an `igPsx2*` class's accessors follow its abstract base's block, and the
      pools, the program files and the `igPsx2*` registration blocks come last.
   3. `0x2d0550..0x330e50`: the method bodies, class by class in alphabetical order (`igAliasMemoryPool_tail.inc`
-     first), with the pools' allocators, `psx2PageMemory.inc` (the system allocator) and the `igPsx2*` classes
+     first), with the pools' allocators, `igSystemMemory.inc` and the `igPsx2*` classes
      at the end. A class whose methods are split by another class's bodies has `_tail2`, `_tail3` fragments;
      topic fragments (`list-services`, `allocator-registry`, `init-callback-array` for the object system,
-     `igMemory`, `StringPool`, `StringTable`) hold runs that belong to no one class.
+     `igMemory`, `igInternalStringPool`, `igStringPoolAlgorithm`) hold runs that belong to no one class.
   4. `InlineTail.inc` (`0x330e60..0x331e80`): the out-of-line copies of small members (the `_GetMeta` leaves,
      default initialisers, list trims) the compiler placed after everything else.
 
@@ -53,19 +52,17 @@ each section.
 The verdict is the whole file's: `python3 tools/check.py --no-cache --function 0x2b5d50 --cand
 src/engine/core/CoreLibrary.cpp` compiles the unit under its profile and checks every body, its relocations
 and the unit's data. A change to `CoreLibrary.h` is covered by that run (no other source includes it); a
-change to `igMemoryPoolView.h` also needs the movie codec's and the two Lua units' rows checked.
+change to `igMemoryPool.h` also needs the movie codec's and the two Lua units' rows checked.
 
 ## Class families and their views
 
 A *view* is a class that spells a reflected class's vtable so callers can make virtual calls; the convention
 is in [RTTI and vtables §7](rtti-and-vtables.md#7-virtual-calls-the-dispatch-views). The views of this library's
-own classes sit in `CoreLibrary.h` (`RESERVED(n)` is its placeholder macro); the ones shared with other
-libraries are `include/dw4/<library>/*DispatchView.h` (in the folder of the library that defines the class).
+own classes sit in `CoreLibrary.h` (`RESERVED(n)` is its placeholder macro).
 
 ### Object model
 
-- **`igObject`** (`_vtable`, `_refCount`) is the data form in `reflected.h`; `igObjectDispatchView` is its
-  vtable. `_refCount` packs the count (low 23 bits), a flag and the owning pool's index (top byte):
+- **`igObject`** is the root class; its reference word (`_refAndMemPool`) packs the count (low 23 bits), a flag and the owning pool's index (top byte):
   `igRefCountWord`; a count reaching zero calls `igObject_Destroy`. Bodies: `igObject.inc`, `igObject_tail*.inc`.
 - **`igMetaObject`** is a class's runtime description, **`igMetaField`** a field's; `igMetaFieldView` is the
   field family's vtable, described slot by slot in [MetaField vtables](metafield-vtable.md). The per-type field
@@ -73,12 +70,12 @@ libraries are `include/dw4/<library>/*DispatchView.h` (in the folder of the libr
   `igMetaEnum` are the bulk of the registration pass. What the metadata means: [reflection
   metadata](reflection-metadata.md).
 - **Registration.** Every class has the same pattern: `<Class>_EnsureRegistered` runs
-  `igMetaObject_RunStaticInit(<Class>_Register)`; `<Class>_Register` calls `CoreLibrary_MarkRegistered` and then
-  `igMetaObject_RegisterClass` with the parent's register and accessor functions, `<Class>_GetMetaObjectFunction`,
+  `igArkRegister(<Class>_Register)`; `<Class>_Register` calls `CoreLibrary_MarkRegistered` and then
+  `igArkRegister` with the parent's register and accessor functions, `<Class>_GetMetaObjectFunction`,
   the class name, the instance size, `<Class>_GetVTable`, `<Class>_InitFields`, a static-init callback and
   `g_<Class>_callbackList`. `_InitFields` builds the fields from `g_<Class>_ctorTable`
-  (`igMetaObject_CreateFields`), sets defaults and target classes, and names them from `g_<Class>_fieldTable`
-  (`igMetaObject_NameFields`). An abstract base passes `<Class>_SetAbstractProxy` in the accessor's place, which
+  (`igMetaObject::instantiateAndAppendFields`), sets defaults and target classes, and names them from `g_<Class>_fieldTable`
+  (`igMetaObject::setMetaFieldBasicPropertiesAndValidateAll`). An abstract base passes `<Class>_SetAbstractProxy` in the accessor's place, which
   points the meta-object at its PS2 class (`igTimer_SetAbstractProxy` → `igLongTimer`, `igMedia` → `igPsx2Media`,
   `igSemaphore`, `igCallStackTracer`); a few PS2 classes pass `<Class>_SetWriteProxy`, which points back at the
   base (`igPsx2ThreadManager_SetWriteProxy`, `igPsx2CallStackTracer_SetWriteProxy`). The registrar's arguments and
@@ -86,9 +83,10 @@ libraries are `include/dw4/<library>/*DispatchView.h` (in the folder of the libr
   [metadata bootstrap](metadata-bootstrap.md), [object base](object-base.md), [object creation](object-creation.md),
   [field factories](field-factories.md). `_GetVTable` builds a stack instance and reads its vtable word
   ([getvtable-fold](getvtable-fold.md)).
-- **Object system.** `init-callback-array.inc` holds the growable callback array and `igObjectSystem_*`
-  (start-up, ini and path settings, exit); the boot path into it is in [engine boot](engine-boot.md), the
-  registry and contexts in [registry bootstrap](registry-bootstrap.md).
+- **Object system.** `init-callback-array.inc` holds the kit's `igArkCore` (`include/dw4/core/igArkCore.h`): start-up,
+  the registry of classes and enumerations, the registration callbacks, the alchemy.ini and path settings, exit;
+  `ArkCore` is its one instance. The boot path into it is in [engine boot](engine-boot.md), the registry and contexts in
+  [registry bootstrap](registry-bootstrap.md).
 
 ### Lists
 
@@ -100,28 +98,32 @@ and `__internalObjectList`/`__internalNonRefCountedObjectList` in [internal obje
 
 ### Memory
 
-- **Contexts.** `MemoryContext` is the 46-slot allocator table (a `ContextRecord` per slot: allocator, name,
-  descriptor); `igMemoryPoolContextInfo` and `igMemoryPoolInfo` are its reflected configuration. Construction
+- **Contexts.** `igMemoryPoolContext` holds the 46 pools (a `MemoryPoolDescriptor` per handle: pool, name, info,
+  flags, scope). It is the kit's class, but not registered: the object system makes it with its own `operator new`
+  before it runs. `igMemoryPoolContextInfo` and `igMemoryPoolInfo` are its reflected configuration. Construction
   and slots: [context lifecycle](context-lifecycle.md), the slot builder [allocator builder](allocator-builder.md),
-  owner search and encoded pool indices [allocator registries](allocator-registry.md). The `Memory_*` entry
-  points (`igMemory.inc`) allocate through the current context.
-- **Pools.** `igMemoryPool` is the base (`igMemoryPoolView`); each pool class appends its own slots from 97 in
+  owner search and encoded pool indices [allocator registries](allocator-registry.md). `igMemory`'s static
+  functions (`igMemory.inc`) allocate from the current pool or a given one and free to the pool that holds the block.
+- **Pools.** `igMemoryPool` is the base (`igMemoryPool`); each pool class appends its own slots from 97 in
   a derived view: `igAliasMemoryPoolView` ([alias-pool binding](alias-pool-binding.md),
   [alias-pool runtime](alias-pool-runtime.md)), `igArenaMemoryPoolView` (dlmalloc 2.7 with the
   `TaggedBlockHeader` chunk header, `ArenaState` and `GangRecord` gang allocations:
   [arena allocator](arena-allocator.md)), `igMallocMemoryPoolView` (tagged blocks with tail sentinels),
   `igPageMemoryPoolView` and the stack pool (`StackBlockRecord`). Page and stack pools sit in the secondary
   allocator list, the others in the primary one.
-- **System allocator.** `SystemAllocator` (`psx2PageMemory.inc`) owns the process memory map: 4 KB pages
-  tracked two bits each in 64 page tables, `SystemMemoryStatistics`, and the memory-map dump (`DumpRegion`).
+- **System memory.** The kit's `igSystemMemory` (`igSystemMemory.inc`) is what the pools take their memory from: it
+  keeps two bits per 4 KB page in 64 `igSystemMemoryArenaState` tables, reports `igSystemMemoryStatistics` and prints
+  the memory map (`igMemoryMapItem` rows). `igPsx2SystemMemory` is the PS2's, over `sbrk`; `igSystemMemoryManager`
+  points at it.
   Allocation helpers and buffers on top: [array storage](array-storage.md),
   [memory-field copy](memory-field-copy.md), [memory field values](memory-field-values.md).
 
 ### Strings
 
-`StringPool` interns strings into `StringChunk`s (a `StringTokenHeader` with owner and count in front of each
-token) and keeps them ordered in a `StringTable`; `igStringRef` is the holder that interns in its constructor
-and releases in its destructor, and `InternedStrings::get()` creates the shared pool on first use. See
+The kit's `igInternalStringPool` keeps the interned strings: their text in `igStringPoolContainer`s, an
+`igStringPoolItem` with container and count in front of each, and the items in the order of their text in an
+`igStringPoolAlgorithm`. `igStringRef` interns in its constructor and releases in its destructor;
+`igInternalStringPool::getDefault()` creates the shared pool on first use. See
 [string pool](string-pool.md) and [string chunks](string-chunks.md). The reflected string classes are separate:
 `igStringObj` (an owned, formatted string), `igStringTable` (hashed, `igStringTableView`) and
 `igStringRefList`; field-level string handling is [string fields](string-fields.md).
@@ -156,13 +158,13 @@ client, `SifClientData`). The inventory of the platform classes and their interf
 
 `igEventTracker` (`igEventTrackerView`, `EventRecord`) records memory, marker and notification events;
 `igCallStackTable` and `igCallStackTracer`/`igPsx2CallStackTracer` record call stacks; `igLocationTable`
-(`LocationRecord`) and `igSymbolTable` (`SymbolRecord`) map addresses to names; `igReport_*` prints notices,
-warnings and errors (to `g_reportOutputFile` when set); `igErrorHandler` is the error singleton.
+(`LocationRecord`) and `igSymbolTable` (`SymbolRecord`) map addresses to names; `igReportHandler` sorts
+notices, warnings and errors and prints them through `igOutput` (to a file when one is set); `igErrorHandler` is the error singleton.
 
 ## Naming
 
 - **Functions** are `<Class>_<Method>` (`igIGBFile_ReadProcessObjectEntries`), with the reflection pattern names above, and
-  `List_*`, `Memory_*`, `StringPool_*` for the topic runs. A few virtuals keep their mangled
+  `List_*` for the topic runs. A few virtuals keep their mangled
   `Gap__Core__<Class>__<method>` symbol.
 - **Slots** take the name of the implementation the vtable word points to: a view slot is named once a body
   behind that word has a recovered name, and the name carries to every override. Slots nobody has read keep a

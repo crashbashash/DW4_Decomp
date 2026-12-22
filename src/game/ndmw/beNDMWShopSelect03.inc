@@ -3,10 +3,10 @@ namespace Bec {
 
 igMetaObject *beNDMWShopSelect03::_Meta;
 
-beNDMWShopSelect03 *beNDMWShopSelect03::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWShopSelect03 *beNDMWShopSelect03::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWShopSelect03 *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWShopSelect03 *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWShopSelect03::getClassTypeSafe()
@@ -19,26 +19,26 @@ igMetaObject *beNDMWShopSelect03::getClassTypeSafe()
 void *beNDMWShopSelect03::retrieveVTablePointer()
 {
     beNDMWShopSelect03 temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWShopSelect03::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWShopSelect03::arkRegisterInternal()
+__internalFunctionList *beNDMWShopSelect03::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beNDMWWindowSelect::arkRegisterInternal,
-        Gap::Bec::beNDMWWindowSelect::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWWindowSelect::arkRegisterInternal,
+        beNDMWWindowSelect::getClassMeta,
+        getClassMetaSafe,
         "beNDMWShopSelect03",
         sizeof(beNDMWShopSelect03),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

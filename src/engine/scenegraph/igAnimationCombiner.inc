@@ -1,17 +1,17 @@
-unsigned char g_cleanCombinerStates;
+bool g_cleanCombinerStates;
 
 namespace Gap {
 namespace Sg {
 
 void igAnimationCombiner::userRegister() {
-    igMemoryPoolView *pool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
+    igMemoryPool *pool = igGetMemoryPool(kIGMemoryPoolHandleSystem);
     boneInfoPool = igAnimationCombinerBoneInfoPool::_instantiateRefFromPool(pool);
     boneInfoPool->_resetMode = 0;
-    pool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
+    pool = igGetMemoryPool(kIGMemoryPoolHandleSystem);
     statePool = igAnimationStatePool::_instantiateRefFromPool(pool);
-    pool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
+    pool = igGetMemoryPool(kIGMemoryPoolHandleSystem);
     pausedDummyAnim = igAnimation::_instantiateRefFromPool(pool);
-    ((igRegistry *)g_objectSystem->configRegistry)->getValue(7, "cleanCombinerStates", g_cleanCombinerStates, 0, 0);
+    ArkCore->getRegistry()->getValue(7, "cleanCombinerStates", g_cleanCombinerStates, 0, 0);
 }
 
 void igAnimationCombiner::userUnregister() {
@@ -415,9 +415,9 @@ igMatrix44f *igAnimationCombiner::update(igTraversal *traversal, igActor *actor)
                         reflectRotation(info);
                     }
                     ((igQuaternionf &)info->_constantQuaternion).getRotationMatrix(*matrix);
-                    matrix->m[12] = info->_constantTranslation[0];
-                    matrix->m[13] = info->_constantTranslation[1];
-                    matrix->m[14] = info->_constantTranslation[2];
+                    matrix->mat[3][0] = info->_constantTranslation[0];
+                    matrix->mat[3][1] = info->_constantTranslation[1];
+                    matrix->mat[3][2] = info->_constantTranslation[2];
                 }
             }
             state->postVisit();
@@ -440,9 +440,9 @@ igMatrix44f *igAnimationCombiner::update(igTraversal *traversal, igActor *actor)
                 state->postVisit();
                 _resultQuaternionArray[i] = igVec4f(info->_constantQuaternion);
                 igMatrix44f *matrix = &_animationCacheMatrixArray[i];
-                x = &matrix->m[12];
-                y = &matrix->m[13];
-                z = &matrix->m[14];
+                x = &matrix->mat[3][0];
+                y = &matrix->mat[3][1];
+                z = &matrix->mat[3][2];
                 *x = info->_constantTranslation[0];
                 *y = info->_constantTranslation[1];
                 *z = info->_constantTranslation[2];
@@ -848,7 +848,7 @@ bool igAnimationCombiner::addPausedFromCacheMatrix(igAnimationCombiner *srcCmb) 
         info->setTransformSource(0);
         info->setReflect(-1);
         igMatrix44f *matrix = &source->_animationCacheMatrixArray[i];
-        igVec3f translation(matrix->m[12], matrix->m[13], matrix->m[14]);
+        igVec3f translation(matrix->mat[3][0], matrix->mat[3][1], matrix->mat[3][2]);
         igVec4f quaternion;
         ((igQuaternionf &)quaternion).setMatrix(*matrix);
         info->configure(state, &quaternion, &translation, 0);

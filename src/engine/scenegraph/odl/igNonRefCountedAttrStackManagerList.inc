@@ -1,10 +1,10 @@
 namespace Gap {
 namespace Sg {
 
-igNonRefCountedAttrStackManagerList *igNonRefCountedAttrStackManagerList::_instantiateFromPool(igMemoryPoolView *pool)
+igNonRefCountedAttrStackManagerList *igNonRefCountedAttrStackManagerList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igNonRefCountedAttrStackManagerList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igNonRefCountedAttrStackManagerList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igNonRefCountedAttrStackManagerList::_Meta;
@@ -19,28 +19,28 @@ igMetaObject *igNonRefCountedAttrStackManagerList::getClassTypeSafe()
 void *igNonRefCountedAttrStackManagerList::retrieveVTablePointer()
 {
     igNonRefCountedAttrStackManagerList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igNonRefCountedAttrStackManagerList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igNonRefCountedAttrStackManagerList::arkRegisterInternal()
+__internalFunctionList *igNonRefCountedAttrStackManagerList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igAttrStackManager::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igAttrStackManager::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNonRefCountedObjectList::arkRegisterInternal,
-        Gap::Core::igNonRefCountedObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNonRefCountedObjectList::arkRegisterInternal,
+        igNonRefCountedObjectList::getClassMeta,
+        getClassMetaSafe,
         "igNonRefCountedAttrStackManagerList",
         sizeof(igNonRefCountedAttrStackManagerList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

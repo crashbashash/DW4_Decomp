@@ -1,12 +1,8 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igMetaEnum.h"
 #include "dw4/core/igStringRef.h"
-#include "dw4/game/beDBManager.h"
-#include "dw4/game/beMessenger.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/bePadManager.h"
 #include "dw4/game/ndmw/beNDMWGameRam.h"
-#include "dw4/game/ndmw/beNDMWMdlPlayer2InfoWork.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/support/softfloat.h"
@@ -34,7 +30,7 @@ const char *g_metalStageNames[5] = { "dng204b1", "dng204b2", "dng205b1", "dng205
 const char *g_mainLobbyStageNames[4] = { "stagML02", "stagML11", "stagML12", "stagML13" };
 /* "SQ_ENTR1P".."SQ_ENTR4P". */
 const char *g_playerEntrySeqNames[4] = { "SQ_ENTR1P", "SQ_ENTR2P", "SQ_ENTR3P", "SQ_ENTR4P" };
-unsigned char g_baseIsUseInitial = 1;
+bool g_baseIsUseInitial = 1;
 }
 
 namespace Gap {
@@ -52,7 +48,7 @@ static inline void openPanel(beNDMWMdlPlayer *player, beBaseInfoRam *ram, beNDMW
 void beNDMWMdlPlayer::begin()
 {
     beBaseInfoManager::begin();
-    _gameRam = (beNDMWGameRam *)_insight->getManagerByType(g_beNDMWGameRam_metaObject);
+    _gameRam = (beNDMWGameRam *)_insight->getManagerByType(beNDMWGameRam::getClassMeta());
     _padManager = (bePadManager *)_insight->getManagerByType(bePadManager::getClassMeta());
     _viewerSIManager = (igViewerSceneInfoManager *)_insight->getManagerByType(igViewerSceneInfoManager::getClassMeta());
 }
@@ -76,7 +72,7 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
     float stickX, stickY;
     int stickDir;
     int pressed, held;
-    unsigned char handled;
+    bool handled;
     bool turnTimersFull;
     igVec3f cameraForward;
 
@@ -106,8 +102,8 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
         }
         if (running >= 8) turnTimersFull = true;
         igMatrix44f cameraMatrix;
-        igMatrix44f_Invert(cameraMatrix.m, _viewerSIManager->_parameters->_viewMatrix.m);
-        igVec3f_TransformVector(cameraForward.vec, g_vec3ZAxis.vec, cameraMatrix.m);
+        cameraMatrix.invert(_viewerSIManager->_parameters->_viewMatrix);
+        cameraForward.transformVector(g_vec3ZAxis, cameraMatrix);
         {
             float cameraYaw = atan2f(cameraForward[0], cameraForward[2]);
             work->_targetDirection[1] = cameraYaw + atan2f(stickX, -stickY);
@@ -162,7 +158,7 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
         }
     }
     if (strcmp(work->_seqCodeName, "SQ_JUMP") != 0 && strcmp(work->_seqCodeName, "SQ_FALL") != 0) {
-        unsigned char panelOpen = work->_isPanel;
+        bool panelOpen = work->_isPanel;
         if (panelOpen != 0) {
             handled = 0;
             _messenger->sendNamed("NDMWPANEL", 0, ram->_ramNo, "ISCHECK");
@@ -206,7 +202,7 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
                 openPanel(this, ram, work, "GENERATESTAT");
             } else if (pressed & 0x4000) {
                 if (work->_isMainLobby) {
-                    igSmartPointer<beModelCtrlHITBOX> hitBox(beModelCtrlHITBOX::_instantiateFromPool(userPool(this)));
+                    igSmartPointer<beModelCtrlHITBOX> hitBox = beModelCtrlHITBOX::_instantiateRefFromPool(userPool(this));
                     hitBox->setName("Set");
                     hitBox->_kind = 60000;
                     hitBox->_start = 1.0f;
@@ -229,7 +225,7 @@ void beNDMWMdlPlayer::updateControl(beBaseInfoRam *ram)
                         } else {
                             work->setKeyEventName("SQ_ATCK1");
                         }
-                        delay = igProperty_GetRecord(((::igObject **)((::igObjectList *)_gameRam->_playerDataListList)->_data)[ram->_ramNo], "ATTACKDELAY")->_data;
+                        delay = ((beDataObjList *)(((igObject **)((igObjectList *)_gameRam->_playerDataListList)->_data)[ram->_ramNo]))->searchInt("ATTACKDELAY")->_data;
                         ram->startTimer("ATDELAY", __divdi3((long long)delay * 1000000000, 60));
                         delayStep = (delay - 22) / 4;
                         _messenger->sendNamed("MODELCTRL", "i_stpnl05", ram->_ramNo, g_attackDelaySeqNames[delayStep]);
@@ -309,21 +305,20 @@ void beNDMWMdlPlayer::onWaitCheck(beBaseInfoRam *ram)
  * in use yet), and tells the arms, the meters and the numbers. */
 void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
 {
-    float startMatrix[16];
     beBaseInfo *info;
     beModelCtrlInfoRamData *data;
     beNDMWMdlPlayerInfoWork *work;
     info = ram->_parentInfo;
     data = (beModelCtrlInfoRamData *)ram->getData("ONE");
     {
-        igSmartPointer<beNDMWMdlPlayerInfoWork> newWork(beNDMWMdlPlayerInfoWork::_instantiateFromPool(userPool(this)));
+        igSmartPointer<beNDMWMdlPlayerInfoWork> newWork = beNDMWMdlPlayerInfoWork::_instantiateRefFromPool(userPool(this));
         data->_work = newWork.p;
         work = newWork;
         work->_isPlayer = true;
         work->_directionLimiter[0] = 0.0f;
         work->_directionLimiter[1] = 7.0f;
         work->_directionLimiter[2] = 0.0f;
-        igSmartPointer<igIntList> timers(igIntList::_instantiateFromPool(userPool(this)));
+        igSmartPointer<igIntList> timers = igIntList::_instantiateRefFromPool(userPool(this));
         timers->setCapacity(8);
         timers->setCount(8);
         igIntList *list = timers;
@@ -331,7 +326,7 @@ void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
         work->_turnAtkTimer = timers.p;
     }
     if (_messenger->getVec3Count() == 0 && _messenger->getMatrixCount() == 0) {
-        igMatrix44f_MakeIdentity(startMatrix);
+        igMatrix44f startMatrix;
         _messenger->pushArgContext();
         _messenger->selectGroup("PLAYERPOINT");
         _messenger->appendInt(0);
@@ -339,66 +334,66 @@ void beNDMWMdlPlayer::onGenerate(beBaseInfoRam *ram)
         _messenger->dispatchSelected("GETMATRIX");
         if (_messenger->getMatrixCount() != 0) {
             igMatrix44f pointMatrix = _messenger->getMatrix(0);
-            igMatrix44f_CopyMatrix(startMatrix, pointMatrix.m);
+            startMatrix = pointMatrix;
         }
         _messenger->popArgContext();
-        _messenger->appendMatrix(*(igMatrix44f *)startMatrix);
+        _messenger->appendMatrix(startMatrix);
     }
     generate(ram);
     _messenger->selectGroup("GAMERAM");
     _messenger->appendInt(ram->_ramNo);
     _messenger->dispatchSelected("GETPLAYER");
-    ::igObject *player = (::igObject *)_messenger->getObject(0);
-    work->_hp = (beDataObjInt *)igProperty_GetRecord(player, "HP");
-    work->_mHp = (beDataObjInt *)igProperty_GetRecord(player, "MHP");
+    beDataObjList *player = (beDataObjList *)_messenger->getObject(0);
+    work->_hp = player->searchInt("HP");
+    work->_mHp = player->searchInt("MHP");
     if (work->_hp->_data == 0) {
-        int full = igProperty_GetRecord(player, "MHP")->_data;
-        igProperty_GetRecord(player, "HP")->_data = full;
-        full = igProperty_GetRecord(player, "MMP")->_data;
-        igProperty_GetRecord(player, "MP")->_data = full;
+        int full = player->searchInt("MHP")->_data;
+        player->searchInt("HP")->_data = full;
+        full = player->searchInt("MMP")->_data;
+        player->searchInt("MP")->_data = full;
     }
     for (int i = 0; i < 7; i++) {
-        ((igIntList *)igProperty_GetRecordIntList(player, "UPDATA")->_data)->set(i, 0);
+        player->searchIntList("UPDATA")->_data->set(i, 0);
     }
     for (int i = 0; i < 6; i++) {
-        ((igIntList *)igProperty_GetRecordIntList(player, "DOWNDATA")->_data)->set(i, 0);
+        player->searchIntList("DOWNDATA")->_data->set(i, 0);
     }
-    if (igProperty_GetRecordByte(player, "ISUSE")->_data == 0) {
+    if (player->searchBool("ISUSE")->_data == 0) {
         _messenger->selectGroup("GAMERAM");
         _messenger->appendInt(ram->_ramNo);
         _messenger->appendString(info->getName());
         _messenger->appendString(g_defaultPlayerNames[ram->_ramNo]);
         _messenger->dispatchSelected("GAMESTART");
-        ((igUnsignedCharList *)igProperty_GetRecordArray(player, "BASE_ISUSE")->_data)->setAll(g_baseIsUseInitial);
+        player->searchBoolList("BASE_ISUSE")->_data->setAll(g_baseIsUseInitial);
     }
-    if (((igStringRefList *)igProperty_GetRecordStringList(player, "POWERSOCKETNAME")->_data)->_count != 0) {
-        igStringRef socket = ((igStringRefList *)igProperty_GetRecordStringList(player, "POWERSOCKETNAME")->_data)->get(0);
+    if (player->searchStringList("POWERSOCKETNAME")->_data->_count != 0) {
+        igStringRef socket = player->searchStringList("POWERSOCKETNAME")->_data->get(0);
         _messenger->sendDelayedNamed("PLAYERARMS", socket, ram->_ramNo, "GENERATE", 1);
     }
     _messenger->selectGroup("GAMERAM");
     _messenger->appendInt(ram->_ramNo);
     _messenger->dispatchSelected("RECALCPLAYER");
     _messenger->selectReceivers("NUMBERCTRL", "lvnm", ram->_ramNo);
-    _messenger->appendInt(igProperty_GetRecord(player, "LEVEL")->_data);
+    _messenger->appendInt(player->searchInt("LEVEL")->_data);
     _messenger->dispatchSelected("SETVALUE");
     _messenger->selectReceivers("METERCTRL", "hpmt", ram->_ramNo);
     {
-        int maxHp = igProperty_GetRecord(player, "MHP")->_data;
-        _messenger->appendFloat((100.0f * (float)igProperty_GetRecord(player, "HP")->_data) / (float)maxHp);
+        int maxHp = player->searchInt("MHP")->_data;
+        _messenger->appendFloat((100.0f * (float)player->searchInt("HP")->_data) / (float)maxHp);
     }
     _messenger->dispatchSelected("SETPERCENT");
     _messenger->selectReceivers("NUMBERCTRL", "hpnm", ram->_ramNo);
-    _messenger->appendInt(igProperty_GetRecord(player, "HP")->_data);
+    _messenger->appendInt(player->searchInt("HP")->_data);
     _messenger->dispatchSelected("SETVALUE");
     _messenger->selectReceivers("METERCTRL", "mpmt", ram->_ramNo);
     {
-        int mp = igProperty_GetRecord(player, "MP")->_data;
-        ::beDataObjInt *maxMp = igProperty_GetRecord(player, "MMP");
+        int mp = player->searchInt("MP")->_data;
+        beDataObjInt *maxMp = player->searchInt("MMP");
         _messenger->appendFloat((float)(mp * 100 / maxMp->_data));
     }
     _messenger->dispatchSelected("SETPERCENT");
     _messenger->selectReceivers("NUMBERCTRL", "mpnm", ram->_ramNo);
-    _messenger->appendInt(igProperty_GetRecord(player, "MP")->_data);
+    _messenger->appendInt(player->searchInt("MP")->_data);
     _messenger->dispatchSelected("SETVALUE");
     const char *const stageName = _system->_stageName;
     for (int j = 0; j < 5; j++) {
@@ -455,7 +450,7 @@ void beNDMWMdlPlayer::onSequenceChange(beBaseInfoRam *ram)
         _messenger->dispatchSelected("SETEFFECT");
     }
     if (work->_isPanel) {
-        if (((igMetaEnum *)PanelCloseSeqList_GetMetaEnum())->getEnumValue(work->_seqCodeName, enumValue) == g_resultSuccess) {
+        if (getPanelCloseSeqListMetaEnum()->getEnumValue(work->_seqCodeName, enumValue) == g_resultSuccess) {
             work->_isPanel = false;
             _messenger->sendNamed("NDMWPANEL", 0, ram->_ramNo, "REMOVE");
         }

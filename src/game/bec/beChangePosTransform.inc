@@ -4,16 +4,16 @@ namespace Bec {
 igMetaObject *beChangePosTransform::_Meta;
 igMetaField *beChangePosTransform::k_oldPos;
 
-beChangePosTransform *beChangePosTransform::_instantiateFromPool(igMemoryPoolView *pool)
+beChangePosTransform *beChangePosTransform::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beChangePosTransform *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beChangePosTransform *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beChangePosTransform::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -27,26 +27,26 @@ igMetaObject *beChangePosTransform::getClassTypeSafe()
 void *beChangePosTransform::retrieveVTablePointer()
 {
     beChangePosTransform temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beChangePosTransform::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beChangePosTransform::arkRegisterInternal()
+__internalFunctionList *beChangePosTransform::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        Gap::Bec::beBaseInfoManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoManager::arkRegisterInternal,
+        beBaseInfoManager::getClassMeta,
+        getClassMetaSafe,
         "beChangePosTransform",
         sizeof(beChangePosTransform),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -55,15 +55,15 @@ CallbackArray *beChangePosTransform::arkRegisterInternal()
 
 void beChangePosTransform::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igVec3fMetaField::_instantiateFromPool };
     static const char *names[] = { "_oldPos" };
     static igMetaField **enumStorage[] = { &k_oldPos };
     static int offsets[] = { 32 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -4,16 +4,16 @@ namespace Bec {
 igMetaObject *beBkColor::_Meta;
 igMetaField *beBkColor::k_isClear;
 
-beBkColor *beBkColor::_instantiateFromPool(igMemoryPoolView *pool)
+beBkColor *beBkColor::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beBkColor *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beBkColor *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beBkColor::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -27,26 +27,26 @@ igMetaObject *beBkColor::getClassTypeSafe()
 void *beBkColor::retrieveVTablePointer()
 {
     beBkColor temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beBkColor::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beBkColor::arkRegisterInternal()
+__internalFunctionList *beBkColor::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        Gap::Bec::beBaseInfoManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoManager::arkRegisterInternal,
+        beBaseInfoManager::getClassMeta,
+        getClassMetaSafe,
         "beBkColor",
         sizeof(beBkColor),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -55,15 +55,15 @@ CallbackArray *beBkColor::arkRegisterInternal()
 
 void beBkColor::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_isClear" };
     static igMetaField **enumStorage[] = { &k_isClear };
     static int offsets[] = { 32 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

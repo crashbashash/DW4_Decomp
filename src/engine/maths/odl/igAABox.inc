@@ -5,16 +5,16 @@ igMetaObject *igAABox::_Meta;
 igMetaField *igAABox::k_min;
 igMetaField *igAABox::k_max;
 
-igAABox *igAABox::_instantiateFromPool(igMemoryPoolView *pool)
+igAABox *igAABox::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igAABox *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igAABox *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igAABox::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -28,26 +28,26 @@ igMetaObject *igAABox::getClassTypeSafe()
 void *igAABox::retrieveVTablePointer()
 {
     igAABox temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igAABox::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAABox::arkRegisterInternal()
+__internalFunctionList *igAABox::arkRegisterInternal()
 {
     MathsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Math::igVolume::arkRegisterInternal,
-        Gap::Math::igVolume::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVolume::arkRegisterInternal,
+        igVolume::getClassMeta,
+        getClassMetaSafe,
         "igAABox",
         sizeof(igAABox),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         arkRegisterUser,
         0
@@ -56,23 +56,23 @@ CallbackArray *igAABox::arkRegisterInternal()
 
 void igAABox::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igVec3fMetaField::_instantiateFromPool, (FieldFactory)igVec3fMetaField::_instantiateFromPool };
     static const char *names[] = { "_min", "_max" };
     static igMetaField **enumStorage[] = { &k_min, &k_max };
     static int offsets[] = { 8, 20 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igVec3fMetaField *metaField = (igVec3fMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(igVec3f(IGMAXFLOAT, IGMAXFLOAT, IGMAXFLOAT));
     }
     {
-        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igVec3fMetaField *metaField = (igVec3fMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(igVec3f(-IGMAXFLOAT, -IGMAXFLOAT, -IGMAXFLOAT));
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
 void igAABox::arkRegisterUser()

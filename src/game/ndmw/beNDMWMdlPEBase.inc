@@ -12,18 +12,18 @@ igMetaObject *beNDMWMdlPEBase::getClassTypeSafe()
 
 void beNDMWMdlPEBase::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWMdlPEBase::arkRegisterInternal()
+__internalFunctionList *beNDMWMdlPEBase::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Bec::beModelCtrl::arkRegisterInternal,
-        Gap::Bec::beModelCtrl::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beModelCtrl::arkRegisterInternal,
+        beModelCtrl::getClassMeta,
+        getClassMetaSafe,
         "beNDMWMdlPEBase",
         sizeof(beNDMWMdlPEBase),
         0,

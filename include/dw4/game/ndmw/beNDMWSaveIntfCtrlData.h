@@ -1,7 +1,0 @@
-#ifndef DW4_BENDMWSAVEINTFCTRLDATA_H
-#define DW4_BENDMWSAVEINTFCTRLDATA_H
-
-struct beNDMWSaveIntfCtrlData;
-
-
-#endif

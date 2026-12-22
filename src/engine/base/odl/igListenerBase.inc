@@ -13,26 +13,26 @@ igMetaObject *igListenerBase::getClassTypeSafe()
 void *igListenerBase::retrieveVTablePointer()
 {
     igListenerBase temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igListenerBase::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igListenerBase::arkRegisterInternal()
+__internalFunctionList *igListenerBase::arkRegisterInternal()
 {
     BaseLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Opt::igBase::arkRegisterInternal,
-        Gap::Opt::igBase::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igBase::arkRegisterInternal,
+        igBase::getClassMeta,
+        getClassMetaSafe,
         "igListenerBase",
         sizeof(igListenerBase),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

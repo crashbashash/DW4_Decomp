@@ -17,7 +17,7 @@ left it open with a reason. Given a symbol or a retail address it prints, from c
 It answers a query; it keeps no list. The idea is dc3-decomp's `find_refutations.py` ("ship the
 query, not the answer", https://github.com/freeqaz/dc3-decomp); the code is this project's own.
 
-  python3 tools/notes_for.py igMetaObject_GetFieldAt
+  python3 tools/notes_for.py igObject_Destroy
   python3 tools/notes_for.py 0x2fe9c0
   python3 tools/notes_for.py 002fe9c0 --max 10      # at most 10 lines per document section
 """

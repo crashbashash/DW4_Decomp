@@ -30,7 +30,7 @@ int igRefMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, igDir
         if (endianSwap) {
             igIntMetaField::getMetaField()->endianSwapMemory(&index, 1);
         }
-        entry = (igDirEntry *)((igDirectory *)dir)->get(index);
+        entry = dir->get(index);
         if (entry != 0) {
             *object = entry->_ref;
         } else {
@@ -44,8 +44,8 @@ int igRefMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, igDir
 }
 }
 
-unsigned char g_igMemoryRefMetaField_unresolvedFieldRefWarned;
-unsigned char g_igMemoryRefMetaField_unresolvedRefWarned;
+bool g_igMemoryRefMetaField_unresolvedFieldRefWarned;
+bool g_igMemoryRefMetaField_unresolvedRefWarned;
 
 /* Writes the directory index of the referenced object, or -1 for none. A reference to an object
  * the directory does not hold is reported once per kind of field. */
@@ -61,13 +61,13 @@ int igRefMetaField::writeRawFieldMemory(const void *fieldMem, void *dstMem, igDi
             if (_parentMetaObject != 0) {
                 if (!g_igMemoryRefMetaField_unresolvedFieldRefWarned) {
                     igMetaObject *meta = getMeta();
-                    int answer = igReportError("%s->%s(%s)->writeRawFieldMem()0x%x[0] = 0x%x,Not in directory\nDid you modify the object after adding it to the directory ?\n", ((igMetaObject *)_parentMetaObject)->_name, getFieldName(), meta->_name, fieldMem, (unsigned int)*(const int *)fieldMem);
+                    int answer = igReportError("%s->%s(%s)->writeRawFieldMem()0x%x[0] = 0x%x,Not in directory\nDid you modify the object after adding it to the directory ?\n", _parentMetaObject->getName(), getFieldName(), meta->getName(), fieldMem, (unsigned int)*(const int *)fieldMem);
                     if (answer != 1 && answer == 2) g_igMemoryRefMetaField_unresolvedFieldRefWarned = 1;
                 }
             } else {
                 if (!g_igMemoryRefMetaField_unresolvedRefWarned) {
                     igMetaObject *meta = getMeta();
-                    int answer = igReportError("%s->writeRawFieldMem()0x%x[0] = 0x%x,Not in directory\nDid you modify an object after adding it to the directory ?\n", meta->_name, fieldMem, (unsigned int)*(const int *)fieldMem);
+                    int answer = igReportError("%s->writeRawFieldMem()0x%x[0] = 0x%x,Not in directory\nDid you modify an object after adding it to the directory ?\n", meta->getName(), fieldMem, (unsigned int)*(const int *)fieldMem);
                     if (answer != 1 && answer == 2) g_igMemoryRefMetaField_unresolvedRefWarned = 1;
                 }
             }
@@ -106,7 +106,7 @@ igStringRef igRefMetaField::convertMemoryToString(const void *mem, int num, igDi
 {
     char item[256];
     char itemFormat[32];
-    igMemoryPoolView *a;
+    igMemoryPool *a;
     char *buf;
     char *w;
     int i;
@@ -114,20 +114,15 @@ igStringRef igRefMetaField::convertMemoryToString(const void *mem, int num, igDi
     if (hdr == 0) hdr = &g_igRefMetaField_defaultArrayPrefix;
     if (fieldIndent == -1) fieldIndent = strlen(hdr) + 5;
     sprintf(itemFormat, "%%-%ds", fieldIndent);
-    a = (igMemoryPoolView *)getMemoryPool();
-    a = g_useOwnerAllocator ? a : ((igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary));
+    a = getMemoryPool();
+    a = g_useOwnerAllocator ? a : (igGetMemoryPool(kIGMemoryPoolHandleTemporary));
     buf = (char *)a->malloc(num * (strlen(itemFormat) + 0x80));
     w = buf;
     for (i = 0; i < num; i++) {
         sprintf(item, itemFormat, hdr);
-        if (i == 0) {
-            if (num > 1) {
-                sprintf(w, "%s{{ ", item);
-            } else {
-                goto block12;
-            }
+        if (i == 0 && num > 1) {
+            sprintf(w, "%s{{ ", item);
         } else {
-block12:
             sprintf(w, "%s{ ", item);
         }
         w = buf + strlen(buf);
@@ -143,8 +138,8 @@ block12:
         }
     }
     igStringRef text(buf);
-    a = (igMemoryPoolView *)getMemoryPool();
-    a = g_useOwnerAllocator ? a : ((igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary));
+    a = getMemoryPool();
+    a = g_useOwnerAllocator ? a : (igGetMemoryPool(kIGMemoryPoolHandleTemporary));
     a->free(buf);
     return text;
 }
@@ -162,7 +157,7 @@ int igRefMetaField::convertStringToMemory(const char *val, void *mem, int num, i
             s = igRefMetaField_SkipPastChar((char *)s, '[');
             if (sscanf(s, (const char *)&percent_d_7[0], &idx) == 0) idx = -1;
             if (idx >= 0 && idx < dir->_count) {
-                e = ((igDirEntry *)((igDirectory *)dir)->get(idx));
+                e = dir->get(idx);
                 if (e != 0) o[i] = e->_ref;
                 else o[i] = 0;
             } else o[i] = 0;
@@ -218,7 +213,7 @@ void igRefMetaField::__bootstrapDestruct()
     igMetaField::__bootstrapDestruct();
 }
 
-int igRefMetaField::constructPerformsReset() const
+bool igRefMetaField::constructPerformsReset() const
 {
     return _construct;
 }

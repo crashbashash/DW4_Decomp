@@ -1,6 +1,6 @@
 #include "src/engine/gui/GuiLibrary.h"
 
-unsigned char g_GuiLibrary_registered;
+bool g_GuiLibrary_registered;
 
 #include "src/engine/gui/odl/GuiLibrary.inc"
 #include "src/engine/gui/odl/igNonRefCountedViewList.inc"
@@ -74,4 +74,4 @@ unsigned char g_GuiLibrary_registered;
 
 /* Constructed by __sinit_GuiLibrary.cpp. */
 igSmartPointer<igGraphPath> g_guiGraphPath(0, kRetainReference);
-Gap::Gui::igMousePosObserver *g_activeMousePosObserver;
+igMousePosObserver *g_activeMousePosObserver;

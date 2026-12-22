@@ -7,7 +7,7 @@ igMetaField *beAction2Data::k_comList;
 igMetaObject *beAction2Data::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -21,28 +21,28 @@ igMetaObject *beAction2Data::getClassTypeSafe()
 void *beAction2Data::retrieveVTablePointer()
 {
     beAction2Data temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beAction2Data::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beAction2Data::arkRegisterInternal()
+__internalFunctionList *beAction2Data::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igNamedObjectList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igNamedObjectList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "beAction2Data",
         sizeof(beAction2Data),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -51,37 +51,38 @@ CallbackArray *beAction2Data::arkRegisterInternal()
 
 void beAction2Data::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_comList" };
     static igMetaField **enumStorage[] = { &k_comList };
     static int offsets[] = { 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Core::igNamedObjectList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igNamedObjectList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }
 
-igMetaEnum *g_beAction2Data_msgActionMetaEnum;
-static const char *g_beAction2Data_msgActionNames[] = {
-    "ISCOMEND", "ISRUN", "GETNAMELIST", "GETAPPEARANCELIST",
-    "GETBONEMATRIX", "ONFREEZE", "OFFREEZE",
-};
-static int g_beAction2Data_msgActionValues[] = {
-    0, 1, 2, 3, 4, 5, 6,
-};
+namespace Gap {
+namespace Bec {
 
-igMetaEnum *beAction2_GetMessageEnum(void) {
-    if (g_beAction2Data_msgActionMetaEnum == 0) {
-        g_beAction2Data_msgActionMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("MsgAction", g_beAction2Data_msgActionNames, g_beAction2Data_msgActionValues, 7);
-    }
-    return g_beAction2Data_msgActionMetaEnum;
+igMetaEnum *beAction2::MsgAction_Meta;
+
+igMetaEnum *beAction2::getMsgActionMetaEnum()
+{
+    static const char *names[] = { "ISCOMEND", "ISRUN", "GETNAMELIST", "GETAPPEARANCELIST", "GETBONEMATRIX", "ONFREEZE", "OFFREEZE" };
+    static int values[] = { ISCOMEND, ISRUN, GETNAMELIST, GETAPPEARANCELIST, GETBONEMATRIX, ONFREEZE, OFFREEZE };
+
+    if (MsgAction_Meta == 0)
+        MsgAction_Meta = igMetaEnum::createMetaEnum("MsgAction", names, values, 7);
+    return MsgAction_Meta;
+}
+}
 }
 

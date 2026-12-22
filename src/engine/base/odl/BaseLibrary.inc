@@ -1,4 +1,4 @@
-unsigned char g_BaseLibrary_registered;
+bool g_BaseLibrary_registered;
 
 void BaseLibrary_MarkRegistered(void) {
     if (g_BaseLibrary_registered == 0) {

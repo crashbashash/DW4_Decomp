@@ -12,10 +12,10 @@ namespace Math { class igRay; }
 class igHit {
 public:
     int _type;
-    Gap::Sg::igProbe *_probe;
-    Gap::Sg::igNodeList *_path;
+    igProbe *_probe;
+    igNodeList *_path;
     const igMatrix44f *_modelMat;
-    Gap::Math::igRay *_ray;
+    igRay *_ray;
     float _len;
     igVec3f _pos;                                                                          /* in the world */
     igVec3f _geomPos;                                                                      /* in the geometry */

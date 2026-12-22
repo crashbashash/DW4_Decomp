@@ -9,7 +9,8 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import progress  # noqa: E402
+import progress
+import reflectedclasses  # noqa: E402
 
 
 def state(**rises):
@@ -152,8 +153,10 @@ class FreeMethods(unittest.TestCase):
             "int igNode_Update(void) { return 0; }\n")
         open(os.path.join(root, "src", "third_party", "x.c"), "w").write("struct AView { int f4; };\n")
         open(os.path.join(root, "include", "dw4", "support", "reflected.h"), "w").write(
+            "/* handle 0x1, 2 field(s), sizeof 16 (registered instance size) */\n"
+            "class igNode : public Gap::Core::igObject {\npublic:\n"
             "    int _parent;                                   /* +8    igObjectRefMetaField */\n"
-            "    int _count;                                    /* +12   igIntMetaField */\n")
+            "    int _count;                                    /* +12   igIntMetaField */\n};\n")
         with mock.patch.object(progress, "ROOT", root), mock.patch.object(progress, "SRC", os.path.join(root, "src")):
             c = progress.source_accuracy()
         self.assertEqual(c, {"virtual_views.types": 1, "virtual_views.slots": 3, "boilerplate.functions": 1,
@@ -161,19 +164,15 @@ class FreeMethods(unittest.TestCase):
                              "members.offset_named": 1, "strings.externs": 1, "reflected.untyped_refs": 1})
 
     def test_a_typed_field_is_not_an_untyped_reference(self):
-        text = ("typedef struct igRenderer {\n"
-                "    int _visualContext;                            /* +8    igObjectRefMetaField */\n"
-                "} igRenderer;\n"
-                "typedef struct igOther {\n"
-                "    int _visualContext;                            /* +8    igObjectRefMetaField */\n"
-                "} igOther;\n")
-        self.assertEqual(progress.untyped_refs(text, set()), 2)
-        self.assertEqual(progress.untyped_refs(text, {("igRenderer", "_visualContext")}), 1)
-
-    def test_typed_fields_reads_the_table(self):
-        path = os.path.join(tempfile.mkdtemp(), "typed-fields.tsv")
-        open(path, "w").write("# header\tx\ty\nigRenderer\t_visualContext\tigSmartPointer<igVisualContext>\n")
-        self.assertEqual(progress.typed_fields(path), {("igRenderer", "_visualContext")})
+        path = os.path.join(tempfile.mkdtemp(), "reflected.h")
+        open(path, "w").write(
+            "/* handle 0x1, 1 field(s), sizeof 12 (registered instance size) */\n"
+            "class igRenderer : public Gap::Core::igObject {\npublic:\n"
+            "    igSmartPointer<igVisualContext> _visualContext; /* +8    igObjectRefMetaField */\n};\n"
+            "/* handle 0x2, 1 field(s), sizeof 12 (registered instance size) */\n"
+            "class igOther : public Gap::Core::igObject {\npublic:\n"
+            "    int _visualContext;                            /* +8    igObjectRefMetaField */\n};\n")
+        self.assertEqual(progress.untyped_refs(reflectedclasses.load(path)), 1)
 
 
 if __name__ == "__main__":

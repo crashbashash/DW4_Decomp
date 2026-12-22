@@ -16,26 +16,26 @@ igMetaObject *beGeneraterItemDataOne::getClassTypeSafe()
 void *beGeneraterItemDataOne::retrieveVTablePointer()
 {
     beGeneraterItemDataOne temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beGeneraterItemDataOne::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beGeneraterItemDataOne::arkRegisterInternal()
+__internalFunctionList *beGeneraterItemDataOne::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "beGeneraterItemDataOne",
         sizeof(beGeneraterItemDataOne),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -44,32 +44,33 @@ CallbackArray *beGeneraterItemDataOne::arkRegisterInternal()
 
 void beGeneraterItemDataOne::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_id", "_rank", "_rate" };
     static igMetaField **enumStorage[] = { &k_id, &k_rank, &k_rate };
     static int offsets[] = { 12, 16, 20 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }
 
-igMetaEnum *g_beGeneraterItemDataOne_msgActionMetaEnum;
-static const char *g_beGeneraterItemDataOne_msgActionNames[] = {
-    "START", "STOP", "STOPREVERS", "RESET",
-    "RESTART", "PERFECTDROP", "ONFREEZE", "OFFREEZE",
-};
-static int g_beGeneraterItemDataOne_msgActionValues[] = {
-    0, 1, 2, 3, 4, 5, 6, 7,
-};
+namespace Gap {
+namespace Bec {
 
-igMetaEnum *beGenerater_GetMsgActionEnum(void) {
-    if (g_beGeneraterItemDataOne_msgActionMetaEnum == 0) {
-        g_beGeneraterItemDataOne_msgActionMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("MsgAction", g_beGeneraterItemDataOne_msgActionNames, g_beGeneraterItemDataOne_msgActionValues, 8);
-    }
-    return g_beGeneraterItemDataOne_msgActionMetaEnum;
+igMetaEnum *beGenerater::MsgAction_Meta;
+
+igMetaEnum *beGenerater::getMsgActionMetaEnum()
+{
+    static const char *names[] = { "START", "STOP", "STOPREVERS", "RESET", "RESTART", "PERFECTDROP", "ONFREEZE", "OFFREEZE" };
+    static int values[] = { START, STOP, STOPREVERS, RESET, RESTART, PERFECTDROP, ONFREEZE, OFFREEZE };
+
+    if (MsgAction_Meta == 0)
+        MsgAction_Meta = igMetaEnum::createMetaEnum("MsgAction", names, values, 8);
+    return MsgAction_Meta;
+}
+}
 }
 

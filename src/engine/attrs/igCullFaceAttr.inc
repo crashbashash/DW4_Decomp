@@ -23,8 +23,8 @@ void igCullFaceAttr::setState(bool enabled)
 
 void igCullFaceAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setCullFaceState(_enabled);
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setCullFaceMode(getMode());
+    APPLY_TO_VC(vc, setCullFaceState(_enabled));
+    APPLY_TO_VC(vc, setCullFaceMode(getMode()));
 }
 }
 }

@@ -13,26 +13,26 @@ igMetaObject *igPsx2CallStackTracer::getClassTypeSafe()
 void *igPsx2CallStackTracer::retrieveVTablePointer()
 {
     igPsx2CallStackTracer temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igPsx2CallStackTracer::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igPsx2CallStackTracer::arkRegisterInternal()
+__internalFunctionList *igPsx2CallStackTracer::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igCallStackTracer::arkRegisterInternal,
-        Gap::Core::igCallStackTracer::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igCallStackTracer::arkRegisterInternal,
+        igCallStackTracer::getClassMeta,
+        getClassMetaSafe,
         "igPsx2CallStackTracer",
         sizeof(igPsx2CallStackTracer),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -43,7 +43,7 @@ void igPsx2CallStackTracer::arkRegisterInitialize()
 {
     igMetaObject *metaObject = _Meta;	// cache in a local variable
 
-    *(void (**)())&metaObject->_writeProxy = (void (*)())Gap::Core::igCallStackTracer::getClassMetaSafe;
+    metaObject->_writeProxy = igCallStackTracer::getClassMetaSafe;
 }
 }
 }

@@ -89,15 +89,13 @@ restoring it gives exit 0.
 ## How the types are recovered
 
 `data/reflection.json` holds 659 classes and 3,680 fields with a name, a byte offset and a MetaField
-type. `scripts/gen_type_headers.py` turns that into `include/dw4/support/reflected.h`: real C structs, with
-these rules that keep them honest:
+type. `scripts/gen_type_headers.py` turns that into the class declarations of
+`include/dw4/support/reflected.h`, with these rules that keep them honest:
 
-- **A struct carries its ancestors' fields too** (`data/class-hierarchy.tsv`, recovered from the
-  registrar's base MetaObject). Reflection lists only a class's *own* fields, so a subclass whose
-  fields are all inherited (`igVec3fList`, whose `_count`/`_capacity`/`_data` come from `igDataList`)
-  would otherwise have **no struct at all** and could not be declared, which is what typing an object-graph walk needs (`((igVec3fList *)p)->_count`). Because a base sits at
-  offset 0 the layout is unchanged. The header defines 1,040 structs; its opening comment states the
-  class and field totals.
+- **A class declares its own fields after its parent's** (`data/class-hierarchy.tsv`, recovered from the
+  registrar's base MetaObject): reflection lists only a class's own fields, so `igVec3fList` has
+  `_count`/`_capacity`/`_data` from `igDataList`. A class not converted yet is a struct that repeats its
+  ancestors' fields; the generator prints how many are left.
 - **The offsets are the authority for where a field sits.** Gaps become explicit `char _padN[K];`,
   so every field lands where reflection recorded it. `igMetaField` has `_persistent` (a bool) at
   +38 and `_shallowCopyMethod` (a char) at +39, so a bool is one byte, and a type map that guessed
@@ -118,20 +116,19 @@ header is byte for byte what the reflection alone gives:
   `IG_ABSTRACT_OBJECT_DEFINE`, the kit's `IG_OBJECT_COMMON` members), the `k_<field>` handles, kit
   inlines such as `igMetaObject::isValid`, and member functions. A declaration the kit header makes
   protected or private opens with that label (`protected: igObject();`), one without is public, and the
-  class body opens a section wherever the access changes. An unconverted class gets them inside
-  its flat struct under `#ifdef __cplusplus`; a class with no flat struct must be converted.
-- **`config/typed-fields.tsv`** (`<class> <field> <C++ type>`): an object-reference field typed with its
-  referenced class under C++, C keeping the word (`#ifdef __cplusplus` / `#else` around the field).
-- **`config/converted-classes.tsv`** (`<class> <library namespace>`): the class is also declared as
-  Alchemy's polymorphic class, `namespace Gap { namespace <library> { class <class> : public <parent>` },
-  after the flat structs. The parent must be converted too; the root is `Gap::Core::igObject`, its own
+  class body opens a section wherever the access changes. A class not
+  converted yet gets them inside its struct.
+- **`config/typed-fields.tsv`** (`<class> <field> <C++ type>`): a field typed as the kit types it: an
+  object reference with its class, a string, a matrix.
+- **`config/converted-classes.tsv`** (`<class> <library namespace>`): the class is declared as
+  Alchemy's polymorphic class, `namespace Gap { namespace <library> { class <class> : public <parent>` }.
+  The parent must be converted too; the root is `Gap::Core::igObject`, its own
   `igObject Core` row, declared wholly by its `class-members.tsv` rows: 20 virtual slots in
-  `igObjectDispatchView`'s order (slot 20 is the inline `getMeta`, which the macros override in every
+  vtable order (slot 20 is the inline `getMeta`, which the macros override in every
   class, so a class writes its vtable the way retail's does). A
   converted class declares only its own fields, at their reflected offsets after its parent's registered
-  size, then its member rows, and is promoted into `Gap` (`using <library>::<class>;`) as the kit's
-  headers do, so Gap code names it unqualified while code outside `Gap` keeps the flat struct. Members
-  and typed fields of a converted class go only into this declaration; its flat struct stays the C view.
+  size, then its member rows. `include/dw4/support/gap_classes.h` promotes it into `Gap` (`using <library>::<class>;`)
+  as the kit's headers do, and to file scope, so its bare name is the class everywhere.
 
 A converted class's code is counted as its free-function form was, so a conversion never lowers the count.
 A member function counts `this->x`, its class's and its bases' bare fields (`_n`, `_pos.vec[1]`, `_pos.set(v)`,
@@ -236,16 +233,14 @@ either way.
 ## Finding an object's class
 
 A type goes into the source only with evidence for the object's class, and after it `make check` and `make link` must still pass: typing that
-changes code generation is a mistake in the type or a spelling the unit needs. `scripts/retype_*.py` applied the mechanical rules below and still
-work on source written with offsets.
+changes code generation is a mistake in the type or a spelling the unit needs. These rules settle it:
 
 - **The function's name gives the receiver.** The first argument of `<Class>_<Method>` is that class. A cast becomes a member only when its width
   equals the field's. A temporary usually holds another object: in a field set-up function it is the field object, not the class the function is
-  named for. (`scripts/retype_receiver_class.py`)
-- **A class handle holds a metaobject.** The global a lazy accessor reads is an `igMetaObject *`, and `& 4` at +36 is `_validity`
-  (`scripts/retype_metaobject_idiom.py`).
+  named for.
+- **A class handle holds a metaobject.** The global a lazy accessor reads is an `igMetaObject *`, and `& 4` at +36 is `_validity`.
 - **Neighbours give the class.** MWCC emits a file's functions contiguously, so a function between two members of one class belongs to it. That gives
-  the class, not the role: a name needs its own evidence. (`scripts/retype_block_receiver.py`)
+  the class, not the role: a name needs its own evidence.
 - **A vtable without RTTI gets its class from `<Class>_GetVTable`** (`scripts/seed_names_getvtable_slots.py`, which writes
   `data/vtables-getvtable.json`); all of those are engine classes, as every `be*` class carries RTTI.
 - **A typed caller or callee** settles an argument, and the reference-field targets of the game layer are listed in
@@ -257,72 +252,16 @@ work on source written with offsets.
 Offsets alone are weak evidence: thousands of classes have a field at +8, +16 or +20, and a layout that fits is a hypothesis until something else
 names the class.
 
-### The signature table and the `_InitFields` family
+### Field set-up functions
 
-The receiver rule only sees the *caller's* name. The larger multiplier is the **callee's return
-type**, so `config/SLUS-20836/signatures.tsv` carries recovered signatures (`name`, return,
-parameters, and the evidence that settles each), seeded from the object model:
+An `_InitFields` function creates its class's field objects and then writes into them. The object it fetches with "field count of the base
+plus `k`" is the class's own field `k`, and its type is that field's declared type (`igObjectRefMetaField`, `igEnumMetaField` and so on),
+which is what the words at +52 and +56 mean.
 
-```
-get_field_at<TAB>igMetaField *<TAB>igMetaObject *, int<TAB>...
-```
-
-`scripts/retype_initfields.py` uses it on the `<Class>_InitFields` family (416 functions), whose
-shape is fixed (the callees carry descriptive names here):
-
-```c
-temp_s0 = get_field_count(temp_s1);
-create_fields(temp_s1, &DAT_004c8060[0], 4);
-temp_s2 = (void *)(get_field_at(temp_s1, temp_s0 + 1));   /* field k = 1 */
-*(int *)((char *)(temp_s2) + 56) = FUN_XXXXXXXX();
-```
-
-`temp_s0` is the class's own field count, so `get_field_at(_, count + k)` returns the MetaField object
-for **`reflection[Class].fields[k]`**, and *its class* is that field's declared type. That fixes what
-+52/+56 mean per field: `beAction2InfoRam`'s four object-ref fields get `_metaObject` at +56, and
-`igGeometryAttr`'s five object-ref fields get +56 while its one enum field gets
-`_getMetaEnumAttribute`/`_getMetaEnumFunction` at +52, exactly the accesses those files contain. The
-rewrite adds an explicit cast around the temporary rather than retyping its declaration, so it is one
-expression:
-
-```c
-((igObjectRefMetaField *)temp_s2)->_metaObject = FUN_XXXXXXXX();
-```
-
-The rules of this pass:
-
-- **The index mapping is validated.** The `create_fields` count equals the number of reflected
-  fields in **416 of 416** files (0 mismatches). That is what makes the mapping safe, since a wrong
-  `k` would pick a different field's MetaField class and put a wrong struct name in the C without
-  breaking the build.
-- **`k` is read in registration order.** The field index in `get_field_at(metaObject, count + k)` is
-  written in registration order, and reflection's field list is registration order, not offset
-  order; the two disagree for **55 of 470 classes** (`igCollisionGrid` lists `_cells`,
-  `_activeCells`, `_processedCells`, … and only then `_sizeX`/`_sizeY`/`_sizeZ`). The pass takes
-  the given order. Sorting by offset indexes the wrong field: it produces no *wrong* member names
-  (a wrong `k` picks a field type with no field at the accessed offset, so the access is skipped),
-  but it silently misses the fields that moved (28 accesses, 10 of them `igCollisionGrid`'s
-  object-ref fields).
-- **`k` can be hex** (`temp_s0 + 0xA`, `+ 0xB`, …). The 41 object-ref fields of
-  `libBecRuntimePlugin` are written that way; accepting `0x…` covers 113 accesses across 16 files.
-- **Inherited fields resolve through the ancestors.** The family also sets fields it *inherits*:
-  an `igObjectRefMetaField` object's `+52` char store is `igRefMetaField._construct` and its `+38`
-  store is `igMetaField._persistent`. The pass merges each class's ancestors' fields (from the
-  generated `data/class-hierarchy.tsv`) into one offset map, which covers 359 accesses across 167
-  files.
-- **A field is reached through the struct that declares it.** The merged map carries each field's
-  declaring class and the rewrite casts to that: `((igRefMetaField *)p)->_construct = 1;`,
-  `((igMetaField *)p)->_persistent = 0;`. The field really is the base's.
-- **Byte-wide fields depend on the `SCALAR` size rule.** With scalars sized by the metadata, the
-  1-byte stores type as members (93 accesses across 63 files that an `int`-sized bool blocks).
-
-`python3 scripts/retype_initfields.py --check` is the source initializer audit: it re-derives every
-emitted member from the mapping and fails if one disagrees, which matters because a wrong `k` would
-put a wrong struct name in the C and still compile. A descriptor's uses are bounded by reassignment
-of the temporary: a reused local is checked only against the descriptor currently assigned to it
-(checking it against every descriptor ever assigned produces 46 false mismatches). The audit checks 2,039 accesses
-consistently with registration order. `python3 testing/test_retype_initfields.py` covers valid
-reuse, unrelated reassignment, and real type errors both before and after reuse.
+- `k` counts in registration order, which is reflection's field order. It is not offset order: the two differ in 55 of 470 classes
+  (`igCollisionGrid` lists its cells before its sizes).
+- A field object's inherited members belong to the base that declares them: `_construct` to `igRefMetaField`, `_persistent` to `igMetaField`.
+- `tools/gen_odl_source.py` writes these functions in the form Alchemy's generator gave them ([reflection metadata](reflection-metadata.md)).
 
 ## Shared headers and the struct report
 
@@ -349,7 +288,7 @@ reuse, unrelated reassignment, and real type errors both before and after reuse.
 | What | Why |
 |---|---|
 | Lua API dispatcher | its views are the Lua 4.0 argument stack (24-byte value slots); no reflected class describes it |
-| `beNDMWDegiData`'s property block, `igProperty` records, string-chunk headers | no reflected class; they keep small private views |
+| `beNDMWDegiData`'s property block, string-chunk headers | no reflected class; they keep small private views |
 | The save area behind `beNDMWLoadIntf2NameSel`'s fields | reflection does not list it |
 | Item subclass fields at +16 and the sort key at +20 | their class is not established |
 | The item cluster's record setters | the class is known, the role is not |

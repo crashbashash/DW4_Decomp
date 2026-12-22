@@ -12,18 +12,18 @@ igMetaObject *igAnimationSequence::getClassTypeSafe()
 
 void igAnimationSequence::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAnimationSequence::arkRegisterInternal()
+__internalFunctionList *igAnimationSequence::arkRegisterInternal()
 {
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Sg::igTransformSource::arkRegisterInternal,
-        Gap::Sg::igTransformSource::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igTransformSource::arkRegisterInternal,
+        igTransformSource::getClassMeta,
+        getClassMetaSafe,
         "igAnimationSequence",
         sizeof(igAnimationSequence),
         0,

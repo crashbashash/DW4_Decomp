@@ -40,10 +40,9 @@ then an exact signed remainder:
 
 Failure returns zero before messaging. Success sends the corresponding
 FIGHTCALC command with the cached attack arguments and returns integer result
-zero. The [signed reciprocal recovery](../../tools/m2c_compat.py) preserves
-the original division, including negative inputs. The damage-rank source also
-retains its original common return join; an unnecessary inner return in the
-decompiler draft produced an extra branch.
+zero. The division is a plain signed one, negative inputs included
+([how it compiles](../engine/matching-decomp.md#source-idioms)). The damage-rank source keeps its
+common return join: an inner return would add a branch.
 
 The enemy-to-player helpers assemble their distinct cached arguments, rather
 than reusing the player-to-enemy order. `BLPgetDamageRank` raises a returned
@@ -51,7 +50,7 @@ zero to one when the cached flag equals one. Full source and exact instruction
 comparison are the authority for each wrapper's argument order.
 
 The string-pool accessor behind the callback, [`StringPool_GetInstance`](../../src/game/beNDMWGameRam.cpp), lazily
-allocates 16 bytes and calls `StringPool_Construct`; a failed allocation leaves the cache null, so a later call tries
+allocates 16 bytes and calls `igInternalStringPool_Construct`; a failed allocation leaves the cache null, so a later call tries
 again.
 
 ## The rest of `be.cpp`

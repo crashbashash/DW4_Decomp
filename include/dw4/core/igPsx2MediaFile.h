@@ -63,26 +63,26 @@ struct MediaHandlePool {
         capacity = count;
         freeCount = count;
         freeCapacity = count;
-        handles = (MediaHandle *)Memory_Callocate(capacity, sizeof(MediaHandle));
-        freeHandles = (unsigned short *)Memory_Callocate(freeCapacity, sizeof(unsigned short));
+        handles = (MediaHandle *)Gap::Core::igMemory::igCalloc(capacity, sizeof(MediaHandle));
+        freeHandles = (unsigned short *)Gap::Core::igMemory::igCalloc(freeCapacity, sizeof(unsigned short));
         for (int i = 0; i < freeCount; i++) {
             freeHandles[i] = i;
         }
     }
     ~MediaHandlePool() {
-        Memory_FreeBuffer(handles);
-        Memory_FreeBuffer(freeHandles);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)handles);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)freeHandles);
     }
-    static void *operator new(unsigned int size) { return Memory_AllocateDefaultBuffer(size); }
-    static void operator delete(void *block) { Memory_FreeBufferAliasB(block); }
+    static void *operator new(unsigned int size) { return Gap::Core::igMemory::igMalloc(size); }
+    static void operator delete(void *block) { Gap::Core::igMemory::operator delete(block); }
 
     /* Takes a free handle, adding four when none is left. */
     int getFreeElement() {
         if (freeCount == 0) {
-            handles = (MediaHandle *)Memory_ReallocateBufferAlias(handles, (unsigned int)((capacity + 4) * sizeof(MediaHandle)));
+            handles = (MediaHandle *)Gap::Core::igMemory::igRealloc(handles, ((capacity + 4) * sizeof(MediaHandle)));
             memset((char *)handles + capacity * sizeof(MediaHandle), 0, 4 * sizeof(MediaHandle));
             if (freeCapacity < 4) {
-                freeHandles = (unsigned short *)Memory_ReallocateBuffer(freeHandles, 4 * sizeof(unsigned short));
+                freeHandles = (unsigned short *)Gap::Core::igMemory::igRealloc((Gap::igMemoryRef)freeHandles, 4 * sizeof(unsigned short));
                 freeCapacity = 4;
             }
             int i = 0;
@@ -103,7 +103,7 @@ struct MediaHandlePool {
         if (handle < capacity && handle >= 0) {
             if (freeCount >= freeCapacity) {
                 freeCapacity += 8;
-                freeHandles = (unsigned short *)Memory_ReallocateBuffer(freeHandles, (unsigned int)(freeCapacity * sizeof(unsigned short)));
+                freeHandles = (unsigned short *)Gap::Core::igMemory::igRealloc((Gap::igMemoryRef)freeHandles, (freeCapacity * sizeof(unsigned short)));
             }
             freeHandles[freeCount] = handle;
             freeCount++;

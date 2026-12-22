@@ -3,6 +3,13 @@
 #include "dw4/runtime/cxxlib.h"
 #include "dw4/runtime/New.h"
 
+namespace std {
+
+new_handler __new_handler = __default_new_handler;
+char __throws_bad_alloc = 1;
+
+}
+
 /* Destroys the elements constructed so far when an element's constructor throws. */
 class __partial_array_destructor {
 private:

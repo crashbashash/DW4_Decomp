@@ -6,16 +6,16 @@ igMetaField *beNDMWLoadCtrl2::k_padManager;
 igMetaField *beNDMWLoadCtrl2::k_cameraMode;
 igMetaField *beNDMWLoadCtrl2::k_lightMode;
 
-beNDMWLoadCtrl2 *beNDMWLoadCtrl2::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWLoadCtrl2 *beNDMWLoadCtrl2::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWLoadCtrl2 *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWLoadCtrl2 *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWLoadCtrl2::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -29,28 +29,28 @@ igMetaObject *beNDMWLoadCtrl2::getClassTypeSafe()
 void *beNDMWLoadCtrl2::retrieveVTablePointer()
 {
     beNDMWLoadCtrl2 temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWLoadCtrl2::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWLoadCtrl2::arkRegisterInternal()
+__internalFunctionList *beNDMWLoadCtrl2::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::bePadManager::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { bePadManager::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        Gap::Bec::beBaseInfoManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoManager::arkRegisterInternal,
+        beBaseInfoManager::getClassMeta,
+        getClassMetaSafe,
         "beNDMWLoadCtrl2",
         sizeof(beNDMWLoadCtrl2),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -59,19 +59,19 @@ CallbackArray *beNDMWLoadCtrl2::arkRegisterInternal()
 
 void beNDMWLoadCtrl2::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_padManager", "_cameraMode", "_lightMode" };
     static igMetaField **enumStorage[] = { &k_padManager, &k_cameraMode, &k_lightMode };
     static int offsets[] = { 32, 36, 40 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Bec::bePadManager::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = bePadManager::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

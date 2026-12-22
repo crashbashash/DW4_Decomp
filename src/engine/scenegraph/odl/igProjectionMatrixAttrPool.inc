@@ -6,7 +6,7 @@ igMetaObject *igProjectionMatrixAttrPool::_Meta;
 igMetaObject *igProjectionMatrixAttrPool::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,28 +20,28 @@ igMetaObject *igProjectionMatrixAttrPool::getClassTypeSafe()
 void *igProjectionMatrixAttrPool::retrieveVTablePointer()
 {
     igProjectionMatrixAttrPool temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igProjectionMatrixAttrPool::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igProjectionMatrixAttrPool::arkRegisterInternal()
+__internalFunctionList *igProjectionMatrixAttrPool::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igProjectionMatrixAttr::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igProjectionMatrixAttr::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igObjectPool::arkRegisterInternal,
-        Gap::Sg::igObjectPool::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectPool::arkRegisterInternal,
+        igObjectPool::getClassMeta,
+        getClassMetaSafe,
         "igProjectionMatrixAttrPool",
         sizeof(igProjectionMatrixAttrPool),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

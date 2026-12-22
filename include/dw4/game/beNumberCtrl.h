@@ -1,15 +1,13 @@
 #ifndef DW4_BENUMBERCTRL_H
 #define DW4_BENUMBERCTRL_H
 
-struct beNumberCtrl;
-struct igMetaEnum;
-struct igMetaObject;
+#include "dw4/support/gap_classes.h"
+
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-struct igMetaEnum *beNumberCtrl_GetMessageEnum(void);
 
 
 #ifdef __cplusplus

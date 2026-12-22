@@ -2,11 +2,11 @@ namespace Gap {
 namespace Sg {
 
 /* Makes room for _capabilityIncrease more objects and fills it with new ones. */
-void igObjectPool::grow(igObject *(*create)(igMemoryPoolView *pool))
+void igObjectPool::grow(igObject *(*create)(igMemoryPool *pool))
 {
     const int capacity = _capabilityIncrease + getCount();
     setCount(capacity);
-    igMemoryPoolView *memoryPool = getMemoryPool();
+    igMemoryPool *memoryPool = getMemoryPool();
     for (int i = _freeIndex; i < capacity; i++) {
         igObject *object = create(memoryPool);
         set(i, object);
@@ -20,7 +20,7 @@ void igObjectPool::deallocate(igObject *obj)
     const int index = find(obj, 0);
     if (index >= 0) {
         if (_resetMode) {
-            ((igObject *)obj)->resetFields();
+            obj->resetFields();
         }
         _freeIndex--;
         const int last = _freeIndex;

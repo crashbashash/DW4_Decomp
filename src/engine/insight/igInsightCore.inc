@@ -3,10 +3,10 @@ namespace Insight {
 
 void igInsightCore::userRegister()
 {
-    igSmartPointer<igFolder> folder = igFolder::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    igSmartPointer<igFolder> folder = igFolder::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
     folder->setFolderName("plugins");
     folder->appendRelativePath("insight");
-    ((ObjectSystemView *)g_objectSystem)->pluginHelper->appendRepository("Insight", folder->getFolderName(), igPluginRepository::ALCHEMY_BASE);
+    ArkCore->getPluginHelper()->appendRepository("Insight", folder->getFolderName(), igPluginRepository::ALCHEMY_BASE);
 }
 
 static inline void describeBits(const igSmartPointer<igStringObj> &text, int bits)
@@ -19,7 +19,7 @@ static inline void describeBits(const igSmartPointer<igStringObj> &text, int bit
 
 igRenderDestinationFormat igInsightCore::createRenderDestinationFormat(igViewerDefaults *vd)
 {
-    igSmartPointer<igStringObj> text(igStringObj::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)));
+    igSmartPointer<igStringObj> text = igStringObj::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleString));
     igRenderDestinationFormat format;
     format._iType = IG_GFX_RENDERDESTINATION_DOUBLE_BUFFERED_VISUAL;
     format._iWidth = vd->width;
@@ -48,23 +48,23 @@ igRenderDestinationFormat igInsightCore::createRenderDestinationFormat(igViewerD
 
 /* The window with its visual context, set to the video mode, the frame buffer format and the clear colour of the viewer
  * defaults. Without a window the program ends. */
-igSmartPointer<igWindow> igInsightCore::createWindow(igMemoryPoolView *pool)
+igSmartPointer<igWindow> igInsightCore::createWindow(igMemoryPool *pool)
 {
     if (pool == 0)
-        pool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent);
+        pool = igGetMemoryPool(kIGMemoryPoolHandleCurrent);
     igViewerDefaults *vd = igViewerDefaults::getInstance();
     igSmartPointer<igWindow> window = igWindow::_instantiateRefFromPool(pool);
     if (!window) {
         IG_REPORT_ALWAYS(ERROR, ("Failed to create display. Aborting\n"));
         exit(1);
     }
-    igMemoryPoolView *contextPool;
+    igMemoryPool *contextPool;
     if (vd->allocateVisualContextInScratchPad) {
-        igMemoryPoolView *fastPool;
+        igMemoryPool *fastPool;
         if (g_useOwnerAllocator != 0)
-            fastPool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent);
+            fastPool = igGetMemoryPool(kIGMemoryPoolHandleCurrent);
         else
-            fastPool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleFast);
+            fastPool = igGetMemoryPool(kIGMemoryPoolHandleFast);
         contextPool = fastPool;
         if (fastPool == 0)
             contextPool = pool;
@@ -133,7 +133,7 @@ void igInsightCore::unRegisterManager(igInfoManager *manager)
 }
 
 /* Whether the core already holds manager in its manager list. */
-int igInsightCore::isRegistered(igInfoManager *manager)
+bool igInsightCore::isRegistered(igInfoManager *manager)
 {
     return _managerList->find(manager) >= 0;
 }
@@ -152,12 +152,14 @@ void igInsightCore::unschedule(igInfoManager *manager)
 
 void igInsightCore::registerAllPlugins()
 {
-    igMetaObject *meta;
-    int count = igMetaObject_CountTree(meta = (igMetaObject *)igInsightPlugin::getClassTypeSafe());
-    for (int i = 0; i < count; i++) {
-        igMetaObject *type = (igMetaObject *)igMetaObject_GetTreeNode(meta, i);
+    /* matching construct: the class is read inside the count's expression; as a statement of its own, one instruction
+     * differs */
+    igMetaObject *pluginMeta;
+    const int derivedCount = (pluginMeta = igInsightPlugin::getClassTypeSafe())->getDerivedTypeCount();
+    for (int i = 0; i < derivedCount; ++i) {
+        igMetaObject *meta = pluginMeta->getDerivedType(i);
         igSmartPointer<igInsightPlugin> plugin(
-            (igInsightPlugin *)igMetaObject_CreateInstanceRef(type, getMemoryPool()).get(), kRetainReference);
+            (igInsightPlugin *)meta->createInstanceRef(getMemoryPool()).get(), kRetainReference);
         if (plugin)
             registerPlugin(plugin);
     }
@@ -204,7 +206,7 @@ igInfoManager *igInsightCore::getManagerByType(igMetaObject *type)
     return 0;
 }
 
-void igInsightCore::appendRendererDependency(igObject *before, igObject *after)
+void igInsightCore::appendRendererDependency(const void *before, const void *after)
 {
     _rendererList->appendDependency(before, after);
 }
@@ -251,9 +253,9 @@ void igInsightCore::resetFields(int persistent)
     _rendererList->appendCheckPoint(clearDone);
     _rendererList->appendCheckPoint(scenesDone);
     _rendererList->appendCheckPoint(overlaysDone);
-    _rendererList->appendDependency(clearDone.p, scenesDone.p);
-    _rendererList->appendDependency(scenesDone.p, overlaysDone.p);
-    _rendererList->appendDependency(_clearRenderer, clearDone.p);
+    _rendererList->appendDependency(clearDone, scenesDone);
+    _rendererList->appendDependency(scenesDone, overlaysDone);
+    _rendererList->appendDependency(_clearRenderer, clearDone);
     _rendererList->append(_clearRenderer);
     _currentToWorldTimeFactor = 1 << 18;
     _windowResizeReceiver->setInsightCore(this);

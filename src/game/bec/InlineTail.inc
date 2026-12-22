@@ -8,154 +8,109 @@ void ParticleInfo::resetFields(int flag) {
         memset(_numControls, 0, sizeof(_numControls));
     }
 }
-}
-}
-
-namespace Gap {
-namespace Bec {
 
 void beBinDataObject::userDestruct() {
     if (_dataBuffer != 0) {
-        Memory_FreeBuffer((void *)_dataBuffer);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_dataBuffer);
         _dataBuffer = 0;
     }
-    Gap__Core__igObject__userDestruct((::beBinDataObject *)this);
+    igObject::userDestruct();
 }
-}
-}
-
-igMetaObject *beCriAudio_GetMeta(void)
-{
-    return g_beCriAudio_metaObject;
-}
-
-namespace Gap {
-namespace Bec {
 
 void beLuaDataObject::userDestruct() {
-    int buffer;
-
-    buffer = _data;
-    if (buffer != 0) {
-        Memory_FreeBuffer((void *)buffer);
+    if (_data != 0) {
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_data);
     }
     _data = 0;
-    Gap__Core__igObject__userDestruct((::beLuaDataObject *)this);
+    igObject::userDestruct();
 }
-}
-}
-
-namespace Gap {
-namespace Bec {
 
 void beNumVerData::userConstruct(int flag) {
-    int i;
-    void *allocator;
-    Gap__Core__igObject__userConstruct((::igObject *)this);
-    igMetaObject_CountInstances(((igObjectDispatchView *)this)->GetMeta(), 1);
+    igObject::userConstruct(flag);
+    getMeta()->getInstanceCount(true);
     if (!(flag & 0xFF)) {
-        i = 0;
-        do {
-            allocator = ((Gap::Core::igObject *)this)->getMemoryPool();
-            allocator = (g_useOwnerAllocator != 0) ? allocator : ((void *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1));
-            {
-                igSmartPointer< ::beNumVerInsideData> item((::beNumVerInsideData *)Gap::Bec::beNumVerInsideData::_instantiateFromPool((igMemoryPoolView *)allocator));
-                ((Gap::Core::igObjectList *)_verDataList)->append((Gap::Core::igObject *)item.p);
-            }
-            i += 1;
-        } while (i < 6);
+        for (int i = 0; i < 6; i++) {
+            igSmartPointer<beNumVerInsideData> item = beNumVerInsideData::_instantiateRefFromPool(userPool(this));
+            _verDataList->append(item);
+        }
     }
 }
-}
-}
-
-namespace Gap {
-namespace Bec {
 
 void beNumVerData::userDestruct() {
-    igObjectList *list = (igObjectList *)(beNumVerInsideDataList *)_verDataList;
-
+    beNumVerInsideDataList *list = _verDataList;
     if (list->getCount() > 0) {
         list->removeAll();
     }
-    igMetaObject_CountInstances(((igObjectDispatchView *)this)->GetMeta(), 1);
-    Gap__Core__igObject__userDestruct((::beNumVerData *)this);
+    getMeta()->getInstanceCount(true);
+    igObject::userDestruct();
 }
-}
-}
-
-namespace Gap {
-namespace Bec {
 
 void beSaveDataDeliver::userConstruct(int flag) {
-    Gap__Core__igObject__userConstruct((::igObject *)this);
-    igMetaObject_CountInstances(((igObjectDispatchView *)this)->GetMeta(), 1);
+    igObject::userConstruct(flag);
+    getMeta()->getInstanceCount(true);
 }
 
 void beSaveDataDeliver::userDestruct() {
     if (_data != 0) {
-        Memory_FreeBuffer(_data);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_data);
     }
     _data = 0;
     _size = 0;
-    igMetaObject_CountInstances(((igObjectDispatchView *)this)->GetMeta(), 1);
-    Gap__Core__igObject__userDestruct((::beSaveDataDeliver *)this);
+    getMeta()->getInstanceCount(true);
+    igObject::userDestruct();
 }
 
 void beSvPlatDataGC::userConstruct(int flag) {
-    Gap__Core__igObject__userConstruct((::igObject *)this);
-    igMetaObject_CountInstances(((igObjectDispatchView *)this)->GetMeta(), 1);
+    igObject::userConstruct(flag);
+    getMeta()->getInstanceCount(true);
 }
 
 void beSvPlatDataGC::userDestruct() {
     if (_banTplData != 0) {
-        Memory_FreeBuffer((void *)_banTplData);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_banTplData);
     }
     if (_iconTplData != 0) {
-        Memory_FreeBuffer((void *)_iconTplData);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_iconTplData);
     }
     _banTplData = 0;
     _iconTplData = 0;
-    igMetaObject_CountInstances(((igObjectDispatchView *)this)->GetMeta(), 1);
-    Gap__Core__igObject__userDestruct((::beSvPlatDataGC *)this);
+    getMeta()->getInstanceCount(true);
+    igObject::userDestruct();
 }
 
 void beSvPs2McImage128k::userConstruct(int flag) {
-    Gap__Core__igObject__userConstruct((::igObject *)this);
-    igMetaObject_CountInstances(((igObjectDispatchView *)this)->GetMeta(), 1);
+    igObject::userConstruct(flag);
+    getMeta()->getInstanceCount(true);
     if (!(flag & 0xFF)) {
-        _data = (char *)Memory_AllocateDefaultBuffer(0x20000);
+        _data = (char *)Gap::Core::igMemory::igMalloc(0x20000);
     }
 }
 
 void beSvPs2McImage128k::userDestruct() {
     if (_data != 0) {
-        Memory_FreeBuffer((void *)_data);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_data);
     }
     _data = 0;
-    igMetaObject_CountInstances(((igObjectDispatchView *)this)->GetMeta(), 1);
-    Gap__Core__igObject__userDestruct((::beSvPs2McImage128k *)this);
+    getMeta()->getInstanceCount(true);
+    igObject::userDestruct();
 }
 
 void beXboxImage24k::userConstruct(int flag) {
-    Gap__Core__igObject__userConstruct((::igObject *)this);
-    igMetaObject_CountInstances(((igObjectDispatchView *)this)->GetMeta(), 1);
+    igObject::userConstruct(flag);
+    getMeta()->getInstanceCount(true);
     if (!(flag & 0xFF)) {
-        _data = (int)Memory_AllocateDefaultBuffer(0x6000);
+        _data = (char *)Gap::Core::igMemory::igMalloc(0x6000);
         _dataSize = 0x6000;
     }
 }
 
 void beXboxImage24k::userDestruct() {
-    int data;
-
-    data = _data;
-    if (data != 0) {
-        Memory_FreeBuffer((void *)data);
+    if (_data != 0) {
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_data);
     }
     _data = 0;
-    igMetaObject_CountInstances(((igObjectDispatchView *)this)->GetMeta(), 1);
-    Gap__Core__igObject__userDestruct((::beXboxImage24k *)this);
+    getMeta()->getInstanceCount(true);
+    igObject::userDestruct();
 }
 
 /* Hands the matrix to every synchronized transform too. */
@@ -167,25 +122,5 @@ void beTransformSync::setMatrix(const igMatrix44f *matrix) {
     }
 }
 }
-}
-
-igMetaObject *igModelViewMatrixBoneSelectList_GetMeta(void)
-{
-    return g_igModelViewMatrixBoneSelectListBec_metaObject;
-}
-
-igMetaObject *beWeaponAttachData_GetMeta(void)
-{
-    return g_beWeaponAttachData_metaObject;
-}
-
-igMetaObject *beWeaponAttachDataList_GetMeta(void)
-{
-    return g_beWeaponAttachDataList_metaObject;
-}
-
-igMetaObject *beWeaponAttachDataList_GetElementMeta(void)
-{
-    return g_beWeaponAttachData_metaObject;
 }
 

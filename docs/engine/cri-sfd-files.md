@@ -55,10 +55,10 @@ the 2002 one. Names from what a function does are in the medium list below.
   own in front of the MPV PS2 file.
 - The ring file's split from the player file, and the one-line wrapper at `0x2ad8f8` (record file or condition
   file), have no evidence in the code either way.
-- Some time-block counters at handle +0xD28 +680 up to +744 are updated from the V-sync path. The ones the
-  functions read as `volatile` accesses are written as `volatile` casts at the access, approved under
-  [sfd-time-counts](source-approvals.md#sfd-time-counts); a `volatile` on the whole block breaks other functions,
-  so which fields the original declared `volatile` stays open.
+- Some time-block counters at handle +0xD28 +680 up to +744 are updated from the V-sync path. Six of
+  them are `volatile` members of `SfdTim` ([sfd-time-counts](source-approvals.md#sfd-time-counts)); a `volatile` on
+  the whole block breaks other functions. Whether the original declared another of them `volatile`, one whose
+  accesses compile the same either way, stays open.
 - `SFTIM_Init`, `SFTIM_Finish`, `SFTIM_InitHn`, `SFTIM_InitTtu` and `SFTIM_InitTcode` (`0x2ae010` up to `0x2ae290`) are the
   first five members of the SDK `sfd_tim.o`, in the same order, with the same or near bodies; the RE4 GameCube `lib/sfd_tim.c`
   also has `SFTIM_Init`, `SFTIM_InitHn` and `SFTIM_InitTtu` (high; `SFTIM_InitTcode`, an SDK body alone, medium).

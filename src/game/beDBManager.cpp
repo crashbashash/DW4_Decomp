@@ -1,106 +1,103 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igTDataList.h"
 #include "dw4/game/beDataBase.h"
-#include "dw4/game/beDBManager.h"
-#include "dw4/game/beDBManagerInfo.h"
-#include "dw4/game/beMessenger.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/support/emptyString.h"
 
 // clang-format off
-/* beDataBase record lookup and row count, 0x003a93a0..0x003a9708. A beDataBase is a table of
+namespace Gap {
+namespace Bec {
+
+/* The entry `name` as an object of its class, null when the list has none. The caller knows the class: it is not checked. */
+beDataObjInt *beDataObjList::searchInt(const char *name) const
+{
+    return (beDataObjInt *)search((igStringMetaField *)igNamedObject::k_name, name);
+}
+
+beDataObjIntList *beDataObjList::searchIntList(const char *name) const
+{
+    return (beDataObjIntList *)search((igStringMetaField *)igNamedObject::k_name, name);
+}
+
+beDataObjBool *beDataObjList::searchBool(const char *name) const
+{
+    return (beDataObjBool *)search((igStringMetaField *)igNamedObject::k_name, name);
+}
+
+beDataObjBoolList *beDataObjList::searchBoolList(const char *name) const
+{
+    return (beDataObjBoolList *)search((igStringMetaField *)igNamedObject::k_name, name);
+}
+
+beDataObjString *beDataObjList::searchString(const char *name) const
+{
+    return (beDataObjString *)search((igStringMetaField *)igNamedObject::k_name, name);
+}
+
+beDataObjStringList *beDataObjList::searchStringList(const char *name) const
+{
+    return (beDataObjStringList *)search((igStringMetaField *)igNamedObject::k_name, name);
+}
+
+beDataObjObjectList *beDataObjList::searchObjectList(const char *name) const
+{
+    return (beDataObjObjectList *)search((igStringMetaField *)igNamedObject::k_name, name);
+}
+
+beDataObjFloatList *beDataObjList::searchFloatList(const char *name) const
+{
+    return (beDataObjFloatList *)search((igStringMetaField *)igNamedObject::k_name, name);
+}
+}
+}
+
+/* A beDataBase is a table of
  * records (rows). Its cells are split by type into six data lists (char, short, int, float, bool,
  * string); each data list is paired with an "offset list" that names the table's columns for that
  * type. A cell of record R and column C is stored row-major at index (columnCount * R + C) of the
  * matching data list (the Junk Shop table is 9 rows x 36 columns; the enemy
- * table keys MODEL, HPMAX, ... by column name). The lists are reached through the reflected
- * object-reference fields and viewed here as the igDataList count/data prefix. */
+ * table keys MODEL, HPMAX, ... by column name). */
 
-/* Index returned by beDataBase_FindRecordValueIndex when the key has no column. */
-
-struct igProperty;
-typedef igTDataList<igProperty *> ColumnList;
-extern "C" int beDataBase_FindRecordValueIndex(beDataBase *self, int record, const char *key, ColumnList *columns);
-extern "C" char DATABASE_9[];
-
-beDataObjInt *igProperty_GetRecord(igObject *container, const char *key)
-{
-    return (beDataObjInt *)((Gap::Core::igObjectList *)container)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, key);
-}
-
-beDataObjIntList *igProperty_GetRecordIntList(igObject *container, const char *key)
-{
-    return (beDataObjIntList *)((Gap::Core::igObjectList *)container)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, key);
-}
-
-beDataObjBool *igProperty_GetRecordByte(igObject *container, const char *key)
-{
-    return (beDataObjBool *)((Gap::Core::igObjectList *)container)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, key);
-}
-
-beDataObjBoolList *igProperty_GetRecordArray(igObject *container, const char *key)
-{
-    return (beDataObjBoolList *)((Gap::Core::igObjectList *)container)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, key);
-}
-
-beDataObjString *igProperty_GetRecordString(igObject *container, const char *key)
-{
-    return (beDataObjString *)((Gap::Core::igObjectList *)container)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, key);
-}
-
-beDataObjStringList *igProperty_GetRecordStringList(igObject *container, const char *key)
-{
-    return (beDataObjStringList *)((Gap::Core::igObjectList *)container)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, key);
-}
-
-beDataObjObjectList *igProperty_GetRecordFolder(igObject *container, const char *key)
-{
-    return (beDataObjObjectList *)((Gap::Core::igObjectList *)container)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, key);
-}
-
-beDataObjFloatList *igProperty_GetRecordFloatList(igObject *container, const char *key)
-{
-    return (beDataObjFloatList *)((Gap::Core::igObjectList *)container)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, key);
-}
-
+/* findRecordValueIndex: the key has no column. */
 #define BEDATABASE_NO_INDEX (-1)
+namespace Gap {
+namespace Bec {
+
 /* Flat index of the cell for (record, key) in the data list that pairs with the offset list
- * `columns`. The key is resolved to a column name through Gap::Core::igObjectList::search, then located
+ * `columns`. The key is resolved to a column name through igObjectList::search, then located
  * among the list entries; the result is columnCount * record + columnPosition, or -1 when the list
  * has no columns or does not contain the key. */
-int beDataBase_FindRecordValueIndex(beDataBase *self, int record, const char *key,
-                                    ColumnList *columns) {
-    int found;
-    int columnCount = columns->count();
+int beDataBase::findRecordValueIndex(int record, const char *key, igNamedObjectList *columns) {
+    int columnCount = columns->getCount();
 
     if (!columnCount) {
         return -1;
     }
-    found = (int)((Gap::Core::igObjectList *)columns)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, key);
+    igNamedObject *found = columns->search((igStringMetaField *)igNamedObject::k_name, key);
     if (!found) {
         return -1;
     }
-    int column = columns->find((igProperty *)found);
+    int column = columns->find(found, 0);
     return column + columnCount * record;
 }
 
 /* Integer cell for (record, key). Tries the char, short and int columns in turn (sign-extending
  * each) and yields 0 when the key is in none. */
-int beDataBase_GetRecordInt(beDataBase *self, int record, const char *key) {
+int beDataBase::getRecordInt(int record, const char *key) {
     int result;
     int index =
-        beDataBase_FindRecordValueIndex(self, record, key, (ColumnList *)self->_charOffsetList);
+        findRecordValueIndex(record, key, _charOffsetList);
     if (index != BEDATABASE_NO_INDEX)
-        return *(signed char *)(((igDataList *)self->_charData)->_data + index);
+        return *(signed char *)(((igDataList *)_charData.p)->_data + index);
     index =
-        beDataBase_FindRecordValueIndex(self, record, key, (ColumnList *)self->_shortOffsetList);
+        findRecordValueIndex(record, key, _shortOffsetList);
     if (index != BEDATABASE_NO_INDEX)
-        return *(short *)(((igDataList *)self->_shortData)->_data + index * 2);
+        return *(short *)(((igDataList *)_shortData.p)->_data + index * 2);
     index =
-        beDataBase_FindRecordValueIndex(self, record, key, (ColumnList *)self->_intOffsetList);
+        findRecordValueIndex(record, key, _intOffsetList);
     if (index != BEDATABASE_NO_INDEX)
-        result = *(int *)(((igDataList *)self->_intData)->_data + index * 4);
+        result = *(int *)(((igDataList *)_intData.p)->_data + index * 4);
     else
         result = 0;
 
@@ -109,44 +106,46 @@ int beDataBase_GetRecordInt(beDataBase *self, int record, const char *key) {
 
 /* Boolean cell (one byte) for (record, key). The index is used unchecked, as in retail, so the key
  * must name a bool column. */
-unsigned long long beDataBase_GetRecordBool(beDataBase *self, int record, const char *key) {
-    int index = (int)beDataBase_FindRecordValueIndex(self, record, key,
-                                                     (ColumnList *)self->_boolOffsetList);
-    return *(unsigned char *)(((igDataList *)self->_boolData)->_data + index);
+bool beDataBase::getRecordBool(int record, const char *key) {
+    int index = findRecordValueIndex(record, key,
+                                                     _boolOffsetList);
+    return _boolData->get(index);
 }
 
 /* string cell for (record, key): the characters of the stored Gap::Core::igStringObj, or an empty string when
  * the cell is null. */
-char *beDataBase_GetRecordString(beDataBase *self, int record, const char *key) {
-    int index = (int)beDataBase_FindRecordValueIndex(self, record, key,
-                                                     (ColumnList *)self->_stringOffsetList);
-    char *text = (char *)((Gap::Core::igStringObj *)*(int *)(((igDataList *)self->_stringData)->_data + index * 4))->_buffer;
+char *beDataBase::getRecordString(int record, const char *key) {
+    int index = findRecordValueIndex(record, key,
+                                                     _stringOffsetList);
+    char *text = ((igStringObj *)*(int *)(((igDataList *)_stringData.p)->_data + index * 4))->_buffer;
     return text ? text : emptyString;
 }
 
 /* Number of records, i.e. data-list length divided by column count, taken from the first populated
  * type in the order string, char, short, int, float, bool; 0 when the table has no columns. */
-int beDataBase_GetRecordCount(beDataBase *self) {
+int beDataBase::getRecordCount() {
     int columns;
-    columns = ((igDataList *)self->_stringOffsetList)->_count;
+    columns = ((igDataList *)_stringOffsetList.p)->_count;
     if (columns)
-        return ((igDataList *)self->_stringData)->_count / columns;
-    columns = ((igDataList *)self->_charOffsetList)->_count;
+        return ((igDataList *)_stringData.p)->_count / columns;
+    columns = ((igDataList *)_charOffsetList.p)->_count;
     if (columns)
-        return ((igDataList *)self->_charData)->_count / columns;
-    columns = ((igDataList *)self->_shortOffsetList)->_count;
+        return ((igDataList *)_charData.p)->_count / columns;
+    columns = ((igDataList *)_shortOffsetList.p)->_count;
     if (columns)
-        return ((igDataList *)self->_shortData)->_count / columns;
-    columns = ((igDataList *)self->_intOffsetList)->_count;
+        return ((igDataList *)_shortData.p)->_count / columns;
+    columns = ((igDataList *)_intOffsetList.p)->_count;
     if (columns)
-        return ((igDataList *)self->_intData)->_count / columns;
-    columns = ((igDataList *)self->_floatOffsetList)->_count;
+        return ((igDataList *)_intData.p)->_count / columns;
+    columns = ((igDataList *)_floatOffsetList.p)->_count;
     if (columns)
-        return ((igDataList *)self->_floatData)->_count / columns;
-    columns = ((igDataList *)self->_boolOffsetList)->_count;
+        return ((igDataList *)_floatData.p)->_count / columns;
+    columns = ((igDataList *)_boolOffsetList.p)->_count;
     if (columns)
-        return ((igDataList *)self->_boolData)->_count / columns;
+        return ((igDataList *)_boolData.p)->_count / columns;
     return 0;
+}
+}
 }
 
 #undef BEDATABASE_NO_INDEX
@@ -165,28 +164,23 @@ igMetaObject *beDBManager::getInfoMeta()
 
 void beDBManager::onAddRam(beBaseInfoRam *ram)
 {
-    _messenger->registerReceiverFromInfo((beBaseInfoRam *)ram, DATABASE_9);
+    _messenger->registerReceiverFromInfo(ram, "DATABASE");
 }
 
 void beDBManager::updateRam(beBaseInfoRam *p1Arg)
 {
-    _insight->unschedule((Gap::Insight::igInfoManager *)this);
+    _insight->unschedule(this);
 }
 
-int beDBManager::onMessageText(beBaseInfoRam *ramArg, const char *message) {
-    ::beBaseInfoRam *ram = (::beBaseInfoRam *)ramArg;
-    ::beDBManagerInfo *info = (::beDBManagerInfo *)ram->_parentInfo;
-    int result;
-    switch (_messenger->resolveEnumValue((igMetaEnum *)(beDBManager_GetMsgActionEnum()), message)) {
-    case 0:
-        _messenger->appendObject((igObject *)info->_dataBase);
-        result = 1;
-        break;
+bool beDBManager::onMessageText(beBaseInfoRam *ram, const char *message) {
+    beDBManagerInfo *info = (beDBManagerInfo *)ram->_parentInfo;
+    switch (_messenger->resolveEnumValue(getMsgActionMetaEnum(), message)) {
+    case GETDATABASE:
+        _messenger->appendObject(info->_dataBase);
+        return true;
     default:
-        result = 0;
-        break;
+        return false;
     }
-    return result;
 }
 }
 }

@@ -6,10 +6,10 @@ igMetaField *beFontGeomAttrPair::k_category;
 igMetaField *beFontGeomAttrPair::k_panel;
 igMetaField *beFontGeomAttrPair::k_geomAttrs;
 
-beFontGeomAttrPair *beFontGeomAttrPair::_instantiateFromPool(igMemoryPoolView *pool)
+beFontGeomAttrPair *beFontGeomAttrPair::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beFontGeomAttrPair *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beFontGeomAttrPair *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beFontGeomAttrPair::getClassTypeSafe()
@@ -22,28 +22,28 @@ igMetaObject *beFontGeomAttrPair::getClassTypeSafe()
 void *beFontGeomAttrPair::retrieveVTablePointer()
 {
     beFontGeomAttrPair temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beFontGeomAttrPair::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beFontGeomAttrPair::arkRegisterInternal()
+__internalFunctionList *beFontGeomAttrPair::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igGeometryAttrList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igGeometryAttrList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "beFontGeomAttrPair",
         sizeof(beFontGeomAttrPair),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -52,20 +52,20 @@ CallbackArray *beFontGeomAttrPair::arkRegisterInternal()
 
 void beFontGeomAttrPair::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_category", "_panel", "_geomAttrs" };
     static igMetaField **enumStorage[] = { &k_category, &k_panel, &k_geomAttrs };
     static int offsets[] = { 8, 12, 16 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Attrs::igGeometryAttrList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igGeometryAttrList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

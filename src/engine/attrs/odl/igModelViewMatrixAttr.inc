@@ -4,16 +4,16 @@ namespace Attrs {
 igMetaObject *igModelViewMatrixAttr::_Meta;
 igMetaField *igModelViewMatrixAttr::k_m;
 
-igModelViewMatrixAttr *igModelViewMatrixAttr::_instantiateFromPool(igMemoryPoolView *pool)
+igModelViewMatrixAttr *igModelViewMatrixAttr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igModelViewMatrixAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igModelViewMatrixAttr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igModelViewMatrixAttr::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -27,49 +27,49 @@ igMetaObject *igModelViewMatrixAttr::getClassTypeSafe()
 void *igModelViewMatrixAttr::retrieveVTablePointer()
 {
     igModelViewMatrixAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igModelViewMatrixAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igModelViewMatrixAttr::arkRegisterInternal()
+__internalFunctionList *igModelViewMatrixAttr::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igModelViewMatrixAttr",
         sizeof(igModelViewMatrixAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
-        (igMetaObjectCallback)arkRegisterUser,
+        arkRegisterUser,
         0
     );
 }
 
 void igModelViewMatrixAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igMatrix44fMetaField::_instantiateFromPool };
     static const char *names[] = { "_m" };
     static igMetaField **enumStorage[] = { &k_m };
     static int offsets[] = { 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igMatrix44fMetaField *metaField = (igMatrix44fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igMatrix44fMetaField *metaField = (igMatrix44fMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(igMatrix44f(igVec4f(1.0f, 0.0f, 0.0f, 0.0f), igVec4f(0.0f, 1.0f, 0.0f, 0.0f),
                                           igVec4f(0.0f, 0.0f, 1.0f, 0.0f), igVec4f(0.0f, 0.0f, 0.0f, 1.0f)));
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    igMetaObject_AddExitCallback((int)_classDestructor);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    igMetaObject::registerClassDestructor(_classDestructor);
 }
 
 void igModelViewMatrixAttr::arkRegisterUser()

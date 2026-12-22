@@ -196,16 +196,16 @@ void igMemoryDirEntry::setMemType(igMetaField *type)
     __internalObjectList *l;
     int i;
     int n;
-    igObjectDispatchView *o;
+    igObject *o;
     igMetaObject *r;
 
-    _memType = (int)type;
+    _memType = type;
     if (type != 0) {
-        l = (__internalObjectList *)igMetaField::getMetaFieldTypes();
+        l = igMetaField::getMetaFieldTypes();
         n = l->_count;
         for (i = 0; i < n; i++) {
-            o = ((igObjectDispatchView **)l->_data)[i];
-            r = o->GetMeta();
+            o = l->_data[i];
+            r = o->getMeta();
             if (r == type->getMeta()) {
                 _memTypeIndex = i;
                 return;

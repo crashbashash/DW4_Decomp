@@ -1,12 +1,8 @@
 #include "dw4/support/reflected.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igobject_release.h"
-#include "dw4/game/bePadManager.h"
-#include "dw4/game/bePadData.h"
-#include "dw4/game/beSystem.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igObject.h"
 
 
@@ -19,7 +15,7 @@ namespace Bec {
  * unused. */
 void bePadManager::registerToInsight()
 {
-    ((Gap::Insight::igInsightCore *)_insight)->schedule((Gap::Insight::igInfoManager *)this);
+    _insight->schedule(this);
 }
 
 /* Counterpart of slot 21 through igInsightCore_RemoveFromScheduler, which calls scheduler slot 25 with the object only
@@ -27,47 +23,37 @@ void bePadManager::registerToInsight()
  * is unused. */
 void bePadManager::unRegisterFromInsight()
 {
-    ((Gap::Insight::igInsightCore *)_insight)->unschedule((Gap::Insight::igInfoManager *)this);
+    _insight->unschedule(this);
 }
 
 void bePadManager::begin() {
-    ::igObject *system = (::igObject *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beSystem::getClassMeta());
-    if (system != 0) system->_refCount = system->_refCount + 1;
-    {
-        ::igObject *old = (::igObject *)_system.p;
-        IG_OBJECT_RELEASE(old);
-    }
-    _system.p = (Gap::Bec::beSystem *)system;
+    _system = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
     for (int i = 0; i < 5; i++) {
-        igMemoryPoolView *ownerAllocator = (igMemoryPoolView *)((Gap::Core::igObject *)this)->getMemoryPool();
-        igSmartPointer< ::igObject> padData((::igObject *)Gap::Bec::bePadData::_instantiateFromPool(g_useOwnerAllocator != 0 ? ownerAllocator : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0)));
-        ((Gap::Core::igObjectList *)_padList)->append((Gap::Core::igObject *)padData.p);
+        igSmartPointer<bePadData> padData = bePadData::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
+        _padList->append(padData);
     }
-    ::igInsightCore *insight = (::igInsightCore *)_insight;
-    int dispatcher = insight->_dispatcher;
-    ((Gap::Gui::igEventDispatcher *)dispatcher)->appendReceiverDependency((Gap::Gui::igEventReceiver *)_kbReceiver.p, (Gap::Gui::igEventReceiver *)insight->_windowResizeReceiver);
-    ((Gap::Gui::igEventDispatcher *)dispatcher)->appendReceiver((Gap::Gui::igEventReceiver *)_kbReceiver.p);
-    igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta());
-    Gap::Gui::igHotKeyEventReceiver *hotKeys = viewer->_hotKeyReceiver;
-    hotKeys->removeHotKey(Gap::Display::igController::BUTTON_15);
-    hotKeys->removeHotKey(Gap::Display::igController::BUTTON_3);
-    hotKeys->removeHotKey(Gap::Display::igController::BUTTON_0);
-    hotKeys->removeHotKey(Gap::Display::igController::BUTTON_10);
-    hotKeys->removeHotKey(Gap::Display::igController::BUTTON_11);
-    hotKeys->removeHotKey(Gap::Display::igController::BUTTON_1);
-    hotKeys->removeHotKey(Gap::Display::igController::BUTTON_2);
-    hotKeys->removeHotKey(Gap::Display::igController::BUTTON_12);
-    ((Gap::Viewer::igViewerSceneInfoManager *)viewer)->toggleGuiVisibility();
+    igInsightCore *insight = _insight;
+    igEventDispatcher *dispatcher = insight->_dispatcher;
+    dispatcher->appendReceiverDependency(_kbReceiver, insight->_windowResizeReceiver);
+    dispatcher->appendReceiver(_kbReceiver);
+    igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)_insight->getManagerByType(igViewerSceneInfoManager::getClassMeta());
+    igHotKeyEventReceiver *hotKeys = viewer->_hotKeyReceiver;
+    hotKeys->removeHotKey(igController::BUTTON_15);
+    hotKeys->removeHotKey(igController::BUTTON_3);
+    hotKeys->removeHotKey(igController::BUTTON_0);
+    hotKeys->removeHotKey(igController::BUTTON_10);
+    hotKeys->removeHotKey(igController::BUTTON_11);
+    hotKeys->removeHotKey(igController::BUTTON_1);
+    hotKeys->removeHotKey(igController::BUTTON_2);
+    hotKeys->removeHotKey(igController::BUTTON_12);
+    viewer->toggleGuiVisibility();
 }
 
 void bePadManager::end() {
-    ::igInsightCore *insight;
-    int dispatcher;
-
-    insight = (::igInsightCore *)_insight;
-    dispatcher = insight->_dispatcher;
-    ((Gap::Gui::igEventDispatcher *)dispatcher)->removeReceiverDependency((Gap::Gui::igEventReceiver *)_kbReceiver.p, (Gap::Gui::igEventReceiver *)insight->_windowResizeReceiver);
-    ((Gap::Gui::igEventDispatcher *)dispatcher)->removeReceiver((Gap::Gui::igEventReceiver *)_kbReceiver.p);
+    igInsightCore *insight = _insight;
+    igEventDispatcher *dispatcher = insight->_dispatcher;
+    dispatcher->removeReceiverDependency(_kbReceiver, insight->_windowResizeReceiver);
+    dispatcher->removeReceiver(_kbReceiver);
 }
 
 bool bePadManager::appendInfo(igInfo *info) {
@@ -79,23 +65,23 @@ void bePadManager::removeAllInfos()
 }
 
 void bePadManager::update() {
-    int connected;
+    bool connected;
     bool keyboardTaken;
     int i;
     unsigned short id;
-    ::igControllerList *list;
-    Gap::Display::igController *pad;
-    ::bePadData *slot;
+    igControllerList *list;
+    igController *pad;
+    bePadData *slot;
     igVec2f stick;
-    if (((::beSystem *)_system.p)->_isFrameSkip == 0) {
+    if (_system->_isFrameSkip == 0) {
         keyboardTaken = false;
-        list = (::igControllerList *)((::igControllerManager *)((::igEventDispatcher *)((::igInsightCore *)_insight)->_dispatcher)->_controllerManager)->_controllers;
-        for (i = 0; i < list->_count; i++) {
-            pad = ((Gap::Display::igController **)list->_data)[i];
+        list = _insight->_dispatcher->_controllerManager->_controllers;
+        for (i = 0; i < list->getCount(); i++) {
+            pad = list->get(i);
             id = pad->getId();
-            connected = (unsigned char)pad->getConnectionState();
+            connected = pad->getConnectionState();
             if (id == 2) {
-                if (connected == 0) continue;
+                if (!connected) continue;
                 keyboardTaken = true;
             }
             if (id == 1) {
@@ -104,19 +90,19 @@ void bePadManager::update() {
                 id = 2;
             }
             if ((unsigned short)((unsigned)id >> 1) < 4) {
-                ::bePadDataList *pads = (::bePadDataList *)_padList.p;
-                slot = ((::bePadData **)pads->_data)[(unsigned short)((unsigned)id >> 1)];
+                bePadDataList *pads = _padList;
+                slot = pads->get((unsigned short)((unsigned)id >> 1));
                 slot->_isConnect = connected;
-                if (connected != 0) {
+                if (connected) {
                     pad->getJoystick(0, &stick[0], &stick[1]);
-                    bePadData_UpdateLeftStick(slot, stick);
+                    slot->updateLeftStick(stick);
                     pad->getJoystick(1, &stick[0], &stick[1]);
-                    bePadData_UpdateRightStick(slot, stick);
-                    bePadData_UpdateButtons(slot, pad->getButtonsState());
+                    slot->updateRightStick(stick);
+                    slot->updateButtons(pad->getButtonsState());
                 } else {
-                    bePadData_UpdateLeftStick(slot, igVec2f(0.0f, 0.0f));
-                    bePadData_UpdateRightStick(slot, igVec2f(0.0f, 0.0f));
-                    bePadData_UpdateButtons(slot, 0);
+                    slot->updateLeftStick(igVec2f(0.0f, 0.0f));
+                    slot->updateRightStick(igVec2f(0.0f, 0.0f));
+                    slot->updateButtons(0);
                 }
             }
         }

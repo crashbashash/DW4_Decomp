@@ -9,9 +9,8 @@ void igSkeleton::update(igCommonTraversal *traversal, igActor *actor, const igMa
     int i;
     int j;
     igVec3f translation;
-    igMatrix44f combined(0);
 
-    boneCount = ((igAnimationHierarchy *)this)->getBoneCount();
+    boneCount = this->getBoneCount();
     invJoint = _invJointArray;
     if (modifierList == 0 || (modifierCount = modifierList->getCount()) == 0) {
         for (i = 1; i < boneCount; i++) {
@@ -38,7 +37,7 @@ void igSkeleton::update(igCommonTraversal *traversal, igActor *actor, const igMa
         igMatrix44f *global;
         info = _boneInfoList->get(i);
         offset = i << 6;
-        combined = *(const igMatrix44f *)((char *)animResultArray + offset);
+        igMatrix44f combined(*(const igMatrix44f *)((char *)animResultArray + offset));
         for (j = 0; j < modifierCount; j++) {
             igAnimationModifier *modifier = modifierList->getArray()[j];
             if (i == modifier->_boneIndex) {

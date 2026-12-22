@@ -6,7 +6,7 @@ igMetaObject *igGuiComponentController::_Meta;
 igMetaObject *igGuiComponentController::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,26 +20,26 @@ igMetaObject *igGuiComponentController::getClassTypeSafe()
 void *igGuiComponentController::retrieveVTablePointer()
 {
     igGuiComponentController temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igGuiComponentController::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igGuiComponentController::arkRegisterInternal()
+__internalFunctionList *igGuiComponentController::arkRegisterInternal()
 {
     GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igView::arkRegisterInternal,
-        Gap::Gui::igView::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igView::arkRegisterInternal,
+        igView::getClassMeta,
+        getClassMetaSafe,
         "igGuiComponentController",
         sizeof(igGuiComponentController),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

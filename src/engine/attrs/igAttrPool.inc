@@ -5,40 +5,40 @@ namespace Attrs {
  * added to that list (a new type gets its sorted slot in the meta list with an empty attribute
  * list). The non-sharable test compares the search result with 0, not -1, so attr comes back
  * unshared unless its type is the first entry of the non-sharable list.
- * matching construct: each list pointer is a named local; searching the list in one expression loads it to another
- * register at both searches. */
+ * matching construct: each list pointer is a named local, as searching the list in one expression loads it to another
+ * register at both searches. The search for a non-sharable type goes through the list template's own sortedIndex and the
+ * new list through insertHeld: sortedFind and insert each change six registers. */
 igSmartPointer<igAttr> igAttrPool::getSharedAttr(igSmartPointer<igAttr> attribute)
 {
     if (attribute == 0) {
         return igSmartPointer<igAttr>(0, kRetainReference);
     }
-    igMetaObject *type = ((igAttr *)attribute.get())->getMeta();
-    ::igTDataList<igMetaObject *> *nonSharable = (::igTDataList<igMetaObject *> *)(::igMetaObjectList *)_nonSharableMetaList.p;
+    igMetaObject *type = attribute.get()->getMeta();
+    ::igTDataList<igMetaObject *> *nonSharable = (::igTDataList<igMetaObject *> *)_nonSharableMetaList.p;
     if (nonSharable->sortedIndex(type)) {
         return attribute;
     }
-    igMetaObject *meta = ((igAttr *)attribute.get())->getMeta();
-    ::igTDataList<igMetaObject *> *metaList = (::igTDataList<igMetaObject *> *)(::igMetaObjectList *)_metaList.p;
-    int index = metaList->sortedIndex(meta);
+    igMetaObject *meta = attribute.get()->getMeta();
+    igMetaObjectList *metaList = _metaList;
+    int index = metaList->sortedFind(meta);
     igSmartPointer<igAttrList> list(0, kRetainReference);
     if (index == -1) {
         list = igAttrList::_instantiateRefFromPool(getMemoryPool());
-        Gap::Core::igObjectList *metas = (Gap::Core::igObjectList *)(::igMetaObjectList *)_metaList.p;
-        int at = metas->sortedAdd((Gap::Core::igObject *)meta);
-        insertHeld((void *)(::igAttrListList *)_attributeList, at, HeldWord((::igObject *)(void *)list.get()));
+        int at = _metaList->sortedAdd(meta);
+        insertHeld((void *)_attributeList, at, HeldWord((igObject *)(void *)list.get()));
     } else {
-        list = (igAttrList *)(void *)((igAttrListList *)(::igAttrListList *)_attributeList)->get(index);
+        list = _attributeList->get(index);
     }
-    unsigned int count = list->_count;
+    unsigned int count = list->getCount();
     for (unsigned int i = 0; i < count; i++) {
-        igSmartPointer<igAttr> item(((igAttr **)list->_data)[i], kRetainReference);
-        if (((igObject *)item.get())->isAlikeShallow((igObject *)attribute.get())) {
+        igSmartPointer<igAttr> item(list->get(i), kRetainReference);
+        if (item.get()->isAlikeShallow(attribute.get())) {
             return item;
         }
     }
     igSmartPointer<igObject> cloned = attribute->createCopyRef(0);
     igSmartPointer<igAttr> shared = cloned;
-    ((igObjectList *)list.get())->append((igObject *)shared.get());
+    list->append(shared);
     return shared;
 }
 }
@@ -50,12 +50,12 @@ namespace Attrs {
 igAttrPool *igAttrPool::getStaticAttrPool()
 {
     if (g_igAttrPool_instance == 0) {
-        igMemoryPoolView *pool;
+        igMemoryPool *pool;
         if (g_useOwnerAllocator) {
-            igMemoryPoolView *current = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent);
+            igMemoryPool *current = igGetMemoryPool(kIGMemoryPoolHandleCurrent);
             pool = current;
         } else {
-            igMemoryPoolView *attribute = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleAttribute);
+            igMemoryPool *attribute = igGetMemoryPool(kIGMemoryPoolHandleAttribute);
             pool = attribute;
         }
         g_igAttrPool_instance = igAttrPool::_instantiateRefFromPool(pool);
@@ -75,7 +75,7 @@ void igAttrPool::userRegister()
 
 void igAttrPool::addNonSharableType(igMetaObject *meta)
 {
-    ((igObjectList *)(::igMetaObjectList *)_nonSharableMetaList.p)->appendUnique((igObject *)meta);
+    _nonSharableMetaList->appendUnique(meta);
 }
 }
 }
@@ -100,10 +100,10 @@ void igAttrPool::resetFields(int flag)
 
     igObject::resetFields(flag);
     clearBytes((char *)metas, sizeof(metas));
-    metas[0] = Gap::Attrs::igTextureBindAttr::getClassTypeSafe();
-    metas[1] = Gap::Attrs::igTextureAttr::getClassTypeSafe();
-    metas[2] = Gap::Attrs::igLightAttr::getClassTypeSafe();
-    metas[3] = Gap::Attrs::igLightStateAttr::getClassTypeSafe();
+    metas[0] = igTextureBindAttr::getClassTypeSafe();
+    metas[1] = igTextureAttr::getClassTypeSafe();
+    metas[2] = igLightAttr::getClassTypeSafe();
+    metas[3] = igLightStateAttr::getClassTypeSafe();
     for (i = 0; i < 4; i++) {
         addNonSharableType(metas[i]);
     }

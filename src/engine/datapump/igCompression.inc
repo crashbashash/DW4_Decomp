@@ -1,5 +1,5 @@
 /* matching construct: declaration-order sweep — v, scale, count, i order */
-void igCompressVec3fListRange(Gap::Math::igVec3fList *list, unsigned short *quantized, float minimum, float range) {
+void igCompressVec3fListRange(igVec3fList *list, unsigned short *quantized, float minimum, float range) {
     const igVec3f *v;
     float scale;
     int count;
@@ -29,7 +29,7 @@ static inline void extend(float value, float *minimum, float *maximum) {
     }
 }
 
-void igCompressVec3fList(Gap::Math::igVec3fList *list, unsigned short *quantized, float *minimum, float *range) {
+void igCompressVec3fList(igVec3fList *list, unsigned short *quantized, float *minimum, float *range) {
     int i;
     int count;
     float maximum;
@@ -53,7 +53,7 @@ void igCompressVec3fList(Gap::Math::igVec3fList *list, unsigned short *quantized
     igCompressVec3fListRange(list, quantized, *minimum, *range);
 }
 
-void igCompressVec4fListRange(Gap::Math::igQuaternionfList *list, short *quantized, float minimum, float range) {
+void igCompressVec4fListRange(igQuaternionfList *list, short *quantized, float minimum, float range) {
     const igVec4f *q;
     float scale;
     int count;
@@ -78,7 +78,7 @@ void igCompressVec4fListRange(Gap::Math::igQuaternionfList *list, short *quantiz
     }
 }
 
-void igCompressVec4fList(Gap::Math::igQuaternionfList *list, short *quantized, float *minimum, float *range) {
+void igCompressVec4fList(igQuaternionfList *list, short *quantized, float *minimum, float *range) {
     int i;
     int count;
     float maximum;

@@ -65,17 +65,17 @@ namespace Core {
 
 igMetaEnum *igMetaEnum::createMetaEnum(const char *name, const char **names, igEnum *values, int count)
 {
-    igMetaEnum *metaEnum = _instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    igMetaEnum *metaEnum = _instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     metaEnum->_name = name;
-    metaEnum->_names = igStringRefList::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    metaEnum->_names = igStringRefList::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     metaEnum->_names->setCount(count);
-    metaEnum->_values = igIntList::_instantiateRefFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+    metaEnum->_values = igIntList::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     metaEnum->_values->setCount(count);
     for (int i = 0; i < count; i++) {
         metaEnum->_names->set(i, names[i]);
         metaEnum->_values->set(i, values[i]);
     }
-    igObjectSystem_AppendMetaEnum((int *)g_objectSystem, (int)metaEnum);
+    ArkCore->registerMetaEnum(metaEnum);
     metaEnum->release();
     return metaEnum;
 }

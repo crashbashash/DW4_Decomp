@@ -178,7 +178,7 @@ int p2ReadBuffer(int x, int y, int width, int height, int buffer, void *pixels, 
     }
     *write++ = 1;
     *write++ = P2_GS_REG_TRXDIR;
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)write;
+    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (char *)write;
     if (!deferred) {
         p2WaitFinishSequence(sequence);
         p2DmaCurrentPacket[P2_DMA_VIF1]->storeImageTarget.addr = (unsigned int)pixels;
@@ -202,7 +202,7 @@ int p2ReadBuffer(int x, int y, int width, int height, int buffer, void *pixels, 
     p.code[2] = p2BufferReadNop;
     p.code[3] = p2BufferReadMskpath3;
     p.quad++;
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)p.word;
+    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (char *)p.word;
     if (deferred) {
         *finish = p2NewFinishSequence(1);
     }
@@ -212,7 +212,7 @@ int p2ReadBuffer(int x, int y, int width, int height, int buffer, void *pixels, 
 
 /* Reads the width x height rectangle at (x, y) of a texture's buffer into `pixels` (16-byte aligned);
  * returns its size in bytes, or -1. */
-int p2ReadTexture(int x, int y, int width, int height, int target, void *pixels, int *finish) {
+int p2ReadTexture(int x, int y, int width, int height, void *source, void *pixels, int *finish) {
     int qwc;
     P2Texture *texture;
     short psm;
@@ -224,7 +224,7 @@ int p2ReadTexture(int x, int y, int width, int height, int target, void *pixels,
     sequence = 0;
     psm = 0;
     deferred = finish != 0;
-    texture = (P2Texture *)target;
+    texture = (P2Texture *)source;
     if (pixels != 0 && ((unsigned int)pixels & 0xF)) {
         printf("Buffer not aligned\n");
         return -1;
@@ -296,7 +296,7 @@ int p2ReadTexture(int x, int y, int width, int height, int target, void *pixels,
     }
     *write++ = 1;
     *write++ = P2_GS_REG_TRXDIR;
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)write;
+    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (char *)write;
     if (!deferred) {
         p2WaitFinishSequence(sequence);
         p2DmaCurrentPacket[P2_DMA_VIF1]->storeImageTarget.addr = (unsigned int)pixels;
@@ -320,7 +320,7 @@ int p2ReadTexture(int x, int y, int width, int height, int target, void *pixels,
     p.code[2] = p2TextureReadNop;
     p.code[3] = p2TextureReadNop;
     p.quad++;
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)p.word;
+    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (char *)p.word;
     if (deferred) {
         *finish = p2NewFinishSequence(1);
     }

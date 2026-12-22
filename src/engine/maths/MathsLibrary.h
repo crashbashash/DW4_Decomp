@@ -3,20 +3,15 @@
 
 #include "dw4/support/reflected.h"
 #include "dw4/support/ClassRegistration.h"
-#include "dw4/core/StringPool.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/core/igEnumMetaField.h"
-#include "dw4/core/igFloatMetaField.h"
-#include "dw4/core/igIntMetaField.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igMetaEnum.h"
-#include "dw4/core/igMetaField.h"
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igObject.h"
-#include "dw4/core/igObjectSystem.h"
+#include "dw4/core/igArkCore.h"
 #include "dw4/core/igResult.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igUnsignedCharMetaField.h"
 #include "dw4/maths/igIntersect.h"
 #include "dw4/maths/igMath.h"
 #include "dw4/maths/igMathConstants.h"
@@ -26,7 +21,6 @@
 #include "dw4/maths/igQuaternionf.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igVec4f.h"
-#include "dw4/maths/igVolume.h"
 #include <ctype.h>
 #include <math.h>
 #include <stdio.h>

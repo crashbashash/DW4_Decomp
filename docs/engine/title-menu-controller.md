@@ -65,8 +65,7 @@ resets the inner ones; each tick normally performs one action or one wait.
 
 States 3, 5, 6, and 9 in the top-level ten-entry jump table fall through to the
 return. The reconstructed switch keeps these as the single inert default, checked
-against execution of the table in retail; an m2c draft that merges several nested
-default cases into duplicate top-level C case labels is incorrect.
+against execution of the table in retail.
 
 The press-start wait also queries `MODELCTRL j_startmenu01 ISSEQNAME
 SQ_LINESL00`. When that is no longer true, it enters substates 1000–1003:

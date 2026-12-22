@@ -8,11 +8,11 @@ static int g_igPsx2ParticleArray_particleCoordValues[] = {
 
 igMetaEnum *g_igPsx2ParticleArray_particleCoordMetaEnum;
 
-int IG_GFX_PARTICLE_COORD_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_PARTICLE_COORD_GetMetaEnum(void) {
     if (g_igPsx2ParticleArray_particleCoordMetaEnum == 0) {
-        g_igPsx2ParticleArray_particleCoordMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_PARTICLE_COORD", g_igPsx2ParticleArray_particleCoordNames, g_igPsx2ParticleArray_particleCoordValues, 4);
+        g_igPsx2ParticleArray_particleCoordMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_PARTICLE_COORD", g_igPsx2ParticleArray_particleCoordNames, g_igPsx2ParticleArray_particleCoordValues, 4);
     }
-    return (int)g_igPsx2ParticleArray_particleCoordMetaEnum;
+    return g_igPsx2ParticleArray_particleCoordMetaEnum;
 }
 
 namespace Gap {
@@ -30,15 +30,15 @@ igMetaField *igParticleFormat::k_spriteSpace;
 igMetaField *igParticleFormat::k_rotation;
 igMetaField *igParticleFormat::k_lifetime;
 
-igParticleFormat *igParticleFormat::_instantiateFromPool(igMemoryPoolView *pool)
+igParticleFormat *igParticleFormat::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igParticleFormat *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igParticleFormat *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igParticleFormat::getClassTypeLazy() {
     if (_Meta == 0) {
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     }
     return _Meta;
 }
@@ -53,26 +53,26 @@ igMetaObject *igParticleFormat::getClassTypeSafe()
 void *igParticleFormat::retrieveVTablePointer()
 {
     igParticleFormat temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igParticleFormat::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igParticleFormat::arkRegisterInternal()
+__internalFunctionList *igParticleFormat::arkRegisterInternal()
 {
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igParticleFormat",
         sizeof(igParticleFormat),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -81,72 +81,70 @@ CallbackArray *igParticleFormat::arkRegisterInternal()
 }
 }
 
-static int g_igParticleFormat_spriteTypeDefault = 1;
-
 namespace Gap {
 namespace Gfx {
 
 void igParticleFormat::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_position", "_color", "_width", "_height", "_textureCoord", "_primType", "_spriteType", "_spriteSpace", "_rotation", "_lifetime" };
     static igMetaField **enumStorage[] = { &k_position, &k_color, &k_width, &k_height, &k_textureCoord, &k_primType, &k_spriteType, &k_spriteSpace, &k_rotation, &k_lifetime };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40, 44 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 10);
+    metaObject->instantiateAndAppendFields(instFuncs, 10);
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_PARTICLE_COORD_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_PARTICLE_COORD_GetMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_PARTICLE_COORD_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_PARTICLE_COORD_GetMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 2);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_PARTICLE_COORD_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_PARTICLE_COORD_GetMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_PARTICLE_COORD_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_PARTICLE_COORD_GetMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_PARTICLE_COORD_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_PARTICLE_COORD_GetMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_DRAW_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_DRAW_GetMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 6);
         metaField->setDefault(1);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_SPRITE_TYPE_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_SPRITE_TYPE_GetMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 7);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_SPRITE_SIZE_SPACE_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_SPRITE_SIZE_SPACE_GetMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 8);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_PARTICLE_COORD_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_PARTICLE_COORD_GetMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 9);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())IG_GFX_PARTICLE_COORD_GetMetaEnum;
+        metaField->_getMetaEnumFunction = IG_GFX_PARTICLE_COORD_GetMetaEnum;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }
@@ -161,11 +159,11 @@ static int g_igParticleFormat_textureArgumentValues[] = {
 
 igMetaEnum *g_igParticleFormat_textureArgumentMetaEnum;
 
-int TEXTURE_ARGUMENT_GetMetaEnum(void) {
+igMetaEnum *TEXTURE_ARGUMENT_GetMetaEnum(void) {
     if (g_igParticleFormat_textureArgumentMetaEnum == 0) {
-        g_igParticleFormat_textureArgumentMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("TEXTURE_ARGUMENT", g_igParticleFormat_textureArgumentNames, g_igParticleFormat_textureArgumentValues, 4);
+        g_igParticleFormat_textureArgumentMetaEnum = igMetaEnum::createMetaEnum("TEXTURE_ARGUMENT", g_igParticleFormat_textureArgumentNames, g_igParticleFormat_textureArgumentValues, 4);
     }
-    return (int)g_igParticleFormat_textureArgumentMetaEnum;
+    return g_igParticleFormat_textureArgumentMetaEnum;
 }
 
 static const char *g_igParticleFormat_textureStageTypeNames[] = {
@@ -178,11 +176,11 @@ static int g_igParticleFormat_textureStageTypeValues[] = {
 
 igMetaEnum *g_igParticleFormat_textureStageTypeMetaEnum;
 
-int TEXTURE_STAGE_TYPE_GetMetaEnum(void) {
+igMetaEnum *TEXTURE_STAGE_TYPE_GetMetaEnum(void) {
     if (g_igParticleFormat_textureStageTypeMetaEnum == 0) {
-        g_igParticleFormat_textureStageTypeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("TEXTURE_STAGE_TYPE", g_igParticleFormat_textureStageTypeNames, g_igParticleFormat_textureStageTypeValues, 3);
+        g_igParticleFormat_textureStageTypeMetaEnum = igMetaEnum::createMetaEnum("TEXTURE_STAGE_TYPE", g_igParticleFormat_textureStageTypeNames, g_igParticleFormat_textureStageTypeValues, 3);
     }
-    return (int)g_igParticleFormat_textureStageTypeMetaEnum;
+    return g_igParticleFormat_textureStageTypeMetaEnum;
 }
 
 static const char *g_igParticleFormat_textureFunctionTypeNames[] = {

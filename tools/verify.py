@@ -72,7 +72,7 @@ def TMP_TAG():
     """A scratch-file tag unique to this *call's* thread.
 
     It has to be a function, not a module constant: a constant froze the importing
-    thread's id, so a thread pool (m2c_batch --jobs) would have every worker write the
+    thread's id, so a thread pool would have every worker write the
     same scratch path. `getpid` keeps separate processes apart, `get_ident` the
     threads within one.
     """
@@ -725,7 +725,7 @@ def object_section(obj, sname, index=None):
 
     A `switch` puts its jump table in `.rodata`, so `.rodata` has to be read and
     compared too — checking only `.text` would call a switch function matched while
-    its table was never looked at (see docs/engine/m2c-bulk.md).
+    its table was never looked at.
     """
     if index is not None:
         name, header = elf_section_headers(obj)[index]
@@ -1907,7 +1907,10 @@ def verify_emitted_object(obj, group, elf, symbols, gp_override=None, verbose=Fa
         # a datum the unit's own rows place at the address its name already spells is that datum, compared
         # with retail there below, not a smuggled copy (data-names.tsv keeps the name while a unit that is
         # not compiled whole still refers to it)
+        # so is one inside a section the rows place, at the address the placement gives it
         own_data = {name for name, address in data_addresses.items() if spelled_address(name, symbols) == address}
+        own_data |= {name for name, (section, value, _size) in syms.items() if section in data_sections
+                     and spelled_address(name, symbols) == data_sections[section] + value}
         smuggled = defined_outside(syms, headers, spans, exempt=set(records) | set(stripped) | own_data)
         if smuggled:
             raise ValueError(f"object defines {smuggled[0][0]}, which names retail address "
@@ -2510,8 +2513,7 @@ def verify_one(va, source, flags=FLAGS_DEFAULT, elf=ELF_DEFAULT,
                unit_flags=None, unit_compilers=None, unit_objects=None, units=None):
     """Verify one candidate against retail. -> (ok: bool, report: str)
 
-    Shared by `main`, `tools/check.py`, `automatch.py`, `m2c_batch.py` and
-    `permuter_one.py`, so `make check` is relocation-aware for every function
+    Shared by `main`, `tools/check.py` and `permuter_one.py`, so `make check` is relocation-aware for every function
     rather than only for leaf functions.
 
     A `switch` compiles its jump table into `.rodata`, which is placed at the retail

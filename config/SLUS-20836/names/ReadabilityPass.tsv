@@ -381,9 +381,6 @@
 0x003a84a0	beBaseInfoRam_SetAllTimerScales	game
 0x003a8580	beBaseInfoRam_RemoveTimer	game
 0x003a8760	beBaseInfoRam_RemoveAllTimers	game
-0x003a9250	igProperty_GetRecordIntList	game
-0x003a92e0	igProperty_GetRecordString	game
-0x003a9310	igProperty_GetRecordStringList	game
 0x003b1d70	SubWnd_GetMetaEnum	game
 0x003b3530	beNDMWStatusTitle04_Create	game
 0x003b36f0	beNDMWStatusTitle03_Create	game
@@ -902,7 +899,6 @@
 0x003a0d40	beWaterPlain_IsPointInWater	game
 0x003a0e20	beWaterPlain_Simulate	game
 0x003a1290	beWaterPlain_Flatten	game
-0x003a9370	igProperty_GetRecordFloatList	engine
 0x0019d3f0	igModelViewMatrixBoneSelect_CreateInstance	engine
 0x0033f3b0	beWeaponSeqData_GetMsgActionEnum	game
 0x00386030	beHitLandModel_HitProc	game

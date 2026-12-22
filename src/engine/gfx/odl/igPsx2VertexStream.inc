@@ -23,67 +23,67 @@ igMetaObject *igPsx2VertexStream::getClassTypeSafe()
 void *igPsx2VertexStream::retrieveVTablePointer()
 {
     igPsx2VertexStream temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igPsx2VertexStream::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igPsx2VertexStream::arkRegisterInternal()
+__internalFunctionList *igPsx2VertexStream::arkRegisterInternal()
 {
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gfx::igVertexStream::arkRegisterInternal,
-        Gap::Gfx::igVertexStream::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVertexStream::arkRegisterInternal,
+        igVertexStream::getClassMeta,
+        getClassMetaSafe,
         "igPsx2VertexStream",
         sizeof(igPsx2VertexStream),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
-        (igMetaObjectCallback)Gap::Gfx::igPsx2VertexStream::arkRegisterUser,
+        igPsx2VertexStream::arkRegisterUser,
         0
     );
 }
 
 void igPsx2VertexStream::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntArrayMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igUnsignedLongMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntArrayMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igMemoryRefMetaField::_instantiateFromPool, (FieldFactory)igMemoryRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_scaleAlphaState", "_syncSequence", "_textureCoordCompiled", "_multipassCompiled", "_blendMatrixCount", "_blendIndexCount", "_vertexCountCompiled", "_renderListHandle", "_dmaBuffer", "_dmaBufferStruct" };
     static igMetaField **enumStorage[] = { &k_scaleAlphaState, &k_syncSequence, &k_textureCoordCompiled, &k_multipassCompiled, &k_blendMatrixCount, &k_blendIndexCount, &k_vertexCountCompiled, &k_renderListHandle, &k_dmaBuffer, &k_dmaBufferStruct };
     static int offsets[] = { 36, 40, 48, 112, 116, 120, 124, 128, 132, 136 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 10);
+    metaObject->instantiateAndAppendFields(instFuncs, 10);
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(1);
     }
     {
-        igUnsignedLongMetaField *metaField = (igUnsignedLongMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igUnsignedLongMetaField *metaField = (igUnsignedLongMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->_persistent = 0;
     }
     {
-        igUnsignedIntArrayMetaField *metaField = (igUnsignedIntArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        igUnsignedIntArrayMetaField *metaField = (igUnsignedIntArrayMetaField *)metaObject->getIndexedMetaField(start + 2);
         metaField->_num = 16;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 7);
         metaField->_persistent = 0;
     }
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
-        metaField->_memType = (int)Gap::Core::igUnsignedCharMetaField::getMetaField();
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 8);
+        metaField->_memType = igUnsignedCharMetaField::getMetaField();
     }
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
-        metaField->_memType = (int)Gap::Core::igUnsignedCharMetaField::getMetaField();
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 9);
+        metaField->_memType = igUnsignedCharMetaField::getMetaField();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
 void igPsx2VertexStream::arkRegisterUser()

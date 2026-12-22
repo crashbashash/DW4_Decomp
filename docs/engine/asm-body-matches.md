@@ -31,24 +31,13 @@ An **inline `asm` statement inside a C/C++ function** (an `asm { sync }` fence, 
 instruction the compiler rejects) is different: the function is recovered C. It needs a comment at the
 statement saying why that instruction has no C spelling and what was tried.
 
-## Generating one for local study
-
-```sh
-python3 tools/asm_body_gen.py FUN_XXXXXXXX -o <a scratch folder outside the repository>/FUN_XXXXXXXX.c
-```
-
-The generator reads the retail bytes, disassembles them with `objdump -M no-aliases` (canonical
-mnemonics) and writes an `asm void NAME(void) { ... }` body with labels for in-function branch targets,
-`extern` declarations and symbols for `jal`/`j` targets (so relocations are recorded), and
-`#pragma optimization_level 0`. It shows how MWCC's assembler treats a sequence; the notes below were measured that way.
-
 ## What the pinned assembler does to an asm body (all measured)
 
 * **Optimizer**: without `#pragma optimization_level 0` the compiler propagates constants across
   instructions (`addiu v1,v0,K; sw a3,4(v1)` becomes `sw a3,K+4(v0)`) and deletes a duplicated
   instruction; `peephole off` alone is not enough.
 * **Pseudo-instructions** expand differently: `li`/`move` use `addi`/`addu`, so the body must use `addiu`,
-  `daddu` and so on (the generator's `no-aliases` output does); `jalr rs` needs `jalr ra,rs`,
+  `daddu` and so on (as `objdump -M no-aliases` prints them); `jalr rs` needs `jalr ra,rs`,
   `syscall` needs an operand.
 * **Rejected or mis-encoded mnemonics** are emitted as `.word 0x........ /* mnemonic */`: `break` and the
   trap family, `div`/`divu`/`div1`/`divu1` (the assembler inserts a hazard `mflo zero`), `madd` family,
@@ -62,5 +51,4 @@ mnemonics) and writes an `asm void NAME(void) { ... }` body with labels for in-f
   `.rodata` section whose entries are relocations against the function symbol, which is the shape of a compiler-generated `switch`
   table, so `tools/verify.py` and `tools/linkgen.py` accept it. Two measured details: `(unsigned)NAME + k` is an "illegal constant
   expression" (only the pointer sum is accepted), and tables must be emitted in ascending address order (the checker pairs sections
-  with recorded tables by order; `jumptables.txt` lists some functions' tables descending). A table entry that leaves the function
-  is rejected by the generator.
+  with recorded tables by order; `jumptables.txt` lists some functions' tables descending). A table entry must lie inside the function.

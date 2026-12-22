@@ -5,10 +5,10 @@ igMetaObject *beModelCtrlSCSound::_Meta;
 igMetaField *beModelCtrlSCSound::k_sndName;
 igMetaField *beModelCtrlSCSound::k_sndHandle;
 
-beModelCtrlSCSound *beModelCtrlSCSound::_instantiateFromPool(igMemoryPoolView *pool)
+beModelCtrlSCSound *beModelCtrlSCSound::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beModelCtrlSCSound *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beModelCtrlSCSound *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beModelCtrlSCSound::getClassTypeSafe()
@@ -21,26 +21,26 @@ igMetaObject *beModelCtrlSCSound::getClassTypeSafe()
 void *beModelCtrlSCSound::retrieveVTablePointer()
 {
     beModelCtrlSCSound temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlSCSound::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beModelCtrlSCSound::arkRegisterInternal()
+__internalFunctionList *beModelCtrlSCSound::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beModelCtrlSubComBase::arkRegisterInternal,
-        Gap::Bec::beModelCtrlSubComBase::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beModelCtrlSubComBase::arkRegisterInternal,
+        beModelCtrlSubComBase::getClassMeta,
+        getClassMetaSafe,
         "beModelCtrlSCSound",
         sizeof(beModelCtrlSCSound),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -49,15 +49,15 @@ CallbackArray *beModelCtrlSCSound::arkRegisterInternal()
 
 void beModelCtrlSCSound::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igLongMetaField::_instantiateFromPool };
     static const char *names[] = { "_sndName", "_sndHandle" };
     static igMetaField **enumStorage[] = { &k_sndName, &k_sndHandle };
     static int offsets[] = { 20, 24 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

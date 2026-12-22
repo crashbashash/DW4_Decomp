@@ -5,7 +5,7 @@ void igMemoryFile::setMemoryFile(const char *filename, const void *pFileBuffer, 
 {
     arkRegister();
     if (pFileBuffer != 0) {
-        igSmartPointer<igMemoryFileEntry> entry(igMemoryFileEntry::_instantiateFromPool(_entryList->getMemoryPool()));
+        igSmartPointer<igMemoryFileEntry> entry = igMemoryFileEntry::_instantiateRefFromPool(_entryList->getMemoryPool());
         entry->setName(filename);
         entry->setSize(iBufferSize);
         entry->setBuffer((void *)pFileBuffer);

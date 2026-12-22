@@ -1,13 +1,13 @@
 #ifndef DW4_IGLIGHTATTR_H
 #define DW4_IGLIGHTATTR_H
 
-struct igMetaField;
+#include "dw4/support/gap_classes.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-extern struct igMetaField *g_igLightAttr_directionMetaField;
+extern igMetaField *g_igLightAttr_directionMetaField;
 
 #ifdef __cplusplus
 }

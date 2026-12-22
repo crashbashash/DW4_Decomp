@@ -169,7 +169,7 @@ typedef enum MwsfdStat {
 
 struct MwsfdPly {
     MwsfdPlyVtbl *vtbl;             /* 0 */
-    int used;                       /* 4 */
+    volatile int used;                       /* 4 */
     MwsfdStat stat;                 /* 8 */
     MwsfdCreInf cre;                /* 12 */
     int rsvMade;                    /* 60: set to 1 when the player is made; nothing reads it (RE4 leaves it unnamed, x3c) */

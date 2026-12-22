@@ -3,11 +3,11 @@ namespace Attrs {
 
 void igStencilFunctionAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setStencilOps(_stenFailOp, _stenPassZPassOp, _stenPassZFailOp);
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setStencilRefVal(_refVal);
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setStencilFunc(getFunc());
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setStencilReadMask(_readMask);
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setStencilWriteMask(_writeMask);
+    APPLY_TO_VC(vc, setStencilOps(_stenFailOp, _stenPassZPassOp, _stenPassZFailOp));
+    APPLY_TO_VC(vc, setStencilRefVal(_refVal));
+    APPLY_TO_VC(vc, setStencilFunc(getFunc()));
+    APPLY_TO_VC(vc, setStencilReadMask(_readMask));
+    APPLY_TO_VC(vc, setStencilWriteMask(_writeMask));
 }
 
 void igStencilFunctionAttr::synchronizeDefault(igVisualContext *vc)

@@ -1,8 +1,8 @@
 # Functions outside the be* name rule that belong to the game layer (tools/typed_scope.py).
 # <function>	<reason>
 FUN_00190380	combat recovery (docs/systems/combat-*.md)
-igProperty_GetRecordIntList	combat recovery (docs/systems/combat-*.md)
-igProperty_GetRecordString	combat recovery (docs/systems/combat-*.md)
+beDataObjList_SearchIntList	combat recovery (docs/systems/combat-*.md)
+beDataObjList_SearchString	combat recovery (docs/systems/combat-*.md)
 Vec3f_Copy	combat recovery (docs/systems/combat-*.md)
 FUN_003e9280	combat recovery (docs/systems/combat-*.md)
 FUN_003e92a0	combat recovery (docs/systems/combat-*.md)

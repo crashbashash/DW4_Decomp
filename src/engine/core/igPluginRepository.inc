@@ -1,10 +1,3 @@
-static const char *g_locationTypeNames[] = {
-    "ABSOLUTE_BASE", "ALCHEMY_BASE", "APPLICATION_BASE",
-};
-static int g_locationTypeValues[] = {
-    0, 1, 2,
-};
-
 namespace Gap {
 namespace Core {
 
@@ -22,10 +15,10 @@ igMetaObject *igPluginRepository::_Meta;
 igMetaField *igPluginRepository::k_location;
 igMetaField *igPluginRepository::k_locationType;
 
-igPluginRepository *igPluginRepository::_instantiateFromPool(igMemoryPoolView *pool)
+igPluginRepository *igPluginRepository::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igPluginRepository *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igPluginRepository *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igPluginRepository::getClassTypeSafe()
@@ -38,26 +31,26 @@ igMetaObject *igPluginRepository::getClassTypeSafe()
 void *igPluginRepository::retrieveVTablePointer()
 {
     igPluginRepository temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igPluginRepository::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igPluginRepository::arkRegisterInternal()
+__internalFunctionList *igPluginRepository::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "igPluginRepository",
         sizeof(igPluginRepository),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -66,19 +59,19 @@ CallbackArray *igPluginRepository::arkRegisterInternal()
 
 void igPluginRepository::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_location", "_locationType" };
     static igMetaField **enumStorage[] = { &k_location, &k_locationType };
     static int offsets[] = { 12, 16 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Core::igPluginRepository::getLOCATION_TYPEMetaEnum;
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_getMetaEnumFunction = igPluginRepository::getLOCATION_TYPEMetaEnum;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

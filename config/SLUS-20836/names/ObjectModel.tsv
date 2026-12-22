@@ -21,21 +21,14 @@
 #
 # igMetaObject — construction and the bookkeeping fields.
 #   +0x28 _metaFields, +0x2c _instanceCount, +0x34 _children.
-0x002fd820	igMetaObject_Init	engine
-0x002fd980	igMetaObject_ReleaseLists	engine
 0x002fda10	igMetaObject_CreateInstanceDefault	engine
-0x002fdd20	igMetaObject_CountInstances	engine
 #
 # Second pass: children/field bookkeeping and the object construction path.
 #   igMetaObject +0x28 _metaFields, +0x34 _children, +0x2c _instanceCount,
 #   +0x30 _instances; igObject's MetaObject is fetched through vtable +0x58.
 0x002fe2c0	igMetaObject_GetChildCount	engine
-0x002fe2e0	igMetaObject_GetChildAt	engine
-0x002fe3d0	igMetaObject_CountTree	engine
-0x002fe4a0	igMetaObject_AddField	engine
 # calls the registrar, then invokes every vfunc of the returned object and
 # releases it — the static-initialiser runner the class accessors call.
-0x002fe940	igMetaObject_RunStaticInit	engine
 # stores the class's _vTablePointer into the new instance and initialises it.
 0x002ff1d0	igObject_Construct	engine
 # bumps the MetaObject's _instanceCount and appends to _instances.
@@ -103,16 +96,13 @@
 # igMetaObject (vtable 0x532bb0).
 #   base constructor, then the vtable, igMetaObject_Init, and the _metaFields
 #   list at +0x28.
-0x002fd7c0	igMetaObject_Construct	engine
 #   copy constructor: the igObject copy constructor, the vtable, +0x1c _name
 #   and +0x60 _poolName.
 0x002fd940	igMetaObject_CopyConstruct	engine
 #   allocates `_runTimeSize (+0x20) + _sizeofSize (+0x48)` from the pool named
 #   by +0x60 _poolName and runs the instance initialiser on it; the pool-aware
 #   sibling of igMetaObject_CreateInstance (0x2fda40).
-0x002fdb40	igMetaObject_CreateInstanceWithPool	engine
 #   returns +0x60 _poolName.
-0x002fe930	igMetaObject_GetPoolName	engine
 #
 # igRefMetaField (vtable 0x52ec50) and igMemoryRefMetaField (0x532a50).
 #   The intermediate class is igRefMetaField: its two fields, +0x34 _construct

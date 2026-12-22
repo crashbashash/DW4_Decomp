@@ -1,15 +1,10 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/game/beMessenger.h"
-#include "dw4/core/StringPool.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igStringRef.h"
-#include "dw4/game/beMessengerArgData.h"
-#include "dw4/game/beMessengerDelay.h"
-#include "dw4/game/beMessengerGroup.h"
-#include "dw4/game/beMessengerWork.h"
 #include "dw4/game/listAppend.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igResult.h"
@@ -23,7 +18,6 @@ extern "C" {
 extern int g_resolveEnumLastMetaEnum[4];
 extern int g_resolveEnumLastName[4];
 extern int g_resolveEnumLastValue[4];
-extern char SEARCH[], FIND_SPACE_3[];
 }
 
 /* igInsightCore::_worldTime nanoseconds of one 60 Hz frame. */
@@ -32,16 +26,10 @@ extern char SEARCH[], FIND_SPACE_3[];
 namespace Gap {
 namespace Bec {
 
-/* A string field takes a pooled text the caller interned. matching construct: the token is the caller's variable, declared
- * ahead of the record, which igStringRef's own assignment would allocate after it. */
-#define INTERN(text) StringPool_Intern(InternedStrings::get(), text)
+/* A string field takes a pooled text the caller interned. matching construct: igStringRef's own assignment
+ * makes selectReceivers 2044 bytes against 2036; the token is the caller's variable, declared ahead of the record. */
+#define INTERN(text) (char *)Gap::Core::igInternalStringPool::getDefault()->setString(text)
 #define STORE_TEXT(record, field, token) { releaseString((record)->field.p); (record)->field.p = (token); }
-
-/* The memory pool for an object `owner` creates: its own, or the default one. */
-static inline igMemoryPoolView *poolFor(igObject *owner) {
-    igMemoryPoolView *pool = owner->getMemoryPool();
-    return g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-}
 
 /* Gives back the memory of an emptied list beyond four elements. */
 template <class List> static inline void shrinkList(List *list) {
@@ -52,25 +40,25 @@ template <class List> static inline void shrinkList(List *list) {
 
 void beMessenger::initializeMemory() {
     {
-        igSmartPointer<beMessengerArgData> argData(beMessengerArgData::_instantiateFromPool(poolFor(this)));
+        igSmartPointer<beMessengerArgData> argData = beMessengerArgData::_instantiateRefFromPool(userPool(this));
         _argData = argData;
     }
     _workStack->setCapacity(64);
     _workStack->setCount(64);
     for (int i = 0; i < 64; i++) {
-        igSmartPointer<beMessengerWork> object(beMessengerWork::_instantiateFromPool(poolFor(this)));
+        igSmartPointer<beMessengerWork> object = beMessengerWork::_instantiateRefFromPool(userPool(this));
         _workStack->set(i, object);
     }
     _delayStack->setCapacity(32);
     _delayStack->setCount(32);
     for (int i = 0; i < 32; i++) {
-        igSmartPointer<beMessengerDelay> object(beMessengerDelay::_instantiateFromPool(poolFor(this)));
+        igSmartPointer<beMessengerDelay> object = beMessengerDelay::_instantiateRefFromPool(userPool(this));
         _delayStack->set(i, object);
     }
     _pushPopStack->setCapacity(4);
     _pushPopStack->setCount(4);
     for (int i = 0; i < 4; i++) {
-        igSmartPointer<beMessengerArgData> object(beMessengerArgData::_instantiateFromPool(poolFor(this)));
+        igSmartPointer<beMessengerArgData> object = beMessengerArgData::_instantiateRefFromPool(userPool(this));
         _pushPopStack->set(i, object);
     }
     _pushPopCount = 0;
@@ -217,7 +205,7 @@ unsigned int beMessenger::resolveEnumValue(igMetaEnum *metaEnum, const char *nam
 void beMessenger::registerReceiver(beBaseInfoRam *ram, const char *group, const char *name, int id) {
     igSmartPointer<beMessengerGroup> receivers(_groupList->search((igStringMetaField *)igNamedObject::k_name, group), kRetainReference);
     if (receivers == 0) {
-        receivers = beMessengerGroup::_instantiateRefFromPool(poolFor(this));
+        receivers = beMessengerGroup::_instantiateRefFromPool(userPool(this));
         receivers->setName(group);
         _groupList->append(receivers);
     }
@@ -241,7 +229,7 @@ static inline const char *infoNameOf(const beMessengerWork *work) { return work-
 void beMessenger::selectReceivers(const char *group, const char *name, int id) {
     char *token;
     int k;
-    unsigned char found;
+    bool found;
     int count;
     beMessengerWork *work;
     const int *ramNo;
@@ -302,8 +290,8 @@ void beMessenger::selectReceivers(const char *group, const char *name, int id) {
             for (k = 0; k < m; k++) {
                 const char *infoName = receivers->_infoNameList->get(k);
                 if (!(work->_infoName.p && infoName) || !strcmp(work->_infoName, infoName)) {
-                    /* matching construct: igIntList::append written out — its element index is this function's own
-                     * variable, declared ahead of `receivers` */
+                    /* matching construct: igIntList::append takes s4 instead of s3 for `receivers` (from word 424) whatever its
+                     * place of declaration; the element index is this function's own variable here */
                     ramNo = &receivers->_ramNoList->getArray()[k];
                     ramNos = work->_findRamNoList;
                     count = ramNos->_count;
@@ -328,7 +316,7 @@ void beMessenger::dispatchSelected(const char *message) {
     work = _workStack->get(0);
     work->_message = message;
     count = work->_findRamList->getCount();
-    if (strcmp(message, SEARCH) == 0) {
+    if (strcmp(message, "SEARCH") == 0) {
         int matches = 0;
         for (int i = 0; i < count; i++) {
             int ramNo = work->_findRamNoList->get(i);
@@ -341,7 +329,7 @@ void beMessenger::dispatchSelected(const char *message) {
             appendTo(_argData->_boolList.operator->(), false);
             _argData->_intList->append(0);
         }
-    } else if (strcmp(message, FIND_SPACE_3) == 0) {
+    } else if (strcmp(message, "FIND_SPACE") == 0) {
         igSmartPointer<beBaseInfoRam> space(0, kRetainReference);
         for (int i = 0; i < count; i++) {
             beBaseInfoRam *ram = work->_findRamList->get(i);
@@ -363,7 +351,7 @@ void beMessenger::dispatchSelected(const char *message) {
                 if (!(wanted == -1 || ramNo == -1 || ramNo == wanted)) continue;
             }
             beBaseInfoManager *manager = ram->_parentManager;
-            if ((unsigned char)manager->onMessage(ram, work) == 0) manager->onMessageText(ram, message);
+            if (manager->onMessage(ram, work) == false) manager->onMessageText(ram, message);
             if (work->_ramNo == -2) break;
         }
     }
@@ -401,7 +389,7 @@ void beMessenger::prepareDelayedSelection(const char *group, const char *name, i
     }
     igSmartPointer<beMessengerDelay> row(_delayStack->get(_delayStack->getCount() - 1), kRetainReference);
     if (row->_isUse) {
-        row = beMessengerDelay::_instantiateRefFromPool(poolFor(this));
+        row = beMessengerDelay::_instantiateRefFromPool(userPool(this));
         _delayStack->append(row);
     }
     {
@@ -420,8 +408,7 @@ void beMessenger::prepareDelayedSelection(const char *group, const char *name, i
 /* Queues the prepared message `delay` frames from now, behind the messages sent before then. */
 void beMessenger::enqueueSelected(const char *text, long long delay) {
     igSmartPointer<beMessengerDelay> row(_delayStack->get(_delayStack->getCount() - 1), kRetainReference);
-    long long now = worldTimeOf(_insight);
-    /* matching construct: variant sweep — the unsigned frame time keeps `now` a statement loaded ahead of the multiply */
+    unsigned long long now = worldTimeOf(_insight);
     row->_sendTime = now + delay * FRAME_TIME;
     {
         igSmartPointer<beMessengerArgData> saved(0);
@@ -483,7 +470,7 @@ void beMessenger::popArgContext() {
     --_pushPopCount;
 }
 
-void beMessenger::setRunCheck(unsigned char enabled) {
+void beMessenger::setRunCheck(bool enabled) {
     _argData->_isRunCheck = enabled;
 }
 
@@ -495,19 +482,19 @@ void beMessenger::resizeBool(int count) {
     _argData->_boolList->setCount(count);
 }
 
-void beMessenger::appendBool(unsigned char value) {
-    appendTo(((igSmartPointer<Gap::Core::igTDataList<unsigned char> > &)_argData->_boolList).operator->(), value);
+void beMessenger::appendBool(bool value) {
+    appendTo(_argData->_boolList.operator->(), value);
 }
 
 void beMessenger::clearBool() {
     _argData->_boolList->removeAll();
 }
 
-void beMessenger::setBool(int index, unsigned char value) {
-    ((Gap::Core::igTDataList<unsigned char> *)_argData->_boolList.p)->set(index, value);
+void beMessenger::setBool(int index, bool value) {
+    _argData->_boolList->set(index, value);
 }
 
-unsigned char beMessenger::getBool(int index) {
+bool beMessenger::getBool(int index) {
     return _argData->_boolList->get(index);
 }
 

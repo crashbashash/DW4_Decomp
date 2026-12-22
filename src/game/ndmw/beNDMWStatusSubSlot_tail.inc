@@ -5,21 +5,21 @@ igMetaObject *beNDMWStatusSubSlot::_Meta;
 
 void beNDMWStatusSubSlot::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWStatusSubSlot::arkRegisterInternal()
+__internalFunctionList *beNDMWStatusSubSlot::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beNDMWStatusCtrlBaseEquip::arkRegisterInternal,
-        Gap::Bec::beNDMWStatusCtrlBaseEquip::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWStatusCtrlBaseEquip::arkRegisterInternal,
+        beNDMWStatusCtrlBaseEquip::getClassMeta,
+        getClassMetaSafe,
         "beNDMWStatusSubSlot",
         sizeof(beNDMWStatusSubSlot),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

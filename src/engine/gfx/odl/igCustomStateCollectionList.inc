@@ -3,16 +3,16 @@ namespace Gfx {
 
 igMetaObject *igCustomStateCollectionList::_Meta;
 
-igCustomStateCollectionList *igCustomStateCollectionList::_instantiateFromPool(igMemoryPoolView *pool)
+igCustomStateCollectionList *igCustomStateCollectionList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igCustomStateCollectionList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igCustomStateCollectionList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igCustomStateCollectionList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,28 +26,28 @@ igMetaObject *igCustomStateCollectionList::getClassTypeSafe()
 void *igCustomStateCollectionList::retrieveVTablePointer()
 {
     igCustomStateCollectionList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igCustomStateCollectionList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igCustomStateCollectionList::arkRegisterInternal()
+__internalFunctionList *igCustomStateCollectionList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igCustomStateCollection::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igCustomStateCollection::arkRegister, 0 };
 
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igCustomStateCollectionList",
         sizeof(igCustomStateCollectionList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

@@ -3,7 +3,7 @@ namespace Attrs {
 
 void igNormalizeNormalsStateAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setNormalizeNormalsState(_enabled);
+    APPLY_TO_VC(vc, setNormalizeNormalsState(_enabled));
 }
 
 void igNormalizeNormalsStateAttr::synchronizeDefault(igVisualContext *vc)

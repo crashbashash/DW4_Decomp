@@ -13,18 +13,18 @@ igMetaObject *beNDMWItemRevisionBase::getClassTypeSafe()
 
 void beNDMWItemRevisionBase::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWItemRevisionBase::arkRegisterInternal()
+__internalFunctionList *beNDMWItemRevisionBase::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Bec::beNDMWItemBase::arkRegisterInternal,
-        Gap::Bec::beNDMWItemBase::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWItemBase::arkRegisterInternal,
+        beNDMWItemBase::getClassMeta,
+        getClassMetaSafe,
         "beNDMWItemRevisionBase",
         sizeof(beNDMWItemRevisionBase),
         0,
@@ -36,15 +36,15 @@ CallbackArray *beNDMWItemRevisionBase::arkRegisterInternal()
 
 void beNDMWItemRevisionBase::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_revision" };
     static igMetaField **enumStorage[] = { &k_revision };
     static int offsets[] = { 20 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

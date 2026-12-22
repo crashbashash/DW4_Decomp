@@ -1,11 +1,7 @@
 #ifndef DW4_BENDMWLOGOCTRLDATA_H
 #define DW4_BENDMWLOGOCTRLDATA_H
 
-struct beNDMWLogoCtrlData;
-struct igMetaEnum;
+#include "dw4/support/gap_classes.h"
 
-extern "C" {
-igMetaEnum *beNDMWLogoCtrlData_GetMessageEnum(void);
-}
 
 #endif

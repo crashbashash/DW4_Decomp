@@ -5,10 +5,10 @@ igMetaObject *igViewerLoadingFileMessage::_Meta;
 igMetaField *igViewerLoadingFileMessage::k_current;
 igMetaField *igViewerLoadingFileMessage::k_filename;
 
-igViewerLoadingFileMessage *igViewerLoadingFileMessage::_instantiateFromPool(igMemoryPoolView *pool)
+igViewerLoadingFileMessage *igViewerLoadingFileMessage::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igViewerLoadingFileMessage *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igViewerLoadingFileMessage *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igViewerLoadingFileMessage::getClassTypeSafe()
@@ -21,26 +21,26 @@ igMetaObject *igViewerLoadingFileMessage::getClassTypeSafe()
 void *igViewerLoadingFileMessage::retrieveVTablePointer()
 {
     igViewerLoadingFileMessage temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igViewerLoadingFileMessage::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igViewerLoadingFileMessage::arkRegisterInternal()
+__internalFunctionList *igViewerLoadingFileMessage::arkRegisterInternal()
 {
     ViewerLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Insight::igMessage::arkRegisterInternal,
-        Gap::Insight::igMessage::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igMessage::arkRegisterInternal,
+        igMessage::getClassMeta,
+        getClassMetaSafe,
         "igViewerLoadingFileMessage",
         sizeof(igViewerLoadingFileMessage),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -49,19 +49,19 @@ CallbackArray *igViewerLoadingFileMessage::arkRegisterInternal()
 
 void igViewerLoadingFileMessage::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_current", "_filename" };
     static igMetaField **enumStorage[] = { &k_current, &k_filename };
     static int offsets[] = { 8, 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault("");
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

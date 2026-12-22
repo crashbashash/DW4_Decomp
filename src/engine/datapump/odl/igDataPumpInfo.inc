@@ -4,16 +4,16 @@ namespace Utils {
 igMetaObject *igDataPumpInfo::_Meta;
 igMetaField *igDataPumpInfo::k_dataPumpList;
 
-igDataPumpInfo *igDataPumpInfo::_instantiateFromPool(igMemoryPoolView *pool)
+igDataPumpInfo *igDataPumpInfo::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igDataPumpInfo *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igDataPumpInfo *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igDataPumpInfo::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -27,28 +27,28 @@ igMetaObject *igDataPumpInfo::getClassTypeSafe()
 void *igDataPumpInfo::retrieveVTablePointer()
 {
     igDataPumpInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igDataPumpInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igDataPumpInfo::arkRegisterInternal()
+__internalFunctionList *igDataPumpInfo::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Utils::igDataPumpList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igDataPumpList::arkRegister, 0 };
 
     DataPumpLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igInfo::arkRegisterInternal,
-        Gap::Core::igInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igInfo::arkRegisterInternal,
+        igInfo::getClassMeta,
+        getClassMetaSafe,
         "igDataPumpInfo",
         sizeof(igDataPumpInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -57,20 +57,20 @@ CallbackArray *igDataPumpInfo::arkRegisterInternal()
 
 void igDataPumpInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_dataPumpList" };
     static igMetaField **enumStorage[] = { &k_dataPumpList };
     static int offsets[] = { 20 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Utils::igDataPumpList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igDataPumpList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

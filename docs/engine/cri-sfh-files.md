@@ -21,8 +21,8 @@ and the user outputs (`SfainfList`) from `include/dw4/cri/sfd.h`; SFH and SFX al
 points at the header in memory (`SfhHdr`); a stream descriptor (`SfhStm`, 64 bytes, 26 of them at +384) is read
 as `SfhAudioStm` or `SfhVideoStm` by its MPEG stream id (`chkStmId`). The audio descriptor's bytes at `0x1A` and `0x1B` are the MPEG audio layer (`SfhAudioStm.layer`, read by
 `SFH_AnlyElemLayer`) and the channel count (`SfhAudioStm.chNum`, `SFH_AnlyElemChNum`), followed by the sampling rate
-(`smpHz`); the other descriptor field names are guesses from what the getters return. `SFXA_Destroy` writes the in-use
-word through a `volatile` pointer, approved under [sfx-handle-used-flag](source-approvals.md#sfx-handle-used-flag).
+(`smpHz`); the other descriptor field names are guesses from what the getters return. `SFXA_Destroy` clears the in-use
+word, a `volatile` member approved under [sfx-handle-used-flag](source-approvals.md#sfx-handle-used-flag).
 
 `SFH_Create` reads the pool's three words (capacity, count, table) into locals of their own before its full-pool
 test. That decides more than the loads: the pool's address then sits in `a0`, the table load fills the delay slot of

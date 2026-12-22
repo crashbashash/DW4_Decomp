@@ -4,12 +4,12 @@ namespace Core {
 int igResource::_asynchronousLoadingThreadStackSize = 0x100000;
 
 void igResource::enableAsynchronousLoading() {
-    _loadQueue = igSmartPointer<igQueue>(igQueue::_instantiateFromPool(getMemoryPool()));
+    _loadQueue = igSmartPointer<igQueue>(igQueue::_instantiateRefFromPool(getMemoryPool()));
     _loadQueue->activate();
     _loadThread = _loadQueue->addServiceFunction((igQueue::igQueueFunction *)(&igResource_AsyncLoadThreadProc), _asynchronousLoadingThreadStackSize);
     _loadThread->setPriority(igThread::kLast);
     _asyncLoadState = 1;
-    ((igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleDefault))->setAutoLockAllocationState(1);
+    (igGetMemoryPool(kIGMemoryPoolHandleDefault))->setAutoLockAllocationState(1);
 }
 
 void igResource::disableAsynchronousLoading() {
@@ -31,13 +31,13 @@ void igResource::releaseDefaults() {
     }
     _alignmentStrings.clear();
     _alignmentValues.clear();
-    igObject_ReleaseDefaults((::igObject *)this);
+    igObject_ReleaseDefaults(this);
 }
 }
 }
 
 /* The pool the resource assigns to its files: the configured one, else the resource's own allocator. */
-#define RESOURCE_POOL(pool) ((pool).p != 0 ? (::igObject *)(pool).p : (::igObject *)getMemoryPool())
+#define RESOURCE_POOL(pool) ((pool).p != 0 ? (igObject *)(pool).p : (igObject *)getMemoryPool())
 
 namespace Gap {
 namespace Core {
@@ -46,18 +46,18 @@ namespace Core {
  * files, in the resource's pools) and reads it synchronously through the search paths. */
 igDirectory *igResource::loadSynchronous(char const *path) {
     igIGBFile *o;
-    o = (igIGBFile *)getDirectory((const char *)path).p;
+    o = (igIGBFile *)getDirectory(path).p;
     if (o != 0) {
         o->loadRef();
         return o;
     }
-    igSmartPointer<igIGBFile> file(igIGBFile::_instantiateFromPool((igMemoryPoolView *)RESOURCE_POOL(_temporaryMemoryPool)));
+    igSmartPointer<igIGBFile> file = igIGBFile::_instantiateRefFromPool((igMemoryPool *)RESOURCE_POOL(_temporaryMemoryPool));
     file->_sharingState = _IGBSharingState;
     file->_forceChunkSize = _IGBChunkSize;
     file->_useMemoryPoolAssignmentsState = _useMemoryPoolAssignmentsState;
-    file->setTemporaryMemoryPool((::igMemoryPool *)RESOURCE_POOL(_temporaryMemoryPool));
-    file->setDataMemoryPool((::igMemoryPool *)RESOURCE_POOL(_dataMemoryPool));
-    file->setObjectMemoryPool((::igMemoryPool *)RESOURCE_POOL(_objectMemoryPool));
+    file->setTemporaryMemoryPool((igMemoryPool *)RESOURCE_POOL(_temporaryMemoryPool));
+    file->setDataMemoryPool((igMemoryPool *)RESOURCE_POOL(_dataMemoryPool));
+    file->setObjectMemoryPool((igMemoryPool *)RESOURCE_POOL(_objectMemoryPool));
     if (_asyncLoadState == 1) {
         file->_autoReadFilePostProcessState = _postProcessAsyncronousFilesState;
     }
@@ -73,13 +73,13 @@ igDirectory *igResource::loadSynchronous(char const *path) {
 igDirectory *igResource::load(const char *path) {
     igResult queued;
     igDirectory *r;
-    ::igMemoryPool *pool;
+    igMemoryPool *pool;
     r = getDirectory(path).p;
     if (r != 0) {
         r->loadRef();
         return r;
     }
-    igSmartPointer<igIGBFile> file(igIGBFile::_instantiateFromPool((igMemoryPoolView *)_temporaryMemoryPool.p));
+    igSmartPointer<igIGBFile> file = igIGBFile::_instantiateRefFromPool(_temporaryMemoryPool.p);
     file->_sharingState = _IGBSharingState;
     file->_forceChunkSize = _IGBChunkSize;
     file->_useMemoryPoolAssignmentsState = _useMemoryPoolAssignmentsState;
@@ -161,16 +161,16 @@ void igResource::unload(const char *name) {
 void igResource::unloadAll() {
     int m;
     int j;
-    ::igTDataList< ::igObject *> *l;
+    ::igTDataList<igObject *> *l;
     int n;
     int i;
-    ::igObject *p;
+    igObject *p;
 
-    l = (::igTDataList< ::igObject *> *)_directoryList.p;
+    l = (::igTDataList<igObject *> *)_directoryList.p;
     n = l->_count;
     for (i = 0; i < n; i++) {
         p = l->_data[i];
-        ::igObject::release(p);
+        igObject::release(p);
     }
     m = l->_count;
     for (j = 0; j < m; j++) {
@@ -182,37 +182,37 @@ void igResource::unloadAll() {
 
 void igResource::unloadAllIGBs() {
     int i;
-    ::igTDataList< ::igObject *> *l;
+    ::igTDataList<igObject *> *l;
     int off;
-    ::igObject *o;
+    igObject *o;
     for (i = _directoryList->_count - 1; i >= 0; i--) {
         off = i * 4;
-        if (_directoryList->get(i)->isOfType((igMetaObject *)((int)Gap::Core::igIGBFile::getClassMeta())) != 0) {
-            l = (::igTDataList< ::igObject *> *)_directoryList.p;
-            o = *(::igObject **)((char *)l->_data + off);
-            ::igObject::release(o);
-            List_RemoveWordAt((::igDataList *)l, i);
-            *(::igObject **)((char *)l->_data + l->_count * 4) = 0;
+        if (_directoryList->get(i)->isOfType(igIGBFile::getClassMeta()) != 0) {
+            l = (::igTDataList<igObject *> *)_directoryList.p;
+            o = *(igObject **)((char *)l->_data + off);
+            igObject::release(o);
+            List_RemoveWordAt((igDataList *)l, i);
+            *(igObject **)((char *)l->_data + l->_count * 4) = 0;
         }
     }
 }
 
 igResource *igResource::getGlobalResource() {
-    return g_objectSystem->resource;
+    return ArkCore->getResource();
 }
 
 /* Returns the `wanted`th info object (counting from 0) of the kind named `metaName` in the resource's
  * directory `name`, or 0. */
 igInfo *igResource::getInfoByType(const char *name, const char *metaName, int wanted) {
     igSmartPointer<igDirectory> directory = getDirectory(name);
-    igSmartPointer< ::igObject> meta((::igObject *)igObjectSystem_FindMetaByNameDefault(metaName), kRetainReference);
+    igSmartPointer<igObject> meta(igMetaObject::findType(metaName), kRetainReference);
     int found;
     unsigned int i;
     if (directory.get() == 0 || meta.get() == 0) {
         return 0;
     }
     found = 0;
-    for (i = 0; i < (unsigned int)directory->getInfoCount(); i++) {
+    for (i = 0; i < directory->getInfoCount(); i++) {
         if (directory->getInfo(i)->isOfType((igMetaObject *)meta.get()) != 0) {
             if (found++ == wanted) {
                 return directory->getInfo(i);
@@ -225,14 +225,14 @@ igInfo *igResource::getInfoByType(const char *name, const char *metaName, int wa
 }
 
 static inline igObjectDirEntryView *AsObjectDirEntry(void *p) {
-    if (p != 0 && ((Gap::Core::igObject *)p)->isOfType((igMetaObject *)Gap::Core::igObjectDirEntry::getClassMeta()) != 0) { return (igObjectDirEntryView *)p; }
+    if (p != 0 && ((igObject *)p)->isOfType(igObjectDirEntry::getClassMeta()) != 0) { return (igObjectDirEntryView *)p; }
     return 0;
 }
 
 /* Replaces every object of the class named `fromName` in the directory by a new instance of the
  * class named `toName`, copying the fields the two classes share by name and kind beyond igObject's;
  * a converted object that is an igInfo is also added to the directory's info list. */
-void igDirectory_ConvertObjectsOfType(Gap::Core::igDirectory *directory, const char *fromName, const char *toName) {
+void igDirectory_ConvertObjectsOfType(igDirectory *directory, const char *fromName, const char *toName) {
     igMetaObject *fromMeta;
     igMetaObject *toMeta;
     int count;
@@ -241,37 +241,37 @@ void igDirectory_ConvertObjectsOfType(Gap::Core::igDirectory *directory, const c
     int field;
     igObjectDirEntryView *entry;
     if (directory != 0) {
-        fromMeta = (igMetaObject *)igObjectSystem_FindMetaByNameDefault(fromName);
-        toMeta = (igMetaObject *)igObjectSystem_FindMetaByNameDefault(toName);
+        fromMeta = igMetaObject::findType(fromName);
+        toMeta = igMetaObject::findType(toName);
         if (fromMeta != 0) {
             count = directory->_count;
             for (i = 0; i < count; i++) {
                 entry = AsObjectDirEntry(directory->get(i));
-                if (entry != 0 && ((Gap::Core::igObject *)entry->_ref)->isOfType(fromMeta) != 0) {
+                if (entry != 0 && ((igObject *)entry->_ref)->isOfType(fromMeta) != 0) {
                     if (toMeta == 0) return;
-                    igSmartPointer<Gap::Core::igObject> source((Gap::Core::igObject *)entry->_ref, kRetainReference);
-                    igSmartPointer<Gap::Core::igObject> target((Gap::Core::igObject *)igMetaObject_CreateInstanceDefault(toMeta), kRetainReference);
+                    igSmartPointer<igObject> source((igObject *)entry->_ref, kRetainReference);
+                    igSmartPointer<igObject> target(toMeta->createInstance(), kRetainReference);
                     {
                         /* drop the reference the creation returned */
-                        Gap::Core::igObject *created = target.p;
+                        igObject *created = target.p;
                         created->release();
                     }
-                    fieldCount = igMetaObject_GetFieldCount(fromMeta);
-                    for (field = igMetaObject_GetFieldCount((igMetaObject *)Gap::Core::igObject::getClassMeta()); field < fieldCount; field++) {
-                        igMetaField *from = (igMetaField *)igMetaObject_GetFieldAt(fromMeta, field);
-                        igMetaField *to = (igMetaField *)igMetaObject_FindFieldByName(toMeta, (const char *)from->_fieldName);
+                    fieldCount = fromMeta->getMetaFieldCount();
+                    for (field = igObject::getClassMeta()->getMetaFieldCount(); field < fieldCount; field++) {
+                        igMetaField *from = fromMeta->getIndexedMetaField(field);
+                        igMetaField *to = toMeta->getMetaField(from->_fieldName);
                         if (to != 0) {
-                            bool compatible = ((Gap::Core::igObject *)to)->isOfType(((igObjectDispatchView *)from)->GetMeta()) != 0;
+                            bool compatible = to->isOfType(from->getMeta()) != 0;
                             /* matching construct: the negation is materialised (sltu; xori; bnez); `!compatible`
                              * folds into the branch, and only the explicit xor keeps it (understanding-shapes.md,
                              * "A negated flag ... normalises first") */
                             if (compatible ^ true) continue;
-                            ((Gap::Core::igMetaField *)((int)from))->copyShallow((Gap::Core::igObject *)((char *)target.p + to->_offset - from->_offset), source.p);
+                            ((igMetaField *)((int)from))->copyShallow((igObject *)((char *)target.p + to->_offset - from->_offset), source.p);
                         }
                     }
                     directory->replaceObjectInstance(source, target);
-                    if (target.p->isOfType(Gap::Core::igInfo::getClassMeta()) != 0) {
-                        directory->appendInfo((Gap::Core::igInfo *)target.p);
+                    if (target.p->isOfType(igInfo::getClassMeta()) != 0) {
+                        directory->appendInfo((igInfo *)target.p);
                     }
                 }
             }
@@ -279,35 +279,35 @@ void igDirectory_ConvertObjectsOfType(Gap::Core::igDirectory *directory, const c
     }
 }
 
-void igResource_WrapRootInSceneInfo(Gap::Core::igDirectory *directory) {
-    int nodeMeta, infoMeta;
+void igResource_WrapRootInSceneInfo(igDirectory *directory) {
+    igMetaObject *nodeMeta, *infoMeta;
     void *root;
     igObject *info;
     if (directory != 0) {
-        nodeMeta = igObjectSystem_FindMetaByNameDefault((const char *)"igNode");
+        nodeMeta = igMetaObject::findType("igNode");
         if (nodeMeta != 0) {
             root = directory->findObjectRefByEntryName("root");
-            if (root != 0 && ((Gap::Core::igObject *)root)->isOfType((igMetaObject *)nodeMeta) != 0) {
-                infoMeta = igObjectSystem_FindMetaByNameDefault((const char *)"igSceneInfo");
+            if (root != 0 && ((igObject *)root)->isOfType(nodeMeta) != 0) {
+                infoMeta = igMetaObject::findType("igSceneInfo");
                 if (infoMeta != 0) {
                     igObject *t;
                     igObjectRefMetaField *sceneGraphField, *camerasField, *sceneGraphListField;
                     void *sceneGraphList;
-                    info = (igObject *)igMetaObject_CreateInstanceDefault((igMetaObject *)infoMeta);
+                    info = (igObject *)infoMeta->createInstance();
                     t = *(igObject **)&info;
-                    if (t) t->_refCount = t->_refCount + 1;
+                    if (t) t->ref();
                     {
                         igObject *u = info;
                         u->release();
                     }
-                    sceneGraphField = AsObjectRefMetaField(igMetaObject_FindFieldByName(((igObjectDispatchView *)info)->GetMeta(), (const char *)"_sceneGraph"));
-                    ((Gap::Core::igObjectRefMetaField *)sceneGraphField)->set((Gap::Core::igObject *)info, (Gap::Core::igObject *)root);
-                    camerasField = AsObjectRefMetaField(igMetaObject_FindFieldByName(((igObjectDispatchView *)info)->GetMeta(), (const char *)"_cameras"));
-                    sceneGraphListField = AsObjectRefMetaField(igMetaObject_FindFieldByName(((igObjectDispatchView *)info)->GetMeta(), (const char *)"_sceneGraphList"));
+                    sceneGraphField = AsObjectRefMetaField(((igObject *)info)->getMeta()->getMetaField("_sceneGraph"));
+                    ((igObjectRefMetaField *)sceneGraphField)->set((igObject *)info, (igObject *)root);
+                    camerasField = AsObjectRefMetaField(((igObject *)info)->getMeta()->getMetaField("_cameras"));
+                    sceneGraphListField = AsObjectRefMetaField(((igObject *)info)->getMeta()->getMetaField("_sceneGraphList"));
                     sceneGraphList = AsObjectList(*(void **)((char *)info + sceneGraphListField->_offset));
-                    if (sceneGraphList != 0) ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)sceneGraphList))->appendUnique((Gap::Core::igObject *)root);
-                    ((Gap::Core::igObjectRefMetaField *)camerasField)->set((Gap::Core::igObject *)info, (Gap::Core::igObject *)0);
-                    directory->appendInfo((Gap::Core::igInfo *)info);
+                    if (sceneGraphList != 0) ((igObjectList *)((igTDataList<igObject *> *)sceneGraphList))->appendUnique((igObject *)root);
+                    ((igObjectRefMetaField *)camerasField)->set((igObject *)info, (igObject *)0);
+                    directory->appendInfo((igInfo *)info);
                     {
                         igObject *u = info;
                         igObject::release(u);

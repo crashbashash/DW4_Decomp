@@ -5,10 +5,10 @@ static inline igPsx2TextureRecord *textureAt(igPsx2TexturePool *pool, int handle
 }
 
 /* The list a vertex data component holds, and the address of that list's elements. */
-static inline Gap::Core::igObject *componentList(Gap::Gfx::igVertexData *data) { return (Gap::Core::igObject *)data->_data; }
+static inline igObject *componentList(igVertexData *data) { return data->_data; }
 
-static inline int listData(Gap::Core::igObject *list) { return (int)((Gap::Core::igDataList *)list)->_data; }
-static inline bool isListOf(Gap::Core::igObject *list, igMetaObject *meta) { return meta == list->getMeta(); }
+static inline void *listData(igObject *list) { return ((igDataList *)list)->_data; }
+static inline bool isListOf(igObject *list, igMetaObject *meta) { return meta == list->getMeta(); }
 
 namespace Gap {
 namespace Gfx {
@@ -17,7 +17,7 @@ namespace Gfx {
  * arrays (renderList -1), `positions` and `normals` receive the streams to draw, the blended ones when the CPU blends.
  * While a render list is recorded, what the array is compiled for is noted in it; with a display list and the render
  * list it belongs to, that is compared with the state now. */
-int igPsx2VisualContext::prepareVertexArray(int *positions, int *normals, int displayList, int renderList) {
+int igPsx2VisualContext::prepareVertexArray(void **positions, void **normals, int displayList, int renderList) {
     int pass;
     igPsx2VertexArray1_1 *compiled;
     int pass2; /* matching construct: a counter of its own, declared here; one local to its loop, or `pass`, gives passCount a1 for a0 */
@@ -48,8 +48,8 @@ int igPsx2VisualContext::prepareVertexArray(int *positions, int *normals, int di
                 blended = true;
                 if (weightCount > 0 && weightCount <= VU1_BLEND_WEIGHTS && _blendMatricesCount <= VU1_BLEND_MATRICES && !g_igPsx2DisableExt_vertexBlendingVu1Disabled) {
                     result = BLEND_STATE_VU1;
-                    p2SetBlendIndexArray((void *)array->_blendIndices);
-                    p2SetBlendWeightArray((void *)array->_blendWeights);
+                    p2SetBlendIndexArray(array->_blendIndices);
+                    p2SetBlendWeightArray(array->_blendWeights);
                 } else {
                     result = BLEND_STATE_SOFTWARE;
                     if (_currentDListHandle >= 0) {
@@ -69,13 +69,13 @@ int igPsx2VisualContext::prepareVertexArray(int *positions, int *normals, int di
         } else {
             _pVertexArray->_multipassCompiled = 0;
         }
-        ((igPsx2RenderListPool *)_pDLists)->elements[_currentDListHandle]->vertexArray = _pVertexArray;
+        _pDLists->elements[_currentDListHandle]->vertexArray = _pVertexArray;
     }
     if (renderList == -1) {
-        *positions = (int)_pVertexArray->_vdata[VERTEX_STREAM_POSITION] ? (int)_pVertexArray->_vdata[VERTEX_STREAM_POSITION] : 0;
-        *normals = (int)_pVertexArray->_vdata[VERTEX_STREAM_NORMAL] ? (int)_pVertexArray->_vdata[VERTEX_STREAM_NORMAL] : 0;
+        *positions = _pVertexArray->_vdata[VERTEX_STREAM_POSITION] ? _pVertexArray->_vdata[VERTEX_STREAM_POSITION] : 0;
+        *normals = _pVertexArray->_vdata[VERTEX_STREAM_NORMAL] ? _pVertexArray->_vdata[VERTEX_STREAM_NORMAL] : 0;
     } else {
-        compiled = ((igPsx2RenderListPool *)_pDLists)->elements[renderList]->vertexArray;
+        compiled = _pDLists->elements[renderList]->vertexArray;
         if (compiled != 0) {
             if (_texEnable[0] && _texCoordIndex[0] != compiled->_textureCoordCompiled[0]) {
                 result = BLEND_STATE_RECOMPILE;
@@ -110,9 +110,9 @@ int igPsx2VisualContext::prepareVertexArray(int *positions, int *normals, int di
                 if (_inverseTransposeNeedValidation) {
                     computeBlendingInverseTranspose();
                 }
-                _pVertexArray->blendVertices(_blendIndex, _blendMatrices, _inverseTranspose, (void **)positions, (void **)normals, _blendMatricesCount);
+                _pVertexArray->blendVertices(_blendIndex, _blendMatrices, _inverseTranspose, positions, normals, _blendMatricesCount);
             } else {
-                _pVertexArray->blendVertices(_blendIndex, _blendMatrices, 0, (void **)positions, (void **)normals, _blendMatricesCount);
+                _pVertexArray->blendVertices(_blendIndex, _blendMatrices, 0, positions, normals, _blendMatricesCount);
             }
         }
     } else if (p2IsCapabilityEnabled(P2_CAP_VERTEX_BLEND)) {
@@ -135,13 +135,13 @@ int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *f
     int pass;
     int matrixCount;
     igVertexData *component;
-    Gap::Core::igObject *list;
+    igObject *list;
     igVertexDataList *vertexData;
     int weightCount = 0;
-    int indices;
-    int weights;
+    void *indices;
+    void *weights;
     int result = BLEND_STATE_NONE;
-    int compiled = stream->_renderListHandle;
+    p2DisplayList *compiled = stream->_renderListHandle;
     *fixedPointWeights = false;
     if (_bVertexBlendingEnabled) {
         indices = 0;
@@ -150,9 +150,9 @@ int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *f
             weightCount = stream->_blendIndexCount;
             matrixCount = stream->_blendMatrixCount;
         } else {
-            vertexData = (igVertexDataList *)stream->_vertexDataList.p;
+            vertexData = stream->_vertexDataList.p;
             component = vertexData->findVertexData(IG_VERTEX_COMPONENT_INDEX);
-            int charMeta = (int)Gap::Core::igUnsignedCharList::getClassMeta(); /* matching construct: the compared metas are ints, spilled to a slot below the pointers' */
+            int charMeta = (int)igUnsignedCharList::getClassMeta(); /* matching construct: the compared metas are ints, spilled to a slot below the pointers' */
             if (charMeta == (int)componentList(component)->getMeta()) {
                 indices = listData(componentList(component));
                 weightCount = component->_componentSize;
@@ -162,7 +162,7 @@ int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *f
                     indices = listData(componentList(component));
                     weightCount = 3;
                 } else {
-                    int fourMeta = (int)Gap::Math::igVec4ucList::getClassMeta();
+                    int fourMeta = (int)igVec4ucList::getClassMeta();
                     if (fourMeta == (int)componentList(component)->getMeta()) {
                         weightCount = 3;
                         indices = listData(componentList(component));
@@ -172,22 +172,22 @@ int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *f
             component = vertexData->findVertexData(IG_VERTEX_COMPONENT_WEIGHT);
             if (component != 0) {
                 list = componentList(component);
-                if (Gap::Core::igCharList::getClassMeta() == list->getMeta()) {
+                if (igCharList::getClassMeta() == list->getMeta()) {
                     int fraction = component->_componentFraction;
                     p2SetComponentLayout(3, 1, 7 - fraction, fraction);
                     weights = listData(list);
                     *fixedPointWeights = true;
-                } else if (Gap::Core::igUnsignedCharList::getClassMeta() == componentList(component)->getMeta()) {
+                } else if (igUnsignedCharList::getClassMeta() == componentList(component)->getMeta()) {
                     int fraction = component->_componentFraction;
                     p2SetComponentLayout(3, 0, 8 - fraction, fraction);
                     weights = listData(list);
                     *fixedPointWeights = true;
-                } else if (Gap::Core::igShortList::getClassMeta() == componentList(component)->getMeta()) {
+                } else if (igShortList::getClassMeta() == componentList(component)->getMeta()) {
                     int fraction = component->_componentFraction;
                     p2SetComponentLayout(3, 1, 15 - fraction, fraction);
                     weights = listData(list);
                     *fixedPointWeights = true;
-                } else if (Gap::Core::igUnsignedShortList::getClassMeta() == componentList(component)->getMeta()) {
+                } else if (igUnsignedShortList::getClassMeta() == componentList(component)->getMeta()) {
                     int fraction = component->_componentFraction;
                     p2SetComponentLayout(3, 0, 16 - fraction, fraction);
                     weights = listData(list);
@@ -201,8 +201,8 @@ int igPsx2VisualContext::prepareVertexStream(igPsx2VertexStream *stream, bool *f
         if (weightCount > 0 && weightCount <= VU1_BLEND_WEIGHTS && _blendMatricesCount <= VU1_BLEND_MATRICES && !g_igPsx2DisableExt_vertexBlendingVu1Disabled && matrixCount >= _blendMatricesCount) {
             result = BLEND_STATE_VU1;
             if (!compiled) {
-                p2SetBlendIndexArray((void *)indices);
-                p2SetBlendWeightArray((void *)weights);
+                p2SetBlendIndexArray(indices);
+                p2SetBlendWeightArray(weights);
             }
         } else {
             result = BLEND_STATE_SOFTWARE;

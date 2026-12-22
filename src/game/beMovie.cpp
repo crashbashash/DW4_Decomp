@@ -1,21 +1,11 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igTDataList.h"
-#include "dw4/game/beBaseInfoRam.h"
-#include "dw4/game/beCriAudio.h"
-#include "dw4/game/beCriVolume.h"
-#include "dw4/core/StringPool.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/beBaseInfoRamTimer.h"
-#include "dw4/game/beCriSndf.h"
-#include "dw4/game/beLua.h"
-#include "dw4/game/beMessenger.h"
 #include "dw4/game/beMovie.h"
-#include "dw4/game/beMovieInfo.h"
-#include "dw4/game/beMovieInfoData.h"
-#include "dw4/game/bePadManager.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/game/beMemoryPool.h"
+#include "dw4/game/setString.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/support/softfloat.h"
@@ -23,14 +13,23 @@
 #include "dw4/support/emptyString.h"
 #include "dw4/cri/cri_sndf.h"
 
-extern "C" char playSfp_REQUESTID[], playSfp_SNDF_SEQ_SET[], playSfp_SNDF_SEQ_PLAY[];
-extern "C" char stop_REQUESTID[], stop_SNDF_SEQ_GETSTATUS[], stop_SNDF_SEQ_STOP[];
-extern "C" char setVolume_REQUESTID[], setVolume_SNDF_SEQ_GETSTATUS[], setVolume_SNDF_SEQ_VOLUME[];
-extern "C" char getStatus_REQUESTID[], getStatus_SNDF_SEQ_GETSTATUS[];
-extern "C" char MOVIE[];
 /* 60-step fade curves: the rising one starts at 0.04, the falling one at 0.96. */
-extern "C" float g_fadeInCurve[];
-extern "C" float g_fadeOutCurve[];
+static float g_fadeInCurve[60] = {
+    0.04f, 0.07f, 0.1f, 0.13f, 0.17f, 0.19f, 0.22f, 0.25f, 0.28f, 0.31f,
+    0.34f, 0.36f, 0.39f, 0.42f, 0.44f, 0.47f, 0.49f, 0.51f, 0.54f, 0.56f,
+    0.58f, 0.6f, 0.62f, 0.64f, 0.67f, 0.68f, 0.7f, 0.72f, 0.74f, 0.75f,
+    0.77f, 0.79f, 0.8f, 0.82f, 0.83f, 0.85f, 0.86f, 0.87f, 0.88f, 0.89f,
+    0.9f, 0.92f, 0.92f, 0.93f, 0.94f, 0.95f, 0.96f, 0.97f, 0.97f, 0.98f,
+    0.98f, 0.99f, 0.99f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f,
+};
+static float g_fadeOutCurve[60] = {
+    0.96f, 0.93f, 0.9f, 0.87f, 0.83f, 0.81f, 0.78f, 0.75f, 0.72f, 0.69f,
+    0.66f, 0.64f, 0.61f, 0.58f, 0.56f, 0.53f, 0.51f, 0.49f, 0.46f, 0.44f,
+    0.42f, 0.4f, 0.38f, 0.36f, 0.33f, 0.32f, 0.3f, 0.28f, 0.26f, 0.25f,
+    0.23f, 0.21f, 0.2f, 0.18f, 0.17f, 0.15f, 0.14f, 0.13f, 0.12f, 0.11f,
+    0.1f, 0.08f, 0.08f, 0.07f, 0.06f, 0.05f, 0.04f, 0.03f, 0.03f, 0.02f,
+    0.02f, 0.01f, 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+};
 
 /* beCriAudio::_audioType: an ADX stream played from a file or from memory, or a sound-bank voice. */
 enum beCriAudioType { kAudioAdxFile = 1, kAudioAdxMemory = 2, kAudioSndf = 3 };
@@ -39,69 +38,60 @@ enum SndfSeqCommand { kSeqSet = 1, kSeqPlay = 2, kSeqStop = 3, kSeqVolume = 4, k
 /* An ADX level in 0.1 dB that means silence, and "no level saved" in _errVolume. */
 enum { kSilentVolume = -999 };
 
-extern "C" void beCriAudio_ReportError(beCriAudio *self, int code, char *where);
-extern "C" float beCriVolume_StepFade(beCriVolume *self);
+namespace Gap {
+namespace Bec {
 
 static inline bool isSndfVoice(beCriAudio *s) { return s->_sndf != 0 && s->_audioType == kAudioSndf; }
 static inline bool isAdxFileVoice(beCriAudio *s) { return s->_adxt != 0 && s->_audioType == kAudioAdxFile; }
 static inline bool isAdxMemoryVoice(beCriAudio *s) { return s->_adxt != 0 && s->_audioType == kAudioAdxMemory; }
 
-static inline Gap::igAdxAudio *adxOf(beCriAudio *s) { return (Gap::igAdxAudio *)s->_adxt; }
-static inline beCriSndf *sndfOf(beCriAudio *s) { return (beCriSndf *)s->_sndf; }
-
-int beCriAudio_Setup(beCriAudio *self, int channels) {
+bool beCriAudio::setup(int channels) {
     if (channels < 0) {
-        int allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
-        igObject::release((igObject *)self->_sndf);
-        self->_sndf = (int)Gap::Bec::beCriSndf::_instantiateFromPool((igMemoryPoolView *)allocator);
-        igObject::release((igObject *)self->_adxt);
-        self->_adxt = 0;
-        self->_audioType = kAudioSndf;
+        igMemoryPool *pool = getMemoryPool();
+        pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
+        _sndf = beCriSndf::_instantiateRefFromPool(pool);
+        _adxt = 0;
+        _audioType = kAudioSndf;
     } else {
-        int allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
-        igObject::release((igObject *)self->_adxt);
-        self->_adxt = (int)Gap::igAdxAudio::_instantiateFromPool((igMemoryPoolView *)allocator);
-        igObject::release((igObject *)self->_sndf);
-        self->_sndf = 0;
-        self->_audioType = kAudioAdxFile;
+        igMemoryPool *pool = getMemoryPool();
+        pool = g_useOwnerAllocator ? pool : igGetMemoryPool(kIGMemoryPoolHandleUser0);
+        _adxt = igAdxAudio::_instantiateRefFromPool(pool);
+        _sndf = 0;
+        _audioType = kAudioAdxFile;
         int frequency = (channels == 2) ? 48000 : 24000;
-        if (adxOf(self)->initialize(channels, 1, 2, frequency) == 0) return 0;
-        if (adxOf(self)->createHandle(channels, 1, 2, frequency, 0) == 0) return 0;
+        if (_adxt->initialize(channels, 1, 2, frequency) == 0) return 0;
+        if (_adxt->createHandle(channels, 1, 2, frequency, 0) == 0) return 0;
     }
-    self->_errVolume = kSilentVolume;
+    _errVolume = kSilentVolume;
     return 1;
 }
 
-void beCriAudio_Release(beCriAudio *self) {
-    igObject::release((igObject *)self->_sndf);
-    self->_sndf = 0;
-    if (self->_adxt != 0) {
-        adxOf(self)->shutdown();
+void beCriAudio::shutdown() {
+    _sndf = 0;
+    if (_adxt != 0) {
+        _adxt->shutdown();
     }
-    igObject::release((igObject *)self->_adxt);
-    self->_adxt = 0;
+    _adxt = 0;
 }
 
-unsigned char beCriAudio_PlayFile(beCriAudio *self, const char *name) {
-    unsigned char ready = 0;
-    Gap::igAdxAudio *adxt = adxOf(self);
+bool beCriAudio::playFile(const char *name) {
+    bool ready = 0;
+    igAdxAudio *adxt = _adxt;
     if (adxt != 0) {
-        if (self->_audioType == kAudioAdxFile) ready = 1;
+        if (_audioType == kAudioAdxFile) ready = 1;
     }
     if (ready) {
         adxt->stop();
-        return adxOf(self)->startFile(name);
+        return _adxt->startFile(name);
     }
     return 0;
 }
 
-int beCriAudio_PlayMemory(beCriAudio *self, void *data, int size) {
+int beCriAudio::playMemory(void *data, int size) {
     bool ready = false;
-    Gap::igAdxAudio *adxt = (Gap::igAdxAudio *)self->_adxt;
+    igAdxAudio *adxt = _adxt;
     if (adxt != 0) {
-        if (self->_audioType == kAudioAdxMemory) ready = true;
+        if (_audioType == kAudioAdxMemory) ready = true;
     }
     if (ready) {
         int started = adxt->startMemory(data, size);
@@ -110,107 +100,107 @@ int beCriAudio_PlayMemory(beCriAudio *self, void *data, int size) {
     return 0;
 }
 
-int beCriAudio_PlaySfp(beCriAudio *self, int requestId, long long sequence) {
-    int ready = self->_sndf != 0;
-    if (ready) ready = self->_audioType == kAudioSndf;
+bool beCriAudio::playSfp(int requestId, long long sequence) {
+    int ready = _sndf != 0;
+    if (ready) ready = _audioType == kAudioSndf;
     if (ready) {
         if (requestId < 1 || requestId > 255) {
-            beCriAudio_ReportError(self, requestId, playSfp_REQUESTID);
+            reportError(requestId, "playSfp() - REQUESTID");
             return 0;
         }
         if (SNDF_SeqCommand(kSeqSet, requestId, (int)sequence)) {
-            beCriAudio_ReportError(self, requestId, playSfp_SNDF_SEQ_SET);
+            reportError(requestId, "playSfp() - SNDF_SEQ_SET");
             return 0;
         }
         if (SNDF_SeqCommand(kSeqPlay, requestId, 0)) {
-            beCriAudio_ReportError(self, requestId, playSfp_SNDF_SEQ_PLAY);
+            reportError(requestId, "playSfp() - SNDF_SEQ_PLAY");
             return 0;
         }
-        sndfOf(self)->_req = requestId;
-        sndfOf(self)->_seq = sequence;
-        sndfOf(self)->_isPlaying = 0;
+        _sndf->_req = requestId;
+        _sndf->_seq = sequence;
+        _sndf->_isPlaying = 0;
         return 1;
     }
     return 0;
 }
 
-void beCriAudio_Stop(beCriAudio *self) {
-    if (isSndfVoice(self)) {
-        int requestId = sndfOf(self)->_req;
+void beCriAudio::stop() {
+    if (isSndfVoice(this)) {
+        int requestId = _sndf->_req;
         if (requestId != 0) {
             if (requestId <= 0 || requestId > 255) {
-                beCriAudio_ReportError(self, requestId, stop_REQUESTID);
+                reportError(requestId, "stop() - REQUESTID");
             } else {
                 int status = SNDF_SeqCommand(kSeqGetStatus, requestId & 0xFF, 0);
                 if (status < 0) {
-                    beCriAudio_ReportError(self, status, stop_SNDF_SEQ_GETSTATUS);
+                    reportError(status, "stop() - SNDF_SEQ_GETSTATUS");
                     return;
                 }
                 if (status > 0) {
-                    status = SNDF_SeqCommand(kSeqStop, sndfOf(self)->_req & 0xFF, 0);
-                    if (status < 0) beCriAudio_ReportError(self, status, stop_SNDF_SEQ_STOP);
+                    status = SNDF_SeqCommand(kSeqStop, _sndf->_req & 0xFF, 0);
+                    if (status < 0) reportError(status, "stop() - SNDF_SEQ_STOP");
                 }
-                sndfOf(self)->_req = 0;
-                sndfOf(self)->_seq = 0;
+                _sndf->_req = 0;
+                _sndf->_seq = 0;
             }
         }
     } else {
-        bool adxFile = isAdxFileVoice(self);
-        if (adxFile || isAdxMemoryVoice(self)) {
-            adxOf(self)->setOutVolume(kSilentVolume);
-            adxOf(self)->pause(1);
-            adxOf(self)->stop();
+        bool adxFile = isAdxFileVoice(this);
+        if (adxFile || isAdxMemoryVoice(this)) {
+            _adxt->setOutVolume(kSilentVolume);
+            _adxt->pause(1);
+            _adxt->stop();
         }
     }
 }
 
-void beCriAudio_SetVolume(beCriAudio *self, int volume) {
-    if (isSndfVoice(self)) {
-        int requestId = sndfOf(self)->_req;
+void beCriAudio::setVolume(int volume) {
+    if (isSndfVoice(this)) {
+        int requestId = _sndf->_req;
         if (requestId != 0) {
             if (requestId <= 0 || requestId > 255) {
-                beCriAudio_ReportError(self, requestId, setVolume_REQUESTID);
+                reportError(requestId, "setVolume() - REQUESTID");
             } else {
                 int status = SNDF_SeqCommand(kSeqGetStatus, requestId & 0xFF, 0);
                 if (status < 0) {
-                    beCriAudio_ReportError(self, status, setVolume_SNDF_SEQ_GETSTATUS);
+                    reportError(status, "setVolume() - SNDF_SEQ_GETSTATUS");
                     return;
                 }
-                status = SNDF_SeqCommand(kSeqVolume, sndfOf(self)->_req & 0xFF, volume);
-                if (status < 0) beCriAudio_ReportError(self, status, setVolume_SNDF_SEQ_VOLUME);
+                status = SNDF_SeqCommand(kSeqVolume, _sndf->_req & 0xFF, volume);
+                if (status < 0) reportError(status, "setVolume() - SNDF_SEQ_VOLUME");
             }
         }
     } else {
-        bool adxFile = isAdxFileVoice(self);
-        if (adxFile || isAdxMemoryVoice(self)) adxOf(self)->setOutVolume(volume);
+        bool adxFile = isAdxFileVoice(this);
+        if (adxFile || isAdxMemoryVoice(this)) _adxt->setOutVolume(volume);
     }
 }
 
 /* 1 while the voice plays, 0 once it has finished, -1 on an error. */
-int beCriAudio_GetStatus(beCriAudio *self) {
-    if (isSndfVoice(self)) {
-        int requestId = sndfOf(self)->_req;
+int beCriAudio::getStatus() {
+    if (isSndfVoice(this)) {
+        int requestId = _sndf->_req;
         if (requestId == 0) return 0;
         if (requestId < 1 || requestId > 255) {
-            beCriAudio_ReportError(self, requestId, getStatus_REQUESTID);
+            reportError(requestId, "getStatus() - REQUESTID");
             return -1;
         }
         int status = SNDF_SeqCommand(kSeqGetStatus, requestId & 0xff, 0);
         if (status < 0) {
-            beCriAudio_ReportError(self, status, getStatus_SNDF_SEQ_GETSTATUS);
+            reportError(status, "getStatus() - SNDF_SEQ_GETSTATUS");
             return -1;
         }
         switch (status) {
         case 1: case 2:
-            sndfOf(self)->_isPlaying = 1;
+            _sndf->_isPlaying = 1;
             return 1;
         default:
-            return sndfOf(self)->_isPlaying == 0;
+            return _sndf->_isPlaying == 0;
         }
     }
-    bool adxFile = isAdxFileVoice(self);
-    if (adxFile || isAdxMemoryVoice(self)) {
-        switch (adxOf(self)->getStatus()) {
+    bool adxFile = isAdxFileVoice(this);
+    if (adxFile || isAdxMemoryVoice(this)) {
+        switch (_adxt->getStatus()) {
         case 0: return 0;
         case 1: case 2: case 3: case 4: return 1;
         case 5: return 0;
@@ -220,86 +210,91 @@ int beCriAudio_GetStatus(beCriAudio *self) {
     return -1;
 }
 
-void beCriAudio_Pause(beCriAudio *self, unsigned char pause) {
-    if (!isSndfVoice(self)) {
-        bool adxFile = isAdxFileVoice(self);
-        if (adxFile || isAdxMemoryVoice(self)) adxOf(self)->pause(pause);
+void beCriAudio::pause(bool pause) {
+    if (!isSndfVoice(this)) {
+        bool adxFile = isAdxFileVoice(this);
+        if (adxFile || isAdxMemoryVoice(this)) _adxt->pause(pause);
     }
 }
 
-int beCriAudio_IsPaused(beCriAudio *self) {
+int beCriAudio::isPaused() {
     bool adxFile;
-    if (isSndfVoice(self)) {
+    if (isSndfVoice(this)) {
         return 0;
     }
-    adxFile = isAdxFileVoice(self);
-    if (adxFile || isAdxMemoryVoice(self)) {
-        return adxOf(self)->getPauseState();
+    adxFile = isAdxFileVoice(this);
+    if (adxFile || isAdxMemoryVoice(this)) {
+        return _adxt->getPauseState();
     }
     return 0;
 }
 
-/* Mutes and pauses a playing ADX voice, saving its level in _errVolume for beCriAudio_Resume. */
-void beCriAudio_Suspend(beCriAudio *self) {
+/* Mutes and pauses a playing ADX voice, saving its level in _errVolume for resume(). */
+void beCriAudio::suspend() {
     bool adxFile;
     int volume;
     int type;
-    if (isSndfVoice(self)) {
-        self->_errVolume = 127;
+    if (isSndfVoice(this)) {
+        _errVolume = 127;
         return;
     }
     adxFile = false;
-    if (self->_adxt != 0) {
-        type = self->_audioType;
+    if (_adxt != 0) {
+        type = _audioType;
         if (type == kAudioAdxFile) {
             adxFile = true;
         }
     }
-    if (adxFile || isAdxMemoryVoice(self)) {
-        volume = adxOf(self)->getOutVolume();
+    if (adxFile || isAdxMemoryVoice(this)) {
+        volume = _adxt->getOutVolume();
         if (volume != kSilentVolume) {
-            if (adxOf(self)->getPauseState() == 0) {
-                self->_errVolume = volume;
-                adxOf(self)->setOutVolume(kSilentVolume);
-                adxOf(self)->pause(1);
+            if (_adxt->getPauseState() == 0) {
+                _errVolume = volume;
+                _adxt->setOutVolume(kSilentVolume);
+                _adxt->pause(1);
             }
         } else {
-            self->_errVolume = kSilentVolume;
+            _errVolume = kSilentVolume;
         }
     }
 }
 
-void beCriAudio_Resume(beCriAudio *self) {
+void beCriAudio::resume() {
     bool adxFile;
-    if (isSndfVoice(self)) {
-        self->_errVolume = kSilentVolume;
+    if (isSndfVoice(this)) {
+        _errVolume = kSilentVolume;
         return;
     }
-    adxFile = isAdxFileVoice(self);
-    if (adxFile || isAdxMemoryVoice(self)) {
-        if (self->_errVolume != kSilentVolume) {
-            adxOf(self)->setOutVolume(self->_errVolume);
-            adxOf(self)->pause(0);
-            self->_errVolume = kSilentVolume;
+    adxFile = isAdxFileVoice(this);
+    if (adxFile || isAdxMemoryVoice(this)) {
+        if (_errVolume != kSilentVolume) {
+            _adxt->setOutVolume(_errVolume);
+            _adxt->pause(0);
+            _errVolume = kSilentVolume;
         }
     }
 }
 
-void beCriAudio_ReportError(beCriAudio *, int, char *)
+void beCriAudio::reportError(int code, char *where)
 {
+}
+}
 }
 
 /* A float's sign bit, cleared to take its magnitude. */
 typedef union FloatBits { float f; struct { unsigned magnitude : 31; unsigned sign : 1; } bits; } FloatBits;
 
+namespace Gap {
+namespace Bec {
+
 /* Arms a fade from `from` to `to` over `frames` frames along the matching curve and returns the
  * starting ADX level: the base volume plus the curve factor scaled to 0.1 dB below full level. */
-int beCriVolume_StartFade(beCriVolume *self, int baseVolume, float from, float to, float frames) {
+int beCriVolume::startFade(int baseVolume, float from, float to, float frames) {
     FloatBits level;
     int first, last, i, j, first2, last2, m, k;
-    self->_isExec = 3;
-    self->_sta = from;
-    self->_end = to;
+    _isExec = 3;
+    _sta = from;
+    _end = to;
     if (from < to) {
         first = -1; last = -1;
         for (i = 0; i < 60; i++) {
@@ -308,11 +303,11 @@ int beCriVolume_StartFade(beCriVolume *self, int baseVolume, float from, float t
         for (j = 59; j > -1; j--) {
             if (to >= g_fadeInCurve[j]) { last = j; break; }
         }
-        self->_current = (float)first;
-        self->_unit = (float)(last - first) / frames;
-        level.f = -210.0f * g_fadeInCurve[(int)self->_current];
+        _current = (float)first;
+        _unit = (float)(last - first) / frames;
+        level.f = -210.0f * g_fadeInCurve[(int)_current];
         level.bits.sign = 0;
-        return baseVolume + ((int)level.f - 210 + self->_max);
+        return baseVolume + ((int)level.f - 210 + _max);
     }
     first2 = -1; last2 = -1;
     for (m = 0; m < 60; m++) {
@@ -321,84 +316,86 @@ int beCriVolume_StartFade(beCriVolume *self, int baseVolume, float from, float t
     for (k = 59; k > -1; k--) {
         if (to <= g_fadeOutCurve[k]) { last2 = k; break; }
     }
-    self->_current = (float)first2;
-    self->_unit = (float)(last2 - first2) / frames;
-    level.f = -210.0f * g_fadeOutCurve[(int)self->_current];
+    _current = (float)first2;
+    _unit = (float)(last2 - first2) / frames;
+    level.f = -210.0f * g_fadeOutCurve[(int)_current];
     level.bits.sign = 0;
-    return baseVolume + ((int)level.f - 210 + self->_max);
+    return baseVolume + ((int)level.f - 210 + _max);
 }
 
 /* Advances the fade by one frame and returns its curve factor. */
-float beCriVolume_StepFade(beCriVolume *self) {
+float beCriVolume::stepFade() {
     float position;
-    if (self->_sta < self->_end) {
-        position = self->_current + self->_unit;
-        self->_current = position;
+    if (_sta < _end) {
+        position = _current + _unit;
+        _current = position;
         return g_fadeInCurve[(int)position];
     }
-    position = self->_current + self->_unit;
-    self->_current = position;
+    position = _current + _unit;
+    _current = position;
     return g_fadeOutCurve[(int)position];
+}
+}
 }
 
 /* The sign bit of the two scaled factors is cleared through a byte bit-field union. */
 typedef union FloatBytes { float f; struct { unsigned char b0, b1, b2; unsigned char high : 7; unsigned char sign : 1; } bytes; } FloatBytes;
 
+namespace Gap {
+namespace Bec {
+
 /* The next fade level of an ADX voice in 0.1 dB; the fade ends on reaching its target, and a fade
  * to 0 ends in silence. */
-int beCriVolume_StepAdxLevel(beCriVolume *self, int baseVolume) {
-    float from = self->_sta;
-    float to = self->_end;
+int beCriVolume::stepAdxLevel(int baseVolume) {
+    float from = _sta;
+    float to = _end;
     FloatBytes current, target;
     int level, targetLevel;
-    current.f = -210.0f * beCriVolume_StepFade(self);
+    current.f = -210.0f * stepFade();
     current.bytes.sign = 0;
-    level = baseVolume + ((int)current.f - 210 + *(int *)&self->_max);
+    /* matching construct: read through its address; a plain _max is read earlier */
+    level = baseVolume + ((int)current.f - 210 + *(int *)&_max);
     target.f = -210.0f * to;
     target.bytes.sign = 0;
-    targetLevel = baseVolume + ((int)target.f - 210 + self->_max);
+    targetLevel = baseVolume + ((int)target.f - 210 + _max);
     if (!(from <= to)) {
         if (level <= targetLevel) {
-            self->_isExec = 0;
+            _isExec = 0;
             if (to == 0.0f) {
                 return kSilentVolume;
             }
         }
     } else {
         if (level >= targetLevel) {
-            self->_isExec = 0;
+            _isExec = 0;
         }
     }
     return level;
 }
 
 /* The next fade level of a sound-bank voice on its 0..127 scale. */
-int beCriVolume_StepSndfLevel(beCriVolume *self, int baseVolume) {
+int beCriVolume::stepSndfLevel(int baseVolume) {
     float to;
     int level;
 
-    to = self->_end;
-    level = (int)(127.0f * beCriVolume_StepFade(self));
+    to = _end;
+    level = (int)(127.0f * stepFade());
     if (level <= (int)(127.0f * to)) {
-        self->_isExec = 0;
+        _isExec = 0;
         if (to == 0.0f) {
             level = 0;
         }
     }
     return level;
 }
+}
+}
 
 /* A timer is a beBaseInfoRamTimer named in the ram's _dataList. Its time is the world clock (ns)
  * with the bits above 18 scaled by _timeScale, plus _timeBias. */
 
-/* The allocator new members come from: the owner's own, or the user pool. */
-static inline int allocatorFor(void *owner) {
-    int allocator = (int)((Gap::Core::igObject *)owner)->getMemoryPool();
-    return g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-}
-
 /* The insight's world time. */
-static inline long long worldTimeOf(Gap::Bec::beBaseInfoRam *ram) { return ram->_parentManager->_insight->_worldTime; }
+static inline long long worldTimeOf(beBaseInfoRam *ram) { return ram->_parentManager->_insight->_worldTime; }
 
 /* The number of nanoseconds in a tick of the timers' clock, as a power of two. */
 #define CLOCK_TICK_SHIFT 18
@@ -416,10 +413,11 @@ void beBaseInfoRam::startTimer(const char *name, long long endTime)
 
     timer = (beBaseInfoRamTimer *)getData(name);
     if (timer == 0) {
-        igSmartPointer<beBaseInfoRamTimer> created(beBaseInfoRamTimer::_instantiateFromPool(userPool(this)));
+        igSmartPointer<beBaseInfoRamTimer> created = beBaseInfoRamTimer::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser1, getMemoryPool()));
         created->setName(name);
         if (_dataList == 0) {
-            createDataList(this);
+            igSmartPointer<beBaseInfoDataList> list(beBaseInfoDataList::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser1, getMemoryPool())));
+            _dataList = list;
         }
         _dataList->append(created);
         timer = created;
@@ -562,7 +560,7 @@ void beMovie::prepare() {
 
 void beMovie::onAddRam(beBaseInfoRam *ram)
 {
-    _messenger->registerReceiver((beBaseInfoRam *)ram, MOVIE, 0, -1);
+    _messenger->registerReceiver(ram, "MOVIE", 0, -1);
 }
 
 igMetaObject *beMovie::getInfoMeta()
@@ -576,37 +574,6 @@ enum MovieState { kMovieFinished = 2 };
 /* Start or Cross in the pad's pressed word skips the movie. */
 enum MovieSkipButton { kButtonStart = 0x0008, kButtonCross = 0x4000 };
 
-struct StringHeader { int owner; int refCount; };
-
-/* The game's string pool, created on first use. */
-static inline int stringPool(void) {
-    if (g_stringPool == 0) {
-        int pool = (int)StringPool_Allocate(16);
-        if (pool) pool = (int)StringPool_Construct((StringPool *)pool);
-        g_stringPool = (StringPool *)pool;
-    }
-    return (int)g_stringPool;
-}
-
-static inline void releaseString(int string) {
-    if (string != 0) {
-        StringHeader *header = (StringHeader *)string - 1;
-        int refs = header->refCount - 1;
-        header->refCount = refs;
-        if (refs == 0) StringChunk_ReleaseHeader((StringChunk *)header->owner, (StringTokenHeader *)header);
-    }
-}
-
-/* Points a string field of the movie at the pooled copy of `text`, releasing the string it held. */
-static inline void setMovieString(const igSmartPointer<Gap::igMovieInfo> &movie, igStringRef Gap::igMovieInfo::*field, const char *text) {
-    /* matching construct: register-allocator tracer — the movie pointer, numbered after the token, colours first and takes s1 */
-    char *interned;
-    Gap::igMovieInfo *info = movie.p;
-    interned = (char *)StringPool_Intern((StringPool *)stringPool(), text);
-    releaseString((info->*field).p);
-    (info->*field).p = interned;
-}
-
 namespace Gap {
 namespace Bec {
 
@@ -614,7 +581,7 @@ namespace Bec {
  * beMovieInfoData names runs and the playing name is cleared. */
 void beMovie::updateRam(beBaseInfoRam *ram) {
     if (_playingName != 0) {
-        ::bePadData *pad = (::bePadData *)((bePadManager *)(_insight->getManagerByType(Gap::Bec::bePadManager::getClassMeta())))->getPadForPlayer(0);
+        bePadData *pad = ((bePadManager *)(_insight->getManagerByType(bePadManager::getClassMeta())))->getPadForPlayer(0);
         int pressed = pad->_trigger;
         if ((pressed & kButtonStart) || (pressed & kButtonCross)) {
             igMovieManager *player = _movie;
@@ -626,14 +593,14 @@ void beMovie::updateRam(beBaseInfoRam *ram) {
             if (player->getMovieState(_playingName.p) == kMovieFinished) finished = true;
         } else finished = true;
         if (finished) {
-            beLua *lua = (beLua *)_insight->getManagerByType(g_beLua_metaObject);
+            beLua *lua = (beLua *)_insight->getManagerByType(beLua::getClassMeta());
             beBaseInfoDataList *list = ram->_parentInfo->_dataList.p;
             for (int i = 0; i < list->getCount(); i++) {
                 beMovieInfoData *data = beMovieInfoData::dynamicCast(list->get(i));
                 if (data == 0) return;
                 const char *name = data->getName();
                 if (strcmp(_playingName.p, name) == 0) {
-                    beLua__RunNamedChunk(lua, data->_callLuaName.p, 0);
+                    lua->runNamedChunk(data->_callLuaName.p, 0);
                     break;
                 }
             }
@@ -643,10 +610,10 @@ void beMovie::updateRam(beBaseInfoRam *ram) {
 }
 
 /* A message to the movie controller: names a movie of its beMovieInfo and has it played in a layer. */
-int beMovie::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
+bool beMovie::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
     beBaseInfo *info = ram->_parentInfo;
-    switch (_messenger->resolveEnumValue((igMetaEnum *)(beMovie_GetMessageEnum()), (const char *)work->_message)) {
-    case 1: {
+    switch (_messenger->resolveEnumValue(getMessageMetaEnum(), work->_message)) {
+    case PLAY: {
         const char *movieName = _messenger->getString(0);
         if (_playingName != 0) return 1;
         beBaseInfoDataList *list = info->_dataList;
@@ -655,16 +622,16 @@ int beMovie::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
             if (data == 0) return 1;
             if (strcmp(movieName, data->getName()) != 0) continue;
             if (_movie != 0) {
-                igSmartPointer<igMovieInfo> movie = igMovieInfo::_instantiateRefFromPool((igMemoryPoolView *)allocatorFor(this));
+                igSmartPointer<igMovieInfo> movie = igMovieInfo::_instantiateRefFromPool(userPool(this));
                 movie->setName("Movie Player");
-                setMovieString(movie, &igMovieInfo::_codecType, "igCriMovieCodec");
-                setMovieString(movie, &igMovieInfo::_path, data->getName());
+                setString(movie, &igMovieInfo::_codecType, "igCriMovieCodec");
+                setString(movie, &igMovieInfo::_path, data->getName());
                 _insight->appendInfo(movie);
                 _messenger->selectGroup("LAYERCTL");
                 _messenger->appendString(data->_parentLayer.p);
                 _messenger->dispatchSelected("GETLAYERNODE");
                 if (_messenger->getBoolCount() <= 0) return 1;
-                igGroup *layer = igGroup::dynamicCast((igObject *)_messenger->getObject(0));
+                igGroup *layer = igGroup::dynamicCast(_messenger->getObject(0));
                 if (layer == 0) return 1;
                 igAttrSet *layerNode = igAttrSet::dynamicCast(layer->_childList->get(0));
                 if (layerNode == 0) return 1;
@@ -672,7 +639,7 @@ int beMovie::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
                 igAttrSet *scene = igAttrSet::dynamicCast(movie->_sceneInfo->_sceneGraph);
                 if (scene == 0) return 1;
                 layerNode->appendChild(scene);
-                Gap::Viewer::igViewerSceneInfoManager *viewer = (Gap::Viewer::igViewerSceneInfoManager *)_insight->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta());
+                igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)_insight->getManagerByType(igViewerSceneInfoManager::getClassMeta());
                 viewer->_parameters->_scene->removeChild(scene);
             }
             _playingName = data->getName();
@@ -680,9 +647,9 @@ int beMovie::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
         }
         break;
     }
-    case 0:
-    case 2:
-    case 3:
+    case STOP:
+    case PAUSE:
+    case ISPLAY:
         break;
     default:
         return 0;

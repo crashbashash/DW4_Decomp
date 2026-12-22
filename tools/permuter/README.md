@@ -11,8 +11,8 @@ about 800 a second.
 
 It is the right instrument for a difference that comes from an order: of statements, declarations or operands. On the guard family it
 did not find the answer and could not have: the base source had no `bool`, so the conversion that decides the shape was outside its mutations, and 1.2
-million iterations ended at the base score. Read the function first ([understanding a resisting shape](../../docs/engine/understanding-shapes.md)). What it
-is known to miss on drafts is in [drafting with m2c](../../docs/engine/m2c-bulk.md#what-didnt-work).
+million iterations ended at the base score. Read the function first ([understanding a resisting shape](../../docs/engine/understanding-shapes.md)). A dropped
+argument and a wrong type are outside its mutations too, and its score ignores branch targets, so a result at 0 still has to pass `tools/check.py` in the function's own file.
 
 ## Setup
 
@@ -52,11 +52,14 @@ lower score is sometimes reached by losing code rather than by getting closer.
 [`../perm_refine.py`](../perm_refine.py) works on a project folder that `permuter_one.py` built:
 
 ```sh
-python3 tools/permuter_one.py 0x302000 --build-only            # build/permuter/<symbol>/
+python3 tools/permuter_one.py 0x302000 --base draft.c --build-only   # build/permuter/<symbol>/
 python3 tools/perm_refine.py facts  build/permuter/<symbol>
 python3 tools/perm_refine.py rounds build/permuter/<symbol> --rounds 20 --budget 60 --jobs 4
 python3 tools/perm_refine.py merge  build/permuter/<symbol> --apply
 ```
+
+`--base` is a self-contained C or C++ file that defines the function: the permuter parses plain C, so its declarations are written out
+instead of included. `compile.sh` gets the compiler and flags the build uses for that function.
 
 - **`rounds`** searches in short rounds. The best acceptable output of a round replaces `base.c`
   for the next one; every round's outputs are kept under `rounds/rNNN/`, the starting source as
@@ -74,11 +77,11 @@ python3 tools/perm_refine.py merge  build/permuter/<symbol> --apply
 
 The score is the number of instruction-level differences from `target.o` (calls compared by
 symbol, branches without their addresses). It ranks candidates; it proves nothing. A result at 0
-goes through `tools/verify.py` like any other candidate, and what the search produced is
+goes into the function's file and through `tools/check.py` like any other change, and what the search produced is
 permuter-shaped C: it earns a place in `src/` only once it is rewritten to read as source, with
 `/* matching construct: permuter — … */` at any line whose shape came from the search.
 
-A measured example on `ObjectList_RemoveFirstRetained` (`0x302000`, 62 instructions): the m2c
+A measured example on `ObjectList_RemoveFirstRetained` (`0x302000`, 62 instructions): a raw
 draft starts at 56 differences; three 30-second rounds take it to 41, 28 and 27 with the target's
 two calls kept throughout.
 

@@ -72,7 +72,7 @@ void igErrorHandler::userUnregister()
 igErrorHandler *igErrorHandler::getErrorHandler()
 {
     if (_Handler == 0 && _Meta != 0 && !_Unregistered) {
-        _Handler = _instantiateFromPool((igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        _Handler = _instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
     }
     return _Handler;
 }

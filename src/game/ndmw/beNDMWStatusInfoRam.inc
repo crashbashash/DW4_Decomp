@@ -14,18 +14,9 @@ igMetaObject *beNDMWStatusInfoRam::getClassTypeSafe()
 void *beNDMWStatusInfoRam::retrieveVTablePointer()
 {
     beNDMWStatusInfoRam temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
-}
-
-igSmartPointer<igObject> *igSmartPointer_beNDMWStatusInfoWork_Destruct(igSmartPointer<igObject> *self,int delete_storage) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if ((short)delete_storage > 0) operator delete(self);
-    }
-    return self;
 }
 
 namespace Gap {
@@ -33,23 +24,23 @@ namespace Bec {
 
 void beNDMWStatusInfoRam::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWStatusInfoRam::arkRegisterInternal()
+__internalFunctionList *beNDMWStatusInfoRam::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWStatusInfoWork::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beNDMWStatusInfoWork::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoRam::arkRegisterInternal,
-        Gap::Bec::beBaseInfoRam::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoRam::arkRegisterInternal,
+        beBaseInfoRam::getClassMeta,
+        getClassMetaSafe,
         "beNDMWStatusInfoRam",
         sizeof(beNDMWStatusInfoRam),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -58,19 +49,19 @@ CallbackArray *beNDMWStatusInfoRam::arkRegisterInternal()
 
 void beNDMWStatusInfoRam::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_work" };
     static igMetaField **enumStorage[] = { &k_work };
     static int offsets[] = { 44 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Bec::beNDMWStatusInfoWork::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = beNDMWStatusInfoWork::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

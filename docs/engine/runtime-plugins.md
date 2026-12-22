@@ -17,11 +17,11 @@ the Insight core. Both are built from the same three slots, and their source fil
 For every field, in a fixed order, slot 21:
 
 1. picks an allocator: the plugin's own (`igObject_GetAllocator`) when `g_useOwnerAllocator` is set,
-   otherwise `Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0[0])`;
+   otherwise `igGetMemoryPool(kIGMemoryPoolHandleUser0[0])`;
 2. releases the old reference: decrements `_refCount` and calls `igObject_Destroy` when its low
    23 bits reach zero;
 3. stores a new instance from the class's create function, which fetches the class meta object and
-   calls `igMetaObject_CreateInstance` with the allocator.
+   calls `igMetaObject::createInstance` with the allocator.
 
 `igMoviePlugin` does the same for its single manager. Bec's `_memory` is never created here but is
 still added and removed.

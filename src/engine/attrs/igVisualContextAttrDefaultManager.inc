@@ -2,7 +2,7 @@
 
 /* The object when it is an igAttr, otherwise none. */
 static inline igObject *asAttr(igObject *object) {
-    if (object != 0 && ((Gap::Core::igObject *)object)->isOfType((igMetaObject *)Gap::Attrs::igAttr::getClassMeta()) != 0) {
+    if (object != 0 && object->isOfType(igAttr::getClassMeta()) != 0) {
         return object;
     }
     return 0;
@@ -17,11 +17,11 @@ igSmartPointer<igAttr> igVisualContextAttrDefaultManager::createDefaultAttr(igMe
     if (meta == 0 || _visualContext == 0) {
         return igSmartPointer<igAttr>(0, kRetainReference);
     }
-    igObjectPointer created = igMetaObject_CreateInstanceRef(meta, getMemoryPool());
-    igSmartPointer<igAttr> attr((igAttr *)asAttr(created.get()), kRetainReference);
+    igObjectPointer created = meta->createInstanceRef(getMemoryPool());
+    igSmartPointer<igAttr> attr(igAttr::dynamicCast(created.get()), kRetainReference);
     if (attr != 0) {
-        ((igAttr *)attr.get())->setUnitID(unitID);
-        ((igAttr *)attr.get())->synchronizeDefault((igVisualContext *)_visualContext);
+        attr.get()->setUnitID(unitID);
+        attr.get()->synchronizeDefault(_visualContext);
     }
     return attr;
 }

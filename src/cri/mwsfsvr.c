@@ -551,8 +551,6 @@ int mwsfsvr_ExecServer(void *obj)
     return result;
 }
 
-/* matching construct: volatile on the in-use word (approved, #mwsfd-handle-used): retail reads used
- * after the NULL test, not in its delay slot */
 int mwPlyExecSvrHndl(MwsfdPly *ply)
 {
     int used;
@@ -564,7 +562,7 @@ int mwPlyExecSvrHndl(MwsfdPly *ply)
         MWSFSVM_Error("E1071901 mwPlyExecSvrHndl: NULL handle.");
         return 0;
     }
-    used = *(volatile int *)&ply->used;
+    used = ply->used;
     if (used != mwsfd_init_flag) {
         return 0;
     }

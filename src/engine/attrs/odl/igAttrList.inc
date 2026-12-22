@@ -3,16 +3,16 @@ namespace Attrs {
 
 igMetaObject *igAttrList::_Meta;
 
-igAttrList *igAttrList::_instantiateFromPool(igMemoryPoolView *pool)
+igAttrList *igAttrList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igAttrList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igAttrList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igAttrList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,28 +26,28 @@ igMetaObject *igAttrList::getClassTypeSafe()
 void *igAttrList::retrieveVTablePointer()
 {
     igAttrList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igAttrList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAttrList::arkRegisterInternal()
+__internalFunctionList *igAttrList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igAttr::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igAttr::arkRegister, 0 };
 
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igAttrList",
         sizeof(igAttrList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

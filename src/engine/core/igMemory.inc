@@ -1,150 +1,143 @@
-void *Memory_AllocateBufferViaSharedTail(unsigned int size, igMemoryPoolView *pool)
+namespace Gap {
+namespace Core {
+
+igMemoryRef igMemory::_instantiate(unsigned int nBytes, igMemoryPool *memPool)
 {
-    return Memory_AllocateFromPool(1, size, pool);
+    return (igMemoryRef)operator new(sizeof(igMemory), nBytes, memPool);
 }
 
-void *Memory_AllocateFromPool(int, unsigned int size, igMemoryPoolView *pool)
+void *igMemory::operator new(unsigned int, unsigned int nbytes, igMemoryPool *memPool)
 {
-    return pool->malloc(size);
+    return memPool->malloc(nbytes);
 }
 
-void *Memory_AllocateDefaultBuffer(unsigned int size)
+igMemoryRef igMemory::igMalloc(unsigned int bytes)
 {
-    igMemoryPoolView *allocator = ((igMemoryPoolView *)Memory_GetDefaultAllocator());
-    return allocator->malloc(size);
+    igMemoryPool *pool = igMemoryPool::getCurrentMemoryPool();
+    return (igMemoryRef)pool->malloc(bytes);
 }
 
-void *Memory_AllocateBufferDirect(unsigned int size, igMemoryPoolView *pool)
+igMemoryRef igMemory::igMallocFromPool(unsigned int bytes, igMemoryPool *pool)
 {
-    return pool->malloc(size);
+    return (igMemoryRef)pool->malloc(bytes);
 }
 
-void *Memory_AllocateAligned(unsigned int size, unsigned short alignment)
+igMemoryRef igMemory::igMallocAligned(unsigned int bytes, unsigned short alignment)
 {
-    igMemoryPoolView *allocator = ((igMemoryPoolView *)Memory_GetDefaultAllocator());
-    return allocator->mallocAligned(size, alignment);
+    igMemoryPool *pool = igMemoryPool::getCurrentMemoryPool();
+    return (igMemoryRef)pool->mallocAligned(bytes, alignment);
 }
 
-void *Memory_AllocateAlignedWithAllocator(unsigned int size, unsigned short alignment, igMemoryPoolView *pool)
+igMemoryRef igMemory::igMallocAlignedFromPool(unsigned int bytes, unsigned short alignment, igMemoryPool *pool)
 {
-    return pool->mallocAligned(size, alignment);
+    return (igMemoryRef)pool->mallocAligned(bytes, alignment);
 }
 
-void *Memory_Callocate(unsigned int size, unsigned int alignment)
+igMemoryRef igMemory::igCalloc(unsigned int elementCount, unsigned int elementSize)
 {
-    igMemoryPoolView *allocator = ((igMemoryPoolView *)Memory_GetDefaultAllocator());
-    return allocator->calloc(size, alignment);
+    igMemoryPool *pool = igMemoryPool::getCurrentMemoryPool();
+    return (igMemoryRef)pool->calloc(elementCount, elementSize);
 }
 
-void *Memory_ReallocateBuffer(void *buffer, unsigned int size)
+igMemoryRef igMemory::igRealloc(igMemoryRef ptr, unsigned int bytes)
 {
-    igMemoryPoolView *owner;
-
-    if (buffer == 0) {
-        return Memory_AllocateDefaultBuffer(size);
+    if (ptr == 0) {
+        return igMalloc(bytes);
     }
-    owner = Gap::Core::igMemoryPool::getContainingMemoryPool(buffer);
-    if (owner != 0) {
-        return owner->realloc(buffer, size);
-    }
-    return 0;
-}
-
-void *Memory_ReallocateAligned(void *buffer, unsigned int size, unsigned short alignment)
-{
-    igMemoryPoolView *owner;
-
-    if (buffer == 0) {
-        return Memory_AllocateAligned(size, alignment);
-    }
-    owner = Gap::Core::igMemoryPool::getContainingMemoryPool(buffer);
-    if (owner != 0) {
-        return owner->reallocAligned(buffer, size, alignment);
+    igMemoryPool *pool = igMemoryPool::getContainingMemoryPool(ptr);
+    if (pool != 0) {
+        return (igMemoryRef)pool->realloc(ptr, bytes);
     }
     return 0;
 }
 
-void *Memory_ReallocateBufferAlias(void *buffer, unsigned int size)
+igMemoryRef igMemory::igReallocAligned(igMemoryRef ptr, unsigned int bytes, unsigned short alignment)
 {
-    return Memory_ReallocateBuffer(buffer, size);
+    if (ptr == 0) {
+        return igMallocAligned(bytes, alignment);
+    }
+    igMemoryPool *pool = igMemoryPool::getContainingMemoryPool(ptr);
+    if (pool != 0) {
+        return (igMemoryRef)pool->reallocAligned(ptr, bytes, alignment);
+    }
+    return 0;
 }
 
-void *Memory_ReallocateAlignedAlias(void *buffer, unsigned int size, unsigned short alignment)
+igMemoryRef igMemory::igRealloc(igRawRef ptr, unsigned int bytes)
 {
-    return Memory_ReallocateAligned(buffer, size, alignment);
+    return igRealloc((igMemoryRef)ptr, bytes);
 }
 
-void Memory_FreeBuffer(void *buffer)
+igMemoryRef igMemory::igReallocAligned(igRawRef ptr, unsigned int bytes, unsigned short alignment)
 {
-    igMemoryPoolView *allocator;
+    return igReallocAligned((igMemoryRef)ptr, bytes, alignment);
+}
 
-    if (buffer != 0) {
-        allocator = Gap::Core::igMemoryPool::getContainingMemoryPool(buffer);
-        if (allocator != 0) {
-            allocator->free(buffer);
+void igMemory::igFree(igMemoryRef ptr)
+{
+    if (ptr != 0) {
+        igMemoryPool *pool = igMemoryPool::getContainingMemoryPool(ptr);
+        if (pool != 0) {
+            pool->free(ptr);
         }
     }
 }
 
-void Memory_FreeBufferAliasA(void *buffer)
+void igMemory::igFree(igRawRef ptr)
 {
-    Memory_FreeBuffer(buffer);
+    igFree((igMemoryRef)ptr);
 }
 
-void Memory_FreeBufferWithAllocator(void *block, igMemoryPoolView *pool)
+void igMemory::igFreeToPool(igRawRef ptr, igMemoryPool *pool)
 {
-    pool->free(block);
+    pool->free(ptr);
 }
 
-unsigned int Memory_GetBufferSize(void *buffer)
+unsigned int igMemory::getSize() const
 {
-    igMemoryPoolView *owner = Gap::Core::igMemoryPool::getContainingMemoryPool(buffer);
-    return owner->getMemorySize(buffer);
+    igMemoryPool *pool = igMemoryPool::getContainingMemoryPool((void *)this);
+    return pool->getMemorySize((void *)this);
 }
 
-igMemoryPoolView *Memory_FindBufferOwner(void *buffer)
+igMemoryPool *igMemory::getMemoryPool() const
 {
-    return Gap::Core::igMemoryPool::getContainingMemoryPool(buffer);
+    return igMemoryPool::getContainingMemoryPool((void *)this);
 }
 
-void *Memory_DuplicateBuffer(void *source)
+igMemoryRef igMemory::createCopy() const
 {
-    void *copy;
-    unsigned int size;
-
-    size = Memory_GetBufferSize(source);
-    copy = Memory_AllocateBufferViaSharedTail(size, Memory_FindBufferOwner(source));
-    memcpy(copy, source, Memory_GetBufferSize(source));
+    igMemoryRef copy = _instantiate(getSize(), getMemoryPool());
+    memcpy(copy, this, getSize());
     return copy;
 }
 
-int Memory_Reallocate(void *block, igMemoryPoolView *pool)
+char *igMemory::igStrdupFromPool(const char *str, igMemoryPool *pool)
 {
-    return (int)pool->strdup((const char *)block);
+    return (char *)pool->strdup(str);
 }
 
-void Memory_FreeBufferAliasB(void *buffer)
+void igMemory::operator delete(void *ptr)
 {
-    Memory_FreeBuffer(buffer);
+    igFree((igMemoryRef)ptr);
 }
 
-void Memory_FreeOwnedBufferUnchecked(void *buffer)
+void igMemory::release()
 {
-    igMemoryPoolView *owner = Memory_FindBufferOwner(buffer);
-    owner->free(buffer);
+    igMemoryPool *pool = getMemoryPool();
+    pool->free(this);
 }
 
-/* Hex dump of memory: `size` bytes (1..8) per value, `perLine` values per line, each line headed by
- * its address printed in `digits` hex digits when `digits` is nonzero. The text goes to the file
- * `name` when one is given (and opens), otherwise to the console. */
+/* Hex dump: bytesPerGrouping (1..8) bytes per value, groupingsPerLine values per line, each line headed by its address
+ * in digitsOfAddr hex digits when that is not zero. The text goes to the file when one is given (and opens), otherwise
+ * to the console. */
 #define DUMP_CASE(N, FMT, VALUE) \
-        mask = (1 << (digits * 4)) - 1; \
+        mask = (1 << (digitsOfAddr * 4)) - 1; \
         while (more) { \
             if (showAddr) { \
-                if (digits < 8) { EMIT("0x%0*x: ", digits, addr & mask); } \
+                if (digitsOfAddr < 8) { EMIT("0x%0*x: ", digitsOfAddr, addr & mask); } \
                 else { EMIT("0x%08x: ", addr); } \
             } \
-            for (i = 0; i < perLine; i++) { \
+            for (i = 0; i < groupingsPerLine; i++) { \
                 EMIT(FMT, VALUE); \
                 addr = addr + N; \
                 if ((unsigned long long)addr >= end) { more = 0; break; } \
@@ -152,27 +145,28 @@ void Memory_FreeOwnedBufferUnchecked(void *buffer)
             EMIT(newline_2); \
         } \
         break;
-void Memory_DumpMemory(unsigned int size, unsigned int perLine, unsigned int digits,
-                  unsigned int addr, long long length, const char *name)
+void igMemory::dump(unsigned int bytesPerGrouping, unsigned int groupingsPerLine, unsigned int digitsOfAddr,
+                    void *startAddr, unsigned long long dumpSize, const char *filename)
 {
-    bool showAddr = digits;
-    unsigned char more = 1;
-    Gap::Core::igFile *file = 0;
+    unsigned int addr = (unsigned int)startAddr;
+    bool showAddr = digitsOfAddr;
+    bool more = 1;
+    igFile *file = 0;
     unsigned long long end;
-    if (!size) size = 1;
-    else if (size > 8) size = 8;
-    if (0 != name) {
-        int alloc;
-        if (g_useOwnerAllocator) alloc = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent);
-        else alloc = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
-        file = Gap::Core::igFile::_instantiateFromPool((igMemoryPoolView *)alloc);
-        if (0 == file->fopen(name, "w")) goto done;
+    if (!bytesPerGrouping) bytesPerGrouping = 1;
+    else if (bytesPerGrouping > 8) bytesPerGrouping = 8;
+    if (0 != filename) {
+        igMemoryPool *pool;
+        if (g_useOwnerAllocator) pool = igGetMemoryPool(kIGMemoryPoolHandleCurrent);
+        else pool = igGetMemoryPool(kIGMemoryPoolHandleTemporary);
+        file = igFile::_instantiateFromPool(pool);
+        if (0 == file->fopen(filename, "w")) goto done;
     }
     {
         unsigned int mask;
-        end = (unsigned long long)addr + length;
+        end = (unsigned long long)addr + dumpSize;
         unsigned int i;
-        switch (size) {
+        switch (bytesPerGrouping) {
         case 1: DUMP_CASE(1,"%02x ", *(unsigned char *)addr)
         case 2: DUMP_CASE(2,"%04x ", *(unsigned short *)addr)
         case 3: DUMP_CASE(3,"%06x ", *(unsigned int *)addr & 0xFFFFFF)
@@ -191,28 +185,29 @@ done:;
 }
 #undef DUMP_CASE
 
-SystemAllocator *g_activeSystemAllocator;
+igSystemMemory *igSystemMemoryManager;
 
-void *Memory_SystemAllocate(unsigned int size)
+void *igSystemMalloc(unsigned int size)
 {
-    if (g_activeSystemAllocator == 0) {
-        SystemAllocator_Activate();
+    if (igSystemMemoryManager == 0) {
+        igSystemMemory::startUp();
     }
-    if (g_activeSystemAllocator != 0) {
-        return g_activeSystemAllocator->Allocate(size);
+    if (igSystemMemoryManager != 0) {
+        return igSystemMemoryManager->systemMalloc(size);
     }
-    return ((void *)malloc(size));
+    return ::malloc(size);
 }
 
-void Memory_SystemFree(void *block)
+void igSystemFree(void *ptr)
 {
-    if (g_activeSystemAllocator == 0) {
-        SystemAllocator_Activate();
+    if (igSystemMemoryManager == 0) {
+        igSystemMemory::startUp();
     }
-    if (g_activeSystemAllocator != 0) {
-        g_activeSystemAllocator->Free(block);
+    if (igSystemMemoryManager != 0) {
+        igSystemMemoryManager->systemFree(ptr);
         return;
     }
-    free(block);
+    ::free(ptr);
 }
-
+}
+}

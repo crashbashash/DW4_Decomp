@@ -1,10 +1,10 @@
 namespace Gap {
 namespace Sg {
 
-igCamera *igCamera::_instantiateFromPool(igMemoryPoolView *pool)
+igCamera *igCamera::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igCamera *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igCamera *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igCamera::_Meta;
@@ -19,7 +19,7 @@ igMetaField *igCamera::k_deadfield3;
 igMetaObject *igCamera::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -33,26 +33,26 @@ igMetaObject *igCamera::getClassTypeSafe()
 void *igCamera::retrieveVTablePointer()
 {
     igCamera temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igCamera::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igCamera::arkRegisterInternal()
+__internalFunctionList *igCamera::arkRegisterInternal()
 {
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igNode::arkRegisterInternal,
-        Gap::Sg::igNode::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNode::arkRegisterInternal,
+        igNode::getClassMeta,
+        getClassMetaSafe,
         "igCamera",
         sizeof(igCamera),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -61,24 +61,24 @@ CallbackArray *igCamera::arkRegisterInternal()
 
 void igCamera::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool };
     static const char *names[] = { "_cameraType", "_horizontalFieldOfView", "_nearPlane", "_farPlane", "_deadfield1", "_deadfield2", "_deadfield3" };
     static igMetaField **enumStorage[] = { &k_cameraType, &k_horizontalFieldOfView, &k_nearPlane, &k_farPlane, &k_deadfield1, &k_deadfield2, &k_deadfield3 };
     static int offsets[] = { 28, 44, 48, 52, 32, 36, 40 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 7);
+    metaObject->instantiateAndAppendFields(instFuncs, 7);
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Sg::igCamera::getCameraTypeMetaEnum;
+        metaField->_getMetaEnumFunction = igCamera::getCameraTypeMetaEnum;
     }
     {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igFloatMetaField *metaField = (igFloatMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(45.0f);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }
@@ -98,7 +98,7 @@ igMetaEnum *igCamera::CameraType_Meta;
 
 igMetaEnum *igCamera::getCameraTypeMetaEnum() {
     if (CameraType_Meta == 0) {
-        CameraType_Meta = Gap::Core::igMetaEnum::createMetaEnum("CameraType", g_igCamera_cameraTypeNames, g_igCamera_cameraTypeValues, 2);
+        CameraType_Meta = igMetaEnum::createMetaEnum("CameraType", g_igCamera_cameraTypeNames, g_igCamera_cameraTypeValues, 2);
     }
     return CameraType_Meta;
 }

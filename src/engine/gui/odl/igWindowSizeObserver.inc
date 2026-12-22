@@ -3,9 +3,9 @@ namespace Gui {
 
 igMetaObject *igWindowSizeObserver::_Meta;
 
-igWindowSizeObserver *igWindowSizeObserver::_instantiateFromPool(igMemoryPoolView *pool) {
+igWindowSizeObserver *igWindowSizeObserver::_instantiateFromPool(igMemoryPool *pool) {
     arkRegister();
-    return (igWindowSizeObserver *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igWindowSizeObserver *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igWindowSizeObserver::getClassTypeSafe()
@@ -18,26 +18,26 @@ igMetaObject *igWindowSizeObserver::getClassTypeSafe()
 void *igWindowSizeObserver::retrieveVTablePointer()
 {
     igWindowSizeObserver temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igWindowSizeObserver::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igWindowSizeObserver::arkRegisterInternal()
+__internalFunctionList *igWindowSizeObserver::arkRegisterInternal()
 {
     GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igView::arkRegisterInternal,
-        Gap::Gui::igView::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igView::arkRegisterInternal,
+        igView::getClassMeta,
+        getClassMetaSafe,
         "igWindowSizeObserver",
         sizeof(igWindowSizeObserver),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

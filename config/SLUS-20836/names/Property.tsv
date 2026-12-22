@@ -11,12 +11,5 @@
 #
 # 0x3023f0/0x302480 roles corrected from original-instruction cases.
 # <va>	<name>	<module>
-0x002fdf40	igMetaObject_CreateFields	engine
-0x002fe000	igMetaObject_NameFields	engine
-0x002fe9c0	igMetaObject_RegisterClass	engine
-0x003a9220	igProperty_GetRecord	engine
-0x003a9280	igProperty_GetRecordByte	engine
-0x003a92b0	igProperty_GetRecordArray	engine
-0x003a9340	igProperty_GetRecordFolder	engine
 0x00371c10	bePlayer_GetStruct	game
 0x00372cf0	Lua_sd_OptionalArg	lua

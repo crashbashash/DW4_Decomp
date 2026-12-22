@@ -320,7 +320,6 @@
 0x002a0f98	SFD_SetStmObject	cri
 0x002a9ad0	sfmpvps2_ExecIpu	cri
 0x002ad910	SFD_GetHnStat	cri
-0x002f8870	Memory_PrintPoolStatistics	engine
 0x00306510	igRegistry_GetKeyName	engine
 0x003081d0	igReportNotice	engine
 0x0030f710	igArenaMemoryPool_CheckChunk	engine

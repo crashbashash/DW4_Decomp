@@ -6,7 +6,7 @@ igMetaObject *igAttrDefaultManager::_Meta;
 igMetaObject *igAttrDefaultManager::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -19,18 +19,18 @@ igMetaObject *igAttrDefaultManager::getClassTypeSafe()
 
 void igAttrDefaultManager::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAttrDefaultManager::arkRegisterInternal()
+__internalFunctionList *igAttrDefaultManager::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igAttrDefaultManager",
         sizeof(igAttrDefaultManager),
         0,

@@ -1,4 +1,4 @@
-unsigned char g_InsightLibrary_registered;
+bool g_InsightLibrary_registered;
 
 void InsightLibrary_MarkRegistered(void) {
     if (g_InsightLibrary_registered == 0) {
@@ -9,21 +9,17 @@ void InsightLibrary_MarkRegistered(void) {
 /* Retail's out-of-line copy of igInfoManager's destructor; nothing in this library destroys a manager. */
 void *igInfoManager_Destroy(igInfoManager *manager, short flags) {
     if (manager != 0) {
-        manager->_vtable = (int)g_igInfoManager_vtable;
+        *(int **)manager = g_igInfoManager_vtable;
         if (manager != 0) {
-            manager->_vtable = (int)g_igNamedObject_vtable;
+            *(int **)manager = g_igNamedObject_vtable;
             if (&manager->_name) {
-                releaseString((const char *)manager->_name);
+                releaseString(manager->_name);
             }
         }
         if (flags > 0) {
-            Memory_FreeBufferAliasC(manager);
+            Gap::Core::igObject::operator delete(manager);
         }
     }
     return manager;
 }
 
-/* Retail's out-of-line copy of igInfoManager::getClassMeta; no unit that builds it takes its address here. */
-extern "C" igMetaObject *igInfoManager_GetPublishedMetaObject(void) {
-    return Gap::Insight::igInfoManager::getClassMeta();
-}

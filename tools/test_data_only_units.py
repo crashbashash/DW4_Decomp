@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from unittest import mock
 
+import asmsources
 import check
 import eegcc_compile
 import unitobjects
@@ -212,6 +213,36 @@ class Objects(Fixture):
                                  {section: address for section, (address, *_rest) in records.data_placements.items()})
         section = ".dw4_data_%08x" % self.DATA
         self.assertEqual(verify.object_section(str(placed), section), struct.pack("<4i", 1, 2, 3, -1))
+
+
+class Assembly(Fixture):
+    """An assembly file's data is a data-only unit of its own; its functions are units by themselves."""
+    SOURCE = ("\t.globl\tfixture_code\n\t.ent\tfixture_code\nfixture_code:\n\tjr\t$31\n\tnop\n\t.end\tfixture_code\n"
+              "\n\t.data\n\t.align\t4\n\t.word\t1, 2\nfixture_frame:\n\t.word\t3, -1\n")
+
+    def build(self, *flags):
+        source, obj = self.root / "src" / "lib" / "fixture.S", self.root / "assembled.o"
+        source.write_text(self.SOURCE)
+        self.assertEqual(eegcc_compile.main([COMPILER, "-O2", "-G0", *flags, str(source), str(obj)]), 0)
+        return obj
+
+    def verify_named(self, address):
+        self.SOURCE = Assembly.SOURCE.replace("fixture_frame", "DAT_%08x" % address)
+        return self.verify(self.build("--data-only"), self.group())
+
+    def test_its_data_compares_without_its_functions(self):
+        ok, report, _records = self.verify_named(self.DATA + 8)
+        self.assertTrue(ok, report)
+
+    def test_a_name_inside_its_data_must_lie_where_retail_has_it(self):
+        ok, report, _records = self.verify_named(self.DATA + 4)
+        self.assertFalse(ok)
+        self.assertIn("names retail address", report)
+
+    def test_a_function_is_cut_out_without_the_data_behind_it(self):
+        text = asmsources.extract(self.SOURCE, "fixture_code")
+        self.assertIn("jr", text)
+        self.assertNotIn(".word", text)
 
 
 class Check(Fixture):

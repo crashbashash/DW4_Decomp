@@ -39,13 +39,16 @@ class ZeroedData(Fixture):
             "%08x %06x data before\n%08x 000040 code fixture_code\n%08x %06x data after\n" % (
                 verify.VADDR_BASE, self.CODE - verify.VADDR_BASE, self.CODE, self.CODE + 64, self.END - self.CODE - 64))
 
+    def arguments(self):
+        return ["--all", "--no-cache", "--layout", str(self.root / "layout.txt"), "--elf", str(self.image),
+                "--symbols", str(self.symbols), "--unit-objects", str(self.registry),
+                "--units", str(self.root / "units.tsv"), "--src", str(self.root / "src"),
+                "--out", str(self.root / "objects"), "--ld", str(self.root / "link.ld"), "--jobs", "1"]
+
     def link(self, change=lambda script: script):
         script, linked, out = self.root / "link.ld", self.root / "linked.elf", io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-            rc = linkgen.main(["--all", "--no-cache", "--layout", str(self.root / "layout.txt"), "--elf", str(self.image),
-                               "--symbols", str(self.symbols), "--unit-objects", str(self.registry),
-                               "--units", str(self.root / "units.tsv"), "--src", str(self.root / "src"),
-                               "--out", str(self.root / "objects"), "--ld", str(script), "--jobs", "1"])
+            rc = linkgen.main(self.arguments())
         self.assertEqual(rc, 0, out.getvalue())
         script.write_text(change(script.read_text()))
         subprocess.run(["mipsel-linux-gnu-ld", "--no-warn-mismatch", "-G0", "-T", str(script), "-o", str(linked)],
@@ -62,6 +65,14 @@ class ZeroedData(Fixture):
         self.assertIn("zeroed data: .bss 0x%x..0x%x as retail" % (self.END, self.TAIL), out)
         symbols, _ = verify.object_syms(str(self.root / "objects" / ("u_%08x_data.o" % self.DATA)))
         self.assertIn("fixture_zeroed", symbols)
+
+    def test_a_run_that_may_take_no_retail_data_names_what_it_would(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            rc = linkgen.main(self.arguments() + ["--no-retail-data"])
+        self.assertEqual(rc, 2)
+        self.assertIn("data bytes at 0x%x" % (self.DATA + 16), out.getvalue())
+        self.assertNotIn("data bytes at 0x%x\n" % self.DATA, out.getvalue())
 
     def test_a_link_without_it_or_of_another_size_is_refused(self):
         def without(script):

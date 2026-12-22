@@ -5,18 +5,18 @@ igInternalMemoryPoolList::igInternalMemoryPoolList()
 {
     _size = 64;
     _count = 0;
-    _data = (igMemoryPoolView **)g_objectSystem->bootstrapPool->malloc(_size * sizeof(igMemoryPoolView *));
-    memset(_data, 0, _size * sizeof(igMemoryPoolView *));
+    _data = (igMemoryPool **)ArkCore->getInitialMemoryPool()->malloc(_size * sizeof(igMemoryPool *));
+    memset(_data, 0, _size * sizeof(igMemoryPool *));
 }
 
 igInternalMemoryPoolList::~igInternalMemoryPoolList()
 {
     if (_data != 0) {
-        g_objectSystem->bootstrapPool->free(_data);
+        ArkCore->getInitialMemoryPool()->free(_data);
     }
 }
 
-int igInternalMemoryPoolList::find(igMemoryPoolView *pool) const
+int igInternalMemoryPoolList::find(igMemoryPool *pool) const
 {
     int count = _count;
     for (int i = 0; i < count; ++i) {
@@ -27,24 +27,24 @@ int igInternalMemoryPoolList::find(igMemoryPoolView *pool) const
     return -1;
 }
 
-void igInternalMemoryPoolList::append(igMemoryPoolView *pool)
+void igInternalMemoryPoolList::append(igMemoryPool *pool)
 {
     if (_count >= _size) {
         _size += 4;
-        _data = (igMemoryPoolView **)g_objectSystem->bootstrapPool->realloc(_data, _size * sizeof(igMemoryPoolView *));
-        memset(_data + (_size - 4), 0, 4 * sizeof(igMemoryPoolView *));
+        _data = (igMemoryPool **)ArkCore->getInitialMemoryPool()->realloc(_data, _size * sizeof(igMemoryPool *));
+        memset(_data + (_size - 4), 0, 4 * sizeof(igMemoryPool *));
     }
     _data[_count++] = pool;
 }
 
 void *igInternalMemoryPoolList::operator new(size_t size)
 {
-    return g_objectSystem->bootstrapPool->malloc(size);
+    return ArkCore->getInitialMemoryPool()->malloc(size);
 }
 
 void igInternalMemoryPoolList::operator delete(void *ptr)
 {
-    g_objectSystem->bootstrapPool->free(ptr);
+    ArkCore->getInitialMemoryPool()->free(ptr);
 }
 }
 }

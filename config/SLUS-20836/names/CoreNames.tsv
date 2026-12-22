@@ -39,7 +39,7 @@
 0x002b7b70	igThreadManager_Create	engine	high	ensures igThreadManager registered then igMetaObject_CreateInstance(handle, allocator); core convention <Class>_Create (igStringMetaField_Create)
 0x002b7c00	igThreadManager_EnsureRegistered	engine	high	runs igMetaObject_RunStaticInit(igThreadManager_Register); sibling convention <Class>_EnsureRegistered
 0x002b7da0	igThreadManager_StaticInitCallback	engine	medium	`j igThreadManager_UserRegister` stub passed by igThreadManager_Register as igMetaObject_RegisterClass argument 9 (stack +8, the extra callback-vector item run once after fresh registration); alt igThreadManager_PostRegister
-0x002b7db0	igThreadManager_ExitCallback	engine	medium	`j igThreadManager_UserUnregister` stub that the igThreadManager post-init hands to 0x2fe480, which appends it to the object-system exit-callback array (igObjectSystem_AddExitCallback); alt igThreadManager_Shutdown
+0x002b7db0	igThreadManager_ExitCallback	engine	medium	`j igThreadManager_UserUnregister` stub that the igThreadManager post-init hands to 0x2fe480, which appends it to the object-system exit-callback array (igArkCore_RegisterClassDestructor); alt igThreadManager_Shutdown
 0x002b7dc0	igThread_GetPriorityMetaEnum	engine	high	lazily creates the "Priority" igMetaEnum (string 0x004f5c38) used by igThread's fields
 0x002b7e20	igThread_GetStateMetaEnum	engine	high	lazily creates the "State" igMetaEnum (string 0x004f5c68) used by igThread's fields
 0x002b7e80	igThread_GetScopeMetaEnum	engine	high	lazily creates the "Scope" igMetaEnum (string 0x004f5c90) used by igThread's fields
@@ -173,7 +173,7 @@
 0x002c0890	igMemoryFile_EnsureRegistered	engine	high	runs igMetaObject_RunStaticInit(igMemoryFile_Register); sibling convention <Class>_EnsureRegistered
 0x002c0930	igFile_GetPublishedMetaObject	engine	high	12-byte leaf returning g_igFile_metaObject; data-names.tsv published-accessor
 0x002c09e0	igMemoryFile_StaticInitCallback	engine	medium	`j FUN_002ef9a0` stub passed by igMemoryFile_Register as igMetaObject_RegisterClass argument 9 (stack +8, the extra callback-vector item run once after fresh registration); alt igMemoryFile_PostRegister
-0x002c09f0	igMemoryFile_ExitCallback	engine	medium	`j FUN_002ef9d0` stub that the igMemoryFile post-init hands to 0x2fe480, which appends it to the object-system exit-callback array (igObjectSystem_AddExitCallback); alt igMemoryFile_Shutdown
+0x002c09f0	igMemoryFile_ExitCallback	engine	medium	`j FUN_002ef9d0` stub that the igMemoryFile post-init hands to 0x2fe480, which appends it to the object-system exit-callback array (igArkCore_RegisterClassDestructor); alt igMemoryFile_Shutdown
 0x002c0a00	igMemoryFileEntryList_Create	engine	high	ensures igMemoryFileEntryList registered then igMetaObject_CreateInstance(handle, allocator); core convention <Class>_Create (igStringMetaField_Create)
 0x002c0ad0	igMemoryFileEntryList_EnsureRegistered	engine	high	runs igMetaObject_RunStaticInit(igMemoryFileEntryList_Register); sibling convention <Class>_EnsureRegistered
 0x002c0b60	igMemoryFileEntry_Create	engine	high	ensures igMemoryFileEntry registered then igMetaObject_CreateInstance(handle, allocator); core convention <Class>_Create (igStringMetaField_Create)
@@ -190,7 +190,7 @@
 0x002c1780	igMedia_EnsureRegistered	engine	high	runs igMetaObject_RunStaticInit(igMedia_Register); sibling convention <Class>_EnsureRegistered
 0x002c1810	igMedia_SetAbstractProxy	engine	medium	stores &thunk_igPsx2Media_GetMetaObject in igMedia _abstractProxy (+60), then queues the file-device-list release callback; alt: igMedia_Setup
 0x002c1840	igMedia_StaticInitCallback	engine	medium	`j FUN_002ebcf0` stub passed by igMedia_Register as igMetaObject_RegisterClass argument 9 (stack +8, the extra callback-vector item run once after fresh registration); alt igMedia_PostRegister
-0x002c1850	igMedia_ExitCallback	engine	medium	`j FUN_002ebd70` stub that the igMedia post-init hands to 0x2fe480, which appends it to the object-system exit-callback array (igObjectSystem_AddExitCallback); alt igMedia_Shutdown
+0x002c1850	igMedia_ExitCallback	engine	medium	`j FUN_002ebd70` stub that the igMedia post-init hands to 0x2fe480, which appends it to the object-system exit-callback array (igArkCore_RegisterClassDestructor); alt igMedia_Shutdown
 0x002c1860	igLongTimer_GetMetaObject	engine	high	validity-checked accessor of g_igLongTimer_metaObject running igLongTimer registration; same body as igThread_GetMetaObject; installed as igTimer _abstractProxy
 0x002c18b0	igLongTimer_EnsureRegistered	engine	high	runs igMetaObject_RunStaticInit(igLongTimer_Register); sibling convention <Class>_EnsureRegistered
 0x002c1930	igTimer_GetPublishedMetaObject	engine	high	12-byte leaf returning g_igTimer_metaObject; data-names.tsv published-accessor
@@ -262,7 +262,7 @@
 0x002c5ee0	igErrorHandler_EnsureRegistered	engine	high	runs igMetaObject_RunStaticInit(igErrorHandler_Register); sibling convention <Class>_EnsureRegistered
 0x002c5f80	igErrorHandler_RegisterExitCallback	engine	medium	igErrorHandler post_init (reflection.json, registrar argument 8; the class has no fields): only hands igErrorHandler_ExitCallback to igMetaObject_AddExitCallback; core1 names fieldless post-inits by behaviour (igSemaphore_SetAbstractProxy); alt igErrorHandler_InitFields
 0x002c5f90	igErrorHandler_StaticInitCallback	engine	medium	`j thunk_igEnumMetaField_GetInstance` stub passed by igErrorHandler_Register as igMetaObject_RegisterClass argument 9 (stack +8, the extra callback-vector item run once after fresh registration); alt igErrorHandler_PostRegister
-0x002c5fa0	igErrorHandler_ExitCallback	engine	medium	`j igEnumMetaField_ReleaseMeta` stub that the igErrorHandler post-init hands to 0x2fe480, which appends it to the object-system exit-callback array (igObjectSystem_AddExitCallback); alt igErrorHandler_Shutdown
+0x002c5fa0	igErrorHandler_ExitCallback	engine	medium	`j igEnumMetaField_ReleaseMeta` stub that the igErrorHandler post-init hands to 0x2fe480, which appends it to the object-system exit-callback array (igArkCore_RegisterClassDestructor); alt igErrorHandler_Shutdown
 0x002c5fb0	igEnumMetaField_Create	engine	high	ensures igEnumMetaField registered then igMetaObject_CreateInstance(handle, allocator); core convention <Class>_Create (igStringMetaField_Create)
 0x002c6050	igEnumMetaField_Clone	engine	high	vtable word 21 (igObject slot 19) override: igObject_CloneViaMetadata when the object system is up, else copy-constructs; same slot as igMemoryRefMetaField_Clone
 0x002c62b0	igEnumMetaField_CreateDefaultDescriptor	engine	high	callback-list item: creates the igEnumMetaField descriptor in the metadata pool, appends it to the metafield type list, finalizes; pairs with <Class>_GetDefaultDescriptor
@@ -486,32 +486,8 @@
 0x002d0d10	igAliasMemoryPool_GangAllocAligned	engine	high	memory-pool word 63 = view gangAllocAligned, forwarded
 0x002d0d50	igAliasMemoryPool_GangFree	engine	high	memory-pool word 64 = view gangFree, forwarded
 0x002d15d0	igAliasMemoryPool_Destruct	engine	high	vtable word 2 = Destruct (igMetaField_Destruct...): releases _aliasedMemoryPool, shuts down, igObject base step
-0x002d16a0	igObjectSystem_Acquire	engine	medium	refcounted (DAT_00586dd8) core start: first call builds g_objectSystem and runs the start-up chain, every call checks the header version; alt: igObjectSystem_Initialize
-0x002d1770	igObjectSystem_Release	engine	medium	pairs with 0x2d16a0: pre-exit, and on the last release shuts down and frees g_objectSystem; alt: igObjectSystem_Shutdown
 0x002d1870	igMetaEnum_GetEmpty	engine	medium	lazily creates an unnamed igMetaEnum with no entries, installed as _getMetaEnumFunction by many InitFields; alt: igEnumMetaField_GetDefaultMetaEnum
-0x002d18c0	igObjectSystem_SetIniText	engine	medium	stores its argument in 0x586de0; main passes the embedded "[CORE]..." ini text (0x4ec890), and core start-up (0x2d1e40) wraps 0x586de0 in an igMemoryFile entry named "alchemy.ini"; alt igObjectSystem_SetAlchemyIniBuffer
-0x002d18d0	igObjectSystem_CheckHeaderVersion	engine	high	reports string 0x004f9300 "The headers used to build the Alchemy Core (version %d) do not match..." when the caller version != 0xc80
-0x002d1930	igObjectSystem_Construct	engine	high	zero-initialises the 928-byte object-system record malloc'd by 0x2d16a0 before it is stored in g_objectSystem
-0x002d1a00	igObjectSystem_Startup	engine	medium	sets started, builds the memory context and meta registries, registers the core classes; alt: igObjectSystem_Init
-0x002d1c20	igObjectSystem_GetRootPath	engine	high	returns object-system +920, which igObjectSystem_InitPaths fills from getenv("IG_ROOT"); igRegistry_Load/igDriverDatabase_Load use it as the folder when no path is given
-0x002d1c30	igObjectSystem_GetBasePath	engine	medium	returns object-system +924, the second path igObjectSystem_InitPaths sets (interned "." then ".."); core1 calls it basePath; alt igObjectSystem_GetWorkingPath
-0x002d1c40	igObjectSystem_InitPaths	engine	medium	sets rootPath from getenv("IG_ROOT") (string 0x004f9460) and basePath; alt: igObjectSystem_SetDefaultPaths
 0x002d2790	igMediaFile_GetPublishedMetaObject	engine	high	12-byte leaf returning g_igMediaFile_metaObject; data-names.tsv published-accessor
-0x002d27a0	igObjectSystem_PreExit	engine	high	sets preExitDone and sends the "exitPre" marker (0x004f9578) to the global event tracker
-0x002d2de0	igObjectSystem_Exit	engine	medium	sends the "exitIn" marker (0x004f9580) and saves the event tracker when configured; alt: igObjectSystem_MarkExit
-0x002d2e60	igObjectSystem_Shutdown	engine	medium	releases the registries/string pool/memory context and clears started (cleared last at shut-down); alt: igObjectSystem_Terminate
-0x002d30b0	igObjectSystem_AppendMetaEnum	engine	medium	retaining append to the list at object-system +36; its only caller is igMetaEnum_CreateMetaEnum; alt: igObjectSystem_AppendAuxObject
-0x002d30c0	igObjectSystem_AddExitCallback	engine	high	appends the callback to the array at object-system +40; igObjectSystem release (0x2d2800) calls that array in reverse right after igObjectSystem_Exit and then destroys it; sibling igObjectSystem_AddRegistrationCallback (+44)
-0x002d30d0	igObjectSystem_AddRegistrationCallback	engine	medium	calls the callback on every registered meta object, then appends it to registrationCallbacks
-0x002d3150	igObjectSystem_RunRegistrationCallbacks	engine	medium	calls every callback in the array at +44 (registrationCallbacks) with the meta object; caller igMetaObject_FinalizeFieldLayout
-0x002d31d0	igObjectSystem_SetMemoryEventFormat	engine	high	copies the format into memoryEventFormat (127 chars) and publishes it
-0x002d3240	igObjectSystem_SetMarkerEventFormat	engine	high	copies the format into markerEventFormat and publishes it
-0x002d32b0	igObjectSystem_SetNotificationEventFormat	engine	high	copies the format into notificationEventFormat and publishes it
-0x002d3320	igObjectSystem_SetEventTrackerFileName	engine	high	strncpy(127) into object-system +528; igMemoryPoolContextInfo_ConfigureEventTracking passes the registry value "eventTrackerFileName"; same shape as igObjectSystem_SetMemoryEventFormat (+144)
-0x002d3370	igObjectSystem_SetSystemPoolEventTrackerFileName	engine	high	strncpy(127) into object-system +656; fed the registry value "systemPoolEventTrackerFileName"
-0x002d33c0	igObjectSystem_SetSymbolsFileName	engine	high	strncpy(127) into object-system +784; fed the registry value "symbolsFileName"
-0x002d3540	igObjectSystem_OperatorNew	engine	medium	`j malloc` stub; igObjectSystem_Acquire allocates the 928-byte object-system record through it before igObjectSystem_Construct; alt igSystemMalloc
-0x002d3550	igObjectSystem_OperatorDelete	engine	medium	`j free` stub; igObjectSystem_Release frees g_objectSystem through it; alt igSystemFree
 0x002d37b0	igBoolMetaField_Construct	engine	high	igMetaField_Construct, stamps the igBoolMetaField vtable, runs the initializer (pattern of igIntMetaField_Construct)
 0x002d37f0	igBoolMetaField_Init	engine	high	igMetaField_Init then stamps the igBoolMetaField vtable (pattern of igIntMetaField_Init)
 0x002d3830	igBoolMetaField_CopyConstruct	engine	high	igMetaField_CopyConstruct then stamps the igBoolMetaField vtable; used by igBoolMetaField_Clone
@@ -555,7 +531,7 @@
 0x002da770	igDriverDatabase_ClearRawDatabase	engine	high	Thin wrapper: igStringObj_Clear on _rawDatabase (+40)
 0x002da780	igDriverDatabase_ParseDatabase	engine	medium	Resets currentLine=1 and sets dbIndex to the start of rawDatabase, then loops FUN_002dae40 to collect ConfigNodes into a new list and returns it
 0x002da850	igDriverDatabase_DeleteConfigNodeList	engine	medium	Deletes each ConfigNode in the list, clears its slot, then releases the list ref and destroys it
-0x002da940	igDriverDatabase_ConfigNode_Destruct	engine	medium	deleting destructor of the parser node base: restamps vtable 0x530618 at +4 and frees with Memory_FreeBufferAliasB when the flag is positive; vtable 0x530618 word 2 points here and both node destructors end by restamping it; alt igDriverDatabaseNode_Destruct
+0x002da940	igDriverDatabase_ConfigNode_Destruct	engine	medium	deleting destructor of the parser node base: restamps vtable 0x530618 at +4 and frees with igMemory_OperatorDelete when the flag is positive; vtable 0x530618 word 2 points here and both node destructors end by restamping it; alt igDriverDatabaseNode_Destruct
 0x002da990	igDriverDatabase_ApplyToRegistry	engine	medium	creates a scratch igRegistry, parses the raw database and runs igDriverDatabase_ProcessConfigNode on every node into it, merges it into the target registry (igRegistry_Merge), deletes the node list and clears the raw text; alt igDriverDatabase_Apply
 0x002daac0	igDriverDatabase_LoadDatabaseFile	engine	medium	Called with _databaseFile; reads each line, cuts it at ';' and appends it to the database string object.
 0x002dab80	igDriverDatabase_LoadFromString	engine	medium	Clears state, then reads arg1 line by line with FUN_002dada0, cuts each line at ';' and adds a newline, then appends it to the end of the _rawDatabase igStringObj
@@ -593,51 +569,19 @@
 0x002dc940	igEnumMetaField_CopyConstruct	engine	high	Calls igMetaField_CopyConstruct(this, src), then sets the igEnumMetaField vtable and returns this, so it is a copy constructor.
 0x002dc980	igEnumMetaField_Destruct	engine	high	word 2 Destruct (igMetaField_Destruct siblings)
 0x002dca90	igEventTracker_CodeReference	engine	medium	empty function whose address igEventTracker_Initialize stores in _codeReferenceAddress (+88) after calling it once; alt igEventTracker_CodeAnchor
-0x002dcaa0	igEventTracker_SetThreadSafe	engine	medium	A flag argument either creates an igSemaphore lock and assigns it to _lock, or clears _lock and destroys the old semaphore
 0x002dcc40	igEventTracker_SetCapacity	engine	high	Writes arg to +36 (_capacity); callers pass initialCapacity
 0x002dcc50	igEventTracker_GetCount	engine	high	Trivial getter returning _count at +40
 0x002dcc60	igEventTracker_SetEventTag	engine	high	Copies the tag string into _eventTag and sets _eventTagOffset from a lookup in the _groups string table, all under _lock
 0x002dcd70	igEventTracker_SetEventClassName	engine	high	Copies arg into _eventClassName and interns it in _classNames to set _eventClassNameOffset, all under the tracker lock
-0x002dce80	igEventTracker_Initialize	engine	medium	The body sets up the sizes of the string tables and call-stack tables, reserves space for the event records, saves the code reference address and enables tracking.
-0x002dd000	igEventTracker_Shutdown	engine	medium	Guarded by a busy flag (2), it clears the string tables, call stacks and locations and sets the event records list count to 0.
 0x002dd0f0	igEventTracker_Reset	engine	medium	Under lock, sets count to 0, clears the name/group/annotation tables, call stacks and event records, then rebuilds the hash index
-0x002df050	igEventTracker_ReadEventType	engine	medium	igEventTracker word 28: decodes the leading varint of the record at the given _eventRecords offset into *out; failure when it is >= 32 (the record-type range); same record walk igEventTracker_FindIndex uses; alt igEventTracker_GetRecordType
-0x002df0c0	igEventTracker_ReadEventKey	engine	medium	igEventTracker word 29: decodes type varint, version byte (checked against the format version), flags varint, and when flags bit 0 is set returns the following 32-bit word; core3: FindIndex/RebuildHashIndex compare and hash the entry key read through word 29; alt igEventTracker_GetRecordKey
-0x002df1c0	igEventTracker_ReadEventValue	engine	medium	igEventTracker word 30: same header walk as word 29, skips the 32-bit key and decodes the varint that follows into *out; alt igEventTracker_GetRecordValue
-0x002df6d0	igEventTracker_GetStatisticsByName	engine	medium	Walks events in [start,end] range, for those whose string matches key counts type 6 / type 8 events (alloc/free) and sums their values into four outputs
-0x002df8a0	igEventTracker_FindIndex	engine	medium	Linear-probe lookup: hashes the key with vfunc_48, walks _hashIndex and compares each entry's key from vfunc_29 to arg1; returns the matching index or -1
-0x002df990	igEventTracker_GetNextEventOffset	engine	medium	Checks the record header (type < 0x20, size byte) at the given offset in _eventRecords and returns offset+size+2, or -1 if invalid or at the end.
-0x002dfcd0	igEventTracker_IgnoreEventsInFunction	engine	medium	igEventTracker word 37(name): when the call-stack tracer has symbols, walks every live event, resolves each call-stack frame (word 40) up to "main" and, when a frame symbol contains the name, sets the event kind to 3 and clears +68/+72 before storing it back (word 26); alt igEventTracker_MarkEventsBySymbol
-0x002dfef0	igEventTracker_GetHashBucketIndex	engine	medium	Returns hash % _hashIndex bucket count (0 if empty)
-0x002dff30	igEventTracker_InsertHashIndex	engine	medium	Uses linear probing in _hashIndex from hash(arg1) (vfunc_48) and stores arg2 in an empty or matching slot. If the probe goes past half the table it grows it (vfunc_50 with n*2) and tries again.
-0x002e00b0	igEventTracker_RebuildHashIndex	engine	medium	Resizes _hashIndex to n, fills it with the empty sentinel, then walks _eventRecords and re-inserts each record's key using vfunc_29 and vfunc_49
 0x002e14b0	igEventTracker_GetEventFormat	engine	high	returns _names string at _eventFormatOffsets[i] (+96, [32])
 0x002e1500	igEventTracker_GetEventTypeName	engine	high	returns _names string at _eventTypeNameOffsets[i] (+228, [32])
 0x002e1550	igEventTracker_GetMarkerTypeName	engine	high	Bounds-checks type<32, then looks up _markerTypeNameOffsets[type] in the _names string table
 0x002e15a0	igEventTracker_GetNotificationTypeName	engine	high	Looks up _notificationTypeNameOffsets[type] (type 0-15) and returns the matching string from _names
 0x002e15f0	igEventTracker_GetNotificationCodeName	engine	high	returns _names string at _notificationCodeNameOffsets[i] (+548, [64])
-0x002e1640	igEventTracker_FormatAddress	engine	medium	Resolves addr to symbol/offset/file/line via vfunc_40, then has _callStackTracer format them into output buffer
-0x002e1710	igEventTracker_ResolveAddress	engine	medium	Looks up the address in the _locations cache first. On a miss it asks _callStackTracer for the symbol/file/line, adds the result to the cache and updates hit, miss and total counters.
 0x002e18f0	igEventTracker_PrintEvent	engine	medium	Fills an event record for the index argument, formats it into the text buffer, then prints the text in 128-character chunks while the lock is held
 0x002e1a40	igEventTracker_PrintAllEvents	engine	high	igEventTracker word 42: from offset 0 calls word 41 (igEventTracker_PrintEvent) then word 34 (igEventTracker_GetNextEventOffset) until -1
-0x002e1bb0	igEventTracker_WriteFile	engine	medium	Creates igIGBFile using own allocator pools, adds self as 'MemoryData' entry, calls file vfunc_28(arg2) to write it out
-0x002e1df0	igEventTracker_ResolveAllCallStackSymbols	engine	medium	Walks every call-stack row in _callStacks and calls vfunc_40 on each address, which fills a symbol buffer and a file buffer. Flag 2 is set during the walk and then put back, and flag 4 is set at the end, so the resolved symbols look cached.
 0x002e1f50	Gap__Core__igEventTracker__resetFields	engine	high	vtable word 13 = igObject resetFields hook (Gap__Core__igObject__resetFields)
-0x002e2130	igEventTracker_InitEvent	engine	medium	constructs an empty 148-byte event record on the stack (igEventTracker_ClearEvent, return this) for the event readers (words 32/33/35/36/37/41/43); alt igEventTracker_ConstructEvent
-0x002e2160	igEventTracker_CopyEvent	engine	medium	The body is a plain memcpy of a 0x94-byte record from arg1 to arg0 that returns arg0, like a struct assignment for an event record. It is called from igObject_Release and igEventTracker vfunc_26.
-0x002e2190	igEventTracker_InitMemoryEvent	engine	medium	clears a 148-byte event record and fills type, pool, address, size and call-site words from its twelve arguments; every caller is an igMemoryPool_*Tracked allocation path; alt igEventTracker_ConstructAllocationEvent
-0x002e2250	igEventTracker_InitMarkerEvent	engine	medium	clears an event record and sets type 13 plus marker words; its only caller sends it to trackers whose event filter has bit 0x2000 (1<<13) and whose marker filter has the marker bit; alt igEventTracker_ConstructMarkerEvent
-0x002e2300	igEventTracker_DestructEvent	engine	medium	deleting destructor of the 148-byte event record: frees only when the flag is positive; paired with igEventTracker_InitEvent in every reader; alt igEventTracker_DeleteEvent
-0x002e2350	igEventTracker_ClearEvent	engine	medium	memset of the 148-byte event record that igEventTracker_CopyEvent copies; every event constructor starts with it; alt igEventTracker_ZeroEvent
-0x002e2360	igEventTracker_FindFreeEventDataSlot	engine	medium	returns the first of the 16 event data slots whose 2-bit type in the event +80 word is 0 (0 when none); alt igEventTracker_GetFreeDataSlot
-0x002e23b0	igEventTracker_GetEventDataType	engine	medium	2-bit type of event data slot n from the event +80 word (1 signed, 2 unsigned, 3 string, as word 26 serialises them); alt igEventTracker_GetDataSlotType
-0x002e23e0	igEventTracker_GetEventDataInt	engine	medium	value word of data slot n (event +84+4n), -1 when n >= 16; word 26 writes it as a signed varint for type 1; alt igEventTracker_GetDataSlotInt
-0x002e2400	igEventTracker_SetEventDataInt	engine	medium	sets data slot n type to 1 and stores the value; word 27 calls it after decoding a signed varint; alt igEventTracker_SetDataSlotInt
-0x002e2450	igEventTracker_GetEventDataUnsigned	engine	medium	value word of data slot n, -1 when n >= 16; word 26 writes it as an unsigned varint for type 2; alt igEventTracker_GetDataSlotUnsigned
-0x002e2470	igEventTracker_SetEventDataUnsigned	engine	medium	sets data slot n type to 2 and stores the value; word 27 calls it after decoding an unsigned varint; alt igEventTracker_SetDataSlotUnsigned
-0x002e24c0	igEventTracker_GetEventDataString	engine	medium	value word of data slot n as a string pointer, 0 when n >= 16; word 26 writes it through the string table for type 3; alt igEventTracker_GetDataSlotString
-0x002e24e0	igEventTracker_SetEventDataString	engine	medium	sets data slot n type to 3 and stores the igStringTable_Get result word 27 decoded; alt igEventTracker_SetDataSlotString
-0x002e2520	igEventTracker_GetEventDataUnsigned3	engine	medium	copies data slots n, n+1, n+2 (igEventTracker_GetEventDataUnsigned) into a three-word output; alt igEventTracker_GetEventDataTriple
 0x002e26b0	igExternalDirEntry_SetDirectoryName	engine	high	Interns the string, releases the old _directoryName (+28) reference, then stores the new one
 0x002e2750	igExternalDirEntry_SetRef	engine	high	igDirEntry vtable word 23: Refcounted setter of the reflected _ref field (+24): addref new, release old, store
 0x002e2bc0	igExternalDirEntry_InitDefaults	engine	high	word 11 InitDefaults (igObjectRefMetaField_InitDefaults)
@@ -655,7 +599,6 @@
 0x002ea460	igIntMetaField_CopyConstruct	engine	high	Calls igMetaField_CopyConstruct(this, src), then sets the igIntMetaField vtable. Used by CloneViaMetadata (vfunc_21).
 0x002ea4a0	igIntMetaField_Destruct	engine	high	word 2 Destruct (igMetaField_Destruct siblings)
 0x002ea4b0	igIntMetaField_SetDefault	engine	high	Thin wrapper: boxes the int value and calls the virtual SetDefault(&value); InitFields callers pass default ints
-0x002eb050	StringPool_OperatorDelete	engine	medium	Gets the allocator for kIGMemoryPoolHandleString and calls Free(self); only caller is StringPool_Destroy
 0x002eb0a0	igLocationTable_SetHashCapacity	engine	high	Writes arg1 to +12, which is the reflected field _hashCapacity
 0x002eb220	igLocationTable_GetCount	engine	medium	Returns _locations->_count / 5, i.e. number of 5-word location entries
 0x002eb840	igLocationTable_Hash	engine	medium	Returns the key modulo _hashCapacity (0 when capacity is 0), which gives the hash bucket index
@@ -663,15 +606,6 @@
 0x002ebc00	igLongMetaField_SetDefault	engine	high	Typed wrapper: stores the long argument on the stack and passes it to the virtual SetDefault (slot 35). It is called from InitFields functions.
 0x002ebdd0	igMedia_SetDefaultMedia	engine	medium	stores the media in 0x586f28, which igMedia_FindMedia falls back to; igPsx2Media userConstruct and core start-up call it; alt igMedia_SetCurrentMedia
 0x002ec250	igMediaFile_Close	engine	medium	igFile vtable word 24: Only runs if _isOpen. Flushes, calls media methods on _fileHandle, releases _media, sets the handle
-0x002ed1e0	Memory_AllocateFromPool	engine	medium	Free helper that forwards to pool->Allocate(size) and ignores its first int argument
-0x002ed260	Memory_AllocateAligned	engine	high	Thin wrapper: default allocator->AllocateAligned(size, alignment)
-0x002ed2e0	Memory_Callocate	engine	high	Thin wrapper that calls default allocator vfunc_56 (Callocate); callers pass (count, elemSize)
-0x002ed3b0	Memory_ReallocateAligned	engine	high	Null buffer falls back to an aligned alloc; otherwise it finds the owning pool and calls ReallocateAligned on it
-0x002ed440	Memory_ReallocateBufferAlias	engine	medium	`j Memory_ReallocateBuffer` stub, follows the Memory_FreeBufferAliasA/B precedent for second entry points; used by luaM_realloc and igPsx2Media_CreateFile; core3 kept the sibling 0x2ed450 as thunk_Memory_ReallocateAligned; alt keep the thunk spelling
-0x002ed5a0	Memory_Reallocate	engine	medium	Forwards the block to the pool's vtable word 58, which is the settled Reallocate slot; the callers handle strings, so a strdup-like role is possible
-0x002ed610	Memory_DumpMemory	engine	medium	Hex-dumps an address range in units of 1-8 bytes with '0x%0*x: ' address prefixes, either to the console or to a named file; called by igStackMemoryPool Dump (word 86)
-0x002ee430	Memory_SystemAllocate	engine	medium	Lazily sets up the active system allocator and calls its Allocate(size), falling back to malloc.
-0x002ee4a0	Memory_SystemFree	engine	medium	Lazily inits the system allocator, then frees the block through its Free, or falls back to CRT free(). This is a free function with no receiver.
 0x002ee510	igMemoryDictionary_GetCapacity	engine	high	The body only returns the reflected field _capacity at offset +8.
 0x002ee520	igMemoryDictionary_SetCapacity	engine	high	Trivial setter of reflected field _capacity (+8)
 0x002ee6c0	igMemoryDictionary_GetCount	engine	high	Trivial getter returning reflected field _count (+12)
@@ -688,8 +622,6 @@
 0x002f0060	igMemoryPool_HandleOutOfMemory	engine	medium	igMemoryPool vtable word 23 HandleOutOfMemory: Word 23 is shared by all memory-pool vtables. It calls a global hook if one is set, otherw
 0x002f00a0	igMemoryPool_InitDefaults	engine	high	word 11 InitDefaults (igObjectRefMetaField_InitDefaults)
 0x002f00b0	igMemoryPool_ReleaseDefaults	engine	medium	word 12: run by igObject_Destroy after userDestruct; frees owned state
-0x002f00c0	Memory_GetDefaultHandleAllocator	engine	medium	tail-calls Memory_GetAllocatorBySelector(1); selector 1 is kIGMemoryPoolHandleDefault in the library handle table (selector 2 is the one Memory_GetDefaultAllocator at 0x2f00d0 passes); only caller igOptConfiguration word 23; alt Memory_GetAllocatorDefaultHandle
-0x002f00e0	Memory_GetNonTrackedAllocator	engine	medium	returns Memory_GetAllocatorBySelector(3); record 3 is "NonTracked" in the 0x4c2170 name table
 0x002f00f0	igMemoryDictionary_SetCurrent	engine	medium	Swaps a global singleton slot: calls vfunc_26 on the old igMemoryDictionary, drops its ref (destroying it at 0), then stores the new pointer
 0x002f0180	Memory_LookupAllocation	engine	medium	asks the current igMemoryDictionary (0x586f68) for the address (dictionary word 30 GetValue) and turns the stored value into the allocator with igAllocator_ResolveEncodedIndex; failure and 0 when absent; used by igAliasMemoryPool_OwnsAllocation; lookup twin of Memory_RegisterAllocation; alt Memory_FindAllocatorForAddress
 0x002f0220	Memory_RegisterAllocation	engine	medium	Lazily creates the global memory dictionary (its size is read from the 'memoryDictionarySize' config), then records the allocation (arg1) with the pool index via vfunc_31.
@@ -710,7 +642,7 @@
 0x002f0b30	igMemoryPool_DisplayOutstandingAllocations	engine	high	igMemoryPool vtable word 88 DisplayOutstandingAllocations (family slot name)
 0x002f0b40	igMemoryPool_Trim	engine	high	igMemoryPool vtable word 27 Trim (family slot name)
 0x002f0b50	igMemoryPool_TrimAllPools	engine	medium	Goes through the secondary and primary allocator lists, calls Trim(arg1) on each active pool, and returns true if any pool trimmed. The receiver is not used.
-0x002f0c80	igMemoryPool_AllocateFromSystem	engine	medium	igMemoryPool vtable word 65 (view slot 63): the base body only calls Allocate; igArenaMemoryPool overrides the word with a body that takes the block straight from g_activeSystemAllocator (header marked as a system block) and igAliasMemoryPool forwards it to the aliased pool; alt AllocateUnpooled
+0x002f0c80	igMemoryPool_AllocateFromSystem	engine	medium	igMemoryPool vtable word 65 (view slot 63): the base body only calls Allocate; igArenaMemoryPool overrides the word with a body that takes the block straight from igSystemMemoryManager (header marked as a system block) and igAliasMemoryPool forwards it to the aliased pool; alt AllocateUnpooled
 0x002f0c90	igMemoryPool_StrDup	engine	medium	igMemoryPool vtable word 60 StrDup: Allocates strlen+1 from the pool via Allocate, copies the string in with strcpy and return
 0x002f0cf0	igMemoryPool_StrDupAligned	engine	medium	igMemoryPool vtable word 61 StrDupAligned: Calls AllocateAligned(strlen+1, align), then strcpy and returns the copy, so it's a strdup
 0x002f0d60	igMemoryPool_GetEventTracker	engine	high	igMemoryPool vtable word 89 GetEventTracker (family slot name)
@@ -739,55 +671,7 @@
 0x002f2340	igMemoryPool_UpdateLocalStatistics	engine	medium	Uses the allocate flag to add to or subtract from the local allocated/freed/net/overhead/count statistics and update the high-water marks
 0x002f2450	igMemoryPool_UpdateGlobalStatistics	engine	medium	With no receiver, it updates global allocated/freed/net/high-water counters (size, overhead, count), using a flag to pick alloc or free.
 0x002f25c0	igMemoryPool_EnableAllocationLock	engine	high	igMemoryPool vtable word 34 EnableAllocationLock (family slot name)
-0x002f2730	igMemoryPoolContextInfo_GetAllocatorBySelector	engine	medium	Looks up slot arg1 (<46) and returns it. If the slot is empty it builds an event tracker, or else falls back to the parent context's getAllocatorBySelector.
-0x002f2830	igMemoryPoolContextInfo_GetMemoryPoolByName	engine	medium	Looks through the 46 records for a matching name with strcmp and returns the allocator for that index
-0x002f28d0	igMemoryPoolContextInfo_SetAllocator	engine	medium	Bounds-checks index<46 and stores a refcounted object in record[index]'s allocator word. Any previous one is removed first, and usedRecords grows to cover the index.
-0x002f2990	igMemoryPoolContextInfo_GetPoolInfo	engine	medium	Bounds-checked index (0..45) returns this+0x18+i*0x90 entry, else a static default entry
-0x002f29d0	igMemoryPoolContextInfo_GetPoolName	engine	medium	Looks up the record name whose allocator matches pool, falls back to the parent context on the stack, otherwise returns a default string
-0x002f2ab0	igMemoryPoolContextInfo_SetPoolName	engine	medium	Checks the index bounds, copies the name with strncpy into the record's name buffer and sets the bound object's name.
-0x002f2b30	igMemoryPoolContextInfo_FindPoolIndexByName	engine	medium	Loops over 46 pool-info entries of 0x90 bytes, strcmp's the name at +0x18 and returns the index, or -1 if not found
-0x002f2bc0	igMemoryPoolContextInfo_GetPoolIndexByName	engine	medium	Removes the kIGMemoryPool/kIGMemoryPoolHandle prefix, then looks the name up in the per-pool name entries and the global context names and returns the index, or -1 if not found
-0x002f2cd0	igMemoryPoolContextInfo_FindPoolIndex	engine	medium	Walks 46 entries of 0x90 bytes each, matches arg1 against the pointer at +20 in each entry, returns the index or -1
-0x002f2d20	igMemoryPoolContextInfo_ReadConfiguration	engine	medium	Creates contextInfo if it is missing, reads it from the registry/section (falling back to the global config registry when none is given), then applies it through vfunc_35.
-0x002f2e30	igMemoryPoolContextInfo_LoadFromRegistry	engine	medium	Lazily creates contextInfo, uses the config registry by default, calls contextInfo vfunc_26(registry,index), and on success applies it through self vfunc_35
-0x002f2f40	igMemoryPoolContextInfo_GetPoolInfos	engine	medium	Loops over 46 pool records. For each one with a descriptor it creates an igMemoryPoolInfo, fills it through vfunc_36 and appends it to the target's info list.
-0x002f3060	igMemoryPoolContextInfo_SetPoolInfos	engine	medium	memory-context vtable 0x52f510 word 35, after word 34 igMemoryPoolContextInfo_GetPoolInfos: creates the context info when missing, then for each pool info calls word 37 SetPoolInfo(word 30 GetPoolIndexByName(_handleName), info, arg); alt igMemoryPoolContextInfo_ApplyPoolInfos
-0x002f31b0	igMemoryPoolContextInfo_FillMemoryPoolInfo	engine	medium	For a pool index from 0 to 45, copies the context record's name, size and descriptor tokens into the igMemoryPoolInfo passed in, then sets the handle name 'kIGMemoryPoolHandle%s'
-0x002f3910	igMemoryPoolContextInfo_SetPoolInfo	engine	medium	Fills record[index] (or the next free one if index is -1, max 46). It finds or creates the igMemoryPoolInfo in contextInfo, copies all of desc's fields into it, and calls BuildAllocator when build is set.
-0x002f4060	igMemoryPoolContextInfo_SetDirectory	engine	high	Trivial setter: stores arg1 into reflected field _directory at offset +12
-0x002f4070	igMemoryPoolContextInfo_Activate	engine	medium	Walks all 46 pool records, calls Activate on each pool that isn't active yet, then sets flag bit 8.
-0x002f4110	igMemoryPoolContextInfo_DeactivatePools	engine	medium	Loops over 46 pool entries; for solely-owned pools prints stats if allocated (w47/w87) then calls Deactivate (w32); clears flag 8
-0x002f41e0	igMemoryPoolContextInfo_ResetPools	engine	medium	Loops over 46 pool entries (stride 144) and calls pool vfunc_31 (Reset) on each pool whose refCount is 1
-0x002f4250	igMemoryPoolContextInfo_TrimCapacity	engine	medium	word 18 TrimCapacity (igObjectList_TrimCapacity siblings)
-0x002f42e0	Gap__Core__igMemoryPoolContextInfo__resetFields	engine	high	vtable word 13 = igObject resetFields hook (Gap__Core__igObject__resetFields)
-0x002f4340	Gap__Core__igMemoryPoolContextInfo__destructFields	engine	high	vtable word 4 = igObject destructFields hook (Gap__Core__igObject__destructFields)
-0x002f43a0	igMemoryPoolContextInfo_CreateDefaultPools	engine	medium	Loops over 46 pool slots, creating Arena/Malloc pools, calling SetDefaults/SetPreSize/Activate, and setting the bootstrap and system pools
-0x002f48d0	igMemoryPoolContextInfo_Shutdown	engine	medium	Pops contexts, calls Shutdown (word 98) on each pool and frees it, then shuts down the allocator registries and frees them.
-0x002f4a60	igMemoryPoolContextInfo_Initialize	engine	medium	Reads the memory config registry (pool pre-sizes, arena options), builds and activates all 46 pool allocators, and sets the initialised flag 8 when it succeeds
-0x002f50e0	igMemoryPoolContextInfo_RemoveAllAllocators	engine	medium	Clears the current context if it is this one, then removes the allocators in pools 45 down to 0, skipping 0, 4, 5 and 6. This reads as teardown of the memory context.
 0x002f5220	igMemoryPool_GetMeta	engine	high	word 22 GetMeta: returns the class metaobject
-0x002f5230	igMemoryPoolContextInfo_CreateDefaultContextInfo	engine	medium	Rebuilds contextInfo, makes a default igMemoryPoolInfo for each of the 30 pools (sizes come from the registry), then loads from config
-0x002f5c30	igMemoryPoolContextInfo_ReleaseContextInfo	engine	medium	word 49: clears record 0 descriptor, igMemoryPoolContextInfo_ClearMemoryPoolInfos on the held context info and releases it; alt igMemoryPoolContextInfo_ClearContextInfo
-0x002f69b0	igMemoryPoolContextInfo_ConfigureEventTracking	engine	medium	Reads event-tracker registry settings (useGlobalEventTracker, showLeaksOnExit, symbolsFileName, etc.) and applies them to the object system; loads the ELF symbol table
-0x002f7410	igMemoryPoolContextInfo_CompareNames	engine	medium	The caller passes this function to qsort with 4-byte elements. The body runs strcmp on the string pointer stored in each element.
-0x002f7420	igMemoryPoolContextInfo_ShutdownEventTrackers	engine	medium	Prints object and memory stats on exit, reports leaks for each pool's tracker, drops the global tracker, then calls SetEventTracker(0) on every pool
-0x002f78b0	igMemoryPoolContextInfo_SaveEventTrackers	engine	medium	Loops over 46 pools; for each distinct event tracker it builds a '%s.igm' filename and calls tracker vfunc_44 with it
-0x002f7a70	igMemoryPoolContextInfo_UpdateAllocatorsOfKind	engine	medium	word 57(kind, remove): for each of the 46 records whose kind matches: remove -> Reset (pool word 31) and RemoveAllocator; else BuildAllocator(i,1) for owned records; alt igMemoryPoolContextInfo_SetAllocatorsOfKindActive
-0x002f7bc0	igMemoryPoolContextInfo_SetEventTag	engine	medium	calls igEventTracker SetEventTag (0x2dcc60) once per distinct pool tracker
-0x002f7cc0	igMemoryPoolContextInfo_GetEventTag	engine	medium	copies a distinct tracker's _eventTag (+9000) to the output
-0x002f7e00	igMemoryPoolContextInfo_SetEventTags	engine	medium	word 60(tags, n): hands successive tags to igEventTracker_SetEventTag for each distinct event tracker of the 46 pool records; plural of word 58 igMemoryPoolContextInfo_SetEventTag
-0x002f7f20	igMemoryPoolContextInfo_SetEventClassName	engine	medium	calls igEventTracker SetEventClassName (0x2dcd70) once per distinct pool tracker
-0x002f8020	igMemoryPoolContextInfo_GetEventClassName	engine	medium	copies a distinct tracker's _eventClassName (+9260) to the output
-0x002f8160	igMemoryPoolContextInfo_SetEventClassNames	engine	medium	word 63(names, n): igEventTracker_SetEventClassName with successive names for each distinct event tracker; plural of word 61 igMemoryPoolContextInfo_SetEventClassName
-0x002f8280	igMemoryPoolContextInfo_SendMarker	engine	medium	word 64(marker, a, b): for each distinct event tracker with the marker event type (0x2000) and this marker bit enabled, builds an event with igEventTracker_InitMarkerEvent and stores it through tracker word 26; alt igMemoryPoolContextInfo_TrackMarker
-0x002f8420	igMemoryPoolContextInfo_PrintPoolStatistics	engine	medium	Default title 'Pool statistics'; prints the contexts that use the pool, then calls pool->PrintStatistics (word 87) and prints the handle
-0x002f8580	igMemoryPoolContextInfo_PrintStatistics	engine	medium	Prints a 'Memory pool statistics' header, calls slot 65 once for each distinct pool allocator out of 46, then prints 'Combined pool statistics'
-0x002f86e0	igMemoryPoolContextInfo_PushContext	engine	medium	Pushes self onto a global 4-entry stack (DAT_00587000, count at DAT_00587010), adds a ref (+4 refCount), and returns failure when the stack is full.
-0x002f8760	igMemoryPoolContextInfo_PopContext	engine	medium	Lowers a global stack counter (bounded 1..4), releases the reference to the top entry and returns it: a stack pop.
-0x002f87f0	igMemoryPoolContextInfo_Allocate	engine	medium	Allocates raw storage from the object system if it is initialised, otherwise falls back to malloc. Called from the init-callback array.
-0x002f8960	Memory_GetPoolNameByIndex	engine	medium	Calls vfunc_26(index) on the current memory context; the igIGBFile caller runs strlen on the result, so it returns a per-index string (likely a pool name)
-0x002f89a0	Memory_GetPoolName	engine	medium	Calls vfunc_27 on the current memory context with the pool pointer; callers use the result as the pool's name string in prints and dumps.
-0x002f89e0	igMemoryPoolContextInfo_GetMemoryPoolHandle	engine	medium	Takes the current memory context and calls its vfunc_29 with a name. The caller adds the result to _memoryPoolHandles, so it is a name-to-pool-handle lookup.
 0x002f8a20	Memory_GetCurrentAllocator	engine	medium	selector 2 ("Current") allocator, else selector 0 ("Bootstrap")
 0x002f8a50	igMemoryPoolContextInfo_GetMemoryPoolInfoCount	engine	high	Returns the field at +8 (the list count) of _memoryPoolInfos (+20); the caller stores it as 'count'
 0x002f8a60	igMemoryPoolContextInfo_GetMemoryPoolInfo	engine	medium	24-byte accessor taking (self, index), returns igMemoryPoolInfo* used per-iteration; likely indexes _memoryPoolInfos list
@@ -807,14 +691,6 @@
 0x002fd610	igMetaObject_CreateInstanceDefaultRef	engine	medium	Wraps igMetaObject_CreateInstanceDefault, stores the instance in a smart-pointer out param with a retain, and returns 0
 0x002fd6e0	igMetaObject_CreateInstanceRef	engine	medium	Calls igMetaObject_CreateInstance on the given pool and returns the new object in an igSmartPointer, adjusting refcount
 0x002fe290	igMetaObject_IsOfType	engine	high	Walks the _parent chain from this, returning 1 if arg1 is found: an is-subclass-of test
-0x002fe300	igMetaObject_GetTreeNode	engine	medium	Index 0 gives self. Otherwise it recurses into _children, using CountTree subtree sizes to find the arg1-th node in preorder.
-0x002fe480	igMetaObject_AddExitCallback	engine	medium	passes its callback to igObjectSystem_AddExitCallback(g_objectSystem, fn); every caller is a class post-init (igThreadManager_InitFields, igMemoryFile_InitFields, igMedia_SetAbstractProxy, igAttrPool_InitFields, ...); sits between igMetaObject_GetFieldCount and igMetaObject_RegisterClass; alt igObjectSystem_RegisterExitCallback
-0x002fe490	igMetaObject_AddRegistrationCallback	engine	medium	same shape as 0x2fe480 for igObjectSystem_AddRegistrationCallback(g_objectSystem, fn); alt igObjectSystem_RegisterRegistrationCallback
-0x002fe570	igMetaObject_AddFieldAndFinalize	engine	medium	Calls igMetaObject_AddField(arg) and then a follow-up step on the metaobject (probably finalising the field layout).
-0x002fe5a0	igMetaObject_FinalizeFieldLayoutTree	engine	medium	Iterates CountTree nodes, calling FinalizeFieldLayout on each node returned by the tree index lookup
-0x002fe600	igMetaObject_AddToMetaObjectList	engine	medium	Looks up the meta in the list; if it is missing, inserts it and its parent chain at the old count and returns the index of the last entry (the meta itself).
-0x002fe730	igMetaObject_GetPersistentFieldCount	engine	medium	Counts metafields whose byte flag at +37 is zero, looping over GetFieldCount/GetFieldAt
-0x002fe810	igMetaObject_CopyVTable	engine	medium	Gets the length of the vtable, allocates a buffer that size from the pool, memcpys the vtable in and replaces _vTablePointer with the copy.
 0x002ff0a0	igObject_Destruct	engine	high	vtable word 2 is the settled Destruct slot. The base body is an empty no-op, and the derived Destruct functions call it.
 0x002ff0d0	igObject_UserDeepCopy	engine	medium	RTTI slot 3 (word 5): empty base hook igObject_CopyDeep calls on the destination with the source after deep-copying every field; alt igObject_UserCopyDeep
 0x002ff100	igObject_UserShallowCopy	engine	medium	RTTI slot 4 (word 6): empty base hook igObject_CopyShallow calls after copying the fields; alt igObject_UserCopyShallow
@@ -855,14 +731,6 @@
 0x00303e80	igObjectStringMap_GetNameAt	engine	high	returns the text of _names (+8) element i (emptyString for a null text, 0 for a missing entry)
 0x00303ed0	igObjectStringMap_Clear	engine	medium	Releases refs and empties both the _names and _data object lists of an igObjectStringMap
 0x00304030	igObjectStringMap_RemoveAt	engine	medium	Moves the last entry into slot arg1 in both the _data and _names lists, adjusting refcounts, then releases the tail entry and removes it. This is a swap-with-last removal by index.
-0x00304350	igReport_SetOutputFile	engine	high	retains the file in 0x5871b0 (releasing the previous one), the stream igReport_VPrintf writes and igReport_Flush flushes; igPsx2_SetupOutputFiles installs it and object-system release clears it
-0x003043c0	igReport_SetErrorFile	engine	high	retains the file in 0x5871b8 (releasing the previous one), the stream igReport_VErrorPrintf writes and igReport_FlushError flushes; igPsx2_SetupOutputFiles installs it
-0x00304430	igReport_Printf	engine	medium	variadic: forwards to 0x3044a0 (stdout-side vprintf); used for levels >=4
-0x003044a0	igReport_VPrintf	engine	medium	vsnprintf 4KB, writes to the output stream / vprintf
-0x00304550	igReport_ErrorPrintf	engine	medium	variadic: forwards to 0x3045c0 (stderr-side); used for levels <4
-0x003045c0	igReport_VErrorPrintf	engine	medium	vsnprintf 4KB, writes to the error stream / stderr
-0x00304680	igReport_Flush	engine	medium	output handler slot then fflush(stdout)
-0x003046d0	igReport_FlushError	engine	medium	output handler slot then fflush(stderr)
 0x00304d90	Gap__Core__igPluginHelper__userDestruct	engine	high	vtable word 10 = igObject userDestruct hook (Gap__Core__igObject__userDestruct)
 0x00305380	igRawRefMetaField_Print	engine	high	igMetaField vtable word 41 Print (igMetaFieldView)
 0x00305400	igRawRefMetaField_Construct	engine	high	Calls base igRefMetaField_Construct, installs the igRawRefMetaField vtable, runs init helper and returns this
@@ -890,13 +758,6 @@
 0x00307a50	igRegistry_ReadLine	engine	medium	Reads chars from file into buffer, strips leading whitespace, ;/'//' comments, handles '\' continuation, counts lines
 0x00307c10	igRegistry_FindValue	engine	medium	Called as (registry, section, valueName, createFlag); callers skip the merge when the result is non-null, so it looks up a value entry, and flag=1 probably creates it.
 0x00307f80	igRegistry_GetSectionName	engine	medium	Indices below 11 come from the built-in section name table. Higher indices are read from _additionalSectionNames (+16) and an empty string is returned when null. The result is passed as the section name in FUN_00306360.
-0x00308240	igReport_Detail	engine	medium	variadic: forwards level 6 (DETAIL in 0x4fb2a0 table) to the reporter 0x308540
-0x003082b0	igReport_Info	engine	medium	variadic: forwards level 5 (INFO) to the reporter 0x308540
-0x00308390	igReport_Warning	engine	medium	variadic: forwards level 2 (WARNING) to the reporter 0x308540
-0x00308400	igReport_DefaultHandler	engine	medium	maps level to INTERNAL ERROR/ERROR/WARNING/.../DETAIL label, prints "%s: %s"
-0x00308540	igReport_VReport	engine	medium	vsnprintf at a level, then dispatches to the report handler
-0x003085c0	igReport_ReadSettings	engine	medium	reads assertOnErrors / defaultReportLevel registry keys
-0x00308770	igReport_RestoreDefaults	engine	medium	reinstalls igReport_DefaultHandler in the handler word igReport_VReport calls, sets the level word to 5 (INFO) and clears the report flag; called from object-system release; alt igReport_Reset
 0x003087a0	igResource_GetDirectory	engine	medium	Called by igResource Load/UnloadDirectory; special-cases 'igImageDirectory', otherwise finds by name in the list at +16
 0x00308a90	igResource_GetImageDirectory	engine	medium	Lazily creates _imageDirectory named 'igImageDirectory', sets managingResource, returns it
 0x00308c00	igResource_AsyncLoadThreadProc	engine	medium	igResource_EnableAsynchronousLoading passes it as a thread entry. It works on an IGB file's resource: it calls FUN_00309640, then igResource_Unload, and returns a success or failure result.
@@ -996,7 +857,7 @@
 0x0031d610	igArenaMemoryPool_Reallocate	engine	high	include/dw4/core/igMemoryPoolView.h slot 56 Reallocate
 0x0031d630	igArenaMemoryPool_ReallocateAligned	engine	high	include/dw4/core/igMemoryPoolView.h slot 57 ReallocateAligned
 0x0031e020	igArenaMemoryPool_GangAllocAligned	engine	high	include/dw4/core/igMemoryPoolView.h slot 61 gangAllocAligned
-0x0031e0b0	igArenaMemoryPool_AllocateFromSystem	engine	medium	igArenaMemoryPool vtable word 65 (igMemoryPool_AllocateFromSystem override): allocates size+12 from g_activeSystemAllocator, marks the header as a system block, applies the fill and sentinel options; its notices are E82 (malloc failed), E99 and E83 (maximum size); alt AllocateUnpooled
+0x0031e0b0	igArenaMemoryPool_AllocateFromSystem	engine	medium	igArenaMemoryPool vtable word 65 (igMemoryPool_AllocateFromSystem override): allocates size+12 from igSystemMemoryManager, marks the header as a system block, applies the fill and sentinel options; its notices are E82 (malloc failed), E99 and E83 (maximum size); alt AllocateUnpooled
 0x0031e670	igArenaMemoryPool_SetDefaults	engine	medium	view slot 95 "prepares a new pool before activate": resets refcount, statistics and fields to defaults
 0x0031e8b0	igArenaMemoryPool_Shutdown	engine	medium	slot 96: teardown run by Destruct (arena/malloc vfunc_02) and on the root allocator at exit; arena reports leaks and frees blocks
 0x0031eb90	igArenaMemoryPool_Initialize	engine	high	igMemoryPool_Initialize, stamps the class vtable (0x531030), clears lock/tracker; same as igAliasMemoryPool_Initialize
@@ -1017,9 +878,9 @@
 0x0031f2f0	Gap__Core__igArenaMemoryPool__constructFields	engine	high	igObject slot 1 constructFields hook (docs/engine/cri-movie-codec.md); ends in Gap__Core__igObject__constructFields
 0x0031f410	Gap__Core__igArenaMemoryPool__destructFields	engine	high	igObject slot 2 destructFields hook (cri-movie-codec.md); ends in Gap__Core__igObject__destructFields
 0x0031f450	Gap__Core__igArenaMemoryPool__resetFields	engine	high	igObject slot 11 resetFields hook (cri-movie-codec.md); calls Gap__Core__igObject__resetFields then sets default _poolOptionFlags
-0x00320780	igArenaMemoryPool_SystemAllocate	engine	medium	when _size==0 takes memory from g_activeSystemAllocator slot 17, adds to _systemAllocated and updates arena bounds
-0x00320830	igArenaMemoryPool_SystemFree	engine	medium	when _size==0 returns memory through g_activeSystemAllocator slot 18, subtracts from _systemAllocated
-0x003208a0	igArenaMemoryPool_GetStackSize	engine	medium	igArenaMemoryPool-only word 107: tail-calls the active system allocator word 19 SystemAllocatorBase_GetStackSize; alt igArenaMemoryPool_GetSystemStackSize
+0x00320780	igArenaMemoryPool_SystemAllocate	engine	medium	when _size==0 takes memory from igSystemMemoryManager slot 17, adds to _systemAllocated and updates arena bounds
+0x00320830	igArenaMemoryPool_SystemFree	engine	medium	when _size==0 returns memory through igSystemMemoryManager slot 18, subtracts from _systemAllocated
+0x003208a0	igArenaMemoryPool_GetStackSize	engine	medium	igArenaMemoryPool-only word 107: tail-calls the active system allocator word 19 igSystemMemory_GetSystemTop; alt igArenaMemoryPool_GetSystemStackSize
 0x003208d0	igArenaMemoryPool_GetLowestAddress	engine	high	igArenaMemoryPoolView slot 107 getLowestAddress (vfunc_109)
 0x00320900	igArenaMemoryPool_GetHighestAddress	engine	high	igArenaMemoryPoolView slot 108 getHighestAddress (vfunc_110)
 0x00320930	igElfFile_Swap16	engine	medium	static: byte-swaps a 16-bit word in place (ELF endianness)
@@ -1136,8 +997,8 @@
 0x003263e0	igPageMemoryPool_Dump	engine	high	word 86 siblings igAliasMemoryPool_Dump / igMallocMemoryPool_Dump
 0x003263f0	igPageMemoryPool_GetPoolIndex	engine	high	include/dw4/core/igMemoryPoolView.h slot 89; sibling igAliasMemoryPool_GetPoolIndex
 0x00326400	igPageMemoryPool_SetPoolIndex	engine	high	include/dw4/core/igMemoryPoolView.h slot 90; sibling igAliasMemoryPool_SetPoolIndex
-0x00326920	igPageMemoryPool_AllocatePages	engine	medium	takes size bytes from g_activeSystemAllocator (aligned when option 8) and marks the pages (word 104)
-0x003269d0	igPageMemoryPool_FreePages	engine	medium	returns pages to g_activeSystemAllocator and clears their page bits
+0x00326920	igPageMemoryPool_AllocatePages	engine	medium	takes size bytes from igSystemMemoryManager (aligned when option 8) and marks the pages (word 104)
+0x003269d0	igPageMemoryPool_FreePages	engine	medium	returns pages to igSystemMemoryManager and clears their page bits
 0x00326a80	igPageMemoryPool_ReallocatePages	engine	medium	reallocates a page run through the system allocator, re-marking the bits
 0x00326b80	igPageMemoryPool_AllocatePagesAligned	engine	medium	aligned-argument form of AllocatePages
 0x00326c30	igPageMemoryPool_IsPageAllocated	engine	medium	tests the 2-bit page-table state of the page holding an address; OwnsAllocation forwards here
@@ -1198,61 +1059,6 @@
 0x00328ca0	igStandardQueue_GetCapacity	engine	high	getter of reflected _capacity
 0x00328cb0	igStandardQueue_SetMaxCapacity	engine	high	setter of reflected _maxCapacity
 0x00328dd0	igStandardQueue_GetMaxCapacity	engine	high	getter of reflected _maxCapacity
-0x00328de0	SystemAllocatorBase_Construct	engine	high	stamps the SystemAllocator vtable (g_vtable, 0x52dd30) used by g_systemAllocator; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00328e00	SystemAllocatorBase_Destruct	engine	high	deleting destructor: SystemAllocator vtable word 2; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00328e50	SystemAllocatorBase_ReleasePageTables	engine	medium	vtable word 3 (vfunc_3): frees the 64 page tables through word 45 and clears them; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00328ed0	SystemAllocatorBase_Allocate	engine	high	SystemAllocator view (CoreLibrary.h) Allocate (+16): malloc with igSystemMallocTriggerAddress check; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00328f20	SystemAllocatorBase_Memalign	engine	medium	SystemAllocator vtable +20 (both 0x52dd30 and 0x52d8b0), between Allocate (malloc) and Callocate (calloc) in the malloc/memalign/calloc/realloc/strdup/free run of slots 2-7; the body is Allocate's (malloc with the igSystemMallocTriggerAddress check), the alignment ignored; alt AllocateAligned, which names the sized slot +52 (0x329170)
-0x00328f70	SystemAllocatorBase_Callocate	engine	medium	vtable +24: calloc(count,size) (the view calls this slot AllocateAligned); base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00328f80	SystemAllocatorBase_Reallocate	engine	high	SystemAllocator view (CoreLibrary.h) Reallocate (+28): realloc; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00328f90	SystemAllocatorBase_DuplicateString	engine	high	vtable +32: Allocate(strlen+1) and copies the string (strdup); base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329000	SystemAllocatorBase_Free	engine	high	SystemAllocator view (CoreLibrary.h) Free (+36): free; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329010	SystemAllocatorBase_AllocateSized	engine	high	SystemAllocator view (CoreLibrary.h) AllocateSized (+40); base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329030	SystemAllocatorBase_FreeSized	engine	high	SystemAllocator view (CoreLibrary.h) FreeSized (+44); base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329070	SystemAllocatorBase_ReallocateSized	engine	high	SystemAllocator view (CoreLibrary.h) ReallocateSized (+48); base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329170	SystemAllocatorBase_AllocateAligned	engine	high	SystemAllocator view (CoreLibrary.h) AllocateAligned(size) (+52); base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329180	SystemAllocatorBase_FreeAligned	engine	high	SystemAllocator view (CoreLibrary.h) FreeAligned (+56); base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329190	SystemAllocatorBase_ReallocateAligned	engine	high	SystemAllocator view (CoreLibrary.h) ReallocateAligned (+60); base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x003291a0	SystemAllocatorBase_AdjustHeap	engine	medium	vtable +64: grows (n>0) or shrinks (n<0) the region at GetStackSize() through vfunc_17/18
-0x00329280	SystemAllocatorBase_AllocateRange	engine	medium	view vfunc_17(address,size): claims pages at address, or finds a free range (vfunc_29/42); base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329460	SystemAllocatorBase_FreeRange	engine	medium	view vfunc_18(address,size): releases a page range, shrinking the top when it is the last; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329540	SystemAllocatorBase_GetStackSize	engine	high	SystemAllocator view (CoreLibrary.h) GetStackSize (+76); base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329570	SystemAllocatorBase_GetRangeStart	engine	medium	vtable +80: g_rangeStart, 0 while unset (-1); base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329590	SystemAllocatorBase_GetPageSize	engine	medium	vtable +84 (view vfunc_21): TRACER_PAGE_SIZE; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x003295a0	SystemAllocatorBase_GetBlockSize	engine	medium	vtable +88: TRACER_BLOCK_SIZE; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x003295b0	SystemAllocatorBase_GetRawRangeStart	engine	medium	vtable +92: returns g_rangeStart; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x003295c0	SystemAllocatorBase_GetRangeEnd	engine	high	vtable +96: returns g_rangeEnd; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x003295d0	SystemAllocatorBase_GetStatistics	engine	high	SystemAllocator view (CoreLibrary.h) GetStatistics (+100); base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x003296e0	SystemAllocatorBase_SetPageState	engine	high	view vfunc_27(state,address,size) (+108): writes the 2-bit state of every page in the range; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329860	SystemAllocatorBase_IsRangeFree	engine	medium	view vfunc_28(address,size): true when every page in the range is free; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329980	SystemAllocatorBase_FindFreeRange	engine	medium	view vfunc_29(size): first run of free pages large enough, -1 if none; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329b60	SystemAllocatorBase_DumpPageTables	engine	medium	vtable +136: prints each page table row ("%08x:  ", "(null)"); base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329ca0	SystemAllocatorBase_DumpPageRange	engine	medium	vtable +140: prints the page states of [addr, addr+len); base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x00329e70	SystemAllocatorBase_PrintStatistics	engine	high	view vfunc_36 (+144): prints "System memory statistics:" (0x4ff5e0) and every GetStatistics field; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x0032a100	DumpRegion_Init	engine	high	zeroes a DumpRegion row (sizeof) and returns it; called right after DumpRegion_Allocate
-0x0032a130	DumpRegion_Destruct	engine	high	deleting destructor: frees the row through DumpRegion_Free when the flag is positive
-0x0032a180	DumpRegion_SetAnnotation	engine	high	strncpy into row->annotation, terminated
-0x0032a1b0	DumpRegion_SetPoolName	engine	high	strncpy into row->poolName, terminated
-0x0032a1e0	DumpRegion_Allocate	engine	high	Allocate(size) from the NonTracked pool (the row operator new)
-0x0032a220	DumpRegion_Free	engine	high	Free(block) to the NonTracked pool
-0x0032a260	DumpRegion_CompareStart	engine	high	qsort/insert comparator: (*a)->start - (*b)->start
-0x0032a280	SystemAllocatorBase_PrintMemoryMap	engine	high	vtable +148: prints "%s:" title (default "Memory Map") and the Start/End/Size/Pool Name/Annotation table; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x0032a5f0	SystemAllocatorBase_CollectHardwareRegions	engine	high	system-allocator vtable word 38 base body (empty); SystemAllocator_CollectHardwareRegions overrides the slot and calls this base first
-0x0032a600	SystemAllocatorBase_CollectProgramRegions	engine	high	SystemAllocator view (CoreLibrary.h) CollectProgramRegions (+156): "Program", "Section Code" ... rows; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x0032a900	SystemAllocatorBase_CollectHeapRegions	engine	high	SystemAllocator view (CoreLibrary.h) CollectHeapRegions (+160): "Heap Free/Allocated/Blocked" rows; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x0032ab90	SystemAllocatorBase_CollectPoolRegions	engine	medium	system-allocator vtable word 41, after words 38-40 CollectHardwareRegions/CollectProgramRegions/CollectHeapRegions: forwards the region list to igMemoryPool_CollectAllMemoryRegions; alt SystemAllocatorBase_CollectMemoryPoolRegions
-0x0032aba0	SystemAllocatorBase_Sbrk	engine	high	system-allocator vtable word 42 base body (returns -1); SystemAllocator_Sbrk overrides the slot
-0x0032abb0	SystemAllocatorBase_ReserveRange	engine	medium	view vfunc_43(address,size): SetPageState(1, ...) then vfunc_46(...,0); base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x0032ac40	SystemAllocatorBase_AllocateTable	engine	medium	view vfunc_44(size): Allocate(size); word 3 frees the page tables through word 45; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x0032ac50	SystemAllocatorBase_FreeTable	engine	medium	view vfunc_45(block): Free(block); used by ReleasePageTables; base-class vtable 0x52dd30 (SystemAllocator, 0x52d8b0, derives from it: FUN_0032f260 calls 0x328de0 then stamps 0x52d8b0)
-0x0032ac60	SystemAllocatorBase_MarkRange	engine	medium	SystemAllocator vtable +184 (both vtables): writes success only; AllocateRange calls it with (address, size, 1) on a range it hands out and ReserveRange with (address, size, 0) on a range it takes back, the shape of igPageMemoryPool_MarkPages (address, size, set); alt NotifyRangeChange
-0x0032ac70	PageTable_GetState	engine	high	returns the 2-bit state of page index in a page table word array
-0x0032aca0	PageTable_SetState	engine	high	writes the 2-bit state of page index
-0x0032ace0	PageTable_SetStateRange	engine	high	PageTable_SetState over count consecutive pages
-0x0032ad50	PageTable_CountRun	engine	medium	counts consecutive pages (up to n) whose masked state equals the given one
-0x0032ae00	PageTable_CountStates	engine	medium	adds each page's state into a 4-counter histogram
-0x0032ae70	SystemAllocator_EnsureCreated	engine	medium	calls FUN_0032f300 when g_activeSystemAllocator is null
-0x0032aea0	SystemAllocator_EnsureDestroyed	engine	medium	calls FUN_0032f330 when g_activeSystemAllocator is set
 0x0032b5b0	igPsx2File_GrowBuffer	engine	high	grows _fBuf to at least n bytes (double, or +1MB past 1MB); used by PutChar/PutString
 0x0032c110	igPsx2File_MakeCompletePath	engine	medium	joins the default prefix and a path (FUN_0032c240) and duplicates it in the String pool
 0x0032c240	igPsx2File_JoinPrefix	engine	medium	builds an igStringObj of prefix + path, converting separators for the device
@@ -1286,14 +1092,6 @@
 0x0032ec40	igPsx2Media_Tell	engine	high	igMediaView vfunc_31 "+124: tell"
 0x0032eff0	igPsx2Semaphore_ISignal	engine	high	igSemaphoreView iSignal(); iSignalSema
 0x0032f1f0	igPsx2Semaphore_IPoll	engine	medium	iPollSema(_semaID) (interrupt-safe non-blocking wait)
-0x0032f260	SystemAllocator_Construct	engine	high	calls SystemAllocatorBase_Construct (0x328de0) then stamps the derived vtable 0x52d8b0; g_systemAllocator is a SystemAllocator (CoreLibrary.h ctor)
-0x0032f2a0	SystemAllocator_Destruct	engine	high	derived vtable 0x52d8b0 word 2 (deleting destructor), overrides SystemAllocatorBase_Destruct
-0x0032f300	SystemAllocator_Activate	engine	medium	sets g_activeSystemAllocator = &g_systemAllocator when unset; called by SystemAllocator_EnsureCreated
-0x0032f330	SystemAllocator_Deactivate	engine	medium	calls g_activeSystemAllocator->vfunc_3 (ReleasePageTables) when set
-0x0032f380	SystemAllocator_GetStatistics	engine	high	derived override of GetStatistics (+100): base step then fills stack/text/data/bss/scratchpad map
-0x0032f4b0	SystemAllocator_CollectHardwareRegions	engine	medium	view vfunc_38(regions) (+152) override: adds RAM 0..32MB and scratchpad 0x70000000 rows (base is empty)
-0x0032f5d0	SystemAllocator_CollectProgramRegions	engine	high	derived override of CollectProgramRegions (+156)
-0x0032f780	SystemAllocator_Sbrk	engine	medium	view vfunc_42(delta) (+168) override: sbrk(delta) padded to a 4KB boundary (base returns -1)
 0x0032f840	igPsx2Thread_IsEqual	engine	medium	compares the two threads' _threadID
 0x0032f860	igPsx2Thread_InitDefaults	engine	high	igObject slot 9 (word 11) = InitDefaults (igObjectRefMetaField_/igStringMetaField_InitDefaults, post-construction hook); allocates the thread stack, zeroes the done semaphore count
 0x0032f900	igPsx2Thread_Join	engine	high	igPsx2ThreadView join (slot 22, waits for another thread to finish)
@@ -1508,26 +1306,13 @@
 0x002d06b0	igAliasMemoryPool_IsSecondaryAllocator	engine	medium	memory-pool word 29 (view vfunc_29): igMemoryPool_RegisterPool/UnregisterPool and igAllocator_EncodeIndex put the pool in g_secondaryAllocatorList (0x586f60, index bit 1) when it returns nonzero, else g_primaryAllocatorList; Memory_FindOwningAllocator searches the secondary list first. Overrides compared across all five pool vtables: alias/arena/malloc return 0, page/stack return 1 (base igMemoryPool has no entry), so the slot is a list selector; this override returns 0 (primary list); alt igAliasMemoryPool_UsesSecondaryList
 0x002d09c0	igAliasMemoryPool_GetLocalNetAllocatedHigh	engine	high	alias own word 101 returns _allocedBytesHigh (+160); igAliasMemoryPool_PrintStatistics calls words 101 and 102 (offsets 404/408) and prints them as "Total allocation high" and "Total allocation with overhead high" (format 0x4f9040); words 47/48 likewise both return _allocedBytes; arena/malloc/page put the same pair at words 99/100 (GetLocalNetAllocatedHigh / ...WithOverheadHigh)
 0x002d09d0	igAliasMemoryPool_GetLocalNetAllocatedWithOverheadHigh	engine	high	alias own word 102 returns _allocedBytesHigh (+160); printed by igAliasMemoryPool_PrintStatistics as "Total allocation with overhead high" (5th value, after word 101 "Total allocation high"); arena/malloc/page word 100 equivalent
-0x002d1e40	igObjectSystem_Initialize	engine	medium	igObjectSystem_Acquire calls it on g_objectSystem right after igObjectSystem_Startup: loads the registry ("alchemy.ini", file or igMemoryFile entry, gated by igAutoLoadRegistry), "useFileIO" media set-up, libsd.irx, Alchemy/plugins/system directories, "metafield info", failOnDllVersionMismatch/warnOnDllDateMismatch/resourceTempMemoryPoolSize/stringPoolStatisticsLevel, event trackers, CLASSES_TO_VTABLE_CACHE; alt igObjectSystem_Init
-0x002d2800	igObjectSystem_Finalize	engine	medium	counterpart of 0x2d1e40: igObjectSystem_Release calls it on the last release between igObjectSystem_PreExit and igObjectSystem_Shutdown; runs igObjectSystem_Exit, the exit-callback array in reverse, igResource_DisableAsynchronousLoading/RemoveIGBFiles/ClearDirectories, igReport_RestoreDefaults, releases the lists; alt igObjectSystem_Deinitialize
 0x002d6380	igContext_GetMeta	engine	high	word 22 (GetMeta slot) of the igContext vtable 0x530a10 (words 25/26 igContext_GetExtList/GetExtension); 12-byte leaf returning g_igContext_metaObject (0x5868f8)
 0x002d7280	igDependencyOrderedList_ComputeOrder	engine	high	kit member igDependencyOrderedList::computeOrder() (alchemy-kit_202309 igCore/igDependencyOrderedList.h), private, declared just before reOrderObjects(), which every caller runs after it: clears _hasCircularDependencies and _order, gathers what the dependencies name into a sorted igPointerList and moves the nodes with no unlisted node before them into _order; the kit list members (sortedAddUnique, concatenate, removeByValue, append, sortedRemoveByValue) give retail's bytes
 0x002d9740	igDriverDatabase_SetSubProperty	engine	high	kit member igDriverDatabase::setSubProperty(DRIVER_PROPERTY_TYPE propertyType, const igString subType, const igString value) (alchemy-kit_202309 igCore/igDriverDatabase.h): same parameters, makes the property's _subPropertyNames/_subPropertyValues lists when missing, then replaces or appends the sub-type's value; the callers pass GFX_CAPABILITY, USER_INT, USER_FLOAT and USER_BOOL
 0x002dae40	igDriverDatabase_ParseNode	engine	high	node parser called by igDriverDatabase_ParseDatabase and igDriverDatabase_ParsePropertyBlock (children): skips whitespace, igDriverDatabase_ParseIdentifier; "SETTINGS" -> igDriverDatabase_SettingsNode_Construct + ParseSettingsBlock; one of the 13 property names -> PropertyNode_Construct + ParsePropertyBlock; returns the node or null (deletes it on parse failure)
-0x002dd1c0	igEventTracker_AddEvent	engine	high	igEventTracker word 26 = view slot AddEvent (CoreLibrary.h igEventTrackerView); stores an EventRecord (igEventTracker_CopyEvent, igStringTable_AppendUnique for its strings, List_AppendBytes), reports "Double-deletion"
-0x002de480	igEventTracker_ReadEvent	engine	medium	igEventTracker word 27 (view vfunc_27 "decoded back by vfunc_27"): decodes the stored event at an offset into an EventRecord (igEventTracker_ClearEvent, SetEventDataInt/String/Unsigned, igStringTable_Get); words 28-30 are ReadEventType/ReadEventKey/ReadEventValue; alt igEventTracker_GetEvent
-0x002df300	igEventTracker_GetStatistics	engine	high	igEventTracker word 32 (before word 33 igEventTracker_GetStatisticsByName): over an event range (-1 = all) zeroes and fills ~12 out counters plus a 32-entry per-type count array by reading every event (word 27); igMemoryPoolContextInfo_ShutdownEventTrackers calls it (offset 128) and prints the per-type counts with igEventTracker_GetEventTypeName and the totals with "Total events / Leak count / Total allocation sum / ... / Largest allocation"
-0x002dfa10	igEventTracker_GetLeakCount	engine	high	igEventTracker word 35: under the tracker lock walks _hashIndex (+84) and counts live events (type not 2/3/7/8, i.e. allocations without a matching free); igMemoryPoolContextInfo_ShutdownEventTrackers calls it when igObjectSystem +118 (registry "showLeaksOnExit") is set and calls word 43 only when the count is > 0
-0x002dfb50	igEventTracker_FindNextLeak	engine	medium	igEventTracker word 36 (after word 35 GetLeakCount, same filter): from *index scans _hashIndex for the next live allocation event, advances *index and returns its event offset, -1 at the end; iterator twin of GetLeakCount; alt igEventTracker_GetNextLeak
-0x002e0200	igEventTracker_FormatEvent	engine	high	igEventTracker vtable 0x530420 word 38 (byte 152; view vfunc_38 "formats a record"); igEventTracker_PrintEvent calls byte 152 then igReport_Printf; body sprintf-formats the event through igEventTracker_GetEventFormat and the Get*Name helpers (the "igObject::release" strings are call-stack frames it skips); current name igObject_Release is wrong
-0x002e1ab0	igEventTracker_PrintLeaks	engine	high	igEventTracker word 43: for every live allocation event in _hashIndex (same filter as word 35 GetLeakCount) calls word 41 igEventTracker_PrintEvent; igMemoryPoolContextInfo_ShutdownEventTrackers calls it on each pool tracker when showLeaksOnExit is set and GetLeakCount > 0
-0x002e1f10	igEventTracker_PreExit	engine	medium	igEventTracker word 46: forwards to _callStackTracer (+92) word 29; its only caller igObjectSystem_PreExit invokes it on the object-system tracker (+84) right before tagging events "exitPre"; alt igEventTracker_OnPreExit
-0x002e1f30	igEventTracker_Exit	engine	medium	igEventTracker word 47: forwards to _callStackTracer (+92) word 30; its only caller igObjectSystem_Exit invokes it on the object-system tracker (+84) right before tagging events "exitIn"; alt igEventTracker_OnExit
+0x002e0200	igEventTracker_FormatEvent	engine	high	igEventTracker vtable 0x530420 word 38 (byte 152; view vfunc_38 "formats a record"); igEventTracker_PrintEvent calls byte 152 then igOutput_ToStandardOut; body sprintf-formats the event through igEventTracker_GetEventFormat and the Get*Name helpers (the "igObject::release" strings are call-stack frames it skips); current name igObject_Release is wrong
 0x002e2d30	igDirectory_AddExternalInfoRef	engine	high	(directory, info, key, object): igDirectory_BinaryFind for the object, 0 when already an entry; else igExternalInfoEntry_Create, _directoryIndex (+32) = index of info->_directory in the directory _externalDirectoryList, _infoName (+36) = info name, _key (+28) = key, word 23 sets the ref, _index = slot, inserted with List_InsertWords; returns 1; called by igInfo_AttemptResolve, igMetaFieldInfo_AttemptResolve and the animation/shader infos; sibling of igDirectory_AddMemoryRef/AddRawRef
-0x002ed450	Memory_ReallocateAlignedAlias	engine	medium	`j Memory_ReallocateAligned` second entry point used by the gfx layer (igPsx2VisualContext words 46/77/192 etc.); sits right after Memory_ReallocateBufferAlias (0x2ed440, `j Memory_ReallocateBuffer`), same precedent; alt keep thunk spelling
-0x002f48c0	MemoryContext_OnStartupComplete	engine	medium	memory-context vtable 0x52f510 word 43, empty; its one caller is the last statement of igObjectSystem_Startup, which invokes it on the current context (0x586fd0) after registering the core classes; alt MemoryContext_PostStartup
 0x002f8ff0	igMemoryPoolContextInfo_ReadFromRegistrySection	engine	high	igMemoryPoolContextInfo word 26 = igMemoryPoolContextInfoView slot ReadFromRegistrySection (after word 25 ReadFromRegistry); reads a registry section by index (igRegistry_FindSection/GetNumValuesInSection/GetKeyName/GetValueStringObj) into igMemoryPoolInfo records
-0x002ff810	Memory_FreeBufferAliasC	engine	medium	`j Memory_FreeBuffer` third entry point (after Memory_FreeBufferAliasA 0x2ed4b0 and AliasB 0x2ed5c0, both `j Memory_FreeBuffer`), called by many game/gfx functions; alt igObject_FreeBuffer (it sits just before igObject_Destroy)
 0x003051a0	igQueue_ReleaseDefaults	engine	high	igQueue vtable 0x52ee50 (word 22 igQueue_GetMeta) word 12 = the ReleaseDefaults slot run by igObject_Destroy; igStandardQueue_ReleaseDefaults (derived word 12) ends with the base call to it; body `j igQueue_RemoveAllServiceFunctions`
 0x0030f040	igArenaMemoryPool_CheckTriggerEvent	engine	medium	debug trigger hook stored as the function pointer at 0x4c2360 (after the trigger settings: op mask, pool index, address, size, ordinal, event count) and called through it by igArenaMemoryPool_MemoryOperation with (pool, op, address, size): matches the settings, then calls the user callback (0x5871f0) or prints "Arena trigger event(%s) address(0x%08x) size(0x%x) ord(%d) evt(%d) flags(0x%x)." with op names None/Alloc/Free/Realloc; alt igArenaMemoryPool_DefaultTriggerHandler
 0x0030f220	igArenaMemoryPool_InitMallocState	engine	medium	dlmalloc malloc_init_state shape: links bins 1..95 to themselves, sets trim threshold/top pad (0x40000) and max_fast from _smallestChunkSize, places top in the raw memory (errors "igArenaMemoryPool(E1): Raw memory size set, but no memory" / "(E2): Raw memory pool size too small") or the initial top, stores the system page size; only caller the consolidate routine 0x318b40 when max_fast is 0; naming follows igArenaMemoryPool_CheckMallocState (retail "igArenaDoCheckMallocState")
@@ -1549,7 +1334,6 @@
 0x00326060	igPageMemoryPool_GetSystemAllocated	engine	medium	page own word 101 (same index as arena word 101 GetSystemAllocated): returns _localNetAllocatedWithOverhead (+56), which for the page pool is the memory taken from the system allocator page by page; no caller seen; alt igPageMemoryPool_GetFootprint
 0x0032f7f0	igPsx2Thread_ThreadEntry	engine	medium	address stored by igPsx2Thread_Activate in the thread parameters (lui/addiu at 0x3300b4): calls _function (+40) with _arg (+28), stores the result (+52), then igPsx2ThreadManager_FinishThread; alt igPsx2Thread_EntryPoint
 0x00330f80	igStackMemoryPool_IsSecondaryAllocator	engine	medium	memory-pool word 29 (view vfunc_29): igMemoryPool_RegisterPool/UnregisterPool and igAllocator_EncodeIndex put the pool in g_secondaryAllocatorList (0x586f60, index bit 1) when it returns nonzero, else g_primaryAllocatorList; Memory_FindOwningAllocator searches the secondary list first. Overrides compared across all five pool vtables: alias/arena/malloc return 0, page/stack return 1 (base igMemoryPool has no entry), so the slot is a list selector; this override returns 1 (secondary list)
-0x00331250	MemoryContext_GetMeta	engine	medium	word 22 (GetMeta slot) of the memory-context vtable 0x52f510 (constructor 0x2f25d0, words 51-53 MemoryContext_BuildAllocator/BuildAndAttachEventTracker/RemoveAllocator); returns the class handle 0x585e98 (between the igMemoryPoolContextInfo and igMemoryPool handles, never registered); igMemoryPoolContextInfo_GetMeta (0x331240) is the reflected igMemoryPoolContextInfo vtable 0x52f4a0 word 22; alt igMemoryContext_GetMeta
 0x00331520	igMallocMemoryPool_IsSecondaryAllocator	engine	medium	memory-pool word 29 (view vfunc_29): igMemoryPool_RegisterPool/UnregisterPool and igAllocator_EncodeIndex put the pool in g_secondaryAllocatorList (0x586f60, index bit 1) when it returns nonzero, else g_primaryAllocatorList; Memory_FindOwningAllocator searches the secondary list first. Overrides compared across all five pool vtables: alias/arena/malloc return 0, page/stack return 1 (base igMemoryPool has no entry), so the slot is a list selector; this override returns 0 (primary list)
 0x00331a70	igPointerList_BinaryInsert	engine	high	igTDataList<void *>::binaryInsert(const T &) const (alchemy-kit_202309 igCore/igTDataList.h), the one out-of-line instance: called only by sortedAddUnique, expanded in igDependencyOrderedList::computeOrder (0x2d7280); returns the index of the first item not below the value
 0x00331eb0	igSmartPointer_igMediaList_Destruct	engine	high	destructor __sinit_CoreLibrary.cpp registers with __register_global_object for the global 0x586f40, the media list igMedia_UserRegister fills from igMediaList_Create (also used by igMedia_RegisterMedia/ReleaseMediaList/igMedia_FindMedia); body is the igSmartPointer release (refcount drop, igObject_Destroy at zero) plus delete for a positive flag, same as the core4 igSmartPointer_<T>_Destruct rows

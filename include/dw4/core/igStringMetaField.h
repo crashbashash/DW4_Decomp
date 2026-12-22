@@ -1,11 +1,9 @@
 #ifndef DW4_IGSTRINGMETAFIELD_H
 #define DW4_IGSTRINGMETAFIELD_H
 
-#include "dw4/core/igMemoryPoolType.h"
+#include "dw4/support/gap_classes.h"
 
 /* igStringMetaField: the metafield class's metaobject and descriptor calls. */
-struct igMetaField;
-struct igMetaObject;
 
 #ifdef __cplusplus
 extern "C" {

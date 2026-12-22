@@ -95,12 +95,12 @@ build/
 # The retail split: the game's code as assembly text, generated from your own executable
 # by tools/split.py (`make asm`; `make check` writes it when it is missing
 # or stale). Never committed; neither is a function's retail instructions wrapped in an
-# `asm` function under src/ (tools/asm_body_gen.py prints one for local study).
+# `asm` function under src/.
 /asm/
 
 # =============================================================================
 # Local toolchain copies — your wibo, the proprietary mwcps2, the open-source
-# m2c and decomp-permuter. `DW4_*` points at these (see README §Prerequisites);
+# decomp-permuter. `DW4_*` points at these (see README §Prerequisites);
 # they are never redistributed here, so they are never committed.
 # =============================================================================
 local/

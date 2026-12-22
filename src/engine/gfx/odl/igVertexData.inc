@@ -30,17 +30,17 @@ igMetaEnum *igVertexData::IG_VERTEX_COMPONENT_TYPE_Meta;
 igMetaEnum *igVertexData::getIG_VERTEX_COMPONENT_TYPEMetaEnum()
 {
     if (IG_VERTEX_COMPONENT_TYPE_Meta == 0) {
-        IG_VERTEX_COMPONENT_TYPE_Meta = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum(
+        IG_VERTEX_COMPONENT_TYPE_Meta = igMetaEnum::createMetaEnum(
             "IG_VERTEX_COMPONENT_TYPE", g_igVertexData_vertexComponentTypeNames,
             g_igVertexData_vertexComponentTypeValues, 11);
     }
     return IG_VERTEX_COMPONENT_TYPE_Meta;
 }
 
-igVertexData *igVertexData::_instantiateFromPool(igMemoryPoolView *pool)
+igVertexData *igVertexData::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igVertexData *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igVertexData *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igVertexData::getClassTypeSafe()
@@ -53,28 +53,28 @@ igMetaObject *igVertexData::getClassTypeSafe()
 void *igVertexData::retrieveVTablePointer()
 {
     igVertexData temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igVertexData::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igVertexData::arkRegisterInternal()
+__internalFunctionList *igVertexData::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igDataList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igDataList::arkRegister, 0 };
 
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "igVertexData",
         sizeof(igVertexData),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -83,28 +83,28 @@ CallbackArray *igVertexData::arkRegisterInternal()
 
 void igVertexData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_data", "_componentType", "_componentIndex", "_componentSize", "_userID", "_componentFraction" };
     static igMetaField **enumStorage[] = { &k_data, &k_componentType, &k_componentIndex, &k_componentSize, &k_userID, &k_componentFraction };
     static int offsets[] = { 12, 16, 20, 24, 28, 32 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 6);
+    metaObject->instantiateAndAppendFields(instFuncs, 6);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Core::igDataList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igDataList::getClassTypeLazy();
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Gfx::igVertexData::getIG_VERTEX_COMPONENT_TYPEMetaEnum;
+        metaField->_getMetaEnumFunction = igVertexData::getIG_VERTEX_COMPONENT_TYPEMetaEnum;
     }
     {
-        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->setDefault(1);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

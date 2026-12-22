@@ -13,18 +13,18 @@ igMetaObject *igLineWidthExt::getClassTypeSafe()
 
 void igLineWidthExt::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igLineWidthExt::arkRegisterInternal()
+__internalFunctionList *igLineWidthExt::arkRegisterInternal()
 {
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igContextExt::arkRegisterInternal,
-        Gap::Core::igContextExt::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igContextExt::arkRegisterInternal,
+        igContextExt::getClassMeta,
+        getClassMetaSafe,
         "igLineWidthExt",
         sizeof(igLineWidthExt),
         0,
@@ -36,19 +36,19 @@ CallbackArray *igLineWidthExt::arkRegisterInternal()
 
 void igLineWidthExt::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igFloatMetaField::_instantiateFromPool };
     static const char *names[] = { "_fWidth" };
     static igMetaField **enumStorage[] = { &k_fWidth };
     static int offsets[] = { 20 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igFloatMetaField *metaField = (igFloatMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(1.0f);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

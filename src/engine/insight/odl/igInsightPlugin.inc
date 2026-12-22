@@ -12,18 +12,18 @@ igMetaObject *igInsightPlugin::getClassTypeSafe()
 
 void igInsightPlugin::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igInsightPlugin::arkRegisterInternal()
+__internalFunctionList *igInsightPlugin::arkRegisterInternal()
 {
     InsightLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igInsightPlugin",
         sizeof(igInsightPlugin),
         0,

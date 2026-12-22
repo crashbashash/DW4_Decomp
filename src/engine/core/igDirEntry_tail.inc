@@ -70,7 +70,7 @@ void igDirEntry::readSetup(igIGBFile *igb) {
 }
 
 void igDirEntry::initDefaults() {
-    igObject_InitDefaults((::igObject *)this);
+    igObject_InitDefaults(this);
     setName(0);
 }
 

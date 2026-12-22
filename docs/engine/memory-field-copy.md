@@ -16,7 +16,7 @@ The complete `2ed460..2ed608` helper family:
 
 | Entry | Recovered operation |
 | --- | --- |
-| `2ed460` | `Memory_FreeBuffer`: skip null buffer, find owner, skip null owner, invoke owner slot264 |
+| `2ed460` | `igMemory_IgFree`: skip null buffer, find owner, skip null owner, invoke owner slot264 |
 | `2ed4b0`, `2ed5c0` | Original tail aliases of the guarded free |
 | `2ed4c0` | Takes the buffer and allocator; tail-dispatches the allocator's slot264 with the buffer, without owner lookup |
 | `2ed4e0` | Find owner and query its slot336 for buffer size |
@@ -25,7 +25,7 @@ The complete `2ed460..2ed608` helper family:
 | `2ed5a0` | Takes the buffer and allocator; tail-calls the allocator's slot240 with the buffer; return semantics remain unresolved |
 | `2ed5d0` | Find owner and invoke slot264, without the guarded free's null checks |
 
-`Memory_DuplicateBuffer` queries size, separately finds the owner, allocates through
+`igMemory_CreateCopy` queries size, separately finds the owner, allocates through
 `2ed1c0(size, owner)`, queries the original size **again after allocation**, then
 calls the byte-copy service. It returns the new allocation. It does not retain or
 share the original buffer and does not add an allocation-failure guard: a failed

@@ -1,105 +1,30 @@
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/support/reflected.h"
 #include "dw4/game/ndmw/beNDMWGameRam.h"
-#include "dw4/game/ndmw/listSet.h"
-#include "dw4/datapump/igRandomNumberDispatchView.h"
-#include "dw4/game/ndmw/NdmwSharedStrings.h"
-#include "dw4/core/StringPool.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/beBaseInfoManager.h"
-#include "dw4/game/beDBManager.h"
-#include "dw4/game/beDataBase.h"
-#include "dw4/game/beFont.h"
-#include "dw4/game/beDataObjBool.h"
-#include "dw4/game/beDataObjBoolList.h"
-#include "dw4/game/beDataObjFloatList.h"
-#include "dw4/game/beDataObjInt.h"
-#include "dw4/game/beDataObjIntList.h"
-#include "dw4/game/beDataObjList.h"
-#include "dw4/game/beDataObjListList.h"
-#include "dw4/game/beDataObjObjectList.h"
-#include "dw4/game/beDataObjString.h"
-#include "dw4/game/beDataObjStringList.h"
-#include "dw4/game/beMessenger.h"
-#include "dw4/game/ndmw/beNDMWGameRamInfo.h"
-#include "dw4/game/ndmw/beNDMWGameRamInfoRam.h"
-#include "dw4/game/ndmw/beNDMWItemAbilityChip.h"
-#include "dw4/game/ndmw/beNDMWItemBase.h"
-#include "dw4/game/ndmw/beNDMWItemBlueArmor.h"
-#include "dw4/game/ndmw/beNDMWItemDisk.h"
-#include "dw4/game/ndmw/beNDMWItemWaza.h"
-#include "dw4/game/ndmw/beNDMWItemWeapon.h"
-#include "dw4/game/ndmw/beNDMWItemYellowArmor.h"
-#include "dw4/game/ndmw/beNDMWLoadIntf2.h"
-#include "dw4/game/ndmw/beNDMWMdlPEBaseInfoWork.h"
-#include "dw4/game/beUnicodeObj.h"
-#include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMathConstants.h"
-#include "dw4/maths/igMatrix44f.h"
-#include "dw4/core/igMemoryPoolContext.h"
-#include "dw4/core/igNamedObject.h"
-#include "dw4/core/igObject.h"
-#include "dw4/core/igResult.h"
-#include "dw4/core/igTDataList.h"
 #include <string.h>
-#include "dw4/core/igStringRef.h"
-#include "dw4/core/igMetaEnum.h"
-#define RELEASE_REF(T, q) { T *rr = (q); if (rr) { --rr->_refCount; if (!(rr->_refCount & 0x7fffff)) igObject_Destroy(rr); } }
-#define ALLOC(owner, var) { void *got = ((void *)((Gap::Core::igObject *)(owner))->getMemoryPool()); if (g_useOwnerAllocator) var = got; else var = ((void *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0)); }
-/* Sentinel for the `absolute` argument of the HP update: apply `delta` instead. */
+
+/* The `absolute` argument of changeHp that applies the delta instead. */
 #define NO_ABSOLUTE_HP (-1)
 #define NEARBY_RADIUS_SQUARED 900.0f
-#define REFERENCE_COUNT_MASK 0x7fffffULL
-#define CLAMP_ATTR(v) if ((v) <= 0) (v) = 1; if ((v) > 9999) (v) = 9999;
+#define CLAMP_ATTR(v) if ((v) <= 0) (v) = 1; if ((v) > MAX_ATTRIBUTE) (v) = MAX_ATTRIBUTE;
 
-/* The property records Gap::Core::igObjectList::search returns: the value sits after a 12-byte header. */
-struct IntListProperty { char header[12]; igIntList *list; };
-struct DataListProperty { char header[12]; igDataList *list; };
-struct ObjectListProperty { char header[12]; igObjectList *list; };
-struct StringListProperty { char header[12]; igStringRefList *list; };
-/* An int list as the stat code reads it: the element buffer after the 16-byte list header. */
-struct IntValues { char header[16]; int *values; };
-struct IntValuesProperty { char header[12]; IntValues *list; };
-/* kept local: no include/dw4 home (only CoreLibrary.h declares these). */
+namespace Gap {
+namespace Bec {
 
-extern "C" void beNDMWGameRam_UpdateRam(void);
-extern "C" int beNDMWGameRam_GetMeta(void);
-extern "C" int beNDMWGameRam_GetInfoMeta(void);
-/* The shared string pool, created on first use. */
-struct SharedStringPool {
-    static inline int get()
-    {
-        if (g_stringPool == 0) {
-            int pool = (int)StringPool_Allocate(16);
-            if (pool != 0) pool = (int)StringPool_Construct((StringPool *)pool);
-            g_stringPool = (StringPool *)pool;
-        }
-        return (int)g_stringPool;
-    }
+enum {
+    MAX_PLAYERS = 4,
+    SPECIES_COUNT = 16,
+    SKILL_COUNT = 9,
+    UPCNT_COUNT = 11,
+    DISK_COUNT = 12,
+    TECHNIQUE_COUNT = 6,
+    PLAYER_NAME_LENGTH = 8,
+    MAX_POINTS = 99999,
+    MAX_ATTRIBUTE = 9999
 };
-extern "C" void beNDMWGameRam_AddPowerSocketBonus(int self, int player, int *total, const char *name, int withRevision);
-extern "C" void beNDMWGameRam_AddPowerPocketBonus(int self, int player, int *total, const char *name);
-extern "C" void beNDMWGameRam_AddMainPocketBonus(int self, int player, int *total, const char *name);
-extern "C" void beNDMWGameRam_AddSubSlotBonus(int self, int player, int *total, const char *name, int withAbility);
-extern "C" int beNDMWGameRam_beDataObjStringList_GetData(int *p);
-extern "C" int beNDMWGameRam_igSmartPointer_igIntList_Deref(int *p);
-extern "C" int beNDMWGameRam_igSmartPointer_beModelCtrlMoveObjectList_Get(int *p);
-extern "C" int beNDMWGameRam_igSmartPointer_beModelCtrlInfoWork_Get(int *p);
-extern "C" int *beNDMWGameRam_CreateDataListRef(int *ref, int *allocator);
-extern "C" int beNDMWGameRam_beDataObjIntList_GetData(int *p);
-extern "C" int beNDMWGameRam_igSmartPointer_igRandomNumber_Get(int *p);
-extern "C" int beNDMWGameRam_igSmartPointer_beDataBase_Get(int *p);
-extern "C" int beNDMWGameRam_igSmartPointer_igIntList_Get(int *p);
-extern "C" int beNDMWGameRam_igSmartPointer_igBoolList_Get(int *p);
-/* What the allocator helpers return by value: a class with a copy constructor, so it comes back through a hidden return slot. */ struct AllocatorValue { int v; AllocatorValue(int value):v(value) {} AllocatorValue(const AllocatorValue &o):v(o.v) {} };
-extern "C" AllocatorValue beNDMWGameRam_beNDMWItemAbilityChip_MakeAllocatorValue(int value);
-extern "C" AllocatorValue beNDMWGameRam_beNDMWItemYellowArmor_MakeAllocatorValue(int value);
-extern "C" AllocatorValue beNDMWGameRam_beNDMWItemBlueArmor_MakeAllocatorValue(int value);
-extern "C" AllocatorValue beNDMWGameRam_beNDMWItemWeapon_MakeAllocatorValue(int value);
-extern "C" int beNDMWGameRam_igSmartPointer_igObjectList_Get(int *p);
-extern "C" int beNDMWGameRam_igSmartPointer_beDataObjListList_Get(int *p);
-extern "C" int beNDMWGameRam_igSmartPointer_beDataObjList_Get(int *p);
-extern "C" int beNDMWGameRam_igStringRef_Get(int *p);
+
 /* One row of a data-list layout: the value type, the element count of a list and the name. */
 enum DataObjType {
     DATA_END = -1,
@@ -198,8 +123,6 @@ DataLayoutEntry g_playerDataLayout[] = {
     {DATA_INT_LIST, 7, "DOWNDATA"},
     {DATA_END, 0, ""}
 };
-int g_initialBaseLevel = 1;
-int g_initialBaseSkill = 1;
 const char *g_initialWeaponFields[3] = { "INI_WEAPON1", "INI_WEAPON2", "INI_WEAPON3" };
 int g_growthBandMaxLevel[10] = { 5, 10, 20, 30, 50, 70, 110, 150, 230, 999 };
 int g_pointGrowthBandBase[10] = { 0, 40, 140, 640, 1440, 3840, 7440, 17840, 25040, 34640 };
@@ -248,1440 +171,785 @@ short g_skillGainThresholds[21] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 100, 
 const char *g_weaponGrowFields[6] = { "BLUNT_GROW", "SLASH_GROW", "STAB_GROW", "BASH_GROW", "SHOT_GROW", "CRUSH_GROW" };
 int g_raiseFirstValue[5] = { 59, 68, 77, 86, 95 };
 int g_raiseSecondValue[5] = { 100, 400, 1600, 3200, 6400 };
-unsigned char g_initialBaseFlag960 = 1;
-unsigned char g_speciesUsedMark = 1;
-unsigned char g_boolListSetValue = 1;
-}
-struct Fill {
-};
-extern "C" void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const DataLayoutEntry *layout);
-/* Owning stack reference to one new item record, released at the end of each loop pass. */
-class ItemRef {
-public:
-    igObject *p;
-    ItemRef(igObject *o) : p(o) {}
-    ~ItemRef() { igObject *o = p; igObject::release(o); }
-};
-extern "C" void beNDMWGameRam_ResetPlayer(beNDMWGameRam *self, int player);
-/* Owning stack reference to the new per-player data-list list, released the same way. */
-class PlayerDataListListRef {
-public:
-    igObject *p;
-    PlayerDataListListRef(igObject *o) : p(o) {}
-    ~PlayerDataListListRef() { igObject *o = p; igObject::release(o); }
-};
-extern "C" void beNDMWGameRam_Start(beNDMWGameRam *self);
-/* reference-counted engine object header: refcount word at +4 */
-typedef struct RefCountedHeader { int p0; unsigned refs; } RefCountedHeader;
-/* Object-reference list header: count at +8, capacity at +12, buffer at +16. */
-typedef struct ObjectRefList { char p[8]; int count; int cap; RefCountedHeader **data; } ObjectRefList;
-extern "C" void beNDMWGameRam_Stop(beNDMWGameRam *self);
-extern "C" void beNDMWGameRam_Prepare(beNDMWGameRam *self);
-/* Owning stack reference to the info's ram object created here, released on scope exit. */
-class RamRef {
-public:
-    beNDMWGameRamInfoRam *p;
-    RamRef(beNDMWGameRamInfoRam *o) : p(o) {}
-    ~RamRef() { beNDMWGameRamInfoRam *o = p; igObject::release(o); }
-};
-extern "C" int beNDMWGameRam_AddInfo(beNDMWGameRam *self);
-extern "C" int beNDMWGameRam_FindSpecies(beNDMWGameRam *self, const char *modelName);
-extern "C" void beNDMWGameRam_SelectSpecies(beNDMWGameRam *self, int index, int species);
-extern "C" void beNDMWGameRam_StoreSpecies(beNDMWGameRam *self, int player_index);
-struct RecoveryTarget { int word0; int references;
- static void release(RecoveryTarget *object) {
-  if(object) {
-   --object->references;
-   if(((unsigned long long)(long long)object->references & 0x7fffffULL)==0)
-    igObject_Destroy((igObject *)object);
-  }
- }
-};
-template<int I> class RecoveryRef { public:
- void *value;
- RecoveryRef(void *p, bool retain):value(p) { if(retain) beNDMWLoadIntf2_igObject_Retain((ObjectRefTarget *)value); }
- RecoveryRef(const RecoveryRef &other):value(other.value) { beNDMWLoadIntf2_igObject_Retain((ObjectRefTarget *)value); }
- ~RecoveryRef() { RecoveryTarget::release((RecoveryTarget *)value); }
-};
-extern "C" void beNDMWGameRam_GiveInitialWeapons(beNDMWGameRam *self, int index);
-extern "C" void beNDMWGameRam_EquipWeapon(beNDMWGameRam *self, int index, int apply);
-extern "C" unsigned char beNDMWGameRam_HasUsableWeapon(beNDMWGameRam *self, int index, int species);
-extern "C" void beNDMWGameRam_JoinPlayer(beNDMWGameRam *self, int index, const char *modelName);
-extern "C" void beNDMWGameRam_JoinPlayerWithName(beNDMWGameRam *self, int index, void *modelName, igStringRef name);
-extern "C" void beNDMWGameRam_JoinPlayerWithUnicodeName(beNDMWGameRam *self, int index, void *modelName, RecoveryRef<0> name);
-extern "C" void beNDMWGameRam_LeavePlayer(beNDMWGameRam *self, int index);
-/* The flat field is const: its read is created before the *out reload so the register colouring puts
- * the field in a0 and the running total in v1. */
-struct BonusItem { char pad[20]; const int flat; };
-extern "C" void beNDMWGameRam_AddMainSlotBonus(beNDMWGameRam *self, void *player, int *total, const char *name, int withFlat);
-struct beNDMWItemCountView { beNDMWItemBase base; unsigned int _count; };
-typedef igObject Ref;
-struct StatHelpers {
-    static inline void release_ref(Ref *object)
-    {
-        igObject::release(object);
-    }
-    static inline Ref *shinka(beNDMWGameRam *g)
-    {
-        if (!g->_dBShinka) {
-            Ref *fetched;
-            ((Gap::Bec::beMessenger *)g->_messenger)->sendNamed(((char *)DATABASE_3), ((char *)shinka_2), 0, ((char *)GETDATABASE_3));
-            fetched = ((Ref *)((Gap::Bec::beMessenger *)g->_messenger)->getObject(0));
-            if (fetched) ++fetched->_refCount;
-            release_ref((Ref *)g->_dBShinka);
-            g->_dBShinka = (int)fetched;
-        }
-        return (Ref *)g->_dBShinka;
-    }
-};
-struct AttributeHelpers {
-    static inline void release_ref(igObject *object)
-    {
-        igObject::release(object);
-    }
-    static inline igObject *shinka(beNDMWGameRam *g)
-    {
-        if (!g->_dBShinka) {
-            igObject *fetched;
-            ((Gap::Bec::beMessenger *)g->_messenger)->sendNamed(((char *)DATABASE_3), ((char *)shinka_2), 0, ((char *)GETDATABASE_3));
-            fetched = (::igObject *)((Gap::Bec::beMessenger *)g->_messenger)->getObject(0);
-            if (fetched) ++fetched->_refCount;
-            release_ref((igObject *)g->_dBShinka);
-            g->_dBShinka = (int)fetched;
-        }
-        return (igObject *)g->_dBShinka;
-    }
-};
-/* Recomputes one player's derived stats; `apply` says whether the equipment, chip and skill
- * modifiers are applied on top of the database/UPDATA/DOWNDATA base values. "MHP"/MMP are clamped to
- * 99999 and the attributes and element resistances to 1..9999. The player pointer and the
- * DIGIMONNO / LEVEL reads go through the tiny inline accessors StatHelpers::GetPlayer() and
- * GetProp(), whose result temporaries are created late so the register colouring comes out right;
- * locals are declared where they are first set, one variable per loop; the two threshold tests are
- * written `record <= value` and the delay clamp as `> 70` to keep the compare in `at`. */
-struct Vector3 { float x,y,z; };
-struct Matrix44 { float m[16]; };
-struct IntList { int vtable_word, reference_word; int count; int capacity; int *data;
-    int getCount() const { return count; } };
-extern "C" char GETMATRIX[];
-extern "C" char GETHP[];
-/* Stack-resident counted reference to an IntList (the low 23 bits of the reference
- * word are the count; the object is destroyed when the last reference goes). */
-class NearbyListRef;
-class IntListRef {
-public:
-    IntList *value;
-    IntListRef(IntList *p):value(p) {}
-    IntListRef(const IntListRef &p):value(p.value) { if(value) ++value->reference_word; }
-    ~IntListRef() {
-        IntList *object=value;
-        if(object) {
-            --object->reference_word;
-            if (((unsigned long long)(long long)object->reference_word & REFERENCE_COUNT_MASK)==0)
-                igObject_Destroy((igObject *)object);
-        }
-    }
-};
-/* The nearby-member query result. Its destructor is a separate copy from that of IntListRef; the
- * query's working reference and the by-value result it hands back to the caller share it. */
-class NearbyListRef {
-public:
-    IntList *value;
-    NearbyListRef(IntList *p):value(p) {}
-    NearbyListRef(const NearbyListRef &p):value(p.value) { if(value) ++value->reference_word; }
-    ~NearbyListRef() { RecoveryTarget::release((RecoveryTarget *)value); }
-};
-extern "C" NearbyListRef beNDMWGameRam_CollectNearbyNonzeroHp(beNDMWGameRam *self,const char *group,int excluded,const Vector3 *center);
-extern "C" char GETDATABASE_4[];
-extern "C" char pcTech_2[];
-extern "C" char DATABASE_4[];
-/* The helpers are static members so a split of the unit at its top-level definitions keeps them. */
-struct RecomputeHelpers {
-    static inline void release_ref(igObject *object)
-    {
-        igObject::release(object);
-    }
-
-    static inline igObject *shinka(beNDMWGameRam *g)
-    {
-        if (!g->_dBShinka) {
-            igObject *fetched;
-            ((Gap::Bec::beMessenger *)g->_messenger)->sendNamed(((char *)DATABASE_3), ((char *)shinka_2), 0, ((char *)GETDATABASE_3));
-            fetched = (::igObject *)((Gap::Bec::beMessenger *)g->_messenger)->getObject(0);
-            if (fetched) ++fetched->_refCount;
-            release_ref((igObject *)g->_dBShinka);
-            g->_dBShinka = (int)fetched;
-        }
-        return (igObject *)g->_dBShinka;
-    }
-
-    static inline igObject *pctech(beNDMWGameRam *g)
-    {
-        if (!g->_dBPcTech) {
-            igObject *fetched;
-            ((Gap::Bec::beMessenger *)g->_messenger)->sendNamed(DATABASE_4, pcTech_2, 0, GETDATABASE_4);
-            fetched = (::igObject *)((Gap::Bec::beMessenger *)g->_messenger)->getObject(0);
-            if (fetched) ++fetched->_refCount;
-            release_ref((igObject *)g->_dBPcTech);
-            g->_dBPcTech = (int)fetched;
-        }
-        return (igObject *)g->_dBPcTech;
-    }
-
-    static inline int select_allocator(int fallback)
-    {
-        if (g_useOwnerAllocator) return fallback;
-        else return (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
-    }
-
-    static inline void *GetPlayer(beNDMWGameRam *g, int idx)
-    {
-        return ((igObject **)((igObjectList *)g->_playerDataListList)->_data)[idx];
-    }
-
-    static inline int GetProp(void *player, const char *name)
-    {
-        return (igProperty_GetRecord((igObject *)player, name))->_data;
-    }
-};
-extern "C" void beNDMWGameRam_RecomputeStats(beNDMWGameRam *self, int index, unsigned char apply);
-extern "C" void beNDMWGameRam_FindTechniqueRow(beNDMWGameRam *receiver, void *player, int base_no, int *output);
-extern "C" int beNDMWGameRam_beModelCtrlMoveObjectList_Get(igDataList *list, int index);
-typedef struct ObjectRefTarget { int word0; int references; } ObjectRefTarget;
-extern "C" ObjectRefTarget **beNDMWGameRam_igSmartPointer_beDataBase_Assign(ObjectRefTarget **destination,ObjectRefTarget *incoming);
-extern "C" int beNDMWGameRam_igBoolList_GetData(igUnsignedCharList *p);
-extern "C" int beNDMWGameRam_beDataObjInt_GetData(beDataObjInt *p);
-
-static inline int countOf(const igObjectList *l) { return l->_count; }
-
-/* igTDataList::setAll.
- * matching construct: hand search — the loop's variables are the caller's; as this function's own they take the registers of
- * the caller's entry pointer */
-template <class T> static inline void setAll(Gap::Core::igTDataList<T> *list, const T &value, int &count, T *&array, int &i) {
-    count = list->getCount();
-    array = (T *)list->_data;
-    for (i = 0; i < count; i++) {
-        array[i] = value;
-    }
 }
 
-void beNDMWGameRam_BuildDataList(beNDMWGameRam *self, igObjectList *out, const DataLayoutEntry *layout)
+/* A player's data list. */
+static inline beDataObjList *playerData(beNDMWGameRam *gameRam, int playerNo)
 {
-    int intCount;
-    int *ints;
-    int intIndex;
-    int stringCount;
-    igStringRef *strings;
-    int stringIndex;
-    const DataLayoutEntry *entry = layout;
-    unsigned char done = 0;
-    void *alloc;
+    /* read as a plain object list: retail calls igObjectList's get here, not one of the players' own list type */
+    return (beDataObjList *)gameRam->_playerDataListList->igObjectList::get(playerNo);
+}
 
-    do {
+/* An item's value in a column of its table. */
+static inline int itemInt(beNDMWItemBase *item, beNDMWGameRam *gameRam, const char *column) { return item->getRecordInt(gameRam, column); }
+static inline const char *itemString(beNDMWItemBase *item, beNDMWGameRam *gameRam, const char *column) { return item->getRecordString(gameRam, column); }
+
+void beNDMWGameRam::buildDataList(beDataObjList *list, const DataLayoutEntry *layout)
+{
+    bool done = false;
+
+    /* matching construct: `!done` is 8 bytes longer */
+    for (int i = 0; done == false; i++) {
+        const DataLayoutEntry *entry = &layout[i];
         switch (entry->type) {
         case DATA_INT: {
-            ALLOC(self, alloc)
-            igSmartPointer<beDataObjInt> s0((beDataObjInt *)Gap::Bec::beDataObjInt::_instantiateFromPool((igMemoryPoolView *)alloc));
-            ((Gap::Core::igNamedObject *)s0.p)->setName((const char *)entry->name);
-            ((Gap::Core::igObjectList *)out)->append((Gap::Core::igObject *)s0.p);
+            igSmartPointer<beDataObjInt> record(beDataObjInt::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+            record->setName(entry->name);
+            list->append(record.p);
             break;
         }
         case DATA_INT_LIST: {
-            ALLOC(self, alloc)
-            igSmartPointer<beDataObjIntList> s1((beDataObjIntList *)Gap::Bec::beDataObjIntList::_instantiateFromPool((igMemoryPoolView *)alloc));
-            ((Gap::Core::igNamedObject *)s1.p)->setName((const char *)entry->name);
-            ((Gap::Core::igIntList *)s1->_data)->setCapacity(entry->count);
-            ((Gap::Core::igIntList *)s1->_data)->setCount(entry->count);
-            setAll<int>((Gap::Core::igIntList *)s1->_data, 0, intCount, ints, intIndex);
-            ((Gap::Core::igObjectList *)out)->append((Gap::Core::igObject *)s1.p);
+            igSmartPointer<beDataObjIntList> record(beDataObjIntList::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+            record->setName(entry->name);
+            record->_data->setCapacity(entry->count);
+            record->_data->setCount(entry->count);
+            record->_data->setAll(0);
+            list->append(record.p);
             break;
         }
         case DATA_BOOL: {
-            ALLOC(self, alloc)
-            igSmartPointer<beDataObjBool> s2((beDataObjBool *)Gap::Bec::beDataObjBool::_instantiateFromPool((igMemoryPoolView *)alloc));
-            ((Gap::Core::igNamedObject *)s2.p)->setName((const char *)entry->name);
-            ((Gap::Core::igObjectList *)out)->append((Gap::Core::igObject *)s2.p);
+            igSmartPointer<beDataObjBool> record(beDataObjBool::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+            record->setName(entry->name);
+            list->append(record.p);
             break;
         }
         case DATA_BOOL_LIST: {
-            ALLOC(self, alloc)
-            igSmartPointer<beDataObjBoolList> s3((beDataObjBoolList *)Gap::Bec::beDataObjBoolList::_instantiateFromPool((igMemoryPoolView *)alloc));
-            ((Gap::Core::igNamedObject *)s3.p)->setName((const char *)entry->name);
-            ((Gap::Core::igBoolList *)s3->_data)->setCapacity(entry->count);
-            ((Gap::Core::igBoolList *)s3->_data)->setCount(entry->count);
-            ((Gap::Core::igBoolList *)s3->_data)->setAll(false);
-            ((Gap::Core::igObjectList *)out)->append((Gap::Core::igObject *)s3.p);
+            igSmartPointer<beDataObjBoolList> record(beDataObjBoolList::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+            record->setName(entry->name);
+            record->_data->setCapacity(entry->count);
+            record->_data->setCount(entry->count);
+            record->_data->setAll(false);
+            list->append(record.p);
             break;
         }
         case DATA_STRING: {
-            ALLOC(self, alloc)
-            igSmartPointer<beDataObjString> s4((beDataObjString *)Gap::Bec::beDataObjString::_instantiateFromPool((igMemoryPoolView *)alloc));
-            ((Gap::Core::igNamedObject *)s4.p)->setName((const char *)entry->name);
-            ((Gap::Core::igObjectList *)out)->append((Gap::Core::igObject *)s4.p);
+            igSmartPointer<beDataObjString> record(beDataObjString::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+            record->setName(entry->name);
+            list->append(record.p);
             break;
         }
         case DATA_STRING_LIST: {
-            ALLOC(self, alloc)
-            igSmartPointer<beDataObjStringList> s5((beDataObjStringList *)Gap::Bec::beDataObjStringList::_instantiateFromPool((igMemoryPoolView *)alloc));
-            ((Gap::Core::igNamedObject *)s5.p)->setName((const char *)entry->name);
-            ((Gap::Core::igStringRefList *)s5->_data)->setCapacity(entry->count);
-            ((Gap::Core::igStringRefList *)s5->_data)->setCount(entry->count);
-            setAll<igStringRef>((Gap::Core::igStringRefList *)s5->_data, 0, stringCount, strings, stringIndex);
-            ((Gap::Core::igObjectList *)out)->append((Gap::Core::igObject *)s5.p);
+            igSmartPointer<beDataObjStringList> record(beDataObjStringList::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+            record->setName(entry->name);
+            record->_data->setCapacity(entry->count);
+            record->_data->setCount(entry->count);
+            record->_data->setAll(0);
+            list->append(record.p);
             break;
         }
         case DATA_OBJECT_LIST: {
-            ALLOC(self, alloc)
-            igSmartPointer<beDataObjObjectList> s6((beDataObjObjectList *)Gap::Bec::beDataObjObjectList::_instantiateFromPool((igMemoryPoolView *)alloc));
-            ((Gap::Core::igNamedObject *)s6.p)->setName((const char *)entry->name);
-            ((Gap::Core::igObjectList *)s6->_data)->setCapacity(entry->count);
-            ((Gap::Core::igObjectList *)s6->_data)->setCount(entry->count);
-            ((Gap::Core::igObjectList *)s6->_data)->setAll(0);
-            ((Gap::Core::igObjectList *)out)->append((Gap::Core::igObject *)s6.p);
+            igSmartPointer<beDataObjObjectList> record(beDataObjObjectList::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+            record->setName(entry->name);
+            record->_data->setCapacity(entry->count);
+            record->_data->setCount(entry->count);
+            record->_data->setAll(0);
+            list->append(record.p);
             break;
         }
         case DATA_FLOAT_LIST: {
-            ALLOC(self, alloc)
-            igSmartPointer<beDataObjFloatList> s7((beDataObjFloatList *)Gap::Bec::beDataObjFloatList::_instantiateFromPool((igMemoryPoolView *)alloc));
-            ((Gap::Core::igNamedObject *)s7.p)->setName((const char *)entry->name);
-            ((Gap::Core::igFloatList *)s7->_data)->setCapacity(entry->count);
-            ((Gap::Core::igFloatList *)s7->_data)->setCount(entry->count);
-            ((Gap::Core::igFloatList *)s7->_data)->setAll(0.0f);
-            ((Gap::Core::igObjectList *)out)->append((Gap::Core::igObject *)s7.p);
+            igSmartPointer<beDataObjFloatList> record(beDataObjFloatList::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+            record->setName(entry->name);
+            record->_data->setCapacity(entry->count);
+            record->_data->setCount(entry->count);
+            record->_data->setAll(0.0f);
+            list->append(record.p);
             break;
         }
         case DATA_END:
-            done = 1;
+            done = true;
             break;
         }
-        entry++;
-    } while (done == 0);
-    ((Gap::Core::igObjectList *)out)->setCapacity(((Gap::Core::igObjectList *)out)->getCount());
+    }
+    list->setCapacity(list->getCount());
 }
 
-static inline int count(const igObjectList *list) { return list->_count; }
-
-static inline void storePlayerData(beNDMWGameRam *self, int index, const igSmartPointer<igObject> &value) {
-    igObject *s2 = value.p;
-    igObjectList *pl = (igObjectList *)self->_playerDataListList;
-    igObject *o;
-    if (s2 != 0) s2->_refCount = s2->_refCount + 1;
-    o = ((igObject **)pl->_data)[index];
-    igObject::release(o);
-    if (pl->_count != 0 && index >= 0 && index < pl->_count)
-        ((igObject **)pl->_data)[index] = s2;
+void beNDMWGameRam::resetPlayer(int playerNo)
+{
+    if (playerNo == 0) {
+        _commonDataList->removeAll();
+        buildDataList(_commonDataList, g_commonDataLayout);
+    }
+    if (_playerDataListList->getCount() != MAX_PLAYERS) {
+        _playerDataListList->setCapacity(MAX_PLAYERS);
+        _playerDataListList->setCount(MAX_PLAYERS);
+    }
+    igSmartPointer<beDataObjList> data(beDataObjList::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+    buildDataList(data, g_playerDataLayout);
+    for (int species = 0; species < SPECIES_COUNT; species++) {
+        data->searchIntList("BASE_LEVEL")->getData()->set(species, 1);
+    }
+    for (int species = 0; species < SPECIES_COUNT; species++) {
+        for (int skill = 0; skill < SKILL_COUNT; skill++) {
+            data->searchIntList("BASE_SKILL")->getData()->set(skill + species * SKILL_COUNT, 1);
+        }
+    }
+    for (int disk = 0; disk < DISK_COUNT; disk++) {
+        igSmartPointer<beNDMWItemDisk> item(beNDMWItemDisk::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+        item->set(disk);
+        beNDMWItemDisk *disk2 = item;
+        data->searchObjectList("DISKFOLDER")->getData()->append(disk2);
+    }
+    data->searchBoolList("BASE_FLAG")->getData()->set(960, true);
+    _playerDataListList->set(playerNo, data.p);
 }
 
-void beNDMWGameRam_ResetPlayer(beNDMWGameRam *self, int player) {
-    igObjectList *common;
-    igObjectList *flags;
-    igObjectList *players;
-    igObjectList *levels;
-    igObjectList *skills;
-    igObject *o;
-    igObject *diskItem;
-    int oldCount, i, clearCount, j, species, skillSpecies, skill, disk, index; igObject *playerData;
-    int allocator, diskAllocator;
-    if (player == 0) {
-        common = (igObjectList *)self->_commonDataList;
-        oldCount = common->_count;
-        for (i = 0; i < oldCount; i++) {
-            o = ((igObject **)common->_data)[i];
-            igObject::release(o);
-        }
-        clearCount = common->_count;
-        for (j = 0; j < clearCount; j++) ((int *)common->_data)[j] = 0;
-        common->_count = 0;
-        beNDMWGameRam_BuildDataList(self, (igObjectList *)self->_commonDataList, g_commonDataLayout);
-    }
-    players = (igObjectList *)self->_playerDataListList;
-    if (players->_count != 4) {
-        if (count(players) < 5) ((Gap::Core::igDataList *)players)->setCapacity(4, 4);
-        ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)self->_playerDataListList))->setCount(4);
-    }
-    allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-    if (g_useOwnerAllocator != 0) {
-        allocator = (int)allocator;
-    } else {
-        allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
-    }
-    igSmartPointer<igObject> data((igObject *)Gap::Bec::beDataObjList::_instantiateFromPool((igMemoryPoolView *)allocator));
-    beNDMWGameRam_BuildDataList(self, (igObjectList *)data.p, g_playerDataLayout);
-    for (species = 0; species < 16; species++) {
-        levels = (igObjectList *)((igObject **)((void *)igProperty_GetRecordIntList(data.p, "BASE_LEVEL")))[3];
-        if (levels->_count != 0 && species >= 0 && species < levels->_count)
-            ((int *)levels->_data)[species] = g_initialBaseLevel;
-    }
-    for (skillSpecies = 0; skillSpecies < 16; skillSpecies++) {
-        for (skill = 0; skill < 9; skill++) {
-            skills = (igObjectList *)((igObject **)((void *)igProperty_GetRecordIntList(data.p, "BASE_SKILL")))[3];
-            index = skill + skillSpecies * 9;
-            if (skills->_count != 0 && index >= 0 && index < skills->_count)
-                ((int *)skills->_data)[index] = g_initialBaseSkill;
-        }
-    }
-    for (disk = 0; disk < 12; disk++) {
-        diskAllocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        if (g_useOwnerAllocator != 0) {
-            diskAllocator = (int)diskAllocator;
-        } else {
-            diskAllocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
-        }
-        ItemRef item((igObject *)Gap::Bec::beNDMWItemDisk::_instantiateFromPool((igMemoryPoolView *)diskAllocator));
-        beNDMWItemDisk_Set((beNDMWItemDisk *)item.p, disk);
-        playerData = data.p;
-        diskItem = item.p;
-        igObject **folder = (igObject **)igProperty_GetRecordFolder(playerData, "DISKFOLDER");
-        ((Gap::Core::igObjectList *)folder[3])->append((Gap::Core::igObject *)diskItem);
-    }
-    flags = (igObjectList *)((igObject **)igProperty_GetRecordArray(data.p, "BASE_FLAG"))[3];
-    if (flags->_count != 0) {
-        if (flags->_count > 960)
-            ((unsigned char *)flags->_data)[960] = g_initialBaseFlag960;
-    }
-    storePlayerData(self, player, data);
-}
-
-void beNDMWGameRam_Start(beNDMWGameRam *self) {
-    int player;
-    int allocator;
-    int playersAllocator;
-
-    beBaseInfoManager_Start((beBaseInfoManager *)self);
-    allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-    if (g_useOwnerAllocator != 0) {
-        allocator = (int)allocator;
-    } else {
-        allocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
+void beNDMWGameRam::begin()
+{
+    beBaseInfoManager::begin();
+    {
+        igSmartPointer<beDataObjList> common(beDataObjList::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+        _commonDataList = common;
     }
     {
-        /* The new list is owned by the stack reference while it is retained into the field and the old
-         * list is released; the reference's own release runs at the block end. */
-        igSmartPointer<igObject> common((igObject *)Gap::Bec::beDataObjList::_instantiateFromPool((igMemoryPoolView *)allocator));
-        (igSmartPointer<igObject> &)self->_commonDataList = common;
+        igSmartPointer<beDataObjListList> players(beDataObjListList::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+        _playerDataListList = players;
     }
-    playersAllocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-    if (g_useOwnerAllocator != 0) {
-        playersAllocator = (int)playersAllocator;
-    } else {
-        playersAllocator = (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
+    for (int player = 0; player < MAX_PLAYERS; player++) {
+        resetPlayer(player);
     }
-    {
-        PlayerDataListListRef players((igObject *)Gap::Bec::beDataObjListList::_instantiateFromPool((igMemoryPoolView *)playersAllocator));
-        (igSmartPointer<igObject> &)self->_playerDataListList = players.p;
-    }
-    player = 0;
-    do {
-        beNDMWGameRam_ResetPlayer(self, player);
-        player += 1;
-    } while (player < 4);
 }
 
-void beNDMWGameRam_Stop(beNDMWGameRam *self) {
-    RefCountedHeader *data;
-    ObjectRefList *common;
-    int count;
-    int i;
-    int offset;
-    int clearCount;
-    int c;
-    RefCountedHeader *playerData;
-    ObjectRefList *players;
-    int playerCount;
-    int j;
-    int playerOffset;
-    int playerClearCount;
-    int k;
-    i = 0;
-    common = (ObjectRefList *)self->_commonDataList;
-    count = common->count;
-    if (0 < count) {
-        offset = 0;
-        do {
-            data = *(RefCountedHeader **)((char *)common->data + offset);
-            if (data != 0) {
-                data->refs--;
-                if (!(data->refs & 0x7fffff)) igObject_Destroy((igObject *)data);
-            }
-            i += 1;
-            offset += 4;
-        } while (i < count);
-    }
-    clearCount = common->count;
-    for (c = 0; c < clearCount; c++) {
-        common->data[c] = 0;
-    }
-    common->count = 0;
-    if (!(0 < ((ObjectRefList *)self->_commonDataList)->count)) ((Gap::Core::igDataList *)self->_commonDataList)->setCapacity(0, 4);
-    players = (ObjectRefList *)self->_playerDataListList;
-    playerCount = players->count;
-    j = 0;
-    if (0 < playerCount) {
-        playerOffset = 0;
-        do {
-            playerData = *(RefCountedHeader **)((char *)players->data + playerOffset);
-            if (playerData != 0) {
-                playerData->refs--;
-                if (!(playerData->refs & 0x7fffff)) igObject_Destroy((igObject *)playerData);
-            }
-            j += 1;
-            playerOffset += 4;
-        } while (j < playerCount);
-    }
-    playerClearCount = players->count;
-    for (k = 0; k < playerClearCount; k++) {
-        players->data[k] = 0;
-    }
-    players->count = 0;
-    if (!(0 < ((ObjectRefList *)self->_playerDataListList)->count)) ((Gap::Core::igDataList *)self->_playerDataListList)->setCapacity(0, 4);
+void beNDMWGameRam::end()
+{
+    _commonDataList->removeAll();
+    _commonDataList->setCapacity(0);
+    _playerDataListList->removeAll();
+    _playerDataListList->setCapacity(0);
 }
 
-void beNDMWGameRam_Prepare(beNDMWGameRam *self) {
-    ((igSmartPointer<igObject> &)self->_dBShinka).clear();
-    ((igSmartPointer<igObject> &)self->_dBPcTech).clear();
-    ((igSmartPointer<igObject> &)self->_dBWeapon).clear();
-    ((igSmartPointer<igObject> &)self->_dBArmor1).clear();
-    ((igSmartPointer<igObject> &)self->_dBArmor2).clear();
-    ((igSmartPointer<igObject> &)self->_dBAbChip).clear();
-    ((igSmartPointer<igObject> &)self->_dBEnemy).clear();
-    ((igSmartPointer<igObject> &)self->_dBEneatk).clear();
+void beNDMWGameRam::prepare()
+{
+    _dBShinka = 0;
+    _dBPcTech = 0;
+    _dBWeapon = 0;
+    _dBArmor1 = 0;
+    _dBArmor2 = 0;
+    _dBAbChip = 0;
+    _dBEnemy = 0;
+    _dBEneatk = 0;
 }
 
-int beNDMWGameRam_AddInfo(beNDMWGameRam *self) {
-    beBaseInfoList *infos;
-    beBaseInfoRamList *rams;
-    int allocator;
-    beNDMWGameRamInfoRam *created;
-    infos = (beBaseInfoList *)self->_infoList;
-    if (infos->_count == 0) {
-        allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        igSmartPointer<beNDMWGameRamInfo> info((beNDMWGameRamInfo *)Gap::Bec::beNDMWGameRamInfo::_instantiateFromPool((igMemoryPoolView *)allocator));
-        allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        RamRef ram((beNDMWGameRamInfoRam *)Gap::Bec::beNDMWGameRamInfoRam::_instantiateFromPool((igMemoryPoolView *)allocator));
-        ((Gap::Core::igNamedObject *)info.p)->setName("gameram");
-        ram.p->_parentInfo = (int)info.p;
-        ram.p->_parentManager = (int)self;
-        created = ram.p;
+bool beNDMWGameRam::appendInfo(igInfo *info)
+{
+    if (_infoList->_count == 0) {
+        igSmartPointer<beNDMWGameRamInfo> gameRamInfo(beNDMWGameRamInfo::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser1, getMemoryPool())));
+        igSmartPointer<beNDMWGameRamInfoRam> ram(beNDMWGameRamInfoRam::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser1, getMemoryPool())));
+        gameRamInfo->setName("gameram");
+        ram->_parentInfo = gameRamInfo;
+        ram->_parentManager = this;
+        beNDMWGameRamInfoRam *created = ram;
         created->_st0 = 0;
         created->_st3 = 0;
         created->_st2 = 0;
         created->_st1 = 0;
-        ram.p->_ramNo = 0;
-        ram.p->_isRun = 1;
-        rams = (beBaseInfoRamList *)info.p->_ramList;
-        ((Gap::Core::igObjectList *)((unsigned)rams))->append((Gap::Core::igObject *)ram.p);
-        ((Gap::Core::igObjectList *)((unsigned)self->_infoList))->append((Gap::Core::igObject *)info.p);
-        ((Gap::Bec::beMessenger *)self->_messenger)->registerReceiverFromInfo((Gap::Bec::beBaseInfoRam *)ram.p, "GAMERAM");
+        ram->_ramNo = 0;
+        ram->_isRun = 1;
+        gameRamInfo->_ramList->append(ram.p);
+        _infoList->append(gameRamInfo.p);
+        _messenger->registerReceiverFromInfo(ram, "GAMERAM");
+    }
+    return false;
+}
+
+void beNDMWGameRam::updateRam(beBaseInfoRam *ram)
+{
+}
+
+int beNDMWGameRam::findSpecies(const char *modelName)
+{
+    igStringRef name(modelName);
+    for (int species = 0; species < SPECIES_COUNT; species++) {
+        const char *const wanted = name;
+        if (getDBShinka()->getRecordString(species, "MODEL_NAME") == wanted) {
+            return species;
+        }
     }
     return 0;
 }
 
-void beNDMWGameRam_UpdateRam(void)
+void beNDMWGameRam::selectSpecies(int playerNo, int species)
 {
-}
-
-int beNDMWGameRam_FindSpecies(beNDMWGameRam *self, const char *modelName) {
-    int species;
-    char *interned;
-    igStringRef name(modelName);
-    species = 0;
-    for (;;) {
-        interned = name.p;
-        if (beDataBase_GetRecordString((beDataBase *)(StatHelpers::shinka(self)), species, "MODEL_NAME") == interned) {
-            return species;
-        }
-        species += 1;
-        if (species >= 16) {
-            return 0;
-        }
+    beDataObjList *player = _playerDataListList->get(playerNo);
+    player->searchInt("LEVEL");
+    player->searchInt("DIGIMONNO")->setData(species);
+    const char *modelName = getDBShinka()->getRecordString(species, "MODEL_NAME");
+    player->searchString("DIGIMONNAME")->setData(modelName);
+    int level = player->searchIntList("BASE_LEVEL")->getData()->get(species);
+    player->searchInt("LEVEL")->setData(level);
+    int exp = player->searchIntList("BASE_EXP")->getData()->get(species);
+    player->searchInt("EXP")->setData(exp);
+    int firstSkill = species * SKILL_COUNT;
+    for (int skill = 0; skill < SKILL_COUNT; skill++) {
+        int value = player->searchIntList("BASE_SKILL")->getData()->get(firstSkill + skill);
+        player->searchIntList("SKILL")->getData()->set(skill, value);
+    }
+    int firstUpcnt = species * UPCNT_COUNT;
+    for (int i = 0; i < UPCNT_COUNT; i++) {
+        int value = player->searchIntList("BASE_UPCNT")->getData()->get(firstUpcnt + i);
+        player->searchIntList("UPCNT")->getData()->set(i, value);
+    }
+    if (playerNo == 0) {
+        igBoolList *flags = player->searchBoolList("BASE_FLAG")->getData();
+        _commonDataList->searchBoolList("FLAG")->setData(flags);
+        igBoolList *flagFolder = player->searchBoolList("BASE_FLAGFOLDER")->getData();
+        _commonDataList->searchBoolList("FLAGFOLDER")->setData(flagFolder);
+        igIntList *counter = player->searchIntList("BASE_COUNTER")->getData();
+        _commonDataList->searchIntList("COUNTER")->setData(counter);
     }
 }
 
-void beNDMWGameRam_SelectSpecies(beNDMWGameRam *self, int index, int species) {
-/* matching construct: local declaration order fixes register allocation; declared where first set, or in the
- * order first set (with for loops and a bounds-checked setter), the function differs in registers only */
-    int upcntOffset;
-    igIntList *skills;
-    int player;
-    igIntList *baseUpcnts;
-    igIntList *upcnts;
-    beDataObjIntList *commonCounter;
-    int skillBase;
-    int oldName;
-    int upcntCount;
-    beDataObjBoolList *commonFlagFolder;
-    int level;
-    int skillCount;
-    igIntList *baseLevels;
-    igObject *flagFolder;
-    igIntList *baseExps;
-    int value;
-    beDataObjBoolList *commonFlags;
-    beDataObjString *nameRecord;
-    int upcntBase;
-    igObject *flags;
-    igObject *counter;
-    int skill;
-    int skillValue;
-    int modelName;
-    int skillOffset;
-    igIntList *baseSkills;
-    int upcnt;
-    int interned;
-    player = ((int *)((igIntList *)self->_playerDataListList)->_data)[index];
-    (igProperty_GetRecord((igObject *)player, "LEVEL"));
-    (igProperty_GetRecord((igObject *)player, "DIGIMONNO"))->_data = species;
-    modelName = ((int)beDataBase_GetRecordString((beDataBase *)(StatHelpers::shinka(self)), species, "MODEL_NAME"));
-    nameRecord = (igProperty_GetRecordString((igObject *)player, "DIGIMONNAME"));
-    interned = ((int)StringPool_Intern((StringPool *)(SharedStringPool::get()), (const char *)modelName));
-    oldName = nameRecord->_data;
-    if (oldName != 0) {
-        int *p = (int *)(oldName - 8);
-        int c = *(int *)(oldName - 4) - 1;
-        *(int *)(oldName - 4) = c;
-        if (c == 0) StringChunk_ReleaseHeader((StringChunk *)*p, (StringTokenHeader *)p);
-    }
-    nameRecord->_data = interned;
-    baseLevels = (igIntList *)(igProperty_GetRecordIntList((igObject *)player, "BASE_LEVEL"))->_data;
-    level = ((int *)baseLevels->_data)[species];
-    (igProperty_GetRecord((igObject *)player, "LEVEL"))->_data = level;
-    baseExps = (igIntList *)(igProperty_GetRecordIntList((igObject *)player, "BASE_EXP"))->_data;
-    value = ((int *)baseExps->_data)[species];
-    (igProperty_GetRecord((igObject *)player, "EXP"))->_data = value;
-    /* matching construct: skillBase/upcntBase hoisted into locals; indexed as species * 9 + skill the function is 8 bytes short */
-    skillBase = species * 9;
-    skill = 0;
-    skillOffset = 0;
-    do {
-        baseSkills = (igIntList *)(igProperty_GetRecordIntList((igObject *)player, "BASE_SKILL"))->_data;
-        skillValue = ((int *)baseSkills->_data)[skillBase + skill];
-        skills = (igIntList *)(igProperty_GetRecordIntList((igObject *)player, "SKILL"))->_data;
-        skillCount = skills->_count;
-        if (skillCount != 0 && skill >= 0 && skill < skillCount) ((int *)(skills->_data + skillOffset))[0] = skillValue;
-        skill += 1;
-        skillOffset += 4;
-    } while (skill < 9);
-    upcntBase = species * 11;
-    upcnt = 0;
-    upcntOffset = 0;
-    do {
-        baseUpcnts = (igIntList *)(igProperty_GetRecordIntList((igObject *)player, "BASE_UPCNT"))->_data;
-        value = ((int *)baseUpcnts->_data)[upcntBase + upcnt];
-        upcnts = (igIntList *)(igProperty_GetRecordIntList((igObject *)player, "UPCNT"))->_data;
-        upcntCount = upcnts->_count;
-        if (upcntCount != 0 && upcnt >= 0 && upcnt < upcntCount) ((int *)(upcnts->_data + upcntOffset))[0] = value;
-        upcnt += 1;
-        upcntOffset += 4;
-    } while (upcnt < 11);
-    if (index == 0) {
-        flags = (igObject *)(igProperty_GetRecordArray((igObject *)player, "BASE_FLAG"))->_data;
-        commonFlags = (igProperty_GetRecordArray((igObject *)self->_commonDataList, "FLAG"));
-        (igSmartPointer<igObject> &)commonFlags->_data = flags;
-        flagFolder = (igObject *)(igProperty_GetRecordArray((igObject *)player, "BASE_FLAGFOLDER"))->_data;
-        commonFlagFolder = (igProperty_GetRecordArray((igObject *)self->_commonDataList, "FLAGFOLDER"));
-        (igSmartPointer<igObject> &)commonFlagFolder->_data = flagFolder;
-        counter = (igObject *)(igProperty_GetRecordIntList((igObject *)player, "BASE_COUNTER"))->_data;
-        commonCounter = (igProperty_GetRecordIntList((igObject *)self->_commonDataList, "COUNTER"));
-        (igSmartPointer<igObject> &)commonCounter->_data = counter;
-    }
-}
-
-/* Current player record -> BASE_* save arrays, the mirror of beNDMWGameRam_SelectSpecies: LEVEL
- * and EXP go to the species' slot of "BASE_LEVEL" / "BASE_EXP", SKILL[9] and UPCNT[11] to
- * BASE_SKILL[species * 9 + i] / BASE_UPCNT[species * 11 + i], each store bounds-checked against
- * the destination list's count. */
-
-void beNDMWGameRam_StoreSpecies(beNDMWGameRam *self, int player_index)
+void beNDMWGameRam::storeSpecies(int playerNo)
 {
-    int upcnt_base;
-    igIntList *exp_list;
-    int player;
-    int upcnt;
-    int skill_base;
-    int skill_index;
-    int skill;
-    int upcnt_index;
-    int species;
-    int value;
-    igIntList *level_list;
-    igIntList *player_list;
-    IntListProperty *base_array;
-
-    player_list = (igIntList *)self->_playerDataListList;
-    player = ((int *)player_list->_data)[player_index];
-    species = (igProperty_GetRecord((igObject *)player, "DIGIMONNO"))->_data;
-    value = (igProperty_GetRecord((igObject *)player, "LEVEL"))->_data;
-    level_list = ((IntListProperty *)igProperty_GetRecordIntList((igObject *)player, "BASE_LEVEL"))->list;
-    if (level_list->_count != 0 && species >= 0 && species < level_list->_count)
-        ((int *)level_list->_data)[species] = value;
-    value = (igProperty_GetRecord((igObject *)player, "EXP"))->_data;
-    exp_list = ((IntListProperty *)igProperty_GetRecordIntList((igObject *)player, "BASE_EXP"))->list;
-    if (exp_list->_count != 0 && species >= 0 && species < exp_list->_count)
-        ((int *)exp_list->_data)[species] = value;
-    skill_base = species * 9;
-    for (skill_index = 0; skill_index < 9; ++skill_index) {
-        skill = ((int *)((IntListProperty *)igProperty_GetRecordIntList((igObject *)player, "SKILL"))->list->_data)[skill_index];
-        base_array = ((IntListProperty *)igProperty_GetRecordIntList((igObject *)player, "BASE_SKILL"));
-        if (base_array->list->_count != 0 && skill_base + skill_index >= 0 &&
-            skill_base + skill_index < base_array->list->_count)
-            ((int *)base_array->list->_data)[skill_base + skill_index] = skill;
+    beDataObjList *player = _playerDataListList->get(playerNo);
+    int species = player->searchInt("DIGIMONNO")->getData();
+    int value = player->searchInt("LEVEL")->getData();
+    player->searchIntList("BASE_LEVEL")->getData()->set(species, value);
+    value = player->searchInt("EXP")->getData();
+    player->searchIntList("BASE_EXP")->getData()->set(species, value);
+    int firstSkill = species * SKILL_COUNT;
+    for (int skill = 0; skill < SKILL_COUNT; skill++) {
+        int skillValue = player->searchIntList("SKILL")->getData()->get(skill);
+        player->searchIntList("BASE_SKILL")->getData()->set(firstSkill + skill, skillValue);
     }
-    upcnt_base = species * 11;
-    for (upcnt_index = 0; upcnt_index < 11; ++upcnt_index) {
-        upcnt = ((int *)((IntListProperty *)igProperty_GetRecordIntList((igObject *)player, "UPCNT"))->list->_data)[upcnt_index];
-        base_array = ((IntListProperty *)igProperty_GetRecordIntList((igObject *)player, "BASE_UPCNT"));
-        if (base_array->list->_count != 0 && upcnt_base + upcnt_index >= 0 &&
-            upcnt_base + upcnt_index < base_array->list->_count)
-            ((int *)base_array->list->_data)[upcnt_base + upcnt_index] = upcnt;
+    int firstUpcnt = species * UPCNT_COUNT;
+    for (int i = 0; i < UPCNT_COUNT; i++) {
+        int upcnt = player->searchIntList("UPCNT")->getData()->get(i);
+        player->searchIntList("BASE_UPCNT")->getData()->set(firstUpcnt + i, upcnt);
     }
 }
 
-void beNDMWGameRam_GiveInitialWeapons(beNDMWGameRam *self, int index) {
-    igObjectList *devices;
-    int count;
-    int allocator;
-    void *weapon;
-    int slot;
-    RefCountedHeader *released;
-    int i;
-    int clearCount;
-    RefCountedHeader *fetched;
-    const char **field;
-    int c;
-    int player;
-    int species;
-    player = ((int *)((igObjectList *)self->_playerDataListList)->_data)[index];
-    devices = ((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "DEVICEFOLDER"))->list;
-    species = ((igProperty_GetRecord((igObject *)player, "DIGIMONNO")))->_data;
-    count = devices->_count;
-    i = 0;
-    if (0 < count) {
-        do {
-            released = ((RefCountedHeader **)devices->_data)[i];
-            if (released != 0) {
-                released->refs--;
-                if (!(released->refs & 0x7fffff)) igObject_Destroy((igObject *)released);
-            }
-            i += 1;
-        } while (i < count);
-    }
-    clearCount = devices->_count;
-    for (c = 0; c < clearCount; c++) {
-        ((int *)devices->_data)[c] = 0;
-    }
-    devices->_count = 0;
-    slot = 0;
-    field = g_initialWeaponFields;
-    do {
-        allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        allocator = (g_useOwnerAllocator != 0) ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
-        {
-        RecoveryRef<1> weaponRef((igObject *)Gap::Bec::beNDMWItemWeapon::_instantiateFromPool((igMemoryPoolView *)allocator), false);
-        weapon = weaponRef.value;
-        if (self->_dBShinka == 0) {
-            ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed(DATABASE_3, shinka_2, 0, GETDATABASE_3);
-            fetched = (RefCountedHeader *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0);
-            if (fetched != 0) {
-                fetched->refs++;
-            }
-            released = (RefCountedHeader *)self->_dBShinka;
-            if (released != 0) {
-                released->refs--;
-                if (!(released->refs & 0x7fffff)) igObject_Destroy((igObject *)released);
-            }
-            self->_dBShinka = (int)fetched;
-        }
-        beNDMWItemWeapon_Set((beNDMWItemWeapon *)weapon, beDataBase_GetRecordInt((beDataBase *)(void *)self->_dBShinka, species, *field), 0, 0);
-        ((Gap::Core::igObjectList *)devices)->append((Gap::Core::igObject *)weaponRef.value);
-        }
-        slot += 1;
-        field += 1;
-    } while (slot < 3);
-}
-
-void beNDMWGameRam_EquipWeapon(beNDMWGameRam *self, int index, int apply)
+void beNDMWGameRam::giveInitialWeapons(int playerNo)
 {
-    void *player = ((void **)((igObjectList *)self->_playerDataListList)->_data)[index];
-    igObjectList *pocket = ((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "DEVICEFOLDER"))->list;
+    beDataObjList *player = _playerDataListList->get(playerNo);
+    igObjectList *devices = player->searchObjectList("DEVICEFOLDER")->getData();
+    int species = player->searchInt("DIGIMONNO")->getData();
+    devices->removeAll();
+    for (int slot = 0; slot < 3; slot++) {
+        igSmartPointer<beNDMWItemWeapon> weapon(beNDMWItemWeapon::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+        beNDMWItemWeapon *item = (beNDMWItemWeapon *)weapon.p;
+        item->set(getDBShinka()->getRecordInt(species, g_initialWeaponFields[slot]), 0, 0);
+        devices->append(weapon.p);
+    }
+}
 
-    if ((apply & 0xff) == 0) {
-        igObjectList *sockets = ((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "POWERSOCKET"))->list;
-        igStringRefList *names = ((StringListProperty *)igProperty_GetRecordStringList((igObject *)player, "POWERSOCKETNAME"))->list;
-        int oldCount = sockets->_count;
-        for (int r = 0; r < oldCount; r++) {
-            beNDMWItemBase *prev = ((beNDMWItemBase **)sockets->_data)[r];
-            igObject::release(prev);
-        }
-        int clearCount = sockets->_count;
-        for (int c = 0; c < clearCount; c++) ((beNDMWItemBase **)sockets->_data)[c] = 0;
-        sockets->_count = 0;
-        int nameCount = names->_count;
-        for (int i = 0; i < nameCount; i++) {
-            char **entry = &((char **)names->_data)[i];
-            char *old, *fresh;
-            fresh = StringPool_Intern((StringPool *)(SharedStringPool::get()), 0);
-            old = *entry;
-            if (old) {
-                int *header = (int *)(old - 8);
-                if (--header[1] == 0) StringChunk_ReleaseHeader((StringChunk *)header[0], (StringTokenHeader *)header);
-            }
-            *entry = fresh;
-        }
-        names->_count = 0;
-        int pocketCount = pocket->_count;
-        for (int p = 0; p < pocketCount; p++) {
+void beNDMWGameRam::equipWeapon(int playerNo, bool strongest)
+{
+    beDataObjList *player = _playerDataListList->get(playerNo);
+    igObjectList *devices = player->searchObjectList("DEVICEFOLDER")->getData();
+
+    /* matching construct: `!strongest` tests the parameter in place and changes 26 words */
+    if (strongest == false) {
+        igObjectList *sockets = player->searchObjectList("POWERSOCKET")->getData();
+        igStringRefList *names = player->searchStringList("POWERSOCKETNAME")->getData();
+        sockets->removeAll();
+        names->removeAll();
+        int deviceCount = devices->_count;
+        for (int i = 0; i < deviceCount; i++) {
             if (sockets->_count == 3) break;
-            beNDMWItemBase *item = ((beNDMWItemBase **)pocket->_data)[p];
+            beNDMWItemBase *item = (beNDMWItemBase *)devices->get(i);
             if (item->_kindNo == 0) {
-                ((Gap::Core::igObjectList *)sockets)->append((Gap::Core::igObject *)item);
-                const char *model = beNDMWItemBase_GetRecordString(item, (beNDMWStatus *)self, "MODEL");
-                ((Gap::Core::igStringRefList *)names)->append(model);
+                sockets->append(item);
+                names->append(itemString(item, this, "MODEL"));
                 item->_isEquip = 1;
             }
         }
     } else {
-        int species = (igProperty_GetRecord((igObject *)player, "DIGIMONNO"))->_data;
-        int bit;
-        igIntList *skills;
-        igStringRefList *names;
-        int fits, skillNo;
-        igObjectList *sockets;
-        skills = ((IntListProperty *)igProperty_GetRecordIntList((igObject *)player, "SKILL"))->list;
-        sockets = ((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "POWERSOCKET"))->list;
-        names = ((StringListProperty *)igProperty_GetRecordStringList((igObject *)player, "POWERSOCKETNAME"))->list;
-        int pocketCount = pocket->_count;
-        for (int u = 0; u < pocketCount; u++) {
-            beNDMWItemBase *item = ((beNDMWItemBase **)pocket->_data)[u];
+        int species = player->searchInt("DIGIMONNO")->getData();
+        igIntList *skills = player->searchIntList("SKILL")->getData();
+        igObjectList *sockets = player->searchObjectList("POWERSOCKET")->getData();
+        igStringRefList *names = player->searchStringList("POWERSOCKETNAME")->getData();
+        int deviceCount = devices->_count;
+        for (int i = 0; i < deviceCount; i++) {
+            beNDMWItemBase *item = (beNDMWItemBase *)devices->get(i);
             if (item->_kindNo == 0) item->_isEquip = 0;
         }
-        ((Gap::Core::igObjectList *)((igTDataList<igObject *> *)sockets))->setAll(0);
-        int nameCount = names->_count;
-        for (int i = 0; i < nameCount; i++) {
-            char **entry = &((char **)names->_data)[i];
-            char *old, *fresh;
-            fresh = StringPool_Intern((StringPool *)(SharedStringPool::get()), 0);
-            old = *entry;
-            if (old) {
-                int *header = (int *)(old - 8);
-                if (--header[1] == 0) StringChunk_ReleaseHeader((StringChunk *)header[0], (StringTokenHeader *)header);
-            }
-            *entry = fresh;
-        }
+        sockets->setAll(0);
+        names->removeAll();
         int bestValue = 0;
         int best = -1;
-        names->_count = 0;
-        int count2 = pocket->_count;
-        int k = 0;
-        bit = 1 << species;
-        for (; k < count2; k++) {
-            beNDMWItemBase *item = ((beNDMWItemBase **)pocket->_data)[k];
+        int count = devices->_count;
+        int speciesBit = 1 << species;
+        for (int i = 0; i < count; i++) {
+            beNDMWItemBase *item = (beNDMWItemBase *)devices->get(i);
             if (item->_kindNo == 0) {
-                fits = bit & beNDMWItemBase_GetRecordInt(item, (beNDMWStatus *)self, "SOUBI");
-                skillNo = beNDMWItemBase_GetRecordInt(item, (beNDMWStatus *)self, "SKILL");
-                int need = beNDMWItemBase_GetRecordInt(item, (beNDMWStatus *)self, "SKILLPOINT");
-                if (fits != 0 && ((int *)skills->_data)[skillNo] >= need &&
-                    (best < 0 || bestValue < beNDMWItemBase_GetRecordInt(item, (beNDMWStatus *)self, "TSUYOSA"))) {
-                    bestValue = beNDMWItemBase_GetRecordInt(item, (beNDMWStatus *)self, "TSUYOSA");
-                    best = k;
+                int fits = speciesBit & item->getRecordInt(this, "SOUBI");
+                int skill = item->getRecordInt(this, "SKILL");
+                int needed = item->getRecordInt(this, "SKILLPOINT");
+                if (fits != 0 && skills->get(skill) >= needed && (best < 0 || bestValue < item->getRecordInt(this, "TSUYOSA"))) {
+                    bestValue = item->getRecordInt(this, "TSUYOSA");
+                    best = i;
                 }
             }
         }
         if (best >= 0) {
-            beNDMWItemBase *chosen = ((beNDMWItemBase **)pocket->_data)[best];
-            if (chosen) ++chosen->_refCount;
-            beNDMWItemBase *first = ((beNDMWItemBase **)sockets->_data)[0];
-            igObject::release(first);
-            int sc = sockets->_count;
-            int zero = 0;
-            if (sc != 0 && zero < sc) ((beNDMWItemBase **)sockets->_data)[0] = chosen;
-            const char *model = beNDMWItemBase_GetRecordString(chosen, (beNDMWStatus *)self, "MODEL");
-            ((Gap::Core::igStringRefList *)names)->append(model);
+            beNDMWItemBase *chosen = (beNDMWItemBase *)devices->get(best);
+            sockets->set(0, chosen);
+            names->append(itemString(chosen, this, "MODEL"));
             chosen->_isEquip = 1;
         }
     }
 }
 
-unsigned char beNDMWGameRam_HasUsableWeapon(beNDMWGameRam *self, int index, int species) {
-    int player;
-    igObjectList *devices;
-    igIntList *skills;
-    int base;
-    int mask;
-    int count;
-    int i;
-    player = ((int *)((igIntList *)self->_playerDataListList)->_data)[index];
-    devices = ((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "DEVICEFOLDER"))->list;
-    {
-    int current = (igProperty_GetRecord((igObject *)player, "DIGIMONNO"))->_data;
-    if (current == species) {
-        skills = ((IntListProperty *)igProperty_GetRecordIntList((igObject *)player, "SKILL"))->list;
-        base = 0;
-    } else {
-        skills = ((IntListProperty *)igProperty_GetRecordIntList((igObject *)player, "BASE_SKILL"))->list;
-        base = species * 9;
-    }
-    }
-    mask = 1 << species;
-    count = devices->_count;
-    for (i = 0; i < count; i++) {
-        beNDMWItemBase *item = ((beNDMWItemBase **)devices->_data)[i];
-        if (item->_kindNo == 0) {
-            int fits = mask & beNDMWItemBase_GetRecordInt(item, (beNDMWStatus *)self, "SOUBI");
-            int skillNo = beNDMWItemBase_GetRecordInt(item, (beNDMWStatus *)self, "SKILL");
-            int need = beNDMWItemBase_GetRecordInt(item, (beNDMWStatus *)self, "SKILLPOINT");
-            if (fits != 0 && ((int *)skills->_data)[base + skillNo] >= need) return 1;
-        }
-    }
-    return 0;
-}
-
-void beNDMWGameRam_JoinPlayer(beNDMWGameRam *self, int index, const char *modelName) {
-    int joined;
-    int i;
-    int common;
-    int offset;
-    int player;
-    int species;
-    igDataList *used;
-    beDataObjBool *isUse;
-
-    common = self->_commonDataList;
-    player = ((int *)((igObjectListList *)self->_playerDataListList)->_data)[index];
-    species = beNDMWGameRam_FindSpecies(self, modelName);
-    beNDMWGameRam_SelectSpecies(self, index, species);
-    beNDMWGameRam_GiveInitialWeapons(self, index);
-    beNDMWGameRam_EquipWeapon(self, index, 0);
-    beNDMWGameRam_RecomputeStats(self, index, (unsigned char)1);
-    isUse = (igProperty_GetRecordByte((igObject *)player, "ISUSE"));
-    isUse->_data = 1;
-    used = ((DataListProperty *)igProperty_GetRecordArray((igObject *)player, "BASE_ISUSE"))->list;
-    if (used->_count != 0 && species >= 0 && species < used->_count) {
-        *(char *)(species + used->_data) = g_speciesUsedMark;
-    }
-    joined = 0;
-    i = 0;
-    offset = 0;
-    do {
-        if ((igProperty_GetRecordByte((igObject *)*(int *)(((igObjectListList *)self->_playerDataListList)->_data + offset), "ISUSE"))->_data != 0) {
-            joined += 1;
-        }
-        i += 1;
-        offset += 4;
-    } while (i < 4);
-    (igProperty_GetRecord((igObject *)common, "NINZU"))->_data = joined;
-}
-
-void beNDMWGameRam_JoinPlayerWithName(beNDMWGameRam *self, int index, void *modelName, igStringRef name) {
-    int player;
-    int allocator;
-    igObjectList *names;
-    int n, n2, i, j;
-    unsigned short *src;
-    unsigned short *base;
-    int k;
-    unsigned short *dst;
-    igObject *released;
-    beNDMWGameRam_JoinPlayer(self, index, (const char *)modelName);
-    player = ((int *)(((igObjectList *)self->_playerDataListList)->_data))[index];
-    allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-    allocator = g_useOwnerAllocator ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser0);
-    igSmartPointer<beUnicodeObj> unicodeName((beUnicodeObj *)Gap::Bec::beUnicodeObj::_instantiateFromPool((igMemoryPoolView *)allocator));
-    beUnicodeObj_AllocateBuffer(unicodeName.p, 8);
-    {
-        const char *text = (const char *)name.p;
-        beFont *font = (beFont *)((Gap::Insight::igInsightCore *)self->_insight)->getManagerByType(Gap::Bec::beFont::getClassMeta());
-        igSmartPointer<beUnicodeObj> converted(beFont_ConvertToUnicode(font, text));
-        k = 0;
-        src = (unsigned short *)converted->_buffer;
-        base = (unsigned short *)unicodeName.p->_buffer;
-        dst = base;
-        for (;;) {
-            *dst = *src;
-            if (*src == 0) break;
-            k++; src++; dst++;
-            if (k >= 8) break;
-        }
-        for (; k < 8; k++) base[k] = 0;
-    }
-    names = ((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "PLAYERNAME"))->list;
-    if (countOf(names) != 0) {
-        n = names->_count;
-        for (i = 0; i < n; i++) {
-            released = ((igObject **)names->_data)[i];
-            igObject::release(released);
-        }
-        n2 = names->_count;
-        for (j = 0; j < n2; j++) ((igObject **)names->_data)[j] = 0;
-        names->_count = 0;
-    }
-    ((Gap::Core::igObjectList *)names)->append((Gap::Core::igObject *)unicodeName.p);
-}
-
-void beNDMWGameRam_JoinPlayerWithUnicodeName(beNDMWGameRam *self, int index, void *modelName, RecoveryRef<0> name) {
-    igObjectList *names;
-    ObjectListProperty *nameFolder;
-    int n;
-    int n2;
-    int i;
-    int j;
-    igObject *released;
-
-    beNDMWGameRam_JoinPlayer(self, index, (const char *)modelName);
-    nameFolder = (ObjectListProperty *)igProperty_GetRecordFolder((igObject *)((int *)(((igObjectList *)self->_playerDataListList)->_data))[index], "PLAYERNAME");
-    names = nameFolder->list;
-    if (countOf(names) != 0) {
-        n = names->_count;
-        for (i = 0; i < n; i++) {
-            released = ((igObject **)names->_data)[i];
-            igObject::release(released);
-        }
-        n2 = names->_count;
-        for (j = 0; j < n2; j++) {
-            ((igObject **)names->_data)[j] = 0;
-        }
-        names->_count = 0;
-    }
-    ((Gap::Core::igObjectList *)names)->append((Gap::Core::igObject *)name.value);
-}
-
-void beNDMWGameRam_LeavePlayer(beNDMWGameRam *self, int index) {
-    int joined;
-    int i;
-    int common;
-    int offset;
-
-    common = self->_commonDataList;
-    (igProperty_GetRecordByte((igObject *)((int *)((igObjectList *)self->_playerDataListList)->_data)[index], "ISUSE"))->_data = 0;
-    joined = 0;
-    i = 0;
-    offset = 0;
-    do {
-        if ((igProperty_GetRecordByte((igObject *)((int *)(((igObjectList *)self->_playerDataListList)->_data + offset))[0], "ISUSE"))->_data != 0) {
-            joined += 1;
-        }
-        i += 1;
-        offset += 4;
-    } while (i < 4);
-    (igProperty_GetRecord((igObject *)common, "NINZU"))->_data = joined;
-}
-
-/* HP update. Returns 0 when a delta is applied to a dead player (HP 0), else 1. */
-int beNDMWGameRam_ChangeHp(beNDMWGameRam *self, int player_index, int delta, int absolute)
+bool beNDMWGameRam::hasUsableWeapon(int playerNo, int species)
 {
-    int hp;
-    int player;
-    int max_hp;
+    beDataObjList *player = _playerDataListList->get(playerNo);
+    igObjectList *devices = player->searchObjectList("DEVICEFOLDER")->getData();
+    igIntList *skills;
+    int first;
+    /* matching construct: through getData() the number takes another register, and 69 words change */
+    int current = player->searchInt("DIGIMONNO")->_data;
+    if (current == species) {
+        skills = player->searchIntList("SKILL")->getData();
+        first = 0;
+    } else {
+        skills = player->searchIntList("BASE_SKILL")->getData();
+        first = species * SKILL_COUNT;
+    }
+    int speciesBit = 1 << species;
+    int count = devices->getCount();
+    for (int i = 0; i < count; i++) {
+        beNDMWItemBase *item = (beNDMWItemBase *)devices->get(i);
+        if (item->_kindNo == 0) {
+            int fits = speciesBit & item->getRecordInt(this, "SOUBI");
+            int skill = item->getRecordInt(this, "SKILL");
+            int needed = item->getRecordInt(this, "SKILLPOINT");
+            if (fits != 0 && skills->get(first + skill) >= needed) return true;
+        }
+    }
+    return false;
+}
 
-    player = ((int *)((igIntList *)self->_playerDataListList)->_data)[player_index];
-    max_hp = (igProperty_GetRecord((igObject *)player, "MHP"))->_data;
-    hp = (igProperty_GetRecord((igObject *)player, "HP"))->_data;
+void beNDMWGameRam::joinPlayer(int playerNo, const char *modelName)
+{
+    beDataObjList *common = _commonDataList;
+    beDataObjList *player = _playerDataListList->get(playerNo);
+    int species = findSpecies(modelName);
+    selectSpecies(playerNo, species);
+    giveInitialWeapons(playerNo);
+    equipWeapon(playerNo, false);
+    recomputeStats(playerNo, true);
+    player->searchBool("ISUSE")->setData(true);
+    player->searchBoolList("BASE_ISUSE")->getData()->set(species, true);
+    int joined = 0;
+    for (int i = 0; i < MAX_PLAYERS; i++) {
+        if (_playerDataListList->get(i)->searchBool("ISUSE")->getData()) joined++;
+    }
+    common->searchInt("NINZU")->setData(joined);
+}
+
+void beNDMWGameRam::joinPlayerWithName(int playerNo, const char *modelName, igStringRef name)
+{
+    joinPlayer(playerNo, modelName);
+    beDataObjList *player = _playerDataListList->get(playerNo);
+    igSmartPointer<beUnicodeObj> unicodeName(beUnicodeObj::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+    unicodeName->allocateBuffer(PLAYER_NAME_LENGTH);
+    {
+        const char *text = name.p;
+        beFont *font = (beFont *)_insight->getManagerByType(beFont::getClassMeta());
+        igSmartPointer<beUnicodeObj> converted(font->convertToUnicode(text));
+        const unsigned short *from = (unsigned short *)converted->_buffer;
+        unsigned short *to = (unsigned short *)unicodeName->_buffer;
+        int i = 0;
+        for (; i < PLAYER_NAME_LENGTH; i++) {
+            to[i] = from[i];
+            if (from[i] == 0) break;
+        }
+        for (; i < PLAYER_NAME_LENGTH; i++) to[i] = 0;
+    }
+    igObjectList *names = player->searchObjectList("PLAYERNAME")->getData();
+    if (names->getCount() != 0) names->removeAll();
+    names->append(unicodeName.p);
+}
+
+void beNDMWGameRam::joinPlayerWithUnicodeName(int playerNo, const char *modelName, igSmartPointer<igObject> name)
+{
+    joinPlayer(playerNo, modelName);
+    igObjectList *names = _playerDataListList->get(playerNo)->searchObjectList("PLAYERNAME")->getData();
+    if (names->getCount() != 0) names->removeAll();
+    names->append(name.p);
+}
+
+void beNDMWGameRam::leavePlayer(int playerNo)
+{
+    beDataObjList *common = _commonDataList;
+    _playerDataListList->get(playerNo)->searchBool("ISUSE")->setData(0);
+    int joined = 0;
+    for (int i = 0; i < MAX_PLAYERS; i++) {
+        if (_playerDataListList->get(i)->searchBool("ISUSE")->getData()) joined++;
+    }
+    common->searchInt("NINZU")->setData(joined);
+}
+
+/* Changes a player's HP by `delta`, or sets it to `absolute` unless that is NO_ABSOLUTE_HP. False when a delta meets a player
+ * without HP. */
+bool beNDMWGameRam::changeHp(int playerNo, int delta, int absolute)
+{
+    beDataObjList *player = playerData(this, playerNo);
+    int maxHp = player->searchInt("MHP")->getData();
+    int hp = player->searchInt("HP")->getData();
     if (absolute == NO_ABSOLUTE_HP) {
-        if (hp == 0)
-            return 0;
+        if (hp == 0) return false;
         hp += delta;
     } else {
         hp = absolute;
     }
-    if (hp < 0)
-        hp = 0;
-    if (hp > max_hp)
-        hp = max_hp;
-    (igProperty_GetRecord((igObject *)player, "HP"))->_data = hp;
-    ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("METERCTRL", "hpmt", player_index);
-    ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(100.0f * (float)hp / (float)max_hp);
-    ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("SETPERCENT");
-    ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("NUMBERCTRL", "hpnm", player_index);
-    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(hp);
-    ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("SETVALUE");
-    return 1;
+    if (hp < 0) hp = 0;
+    if (hp > maxHp) hp = maxHp;
+    player->searchInt("HP")->setData(hp);
+    _messenger->selectReceivers("METERCTRL", "hpmt", playerNo);
+    _messenger->appendFloat(100.0f * (float)hp / (float)maxHp);
+    _messenger->dispatchSelected("SETPERCENT");
+    _messenger->selectReceivers("NUMBERCTRL", "hpnm", playerNo);
+    _messenger->appendInt(hp);
+    _messenger->dispatchSelected("SETVALUE");
+    return true;
 }
 
-/* MP update by delta. */
-void beNDMWGameRam_ChangeMp(beNDMWGameRam *self, int player_index, int delta)
+void beNDMWGameRam::changeMp(int playerNo, int delta)
 {
-    int mp;
-    int player;
-    int max_mp;
-
-    player = ((int *)((igIntList *)self->_playerDataListList)->_data)[player_index];
-    max_mp = (igProperty_GetRecord((igObject *)player, "MMP"))->_data;
-    mp = (igProperty_GetRecord((igObject *)player, "MP"))->_data;
+    beDataObjList *player = playerData(this, playerNo);
+    int maxMp = player->searchInt("MMP")->getData();
+    int mp = player->searchInt("MP")->getData();
     mp += delta;
-    if (mp < 0)
-        mp = 0;
-    if (mp > max_mp)
-        mp = max_mp;
-    (igProperty_GetRecord((igObject *)player, "MP"))->_data = mp;
-    ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("METERCTRL", "mpmt", player_index);
-    ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(100.0f * (float)mp / (float)max_mp);
-    ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("SETPERCENT");
-    ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("NUMBERCTRL", "mpnm", player_index);
-    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(mp);
-    ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected("SETVALUE");
+    if (mp < 0) mp = 0;
+    if (mp > maxMp) mp = maxMp;
+    player->searchInt("MP")->setData(mp);
+    _messenger->selectReceivers("METERCTRL", "mpmt", playerNo);
+    _messenger->appendFloat(100.0f * (float)mp / (float)maxMp);
+    _messenger->dispatchSelected("SETPERCENT");
+    _messenger->selectReceivers("NUMBERCTRL", "mpnm", playerNo);
+    _messenger->appendInt(mp);
+    _messenger->dispatchSelected("SETVALUE");
 }
 
-void beNDMWGameRam_AddPowerSocketBonus(int self, int player, int *total, const char *name, int withRevision) {
-    beNDMWItemRevisionBase *item;
-    if (((igObjectList *)((beDataObjObjectList *)igProperty_GetRecordFolder((igObject *)player, "POWERSOCKET"))->_data)->_count != 0) {
-        item = ((beNDMWItemRevisionBase **)((igObjectList *)((beDataObjObjectList *)igProperty_GetRecordFolder((igObject *)player, "POWERSOCKET"))->_data)->_data)[0];
-        if (item != 0) {
-            *total += beNDMWItemBase_GetRecordInt((beNDMWItemBase *)item, (beNDMWStatus *)self, name);
-            if (withRevision != 0) {
-                *total += (int)item->_revision;
-            }
-        }
-    }
-}
-
-void beNDMWGameRam_AddPowerPocketBonus(int self, int player, int *total, const char *name) {
-    int count;
-    int item;
-    int i;
-    count = ((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "POWERPOCKET"))->list->_count;
-    i = 0;
-    if (0 < count) {
-        do {
-            item = ((int *)((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "POWERPOCKET"))->list->_data)[i];
-            if (item != 0) {
-                *total += beNDMWItemBase_GetRecordInt((beNDMWItemBase *)item, (beNDMWStatus *)self, name);
-            }
-            i += 1;
-        } while (i < count);
-    }
-}
-
-void beNDMWGameRam_AddMainSlotBonus(beNDMWGameRam *self, void *player, int *total, const char *name, int withFlat) {
-    beNDMWItemBase *item;
-    if (((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, (const char *)"MAINSLOT"))->list->_count != 0) {
-        item = ((beNDMWItemBase **)((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, (const char *)"MAINSLOT"))->list->_data)[0];
-        if (item != 0) {
-            *total += beNDMWItemBase_GetRecordInt(item, (beNDMWStatus *)self, name);
-            if (withFlat != 0) {
-                *total += ((BonusItem *)item)->flat;
-            }
-        }
-    }
-}
-
-void beNDMWGameRam_AddMainPocketBonus(int self, int player, int *total, const char *name) {
-    int item;
-    int count;
-    int i;
-    count = ((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "MAINPOCKET"))->list->_count;
-    for (i = 0; i < count; i++) {
-        item = ((int *)((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "MAINPOCKET"))->list->_data)[i];
-        if (item != 0) {
-            *total += beNDMWItemBase_GetRecordInt((beNDMWItemBase *)item, (beNDMWStatus *)self, name);
-        }
-    }
-}
-
-void beNDMWGameRam_AddSubSlotBonus(int self, int player, int *total, const char *name, int withAbility) {
-    beNDMWItemBase *item; int bonus;
-    if (((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "SUBSLOT"))->list->_count != 0) {
-        item = *(beNDMWItemBase **)((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "SUBSLOT"))->list->_data;
-        if (item != 0) {
-            bonus = beNDMWItemBase_GetRecordInt(item, (beNDMWStatus *)self, name); *total += bonus;
-            if (withAbility != 0 && strcmp(((char *)beNDMWItemBase_GetRecordString(item, (beNDMWStatus *)self, "SHUSEINOURYOKU")), name) == 0) {
-                *total += ((beNDMWItemCountView *)item)->_count;
-            }
-        }
-    }
-}
-
-int beNDMWGameRam_CalcMaxPoints(beNDMWGameRam *self, int index, int species, int isHp) {
-    void *player;
-    int record;
-    IntValues *upcnts;
-    int base;
-    int level;
-    int initial;
-    int growth;
-    int bonus;
-    int band;
-    int *bandMax;
-    int result;
-    player = (void *)((int *)((igObjectListList *)self->_playerDataListList)->_data)[index];
-    record = species;
-    if (record < 0) {
-        record = (igProperty_GetRecord((igObject *)player, ("DIGIMONNO")))->_data;
-        upcnts = ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPCNT"))->list;
-        base = 0;
-        level = (igProperty_GetRecord((igObject *)player, "LEVEL"))->_data;
-    } else {
-        upcnts = ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "BASE_UPCNT"))->list;
-        base = record * 11;
-        level = ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, ("BASE_LEVEL")))->list->values[record];
-    }
-    if (isHp != 0) {
-        initial = beDataBase_GetRecordInt((beDataBase *)(StatHelpers::shinka(self)), record, "MHP_INI");
-        growth = beDataBase_GetRecordInt((beDataBase *)(StatHelpers::shinka(self)), record, "MHP_GROW");
-        bonus = upcnts->values[base];
-    } else {
-        initial = beDataBase_GetRecordInt((beDataBase *)(StatHelpers::shinka(self)), record, "MMP_INI");
-        growth = beDataBase_GetRecordInt((beDataBase *)(StatHelpers::shinka(self)), record, "MMP_GROW");
-        { char *d = (char *)upcnts->values; bonus = *(int *)(d + (base + 1) * 4); }
-    }
-    band = 0;
-    bandMax = g_growthBandMaxLevel;
-    loop: if (*bandMax < level) { bandMax++; band++; goto loop; }
-    result = bonus + (initial + growth * (g_pointGrowthBandBase[band] + g_pointGrowthBandRate[band] * (level - g_growthBandStartLevel[band])) / 100);
-    if (result > 99999) result = 99999;
-    return result;
-}
-
-int beNDMWGameRam_CalcAttribute(beNDMWGameRam *self, int index, int species, int attribute) {
-    void *player;
-    int record;
-    IntValues *upcnts;
-    int base;
-    int level;
-    int initial;
-    int growth;
-    int bonus;
-    int band;
-    int *bandMax;
-    int result;
-    player = (void *)((int *)((igDataList *)self->_playerDataListList)->_data)[index];
-    record = species;
-    if (record < 0) {
-        record = (igProperty_GetRecord((igObject *)player, ("DIGIMONNO")))->_data;
-        upcnts = ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPCNT"))->list;
-        base = 0;
-        level = (igProperty_GetRecord((igObject *)player, "LEVEL"))->_data;
-    } else {
-        upcnts = ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "BASE_UPCNT"))->list;
-        base = record * 11;
-        level = ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, ("BASE_LEVEL")))->list->values[record];
-    }
-    initial = beDataBase_GetRecordInt((beDataBase *)(AttributeHelpers::shinka(self)), record, g_attributeInitialFields[attribute]);
-    growth = beDataBase_GetRecordInt((beDataBase *)(AttributeHelpers::shinka(self)), record, g_attributeGrowthFields[attribute]);
-    bonus = upcnts->values[base + 2 + attribute];
-    band = 0;
-    bandMax = g_growthBandMaxLevel;
-    loop: if (*bandMax < level) { bandMax++; band++; goto loop; }
-    result = bonus + (initial + growth * (g_attributeGrowthBandBase[band] + g_attributeGrowthBandRate[band] * (level - g_growthBandStartLevel[band])) / 100);
-    if (result > 9999) result = 9999;
-    return result;
-}
-
-void beNDMWGameRam_RecomputeStats(beNDMWGameRam *self, int index, unsigned char apply)
+void beNDMWGameRam::addPowerSocketBonus(beDataObjList *player, int *total, const char *name, bool withRevision)
 {
-    void *player = RecomputeHelpers::GetPlayer(self, index);
-    int species = RecomputeHelpers::GetProp(player, "DIGIMONNO");
-    int level = RecomputeHelpers::GetProp(player, "LEVEL");
-    unsigned char first = 0;
+    if (player->searchObjectList("POWERSOCKET")->getData()->_count != 0) {
+        beNDMWItemWeapon *item = (beNDMWItemWeapon *)player->searchObjectList("POWERSOCKET")->getData()->get(0);
+        if (item != 0) {
+            *total += itemInt(item, this, name);
+            if (withRevision) *total += item->getRevision();
+        }
+    }
+}
 
-    /* "MHP" / "HP" */
-    int mhp = beNDMWGameRam_CalcMaxPoints(self, index, -1, 1);
-    mhp += ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPDATA"))->list->values[6];
-    if (apply) {
-        beNDMWGameRam_AddMainSlotBonus(self, player, &mhp, "MAXHP", 0);
-        beNDMWGameRam_AddSubSlotBonus((int)self, (int)player, &mhp, "MAXHP", 0);
+void beNDMWGameRam::addPowerPocketBonus(beDataObjList *player, int *total, const char *name)
+{
+    int count = player->searchObjectList("POWERPOCKET")->getData()->_count;
+    for (int i = 0; i < count; i++) {
+        beNDMWItemBase *item = (beNDMWItemBase *)player->searchObjectList("POWERPOCKET")->getData()->get(i);
+        if (item != 0) *total += itemInt(item, this, name);
+    }
+}
+
+void beNDMWGameRam::addMainSlotBonus(beDataObjList *player, int *total, const char *name, bool withRevision)
+{
+    if (player->searchObjectList("MAINSLOT")->getData()->_count != 0) {
+        beNDMWItemBlueArmor *item = (beNDMWItemBlueArmor *)player->searchObjectList("MAINSLOT")->getData()->get(0);
+        if (item != 0) {
+            *total += itemInt(item, this, name);
+            if (withRevision) *total += item->getRevision();
+        }
+    }
+}
+
+void beNDMWGameRam::addMainPocketBonus(beDataObjList *player, int *total, const char *name)
+{
+    int count = player->searchObjectList("MAINPOCKET")->getData()->_count;
+    for (int i = 0; i < count; i++) {
+        beNDMWItemBase *item = (beNDMWItemBase *)player->searchObjectList("MAINPOCKET")->getData()->get(i);
+        if (item != 0) *total += itemInt(item, this, name);
+    }
+}
+
+void beNDMWGameRam::addSubSlotBonus(beDataObjList *player, int *total, const char *name, bool withRevision)
+{
+    if (player->searchObjectList("SUBSLOT")->getData()->_count != 0) {
+        beNDMWItemYellowArmor *item = (beNDMWItemYellowArmor *)player->searchObjectList("SUBSLOT")->getData()->get(0);
+        if (item != 0) {
+            *total += itemInt(item, this, name);
+            if (withRevision && strcmp(itemString(item, this, "SHUSEINOURYOKU"), name) == 0) *total += item->getRevision();
+        }
+    }
+}
+
+int beNDMWGameRam::calcMaxPoints(int playerNo, int species, bool isHp)
+{
+    beDataObjList *player = _playerDataListList->get(playerNo);
+    igIntList *upcnts;
+    int first;
+    int level;
+    if (species < 0) {
+        species = player->searchInt("DIGIMONNO")->getData();
+        upcnts = player->searchIntList("UPCNT")->getData();
+        first = 0;
+        level = player->searchInt("LEVEL")->getData();
+    } else {
+        upcnts = player->searchIntList("BASE_UPCNT")->getData();
+        first = species * UPCNT_COUNT;
+        level = player->searchIntList("BASE_LEVEL")->getData()->get(species);
+    }
+    int initial;
+    int growth;
+    int bonus;
+    if (isHp) {
+        initial = getDBShinka()->getRecordInt(species, "MHP_INI");
+        growth = getDBShinka()->getRecordInt(species, "MHP_GROW");
+        bonus = upcnts->get(first);
+    } else {
+        initial = getDBShinka()->getRecordInt(species, "MMP_INI");
+        growth = getDBShinka()->getRecordInt(species, "MMP_GROW");
+        bonus = upcnts->get(first + 1);
+    }
+    int band = 0;
+    for (;;) {
+        if (g_growthBandMaxLevel[band] >= level) break;
+        band++;
+    }
+    int result = bonus + (initial + growth * (g_pointGrowthBandBase[band] + g_pointGrowthBandRate[band] * (level - g_growthBandStartLevel[band])) / 100);
+    if (result > MAX_POINTS) result = MAX_POINTS;
+    return result;
+}
+
+int beNDMWGameRam::calcAttribute(int playerNo, int species, int attribute)
+{
+    beDataObjList *player = _playerDataListList->get(playerNo);
+    igIntList *upcnts;
+    int first;
+    int level;
+    if (species < 0) {
+        species = player->searchInt("DIGIMONNO")->getData();
+        upcnts = player->searchIntList("UPCNT")->getData();
+        first = 0;
+        level = player->searchInt("LEVEL")->getData();
+    } else {
+        upcnts = player->searchIntList("BASE_UPCNT")->getData();
+        first = species * UPCNT_COUNT;
+        level = player->searchIntList("BASE_LEVEL")->getData()->get(species);
+    }
+    int initial = getDBShinka()->getRecordInt(species, g_attributeInitialFields[attribute]);
+    int growth = getDBShinka()->getRecordInt(species, g_attributeGrowthFields[attribute]);
+    int bonus = upcnts->get(first + 2 + attribute);
+    int band = 0;
+    for (;;) {
+        if (g_growthBandMaxLevel[band] >= level) break;
+        band++;
+    }
+    int result = bonus + (initial + growth * (g_attributeGrowthBandBase[band] + g_attributeGrowthBandRate[band] * (level - g_growthBandStartLevel[band])) / 100);
+    if (result > MAX_ATTRIBUTE) result = MAX_ATTRIBUTE;
+    return result;
+}
+
+/* Works out a player's derived values, with or without what the equipment adds. */
+void beNDMWGameRam::recomputeStats(int playerNo, bool withEquipment)
+{
+    beDataObjList *player = _playerDataListList->get(playerNo);
+    int species = player->searchInt("DIGIMONNO")->getData();
+    int level = player->searchInt("LEVEL")->getData();
+    bool revived = false;
+
+    int mhp = calcMaxPoints(playerNo, -1, true);
+    mhp += player->searchIntList("UPDATA")->getData()->get(6);
+    if (withEquipment) {
+        addMainSlotBonus(player, &mhp, "MAXHP", false);
+        addSubSlotBonus(player, &mhp, "MAXHP", false);
     }
     if (mhp > 99999) mhp = 99999;
-    (igProperty_GetRecord((igObject *)player, "MHP"))->_data = mhp;
-    int curHp = (igProperty_GetRecord((igObject *)player, "HP"))->_data;
-    if (curHp == 0) first = 1;
-    if (curHp == 0 || mhp < curHp) (igProperty_GetRecord((igObject *)player, "HP"))->_data = mhp;
+    player->searchInt("MHP")->setData(mhp);
+    int curHp = player->searchInt("HP")->getData();
+    if (curHp == 0) revived = true;
+    if (curHp == 0 || mhp < curHp) player->searchInt("HP")->setData(mhp);
 
-    int mmp = beNDMWGameRam_CalcMaxPoints(self, index, -1, 0);
-    if (apply) {
-        beNDMWGameRam_AddMainSlotBonus(self, player, &mmp, "MAXMP", 0);
-        beNDMWGameRam_AddSubSlotBonus((int)self, (int)player, &mmp, "MAXMP", 0);
+    int mmp = calcMaxPoints(playerNo, -1, false);
+    if (withEquipment) {
+        addMainSlotBonus(player, &mmp, "MAXMP", false);
+        addSubSlotBonus(player, &mmp, "MAXMP", false);
     }
     if (mmp > 99999) mmp = 99999;
-    (igProperty_GetRecord((igObject *)player, "MMP"))->_data = mmp;
-    int curMp = (igProperty_GetRecord((igObject *)player, "MP"))->_data;
-    if (first || mmp < curMp) (igProperty_GetRecord((igObject *)player, "MP"))->_data = mmp;
+    player->searchInt("MMP")->setData(mmp);
+    int curMp = player->searchInt("MP")->getData();
+    if (revived || mmp < curMp) player->searchInt("MP")->setData(mmp);
 
-    int tsuyosa = beNDMWGameRam_CalcAttribute(self, index, -1, 0);
-    tsuyosa += ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPDATA"))->list->values[4];
-    tsuyosa -= ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "DOWNDATA"))->list->values[4];
-    if (apply) {
-        beNDMWGameRam_AddPowerSocketBonus((int)self, (int)player, &tsuyosa, "TSUYOSA", 1);
-        beNDMWGameRam_AddPowerPocketBonus((int)self, (int)player, &tsuyosa, "TSUYOSA");
-        beNDMWGameRam_AddSubSlotBonus((int)self, (int)player, &tsuyosa, "TSUYOSA", 1);
+    int tsuyosa = calcAttribute(playerNo, -1, 0);
+    tsuyosa += player->searchIntList("UPDATA")->getData()->get(4);
+    tsuyosa -= player->searchIntList("DOWNDATA")->getData()->get(4);
+    if (withEquipment) {
+        addPowerSocketBonus(player, &tsuyosa, "TSUYOSA", true);
+        addPowerPocketBonus(player, &tsuyosa, "TSUYOSA");
+        addSubSlotBonus(player, &tsuyosa, "TSUYOSA", true);
     }
     CLAMP_ATTR(tsuyosa)
-    (igProperty_GetRecord((igObject *)player, "TSUYOSA"))->_data = tsuyosa;
+    player->searchInt("TSUYOSA")->setData(tsuyosa);
 
-    int mamori = beNDMWGameRam_CalcAttribute(self, index, -1, 1);
-    mamori += ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPDATA"))->list->values[5];
-    mamori -= ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "DOWNDATA"))->list->values[5];
-    if (apply) {
-        beNDMWGameRam_AddMainSlotBonus(self, player, &mamori, "MAMORI", 1);
-        beNDMWGameRam_AddSubSlotBonus((int)self, (int)player, &mamori, "MAMORI", 1);
+    int mamori = calcAttribute(playerNo, -1, 1);
+    mamori += player->searchIntList("UPDATA")->getData()->get(5);
+    mamori -= player->searchIntList("DOWNDATA")->getData()->get(5);
+    if (withEquipment) {
+        addMainSlotBonus(player, &mamori, "MAMORI", true);
+        addSubSlotBonus(player, &mamori, "MAMORI", true);
     }
     CLAMP_ATTR(mamori)
-    (igProperty_GetRecord((igObject *)player, "MAMORI"))->_data = mamori;
+    player->searchInt("MAMORI")->setData(mamori);
 
-    int kashikosa = beNDMWGameRam_CalcAttribute(self, index, -1, 2);
-    if (apply) {
-        beNDMWGameRam_AddPowerSocketBonus((int)self, (int)player, &kashikosa, "KASHIKOSA", 0);
-        beNDMWGameRam_AddPowerPocketBonus((int)self, (int)player, &kashikosa, "KASHIKOSA");
-        beNDMWGameRam_AddMainSlotBonus(self, player, &kashikosa, "KASHIKOSA", 0);
-        beNDMWGameRam_AddMainPocketBonus((int)self, (int)player, &kashikosa, "KASHIKOSA");
-        beNDMWGameRam_AddSubSlotBonus((int)self, (int)player, &kashikosa, "KASHIKOSA", 1);
+    int kashikosa = calcAttribute(playerNo, -1, 2);
+    if (withEquipment) {
+        addPowerSocketBonus(player, &kashikosa, "KASHIKOSA", false);
+        addPowerPocketBonus(player, &kashikosa, "KASHIKOSA");
+        addMainSlotBonus(player, &kashikosa, "KASHIKOSA", false);
+        addMainPocketBonus(player, &kashikosa, "KASHIKOSA");
+        addSubSlotBonus(player, &kashikosa, "KASHIKOSA", true);
     }
     CLAMP_ATTR(kashikosa)
-    (igProperty_GetRecord((igObject *)player, "KASHIKOSA"))->_data = kashikosa;
+    player->searchInt("KASHIKOSA")->setData(kashikosa);
 
-    int seishin = beNDMWGameRam_CalcAttribute(self, index, -1, 3);
-    if (apply) {
-        beNDMWGameRam_AddPowerSocketBonus((int)self, (int)player, &seishin, "SEISHIN", 0);
-        beNDMWGameRam_AddPowerPocketBonus((int)self, (int)player, &seishin, "SEISHIN");
-        beNDMWGameRam_AddMainSlotBonus(self, player, &seishin, "SEISHIN", 0);
-        beNDMWGameRam_AddMainPocketBonus((int)self, (int)player, &seishin, "SEISHIN");
-        beNDMWGameRam_AddSubSlotBonus((int)self, (int)player, &seishin, "SEISHIN", 0);
+    int seishin = calcAttribute(playerNo, -1, 3);
+    if (withEquipment) {
+        addPowerSocketBonus(player, &seishin, "SEISHIN", false);
+        addPowerPocketBonus(player, &seishin, "SEISHIN");
+        addMainSlotBonus(player, &seishin, "SEISHIN", false);
+        addMainPocketBonus(player, &seishin, "SEISHIN");
+        addSubSlotBonus(player, &seishin, "SEISHIN", false);
     }
     CLAMP_ATTR(seishin)
-    (igProperty_GetRecord((igObject *)player, "SEISHIN"))->_data = seishin;
+    player->searchInt("SEISHIN")->setData(seishin);
 
-    int subayasa = beNDMWGameRam_CalcAttribute(self, index, -1, 4);
-    subayasa += ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPDATA"))->list->values[0];
-    subayasa -= ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "DOWNDATA"))->list->values[0];
-    if (apply) {
-        beNDMWGameRam_AddPowerSocketBonus((int)self, (int)player, &subayasa, "SUBAYASA", 0);
-        beNDMWGameRam_AddPowerPocketBonus((int)self, (int)player, &subayasa, "SUBAYASA");
-        beNDMWGameRam_AddMainSlotBonus(self, player, &subayasa, "SUBAYASA", 0);
-        beNDMWGameRam_AddMainPocketBonus((int)self, (int)player, &subayasa, "SUBAYASA");
-        beNDMWGameRam_AddSubSlotBonus((int)self, (int)player, &subayasa, "SUBAYASA", 1);
+    int subayasa = calcAttribute(playerNo, -1, 4);
+    subayasa += player->searchIntList("UPDATA")->getData()->get(0);
+    subayasa -= player->searchIntList("DOWNDATA")->getData()->get(0);
+    if (withEquipment) {
+        addPowerSocketBonus(player, &subayasa, "SUBAYASA", false);
+        addPowerPocketBonus(player, &subayasa, "SUBAYASA");
+        addMainSlotBonus(player, &subayasa, "SUBAYASA", false);
+        addMainPocketBonus(player, &subayasa, "SUBAYASA");
+        addSubSlotBonus(player, &subayasa, "SUBAYASA", true);
     }
     CLAMP_ATTR(subayasa)
-    (igProperty_GetRecord((igObject *)player, "SUBAYASA"))->_data = subayasa;
+    player->searchInt("SUBAYASA")->setData(subayasa);
 
-    int fire = beDataBase_GetRecordInt((beDataBase *)(RecomputeHelpers::shinka(self)), species, "RES_FIRE");
-    fire += ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPCNT"))->list->values[7];
-    fire += ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPDATA"))->list->values[7];
-    if (apply) {
-        beNDMWGameRam_AddMainSlotBonus(self, player, &fire, "RES_FIRE", 0);
-        beNDMWGameRam_AddMainPocketBonus((int)self, (int)player, &fire, "RES_FIRE");
-        beNDMWGameRam_AddSubSlotBonus((int)self, (int)player, &fire, "RES_FIRE", 1);
+    int fire = getDBShinka()->getRecordInt(species, "RES_FIRE");
+    fire += player->searchIntList("UPCNT")->getData()->get(7);
+    fire += player->searchIntList("UPDATA")->getData()->get(7);
+    if (withEquipment) {
+        addMainSlotBonus(player, &fire, "RES_FIRE", false);
+        addMainPocketBonus(player, &fire, "RES_FIRE");
+        addSubSlotBonus(player, &fire, "RES_FIRE", true);
     }
     CLAMP_ATTR(fire)
-    (igProperty_GetRecord((igObject *)player, "HONOOTEIKO"))->_data = fire;
-    int ice = beDataBase_GetRecordInt((beDataBase *)(RecomputeHelpers::shinka(self)), species, "RES_ICE");
-    ice += ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPCNT"))->list->values[8];
-    ice += ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPDATA"))->list->values[8];
-    if (apply) {
-        beNDMWGameRam_AddMainSlotBonus(self, player, &ice, "RES_ICE", 0);
-        beNDMWGameRam_AddMainPocketBonus((int)self, (int)player, &ice, "RES_ICE");
-        beNDMWGameRam_AddSubSlotBonus((int)self, (int)player, &ice, "RES_ICE", 1);
+    player->searchInt("HONOOTEIKO")->setData(fire);
+    int ice = getDBShinka()->getRecordInt(species, "RES_ICE");
+    ice += player->searchIntList("UPCNT")->getData()->get(8);
+    ice += player->searchIntList("UPDATA")->getData()->get(8);
+    if (withEquipment) {
+        addMainSlotBonus(player, &ice, "RES_ICE", false);
+        addMainPocketBonus(player, &ice, "RES_ICE");
+        addSubSlotBonus(player, &ice, "RES_ICE", true);
     }
     CLAMP_ATTR(ice)
-    (igProperty_GetRecord((igObject *)player, "KOORITEIKO"))->_data = ice;
-    int thunder = beDataBase_GetRecordInt((beDataBase *)(RecomputeHelpers::shinka(self)), species, "RES_THUNDER");
-    thunder += ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPCNT"))->list->values[9];
-    thunder += ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPDATA"))->list->values[9];
-    if (apply) {
-        beNDMWGameRam_AddMainSlotBonus(self, player, &thunder, "RES_THUNDER", 0);
-        beNDMWGameRam_AddMainPocketBonus((int)self, (int)player, &thunder, "RES_THUNDER");
-        beNDMWGameRam_AddSubSlotBonus((int)self, (int)player, &thunder, "RES_THUNDER", 1);
+    player->searchInt("KOORITEIKO")->setData(ice);
+    int thunder = getDBShinka()->getRecordInt(species, "RES_THUNDER");
+    thunder += player->searchIntList("UPCNT")->getData()->get(9);
+    thunder += player->searchIntList("UPDATA")->getData()->get(9);
+    if (withEquipment) {
+        addMainSlotBonus(player, &thunder, "RES_THUNDER", false);
+        addMainPocketBonus(player, &thunder, "RES_THUNDER");
+        addSubSlotBonus(player, &thunder, "RES_THUNDER", true);
     }
     CLAMP_ATTR(thunder)
-    (igProperty_GetRecord((igObject *)player, "KAMINARITEIKO"))->_data = thunder;
-    int dark = beDataBase_GetRecordInt((beDataBase *)(RecomputeHelpers::shinka(self)), species, "RES_DARK");
-    dark += ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPCNT"))->list->values[10];
-    dark += ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPDATA"))->list->values[10];
-    if (apply) {
-        beNDMWGameRam_AddMainSlotBonus(self, player, &dark, "RES_DARK", 0);
-        beNDMWGameRam_AddMainPocketBonus((int)self, (int)player, &dark, "RES_DARK");
-        beNDMWGameRam_AddSubSlotBonus((int)self, (int)player, &dark, "RES_DARK", 1);
+    player->searchInt("KAMINARITEIKO")->setData(thunder);
+    int dark = getDBShinka()->getRecordInt(species, "RES_DARK");
+    dark += player->searchIntList("UPCNT")->getData()->get(10);
+    dark += player->searchIntList("UPDATA")->getData()->get(10);
+    if (withEquipment) {
+        addMainSlotBonus(player, &dark, "RES_DARK", false);
+        addMainPocketBonus(player, &dark, "RES_DARK");
+        addSubSlotBonus(player, &dark, "RES_DARK", true);
     }
     CLAMP_ATTR(dark)
-    (igProperty_GetRecord((igObject *)player, "YAMITEIKO"))->_data = dark;
+    player->searchInt("YAMITEIKO")->setData(dark);
 
     {
-        igObjectList *list = ((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "WAZALIST"))->list;
-        int oldCount = list->_count;
-        for (int r = 0; r < oldCount; r++) RecomputeHelpers::release_ref(((igObject **)list->_data)[r]);
-        int clearCount = list->_count;
-        for (int c = 0; c < clearCount; c++) ((int *)list->_data)[c] = 0;
-        list->_count = 0;
-
-        for (int slot = 0; slot < 6; slot++) {
-            int tech = beDataBase_GetRecordInt((beDataBase *)(RecomputeHelpers::shinka(self)), species, g_techniqueFields[slot]);
-            int skillNo = beDataBase_GetRecordInt((beDataBase *)(RecomputeHelpers::pctech(self)), tech, "SKILL");
-            int skillVal = ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "SKILL"))->list->values[skillNo];
-            if (beDataBase_GetRecordInt((beDataBase *)(RecomputeHelpers::shinka(self)), species, g_techniqueLevelFields[slot]) <= level) {
+        igObjectList *techniques = player->searchObjectList("WAZALIST")->getData();
+        techniques->removeAll();
+        for (int slot = 0; slot < TECHNIQUE_COUNT; slot++) {
+            int technique = getDBShinka()->getRecordInt(species, g_techniqueFields[slot]);
+            int skill = getDBPcTech()->getRecordInt(technique, "SKILL");
+            int skillPoints = player->searchIntList("SKILL")->getData()->get(skill);
+            if (getDBShinka()->getRecordInt(species, g_techniqueLevelFields[slot]) <= level) {
                 for (int rank = 4; rank >= 0; rank--) {
-                    if (beDataBase_GetRecordInt((beDataBase *)(RecomputeHelpers::shinka(self)), species, g_techniqueSkillFields[slot][rank]) <= skillVal) {
-                        IntListRef waza((IntList *)Gap::Bec::beNDMWItemWaza::_instantiateFromPool((igMemoryPoolView *)RecomputeHelpers::select_allocator((int)((Gap::Core::igObject *)self)->getMemoryPool())));
-                        beNDMWItemWaza_Set((beNDMWItemWaza *)(igObject *)waza.value, tech + rank, tech);
-                        ((Gap::Core::igObjectList *)list)->append((Gap::Core::igObject *)waza.value);
+                    if (getDBShinka()->getRecordInt(species, g_techniqueSkillFields[slot][rank]) <= skillPoints) {
+                        igSmartPointer<beNDMWItemWaza> item(beNDMWItemWaza::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+                        item->set(technique + rank, technique);
+                        techniques->append(item.p);
                         break;
                     }
                 }
             }
         }
     }
-    (igProperty_GetRecord((igObject *)player, "NEXTEXP"))->_data =
-        level == 999 ? 0 : level * 200 + (level + 140) * (level * level);
+    int nextExp = level == 999 ? 0 : level * 200 + (level + 140) * (level * level);
+    player->searchInt("NEXTEXP")->setData(nextExp);
 
-    if (apply) {
+    if (withEquipment) {
         int delay, hitRate, critRate, paralysisRate, evadeRate, guardRate;
         int paralysisResist, poisonResist, bitRate, expRate;
-        unsigned char found;
+        bool found;
         int luckRate;
-        delay = ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "DOWNDATA"))->list->values[6];
-        beNDMWGameRam_AddPowerSocketBonus((int)self, (int)player, &delay, "DELAY", 0);
+        delay = player->searchIntList("DOWNDATA")->getData()->get(6);
+        addPowerSocketBonus(player, &delay, "DELAY", false);
         if (delay > 70) delay = 70;
-        (igProperty_GetRecord((igObject *)player, "ATTACKDELAY"))->_data = delay;
+        player->searchInt("ATTACKDELAY")->setData(delay);
         hitRate = 0;
-        beNDMWGameRam_AddPowerSocketBonus((int)self, (int)player, &hitRate, "MEICHURITSU", 0);
-        (igProperty_GetRecord((igObject *)player, "MEICHURITSU"))->_data = hitRate;
+        addPowerSocketBonus(player, &hitRate, "MEICHURITSU", false);
+        player->searchInt("MEICHURITSU")->setData(hitRate);
         critRate = 0;
-        critRate += ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPDATA"))->list->values[1];
-        critRate -= ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "DOWNDATA"))->list->values[1];
-        beNDMWGameRam_AddPowerSocketBonus((int)self, (int)player, &critRate, "CHIMEIRITSU", 0);
-        beNDMWGameRam_AddPowerPocketBonus((int)self, (int)player, &critRate, "CHIMEIRITSU");
+        critRate += player->searchIntList("UPDATA")->getData()->get(1);
+        critRate -= player->searchIntList("DOWNDATA")->getData()->get(1);
+        addPowerSocketBonus(player, &critRate, "CHIMEIRITSU", false);
+        addPowerPocketBonus(player, &critRate, "CHIMEIRITSU");
         if (critRate <= 0) critRate = 1;
-        (igProperty_GetRecord((igObject *)player, "CHIMEIRITSU"))->_data = critRate;
+        player->searchInt("CHIMEIRITSU")->setData(critRate);
         paralysisRate = 0;
-        beNDMWGameRam_AddPowerSocketBonus((int)self, (int)player, &paralysisRate, "MAHIRITSU", 0);
-        (igProperty_GetRecord((igObject *)player, "MAHIRITSU"))->_data = paralysisRate;
+        addPowerSocketBonus(player, &paralysisRate, "MAHIRITSU", false);
+        player->searchInt("MAHIRITSU")->setData(paralysisRate);
         evadeRate = 0;
-        evadeRate += ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPDATA"))->list->values[3];
-        evadeRate -= ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "DOWNDATA"))->list->values[3];
-        beNDMWGameRam_AddMainPocketBonus((int)self, (int)player, &evadeRate, "CHOHATURITSU");
+        evadeRate += player->searchIntList("UPDATA")->getData()->get(3);
+        evadeRate -= player->searchIntList("DOWNDATA")->getData()->get(3);
+        addMainPocketBonus(player, &evadeRate, "CHOHATURITSU");
         if (evadeRate <= 0) evadeRate = 1;
-        (igProperty_GetRecord((igObject *)player, "KAIHIRITSU"))->_data = evadeRate;
+        player->searchInt("KAIHIRITSU")->setData(evadeRate);
         guardRate = 0;
-        beNDMWGameRam_AddMainSlotBonus(self, player, &guardRate, "BOUGYORITSU", 0);
-        (igProperty_GetRecord((igObject *)player, "BOUGYORITSU"))->_data = guardRate;
+        addMainSlotBonus(player, &guardRate, "BOUGYORITSU", false);
+        player->searchInt("BOUGYORITSU")->setData(guardRate);
         paralysisResist = 0;
-        paralysisResist += ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "UPDATA"))->list->values[2];
-        paralysisResist -= ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "DOWNDATA"))->list->values[2];
-        beNDMWGameRam_AddMainSlotBonus(self, player, &paralysisResist, "MAHITEIKOU", 0);
+        paralysisResist += player->searchIntList("UPDATA")->getData()->get(2);
+        paralysisResist -= player->searchIntList("DOWNDATA")->getData()->get(2);
+        addMainSlotBonus(player, &paralysisResist, "MAHITEIKOU", false);
         if (paralysisResist <= 0) paralysisResist = 1;
-        (igProperty_GetRecord((igObject *)player, "MAHITEIKOU"))->_data = paralysisResist;
+        player->searchInt("MAHITEIKOU")->setData(paralysisResist);
         poisonResist = 0;
-        beNDMWGameRam_AddMainSlotBonus(self, player, &poisonResist, "DOKUTEIKOU", 0);
-        (igProperty_GetRecord((igObject *)player, "DOKUTEIKOU"))->_data = poisonResist;
+        addMainSlotBonus(player, &poisonResist, "DOKUTEIKOU", false);
+        player->searchInt("DOKUTEIKOU")->setData(poisonResist);
         bitRate = 0;
-        beNDMWGameRam_AddSubSlotBonus((int)self, (int)player, &bitRate, "BITRITSU", 0);
-        (igProperty_GetRecord((igObject *)player, "BITRITSU"))->_data = bitRate;
+        addSubSlotBonus(player, &bitRate, "BITRITSU", false);
+        player->searchInt("BITRITSU")->setData(bitRate);
         expRate = 0;
-        beNDMWGameRam_AddSubSlotBonus((int)self, (int)player, &expRate, "EXPRITSU", 0);
-        (igProperty_GetRecord((igObject *)player, "EXPRITSU"))->_data = expRate;
+        addSubSlotBonus(player, &expRate, "EXPRITSU", false);
+        player->searchInt("EXPRITSU")->setData(expRate);
         luckRate = 0;
-        beNDMWGameRam_AddSubSlotBonus((int)self, (int)player, &luckRate, "LUCKRITSU", 0);
-        (igProperty_GetRecord((igObject *)player, "LUCKRITSU"))->_data = luckRate;
+        addSubSlotBonus(player, &luckRate, "LUCKRITSU", false);
+        player->searchInt("LUCKRITSU")->setData(luckRate);
 
-        { beDataObjInt *zokusei = (igProperty_GetRecord((igObject *)player, "ATTACKZOKUSEI")); zokusei->_data = -1; }
-        found = 0;
-        int pocketCount = ((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "POWERPOCKET"))->list->_count;
-        for (int p = 0; p < pocketCount; p++) {
-            beNDMWItemBase *pocketItem = ((beNDMWItemBase **)((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "POWERPOCKET"))->list->_data)[p];
-            if (pocketItem) {
-                const char *zokuseiName = beNDMWItemBase_GetRecordString(pocketItem, (beNDMWStatus *)self, "ZOKUSEI");
+        player->searchInt("ATTACKZOKUSEI")->setData(-1);
+        found = false;
+        int pocketCount = player->searchObjectList("POWERPOCKET")->getData()->_count;
+        for (int i = 0; i < pocketCount; i++) {
+            beNDMWItemBase *item = (beNDMWItemBase *)player->searchObjectList("POWERPOCKET")->getData()->get(i);
+            if (item != 0) {
+                const char *attribute = itemString(item, this, "ZOKUSEI");
                 for (int element = 0; element < 4; element++) {
-                    if (strcmp(zokuseiName, g_elementNames[element]) == 0) {
-                        (igProperty_GetRecord((igObject *)player, "ATTACKZOKUSEI"))->_data = element;
-                        found = 1;
+                    if (strcmp(attribute, g_elementNames[element]) == 0) {
+                        player->searchInt("ATTACKZOKUSEI")->setData(element);
+                        found = true;
                         break;
                     }
                 }
@@ -1691,205 +959,124 @@ void beNDMWGameRam_RecomputeStats(beNDMWGameRam *self, int index, unsigned char 
         {
             int hpDrain, mpDrain;
             hpDrain = 0;
-            beNDMWGameRam_AddPowerPocketBonus((int)self, (int)player, &hpDrain, "HPDRAIN");
-            (igProperty_GetRecord((igObject *)player, "HPDRAIN"))->_data = hpDrain;
+            addPowerPocketBonus(player, &hpDrain, "HPDRAIN");
+            player->searchInt("HPDRAIN")->setData(hpDrain);
             mpDrain = 0;
-            beNDMWGameRam_AddPowerPocketBonus((int)self, (int)player, &mpDrain, "MPDRAIN");
-            (igProperty_GetRecord((igObject *)player, "MPDRAIN"))->_data = mpDrain;
+            addPowerPocketBonus(player, &mpDrain, "MPDRAIN");
+            player->searchInt("MPDRAIN")->setData(mpDrain);
         }
-        (igProperty_GetRecord((igObject *)player, "CHOHATURITSU"))->_data =
-            (igProperty_GetRecord((igObject *)player, "KAIHIRITSU"))->_data;
+        player->searchInt("CHOHATURITSU")->setData(player->searchInt("KAIHIRITSU")->getData());
     }
 
-    if (apply) {
-        int weaponRec, weaponSkill;
-        beNDMWItemBase *firstSocket;
-        igObjectList *sockets;
-        igStringRefList *names;
-        firstSocket = ((beNDMWItemBase **)((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "POWERSOCKET"))->list->_data)[0];
-        weaponRec = 0;
-        weaponSkill = 0;
-        if (firstSocket) {
-            weaponRec = firstSocket->_recNo;
-            weaponSkill = beNDMWItemBase_GetRecordInt(firstSocket, (beNDMWStatus *)self, "SKILL");
+    if (withEquipment) {
+        beNDMWItemBase *weapon = (beNDMWItemBase *)player->searchObjectList("POWERSOCKET")->getData()->get(0);
+        int weaponRecNo = 0;
+        int weaponSkill = 0;
+        if (weapon != 0) {
+            weaponRecNo = weapon->_recNo;
+            weaponSkill = itemInt(weapon, this, "SKILL");
         }
-        (igProperty_GetRecord((igObject *)player, "WEAPONRECNO"))->_data = weaponRec;
-        (igProperty_GetRecord((igObject *)player, "WEAPONSKILLNO"))->_data = weaponSkill;
+        player->searchInt("WEAPONRECNO")->setData(weaponRecNo);
+        player->searchInt("WEAPONSKILLNO")->setData(weaponSkill);
 
-        sockets = ((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "POWERSOCKET"))->list;
-        names = ((StringListProperty *)igProperty_GetRecordStringList((igObject *)player, "POWERSOCKETNAME"))->list;
-        int nameCount = names->_count;
-        for (int i = 0; i < nameCount; i++) {
-            char **entry = &((char **)names->_data)[i];
-            char *old, *fresh;
-            fresh = StringPool_Intern((StringPool *)(SharedStringPool::get()), 0);
-            old = *entry;
-            if (old) {
-                int *header = (int *)(old - 8);
-                if (--header[1] == 0) StringChunk_ReleaseHeader((StringChunk *)header[0], (StringTokenHeader *)header);
-            }
-            *entry = fresh;
-        }
-        names->_count = 0;
-        int socketCount = sockets->_count;
-        for (int i = 0; i < socketCount; i++) {
-            beNDMWItemBase *item = ((beNDMWItemBase **)sockets->_data)[i];
-            if (item) {
-                const char *model = beNDMWItemBase_GetRecordString(item, (beNDMWStatus *)self, "MODEL");
-                ((Gap::Core::igStringRefList *)names)->append(model);
-            }
+        igObjectList *sockets = player->searchObjectList("POWERSOCKET")->getData();
+        igStringRefList *names = player->searchStringList("POWERSOCKETNAME")->getData();
+        names->removeAll();
+        int count = sockets->_count;
+        for (int i = 0; i < count; i++) {
+            beNDMWItemBase *item = (beNDMWItemBase *)sockets->get(i);
+            if (item != 0) names->append(itemString(item, this, "MODEL"));
         }
     }
 }
 
-/* WAZALIST base number -> current database row; a miss leaves output unchanged, and in the original 14 of the
- * 22 callers have not set it. Declaration order preserves the loop register allocation. */
-
-void beNDMWGameRam_FindTechniqueRow(beNDMWGameRam *receiver, void *player,
-                                   int base_no, int *output)
+/* The database row of the technique with base number `baseNo` among the player's; without it `row` keeps its value. */
+void beNDMWGameRam::findTechniqueRow(beDataObjList *player, int baseNo, int *row)
 {
-    igObjectList *list;
-    int index;
-    beNDMWItemWaza *item;
-    int count;
-
-    list = ((ObjectListProperty *)igProperty_GetRecordFolder((igObject *)player, "WAZALIST"))->list;
-    count = list->_count;
-    index = 0;
-    for (; index < count; ++index) {
-        item = ((beNDMWItemWaza **)list->_data)[index];
-        if (base_no == item->_baseNo) {
-            *output = item->_recNo;
+    igObjectList *techniques = player->searchObjectList("WAZALIST")->getData();
+    int i;
+    beNDMWItemWaza *technique;
+    int count = techniques->_count;
+    for (i = 0; i < count; i++) {
+        technique = (beNDMWItemWaza *)techniques->get(i);
+        if (baseNo == technique->_baseNo) {
+            *row = technique->_recNo;
             return;
         }
     }
 }
 
-/* Collects the ids of the members of messenger group `group` that are within 30 units of `center`
- * (compared on GETMATRIX translations), skips `excluded`, and keeps those whose GETHP reply is
- * nonzero. The result list comes from the object's own allocator when the global byte flag is set,
- * otherwise from the allocator selected by kIGMemoryPoolHandleUser1. */
-NearbyListRef beNDMWGameRam_CollectNearbyNonzeroHp(beNDMWGameRam *self,const char *group,int excluded,const Vector3 *center) {
-    int entry_index;
-    int member_id;
-    int append_index;
-    IntList *list;
-    int selfAllocator=(int)((Gap::Core::igObject *)self)->getMemoryPool();
-    NearbyListRef result(((IntList *)Gap::Core::igIntList::_instantiateFromPool((igMemoryPoolView *)(g_useOwnerAllocator ? selfAllocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1)))));
-    ((Gap::Bec::beMessenger *)self->_messenger)->sendGroup(group,GETMATRIX);
-    int count=((Gap::Bec::beMessenger *)self->_messenger)->getIntCount();
-    Vector3 delta;
-    for(entry_index=0;entry_index<count;++entry_index) {
-        member_id=((Gap::Bec::beMessenger *)self->_messenger)->getInt(entry_index);
-        if(member_id!=excluded) {
-            igMatrix44f matrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(entry_index);
-            igMatrix44f_GetTranslation((const float *)&matrix,(float *)&delta);
-            delta.x-=center->x;
-            delta.y-=center->y;
-            delta.z-=center->z;
-            if((delta.x*delta.x+delta.y*delta.y+delta.z*delta.z)<NEARBY_RADIUS_SQUARED) {
-                ((Gap::Bec::beMessenger *)self->_messenger)->pushArgContext();
-                ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers(group,0,member_id);
-                ((Gap::Bec::beMessenger *)self->_messenger)->setRunCheck(1);
-                ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected(GETHP);
-                if(((Gap::Bec::beMessenger *)self->_messenger)->getInt(0)) {
-                    list=result.value;
-                    append_index=list->getCount();
-                    if(append_index<list->capacity) ++list->count;
-                    else ((Gap::Core::igDataList *)list)->resizeAndSetCount(append_index+1,4);
-                    list->data[append_index]=member_id;
-                }
-                ((Gap::Bec::beMessenger *)self->_messenger)->popArgContext();
+/* The members of messenger group `group` within 30 units of `center` that have HP, without `excluded`. */
+igSmartPointer<igIntList> beNDMWGameRam::collectNearbyNonzeroHp(const char *group, int excluded, const igVec3f *center)
+{
+    igSmartPointer<igIntList> nearby(igIntList::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser1, getMemoryPool())));
+    _messenger->sendGroup(group, "GETMATRIX");
+    int count = _messenger->getIntCount();
+    for (int i = 0; i < count; i++) {
+        int member = _messenger->getInt(i);
+        if (member != excluded) {
+            igVec3f offset;
+            _messenger->getMatrix(i).getTranslation(offset);
+            offset -= *center;
+            if (offset[0] * offset[0] + offset[1] * offset[1] + offset[2] * offset[2] < NEARBY_RADIUS_SQUARED) {
+                _messenger->pushArgContext();
+                _messenger->selectReceivers(group, 0, member);
+                _messenger->setRunCheck(1);
+                _messenger->dispatchSelected("GETHP");
+                if (_messenger->getInt(0) != 0) nearby->append(member);
+                _messenger->popArgContext();
             }
         }
     }
-    return result;
+    return nearby;
 }
 
-extern "C" {
-#define MULT_HI(a,b) ((int)(((long long)(int)(a)*(long long)(int)(b))>>32))
 
-extern char GETMATRIX[];
-extern char GETHP[];
-extern char GETDATABASE_5[];
-extern char DATABASE_5[];
-extern char GETDATABASE_6[];
-extern char DATABASE_6[];
-extern unsigned char g_boolListClearValue;
-int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *message);
+/* The amounts an enemy's down effects take off its values. */
+static inline igIntList *downData(beNDMWMdlPEBaseInfoWork *work) { return work->_downDataList; }
+
+/* The moves of the model behind `ram`. */
+static inline beModelCtrlMoveObjectList *moveObjects(beBaseInfoRam *ram)
+{
+    if (ram->_dataList == 0) {
+        igSmartPointer<beBaseInfoDataList> dataList(beBaseInfoDataList::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser1, ram->getMemoryPool())));
+        ram->_dataList = dataList;
+    }
+    beModelCtrlInfoWork *work = ((beModelCtrlInfoRamData *)ram->_dataList->search((igStringMetaField *)igNamedObject::k_name, "ONE"))->_work;
+    return work->_moveObjectList;
 }
-/* The data-list reference made from an allocator value: constructed by beNDMWGameRam_CreateDataListRef and released by the shared igSmartPointer destructor, both out of line. */ class RecoveryCopiedRef { public: void *value; RecoveryCopiedRef(const AllocatorValue &source); ~RecoveryCopiedRef(); };
-/* Gives `obj` a fresh object from the allocator.
- * matching construct: written in place, the copied reference takes the frame slot below retail's (1028 for 1032);
- * in this inline's own scope it lies where retail has it. */
-struct ObjectRefAssigner { static int *Assign(void *obj, int alloc) { RecoveryCopiedRef c(beNDMWLoadIntf2_beBaseInfoDataList_MakeAllocatorValue(beNDMWLoadIntf2_Memory_SelectAllocator(&kIGMemoryPoolHandleUser1, alloc))); return (int *)beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Assign((ObjectRefTarget **)obj, (ObjectRefTarget **)&c); } };
-/* Stores a retained copy of `v` at list[idx] when idx is in range: the bounds-checked setter of a string list. */
-/* Appends to an int list, growing it when full; the element buffer is read through the out-of-line accessor. */
-class IntListAppend { public:
- struct Header { int word0; int word1; int count; int capacity; };
- static void append(void *list, int value) {
-  Header *h = (Header *)list;
-  /* matching construct: the count is re-read through a const view of the header; read plainly or through a const
-   * accessor, the message handler's size changes (41856 or 41880 for 41864) */
-  const Header *view = h;
-  int index = h->count;
-  if (index < h->capacity) {
-   h->count = view->count + 1;
-  } else {
-   ((Gap::Core::igDataList *)list)->resizeAndSetCount(index + 1, 4);
-  }
-  ((int *)beNDMWLoadIntf2_igIntList_GetData((igDataList *)list))[index] = value;
- }
-};
-/* The database tables the message handler reads. Each is requested from the database object the first
- * time it is needed and kept in the receiver; the fetched reference goes in through the out-of-line
- * assign call. */
-struct MessageDatabases {
-    static inline void *PcTech(beNDMWGameRam *self)
-    {
-        if (beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBPcTech) == 0) {
-            ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed(DATABASE_4, pcTech_2, 0, GETDATABASE_4);
-            beNDMWGameRam_igSmartPointer_beDataBase_Assign((ObjectRefTarget **)&self->_dBPcTech, (ObjectRefTarget *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
-        }
-        return (void *)beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBPcTech);
-    }
-    /* The table names are passed in so the literals stay in the handler's own string pool. */
-    static inline void *Enemy(beNDMWGameRam *self, const char *name)
-    {
-        if (beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBEnemy) == 0) {
-            ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed(&DATABASE_5[0], name, 0, &GETDATABASE_5[0]);
-            beNDMWGameRam_igSmartPointer_beDataBase_Assign((ObjectRefTarget **)&self->_dBEnemy, (ObjectRefTarget *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
-        }
-        return (void *)beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBEnemy);
-    }
-    static inline void *Eneatk(beNDMWGameRam *self, const char *name)
-    {
-        if (beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBEneatk) == 0) {
-            ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed(&DATABASE_6[0], name, 0, &GETDATABASE_6[0]);
-            beNDMWGameRam_igSmartPointer_beDataBase_Assign((ObjectRefTarget **)&self->_dBEneatk, (ObjectRefTarget *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
-        }
-        return (void *)beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBEneatk);
-    }
-    static inline void *Shinka(beNDMWGameRam *self)
-    {
-        if (beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBShinka) == 0) {
-            ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed(DATABASE_3, shinka_2, 0, GETDATABASE_3);
-            beNDMWGameRam_igSmartPointer_beDataBase_Assign((ObjectRefTarget **)&self->_dBShinka, (ObjectRefTarget *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
-        }
-        return (void *)beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBShinka);
-    }
-};
-/* Reads the message handler repeats: a player's data record and the system's random source. */
-struct MessageAccess {
-    static inline int Player(beNDMWGameRam *self, int index)
-    {
-        return beNDMWLoadIntf2_igObjectList_Get((igDataList *)beNDMWGameRam_igSmartPointer_beDataObjListList_Get(&self->_playerDataListList), index);
-    }
-    static inline igRandomNumberDispatchView *Random(beNDMWGameRam *self)
-    {
-        return (igRandomNumberDispatchView *)beNDMWGameRam_igSmartPointer_igRandomNumber_Get(&((beSystem *)self->_system)->_random);
-    }
-};
+
+/* Whether move `index` of a model is running. */
+static inline unsigned char isMoveRunning(beModelCtrlMoveObjectList *moves, int index) { return moves->get(index)->_isRun; }
+
+/* The disk with record number `recNo` in a disk folder. */
+static inline beNDMWItemDisk *findDisk(igObjectList *disks, int recNo)
+{
+    return (beNDMWItemDisk *)disks->get(beNDMWItemBase::indexOfRecNo(disks, recNo));
+}
+
+/* The highest a skill can be at a level, and the row of the skill gain table a level reads. */
+static inline int skillLimit(int level)
+{
+    return (level < 37) ? level * 30
+                   : (level < 108) ? (level * 20) + 360
+                   : (level < 228) ? (level * 10) + 1430
+                   : (level * 8) + 1884;
+}
+static inline int levelGroupOf(int level) { return (level < 37) ? 0 : (level < 108) ? 1 : (level < 228) ? 2 : 3; }
+
+/* A string reference's text. */
+static inline const char *textOf(const igStringRef &text) { return text; }
+
+/* The common data list. */
+static inline beDataObjList *commonDataList(beNDMWGameRam *gameRam) { return gameRam->_commonDataList; }
+
+/* The game's random number generator. */
+static inline igRandomNumber *randomNumber(beNDMWGameRam *gameRam)
+{
+    return gameRam->_system->_random;
+}
+
 /* The command names of the FIGHTCOM message (g_FightCom_commandNames), by value. */
 enum FightComId {
     FIGHTCOM_E2PISHITCHECK,
@@ -1915,9 +1102,11 @@ enum FightComId {
     FIGHTCOM_P2PKOUKAMAGIC,
     FIGHTCOM_GETPATKZOKUSEI
 };
+
 /* The operation word of a CTRLITEM message, and the equipment slots its item names address. */
 enum ItemOperation { ITEMOP_SET, ITEMOP_CLR, ITEMOP_IS, ITEMOP_ISMAX, ITEMOP_ISEQUIP, ITEMOP_GET, ITEMOP_ADD };
 enum ItemSlot { ITEMSLOT_WEAPON, ITEMSLOT_ARMOR1, ITEMSLOT_ARMOR2, ITEMSLOT_ABCHIP };
+
 /* The command names of the GAMERAM message (g_GameRamMessage_commandNames), by value. */
 enum GameRamMessageId {
     GAMERAM_GETCOMMON,
@@ -1943,739 +1132,197 @@ enum GameRamMessageId {
     GAMERAM_BKCHIPBITEXP,
     GAMERAM_CTRLPLAYER
 };
+
 /* How an enemy attack record (the eneatk table's TYPE) computes its damage. */
 enum EnemyAttackType { ENEATK_PHYSICAL, ENEATK_MAGIC, ENEATK_MAXHPRATIO };
-int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *message) {
-    int e2pDmgNetCrit;
-    int e2pHitPlayerIndex;
-    int e2pHitAccuracy;
-    unsigned char e2pHit;
-    int e2pHitAttackNo;
-    int e2pHitEnemyRecNo;
-    int e2pHitAttackId;
-    int e2pHitPlayerSpeed;
-    void *e2pHitPlayer;
-    int e2pHitGuardRate;
-    int e2pHitEvasion;
-    int e2pHitEnemySpeed;
-    int hitEnemyRecNo;
-    int hitAgility;
-    int hitPlayerIndex;
-    int hitAccuracy;
-    int hitAttackId;
-    int hitDownEvasion;
-    int hitEnemyAgility;
-    beNDMWMdlPEBaseInfoWork *hitEnemy;
-    int hitWeaponSkill;
-    void *player;
-    Vector3 healCenter;
-    Vector3 cureCenter;
-    Vector3 raiseCenter;
-    Vector3 speedCenter;
-    Vector3 powerCenter;
-    Vector3 refractCenter;
-    Vector3 hpEffectOffset;
-    Vector3 mpEffectOffset;
-    Vector3 skillEffectOffset;
-    Vector3 levelUpEffectOffset;
-    Vector3 healEffectOffset;
-    Vector3 cureEffectOffset;
-    Vector3 speedEffectOffset;
-    Vector3 powerEffectOffset;
-    Vector3 refractEffectOffset;
-    Matrix44 raiseMatrix;
-    int isCritical;
-    int skillGainMode;
-    int killerExp;
-    int e2pStunEnemyRecNo;
-    unsigned char eBindApplies;
-    int raiseSecondValue;
-    int healSkill;
-    int refractDark;
-    int gainRate;
-    int sleepTechniqueNo;
-    int bindTechniqueNo;
-    int atkDownTimeTechNo;
-    int atkDownSpeedTechNo;
-    int atkDownCritTechNo;
-    int atkDownParalysisTechNo;
-    int atkDownEvadeTechNo;
-    int powDownTimeTechNo;
-    int powDownStrengthTechNo;
-    int powDownDefTechNo;
-    int techniqueNo;
-    int patkTechniqueNo;
-    int skillTechniqueNo;
-    int poisonTechniqueNo;
-    int poisonDamageTechniqueNo;
-    int levelBaseExp;
-    int rankDamagePercent;
-    int ePowPlayerIndex;
-    int ePowEnemyRecNo;
-    int ePowAttackId;
-    int ePowEnemyIntelligence;
-    int ePowBaseTime;
-    int ePowStrRank;
-    int ePowStrEnemyIntelligence;
-    int ePowDefRank;
-    int ePowDefEnemyIntelligence;
-    int targetIndex;
-    int healListDefault;
-    int healDataDefault;
-    int healList7;
-    int healData7;
-    int healList8;
-    int healData8;
-    int healBaseHp;
-    int healListData;
-    int cureListData;
-    int raiseListData;
-    int speedSkillNo;
-    int speedTimeBase;
-    int speedSkillList;
-    int speedSkillData;
-    int speedTechSpeed;
-    int speedListData;
-    int speedCrit;
-    int speedParalysis;
-    int speedEvade;
-    int powerTimeBase;
-    int powerSkillNo;
-    int powerSkillList;
-    int powerSkillData;
-    int powerMaxHp;
-    int powerStrength;
-    int powerDefense;
-    int powerListData;
-    int refractTime;
-    int refractListData;
-    beDataObjString *digimonNameProp;
-    beDataObjInt *bitProp;
-    IntValuesProperty *chipDataProp;
-    int *chipDataBuffer;
-    beDataObjInt *bitResetProp;
-    beDataObjInt *levelProp;
-    beDataObjInt *expProp;
-    IntValuesProperty *chipDataExpProp;
-    int *chipDataExpBuffer;
-    beDataObjInt *expWriteProp;
-    int playerIndex;
-    int enemyRecNo;
-    int attackId;
-    int patkPlayerIndex;
-    int patkAttackId;
-    int skillPlayerIndex;
-    int skillAttackId;
-    int weaponSkillList;
-    int weaponSkillData;
-    int techniqueSkillNo;
-    int techSkillList;
-    int techSkillData;
-    int skillRecord;
-    int skillData;
-    int growRate;
-    int killerIndex;
-    int expEnemyRecNo;
-    int stunPlayerIndex;
-    int stunEnemyRecNo;
-    int stunScale;
-    int stunPower;
-    int stunResist;
-    int poisonPlayerIndex;
-    int poisonEnemyRecNo;
-    int poisonAttackId;
-    int poisonSkillNo;
-    int poisonSkillList;
-    int poisonSkillData;
-    int poisonResist;
-    int poisonBaseTime;
-    int sleepPlayerIndex;
-    int sleepEnemyRecNo;
-    int sleepAttackId;
-    int sleepSkillNo;
-    int sleepSkillList;
-    int sleepSkillData;
-    int sleepSpirit;
-    int sleepBaseTime;
-    int bindPlayerIndex;
-    int bindEnemyRecNo;
-    int bindAttackId;
-    int bindSkillNo;
-    int bindSkillList;
-    int bindSkillData;
-    int bindSpirit;
-    int bindBaseTime;
-    int atkDownPlayerIndex;
-    int atkDownEnemyRecNo;
-    int atkDownAttackId;
-    int atkDownSkillNo;
-    int atkDownSkillList;
-    int atkDownSkillData;
-    int atkDownSpirit;
-    int atkDownBaseTime;
-    int atkDownSpeedSkillNo;
-    int atkDownSpeedSkillList;
-    int atkDownSpeedSkillData;
-    int atkDownEnemySpeed;
-    int atkDownTechSpeed;
-    int atkDownCritRate;
-    int atkDownParalysisRate;
-    int atkDownEvadeRate;
-    int powDownPlayerIndex;
-    int powDownEnemyRecNo;
-    int powDownAttackId;
-    int powDownSkillNo;
-    int powDownSkillList;
-    int powDownSkillData;
-    int powDownSpirit;
-    int powDownBaseTime;
-    int powDownStrSkillNo;
-    int powDownStrSkillList;
-    int powDownStrSkillData;
-    int powDownEnemyStrength;
-    int powDownTechStrength;
-    int powDownDefSkillNo;
-    int powDownDefSkillList;
-    int powDownDefSkillData;
-    int powDownEnemyDefense;
-    int powDownTechDefense;
-    int e2pHitAttackType;
-    int e2pDmgPlayerIndex;
-    int e2pDmgEnemyRecNo;
-    int e2pDmgAttackId;
-    int e2pDmgDownValues;
-    int e2pDmgEnemyStrength;
-    int e2pDmgAttackStrength;
-    int e2pDmgDown2Values;
-    int e2pDmgEnemyCrit;
-    int e2pDmgEnemyIntelligence;
-    int e2pDmgRatioPower;
-    beDataObjInt *e2pDmgMaxHpProperty;
-    int rankPlayerIndex;
-    int rankAttackId;
-    int rankHitCount;
-    int rankDamage;
-    int rankPlayer;
-    int e2pStunPlayerIndex;
-    int e2pStunAttackId;
-    int e2pStunDamage;
-    int e2pStunHitKind;
-    int e2pStunDownValues;
-    int e2pStunEnemyParalysisRate;
-    int ePoisonPlayerIndex;
-    int ePoisonAttackId;
-    int ePoisonBaseTime;
-    int ePoisonRate;
-    int ePoisonCure;
-    int eSleepPlayerIndex;
-    int eSleepEnemyRecNo;
-    int eSleepAttackId;
-    int eSleepRank;
-    int eSleepEnemyIntelligence;
-    int eSleepBaseTime;
-    int eBindPlayerIndex;
-    int eBindEnemyRecNo;
-    int eBindAttackId;
-    int eBindAttackNo;
-    int eBindTime;
-    int eBindRank;
-    int eBindAttackType;
-    int eBindEnemyIntelligence;
-    int eBindFixedTime;
-    int eBindBaseTime;
-    int eBindTimeEnemyIntelligence;
-    int eAtkPlayerIndex;
-    int eAtkEnemyRecNo;
-    int eAtkAttackId;
-    int eAtkEnemyIntelligence;
-    int eAtkBaseTime;
-    int eAtkSpeedRank;
-    int eAtkSpeedEnemyIntelligence;
-    int eAtkAccRank;
-    int eAtkAccEnemyIntelligence;
-    int maxHp;
-    int intelligence;
-    int sleepIntelligence;
-    int bindIntelligence;
-    int atkDownIntelligence;
-    unsigned int atkDownSpeedSkill;
-    int atkDownSpeedFloor;
-    int powDownIntelligence;
-    int powDownStrFloor;
-    int powDownDefFloor;
-    int e2pStunResist;
-    int ePoisonMaxHp;
-    int eSleepChanceBase;
-    int eAtkChanceBase;
-    int ePowChanceBase;
-    int damage;
-    int element;
-    int weaponSkillNo;
-    int rollKind;
-    int digimonNo;
-    int poisonSkill;
-    int atkDownSkill;
-    int strength;
-    int powerSkillBonus;
-    int eAtkAttackNo;
-    int ePowAttackNo;
-    int healAmount;
-    int speedIntelligence;
-    int powerIntelligence;
-    int healCount;
-    int sleepSkill;
-    int bindSkill;
-    int powDownSkill;
-    int e2pDmgDefense;
-    int e2pStunMaxHp;
-    int ePoisonAttackNo;
-    int maxMp;
-    int e2pDmgAttackNo;
-    int rankAttackNo;
-    int healTarget;
-    int raiseCount;
-    int partySize;
-    beNDMWMdlPEBaseInfoWork *e2pStunEnemy;
-    int e2pStunAttackNo;
-    int powerCount;
-    int refractCount;
-    int e2pDmgAttackType;
-    int e2pDmgAttackCrit;
-    int e2pDmgMagicPower;
-    int e2pDmgMagicCrit;
-    int rankSequence;
-    int e2pStunAttackType;
-    int e2pStunTimeSum;
-    int casterIndex;
-    int healSkillNo;
-    int cureSkillNo;
-    int cureCount;
-    int speedCount;
-    int currentExp;
-    int elementResistance;
-    int techPower;
-    int hpDrain;
-    int mpDrain;
-    int expBonus;
-    int eAtkAccCount;
-    int ePowStrCount;
-    int ePowDefCount;
-    int chipDataCount;
-    int skillCount;
-    int stunChanceSum;
-    int e2pStunChanceSum;
-    int eAtkDownCount;
-    int skillValue;
-    int patkElement;
-    int gainChance;
-    int baseExp;
-    int poisonResult;
-    int sleepResult;
-    int bindResult;
-    int atkDownTime;
-    int powDownChance;
-    int powDownTime;
-    int e2pDmgDownCrit;
-    int e2pDmgMagicCritThreshold;
-    int e2pStunAttackParalysis;
-    bool e2pStunApplies;
-    int e2pStunDownValue;
-    int powDownDefPenalty;
-    int e2pDmgDownDefense;
-    int e2pDmgMagicResist;
-    int e2pDmgRatioResist;
-    int e2pDmgIsHighRoll;
-    int eAtkTime;
-    int eAtkSpeedPenalty;
-    int eAtkAccPenalty;
-    int eAtkRank;
-    int ePowTime;
-    int ePowStrPenalty;
-    int ePowDefPenalty;
-    int healLoop;
-    int raiseLoop;
-    int stunTime;
-    int ePowRank;
-    int poisonHit;
-    int poisonChance;
-    int sleepHit;
-    int sleepChance;
-    int bindHit;
-    int bindChance;
-    int atkDownHit;
-    int atkDownChance;
-    int atkDownSpeedPenalty;
-    int powDownStrPenalty;
-    int ePoisonTime;
-    int powDownHit;
-    int e2pStunTime;
-    int isHighRoll;
-    int e2pDmgDamage;
-    int e2pDmgElement;
-    int cureLoop;
-    int raiseFirst;
-    int expSlot;
-    int newExp;
-    int refractLoop;
-    int skillNo;
-    int speedLoop;
-    int powerLoop;
-    int defense;
-    int currentSkill;
-    int skillCap;
-    int e2pStunEnemyParalysis;
-    int e2pDmgResistBonus;
-    int e2pDmgCritBonus;
-    int e2pStunChance;
-    int techResistance;
-    int stunChance;
-    int bindSkillTerm;
-    int bindIntelligenceBonus;
-    int atkDownSkillTerm;
-    int atkDownIntelligenceBonus;
-    int powDownSkillTerm;
-    int powDownIntelligenceBonus;
-    int skillTerm;
-    int intelligenceBonus;
-    int sleepSkillTerm;
-    char *ePowMode;
-    char *ePowEffectName;
-    char *patkElementName;
-    char *digimonName;
-    char *levelUpName;
-    char *poisonMode;
-    char *atkDownMode;
-    char *powDownMode;
-    char *ePoisonMode;
-    char *ePoisonEffectName;
-    char *eSleepEffectName;
-    char *eBindEffectName;
-    char *eAtkMode;
-    char *eAtkEffectName;
-    beNDMWMdlPEBaseInfoWork *e2pDmgEnemy;
-    char *e2pDmgPhysElementName;
-    char *e2pDmgMagicElementName;
-    char *e2pDmgRatioElementName;
-    const char *chipName;
-    char *elementName;
-    unsigned int stunRoll;
-    unsigned int e2pDmgCritRoll;
-    unsigned int e2pHitRoll;
-    unsigned int e2pDmgResistRoll;
-    unsigned int e2pStunRoll;
-    int chance_sum;
-    unsigned int eSleepRoll;
-    unsigned int eBindRoll;
-    unsigned int eAtkRoll;
-    unsigned int ePowRoll;
-    unsigned int powDownStrSkill;
-    unsigned int powDownDefSkill;
-    unsigned int powerSkill;
-    unsigned int speedSkill;
-    unsigned int eSleepSpirit;
-    unsigned int eAtkSpirit;
-    unsigned int ePowSpirit;
-    unsigned int powDownRoll;
-    unsigned int e2pHitGuardRoll;
-    unsigned int e2pDmgMagicCritRoll;
-    unsigned int e2pDmgSpread;
-    unsigned int cureRoll;
-    unsigned int cureLoopRoll;
-    unsigned int resistanceRoll;
-    unsigned int rollSpread;
-    unsigned int gainRoll;
-    unsigned int poisonRoll;
-    unsigned int sleepRoll;
-    unsigned int bindRoll;
-    unsigned int atkDownRoll;
-    unsigned int ePoisonRoll;
-    unsigned int e2pDmgPhysResist;
-    void *healValuesDefault;
-    void *healValues7;
-    void *healValues8;
-    void *cureOwner;
-    void *cureLoopOwner;
-    void *speedSkillValues;
-    int cureTarget;
-    int speedTarget;
-    int powerTarget;
-    int refractTarget;
-    int cureChance;
-    int cureLoopChance;
-    void *powerSkillValues;
-    void *powerTechTable;
-    void *playerList;
-    igIntList *chipDataList;
-    igIntList *chipDataExpList;
-    void *weaponSkillValues;
-    void *techSkillValues;
-    igIntList *skillValueList;
-    void *commonData;
-    void *poisonSkillValues;
-    void *sleepSkillValues;
-    void *bindSkillValues;
-    void *atkDownSkillValues;
-    void *atkDownSpeedSkillValues;
-    void *powDownSkillValues;
-    void *powDownStrSkillValues;
-    void *powDownDefSkillValues;
-    void *e2pDmgDownCheck;
-    void *e2pDmgDownList;
-    void *e2pDmgDown2Check;
-    void *e2pDmgDown2List;
-    void *rankMoveObject;
-    void *e2pStunDownCheck;
-    void *e2pStunDownList;
-    void *eSleepPlayerList;
-    void *powDownPlayer;
-    void *e2pDmgPlayer;
-    beBaseInfoRam *rankEnemy;
-    void *rankMoveList;
-    void *e2pStunPlayer;
-    void *ePoisonPlayer;
-    void *eBindPlayer;
-    beDataObjInt *eBindSpiritProperty;
-    void *eAtkPlayer;
-    void *eAtkDownList;
-    beDataObjInt *eAtkSpeedSpirit;
-    void *eAtkAccList;
-    beDataObjInt *eAtkAccSpirit;
-    void *ePowPlayer;
-    void *ePowStrList;
-    beDataObjInt *ePowStrSpirit;
-    void *ePowDefList;
-    beDataObjInt *ePowDefSpirit;
-    void *magicPlayer;
-    void *cureWork;
-    void *cureLoopPlayer;
-    void *cureLoopWork;
-    void *speedTargetList;
-    void *speedTargetPlayer;
-    void *powerTargetList;
-    void *powerTargetPlayer;
-    void *refractTargetList;
-    void *refractTargetPlayer;
-    beNDMWMdlPEBaseInfoWork *enemy;
-    void *patkPlayer;
-    void *poisonPlayer;
-    void *sleepPlayer;
-    void *bindPlayer;
-    void *atkDownPlayer;
-    const char *messageName = (const char *)beNDMWGameRam_igStringRef_Get(&message->_message);
-    void *messageEnum = GameRamMessage_GetMetaEnum();
-    unsigned int messageId = ((Gap::Bec::beMessenger *)self->_messenger)->resolveEnumValue((Gap::Core::igMetaEnum *)messageEnum, messageName);
+
+bool beNDMWGameRam::onMessage(beBaseInfoRam *ram, beMessengerWork *message)
+{
+    unsigned int messageId = _messenger->resolveEnumValue(GameRamMessage_GetMetaEnum(), message->getMessage());
     switch (messageId) {
     case GAMERAM_GETCOMMON: {
-        void *commonData = (void *)(beNDMWGameRam_igSmartPointer_beDataObjList_Get(&self->_commonDataList));
-        ((Gap::Bec::beMessenger *)self->_messenger)->appendObject((Gap::Core::igObject *)commonData);
-        return 1;
+        beDataObjList *commonData = commonDataList(this);
+        _messenger->appendObject(commonData);
+        return true;
     }
     case GAMERAM_GETPLAYER: {
-        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-        int player = MessageAccess::Player(self, playerIndex);
-        ((Gap::Bec::beMessenger *)self->_messenger)->appendObject((Gap::Core::igObject *)player);
-        return 1;
+        int playerIndex = _messenger->getInt(0);
+        beDataObjList *player = playerData(this, playerIndex);
+        _messenger->appendObject(player);
+        return true;
     }
     case GAMERAM_GETPLAYER1: {
-        int player = MessageAccess::Player(self, 0);
-        ((Gap::Bec::beMessenger *)self->_messenger)->appendObject((Gap::Core::igObject *)player);
-        return 1;
+        beDataObjList *player = playerData(this, 0);
+        _messenger->appendObject(player);
+        return true;
     }
     case GAMERAM_GETPLAYER2: {
-        int player = MessageAccess::Player(self, 1);
-        ((Gap::Bec::beMessenger *)self->_messenger)->appendObject((Gap::Core::igObject *)player);
-        return 1;
+        beDataObjList *player = playerData(this, 1);
+        _messenger->appendObject(player);
+        return true;
     }
     case GAMERAM_GETPLAYER3: {
-        int player = MessageAccess::Player(self, 2);
-        ((Gap::Bec::beMessenger *)self->_messenger)->appendObject((Gap::Core::igObject *)player);
-        return 1;
+        beDataObjList *player = playerData(this, 2);
+        _messenger->appendObject(player);
+        return true;
     }
     case GAMERAM_GETPLAYER4: {
-        int player = MessageAccess::Player(self, 3);
-        ((Gap::Bec::beMessenger *)self->_messenger)->appendObject((Gap::Core::igObject *)player);
-        return 1;
+        beDataObjList *player = playerData(this, 3);
+        _messenger->appendObject(player);
+        return true;
     }
     case GAMERAM_RECALCPLAYER: {
-        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-        unsigned char apply = 1;
-        if (((Gap::Bec::beMessenger *)self->_messenger)->getBoolCount() != 0) {
-            apply = ((Gap::Bec::beMessenger *)self->_messenger)->getBool(0);
+        int playerIndex = _messenger->getInt(0);
+        bool apply = true;
+        if (_messenger->getBoolCount() != 0) {
+            apply = _messenger->getBool(0);
         }
-        beNDMWGameRam_RecomputeStats(self, playerIndex, apply);
-        return 1;
+        recomputeStats(playerIndex, apply);
+        return true;
     }
     case GAMERAM_BASE2CURRENT: {
-        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-        const char *speciesName = ((Gap::Bec::beMessenger *)self->_messenger)->getString(0);
-        int species = beNDMWGameRam_FindSpecies(self, speciesName);
-        beNDMWGameRam_SelectSpecies(self, playerIndex, species);
-        return 1;
+        int playerIndex = _messenger->getInt(0);
+        const char *speciesName = _messenger->getString(0);
+        int species = findSpecies(speciesName);
+        selectSpecies(playerIndex, species);
+        return true;
     }
     case GAMERAM_CURRENT2BASE: {
-        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-        beNDMWGameRam_StoreSpecies(self, playerIndex);
-        return 1;
+        int playerIndex = _messenger->getInt(0);
+        storeSpecies(playerIndex);
+        return true;
     }
     case GAMERAM_WEAPONEQUIPCHECK: {
-        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-        int weaponIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-        ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(beNDMWGameRam_HasUsableWeapon(self, playerIndex, weaponIndex));
-        return 1;
+        int playerIndex = _messenger->getInt(0);
+        int weaponIndex = _messenger->getInt(1);
+        _messenger->appendBool(hasUsableWeapon(playerIndex, weaponIndex));
+        return true;
     }
     case GAMERAM_WEAPONEQUIPSTRONG: {
-        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-        beNDMWGameRam_EquipWeapon(self, playerIndex, 1);
-        return 1;
+        int playerIndex = _messenger->getInt(0);
+        equipWeapon(playerIndex, true);
+        return true;
     }
     case GAMERAM_GAMEDATAINIT: {
-        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-        beNDMWGameRam_ResetPlayer(self, playerIndex);
-        return 1;
+        int playerIndex = _messenger->getInt(0);
+        resetPlayer(playerIndex);
+        return true;
     }
     case GAMERAM_GAMESTART: {
-        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-        const char *playerName = ((Gap::Bec::beMessenger *)self->_messenger)->getString(0);
-        if (((Gap::Bec::beMessenger *)self->_messenger)->getObjectCount() == 1) {
-            void *unicodeName = (void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
-            { RecoveryRef<0> unicodeNameRef((void *)(unicodeName), true);
-            beNDMWGameRam_JoinPlayerWithUnicodeName(self, playerIndex, (char *)playerName, unicodeNameRef);
-            }
-        } else {
-            if (((Gap::Bec::beMessenger *)self->_messenger)->getStringCount() == 2) {
-                char *displayName = (char *)((Gap::Bec::beMessenger *)self->_messenger)->getString(1);
-                beNDMWGameRam_JoinPlayerWithName(self, playerIndex, (char *)playerName, displayName);
-            }
+        int playerIndex = _messenger->getInt(0);
+        const char *playerName = _messenger->getString(0);
+        if (_messenger->getObjectCount() == 1) {
+            igSmartPointer<igObject> unicodeName(_messenger->getObject(0), kRetainReference);
+            /* matching construct: past the inline budget the pointer's copy constructor leaves a call to its retain(), which
+             * retail does not have */
+            joinPlayerWithUnicodeName(playerIndex, playerName, igSmartPointer<igObject>(unicodeName.p, kRetainReference));
+        } else if (_messenger->getStringCount() == 2) {
+            const char *displayName = _messenger->getString(1);
+            joinPlayerWithName(playerIndex, (char *)playerName, displayName);
         }
-        return 1;
+        return true;
     }
     case GAMERAM_GAMEREMOVE: {
-        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-        beNDMWGameRam_LeavePlayer(self, playerIndex);
-        return 1;
+        int playerIndex = _messenger->getInt(0);
+        leavePlayer(playerIndex);
+        return true;
     }
     case GAMERAM_DEADRESTART: {
-        int playerIndex = 0;
-        do {
-            int player = MessageAccess::Player(self, playerIndex);
-            if ((igProperty_GetRecordByte((igObject *)player, "ISUSE"))->_data != 0) {
-                int maxHp = beNDMWGameRam_beDataObjInt_GetData((beDataObjInt *)igProperty_GetRecord((igObject *)player, "MHP"));
-                (igProperty_GetRecord((igObject *)player, "HP"))->_data = maxHp;
-                int maxMp = beNDMWGameRam_beDataObjInt_GetData((beDataObjInt *)igProperty_GetRecord((igObject *)player, "MMP"));
-                (igProperty_GetRecord((igObject *)player, "MP"))->_data = maxMp;
+        for (int playerIndex = 0; playerIndex < 4; playerIndex++) {
+            beDataObjList *player = playerData(this, playerIndex);
+            if (player->searchBool("ISUSE")->getData()) {
+                player->searchInt("HP")->setData(player->searchInt("MHP")->getData());
+                player->searchInt("MP")->setData(player->searchInt("MMP")->getData());
             }
-            playerIndex += 1;
-        } while (playerIndex < 4);
-        return 1;
+        }
+        return true;
     }
     case GAMERAM_ADDHP: {
-        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-        int delta = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-        int showEffect = ((Gap::Bec::beMessenger *)self->_messenger)->getIntCount() < 3 ? 0 : ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-        int absoluteHp = ((Gap::Bec::beMessenger *)self->_messenger)->getIntCount() < 4 ? -1 : ((Gap::Bec::beMessenger *)self->_messenger)->getInt(3);
-        int changed = beNDMWGameRam_ChangeHp(self, playerIndex, delta, absoluteHp);
-        if ((changed != 0) && (showEffect != 0)) {
-            int player = MessageAccess::Player(self, playerIndex);
-            const char *digimonName = (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)player, "DIGIMONNAME"))->_data);
-            ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", digimonName, playerIndex);
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250healhit00");
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_HEALEFONLY");
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
-            Vec3f_Copy(&hpEffectOffset, &g_vec3Zero);
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&hpEffectOffset);
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-            ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
+        int playerIndex = _messenger->getInt(0);
+        int delta = _messenger->getInt(1);
+        int showEffect = _messenger->getIntCount() < 3 ? 0 : _messenger->getInt(2);
+        int absoluteHp = _messenger->getIntCount() < 4 ? -1 : _messenger->getInt(3);
+        if (changeHp(playerIndex, delta, absoluteHp) && (showEffect != 0)) {
+            beDataObjList *player = playerData(this, playerIndex);
+            const char *digimonName = player->searchString("DIGIMONNAME")->getData();
+            _messenger->prepareDelayedSelection("PLAYER", digimonName, playerIndex);
+            _messenger->appendString("x_250healhit00");
+            _messenger->appendString("SQ_HEALEFONLY");
+            _messenger->appendFloat(1.0f);
+            _messenger->appendVec3(igVec3f(g_vec3Zero));
+            _messenger->appendBool(false);
+            _messenger->appendBool(true);
+            _messenger->enqueueSelected("SETEFFECT", 1);
         }
-        return 1;
+        return true;
     }
     case GAMERAM_ADDMP: {
-        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-        int delta = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
+        int playerIndex = _messenger->getInt(0);
+        int delta = _messenger->getInt(1);
         int showEffect = 0;
-        if (((Gap::Bec::beMessenger *)self->_messenger)->getIntCount() == 3) {
-            showEffect = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
+        if (_messenger->getIntCount() == 3) {
+            showEffect = _messenger->getInt(2);
         }
-        beNDMWGameRam_ChangeMp(self, playerIndex, delta);
+        changeMp(playerIndex, delta);
         if (showEffect != 0) {
-            int player = MessageAccess::Player(self, playerIndex);
-            const char *digimonName = (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)player, "DIGIMONNAME"))->_data);
-            ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", digimonName, playerIndex);
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250healhit00");
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_HEALEFONLY");
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
-            Vec3f_Copy(&mpEffectOffset, &g_vec3Zero);
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&mpEffectOffset);
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-            ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
+            beDataObjList *player = playerData(this, playerIndex);
+            const char *digimonName = player->searchString("DIGIMONNAME")->getData();
+            _messenger->prepareDelayedSelection("PLAYER", digimonName, playerIndex);
+            _messenger->appendString("x_250healhit00");
+            _messenger->appendString("SQ_HEALEFONLY");
+            _messenger->appendFloat(1.0f);
+            _messenger->appendVec3(igVec3f(g_vec3Zero));
+            _messenger->appendBool(false);
+            _messenger->appendBool(true);
+            _messenger->enqueueSelected("SETEFFECT", 1);
         }
-        return 1;
+        return true;
     }
     case GAMERAM_CTRLPLAYER: {
-        const char *field = ((Gap::Bec::beMessenger *)self->_messenger)->getString(0);
+        const char *field = _messenger->getString(0);
         int result = 0;
         if (strcmp(field, "EXP") == 0) {
-            const char *operation = ((Gap::Bec::beMessenger *)self->_messenger)->getString(1);
-            int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            int value = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            beDataObjInt *exp = (igProperty_GetRecord((igObject *)((void *)MessageAccess::Player(self, playerIndex)), "EXP"));
+            const char *operation = _messenger->getString(1);
+            int playerIndex = _messenger->getInt(0);
+            int value = _messenger->getInt(1);
+            beDataObjInt *exp = playerData(this, playerIndex)->searchInt("EXP");
             if (strcmp(operation, "SET") == 0) {
-                exp->_data = value;
-            } else {
-                if (strcmp(operation, "ADD") == 0) {
-                    exp->_data = (int)((int) (value + beNDMWGameRam_beDataObjInt_GetData((beDataObjInt *)((int) exp))));
-                }
+                exp->setData(value);
+            } else if (strcmp(operation, "ADD") == 0) {
+                exp->setData(value + exp->getData());
             }
-        } else {
-            if (strcmp(field, "HP") == 0) {
-                const char *query = ((Gap::Bec::beMessenger *)self->_messenger)->getString(1);
-                int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-                int player = MessageAccess::Player(self, playerIndex);
-                if (strcmp(query, GETHP) == 0) {
-                    result = (igProperty_GetRecord((igObject *)player, "HP"))->_data;
-                } else {
-                    if (strcmp(query, "GETMHP") == 0) {
-                        result = (igProperty_GetRecord((igObject *)player, "MHP"))->_data;
-                    }
-                }
-            } else {
-                if (strcmp(field, "MP") == 0) {
-                    const char *query = ((Gap::Bec::beMessenger *)self->_messenger)->getString(1);
-                    int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-                    int player = MessageAccess::Player(self, playerIndex);
-                    if (strcmp(query, "GETMP") == 0) {
-                        result = (igProperty_GetRecord((igObject *)player, "MP"))->_data;
-                    } else {
-                        if (strcmp(query, "GETMMP") == 0) {
-                            result = (igProperty_GetRecord((igObject *)player, "MMP"))->_data;
-                        }
-                    }
-                }
+        } else if (strcmp(field, "HP") == 0) {
+            const char *query = _messenger->getString(1);
+            int playerIndex = _messenger->getInt(0);
+            beDataObjList *player = playerData(this, playerIndex);
+            if (strcmp(query, "GETHP") == 0) {
+                result = player->searchInt("HP")->getData();
+            } else if (strcmp(query, "GETMHP") == 0) {
+                result = player->searchInt("MHP")->getData();
+            }
+        } else if (strcmp(field, "MP") == 0) {
+            const char *query = _messenger->getString(1);
+            int playerIndex = _messenger->getInt(0);
+            beDataObjList *player = playerData(this, playerIndex);
+            if (strcmp(query, "GETMP") == 0) {
+                result = player->searchInt("MP")->getData();
+            } else if (strcmp(query, "GETMMP") == 0) {
+                result = player->searchInt("MMP")->getData();
             }
         }
-        ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(result);
-        return 1;
+        _messenger->clearInt();
+        _messenger->appendInt(result);
+        return true;
     }
     case GAMERAM_CTRLITEM: {
-        char *category = (char *)((Gap::Bec::beMessenger *)self->_messenger)->getString(0);
-        const char *operationName = ((Gap::Bec::beMessenger *)self->_messenger)->getString(1);
-        char *slotName = (char *)((Gap::Bec::beMessenger *)self->_messenger)->getString(2);
-        int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-        int recNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-        int revision = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-        int pocketOrAmount = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(3);
-        /* matching construct: the loop counters and flags are separate case-level variables, declared
-         * before the block locals, as the register allocation requires */
-        unsigned char removed;
-        unsigned char equipped;
-        int findIndex;
-        int equipIndex;
+        const char *category = _messenger->getString(0);
+        const char *operationName = _messenger->getString(1);
+        const char *slotName = _messenger->getString(2);
+        int playerIndex = _messenger->getInt(0);
+        int recNo = _messenger->getInt(1);
+        int revision = _messenger->getInt(2);
+        int pocketOrAmount = _messenger->getInt(3);
         int operation;
-        int clearIndex;
-        int bit;
-        int slotKind;
         if (strcmp(operationName, "SET") == 0) {
             operation = ITEMOP_SET;
         } else if (strcmp(operationName, "CLR") == 0) {
@@ -2691,696 +1338,586 @@ int beNDMWGameRam_OnMessage(beNDMWGameRam *self, int ram, beMessengerWork *messa
         } else if (strcmp(operationName, "ADD") == 0) {
             operation = ITEMOP_ADD;
         } else {
-            return 1;
+            return true;
         }
-        {
-            if (strcmp(category, "DEVICE") == 0) {
-                int player = MessageAccess::Player(self, playerIndex);
-                int deviceFolder = (int)igProperty_GetRecordFolder((igObject *)player, "DEVICEFOLDER");
-                igObjectList *items = (igObjectList *)(void *)(beNDMWGameRam_igSmartPointer_igObjectList_Get(&((beDataObjObjectList *)deviceFolder)->_data));
-                slotKind = ITEMSLOT_WEAPON;
-                if (operation != ITEMOP_ISMAX) {
-                    if (strcmp(slotName, "weapon") == 0) {
-                        slotKind = ITEMSLOT_WEAPON;
-                    } else if (strcmp(slotName, "armor1") == 0) {
-                        slotKind = ITEMSLOT_ARMOR1;
-                    } else if (strcmp(slotName, "armor2") == 0) {
-                        slotKind = ITEMSLOT_ARMOR2;
-                    } else if (strcmp(slotName, "abChip") == 0) {
-                        slotKind = ITEMSLOT_ABCHIP;
-                    } else {
-                        return 1;
-                    }
-                }
-                switch (operation) {
-                case ITEMOP_SET:
-                    if (items->_count == 0x24) {
-                        ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                    } else {
-                        switch (slotKind) {
-                        case ITEMSLOT_WEAPON: {
-                            int allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-                            int pooledAllocator = beNDMWLoadIntf2_Memory_SelectAllocator(&kIGMemoryPoolHandleUser0, allocator);
-                            void *created = (void *)(Gap::Bec::beNDMWItemWeapon::_instantiateFromPool((igMemoryPoolView *)beNDMWGameRam_beNDMWItemWeapon_MakeAllocatorValue(pooledAllocator).v));
-                            { RecoveryRef<1> item(created, false);
-                            beNDMWItemWeapon_Set((beNDMWItemWeapon *)item.value, recNo, pocketOrAmount, revision);
-                            ((Gap::Core::igObjectList *)items)->append((Gap::Core::igObject *)item.value);
-                            }
-                            break;
-                        }
-                        case ITEMSLOT_ARMOR1: {
-                            int allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-                            int pooledAllocator = beNDMWLoadIntf2_Memory_SelectAllocator(&kIGMemoryPoolHandleUser0, allocator);
-                            void *created = (void *)(Gap::Bec::beNDMWItemBlueArmor::_instantiateFromPool((igMemoryPoolView *)beNDMWGameRam_beNDMWItemBlueArmor_MakeAllocatorValue(pooledAllocator).v));
-                            { RecoveryRef<2> item(created, false);
-                            beNDMWItemBlueArmor_Set((beNDMWItemBlueArmor *)item.value, recNo, pocketOrAmount, revision);
-                            ((Gap::Core::igObjectList *)items)->append((Gap::Core::igObject *)item.value);
-                            }
-                            break;
-                        }
-                        case ITEMSLOT_ARMOR2: {
-                            int allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-                            int pooledAllocator = beNDMWLoadIntf2_Memory_SelectAllocator(&kIGMemoryPoolHandleUser0, allocator);
-                            void *created = (void *)(Gap::Bec::beNDMWItemYellowArmor::_instantiateFromPool((igMemoryPoolView *)beNDMWGameRam_beNDMWItemYellowArmor_MakeAllocatorValue(pooledAllocator).v));
-                            { RecoveryRef<3> item(created, false);
-                            beNDMWItemYellowArmor_Set((beNDMWItemYellowArmor *)item.value, recNo, revision);
-                            ((Gap::Core::igObjectList *)items)->append((Gap::Core::igObject *)item.value);
-                            }
-                            break;
-                        }
-                        case ITEMSLOT_ABCHIP: {
-                            int allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-                            int pooledAllocator = beNDMWLoadIntf2_Memory_SelectAllocator(&kIGMemoryPoolHandleUser0, allocator);
-                            void *created = (void *)(Gap::Bec::beNDMWItemAbilityChip::_instantiateFromPool((igMemoryPoolView *)beNDMWGameRam_beNDMWItemAbilityChip_MakeAllocatorValue(pooledAllocator).v));
-                            { RecoveryRef<4> item(created, false);
-                            beNDMWItemAbilityChip_Set((beNDMWItemAbilityChip *)item.value, recNo);
-                            ((Gap::Core::igObjectList *)items)->append((Gap::Core::igObject *)item.value);
-                            }
-                            break;
-                        }
-                        }
-                        ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                    }
-                    goto done;
-                case ITEMOP_CLR:
-                    {
-                    beNDMWItemBase *item;
-                    int itemCount = items->_count;
-                    removed = 0;
-                    for (clearIndex = 0; clearIndex < itemCount; ++clearIndex) {
-                        item = ((beNDMWItemBase **)items->_data)[clearIndex];
-                        if ((slotKind == item->_kindNo) && (recNo == item->_recNo) && (item->_isEquip == 0)) {
-
-                            beNDMWLoadIntf2_igObject_Release((igObject *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)items, clearIndex));
-                            beNDMWGameRam_igObjectList_Remove(items, clearIndex);
-                            removed = 1;
-                            ((igObject **)items->_data)[items->_count] = 0;
-                            break;
-                        }
-                    }
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(removed);
-                    }
-                    goto done;
-                case ITEMOP_IS:
-                    {
-                    beNDMWItemBase *item;
-                    int itemCount = items->_count;
-                    for (findIndex = 0; findIndex < itemCount; ++findIndex) {
-                        item = ((beNDMWItemBase **)items->_data)[findIndex];
-                        if ((slotKind == item->_kindNo) && (recNo == item->_recNo)) {
-
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                            return 1;
-                        }
-                    }
-                    }
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                    goto done;
-                case ITEMOP_ISMAX:
-                    if (items->_count == 0x24) {
-                        ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                    } else {
-                        ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                    }
-                    goto done;
-                case ITEMOP_ISEQUIP:
-                    {
-                    beNDMWItemBase *item;
-                    int itemCount = items->_count;
-                    equipped = 0;
-                    for (equipIndex = 0; equipIndex < itemCount; ++equipIndex) {
-                        item = ((beNDMWItemBase **)items->_data)[equipIndex];
-                        if ((slotKind == item->_kindNo) && (recNo == item->_recNo) && (item->_isEquip != 0)) {
-
-                            equipped = 1;
-                            break;
-                        }
-                    }
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(equipped);
-                    }
-                    goto done;
-                }
-            } else {
-                if (strcmp(category, "DISK") == 0) {
-                    int player = MessageAccess::Player(self, playerIndex);
-                    int diskFolder = (int)igProperty_GetRecordFolder((igObject *)player, "DISKFOLDER");
-                    void *disks = (void *)(beNDMWGameRam_igSmartPointer_igObjectList_Get(&((beDataObjObjectList *)diskFolder)->_data));
-                    switch (operation) {
-                    case ITEMOP_SET: {
-                        beNDMWItemDisk *disk = (beNDMWItemDisk *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)disks, beNDMWItemBase_IndexOfRecNo((igObjectList *)disks, recNo));
-                        int owned = disk->_kazu;
-                        if (owned == 9) {
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                        } else {
-                            int total = owned + pocketOrAmount;
-                            if (total < 0xA) {
-                                disk->_kazu = total;
-                            } else {
-                                disk->_kazu = 9;
-                            }
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                        }
-                        break;
-                    }
-                    case ITEMOP_CLR: {
-                        beNDMWItemDisk *disk = (beNDMWItemDisk *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)disks, beNDMWItemBase_IndexOfRecNo((igObjectList *)disks, recNo));
-                        int owned = disk->_kazu;
-                        if (owned == 0) {
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                        } else {
-                            int remaining = owned - pocketOrAmount;
-                            if (remaining >= 0) {
-                                disk->_kazu = remaining;
-                            } else {
-                                disk->_kazu = 0;
-                            }
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                        }
-                        break;
-                    }
-                    case ITEMOP_IS:
-                        if (((beNDMWItemDisk *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)disks, beNDMWItemBase_IndexOfRecNo((igObjectList *)disks, recNo)))->_kazu != 0) {
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                        } else {
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                        }
-                        break;
-                    case ITEMOP_ISMAX:
-                        if (((beNDMWItemDisk *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)disks, beNDMWItemBase_IndexOfRecNo((igObjectList *)disks, recNo)))->_kazu == 9) {
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                        } else {
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                        }
-                        break;
-                    }
-                    goto done;
-                }
-                if (strcmp(category, "FLAG") == 0) {
-                    void *commonData = (void *)(beNDMWGameRam_igSmartPointer_beDataObjList_Get(&self->_commonDataList));
-                    int flagFolder = (int)igProperty_GetRecordArray((igObject *)commonData, "FLAGFOLDER");
-                    void *flags = (void *)(beNDMWGameRam_igSmartPointer_igBoolList_Get(&((beDataObjBoolList *)flagFolder)->_data));
-                    unsigned char *flagBytes;
-                    switch (operation) {
-                    case ITEMOP_SET:
-                        flagBytes = (unsigned char *)beNDMWGameRam_igBoolList_GetData((igUnsignedCharList *)flags);
-                        if (*(flagBytes + recNo) != 0) {
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                        } else {
-                            int flagCount = ((igBoolList *)flags)->_count;
-                            if ((flagCount != 0) && (recNo >= 0) && (recNo < flagCount)) {
-                                unsigned char setValue = g_boolListSetValue;
-                                *(unsigned char *)(recNo + (int)beNDMWGameRam_igBoolList_GetData((igUnsignedCharList *)flags)) = setValue;
-                            }
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                        }
-                        break;
-                    case ITEMOP_CLR:
-                        flagBytes = (unsigned char *)beNDMWGameRam_igBoolList_GetData((igUnsignedCharList *)flags);
-                        if (*(flagBytes + recNo) == 0) {
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                        } else {
-                            int flagCount = ((igBoolList *)flags)->_count;
-                            if ((flagCount != 0) && (recNo >= 0) && (recNo < flagCount)) {
-                                unsigned char clearValue = g_boolListClearValue;
-                                *(unsigned char *)(recNo + (int)beNDMWGameRam_igBoolList_GetData((igUnsignedCharList *)flags)) = clearValue;
-                            }
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                        }
-                        break;
-                    case ITEMOP_IS:
-                        flagBytes = (unsigned char *)beNDMWGameRam_igBoolList_GetData((igUnsignedCharList *)flags);
-                        ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(*(flagBytes + recNo));
-                        break;
-                    }
-                    goto done;
-                }
-                if (strcmp(category, "BIT") == 0) {
-                    void *player = (void *)MessageAccess::Player(self, playerIndex);
-                    switch (operation) {
-                    case ITEMOP_SET:
-                        (igProperty_GetRecord((igObject *)player, "BIT"))->_data = recNo;
-                        break;
-                    case ITEMOP_GET:
-                        ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt((igProperty_GetRecord((igObject *)player, "BIT"))->_data);
-                        break;
-                    case ITEMOP_ADD: {
-                        bit = recNo + (igProperty_GetRecord((igObject *)player, "BIT"))->_data;
-                        if (bit < 0) {
-                            bit = 0;
-                        } else if (bit > 0x98967F) {
-                            bit = 0x98967F;
-                        }
-                        (igProperty_GetRecord((igObject *)player, "BIT"))->_data = bit;
-                        break;
-                    }
-                    }
+        if (strcmp(category, "DEVICE") == 0) {
+            beDataObjList *player = playerData(this, playerIndex);
+            igObjectList *items = player->searchObjectList("DEVICEFOLDER")->getData();
+            int slotKind = ITEMSLOT_WEAPON;
+            if (operation != ITEMOP_ISMAX) {
+                if (strcmp(slotName, "weapon") == 0) {
+                    slotKind = ITEMSLOT_WEAPON;
+                } else if (strcmp(slotName, "armor1") == 0) {
+                    slotKind = ITEMSLOT_ARMOR1;
+                } else if (strcmp(slotName, "armor2") == 0) {
+                    slotKind = ITEMSLOT_ARMOR2;
+                } else if (strcmp(slotName, "abChip") == 0) {
+                    slotKind = ITEMSLOT_ABCHIP;
                 } else {
-                    return 1;
+                    return true;
                 }
             }
+            switch (operation) {
+            case ITEMOP_SET: {
+                if (items->_count == 36) {
+                    _messenger->appendBool(false);
+                } else {
+                    switch (slotKind) {
+                    case ITEMSLOT_WEAPON: {
+                        igSmartPointer<beNDMWItemWeapon> item(beNDMWItemWeapon::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+                        item->set(recNo, pocketOrAmount, revision);
+                        items->append(item.p);
+                        break;
+                    }
+                    case ITEMSLOT_ARMOR1: {
+                        igSmartPointer<beNDMWItemBlueArmor> item(beNDMWItemBlueArmor::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+                        item->set(recNo, pocketOrAmount, revision);
+                        items->append(item.p);
+                        break;
+                    }
+                    case ITEMSLOT_ARMOR2: {
+                        igSmartPointer<beNDMWItemYellowArmor> item(beNDMWItemYellowArmor::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+                        item->set(recNo, revision);
+                        items->append(item.p);
+                        break;
+                    }
+                    case ITEMSLOT_ABCHIP: {
+                        igSmartPointer<beNDMWItemAbilityChip> item(beNDMWItemAbilityChip::_instantiateRefFromPool(choosePool(kIGMemoryPoolHandleUser0, getMemoryPool())));
+                        item->set(recNo);
+                        items->append(item.p);
+                        break;
+                    }
+                    }
+                    _messenger->appendBool(true);
+                }
+                break;
+            }
+            case ITEMOP_CLR: {
+                int itemCount = items->getCount();
+                bool removed = false;
+                for (int i = 0; i < itemCount; i++) {
+                    beNDMWItemBase *item = (beNDMWItemBase *)items->getArray()[i];
+                    if ((slotKind == item->_kindNo) && (recNo == item->_recNo) && (item->_isEquip == 0)) {
+                        items->remove(i);
+                        removed = true;
+                        break;
+                    }
+                }
+                _messenger->appendBool(removed);
+                break;
+            }
+            case ITEMOP_IS: {
+                int itemCount = items->getCount();
+                for (int i = 0; i < itemCount; i++) {
+                    beNDMWItemBase *item = (beNDMWItemBase *)items->getArray()[i];
+                    if ((slotKind == item->_kindNo) && (recNo == item->_recNo)) {
+                        _messenger->appendBool(true);
+                        return true;
+                    }
+                }
+                _messenger->appendBool(false);
+                break;
+            }
+            case ITEMOP_ISMAX: {
+                if (items->_count == 36) {
+                    _messenger->appendBool(true);
+                } else {
+                    _messenger->appendBool(false);
+                }
+                break;
+            }
+            case ITEMOP_ISEQUIP: {
+                int itemCount = items->getCount();
+                bool equipped = false;
+                for (int i = 0; i < itemCount; i++) {
+                    beNDMWItemBase *item = (beNDMWItemBase *)items->getArray()[i];
+                    if ((slotKind == item->_kindNo) && (recNo == item->_recNo) && (item->_isEquip != 0)) {
+                        equipped = true;
+                        break;
+                    }
+                }
+                _messenger->appendBool(equipped);
+                break;
+            }
+            }
+        } else if (strcmp(category, "DISK") == 0) {
+            beDataObjList *player = playerData(this, playerIndex);
+            igObjectList *disks = player->searchObjectList("DISKFOLDER")->getData();
+            switch (operation) {
+            case ITEMOP_SET: {
+                beNDMWItemDisk *disk = findDisk(disks, recNo);
+                int owned = disk->_kazu;
+                if (owned == 9) {
+                    _messenger->appendBool(false);
+                } else {
+                    int total = owned + pocketOrAmount;
+                    if (total < 10) {
+                        disk->_kazu = total;
+                    } else {
+                        disk->_kazu = 9;
+                    }
+                    _messenger->appendBool(true);
+                }
+                break;
+            }
+            case ITEMOP_CLR: {
+                beNDMWItemDisk *disk = findDisk(disks, recNo);
+                int owned = disk->_kazu;
+                if (owned == 0) {
+                    _messenger->appendBool(false);
+                } else {
+                    int remaining = owned - pocketOrAmount;
+                    if (remaining >= 0) {
+                        disk->_kazu = remaining;
+                    } else {
+                        disk->_kazu = 0;
+                    }
+                    _messenger->appendBool(true);
+                }
+                break;
+            }
+            case ITEMOP_IS: {
+                if (findDisk(disks, recNo)->_kazu != 0) {
+                    _messenger->appendBool(true);
+                } else {
+                    _messenger->appendBool(false);
+                }
+                break;
+            }
+            case ITEMOP_ISMAX: {
+                if (findDisk(disks, recNo)->_kazu == 9) {
+                    _messenger->appendBool(true);
+                } else {
+                    _messenger->appendBool(false);
+                }
+                break;
+            }
+            }
+        } else if (strcmp(category, "FLAG") == 0) {
+            beDataObjList *commonData = commonDataList(this);
+            igBoolList *flags = commonData->searchBoolList("FLAGFOLDER")->getData();
+            switch (operation) {
+            case ITEMOP_SET: {
+                if (flags->get(recNo) != 0) {
+                    _messenger->appendBool(false);
+                } else {
+                    flags->set(recNo, true);
+                    _messenger->appendBool(true);
+                }
+                break;
+            }
+            case ITEMOP_CLR: {
+                if (flags->get(recNo) == 0) {
+                    _messenger->appendBool(false);
+                } else {
+                    flags->set(recNo, false);
+                    _messenger->appendBool(true);
+                }
+                break;
+            }
+            case ITEMOP_IS:
+                _messenger->appendBool(flags->get(recNo));
+                break;
+            }
+        } else if (strcmp(category, "BIT") == 0) {
+            beDataObjList *player = playerData(this, playerIndex);
+            switch (operation) {
+            case ITEMOP_SET:
+                player->searchInt("BIT")->setData(recNo);
+                break;
+            case ITEMOP_GET: {
+                _messenger->clearInt();
+                _messenger->appendInt(player->searchInt("BIT")->getData());
+                break;
+            }
+            case ITEMOP_ADD: {
+                int bit = recNo + player->searchInt("BIT")->getData();
+                if (bit < 0) {
+                    bit = 0;
+                } else if (bit > 9999999) {
+                    bit = 9999999;
+                }
+                player->searchInt("BIT")->setData(bit);
+                break;
+            }
+            }
+        } else {
+            return true;
         }
-done:
-        return 1;
+        return true;
     }
     case GAMERAM_DISPFIGHTDATA:
-        self->_isDispFightData = ((Gap::Bec::beMessenger *)self->_messenger)->getBool(0);
-        return 1;
+        _isDispFightData = _messenger->getBool(0);
+        return true;
     case GAMERAM_FIGHTCALC: {
-        const char *commandText = ((Gap::Bec::beMessenger *)self->_messenger)->getString(0);
-        { igStringRef commandName(commandText);
-        void *fightComEnum = (void *)(FightCom_GetMetaEnum());
-        const char *commandString = (const char *)beNDMWGameRam_igStringRef_Get((int *)&commandName.p);
+        igStringRef commandName(_messenger->getString(0));
         unsigned int fightCommand;
         /* the original does not test the result: fightCommand stays unset for an unknown name */
-        ((Gap::Core::igMetaEnum *)fightComEnum)->getEnumValue(commandString, (int &)fightCommand);
+        igMetaEnum *commands = FightCom_GetMetaEnum();
+        commands->getEnumValue(textOf(commandName), (int &)fightCommand);
         switch (fightCommand) {
         case FIGHTCOM_P2EISHITCHECK: {
-            hitPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            hitEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            hitAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            hitEnemy = (beNDMWMdlPEBaseInfoWork *)(void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
-            switch (hitAttackId / 10000) {
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            beNDMWMdlPEBaseInfoWork *enemy = (beNDMWMdlPEBaseInfoWork *)_messenger->getObject(0);
+            switch (attackId / 10000) {
             case 4:
-                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                            break;
+                _messenger->appendBool(true);
+                break;
             default: {
-                void *player = (void *)MessageAccess::Player(self, hitPlayerIndex);
-                hitWeaponSkill = (igProperty_GetRecord((igObject *)player, "WEAPONSKILLNO"))->_data;
-                hitAgility = (igProperty_GetRecord((igObject *)player, "SUBAYASA"))->_data;
-                int skillList = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "SKILL"));
-                void *skillValues = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)skillList)->_data));
-                int skillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)skillValues);
-                hitWeaponSkill = *(int *)(skillData + (hitWeaponSkill * 4));
-                hitAccuracy = (igProperty_GetRecord((igObject *)player, "MEICHURITSU"))->_data;
-                hitEnemyAgility = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), hitEnemyRecNo, "SUBAYASA");
-                if (beNDMWGameRam_igSmartPointer_igIntList_Get(&hitEnemy->_downDataList) == 0) {
-                    hitDownEvasion = 0;
+                beDataObjList *player = playerData(this, playerIndex);
+                int weaponSkill = player->searchInt("WEAPONSKILLNO")->getData();
+                int agility = player->searchInt("SUBAYASA")->getData();
+                weaponSkill = player->searchIntList("SKILL")->getData()->get(weaponSkill);
+                int accuracy = player->searchInt("MEICHURITSU")->getData();
+                int enemyAgility = getDBEnemy()->getRecordInt(enemyRecNo, "SUBAYASA");
+                int downEvasion;
+                if (downData(enemy) == 0) {
+                    downEvasion = 0;
                 } else {
-                    void *downData = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&hitEnemy->_downDataList));
-                    hitDownEvasion = ((int *)beNDMWLoadIntf2_igIntList_GetData((igDataList *)downData))[3];
+                    downEvasion = downData(enemy)->get(3);
                 }
-                unsigned int roll = MessageAccess::Random(self)->genrand() % 10000U;
-                if ((int) roll < ((int) (hitAccuracy * ((hitAgility * 0x1E) + (hitWeaponSkill * 0x14) + 0x1770)) / (int) ((int) (hitEnemyAgility * (0x64 - hitDownEvasion)) / 100))) {
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
+                int roll = randomNumber(this)->getNumber() % 10000U;
+                if (roll < ((accuracy * ((agility * 30) + (weaponSkill * 20) + 6000)) / ((enemyAgility * (100 - downEvasion)) / 100))) {
+                    _messenger->appendBool(true);
                 } else {
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
+                    _messenger->appendBool(false);
                 }
-                            break;
+                break;
             }
             }
             break;
         }
         case FIGHTCOM_P2EISCRITICAL: {
-            int playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            int enemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            int attackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            void *player = (void *)MessageAccess::Player(self, playerIndex);
-            unsigned char isCritical;
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            beDataObjList *player = playerData(this, playerIndex);
+            bool isCritical;
             if ((attackId / 10000) != 4) {
-                int critRate = (igProperty_GetRecord((igObject *)player, "CHIMEIRITSU"))->_data;
-                unsigned int roll = MessageAccess::Random(self)->genrand() % 200U;
-                if ((int) roll < critRate) {
-                    isCritical = 1;
+                int critRate = player->searchInt("CHIMEIRITSU")->getData();
+                int roll = randomNumber(this)->getNumber() % 200U;
+                if (roll < critRate) {
+                    isCritical = true;
                 } else {
-                    isCritical = 0;
+                    isCritical = false;
                 }
             } else {
-                int techniqueNo = (int)((int) attackId % 1000);
+                int techniqueNo = attackId % 1000;
                 int techniqueRow;
-                beNDMWGameRam_FindTechniqueRow(self, player, techniqueNo, &techniqueRow);
-                char *element = (char *)(beDataBase_GetRecordString((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "ZOKUSEI"));
+                findTechniqueRow(player, techniqueNo, &techniqueRow);
+                char *element = getDBPcTech()->getRecordString(techniqueRow, "ZOKUSEI");
                 int elementIndex;
                 if (strcmp(element, "fire") == 0) {
                     elementIndex = 0;
+                } else if (strcmp(element, "ice") == 0) {
+                    elementIndex = 1;
+                } else if (strcmp(element, "thunder") == 0) {
+                    elementIndex = 2;
+                } else if (strcmp(element, "dark") == 0) {
+                    elementIndex = 3;
+                } else if (strcmp(element, "poison") == 0) {
+                    elementIndex = 4;
                 } else {
-                    if (strcmp(element, "ice") == 0) {
-                        elementIndex = 1;
-                    } else {
-                        if (strcmp(element, "thunder") == 0) {
-                            elementIndex = 2;
-                        } else {
-                            if (strcmp(element, "dark") == 0) {
-                                elementIndex = 3;
-                            } else {
-                                if (strcmp(element, "poison") == 0) {
-                                    elementIndex = 4;
-                                } else {
-                                    elementIndex = -1;
-                                }
-                            }
-                        }
-                    }
+                    elementIndex = -1;
                 }
-                int techCritRate = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "CHIMEIRITSU");
+                int techCritRate = getDBPcTech()->getRecordInt(techniqueRow, "CHIMEIRITSU");
                 if (elementIndex >= 0) {
                     int resistance;
                     if (elementIndex >= 0) {
-                        resistance = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), enemyRecNo, g_resistanceFields[elementIndex]);
+                        resistance = getDBEnemy()->getRecordInt(enemyRecNo, g_resistanceFields[elementIndex]);
                     } else {
                         resistance = 0;
                     }
-                    unsigned int roll = MessageAccess::Random(self)->genrand() % 1000U;
-                    if ((int) roll < ((int) ((techCritRate + 0x64) * (0x2710 / (int) (((int) (resistance * 0xC) / 10) + 0x32))) / 100)) {
-                        isCritical = 1;
+                    int roll = randomNumber(this)->getNumber() % 1000U;
+                    if (roll < (((techCritRate + 100) * (10000 / (((resistance * 12) / 10) + 50))) / 100)) {
+                        isCritical = true;
                     } else {
-                        isCritical = 0;
+                        isCritical = false;
                     }
                 } else {
-                    unsigned int roll = MessageAccess::Random(self)->genrand() % 100U;
-                    if ((int) roll < techCritRate) {
-                        isCritical = 1;
+                    int roll = randomNumber(this)->getNumber() % 100U;
+                    if (roll < techCritRate) {
+                        isCritical = true;
                     } else {
-                        isCritical = 0;
+                        isCritical = false;
                     }
                 }
             }
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(isCritical);
+            _messenger->appendBool(isCritical);
             break;
         }
         case FIGHTCOM_P2EDAMAGE: {
-            playerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            enemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            attackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            isCritical = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(3);
-            enemy = (beNDMWMdlPEBaseInfoWork *)(void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
-            player = (void *)MessageAccess::Player(self, playerIndex);
-            element = -1;
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            int isCritical = _messenger->getInt(3);
+            beNDMWMdlPEBaseInfoWork *enemy = (beNDMWMdlPEBaseInfoWork *)_messenger->getObject(0);
+            beDataObjList *player = playerData(this, playerIndex);
+            int damage;
+            int element = -1;
+            int skillValue;
             switch (attackId / 10000) {
             default: {
-                weaponSkillNo = (igProperty_GetRecord((igObject *)player, "WEAPONSKILLNO"))->_data;
-                strength = (igProperty_GetRecord((igObject *)player, "TSUYOSA"))->_data;
-                int skillList = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "SKILL"));
-                void *skillValues = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)skillList)->_data));
-                int skillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)skillValues);
-                skillValue = *(int *)(skillData + (weaponSkillNo * 4));
-                if (beNDMWGameRam_igSmartPointer_igIntList_Get(&enemy->_downDataList) == 0) {
+                int weaponSkillNo = player->searchInt("WEAPONSKILLNO")->getData();
+                int strength = player->searchInt("TSUYOSA")->getData();
+                skillValue = player->searchIntList("SKILL")->getData()->get(weaponSkillNo);
+                int defense;
+                if (downData(enemy) == 0) {
                     defense = 0;
                 } else {
-                    void *downData = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&enemy->_downDataList));
-                    defense = ((int *)beNDMWLoadIntf2_igIntList_GetData((igDataList *)downData))[5];
+                    defense = downData(enemy)->get(5);
                 }
-                defense = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), enemyRecNo, "MAMORI") - defense;
-                damage = (int)((int) ((strength * 6) + (skillValue * 4)) / defense);
+                defense = getDBEnemy()->getRecordInt(enemyRecNo, "MAMORI") - defense;
+                damage = ((strength * 6) + (skillValue * 4)) / defense;
                 if (damage < 0) {
                     damage = 0;
-                } else if (damage > 0x1869F) {
-                    damage = 0x1869F;
+                } else if (damage > 99999) {
+                    damage = 99999;
                 }
                 if (damage != 0) {
-                    element = (igProperty_GetRecord((igObject *)player, "ATTACKZOKUSEI"))->_data;
+                    element = player->searchInt("ATTACKZOKUSEI")->getData();
                     if (element != -1) {
-                        elementResistance = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), enemyRecNo, g_elementResistanceFields[element]);
-                        resistanceRoll = MessageAccess::Random(self)->genrand() % 1000U;
-                        if (elementResistance < (int) resistanceRoll) {
-                            damage += (int) (damage * (0x3E8 - elementResistance)) / 1000;
+                        int elementResistance = getDBEnemy()->getRecordInt(enemyRecNo, g_elementResistanceFields[element]);
+                        int resistanceRoll = randomNumber(this)->getNumber() % 1000U;
+                        if (elementResistance < resistanceRoll) {
+                            damage += (damage * (1000 - elementResistance)) / 1000;
                         }
                     }
                 }
-            break; }
+                break;
+            }
             case 4: {
-                techniqueNo = (int)((int) attackId % 1000);
+                int techniqueNo = attackId % 1000;
                 int techniqueRow;
-                beNDMWGameRam_FindTechniqueRow(self, player, techniqueNo, &techniqueRow);
-                techPower = (int)(0U - (unsigned int)beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "HP"));
+                findTechniqueRow(player, techniqueNo, &techniqueRow);
+                int techPower = -getDBPcTech()->getRecordInt(techniqueRow, "HP");
                 if (techPower != 0) {
-                    int techSkillNo = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SKILL");
-                    int skillList = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)player, "SKILL"));
-                    void *skillValues = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)skillList)->_data));
-                    int skillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)skillValues);
-                    skillValue = *(int *)(skillData + (techSkillNo * 4));
-                    int enemySpirit = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), enemyRecNo, "SEISHIN");
-                    int techDmg = (int)((int) ((skillValue * 5) + ((techPower * 0x14) + ((igProperty_GetRecord((igObject *)player, "KASHIKOSA"))->_data * 0xA))) / enemySpirit);
+                    int techSkillNo = getDBPcTech()->getRecordInt(techniqueRow, "SKILL");
+                    skillValue = player->searchIntList("SKILL")->getData()->get(techSkillNo);
+                    int enemySpirit = getDBEnemy()->getRecordInt(enemyRecNo, "SEISHIN");
+                    int techDmg = ((skillValue * 5) + ((techPower * 20) + (player->searchInt("KASHIKOSA")->getData() * 10))) / enemySpirit;
                     if (techDmg < 0) {
                         techDmg = 0;
-                    } else if (techDmg > 0x1869F) {
-                        techDmg = 0x1869F;
+                    } else if (techDmg > 99999) {
+                        techDmg = 99999;
                     }
                     damage = techDmg;
                 } else {
                     damage = 0;
                 }
                 if (damage != 0) {
-                    elementName = (char *)(beDataBase_GetRecordString((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "ZOKUSEI"));
+                    char *elementName = getDBPcTech()->getRecordString(techniqueRow, "ZOKUSEI");
                     if (strcmp(elementName, "fire") == 0) {
                         element = 0;
+                    } else if (strcmp(elementName, "ice") == 0) {
+                        element = 1;
+                    } else if (strcmp(elementName, "thunder") == 0) {
+                        element = 2;
+                    } else if (strcmp(elementName, "dark") == 0) {
+                        element = 3;
+                    } else if (strcmp(elementName, "poison") == 0) {
+                        element = 4;
                     } else {
-                        if (strcmp(elementName, "ice") == 0) {
-                            element = 1;
-                        } else {
-                            if (strcmp(elementName, "thunder") == 0) {
-                                element = 2;
-                            } else {
-                                if (strcmp(elementName, "dark") == 0) {
-                                    element = 3;
-                                } else {
-                                    if (strcmp(elementName, "poison") == 0) {
-                                        element = 4;
-                                    } else {
-                                        element = -1;
-                                    }
-                                }
-                            }
-                        }
+                        element = -1;
                     }
+                    int techResistance;
                     if (element >= 0) {
-                        techResistance = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), enemyRecNo, g_resistanceFields[element]);
+                        techResistance = getDBEnemy()->getRecordInt(enemyRecNo, g_resistanceFields[element]);
                     } else {
                         techResistance = 0;
                     }
-                    damage = (int)((int) (damage * (0x3E8 - techResistance)) / 1000);
+                    damage = (damage * (1000 - techResistance)) / 1000;
                 }
-            break; }
+                break;
+            }
             }
             if (damage < 0) {
                 damage = 0;
-            } else if (damage > 0x1869F) {
-                damage = 0x1869F;
+            } else if (damage > 99999) {
+                damage = 99999;
             }
-            isHighRoll = 0;
+            int isHighRoll = 0;
             if (damage != 0) {
                 if (isCritical != 0) {
-                    if (skillValue < 0x3E9) {
-                        damage += (int)((int) (damage * ((skillValue / 20) + 0x1E)) / 100);
-                    } else if (skillValue < 0x7D1) {
-                        damage += (int)((int) (damage * (((int) (skillValue - 0x3E8) / 50) + 0x50)) / 100);
+                    if (skillValue < 1001) {
+                        damage += (damage * ((skillValue / 20) + 30)) / 100;
+                    } else if (skillValue < 2001) {
+                        damage += (damage * (((skillValue - 1000) / 50) + 80)) / 100;
                     } else {
-                        damage += (int)((int) (damage * (((int) (skillValue - 0x7D0) / 100) + 0x64)) / 100);
+                        damage += (damage * (((skillValue - 2000) / 100) + 100)) / 100;
                     }
                 }
                 if (damage != 0) {
-                    rollKind = MessageAccess::Random(self)->genrand() & 3;
-                    rollSpread = MessageAccess::Random(self)->genrand() % (unsigned int) (damage * 0x19);
+                    int rollKind = randomNumber(this)->getNumber() & 3;
+                    int rollSpread = randomNumber(this)->getNumber() % (damage * 25);
                     switch (rollKind) {
-
                     case 0:
-                        damage = (int)(rollSpread + (damage * 950)) / 1000;
+                        damage = (rollSpread + (damage * 950)) / 1000;
                         break;
-
                     case 1:
-                        damage = (int)(rollSpread + (damage * 975)) / 1000;
+                        damage = (rollSpread + (damage * 975)) / 1000;
                         break;
-
                     case 2:
-                        damage = (int)(rollSpread + (damage * 1000)) / 1000;
+                        damage = (rollSpread + (damage * 1000)) / 1000;
                         break;
-
-                    case 3:
-                        damage = (int)(rollSpread + (damage * 1025)) / 1000;
+                    case 3: {
+                        damage = (rollSpread + (damage * 1025)) / 1000;
                         isHighRoll = 1;
                         break;
+                    }
                     }
                 }
                 if (damage < 0) {
                     damage = 0;
-                } else if (damage > 0x1869F) {
-                    damage = 0x1869F;
+                } else if (damage > 99999) {
+                    damage = 99999;
                 }
                 switch (attackId / 10000) {
                 default: {
-                    hpDrain = (igProperty_GetRecord((igObject *)player, "HPDRAIN"))->_data;
+                    int hpDrain = player->searchInt("HPDRAIN")->getData();
                     if (hpDrain != 0) {
-                        beNDMWGameRam_ChangeHp(self, playerIndex, (int) (damage * hpDrain) / 100, -1);
+                        changeHp(playerIndex, (damage * hpDrain) / 100, -1);
                     }
-                    mpDrain = (igProperty_GetRecord((igObject *)player, "MPDRAIN"))->_data;
+                    int mpDrain = player->searchInt("MPDRAIN")->getData();
                     if (mpDrain != 0) {
-                        beNDMWGameRam_ChangeMp(self, playerIndex, (int) (damage * mpDrain) / 100);
+                        changeMp(playerIndex, (damage * mpDrain) / 100);
                     }
-                break; }
+                    break;
+                }
                 case 4: break;
                 }
             }
-            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(damage);
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(element);
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(isHighRoll);
+            _messenger->clearInt();
+            _messenger->appendInt(damage);
+            _messenger->appendInt(element);
+            _messenger->appendInt(isHighRoll);
             break;
         }
-        case FIGHTCOM_GETPATKZOKUSEI:
-            patkPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            patkAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            patkPlayer = (void *)MessageAccess::Player(self, patkPlayerIndex);
-            switch (patkAttackId / 10000) {
+        case FIGHTCOM_GETPATKZOKUSEI: {
+            int playerIndex = _messenger->getInt(0);
+            int attackId = _messenger->getInt(1);
+            beDataObjList *player = playerData(this, playerIndex);
+            int element;
+            switch (attackId / 10000) {
             default: {
-                patkElement = (igProperty_GetRecord((igObject *)patkPlayer, "ATTACKZOKUSEI"))->_data;
-            break; }
+                element = player->searchInt("ATTACKZOKUSEI")->getData();
+                break;
+            }
             case 4: {
-                patkTechniqueNo = (int)((int) patkAttackId % 10000);
+                int techniqueNo = attackId % 10000;
                 int techniqueRow;
-                beNDMWGameRam_FindTechniqueRow(self, patkPlayer, patkTechniqueNo, &techniqueRow);
-                patkElementName = (char *)(beDataBase_GetRecordString((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "ZOKUSEI"));
-                if (strcmp(patkElementName, "fire") == 0) {
-                    patkElement = 0;
+                findTechniqueRow(player, techniqueNo, &techniqueRow);
+                char *elementName = getDBPcTech()->getRecordString(techniqueRow, "ZOKUSEI");
+                if (strcmp(elementName, "fire") == 0) {
+                    element = 0;
+                } else if (strcmp(elementName, "ice") == 0) {
+                    element = 1;
+                } else if (strcmp(elementName, "thunder") == 0) {
+                    element = 2;
+                } else if (strcmp(elementName, "dark") == 0) {
+                    element = 3;
+                } else if (strcmp(elementName, "poison") == 0) {
+                    element = 4;
                 } else {
-                    if (strcmp(patkElementName, "ice") == 0) {
-                        patkElement = 1;
-                    } else {
-                        if (strcmp(patkElementName, "thunder") == 0) {
-                            patkElement = 2;
-                        } else {
-                            if (strcmp(patkElementName, "dark") == 0) {
-                                patkElement = 3;
-                            } else {
-                                if (strcmp(patkElementName, "poison") == 0) {
-                                    patkElement = 4;
-                                } else {
-                                    patkElement = -1;
-                                }
-                            }
-                        }
-                    }
+                    element = -1;
                 }
-            break; }
+                break;
             }
-            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(patkElement);
+            }
+            _messenger->clearInt();
+            _messenger->appendInt(element);
             break;
-        case FIGHTCOM_P2ESKILLUP:
-            int levelBand;
-            void *skillPlayer;
-            int level;
-            int attackClass;
-            int bandIndex;
-            int levelGroup;
-            int gainMode;
-            short *bandThreshold;
-            skillPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            skillAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            skillGainMode = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(3);
-            skillPlayer = (void *)MessageAccess::Player(self, skillPlayerIndex);
-            level = (igProperty_GetRecord((igObject *)skillPlayer, "LEVEL"))->_data;
-            /* Ternary chain rather than if/else: only this form copies each next compare into the
-             * beqz delay slot. */
-            skillCap = (level < 0x25) ? level * 0x1E
-                   : (level < 0x6C) ? (level * 0x14) + 0x168
-                   : (level < 0xE4) ? (level * 0xA) + 0x596
-                   : (level * 8) + 0x75C;
-            attackClass = skillAttackId / 10000;
-            if ((attackClass != 9) && (attackClass != 8) && (attackClass != 4)) {
-                skillNo = (igProperty_GetRecord((igObject *)skillPlayer, "WEAPONSKILLNO"))->_data;
-                weaponSkillList = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)skillPlayer, "SKILL"));
-                weaponSkillValues = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)weaponSkillList)->_data));
-                weaponSkillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)weaponSkillValues);
-                currentSkill = *(int *)(weaponSkillData + (skillNo * 4));
+        }
+        case FIGHTCOM_P2ESKILLUP: {
+            int playerIndex = _messenger->getInt(0);
+            int attackNumber = _messenger->getInt(1);
+            _messenger->getInt(2);
+            int attackResult = _messenger->getInt(3);
+            beDataObjList *player = playerData(this, playerIndex);
+            int level = player->searchInt("LEVEL")->getData();
+            int limit = skillLimit(level);
+            int skillNo;
+            int currentSkill;
+            if ((attackNumber / 10000 != 9) && (attackNumber / 10000 != 8) && (attackNumber / 10000 != 4)) {
+                skillNo = player->searchInt("WEAPONSKILLNO")->getData();
+                currentSkill = player->searchIntList("SKILL")->getData()->get(skillNo);
             } else {
-                skillTechniqueNo = (int)((int) skillAttackId % 10000);
+                int techniqueNumber = attackNumber % 10000;
                 int techniqueRow;
-                beNDMWGameRam_FindTechniqueRow(self, skillPlayer, skillTechniqueNo, &techniqueRow);
-                /* matching construct: the technique's skill number passes through its own local before it becomes
-                 * skillNo; assigned to skillNo directly, the case needs another spill slot and the frame grows by 16 */
-                techniqueSkillNo = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SKILL");
-                skillNo = techniqueSkillNo;
-                techSkillList = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)skillPlayer, "SKILL"));
-                techSkillValues = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)techSkillList)->_data));
-                techSkillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)techSkillValues);
-                currentSkill = *(int *)(techSkillData + (skillNo * 4));
+                findTechniqueRow(player, techniqueNumber, &techniqueRow);
+                skillNo = getDBPcTech()->getRecordInt(techniqueRow, "SKILL");
+                currentSkill = player->searchIntList("SKILL")->getData()->get(skillNo);
             }
-            if (currentSkill < skillCap) {
-                /* Same ternary form for the level band; the 0/2 pick below stays an if/else. */
-                levelGroup = (level < 0x25) ? 0 : (level < 0x6C) ? 1 : (level < 0xE4) ? 2 : 3;
-                if (skillGainMode == 1) {
-                    gainMode = 2;
-                } else {
-                    gainMode = 0;
-                }
-                bandThreshold = (short *)(g_skillGainThresholds);
-                /* `value <= *p` (not `*p >= value`) keeps the compare as slt at / bnez at. */
-                for (bandIndex = 0; bandIndex < 0x15; bandIndex++, bandThreshold++) {
-                    if (currentSkill <= *bandThreshold) {
+            if (currentSkill < limit) {
+                int levelBand;
+                int levelGroup = levelGroupOf(level);
+                int gainMode = attackResult == 1 ? 2 : 0;
+                for (int bandIndex = 0; bandIndex < 21; bandIndex++) {
+                    if (currentSkill <= g_skillGainThresholds[bandIndex]) {
                         levelBand = bandIndex;
                         break;
                     }
                 }
-                gainRate = g_skillGainTable[levelGroup][levelBand][gainMode];
-                /* A switch with the default arm first, rather than a != chain, places the nop
-                 * after the third beq. */
-                switch (attackClass) {
+                int gainRate = g_skillGainTable[levelGroup][levelBand][gainMode];
+                int gainChance;
+                switch (attackNumber / 10000) {
                 default: {
-                    digimonNo = (igProperty_GetRecord((igObject *)skillPlayer, "DIGIMONNO"))->_data;
-                    if (beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBShinka) == 0) {
-                        ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed(DATABASE_3, shinka_2, 0, GETDATABASE_3);
-                        beNDMWGameRam_igSmartPointer_beDataBase_Assign((ObjectRefTarget **)&self->_dBShinka, (ObjectRefTarget *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
-                    }
-                    growRate = beDataBase_GetRecordInt((beDataBase *)(void *)beNDMWGameRam_igSmartPointer_beDataBase_Get(&self->_dBShinka), digimonNo, g_weaponGrowFields[skillNo]);
-                    gainChance = (int)((int) (gainRate * growRate * 0x1F4) / 1000);
-                break; }
-                case 4: case 8: case 9:
-                    gainChance = gainRate * 0x64;
+                    int digimonNo = player->searchInt("DIGIMONNO")->getData();
+                    int growRate = getDBShinka()->getRecordInt(digimonNo, g_weaponGrowFields[skillNo]);
+                    gainChance = (gainRate * growRate * 500) / 1000;
                     break;
                 }
-                gainRoll = MessageAccess::Random(self)->genrand() % 100000U;
-                if ((int) gainRoll < gainChance) {
+                case 4: case 8: case 9:
+                    gainChance = gainRate * 100;
+                    break;
+                }
+                int gainRoll = randomNumber(this)->getNumber() % 100000U;
+                if (gainRoll < gainChance) {
                     int newSkill = currentSkill + 1;
-                    skillRecord = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)skillPlayer, "SKILL"));
-                    skillValueList = (igIntList *)beNDMWGameRam_beDataObjIntList_GetData((int *)skillRecord);
-                    skillCount = skillValueList->_count;
-                    if ((skillCount != 0) && (skillNo >= 0) && (skillNo < skillCount)) {
-                        skillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)skillValueList);
-                        *(int *)(skillData + (skillNo * 4)) = newSkill;
-                    }
-                    beNDMWGameRam_RecomputeStats(self, skillPlayerIndex, 1);
-                    beNDMWGameRam_StoreSpecies(self, skillPlayerIndex);
-                    digimonName = (char *)(beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)skillPlayer, "DIGIMONNAME"))->_data));
-                    ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("MODELCTRL", digimonName, skillPlayerIndex);
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendString("i_getitempnl01");
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_TECUP");
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
-                    Vec3f_Copy(&skillEffectOffset, &g_vec3Zero);
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&skillEffectOffset);
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                    ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
+                    player->searchIntList("SKILL")->getData()->set(skillNo, newSkill);
+                    recomputeStats(playerIndex, true);
+                    storeSpecies(playerIndex);
+                    const char *digimonName = player->searchString("DIGIMONNAME")->getData();
+                    _messenger->prepareDelayedSelection("MODELCTRL", digimonName, playerIndex);
+                    _messenger->appendString("i_getitempnl01");
+                    _messenger->appendString("SQ_TECUP");
+                    _messenger->appendFloat(1.0f);
+                    _messenger->appendVec3(igVec3f(g_vec3Zero));
+                    _messenger->appendBool(false);
+                    _messenger->appendBool(true);
+                    _messenger->enqueueSelected("SETEFFECT", 1);
                 }
             }
             break;
-        case FIGHTCOM_P2EEXPUP:
-            /* Block-local webs are declared in the order expup_idx, expup_player, expup_level,
-             * expup_exp; their register ids fix the allocator push order. */
-            int expup_idx;
-            void *expup_player;
-            int expup_level;
-            int expup_exp;
-            killerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            expEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            commonData = (void *)(beNDMWGameRam_igSmartPointer_beDataObjList_Get(&self->_commonDataList));
-            partySize = (igProperty_GetRecord((igObject *)commonData, "NINZU"))->_data;
-            expup_idx = 0;
-            killerExp = 0;
-            do {
-                expup_player = (void *)MessageAccess::Player(self, expup_idx);
-                if ((igProperty_GetRecordByte((igObject *)expup_player, "ISUSE"))->_data != 0) {
-                    if ((igProperty_GetRecord((igObject *)expup_player, "HP"))->_data != 0) {
-                        expup_level = (igProperty_GetRecord((igObject *)expup_player, "LEVEL"))->_data;
-                        if (expup_level != 0x3E7) {
-                            baseExp = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), expEnemyRecNo, "EXP");
-                            expBonus = (igProperty_GetRecord((igObject *)expup_player, "EXPRITSU"))->_data;
+        }
+        case FIGHTCOM_P2EEXPUP: {
+            /* matching construct: the loop's values are declared ahead of it, in this order; declared where they are first
+             * set, the loop's registers change */
+            int i;
+            beDataObjList *player;
+            int level;
+            int exp;
+            int killerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            beDataObjList *commonData = commonDataList(this);
+            int partySize = commonData->searchInt("NINZU")->getData();
+            int killerExp = 0;
+            for (i = 0; i < 4; i++) {
+                player = playerData(this, i);
+                if (player->searchBool("ISUSE")->getData()) {
+                    if (player->searchInt("HP")->getData()) {
+                        level = player->searchInt("LEVEL")->getData();
+                        if (level != 999) {
+                            int baseExp = getDBEnemy()->getRecordInt(enemyRecNo, "EXP");
+                            int expBonus = player->searchInt("EXPRITSU")->getData();
                             if (expBonus != 0) {
-                                baseExp = (int)((int) (baseExp * (expBonus + 0x64)) / 100);
+                                baseExp = (baseExp * (expBonus + 100)) / 100;
                             }
-                            int split;  /* Declared here: a late register id lets the allocator push the receiver before the four hot loop webs. */
+                            int split;
                             switch (partySize) {
-                            case 1:  /* Case 1 shares the default body, which keeps a dead `li v0,1` compare. */
+                            case 1:
                             default:
                                 split = (baseExp * 100) / 2;
                                 break;
@@ -3394,695 +1931,637 @@ done:
                                 split = (baseExp * 200) / 5;
                                 break;
                             }
-                            if (expup_idx == killerIndex) {
+                            if (i == killerIndex) {
                                 split /= 50;
                                 killerExp = split;
                             } else {
                                 split /= 100;
                             }
-                            /* The old value is read before the second record lookup (it lives
-                             * across that call); the add is in place. */
-                            expup_exp = (igProperty_GetRecord((igObject *)expup_player, "EXP"))->_data;
-                            expup_exp = expup_exp + split;
-                            (igProperty_GetRecord((igObject *)expup_player, "EXP"))->_data = expup_exp;
-                            bool leveled_up = false;
-                            if ((igProperty_GetRecord((igObject *)expup_player, "NEXTEXP"))->_data <= expup_exp) {
-loop_449:
-                                expup_level += 1;
-                                (igProperty_GetRecord((igObject *)expup_player, "LEVEL"))->_data = expup_level;
-                                beNDMWGameRam_RecomputeStats(self, expup_idx, 1);
-                                beNDMWGameRam_StoreSpecies(self, expup_idx);
-                                leveled_up = true;
-                                if (expup_level != 0x3E7) {
-                                    if (expup_exp >= (igProperty_GetRecord((igObject *)expup_player, "NEXTEXP"))->_data) {
-                                        goto loop_449;
-                                    }
-                                }
+                            exp = player->searchInt("EXP")->getData();
+                            exp += split;
+                            player->searchInt("EXP")->setData(exp);
+                            bool leveledUp = false;
+                            while (player->searchInt("NEXTEXP")->getData() <= exp) {
+                                level++;
+                                player->searchInt("LEVEL")->setData(level);
+                                recomputeStats(i, true);
+                                storeSpecies(i);
+                                leveledUp = true;
+                                if (level == 999) break;
                             }
-                            if (leveled_up) {
-                                maxHp = (igProperty_GetRecord((igObject *)expup_player, "MHP"))->_data;
-                                maxMp = (igProperty_GetRecord((igObject *)expup_player, "MMP"))->_data;
-                                levelUpName = (char *)(beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)expup_player, "DIGIMONNAME"))->_data));
-                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("MODELCTRL", levelUpName, expup_idx);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("i_getitempnl01");
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_LVUP");
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
-                                Vec3f_Copy(&levelUpEffectOffset, &g_vec3Zero);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&levelUpEffectOffset);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
-                                (igProperty_GetRecord((igObject *)expup_player, "HP"))->_data = maxHp;
-                                (igProperty_GetRecord((igObject *)expup_player, "MP"))->_data = maxMp;
-                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("NUMBERCTRL", "lvnm", expup_idx);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(expup_level);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETVALUE", 1);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("METERCTRL", "hpmt", expup_idx);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(100.0f);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETPERCENT", 1);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("NUMBERCTRL", "hpnm", expup_idx);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(maxHp);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETVALUE", 1);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("METERCTRL", "mpmt", expup_idx);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(100.0f);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETPERCENT", 1);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("NUMBERCTRL", "mpnm", expup_idx);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(maxMp);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETVALUE", 1);
+                            if (leveledUp) {
+                                int maxHp = player->searchInt("MHP")->getData();
+                                int maxMp = player->searchInt("MMP")->getData();
+                                const char *modelName = player->searchString("DIGIMONNAME")->getData();
+                                _messenger->prepareDelayedSelection("MODELCTRL", modelName, i);
+                                _messenger->appendString("i_getitempnl01");
+                                _messenger->appendString("SQ_LVUP");
+                                _messenger->appendFloat(1.0f);
+                                _messenger->appendVec3(igVec3f(g_vec3Zero));
+                                _messenger->appendBool(false);
+                                _messenger->appendBool(true);
+                                _messenger->enqueueSelected("SETEFFECT", 1);
+                                player->searchInt("HP")->setData(maxHp);
+                                player->searchInt("MP")->setData(maxMp);
+                                _messenger->prepareDelayedSelection("NUMBERCTRL", "lvnm", i);
+                                _messenger->appendInt(level);
+                                _messenger->enqueueSelected("SETVALUE", 1);
+                                _messenger->prepareDelayedSelection("METERCTRL", "hpmt", i);
+                                _messenger->appendFloat(100.0f);
+                                _messenger->enqueueSelected("SETPERCENT", 1);
+                                _messenger->prepareDelayedSelection("NUMBERCTRL", "hpnm", i);
+                                _messenger->appendInt(maxHp);
+                                _messenger->enqueueSelected("SETVALUE", 1);
+                                _messenger->prepareDelayedSelection("METERCTRL", "mpmt", i);
+                                _messenger->appendFloat(100.0f);
+                                _messenger->enqueueSelected("SETPERCENT", 1);
+                                _messenger->prepareDelayedSelection("NUMBERCTRL", "mpnm", i);
+                                _messenger->appendInt(maxMp);
+                                _messenger->enqueueSelected("SETVALUE", 1);
                             }
                         }
                     }
                 }
-                expup_idx += 1;
-            } while (expup_idx < 4);
-            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(killerExp);
+            }
+            _messenger->clearInt();
+            _messenger->appendInt(killerExp);
             break;
+        }
         case FIGHTCOM_P2ESTUNTIME: {
-            stunPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            stunEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            stunScale = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            stunPower = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(3);
-            ((Gap::Bec::beMessenger *)self->_messenger)->getInt(4);
-            int stunBase = (igProperty_GetRecord((igObject *)((void *)MessageAccess::Player(self, stunPlayerIndex)), "MAHIRITSU"))->_data;
-            stunResist = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), stunEnemyRecNo, "RES_STUN");
-            stunRoll = MessageAccess::Random(self)->genrand() % 100U;
-            stunTime = 0;
-            stunChanceSum = (stunBase + ((int) (stunPower * 0x32) / stunScale) + 0x64) - stunResist;
-            stunChance = stunChanceSum / 2;
-            if ((int) stunRoll < stunChance) {
-                stunTime = (int)((int) ((0xC8 - stunResist) * (((int) (stunPower * 0x1E) / stunScale) + (stunBase * 3))) / 400);
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int scale = _messenger->getInt(2);
+            int power = _messenger->getInt(3);
+            _messenger->getInt(4);
+            int base = playerData(this, playerIndex)->searchInt("MAHIRITSU")->getData();
+            int resist = getDBEnemy()->getRecordInt(enemyRecNo, "RES_STUN");
+            int roll = randomNumber(this)->getNumber() % 100U;
+            int time = 0;
+            int chanceSum = (base + ((power * 50) / scale) + 100) - resist;
+            int chance = chanceSum / 2;
+            if (roll < chance) {
+                time = ((200 - resist) * (((power * 30) / scale) + (base * 3))) / 400;
             }
-            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(stunTime);
-            break; }
-        case FIGHTCOM_P2EPOISONTIME:
-            poisonMode = (char *)(((Gap::Bec::beMessenger *)self->_messenger)->getString(1));
-            { igStringRef mode(poisonMode);
-            poisonPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            poisonEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            poisonAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            poisonPlayer = (void *)MessageAccess::Player(self, poisonPlayerIndex);
+            _messenger->clearInt();
+            _messenger->appendInt(time);
+            break;
+        }
+        case FIGHTCOM_P2EPOISONTIME: {
+            igStringRef mode(_messenger->getString(1));
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            beDataObjList *player = playerData(this, playerIndex);
+            int result;
             if (strcmp(mode.p, "TIME") == 0) {
-                int techniqueRow;
-                techniqueRow = 0;
-                poisonTechniqueNo = poisonAttackId % 10000;
-                poisonHit = 0;
-                beNDMWGameRam_FindTechniqueRow(self, poisonPlayer, poisonTechniqueNo, &techniqueRow);
-                poisonSkillNo = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SKILL");
-                poisonSkillList = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)poisonPlayer, "SKILL"));
-                poisonSkillValues = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)poisonSkillList)->_data));
-                poisonSkillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)poisonSkillValues);
-                poisonSkill = ((int *)poisonSkillData)[poisonSkillNo];
-                poisonResist = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), poisonEnemyRecNo, "RES_POISON");
-                if (poisonSkill < 0x3E9) {
-                    skillTerm = poisonSkill / 4;
-                    poisonChance = (int)((int) ((skillTerm + 0x2EE) * (0x3E8 - poisonResist)) / 1000);
-                } else if (poisonSkill < 0x7D1) {
-                    poisonChance = (int)((int) ((((int) (poisonSkill - 0x3E8) / 5) + 0x3E8) * (0x3E8 - poisonResist)) / 1000);
+                int techniqueRow = 0;
+                int techniqueNo = attackId % 10000;
+                int isHit = false;
+                findTechniqueRow(player, techniqueNo, &techniqueRow);
+                int skillNo = getDBPcTech()->getRecordInt(techniqueRow, "SKILL");
+                int skill = player->searchIntList("SKILL")->getData()->get(skillNo);
+                int resist = getDBEnemy()->getRecordInt(enemyRecNo, "RES_POISON");
+                int chance;
+                if (skill < 1001) {
+                    int skillTerm = skill / 4;
+                    chance = ((skillTerm + 750) * (1000 - resist)) / 1000;
+                } else if (skill < 2001) {
+                    chance = ((((skill - 1000) / 5) + 1000) * (1000 - resist)) / 1000;
                 } else {
-                    poisonChance = (int)((int) ((((int) (poisonSkill - 0x7D0) / 10) + 0x4B0) * (0x3E8 - poisonResist)) / 1000);
+                    chance = ((((skill - 2000) / 10) + 1200) * (1000 - resist)) / 1000;
                 }
-                poisonRoll = MessageAccess::Random(self)->genrand() % 1000U;
-                if ((int) poisonRoll < poisonChance) {
-                    poisonHit = 1;
+                int roll = randomNumber(this)->getNumber() % 1000U;
+                if (roll < chance) {
+                    isHit = true;
                 }
-                if (poisonHit != 0) {
-                    intelligence = (igProperty_GetRecord((igObject *)poisonPlayer, "KASHIKOSA"))->_data;
-                    poisonBaseTime = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "TIME");
-                    intelligenceBonus = intelligence / 2;
-                    poisonResult = poisonBaseTime + intelligenceBonus;
+                if (isHit != 0) {
+                    int intelligence = player->searchInt("KASHIKOSA")->getData();
+                    int baseTime = getDBPcTech()->getRecordInt(techniqueRow, "TIME");
+                    int intelligenceBonus = intelligence / 2;
+                    result = baseTime + intelligenceBonus;
                 } else {
-                    poisonResult = 0;
+                    result = 0;
                 }
-                if (poisonResult == 0) {
-                    poisonResult = -1;
+                if (result == 0) {
+                    result = -1;
                 }
-                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(poisonResult);
+                _messenger->clearInt();
+                _messenger->appendInt(result);
             } else {
-                poisonDamageTechniqueNo = poisonAttackId % 10000;
+                int damageTechniqueNo = attackId % 10000;
                 int techniqueRow;
-                beNDMWGameRam_FindTechniqueRow(self, poisonPlayer, poisonDamageTechniqueNo, &techniqueRow);
-                poisonResult = -(beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "HP") / 5);
+                findTechniqueRow(player, damageTechniqueNo, &techniqueRow);
+                result = -(getDBPcTech()->getRecordInt(techniqueRow, "HP") / 5);
 
-                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(poisonResult);
-            }
+                _messenger->clearInt();
+                _messenger->appendInt(result);
             }
             break;
-        case FIGHTCOM_P2ESLEEPTIME:
-            sleepPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            sleepEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            sleepAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            sleepPlayer = (void *)MessageAccess::Player(self, sleepPlayerIndex);
-            int sleepTechniqueRow;
-            sleepTechniqueRow = 0;
-            sleepTechniqueNo = sleepAttackId % 10000;
-            sleepHit = 0;
-            beNDMWGameRam_FindTechniqueRow(self, sleepPlayer, sleepTechniqueNo, &sleepTechniqueRow);
-            sleepSkillNo = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), sleepTechniqueRow, "SKILL");
-            sleepSkillList = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)sleepPlayer, "SKILL"));
-            sleepSkillValues = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)sleepSkillList)->_data));
-            sleepSkillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)sleepSkillValues);
-            sleepSkill = ((int *)sleepSkillData)[sleepSkillNo];
-            sleepSpirit = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), sleepEnemyRecNo, "SEISHIN");
-            if (sleepSkill < 0x3E9) {
-                sleepSkillTerm = sleepSkill / 4;
-                sleepChance = (int)((int) ((sleepSkillTerm + 0x226) * 0x64) / sleepSpirit);
-            } else if (sleepSkill < 0x7D1) {
-                sleepChance = (int)((int) ((((int) (sleepSkill - 0x3E8) / 5) + 0x320) * 0x64) / sleepSpirit);
+        }
+        case FIGHTCOM_P2ESLEEPTIME: {
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            beDataObjList *player = playerData(this, playerIndex);
+            int techniqueRow = 0;
+            int techniqueNo = attackId % 10000;
+            int isHit = false;
+            findTechniqueRow(player, techniqueNo, &techniqueRow);
+            int skillNo = getDBPcTech()->getRecordInt(techniqueRow, "SKILL");
+            int skill = player->searchIntList("SKILL")->getData()->get(skillNo);
+            int spirit = getDBEnemy()->getRecordInt(enemyRecNo, "SEISHIN");
+            int chance;
+            if (skill < 1001) {
+                int skillTerm = skill / 4;
+                chance = ((skillTerm + 550) * 100) / spirit;
+            } else if (skill < 2001) {
+                chance = ((((skill - 1000) / 5) + 800) * 100) / spirit;
             } else {
-                sleepChance = (int)((int) ((((int) (sleepSkill - 0x7D0) / 10) + 0x3E8) * 0x64) / sleepSpirit);
+                chance = ((((skill - 2000) / 10) + 1000) * 100) / spirit;
             }
-            sleepRoll = MessageAccess::Random(self)->genrand() % 1000U;
-            if ((int) sleepRoll < sleepChance) {
-                sleepHit = 1;
+            int roll = randomNumber(this)->getNumber() % 1000U;
+            if (roll < chance) {
+                isHit = true;
             }
-            if (sleepHit != 0) {
-                sleepIntelligence = (igProperty_GetRecord((igObject *)sleepPlayer, "KASHIKOSA"))->_data;
-                sleepBaseTime = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), sleepTechniqueRow, "TIME");
-                sleepResult = sleepBaseTime + sleepIntelligence / 2;
+            int result;
+            if (isHit != 0) {
+                int intelligence = player->searchInt("KASHIKOSA")->getData();
+                int baseTime = getDBPcTech()->getRecordInt(techniqueRow, "TIME");
+                result = baseTime + intelligence / 2;
             } else {
-                sleepResult = 0;
+                result = 0;
             }
-            if (sleepResult == 0) {
-                sleepResult = -1;
+            if (result == 0) {
+                result = -1;
             }
-            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(sleepResult);
+            _messenger->clearInt();
+            _messenger->appendInt(result);
             break;
-        case FIGHTCOM_P2EBINDTIME:
-            bindPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            bindEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            bindAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            bindPlayer = (void *)MessageAccess::Player(self, bindPlayerIndex);
-            int bindTechniqueRow;
-            bindTechniqueRow = 0;
-            bindTechniqueNo = bindAttackId % 10000;
-            bindHit = 0;
-            beNDMWGameRam_FindTechniqueRow(self, bindPlayer, bindTechniqueNo, &bindTechniqueRow);
-            bindSkillNo = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), bindTechniqueRow, "SKILL");
-            bindSkillList = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)bindPlayer, "SKILL"));
-            bindSkillValues = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)bindSkillList)->_data));
-            bindSkillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)bindSkillValues);
-            bindSkill = ((int *)bindSkillData)[bindSkillNo];
-            bindSpirit = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), bindEnemyRecNo, "SEISHIN");
-            if (bindSkill < 0x3E9) {
-                bindSkillTerm = bindSkill / 4;
-                bindChance = (int)((int) ((bindSkillTerm + 0x226) * 0x64) / bindSpirit);
-            } else if (bindSkill < 0x7D1) {
-                bindChance = (int)((int) ((((int) (bindSkill - 0x3E8) / 5) + 0x320) * 0x64) / bindSpirit);
+        }
+        case FIGHTCOM_P2EBINDTIME: {
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            beDataObjList *player = playerData(this, playerIndex);
+            int techniqueRow = 0;
+            int techniqueNo = attackId % 10000;
+            int isHit = false;
+            findTechniqueRow(player, techniqueNo, &techniqueRow);
+            int skillNo = getDBPcTech()->getRecordInt(techniqueRow, "SKILL");
+            int skill = player->searchIntList("SKILL")->getData()->get(skillNo);
+            int spirit = getDBEnemy()->getRecordInt(enemyRecNo, "SEISHIN");
+            int chance;
+            if (skill < 1001) {
+                int skillTerm = skill / 4;
+                chance = ((skillTerm + 550) * 100) / spirit;
+            } else if (skill < 2001) {
+                chance = ((((skill - 1000) / 5) + 800) * 100) / spirit;
             } else {
-                bindChance = (int)((int) ((((int) (bindSkill - 0x7D0) / 10) + 0x3E8) * 0x64) / bindSpirit);
+                chance = ((((skill - 2000) / 10) + 1000) * 100) / spirit;
             }
-            bindRoll = MessageAccess::Random(self)->genrand() % 1000U;
-            if ((int) bindRoll < bindChance) {
-                bindHit = 1;
+            int roll = randomNumber(this)->getNumber() % 1000U;
+            if (roll < chance) {
+                isHit = true;
             }
-            if (bindHit != 0) {
-                bindIntelligence = (igProperty_GetRecord((igObject *)bindPlayer, "KASHIKOSA"))->_data;
-                bindBaseTime = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), bindTechniqueRow, "TIME");
-                bindIntelligenceBonus = bindIntelligence / 2;
-                bindResult = bindBaseTime + bindIntelligenceBonus;
+            int result;
+            if (isHit != 0) {
+                int intelligence = player->searchInt("KASHIKOSA")->getData();
+                int baseTime = getDBPcTech()->getRecordInt(techniqueRow, "TIME");
+                int intelligenceBonus = intelligence / 2;
+                result = baseTime + intelligenceBonus;
             } else {
-                bindResult = 0;
+                result = 0;
             }
-            if (bindResult == 0) {
-                bindResult = -1;
+            if (result == 0) {
+                result = -1;
             }
-            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(bindResult);
+            _messenger->clearInt();
+            _messenger->appendInt(result);
             break;
-        case FIGHTCOM_P2EATKDWNTIME:
-            atkDownMode = (char *)(((Gap::Bec::beMessenger *)self->_messenger)->getString(1));
-            { igStringRef mode(atkDownMode);
-            atkDownPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            atkDownEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            atkDownAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            atkDownPlayer = (void *)MessageAccess::Player(self, atkDownPlayerIndex);
+        }
+        case FIGHTCOM_P2EATKDWNTIME: {
+            igStringRef mode(_messenger->getString(1));
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            beDataObjList *player = playerData(this, playerIndex);
             if (strcmp(mode.p, "TIME") == 0) {
+                int techniqueRow = 0;
+                int timeTechNo = attackId % 10000;
+                int isHit = false;
+                findTechniqueRow(player, timeTechNo, &techniqueRow);
+                int skillNo = getDBPcTech()->getRecordInt(techniqueRow, "SKILL");
+                int skill = player->searchIntList("SKILL")->getData()->get(skillNo);
+                int spirit = getDBEnemy()->getRecordInt(enemyRecNo, "SEISHIN");
+                int chance;
+                if (skill < 1001) {
+                    int skillTerm = skill / 4;
+                    chance = ((skillTerm + 550) * 100) / spirit;
+                } else if (skill < 2001) {
+                    chance = ((((skill - 1000) / 5) + 800) * 100) / spirit;
+                } else {
+                    chance = ((((skill - 2000) / 10) + 1000) * 100) / spirit;
+                }
+                int roll = randomNumber(this)->getNumber() % 1000U;
+                if (roll < chance) {
+                    isHit = true;
+                }
+                int time;
+                if (isHit != 0) {
+                    int intelligence = player->searchInt("KASHIKOSA")->getData();
+                    int baseTime = getDBPcTech()->getRecordInt(techniqueRow, "TIME");
+                    int intelligenceBonus = intelligence / 2;
+                    time = baseTime + intelligenceBonus;
+                } else {
+                    time = 0;
+                }
+                if (time == 0) {
+                    time = -1;
+                }
+                _messenger->clearInt();
+                _messenger->appendInt(time);
+            } else if (strcmp(mode.p, "SUBAYASA") == 0) {
+                int speedTechNo = attackId % 10000;
+                int techniqueRow = 0;
+                findTechniqueRow(player, speedTechNo, &techniqueRow);
+                int speedSkillNo = getDBPcTech()->getRecordInt(techniqueRow, "SKILL");
+                int speedSkill = player->searchIntList("SKILL")->getData()->get(speedSkillNo);
+                int enemySpeed = getDBEnemy()->getRecordInt(enemyRecNo, "SUBAYASA");
+                int speedFloor = (-enemySpeed * 80) / 100;
+                int techSpeed = getDBPcTech()->getRecordInt(techniqueRow, "SUBAYASA");
+                int speedPenalty = techSpeed - (speedSkill / 20);
+                if (speedPenalty < speedFloor) {
+                    speedPenalty = speedFloor;
+                }
+                _messenger->clearInt();
+                _messenger->appendInt(-speedPenalty);
+            } else if (strcmp(mode.p, "CHIMEIRITSU") == 0) {
+                int critTechNo = attackId % 10000;
                 int techniqueRow;
-                techniqueRow = 0;
-                atkDownTimeTechNo = atkDownAttackId % 10000;
-                atkDownHit = 0;
-                beNDMWGameRam_FindTechniqueRow(self, atkDownPlayer, atkDownTimeTechNo, &techniqueRow);
-                atkDownSkillNo = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SKILL");
-                atkDownSkillList = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)atkDownPlayer, "SKILL"));
-                atkDownSkillValues = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)atkDownSkillList)->_data));
-                atkDownSkillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)atkDownSkillValues);
-                atkDownSkill = ((int *)atkDownSkillData)[atkDownSkillNo];
-                atkDownSpirit = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), atkDownEnemyRecNo, "SEISHIN");
-                if (atkDownSkill < 0x3E9) {
-                    atkDownSkillTerm = atkDownSkill / 4;
-                    atkDownChance = (int)((int) ((atkDownSkillTerm + 0x226) * 0x64) / atkDownSpirit);
-                } else if (atkDownSkill < 0x7D1) {
-                    atkDownChance = (int)((int) ((((int) (atkDownSkill - 0x3E8) / 5) + 0x320) * 0x64) / atkDownSpirit);
-                } else {
-                    atkDownChance = (int)((int) ((((int) (atkDownSkill - 0x7D0) / 10) + 0x3E8) * 0x64) / atkDownSpirit);
-                }
-                atkDownRoll = MessageAccess::Random(self)->genrand() % 1000U;
-                if ((int) atkDownRoll < atkDownChance) {
-                    atkDownHit = 1;
-                }
-                if (atkDownHit != 0) {
-                    atkDownIntelligence = (igProperty_GetRecord((igObject *)atkDownPlayer, "KASHIKOSA"))->_data;
-                    atkDownBaseTime = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "TIME");
-                    atkDownIntelligenceBonus = atkDownIntelligence / 2;
-                    atkDownTime = atkDownBaseTime + atkDownIntelligenceBonus;
-                } else {
-                    atkDownTime = 0;
-                }
-                if (atkDownTime == 0) {
-                    atkDownTime = -1;
-                }
-                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(atkDownTime);
-            } else {
-                if (strcmp(mode.p, "SUBAYASA") == 0) {
-                    atkDownSpeedTechNo = atkDownAttackId % 10000;
-                    int techniqueRow;
-                    techniqueRow = 0;
-                    beNDMWGameRam_FindTechniqueRow(self, atkDownPlayer, atkDownSpeedTechNo, &techniqueRow);
-                    atkDownSpeedSkillNo = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SKILL");
-                    atkDownSpeedSkillList = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)atkDownPlayer, "SKILL"));
-                    atkDownSpeedSkillValues = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)atkDownSpeedSkillList)->_data));
-                    atkDownSpeedSkillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)atkDownSpeedSkillValues);
-                    atkDownSpeedSkill = ((int *)atkDownSpeedSkillData)[atkDownSpeedSkillNo];
-                    atkDownEnemySpeed = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), atkDownEnemyRecNo, "SUBAYASA");
-                    atkDownSpeedFloor = (int)((int) (-atkDownEnemySpeed * 0x50) / 100);
-                    atkDownTechSpeed = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SUBAYASA");
-                    atkDownSpeedPenalty = atkDownTechSpeed - ((int) atkDownSpeedSkill / 20);
-                    if (atkDownSpeedPenalty < atkDownSpeedFloor) {
-                        atkDownSpeedPenalty = atkDownSpeedFloor;
-                    }
-                    ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(-atkDownSpeedPenalty);
-                } else {
-                    if (strcmp(mode.p, "CHIMEIRITSU") == 0) {
-                        atkDownCritTechNo = atkDownAttackId % 10000;
-                        int techniqueRow;
-                        beNDMWGameRam_FindTechniqueRow(self, atkDownPlayer, atkDownCritTechNo, &techniqueRow);
-                        atkDownCritRate = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "CHIMEIRITSU");
-                        ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(-atkDownCritRate);
-                    } else {
-                        if (strcmp(mode.p, "MAHIRITSU") == 0) {
-                            atkDownParalysisTechNo = atkDownAttackId % 10000;
-                            int techniqueRow;
-                            beNDMWGameRam_FindTechniqueRow(self, atkDownPlayer, atkDownParalysisTechNo, &techniqueRow);
-                            atkDownParalysisRate = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "MHIRITSU");
-                            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(-atkDownParalysisRate);
-                        } else {
-                            if (strcmp(mode.p, "KAIHIRITSU") == 0) {
-                                atkDownEvadeTechNo = atkDownAttackId % 10000;
-                                int techniqueRow;
-                                beNDMWGameRam_FindTechniqueRow(self, atkDownPlayer, atkDownEvadeTechNo, &techniqueRow);
-                                atkDownEvadeRate = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "KAIHIRITSU");
-                                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(-atkDownEvadeRate);
-                            }
-                        }
-                    }
-                }
-            }
+                findTechniqueRow(player, critTechNo, &techniqueRow);
+                int critRate = getDBPcTech()->getRecordInt(techniqueRow, "CHIMEIRITSU");
+                _messenger->clearInt();
+                _messenger->appendInt(-critRate);
+            } else if (strcmp(mode.p, "MAHIRITSU") == 0) {
+                int paralysisTechNo = attackId % 10000;
+                int techniqueRow;
+                findTechniqueRow(player, paralysisTechNo, &techniqueRow);
+                int paralysisRate = getDBPcTech()->getRecordInt(techniqueRow, "MHIRITSU");
+                _messenger->clearInt();
+                _messenger->appendInt(-paralysisRate);
+            } else if (strcmp(mode.p, "KAIHIRITSU") == 0) {
+                int evadeTechNo = attackId % 10000;
+                int techniqueRow;
+                findTechniqueRow(player, evadeTechNo, &techniqueRow);
+                int evadeRate = getDBPcTech()->getRecordInt(techniqueRow, "KAIHIRITSU");
+                _messenger->clearInt();
+                _messenger->appendInt(-evadeRate);
             }
             break;
-        case FIGHTCOM_P2EPOWDWNTIME:
-            powDownMode = (char *)(((Gap::Bec::beMessenger *)self->_messenger)->getString(1));
-            { igStringRef mode(powDownMode);
-            powDownPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            powDownEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            powDownAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            powDownPlayer = (void *)MessageAccess::Player(self, powDownPlayerIndex);
+        }
+        case FIGHTCOM_P2EPOWDWNTIME: {
+            igStringRef mode(_messenger->getString(1));
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            beDataObjList *player = playerData(this, playerIndex);
             if (strcmp(mode.p, "TIME") == 0) {
-                int techniqueRow;
-                techniqueRow = 0;
-                powDownTimeTechNo = powDownAttackId % 10000;
-                powDownHit = 0;
-                beNDMWGameRam_FindTechniqueRow(self, powDownPlayer, powDownTimeTechNo, &techniqueRow);
-                powDownSkillNo = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SKILL");
-                powDownSkillList = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)powDownPlayer, "SKILL"));
-                powDownSkillValues = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)powDownSkillList)->_data));
-                powDownSkillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)powDownSkillValues);
-                powDownSkill = ((int *)powDownSkillData)[powDownSkillNo];
-                powDownSpirit = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), powDownEnemyRecNo, "SEISHIN");
-                if (powDownSkill < 0x3E9) {
-                    powDownSkillTerm = powDownSkill / 4;
-                    powDownChance = (int)((int) ((powDownSkillTerm + 0x226) * 0x64) / powDownSpirit);
-                } else if (powDownSkill < 0x7D1) {
-                    powDownChance = (int)((int) ((((int) (powDownSkill - 0x3E8) / 5) + 0x320) * 0x64) / powDownSpirit);
+                int techniqueRow = 0;
+                int timeTechNo = attackId % 10000;
+                int isHit = false;
+                findTechniqueRow(player, timeTechNo, &techniqueRow);
+                int skillNo = getDBPcTech()->getRecordInt(techniqueRow, "SKILL");
+                int skill = player->searchIntList("SKILL")->getData()->get(skillNo);
+                int spirit = getDBEnemy()->getRecordInt(enemyRecNo, "SEISHIN");
+                int chance;
+                if (skill < 1001) {
+                    int skillTerm = skill / 4;
+                    chance = ((skillTerm + 550) * 100) / spirit;
+                } else if (skill < 2001) {
+                    chance = ((((skill - 1000) / 5) + 800) * 100) / spirit;
                 } else {
-                    powDownChance = (int)((int) ((((int) (powDownSkill - 0x7D0) / 10) + 0x3E8) * 0x64) / powDownSpirit);
+                    chance = ((((skill - 2000) / 10) + 1000) * 100) / spirit;
                 }
-                powDownRoll = MessageAccess::Random(self)->genrand() % 1000U;
-                if ((int) powDownRoll < powDownChance) {
-                    powDownHit = 1;
+                int roll = randomNumber(this)->getNumber() % 1000U;
+                if (roll < chance) {
+                    isHit = true;
                 }
-                if (powDownHit != 0) {
-                    powDownIntelligence = (igProperty_GetRecord((igObject *)powDownPlayer, "KASHIKOSA"))->_data;
-                    powDownBaseTime = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "TIME");
-                    powDownIntelligenceBonus = powDownIntelligence / 2;
-                    powDownTime = powDownBaseTime + powDownIntelligenceBonus;
+                int time;
+                if (isHit != 0) {
+                    int intelligence = player->searchInt("KASHIKOSA")->getData();
+                    int baseTime = getDBPcTech()->getRecordInt(techniqueRow, "TIME");
+                    int intelligenceBonus = intelligence / 2;
+                    time = baseTime + intelligenceBonus;
                 } else {
-                    powDownTime = 0;
+                    time = 0;
                 }
-                if (powDownTime == 0) {
-                    powDownTime = -1;
+                if (time == 0) {
+                    time = -1;
                 }
-                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(powDownTime);
-            } else {
-                if (strcmp(mode.p, "TSUYOSA") == 0) {
-                    powDownStrengthTechNo = powDownAttackId % 10000;
-                    int techniqueRow;
-                    techniqueRow = 0;
-                    beNDMWGameRam_FindTechniqueRow(self, powDownPlayer, powDownStrengthTechNo, &techniqueRow);
-                    powDownStrSkillNo = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SKILL");
-                    powDownStrSkillList = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)powDownPlayer, "SKILL"));
-                    powDownStrSkillValues = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)powDownStrSkillList)->_data));
-                    powDownStrSkillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)powDownStrSkillValues);
-                    powDownStrSkill = ((int *)powDownStrSkillData)[powDownStrSkillNo];
-                    powDownEnemyStrength = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), powDownEnemyRecNo, "TSUYOSA");
-                    powDownStrFloor = (int)((int) (-powDownEnemyStrength * 0x50) / 100);
-                    powDownTechStrength = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "TSUYOSA");
-                    powDownStrPenalty = powDownTechStrength - ((int) powDownStrSkill / 20);
-                    if (powDownStrPenalty < powDownStrFloor) {
-                        powDownStrPenalty = powDownStrFloor;
-                    }
-                    ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(-powDownStrPenalty);
-                } else {
-                    if (strcmp(mode.p, "MAMORI") == 0) {
-                        powDownDefTechNo = powDownAttackId % 10000;
-                        int techniqueRow;
-                        techniqueRow = 0;
-                        beNDMWGameRam_FindTechniqueRow(self, powDownPlayer, powDownDefTechNo, &techniqueRow);
-                        powDownDefSkillNo = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SKILL");
-                        powDownDefSkillList = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)powDownPlayer, "SKILL"));
-                        powDownDefSkillValues = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)powDownDefSkillList)->_data));
-                        powDownDefSkillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)powDownDefSkillValues);
-                        powDownDefSkill = ((int *)powDownDefSkillData)[powDownDefSkillNo];
-                        powDownEnemyDefense = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), powDownEnemyRecNo, "MAMORI");
-                        powDownDefFloor = (int)((int) (-powDownEnemyDefense * 0x50) / 100);
-                        powDownTechDefense = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "MAMORI");
-                        powDownDefPenalty = powDownTechDefense - ((int) powDownDefSkill / 20);
-                        if (powDownDefPenalty < powDownDefFloor) {
-                            powDownDefPenalty = powDownDefFloor;
-                        }
-                        ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(-powDownDefPenalty);
-                    }
+                _messenger->clearInt();
+                _messenger->appendInt(time);
+            } else if (strcmp(mode.p, "TSUYOSA") == 0) {
+                int strengthTechNo = attackId % 10000;
+                int techniqueRow = 0;
+                findTechniqueRow(player, strengthTechNo, &techniqueRow);
+                int strSkillNo = getDBPcTech()->getRecordInt(techniqueRow, "SKILL");
+                int strSkill = player->searchIntList("SKILL")->getData()->get(strSkillNo);
+                int enemyStrength = getDBEnemy()->getRecordInt(enemyRecNo, "TSUYOSA");
+                int strFloor = (-enemyStrength * 80) / 100;
+                int techStrength = getDBPcTech()->getRecordInt(techniqueRow, "TSUYOSA");
+                int strPenalty = techStrength - (strSkill / 20);
+                if (strPenalty < strFloor) {
+                    strPenalty = strFloor;
                 }
-            }
+                _messenger->clearInt();
+                _messenger->appendInt(-strPenalty);
+            } else if (strcmp(mode.p, "MAMORI") == 0) {
+                int defTechNo = attackId % 10000;
+                int techniqueRow = 0;
+                findTechniqueRow(player, defTechNo, &techniqueRow);
+                int defSkillNo = getDBPcTech()->getRecordInt(techniqueRow, "SKILL");
+                int defSkill = player->searchIntList("SKILL")->getData()->get(defSkillNo);
+                int enemyDefense = getDBEnemy()->getRecordInt(enemyRecNo, "MAMORI");
+                int defFloor = (-enemyDefense * 80) / 100;
+                int techDefense = getDBPcTech()->getRecordInt(techniqueRow, "MAMORI");
+                int defPenalty = techDefense - (defSkill / 20);
+                if (defPenalty < defFloor) {
+                    defPenalty = defFloor;
+                }
+                _messenger->clearInt();
+                _messenger->appendInt(-defPenalty);
             }
             break;
-        case FIGHTCOM_E2PISHITCHECK:
-            e2pHitPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            e2pHitEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            e2pHitAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            e2pHitPlayer = (void *)MessageAccess::Player(self, e2pHitPlayerIndex);
-            e2pHitAttackNo = e2pHitAttackId % 10000;
-            e2pHit = 0;
-            e2pHitAttackType = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), e2pHitAttackNo, "TYPE");
-            switch (e2pHitAttackType) {
-            case ENEATK_PHYSICAL:
-                e2pHitGuardRate = (igProperty_GetRecord((igObject *)e2pHitPlayer, "BOUGYORITSU"))->_data;
-                e2pHitGuardRoll = MessageAccess::Random(self)->genrand() % 100U;
-                if (e2pHitGuardRate <= (int) e2pHitGuardRoll) {
-                    e2pHitPlayerSpeed = (igProperty_GetRecord((igObject *)e2pHitPlayer, "SUBAYASA"))->_data;
-                    e2pHitEvasion = (igProperty_GetRecord((igObject *)e2pHitPlayer, "KAIHIRITSU"))->_data;
-                    e2pHitEnemySpeed = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), e2pHitEnemyRecNo, "SUBAYASA");
-                    e2pHitAccuracy = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), e2pHitAttackNo, "MEICHURITSU");
-                    e2pHitRoll = MessageAccess::Random(self)->genrand() % 100U;
-                    if ((int) e2pHitRoll < ((int) (e2pHitAccuracy * e2pHitEnemySpeed) / (int) ((int) (e2pHitPlayerSpeed * (e2pHitEvasion + 0x64)) / 100))) {
-                        e2pHit = 1;
+        }
+        case FIGHTCOM_E2PISHITCHECK: {
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            beDataObjList *player = playerData(this, playerIndex);
+            bool isHit = false;
+            int attackNo = attackId % 10000;
+            int attackType = getDBEneatk()->getRecordInt(attackNo, "TYPE");
+            switch (attackType) {
+            case ENEATK_PHYSICAL: {
+                int guardRate = player->searchInt("BOUGYORITSU")->getData();
+                int guardRoll = randomNumber(this)->getNumber() % 100U;
+                if (guardRate <= guardRoll) {
+                    int playerSpeed = player->searchInt("SUBAYASA")->getData();
+                    int evasion = player->searchInt("KAIHIRITSU")->getData();
+                    int enemySpeed = getDBEnemy()->getRecordInt(enemyRecNo, "SUBAYASA");
+                    int accuracy = getDBEneatk()->getRecordInt(attackNo, "MEICHURITSU");
+                    int roll = randomNumber(this)->getNumber() % 100U;
+                    if (roll < ((accuracy * enemySpeed) / ((playerSpeed * (evasion + 100)) / 100))) {
+                        isHit = true;
                     }
                 }
                 break;
+            }
             default:
-                e2pHit = 1;
+                isHit = true;
                 break;
             }
-            ((Gap::Bec::beMessenger *)self->_messenger)->clearBool();
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(e2pHit);
+            _messenger->clearBool();
+            _messenger->appendBool(isHit);
             break;
-        case FIGHTCOM_E2PDAMAGE:
-            e2pDmgPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            e2pDmgEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            e2pDmgAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            e2pDmgEnemy = (beNDMWMdlPEBaseInfoWork *)(void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
-            e2pDmgPlayer = (void *)MessageAccess::Player(self, e2pDmgPlayerIndex);
-            e2pDmgAttackNo = e2pDmgAttackId % 10000;
-            e2pDmgAttackType = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), e2pDmgAttackNo, "TYPE");
-            e2pDmgDamage = 0;
-            e2pDmgElement = -1;
-            switch (e2pDmgAttackType) {
-            case ENEATK_PHYSICAL:
-                e2pDmgDefense = (igProperty_GetRecord((igObject *)e2pDmgPlayer, "MAMORI"))->_data;
-                e2pDmgDownCheck = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&e2pDmgEnemy->_downDataList));
-                if (e2pDmgDownCheck == 0) {
-                    e2pDmgDownDefense = 0;
+        }
+        case FIGHTCOM_E2PDAMAGE: {
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            beNDMWMdlPEBaseInfoWork *enemy = (beNDMWMdlPEBaseInfoWork *)_messenger->getObject(0);
+            beDataObjList *player = playerData(this, playerIndex);
+            int attackNo = attackId % 10000;
+            int attackType = getDBEneatk()->getRecordInt(attackNo, "TYPE");
+            int damage = 0;
+            int element = -1;
+            int critBonus;
+            switch (attackType) {
+            case ENEATK_PHYSICAL: {
+                int defense = player->searchInt("MAMORI")->getData();
+                int downDefense;
+                if (downData(enemy) == 0) {
+                    downDefense = 0;
                 } else {
-                    e2pDmgDownList = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&e2pDmgEnemy->_downDataList));
-                    e2pDmgDownValues = beNDMWLoadIntf2_igIntList_GetData((igDataList *)e2pDmgDownList);
-                    e2pDmgDownDefense = ((int *)e2pDmgDownValues)[4];
+                    downDefense = downData(enemy)->get(4);
                 }
-                e2pDmgEnemyStrength = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), e2pDmgEnemyRecNo, "TSUYOSA");
-                int e2pDmgNetStrength; e2pDmgNetStrength = e2pDmgEnemyStrength - e2pDmgDownDefense;
-                e2pDmgAttackStrength = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), e2pDmgAttackNo, "TSUYOSA");
-                e2pDmgDamage = (int)((int) (e2pDmgNetStrength * e2pDmgAttackStrength) / e2pDmgDefense);
-                if (e2pDmgDamage < 0) {
-                    e2pDmgDamage = 0;
-                } else if (e2pDmgDamage > 0x1869F) {
-                    e2pDmgDamage = 0x1869F;
+                int enemyStrength = getDBEnemy()->getRecordInt(enemyRecNo, "TSUYOSA");
+                int netStrength = enemyStrength - downDefense;
+                int attackStrength = getDBEneatk()->getRecordInt(attackNo, "TSUYOSA");
+                damage = (netStrength * attackStrength) / defense;
+                if (damage < 0) {
+                    damage = 0;
+                } else if (damage > 99999) {
+                    damage = 99999;
                 }
-                e2pDmgPhysElementName = (char *)(beDataBase_GetRecordString((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), e2pDmgAttackNo, "ZOKUSEI"));
-                e2pDmgPhysResist = 0;
-                if (strcmp(e2pDmgPhysElementName, "fire") == 0) {
-                    e2pDmgPhysResist = (igProperty_GetRecord((igObject *)e2pDmgPlayer, "HONOOTEIKO"))->_data;
-                    e2pDmgElement = 0;
-                } else {
-                    if (strcmp(e2pDmgPhysElementName, "ice") == 0) {
-                        e2pDmgPhysResist = (igProperty_GetRecord((igObject *)e2pDmgPlayer, "KOORITEIKO"))->_data;
-                        e2pDmgElement = 1;
-                    } else {
-                        if (strcmp(e2pDmgPhysElementName, "thunder") == 0) {
-                            e2pDmgPhysResist = (igProperty_GetRecord((igObject *)e2pDmgPlayer, "KAMINARITEIKO"))->_data;
-                            e2pDmgElement = 2;
+                char *physElementName = getDBEneatk()->getRecordString(attackNo, "ZOKUSEI");
+                int physResist = 0;
+                if (strcmp(physElementName, "fire") == 0) {
+                    physResist = player->searchInt("HONOOTEIKO")->getData();
+                    element = 0;
+                } else if (strcmp(physElementName, "ice") == 0) {
+                    physResist = player->searchInt("KOORITEIKO")->getData();
+                    element = 1;
+                } else if (strcmp(physElementName, "thunder") == 0) {
+                    physResist = player->searchInt("KAMINARITEIKO")->getData();
+                    element = 2;
+                } else if (strcmp(physElementName, "dark") == 0) {
+                    physResist = player->searchInt("YAMITEIKO")->getData();
+                    element = 3;
+                }
+                if (physResist != 0) {
+                    int resistRoll = randomNumber(this)->getNumber() % 1000U;
+                    if ((physResist / 5) <= resistRoll) {
+                        int resistBonus;
+                        if (physResist < 1001) {
+                            resistBonus = (damage * (((1000 - physResist) / 20) + 50)) / 100;
+                        } else if (physResist < 5001) {
+                            resistBonus = (damage * ((5000 - physResist) / 80)) / 100;
                         } else {
-                            if (strcmp(e2pDmgPhysElementName, "dark") == 0) {
-                                e2pDmgPhysResist = (igProperty_GetRecord((igObject *)e2pDmgPlayer, "YAMITEIKO"))->_data;
-                                e2pDmgElement = 3;
-                            }
+                            resistBonus = 0;
                         }
+                        damage += resistBonus;
                     }
                 }
-                if (e2pDmgPhysResist != 0) {
-                    e2pDmgResistRoll = MessageAccess::Random(self)->genrand() % 1000U;
-                    if (((int) e2pDmgPhysResist / 5) <= (int) e2pDmgResistRoll) {
-                        if ((int) e2pDmgPhysResist < 0x3E9) {
-                            e2pDmgResistBonus = (int)((int) (e2pDmgDamage * (((int) (0x3E8 - e2pDmgPhysResist) / 20) + 0x32)) / 100);
-                        } else if ((int) e2pDmgPhysResist < 0x1389) {
-                            e2pDmgResistBonus = (int)((int) (e2pDmgDamage * ((int) (0x1388 - e2pDmgPhysResist) / 80)) / 100);
-                        } else {
-                            e2pDmgResistBonus = 0;
-                        }
-                        e2pDmgDamage += e2pDmgResistBonus;
-                    }
-                }
-                if (e2pDmgDamage != 0) {
-                    e2pDmgDown2Check = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&e2pDmgEnemy->_downDataList));
-                    if (e2pDmgDown2Check == 0) {
-                        e2pDmgDownCrit = 0;
+                if (damage != 0) {
+                    int downCrit;
+                    if (downData(enemy) == 0) {
+                        downCrit = 0;
                     } else {
-                        e2pDmgDown2List = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&e2pDmgEnemy->_downDataList));
-                        e2pDmgDown2Values = beNDMWLoadIntf2_igIntList_GetData((igDataList *)e2pDmgDown2List);
-                        e2pDmgDownCrit = ((int *)e2pDmgDown2Values)[1];
+                        downCrit = downData(enemy)->get(1);
                     }
-                    e2pDmgEnemyCrit = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), e2pDmgEnemyRecNo, "CHIMEIRITSU");
-                    e2pDmgNetCrit = e2pDmgEnemyCrit - e2pDmgDownCrit;
-                    e2pDmgAttackCrit = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), e2pDmgAttackNo, "CHIMEIRITSU");
-                    e2pDmgCritRoll = MessageAccess::Random(self)->genrand() % 10000U;
-                    if (((0x64 - e2pDmgNetCrit) * (0x64 - e2pDmgAttackCrit)) <= (int) e2pDmgCritRoll) {
-                        e2pDmgCritBonus = (int)((int) (e2pDmgDamage * (e2pDmgAttackCrit / 2 + 0x5A)) / 100);
-                        e2pDmgDamage += e2pDmgCritBonus;
+                    int enemyCrit = getDBEnemy()->getRecordInt(enemyRecNo, "CHIMEIRITSU");
+                    int netCrit = enemyCrit - downCrit;
+                    int attackCrit = getDBEneatk()->getRecordInt(attackNo, "CHIMEIRITSU");
+                    int critRoll = randomNumber(this)->getNumber() % 10000U;
+                    if (((100 - netCrit) * (100 - attackCrit)) <= critRoll) {
+                        critBonus = (damage * (attackCrit / 2 + 90)) / 100;
+                        damage += critBonus;
                     }
                 }
                 break;
-            case ENEATK_MAGIC:
-                e2pDmgMagicPower = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), e2pDmgAttackNo, "TSUYOSA");
-                if (e2pDmgMagicPower != 0) {
-                    e2pDmgEnemyIntelligence = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), e2pDmgEnemyRecNo, "KASHIKOSA");
-                    e2pDmgDamage = (int)((int) (e2pDmgEnemyIntelligence * e2pDmgMagicPower) / (int) (igProperty_GetRecord((igObject *)e2pDmgPlayer, "SEISHIN"))->_data);
-                    if (e2pDmgDamage < 0) {
-                        e2pDmgDamage = 0;
-                    } else if (e2pDmgDamage > 0x1869F) {
-                        e2pDmgDamage = 0x1869F;
+            }
+            case ENEATK_MAGIC: {
+                int magicPower = getDBEneatk()->getRecordInt(attackNo, "TSUYOSA");
+                if (magicPower != 0) {
+                    int enemyIntelligence = getDBEnemy()->getRecordInt(enemyRecNo, "KASHIKOSA");
+                    damage = ((enemyIntelligence * magicPower) / player->searchInt("SEISHIN")->getData());
+                    if (damage < 0) {
+                        damage = 0;
+                    } else if (damage > 99999) {
+                        damage = 99999;
                     }
-                    e2pDmgMagicResist = 0;
-                    e2pDmgMagicElementName = (char *)(beDataBase_GetRecordString((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), e2pDmgAttackNo, "ZOKUSEI"));
-                    if (strcmp(e2pDmgMagicElementName, "fire") == 0) {
-                        e2pDmgMagicResist = (igProperty_GetRecord((igObject *)e2pDmgPlayer, "HONOOTEIKO"))->_data;
-                        e2pDmgElement = 0;
-                    } else {
-                        if (strcmp(e2pDmgMagicElementName, "ice") == 0) {
-                            e2pDmgMagicResist = (igProperty_GetRecord((igObject *)e2pDmgPlayer, "KOORITEIKO"))->_data;
-                            e2pDmgElement = 1;
+                    int magicResist = 0;
+                    char *magicElementName = getDBEneatk()->getRecordString(attackNo, "ZOKUSEI");
+                    if (strcmp(magicElementName, "fire") == 0) {
+                        magicResist = player->searchInt("HONOOTEIKO")->getData();
+                        element = 0;
+                    } else if (strcmp(magicElementName, "ice") == 0) {
+                        magicResist = player->searchInt("KOORITEIKO")->getData();
+                        element = 1;
+                    } else if (strcmp(magicElementName, "thunder") == 0) {
+                        magicResist = player->searchInt("KAMINARITEIKO")->getData();
+                        element = 2;
+                    } else if (strcmp(magicElementName, "dark") == 0) {
+                        magicResist = player->searchInt("YAMITEIKO")->getData();
+                        element = 3;
+                    }
+                    if (magicResist != 0) {
+                        if (magicResist < 1001) {
+                            damage = (damage * (((1000 - magicResist) / 20) + 50)) / 100;
+                        } else if (magicResist < 4201) {
+                            damage = (damage * ((5000 - magicResist) / 80)) / 100;
                         } else {
-                            if (strcmp(e2pDmgMagicElementName, "thunder") == 0) {
-                                e2pDmgMagicResist = (igProperty_GetRecord((igObject *)e2pDmgPlayer, "KAMINARITEIKO"))->_data;
-                                e2pDmgElement = 2;
+                            damage = damage / 10;
+                        }
+                    }
+                    if (damage != 0) {
+                        int magicCrit = getDBEneatk()->getRecordInt(attackNo, "CHIMEIRITSU");
+                        if (magicCrit != 0) {
+                            int magicCritThreshold;
+                            if (magicResist < 1001) {
+                                magicCritThreshold = (1000 - magicResist) + (magicCrit * 100);
                             } else {
-                                if (strcmp(e2pDmgMagicElementName, "dark") == 0) {
-                                    e2pDmgMagicResist = (igProperty_GetRecord((igObject *)e2pDmgPlayer, "YAMITEIKO"))->_data;
-                                    e2pDmgElement = 3;
-                                }
+                                magicCritThreshold = (magicCrit * 100) - ((magicResist - 1000) / 10);
                             }
-                        }
-                    }
-                    if (e2pDmgMagicResist != 0) {
-                        if (e2pDmgMagicResist < 0x3E9) {
-                            e2pDmgDamage = (int)((int) (e2pDmgDamage * (((int) (0x3E8 - e2pDmgMagicResist) / 20) + 0x32)) / 100);
-                        } else if (e2pDmgMagicResist < 0x1069) {
-                            e2pDmgDamage = (int)((int) (e2pDmgDamage * ((int) (0x1388 - e2pDmgMagicResist) / 80)) / 100);
-                        } else {
-                            e2pDmgDamage = e2pDmgDamage / 10;
-                        }
-                    }
-                    if (e2pDmgDamage != 0) {
-                        e2pDmgMagicCrit = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), e2pDmgAttackNo, "CHIMEIRITSU");
-                        if (e2pDmgMagicCrit != 0) {
-                            if (e2pDmgMagicResist < 0x3E9) {
-                                e2pDmgMagicCritThreshold = (0x3E8 - e2pDmgMagicResist) + (e2pDmgMagicCrit * 0x64);
-                            } else {
-                                e2pDmgMagicCritThreshold = (e2pDmgMagicCrit * 0x64) - ((int) (e2pDmgMagicResist - 0x3E8) / 10);
-                            }
-                            e2pDmgMagicCritRoll = MessageAccess::Random(self)->genrand() % 10000U;
-                            if (e2pDmgMagicCritThreshold <= (int) e2pDmgMagicCritRoll) {
-                                e2pDmgCritBonus = (int)((int) (e2pDmgDamage + (e2pDmgMagicCrit / 2 + 0x5A)) / 100);
-                                e2pDmgDamage += e2pDmgCritBonus;
+                            int magicCritRoll = randomNumber(this)->getNumber() % 10000U;
+                            if (magicCritThreshold <= magicCritRoll) {
+                                critBonus = (damage + (magicCrit / 2 + 90)) / 100;
+                                damage += critBonus;
                                 break;
                             }
                         }
                     }
                 }
                 break;
-            case ENEATK_MAXHPRATIO:
-                e2pDmgRatioPower = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), e2pDmgAttackNo, "TSUYOSA");
-                e2pDmgMaxHpProperty = (igProperty_GetRecord((igObject *)e2pDmgPlayer, "MHP"));
-                e2pDmgDamage = (int)((int) (e2pDmgMaxHpProperty->_data * e2pDmgRatioPower) / 100);
-                if (e2pDmgDamage < 0) {
-                    e2pDmgDamage = 0;
-                } else if (e2pDmgDamage > 0x1869F) {
-                    e2pDmgDamage = 0x1869F;
+            }
+            case ENEATK_MAXHPRATIO: {
+                int ratioPower = getDBEneatk()->getRecordInt(attackNo, "TSUYOSA");
+                beDataObjInt *maxHpProperty = player->searchInt("MHP");
+                damage = (maxHpProperty->_data * ratioPower) / 100;
+                if (damage < 0) {
+                    damage = 0;
+                } else if (damage > 99999) {
+                    damage = 99999;
                 }
-                e2pDmgRatioResist = 0;
-                e2pDmgRatioElementName = (char *)(beDataBase_GetRecordString((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), e2pDmgAttackNo, "ZOKUSEI"));
-                if (strcmp(e2pDmgRatioElementName, "fire") == 0) {
-                    e2pDmgRatioResist = (igProperty_GetRecord((igObject *)e2pDmgPlayer, "HONOOTEIKO"))->_data;
-                    e2pDmgElement = 0;
-                } else {
-                    if (strcmp(e2pDmgRatioElementName, "ice") == 0) {
-                        e2pDmgRatioResist = (igProperty_GetRecord((igObject *)e2pDmgPlayer, "KOORITEIKO"))->_data;
-                        e2pDmgElement = 1;
-                    } else {
-                        if (strcmp(e2pDmgRatioElementName, "thunder") == 0) {
-                            e2pDmgRatioResist = (igProperty_GetRecord((igObject *)e2pDmgPlayer, "KAMINARITEIKO"))->_data;
-                            e2pDmgElement = 2;
-                        } else {
-                            if (strcmp(e2pDmgRatioElementName, "dark") == 0) {
-                                e2pDmgRatioResist = (igProperty_GetRecord((igObject *)e2pDmgPlayer, "YAMITEIKO"))->_data;
-                                e2pDmgElement = 3;
-                            }
-                        }
-                    }
+                int ratioResist = 0;
+                char *ratioElementName = getDBEneatk()->getRecordString(attackNo, "ZOKUSEI");
+                if (strcmp(ratioElementName, "fire") == 0) {
+                    ratioResist = player->searchInt("HONOOTEIKO")->getData();
+                    element = 0;
+                } else if (strcmp(ratioElementName, "ice") == 0) {
+                    ratioResist = player->searchInt("KOORITEIKO")->getData();
+                    element = 1;
+                } else if (strcmp(ratioElementName, "thunder") == 0) {
+                    ratioResist = player->searchInt("KAMINARITEIKO")->getData();
+                    element = 2;
+                } else if (strcmp(ratioElementName, "dark") == 0) {
+                    ratioResist = player->searchInt("YAMITEIKO")->getData();
+                    element = 3;
                 }
-                if (e2pDmgRatioResist != 0) {
-                    if (e2pDmgRatioResist < 0x3E9) {
-                        e2pDmgCritBonus = (int)((int) (e2pDmgDamage * (((int) (0x3E8 - e2pDmgRatioResist) / 20) + 0x32)) / 100);
-                        e2pDmgDamage += e2pDmgCritBonus;
-                                break;
+                if (ratioResist != 0) {
+                    if (ratioResist < 1001) {
+                        critBonus = (damage * (((1000 - ratioResist) / 20) + 50)) / 100;
+                        damage += critBonus;
+                        break;
                     }
-                    if (e2pDmgRatioResist < 0x1389) {
-                        e2pDmgCritBonus = (int)((int) (e2pDmgDamage * ((int) (0x1388 - e2pDmgRatioResist) / 80)) / 100);
-                        e2pDmgDamage += e2pDmgCritBonus;
-                                break;
+                    if (ratioResist < 5001) {
+                        critBonus = (damage * ((5000 - ratioResist) / 80)) / 100;
+                        damage += critBonus;
+                        break;
                     }
                 }
                 break;
             }
-            if (e2pDmgDamage < 0) {
-                e2pDmgDamage = 0;
-            } else if (e2pDmgDamage > 0x1869F) {
-                e2pDmgDamage = 0x1869F;
             }
-            e2pDmgIsHighRoll = 0;
-            if (e2pDmgDamage != 0) {
-                int e2pDmgRollKind = MessageAccess::Random(self)->genrand() & 3;
-                e2pDmgSpread = MessageAccess::Random(self)->genrand() % (unsigned int) (e2pDmgDamage * 0x19);
-                switch (e2pDmgRollKind) {
-
-                    case 0:
-                        e2pDmgDamage = (int)(e2pDmgSpread + (e2pDmgDamage * 950)) / 1000;
-                        break;
-
-                    case 1:
-                        e2pDmgDamage = (int)(e2pDmgSpread + (e2pDmgDamage * 975)) / 1000;
-                        break;
-
-                    case 2:
-                        e2pDmgDamage = (int)(e2pDmgSpread + (e2pDmgDamage * 1000)) / 1000;
-                        break;
-
-                    case 3:
-                        e2pDmgDamage = (int)(e2pDmgSpread + (e2pDmgDamage * 1025)) / 1000;
-                        e2pDmgIsHighRoll = 1;
-                        break;
-                    }
+            if (damage < 0) {
+                damage = 0;
+            } else if (damage > 99999) {
+                damage = 99999;
             }
-            if (e2pDmgDamage < 0) {
-                e2pDmgDamage = 0;
-            } else if (e2pDmgDamage > 0x1869F) {
-                e2pDmgDamage = 0x1869F;
+            int isHighRoll = 0;
+            if (damage != 0) {
+                int rollKind = randomNumber(this)->getNumber() & 3;
+                int spread = randomNumber(this)->getNumber() % (damage * 25);
+                switch (rollKind) {
+                case 0:
+                    damage = (spread + (damage * 950)) / 1000;
+                    break;
+                case 1:
+                    damage = (spread + (damage * 975)) / 1000;
+                    break;
+                case 2:
+                    damage = (spread + (damage * 1000)) / 1000;
+                    break;
+                case 3: {
+                    damage = (spread + (damage * 1025)) / 1000;
+                    isHighRoll = 1;
+                    break;
+                }
+                }
             }
-            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(e2pDmgDamage);
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(e2pDmgElement);
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(e2pDmgIsHighRoll);
+            if (damage < 0) {
+                damage = 0;
+            } else if (damage > 99999) {
+                damage = 99999;
+            }
+            _messenger->clearInt();
+            _messenger->appendInt(damage);
+            _messenger->appendInt(element);
+            _messenger->appendInt(isHighRoll);
             break;
-        case FIGHTCOM_E2PDAMAGERANK:
-            int rank;
-            rankPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            rankAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            rankHitCount = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            rankDamage = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(3);
-            rankEnemy = (beBaseInfoRam *)((Gap::Bec::beMessenger *)self->_messenger)->getObject(0);
-            rank = 0;
-            if (rankHitCount <= 0) {
+        }
+        case FIGHTCOM_E2PDAMAGERANK: {
+            int playerIndex = _messenger->getInt(0);
+            int attackId = _messenger->getInt(1);
+            int hitCount = _messenger->getInt(2);
+            int damage = _messenger->getInt(3);
+            beBaseInfoRam *enemy = (beBaseInfoRam *)_messenger->getObject(0);
+            int rank = 0;
+            if (hitCount <= 0) {
                 rank = 3;
             } else {
-                rankPlayer = MessageAccess::Player(self, rankPlayerIndex);
-                rankAttackNo = rankAttackId % 10000;
-                int rankPower = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), rankAttackNo, "TSUYOSA");
-                rankSequence = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), rankAttackNo, "SEQUENCE");
-                int rankMaxHp; rankMaxHp = (igProperty_GetRecord((igObject *)rankPlayer, "MHP"))->_data;
-                switch (rankSequence) {
-                case 0:
-                    if (rankPower == 0) {
+                beDataObjList *player = playerData(this, playerIndex);
+                int attackNo = attackId % 10000;
+                int power = getDBEneatk()->getRecordInt(attackNo, "TSUYOSA");
+                int sequence = getDBEneatk()->getRecordInt(attackNo, "SEQUENCE");
+                int maxHp = player->searchInt("MHP")->getData();
+                switch (sequence) {
+                case 0: {
+                    if (power == 0) {
                         rank = -1;
                     } else {
-                        rankDamagePercent = (int)((int) (rankDamage * 0x64) / rankMaxHp);
-                        if (rankDamagePercent < 0xA) {
+                        int damagePercent = (damage * 100) / maxHp;
+                        if (damagePercent < 10) {
                             rank = 0;
-                        } else if (rankDamagePercent < 0x28) {
+                        } else if (damagePercent < 40) {
                             rank = 1;
                         } else {
                             rank = 2;
                         }
                     }
                     break;
+                }
                 case 1:
                     rank = -1;
                     break;
@@ -4098,797 +2577,593 @@ loop_449:
                 }
             }
             if (rank == 2) {
-                if (beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Get(&rankEnemy->_dataList) == 0) {
-                    ObjectRefAssigner::Assign(&rankEnemy->_dataList, (int)((Gap::Core::igObject *)rankEnemy)->getMemoryPool());
-                }
-                rankMoveList = (void *)(beNDMWGameRam_igSmartPointer_beModelCtrlMoveObjectList_Get(&((beNDMWMdlPEBaseInfoWork *)beNDMWGameRam_igSmartPointer_beModelCtrlInfoWork_Get(&((beModelCtrlInfoRamData *)beNDMWLoadIntf2_beBaseInfoDataList_FindProperty(beNDMWLoadIntf2_igSmartPointer_beBaseInfoDataList_Deref(&rankEnemy->_dataList), (int)Gap::Core::igNamedObject::k_name, "ONE"))->_work))->_moveObjectList));
-                if (((beModelCtrlMoveObjectList *)rankMoveList)->_count != 0) {
-                    rankMoveObject = (void *)(beNDMWGameRam_beModelCtrlMoveObjectList_Get((igDataList *)rankMoveList, 1));
-                    if (((beModelCtrlMoveObject *)rankMoveObject)->_isRun != 0) {
-                        rank = 1;
-                    }
-                }
+                beModelCtrlMoveObjectList *moves = moveObjects(enemy);
+                if (moves->_count != 0 && isMoveRunning(moves, 1)) rank = 1;
             }
-            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(rank);
+            _messenger->clearInt();
+            _messenger->appendInt(rank);
             break;
+        }
         case FIGHTCOM_E2PSTUNTIME: {
-            e2pStunPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            e2pStunEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            e2pStunAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            e2pStunDamage = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(3);
-            e2pStunHitKind = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(4);
-            e2pStunEnemy = (beNDMWMdlPEBaseInfoWork *)(void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
-            e2pStunPlayer = (void *)MessageAccess::Player(self, e2pStunPlayerIndex);
-            e2pStunAttackNo = e2pStunAttackId % 10000;
-            e2pStunAttackType = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), e2pStunAttackNo, "TYPE");
-            e2pStunEnemyParalysis = 0;
-            e2pStunAttackParalysis = 0;
-            e2pStunApplies = 0;
-            switch (e2pStunAttackType) {
-            case ENEATK_PHYSICAL:
-                switch (e2pStunHitKind) { case 1: case 2: {
-                    e2pStunDownCheck = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&e2pStunEnemy->_downDataList));
-                    if (e2pStunDownCheck == 0) {
-                        e2pStunDownValue = 0;
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            int damage = _messenger->getInt(3);
+            int hitKind = _messenger->getInt(4);
+            beNDMWMdlPEBaseInfoWork *enemy = (beNDMWMdlPEBaseInfoWork *)_messenger->getObject(0);
+            beDataObjList *player = playerData(this, playerIndex);
+            int attackNo = attackId % 10000;
+            int attackType = getDBEneatk()->getRecordInt(attackNo, "TYPE");
+            int enemyParalysis = 0;
+            int attackParalysis = 0;
+            bool applies = false;
+            switch (attackType) {
+            case ENEATK_PHYSICAL: {
+                switch (hitKind) {
+                case 1:
+                case 2: {
+                    int downValue;
+                    if (downData(enemy) == 0) {
+                        downValue = 0;
                     } else {
-                        e2pStunDownList = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&e2pStunEnemy->_downDataList));
-                        e2pStunDownValues = beNDMWLoadIntf2_igIntList_GetData((igDataList *)e2pStunDownList);
-                        e2pStunDownValue = ((int *)e2pStunDownValues)[2];
+                        downValue = downData(enemy)->get(2);
                     }
-                    e2pStunEnemyParalysisRate = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), e2pStunEnemyRecNo, "MAHIRITSU");
-                    e2pStunEnemyParalysis = e2pStunEnemyParalysisRate - e2pStunDownValue;
-                    e2pStunApplies = 1;
-                } }
+                    int enemyParalysisRate = getDBEnemy()->getRecordInt(enemyRecNo, "MAHIRITSU");
+                    enemyParalysis = enemyParalysisRate - downValue;
+                    applies = true;
+                    break;
+}
+}
                 break;
-            case ENEATK_MAGIC:
-                e2pStunAttackParalysis = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), e2pStunAttackNo, "MAHIRITSU");
-                if (e2pStunAttackParalysis > 0) {
-                    e2pStunApplies = 1;
+            }
+            case ENEATK_MAGIC: {
+                attackParalysis = getDBEneatk()->getRecordInt(attackNo, "MAHIRITSU");
+                if (attackParalysis > 0) {
+                    applies = true;
                 }
                 break;
+            }
             case ENEATK_MAXHPRATIO:
-                switch (e2pStunHitKind) { case 1: case 2: {
-                    e2pStunApplies = 1;
-                } }
+                switch (hitKind) {
+case 1:
+case 2: {
+    applies = true;
+    break;
+}
+}
                 break;
             }
-            e2pStunTime = 0;
-            if (e2pStunApplies) {
-                e2pStunMaxHp = (igProperty_GetRecord((igObject *)e2pStunPlayer, "MHP"))->_data;
-                e2pStunResist = (igProperty_GetRecord((igObject *)e2pStunPlayer, "MAHITEIKOU"))->_data;
-                e2pStunRoll = MessageAccess::Random(self)->genrand() % 100U;
-                chance_sum = e2pStunAttackParalysis + e2pStunEnemyParalysis;
-                int e2pStunDamagePercent = (int)((int) (e2pStunDamage * 0x32) / e2pStunMaxHp);
-                e2pStunChanceSum = e2pStunResist + (e2pStunDamagePercent + 0x64 + chance_sum);
-                e2pStunChance = e2pStunChanceSum / 2;
-                if ((int) e2pStunRoll < e2pStunChance) {
-                    e2pStunTimeSum = e2pStunResist + (e2pStunDamagePercent + 0x1E + chance_sum);
-                    e2pStunTime = e2pStunTimeSum / 4;
+            int time = 0;
+            if (applies) {
+                int maxHp = player->searchInt("MHP")->getData();
+                int resist = player->searchInt("MAHITEIKOU")->getData();
+                int roll = randomNumber(this)->getNumber() % 100U;
+                int roundedPercent = attackParalysis + enemyParalysis;
+                int damagePercent = (damage * 50) / maxHp;
+                int chanceSum = resist + (damagePercent + 100 + roundedPercent);
+                int chance = chanceSum / 2;
+                if (roll < chance) {
+                    int timeSum = resist + (damagePercent + 30 + roundedPercent);
+                    time = timeSum / 4;
                 }
-                if (e2pStunTime == 0) {
-                    e2pStunTime = -1;
+                if (time == 0) {
+                    time = -1;
                 }
             }
-            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(e2pStunTime);
-            break; }
-        case FIGHTCOM_E2PPOISONTIME:
-            ePoisonMode = (char *)(((Gap::Bec::beMessenger *)self->_messenger)->getString(1));
-            { igStringRef mode(ePoisonMode);
-            ePoisonPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            ePoisonAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            ePoisonPlayer = (void *)MessageAccess::Player(self, ePoisonPlayerIndex);
-            ePoisonAttackNo = ePoisonAttackId % 10000;
+            _messenger->clearInt();
+            _messenger->appendInt(time);
+                break;
+            }
+        case FIGHTCOM_E2PPOISONTIME: {
+            igStringRef mode(_messenger->getString(1));
+            int playerIndex = _messenger->getInt(0);
+            int attackId = _messenger->getInt(1);
+            beDataObjList *player = playerData(this, playerIndex);
+            int attackNo = attackId % 10000;
             if (strcmp(mode.p, "TIME") == 0) {
-                ePoisonTime = 0;
-                ePoisonEffectName = (char *)(beDataBase_GetRecordString((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), ePoisonAttackNo, "KOUKA"));
-                if (strcmp(ePoisonEffectName, "doku") == 0) {
-                    int effectRank = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), ePoisonAttackNo, "KOUKARANK");
-                    int poisonResist = (igProperty_GetRecord((igObject *)ePoisonPlayer, "DOKUTEIKOU"))->_data;
-                    ePoisonRoll = MessageAccess::Random(self)->genrand() % 100U;
-                    if ((int) ePoisonRoll < (poisonResist + ((effectRank * 0xF) + 0x1E))) {
-                        ePoisonBaseTime = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), ePoisonAttackNo, "KOUKATIME");
-                        ePoisonTime = poisonResist / 2 + ePoisonBaseTime;
+                int time = 0;
+                char *effectName = getDBEneatk()->getRecordString(attackNo, "KOUKA");
+                if (strcmp(effectName, "doku") == 0) {
+                    int effectRank = getDBEneatk()->getRecordInt(attackNo, "KOUKARANK");
+                    int poisonResist = player->searchInt("DOKUTEIKOU")->getData();
+                    int roll = randomNumber(this)->getNumber() % 100U;
+                    if (roll < (poisonResist + ((effectRank * 15) + 30))) {
+                        int baseTime = getDBEneatk()->getRecordInt(attackNo, "KOUKATIME");
+                        time = poisonResist / 2 + baseTime;
                     }
-                    if (ePoisonTime == 0) {
-                        ePoisonTime = -1;
-                    }
-                }
-                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(ePoisonTime);
-            } else {
-                if (strcmp(mode.p, "DAMAGE") == 0) {
-                    ePoisonMaxHp = (igProperty_GetRecord((igObject *)ePoisonPlayer, "MHP"))->_data;
-                    ePoisonRate = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), ePoisonAttackNo, "KOUKARANK");
-                    ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt((int) (ePoisonMaxHp * ePoisonRate) / 100);
-                } else {
-                    if (strcmp(mode.p, "GEDOKU") == 0) {
-                        ePoisonCure = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), ePoisonAttackNo, "GEDOKU");
-                        ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(ePoisonCure);
+                    if (time == 0) {
+                        time = -1;
                     }
                 }
-            }
+                _messenger->clearInt();
+                _messenger->appendInt(time);
+            } else if (strcmp(mode.p, "DAMAGE") == 0) {
+                int maxHp = player->searchInt("MHP")->getData();
+                int rate = getDBEneatk()->getRecordInt(attackNo, "KOUKARANK");
+                _messenger->clearInt();
+                _messenger->appendInt((maxHp * rate) / 100);
+            } else if (strcmp(mode.p, "GEDOKU") == 0) {
+                int cure = getDBEneatk()->getRecordInt(attackNo, "GEDOKU");
+                _messenger->clearInt();
+                _messenger->appendInt(cure);
             }
             break;
+        }
         case FIGHTCOM_E2PSLEEPTIME: {
-            eSleepPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            eSleepEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            eSleepAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            /* matching construct: this lookup stays written out (and its result declared here); through
-             * MessageAccess::Player the player and the modulo result swap callee-saved registers */
-            eSleepPlayerList = (void *)(beNDMWGameRam_igSmartPointer_beDataObjListList_Get(&self->_playerDataListList));
-            int eSleepPlayer = beNDMWLoadIntf2_igObjectList_Get((igDataList *)eSleepPlayerList, eSleepPlayerIndex);
-            int eSleepAttackNo = eSleepAttackId % 10000;
-            eSleepEffectName = (char *)(beDataBase_GetRecordString((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), eSleepAttackNo, "KOUKA"));
-            int eSleepTime = 0;
-            if (strcmp(eSleepEffectName, "sleep") == 0) {
-                eSleepRank = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), eSleepAttackNo, "KOUKARANK");
-                eSleepEnemyIntelligence = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), eSleepEnemyRecNo, "KASHIKOSA");
-                eSleepSpirit = (igProperty_GetRecord((igObject *)eSleepPlayer, "SEISHIN"))->_data;
-                eSleepRoll = MessageAccess::Random(self)->genrand() % 10000U;
-                eSleepChanceBase = (((int) (eSleepEnemyIntelligence * 3) / (int) eSleepSpirit) + 0x64) - ((int) eSleepSpirit / 40);
-                int hit_base = eSleepRank * 5;
-                if ((int) eSleepRoll < (hit_base * eSleepChanceBase)) {
-                    eSleepBaseTime = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), eSleepAttackNo, "KOUKATIME");
-                    eSleepTime = (int)((int) (eSleepBaseTime * eSleepChanceBase) / 100);
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            beDataObjList *player = playerData(this, playerIndex);
+            int attackNo = attackId % 10000;
+            char *effectName = getDBEneatk()->getRecordString(attackNo, "KOUKA");
+            int time = 0;
+            if (strcmp(effectName, "sleep") == 0) {
+                int rank = getDBEneatk()->getRecordInt(attackNo, "KOUKARANK");
+                int enemyIntelligence = getDBEnemy()->getRecordInt(enemyRecNo, "KASHIKOSA");
+                int spirit = player->searchInt("SEISHIN")->getData();
+                int roll = randomNumber(this)->getNumber() % 10000U;
+                int chanceBase = (((enemyIntelligence * 3) / spirit) + 100) - (spirit / 40);
+                int hitBase = rank * 5;
+                if (roll < (hitBase * chanceBase)) {
+                    int baseTime = getDBEneatk()->getRecordInt(attackNo, "KOUKATIME");
+                    time = (baseTime * chanceBase) / 100;
                 }
-                if (eSleepTime == 0) {
-                    eSleepTime = -1;
+                if (time == 0) {
+                    time = -1;
                 }
             }
-            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(eSleepTime);
-            break; }
+            _messenger->clearInt();
+            _messenger->appendInt(time);
+                break;
+            }
         case FIGHTCOM_E2PBINDTIME: {
-            eBindPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            eBindEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            eBindAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            eBindPlayer = (void *)MessageAccess::Player(self, eBindPlayerIndex);
-            eBindAttackNo = eBindAttackId % 10000;
-            eBindEffectName = (char *)(beDataBase_GetRecordString((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), eBindAttackNo, "KOUKA"));
-            eBindTime = 0;
-            if (strcmp(eBindEffectName, "ashidome") == 0) {
-                eBindRank = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), eBindAttackNo, "KOUKARANK");
-                eBindAttackType = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), eBindAttackNo, "TYPE");
-                eBindApplies = 1;
-                if (eBindAttackType != ENEATK_MAXHPRATIO) {
-                    eBindEnemyIntelligence = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), eBindEnemyRecNo, "KASHIKOSA");
-                    unsigned int eBindSpirit = (igProperty_GetRecord((igObject *)eBindPlayer, "SEISHIN"))->_data;
-                    eBindRoll = MessageAccess::Random(self)->genrand() % 10000U;
-                    if ((eBindRank * 5 * ((((int) (eBindEnemyIntelligence * 3) / (int) eBindSpirit) + 0x64) - ((int) eBindSpirit / 40))) <= (int) eBindRoll) {
-                        eBindApplies = 0;
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            beDataObjList *player = playerData(this, playerIndex);
+            int attackNo = attackId % 10000;
+            char *effectName = getDBEneatk()->getRecordString(attackNo, "KOUKA");
+            int time = 0;
+            if (strcmp(effectName, "ashidome") == 0) {
+                int rank = getDBEneatk()->getRecordInt(attackNo, "KOUKARANK");
+                int attackType = getDBEneatk()->getRecordInt(attackNo, "TYPE");
+                bool applies = true;
+                if (attackType != ENEATK_MAXHPRATIO) {
+                    int enemyIntelligence = getDBEnemy()->getRecordInt(enemyRecNo, "KASHIKOSA");
+                    int spirit = player->searchInt("SEISHIN")->getData();
+                    int roll = randomNumber(this)->getNumber() % 10000U;
+                    if ((rank * 5 * ((((enemyIntelligence * 3) / spirit) + 100) - (spirit / 40))) <= roll) {
+                        applies = false;
                     }
                 }
-                if (eBindApplies) {
-                    if (eBindAttackType == ENEATK_MAXHPRATIO) {
-                        eBindFixedTime = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), eBindAttackNo, "KOUKATIME");
-                        eBindTime = eBindFixedTime;
+                if (applies) {
+                    if (attackType == ENEATK_MAXHPRATIO) {
+                        int fixedTime = getDBEneatk()->getRecordInt(attackNo, "KOUKATIME");
+                        time = fixedTime;
                     } else {
-                        eBindBaseTime = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), eBindAttackNo, "KOUKATIME");
-                        eBindTimeEnemyIntelligence = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), eBindEnemyRecNo, "KASHIKOSA");
-                        eBindSpiritProperty = (igProperty_GetRecord((igObject *)eBindPlayer, "SEISHIN"));
-                        eBindTime = (int)((int) (eBindBaseTime * ((((int) (eBindTimeEnemyIntelligence * 3) / (int) eBindSpiritProperty->_data) + 0x64) - ((int) eBindSpiritProperty->_data / 40))) / 100);
+                        int baseTime = getDBEneatk()->getRecordInt(attackNo, "KOUKATIME");
+                        int timeEnemyIntelligence = getDBEnemy()->getRecordInt(enemyRecNo, "KASHIKOSA");
+                        beDataObjInt *spiritProperty = player->searchInt("SEISHIN");
+                        time = (baseTime * ((((timeEnemyIntelligence * 3) / spiritProperty->_data) + 100) - (spiritProperty->_data / 40))) / 100;
                     }
                 }
-                if (eBindTime == 0) {
-                    eBindTime = -1;
+                if (time == 0) {
+                    time = -1;
                 }
             }
-            ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(eBindTime);
-            break; }
+            _messenger->clearInt();
+            _messenger->appendInt(time);
+                break;
+            }
         case FIGHTCOM_E2PATKDWNTIME: {
-            eAtkMode = (char *)(((Gap::Bec::beMessenger *)self->_messenger)->getString(1));
-            { igStringRef mode(eAtkMode);
-            eAtkPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            eAtkEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            eAtkAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            eAtkPlayer = (void *)MessageAccess::Player(self, eAtkPlayerIndex);
-            eAtkAttackNo = eAtkAttackId % 10000;
+            igStringRef mode(_messenger->getString(1));
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            beDataObjList *player = playerData(this, playerIndex);
+            int attackNo = attackId % 10000;
             if (strcmp(mode.p, "TIME") == 0) {
-                eAtkEffectName = (char *)(beDataBase_GetRecordString((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), eAtkAttackNo, "KOUKA"));
-                eAtkTime = 0;
-                if (strcmp(eAtkEffectName, "freeze") == 0) {
-                    eAtkRank = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), eAtkAttackNo, "KOUKARANK");
-                    eAtkEnemyIntelligence = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), eAtkEnemyRecNo, "KASHIKOSA");
-                    eAtkSpirit = (igProperty_GetRecord((igObject *)eAtkPlayer, "SEISHIN"))->_data;
-                    eAtkRoll = MessageAccess::Random(self)->genrand() % 10000U;
-                    eAtkChanceBase = (((int) (eAtkEnemyIntelligence * 3) / (int) eAtkSpirit) + 0x64) - ((int) eAtkSpirit / 40);
-                    int rec_scaled = (int) (eAtkRank * 0xA0) / 100;
-                    if ((int) eAtkRoll < (rec_scaled * eAtkChanceBase)) {
-                        eAtkBaseTime = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), eAtkAttackNo, "KOUKATIME");
-                        eAtkTime = (int)((int) (eAtkBaseTime * eAtkChanceBase) / 100);
+                char *effectName = getDBEneatk()->getRecordString(attackNo, "KOUKA");
+                int time = 0;
+                if (strcmp(effectName, "freeze") == 0) {
+                    int rank = getDBEneatk()->getRecordInt(attackNo, "KOUKARANK");
+                    int enemyIntelligence = getDBEnemy()->getRecordInt(enemyRecNo, "KASHIKOSA");
+                    int spirit = player->searchInt("SEISHIN")->getData();
+                    int roll = randomNumber(this)->getNumber() % 10000U;
+                    int chanceBase = (((enemyIntelligence * 3) / spirit) + 100) - (spirit / 40);
+                    int timeScale = (rank * 160) / 100;
+                    if (roll < (timeScale * chanceBase)) {
+                        int baseTime = getDBEneatk()->getRecordInt(attackNo, "KOUKATIME");
+                        time = (baseTime * chanceBase) / 100;
                     }
-                    if (eAtkTime == 0) {
-                        eAtkTime = -1;
-                    }
-                }
-                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(eAtkTime);
-            } else {
-                if (strcmp(mode.p, "SUBAYASA") == 0) {
-                    eAtkDownList = (void *)(beNDMWGameRam_beDataObjIntList_GetData((int *)igProperty_GetRecordIntList((igObject *)eAtkPlayer, "DOWNDATA")));
-                    eAtkDownCount = ((igIntList *)eAtkDownList)->_count;
-                    IntListSet((igIntList *)eAtkDownList, 0, 0);
-                    beNDMWGameRam_RecomputeStats(self, eAtkPlayerIndex, 1);
-                    eAtkSpeedRank = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), eAtkAttackNo, "KOUKARANK");
-                    eAtkSpeedEnemyIntelligence = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), eAtkEnemyRecNo, "KASHIKOSA");
-                    eAtkSpeedSpirit = (igProperty_GetRecord((igObject *)eAtkPlayer, "SEISHIN"));
-                    eAtkSpeedPenalty = (eAtkSpeedRank + ((int) ((int) (eAtkSpeedEnemyIntelligence * 0x96) / (int) eAtkSpeedSpirit->_data) / 100)) - ((int) eAtkSpeedSpirit->_data / 80);
-                    if (eAtkSpeedPenalty < 0x14) {
-                        eAtkSpeedPenalty = 0x14;
-                    }
-                    if (eAtkSpeedPenalty > 0x50) {
-                        eAtkSpeedPenalty = 0x50;
-                    }
-                    int eAtkSpeed = (igProperty_GetRecord((igObject *)eAtkPlayer, "SUBAYASA"))->_data;
-                    ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt((int) (eAtkSpeed * eAtkSpeedPenalty) / 100);
-                } else {
-                    if (strcmp(mode.p, "MEICHURITSU") == 0) {
-                        eAtkAccList = (void *)(beNDMWGameRam_beDataObjIntList_GetData((int *)igProperty_GetRecordIntList((igObject *)eAtkPlayer, "DOWNDATA")));
-                        eAtkAccCount = ((igIntList *)eAtkAccList)->_count;
-                        IntListSet((igIntList *)eAtkAccList, 1, 0);
-                        beNDMWGameRam_RecomputeStats(self, eAtkPlayerIndex, 1);
-                        eAtkAccRank = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), eAtkAttackNo, "KOUKARANK");
-                        eAtkAccEnemyIntelligence = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), eAtkEnemyRecNo, "KASHIKOSA");
-                        eAtkAccSpirit = (igProperty_GetRecord((igObject *)eAtkPlayer, "SEISHIN"));
-                        eAtkAccPenalty = (eAtkAccRank + ((int) ((int) (eAtkAccEnemyIntelligence * 0x96) / (int) eAtkAccSpirit->_data) / 100)) - ((int) eAtkAccSpirit->_data / 80);
-                        if (eAtkAccPenalty < 0x14) {
-                            eAtkAccPenalty = 0x14;
-                        }
-                        if (eAtkAccPenalty > 0x50) {
-                            eAtkAccPenalty = 0x50;
-                        }
-                        int eAtkAccuracy = (igProperty_GetRecord((igObject *)eAtkPlayer, "MEICHURITSU"))->_data;
-                        ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt((int) (eAtkAccuracy * eAtkAccPenalty) / 100);
+                    if (time == 0) {
+                        time = -1;
                     }
                 }
+                _messenger->clearInt();
+                _messenger->appendInt(time);
+            } else if (strcmp(mode.p, "SUBAYASA") == 0) {
+                player->searchIntList("DOWNDATA")->getData()->set(0, 0);
+                recomputeStats(playerIndex, true);
+                int speedRank = getDBEneatk()->getRecordInt(attackNo, "KOUKARANK");
+                int speedEnemyIntelligence = getDBEnemy()->getRecordInt(enemyRecNo, "KASHIKOSA");
+                beDataObjInt *speedSpirit = player->searchInt("SEISHIN");
+                int speedPenalty = (speedRank + (((speedEnemyIntelligence * 150) / speedSpirit->getData()) / 100)) - (speedSpirit->getData() / 80);
+                if (speedPenalty < 20) {
+                    speedPenalty = 20;
+                }
+                if (speedPenalty > 80) {
+                    speedPenalty = 80;
+                }
+                int speed = player->searchInt("SUBAYASA")->getData();
+                _messenger->clearInt();
+                _messenger->appendInt((speed * speedPenalty) / 100);
+            } else if (strcmp(mode.p, "MEICHURITSU") == 0) {
+                player->searchIntList("DOWNDATA")->getData()->set(1, 0);
+                recomputeStats(playerIndex, true);
+                int accRank = getDBEneatk()->getRecordInt(attackNo, "KOUKARANK");
+                int accEnemyIntelligence = getDBEnemy()->getRecordInt(enemyRecNo, "KASHIKOSA");
+                beDataObjInt *accSpirit = player->searchInt("SEISHIN");
+                int accPenalty = (accRank + (((accEnemyIntelligence * 150) / accSpirit->getData()) / 100)) - (accSpirit->getData() / 80);
+                if (accPenalty < 20) {
+                    accPenalty = 20;
+                }
+                if (accPenalty > 80) {
+                    accPenalty = 80;
+                }
+                int accuracy = player->searchInt("MEICHURITSU")->getData();
+                _messenger->clearInt();
+                _messenger->appendInt((accuracy * accPenalty) / 100);
             }
+                break;
             }
-            break; }
         case FIGHTCOM_E2PPOWDWNTIME: {
-            ePowMode = (char *)(((Gap::Bec::beMessenger *)self->_messenger)->getString(1));
-            { igStringRef mode(ePowMode);
-            ePowPlayerIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            ePowEnemyRecNo = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            ePowAttackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            ePowPlayer = (void *)MessageAccess::Player(self, ePowPlayerIndex);
-            ePowAttackNo = ePowAttackId % 10000;
+            igStringRef mode(_messenger->getString(1));
+            int playerIndex = _messenger->getInt(0);
+            int enemyRecNo = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            beDataObjList *player = playerData(this, playerIndex);
+            int attackNo = attackId % 10000;
             if (strcmp(mode.p, "TIME") == 0) {
-                ePowEffectName = (char *)(beDataBase_GetRecordString((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), ePowAttackNo, "KOUKA"));
-                ePowTime = 0;
-                if (strcmp(ePowEffectName, "powerdown") == 0) {
-                    ePowRank = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), ePowAttackNo, "KOUKARANK");
-                    ePowEnemyIntelligence = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), ePowEnemyRecNo, "KASHIKOSA");
-                    ePowSpirit = (igProperty_GetRecord((igObject *)ePowPlayer, "SEISHIN"))->_data;
-                    ePowRoll = MessageAccess::Random(self)->genrand() % 10000U;
-                    ePowChanceBase = (((int) (ePowEnemyIntelligence * 3) / (int) ePowSpirit) + 0x64) - ((int) ePowSpirit / 40);
-                    int rec_scaled = (int) (ePowRank * 0xA0) / 100;
-                    if ((int) ePowRoll < (rec_scaled * ePowChanceBase)) {
-                        ePowBaseTime = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), ePowAttackNo, "KOUKATIME");
-                        ePowTime = (int)((int) (ePowBaseTime * ePowChanceBase) / 100);
+                char *effectName = getDBEneatk()->getRecordString(attackNo, "KOUKA");
+                int time = 0;
+                if (strcmp(effectName, "powerdown") == 0) {
+                    int rank = getDBEneatk()->getRecordInt(attackNo, "KOUKARANK");
+                    int enemyIntelligence = getDBEnemy()->getRecordInt(enemyRecNo, "KASHIKOSA");
+                    int spirit = player->searchInt("SEISHIN")->getData();
+                    int roll = randomNumber(this)->getNumber() % 10000U;
+                    int chanceBase = (((enemyIntelligence * 3) / spirit) + 100) - (spirit / 40);
+                    int timeScale = (rank * 160) / 100;
+                    if (roll < (timeScale * chanceBase)) {
+                        int baseTime = getDBEneatk()->getRecordInt(attackNo, "KOUKATIME");
+                        time = (baseTime * chanceBase) / 100;
                     }
-                    if (ePowTime == 0) {
-                        ePowTime = -1;
-                    }
-                }
-                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(ePowTime);
-            } else {
-                if (strcmp(mode.p, "TSUYOSA") == 0) {
-                    ePowStrList = (void *)(beNDMWGameRam_beDataObjIntList_GetData((int *)igProperty_GetRecordIntList((igObject *)ePowPlayer, "DOWNDATA")));
-                    ePowStrCount = ((igIntList *)ePowStrList)->_count;
-                    IntListSet((igIntList *)ePowStrList, 4, 0);
-                    beNDMWGameRam_RecomputeStats(self, ePowPlayerIndex, 1);
-                    ePowStrRank = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), ePowAttackNo, "KOUKARANK");
-                    ePowStrEnemyIntelligence = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), ePowEnemyRecNo, "KASHIKOSA");
-                    ePowStrSpirit = (igProperty_GetRecord((igObject *)ePowPlayer, "SEISHIN"));
-                    ePowStrPenalty = (ePowStrRank + ((int) ((int) (ePowStrEnemyIntelligence * 0x96) / (int) ePowStrSpirit->_data) / 100)) - ((int) ePowStrSpirit->_data / 80);
-                    if (ePowStrPenalty < 0x14) {
-                        ePowStrPenalty = 0x14;
-                    }
-                    if (ePowStrPenalty > 0x50) {
-                        ePowStrPenalty = 0x50;
-                    }
-                    int ePowStrength = (igProperty_GetRecord((igObject *)ePowPlayer, "TSUYOSA"))->_data;
-                    ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                    ((Gap::Bec::beMessenger *)self->_messenger)->appendInt((int) (ePowStrength * ePowStrPenalty) / 100);
-                } else {
-                    if (strcmp(mode.p, "MAMORI") == 0) {
-                        ePowDefList = (void *)(beNDMWGameRam_beDataObjIntList_GetData((int *)igProperty_GetRecordIntList((igObject *)ePowPlayer, "DOWNDATA")));
-                        ePowDefCount = ((igIntList *)ePowDefList)->_count;
-                        IntListSet((igIntList *)ePowDefList, 5, 0);
-                        beNDMWGameRam_RecomputeStats(self, ePowPlayerIndex, 1);
-                        ePowDefRank = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Eneatk(self, "eneatk")), ePowAttackNo, "KOUKARANK");
-                        ePowDefEnemyIntelligence = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::Enemy(self, "enemy")), ePowEnemyRecNo, "KASHIKOSA");
-                        ePowDefSpirit = (igProperty_GetRecord((igObject *)ePowPlayer, "SEISHIN"));
-                        ePowDefPenalty = (ePowDefRank + ((int) ((int) (ePowDefEnemyIntelligence * 0x96) / (int) ePowDefSpirit->_data) / 100)) - ((int) ePowDefSpirit->_data / 80);
-                        if (ePowDefPenalty < 0x14) {
-                            ePowDefPenalty = 0x14;
-                        }
-                        if (ePowDefPenalty > 0x50) {
-                            ePowDefPenalty = 0x50;
-                        }
-                        int ePowDefense = (igProperty_GetRecord((igObject *)ePowPlayer, "MAMORI"))->_data;
-                        ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                        ((Gap::Bec::beMessenger *)self->_messenger)->appendInt((int) (ePowDefense * ePowDefPenalty) / 100);
+                    if (time == 0) {
+                        time = -1;
                     }
                 }
+                _messenger->clearInt();
+                _messenger->appendInt(time);
+            } else if (strcmp(mode.p, "TSUYOSA") == 0) {
+                player->searchIntList("DOWNDATA")->getData()->set(4, 0);
+                recomputeStats(playerIndex, true);
+                int strRank = getDBEneatk()->getRecordInt(attackNo, "KOUKARANK");
+                int strEnemyIntelligence = getDBEnemy()->getRecordInt(enemyRecNo, "KASHIKOSA");
+                beDataObjInt *strSpirit = player->searchInt("SEISHIN");
+                int strPenalty = (strRank + (((strEnemyIntelligence * 150) / strSpirit->getData()) / 100)) - (strSpirit->getData() / 80);
+                if (strPenalty < 20) {
+                    strPenalty = 20;
+                }
+                if (strPenalty > 80) {
+                    strPenalty = 80;
+                }
+                int strength = player->searchInt("TSUYOSA")->getData();
+                _messenger->clearInt();
+                _messenger->appendInt((strength * strPenalty) / 100);
+            } else if (strcmp(mode.p, "MAMORI") == 0) {
+                player->searchIntList("DOWNDATA")->getData()->set(5, 0);
+                recomputeStats(playerIndex, true);
+                int defRank = getDBEneatk()->getRecordInt(attackNo, "KOUKARANK");
+                int defEnemyIntelligence = getDBEnemy()->getRecordInt(enemyRecNo, "KASHIKOSA");
+                beDataObjInt *defSpirit = player->searchInt("SEISHIN");
+                int defPenalty = (defRank + (((defEnemyIntelligence * 150) / defSpirit->getData()) / 100)) - (defSpirit->getData() / 80);
+                if (defPenalty < 20) {
+                    defPenalty = 20;
+                }
+                if (defPenalty > 80) {
+                    defPenalty = 80;
+                }
+                int defense = player->searchInt("MAMORI")->getData();
+                _messenger->clearInt();
+                _messenger->appendInt((defense * defPenalty) / 100);
             }
+                break;
             }
-            break; }
-        case FIGHTCOM_P2PKOUKAMAGIC:
-            casterIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-            targetIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(1);
-            attackId = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(2);
-            magicPlayer = (void *)MessageAccess::Player(self, casterIndex);
+        case FIGHTCOM_P2PKOUKAMAGIC: {
+            int casterIndex = _messenger->getInt(0);
+            int targetIndex = _messenger->getInt(1);
+            int attackId = _messenger->getInt(2);
+            beDataObjList *caster = playerData(this, casterIndex);
             if (casterIndex == targetIndex) {
-                techniqueNo = attackId % 10000;
+                int techniqueNo = attackId % 10000;
                 if (techniqueNo == 40 || techniqueNo == 45) {
                     int techniqueRow;
-                    beNDMWGameRam_FindTechniqueRow(self, magicPlayer, techniqueNo, &techniqueRow);
-                    healSkillNo = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SKILL");
-                    if (healSkillNo != 8) {
-                        if (healSkillNo != 7) {
-                            healListDefault = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)magicPlayer, "SKILL"));
-                            healValuesDefault = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)healListDefault)->_data));
-                            healDataDefault = beNDMWLoadIntf2_igIntList_GetData((igDataList *)healValuesDefault);
-                            healSkill = *(int *)(healDataDefault + (healSkillNo * 4));
+                    findTechniqueRow(caster, techniqueNo, &techniqueRow);
+                    int skillNo = getDBPcTech()->getRecordInt(techniqueRow, "SKILL");
+                    int skill;
+                    if (skillNo != 8) {
+                        if (skillNo != 7) {
+                            skill = caster->searchIntList("SKILL")->getData()->get(skillNo);
                         } else {
-                            healList7 = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)magicPlayer, "SKILL"));
-                            healValues7 = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)healList7)->_data));
-                            healData7 = beNDMWLoadIntf2_igIntList_GetData((igDataList *)healValues7);
-                            healSkill = ((int *)healData7)[7];
+                            skill = caster->searchIntList("SKILL")->getData()->get(7);
                         }
                     } else {
-                        healList8 = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)magicPlayer, "SKILL"));
-                        healValues8 = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)healList8)->_data));
-                        healData8 = beNDMWLoadIntf2_igIntList_GetData((igDataList *)healValues8);
-                        healSkill = ((int *)healData8)[8];
+                        skill = caster->searchIntList("SKILL")->getData()->get(8);
                     }
-                    healBaseHp = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "HP");
-                    int pre_sum = healBaseHp + healSkill;
-                    healAmount = pre_sum + (igProperty_GetRecord((igObject *)magicPlayer, "KASHIKOSA"))->_data;
-                    beNDMWGameRam_ChangeHp(self, casterIndex, healAmount, -1);
-                    if (techniqueNo == 0x2D) {
-                        ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
-                        igMatrix44f healMatrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(0);
-                        igMatrix44f_GetTranslation((const float *)&healMatrix, (float *)&healCenter);
-                        { NearbyListRef nearby = beNDMWGameRam_CollectNearbyNonzeroHp(self, "PLAYER", casterIndex, &healCenter);
-                        healCount = ((igIntList *)nearby.value)->_count;
-                        for (healLoop = 0; healLoop < healCount; ++healLoop) {
-                                healListData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)nearby.value);
-                                healTarget = ((int *)healListData)[healLoop];
-                                beNDMWGameRam_ChangeHp(self, healTarget, healAmount, -1);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)((void *)MessageAccess::Player(self, healTarget)), "DIGIMONNAME"))->_data), healTarget);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250healhit00");
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_HEALEFONLY");
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
-                                Vec3f_Copy(&healEffectOffset, &g_vec3Zero);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&healEffectOffset);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
-                        }
+                    int baseHp = getDBPcTech()->getRecordInt(techniqueRow, "HP");
+                    int baseAmount = baseHp + skill;
+                    int amount = baseAmount + caster->searchInt("KASHIKOSA")->getData();
+                    changeHp(casterIndex, amount, -1);
+                    if (techniqueNo == 45) {
+                        igVec3f center;
+                        _messenger->sendNamed("PLAYER", caster->searchString("DIGIMONNAME")->getData(), casterIndex, "GETMATRIX");
+                        _messenger->getMatrix(0).getTranslation(center);
+                        igSmartPointer<igIntList> nearby = collectNearbyNonzeroHp("PLAYER", casterIndex, &center);
+                        int count = nearby->_count;
+                        for (int i = 0; i < count; i++) {
+                                int target = nearby->get(i);
+                                changeHp(target, amount, -1);
+                                _messenger->prepareDelayedSelection("PLAYER", playerData(this, target)->searchString("DIGIMONNAME")->getData(), target);
+                                _messenger->appendString("x_250healhit00");
+                                _messenger->appendString("SQ_HEALEFONLY");
+                                _messenger->appendFloat(1.0f);
+                                _messenger->appendVec3(igVec3f(g_vec3Zero));
+                                _messenger->appendBool(false);
+                                _messenger->appendBool(true);
+                                _messenger->enqueueSelected("SETEFFECT", 1);
                         }
                     }
                 } else if (techniqueNo == 55 || techniqueNo == 60) {
                     int techniqueRow;
-                    beNDMWGameRam_FindTechniqueRow(self, magicPlayer, techniqueNo, &techniqueRow);
-                    cureSkillNo = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SKILL");
-                    switch (cureSkillNo) { default: beNDMWLoadIntf2_igIntList_GetData((igDataList *)(void *)beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)igProperty_GetRecordIntList((igObject *)magicPlayer, "SKILL"))->_data)); break; case 7: beNDMWLoadIntf2_igIntList_GetData((igDataList *)(void *)beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)igProperty_GetRecordIntList((igObject *)magicPlayer, "SKILL"))->_data)); break; case 8: beNDMWLoadIntf2_igIntList_GetData((igDataList *)(void *)beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)igProperty_GetRecordIntList((igObject *)magicPlayer, "SKILL"))->_data)); break; }
-                    ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, "GETPEBASEWORK");
-                    cureOwner = (void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
-                    cureWork = (void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(1));
-                    if (((Gap::Bec::beNDMWMdlPEBaseInfoWork *)cureWork)->isPoisoned()) {
-                        cureChance = ((techniqueRow - techniqueNo) + 5) - ((beNDMWMdlPEBaseInfoWork *)cureWork)->_poisonEndurance;
-                        cureRoll = MessageAccess::Random(self)->genrand() % 10U;
-                        if (cureChance >= (int) cureRoll) {
-                            ((Gap::Bec::beNDMWMdlPEBaseInfoWork *)cureWork)->curePoison((Gap::Bec::beBaseInfoRam *)cureOwner);
+                    findTechniqueRow(caster, techniqueNo, &techniqueRow);
+                    int skillNo = getDBPcTech()->getRecordInt(techniqueRow, "SKILL");
+                    int skill;  /* read, never used */
+                    switch (skillNo) {
+                    default: skill = caster->searchIntList("SKILL")->getData()->get(skillNo); break;
+                    case 7: skill = caster->searchIntList("SKILL")->getData()->get(7); break;
+                    case 8: skill = caster->searchIntList("SKILL")->getData()->get(8); break;
+                    }
+                    _messenger->sendNamed("PLAYER", caster->searchString("DIGIMONNAME")->getData(), casterIndex, "GETPEBASEWORK");
+                    void *casterRam = _messenger->getObject(0);
+                    beNDMWMdlPEBaseInfoWork *casterWork = (beNDMWMdlPEBaseInfoWork *)_messenger->getObject(1);
+                    if (casterWork->isPoisoned()) {
+                        int chance = ((techniqueRow - techniqueNo) + 5) - casterWork->_poisonEndurance;
+                        int roll = randomNumber(this)->getNumber() % 10U;
+                        if (chance >= roll) {
+                            casterWork->curePoison((beBaseInfoRam *)casterRam);
                         }
                     }
-                    if (techniqueNo == 0x3C) {
-                        ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
-                        igMatrix44f cureMatrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(0);
-                        igMatrix44f_GetTranslation((const float *)&cureMatrix, (float *)&cureCenter);
-                        { NearbyListRef nearby = beNDMWGameRam_CollectNearbyNonzeroHp(self, "PLAYER", casterIndex, &cureCenter);
-                        cureCount = ((igIntList *)nearby.value)->_count;
-                        int cureCountCopy = cureCount;
-                        for (cureLoop = 0; cureLoop < cureCountCopy; ++cureLoop) {
-                                cureListData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)nearby.value);
-                                cureTarget = ((int *)cureListData)[cureLoop];
-                                cureLoopPlayer = (void *)MessageAccess::Player(self, cureTarget);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)cureLoopPlayer, "DIGIMONNAME"))->_data), cureTarget, "GETPEBASEWORK");
-                                cureLoopOwner = (void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(0));
-                                cureLoopWork = (void *)(((Gap::Bec::beMessenger *)self->_messenger)->getObject(1));
-                                if (((Gap::Bec::beNDMWMdlPEBaseInfoWork *)cureLoopWork)->isPoisoned()) {
-                                    cureLoopChance = ((techniqueRow - techniqueNo) + 5) - ((beNDMWMdlPEBaseInfoWork *)cureLoopWork)->_poisonEndurance;
-                                    cureLoopRoll = MessageAccess::Random(self)->genrand() % 10U;
-                                    if (cureLoopChance >= (int) cureLoopRoll) {
-                                        ((Gap::Bec::beNDMWMdlPEBaseInfoWork *)cureLoopWork)->curePoison((Gap::Bec::beBaseInfoRam *)cureLoopOwner);
+                    if (techniqueNo == 60) {
+                        igVec3f center;
+                        _messenger->sendNamed("PLAYER", caster->searchString("DIGIMONNAME")->getData(), casterIndex, "GETMATRIX");
+                        _messenger->getMatrix(0).getTranslation(center);
+                        igSmartPointer<igIntList> nearby = collectNearbyNonzeroHp("PLAYER", casterIndex, &center);
+                        int count = nearby->_count;
+                        for (int i = 0; i < count; i++) {
+                                int target = nearby->get(i);
+                                beDataObjList *player = playerData(this, target);
+                                _messenger->sendNamed("PLAYER", player->searchString("DIGIMONNAME")->getData(), target, "GETPEBASEWORK");
+                                void *targetRam = _messenger->getObject(0);
+                                beNDMWMdlPEBaseInfoWork *targetWork = (beNDMWMdlPEBaseInfoWork *)_messenger->getObject(1);
+                                if (targetWork->isPoisoned()) {
+                                    int targetChance = ((techniqueRow - techniqueNo) + 5) - targetWork->_poisonEndurance;
+                                    int targetRoll = randomNumber(this)->getNumber() % 10U;
+                                    if (targetChance >= targetRoll) {
+                                        targetWork->curePoison((beBaseInfoRam *)targetRam);
                                     }
                                 }
-                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)cureLoopPlayer, "DIGIMONNAME"))->_data), cureTarget);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250curehit00");
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_CUREEFONLY");
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
-                                Vec3f_Copy(&cureEffectOffset, &g_vec3Zero);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&cureEffectOffset);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
-                        }
+                                _messenger->prepareDelayedSelection("PLAYER", player->searchString("DIGIMONNAME")->getData(), target);
+                                _messenger->appendString("x_250curehit00");
+                                _messenger->appendString("SQ_CUREEFONLY");
+                                _messenger->appendFloat(1.0f);
+                                _messenger->appendVec3(igVec3f(g_vec3Zero));
+                                _messenger->appendBool(false);
+                                _messenger->appendBool(true);
+                                _messenger->enqueueSelected("SETEFFECT", 1);
                         }
                     }
                 } else if (techniqueNo == 50 || techniqueNo == -50) {
+                    int firstValue;
+                    int secondValue;
+                    igVec3f center;
                     if (techniqueNo >= 0) {
                         int techniqueRow;
-                        beNDMWGameRam_FindTechniqueRow(self, magicPlayer, techniqueNo, &techniqueRow);
+                        findTechniqueRow(caster, techniqueNo, &techniqueRow);
                         /* the raise techniques' rows start at 50 */
-                        raiseFirst = g_raiseFirstValue[techniqueRow - 50];
-                        raiseSecondValue = g_raiseSecondValue[techniqueRow - 50];
+                        firstValue = g_raiseFirstValue[techniqueRow - 50];
+                        secondValue = g_raiseSecondValue[techniqueRow - 50];
                     } else {
-                        raiseFirst = g_raiseFirstValue[0];
-                        raiseSecondValue = g_raiseSecondValue[0];
+                        firstValue = g_raiseFirstValue[0];
+                        secondValue = g_raiseSecondValue[0];
                     }
-                    igMatrix44f_MakeIdentity((float *)&raiseMatrix);
-                    ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
-                    igMatrix44f raiseSourceMatrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(0);
-                    igMatrix44f_CopyMatrix((float *)&raiseMatrix, (const float *)&raiseSourceMatrix);
-                    igMatrix44f_GetTranslation((const float *)&raiseMatrix, (float *)&raiseCenter);
-                    { NearbyListRef nearby = beNDMWGameRam_CollectNearbyNonzeroHp(self, "PLAYER2", -1, &raiseCenter);
-                    raiseCount = ((igIntList *)nearby.value)->_count;
-                    for (raiseLoop = 0; raiseLoop < raiseCount; ++raiseLoop) {
-                            raiseListData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)nearby.value);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("PLAYER2", 0, ((int *)raiseListData)[raiseLoop]);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendMatrix(*(igMatrix44f *)&raiseMatrix);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(raiseFirst);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(raiseSecondValue);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected((const char *)"RAISE");
-                    }
+                    igMatrix44f matrix;
+                    _messenger->sendNamed("PLAYER", caster->searchString("DIGIMONNAME")->getData(), casterIndex, "GETMATRIX");
+                    matrix = _messenger->getMatrix(0);
+                    matrix.getTranslation(center);
+                    igSmartPointer<igIntList> nearby = collectNearbyNonzeroHp("PLAYER2", -1, &center);
+                    int count = nearby->_count;
+                    for (int i = 0; i < count; i++) {
+                            _messenger->selectReceivers("PLAYER2", 0, nearby->get(i));
+                            _messenger->appendMatrix(matrix);
+                            _messenger->appendInt(firstValue);
+                            _messenger->appendInt(secondValue);
+                            _messenger->dispatchSelected("RAISE");
                     }
                 } else if (techniqueNo == 65) {
+                    igVec3f center;
                     int techniqueRow;
-                    beNDMWGameRam_FindTechniqueRow(self, magicPlayer, techniqueNo, &techniqueRow);
-                    speedSkillNo = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SKILL");
-                    speedIntelligence = (igProperty_GetRecord((igObject *)magicPlayer, "KASHIKOSA"))->_data;
-                    speedTimeBase = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "TIME");
-                    int speedDuration = speedTimeBase + speedIntelligence;
-                    speedSkillList = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)magicPlayer, "SKILL"));
-                    speedSkillValues = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)speedSkillList)->_data));
-                    speedSkillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)speedSkillValues);
-                    speedSkill = *(int *)(speedSkillData + (speedSkillNo * 4));
-                    speedTechSpeed = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SUBAYASA");
-                    int speedBoost = ((int) speedSkill / 5) + speedTechSpeed;
-                    ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
-                    igMatrix44f speedMatrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(0);
-                    igMatrix44f_GetTranslation((const float *)&speedMatrix, (float *)&speedCenter);
-                    { NearbyListRef nearby = beNDMWGameRam_CollectNearbyNonzeroHp(self, "PLAYER", casterIndex, &speedCenter);
-                    speedTargetList = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Deref((int *)&nearby.value));
-                    IntListAppend::append(speedTargetList, casterIndex);
-                    speedCount = ((igIntList *)nearby.value)->_count;
-                    int speedCountCopy = speedCount;
-                    for (speedLoop = 0; speedLoop < speedCountCopy; ++speedLoop) {
-                            speedListData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)nearby.value);
-                            speedTarget = ((int *)speedListData)[speedLoop];
-                            speedTargetPlayer = (void *)MessageAccess::Player(self, speedTarget);
-                            speedCrit = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "CHIMEIRITSU");
-                            speedParalysis = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "MHIRITSU");
-                            speedEvade = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "KAIHIRITSU");
-                            ((Gap::Bec::beMessenger *)self->_messenger)->pushArgContext();
-                            ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)speedTargetPlayer, "DIGIMONNAME"))->_data), speedTarget);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(speedDuration);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(speedBoost);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(speedCrit);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(speedParalysis);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(speedEvade);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected((const char *)"SETSPEEDUP");
-                            if (speedTarget != casterIndex) {
-                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)speedTargetPlayer, "DIGIMONNAME"))->_data), speedTarget);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250uphit00");
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_UPEFONLY");
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
-                                Vec3f_Copy(&speedEffectOffset, &g_vec3Zero);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&speedEffectOffset);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
+                    findTechniqueRow(caster, techniqueNo, &techniqueRow);
+                    int skillNo = getDBPcTech()->getRecordInt(techniqueRow, "SKILL");
+                    int intelligence = caster->searchInt("KASHIKOSA")->getData();
+                    int timeBase = getDBPcTech()->getRecordInt(techniqueRow, "TIME");
+                    int duration = timeBase + intelligence;
+                    int skill = caster->searchIntList("SKILL")->getData()->get(skillNo);
+                    int techSpeed = getDBPcTech()->getRecordInt(techniqueRow, "SUBAYASA");
+                    int boost = (skill / 5) + techSpeed;
+                    _messenger->sendNamed("PLAYER", caster->searchString("DIGIMONNAME")->getData(), casterIndex, "GETMATRIX");
+                    _messenger->getMatrix(0).getTranslation(center);
+                    igSmartPointer<igIntList> nearby = collectNearbyNonzeroHp("PLAYER", casterIndex, &center);
+                    nearby->append(casterIndex);
+                    int count = nearby->_count;
+                    for (int i = 0; i < count; i++) {
+                            int target = nearby->get(i);
+                            beDataObjList *player = playerData(this, target);
+                            int crit = getDBPcTech()->getRecordInt(techniqueRow, "CHIMEIRITSU");
+                            int paralysis = getDBPcTech()->getRecordInt(techniqueRow, "MHIRITSU");
+                            int evade = getDBPcTech()->getRecordInt(techniqueRow, "KAIHIRITSU");
+                            _messenger->pushArgContext();
+                            _messenger->selectReceivers("PLAYER", player->searchString("DIGIMONNAME")->getData(), target);
+                            _messenger->appendInt(duration);
+                            _messenger->appendInt(boost);
+                            _messenger->appendInt(crit);
+                            _messenger->appendInt(paralysis);
+                            _messenger->appendInt(evade);
+                            _messenger->dispatchSelected("SETSPEEDUP");
+                            if (target != casterIndex) {
+                                _messenger->prepareDelayedSelection("PLAYER", player->searchString("DIGIMONNAME")->getData(), target);
+                                _messenger->appendString("x_250uphit00");
+                                _messenger->appendString("SQ_UPEFONLY");
+                                _messenger->appendFloat(1.0f);
+                                _messenger->appendVec3(igVec3f(g_vec3Zero));
+                                _messenger->appendBool(false);
+                                _messenger->appendBool(true);
+                                _messenger->enqueueSelected("SETEFFECT", 1);
                             }
-                            ((Gap::Bec::beMessenger *)self->_messenger)->popArgContext();
-                    }
+                            _messenger->popArgContext();
                     }
                 } else if (techniqueNo == 80) {
+                    igVec3f center;
                     int techniqueRow;
-                    beNDMWGameRam_FindTechniqueRow(self, magicPlayer, techniqueNo, &techniqueRow);
-                    powerIntelligence = (igProperty_GetRecord((igObject *)magicPlayer, "KASHIKOSA"))->_data;
-                    powerTimeBase = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "TIME");
-                    int powerDuration = powerTimeBase + powerIntelligence;
-                    powerSkillNo = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "SKILL");
-                    powerSkillList = (int)((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)magicPlayer, "SKILL"));
-                    powerSkillValues = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Get(&((beDataObjIntList *)powerSkillList)->_data));
-                    powerSkillData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)powerSkillValues);
-                    powerSkill = *(int *)(powerSkillData + (powerSkillNo * 4));
-                    powerTechTable = MessageDatabases::PcTech(self);
-                    powerSkillBonus = (int)((int) powerSkill / 5);
-                    powerMaxHp = beDataBase_GetRecordInt((beDataBase *)powerTechTable, techniqueRow, "MAXHP");
-                    int powerMaxHpBonus = powerSkillBonus + powerMaxHp;
-                    powerStrength = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "TSUYOSA");
-                    int powerStrengthBonus = powerSkillBonus + powerStrength;
-                    powerDefense = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "MAMORI");
-                    int powerDefenseBonus = powerSkillBonus + powerDefense;
-                    ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
-                    igMatrix44f powerMatrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(0);
-                    igMatrix44f_GetTranslation((const float *)&powerMatrix, (float *)&powerCenter);
-                    { NearbyListRef nearby = beNDMWGameRam_CollectNearbyNonzeroHp(self, "PLAYER", casterIndex, &powerCenter);
-                    powerTargetList = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Deref((int *)&nearby.value));
-                    IntListAppend::append(powerTargetList, casterIndex);
-                    powerCount = ((igIntList *)nearby.value)->_count;
-                    for (powerLoop = 0; powerLoop < powerCount; ++powerLoop) {
-                            powerListData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)nearby.value);
-                            powerTarget = ((int *)powerListData)[powerLoop];
-                            powerTargetPlayer = (void *)MessageAccess::Player(self, powerTarget);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->pushArgContext();
-                            ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)powerTargetPlayer, "DIGIMONNAME"))->_data), powerTarget);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(powerDuration);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(powerStrengthBonus);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(powerDefenseBonus);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(powerMaxHpBonus);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected((const char *)"SETPOWERUP");
-                            if (powerTarget != casterIndex) {
-                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)powerTargetPlayer, "DIGIMONNAME"))->_data), powerTarget);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250uphit00");
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_UPEFONLY");
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
-                                Vec3f_Copy(&powerEffectOffset, &g_vec3Zero);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&powerEffectOffset);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
+                    findTechniqueRow(caster, techniqueNo, &techniqueRow);
+                    int intelligence = caster->searchInt("KASHIKOSA")->getData();
+                    int timeBase = getDBPcTech()->getRecordInt(techniqueRow, "TIME");
+                    int duration = timeBase + intelligence;
+                    int skillNo = getDBPcTech()->getRecordInt(techniqueRow, "SKILL");
+                    int skill = caster->searchIntList("SKILL")->getData()->get(skillNo);
+                    beDataBase *techTable = getDBPcTech();
+                    int skillBonus = (skill / 5);
+                    int maxHp = techTable->getRecordInt(techniqueRow, "MAXHP");
+                    int maxHpBonus = skillBonus + maxHp;
+                    int strength = getDBPcTech()->getRecordInt(techniqueRow, "TSUYOSA");
+                    int strengthBonus = skillBonus + strength;
+                    int defense = getDBPcTech()->getRecordInt(techniqueRow, "MAMORI");
+                    int defenseBonus = skillBonus + defense;
+                    _messenger->sendNamed("PLAYER", caster->searchString("DIGIMONNAME")->getData(), casterIndex, "GETMATRIX");
+                    _messenger->getMatrix(0).getTranslation(center);
+                    igSmartPointer<igIntList> nearby = collectNearbyNonzeroHp("PLAYER", casterIndex, &center);
+                    nearby->append(casterIndex);
+                    int count = nearby->_count;
+                    for (int i = 0; i < count; i++) {
+                            int target = nearby->get(i);
+                            beDataObjList *player = playerData(this, target);
+                            _messenger->pushArgContext();
+                            _messenger->selectReceivers("PLAYER", player->searchString("DIGIMONNAME")->getData(), target);
+                            _messenger->appendInt(duration);
+                            _messenger->appendInt(strengthBonus);
+                            _messenger->appendInt(defenseBonus);
+                            _messenger->appendInt(maxHpBonus);
+                            _messenger->dispatchSelected("SETPOWERUP");
+                            if (target != casterIndex) {
+                                _messenger->prepareDelayedSelection("PLAYER", player->searchString("DIGIMONNAME")->getData(), target);
+                                _messenger->appendString("x_250uphit00");
+                                _messenger->appendString("SQ_UPEFONLY");
+                                _messenger->appendFloat(1.0f);
+                                _messenger->appendVec3(igVec3f(g_vec3Zero));
+                                _messenger->appendBool(false);
+                                _messenger->appendBool(true);
+                                _messenger->enqueueSelected("SETEFFECT", 1);
                             }
-                            ((Gap::Bec::beMessenger *)self->_messenger)->popArgContext();
-                    }
+                            _messenger->popArgContext();
                     }
                 } else if (techniqueNo == 75) {
+                    igVec3f center;
                     int techniqueRow;
-                    beNDMWGameRam_FindTechniqueRow(self, magicPlayer, techniqueNo, &techniqueRow);
-                    refractTime = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "TIME");
-                    int refractFire = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "FIRE");
-                    int refractIce = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "ICE");
-                    int refractThunder = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "THUNDER");
-                    refractDark = beDataBase_GetRecordInt((beDataBase *)(MessageDatabases::PcTech(self)), techniqueRow, "DARK");
-                    ((Gap::Bec::beMessenger *)self->_messenger)->sendNamed("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)magicPlayer, "DIGIMONNAME"))->_data), casterIndex, GETMATRIX);
-                    igMatrix44f refractMatrix = ((Gap::Bec::beMessenger *)self->_messenger)->getMatrix(0);
-                    igMatrix44f_GetTranslation((const float *)&refractMatrix, (float *)&refractCenter);
-                    { NearbyListRef nearby = beNDMWGameRam_CollectNearbyNonzeroHp(self, "PLAYER", casterIndex, &refractCenter);
-                    refractTargetList = (void *)(beNDMWGameRam_igSmartPointer_igIntList_Deref((int *)&nearby.value));
-                    IntListAppend::append(refractTargetList, casterIndex);
-                    refractCount = ((igIntList *)nearby.value)->_count;
-                    for (refractLoop = 0; refractLoop < refractCount; ++refractLoop) {
-                            refractListData = beNDMWLoadIntf2_igIntList_GetData((igDataList *)nearby.value);
-                            refractTarget = ((int *)refractListData)[refractLoop];
-                            refractTargetPlayer = (void *)MessageAccess::Player(self, refractTarget);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->pushArgContext();
-                            ((Gap::Bec::beMessenger *)self->_messenger)->selectReceivers("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)refractTargetPlayer, "DIGIMONNAME"))->_data), refractTarget);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(refractTime);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(refractFire);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(refractIce);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(refractThunder);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(refractDark);
-                            ((Gap::Bec::beMessenger *)self->_messenger)->dispatchSelected((const char *)"SETREFRACT");
-                            if (refractTarget != casterIndex) {
-                                ((Gap::Bec::beMessenger *)self->_messenger)->prepareDelayedSelection("PLAYER", (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)igProperty_GetRecordString((igObject *)refractTargetPlayer, "DIGIMONNAME"))->_data), refractTarget);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("x_250uphit00");
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendString("SQ_UPEFONLY");
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendFloat(1.0f);
-                                Vec3f_Copy(&refractEffectOffset, &g_vec3Zero);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendVec3(*(igVec3f *)&refractEffectOffset);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(0U);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->appendBool(1U);
-                                ((Gap::Bec::beMessenger *)self->_messenger)->enqueueSelected("SETEFFECT", 1);
+                    findTechniqueRow(caster, techniqueNo, &techniqueRow);
+                    int time = getDBPcTech()->getRecordInt(techniqueRow, "TIME");
+                    int fire = getDBPcTech()->getRecordInt(techniqueRow, "FIRE");
+                    int ice = getDBPcTech()->getRecordInt(techniqueRow, "ICE");
+                    int thunder = getDBPcTech()->getRecordInt(techniqueRow, "THUNDER");
+                    int dark = getDBPcTech()->getRecordInt(techniqueRow, "DARK");
+                    _messenger->sendNamed("PLAYER", caster->searchString("DIGIMONNAME")->getData(), casterIndex, "GETMATRIX");
+                    _messenger->getMatrix(0).getTranslation(center);
+                    igSmartPointer<igIntList> nearby = collectNearbyNonzeroHp("PLAYER", casterIndex, &center);
+                    nearby->append(casterIndex);
+                    int count = nearby->_count;
+                    for (int i = 0; i < count; i++) {
+                            int target = nearby->get(i);
+                            beDataObjList *player = playerData(this, target);
+                            _messenger->pushArgContext();
+                            _messenger->selectReceivers("PLAYER", player->searchString("DIGIMONNAME")->getData(), target);
+                            _messenger->appendInt(time);
+                            _messenger->appendInt(fire);
+                            _messenger->appendInt(ice);
+                            _messenger->appendInt(thunder);
+                            _messenger->appendInt(dark);
+                            _messenger->dispatchSelected("SETREFRACT");
+                            if (target != casterIndex) {
+                                _messenger->prepareDelayedSelection("PLAYER", player->searchString("DIGIMONNAME")->getData(), target);
+                                _messenger->appendString("x_250uphit00");
+                                _messenger->appendString("SQ_UPEFONLY");
+                                _messenger->appendFloat(1.0f);
+                                _messenger->appendVec3(igVec3f(g_vec3Zero));
+                                _messenger->appendBool(false);
+                                _messenger->appendBool(true);
+                                _messenger->enqueueSelected("SETEFFECT", 1);
                             }
-                            ((Gap::Bec::beMessenger *)self->_messenger)->popArgContext();
-                    }
+                            _messenger->popArgContext();
                     }
                 }
-                ((Gap::Bec::beMessenger *)self->_messenger)->clearInt();
-                ((Gap::Bec::beMessenger *)self->_messenger)->appendInt(1);
+                _messenger->clearInt();
+                _messenger->appendInt(1);
             }
             break;
         }
-        }
-        return 1;
     }
-    case GAMERAM_BKCHIPBITEXP:
-        /* Block-local webs are declared in the order player, common, idx; their register ids fix
-         * the allocator push order. */
-        int chipIndex;
-        int savedBit;
-        int bitSlot;
-        void *bkCommon;
-        void *bkPlayer;
-        int bkLevel;
-        chipIndex = ((Gap::Bec::beMessenger *)self->_messenger)->getInt(0);
-                bkCommon = (void *)(beNDMWGameRam_igSmartPointer_beDataObjList_Get(&self->_commonDataList));
-                playerList = (void *)(beNDMWGameRam_igSmartPointer_beDataObjListList_Get(&self->_playerDataListList));
-        bkPlayer = (void *)beNDMWLoadIntf2_igObjectList_Get((igDataList *)playerList, chipIndex);
-                digimonNameProp = (igProperty_GetRecordString((igObject *)bkPlayer, "DIGIMONNAME"));
-        chipName = (const char *)beNDMWGameRam_igStringRef_Get(&((beDataObjString *)digimonNameProp)->_data);
-        ((Gap::Core::igStringRefList *)beNDMWGameRam_beDataObjStringList_GetData((int *)(igProperty_GetRecordStringList((igObject *)bkCommon, "BKCHIPNAME"))))->set(chipIndex, chipName);
-        bitSlot = chipIndex * 2;
-        bitProp = (igProperty_GetRecord((igObject *)bkPlayer, "BIT"));
-        savedBit = bitProp->_data;
-        chipDataProp = ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)bkCommon, "BKCHIPDATA"));
-        chipDataList = (igIntList *)beNDMWGameRam_beDataObjIntList_GetData((int *)chipDataProp);
-        chipDataCount = chipDataList->_count;
-        if ((chipDataCount != 0) && (bitSlot >= 0) && (bitSlot < chipDataCount)) {
-            chipDataBuffer = (int *)beNDMWLoadIntf2_igIntList_GetData((igDataList *)chipDataList);
-            chipDataBuffer[bitSlot] = savedBit;
-        }
-        bitResetProp = (igProperty_GetRecord((igObject *)bkPlayer, "BIT"));
-        bitResetProp->_data = 0;
-        expSlot = bitSlot + 1;
-        levelProp = (igProperty_GetRecord((igObject *)bkPlayer, "LEVEL"));
-        bkLevel = levelProp->_data;
-        if ((bkLevel != 0x3E7) && (bkLevel != 1)) {
-            expProp = (igProperty_GetRecord((igObject *)bkPlayer, "EXP"));
-            currentExp = expProp->_data;
+        return true;
+    }
+    case GAMERAM_BKCHIPBITEXP: {
+        int playerIndex = _messenger->getInt(0);
+                beDataObjList *commonData = commonDataList(this);
+                beDataObjList *player = playerData(this, playerIndex);
+                const char *modelName = player->searchString("DIGIMONNAME")->getData();
+        commonData->searchStringList("BKCHIPNAME")->getData()->set(playerIndex, modelName);
+        /* matching construct: the amount is declared before the slot and read from the field; set in its declaration, or
+         * through getData(), the two trade registers (7 words) */
+        int bitAmount;
+        int bitSlot = playerIndex * 2;
+        bitAmount = player->searchInt("BIT")->_data;
+        commonData->searchIntList("BKCHIPDATA")->getData()->set(bitSlot, bitAmount);
+        player->searchInt("BIT")->setData(0);
+        int expSlot = bitSlot + 1;
+        int level = player->searchInt("LEVEL")->getData();
+        if ((level != 999) && (level != 1)) {
+            int currentExp = player->searchInt("EXP")->getData();
             /* experience at the start of a level: 200 per level below it plus (level + 139) per square of those levels */
-            levelBaseExp = (bkLevel - 1) * 200 + (bkLevel + 139) * ((bkLevel - 1) * (bkLevel - 1));
-            newExp = currentExp - ((levelBaseExp - ((bkLevel - 2) * 200 + (bkLevel - 1 + 139) * ((bkLevel - 2) * (bkLevel - 2)))) * 2) / 10;
+            int levelBaseExp = (level - 1) * 200 + (level + 139) * ((level - 1) * (level - 1));
+            int newExp = currentExp - ((levelBaseExp - ((level - 2) * 200 + (level - 1 + 139) * ((level - 2) * (level - 2)))) * 2) / 10;
             if (newExp < levelBaseExp) {
                 newExp = levelBaseExp;
             }
             int expLost = currentExp - newExp;
-            chipDataExpProp = ((IntValuesProperty *)igProperty_GetRecordIntList((igObject *)bkCommon, "BKCHIPDATA"));
-            chipDataExpList = (igIntList *)beNDMWGameRam_beDataObjIntList_GetData((int *)chipDataExpProp);
-            int chipDataExpCount = chipDataExpList->_count;
-            if ((chipDataExpCount != 0) && (expSlot >= 0) && (expSlot < chipDataExpCount)) {
-                chipDataExpBuffer = (int *)beNDMWLoadIntf2_igIntList_GetData((igDataList *)chipDataExpList);
-                chipDataExpBuffer[expSlot] = expLost;
-            }
-            expWriteProp = (igProperty_GetRecord((igObject *)bkPlayer, "EXP"));
-            expWriteProp->_data = newExp;
+            commonData->searchIntList("BKCHIPDATA")->getData()->set(expSlot, expLost);
+            player->searchInt("EXP")->setData(newExp);
         }
-        return 1;
+        return true;
+    }
     default:
-        return 0;
+        return false;
     }
-    return 1;
+    return true;
 }
-
-
-int beNDMWGameRam_beDataObjStringList_GetData(int *p)
-{
-    return ((beDataObjInt *)p)->_data;
 }
-
-int beNDMWGameRam_igSmartPointer_igIntList_Deref(int *p)
-{
-    return *p;
-}
-
-int beNDMWGameRam_beModelCtrlMoveObjectList_Get(igDataList *list, int index) {
-    return *(int *)(list->_data + (index * 4));
-}
-
-int beNDMWGameRam_igSmartPointer_beModelCtrlMoveObjectList_Get(int *p)
-{
-    return *p;
-}
-
-int beNDMWGameRam_igSmartPointer_beModelCtrlInfoWork_Get(int *p)
-{
-    return *p;
-}
-
-int *beNDMWGameRam_CreateDataListRef(int *ref, int *allocator) {
-    *ref = (int)beBaseInfoDataList_Create(*allocator);
-    return ref;
-}
-
-int beNDMWGameRam_beDataObjIntList_GetData(int *p)
-{
-    return ((beDataObjInt *)p)->_data;
-}
-
-int beNDMWGameRam_igSmartPointer_igRandomNumber_Get(int *p)
-{
-    return *p;
-}
-
-ObjectRefTarget **beNDMWGameRam_igSmartPointer_beDataBase_Assign(ObjectRefTarget **destination,ObjectRefTarget *incoming) {
-    ObjectRefTarget *outgoing;
-    if(incoming) ++incoming->references;
-    outgoing=*destination;
-    if(outgoing) {
-        --outgoing->references;
-        if(((unsigned long long)(long long)outgoing->references & 0x7fffffULL)==0)
-            igObject_Destroy((igObject *)outgoing);
-    }
-    *destination=incoming;
-    return destination;
-}
-
-int beNDMWGameRam_igSmartPointer_beDataBase_Get(int *p)
-{
-    return *p;
-}
-
-int beNDMWGameRam_igSmartPointer_igIntList_Get(int *p)
-{
-    return *p;
-}
-
-int beNDMWGameRam_igBoolList_GetData(igUnsignedCharList *p)
-{
-    return p->_data;
-}
-
-int beNDMWGameRam_igSmartPointer_igBoolList_Get(int *p)
-{
-    return *p;
-}
-
-void beNDMWGameRam_igObjectList_Remove(void *list, int index)
-{
-    List_RemoveWordAt((igDataList *)list, index);
-}
-
-AllocatorValue beNDMWGameRam_beNDMWItemAbilityChip_MakeAllocatorValue(int value)
-{
-    return AllocatorValue(value);
-}
-
-AllocatorValue beNDMWGameRam_beNDMWItemYellowArmor_MakeAllocatorValue(int value)
-{
-    return AllocatorValue(value);
-}
-
-AllocatorValue beNDMWGameRam_beNDMWItemBlueArmor_MakeAllocatorValue(int value)
-{
-    return AllocatorValue(value);
-}
-
-AllocatorValue beNDMWGameRam_beNDMWItemWeapon_MakeAllocatorValue(int value)
-{
-    return AllocatorValue(value);
-}
-
-int beNDMWGameRam_igSmartPointer_igObjectList_Get(int *p)
-{
-    return *p;
-}
-
-int beNDMWGameRam_beDataObjInt_GetData(beDataObjInt *p)
-{
-    return p->_data;
-}
-
-int beNDMWGameRam_igSmartPointer_beDataObjListList_Get(int *p)
-{
-    return *p;
-}
-
-int beNDMWGameRam_igSmartPointer_beDataObjList_Get(int *p)
-{
-    return *p;
-}
-
-int beNDMWGameRam_igStringRef_Get(int *p)
-{
-    return *p;
-}
-
-int beNDMWGameRam_GetMeta(void)
-{
-    return (int)g_beNDMWGameRam_metaObject;
-}
-
-int beNDMWGameRam_GetInfoMeta(void) {
-    return 0;
 }

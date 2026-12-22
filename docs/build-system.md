@@ -38,8 +38,8 @@ the build and CI: it relinks, then writes the executable into a copy of your dis
 `tools/memberize.py <table>` rewrites free `<Class>_<Method>` functions and `g_<Class>_…` data as members of their
 class (dry run by default, `--diff` to see it, `--apply` to write). Each table row is `<C name>\t<member>`: the
 member as `Class::name`, declared in `config/class-members.tsv` (object macros expanded), or as a full signature
-(`static CallbackArray *igRenderer::arkRegisterInternal()`), whose declaration it adds to that table; a class's
-`operator new`/`operator delete` (`void *igObject::operator new(size_t cSize, size_t allocSize, igMemoryPoolView
+(`static __internalFunctionList *igRenderer::arkRegisterInternal()`), whose declaration it adds to that table; a class's
+`operator new`/`operator delete` (`void *igObject::operator new(size_t cSize, size_t allocSize, igMemoryPool
 *mp)`) is a static member like any other (`__nw__Q33Gap4Core8igObjectFUiUiP16igMemoryPoolView`, called
 `Gap::Core::igObject::operator new(a, b, c)` outside the class, bare inside it). It rewrites
 the definition head, the receiver as `this` without a local copy of it (`self->x` becomes `x`, a dispatch view's
@@ -65,11 +65,9 @@ conversion order are in [member conversion](engine/member-conversion.md).
   their bounds and the blank lines between definitions stay, so a second `--respell` changes nothing.
   `tools/units.py` reads a namespace block as transparent, as it reads `extern "C" { }`, so every tool still finds
   the definitions.
-- **Flat and Gap types.** The flat struct of a converted class and its Gap class are two types of one name. A
-  receiver or `Class *` argument declared as the flat struct (or a flat subclass, or not declared) is cast to the
-  Gap class (`((Gap::Core::igObject *)m)->realloc(…)`; bare `igObject` in Gap's scope), a cast of `this` to the
-  flat struct passed as a Gap parameter goes, and a body moving into the class keeps its types' meaning: its bare
-  receiver passed on is `(::igObject *)this`, every other bare `igObject` in it `::igObject`.
+- **One type per class.** A converted class has one declaration, and its bare name is that class inside and outside
+  `Gap` (include/dw4/support/gap_classes.h).
+  Every class of the reflection data is one.
 - **Constructors.** `Class_Init(T *self, …)`-style C constructors become `Class::Class(…)` (declared in
   `class-members.tsv`): no return type, and the statements MWCC writes itself go — the vtable store into the
   receiver, `return self;`, and a first-statement call of a base class's constructor (this batch's or one the
@@ -82,8 +80,8 @@ conversion order are in [member conversion](engine/member-conversion.md).
   emptied to its head (its user body is written by hand: `tools/classconv.py`'s `dtor` hand body stubs the C form
   and splices the body; `ctor` does the same for a constructor) and is refused over any other C body.
 - **The boundary.** Code that still names a converted member's C name keeps it: C callers, an unconverted
-  subclass's direct call of a virtual default, a construction or destruction of an object still written as a
-  flat struct (a GetVTable probe), and a call of a private member from outside its class (a protected one from
+  subclass's direct call of a virtual default, a construction or destruction of an object of a class not
+  converted yet (a GetVTable probe), and a call of a private member from outside its class (a protected one from
   outside the class and its subclasses), which the kit reaches only through the class's own inlines
   (`igObject::release()` for `internalRelease`). While such a user exists the prototype stays in the home header
   (under `include/`, named for the class first), and in another header only for a user's unit that does not read
@@ -124,16 +122,13 @@ conversion order are in [member conversion](engine/member-conversion.md).
 - **Compiler names.** A member's parameter types are spelled as its class's scope finds them: a type nested in
   the class or a base by its owner (`Q43Gap4Core6igFile8OpenMode`), a function or function-pointer typedef as
   its type (`igIOCallbackFunction *` is `PFii_v`), a converted class as its Gap class. A key of a converted
-  member whose parameter names a class converted since as the flat struct
+  member whose parameter names a class converted since by its bare name
   (`platformLoad__Q33Gap3Gfx7igImageFP6igFile` once igFile is converted) is renamed by every memberize batch and
   by `memberize.py --rekey --apply` (after a merge), which print the `whole_file_rows.py` runs of the rows it
-  touched; `memberize.py --check` reports one. A template instance naming a converted class as its flat struct
-  (`__dt__32igSmartPointer<14igVertexStream>Fv`, `getElementMeta__…igTObjectList<…>CFv`) names the instance where
-  the source spells it: code in the Gap namespaces (the converted members) now instantiates it with the Gap class,
-  while code at file scope still holds the flat struct's (`__dt__25igSmartPointer<8igObject>Fv` stays in many
-  units). A name can also outlive its class: a view retired (`__dt__33igSmartPointer<15igSemaphoreView>Fv`) or a
+  touched; `memberize.py --check` reports one. A template instance names
+  its class the same way (`__dt__42igSmartPointer<Q33Gap3Gfx14igVertexStream>Fv`). A name can also outlive its class: a view retired (`__dt__33igSmartPointer<15igSemaphoreView>Fv`) or a
   helper renamed (`__dt__10ScopedLockFv` once it is the kit's igScopeLock). So `--rekey` compiles each whole-file
-  unit holding such a name (a template argument a converted class's flat struct, or a class no source declares;
+  unit holding such a name (a template argument spelled without its namespace, or a class no source declares;
   tools/project.py `compile_unit`, as check.py builds it) and renames a name its object no longer has to the one
   object name that differs from it only in Gap scopes (`__dt__42igSmartPointer<Q33Gap3Gfx14igVertexStream>Fv`, the
   lengths recomputed), else to the one object name the row does not list that differs from it only in the classes

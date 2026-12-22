@@ -1,19 +1,15 @@
 #ifndef DW4_IGINFO_H
 #define DW4_IGINFO_H
 
+#include "dw4/support/gap_classes.h"
+
 /* igInfo: class registration. */
-struct igInfo;
-struct CallbackArray;
-struct igMetaObject;
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-extern int g_igInfo_vtable[4];
 
-struct igMetaObject *igInfo_GetPublishedMetaObject(void);
-struct igInfo *igInfo_Destroy(struct igInfo *self, short deleteFlag);
 
 #ifdef __cplusplus
 }

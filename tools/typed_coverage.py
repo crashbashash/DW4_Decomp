@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure typed coverage: how much of the decompiled C speaks in structs.
 
-Byte-matching is the repo's outward oracle; this is the inward one. m2c's C reproduces
+Byte-matching is the repo's outward oracle; this is the inward one. C can reproduce
 retail instruction-for-instruction while spelling every field as
 `*(int *)((char *)p + 12)`, which satisfies the matching build and is useless to another
 compiler on another machine. Two numbers come
@@ -9,7 +9,7 @@ out of here:
 
   * **typed** -- field accesses written as a member of a *recovered* class (one that
     `data/reflection.json`, `config/SLUS-20836/authoritative-fields.tsv` or the class hierarchy names)
-    rather than an offset cast, a member of automatch's synthetic `struct G`, or a member of
+    rather than an offset cast, a member of a synthetic `struct G`, or a member of
     a type the metadata does not know. This is the progress bar and the gated count.
   * **typeable** -- of the offset casts that remain, the ones on the function's own receiver
     (`arg0`/`this`) at an offset where the receiver class -- taken from the function's
@@ -122,13 +122,13 @@ CAST_RE = re.compile(r"\*\(\s*([A-Za-z_][\w \t\*]*?)\s*\*\s*\)\s*\(")
 MEMBER_RE = re.compile(r"\b(\w+)\s*->\s*(\w+)")
 # `((T *)base)->field` -- an explicit cast around a temporary, which the passes in
 # `scripts/` emit when the object's class comes from reflection rather than the
-# variable's declaration (`(void *)(igMetaObject_GetFieldAt(...))` has no declared type).
+# variable's declaration (`(void *)(igMetaObject::getIndexedMetaField(...))` has no declared type).
 CAST_OPEN_RE = re.compile(r"\(\s*\(\s*([A-Za-z_]\w*)\s*\*\s*\)")
 ARROW_RE = re.compile(r"\s*->\s*(\w+)")
 CAST_MEMBER_RE = re.compile(r"\(\s*\(\s*([A-Za-z_]\w*)\s*\*\s*\)\s*(\w+)\s*\)\s*->\s*(\w+)")
 # `igMetaObject *g = ...` / `struct G *g = ...` -- the declared type of a pointer is the
 # strongest evidence for what a member access on it means, and it is what catches the
-# conversion of automatch's synthetic layout into a recovered class.
+# conversion of a synthetic layout into a recovered class.
 DECL_RE = re.compile(r"\b(?:struct\s+)?([A-Za-z_]\w*)\s*\*+\s*(\w+)\s*(?:=|;|,|\))")
 # `const igObject &other` / `igObject &o = ...` -- a reference to a class: `other._refCount` reads the class's field
 # as `p->_refCount` does through a pointer
@@ -278,7 +278,7 @@ SYNTH_RE = re.compile(r"struct\s+(\w+)\s*\{([^}]*)\}\s*;")
 
 
 def synthetic_structs(text):
-    """{struct name: [(offset, field)]} for the local `struct G` idiom automatch emits.
+    """{struct name: [(offset, field)]} for the local `struct G` idiom.
 
     `struct G { char pad[36]; int f; };` -- a layout with no meaning, but an *access
     shape* that already compiles on another machine, which is why it is measured
@@ -330,8 +330,8 @@ def accesses(text):
             if expr[om.start()] == "-":
                 offset = -offset
             base = expr[:om.start()].strip()
-        # The root is the innermost identifier the expression is built from.  m2c nests
-        # these (`*(int *)((char *)(arg0) + 52)`), and taking the *first* word instead
+        # The root is the innermost identifier the expression is built from.  Casts nest
+        # (`*(int *)((char *)(arg0) + 52)`), and taking the *first* word instead
         # picks up a cast type ("int"), which silently classified nothing.
         root = re.sub(r"\(\s*[A-Za-z_][\w \t\*]*\s*\*\s*\)", "", expr).strip()
         while root.startswith("(") and matching_paren(root, 0) == len(root) - 1:
@@ -1102,7 +1102,7 @@ def main():
     print("  field accesses in matched C: %d" % total)
     print("    offset casts (untyped):        %5d (%.1f%%)" % (t["offset_casts"], 100.0 * t["offset_casts"] / max(1, total)))
     print("    members on a *recovered* class:%5d (%.1f%%)" % (recovered, t["recovered_pct"]))
-    print("    members on a synthetic layout:%5d (%.1f%%)   (automatch's `struct G`)" % (t["synthetic"], 100.0 * t["synthetic"] / max(1, total)))
+    print("    members on a synthetic layout:%5d (%.1f%%)   (`struct G`)" % (t["synthetic"], 100.0 * t["synthetic"] / max(1, total)))
     print("    other member accesses:        %5d (%.1f%%)" % (t["other_members"], 100.0 * t["other_members"] / max(1, total)))
     print("  raw casts on the named receiver at a reflected offset (mechanically convertible): %d (%.1f%% of accesses)"
           % (t["typeable"], t["typeable_pct"]))
@@ -1133,8 +1133,8 @@ def main():
 
     if args.update_baseline:
         json.dump({"note": "Baseline for tools/typed_coverage.py --check. The gate is on the "
-                           "*count* of recovered accesses, never on the percentage: the m2c loop "
-                           "keeps adding matched (and so untyped) C, so the ratio can fall while "
+                           "*count* of recovered accesses, never on the percentage: new C with "
+                           "offset casts lowers the ratio while "
                            "the count only grows. Update it deliberately with --update-baseline "
                            "and commit, so every change in coverage is a reviewed diff.",
                    **measured}, open(args.baseline, "w"), indent=1, sort_keys=True)

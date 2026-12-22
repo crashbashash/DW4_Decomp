@@ -3,8 +3,8 @@ namespace Attrs {
 
 void igAlphaFunctionAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setAlphaFunc(getAlphaFunc());
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setAlphaRefValue(getRefValue());
+    APPLY_TO_VC(vc, setAlphaFunc(getAlphaFunc()));
+    APPLY_TO_VC(vc, setAlphaRefValue(getRefValue()));
 }
 
 void igAlphaFunctionAttr::synchronizeDefault(igVisualContext *vc)

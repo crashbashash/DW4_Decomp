@@ -3,35 +3,35 @@ namespace Core {
 
 int igMemoryDirEntry::refNeedsEntryForPostFileReadCleanup()
 {
-    return ((igObject *)_memType)->isOfType((igMetaObject *)igRefMetaField::getClassMeta());
+    return _memType->isOfType(igRefMetaField::getClassMeta());
 }
 
 void igMemoryDirEntry::readSetup(igIGBFile *file) {
-    ::igObjectList *fields = (::igObjectList *)file->_metaFieldListInFile.p;
+    igObjectList *fields = (igObjectList *)file->_metaFieldListInFile.p;
     int align = 16;
-    igSmartPointer< ::igIntList> alignments((::igIntList *)file->_alignmentListInFile.p, kRetainReference);
-    igMemoryPoolView *pool;
+    igSmartPointer<igIntList> alignments(file->_alignmentListInFile.p, kRetainReference);
+    igMemoryPool *pool;
 
     if (0 <= _alignmentTypeIndex) {
         align = ((int *)alignments->_data)[_alignmentTypeIndex];
     } else if (fields != 0) {
         if (0 <= _memTypeIndex) {
-            _memType = ((int *)fields->_data)[_memTypeIndex];
-            align = ((igMetaFieldView *)_memType)->GetAlignment();
+            _memType = (igMetaField *)fields->get(_memTypeIndex);
+            align = _memType->computeRequiredAlignment();
         }
     }
     if ((_memoryPoolHandle == -1) || (_memoryPoolHandle == 1) || (_memoryPoolHandle == 2)) {
-        pool = (igMemoryPoolView *)file->_dataMemoryPool.p;
+        pool = file->_dataMemoryPool.p;
     } else {
-        pool = (igMemoryPoolView *)Memory_GetAllocatorBySelector(_memoryPoolHandle);
+        pool = igGetMemoryPool(_memoryPoolHandle);
         if (pool == 0) {
-            pool = (igMemoryPoolView *)file->_dataMemoryPool.p;
+            pool = file->_dataMemoryPool.p;
         }
     }
     if (align < 5) {
-        ((igDirectory *)file)->setRef(_index, (void *)pool->malloc(_memSize));
+        file->setRef(_index, pool->malloc(_memSize));
     } else {
-        ((igDirectory *)file)->setRef(_index, (void *)pool->mallocAligned(_memSize, align & 0xFFFF));
+        file->setRef(_index, pool->mallocAligned(_memSize, align & 0xFFFF));
     }
 }
 
@@ -42,12 +42,12 @@ void igMemoryDirEntry::writeMemorySpecial(igIGBFile *file) {
     int s2 = file->_bytesRemainingInChunk;
     int s8 = (int)file->_chunk;
     int cnt = _memSize;
-    igMetaFieldView *s1 = (igMetaFieldView *)_memType;
-    int esz = ((::igMetaField *)s1)->_size;
+    igMetaField *s1 = _memType;
+    int esz = s1->_size;
     int per = cnt / esz;
     int s0, s7, i, src, j, dst, t0, t1, t2;
-    if (((((Gap::Core::igObject *)s1)->isOfType((igMetaObject *)Gap::Core::igRefMetaField::getClassMeta()) != 0) ^ 1) && file->_endianSwap != 0) {
-        s1->SwapBytes((void *)_ref, per);
+    if (((s1->isOfType(igRefMetaField::getClassMeta()) != 0) ^ 1) && file->_endianSwap != 0) {
+        s1->endianSwapMemory((void *)_ref, per);
     }
     s7 = 0;
     i = 0;
@@ -55,13 +55,13 @@ void igMemoryDirEntry::writeMemorySpecial(igIGBFile *file) {
     while (i < cnt) {
         t0 = cnt - i;
         s0 = (t0 < s2) ? t0 : s2;
-        if (((Gap::Core::igObject *)s1)->isOfType((igMetaObject *)Gap::Core::igRefMetaField::getClassMeta()) != 0) {
+        if (s1->isOfType(igRefMetaField::getClassMeta()) != 0) {
             int q = s0 / esz;
             t1 = per - s7;
             s7 = (t1 < q) ? t1 : q;
             dst = s8 + s3;
             for (j = 0; j < s7; j++) {
-                s1->WriteRawFieldMem(src + j * esz, dst + j * esz, (int)file, file->_endianSwap);
+                s1->writeRawFieldMemory((void *)(src + j * esz), (void *)(dst + j * esz), file, file->_endianSwap);
             }
         } else {
             memcpy((void *)(s8 + s3), (void *)src, s0);
@@ -86,8 +86,8 @@ void igMemoryDirEntry::writeMemorySpecial(igIGBFile *file) {
             s2 = (t2 < s4) ? t2 : s4;
             s4 = s2;
         }
-        if (((((Gap::Core::igObject *)s1)->isOfType((igMetaObject *)Gap::Core::igRefMetaField::getClassMeta()) != 0) ^ 1) && file->_endianSwap != 0) {
-            s1->SwapBytes((void *)_ref, per);
+        if (((s1->isOfType(igRefMetaField::getClassMeta()) != 0) ^ 1) && file->_endianSwap != 0) {
+            s1->endianSwapMemory((void *)_ref, per);
         }
         file->_memoryBytesCopied = s6;
         file->_bytesRemainingInChunk = s2;
@@ -109,7 +109,7 @@ void igMemoryDirEntry::writeComputeBufferSize(igIGBFile *file) {
 }
 
 static inline igObjectList *asEntryList(igObject *object) {
-    if (object != 0 && ((Gap::Core::igObject *)object)->isOfType((igMetaObject *)Gap::Core::igObjectList::getClassMeta()) != 0) return (igObjectList *)object;
+    if (object != 0 && ((igObject *)object)->isOfType(igObjectList::getClassMeta()) != 0) return (igObjectList *)object;
     return 0;
 }
 
@@ -117,24 +117,22 @@ namespace Gap {
 namespace Core {
 
 igDirEntry *igMemoryDirEntry::share(igIGBFile *file) {
-    igSmartPointer< ::igObjectList> lists((::igObjectList *)file->_entryPool.p, kRetainReference);
+    igSmartPointer<igObjectList> lists((igObjectList *)file->_entryPool.p, kRetainReference);
     if (lists.p == 0) return this;
-    int index = ((igObjectDispatchView *)this)->GetMeta()->_index;
+    int index = ((igObject *)this)->getMeta()->_index;
     if (lists->_count <= index) {
-        ((igObjectList *)((::igTDataList< ::igObject *> *)lists.p))->setCount(index + 1);
+        ((igObjectList *)((::igTDataList<igObject *> *)lists.p))->setCount(index + 1);
         objectListSetRetained(index, 0, lists.p);
     }
-    igSmartPointer< ::igObjectList> entries(asEntryList(((::igObject **)lists->_data)[index]), kRetainReference);
+    igSmartPointer<igObjectList> entries(asEntryList(((igObject **)lists->_data)[index]), kRetainReference);
     if (entries.p == 0) {
-        int pool = (int)file->_temporaryMemoryPool.p;
-        entries.release();
-        entries.p = ((::igObjectList *)igObjectList::_instantiateFromPool((igMemoryPoolView *)pool));
+        entries = igObjectList::_instantiateRefFromPool((igMemoryPool *)file->_temporaryMemoryPool.p);
         objectListSetRetained(index, entries.p, lists.p);
     }
     int i;
     int count = entries->_count;
     _index = -1;
-    ::igObjectList *list = entries.p;
+    igObjectList *list = entries.p;
     for (i = 0; i < count; i++) {
         igMemoryDirEntry *entry = ((igMemoryDirEntry **)list->_data)[i];
         if (entry->_memTypeIndex == _memTypeIndex && entry->_memSize == _memSize &&
@@ -206,28 +204,28 @@ void igMemoryDirEntry::readReadVersion3(igIGBFile *igb)
 }
 
 void igMemoryDirEntry::readRead(igIGBFile *igb) {
-    igMetaFieldView *f = ((igMetaFieldView **)igb->_metaFieldListInFile->_data)[_memTypeIndex];
-    _memType = (int)f;
-    if (((((Gap::Core::igObject *)f)->isOfType((igMetaObject *)Gap::Core::igRefMetaField::getClassMeta()) != 0) ^ 1) && igb->_endianSwap != 0) {
-        f->SwapBytes((void *)_ref, _memSize / f->_size);
+    igMetaField *f = (igMetaField *)igb->_metaFieldListInFile->get(_memTypeIndex);
+    _memType = f;
+    if (((f->isOfType(igRefMetaField::getClassMeta()) != 0) ^ 1) && igb->_endianSwap != 0) {
+        f->endianSwapMemory((void *)_ref, _memSize / f->_size);
     }
-    if (((Gap::Core::igObject *)f)->isOfType((igMetaObject *)Gap::Core::igRefMetaField::getClassMeta()) != 0) {
+    if (f->isOfType(igRefMetaField::getClassMeta()) != 0) {
         int esize = f->_size;
         int count = _memSize / esize;
         int base = _ref;
-        unsigned char saved = 0;
-        int isSwap = ((Gap::Core::igObject *)f)->isOfType((igMetaObject *)Gap::Core::igObjectRefMetaField::getClassMeta()) & 0xff;
+        bool saved = 0;
+        int isSwap = f->isOfType(igObjectRefMetaField::getClassMeta()) & 0xff;
         int i;
         if (isSwap != 0) {
-            saved = ((::igObjectRefMetaField *)f)->_refCounted;
-            ((::igObjectRefMetaField *)f)->_refCounted = _refCounted;
+            saved = ((igObjectRefMetaField *)f)->_refCounted;
+            ((igObjectRefMetaField *)f)->_refCounted = _refCounted;
         }
         for (i = 0; i < count; i++) {
             int p = base + i * esize;
-            f->ReadRawFieldMem(p, p, (int)igb, igb->_endianSwap);
+            f->readRawFieldMemory((void *)p, (void *)p, igb, igb->_endianSwap);
         }
         if (isSwap != 0) {
-            ((::igObjectRefMetaField *)f)->_refCounted = saved;
+            ((igObjectRefMetaField *)f)->_refCounted = saved;
         }
     }
 }
@@ -247,7 +245,7 @@ int igMemoryDirEntry::getMemoryPoolHandle() {
 
 void igMemoryFile::userRegister()
 {
-    _entryList = igMemoryFileEntryList::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+    _entryList = igMemoryFileEntryList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
 }
 
 igMemoryFileEntryList *igMemoryFile::_entryList;

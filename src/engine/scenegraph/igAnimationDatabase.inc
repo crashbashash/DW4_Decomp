@@ -25,10 +25,10 @@ void *igAnimationDatabase::resolve(const char *key) {
     }
     if (strncmp(key, "__TS__", strlen("__TS__")) == 0) {
         if (trackListField == 0) {
-            trackListField = dw4_cast_or_null<igObjectRefMetaField>((igObject *)igMetaObject_FindFieldByName(igAnimation::getClassMeta(), "_trackList"));
+            trackListField = dw4_cast_or_null<igObjectRefMetaField>(igAnimation::getClassMeta()->getMetaField("_trackList"));
         }
         sscanf(key + strlen("__TS__"), "%s %d", animationName, &trackIndex);
-        igSmartPointer<igAnimation> animation((igAnimation *)_animationList->search((igStringMetaField *)igNamedObject::k_name, animationName), kRetainReference);
+        igSmartPointer<igAnimation> animation(_animationList->search((igStringMetaField *)igNamedObject::k_name, animationName), kRetainReference);
         if (animation.get() != 0) {
             igSmartPointer<igAnimationTrackList> tracks(dw4_cast_or_null<igAnimationTrackList>(*(igObject **)((char *)animation.get() + trackListField->_offset)), kRetainReference);
             if (tracks.get() != 0) {
@@ -45,9 +45,9 @@ void *igAnimationDatabase::resolve(const char *key) {
 
 /* Gives the object's name to the file when the list holds the object. */
 bool igAnimationDatabase::resolveInList(igObjectList *list, igDirectory *file, igObject *object) {
-    igSmartPointer<Gap::Core::igObject> held(object, kRetainReference);
+    igSmartPointer<igObject> held(object, kRetainReference);
     if (list->find(held.get(), 0) != -1) {
-        igSmartPointer<Gap::Core::igNamedObject> named(dw4_cast_or_null<Gap::Core::igNamedObject>(held.get()), kRetainReference);
+        igSmartPointer<igNamedObject> named(dw4_cast_or_null<igNamedObject>(held.get()), kRetainReference);
         if (named.get() != 0) {
             return igDirectory_AddExternalInfoRef(file, this, named->getName(), object);
         }
@@ -82,7 +82,7 @@ bool igAnimationDatabase::attemptResolve(igDirectory *file, void *ref) {
     igSmartPointer<igTransformSource> source(dw4_cast_or_null<igTransformSource>(held.get()), kRetainReference);
     if (source.get() != 0 && _directory->binaryFind((igRefMetaField *)igDirEntry::k_ref, ref) < _directory->_count) {
         if (trackListField == 0) {
-            trackListField = dw4_cast_or_null<igObjectRefMetaField>((igObject *)igMetaObject_FindFieldByName(igAnimation::getClassMeta(), "_trackList"));
+            trackListField = dw4_cast_or_null<igObjectRefMetaField>(igAnimation::getClassMeta()->getMetaField("_trackList"));
         }
         int i;
         int animationCount = _animationList->_count;

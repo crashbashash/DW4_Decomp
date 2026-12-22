@@ -19,7 +19,7 @@ int igPointSpriteExt::configureVertexArray(igVertexArray *vertexArray, const igV
     unsigned int vertexCount = maxNum * 6;
     size = _vertexArray->configure(quadFormat, vertexCount, usageFlags, 0);
     int centerSize = maxNum * 12;
-    void *centers = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleDefault)->malloc(centerSize);
+    void *centers = igGetMemoryPool(kIGMemoryPoolHandleDefault)->malloc(centerSize);
     _vertexArray->_vdata[VERTEX_STREAM_SPRITE_CENTER] = centers;
     size = centerSize + size;
     unsigned int sizeCoordCount = format.getPointSpriteCoordCount();
@@ -31,12 +31,12 @@ int igPointSpriteExt::configureVertexArray(igVertexArray *vertexArray, const igV
         int newSize;
 
         if (sizes != 0) {
-            Memory_FreeBuffer(sizes);
+            Gap::Core::igMemory::igFree((Gap::igMemoryRef)sizes);
             size -= oldSize;
             _vertexArray->_vdata[VERTEX_STREAM_SPRITE_SIZE] = 0;
         }
         newSize = format.getPointSpriteCoordCount() * 4 * maxNum;
-        buffer = ((igMemoryPoolView *)((igVertexArray1_1 *)vertexArray)->_memPool.get())->malloc(newSize);
+        buffer = ((igVertexArray1_1 *)vertexArray)->_memPool.get()->malloc(newSize);
         size += newSize;
         _vertexArray->_vdata[VERTEX_STREAM_SPRITE_SIZE] = buffer;
     }
@@ -47,12 +47,12 @@ int igPointSpriteExt::configureVertexArray(igVertexArray *vertexArray, const igV
         int newSize;
 
         if (radians != 0) {
-            Memory_FreeBuffer(radians);
+            Gap::Core::igMemory::igFree((Gap::igMemoryRef)radians);
             size -= oldSize;
             _vertexArray->_vdata[VERTEX_STREAM_SPRITE_RADIAN] = 0;
         }
         newSize = maxNum * 4;
-        buffer = ((igMemoryPoolView *)((igVertexArray1_1 *)vertexArray)->_memPool.get())->malloc(newSize);
+        buffer = ((igVertexArray1_1 *)vertexArray)->_memPool.get()->malloc(newSize);
         size += newSize;
         _vertexArray->_vdata[VERTEX_STREAM_SPRITE_RADIAN] = buffer;
     }
@@ -84,7 +84,7 @@ void igPointSpriteExt::beginSprites()
     _inSpriteMode = true;
     _vertexArray = _context->getVertexArray();
     _context->getMatrix(IG_GFX_MATRIX_STACK_MODELVIEW, _previousModelview);
-    _context->setMatrix(IG_GFX_MATRIX_STACK_MODELVIEW, *(const igMatrix44f *)&g_matrix44Identity);
+    _context->setMatrix(IG_GFX_MATRIX_STACK_MODELVIEW, *&g_matrix44Identity);
     if (_spriteSizeSpace == IG_GFX_SPRITE_SIZE_SCREEN_COORDINATE) {
         _context->getMatrix(IG_GFX_MATRIX_STACK_PROJECTION, _previousProjection);
         updateScreenMatrices();
@@ -239,23 +239,23 @@ void igPointSpriteExt::updateScreenMatrices()
         _previousProjection.getFrustumParameters(_frustumLeft, _frustumRight, _frustumBottom, _frustumTop, _frustumNear, _frustumFar);
         _orthoMatrix.makeOrthographicProjection(-halfWidth, halfWidth, -halfHeight, halfHeight, _frustumNear, _frustumFar);
         float inverseWidth = 1.0f / (_frustumRight - _frustumLeft);
-        _modelviewMatrixFrustum.m[0] = 2.0f * _frustumNear * inverseWidth;
-        _modelviewMatrixFrustum.m[4] = 0;
-        _modelviewMatrixFrustum.m[8] = inverseWidth * (_frustumRight + _frustumLeft);
-        _modelviewMatrixFrustum.m[12] = 0;
+        _modelviewMatrixFrustum.mat[0][0] = 2.0f * _frustumNear * inverseWidth;
+        _modelviewMatrixFrustum.mat[1][0] = 0;
+        _modelviewMatrixFrustum.mat[2][0] = inverseWidth * (_frustumRight + _frustumLeft);
+        _modelviewMatrixFrustum.mat[3][0] = 0;
         float inverseHeight = 1.0f / (_frustumTop - _frustumBottom);
-        _modelviewMatrixFrustum.m[1] = 0;
-        _modelviewMatrixFrustum.m[5] = 2.0f * _frustumNear * inverseHeight;
-        _modelviewMatrixFrustum.m[9] = inverseHeight * (_frustumTop + _frustumBottom);
-        _modelviewMatrixFrustum.m[13] = 0;
-        _modelviewMatrixFrustum.m[2] = 0;
-        _modelviewMatrixFrustum.m[6] = 0;
-        _modelviewMatrixFrustum.m[10] = 0;
-        _modelviewMatrixFrustum.m[14] = -1.0f;
-        _modelviewMatrixFrustum.m[3] = 0;
-        _modelviewMatrixFrustum.m[7] = 0;
-        _modelviewMatrixFrustum.m[11] = -1.0f;
-        _modelviewMatrixFrustum.m[15] = 0;
+        _modelviewMatrixFrustum.mat[0][1] = 0;
+        _modelviewMatrixFrustum.mat[1][1] = 2.0f * _frustumNear * inverseHeight;
+        _modelviewMatrixFrustum.mat[2][1] = inverseHeight * (_frustumTop + _frustumBottom);
+        _modelviewMatrixFrustum.mat[3][1] = 0;
+        _modelviewMatrixFrustum.mat[0][2] = 0;
+        _modelviewMatrixFrustum.mat[1][2] = 0;
+        _modelviewMatrixFrustum.mat[2][2] = 0;
+        _modelviewMatrixFrustum.mat[3][2] = -1.0f;
+        _modelviewMatrixFrustum.mat[0][3] = 0;
+        _modelviewMatrixFrustum.mat[1][3] = 0;
+        _modelviewMatrixFrustum.mat[2][3] = -1.0f;
+        _modelviewMatrixFrustum.mat[3][3] = 0;
         igVec3f scale;
         scale[2] = 1.0f;
         scale[0] = 0.5f * (float)width;

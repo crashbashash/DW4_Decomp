@@ -4,36 +4,36 @@ namespace Attrs {
 void igLightAttr::apply(igVisualContext *vc)
 {
     if (_lightId == -1) {
-        _lightId = ((igPsx2VisualContext *)vc)->igPsx2VisualContext::createLight((IG_GFX_LIGHT_TYPE)_lightType);
+        _lightId = APPLY_TO_VC(vc, createLight((IG_GFX_LIGHT_TYPE)_lightType));
         _vc = vc;
         _changed = true;
     }
     if (!_cacheable || _changed) {
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightAmbient(_lightId, _ambient);
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightDiffuse(_lightId, _diffuse);
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightSpecular(_lightId, _specular);
+        APPLY_TO_VC(vc, setLightAmbient(_lightId, _ambient));
+        APPLY_TO_VC(vc, setLightDiffuse(_lightId, _diffuse));
+        APPLY_TO_VC(vc, setLightSpecular(_lightId, _specular));
         switch (_lightType) {
         case IG_GFX_LIGHT_TYPE_POINT:
-            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightAttenuation(_lightId, _attenuation);
+            APPLY_TO_VC(vc, setLightAttenuation(_lightId, _attenuation));
             break;
         case IG_GFX_LIGHT_TYPE_SPOT:
-            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightCutoffAngle(_lightId, _cutoff);
-            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightFalloffRate(_lightId, _falloff);
-            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightAttenuation(_lightId, _attenuation);
+            APPLY_TO_VC(vc, setLightCutoffAngle(_lightId, _cutoff));
+            APPLY_TO_VC(vc, setLightFalloffRate(_lightId, _falloff));
+            APPLY_TO_VC(vc, setLightAttenuation(_lightId, _attenuation));
             break;
         }
         _changed = false;
     }
     switch (_lightType) {
     case IG_GFX_LIGHT_TYPE_DIRECTIONAL:
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightDirection(_lightId, _direction);
+        APPLY_TO_VC(vc, setLightDirection(_lightId, _direction));
         break;
     case IG_GFX_LIGHT_TYPE_POINT:
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightPosition(_lightId, _position);
+        APPLY_TO_VC(vc, setLightPosition(_lightId, _position));
         break;
     case IG_GFX_LIGHT_TYPE_SPOT:
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightDirection(_lightId, _direction);
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightPosition(_lightId, _position);
+        APPLY_TO_VC(vc, setLightDirection(_lightId, _direction));
+        APPLY_TO_VC(vc, setLightPosition(_lightId, _position));
         break;
     }
 }

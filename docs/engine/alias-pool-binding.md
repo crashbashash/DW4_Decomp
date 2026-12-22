@@ -15,7 +15,7 @@ view produce the exact 152 bytes. No padding instructions are inserted.
 
 Factory2cd170 tests the object-system active byte. The active path calls the
 class registration wrapper, then re-reads metadata5869b0 and creates through
-igMetaObject_CreateInstance with the requested allocator. The bootstrap path
+igMetaObject::createInstance with the requested allocator. The bootstrap path
 requests184 bytes with allocation argument0, conditionally runs constructor1540
 with argument1, then invokes virtual slots44 and36 (argument0) in that order.
 The constructor's returned pointer is retained. Retail does not guard the later

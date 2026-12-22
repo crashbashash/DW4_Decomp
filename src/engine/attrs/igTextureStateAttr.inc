@@ -1,16 +1,11 @@
 namespace Gap {
 namespace Attrs {
 
-void igTextureStateAttr::synchronizeCachedUnitID(igObject *obj)
-{
-    igTextureStateAttr *attr = (igTextureStateAttr *)obj;
-
-    attr->setCachedUnitID(attr->_unitID);
-}
+IG_DEFINE_SYNCHRONIZE_CACHED_UNIT_ID(igTextureStateAttr)
 
 void igTextureStateAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTextureStageState(_unitID, _enabled);
+    APPLY_TO_VC(vc, setTextureStageState(_unitID, _enabled));
 }
 
 void igTextureStateAttr::userPostLoad()

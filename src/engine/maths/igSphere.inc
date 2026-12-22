@@ -27,9 +27,9 @@ void igSphere::transform(const igMatrix44f &matrix)
     if (isEmpty()) {
         return;
     }
-    igVec3f rowX(matrix.m[0], matrix.m[1], matrix.m[2]);
-    igVec3f rowY(matrix.m[4], matrix.m[5], matrix.m[6]);
-    igVec3f rowZ(matrix.m[8], matrix.m[9], matrix.m[10]);
+    igVec3f rowX(matrix.mat[0][0], matrix.mat[0][1], matrix.mat[0][2]);
+    igVec3f rowY(matrix.mat[1][0], matrix.mat[1][1], matrix.mat[1][2]);
+    igVec3f rowZ(matrix.mat[2][0], matrix.mat[2][1], matrix.mat[2][2]);
     float scaleX = rowX.length2();
     float scaleY = rowY.length2();
     float scaleZ = rowZ.length2();

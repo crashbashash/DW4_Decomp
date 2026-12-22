@@ -1,7 +1,6 @@
 #include "src/game/ndmw/NdmwLibrary.h"
 int g_beNDMWPanelWazaInfoWork_textColorNoneReset = -1;
-int g_beNDMWPanelWazaInfoWork_textColorNone = -1;
-unsigned char g_NdmwLibrary_registered;
+bool g_NdmwLibrary_registered;
 
 #include "src/game/ndmw/LibraryFront.inc"
 #include "src/game/ndmw/libNdmwRuntimePlugin.inc"

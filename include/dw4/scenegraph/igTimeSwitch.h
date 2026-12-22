@@ -9,14 +9,14 @@ namespace Gap {
 namespace Sg {
 
 /* A list of times, in seconds and in order (alchemy-kit_202309 igSg/igTimeSwitch.h). */
-class igSpecialDoubleList : public Gap::Core::igDoubleList {
+class igSpecialDoubleList : public igDoubleList {
 public:
     int findInterval(double time) const;
 };
 
 /* The kit's igTimeSwitch: it shows the child whose time the traversal's clock has reached. The game does not
  * register it or the class below. */
-class igTimeSwitch : public Gap::Sg::igGroup {
+class igTimeSwitch : public igGroup {
 public:
     igSmartPointer<igSpecialDoubleList> _timeList;                                         /* +32 */
     double _startTime;                                                                     /* +40 */
@@ -25,7 +25,7 @@ public:
 };
 
 /* The kit's igTimeTransform (igSg/igTimeTransform.h): scales and shifts the time its children are traversed at. */
-class igTimeTransform : public Gap::Sg::igGroup {
+class igTimeTransform : public igGroup {
 public:
     virtual void setScaleAsFloat(float s) = 0;                                             /* slot 35 */
     virtual float getScaleAsFloat() = 0;

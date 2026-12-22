@@ -5,10 +5,10 @@ igMetaObject *igViewerAction::_Meta;
 igMetaField *igViewerAction::k_ref;
 igMetaField *igViewerAction::k_function;
 
-igViewerAction *igViewerAction::_instantiateFromPool(igMemoryPoolView *pool)
+igViewerAction *igViewerAction::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igViewerAction *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igViewerAction *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igViewerAction::getClassTypeSafe()
@@ -21,28 +21,28 @@ igMetaObject *igViewerAction::getClassTypeSafe()
 void *igViewerAction::retrieveVTablePointer()
 {
     igViewerAction temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igViewerAction::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igViewerAction::arkRegisterInternal()
+__internalFunctionList *igViewerAction::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Viewer::igViewerSceneInfoManager::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igViewerSceneInfoManager::arkRegister, 0 };
 
     ViewerLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igAction::arkRegisterInternal,
-        Gap::Gui::igAction::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igAction::arkRegisterInternal,
+        igAction::getClassMeta,
+        getClassMetaSafe,
         "igViewerAction",
         sizeof(igViewerAction),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -51,24 +51,24 @@ CallbackArray *igViewerAction::arkRegisterInternal()
 
 void igViewerAction::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igStructMetaField::_instantiateFromPool };
     static const char *names[] = { "_ref", "_function" };
     static igMetaField **enumStorage[] = { &k_ref, &k_function };
     static int offsets[] = { 8, 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Viewer::igViewerSceneInfoManager::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igViewerSceneInfoManager::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igStructMetaField *metaField = (igStructMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igStructMetaField *metaField = (igStructMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->_size = 12;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

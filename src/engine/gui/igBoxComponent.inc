@@ -17,7 +17,7 @@ void igBoxModel::insertChild(int i, igGuiComponent *child)
 
 void igBoxComponent::appendChild(igGuiComponent *child)
 {
-    ((igBoxModel *)_model.p)->appendChild(child);
+    ((igBoxModel *)getModel())->appendChild(child);
 }
 }
 }

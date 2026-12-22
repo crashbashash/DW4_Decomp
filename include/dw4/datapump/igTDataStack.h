@@ -10,9 +10,9 @@ namespace Utils {
 
 /* The kit's typed stack (igUtils/igTDataStack.h): igDataList's storage read as an array of T whose last item is the
  * top. */
-template <class T> class igTDataStack : public Gap::Core::igDataList {
+template <class T> class igTDataStack : public igDataList {
 private:
-    typedef Gap::Core::igDataList Parent;
+    typedef igDataList Parent;
 public:
     inline void setCapacityToCount() {
         if (_capacity > _count) {

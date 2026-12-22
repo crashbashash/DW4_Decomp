@@ -72,12 +72,12 @@ void igVertexArray::copyVertex(igVertexArray *destVertexArray, unsigned int dest
 void igVertexArray1_1::resetFields(int flag)
 {
     igVertexArray::resetFields(flag);
-    _memPool = (igMemoryPool *)getMemoryPool();
+    _memPool = getMemoryPool();
 }
 
 void igVertexArray1_1::userRegister()
 {
-    g_globalContext->addAlignmentPair("VertexArrayData", 0x10);
+    igIGBResource->addAlignmentPair("VertexArrayData", 0x10);
     ((igMemoryRefMetaField *)k_blendWeights)->setAlignmentType("VertexArrayData");
 }
 
@@ -87,7 +87,7 @@ void igVertexArray1_1::checkVDataSize()
     int missing;
 
     if (_vdata != 0) {
-        size = Memory_GetBufferSize(_vdata);
+        size = ((Gap::igMemoryRef)_vdata)->getSize();
         missing = VERTEX_STREAM_COUNT * sizeof(void *) - size;
         if (missing > 0) {
             _vdata = (void **)realloc(_vdata, VERTEX_STREAM_COUNT * sizeof(void *));
@@ -95,7 +95,7 @@ void igVertexArray1_1::checkVDataSize()
         }
     }
     if (_memPool == 0) {
-        _memPool = (igMemoryPool *)getMemoryPool();
+        _memPool = getMemoryPool();
     }
 }
 
@@ -174,12 +174,12 @@ void igVertexArray1_1::userMakeConcrete(igMetaObject *meta)
     _vertexFormat = vertexFormat;
     _vtype = 0;
     if (_memPool == 0) {
-        _memPool = (igMemoryPool *)getMemoryPool();
+        _memPool = getMemoryPool();
     }
     count = vertexFormat.getBlendWeightCount();
     vertexCount = _numVerts;
     if (count != 0) {
-        _blendWeights = (float *)((igMemoryPoolView *)_memPool.p)->mallocAligned(vertexCount * (count * 4), 0x10);
+        _blendWeights = (float *)_memPool.p->mallocAligned(vertexCount * (count * 4), 0x10);
         i = 0;
         goto testWeights;
     weights:
@@ -189,7 +189,7 @@ void igVertexArray1_1::userMakeConcrete(igMetaObject *meta)
         for (j = 0; j < vertexCount; j++) {
             _blendWeights[i + count * j] = ((float *)source)[j];
         }
-        Memory_FreeBuffer(source);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)source);
         *(void **)((char *)*streams + offset) = 0;
         i++;
     testWeights:
@@ -197,7 +197,7 @@ void igVertexArray1_1::userMakeConcrete(igMetaObject *meta)
     }
     count = vertexFormat.getBlendIndexCount();
     if (count != 0) {
-        _blendIndices = (unsigned char *)((igMemoryPoolView *)_memPool.p)->mallocAligned(count * vertexCount, 0x10);
+        _blendIndices = (unsigned char *)_memPool.p->mallocAligned(count * vertexCount, 0x10);
         i = 0;
         goto testIndices;
     indices:
@@ -207,7 +207,7 @@ void igVertexArray1_1::userMakeConcrete(igMetaObject *meta)
         for (j = 0; j < vertexCount; j++) {
             _blendIndices[i + count * j] = ((unsigned char *)source)[j];
         }
-        Memory_FreeBuffer(source);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)source);
         *(void **)((char *)*streams + offset) = 0;
         i++;
     testIndices:
@@ -228,11 +228,11 @@ unsigned int igVertexArray1_1::allocateAbstractVertexArrayMemory()
     total = 0;
     const igVertexFormat &vertexFormat = getVertexFormat();
     if (_memPool == 0) {
-        _memPool = (igMemoryPool *)getMemoryPool();
+        _memPool = getMemoryPool();
     }
     if (vertexFormat.hasPositions()) {
         size = _numVerts * 12;
-        _vdata[VERTEX_STREAM_POSITION] = ((igMemoryPoolView *)_memPool.p)->malloc(size);
+        _vdata[VERTEX_STREAM_POSITION] = _memPool.p->malloc(size);
         total += size;
     }
     if (vertexFormat.hasNormals()) {
@@ -240,32 +240,32 @@ unsigned int igVertexArray1_1::allocateAbstractVertexArrayMemory()
         if (vertexFormat.hasBinormals() || vertexFormat.hasTangents()) {
             size += _numVerts * 24;
         }
-        _vdata[VERTEX_STREAM_NORMAL] = ((igMemoryPoolView *)_memPool.p)->malloc(size);
+        _vdata[VERTEX_STREAM_NORMAL] = _memPool.p->malloc(size);
         total += size;
     }
     if (vertexFormat.hasVertexColors()) {
         size = _numVerts * 4;
-        _vdata[VERTEX_STREAM_COLOR] = ((igMemoryPoolView *)_memPool.p)->malloc(size);
+        _vdata[VERTEX_STREAM_COLOR] = _memPool.p->malloc(size);
         total += size;
     }
     if (vertexFormat.getBlendWeightCount() != 0) {
         size = _numVerts * vertexFormat.getBlendWeightCount() * 4;
         total += size;
         if (_blendWeights == 0) {
-            _blendWeights = (float *)((igMemoryPoolView *)_memPool.p)->mallocAligned(size, 0x10);
+            _blendWeights = (float *)_memPool.p->mallocAligned(size, 0x10);
         }
     }
     if (vertexFormat.getBlendIndexCount() != 0) {
         size = _numVerts * vertexFormat.getBlendIndexCount();
         total += size;
         if (_blendIndices == 0) {
-            _blendIndices = (unsigned char *)((igMemoryPoolView *)_memPool.p)->mallocAligned(size, 0x10);
+            _blendIndices = (unsigned char *)_memPool.p->mallocAligned(size, 0x10);
         }
     }
     for (i = 0; i < vertexFormat.getTextureCoordCount(); i++) {
         unsigned int stream = i + VERTEX_STREAM_TEXTURE_COORD;
         size = _numVerts * 8;
-        _vdata[stream] = ((igMemoryPoolView *)_memPool.p)->malloc(size);
+        _vdata[stream] = _memPool.p->malloc(size);
         total += size;
     }
     total += allocatePointSpriteMemory();
@@ -291,7 +291,7 @@ void igVertexArray1_1::freeAbstractVertexArrayMemory()
         streams = &_vdata;
         stream = (*streams)[VERTEX_STREAM_POSITION];
         if (stream != 0) {
-            Memory_FreeBuffer(stream);
+            Gap::Core::igMemory::igFree((Gap::igMemoryRef)stream);
             (*streams)[VERTEX_STREAM_POSITION] = 0;
         }
     }
@@ -299,7 +299,7 @@ void igVertexArray1_1::freeAbstractVertexArrayMemory()
         streams = &_vdata;
         stream = (*streams)[VERTEX_STREAM_NORMAL];
         if (stream != 0) {
-            Memory_FreeBuffer(stream);
+            Gap::Core::igMemory::igFree((Gap::igMemoryRef)stream);
             (*streams)[VERTEX_STREAM_NORMAL] = 0;
         }
     }
@@ -307,16 +307,16 @@ void igVertexArray1_1::freeAbstractVertexArrayMemory()
         streams = &_vdata;
         stream = (*streams)[VERTEX_STREAM_COLOR];
         if (stream != 0) {
-            Memory_FreeBuffer(stream);
+            Gap::Core::igMemory::igFree((Gap::igMemoryRef)stream);
             (*streams)[VERTEX_STREAM_COLOR] = 0;
         }
     }
     if (_blendWeights != 0) {
-        Memory_FreeBuffer(_blendWeights);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_blendWeights);
         _blendWeights = 0;
     }
     if (_blendIndices != 0) {
-        Memory_FreeBuffer(_blendIndices);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_blendIndices);
         _blendIndices = 0;
     }
     /* matching construct: retail takes the stream table's address on every pass, which a for loop moves out of it
@@ -328,7 +328,7 @@ top:
     coordStreams = &_vdata;
     stream = (*coordStreams)[index];
     if (stream != 0) {
-        Memory_FreeBuffer(stream);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)stream);
         (*coordStreams)[index] = 0;
     }
     i++;
@@ -434,7 +434,7 @@ float igVertexArray1_1::getPointSpriteRadian(unsigned int idx) const
 
 unsigned int igVertexArray1_1::reconfigure(const igVertexFormat &vertexFormat, unsigned int vertexCount, unsigned int usageFlags, igVisualContext *context)
 {
-    igSmartPointer<igVertexArray1_1> resized(_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igVertexArray1_1> resized = _instantiateRefFromPool(getMemoryPool());
     unsigned int count;
     unsigned int result;
     unsigned int i;
@@ -451,7 +451,7 @@ unsigned int igVertexArray1_1::reconfigure(const igVertexFormat &vertexFormat, u
     resized->userApplyWriteProxy((int)_Meta);
     userApplyWriteProxy((int)_Meta);
     freeAbstractVertexArrayMemory();
-    Memory_FreeBuffer(_vdata);
+    Gap::Core::igMemory::igFree((Gap::igMemoryRef)_vdata);
     _numVerts = vertexCount;
     _vdata = resized->_vdata;
     _blendWeights = resized->_blendWeights;
@@ -521,15 +521,15 @@ void igVertexArray1_1::freePointSpriteMemory()
     void **&streams = _vdata;
 
     if (streams[VERTEX_STREAM_SPRITE_CENTER] != 0) {
-        Memory_FreeBuffer(streams[VERTEX_STREAM_SPRITE_CENTER]);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)streams[VERTEX_STREAM_SPRITE_CENTER]);
         streams[VERTEX_STREAM_SPRITE_CENTER] = 0;
     }
     if (streams[VERTEX_STREAM_SPRITE_SIZE] != 0) {
-        Memory_FreeBuffer(streams[VERTEX_STREAM_SPRITE_SIZE]);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)streams[VERTEX_STREAM_SPRITE_SIZE]);
         streams[VERTEX_STREAM_SPRITE_SIZE] = 0;
     }
     if (streams[VERTEX_STREAM_SPRITE_RADIAN] != 0) {
-        Memory_FreeBuffer(streams[VERTEX_STREAM_SPRITE_RADIAN]);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)streams[VERTEX_STREAM_SPRITE_RADIAN]);
         streams[VERTEX_STREAM_SPRITE_RADIAN] = 0;
     }
 }
@@ -547,7 +547,7 @@ unsigned int igVertexArray1_1::allocatePointSpriteMemory()
     if (count) {
         size = _numVerts * (count * sizeof(float));
         stream = &_vdata[VERTEX_STREAM_SPRITE_SIZE];
-        *stream = ((igMemoryPoolView *)_memPool.p)->malloc(size);
+        *stream = _memPool.p->malloc(size);
         total += size;
     }
     void **&streams = _vdata;
@@ -555,7 +555,7 @@ unsigned int igVertexArray1_1::allocatePointSpriteMemory()
     if (vertexFormat.hasSpriteRadians()) {
         size = _numVerts * 4;
         stream = &streams[VERTEX_STREAM_SPRITE_RADIAN];
-        *stream = ((igMemoryPoolView *)_memPool.p)->malloc(size);
+        *stream = _memPool.p->malloc(size);
         total += size;
     }
     return total;
@@ -566,11 +566,11 @@ void igVertexArray1_1::freeAbstractBiNormalsAndTangentsMemory()
     void **&streams = _vdata;
 
     if (streams[VERTEX_STREAM_BINORMAL] != 0) {
-        Memory_FreeBuffer(streams[VERTEX_STREAM_BINORMAL]);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)streams[VERTEX_STREAM_BINORMAL]);
         streams[VERTEX_STREAM_BINORMAL] = 0;
     }
     if (streams[VERTEX_STREAM_TANGENT] != 0) {
-        Memory_FreeBuffer(streams[VERTEX_STREAM_TANGENT]);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)streams[VERTEX_STREAM_TANGENT]);
         streams[VERTEX_STREAM_TANGENT] = 0;
     }
 }
@@ -586,13 +586,13 @@ unsigned int igVertexArray1_1::allocateAbstractBiNormalsAndTangentsMemory()
     if (vertexFormat.hasBinormals()) {
         stream = &_vdata[VERTEX_STREAM_BINORMAL];
         size = _numVerts * 12;
-        *stream = ((igMemoryPoolView *)_memPool.p)->malloc(size);
+        *stream = _memPool.p->malloc(size);
         total += size;
     }
     if (vertexFormat.hasTangents()) {
         stream = &_vdata[VERTEX_STREAM_TANGENT];
         size = _numVerts * 12;
-        *stream = ((igMemoryPoolView *)_memPool.p)->malloc(size);
+        *stream = _memPool.p->malloc(size);
         total += size;
     }
     return total;

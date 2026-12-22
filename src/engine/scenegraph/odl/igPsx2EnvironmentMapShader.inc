@@ -16,7 +16,7 @@ igMetaObject *igPsx2EnvironmentMapShader::getClassTypeSafe()
 void *igPsx2EnvironmentMapShader::retrieveVTablePointer()
 {
     igPsx2EnvironmentMapShader temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 }
@@ -26,23 +26,23 @@ namespace Sg {
 
 void igPsx2EnvironmentMapShader::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igPsx2EnvironmentMapShader::arkRegisterInternal()
+__internalFunctionList *igPsx2EnvironmentMapShader::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igBlendFunctionAttr::arkRegister, Gap::Attrs::igTexGenMatrixAttr::arkRegister, Gap::Attrs::igMultiPassStateAttr::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igBlendFunctionAttr::arkRegister, igTexGenMatrixAttr::arkRegister, igMultiPassStateAttr::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igEnvironmentMapShader2::arkRegisterInternal,
-        Gap::Sg::igEnvironmentMapShader2::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igEnvironmentMapShader2::arkRegisterInternal,
+        igEnvironmentMapShader2::getClassMeta,
+        getClassMetaSafe,
         "igPsx2EnvironmentMapShader",
         sizeof(igPsx2EnvironmentMapShader),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -51,31 +51,31 @@ CallbackArray *igPsx2EnvironmentMapShader::arkRegisterInternal()
 
 void igPsx2EnvironmentMapShader::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_envMapBlendFunc", "_envMapTexGenMatrix", "_multiPassEnable" };
     static igMetaField **enumStorage[] = { &k_envMapBlendFunc, &k_envMapTexGenMatrix, &k_multiPassEnable };
     static int offsets[] = { 112, 116, 120 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Attrs::igBlendFunctionAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igBlendFunctionAttr::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Attrs::igTexGenMatrixAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igTexGenMatrixAttr::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Attrs::igMultiPassStateAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igMultiPassStateAttr::getClassTypeLazy();
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    *(void (**)())&_Meta->_writeProxy = (void (*)())Gap::Sg::igEnvironmentMapShader2::getClassMetaSafe;
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    _Meta->_writeProxy = igEnvironmentMapShader2::getClassMetaSafe;
 }
 }
 }

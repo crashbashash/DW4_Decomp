@@ -7,37 +7,18 @@
 #include "dw4/core/igTDataList.h"
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igObject.h"
-#include "dw4/core/igObjectSystem.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igArkCore.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igResult.h"
-#include "dw4/core/StringPool.h"
-#include "dw4/core/igMetaField.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igStringObj.h"
 #include "dw4/core/igMemory.h"
-#include "dw4/core/igBoolList.h"
-#include "dw4/core/igBoolMetaField.h"
-#include "dw4/core/igCharMetaField.h"
-#include "dw4/core/igCompoundMetaField.h"
 #include "dw4/core/igDirectory.h"
-#include "dw4/core/igDoubleMetaField.h"
-#include "dw4/core/igEnumMetaField.h"
-#include "dw4/core/igFloatMetaField.h"
 #include "dw4/core/igInfo.h"
-#include "dw4/core/igIntMetaField.h"
-#include "dw4/core/igLongMetaField.h"
-#include "dw4/core/igMemoryRefMetaField.h"
-#include "dw4/core/igMetaObjectList.h"
-#include "dw4/core/igObjectRefMetaField.h"
-#include "dw4/core/igRawRefMetaField.h"
 #include "dw4/core/igRegistry.h"
-#include "dw4/core/igShortMetaField.h"
 #include "dw4/core/igStringMetaField.h"
-#include "dw4/core/igUnsignedCharMetaField.h"
-#include "dw4/core/igUnsignedIntMetaField.h"
-#include "dw4/core/igUnsignedLongMetaField.h"
-#include "dw4/core/igUnsignedShortMetaField.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igMatrix44d.h"
 #include "dw4/maths/igVec2d.h"
@@ -52,7 +33,6 @@
 #include "dw4/support/emptyString.h"
 #include "dw4/core/igStringRef.h"
 
-typedef void (*igMetaObjectCallback)();
 
 namespace Gap {
 namespace Opt {
@@ -67,9 +47,6 @@ bool configureFields(igObject *object, igRegistry *registry, igInterfaced *log, 
 
 extern "C" {
 void BaseLibrary_MarkRegistered(void);
-igMetaObject *igOptBase_GetPublishedMetaObject(void);
-igSmartPointer<igStringRefList> *igSmartPointer_igStringRefList_Construct(igSmartPointer<igStringRefList> *self);
-igMetaObject *igMetaObject_GetMeta(void);
 }
 
 namespace Gap {
@@ -77,12 +54,6 @@ namespace Opt {
 bool defaultApplyAnimationDatabase(igAnimationDatabase *animDB, igOptBase *opt);
 bool defaultApplySceneInfo(igSceneInfo *sceneInfo, igOptBase *opt);
 }
-}
-
-/* A new Gap::Core::igStringObj, a class core still declares as a flat struct; its conversion gives it _instantiateRef. */
-static inline Gap::Core::igStringObj *instantiateStringObj() {
-    igTypeWrapper<Gap::Core::igStringObj> type = igTypeWrapper<Gap::Core::igStringObj>();
-    return (Gap::Core::igStringObj *)Gap::Core::igStringObj::_instantiateFromPool(0);
 }
 
 #endif

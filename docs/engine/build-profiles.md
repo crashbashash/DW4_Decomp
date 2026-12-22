@@ -218,8 +218,9 @@ it, and 13 of them went. `bottomup` explains the largest functions: in bottom-up
 the calls inside an inlined body once the caller's size passes `inline_max_total_size` (10000 by default,
 counted in expression nodes after inlining, so an inline accessor counts more than the field it reads). Such
 a function gets the depth-1 shape everywhere: each holder destructor is expanded at the site and the release
-it calls stays out of line, while the small out-of-line copies of the same destructors expand it. Top-down
-inlining has no such limit. In bottom-up mode an inline helper whose own inline callees would take it past
+it calls stays out of line, while the small out-of-line copies of the same destructors expand it. How to count a
+function's nodes and find the missing ones is in [understanding shapes](understanding-shapes.md), "A function past
+the bottom-up budget". Top-down inlining has no such limit. In bottom-up mode an inline helper whose own inline callees would take it past
 `inline_max_size` (256 by default) is expanded with those callees left as calls, all of them (the next
 paragraph). The runtime, `main` and AdxMovie match the same with or without `level=8`, so their setting is
 undetermined. Viewer starts at `0x4583f0`, not at

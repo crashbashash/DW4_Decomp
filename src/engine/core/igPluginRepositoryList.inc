@@ -7,7 +7,7 @@ igMetaEnum *igPluginRepository::LOCATION_TYPE_Meta;
 igMetaObject *igPluginRepositoryList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -21,28 +21,28 @@ igMetaObject *igPluginRepositoryList::getClassTypeSafe()
 void *igPluginRepositoryList::retrieveVTablePointer()
 {
     igPluginRepositoryList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igPluginRepositoryList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igPluginRepositoryList::arkRegisterInternal()
+__internalFunctionList *igPluginRepositoryList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igPluginRepository::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igPluginRepository::arkRegister, 0 };
 
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igPluginRepositoryList",
         sizeof(igPluginRepositoryList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

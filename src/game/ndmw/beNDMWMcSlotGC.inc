@@ -5,10 +5,10 @@ igMetaObject *beNDMWMcSlotGC::_Meta;
 igMetaField *beNDMWMcSlotGC::k_fileKaz;
 igMetaField *beNDMWMcSlotGC::k_detail;
 
-beNDMWMcSlotGC *beNDMWMcSlotGC::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWMcSlotGC *beNDMWMcSlotGC::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWMcSlotGC *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWMcSlotGC *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWMcSlotGC::getClassTypeSafe()
@@ -21,26 +21,26 @@ igMetaObject *beNDMWMcSlotGC::getClassTypeSafe()
 void *beNDMWMcSlotGC::retrieveVTablePointer()
 {
     beNDMWMcSlotGC temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWMcSlotGC::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWMcSlotGC::arkRegisterInternal()
+__internalFunctionList *beNDMWMcSlotGC::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beNDMWMcSlot::arkRegisterInternal,
-        Gap::Bec::beNDMWMcSlot::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWMcSlot::arkRegisterInternal,
+        beNDMWMcSlot::getClassMeta,
+        getClassMetaSafe,
         "beNDMWMcSlotGC",
         sizeof(beNDMWMcSlotGC),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -49,15 +49,15 @@ CallbackArray *beNDMWMcSlotGC::arkRegisterInternal()
 
 void beNDMWMcSlotGC::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_fileKaz", "_detail" };
     static igMetaField **enumStorage[] = { &k_fileKaz, &k_detail };
     static int offsets[] = { 24, 28 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

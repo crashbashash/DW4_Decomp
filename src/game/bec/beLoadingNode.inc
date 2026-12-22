@@ -15,43 +15,43 @@ igMetaObject *beLoadingNode::getClassTypeSafe()
 void *beLoadingNode::retrieveVTablePointer()
 {
     beLoadingNode temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beLoadingNode::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beLoadingNode::arkRegisterInternal()
+__internalFunctionList *beLoadingNode::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beNodeAnim::arkRegisterInternal,
-        Gap::Bec::beNodeAnim::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNodeAnim::arkRegisterInternal,
+        beNodeAnim::getClassMeta,
+        getClassMetaSafe,
         "beLoadingNode",
         sizeof(beLoadingNode),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
-        (igMetaObjectCallback)Gap::Bec::beLoadingNode::arkRegisterUser,
+        beLoadingNode::arkRegisterUser,
         0
     );
 }
 
 void beLoadingNode::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igLongMetaField::_instantiateFromPool, (FieldFactory)igLongMetaField::_instantiateFromPool };
     static const char *names[] = { "_lockTime", "_playLimitTime" };
     static igMetaField **enumStorage[] = { &k_lockTime, &k_playLimitTime };
     static int offsets[] = { 112, 120 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
 void beLoadingNode::arkRegisterUser()

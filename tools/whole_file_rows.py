@@ -17,12 +17,18 @@ unit's profile, then:
              word holds, and what that copy reaches is walked in turn. A copy kept from a unit of
              another profile (a profile twin) must be reproduced as tools/verify.py checks it: the
              same source compiled under that unit's profile, at the retail extent
+             An inline copy retail kept from a file whose source no longer makes the compiler write one is
+             placed by a unit that does: its present row's `emitted` (or `--at`) names the retail place
+             outside its range, and the range the place lies in leaves it out
   stripped   any other compiled function with no retail copy: the retail linker dropped it
   data       each datum a member, a duplicate, a kept datum or an exception table references (a
              type string only a `throw()` specification names), its address read back from the
              retail relocation fields. A named datum is a `data` row; an anonymous one (`@183`,
              `table$14`: MWCC numbers them across the whole translation unit, headers included)
-             is its address in `anon`, and tools/verify.py binds it from its references. A float
+             is its address in `anon`, and tools/verify.py binds it from its references. A named
+             datum the file emits and nothing in it references (a vtable whose constructor is inlined in
+             a library's registration only, a variable for other files) is a datum too, at the address another unit's row gives its name,
+             with what it names, unless another unit places it (`make check` recorded who). A float
              or double literal has no row: each reference reads the pool entry its retail
              instruction names, which must hold the literal's bytes (verify.fold_literals), and
              one literal may be read at several entries
@@ -132,6 +138,7 @@ import unitobjects
 import verify
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CHECK_DATA = os.path.join(ROOT, "data", "check-data.tsv")
 R_32, R_26, R_HI16, R_LO16, R_GPREL16 = 2, 4, 5, 6, 7
 FIELD_MASK = {R_32: 0xffffffff, R_26: 0x03ffffff, R_HI16: 0xffff, R_LO16: 0xffff, R_GPREL16: 0xffff}
 CLASS_MEMBERS = os.path.join(ROOT, "config", "class-members.tsv")
@@ -426,7 +433,8 @@ def reach(function_at, retail, syms, headers, obj, functions, records, names, hi
     retail linker kept both from the twin's unit (verify.vtable_twins), so the RTTI record an RTTI-on
     file's copy names is not in it. A function an exception table names and nothing in the file
     defines is table_externals'. A data-only file has no member: its walk starts at its kept data
-    `sections`, [(retail address, section index)]."""
+    `sections`, [(retail address, section index)]; a file with members can add sections no member reaches
+    (unreached_data)."""
     tables = exception_tables(syms, headers, obj, functions)
     data, duplicates, externals, seen, work = {}, {}, {}, set(), []
 
@@ -511,6 +519,39 @@ def reach(function_at, retail, syms, headers, obj, functions, records, names, hi
             if isinstance(home, int):
                 walk_section(address - syms[name][1], home, name)
     return data, duplicates, externals
+
+
+def datum_fits(raw, relocated, retail, address):
+    """Whether retail holds this datum at `address`: the words the compiler wrote are equal, and each word it
+    left to the linker names something (retail's is 0 where a unit built without RTTI gave the kept copy)."""
+    held = verify.va_bytes(retail.image, address, len(raw))
+    return len(held) == len(raw) and all(
+        held[at:at + 4] != bytes(4) if at in relocated else held[at:at + 4] == raw[at:at + 4]
+        for at in range(0, len(raw), 4))
+
+
+def unreached_data(syms, data, bound, placed, fits):
+    """{name: retail address} of the named data the object holds that no reference of the file reaches: a vtable,
+    or a variable the file defines for others (std::__new_handler).
+
+    MWCC emits a class's vtable with its key function, and the constructor that names it can be inlined in
+    another file only (a library's registration instantiates the class). The other file's row then binds the
+    name, `bound`; the datum is this file's when `fits(section, address)` and no other unit places it,
+    `placed(address)`."""
+    return {name: bound[name] for name, (section, _value, size) in syms.items()
+            if isinstance(section, int) and size and name not in data
+            and name in bound and not placed(bound[name]) and fits(section, bound[name])}
+
+
+def placed_by_others(path, lo, hi):
+    """placed(address): whether a unit outside [lo, hi) defines the datum there (data/check-data.tsv)."""
+    spans = set()
+    if os.path.exists(path):
+        for line in open(path):
+            p = line.split("\t")
+            if not line.startswith("#") and not lo <= int(p[3], 16) < hi:
+                spans.add(int(p[0], 16))
+    return spans.__contains__
 
 
 def unmapped(externals, data, syms, mapped, obj):
@@ -872,6 +913,16 @@ def previous_rows(path, lo, hi):
         return {key: row for key, row in json.load(fh).items() if row.get("whole_file") and lo <= int(key, 16) < hi}
 
 
+def lent_places(path, lo, hi):
+    """The places in [lo, hi) that rows of units outside the range fill: inline copies retail kept from a file of
+    the range, which another unit's object writes."""
+    if not os.path.exists(path):
+        return set()
+    with open(path) as fh:
+        return {int(va, 16) for key, row in json.load(fh).items() if row.get("whole_file") and not lo <= int(key, 16) < hi
+                for va in (row.get("emitted") or {}).values() if isinstance(va, str) and lo <= int(va, 16) < hi}
+
+
 def previous_places(previous):
     """{name: va} of the functions the previous rows place: each row's `symbol` at its key and its `emitted`
     names (a static initializer's too, outside the range)."""
@@ -1013,9 +1064,10 @@ def main(argv=None):
             others, by_va, verify.data_symbols(os.path.join(a.config, "symbols.txt")))}
     retail = Retail(a.elf)
     records = exceptions.load(exceptions.config_path(os.path.join(a.config, "symbols.txt")))
-    starts = sorted(va for va in by_va if lo <= va < hi)
+    lent = lent_places(os.path.join(a.config, "unit-objects.json"), lo, hi)
+    starts = sorted(va for va in by_va if lo <= va < hi and va not in lent)
     forced = {n: int(v, 0) for n, v in (item.split("=") for item in a.at)}
-    placed = {n: by_name[n][0] for n in by_name if lo <= by_name[n][0] < hi}
+    placed = {n: by_name[n][0] for n in by_name if lo <= by_name[n][0] < hi and by_name[n][0] not in lent}
     # the range's present rows: what they settled is settled again (an ambiguous start, the static initializer's
     # table entry, the retail functions a partial file links from retail, the data names they spelled)
     previous = previous_rows(os.path.join(a.config, "unit-objects.json"), lo, hi)
@@ -1025,9 +1077,10 @@ def main(argv=None):
         # a compiler name they bind (tools/memberize.py renames a converted member's key) keeps its address,
         # since members of one shape (empty virtual functions) fit several starts, and a function they strip is
         # dropped, since byte-identical inline copies (one shape of destructor) fit the start one of them owns;
-        # one that alone fits a start nothing else takes is placed there (locate's `stripped`)
+        # one that alone fits a start nothing else takes is placed there (locate's `stripped`); an inline copy they
+        # place outside the range stays this unit's
         for name, va in settled.items():
-            if lo <= va < hi:
+            if va not in lent:
                 placed.setdefault(name, va)
         for row in previous.values():
             was_stripped.extend(name for name in row.get("stripped") or () if name not in forced
@@ -1099,12 +1152,23 @@ def main(argv=None):
                 continue
             data, duplicates, externals = reach(at, retail, syms, headers, obj, functions, records, known, hi,
                                                 twins)
+            if a.cxx:
+                def fits(section, address, obj=obj, headers=headers):
+                    return not headers[section][1][2] & 4 and datum_fits(verify.object_section(obj, headers[section][0], section),
+                                       {r[1] for r in verify.object_relocs(obj, target_section=section)},
+                                       retail, address)
+                vtables = unreached_data(syms, data, elsewhere, placed_by_others(CHECK_DATA, lo, hi), fits)
+                if vtables:
+                    data, duplicates, externals = reach(
+                        at, retail, syms, headers, obj, functions, records, known, hi, twins,
+                        sorted((address - syms[name][1], syms[name][0]) for name, address in vtables.items()))
+                    data.update(vtables)
             twinned = {name for name, va in duplicates.items() if twins(name, va)}
             literals(at, duplicates, retail, syms, headers, obj, functions, data, twinned)
             externals = table_externals({**at, **{n: v for n, v in duplicates.items() if n not in twinned}},
                                         retail, syms, headers, obj, functions, records, known, data,
                                         externals, by_va)
-            members = sorted((va, name) for name, va in at.items())
+            members = sorted(((va, name) for name, va in at.items()), key=lambda m: (not lo <= m[0] < hi, m))
             externals, kept = unmapped(externals, data, syms, mapped, obj)
             named, anon = data_rows(kept)
             row = {"whole_file": True,
@@ -1126,7 +1190,7 @@ def main(argv=None):
             row = stable_row(row, previous.get(key), members[0][1], syms, resolves, elsewhere)
             rows[key] = row
             # the file's code ends with its last `.text` member; its `.init` sits after all `.text`
-            last = max((va, name) for va, name in members if name != initializer)
+            last = max((va, name) for va, name in members if name != initializer and lo <= va < hi)
             spans.append((members[0][0], last[0] + len(functions[last[1]].raw), stem))
             names.update({name: va for va, name in members if name != initializer})
             print("%-10s members %3d duplicates %3d stripped %3d data %3d externals %3d"

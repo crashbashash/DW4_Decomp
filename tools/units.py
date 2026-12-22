@@ -255,8 +255,7 @@ def _definitions(text):
             # an `#include` left as the only thing before a file's first function makes
             # that function look like it starts with `#`, so `definitions` skips it --
             # which silently broke `extract` for a unit whose first function needed no
-            # forward declaration (found when scripts/retype_receiver_class.py added the
-            # reflected.h include to src/game/beNDMWItemDisk.c).
+            # forward declaration.
             if clean[stmt_start:i].lstrip().startswith("#"):
                 stmt_start = i + 1
         i += 1
@@ -272,18 +271,23 @@ def scan(src_dir="src", symbols="config/SLUS-20836/symbols.txt", unit_objects=No
     patches' sources (tools/kpatch.py) are not image units and stay out.
     """
     out, shared, members, statics, plain, qualified = {}, set(), set(), set(), set(), {}
+    data_sources = {os.path.normpath(group.source) for group in unitobjects.data_only_units(unit_objects)}
     for root, dirs, files in os.walk(src_dir):
         if kpatch.is_patch_source(root):
             dirs[:] = []
             continue
         dirs.sort()
         for f in sorted(files):
+            if f.endswith(asmsources.VU_EXT):
+                asmsources.check_vu_source(os.path.join(root, f), os.path.dirname(os.path.abspath(src_dir)))
             if not f.endswith(_EXTS) or f.startswith(TMP_PREFIX):
                 continue
             path = os.path.join(root, f)
             if asmsources.is_assembly(path):
                 # only an owner-approved hand-written routine may be assembly (tools/asmsources.py)
-                found = [(name, 0, 0) for name in asmsources.approved_definitions(path)]
+                # or data alone, whose data-only row names the file
+                found = [] if os.path.relpath(path, src_dir) in data_sources and not asmsources.definitions(
+                    open(path).read()) else [(name, 0, 0) for name in asmsources.approved_definitions(path)]
             else:
                 # a unity-built library unit is only includes of its fragments: read what the
                 # compiler sees; an EE GCC unit's assembly function is a file-scope `__asm__` block

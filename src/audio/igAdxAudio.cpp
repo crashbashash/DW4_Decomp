@@ -6,14 +6,14 @@
 namespace Gap {
 
 void igAdxAudio::userConstruct(int flag) {
-    Gap::Core::igObject::userConstruct(flag);
-    igMetaObject_CountInstances(getMeta(), 1);
+    igObject::userConstruct(flag);
+    getMeta()->getInstanceCount(true);
     _bIsInitialized = 0;
     _adxt = 0;
 }
 
 void igAdxAudio::userDestruct()
 {
-    Gap::Core::igObject::userDestruct();
+    igObject::userDestruct();
 }
 }

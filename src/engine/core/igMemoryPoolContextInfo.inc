@@ -1,104 +1,76 @@
-igMetaObject *g_igMemoryPoolContextInfo_metaObject;
-igMetaField *g_igMemoryPoolContextInfo_memoryPoolInfosMetaField;
-int g_MemoryContext_metaObject;
+namespace Gap {
+namespace Core {
 
-void * igMemoryPoolContextInfo_Create(int allocator) {
-    igMemoryPoolContextInfo_EnsureRegistered();
-    return (void *)(igMetaObject_CreateInstance(g_igMemoryPoolContextInfo_metaObject, (igMemoryPoolView *)allocator));
+igMetaObject *igMemoryPoolContextInfo::_Meta;
+igMetaField *igMemoryPoolContextInfo::k_memoryPoolInfos;
 }
+}
+igMetaObject *Gap::Core::igMemoryPoolContext::_Meta;
 
-igMetaObject *igMemoryPoolContextInfo_GetMetaObject(void)
+namespace Gap {
+namespace Core {
+
+igMemoryPoolContextInfo *igMemoryPoolContextInfo::_instantiateFromPool(igMemoryPool *pool)
 {
-    igMetaObject *g = g_igMemoryPoolContextInfo_metaObject;
-    if (!g || ((g->_validity & 4) != 0) == false)
-        igMemoryPoolContextInfo_EnsureRegistered();
-    return g_igMemoryPoolContextInfo_metaObject;
+    arkRegister();
+    return (igMemoryPoolContextInfo *)_Meta->createInstance(pool);
 }
 
-int igMemoryPoolContextInfo_GetVTable(void) {
-    igMemoryPoolContextInfo info;
-    char *o;
-    igObject *r;
-    int *a1;
-    int v0;
-    int t;
-    igObject_InitHeader((igObject *)&info);
-    info._name = 0;
-    *(int **)&info._vtable = &g_igMemoryPoolContextInfo_vtable[0];
-    info._memoryPoolInfos = 0;
-    t = *(int *)((char *)&info + g_objectSystem->vtableProbeOffset);
-    info._vtable = (int)&g_igMemoryPoolContextInfo_vtable[0];
-    if (&info._memoryPoolInfos != 0) {
-        r = (igObject *)info._memoryPoolInfos;
-        igObject::release(r);
-    }
-    info._vtable = (int)&g_igNamedObject_vtable[0];
-    if (&info._name != 0) {
-        o = (char *)info._name;
-        if (o != 0) {
-            a1 = (int *)(o - 8);
-            v0 = *(int *)(o - 4) - 1;
-            *(int *)(o - 4) = v0;
-            if (v0 == 0) {
-                StringChunk_ReleaseHeader((StringChunk *)(*a1), (StringTokenHeader *)a1);
-            }
-        }
-    }
-    return t;
-}
-
-void igMemoryPoolContextInfo_EnsureRegistered(void)
+igMetaObject *igMemoryPoolContextInfo::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(igMemoryPoolContextInfo_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_igMemoryPoolContextInfo_callbackList[] = { Gap::Core::igMemoryPoolInfoList::arkRegister, 0 };
+void *igMemoryPoolContextInfo::retrieveVTablePointer()
+{
+    igMemoryPoolContextInfo temporary;
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+}
 
-CallbackArray *igMemoryPoolContextInfo_Register(void) {
+void igMemoryPoolContextInfo::arkRegister()
+{
+    igArkRegister(arkRegisterInternal);
+}
+
+__internalFunctionList *igMemoryPoolContextInfo::arkRegisterInternal()
+{
+    static igDeferredFunctionPtr regFunctions[] = { igMemoryPoolInfoList::arkRegister, 0 };
+
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        0,
-        &g_igMemoryPoolContextInfo_metaObject,
-        Gap::Core::igInfo::arkRegisterInternal,
-        (igMetaObjectGetFunction)igInfo_GetPublishedMetaObject,
-        igMemoryPoolContextInfo_GetMetaObjectFunction,
+    return igArkRegister(
+        false,
+        &_Meta,
+        igInfo::arkRegisterInternal,
+        igInfo::getClassMeta,
+        getClassMetaSafe,
         "igMemoryPoolContextInfo",
-        0x18,
-        igMemoryPoolContextInfo_GetVTable,
-        igMemoryPoolContextInfo_InitFields,
+        sizeof(igMemoryPoolContextInfo),
+        retrieveVTablePointer,
+        &arkRegisterInitialize,
         0,
-        g_igMemoryPoolContextInfo_callbackList
+        regFunctions
     );
 }
 
-void igMemoryPoolContextInfo_GetMetaObjectFunction(void) {
-    igMemoryPoolContextInfo_GetMetaObject();
+void igMemoryPoolContextInfo::arkRegisterInitialize()
+{
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_memoryPoolInfos" };
+    static igMetaField **enumStorage[] = { &k_memoryPoolInfos };
+    static int offsets[] = { 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = metaObject->getMetaFieldCount();
+
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igMemoryPoolInfoList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_igMemoryPoolContextInfo_ctorTable[] = {
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-};
-static const char *g_igMemoryPoolContextInfo_fieldTable[] = {
-    "_memoryPoolInfos",
-};
-static igMetaField **g_igMemoryPoolContextInfo_fieldDescriptors[] = {
-    &g_igMemoryPoolContextInfo_memoryPoolInfosMetaField,
-};
-static int g_igMemoryPoolContextInfo_fieldOffsets[] = {
-    20,
-};
-
-void igMemoryPoolContextInfo_InitFields(void) {
-    int base;
-    void *memoryPoolInfos;
-    void *meta;
-
-    meta = (void *)g_igMemoryPoolContextInfo_metaObject;
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_igMemoryPoolContextInfo_ctorTable, 1);
-    memoryPoolInfos = (void *)(((void *)igMetaObject_GetFieldAt((igMetaObject *)meta, base)));
-    ((igObjectRefMetaField *)memoryPoolInfos)->_metaObject = (int)Gap::Core::igMemoryPoolInfoList::getClassTypeLazy();
-    ((igRefMetaField *)memoryPoolInfos)->_construct = 1;
-    igMetaObject_NameFields((igMetaObject *)meta, g_igMemoryPoolContextInfo_fieldTable, g_igMemoryPoolContextInfo_fieldDescriptors, g_igMemoryPoolContextInfo_fieldOffsets, base);
+}
 }
 

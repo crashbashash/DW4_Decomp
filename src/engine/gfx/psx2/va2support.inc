@@ -15,34 +15,34 @@ void igPsx2VisualContext::setVertexArray(igVertexArray2 *va, unsigned int stream
  * array the streams are advanced to `firstVertex`. */
 
 
-bool igPsx2VisualContext::bindVertexData(igVertexDataList *vertexData, int firstVertex, int *positions, int *normals, int *colors, int *texCoords) {
+bool igPsx2VisualContext::bindVertexData(igVertexDataList *vertexData, int firstVertex, void **positions, void **normals, void **colors, void **texCoords) {
     bool integerFormat = false;
-    Gap::Gfx::igVertexData *entry;
-    Gap::Core::igObject *source;
-    Gap::Core::igObject *list;
-    Gap::Core::igObject *floatList;
-    Gap::Core::igObject *other;
+    igVertexData *entry;
+    igObject *source;
+    igObject *list;
+    igObject *floatList;
+    igObject *other;
 
     entry = vertexData->findVertexData(IG_VERTEX_COMPONENT_POSITION);
-    source = (Gap::Core::igObject *)dw4_cast_or_null((char *)componentList(entry), &g_igVec3fList_metaObject);
+    source = (igObject *)dw4_cast_or_null((char *)componentList(entry), &g_igVec3fList_metaObject);
     if (source != 0) {
         *positions = listData(source);
         p2SetComponentLayout(0, 0, 0, 0);
     } else {
         source = componentList(entry);
-        if (isListOf(source, Gap::Core::igCharList::getClassMeta())) {
+        if (isListOf(source, igCharList::getClassMeta())) {
             p2SetComponentLayout(0, 1, 7 - entry->_componentFraction, entry->_componentFraction);
             integerFormat = true;
             *positions = listData(source);
-        } else if (isListOf(source, Gap::Core::igUnsignedCharList::getClassMeta())) {
+        } else if (isListOf(source, igUnsignedCharList::getClassMeta())) {
             p2SetComponentLayout(0, 0, 8 - entry->_componentFraction, entry->_componentFraction);
             integerFormat = true;
             *positions = listData(source);
-        } else if (isListOf(source, Gap::Core::igShortList::getClassMeta())) {
+        } else if (isListOf(source, igShortList::getClassMeta())) {
             p2SetComponentLayout(0, 1, 15 - entry->_componentFraction, entry->_componentFraction);
             integerFormat = true;
             *positions = listData(source);
-        } else if (isListOf(source, Gap::Core::igUnsignedShortList::getClassMeta())) {
+        } else if (isListOf(source, igUnsignedShortList::getClassMeta())) {
             p2SetComponentLayout(0, 0, 16 - entry->_componentFraction, entry->_componentFraction);
             integerFormat = true;
             *positions = listData(source);
@@ -51,7 +51,7 @@ bool igPsx2VisualContext::bindVertexData(igVertexDataList *vertexData, int first
     entry = vertexData->findVertexData(IG_VERTEX_COMPONENT_NORMAL);
     if (entry != 0) {
         list = componentList(entry);
-        if (list != 0 && list->isOfType(Gap::Math::igVec3fList::getClassMeta()) != 0) {
+        if (list != 0 && list->isOfType(igVec3fList::getClassMeta()) != 0) {
             floatList = list;
         } else {
             floatList = 0;
@@ -61,19 +61,19 @@ bool igPsx2VisualContext::bindVertexData(igVertexDataList *vertexData, int first
             p2SetComponentLayout(1, 0, 0, 0);
         } else {
             other = componentList(entry);
-            if (isListOf(other, Gap::Core::igCharList::getClassMeta())) {
+            if (isListOf(other, igCharList::getClassMeta())) {
                 p2SetComponentLayout(1, 1, 7 - entry->_componentFraction, entry->_componentFraction);
                 integerFormat = true;
                 *normals = listData(other);
-            } else if (isListOf(other, Gap::Core::igUnsignedCharList::getClassMeta())) {
+            } else if (isListOf(other, igUnsignedCharList::getClassMeta())) {
                 p2SetComponentLayout(1, 0, 8 - entry->_componentFraction, entry->_componentFraction);
                 integerFormat = true;
                 *normals = listData(other);
-            } else if (isListOf(other, Gap::Core::igShortList::getClassMeta())) {
+            } else if (isListOf(other, igShortList::getClassMeta())) {
                 p2SetComponentLayout(1, 1, 15 - entry->_componentFraction, entry->_componentFraction);
                 integerFormat = true;
                 *normals = listData(other);
-            } else if (isListOf(other, Gap::Core::igUnsignedShortList::getClassMeta())) {
+            } else if (isListOf(other, igUnsignedShortList::getClassMeta())) {
                 p2SetComponentLayout(1, 0, 16 - entry->_componentFraction, entry->_componentFraction);
                 integerFormat = true;
                 *normals = listData(other);
@@ -84,9 +84,9 @@ bool igPsx2VisualContext::bindVertexData(igVertexDataList *vertexData, int first
     }
     entry = vertexData->findVertexData(IG_VERTEX_COMPONENT_COLOR);
     if (entry != 0) {
-        if (isListOf(componentList(entry), Gap::Core::igUnsignedIntList::getClassMeta())) {
+        if (isListOf(componentList(entry), igUnsignedIntList::getClassMeta())) {
             *colors = listData(componentList(entry));
-        } else if (isListOf(componentList(entry), Gap::Math::igVec4ucList::getClassMeta())) {
+        } else if (isListOf(componentList(entry), igVec4ucList::getClassMeta())) {
             *colors = listData(componentList(entry));
         }
     } else {
@@ -95,7 +95,7 @@ bool igPsx2VisualContext::bindVertexData(igVertexDataList *vertexData, int first
     entry = vertexData->findVertexData(IG_VERTEX_COMPONENT_TEXCOORD, _texCoordIndex[0]);
     if (entry != 0) {
         list = componentList(entry);
-        if (list != 0 && list->isOfType(Gap::Math::igVec2fList::getClassMeta()) != 0) {
+        if (list != 0 && list->isOfType(igVec2fList::getClassMeta()) != 0) {
             floatList = list;
         } else {
             floatList = 0;
@@ -105,19 +105,19 @@ bool igPsx2VisualContext::bindVertexData(igVertexDataList *vertexData, int first
             p2SetComponentLayout(2, 0, 0, 0);
         } else {
             source = componentList(entry);
-            if (isListOf(source, Gap::Core::igCharList::getClassMeta())) {
+            if (isListOf(source, igCharList::getClassMeta())) {
                 p2SetComponentLayout(2, 1, 7 - entry->_componentFraction, entry->_componentFraction);
                 integerFormat = true;
                 *texCoords = listData(source);
-            } else if (isListOf(source, Gap::Core::igUnsignedCharList::getClassMeta())) {
+            } else if (isListOf(source, igUnsignedCharList::getClassMeta())) {
                 p2SetComponentLayout(2, 0, 8 - entry->_componentFraction, entry->_componentFraction);
                 integerFormat = true;
                 *texCoords = listData(source);
-            } else if (isListOf(source, Gap::Core::igShortList::getClassMeta())) {
+            } else if (isListOf(source, igShortList::getClassMeta())) {
                 p2SetComponentLayout(2, 1, 15 - entry->_componentFraction, entry->_componentFraction);
                 integerFormat = true;
                 *texCoords = listData(source);
-            } else if (isListOf(source, Gap::Core::igUnsignedShortList::getClassMeta())) {
+            } else if (isListOf(source, igUnsignedShortList::getClassMeta())) {
                 p2SetComponentLayout(2, 0, 16 - entry->_componentFraction, entry->_componentFraction);
                 integerFormat = true;
                 *texCoords = listData(source);
@@ -127,45 +127,45 @@ bool igPsx2VisualContext::bindVertexData(igVertexDataList *vertexData, int first
         *texCoords = 0;
     }
     if (_pIndexArray == 0) {
-        *positions = *positions + firstVertex * 12;
-        if (*normals != 0) *normals = *normals + firstVertex * 12;
-        if (*colors != 0) *colors = *colors + firstVertex * 4;
-        if (*texCoords != 0) *texCoords = *texCoords + firstVertex * 8;
+        *positions = (char *)*positions + firstVertex * 12;
+        if (*normals != 0) *normals = (char *)*normals + firstVertex * 12;
+        if (*colors != 0) *colors = (char *)*colors + firstVertex * 4;
+        if (*texCoords != 0) *texCoords = (char *)*texCoords + firstVertex * 8;
     }
     return integerFormat;
 }
 
 /* The same for sprites: the sizes, and the second texture-coordinate set. */
-bool igPsx2VisualContext::bindSpriteData(igVertexDataList *vertexData, int firstVertex, int *spriteSizes, int *texCoords) {
+bool igPsx2VisualContext::bindSpriteData(igVertexDataList *vertexData, int firstVertex, void **spriteSizes, void **texCoords) {
     igVertexData *coords;
-    Gap::Core::igObject *list;
-    Gap::Core::igObject *floatList;
-    Gap::Core::igObject *other;
+    igObject *list;
+    igObject *floatList;
+    igObject *other;
     bool integerFormat = false;
     igVertexData *sizes = vertexData->findVertexData(IG_VERTEX_COMPONENT_SIZE);
     if (sizes != 0) {
-        if ((int)Gap::Core::igFloatList::getClassMeta() == (int)componentList(sizes)->getMeta()) {
+        if (igFloatList::getClassMeta() == componentList(sizes)->getMeta()) {
             *spriteSizes = listData(componentList(sizes));
             p2SetComponentLayout(4, 0, 0, 0);
-        } else if ((int)Gap::Math::igVec2fList::getClassMeta() == (int)componentList(sizes)->getMeta()) {
+        } else if (igVec2fList::getClassMeta() == componentList(sizes)->getMeta()) {
             *spriteSizes = listData(componentList(sizes));
             p2SetComponentLayout(4, 0, 0, 0);
         } else {
-            Gap::Core::igObject *source = componentList(sizes);
-            if (Gap::Core::igCharList::getClassMeta() == source->getMeta()) {
+            igObject *source = componentList(sizes);
+            if (igCharList::getClassMeta() == source->getMeta()) {
                 int fraction = sizes->_componentFraction;
                 p2SetComponentLayout(4, 1, 7 - fraction, fraction);
                 integerFormat = true;
                 *spriteSizes = listData(source);
-            } else if (Gap::Core::igUnsignedCharList::getClassMeta() == source->getMeta()) {
+            } else if (igUnsignedCharList::getClassMeta() == source->getMeta()) {
                 int fraction = sizes->_componentFraction;
                 p2SetComponentLayout(4, 0, 8 - fraction, fraction);
                 *spriteSizes = listData(source);
-            } else if (Gap::Core::igShortList::getClassMeta() == source->getMeta()) {
+            } else if (igShortList::getClassMeta() == source->getMeta()) {
                 int fraction = sizes->_componentFraction;
                 p2SetComponentLayout(4, 1, 15 - fraction, fraction);
                 *spriteSizes = listData(source);
-            } else if (Gap::Core::igUnsignedShortList::getClassMeta() == source->getMeta()) {
+            } else if (igUnsignedShortList::getClassMeta() == source->getMeta()) {
                 int fraction = sizes->_componentFraction;
                 p2SetComponentLayout(4, 0, 16 - fraction, fraction);
                 *spriteSizes = listData(source);
@@ -177,7 +177,7 @@ bool igPsx2VisualContext::bindSpriteData(igVertexDataList *vertexData, int first
     coords = vertexData->findVertexData(IG_VERTEX_COMPONENT_TEXCOORD, 1);
     if (coords != 0) {
         list = componentList(coords);
-        if (list != 0 && list->isOfType(Gap::Math::igVec2fList::getClassMeta()) != 0) {
+        if (list != 0 && list->isOfType(igVec2fList::getClassMeta()) != 0) {
             floatList = list;
         } else {
             floatList = 0;
@@ -186,19 +186,19 @@ bool igPsx2VisualContext::bindSpriteData(igVertexDataList *vertexData, int first
             *texCoords = listData(floatList);
         } else {
             other = componentList(coords);
-            if (Gap::Core::igCharList::getClassMeta() == other->getMeta()) {
+            if (igCharList::getClassMeta() == other->getMeta()) {
                 int fraction = coords->_componentFraction;
                 p2SetComponentLayout(2, 1, 7 - fraction, fraction);
                 *texCoords = listData(other);
-            } else if (Gap::Core::igUnsignedCharList::getClassMeta() == other->getMeta()) {
+            } else if (igUnsignedCharList::getClassMeta() == other->getMeta()) {
                 int fraction = coords->_componentFraction;
                 p2SetComponentLayout(2, 0, 8 - fraction, fraction);
                 *texCoords = listData(other);
-            } else if (Gap::Core::igShortList::getClassMeta() == other->getMeta()) {
+            } else if (igShortList::getClassMeta() == other->getMeta()) {
                 int fraction = coords->_componentFraction;
                 p2SetComponentLayout(2, 1, 15 - fraction, fraction);
                 *texCoords = listData(other);
-            } else if (Gap::Core::igUnsignedShortList::getClassMeta() == other->getMeta()) {
+            } else if (igUnsignedShortList::getClassMeta() == other->getMeta()) {
                 int fraction = coords->_componentFraction;
                 p2SetComponentLayout(2, 0, 16 - fraction, fraction);
                 *texCoords = listData(other);
@@ -208,8 +208,8 @@ bool igPsx2VisualContext::bindSpriteData(igVertexDataList *vertexData, int first
         *texCoords = 0;
     }
     if (_pIndexArray == 0) {
-        if (*spriteSizes != 0) *spriteSizes = *spriteSizes + firstVertex * 4;
-        if (*texCoords != 0) *texCoords = *texCoords + firstVertex * 8;
+        if (*spriteSizes != 0) *spriteSizes = (char *)*spriteSizes + firstVertex * 4;
+        if (*texCoords != 0) *texCoords = (char *)*texCoords + firstVertex * 8;
     }
     return integerFormat;
 }
@@ -218,9 +218,9 @@ bool igPsx2VisualContext::bindSpriteData(igVertexDataList *vertexData, int first
 void igPsx2VisualContext::bindMultiPassTexCoords(igVertexDataList *vertexData, int firstVertex) {
     int pass;
     igVertexData *component;
-    int texCoords;
-    Gap::Core::igObject *list;
-    Gap::Core::igObject *floatList;
+    void *texCoords;
+    igObject *list;
+    igObject *floatList;
 
     if (_bMultiPassNum > 1 && _pixelPipelineMode == IG_GFX_PIXEL_PIPELINE_MODE_PSX2_MULTISTAGE) {
         for (pass = 1; pass < _bMultiPassNum; pass++) {
@@ -228,7 +228,7 @@ void igPsx2VisualContext::bindMultiPassTexCoords(igVertexDataList *vertexData, i
             texCoords = 0;
             if (component != 0) {
                 list = componentList(component);
-                if (list != 0 && list->isOfType(Gap::Math::igVec2fList::getClassMeta()) != 0) {
+                if (list != 0 && list->isOfType(igVec2fList::getClassMeta()) != 0) {
                     floatList = list;
                 } else {
                     floatList = 0;
@@ -252,7 +252,7 @@ void igPsx2VisualContext::bindMultiPassTexCoords(igVertexDataList *vertexData, i
                     }
                 }
                 if (_pIndexArray == 0) {
-                    texCoords += firstVertex * 8;
+                    texCoords = (char *)texCoords + firstVertex * 8;
                 }
             }
             p2SetTexCoordArray(pass, (float *)texCoords);
@@ -264,22 +264,22 @@ void igPsx2VisualContext::bindMultiPassTexCoords(igVertexDataList *vertexData, i
  * from its components, advancing to each strip's first vertex in turn; the sprite kind draws with the
  * size stream as normals and the second texture-coordinate stream. */
 void igPsx2VisualContext::drawVertexData(igVertexDataList *vertexData, int primitive, int count, int firstVertex, int stripOffset, bool fixedPointWeights) {
-    int positions;
-    int normals;
-    int texCoords;
-    int spriteTexCoords;
-    int colors;
-    int spriteSizes;
+    void *positions;
+    void *normals;
+    void *texCoords;
+    void *spriteTexCoords;
+    void *colors;
+    void *spriteSizes;
     int *stripLengths;
     int strip;
     int strip2;
-    int indices;
+    unsigned short *indices;
     int integerFormat;
     igIndexArray *indexArray;
 
     indexArray = _pIndexArray;
     if (indexArray != 0) {
-        indices = (int)indexArray->_indexData;
+        indices = (unsigned short *)indexArray->_indexData;
     } else {
         indices = 0;
     }
@@ -308,7 +308,7 @@ void igPsx2VisualContext::drawVertexData(igVertexDataList *vertexData, int primi
         if (indices == 0) {
             p2DrawTriangles(count);
         } else {
-            p2DrawIndexedTriangles(count, (unsigned short *)(indices + (firstVertex * 2)));
+            p2DrawIndexedTriangles(count, indices + firstVertex);
         }
         break;
     case IG_GFX_DRAW_TRIANGLE_STRIP:
@@ -316,7 +316,7 @@ void igPsx2VisualContext::drawVertexData(igVertexDataList *vertexData, int primi
         if (indices == 0) {
             p2DrawTriangleStrip(count);
         } else {
-            p2DrawIndexedTriangleStrip(count, (unsigned short *)(indices + (firstVertex * 2)));
+            p2DrawIndexedTriangleStrip(count, indices + firstVertex);
         }
         break;
     case IG_GFX_DRAW_TRIANGLE_FAN:
@@ -324,7 +324,7 @@ void igPsx2VisualContext::drawVertexData(igVertexDataList *vertexData, int primi
         if (indices == 0) {
             p2DrawTriangleFan(count);
         } else {
-            p2DrawIndexedTriangleFan(count, (unsigned short *)(indices + (firstVertex * 2)));
+            p2DrawIndexedTriangleFan(count, indices + firstVertex);
         }
         break;
     case DRAW_SPRITES:
@@ -336,7 +336,7 @@ void igPsx2VisualContext::drawVertexData(igVertexDataList *vertexData, int primi
         if (indices == 0) {
             p2DrawSprites(count);
         } else {
-            p2DrawIndexedSprites(count, (unsigned short *)(indices + (firstVertex * 2)));
+            p2DrawIndexedSprites(count, indices + firstVertex);
         }
         break;
     case IG_GFX_DRAW_DRAWMULTIPLE | IG_GFX_DRAW_MULTIPLE_LINE_STRIPS:
@@ -357,7 +357,7 @@ void igPsx2VisualContext::drawVertexData(igVertexDataList *vertexData, int primi
             if (indices == 0) {
                 p2DrawTriangleFan(*stripLengths);
             } else {
-                p2DrawIndexedTriangleFan(*stripLengths, (unsigned short *)(indices + (firstVertex * 2)));
+                p2DrawIndexedTriangleFan(*stripLengths, indices + firstVertex);
             }
             firstVertex += *stripLengths;
             stripLengths += 1;
@@ -373,7 +373,7 @@ void igPsx2VisualContext::drawVertexData(igVertexDataList *vertexData, int primi
         } else {
             for (strip2 = 0; strip2 < count; strip2++) {
                 p2SetVertexArrays((float *)positions, (float *)normals, (unsigned int *)colors, (float *)texCoords);
-                p2DrawIndexedTriangleStrip(*stripLengths, (unsigned short *)(indices + (firstVertex * 2)));
+                p2DrawIndexedTriangleStrip(*stripLengths, indices + firstVertex);
                 firstVertex += *stripLengths;
                 stripLengths += 1;
                 bindVertexData(vertexData, firstVertex, &positions, &normals, &colors, &texCoords);
@@ -444,9 +444,9 @@ void igPsx2VisualContext::drawVertexArray2(int primitive, unsigned int count, in
         useRenderList = false;
     }
     if (useRenderList) {
-        p2CallDisplayList((p2DisplayList *)stream->_renderListHandle);
+        p2CallDisplayList(stream->_renderListHandle);
     } else {
-        drawVertexData((igVertexDataList *)stream->_vertexDataList.p, primitive, count, vertexOffset, primitiveOffset, fixedPointWeights);
+        drawVertexData(stream->_vertexDataList.p, primitive, count, vertexOffset, primitiveOffset, fixedPointWeights);
     }
     if (sync) {
         stream->_syncSequence = p2GetVif1WaitSequence();

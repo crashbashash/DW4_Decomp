@@ -1,60 +1,58 @@
-igMetaObject *g_beWeaponAttachDataList_metaObject;
+namespace Gap {
+namespace Bec {
 
-beWeaponAttachDataList *beWeaponAttachDataList_Create(int allocator) {
-    beWeaponAttachDataList_EnsureRegistered();
-    return (beWeaponAttachDataList *)igMetaObject_CreateInstance(g_beWeaponAttachDataList_metaObject, (igMemoryPoolView *)allocator);
-}
+igMetaObject *beWeaponAttachDataList::_Meta;
 
-igMetaObject *beWeaponAttachDataList_GetOrCreateMetaObject(void) {
-    if (g_beWeaponAttachDataList_metaObject == 0) {
-        g_beWeaponAttachDataList_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beWeaponAttachDataList_metaObject;
-}
-
-igMetaObject *beWeaponAttachDataList_GetMetaObject(void)
+beWeaponAttachDataList *beWeaponAttachDataList::_instantiateFromPool(igMemoryPool *pool)
 {
-    igMetaObject *g = g_beWeaponAttachDataList_metaObject;
-    bool t;
-    if (!g || (t = g->_validity & 4) == 0)
-        beWeaponAttachDataList_EnsureRegistered();
-    return g_beWeaponAttachDataList_metaObject;
+    arkRegister();
+    return (beWeaponAttachDataList *)_Meta->createInstance(pool);
 }
 
-int beWeaponAttachDataList_GetVTable(void) {
-    beWeaponAttachDataList obj;
-
-    igObject_InitHeader(&obj);
-    obj._vtable = (int)&g_beWeaponAttachDataList_vtable[0];
-    return *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-}
-
-void beWeaponAttachDataList_EnsureRegistered(void)
+igMetaObject *beWeaponAttachDataList::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beWeaponAttachDataList_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beWeaponAttachDataList_callbackList[] = { beWeaponAttachData_EnsureRegistered, 0 };
+igMetaObject *beWeaponAttachDataList::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beWeaponAttachDataList_Register(void) {
+void *beWeaponAttachDataList::retrieveVTablePointer()
+{
+    beWeaponAttachDataList temporary;
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+}
+
+void beWeaponAttachDataList::arkRegister()
+{
+    igArkRegister(arkRegisterInternal);
+}
+
+__internalFunctionList *beWeaponAttachDataList::arkRegisterInternal()
+{
+    static igDeferredFunctionPtr regFunctions[] = { beWeaponAttachData::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beWeaponAttachDataList_metaObject,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        beWeaponAttachDataList_GetMetaObjectFunction,
+    return igArkRegister(
+        false,
+        &_Meta,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "beWeaponAttachDataList",
-        0x14, /* instance size */
-        beWeaponAttachDataList_GetVTable,
+        sizeof(beWeaponAttachDataList),
+        retrieveVTablePointer,
         0,
-        0, /* extra callback item */
-        g_beWeaponAttachDataList_callbackList /* callback list */
+        0,
+        regFunctions
     );
 }
-
-void beWeaponAttachDataList_GetMetaObjectFunction(void)
-{
-    beWeaponAttachDataList_GetMetaObject();
+}
 }
 

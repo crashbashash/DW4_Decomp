@@ -3,16 +3,16 @@ namespace Core {
 
 igMetaObject *igIntListNoClean::_Meta;
 
-igIntListNoClean *igIntListNoClean::_instantiateFromPool(igMemoryPoolView *pool)
+igIntListNoClean *igIntListNoClean::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igIntListNoClean *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igIntListNoClean *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igIntListNoClean::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,26 +26,26 @@ igMetaObject *igIntListNoClean::getClassTypeSafe()
 void *igIntListNoClean::retrieveVTablePointer()
 {
     igIntListNoClean temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igIntListNoClean::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igIntListNoClean::arkRegisterInternal()
+__internalFunctionList *igIntListNoClean::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igIntList::arkRegisterInternal,
-        Gap::Core::igIntList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igIntList::arkRegisterInternal,
+        igIntList::getClassMeta,
+        getClassMetaSafe,
         "igIntListNoClean",
         sizeof(igIntListNoClean),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

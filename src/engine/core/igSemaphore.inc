@@ -3,16 +3,16 @@ namespace Core {
 
 igMetaObject *igSemaphore::_Meta;
 
-igSemaphore *igSemaphore::_instantiateFromPool(igMemoryPoolView *pool)
+igSemaphore *igSemaphore::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igSemaphore *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igSemaphore *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igSemaphore::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -25,18 +25,18 @@ igMetaObject *igSemaphore::getClassTypeSafe()
 
 void igSemaphore::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igSemaphore::arkRegisterInternal()
+__internalFunctionList *igSemaphore::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "igSemaphore",
         sizeof(igSemaphore),
         0,
@@ -48,7 +48,7 @@ CallbackArray *igSemaphore::arkRegisterInternal()
 
 void igSemaphore::arkRegisterInitialize()
 {
-    _Meta->_abstractProxy = (int)&Gap::Core::igPsx2Semaphore::getClassMetaSafe;
+    _Meta->_abstractProxy = igPsx2Semaphore::getClassMetaSafe;
 }
 }
 }

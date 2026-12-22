@@ -13,26 +13,26 @@ igMetaObject *beNumberCtrlInfo::getClassTypeSafe()
 void *beNumberCtrlInfo::retrieveVTablePointer()
 {
     beNumberCtrlInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNumberCtrlInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNumberCtrlInfo::arkRegisterInternal()
+__internalFunctionList *beNumberCtrlInfo::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfo::arkRegisterInternal,
-        Gap::Bec::beBaseInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfo::arkRegisterInternal,
+        beBaseInfo::getClassMeta,
+        getClassMetaSafe,
         "beNumberCtrlInfo",
         sizeof(beNumberCtrlInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0
@@ -41,18 +41,20 @@ CallbackArray *beNumberCtrlInfo::arkRegisterInternal()
 }
 }
 
-igMetaEnum *g_beNumberCtrlInfo_messageMetaEnum;
-static const char *g_beNumberCtrlInfo_messageNames[] = {
-    "GETVALUE", "SETVALUE", "SETVALUEDIRECT", "ADDVALUE",
-};
-static int g_beNumberCtrlInfo_messageValues[] = {
-    0, 1, 2, 3,
-};
+namespace Gap {
+namespace Bec {
 
-igMetaEnum *beNumberCtrl_GetMessageEnum(void) {
-    if (g_beNumberCtrlInfo_messageMetaEnum == 0) {
-        g_beNumberCtrlInfo_messageMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("Message", g_beNumberCtrlInfo_messageNames, g_beNumberCtrlInfo_messageValues, 4);
-    }
-    return g_beNumberCtrlInfo_messageMetaEnum;
+igMetaEnum *beNumberCtrl::Message_Meta;
+
+igMetaEnum *beNumberCtrl::getMessageMetaEnum()
+{
+    static const char *names[] = { "GETVALUE", "SETVALUE", "SETVALUEDIRECT", "ADDVALUE" };
+    static int values[] = { GETVALUE, SETVALUE, SETVALUEDIRECT, ADDVALUE };
+
+    if (Message_Meta == 0)
+        Message_Meta = igMetaEnum::createMetaEnum("Message", names, values, 4);
+    return Message_Meta;
+}
+}
 }
 

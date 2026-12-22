@@ -17,18 +17,16 @@ class Paths(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             seen=[]
             def build(va,path,*args):seen.append(path);return 'target',None
-            with patch.object(p.am,'load_symbols',return_value=[(0x100000,8,'target')]), \
-                 patch.object(p.am,'disassemble',return_value={}), \
+            with patch.object(p.retailasm,'load_symbols',return_value=[(0x100000,8,'target')]), \
+                 patch.object(p.retailasm,'disassemble',return_value={}), \
                  patch.object(p,'build',side_effect=build):
                 self.assertEqual(p.main(['0x100000','--outdir',td,'--build-only']),0)
             self.assertEqual(seen,[os.path.join(td,'target')])
-    def test_pilot_uses_override(self):
+    def test_a_new_project_needs_a_source(self):
         with tempfile.TemporaryDirectory() as td:
-            seen=[]
-            def build(va,path,*args):seen.append(path);return 'target',None
-            with patch.object(p,'build',side_effect=build),patch.object(p,'run',return_value=(None,None)):
-                result=p.pilot([(0x100000,8,'tiny')],{}, {0x100000:'target'},
-                               {0x100000:(8,'target')},parallel=1,outdir=td)
-            self.assertEqual(seen,[os.path.join(td,'target')])
-            self.assertEqual(len(result),1)
+            folder=os.path.join(td,'target')
+            name,why=p.build(0x100000,folder,{}, {0x100000:'target'},{0x100000:(8,'target')})
+            self.assertIsNone(name)
+            self.assertIn('--base',why)
+            self.assertFalse(os.path.exists(folder))
 if __name__=='__main__':unittest.main()

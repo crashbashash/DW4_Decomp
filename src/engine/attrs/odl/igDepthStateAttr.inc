@@ -4,10 +4,10 @@ namespace Attrs {
 igMetaObject *igDepthStateAttr::_Meta;
 igMetaField *igDepthStateAttr::k_enabled;
 
-igDepthStateAttr *igDepthStateAttr::_instantiateFromPool(igMemoryPoolView *pool)
+igDepthStateAttr *igDepthStateAttr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igDepthStateAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igDepthStateAttr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igDepthStateAttr::getClassTypeSafe()
@@ -20,26 +20,26 @@ igMetaObject *igDepthStateAttr::getClassTypeSafe()
 void *igDepthStateAttr::retrieveVTablePointer()
 {
     igDepthStateAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igDepthStateAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igDepthStateAttr::arkRegisterInternal()
+__internalFunctionList *igDepthStateAttr::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igDepthStateAttr",
         sizeof(igDepthStateAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -48,19 +48,19 @@ CallbackArray *igDepthStateAttr::arkRegisterInternal()
 
 void igDepthStateAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_enabled" };
     static igMetaField **enumStorage[] = { &k_enabled };
     static int offsets[] = { 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(1);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

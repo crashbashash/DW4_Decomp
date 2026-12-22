@@ -12,10 +12,10 @@ igMetaField *beModelCtrlMoveObject::k_isSeqStop;
 igMetaField *beModelCtrlMoveObject::k_stopValue;
 igMetaField *beModelCtrlMoveObject::k_stopFrame;
 
-beModelCtrlMoveObject *beModelCtrlMoveObject::_instantiateFromPool(igMemoryPoolView *pool)
+beModelCtrlMoveObject *beModelCtrlMoveObject::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beModelCtrlMoveObject *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beModelCtrlMoveObject *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beModelCtrlMoveObject::getClassTypeSafe()
@@ -28,26 +28,26 @@ igMetaObject *beModelCtrlMoveObject::getClassTypeSafe()
 void *beModelCtrlMoveObject::retrieveVTablePointer()
 {
     beModelCtrlMoveObject temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlMoveObject::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beModelCtrlMoveObject::arkRegisterInternal()
+__internalFunctionList *beModelCtrlMoveObject::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "beModelCtrlMoveObject",
         sizeof(beModelCtrlMoveObject),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -56,31 +56,31 @@ CallbackArray *beModelCtrlMoveObject::arkRegisterInternal()
 
 void beModelCtrlMoveObject::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool };
     static const char *names[] = { "_isRun", "_endTime", "_mode", "_value", "_acc", "_speed", "_isSeqStop", "_stopValue", "_stopFrame" };
     static igMetaField **enumStorage[] = { &k_isRun, &k_endTime, &k_mode, &k_value, &k_acc, &k_speed, &k_isSeqStop, &k_stopValue, &k_stopFrame };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 9);
+    metaObject->instantiateAndAppendFields(instFuncs, 9);
     {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igFloatMetaField *metaField = (igFloatMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(0.0f);
     }
     {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igFloatMetaField *metaField = (igFloatMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->setDefault(0.0f);
     }
     {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        igFloatMetaField *metaField = (igFloatMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->setDefault(0.0f);
     }
     {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igFloatMetaField *metaField = (igFloatMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->setDefault(0.0f);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

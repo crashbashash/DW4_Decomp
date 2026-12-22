@@ -15,26 +15,26 @@ igMetaObject *igEnbayaAnimationState::getClassTypeSafe()
 void *igEnbayaAnimationState::retrieveVTablePointer()
 {
     igEnbayaAnimationState temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igEnbayaAnimationState::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igEnbayaAnimationState::arkRegisterInternal()
+__internalFunctionList *igEnbayaAnimationState::arkRegisterInternal()
 {
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igAnimationState::arkRegisterInternal,
-        Gap::Sg::igAnimationState::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igAnimationState::arkRegisterInternal,
+        igAnimationState::getClassMeta,
+        getClassMetaSafe,
         "igEnbayaAnimationState",
         sizeof(igEnbayaAnimationState),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         arkRegisterUser,
         0
@@ -43,24 +43,24 @@ CallbackArray *igEnbayaAnimationState::arkRegisterInternal()
 
 void igEnbayaAnimationState::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_context", "_fastCacheDecodingState" };
     static igMetaField **enumStorage[] = { &k_context, &k_fastCacheDecodingState };
     static int offsets[] = { 160, 164 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igRawRefMetaField *metaField = (igRawRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->_persistent = 0;
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(1);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    igMetaObject_AddExitCallback((int)_classDestructor);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    igMetaObject::registerClassDestructor(_classDestructor);
 }
 
 void igEnbayaAnimationState::arkRegisterUser()

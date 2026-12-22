@@ -3,7 +3,7 @@ namespace Attrs {
 
 void igLightingStateAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setLightingState(_enabled);
+    APPLY_TO_VC(vc, setLightingState(_enabled));
 }
 
 void igLightingStateAttr::synchronizeDefault(igVisualContext *vc)

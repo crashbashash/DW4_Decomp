@@ -6,7 +6,7 @@ igMetaObject *igAABoxList::_Meta;
 igMetaObject *igAABoxList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,28 +20,28 @@ igMetaObject *igAABoxList::getClassTypeSafe()
 void *igAABoxList::retrieveVTablePointer()
 {
     igAABoxList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igAABoxList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAABoxList::arkRegisterInternal()
+__internalFunctionList *igAABoxList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Math::igAABox::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igAABox::arkRegister, 0 };
 
     MathsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igAABoxList",
         sizeof(igAABoxList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

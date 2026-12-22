@@ -4,10 +4,10 @@ namespace Attrs {
 igMetaObject *igGeometryMaskAttr::_Meta;
 igMetaField *igGeometryMaskAttr::k_mask;
 
-igGeometryMaskAttr *igGeometryMaskAttr::_instantiateFromPool(igMemoryPoolView *pool)
+igGeometryMaskAttr *igGeometryMaskAttr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igGeometryMaskAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igGeometryMaskAttr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igGeometryMaskAttr::getClassTypeSafe()
@@ -20,26 +20,26 @@ igMetaObject *igGeometryMaskAttr::getClassTypeSafe()
 void *igGeometryMaskAttr::retrieveVTablePointer()
 {
     igGeometryMaskAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igGeometryMaskAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igGeometryMaskAttr::arkRegisterInternal()
+__internalFunctionList *igGeometryMaskAttr::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igGeometryMaskAttr",
         sizeof(igGeometryMaskAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -48,19 +48,19 @@ CallbackArray *igGeometryMaskAttr::arkRegisterInternal()
 
 void igGeometryMaskAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_mask" };
     static igMetaField **enumStorage[] = { &k_mask };
     static int offsets[] = { 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(-1);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

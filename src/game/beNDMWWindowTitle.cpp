@@ -1,16 +1,8 @@
 /* The title windows of the status screens: the shared beNDMWWindowTitle update, and the model and
  * text setup of beNDMWStatusTitle00..04 (background, Digimon face, account and title plates). */
 #include "dw4/support/reflected.h"
-#include "dw4/game/ndmw/beNDMWStatusTitle01.h"
-#include "dw4/game/ndmw/beNDMWStatusTitle03.h"
-#include "dw4/core/StringPool.h"
-#include "dw4/game/beDBManager.h"
-#include "dw4/game/beMessenger.h"
-#include "dw4/game/ndmw/beNDMWStatusTitle00.h"
-#include "dw4/game/ndmw/beNDMWStatusTitle02.h"
-#include "dw4/game/ndmw/beNDMWStatusTitle04.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/ndmw/beNDMWWindow.h"
-#include "dw4/game/ndmw/beNDMWWindowTitle.h"
 
 namespace Gap {
 namespace Bec {
@@ -118,7 +110,7 @@ void beNDMWStatusTitle01::setup() {
  * i_stdigiface opening on the sequence of that Digimon (DIGIMONNO 0..15; anything else Agumon). */
 void beNDMWStatusTitle01::showDigimonFace() {
     unsigned int digimonNo;
-    ::igObject *player;
+    beDataObjList *player;
 
     playQueuedModelClose();
     _modelCloseInfoNameList->removeAll();
@@ -130,10 +122,10 @@ void beNDMWStatusTitle01::showDigimonFace() {
     _messenger->selectGroup("GAMERAM");
     _messenger->appendInt(_playerNo);
     _messenger->dispatchSelected("GETPLAYER");
-    player = (::igObject *)_messenger->getObject(0);
+    player = (beDataObjList *)_messenger->getObject(0);
     {
         igStringRef sequence;
-        digimonNo = igProperty_GetRecord(player, "DIGIMONNO")->_data;
+        digimonNo = player->searchInt("DIGIMONNO")->_data;
         switch (digimonNo) {
         default: sequence = "SQ_agumonOPEN"; break;
         case 1:  sequence = "SQ_vmonOPEN"; break;

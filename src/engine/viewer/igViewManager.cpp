@@ -1,7 +1,7 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/core/igReport.h"
+#include "dw4/core/igOutput.h"
 #include "dw4/insight/igCommandLine.h"
 #include "dw4/maths/igMatrix44f.h"
 
@@ -211,25 +211,25 @@ bool igViewManager::windowResizeEvent(int width, int height)
 
 void igViewManager::dumpMatrix()
 {
-    const float *mat = _viewModel->_viewMatrix.m;
+    const float (*mat)[4] = _viewModel->_viewMatrix.mat;
     IG_REPORT_ALWAYS(INFO, ("current view matrix :\n"
                             "%.8f,\t%.8f,\t%.8f,\t%.8f,\n"
                             "%.8f,\t%.8f,\t%.8f,\t%.8f,\n"
                             "%.8f,\t%.8f,\t%.8f,\t%.8f,\n"
                             "%.8f,\t%.8f,\t%.8f,\t%.8f\n",
-                            mat[0], mat[1], mat[2], mat[3], mat[4], mat[5], mat[6], mat[7],
-                            mat[8], mat[9], mat[10], mat[11], mat[12], mat[13], mat[14], mat[15]));
+                            mat[0][0], mat[0][1], mat[0][2], mat[0][3], mat[1][0], mat[1][1], mat[1][2], mat[1][3],
+                            mat[2][0], mat[2][1], mat[2][2], mat[2][3], mat[3][0], mat[3][1], mat[3][2], mat[3][3]));
 
     igMatrix44f inverseView;
     inverseView.invert(_viewModel->_viewMatrix);
-    mat = inverseView.m;
+    mat = inverseView.mat;
     IG_REPORT_ALWAYS(INFO, ("current inverse view matrix :\n"
                             "%.8f,\t%.8f,\t%.8f,\t%.8f,\n"
                             "%.8f,\t%.8f,\t%.8f,\t%.8f,\n"
                             "%.8f,\t%.8f,\t%.8f,\t%.8f,\n"
                             "%.8f,\t%.8f,\t%.8f,\t%.8f\n",
-                            mat[0], mat[1], mat[2], mat[3], mat[4], mat[5], mat[6], mat[7],
-                            mat[8], mat[9], mat[10], mat[11], mat[12], mat[13], mat[14], mat[15]));
+                            mat[0][0], mat[0][1], mat[0][2], mat[0][3], mat[1][0], mat[1][1], mat[1][2], mat[1][3],
+                            mat[2][0], mat[2][1], mat[2][2], mat[2][3], mat[3][0], mat[3][1], mat[3][2], mat[3][3]));
 }
 
 void igViewManager::resetFields(int persistent)

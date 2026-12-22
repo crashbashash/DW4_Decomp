@@ -1,7 +1,0 @@
-#ifndef DW4_BENDMWLOADSLOTPLAYER_H
-#define DW4_BENDMWLOADSLOTPLAYER_H
-
-struct beNDMWLoadSlotPlayer;
-
-
-#endif

@@ -21,7 +21,7 @@ public:
     static void initialize();
     static void shutdown();
     static void initializeLuaState(lua_State *L);
-    static igMemoryPoolView *_MemPool;
+    static igMemoryPool *_MemPool;
 
     /* functions and tag methods scripts reach */
     static int unm(lua_State *L);
@@ -43,7 +43,7 @@ public:
     static int non_igObject_settable(lua_State *L);
     static int non_igObject_gettable(lua_State *L);
     static int non_igObject_constructor(lua_State *L);
-    static void setMetaField(lua_State *L, ::igMetaField *mf, igObject &obj, const char *fieldName, int stackIndex);
+    static void setMetaField(lua_State *L, igMetaField *mf, igObject &obj, const char *fieldName, int stackIndex);
     /* The C++ object a script table stands for, in its `peer` field; 0 when it has none. */
     static void *isPeer(lua_State *L, int stackIndex);
 
@@ -70,7 +70,7 @@ protected:
     int isNumber() const;
     int matchType(lua_State *L, int i, int &depth);
     int checkTagType(int tag, void *val, int &depth);
-    static Type getMetaFieldType(::igMetaField *mf);
+    static Type getMetaFieldType(igMetaField *mf);
 public:
     TypeEnum _type : 8;
     int _numStars : 2;             /* '*' */
@@ -83,7 +83,7 @@ public:
     int _luaType : 16;             /* the accepted Lua types, 1 << LUA_T* each */
     union {
         const char *_enumName;
-        ::igMetaObject *_meta;
+        igMetaObject *_meta;
     };
     Class *_class;
 
@@ -121,8 +121,8 @@ public:
     Value() {}
     Value(Type &type, lua_State *L, int stackIndex);
     void setTableRef(lua_State *L, int stackIndex);
-    static int fromLua(lua_State *L, ::igMetaField *mf, igObject &obj, int stackIndex);
-    static bool toLua(lua_State *L, ::igMetaField *mf, igObject &obj);
+    static int fromLua(lua_State *L, igMetaField *mf, igObject &obj, int stackIndex);
+    static bool toLua(lua_State *L, igMetaField *mf, igObject &obj);
     void *operator new(unsigned int, void *memory) { return memory; }
 };
 
@@ -145,7 +145,7 @@ public:
 
     Enum(const char *name, int numValues, Class &owner);
     static void deleteEnums();
-    void operator delete(void *memory) { Memory_FreeBufferWithAllocator(memory, _MemPool); }
+    void operator delete(void *memory) { Gap::Core::igMemory::igFreeToPool(memory, _MemPool); }
 };
 
 /* A field, or a global variable, of a class; the class's _getfield and _setfield reach it by its id. */
@@ -167,7 +167,7 @@ protected:
     void setParent(Class *parent);
 public:
     const char *_name;
-    ::igMetaObject *_meta;
+    igMetaObject *_meta;
     Class *_parent;
     Class *_child;
     Class *_prev, *_next;
@@ -187,7 +187,7 @@ public:
 
     Class(const char *name, const char *parentName, lua_CFunction gcFunc = 0, lua_CFunction peerConstructor = 0,
           lua_CFunction getfield = 0, lua_CFunction setfield = 0, lua_CFunction constructor = 0);
-    void operator delete(void *memory) { Memory_FreeBufferWithAllocator(memory, _MemPool); }
+    void operator delete(void *memory) { Gap::Core::igMemory::igFreeToPool(memory, _MemPool); }
 
     int isBaseOfInstance(int tag, int &depth);
     int getInheritanceDepth(Class &child);
@@ -196,7 +196,7 @@ public:
 
     static Class *findClass(const char *name);
     static Class *findClass(int tag);
-    static Class *findClass(::igMetaObject *meta);
+    static Class *findClass(igMetaObject *meta);
     void registerWithLua(lua_State *L);
     static void deleteClasses();
 };
@@ -222,9 +222,9 @@ public:
 
     Method(lua_CFunction cfunc, int id, const char *name, const Type &ret, Class &clss, int isVirtual, int numArgs = 0);
     void *operator new(unsigned int size, int nargs) {
-        return Memory_AllocateBufferDirect(size + nargs * sizeof(Type), _MemPool);
+        return Gap::Core::igMemory::igMallocFromPool(size + nargs * sizeof(Type), _MemPool);
     }
-    void operator delete(void *memory) { Memory_FreeBufferWithAllocator(memory, _MemPool); }
+    void operator delete(void *memory) { Gap::Core::igMemory::igFreeToPool(memory, _MemPool); }
 
     int call(lua_State *L);
     static Method *findMethod(Class &clss, const char *name, bool findCallback = false);

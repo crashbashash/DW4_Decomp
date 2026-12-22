@@ -6,7 +6,7 @@ igMetaObject *beNDMWAfsSetupDataList::_Meta;
 igMetaObject *beNDMWAfsSetupDataList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,28 +20,28 @@ igMetaObject *beNDMWAfsSetupDataList::getClassTypeSafe()
 void *beNDMWAfsSetupDataList::retrieveVTablePointer()
 {
     beNDMWAfsSetupDataList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWAfsSetupDataList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWAfsSetupDataList::arkRegisterInternal()
+__internalFunctionList *beNDMWAfsSetupDataList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWAfsSetupData::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beNDMWAfsSetupData::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "beNDMWAfsSetupDataList",
         sizeof(beNDMWAfsSetupDataList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

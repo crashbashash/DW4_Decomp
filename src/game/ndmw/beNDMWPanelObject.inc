@@ -1,192 +1,116 @@
-igMetaObject *g_beNDMWPanelObject_metaObject;
-igMetaField *g_beNDMWPanelObject_managerMetaField;
-igMetaField *g_beNDMWPanelObject_messengerMetaField;
-igMetaField *g_beNDMWPanelObject_pageMetaField;
-igMetaField *g_beNDMWPanelObject_playerNoMetaField;
-igMetaField *g_beNDMWPanelObject_cursorMetaField;
-igMetaField *g_beNDMWPanelObject_offsetMetaField;
-igMetaField *g_beNDMWPanelObject_lineModeMetaField;
-igMetaField *g_beNDMWPanelObject_playerDataListMetaField;
-igMetaField *g_beNDMWPanelObject_isNoGateDiskMetaField;
-igMetaField *g_beNDMWPanelObject_isNoHealingMetaField;
-igMetaField *g_beNDMWPanelObject_isNoParaUpMetaField;
-igMetaField *g_beNDMWPanelObject_isNoCurelingMetaField;
-igMetaField *g_beNDMWPanelObject_textSetListMetaField;
-igMetaField *g_beNDMWPanelObject_textColorListMetaField;
-igMetaField *g_beNDMWPanelObject_listKazuMetaField;
-igMetaField *g_beNDMWPanelObject_isEmgMetaField;
-igMetaEnum *g_beNDMWPanelObject_messageMetaEnum;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beNDMWPanelObject_ResolveMetaObject(void)
-{
-    igMetaObject *meta = g_beNDMWPanelObject_metaObject;
-    if (!meta || ((meta->_validity & 4) != 0) == false) {
-        beNDMWPanelObject_EnsureRegistered();
-    }
-    return g_beNDMWPanelObject_metaObject;
+igMetaObject *beNDMWPanelObject::_Meta;
+igMetaField *beNDMWPanelObject::k_manager;
+igMetaField *beNDMWPanelObject::k_messenger;
+igMetaField *beNDMWPanelObject::k_page;
+igMetaField *beNDMWPanelObject::k_playerNo;
+igMetaField *beNDMWPanelObject::k_cursor;
+igMetaField *beNDMWPanelObject::k_offset;
+igMetaField *beNDMWPanelObject::k_lineMode;
+igMetaField *beNDMWPanelObject::k_playerDataList;
+igMetaField *beNDMWPanelObject::k_isNoGateDisk;
+igMetaField *beNDMWPanelObject::k_isNoHealing;
+igMetaField *beNDMWPanelObject::k_isNoParaUp;
+igMetaField *beNDMWPanelObject::k_isNoCureling;
+igMetaField *beNDMWPanelObject::k_textSetList;
+igMetaField *beNDMWPanelObject::k_textColorList;
+igMetaField *beNDMWPanelObject::k_listKazu;
+igMetaField *beNDMWPanelObject::k_isEmg;
+}
 }
 
-void beNDMWPanelObject_EnsureRegistered(void)
+namespace Gap {
+namespace Bec {
+
+igMetaObject *beNDMWPanelObject::getClassTypeSafe()
 {
-    igMetaObject_RunStaticInit(beNDMWPanelObject_Register);
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beNDMWPanelObject_callbackList[] = { Gap::Bec::beBaseInfoManager::arkRegister, Gap::Bec::beMessenger::arkRegister, Gap::Bec::beDataObjList::arkRegister, Gap::Core::igStringRefList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+void beNDMWPanelObject::arkRegister()
+{
+    igArkRegister(arkRegisterInternal);
+}
 
-CallbackArray *beNDMWPanelObject_Register(void) {
+__internalFunctionList *beNDMWPanelObject::arkRegisterInternal()
+{
+    static igDeferredFunctionPtr regFunctions[] = { beBaseInfoManager::arkRegister, beMessenger::arkRegister, beDataObjList::arkRegister, igStringRefList::arkRegister, igIntList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        1, /* abstract */
-        &g_beNDMWPanelObject_metaObject,
-        Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        beNDMWPanelObject_GetMetaObject,
+    return igArkRegister(
+        true,
+        &_Meta,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "beNDMWPanelObject",
-        0x3c, /* instance size */
+        sizeof(beNDMWPanelObject),
         0,
-        beNDMWPanelObject_InitFields,
-        0, /* extra callback item */
-        g_beNDMWPanelObject_callbackList /* callback list */
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWPanelObject_GetMetaObject(void)
+void beNDMWPanelObject::arkRegisterInitialize()
 {
-    beNDMWPanelObject_ResolveMetaObject();
-}
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool };
+    static const char *names[] = { "_manager", "_messenger", "_page", "_playerNo", "_cursor", "_offset", "_lineMode", "_playerDataList", "_isNoGateDisk", "_isNoHealing", "_isNoParaUp", "_isNoCureling", "_textSetList", "_textColorList", "_listKazu", "_isEmg" };
+    static igMetaField **enumStorage[] = { &k_manager, &k_messenger, &k_page, &k_playerNo, &k_cursor, &k_offset, &k_lineMode, &k_playerDataList, &k_isNoGateDisk, &k_isNoHealing, &k_isNoParaUp, &k_isNoCureling, &k_textSetList, &k_textColorList, &k_listKazu, &k_isEmg };
+    static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40, 41, 42, 43, 44, 48, 52, 56 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = metaObject->getMetaFieldCount();
 
-static FieldFactory g_beNDMWPanelObject_ctorTable[] = {
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool,
-};
-static const char *g_beNDMWPanelObject_fieldTable[] = {
-    "_manager",
-    "_messenger",
-    "_page",
-    "_playerNo",
-    "_cursor",
-    "_offset",
-    "_lineMode",
-    "_playerDataList",
-    "_isNoGateDisk",
-    "_isNoHealing",
-    "_isNoParaUp",
-    "_isNoCureling",
-    "_textSetList",
-    "_textColorList",
-    "_listKazu",
-    "_isEmg",
-};
-static igMetaField **g_beNDMWPanelObject_fieldHandles[] = {
-    &g_beNDMWPanelObject_managerMetaField,
-    &g_beNDMWPanelObject_messengerMetaField,
-    &g_beNDMWPanelObject_pageMetaField,
-    &g_beNDMWPanelObject_playerNoMetaField,
-    &g_beNDMWPanelObject_cursorMetaField,
-    &g_beNDMWPanelObject_offsetMetaField,
-    &g_beNDMWPanelObject_lineModeMetaField,
-    &g_beNDMWPanelObject_playerDataListMetaField,
-    &g_beNDMWPanelObject_isNoGateDiskMetaField,
-    &g_beNDMWPanelObject_isNoHealingMetaField,
-    &g_beNDMWPanelObject_isNoParaUpMetaField,
-    &g_beNDMWPanelObject_isNoCurelingMetaField,
-    &g_beNDMWPanelObject_textSetListMetaField,
-    &g_beNDMWPanelObject_textColorListMetaField,
-    &g_beNDMWPanelObject_listKazuMetaField,
-    &g_beNDMWPanelObject_isEmgMetaField,
-};
-static int g_beNDMWPanelObject_fieldOffsets[] = {
-    8,
-    12,
-    16,
-    20,
-    24,
-    28,
-    32,
-    36,
-    40,
-    41,
-    42,
-    43,
-    44,
-    48,
-    52,
-    56,
-};
-
-void beNDMWPanelObject_InitFields(void) {
-    int base;
-    void *textColorList;
-    void *textSetList;
-    void *playerDataList;
-    void *messenger;
-    void *manager;
-    igMetaObject *meta;
-
-    meta = g_beNDMWPanelObject_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beNDMWPanelObject_ctorTable, 0x10);
-    manager = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)manager)->_metaObject = (int)Gap::Bec::beBaseInfoManager::getClassTypeLazy();
-    ((igObjectRefMetaField *)manager)->_refCounted = 0;
-    messenger = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)messenger)->_metaObject = (int)Gap::Bec::beMessenger::getClassTypeLazy();
-    ((igObjectRefMetaField *)messenger)->_refCounted = 0;
-    ((Gap::Core::igIntMetaField *)(igMetaObject_GetFieldAt(meta, base + 6)))->setDefault(2);
-    playerDataList = (void *)(igMetaObject_GetFieldAt(meta, base + 7));
-    ((igObjectRefMetaField *)playerDataList)->_metaObject = (int)Gap::Bec::beDataObjList::getClassTypeLazy();
-    textSetList = (void *)(igMetaObject_GetFieldAt(meta, base + 0xC));
-    ((igObjectRefMetaField *)textSetList)->_metaObject = (int)Gap::Core::igStringRefList::getClassTypeLazy();
-    textColorList = (void *)(igMetaObject_GetFieldAt(meta, base + 0xD));
-    ((igObjectRefMetaField *)textColorList)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beNDMWPanelObject_fieldTable, g_beNDMWPanelObject_fieldHandles, g_beNDMWPanelObject_fieldOffsets, base);
-}
-
-static const char *g_beNDMWPanelObject_messageNames[] = {
-    "GENERATEITEM",
-    "GENERATEWAZA",
-    "GENERATESTAT",
-    "GENEEMGHEAL",
-    "ISCHECK",
-    "REMOVE",
-    "NOGATEDISK",
-    "NOHEALING",
-    "NOPARAUP",
-    "NOCURELING",
-    "ISRUN",
-};
-static int g_beNDMWPanelObject_messageValues[] = {
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    0xa,
-};
-
-igMetaEnum *beNDMWPanelObject_GetMessageEnum(void) {
-    if (g_beNDMWPanelObject_messageMetaEnum == 0) {
-        g_beNDMWPanelObject_messageMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("Message", g_beNDMWPanelObject_messageNames, g_beNDMWPanelObject_messageValues, 11);
+    metaObject->instantiateAndAppendFields(instFuncs, 16);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = beBaseInfoManager::getClassTypeLazy();
+        metaField->_refCounted = 0;
     }
-    return g_beNDMWPanelObject_messageMetaEnum;
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = beMessenger::getClassTypeLazy();
+        metaField->_refCounted = 0;
+    }
+    {
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 6);
+        metaField->setDefault(2);
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 7);
+        metaField->_metaObject = beDataObjList::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 12);
+        metaField->_metaObject = igStringRefList::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 13);
+        metaField->_metaObject = igIntList::getClassTypeLazy();
+    }
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+}
+}
+}
+
+namespace Gap {
+namespace Bec {
+
+igMetaEnum *beNDMWPanelWaza::Message_Meta;
+
+igMetaEnum *beNDMWPanelWaza::getMessageMetaEnum()
+{
+    static const char *names[] = { "GENERATEITEM", "GENERATEWAZA", "GENERATESTAT", "GENEEMGHEAL", "ISCHECK", "REMOVE", "NOGATEDISK", "NOHEALING", "NOPARAUP", "NOCURELING", "ISRUN" };
+    static int values[] = { GENERATEITEM, GENERATEWAZA, GENERATESTAT, GENEEMGHEAL, ISCHECK, REMOVE, NOGATEDISK, NOHEALING, NOPARAUP, NOCURELING, ISRUN };
+
+    if (Message_Meta == 0)
+        Message_Meta = igMetaEnum::createMetaEnum("Message", names, values, 11);
+    return Message_Meta;
+}
+}
 }
 

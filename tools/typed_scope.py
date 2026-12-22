@@ -12,7 +12,7 @@ Each access in scope falls in one bucket:
 
   typed      member access through a recovered class (reflection) or an authoritative header
   local      member access through a file-local struct (named fields, but private to one file)
-  synthetic  member access through automatch's `struct G` (offsets with no recovered meaning)
+  synthetic  member access through a `struct G` (offsets with no recovered meaning)
   raw        `*(T *)(base + N)` offset cast
 
 "typed share" = typed / total. The goal stops at 80 %.

@@ -1,311 +1,241 @@
+namespace Gap {
+namespace Core {
+
 /* The new instance arrives with one reference; the pointer takes its own and drops that one. */
-igSmartPointer<igObject> igMetaObject_CreateInstanceDefaultRef(igMetaObject *meta) {
-    igSmartPointer<igObject> created(igMetaObject_CreateInstanceDefault(meta), kRetainReference);
+igSmartPointer<igObject> igMetaObject::createInstanceRef() const
+{
+    igSmartPointer<igObject> created(createInstance(), kRetainReference);
     igObject::release(created.get());
     return created;
 }
 
-igSmartPointer<igObject> igMetaObject_CreateInstanceRef(igMetaObject *meta, igMemoryPoolView *pool) {
-    igSmartPointer<igObject> created(igMetaObject_CreateInstance(meta, pool), kRetainReference);
+igSmartPointer<igObject> igMetaObject::createInstanceRef(igMemoryPool *mp) const
+{
+    igSmartPointer<igObject> created(createInstance(mp), kRetainReference);
     igObject::release(created.get());
     return created;
 }
 
-/* Construct a metaobject: base header, igMetaObject vtable, no name or pool
- * name, and an empty field list. */
-void *igMetaObject_Construct(igMetaObject *meta, int extra1){
-    igObject_ConstructHeader((igObject *)meta);
-    meta->_vtable=(int)g_igMetaObject_vtable;
-    meta->_name=0;
-    meta->_poolName=0;
-    if(meta)igMetaObject_Init(meta);
-    meta->_metaFields=((int)Gap::Core::__internalObjectList::_instantiateFromPool(0));
-    return meta;
+igMetaObject::igMetaObject(bool boot) : igObject(boot)
+{
+    new (this, 0) igMetaObject;
+    _metaFields = __internalObjectList::_instantiateFromPool(0);
 }
 
-/* Reset a freshly constructed metaobject to its defaults, then intern the empty string as the
- * pool name, creating the shared string pool on first use. No previous lists are released. */
-igMetaObject *igMetaObject_Init(igMetaObject *meta){
-    int pool,oldName,refCount;int *oldHeader;void *emptyToken;
-    igObject_InitHeader((igObject *)meta);meta->_vtable=(int)g_igMetaObject_vtable;
-    meta->_name=0;
-    meta->_poolName=0;
-    meta->_metaFields=0;
-    meta->_instances=0;
-    meta->_children=0;
-    meta->_parent=0;
-    meta->_abstractProxy=0;
-    meta->_writeProxy=0;
-    meta->_templateObject=0;
-    meta->_volatile=0;
-    meta->_persistent=1;
-    meta->_abstractState=0;
-    meta->_majorVersion=1;
-    meta->_minorVersion=0;
-    meta->_index=0;
-    meta->_id=0;
-    meta->_metaFields=0;
-    meta->_runTimeSize=0;
-    meta->_instanceCount=0;
-    meta->_validity=0;
-    meta->_sizeofSize=-1;
-    meta->_setupFunction=0;
-    meta->_cleanupFunction=0;
-    meta->_getMetaObjectFunction=0;
-    meta->_requiredAlignment=4;
-    meta->_vTablePointer=0;
-    if(g_stringPool==0){
-        pool=((int)StringPool_Allocate(16));if(pool)pool=((int)StringPool_Construct((StringPool *)pool));
-        g_stringPool=(StringPool *)pool;
-    }
-    emptyToken=(void *)StringPool_Intern((StringPool *)g_stringPool, (const char *)0);
-    /* Drop the old pool-name token: owner chunk at -8, reference count at -4. */
-    oldName=meta->_poolName;
-    if(oldName){oldHeader=(int *)(oldName-8);refCount=*(int *)(oldName-4)-1;*(int *)(oldName-4)=refCount;
-        if(!refCount)StringChunk_ReleaseHeader((StringChunk *)(*oldHeader), (StringTokenHeader *)oldHeader);
-    }
-    meta->_poolName=(int)emptyToken;return meta;
+igMetaObject::igMetaObject()
+{
+    _metaFields = 0;
+    _instances = 0;
+    _children = 0;
+    _parent = 0;
+    _abstractProxy = 0;
+    _writeProxy = 0;
+    _templateObject = 0;
+    _volatile = 0;
+    _persistent = 1;
+    _abstractState = 0;
+    _majorVersion = 1;
+    _minorVersion = 0;
+    _index = 0;
+    _id = 0;
+    _metaFields = 0;
+    _runTimeSize = 0;
+    _instanceCount = 0;
+    _validity = 0;
+    _sizeofSize = -1;
+    _setupFunction = 0;
+    _cleanupFunction = 0;
+    _getMetaObjectFunction = 0;
+    _requiredAlignment = 4;
+    _vTablePointer = 0;
+    _poolName = (const char *)0;
 }
 
-/* Copy-construct: base header copy, vtable stamp and cleared names; the other
- * metadata members are not copied here. */
-void *igMetaObject_CopyConstruct(igMetaObject *meta,void *source){
-    igObject_CopyConstructHeader((igObject *)meta, (igObject *)source);
-    meta->_vtable=(int)g_igMetaObject_vtable;
-    meta->_name=0;
-    meta->_poolName=0;
-    return meta;
+/* The names start empty and nothing else is copied. */
+igMetaObject::igMetaObject(const igMetaObject &other) : igObject(other)
+{
 }
 
-/* Drop the field list and then the child list: decrement the reference count
- * and destroy the list once its 23 low count bits reach zero.  The member cells
- * are left untouched. */
-void igMetaObject_ReleaseLists(igMetaObject *meta){
-    igObject *list=(igObject *)meta->_metaFields;
-    if(list){
-        --list->_refCount;
-        if(!(list->_refCount&0x7fffff))igObject_Destroy(list);
-    }
-    list=(igObject *)meta->_children;
-    if(list){
-        --list->_refCount;
-        if(!(list->_refCount&0x7fffff))igObject_Destroy(list);
-    }
+void igMetaObject::__bootstrapDestruct()
+{
+    igObject::release(_metaFields);
+    igObject::release(_children);
 }
 
-igObject *igMetaObject_CreateInstanceDefault(igMetaObject *meta){return igMetaObject_CreateInstance(meta,((igMemoryPoolView *)Memory_GetDefaultAllocator()));}
+igObject *igMetaObject::createInstance() const
+{
+    return createInstance(igMemoryPool::getCurrentMemoryPool());
+}
 
-igObject *igMetaObject_CreateInstance(igMetaObject *self, igMemoryPoolView *pool) {
-    char *instance;
-    int headerSize;
-    char *poolName;
-    igMemoryPoolView *allocator;
-    igMemoryPoolView *fallback;
-    igMetaObject *(*proxy)();
-
-    allocator = pool;
-    proxy = (igMetaObject *(*)())self->_abstractProxy;
-    if (proxy != 0) {
-        return igMetaObject_CreateInstance(proxy(), allocator);
+igObject *igMetaObject::createInstance(igMemoryPool *mp) const
+{
+    if (_abstractProxy != 0) {
+        return _abstractProxy()->createInstance(mp);
     }
-    if (self->_abstractState == 1) {
+    if (_abstractState == 1) {
         return 0;
     }
-    if (allocator == 0) {
-        poolName = (char *)self->_poolName;
-        if ((poolName != 0) && (*poolName != 0)) {
-            allocator = Memory_GetAllocatorByName(poolName);
-            if (allocator == 0) {
-                fallback = ((igMemoryPoolView *)Memory_GetDefaultAllocator());
-                goto use_fallback;
+    if (mp == 0) {
+        if (_poolName.p != 0 && *_poolName.p != 0) {
+            mp = igGetMemoryPool(_poolName.p);
+            if (mp == 0) {
+                mp = igMemoryPool::getCurrentMemoryPool();
             }
         } else {
-            fallback = ((igMemoryPoolView *)Memory_GetDefaultAllocator());
-use_fallback:
-            allocator = fallback;
+            mp = igMemoryPool::getCurrentMemoryPool();
         }
     }
-    headerSize = self->_runTimeSize;
-    instance = (char *)allocator->malloc(headerSize + self->_sizeofSize);
-    instance = instance + headerSize;
-    if (instance != 0) {
-        igObject_Construct((igObjectDispatchView *)instance, (char *)self);
+    int runTimeSize = _runTimeSize;
+    char *storage = (char *)mp->malloc(runTimeSize + _sizeofSize);
+    igObject *object = (igObject *)(storage + runTimeSize);
+    if (object != 0) {
+        object->constructDerived((igMetaObject *)this);
     }
-    return (igObject *)instance;
+    return object;
 }
 
-int igMetaObject_CreateInstanceWithPool(igMetaObject *self, igMemoryPoolView *pool) {
-    int instance;
-    int headerSize;
-    char *poolName;
-    igMemoryPoolView *allocator;
-    igMemoryPoolView *fallback;
-    igMetaObject *(*proxy)();
-
-    allocator = pool;
-    if (((self->_validity & 4) != 0) == 0) {
+igObject *igMetaObject::createPersistentInstance(igMemoryPool *mp) const
+{
+    if (!isValid()) {
         return 0;
     }
-    proxy = (igMetaObject *(*)())self->_abstractProxy;
-    if (proxy != 0) {
-        return igMetaObject_CreateInstanceWithPool(proxy(), allocator);
+    if (_abstractProxy != 0) {
+        return _abstractProxy()->createPersistentInstance(mp);
     }
-    if (self->_abstractState == 1) {
+    if (_abstractState == 1) {
         return 0;
     }
-    if (allocator == 0) {
-        poolName = (char *)self->_poolName;
-        if ((poolName != 0) && (*poolName != 0)) {
-            allocator = Memory_GetAllocatorByName(poolName);
-            if (allocator == 0) {
-                fallback = ((igMemoryPoolView *)Memory_GetDefaultAllocator());
-                goto use_fallback;
+    if (mp == 0) {
+        if (_poolName.p != 0 && *_poolName.p != 0) {
+            mp = igGetMemoryPool(_poolName.p);
+            if (mp == 0) {
+                mp = igMemoryPool::getCurrentMemoryPool();
             }
         } else {
-            fallback = ((igMemoryPoolView *)Memory_GetDefaultAllocator());
-use_fallback:
-            allocator = fallback;
+            mp = igMemoryPool::getCurrentMemoryPool();
         }
     }
-    headerSize = self->_runTimeSize;
-    instance = (int)allocator->malloc(headerSize + self->_sizeofSize);
-    instance = instance + headerSize;
-    if (instance != 0) {
-        igObject_ConstructPooled((igObject *)instance, (char *)self);
+    int runTimeSize = _runTimeSize;
+    char *storage = (char *)mp->malloc(runTimeSize + _sizeofSize);
+    igObject *object = (igObject *)(storage + runTimeSize);
+    if (object != 0) {
+        object->constructDerivedFromFile((igMetaObject *)this);
     }
-    return instance;
+    return object;
 }
 
-void igMetaObject_InheritFromBase(igMetaObject *meta,igMetaObject *parent){
-    if(parent!=0){
-        if(parent->_children==0)parent->_children=(int)Gap::Core::__internalNonRefCountedObjectList::_instantiateFromPool(Memory_GetAllocatorBySelector(*(int *)0x587040));
-        ((Gap::Core::__internalNonRefCountedObjectList *)((void *)parent->_children))->append((Gap::Core::igObject *)meta);
-        meta->_parent=(int)parent;
-        meta->_vTablePointer=parent->_vTablePointer;
-        meta->_requiredAlignment=((igMetaObject *)meta->_parent)->_requiredAlignment;
-        meta->_runTimeSize=((igMetaObject *)meta->_parent)->_runTimeSize;
-        meta->_sizeofSize=((igMetaObject *)meta->_parent)->_sizeofSize;
-        int count=((__internalObjectList *)parent->_metaFields)->_count;
-        for(int i=0;i<count;i++)igMetaObject_AppendField(meta,(igMetaField *)igMetaObject_GetFieldAt(parent,i));
+void igMetaObject::initParentInfo(igMetaObject *parent)
+{
+    if (parent != 0) {
+        if (parent->_children == 0) {
+            parent->_children = __internalNonRefCountedObjectList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
+        }
+        parent->_children->append(this);
+        _parent = parent;
+        _vTablePointer = parent->_vTablePointer;
+        _requiredAlignment = _parent->_requiredAlignment;
+        _runTimeSize = _parent->_runTimeSize;
+        _sizeofSize = _parent->_sizeofSize;
+        int count = parent->_metaFields->_count;
+        for (int i = 0; i < count; i++) {
+            appendMetaField(parent->getIndexedMetaField(i));
+        }
     }
 }
 
-int igMetaObject_CountInstances(igMetaObject *self, int recursive) {
-    int count = self->_instanceCount;
-    __internalObjectList *children;
-    int i;
-    int childCount;
-    if (recursive != 0) {
-        children = (__internalObjectList *)self->_children;
-        if (children != 0) {
-            childCount = children->_count;
+int igMetaObject::getInstanceCount(bool includeDerived) const
+{
+    int count = _instanceCount;
+    if (includeDerived) {
+        if (_children != 0) {
+            int i;
+            int childCount = _children->_count;
             for (i = 0; i < childCount; i++) {
-                count += igMetaObject_CountInstances(((igMetaObject **)((__internalObjectList *)self->_children)->_data)[i], 1);
+                count += ((igMetaObject **)_children->_data)[i]->getInstanceCount(true);
             }
         }
     }
     return count;
 }
 
-/* Give a metaobject its (interned) class name. The shared string pool is created on first use even
- * for a null name; the new name is interned first, then the previous name token is released. */
-void igMetaObject_SetName(igMetaObject *meta, int name) {
-    int pool, internedName, oldName, refCount;
-    int *oldHeader;
-
-    if (g_stringPool == 0) {
-        pool = ((int)StringPool_Allocate(16));
-        if (pool) {
-            pool = ((int)StringPool_Construct((StringPool *)pool));
-        }
-        g_stringPool = (StringPool *)pool;
-    }
-    internedName = (int)StringPool_Intern((StringPool *)g_stringPool, (const char *)name);
-    oldName = meta->_name;
-    if (oldName) {
-        oldHeader = (int *)(oldName - 8);
-        refCount = *(int *)(oldName - 4) - 1;
-        *(int *)(oldName - 4) = refCount;
-        if (!refCount) {
-            StringChunk_ReleaseHeader((StringChunk *)(*oldHeader), (StringTokenHeader *)oldHeader);
-        }
-    }
-    meta->_name = internedName;
-}
-
-void igMetaObject_AppendField(igMetaObject *meta, igMetaField *field)
+void igMetaObject::setName(const char *name)
 {
-    ((Gap::Core::__internalObjectList *)((void *)meta->_metaFields))->append((Gap::Core::igObject *)field);
+    _name = name;
 }
 
-void igMetaObject_FinalizeAndAppendField(void *meta,void *field){
-    ((Gap::Core::igMetaField *)field)->validate();igMetaObject_AppendField((igMetaObject *)meta,(igMetaField *)field);
+void igMetaObject::appendMetaField(igMetaField *meta)
+{
+    _metaFields->append(meta);
 }
 
-void igMetaObject_FinalizeAndReplaceField(igMetaObject *meta,int index,igMetaField *field){
-    ((Gap::Core::igMetaField *)field)->validate();
-    ((Gap::Core::__internalObjectList *)((void *)meta->_metaFields))->set(index, (Gap::Core::igObject *)field);
+void igMetaObject::validateAndAppendMetaField(igMetaField *meta)
+{
+    meta->validate();
+    appendMetaField(meta);
 }
 
-igMetaField *igMetaObject_GetMetaField(igMetaObject *meta, igMetaField *which)
+void igMetaObject::validateAndSetMetaField(int index, igMetaField *meta)
+{
+    meta->validate();
+    _metaFields->set(index, meta);
+}
+
+igMetaField *igMetaObject::getMetaField(igMetaField *which) const
 {
     return which;
 }
 
-/* The item array is read at +8 of the field list object. */
-igMetaField *igMetaObject_GetFieldAt(igMetaObject *self, int index) {
-    return *(igMetaField **)(*(int *)((char *)(self->_metaFields) + 8) + (index * 4));
+igMetaField *igMetaObject::getIndexedMetaField(int index) const
+{
+    return ((igMetaField **)_metaFields->_data)[index];
 }
 
-igMetaField *igMetaObject_FindFieldByName(igMetaObject *meta, const char *name) {
-    return (igMetaField *)((Gap::Core::__internalNonRefCountedObjectList *)((void *)meta->_metaFields))->search((Gap::Core::igStringMetaField *)Gap::Core::igMetaField::k_fieldName, name);
+igMetaField *igMetaObject::getMetaField(const char *fieldName) const
+{
+    return (igMetaField *)_metaFields->search((igStringMetaField *)igMetaField::k_fieldName, fieldName);
 }
 
-void igMetaObject_CreateFields(igMetaObject *meta,FieldFactory *factories,int count){
-    int i;
-    igMetaField *field;
-    for(i=0;i<count;i++){
-        field=factories[i](Memory_GetAllocatorBySelector(*(int *)0x587040));
-        igMetaObject_AppendField(meta,field);
-        --field->_refCount;
-        if(!(field->_refCount&0x7fffff))igObject_Destroy(field);
+void igMetaObject::instantiateAndAppendFields(FieldFactory *instFuncs, int count)
+{
+    for (int i = 0; i < count; i++) {
+        igMetaField *field = instFuncs[i](igGetMemoryPool(kIGMemoryPoolHandleMetaData));
+        appendMetaField(field);
+        field->release();
     }
 }
 
-void igMetaObject_NameFields(igMetaObject *meta,const char **names,igMetaField ***handles,int *offsets,int start){
-    int count;
-    int row;
-    igMetaField *field;
-    count=igMetaObject_GetFieldCount(meta);
-    row=0;
-    for(;start<count;start++,row++){
-        field=((igMetaField **)((__internalObjectList *)meta->_metaFields)->_data)[start];
-        ((Gap::Core::igMetaField *)field)->setBasicProperties(names[row],(Gap::Core::igMetaField **)handles[row],offsets[row],meta);
-        ((Gap::Core::igMetaField *)field)->validate();
+void igMetaObject::setMetaFieldBasicPropertiesAndValidateAll(const char **names, igMetaField ***enumStorage, int *offsets, int start)
+{
+    int count = getMetaFieldCount();
+    for (int row = 0; start < count; start++, row++) {
+        igMetaField *field = ((igMetaField **)_metaFields->_data)[start];
+        field->setBasicProperties(names[row], enumStorage[row], offsets[row], this);
+        field->validate();
     }
 }
 
-void igMetaObject_FinalizeFieldLayout(igMetaObject *self) {
+void igMetaObject::validate()
+{
     int offset;
     int minAlignment;
     unsigned short alignment;
     int i;
-    igMetaFieldView *field;
+    igMetaField *field;
     int count;
     int runTimeCount;
     int end;
     unsigned short maxAlignment;
     int maxEnd;
     bool ownField;
-    count = igMetaObject_GetFieldCount(self);
+    count = getMetaFieldCount();
     offset = 0;
     maxEnd = 0;
     minAlignment = 4;
     runTimeCount = 0;
     maxAlignment = 4;
     for (i = 0; i < count; i++) {
-        field = (igMetaFieldView *)igMetaObject_GetFieldAt(self, i);
-        alignment = field->GetAlignment();
+        field = getIndexedMetaField(i);
+        alignment = field->computeRequiredAlignment();
         if (maxAlignment < alignment) maxAlignment = alignment;
         if (field->_isRunTime != 0) {
             runTimeCount++;
@@ -313,289 +243,272 @@ void igMetaObject_FinalizeFieldLayout(igMetaObject *self) {
             field->_offset = offset;
         } else {
             ownField = 0;
-            if (self->_parent == 0 || igMetaObject_GetFieldCount((igMetaObject *)self->_parent) <= i) {
+            if (_parent == 0 || _parent->getMetaFieldCount() <= i) {
                 ownField = 1;
-            } else if ((igMetaFieldView *)igMetaObject_GetFieldAt((igMetaObject *)self->_parent, i) != field) {
+            } else if (_parent->getIndexedMetaField(i) != field) {
                 ownField = 1;
             }
             if (ownField) {
                 field->_internalIndex = i - runTimeCount;
-                field->_parentMetaObject = (int)self;
+                field->_parentMetaObject = this;
             }
             minAlignment = (alignment < minAlignment) ? minAlignment : alignment;
         }
         end = field->_offset; end += field->_size;
         if (maxEnd < end) maxEnd = end;
     }
-    self->_requiredAlignment = maxAlignment;
-    if (self->_sizeofSize != -1) self->_runTimeSize = -(offset & ~(minAlignment - 1));
-    self->_validity |= 4;
-    igObjectSystem_RunRegistrationCallbacks((int *)((*(void * *)&g_objectSystem)), (int)self);
+    _requiredAlignment = maxAlignment;
+    if (_sizeofSize != -1) _runTimeSize = -(offset & ~(minAlignment - 1));
+    setValid();
+    ArkCore->callClassRegistrationFunctions(this);
 }
 
-int igMetaObject_IsOfType(igMetaObject *self, igMetaObject *type) {
-    while (self != 0) {
-        if (type == self) {
+int igMetaObject::isOfType(const igMetaObject *meta) const
+{
+    const igMetaObject *type = this;
+    while (type != 0) {
+        if (meta == type) {
             return 1;
         }
-        self = (igMetaObject *)self->_parent;
+        type = type->_parent;
     }
     return 0;
 }
 
-int igMetaObject_GetChildCount(igMetaObject *self) {
-    __internalObjectList *children;
-
-    children = (__internalObjectList *)self->_children;
-    if (children == 0) {
+int igMetaObject::getChildCount() const
+{
+    if (_children == 0) {
         return 0;
     }
-    return children->_count;
+    return _children->_count;
 }
 
-/* The item array is read at +8 of the child list object. */
-int igMetaObject_GetChildAt(igMetaObject *self, int index) {
-    return *(int *)(*(int *)((char *)(self->_children) + 8) + (index * 4));
+igMetaObject *igMetaObject::getChild(int index) const
+{
+    return ((igMetaObject **)_children->_data)[index];
 }
 
-void *igMetaObject_GetTreeNode(igMetaObject *self, int index) {
-    int childCount;
-    int first;
-    int i;
-    int next;
-    igMetaObject *child;
+/* The class itself is the derived type 0, then each child is followed by its own derived types. */
+igMetaObject *igMetaObject::getDerivedType(int index) const
+{
     if (index == 0) {
-        return self;
+        return (igMetaObject *)this;
     }
-    if (self->_children == 0) {
+    if (_children == 0) {
         return 0;
     }
-    childCount = ((__internalObjectList *)self->_children)->_count;
-    first = 1;
-    for (i = 0; i < childCount; i++) {
-        child = ((igMetaObject **)((__internalObjectList *)self->_children)->_data)[i];
-        next = igMetaObject_CountTree((igMetaObject *)child);
+    int childCount = _children->_count;
+    int first = 1;
+    for (int i = 0; i < childCount; i++) {
+        igMetaObject *child = ((igMetaObject **)_children->_data)[i];
+        int next = child->getDerivedTypeCount();
         next += first;
         if (index < next) {
-            return igMetaObject_GetTreeNode(child, index - first);
+            return child->getDerivedType(index - first);
         }
         first = next;
     }
     return 0;
 }
 
-int igMetaObject_CountTree(igMetaObject *self) {
-    __internalObjectList *children = (__internalObjectList *)self->_children;
+int igMetaObject::getDerivedTypeCount() const
+{
     int count;
-    int childCount;
-    int i;
-    if (children == 0) return 1;
-    childCount = children->_count;
+    if (_children == 0) return 1;
+    int childCount = _children->_count;
     count = 1;
-    for (i = 0; i < childCount; i++) {
-        count += igMetaObject_CountTree(((igMetaObject **)((__internalObjectList *)self->_children)->_data)[i]);
+    for (int i = 0; i < childCount; i++) {
+        count += ((igMetaObject **)_children->_data)[i]->getDerivedTypeCount();
     }
     return count;
 }
 
-int igObjectSystem_FindMetaByNameDefault(const char *name){return igObjectSystem_FindMetaByName(g_objectSystem, name);}
-
-/* Read from the field list's `_capacity` slot (+12), not `_count` (+8). */
-int igMetaObject_GetFieldCount(igMetaObject *self) {
-    return ((igMetaFieldList *)self->_metaFields)->_capacity;
+igMetaObject *igMetaObject::findType(const char *name)
+{
+    return ArkCore->getObjectMeta(name);
 }
 
-void igMetaObject_AddExitCallback(int callback) {
-    igObjectSystem_AddExitCallback((int *)((*(void * *)&g_objectSystem)), callback);
+int igMetaObject::getMetaFieldCount() const
+{
+    return _metaFields->_count;
 }
 
-void igMetaObject_AddRegistrationCallback(int callback) {
-    igObjectSystem_AddRegistrationCallback(g_objectSystem, (int (*)(int))callback);
+void igMetaObject::registerClassDestructor(void (*f)())
+{
+    ArkCore->registerClassDestructor(f);
 }
 
-void igMetaObject_AddField(igMetaObject *self, void *object) {
-    igMetaField *field = (igMetaField *)object;
-    int flags;
-    int index;
-    igMetaObject *node;
-    int nodeCount;
-    int i;
+void igMetaObject::registerClassRegistrationCallback(void (*f)(igMetaObject *))
+{
+    ArkCore->registerClassRegistrationCallback(f);
+}
 
-    flags = self->_validity;
-    self->_validity = flags & ~4;
-    field->_isRunTime = 1;
-    field->_parentMetaObject = (int)(self);
-    ((Gap::Core::igMetaField *)field)->validate();
-    index = ((Gap::Core::__internalObjectList *)((void *)self->_metaFields))->append((Gap::Core::igObject *)field);
-    nodeCount = igMetaObject_CountTree((igMetaObject *)self);
-    for (i = 1; i < nodeCount; i++) {
-        node = (igMetaObject *)igMetaObject_GetTreeNode(self, i);
-        node->_validity = node->_validity & ~4;
-        ((Gap::Core::__internalObjectList *)node->_metaFields)->insert(index, (Gap::Core::igObject *)field);
+void igMetaObject::appendRunTimeField(igMetaField *mf)
+{
+    setInvalid();
+    mf->_isRunTime = 1;
+    mf->_parentMetaObject = this;
+    mf->validate();
+    int index = _metaFields->append(mf);
+    int derivedCount = getDerivedTypeCount();
+    for (int i = 1; i < derivedCount; i++) {
+        igMetaObject *derived = getDerivedType(i);
+        derived->setInvalid();
+        derived->_metaFields->insert(index, mf);
     }
 }
 
-void igMetaObject_AddFieldAndFinalize(igMetaObject *self, void *field) {
-    igMetaObject_AddField(self, field);
-    igMetaObject_FinalizeFieldLayoutTree((int)self);
+void igMetaObject::appendRunTimeFieldAndValidate(igMetaField *mf)
+{
+    appendRunTimeField(mf);
+    validateWithChildren();
 }
 
-void igMetaObject_FinalizeFieldLayoutTree(int self) {
-    int nodeCount;
-    int i;
-    nodeCount = igMetaObject_CountTree((igMetaObject *)self);
-    for (i = 0; i < nodeCount; i++) {
-        igMetaObject_FinalizeFieldLayout((igMetaObject *)igMetaObject_GetTreeNode((igMetaObject *)self, i));
+void igMetaObject::validateWithChildren()
+{
+    int count = getDerivedTypeCount();
+    for (int i = 0; i < count; i++) {
+        getDerivedType(i)->validate();
     }
 }
 
-int igMetaObject_AddToMetaObjectList(igTDataList<igMetaObject *> *list, igMetaObject *object) {
-    int i = list->find(object);
+int igMetaObject::appendUniqueMetaObjectToListWithParents(igMetaObjectList *moList, igMetaObject *mo)
+{
+    int i = moList->find(mo, 0);
     if (i != -1) {
         return i;
     }
-    int n = list->count();
-    while (i == -1 && object != 0) {
-        /* insertObject() written out: as an inlined call its word is allocated after the first
-         * find()'s key, at 72(sp) with the key at 76(sp); retail has them the other way round. */
-        RetainedWord<igMetaObject> word(object);
-        List_InsertWords((igDataList *)list, n, 1, &word);
-        object = (igMetaObject *)object->_parent;
-        i = list->find(object);
+    int n = moList->getCount();
+    while (i == -1 && mo != 0) {
+        moList->insert(n, mo);
+        mo = mo->_parent;
+        i = moList->find(mo, 0);
     }
-    return list->_count - 1;
+    return moList->_count - 1;
 }
 
-int igMetaObject_GetPersistentFieldCount(int self) {
+int igMetaObject::getRegularFieldCount()
+{
     int count = 0;
-    int i;
-
-    for (i = 0; i < igMetaObject_GetFieldCount((igMetaObject *)self); i++) {
-        if (((igMetaField *)igMetaObject_GetFieldAt((igMetaObject *)self, i))->_isRunTime == 0) {
-            count += 1;
+    for (int i = 0; i < getMetaFieldCount(); i++) {
+        if (getIndexedMetaField(i)->_isRunTime == 0) {
+            count++;
         }
     }
     return count;
 }
 
-/* Search the object system's registry; when absent (-1) append the metaobject and search again,
- * since appending can replace the registry. */
-void igMetaObject_AssignTypeId(igMetaObject *meta){
-    meta->_index=((Gap::Core::__internalNonRefCountedObjectList *)(((ObjectSystemView *)(*(void * *)&g_objectSystem))->metaRegistry))->find((Gap::Core::igObject *)meta);
-    if(meta->_index==-1){
-        igObjectSystem_AppendMetaObject((*(void * *)&g_objectSystem),meta);
-        meta->_index=((Gap::Core::__internalNonRefCountedObjectList *)(((ObjectSystemView *)(*(void * *)&g_objectSystem))->metaRegistry))->find((Gap::Core::igObject *)meta);
+/* The index in the object system's registry, which takes the class when it is not there yet. */
+void igMetaObject::appendToArkCore()
+{
+    _index = ArkCore->getObjectMetaList()->find(this);
+    if (_index == -1) {
+        ArkCore->addObjectMeta(this);
+        _index = ArkCore->getObjectMetaList()->find(this);
     }
 }
 
-igResult igMetaObject_CopyVTable(igMetaObject *s, igMemoryPoolView *a) {
-    if (s->_vTablePointer == 0) return g_resultFailure;
-    if (s->_abstractState != 0) return g_resultFailure;
-    if (a == 0) a = ((igMemoryPoolView *)Memory_GetDefaultAllocator());
-    int *p; int *base = (int *)s->_vTablePointer;
-    p = base;
-    while (!*p) p++;
-    while (*p != 0) p++;
-    unsigned int n = (char *)p - (char *)base;
-    int *nb = (int *)a->malloc(n);
-    if (nb == 0) return g_resultFailure;
-    memcpy(nb, (int *)s->_vTablePointer, n);
-    s->_vTablePointer = (int)nb;
+igResult igMetaObject::moveVTable(igMemoryPool *pool)
+{
+    if (_vTablePointer == 0) return g_resultFailure;
+    if (_abstractState != 0) return g_resultFailure;
+    if (pool == 0) pool = igMemoryPool::getCurrentMemoryPool();
+    int *end;
+    int *start = (int *)_vTablePointer;
+    end = start;
+    while (!*end) end++;
+    while (*end != 0) end++;
+    unsigned int size = (char *)end - (char *)start;
+    void *moved = pool->malloc(size);
+    if (moved == 0) return g_resultFailure;
+    memcpy(moved, _vTablePointer, size);
+    _vTablePointer = moved;
     return g_resultSuccess;
 }
 
-int igMetaObject_GetPoolName(int *object)
+const char *igMetaObject::getPool()
 {
-    igMetaObject *self = (igMetaObject *)object;
-    return self->_poolName;
+    return _poolName.p;
 }
 
-void igMetaObject_RunStaticInit(igMetaObjectRegisterFunction registerClass){
-    CallbackArray *list=registerClass();
-    int count; int i;
-    if(list){count=list->count;for(i=0;i<count;i++)((igMetaObjectCallback *)list->data)[i]();igArray_Destruct(list, 1);}
-}
-
-/* The registration state bits of _validity: 1 the parent is registered, 2 the class is set up, 4 the
- * registration is complete, 8 a registration is in progress. */
-static inline int hasValidity(const igMetaObject &meta, int bit) {
-    return (meta._validity & bit) != 0;
-}
-
-CallbackArray *igMetaObject_RegisterClass(bool abstract, igMetaObject **metaObject,
-    igMetaObjectRegisterFunction registerParent, igMetaObjectGetFunction getParentMetaObject,
-    igMetaObjectCallback getMetaObjectFunction, const char *className, int instanceSize,
-    igMetaObjectGetVTableFunction getVTable, igMetaObjectCallback initFields,
-    igMetaObjectCallback staticInitCallback, igMetaObjectCallback *callbacks)
+void igArkRegister(__internalFunctionList *(*registerFunc)())
 {
-    igMemoryPoolView *pool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData);
+    __internalFunctionList *functions = registerFunc();
+    if (functions) {
+        int count = functions->getCount();
+        for (int i = 0; i < count; i++) {
+            functions->get(i)();
+        }
+        delete functions;
+    }
+}
+
+__internalFunctionList *igArkRegister(bool abstract, igMetaObject **metaObjectPtr,
+    __internalFunctionList *(*parentRegisterFunc)(), igMetaObject *(*parentMetaFunc)(), igMetaObject *(*metaFunc)(),
+    const char *name, int size, void *(*vtable)(), void (*initializeFunc)(), void (*userFunc)(), igDeferredFunctionPtr *defFuncs)
+{
+    igMemoryPool *pool = igGetMemoryPool(kIGMemoryPoolHandleMetaData);
     igMetaObject *meta;
-    CallbackArray *list;
+    __internalFunctionList *functions;
     bool firstRegistration;
-    if (*metaObject == 0) {
-        char name[256];
-        strcpy(name, "igMetaObject: ");
-        if (className != 0) {
-            strcat(name, className);
+    if (*metaObjectPtr == 0) {
+        char annotation[256];
+        strcpy(annotation, "igMetaObject: ");
+        if (name != 0) {
+            strcat(annotation, name);
         }
-        *metaObject = igMetaObject_Create(pool);
+        *metaObjectPtr = igMetaObject::_instantiateFromPool(pool);
     }
-    meta = *metaObject;
-    list = 0;
-    if (!hasValidity(*meta, 8)) {
-        meta->_validity |= 8;
+    meta = *metaObjectPtr;
+    functions = 0;
+    if (!meta->isBusy()) {
+        meta->setBusy();
         firstRegistration = false;
-        if (!hasValidity(*meta, 4)) {
-            if (!hasValidity(*meta, 2)) {
+        if (!meta->isValid()) {
+            if (!meta->isInitialized()) {
                 firstRegistration = true;
-                if (!hasValidity(*meta, 1)) {
-                    list = registerParent();
-                    igMetaObject_InheritFromBase(meta, getParentMetaObject());
-                    meta->_validity |= 1;
+                if (!meta->isInheritanceInitialized()) {
+                    functions = parentRegisterFunc();
+                    meta->initParentInfo(parentMetaFunc());
+                    meta->setInheritanceInitialized();
                 }
-                igMetaObject_SetName(meta, (int)className);
-                meta->_sizeofSize = instanceSize;
-                meta->_getMetaObjectFunction = (int)getMetaObjectFunction;
-                meta->_abstractState = abstract;
+                meta->setName(name);
+                meta->setSizeofSize(size);
+                meta->setGetMetaObjectFunction(metaFunc);
+                meta->setAbstractState(abstract);
                 if (!abstract) {
-                    meta->_vTablePointer = getVTable();
+                    meta->setVTablePointer(vtable());
                 }
-                if (initFields != 0) {
-                    initFields();
+                if (initializeFunc != 0) {
+                    initializeFunc();
                 }
-                meta->_validity |= 2;
-                igMetaObject_AssignTypeId(meta);
+                meta->setInitialized();
+                meta->appendToArkCore();
                 meta->release();
-                ObjectSystemView *system = g_objectSystem;
-                if (system->copyVTables != 0 && system->fastPool != 0 && system->vtableClassNames != 0 &&
-                    system->vtableClassNames->find(className) != -1) {
-                    igMetaObject_CopyVTable(meta, g_objectSystem->fastPool);
+                igArkCore *core = ArkCore;
+                if (core->getMoveVTablesToScratchPad() != 0 && core->getScratchPadMemoryPool() != 0 &&
+                    core->getClassNamesToVTableCache() != 0 && core->getClassNamesToVTableCache()->find(name) != -1) {
+                    meta->moveVTable(ArkCore->getScratchPadMemoryPool());
                 }
             }
-            igMetaObject_FinalizeFieldLayout(meta);
-            if (meta->_setupFunction != 0) {
-                ((void (*)(igMetaObject *))meta->_setupFunction)(meta);
+            meta->validate();
+            meta->setup();
+            if (functions == 0) {
+                functions = new (igGetMemoryPool(kIGMemoryPoolHandleMetaData)) __internalFunctionList;
             }
-            if (list == 0) {
-                CallbackArray *array = (CallbackArray *)Memory_AllocateBufferDirect(12,
-                    (igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-                if (array != 0) {
-                    array = igArray_Construct(array);
-                }
-                list = array;
-            }
-            if (callbacks != 0) {
-                igMetaObjectCallback *callback;
-                for (callback = callbacks; *callback != 0; callback++) {
-                    igArray_Append(list, (int)*callback);
+            if (defFuncs != 0) {
+                for (igDeferredFunctionPtr *function = defFuncs; *function != 0; function++) {
+                    functions->append(*function);
                 }
             }
-            if (firstRegistration && staticInitCallback != 0) {
-                igArray_Append(list, (int)staticInitCallback);
+            if (firstRegistration && userFunc != 0) {
+                functions->append(userFunc);
             }
-            meta->_validity |= 4;
+            meta->setValid();
         }
-        meta->_validity &= ~8;
+        meta->setUnbusy();
     }
-    return list;
+    return functions;
+}
+}
 }

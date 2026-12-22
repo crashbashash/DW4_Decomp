@@ -11,11 +11,11 @@ class igAdxAfsFileList;
 
 extern "C" {
 
-extern unsigned char g_adxIopReady;
+extern bool g_adxIopReady;
 extern int g_adxMediaMode;
 extern int g_adxPartitionCount;
-extern unsigned char g_adxUseFileInfoCache;
-extern igSmartPointer<Gap::igAdxAfsFileList> g_adxAfsFileList;
+extern bool g_adxUseFileInfoCache;
+extern igSmartPointer<igAdxAfsFileList> g_adxAfsFileList;
 
 }
 

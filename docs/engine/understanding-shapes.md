@@ -491,6 +491,14 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     `static inline Util *utilOf(const Owner &o) { return (Util *)o._util; }`, used in the condition and the body
     alike.
   - *Unit:* `src/game/beNDMWLoadCtrl2.cpp`.
+- **A field updated from its own `const` accessor takes the other operand first.**
+  - *Symptom:* `field += value`, and every order of `field = field + value`, differ from retail in the operand order of
+    one add (`addu v0,s1,v0`, `add.s f0,f0,f1`, `daddu`).
+  - *Cause:* the read through the accessor carries the `const` mark and the stored field does not; the order written is
+    then kept. That the mark is what stops the reordering is read from these three cases, not from the compiler. A cast
+    or a conversion of either operand has the same effect.
+  - *Spelling:* `_debugZoom = 0.2f + getDebugZoom();`.
+  - *Unit:* `src/game/beCameraCtrl.cpp`, `src/game/beCameraMode.cpp`, `src/game/beGenerater.cpp`.
 - **A `const` reference is not a pointer to `const`.**
   - *Symptom:* with a `const T *` accessor or cast the field's address is computed before the loop
     (`addiu a0,s0,52`) and loaded inside it; retail has no such instruction.
@@ -1016,11 +1024,35 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     large function is over the limit, so the calls inside its inlined helpers stay out of line; the reverse order
     of the copies fits inline helpers whose out-of-line copies were emitted after the function that first used them.
     With the containers' own members (`removeAll`, `append`, `set`) in the source, the list clears and the item `set`
-    come out as retail's calls by themselves; a setter's retained assignment and a smart-pointer assignment are still
-    expanded, because the source's function stays a little under the limit. The missing nodes were not found.
-  - *Spelling:* the containers' members wherever they already give the calls; the two remaining places call the
-    out-of-line function themselves, with a `matching construct` note.
-  - *Unit:* `src/game/beNDMWListCtrl.cpp` (0x41acf0, and 0x4207a0 for `remove`).
+    come out as retail's calls by themselves.
+  - *Counting the nodes:* put `#pragma inline_max_total_size(N)` in front of the function, for a test only, and compile
+    it with N in steps of 50. Below its node count the function has the over-the-limit shape, above it the other; the
+    N where its size jumps is the count. beNDMWLoadIntf2's update function is 18616 bytes over the limit and 18896
+    under it.
+  - *Order of work:* first set N low (9500) and get the shape right, call targets included: a call written in the
+    function itself is expanded and one inside an expanded body stays a call, so each of retail's calls tells whether
+    its caller was a member or stood in place. Then take the pragma away; when the size jumps, nodes are missing.
+  - *What counts:* the expressions of the function after inlining, so the expanded members too. An inline accessor
+    counts about three nodes more than the field it reads and compiles to the same load. A plain field read in place of
+    an accessor therefore leaves the bytes alone in a small function and is missed only here.
+  - *Spelling:* the missing nodes were accessors: `ram->getRamNo()` for `ram->_ramNo`, and the same for the work
+    record's fields, read in hundreds of places. Retail holds the copies of `getIsRdy`, `getIsEntry` and `setIsCtrl`.
+    `beNDMWLoadIntf2`'s passes the limit by less than 50 nodes, so a later change that turns a few accessors back into
+    fields brings the jump back. Class types on the locals matter too: a cast on the way to a smart-pointer member keeps
+    the member's address in a register.
+  - *Two functions still short:* 0x41acf0 and 0x4207a0 of `src/game/beNDMWListCtrl.cpp`. 0x4207a0 counts about 7600 nodes
+    as written and 9050 with accessors for every window, item and record field and windows made with
+    `_instantiateRefFromPool`; the other 950 or so were not found. With the limit forced under the count it makes
+    exactly retail's calls (9296 of 9304 bytes), once `igStringRef(const char *)` creates the string pool in its own
+    body. Until then the places that differ call the out-of-line function, with a `matching construct` note.
+  - *Unit:* `src/game/beNDMWLoadIntf2.cpp` (0x3e4750) and `src/game/beNDMWSaveIntf.cpp` (0x4081a0), where the 18 functions
+    behind the first were such copies; `src/game/beNDMWListCtrl.cpp` (0x41acf0, and 0x4207a0 for `remove`), whose two
+    remaining places still call the out-of-line function themselves.
+- **A copy of a vector made only to pass its address is a parameter by value.**
+  - *Symptom:* every caller copies the same field (`_pos`) to its stack and passes the copy's address, and the copies lie
+    below the function's own locals in the frame; declared as locals they lie above them.
+  - *Spelling:* `igVec3f position` in the callee's parameters, and the field itself as the argument.
+  - *Unit:* `src/game/beNDMWLoadIntf2.cpp` (0x3e3e00, called at 0x3e4750).
 - **A family of near-identical functions at the end of a file is one function template.**
   - *Symptom:* thirty functions of the same frame and control flow, all reached only through a table of pointers,
     each combining the same few steps in another choice. The smallest two have every helper expanded; the others call
@@ -1082,7 +1114,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   *Units:* `src/game/beDemoManager.cpp`, `src/game/beSound.cpp`.
 - **A conditional expression keeps both arms; an `if`/`else` that assigns a variable to itself loses one.**
   `beqz flag; b; move a0,v0` around a second call whose result is also moved to `a0` is
-  `pool = g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(...)`. Written as
+  `pool = g_useOwnerAllocator ? pool : igGetMemoryPool(...)`. Written as
   `if (flag) pool = pool; else pool = ...;` the self-assignment is deleted and the function is 8 bytes short;
   `pool = (int)pool;` kept it only because the cast hides the self-assignment. *Unit:* `src/game/beModelCtrl.cpp`.
 - **A bare truth test that opens a loop condition is materialised.** `sltu v1,zero,a0; xori v1,v1,0x1; bnez`
@@ -1229,7 +1261,7 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
     one use, cost 3; the parameter is picked instead and the rest are pushed in id order, so the variable, created
     last, gets `s0`. The traced graph shows it: node cost 2 at the join against cost 3 with a `move` per branch.
   - *Spelling:* each branch holds the call's result in a local of its own and then assigns it
-    (`igMemoryPoolView *pool = f(a); return (int)pool;` in both branches of an inline, or `T *r = f(a); v = r;`
+    (`igMemoryPool *pool = f(a); return (int)pool;` in both branches of an inline, or `T *r = f(a); v = r;`
     written out). The two statements keep the `if`/`else` from being rebuilt. Where the value goes straight into
     an argument register the two forms give the same bytes, so the helper serves both uses.
   - *Unit:* `src/engine/insight/InsightLibrary.cpp` (0x234ee0).
@@ -2625,9 +2657,9 @@ Units are named by their source file. An entry is a `- **Title.**` bullet under 
   (`used = usedBit(p)`), a link store whose value is loaded (`setForward(p, *bin)`) and a size kept in a named local
   rather than updated in place each gave retail's temporaries where the written-out expression exchanged two of
   them. *Unit:* `src/engine/core/CoreLibrary.cpp` (the arena allocator).
-- **m2c offset variables steal saved registers.** A user `offset += 4` with `data + offset` is a source variable
+- **Written-out offset variables steal saved registers.** A user `offset += 4` with `data + offset` is a source variable
   coloured before the slot pointer; an index loop over `&data[i]` lets the compiler make the offset itself, with
-  retail's registers. Rewrite m2c's strength-reduced loops as index loops first. *Unit:*
+  retail's registers. Rewrite strength-reduced loops as index loops first. *Unit:*
   `src/game/beNDMWWindowTitle.cpp`.
 - **A derived view of a base-class parameter keeps the argument register.** A traversal function that takes
   `igTraversal *traversal`, works through `igCompileTraversal *self = (igCompileTraversal *)traversal;` and passes

@@ -20,16 +20,11 @@ igSmartPointer<igObject> *igSmartPointer_igLightStateAttr_Destruct(igSmartPointe
 namespace Gap {
 namespace Opt {
 
-igMemoryPoolView *igOptConfiguration::getCreationMemoryPool(const igOptBase *opt) const
+igMemoryPool *igOptConfiguration::getCreationMemoryPool(const igOptBase *opt) const
 {
-    return (igMemoryPoolView *)Memory_GetDefaultHandleAllocator();
+    return igMemoryPool::getDefaultMemoryPool();
 }
 }
-}
-
-int igDataList_GetCount(igDataList *list)
-{
-    return list->_count;
 }
 
 namespace Gap {
@@ -66,10 +61,10 @@ void igInterfaced::setupInterfaced(igInterfaced *interfaced)
     iterator->begin(getMeta());
     while (igMetaField *current = iterator->getCurrent()) {
         iterator->getNext();
-        igObjectRefMetaField *field = igObjectRefMetaField::dynamicCast((igObject *)current);
+        igObjectRefMetaField *field = igObjectRefMetaField::dynamicCast(current);
         if (field && field->_metaObject != 0
-            && igMetaObject_IsOfType((igMetaObject *)field->_metaObject, igInterface::getClassMeta())
-            && igMetaObject_GetMetaField(interfaced->getMeta(), (::igMetaField *)field)) {
+            && field->_metaObject->isOfType(igInterface::getClassMeta())
+            && interfaced->getMeta()->getMetaField(field)) {
             copyField(field, (const char *)this, field, (char *)interfaced);
         }
     }
@@ -106,7 +101,7 @@ void igItemInterface::resetFields(int flags) {
 /* Registers the interface of every item class again when classes have been added since the last call. */
 void igItemInterface::updateItemList()
 {
-    const unsigned int count = igMetaObject_CountTree(igItemBase::getClassTypeSafe());
+    const unsigned int count = igItemBase::getClassTypeSafe()->getDerivedTypeCount();
     if (count == _currentKnownItem) {
         return;
     }
@@ -115,7 +110,7 @@ void igItemInterface::updateItemList()
     iterator->begin(igItemBase::getClassMeta());
     while (igMetaObject *itemType = iterator->getCurrent()) {
         iterator->next();
-        igSmartPointer<igItemBase> item = igMetaObject_CreateInstanceDefaultRef(itemType);
+        igSmartPointer<igItemBase> item = itemType->createInstanceRef();
         if (item == 0) {
             continue;
         }
@@ -161,7 +156,7 @@ igSmartPointer<igItemBase> igItemInterface::createItemBase(igStringRef itemName,
     if (itemType == 0) {
         return igSmartPointer<igItemBase>((igItemBase *)0, kRetainReference);
     }
-    igSmartPointer<igItemBase> item = igMetaObject_CreateInstanceDefaultRef(itemType);
+    igSmartPointer<igItemBase> item = itemType->createInstanceRef();
     if (item != 0) {
         setupInterfaced(item);
     }
@@ -208,10 +203,10 @@ igMetaObject *igIterateDerived::begin(igMetaObject *meta) {
 }
 
 igMetaObject *igIterateDerived::getCurrent() {
-    if (_current >= igMetaObject_CountTree(_iterated) || _current < 0) {
+    if (_current >= _iterated->getDerivedTypeCount() || _current < 0) {
         return 0;
     }
-    return (igMetaObject *)igMetaObject_GetTreeNode(_iterated, _current);
+    return _iterated->getDerivedType(_current);
 }
 
 bool igIterateDerived::next() {
@@ -230,7 +225,7 @@ igMetaField *igIterateField::begin(igMetaObject *meta) {
 }
 
 igMetaField *igIterateField::getCurrent() {
-    Gap::Core::__internalNonRefCountedObjectList *fields = (Gap::Core::__internalNonRefCountedObjectList *)_iterated->_metaFields;
+    __internalNonRefCountedObjectList *fields = _iterated->_metaFields;
     if (_current >= fields->getCount() || _current < 0) {
         return 0;
     }
@@ -242,16 +237,16 @@ igMetaField *igIterateField::getNext() {
     return getCurrent();
 }
 
-Gap::Sg::igNode *igIterateGraph::begin(Gap::Sg::igNode *node) {
+igNode *igIterateGraph::begin(igNode *node) {
     _currentPath->setCount(0);
     _currentPath->append(node);
     _currentIndices->setCount(0);
     return node;
 }
 
-Gap::Sg::igNode *igIterateGraph::beginOfType(Gap::Sg::igNode *node, igMetaObject *meta) {
-    Gap::Sg::igNode *first = begin(node);
-    Gap::Sg::igNode *found;
+igNode *igIterateGraph::beginOfType(igNode *node, igMetaObject *meta) {
+    igNode *first = begin(node);
+    igNode *found;
 
     if (first->isOfType(meta) != 0) {
         found = first;
@@ -262,7 +257,7 @@ Gap::Sg::igNode *igIterateGraph::beginOfType(Gap::Sg::igNode *node, igMetaObject
     return found;
 }
 
-Gap::Sg::igNode *igIterateGraph::getCurrent() {
+igNode *igIterateGraph::getCurrent() {
     int count = _currentPath->getCount();
 
     if (count == 0) {
@@ -279,8 +274,8 @@ bool igIterateGraph::isNotLast() {
     return _currentPath->getCount() > 0;
 }
 
-Gap::Sg::igNode *igIterateGraph::getNextOfType(igMetaObject *meta) {
-    Gap::Sg::igNode *node = getNext();
+igNode *igIterateGraph::getNextOfType(igMetaObject *meta) {
+    igNode *node = getNext();
 
     while (isNotLast()) {
         if (node != 0 && node->isOfType(meta) != 0) {
@@ -294,19 +289,19 @@ Gap::Sg::igNode *igIterateGraph::getNextOfType(igMetaObject *meta) {
 /* A group's first child comes next, then its other children in turn, each with everything below it. With
  * _actorSkinIterationState set, an actor that is a first child gives its place to the first child of its skin's
  * graph. */
-Gap::Sg::igNode *igIterateGraph::getNext() {
+igNode *igIterateGraph::getNext() {
     int entering = 1;
     int index = -1;
     for (;;) {
         int depth = _currentPath->getCount() - 1;
-        Gap::Sg::igNode *node = _currentPath->get(depth);
+        igNode *node = _currentPath->get(depth);
         if (entering == 1) {
-            if (node->isOfType(Gap::Sg::igGroup::getClassMeta()) && ((Gap::Sg::igGroup *)node)->getChildCount() != 0) {
-                Gap::Sg::igNode *child = ((Gap::Sg::igGroup *)node)->getChild(0);
-                if (child->isOfType(Gap::Sg::igActor::getClassMeta()) && _actorSkinIterationState) {
-                    Gap::Sg::igNode *skin = ((Gap::Sg::igActor *)child)->_appearance->_skin->_skinnedGraph;
-                    if (skin->isOfType(Gap::Sg::igGroup::getClassMeta()) && ((Gap::Sg::igGroup *)skin)->getChildCount() != 0) {
-                        Gap::Sg::igNode *first = ((Gap::Sg::igGroup *)skin)->getChild(0);
+            if (node->isOfType(igGroup::getClassMeta()) && ((igGroup *)node)->getChildCount() != 0) {
+                igNode *child = ((igGroup *)node)->getChild(0);
+                if (child->isOfType(igActor::getClassMeta()) && _actorSkinIterationState) {
+                    igNode *skin = ((igActor *)child)->_appearance->_skin->_skinnedGraph;
+                    if (skin->isOfType(igGroup::getClassMeta()) && ((igGroup *)skin)->getChildCount() != 0) {
+                        igNode *first = ((igGroup *)skin)->getChild(0);
                         _currentPath->append(first);
                         _currentIndices->append(0);
                         return first;
@@ -325,7 +320,8 @@ Gap::Sg::igNode *igIterateGraph::getNext() {
             _currentIndices->removeLast();
             entering = 0;
         } else {
-            int count = ((Gap::Sg::igGroup *)node)->getChildCount();
+            igGroup *group = (igGroup *)node;
+            int count = group->getChildCount();
             int next = index + 1;
             if (next == count) {
                 _currentPath->removeLast();
@@ -335,7 +331,7 @@ Gap::Sg::igNode *igIterateGraph::getNext() {
                 index = _currentIndices->getLast();
                 _currentIndices->removeLast();
             } else {
-                Gap::Sg::igNode *child = ((Gap::Sg::igGroup *)node)->getChild(next);
+                igNode *child = group->getChild(next);
                 _currentPath->append(child);
                 _currentIndices->append(next);
                 return child;
@@ -350,9 +346,9 @@ igMatrix44f igIterateGraph::evaluateModelViewMatrix()
     igMatrix44f matrix;
     unsigned int count = _currentPath->getCount();
     for (unsigned int i = 0; i < count; i++) {
-        Gap::Sg::igNode *node = _currentPath->get(i);
-        if (node->isOfType(Gap::Sg::igTransform::getClassMeta()))
-            matrix.multiply(((Gap::Sg::igTransform *)node)->_m, matrix);
+        igNode *node = _currentPath->get(i);
+        if (node->isOfType(igTransform::getClassMeta()))
+            matrix.multiply(((igTransform *)node)->_m, matrix);
     }
     return matrix;
 }
@@ -380,7 +376,7 @@ bool igLockInterface::isLocked(igObject *instance)
     iterator->begin(lockBase);
     while (igMetaObject *lockType = iterator->getCurrent()) {
         iterator->getNext();
-        igSmartPointer<igLockBase> lock = igMetaObject_CreateInstanceDefaultRef(lockType);
+        igSmartPointer<igLockBase> lock = lockType->createInstanceRef();
         if (lock == 0) {
             continue;
         }
@@ -430,7 +426,7 @@ int igOptBase::checkGraph(igNode *root)
     iterator->begin(root);
     igNode *node = iterator->getCurrent();
     for (; iterator->isNotLast(); iterator->next()) {
-        if (node->isOfType(Gap::Sg::igSegment::getClassTypeSafe())) {
+        if (node->isOfType(igSegment::getClassTypeSafe())) {
             printf("The optimization doesn't support igSegment\n");
             return 0;
         }
@@ -462,7 +458,7 @@ bool igOptBase::applyToInfos()
     for (int i = 0; i < count; i++) {
         igInfo *info = infos->get(i);
         if (optInterface->_disabledInfos->find(info, 0) < 0 && canOptimize(info)) {
-            printf("%s named \"%s\":\n", info->getMeta()->_name, info->getName());
+            printf("%s named \"%s\":\n", info->getMeta()->getName(), info->getName());
             bool applied = applyInfo(info);
             result = result && applied;
         }
@@ -472,10 +468,10 @@ bool igOptBase::applyToInfos()
 
 bool igOptBase::applyInfo(igInfo *info)
 {
-    if (info->isOfType(Gap::Sg::igSceneInfo::getClassMeta())) {
+    if (info->isOfType(igSceneInfo::getClassMeta())) {
         return defaultApplySceneInfo((igSceneInfo *)info, this);
     }
-    if (info->isOfType(Gap::Sg::igAnimationDatabase::getClassMeta())) {
+    if (info->isOfType(igAnimationDatabase::getClassMeta())) {
         return defaultApplyAnimationDatabase((igAnimationDatabase *)info, this);
     }
     return false;
@@ -483,10 +479,10 @@ bool igOptBase::applyInfo(igInfo *info)
 
 int igOptBase::canOptimize(igInfo *info)
 {
-    if (info->isOfType(Gap::Sg::igSceneInfo::getClassMeta())) {
+    if (info->isOfType(igSceneInfo::getClassMeta())) {
         return canOptimize(((igSceneInfo *)info)->_sceneGraph);
     }
-    return info->isOfType(Gap::Sg::igAnimationDatabase::getClassMeta());
+    return info->isOfType(igAnimationDatabase::getClassMeta());
 }
 
 /* Applies the optimization to the graph of each skin of the database. */
@@ -530,15 +526,11 @@ void igOptInterface::resetFields(int flags) {
 }
 }
 
-igMetaObject *igMetaObject_GetMeta(void) {
-    return g_igMetaObject_metaObject;
-}
-
 namespace Gap {
 namespace Opt {
 
 /* Copies the field `sourceField` of `source` into `destField` of `dest` when both are of the metafield class the
- * last argument names. */
+ * last argument, a null pointer, names; retail passes it, the caller is 208 bytes shorter without. */
 template <class FieldType>
 bool copyFieldOfType(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest, FieldType *) {
     FieldType *from = FieldType::dynamicCast(sourceField);
@@ -553,70 +545,70 @@ bool copyFieldOfType(igMetaField *sourceField, const char *source, igMetaField *
 
 /* Copies a field of any of the types a metafield class describes. */
 igResult copyField(igMetaField *sourceField, const char *source, igMetaField *destField, char *dest) {
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igBoolMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igBoolMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igCharMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igCharMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igDoubleMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igDoubleMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igEnumMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igEnumMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igFloatMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igFloatMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igIntMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igIntMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igLongMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igLongMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igMemoryRefMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igMemoryRefMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igObjectRefMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igObjectRefMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igRawRefMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igRawRefMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igShortMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igShortMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igStringMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igStringMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igUnsignedCharMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igUnsignedCharMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igUnsignedIntMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igUnsignedIntMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igUnsignedLongMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igUnsignedLongMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Core::igUnsignedShortMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igUnsignedShortMetaField *)0) != 0) {
         return g_resultSuccess;
     }
     if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igMatrix44dMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igMatrix44fMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igMatrix44fMetaField *)0) != 0) {
         return g_resultSuccess;
     }
     if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec2dMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec2fMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igVec2fMetaField *)0) != 0) {
         return g_resultSuccess;
     }
     if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec3dMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec3fMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igVec3fMetaField *)0) != 0) {
         return g_resultSuccess;
     }
     if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec3ucMetaField *)0) != 0) {
@@ -625,10 +617,10 @@ igResult copyField(igMetaField *sourceField, const char *source, igMetaField *de
     if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec4dMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec4fMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igVec4fMetaField *)0) != 0) {
         return g_resultSuccess;
     }
-    if (copyFieldOfType(sourceField, source, destField, dest, (Gap::Math::igVec4ucMetaField *)0) != 0) {
+    if (copyFieldOfType(sourceField, source, destField, dest, (igVec4ucMetaField *)0) != 0) {
         return g_resultSuccess;
     }
     return g_resultFailure;
@@ -640,64 +632,64 @@ namespace Gap {
 namespace Opt {
 
 bool configureField(igRegistry *registry, igInterfaced *log, igStringObj *key, int section, igMetaField *field, igObject *object) {
-    if (field->isOfType(Gap::Core::igIntMetaField::getClassMeta())) {
+    if (field->isOfType(igIntMetaField::getClassMeta())) {
         int value;
         if (registry->getValue(section, key->getBuffer(), value, 0, 0)) {
-            *(int *)((char *)object + field->_offset) = value;
+            ((igIntMetaField *)field)->set(object, value);
             log->printf("(%s:%d) ", key->getBuffer(), value);
             return true;
         }
     }
-    if (field->isOfType(Gap::Core::igEnumMetaField::getClassMeta())) {
+    if (field->isOfType(igEnumMetaField::getClassMeta())) {
         int value;
         if (registry->getValue(section, key->getBuffer(), value, 0, 0)) {
-            *(int *)((char *)object + field->_offset) = value;
+            ((igEnumMetaField *)field)->set(object, value);
             log->printf("(%s:%d) ", key->getBuffer(), value);
             return true;
         }
     }
-    if (field->isOfType(Gap::Core::igUnsignedIntMetaField::getClassMeta())) {
+    if (field->isOfType(igUnsignedIntMetaField::getClassMeta())) {
         int value;
         if (registry->getValue(section, key->getBuffer(), value, 0, 0)) {
             if (value < 0) {
                 printf("(%s:%d skipped: not >0!) ", key->getBuffer(), value);
             }
-            *(int *)((char *)object + field->_offset) = value;
+            ((igUnsignedIntMetaField *)field)->set(object, value);
             log->printf("(%s:%d) ", key->getBuffer(), value);
             return true;
         }
     }
-    if (field->isOfType(Gap::Core::igFloatMetaField::getClassMeta())) {
+    if (field->isOfType(igFloatMetaField::getClassMeta())) {
         float value;
         if (registry->getValue(section, key->getBuffer(), value, 0.0f, 0)) {
-            *(float *)((char *)object + field->_offset) = value;
+            ((igFloatMetaField *)field)->set(object, value);
             log->printf("(%s:%f) ", key->getBuffer(), value);
             return true;
         }
     }
-    if (field->isOfType(Gap::Core::igBoolMetaField::getClassMeta())) {
+    if (field->isOfType(igBoolMetaField::getClassMeta())) {
         bool value;
-        if (registry->getValue(section, key->getBuffer(), *(unsigned char *)&value, 0, 0)) {
-            *(bool *)((char *)object + field->_offset) = value;
+        if (registry->getValue(section, key->getBuffer(), value, false, false)) {
+            ((igBoolMetaField *)field)->set(object, value);
             log->printf("(%s:%s) ", key->getBuffer(), value ? "true" : "false");
             return true;
         }
     }
-    if (field->isOfType(Gap::Core::igStringMetaField::getClassMeta())) {
-        igSmartPointer<Gap::Core::igStringObj> value(instantiateStringObj());
+    if (field->isOfType(igStringMetaField::getClassMeta())) {
+        igSmartPointer<igStringObj> value = igStringObj::_instantiateRef();
         if (registry->getValue(section, key->getBuffer(), value, "", 0)) {
-            ((Gap::Core::igStringMetaField *)field)->set(object, value->getBuffer());
+            ((igStringMetaField *)field)->set(object, value->getBuffer());
             log->printf("(%s:%s) ", key->getBuffer(), value->getBuffer());
             return true;
         }
     }
-    if (field->isOfType(Gap::Core::igObjectRefMetaField::getClassMeta())) {
-        if ((igMetaObject *)((Gap::Core::igObjectRefMetaField *)field)->_metaObject == g_igMetaObject_metaObject) {
-            igSmartPointer<Gap::Core::igStringObj> value(instantiateStringObj());
+    if (field->isOfType(igObjectRefMetaField::getClassMeta())) {
+        if (((igObjectRefMetaField *)field)->_metaObject == igMetaObject::getClassMeta()) {
+            igSmartPointer<igStringObj> value = igStringObj::_instantiateRef();
             if (registry->getValue(section, key->getBuffer(), value, "", 0)) {
-                igMetaObject *meta = (igMetaObject *)igObjectSystem_FindMetaByNameDefault(value->getBuffer());
+                igMetaObject *meta = igMetaObject::findType(value->getBuffer());
                 if (meta != 0) {
-                    ((Gap::Core::igObjectRefMetaField *)field)->set(object, (Gap::Core::igObject *)meta);
+                    ((igObjectRefMetaField *)field)->set(object, meta);
                     log->printf("(%s:%s) ", key->getBuffer(), value->getBuffer());
                 } else {
                     log->printf("(%s:%s not found) ", key->getBuffer(), value->getBuffer());
@@ -710,12 +702,12 @@ bool configureField(igRegistry *registry, igInterfaced *log, igStringObj *key, i
 }
 
 bool configureFields(igObject *object, igRegistry *registry, igInterfaced *log, int section) {
-    igSmartPointer<igStringObj> key = instantiateStringObj();
-    Gap::Core::__internalNonRefCountedObjectList *fields = (Gap::Core::__internalNonRefCountedObjectList *)object->getMeta()->_metaFields;
+    igSmartPointer<igStringObj> key = igStringObj::_instantiateRef();
+    __internalNonRefCountedObjectList *fields = object->getMeta()->_metaFields;
     bool found = false;
     const unsigned int count = fields->getCount();
     for (unsigned int i = 0; i < count; i++) {
-        Gap::Core::igMetaField *field = (Gap::Core::igMetaField *)fields->get(i);
+        igMetaField *field = (igMetaField *)fields->get(i);
         const char *name = field->_fieldName;
         key->set(name);
         if (configureField(registry, log, key, section, field, object)) {

@@ -1,10 +1,3 @@
-static const char *g_sectionOverrideModeNames[] = {
-    "USE_DEFAULT_SECTION", "IGNORE_SETTING",
-};
-static int g_sectionOverrideModeValues[] = {
-    0, 1,
-};
-
 namespace Gap {
 namespace Core {
 
@@ -32,10 +25,10 @@ igMetaField *igDriverDatabase::k_currentLine;
 igMetaField *igDriverDatabase::k_verbose;
 igMetaField *igDriverDatabase::k_dbIndex;
 
-igDriverDatabase *igDriverDatabase::_instantiateFromPool(igMemoryPoolView *pool)
+igDriverDatabase *igDriverDatabase::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igDriverDatabase *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igDriverDatabase *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igDriverDatabase::getClassTypeSafe()
@@ -48,28 +41,28 @@ igMetaObject *igDriverDatabase::getClassTypeSafe()
 void *igDriverDatabase::retrieveVTablePointer()
 {
     igDriverDatabase temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igDriverDatabase::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igDriverDatabase::arkRegisterInternal()
+__internalFunctionList *igDriverDatabase::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igStringObjList::arkRegister, Gap::Core::igStringRefListList::arkRegister, Gap::Core::igRegistry::arkRegister, Gap::Core::igFile::arkRegister, Gap::Core::igStringObj::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igStringObjList::arkRegister, igStringRefListList::arkRegister, igRegistry::arkRegister, igFile::arkRegister, igStringObj::arkRegister, 0 };
 
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igDriverDatabase",
         sizeof(igDriverDatabase),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -78,82 +71,82 @@ CallbackArray *igDriverDatabase::arkRegisterInternal()
 
 void igDriverDatabase::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_currentProperties", "_subPropertyNames", "_subPropertyValues", "_overrideSource", "_overrideSourceSection", "_overrideMode", "_databaseFile", "_databaseFileName", "_rawDatabase", "_currentLine", "_verbose", "_dbIndex" };
     static igMetaField **enumStorage[] = { &k_currentProperties, &k_subPropertyNames, &k_subPropertyValues, &k_overrideSource, &k_overrideSourceSection, &k_overrideMode, &k_databaseFile, &k_databaseFileName, &k_rawDatabase, &k_currentLine, &k_verbose, &k_dbIndex };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 12);
+    metaObject->instantiateAndAppendFields(instFuncs, 12);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Core::igStringObjList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igStringObjList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Core::igStringRefListList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igStringRefListList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Core::igStringRefListList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igStringRefListList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)Gap::Core::igRegistry::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 3);
+        metaField->_metaObject = igRegistry::getClassTypeLazy();
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->setDefault(-1);
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Core::igDriverDatabase::getSECTION_OVERRIDE_MODEMetaEnum;
+        metaField->_getMetaEnumFunction = igDriverDatabase::getSECTION_OVERRIDE_MODEMetaEnum;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)Gap::Core::igFile::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 6);
+        metaField->_metaObject = igFile::getClassTypeLazy();
         metaField->_persistent = 0;
         metaField->_deepCopyMethod = 3;
         metaField->_shallowCopyMethod = 3;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        metaField->_metaObject = (int)Gap::Core::igStringObj::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 7);
+        metaField->_metaObject = igStringObj::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
         metaField->_deepCopyMethod = 3;
         metaField->_shallowCopyMethod = 3;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
-        metaField->_metaObject = (int)Gap::Core::igStringObj::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 8);
+        metaField->_metaObject = igStringObj::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
         metaField->_deepCopyMethod = 3;
         metaField->_shallowCopyMethod = 3;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 9);
         metaField->_persistent = 0;
         metaField->_deepCopyMethod = 3;
         metaField->_shallowCopyMethod = 3;
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 10);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 10);
         metaField->_persistent = 0;
     }
     {
-        igRawRefMetaField *metaField = (igRawRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 11);
+        igRawRefMetaField *metaField = (igRawRefMetaField *)metaObject->getIndexedMetaField(start + 11);
         metaField->_persistent = 0;
         metaField->_deepCopyMethod = 3;
         metaField->_shallowCopyMethod = 3;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

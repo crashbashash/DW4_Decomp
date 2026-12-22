@@ -1,14 +1,8 @@
 #include "dw4/support/reflected.h"
-#include "dw4/game/beMessenger.h"
 #include "dw4/game/beSwitchCtrl.h"
-#include "dw4/game/beSwitchCtrlInfo.h"
 
 /* beSwitchCtrl shows or hides a whole igSwitch, its info's _switchNode: the MsgAction message ALLON
  * enables every child of the switch and ALLOF disables every child. */
-
-enum MsgAction { MSG_ALLON, MSG_ALLOF };
-
-extern "C" char SWITCHCTRL[];
 
 namespace Gap {
 namespace Bec {
@@ -22,28 +16,25 @@ igMetaObject *beSwitchCtrl::getInfoMeta()
     return beSwitchCtrlInfo::getClassMeta();
 }
 
-void beSwitchCtrl::onAddRam(beBaseInfoRam *ramArg)
+void beSwitchCtrl::onAddRam(beBaseInfoRam *ram)
 {
-    ::beBaseInfoRam *ram = (::beBaseInfoRam *)ramArg;
-    _messenger->registerReceiverFromInfo((beBaseInfoRam *)ram, SWITCHCTRL);
+    _messenger->registerReceiverFromInfo(ram, "SWITCHCTRL");
 }
 
 void beSwitchCtrl::updateRam(beBaseInfoRam *ram)
 {
 }
 
-int beSwitchCtrl::onMessageText(beBaseInfoRam *ramArg, char const *messageArg)
+bool beSwitchCtrl::onMessageText(beBaseInfoRam *ram, const char *message)
 {
-    ::beBaseInfoRam *ram = (::beBaseInfoRam *)ramArg;
-    int message = (int)messageArg;
-    ::beSwitchCtrlInfo *info = (::beSwitchCtrlInfo *)ram->_parentInfo;
+    beSwitchCtrlInfo *info = (beSwitchCtrlInfo *)ram->_parentInfo;
 
-    switch (_messenger->resolveEnumValue((igMetaEnum *)(beSwitchCtrl_GetMessageEnum()), (const char *)message)) {
-    case MSG_ALLON:
-        ((Gap::Sg::igSwitch *)info->_switchNode)->activateAllChildren();
+    switch (_messenger->resolveEnumValue(getMsgActionMetaEnum(), message)) {
+    case ALLON:
+        info->_switchNode->activateAllChildren();
         return 1;
-    case MSG_ALLOF:
-        ((Gap::Sg::igSwitch *)info->_switchNode)->deactivateAllChildren();
+    case ALLOF:
+        info->_switchNode->deactivateAllChildren();
         return 1;
     default:
         return 0;

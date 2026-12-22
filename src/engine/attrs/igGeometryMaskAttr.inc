@@ -5,7 +5,7 @@ void igGeometryMaskAttr::apply(igVisualContext *vc)
 {
     igVertexComponentFilter mask = getMask();
 
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setVertexMask(mask);
+    APPLY_TO_VC(vc, setVertexMask(mask));
 }
 
 void igGeometryMaskAttr::synchronizeDefault(igVisualContext *vc)

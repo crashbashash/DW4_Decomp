@@ -8,8 +8,8 @@ void igTraversal::registerClass(igMetaObject *meta)
 
 void igTraversal::_registerClass(igTraversalFunctionList *tpl, igMetaObject *meta)
 {
-    if (igMetaObject_IsOfType(meta, Gap::Sg::igNode::getClassTypeSafe()) != 0) {
-        if (igMetaObject_IsOfType(meta, Gap::Sg::igGroup::getClassTypeSafe()) != 0) {
+    if (meta->isOfType(igNode::getClassTypeSafe()) != 0) {
+        if (meta->isOfType(igGroup::getClassTypeSafe()) != 0) {
             _setFunction(tpl, meta, igTraverseGroup);
             return;
         }
@@ -27,15 +27,15 @@ void igTraversal::userConstruct(int flag)
 }
 }
 
-unsigned char g_useScratchPadForTraversal;
+bool g_useScratchPadForTraversal;
 
 namespace Gap {
 namespace Sg {
 
 void igTraversal::userRegister()
 {
-    travProcs = igTraversalFunctionList::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    ((Gap::Core::igRegistry *)g_objectSystem->configRegistry)->getValue(7, "useScratchPadForTraversal", g_useScratchPadForTraversal, g_useScratchPadForTraversal, 1);
+    travProcs = igTraversalFunctionList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    ArkCore->getRegistry()->getValue(7, "useScratchPadForTraversal", g_useScratchPadForTraversal, g_useScratchPadForTraversal, 1);
 }
 
 void igTraversal::userUnregister()
@@ -105,7 +105,7 @@ void igTraversal::apply(igNode *root)
 
 void igTraversal::_setFunction(igTraversalFunctionList *tpl, igMetaObject *meta, igTraversalFunction *func)
 {
-    if (igMetaObject_IsOfType(meta, Gap::Sg::igNode::getClassMeta()) != 0) {
+    if (meta->isOfType(igNode::getClassMeta()) != 0) {
         int handle = getNodeHandle(meta);
         if (handle < 0) {
             handle = tpl->getCount();

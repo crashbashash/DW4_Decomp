@@ -3,10 +3,10 @@ namespace Core {
 
 igMetaObject *igMediaList::_Meta;
 
-igMediaList *igMediaList::_instantiateFromPool(igMemoryPoolView *pool)
+igMediaList *igMediaList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igMediaList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igMediaList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igMediaList::getClassTypeSafe()
@@ -19,28 +19,28 @@ igMetaObject *igMediaList::getClassTypeSafe()
 void *igMediaList::retrieveVTablePointer()
 {
     igMediaList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igMediaList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMediaList::arkRegisterInternal()
+__internalFunctionList *igMediaList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igMedia::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igMedia::arkRegister, 0 };
 
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igMediaList",
         sizeof(igMediaList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

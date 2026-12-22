@@ -66,7 +66,7 @@ Both lists expose their element buffer at +16, and the queries address it by byt
 scales `_wkChkMat` by four once and reads the current and previous list at that offset. The +32
 existence bytes are read with `lbu` and a stride of one; treating them as four integer elements
 would read unrelated fields. The generated reflection header declares them as
-`unsigned char _wkPlExist[4]` (an `igBoolArrayMetaField`).
+`bool _wkPlExist[4]` (an `igBoolArrayMetaField`).
 
 The manager's `_isLuaCallDisp` byte enables debug formatting of Lua calls. Each RAM instance has an
 `_isRun` byte at +20 and a state word `_st0` at +24, followed by `_st1`, `_st2` and `_st3`.

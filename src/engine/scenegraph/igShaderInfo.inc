@@ -4,14 +4,14 @@ namespace Sg {
 void igShaderInfo::userRegister()
 {
     igShaderFactoryList::arkRegister();
-    igSmartPointer<igShaderInfo> info(_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
+    igSmartPointer<igShaderInfo> info = _instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
     info->setName("shaderInfo");
-    g_globalContext->getDirectory((const char *)text_system)->appendInfo(info);
+    igIGBResource->getDirectory((const char *)text_system)->appendInfo(info);
 }
 
 void igShaderInfo::userUnregister()
 {
-    g_globalContext->getDirectory((const char *)text_system)->removeInfo("shaderInfo");
+    igIGBResource->getDirectory((const char *)text_system)->removeInfo("shaderInfo");
 }
 
 bool igShaderInfo::attemptResolve(igDirectory *parentDir, void *ref)

@@ -13,26 +13,26 @@ igMetaObject *beCriAcxData::getClassTypeSafe()
 void *beCriAcxData::retrieveVTablePointer()
 {
     beCriAcxData temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beCriAcxData::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beCriAcxData::arkRegisterInternal()
+__internalFunctionList *beCriAcxData::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBinDataObject::arkRegisterInternal,
-        Gap::Bec::beBinDataObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBinDataObject::arkRegisterInternal,
+        beBinDataObject::getClassMeta,
+        getClassMetaSafe,
         "beCriAcxData",
         sizeof(beCriAcxData),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

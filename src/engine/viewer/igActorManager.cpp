@@ -25,8 +25,8 @@ void igActorManager::removeAllInfos() {
 }
 
 bool igActorManager::appendInfo(igInfo *info) {
-    if (info->isOfType(Gap::Sg::igActorInfo::getClassTypeSafe())) {
-        Gap::Sg::igActorInfo *actorInfo = (Gap::Sg::igActorInfo *)info;
+    if (info->isOfType(igActorInfo::getClassTypeSafe())) {
+        igActorInfo *actorInfo = (igActorInfo *)info;
         for (int i = 0; i < actorInfo->getActorList()->getCount(); i++) {
             addUniqueActor(actorInfo->getActorList()->get(i));
         }

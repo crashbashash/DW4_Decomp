@@ -1,113 +1,77 @@
-igMetaObject *g_beCriAudio_metaObject;
-igMetaField *g_beCriAudio_adxtMetaField;
-igMetaField *g_beCriAudio_sndfMetaField;
-igMetaField *g_beCriAudio_audioTypeMetaField;
-igMetaField *g_beCriAudio_errVolumeMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beCriAudio_GetOrCreateMetaObject(void) {
-    if (g_beCriAudio_metaObject == 0) {
-        g_beCriAudio_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beCriAudio_metaObject;
-}
+igMetaObject *beCriAudio::_Meta;
+igMetaField *beCriAudio::k_adxt;
+igMetaField *beCriAudio::k_sndf;
+igMetaField *beCriAudio::k_audioType;
+igMetaField *beCriAudio::k_errVolume;
 
-void *beCriAudio_GetMetaObject(void) {
-    unsigned char b;
-    if (g_beCriAudio_metaObject != 0) {
-        b = (g_beCriAudio_metaObject->_validity & 4) != 0;
-        if (b != 0) goto done;
-    }
-    beCriAudio_EnsureRegistered();
-done:
-    return g_beCriAudio_metaObject;
-}
-
-int beCriAudio_GetVTable(void) {
-    beCriAudio obj;
-    int vtable;
-    igObject **sndfSlot;
-    igObject **adxtSlot;
-
-    igObject_InitHeader(&obj);
-    adxtSlot = (igObject **)&obj._adxt;
-    sndfSlot = (igObject **)&obj._sndf;
-    obj._vtable = (int)&g_beCriAudio_vtable[0];
-    *adxtSlot = 0;
-    *sndfSlot = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    obj._vtable = (int)&g_beCriAudio_vtable[0];
-    igObjectRef_Release(sndfSlot);
-    igObjectRef_Release(adxtSlot);
-    return vtable;
-}
-
-void beCriAudio_EnsureRegistered(void)
+igMetaObject *beCriAudio::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beCriAudio_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beCriAudio_callbackList[] = { Gap::igAdxAudio::arkRegister, Gap::Bec::beCriSndf::arkRegister, 0 };
+igMetaObject *beCriAudio::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beCriAudio_Register(void) {
+void *beCriAudio::retrieveVTablePointer()
+{
+    beCriAudio temporary;
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+}
+
+void beCriAudio::arkRegister()
+{
+    igArkRegister(arkRegisterInternal);
+}
+
+__internalFunctionList *beCriAudio::arkRegisterInternal()
+{
+    static igDeferredFunctionPtr regFunctions[] = { Gap::igAdxAudio::arkRegister, beCriSndf::arkRegister, 0 };
+
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beCriAudio_metaObject,
-        Gap::Core::igObject::arkRegisterInternal,
-        igObject_GetMetaObject_ParentAccessor,
-        beCriAudio_GetMetaObjectFunction,
+    return igArkRegister(
+        false,
+        &_Meta,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "beCriAudio",
-        0x18, /* instance size */
-        beCriAudio_GetVTable,
-        beCriAudio_InitFields,
-        0, /* extra callback item */
-        g_beCriAudio_callbackList /* callback list */
+        sizeof(beCriAudio),
+        retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beCriAudio_GetMetaObjectFunction(void)
+void beCriAudio::arkRegisterInitialize()
 {
-    beCriAudio_GetMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
+    static const char *names[] = { "_adxt", "_sndf", "_audioType", "_errVolume" };
+    static igMetaField **enumStorage[] = { &k_adxt, &k_sndf, &k_audioType, &k_errVolume };
+    static int offsets[] = { 8, 12, 16, 20 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = metaObject->getMetaFieldCount();
+
+    metaObject->instantiateAndAppendFields(instFuncs, 4);
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = Gap::igAdxAudio::getClassTypeLazy();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = beCriSndf::getClassTypeLazy();
+    }
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beCriAudio_ctorTable[] = {
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool,
-};
-static const char *g_beCriAudio_fieldTable[] = {
-    "_adxt",
-    "_sndf",
-    "_audioType",
-    "_errVolume",
-};
-static igMetaField **g_beCriAudio_fieldHandles[] = {
-    &g_beCriAudio_adxtMetaField,
-    &g_beCriAudio_sndfMetaField,
-    &g_beCriAudio_audioTypeMetaField,
-    &g_beCriAudio_errVolumeMetaField,
-};
-static int g_beCriAudio_fieldOffsets[] = {
-    8,
-    12,
-    16,
-    20,
-};
-
-void beCriAudio_InitFields(void) {
-    int base;
-    void *sndf;
-    void *adxt;
-    igMetaObject *meta;
-
-    meta = g_beCriAudio_metaObject;
-    base = igMetaObject_GetFieldCount(meta);
-    igMetaObject_CreateFields(meta, g_beCriAudio_ctorTable, 4);
-    adxt = (void *)(igMetaObject_GetFieldAt(meta, base));
-    ((igObjectRefMetaField *)adxt)->_metaObject = (int)Gap::igAdxAudio::getClassTypeLazy();
-    sndf = (void *)(igMetaObject_GetFieldAt(meta, base + 1));
-    ((igObjectRefMetaField *)sndf)->_metaObject = (int)Gap::Bec::beCriSndf::getClassTypeLazy();
-    igMetaObject_NameFields(meta, g_beCriAudio_fieldTable, g_beCriAudio_fieldHandles, g_beCriAudio_fieldOffsets, base);
+}
 }
 

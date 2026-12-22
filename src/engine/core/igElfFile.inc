@@ -12,10 +12,10 @@ igMetaField *igElfFile::k_symbolStringTable;
 igMetaField *igElfFile::k_symbolCount;
 igMetaField *igElfFile::k_symbols;
 
-igElfFile *igElfFile::_instantiateFromPool(igMemoryPoolView *pool)
+igElfFile *igElfFile::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igElfFile *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igElfFile *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igElfFile::getClassTypeSafe()
@@ -28,26 +28,26 @@ igMetaObject *igElfFile::getClassTypeSafe()
 void *igElfFile::retrieveVTablePointer()
 {
     igElfFile temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igElfFile::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igElfFile::arkRegisterInternal()
+__internalFunctionList *igElfFile::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igProgramFile::arkRegisterInternal,
-        Gap::Core::igProgramFile::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igProgramFile::arkRegisterInternal,
+        igProgramFile::getClassMeta,
+        getClassMetaSafe,
         "igElfFile",
         sizeof(igElfFile),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -56,57 +56,57 @@ CallbackArray *igElfFile::arkRegisterInternal()
 
 void igElfFile::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStructMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igStructMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igStructMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igStructMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igStructMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igStructMetaField::_instantiateFromPool };
     static const char *names[] = { "_header", "_sectionHeaderStringTableSize", "_sectionHeaderStringTable", "_sectionHeaderCount", "_sectionHeaders", "_symbolStringTableSize", "_symbolStringTable", "_symbolCount", "_symbols" };
     static igMetaField **enumStorage[] = { &k_header, &k_sectionHeaderStringTableSize, &k_sectionHeaderStringTable, &k_sectionHeaderCount, &k_sectionHeaders, &k_symbolStringTableSize, &k_symbolStringTable, &k_symbolCount, &k_symbols };
     static int offsets[] = { 16, 68, 72, 76, 80, 84, 88, 92, 96 };
     _Meta->_persistent = 0;
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 9);
+    metaObject->instantiateAndAppendFields(instFuncs, 9);
     {
-        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igMetaField *metaField = metaObject->getIndexedMetaField(start + 0);
         metaField->_size = 0x34;
         metaField->_persistent = 0;
     }
     {
-        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igMetaField *metaField = metaObject->getIndexedMetaField(start + 1);
         metaField->_persistent = 0;
     }
     {
-        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        igMetaField *metaField = metaObject->getIndexedMetaField(start + 2);
         metaField->_size = 0x4;
         metaField->_persistent = 0;
     }
     {
-        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igMetaField *metaField = metaObject->getIndexedMetaField(start + 3);
         metaField->_persistent = 0;
     }
     {
-        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        igMetaField *metaField = metaObject->getIndexedMetaField(start + 4);
         metaField->_size = 0x4;
         metaField->_persistent = 0;
     }
     {
-        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igMetaField *metaField = metaObject->getIndexedMetaField(start + 5);
         metaField->_persistent = 0;
     }
     {
-        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        igMetaField *metaField = metaObject->getIndexedMetaField(start + 6);
         metaField->_size = 0x4;
         metaField->_persistent = 0;
     }
     {
-        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
+        igMetaField *metaField = metaObject->getIndexedMetaField(start + 7);
         metaField->_persistent = 0;
     }
     {
-        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
+        igMetaField *metaField = metaObject->getIndexedMetaField(start + 8);
         metaField->_size = 0x4;
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

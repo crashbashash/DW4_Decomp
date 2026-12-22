@@ -3,16 +3,16 @@ namespace Bec {
 
 igMetaObject *beHitLandDeliv::_Meta;
 
-beHitLandDeliv *beHitLandDeliv::_instantiateFromPool(igMemoryPoolView *pool)
+beHitLandDeliv *beHitLandDeliv::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beHitLandDeliv *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beHitLandDeliv *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beHitLandDeliv::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,26 +26,26 @@ igMetaObject *beHitLandDeliv::getClassTypeSafe()
 void *beHitLandDeliv::retrieveVTablePointer()
 {
     beHitLandDeliv temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beHitLandDeliv::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beHitLandDeliv::arkRegisterInternal()
+__internalFunctionList *beHitLandDeliv::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        Gap::Bec::beBaseInfoManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoManager::arkRegisterInternal,
+        beBaseInfoManager::getClassMeta,
+        getClassMetaSafe,
         "beHitLandDeliv",
         sizeof(beHitLandDeliv),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

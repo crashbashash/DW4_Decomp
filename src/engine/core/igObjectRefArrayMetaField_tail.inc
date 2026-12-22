@@ -8,8 +8,8 @@ void igObjectRefArrayMetaField::endianSwapMemory(void *mem, int num) const
 
 void igObjectRefArrayMetaField::set(igObject *obj, int index, igObject *val) const
 {
-    ::igObject *value = (::igObject *)val;
-    ::igObject *old = ((::igObject **)((char *)obj + _offset))[index];
+    igObject *value = val;
+    igObject *old = ((igObject **)((char *)obj + _offset))[index];
 
     if (_refCounted) {
         if (value != 0) {
@@ -19,7 +19,7 @@ void igObjectRefArrayMetaField::set(igObject *obj, int index, igObject *val) con
             old->release();
         }
     }
-    ((::igObject **)((char *)obj + _offset))[index] = value;
+    ((igObject **)((char *)obj + _offset))[index] = value;
 }
 
 int igObjectRefArrayMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, igDirectory *dir, bool endianSwap) const
@@ -38,15 +38,15 @@ int igObjectRefArrayMetaField::readRawFieldMemory(void *fieldMem, const void *sr
 
 void igObjectRefArrayMetaField::construct(igObject *src)
 {
-    ::igObject *element;
-    igMemoryPoolView *pool;
+    igObject *element;
+    igMemoryPool *pool;
     int i;
     const char *name;
 
     if (_construct) {
         name = _poolName.p;
         if ((name != 0) && (*name != 0)) {
-            pool = (igMemoryPoolView *)Memory_GetAllocatorByName(name);
+            pool = igGetMemoryPool(name);
             if (pool == 0) {
                 pool = src->getMemoryPool();
             }
@@ -54,8 +54,8 @@ void igObjectRefArrayMetaField::construct(igObject *src)
             pool = src->getMemoryPool();
         }
         for (i = 0; i < getNum(); i++) {
-            element = (::igObject *)igMetaObject_CreateInstance((igMetaObject *)_metaObject, pool);
-            set(src, i, (igObject *)element);
+            element = _metaObject->createInstance(pool);
+            set(src, i, element);
             if (_refCounted) {
                 element->release();
             }
@@ -66,11 +66,11 @@ void igObjectRefArrayMetaField::construct(igObject *src)
 void igObjectRefArrayMetaField::destruct(igObject *src)
 {
     int i;
-    ::igObject *element;
+    igObject *element;
 
     if (_destruct) {
         for (i = 0; i < getNum(); i++) {
-            element = ((::igObject **)((char *)src + _offset))[i];
+            element = ((igObject **)((char *)src + _offset))[i];
             if (element != 0) {
                 element->release();
             }
@@ -81,12 +81,12 @@ void igObjectRefArrayMetaField::destruct(igObject *src)
 void igObjectRefArrayMetaField::decommission(igObject *src)
 {
     int i;
-    ::igObject *element;
+    igObject *element;
 
     if (_persistent) {
         if (_refCounted) {
             for (i = 0; i < getNum(); i++) {
-                element = ((::igObject **)((char *)src + _offset))[i];
+                element = ((igObject **)((char *)src + _offset))[i];
                 if (element != 0) {
                     element->release();
                 }
@@ -104,7 +104,7 @@ void igObjectRefArrayMetaField::resetByValue(igObject *src)
     for (i = 0; i < getNum(); i++) {
         element = ((igObject **)((char *)src + _offset))[i];
         if (element != 0) {
-            ((igObject *)element)->resetFields();
+            element->resetFields();
         }
     }
 }
@@ -134,12 +134,12 @@ void igObjectRefArrayMetaField::copyByValue(igObject *dst, const igObject *src)
     while (i < getNum()) {
         int base = _offset;
         int off = i * 4;
-        ::igObject *to = *(::igObject **)((char *)dst + base + off);
+        igObject *to = *(igObject **)((char *)dst + base + off);
         igObject *from = *(igObject *const *)((const char *)src + base + off);
 
         if (to == 0 && from == 0) break;
         if (to != 0 && from != 0) {
-            ((igObject *)to)->copyDeep(from);
+            to->copyDeep(from);
         } else if (to == 0) {
             set(dst, i, from->cloneViaMetadata(1));
         } else if (from == 0) {
@@ -157,7 +157,7 @@ void igObjectRefArrayMetaField::copyByValueShallow(igObject *dst, const igObject
     char *dstBase;
     const char *srcBase;
     int byteOffset;
-    ::igObject *to;
+    igObject *to;
     igObject *from;
 
     i = 0;
@@ -166,11 +166,11 @@ void igObjectRefArrayMetaField::copyByValueShallow(igObject *dst, const igObject
         byteOffset = i * 4;
         dstBase = (char *)dst + offset;
         srcBase = (const char *)src + offset;
-        to = *(::igObject **)(dstBase + byteOffset);
+        to = *(igObject **)(dstBase + byteOffset);
         from = *(igObject *const *)(srcBase + byteOffset);
         if (to != 0 || from != 0) {
             if (to != 0 && from != 0) {
-                ((igObject *)to)->copyShallow((int)from);
+                to->copyShallow((int)from);
             } else if (to == 0) {
                 set(dst, i, from->cloneViaMetadata(1));
             } else if (from == 0) {
@@ -192,7 +192,7 @@ void igObjectRefArrayMetaField::copyByReset(igObject *dst, const igObject *src)
         igObject *element = ((igObject **)((char *)dst + _offset))[i];
 
         if (element != 0) {
-            ((igObject *)element)->resetFields();
+            element->resetFields();
         }
     }
 }
@@ -261,7 +261,7 @@ bool igObjectRefArrayMetaField::isAlikeCompareDeep(const igObject *obj1, const i
             if (a == 0 || b == 0) {
                 return false;
             }
-            if (a->isAlikeDeep((igObject *)b) == false) {
+            if (a->isAlikeDeep(b) == false) {
                 return false;
             }
         }
@@ -281,7 +281,7 @@ bool igObjectRefArrayMetaField::isAlikeCompareShallow(const igObject *obj1, cons
             if (a == 0 || b == 0) {
                 return false;
             }
-            if (a->isAlikeShallow((igObject *)b) == false) {
+            if (a->isAlikeShallow(b) == false) {
                 return false;
             }
         }

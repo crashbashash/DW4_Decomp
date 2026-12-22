@@ -1,19 +1,19 @@
 namespace Gap {
 namespace Gfx {
 
-static void scaleAlpha(igSmartPointer<Gap::Core::igUnsignedIntList> colors, igSmartPointer<Gap::Core::igUnsignedIntList> converted, int alphaRange);
+static void scaleAlpha(igSmartPointer<igUnsignedIntList> colors, igSmartPointer<igUnsignedIntList> converted, int alphaRange);
 
 bool igPsx2VertexArray2::configure(IG_GFX_DRAW primitive, igIndexArray *indexArray, igPrimLengthArray *primLengthArray, igVisualContext *vc)
 {
     if (_vertexStream == 0) {
-        igSmartPointer<igVertexStream> stream(igVertexStream::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igVertexStream> stream = igVertexStream::_instantiateRefFromPool(getMemoryPool());
         _vertexStream = stream;
     }
     igVertexStream *vs = _vertexStream.p;
     if (vs->isConfigured()) {
         return true;
     }
-    igSmartPointer<Gap::Gfx::igVertexDataList> list((Gap::Gfx::igVertexDataList *)Gap::Gfx::igVertexDataList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+    igSmartPointer<igVertexDataList> list = igVertexDataList::_instantiateRefFromPool(getMemoryPool());
     buildVertexDataList(list);
     if (primLengthArray != 0 && primLengthArray->_numStrips > 1 && !(primitive & IG_GFX_DRAW_DRAWMULTIPLE)) {
         switch (primitive) {
@@ -47,9 +47,9 @@ void igPsx2VertexArray2::reset()
 }
 }
 
-static inline Gap::Core::igMemoryRefMetaField *castMemoryRefMetaField(igMetaField *field) {
-    if (field != 0 && ((Gap::Core::igObject *)field)->isOfType(Gap::Core::igMemoryRefMetaField::getClassMeta()) != 0) {
-        return (Gap::Core::igMemoryRefMetaField *)field;
+static inline igMemoryRefMetaField *castMemoryRefMetaField(igMetaField *field) {
+    if (field != 0 && field->isOfType(igMemoryRefMetaField::getClassMeta()) != 0) {
+        return (igMemoryRefMetaField *)field;
     }
     return 0;
 }
@@ -59,17 +59,17 @@ namespace Gfx {
 
 void igPsx2VertexStream::userRegister()
 {
-    g_globalContext->addAlignmentPair("DMABuffer_PS2", 0x10);
-    castMemoryRefMetaField(igMetaObject_FindFieldByName(_Meta, "_dmaBuffer"))->setAlignmentType("DMABuffer_PS2");
+    igIGBResource->addAlignmentPair("DMABuffer_PS2", 0x10);
+    castMemoryRefMetaField(_Meta->getMetaField("_dmaBuffer"))->setAlignmentType("DMABuffer_PS2");
 }
 
 void igPsx2VertexStream::userWriteFilePreProcess()
 {
     if (_isConfigured) {
         if (_renderListHandle != 0 && (_accessMode == IG_VERTEX_ACCESS_WRITE_ONCE || _accessMode == IG_VERTEX_ACCESS_WRITE) && _dmaBuffer == 0) {
-            _dmaBuffer = (unsigned char *)mallocAligned(p2GetDisplayListSize((p2DisplayList *)_renderListHandle), 0x10);
-            p2CopyDisplayListData((p2DisplayList *)_renderListHandle, (char *)_dmaBuffer);
-            _dmaBufferStruct = (unsigned char *)p2CopyDisplayList((p2DisplayList *)_renderListHandle);
+            _dmaBuffer = (unsigned char *)mallocAligned(p2GetDisplayListSize(_renderListHandle), 0x10);
+            p2CopyDisplayListData(_renderListHandle, (char *)_dmaBuffer);
+            _dmaBufferStruct = (unsigned char *)p2CopyDisplayList(_renderListHandle);
         }
     }
 }
@@ -79,8 +79,8 @@ void igPsx2VertexStream::userPostLoad()
     igVertexStream::userPostLoad();
     if (_dmaBuffer != 0 && _dmaBufferStruct != 0) {
         _isConfigured = true;
-        _renderListHandle = (int)p2RebaseDisplayList((unsigned int)_dmaBuffer, (p2DisplayList *)_dmaBufferStruct);
-        _stream = (void *)p2GetDisplayListData((p2DisplayList *)_renderListHandle);
+        _renderListHandle = p2RebaseDisplayList((char *)_dmaBuffer, (p2DisplayList *)_dmaBufferStruct);
+        _stream = p2GetDisplayListData(_renderListHandle);
     }
 }
 
@@ -88,7 +88,7 @@ void igPsx2VertexStream::userPostLoad()
  * colour data is replaced by a copy whose alpha the GS reads as is. The stream is then compiled into a display
  * list, unless it is only read, or is indexed in the compile-all mode; when its blending has to be worked out at
  * draw time nothing is compiled and the result is false. */
-bool igPsx2VertexStream::configure(igSmartPointer<Gap::Gfx::igVertexDataList> vertexDataList, igIndexArray *indexArray, igPrimLengthArray *primLengthArray, igVisualContext *vc)
+bool igPsx2VertexStream::configure(igSmartPointer<igVertexDataList> vertexDataList, igIndexArray *indexArray, igPrimLengthArray *primLengthArray, igVisualContext *vc)
 {
     _vertexDataList = vertexDataList;
     _isConfigured = true;
@@ -96,24 +96,24 @@ bool igPsx2VertexStream::configure(igSmartPointer<Gap::Gfx::igVertexDataList> ve
     _renderListHandle = 0;
     vc->setIndexArray(indexArray);
     vc->setPrimLengthArray(primLengthArray);
-    Gap::Gfx::igVertexData *colorData = vertexDataList->findVertexData(IG_VERTEX_COMPONENT_COLOR);
+    igVertexData *colorData = vertexDataList->findVertexData(IG_VERTEX_COMPONENT_COLOR);
     if (colorData != 0 && _scaleAlphaState) {
         int index = vertexDataList->find(colorData, 0);
-        Gap::Core::igUnsignedIntList *colors = 0;
-        if (isListOf(componentList(colorData), Gap::Core::igUnsignedIntList::getClassMeta())) {
-            colors = (Gap::Core::igUnsignedIntList *)componentList(colorData);
-        } else if (isListOf(componentList(colorData), Gap::Math::igVec4ucList::getClassMeta())) {
-            colors = (Gap::Core::igUnsignedIntList *)componentList(colorData);
+        igUnsignedIntList *colors = 0;
+        if (isListOf(componentList(colorData), igUnsignedIntList::getClassMeta())) {
+            colors = (igUnsignedIntList *)componentList(colorData);
+        } else if (isListOf(componentList(colorData), igVec4ucList::getClassMeta())) {
+            colors = (igUnsignedIntList *)componentList(colorData);
         }
         int colorCount = colors->_count;
-        igSmartPointer<Gap::Core::igUnsignedIntList> scaled(Gap::Core::igUnsignedIntList::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igUnsignedIntList> scaled = igUnsignedIntList::_instantiateRefFromPool(getMemoryPool());
         scaled->setCount(colorCount);
-        scaleAlpha(igSmartPointer<Gap::Core::igUnsignedIntList>(colors, kRetainReference), scaled, 128);
-        igSmartPointer<Gap::Gfx::igVertexData> replacement(Gap::Gfx::igVertexData::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+        scaleAlpha(igSmartPointer<igUnsignedIntList>(colors, kRetainReference), scaled, 128);
+        igSmartPointer<igVertexData> replacement = igVertexData::_instantiateRefFromPool(getMemoryPool());
         ::setVertexDataList(replacement, scaled);
         replacement->_componentType = IG_VERTEX_COMPONENT_COLOR;
         vertexDataList->append(replacement);
-        ((Gap::Core::igObjectList *)vertexDataList.p)->remove(index);
+        ((igObjectList *)vertexDataList.p)->remove(index);
     }
     if (_accessMode == IG_VERTEX_ACCESS_READ || vc == 0 || (indexArray != 0 && _streamMode == IG_VERTEX_STREAM_COMPILE_ALL)) {
         return true;
@@ -124,16 +124,16 @@ bool igPsx2VertexStream::configure(igSmartPointer<Gap::Gfx::igVertexDataList> ve
         return false;
     }
     int mode = _accessMode == IG_VERTEX_ACCESS_READ_WRITE ? 2 : 1;
-    Gap::Gfx::igVertexData *positions = vertexDataList->findVertexData(IG_VERTEX_COMPONENT_POSITION);
-    unsigned int vertexCount = ((_primitive & IG_GFX_DRAW_DRAWMULTIPLE) && primLengthArray != 0) ? primLengthArray->_numStrips : ((Gap::Core::igDataList *)componentList(positions))->_count / positions->_componentSize;
+    igVertexData *positions = vertexDataList->findVertexData(IG_VERTEX_COMPONENT_POSITION);
+    unsigned int vertexCount = ((_primitive & IG_GFX_DRAW_DRAWMULTIPLE) && primLengthArray != 0) ? primLengthArray->_numStrips : ((igDataList *)componentList(positions))->_count / positions->_componentSize;
     unsigned int blendIndexSize = 0;
-    Gap::Gfx::igVertexData *blendIndices = vertexDataList->findVertexData(IG_VERTEX_COMPONENT_INDEX);
+    igVertexData *blendIndices = vertexDataList->findVertexData(IG_VERTEX_COMPONENT_INDEX);
     if (blendIndices != 0) {
-        if (isListOf(componentList(blendIndices), Gap::Core::igUnsignedCharList::getClassMeta())) {
+        if (isListOf(componentList(blendIndices), igUnsignedCharList::getClassMeta())) {
             blendIndexSize = blendIndices->_componentSize;
         } else if (isListOf(componentList(blendIndices), g_igVec3ucList_metaObject)) {
             blendIndexSize = 3;
-        } else if (isListOf(componentList(blendIndices), Gap::Math::igVec4ucList::getClassMeta())) {
+        } else if (isListOf(componentList(blendIndices), igVec4ucList::getClassMeta())) {
             blendIndexSize = 4;
         }
         _blendMatrixCount = vc->getBlendingMatricesCount();
@@ -142,7 +142,7 @@ bool igPsx2VertexStream::configure(igSmartPointer<Gap::Gfx::igVertexDataList> ve
         _blendMatrixCount = 0;
         _blendIndexCount = 0;
     }
-    _renderListHandle = (int)p2BeginDisplayList(mode);
+    _renderListHandle = p2BeginDisplayList(mode);
     ((igPsx2VisualContext *)vc)->drawVertexData(_vertexDataList, _primitive, vertexCount, 0, 0, fixedPointWeights);
     p2EndDisplayList();
     _vertexCountCompiled = vertexCount;
@@ -159,7 +159,7 @@ bool igPsx2VertexStream::configure(igSmartPointer<Gap::Gfx::igVertexDataList> ve
     } else {
         _multipassCompiled = 0;
     }
-    _stream = (void *)p2GetDisplayListData((p2DisplayList *)_renderListHandle);
+    _stream = p2GetDisplayListData(_renderListHandle);
     return true;
 }
 
@@ -187,7 +187,7 @@ namespace Gap {
 namespace Gfx {
 
 /* Stores each colour of `colors` into `converted` with its alpha rescaled to `alphaRange`. */
-static void scaleAlpha(igSmartPointer<Gap::Core::igUnsignedIntList> colors, igSmartPointer<Gap::Core::igUnsignedIntList> converted, int alphaRange) {
+static void scaleAlpha(igSmartPointer<igUnsignedIntList> colors, igSmartPointer<igUnsignedIntList> converted, int alphaRange) {
     for (unsigned int i = 0; i < (unsigned int)colors->_count; i++) {
         converted->set(i, rescaleColorAlpha(colors->get(i), alphaRange));
     }
@@ -199,13 +199,13 @@ void igPsx2VertexStream::getEditableComponent(igComponentEditInfo2 &componentInf
         waitForSync();
     }
     if (!(_accessMode == IG_VERTEX_ACCESS_WRITE_ONCE || _accessMode == IG_VERTEX_ACCESS_WRITE)) {
-        igSmartPointer<Gap::Gfx::igVertexData> vertexData(_vertexDataList->findVertexData(componentInfo._componentType, componentInfo._componentIndex), kRetainReference);
+        igSmartPointer<igVertexData> vertexData(_vertexDataList->findVertexData(componentInfo._componentType, componentInfo._componentIndex), kRetainReference);
         unsigned int componentSize = vertexData->_componentSize;
-        unsigned int elementSize = ((igDataList *)vertexData->_data)->getElementSize();
+        unsigned int elementSize = vertexData->_data->getElementSize();
         unsigned int stride = elementSize * componentSize;
-        componentInfo._componentData = (char *)((igDataList *)vertexData->_data)->_data + componentInfo._startIndex * stride;
+        componentInfo._componentData = (char *)vertexData->_data->_data + componentInfo._startIndex * stride;
         componentInfo._stride = stride;
-        componentInfo._numComponents = ((igDataList *)vertexData->_data)->_count - componentInfo._startIndex;
+        componentInfo._numComponents = vertexData->_data->_count - componentInfo._startIndex;
     }
     componentInfo._colorFormat = IG_MATH_COLORSPACE_FORMAT_RGBA;
 }
@@ -213,7 +213,7 @@ void igPsx2VertexStream::getEditableComponent(igComponentEditInfo2 &componentInf
 void igPsx2VertexStream::reset()
 {
     if (_isConfigured && getRawVertexStream() != 0) {
-        p2ReleaseDisplayList((p2DisplayList *)_renderListHandle);
+        p2ReleaseDisplayList(_renderListHandle);
         _stream = 0;
     } else {
         if (_syncSequence != 0) {
@@ -223,11 +223,11 @@ void igPsx2VertexStream::reset()
     }
     _renderListHandle = 0;
     if (_dmaBuffer != 0) {
-        Memory_FreeBuffer(_dmaBuffer);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_dmaBuffer);
         _dmaBuffer = 0;
     }
     if (_dmaBufferStruct != 0) {
-        Memory_FreeBuffer(_dmaBufferStruct);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_dmaBufferStruct);
         _dmaBufferStruct = 0;
     }
     igVertexStream::reset();

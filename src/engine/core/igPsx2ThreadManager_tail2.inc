@@ -8,8 +8,8 @@ void igPsx2ThreadManager::initDefaults()
 
 void igThreadManager::userRegister()
 {
-    _ThreadManager = _instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
-    igSmartPointer<igThread> master(igThread::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem)));
+    _ThreadManager = _instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
+    igSmartPointer<igThread> master = igThread::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleSystem));
     master->_isMaster = true;
     master->setThreadToCurrent();
     _ThreadManager->addThread(master);

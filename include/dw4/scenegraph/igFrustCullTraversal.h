@@ -1,7 +1,7 @@
 #ifndef DW4_IGFRUSTCULLTRAVERSAL_H
 #define DW4_IGFRUSTCULLTRAVERSAL_H
 
-#include "dw4/core/igMemoryPoolType.h"
+#include "dw4/support/gap_classes.h"
 
 #ifdef __cplusplus
 extern "C" {

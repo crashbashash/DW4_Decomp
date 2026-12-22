@@ -62,11 +62,7 @@ equal.
 ## Getter/setter wrappers
 | Function | Behaviour |
 | --- | --- |
-| `0x3a9220(a0, key)` | `igObjectList_SearchByString(a0, *(0x00585be0), key)`: get record (u32) |
-| `0x3a9280` | get record, value read as byte (`lbu ...,12(v0)`) |
-| `0x3a92b0` | get record (byte-array copy form, used by save) |
-| `0x3a92e0`, `0x3a92a0`, `0x3a9250`, `0x3a92b0` | variants used in save/load |
-| `0x3a9340` | get record, used for "folder"/array fields |
+| `0x3a9220` to `0x3a9370` | `beDataObjList`'s eight members, each `igObjectList_SearchByString(this, *(0x00585be0), name)` cast to the entry's class: int, int list, bool, bool list, string, string list, object list, float list |
 
 ### Usage pattern (`SYSgetPlayerLevel` = `0x00372590`)
 ```asm

@@ -3,10 +3,10 @@ namespace Gfx {
 
 igMetaObject *igImageConvert::_Meta;
 
-igImageConvert *igImageConvert::_instantiateFromPool(igMemoryPoolView *pool)
+igImageConvert *igImageConvert::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igImageConvert *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igImageConvert *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igImageConvert::getClassTypeSafe()
@@ -18,18 +18,18 @@ igMetaObject *igImageConvert::getClassTypeSafe()
 
 void igImageConvert::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igImageConvert::arkRegisterInternal()
+__internalFunctionList *igImageConvert::arkRegisterInternal()
 {
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Gfx::igImageUtils::arkRegisterInternal,
-        Gap::Gfx::igImageUtils::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igImageUtils::arkRegisterInternal,
+        igImageUtils::getClassMeta,
+        getClassMetaSafe,
         "igImageConvert",
         sizeof(igImageConvert),
         0,
@@ -43,7 +43,7 @@ void igImageConvert::arkRegisterInitialize()
 {
     igMetaObject *metaObject = _Meta;	// cache in a local variable
 
-    *(void (**)())&metaObject->_abstractProxy = (void (*)())Gap::Gfx::igPsx2ImageConvert::getClassMetaSafe;
+    metaObject->_abstractProxy = igPsx2ImageConvert::getClassMetaSafe;
 }
 }
 }

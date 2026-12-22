@@ -3,10 +3,10 @@ namespace Bec {
 
 igMetaObject *beNDMWMdlEnemyInfoWork::_Meta;
 
-beNDMWMdlEnemyInfoWork *beNDMWMdlEnemyInfoWork::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWMdlEnemyInfoWork *beNDMWMdlEnemyInfoWork::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWMdlEnemyInfoWork *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWMdlEnemyInfoWork *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWMdlEnemyInfoWork::getClassTypeSafe()
@@ -19,26 +19,26 @@ igMetaObject *beNDMWMdlEnemyInfoWork::getClassTypeSafe()
 void *beNDMWMdlEnemyInfoWork::retrieveVTablePointer()
 {
     beNDMWMdlEnemyInfoWork temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWMdlEnemyInfoWork::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWMdlEnemyInfoWork::arkRegisterInternal()
+__internalFunctionList *beNDMWMdlEnemyInfoWork::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beNDMWMdlPEBaseInfoWork::arkRegisterInternal,
-        Gap::Bec::beNDMWMdlPEBaseInfoWork::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWMdlPEBaseInfoWork::arkRegisterInternal,
+        beNDMWMdlPEBaseInfoWork::getClassMeta,
+        getClassMetaSafe,
         "beNDMWMdlEnemyInfoWork",
         sizeof(beNDMWMdlEnemyInfoWork),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

@@ -5,16 +5,16 @@ igMetaObject *igColorAttr::_Meta;
 igMetaField *igColorAttr::k_color;
 igMetaField *igColorAttr::k_colorPacked;
 
-igColorAttr *igColorAttr::_instantiateFromPool(igMemoryPoolView *pool)
+igColorAttr *igColorAttr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igColorAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igColorAttr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igColorAttr::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -28,26 +28,26 @@ igMetaObject *igColorAttr::getClassTypeSafe()
 void *igColorAttr::retrieveVTablePointer()
 {
     igColorAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igColorAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igColorAttr::arkRegisterInternal()
+__internalFunctionList *igColorAttr::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igColorAttr",
         sizeof(igColorAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -56,25 +56,25 @@ CallbackArray *igColorAttr::arkRegisterInternal()
 
 void igColorAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igVec4fMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_color", "_colorPacked" };
     static igMetaField **enumStorage[] = { &k_color, &k_colorPacked };
     static int offsets[] = { 12, 28 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igVec4fMetaField *metaField = (igVec4fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igVec4fMetaField *metaField = (igVec4fMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(igVec4f(1.0f, 1.0f, 1.0f, 1.0f));
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igColorAttr::colorChanged;
+        metaField->_invarianceFunction = igColorAttr::colorChanged;
     }
     {
-        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igUnsignedIntMetaField *metaField = (igUnsignedIntMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(-1);
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

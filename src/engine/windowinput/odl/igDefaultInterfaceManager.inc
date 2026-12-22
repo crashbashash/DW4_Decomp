@@ -29,26 +29,26 @@ igMetaObject *igDefaultInterfaceManager::getClassTypeSafe()
 void *igDefaultInterfaceManager::retrieveVTablePointer()
 {
     igDefaultInterfaceManager temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igDefaultInterfaceManager::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igDefaultInterfaceManager::arkRegisterInternal()
+__internalFunctionList *igDefaultInterfaceManager::arkRegisterInternal()
 {
     WindowInputLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Display::igInterfaceManager::arkRegisterInternal,
-        Gap::Display::igInterfaceManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igInterfaceManager::arkRegisterInternal,
+        igInterfaceManager::getClassMeta,
+        getClassMetaSafe,
         "igDefaultInterfaceManager",
         sizeof(igDefaultInterfaceManager),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -57,15 +57,15 @@ CallbackArray *igDefaultInterfaceManager::arkRegisterInternal()
 
 void igDefaultInterfaceManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_mouseMotionFunction", "_mouseButtonDownFunction", "_mouseButtonUpFunction", "_windowMoveFunction", "_windowResizeFunction", "_windowCloseFunction", "_controllerJoystickMotionFunction", "_controllerButtonDownFunction", "_controllerButtonUpFunction", "_controllerButtonPressureFunction", "_controllerConnectionFunction", "_controllerDisconnectionFunction", "_controllerSliderFunction", "_controllerPointOfViewFunction", "_keyDownFunction", "_keyUpFunction" };
     static igMetaField **enumStorage[] = { &k_mouseMotionFunction, &k_mouseButtonDownFunction, &k_mouseButtonUpFunction, &k_windowMoveFunction, &k_windowResizeFunction, &k_windowCloseFunction, &k_controllerJoystickMotionFunction, &k_controllerButtonDownFunction, &k_controllerButtonUpFunction, &k_controllerButtonPressureFunction, &k_controllerConnectionFunction, &k_controllerDisconnectionFunction, &k_controllerSliderFunction, &k_controllerPointOfViewFunction, &k_keyDownFunction, &k_keyUpFunction };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 16);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 16);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -2,7 +2,7 @@
 """merge_units.py — fold per-function unit files into one translation unit.
 
 The repository's source is translation units (`src/lua/api.c`, `src/game/beCameraMode.c`),
-but the m2c pipeline banks one function per file.  This is the one-way step that
+and a function can also stand in a file of its own.  This is the one-way step that
 turns a module's per-function files into the unit file the module will live in
 from then on.
 
@@ -15,7 +15,7 @@ time:
 
 * an `#include`, an `extern "C" { … }` block, or a declaration every user agrees on
   is hoisted once;
-* a symbol two functions declare differently — m2c guesses `int[4]` here and
+* a symbol two functions declare differently — `int[4]` here and
   `char[]` there — is kept **inside** each function that uses it, as a block-scope
   `extern`.  Declarations have no effect on codegen, so this changes nothing the
   matcher sees, and the conflict disappears.

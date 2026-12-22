@@ -1,13 +1,9 @@
 #ifndef DW4_BENDMWPANELWAZAINFOWORK_H
 #define DW4_BENDMWPANELWAZAINFOWORK_H
 
-struct beNDMWPanelWazaInfoWork;
-struct igDataList;
-struct igIntList;
+#include "dw4/support/gap_classes.h"
 
 extern "C" {
-int beNDMWPanelWazaInfoWork_GetTextColorList(beNDMWPanelWazaInfoWork *p);
-int beNDMWPanelWazaInfoWork_GetTextSetList(beNDMWPanelWazaInfoWork *p);
 void beNDMWPanelWazaInfoWork_igIntList_SetAll(igIntList *list, int *value);
 void beNDMWPanelWazaInfoWork_igStringRefList_SetAll(igDataList *list, char **token);
 }

@@ -6,7 +6,7 @@ igMetaObject *igSkeletonBoneInfoList::_Meta;
 igMetaObject *igSkeletonBoneInfoList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,28 +20,28 @@ igMetaObject *igSkeletonBoneInfoList::getClassTypeSafe()
 void *igSkeletonBoneInfoList::retrieveVTablePointer()
 {
     igSkeletonBoneInfoList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igSkeletonBoneInfoList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igSkeletonBoneInfoList::arkRegisterInternal()
+__internalFunctionList *igSkeletonBoneInfoList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igSkeletonBoneInfo::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igSkeletonBoneInfo::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igSkeletonBoneInfoList",
         sizeof(igSkeletonBoneInfoList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

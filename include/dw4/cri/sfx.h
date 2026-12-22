@@ -58,7 +58,7 @@ typedef struct SfxFrame {
 typedef void (*SfxZCbFn)(unsigned int *, unsigned int *, float, float);
 
 typedef struct SfxZHn {
-    int used;
+    volatile int used;
     int zbit;
     SfxChunk info;
     int pad20;
@@ -80,7 +80,7 @@ typedef struct SfxaPrm {
 
 /* An alpha handle: the parameters of the colour conversion table and the three alpha levels. */
 typedef struct SfxaHn {
-    int used;
+    volatile int used;
     int changed;              /* the parameters differ from the last colour table built */
     SfxaPrm prm;
     unsigned char alpha[3];
@@ -96,7 +96,7 @@ typedef struct SfxUsrDat {
  * alpha handles, the conversion tables carved from the work, the picture user data and the field and
  * bottom-up switches. */
 typedef struct SfxHn {
-    int used;
+    volatile int used;
     int compo;          /* 4: the component mode of the stream */
     int fxtype;         /* 8: the output layout (17: YCC 4:2:0 planar) */
     int width;          /* 12: the output buffer size */
@@ -192,6 +192,7 @@ int SFXINF_GetStmInf(SfxFrame *frm, char *tag);
 void SFXA_Init(void);
 void SFXA_Finish(void);
 SfxaHn *SFXA_Create(void);
+void SFXA_Destroy(SfxaHn *hn);
 void SFXA_MakeAlpLumiTbl(SfxaHn *hn, int unused, CftEntry *table);
 void SFXA_MakeAlp3110Tbl(SfxaHn *hn, int unused, CftEntry *table);
 void SFXA_MakeAlp3Tbl(SfxaHn *hn, int unused, CftEntry *table);
@@ -204,6 +205,7 @@ void SFXA_GetAlp3Prm(SfxaHn *hn, unsigned char *alpha0, unsigned char *alpha1, u
 void SFXZ_Init(void);
 void SFXZ_Finish(void);
 SfxZHn *SFXZ_Create(void);
+void SFXZ_Destroy(SfxZHn *zhn);
 void SFXZ_SetTagInf(SfxZHn *zhn, char *data, int size);
 void SFXZ_GetZfrmRange(SfxZHn *zhn, int frame, int *first, int *second);
 void SFXZ_SetZclip(SfxZHn *zhn, float zmin, float zmax);

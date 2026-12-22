@@ -10,7 +10,7 @@ class igPointSpriteExt;
 }
 }
 typedef void (*igParticleUpdateFunction)(float time, int count, unsigned int first, const void *particles,
-                                         unsigned int particleSize, Gap::Gfx::igVertexArray *vertexArray,
-                                         Gap::Gfx::igPointSpriteExt *sprites);
+                                         unsigned int particleSize, igVertexArray *vertexArray,
+                                         igPointSpriteExt *sprites);
 
 #endif

@@ -34,7 +34,7 @@ void igTextureBindAttr::applyFast(igVisualContext *vc)
 {
     igTextureAttr *texture = _texture;
 
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTexture(texture ? texture->getHandle() : -1, _unitID);
+    APPLY_TO_VC(vc, setTexture(texture ? texture->getHandle() : -1, _unitID));
 }
 
 void igTextureBindAttr::apply(igVisualContext *vc)
@@ -42,22 +42,17 @@ void igTextureBindAttr::apply(igVisualContext *vc)
     int texId;
 
     if (_texture == 0) {
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTexture(-1, _unitID);
+        APPLY_TO_VC(vc, setTexture(-1, _unitID));
         return;
     }
     _texture->apply(vc);
     texId = _texture->getHandle();
     if (texId >= 0) {
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setTexture(texId, _unitID);
+        APPLY_TO_VC(vc, setTexture(texId, _unitID));
     }
 }
 
-void igTextureBindAttr::synchronizeCachedUnitID(igObject *obj)
-{
-    igTextureBindAttr *attr = (igTextureBindAttr *)obj;
-
-    attr->setCachedUnitID(attr->_unitID);
-}
+IG_DEFINE_SYNCHRONIZE_CACHED_UNIT_ID(igTextureBindAttr)
 
 void igTextureBindAttr::userPostLoad()
 {
@@ -73,7 +68,7 @@ void igTextureBindAttr::setUnitID(short id)
 }
 }
 
-typedef void (Gap::Attrs::igTextureBindAttr::*BindApplyFunction)(Gap::Gfx::igVisualContext *vc);
+typedef void (Gap::Attrs::igTextureBindAttr::*BindApplyFunction)(igVisualContext *vc);
 
 /* How the compiler holds a pointer to a member function; a virtual one is the offset of its slot. */
 struct MemberFunctionWords {
@@ -91,7 +86,7 @@ void igTextureBindAttr::setFastApply(int enable) {
     int slot;
     int offset;
     int vtable;
-    vtable = igTextureBindAttr::getClassMeta()->_vTablePointer;
+    vtable = (int)igTextureBindAttr::getClassMeta()->getVTablePointer();
     offset = ((MemberFunctionWords *)&apply)->slotOffset;
     if (g_igTextureBindAttr_slotsCached == 0) {
         g_igTextureBindAttr_applySlotDefault = *(int *)(vtable + offset);
@@ -110,10 +105,10 @@ void igTextureBindAttr::setFastApply(int enable) {
 
 void igTextureBindAttr::userRegister()
 {
-    unsigned char enable;
+    bool enable;
 
     enable = 0;
-    ((igRegistry *)g_objectSystem->configRegistry)->getValue(7, "enableIgTextureAttrFastApply", enable, 0, 0);
+    ArkCore->getRegistry()->getValue(7, "enableIgTextureAttrFastApply", enable, 0, 0);
     setFastApply(enable);
 }
 }

@@ -4,7 +4,7 @@
 #include "src/engine/attrs/AttrsLibrary.h"
 #include "dw4/support/unregisteredClasses.h"
 
-unsigned char g_AttrsLibrary_registered;
+bool g_AttrsLibrary_registered;
 namespace Gap {
 namespace Attrs {
 
@@ -12,13 +12,13 @@ short igAttr::_gNextAttrIndex;
 }
 }
 char g_igTextureBindAttr_fastApplyEnabled;
-unsigned char g_igTextureBindAttr_slotsCached;
+bool g_igTextureBindAttr_slotsCached;
 
 /* Constructed by __sinit_AttrsLibrary.cpp in this order. */
-igSmartPointer<Gap::Attrs::igAttrPool> g_igAttrPool_instance(0, kRetainReference);
+igSmartPointer<igAttrPool> g_igAttrPool_instance(0, kRetainReference);
 igSmartPointer<igCustomVectorStateList> g_igFloatConstantAttr_stateList(0, kRetainReference);
 igSmartPointer<igCustomMatrixStateList> g_igMatrixConstantAttr_stateList(0, kRetainReference);
-igSmartPointer<Gap::Attrs::igModelViewMatrixAttr> g_igModelViewMatrixAttr_instance(0, kRetainReference);
+igSmartPointer<igModelViewMatrixAttr> g_igModelViewMatrixAttr_instance(0, kRetainReference);
 igSmartPointer<igCustomVectorStateList> g_igVectorConstantAttr_stateList(0, kRetainReference);
 
 #include "src/engine/attrs/odl/AttrsLibrary.inc"

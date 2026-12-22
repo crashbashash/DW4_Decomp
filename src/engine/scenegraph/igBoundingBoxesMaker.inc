@@ -2,7 +2,7 @@ namespace Gap {
 namespace Sg {
 
 /* Bounds of the geometry's vertex positions, grown about their centre by g_unitScale. */
-void getGeometryBound(Gap::Attrs::igGeometryAttr *geometry, igVec3f *min, igVec3f *max) {
+void getGeometryBound(igGeometryAttr *geometry, igVec3f *min, igVec3f *max) {
     igVec3f *v;
     min->vec[0] = min->vec[1] = min->vec[2] = 1.00000002e+20f;
     max->vec[0] = max->vec[1] = max->vec[2] = -1.00000002e+20f;
@@ -33,10 +33,10 @@ void getGeometryBound(igGeometryAttr2 *geometry, igVec3f *min, igVec3f *max) {
     igVec3f *v;
     min->vec[0] = min->vec[1] = min->vec[2] = 1.00000002e+20f;
     max->vec[0] = max->vec[1] = max->vec[2] = -1.00000002e+20f;
-    Gap::Gfx::igVertexData *data = geometry->getVertexArray()->findVertexData(IG_VERTEX_COMPONENT_POSITION, 0);
+    igVertexData *data = geometry->getVertexArray()->findVertexData(IG_VERTEX_COMPONENT_POSITION, 0);
     if (data != 0) {
         unsigned int i;
-        Gap::Math::igVec3fList *positions = dw4_cast_or_null<Gap::Math::igVec3fList>((Gap::Core::igObject *)data->_data);
+        igVec3fList *positions = dw4_cast_or_null<igVec3fList>(data->_data);
         unsigned int first;
         for (i = geometry->_offset; first = geometry->_offset, i < first + geometry->getNumVerts(); i++) {
             v = &((igVec3f *)positions->_data)[i];
@@ -57,10 +57,10 @@ namespace Gap {
 namespace Sg {
 
 /* Extends the bound by the geometry's vertices; false when they are blended, whose place the bound can not tell. */
-bool igBoundingBoxesMaker::computeBound(igVolume *bound, Gap::Attrs::igGeometryAttr *geometry) {
+bool igBoundingBoxesMaker::computeBound(igVolume *bound, igGeometryAttr *geometry) {
     igVec3f min;
     igVec3f max;
-    igSmartPointer<Gap::Math::igAABox> box = Gap::Math::igAABox::_instantiateRefFromPool(bound->getMemoryPool());
+    igSmartPointer<igAABox> box = igAABox::_instantiateRefFromPool(bound->getMemoryPool());
     getGeometryBound(geometry, &min, &max);
     box->_min = min;
     box->_max = max;
@@ -69,31 +69,31 @@ bool igBoundingBoxesMaker::computeBound(igVolume *bound, Gap::Attrs::igGeometryA
 }
 
 bool igBoundingBoxesMaker::computeBound(igVolume *bound, igGeometryAttr2 *geometry) {
-    igSmartPointer<Gap::Math::igAABox> box = Gap::Math::igAABox::_instantiateRefFromPool(bound->getMemoryPool());
+    igSmartPointer<igAABox> box = igAABox::_instantiateRefFromPool(bound->getMemoryPool());
     igVec3f min;
     igVec3f max;
     getGeometryBound(geometry, &min, &max);
     box->_min = min;
     box->_max = max;
     bound->extendBy(box);
-    Gap::Gfx::igVertexData *weights = geometry->getVertexArray()->findVertexData(IG_VERTEX_COMPONENT_WEIGHT, 0);
+    igVertexData *weights = geometry->getVertexArray()->findVertexData(IG_VERTEX_COMPONENT_WEIGHT, 0);
     return !weights;
 }
 
 /* Extends the bound by a geometry node; false when some of its attributes could not be counted in. */
 bool igBoundingBoxesMaker::extendByGeometry(igVolume *bound, igGeometry *geometry) {
-    Gap::Attrs::igAttrList *attrs;
+    igAttrList *attrs;
     int count;
     bool complete;
     int i;
-    Gap::Attrs::igAttr *attr;
+    igAttr *attr;
     complete = true;
     attrs = geometry->_attributes;
     count = attrs->_count;
     for (i = 0; i < count; i++) {
         attr = attrs->get(i);
-        if (attr->isOfType(Gap::Attrs::igGeometryAttr::getClassMeta())) {
-            if (!computeBound(bound, (Gap::Attrs::igGeometryAttr *)attr)) {
+        if (attr->isOfType(igGeometryAttr::getClassMeta())) {
+            if (!computeBound(bound, (igGeometryAttr *)attr)) {
                 complete = false;
             }
         } else if (igGeometryAttr2::getClassMeta() == attr->getMeta()) {
@@ -125,7 +125,7 @@ void igTransform::update(long long time)
 }
 }
 
-static inline void makeEmpty(Gap::Math::igAABox *box) {
+static inline void makeEmpty(igAABox *box) {
     box->_min[0] = box->_min[1] = box->_min[2] = 3.402823466e+38f;
     box->_max[0] = box->_max[1] = box->_max[2] = -3.402823466e+38f;
 }
@@ -136,9 +136,9 @@ namespace Sg {
 /* Extends the bound by itself moved to every keyframe of the sequence; false when the source is no sequence. */
 bool igBoundingBoxesMaker::extendByTransformSequence(igAABox *bound, igTransformSource *source) {
     if (source->isOfType(igTransformSequence::getClassMeta())) {
-        igSmartPointer<Gap::Math::igAABox> original = Gap::Math::igAABox::_instantiateRefFromPool(bound->getMemoryPool());
+        igSmartPointer<igAABox> original = igAABox::_instantiateRefFromPool(bound->getMemoryPool());
         original->extendBy(bound);
-        igSmartPointer<Gap::Math::igAABox> swept = Gap::Math::igAABox::_instantiateRefFromPool(bound->getMemoryPool());
+        igSmartPointer<igAABox> swept = igAABox::_instantiateRefFromPool(bound->getMemoryPool());
         makeEmpty(swept);
         unsigned int count;
         unsigned int i;
@@ -161,8 +161,8 @@ bool igBoundingBoxesMaker::extendByTransformSequence(igAABox *bound, igTransform
 }
 
 /* A dynamic node never keeps its computed bound; otherwise the caller's request stands. */
-static inline bool boundCacheable(const Gap::Sg::igNode *node, const bool &requested) {
-    if ((node->_flags & Gap::Sg::igNode::IS_DYNAMIC) == Gap::Sg::igNode::IS_DYNAMIC) return false;
+static inline bool boundCacheable(const igNode *node, const bool &requested) {
+    if ((node->_flags & igNode::IS_DYNAMIC) == igNode::IS_DYNAMIC) return false;
     return requested;
 }
 
@@ -234,7 +234,7 @@ bool igBoundingBoxesMaker::extendByBoundsOfSubtree(igAABox *parentBox, igAABox *
         extendByBoundsOfSubtree(box, skinnedBox, actor->_appearance->_skin->_skinnedGraph, node, useWholeAnimation, false, time);
         if (box->_min[0] <= box->_max[0]) {
             const igMatrix44f *transform = (const igMatrix44f *)((char *)actor + igActor::k_transform->_offset);
-            float w = transform->m[15];
+            float w = transform->mat[3][3];
             bool unitW = w >= 0.9999995f && w <= 1.0000005f;
             if (unitW) {
                 box->transform(*transform);

@@ -6,7 +6,7 @@ igMetaObject *igMedia::_Meta;
 igMetaObject *igMedia::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -19,31 +19,31 @@ igMetaObject *igMedia::getClassTypeSafe()
 
 void igMedia::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMedia::arkRegisterInternal()
+__internalFunctionList *igMedia::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igMedia",
         sizeof(igMedia),
         0,
         &arkRegisterInitialize,
-        (igMetaObjectCallback)Gap::Core::igMedia::arkRegisterUser,
+        igMedia::arkRegisterUser,
         0
     );
 }
 
 void igMedia::arkRegisterInitialize()
 {
-    _Meta->_abstractProxy = (int)&Gap::Core::igPsx2Media::getClassMetaSafe;
-    igMetaObject_AddExitCallback((int)&_classDestructor);
+    _Meta->_abstractProxy = igPsx2Media::getClassMetaSafe;
+    igMetaObject::registerClassDestructor(_classDestructor);
 }
 }
 }

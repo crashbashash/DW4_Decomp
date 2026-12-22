@@ -15,13 +15,8 @@ void igMemoryPool::operator delete(void *mem)
 {
     ::free(mem);
 }
-}
-}
 
-Gap::Core::igAllocationFailureCallback Gap::Core::igMemoryPool::_allocationFailureCallback;
-
-namespace Gap {
-namespace Core {
+igAllocationFailureCallback igMemoryPool::_allocationFailureCallback;
 
 int igMemoryPool::allocationFailure(unsigned int requestSize, int retryCount)
 {
@@ -31,7 +26,7 @@ int igMemoryPool::allocationFailure(unsigned int requestSize, int retryCount)
     return retryCount == 4;
 }
 
-unsigned char igMemoryPool::_defaultUpdateStatistics = 1;
+bool igMemoryPool::_defaultUpdateStatistics = 1;
 
 void igMemoryPool::initDefaults()
 {
@@ -43,23 +38,21 @@ void igMemoryPool::releaseDefaults()
 {
     removeMemoryPool(this);
 }
-}
+
+igMemoryPool *igMemoryPool::getDefaultMemoryPool()
+{
+    return igGetMemoryPool(kIGMemoryPoolHandleDefaultID);
 }
 
-igMemoryPoolView *Memory_GetDefaultHandleAllocator(void) {
-    return Memory_GetAllocatorBySelector(1);
+igMemoryPool *igMemoryPool::getCurrentMemoryPool()
+{
+    return igGetMemoryPool(kIGMemoryPoolHandleCurrentID);
 }
 
-void * Memory_GetDefaultAllocator(void) {
-    return (void *)(((int)Memory_GetAllocatorBySelector(2)));
+igMemoryPool *igMemoryPool::getNonTrackedMemoryPool()
+{
+    return igGetMemoryPool(kIGMemoryPoolHandleNonTrackedID);
 }
-
-int Memory_GetNonTrackedAllocator(void) {
-    return ((int)Memory_GetAllocatorBySelector(3));
-}
-
-namespace Gap {
-namespace Core {
 
 igMemoryDictionary *igMemoryPool::_memoryDictionary;
 
@@ -97,8 +90,8 @@ igResult igMemoryPool::addMemoryDirectoryEntry(void *address, igMemoryPool *pool
     int dictionarySize;
     if (_memoryDictionary == 0) {
         dictionarySize = 0x1000;
-        ((igRegistry *)g_objectSystem->configRegistry)->getValue(2, "memoryDictionarySize", dictionarySize, 0x1000, 0);
-        _memoryDictionary = igMemoryDictionary::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleNonTracked));
+        ArkCore->getRegistry()->getValue(2, "memoryDictionarySize", dictionarySize, 0x1000, 0);
+        _memoryDictionary = igMemoryDictionary::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleNonTracked));
         _memoryDictionary->setCapacity(dictionarySize);
         _memoryDictionary->activate();
         setMemoryDictionary(_memoryDictionary);

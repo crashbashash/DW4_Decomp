@@ -76,6 +76,11 @@ variable (retail keeps both in `s0`), and the player record is declared right af
 
 Pointer-typed copies of call results take their id from their declaration position; integer copies take it from call order.
 
+The unit now holds the handler as `beNDMWGameRam::onMessage`, built with b52. There a local set from a call or from a field keeps an
+id in declaration order, and one set from an expanded inline member (`record->getData()`, `playerData(…)`) gets a later id; of two
+values that compete for one register the later id takes the lower one. Reading the records through `getData()` and writing them
+through `setData()` gave retail's registers in most cases, where reading `_data` had needed an order of declarations.
+
 ## Moving a node to another register
 
 Because every region's colouring is the reverse push order of its own group, **the same lever fixes register

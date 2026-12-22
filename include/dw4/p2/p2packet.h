@@ -30,7 +30,7 @@ inline void p2ReserveVif1(unsigned int room) {
 
 /* Ends a write to the current VIF1 packet at p. */
 inline void p2EndVif1Write(unsigned int *p) {
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)p;
+    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (char *)p;
     p2ReserveVif1(0);
 }
 

@@ -1,7 +1,0 @@
-#ifndef DW4_BENDMWSTATUSINFOWORK_H
-#define DW4_BENDMWSTATUSINFOWORK_H
-
-struct beNDMWStatusInfoWork;
-
-
-#endif

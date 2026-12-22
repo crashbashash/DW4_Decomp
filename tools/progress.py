@@ -52,6 +52,7 @@ import datamap
 import kpatch
 import srctext
 import declarations
+import reflectedclasses
 import forkpool
 import re
 import statistics
@@ -594,7 +595,6 @@ _DISPATCH_VIEW = re.compile(r"\b(?:struct|class)\s+(?:\w*DispatchView\w*|DW4VC_\
 _SLOT_PLACEHOLDER = re.compile(r"\bvirtual\s+[\w\s\*&]+?\b(?:d\d+|vX)\s*\(")
 _BOILERPLATE_DEF = re.compile(r"\b\w+_(?:GetMetaObject|GetOrCreateMetaObject|GetMetaObjectFunction|GetPublishedMetaObject|"
                               r"Register|EnsureRegistered|InitFields|GetVTable|GetMeta)\s*\([^;{)]*\)\s*\{")
-_UNTYPED_REF = re.compile(r"\bint\s+(\w+);\s*/\*\s*\+\d+\s+igObjectRefMetaField")
 _LOCAL_VIEW = re.compile(r"\b(?:struct|class)\s+(?!\w*DispatchView)\w+View(?![a-z])\w*\s*(?::[^{;]*)?\{")
 _OFFSET_MEMBER = re.compile(r"\bf\d+\s*(?:\[[^\]]*\]\s*)*;")
 _TEXT_EXTERN = re.compile(r"\bextern\b[^;{}]*\bchar\s+text_\w+\s*\[\s*\]")
@@ -628,40 +628,16 @@ def source_accuracy():
                 c["members.offset_named"] += len(_OFFSET_MEMBER.findall(code))
                 c["strings.externs"] += len(_TEXT_EXTERN.findall(code))
     try:
-        text = open(reflected).read()
+        c["reflected.untyped_refs"] = untyped_refs(reflectedclasses.load(reflected))
     except OSError:
         c["reflected.untyped_refs"] = None
-    else:
-        c["reflected.untyped_refs"] = untyped_refs(text, typed_fields())
     return c
 
 
-def typed_fields(path=None):
-    """{(class, field)} config/typed-fields.tsv types under C++ (its C struct keeps the reference word)."""
-    path = path or os.path.join(ROOT, "config", "typed-fields.tsv")
-    out = set()
-    if os.path.exists(path):
-        for line in open(path):
-            cols = line.rstrip("\n").split("\t")
-            if len(cols) >= 3 and not line.startswith("#"):
-                out.add((cols[0], cols[1]))
-    return out
-
-
-def untyped_refs(text, typed):
-    """Object-reference fields reflected.h `text` declares `int`, less the `typed` (class, field) pairs: a typed
-    field's flat C struct still spells the word `int`, but C++ code reaches it typed."""
-    heads = [(m.start(), m.group(1)) for m in _REFLECTED_CLASS.finditer(text)]
-    starts = [h[0] for h in heads]
-    n = 0
-    for m in _UNTYPED_REF.finditer(text):
-        i = bisect.bisect_right(starts, m.start()) - 1
-        if i < 0 or (heads[i][1], m.group(1)) not in typed:
-            n += 1
-    return n
-
-
-_REFLECTED_CLASS = re.compile(r"^typedef struct (\w+)\s*[:{]", re.M)
+def untyped_refs(classes):
+    """Object-reference fields the `classes` of reflected.h still declare as an `int`."""
+    return sum(1 for cls in classes.values() for f in cls.fields
+               if f.kind == "igObjectRefMetaField" and f.type == "int" and f.offset != 0)
 
 
 def method_shaped(syms, paths, classes):
@@ -696,8 +672,7 @@ def member_class(compiled):
 def reflected_classes():
     """The class names include/dw4/support/reflected.h defines."""
     try:
-        with open(os.path.join(ROOT, "include", "dw4", "support", "reflected.h")) as fh:
-            return set(_REFLECTED_CLASS.findall(fh.read()))
+        return set(reflectedclasses.load(os.path.join(ROOT, reflectedclasses.HEADER)))
     except OSError:
         return None
 

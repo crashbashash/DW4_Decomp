@@ -140,6 +140,15 @@ class SourceApprovals(unittest.TestCase):
         self.assertIsNone(sa.problem(path, "g", {}))
         self.assertIn("1 volatile", sa.problem(path, "h", {}))
 
+    def test_a_namespace_in_a_header_does_not_join_what_follows_it(self):
+        # `namespace N { … }` ends without a `;`: the macro after it is none of the namespace's declarations
+        self.write("h.h", "namespace N {\nvoid *take(int size);\n}\n")
+        path = self.write("a.cpp", '#include "h.h"\n#define IN_ORDER(w) asm { .set noreorder } w asm { .set reorder }\n'
+                                   "int f(int size) { return N::take(size) != 0; }\n"
+                                   "int g(int *p) { IN_ORDER(*p = 1;) return 0; }\n")
+        self.assertIsNone(sa.problem(path, "f", {}))
+        self.assertIn("2 asm", sa.problem(path, "g", {}))
+
     def test_a_linkage_block_in_a_header_does_not_join_the_files_globals(self):
         # a header's `#ifdef __cplusplus` / `extern "C" {` opens the block on one line and closes it on another
         self.write("h.h", '#ifdef __cplusplus\nextern "C" {\n#endif\nint open(const char *name);\n'
@@ -243,6 +252,57 @@ class SourceApprovals(unittest.TestCase):
         self.assertIn("1 asm", sa.problem(path, "f", rows))
         self.assertEqual(sa.approved_statements([path], rows), set())
         self.assertEqual(sa._aliases(rows), {})
+
+    MEMBERS = """typedef struct Tim { volatile int count; volatile int rate; int plain; } Tim;
+struct Ply { int id; Tim tim; volatile int pending; };
+int reach(struct Ply *p) { return p->tim.plain; }
+int cast(struct Ply *p) { return *(volatile int *)&p->id; }
+"""
+
+    def test_a_volatile_member_row_covers_the_functions_that_reach_the_type(self):
+        path = self.write("a.c", self.MEMBERS)
+        self.assertIn("3 volatile", sa.problem(path, "reach", {}))
+        rows = {("volatile-member", "Tim"): (2, "#x"), ("volatile-member", "Ply"): (1, "#x")}
+        self.assertIsNone(sa.problem(path, "reach", rows))
+        del rows[("volatile-member", "Ply")]
+        self.assertIn("1 volatile", sa.problem(path, "reach", rows))
+
+    def test_a_volatile_member_row_does_not_cover_a_functions_own_use(self):
+        path = self.write("a.c", self.MEMBERS)
+        rows = {("volatile-member", "Tim"): (2, "#x"), ("volatile-member", "Ply"): (1, "#x")}
+        self.assertIn("1 volatile", sa.problem(path, "cast", rows))
+        rows[("volatile", "cast")] = (1, "#x")
+        self.assertIsNone(sa.problem(path, "cast", rows))
+
+    def test_another_volatile_member_voids_the_row(self):
+        path = self.write("a.c", self.MEMBERS)
+        rows = {("volatile-member", "Tim"): (1, "#x"), ("volatile-member", "Ply"): (1, "#x")}
+        self.assertIn("2 volatile", sa.problem(path, "reach", rows))
+
+    def test_a_volatile_member_row_does_not_cover_a_variable_of_the_type(self):
+        path = self.write("a.c", "struct T { volatile int a; } volatile g;\nint f(void) { return g.a; }\n")
+        self.assertIn("1 volatile", sa.problem(path, "f", {("volatile-member", "T"): (1, "#x")}))
+
+    def test_a_volatile_member_row_reads_the_type_from_a_header(self):
+        self.write("t.h", "typedef struct T { volatile int a; int b; } T;\n")
+        path = self.write("a.c", '#include "t.h"\nint f(T *t) { return t->b; }\n')
+        self.assertIn("1 volatile", sa.problem(path, "f", {}))
+        self.assertIsNone(sa.problem(path, "f", {("volatile-member", "T"): (1, "#x")}))
+
+    def test_a_volatile_member_row_is_stale_unless_its_count_holds(self):
+        rows = {("volatile-member", name): (count, "#x") for name, count in (("A", 2), ("B", 1), ("C", 1), ("D", 1))}
+        with mock.patch.object(sa, "_volatile_types", return_value={"A": {2}, "B": {3}, "D": {1, 2}}):
+            self.assertEqual(sa.stale(rows, {}), [
+                "volatile-member B: the row covers 1, the type has 3",
+                "volatile-member C: no definition of the type has a volatile member",
+                "volatile-member D: the row covers 1, the type has 1 and 2"])
+
+    def test_the_types_with_volatile_members_are_found_in_the_tree(self):
+        for name in ("include", "src"):
+            os.makedirs(os.path.join(self.dir, name))
+        self.write(os.path.join("include", "t.h"), "typedef struct Tag { volatile int a; volatile int b; } T;\n")
+        self.write(os.path.join("src", "a.c"), "struct U { int a; };\nint f(volatile int *p) { return *p; }\n")
+        self.assertEqual(sa._volatile_types(self.dir), {"Tag": {2}, "T": {2}})
 
     def test_the_shipped_local_decl_rows_hold(self):
         import declarations

@@ -2,7 +2,7 @@
 
 /* The game's lua_dofile: Lua's own reads through stdio, this one through an igFile. */
 int lua_dofile(lua_State *L, const char *filename) {
-    igSmartPointer<Gap::Core::igFile> file(Gap::Core::igFile::_instantiateFromPool(0), AdoptReference());
+    igSmartPointer<igFile> file(igFile::_instantiateRef());
     int size;
     char *buffer;
     int result;

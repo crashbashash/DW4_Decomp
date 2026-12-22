@@ -176,7 +176,7 @@ A function is readable when all of these hold:
    recovered: it says where a thing is, not what it is. That goes for functions, variables, structs and
    classes alike; a type also needs a real name, not a placeholder such as `S`, `Obj` or `Info176`.
    Strings are named by their text, with no prefix.
-3. No m2c idioms (`temp_*`, `var_*`, `argN`, stack-offset locals such as `sp5C`) and no raw offset casts where
+3. No decompiler idioms (`temp_*`, `var_*`, `argN`, stack-offset locals such as `sp5C`) and no raw offset casts where
    `include/dw4/support/reflected.h` names the field; real structs, enums and control flow; offset members are
    decimal `fNN` and temporary, with one shared definition per class under `include/dw4/<library>/<Module>.h`. A comment appears
    only when it is necessary, for what the code cannot say, and it stands alone: no pointer to another
@@ -231,8 +231,7 @@ commit.
 
 - One Ghidra process at a time; reuse an analysed project with `--no-analysis`. Check function shape with
   `mipsel-linux-gnu-objdump`; decompiler output alone is not proof.
-- `python3 tools/m2c_batch.py --jobs 8 …`; never invoke imported `m2c.main` concurrently. `make check`/`make link`
-  already run in parallel.
+- `make check`/`make link` already run in parallel.
 - `make objdiff` is a diff aid ([build system](docs/build-system.md)); `tools/check.py` and
   `tools/linkcheck.py` are the oracle.
 - Callers and callees of retail functions: grep `asm/` and `src/` for the symbol, or the Ghidra xref scripts

@@ -1,21 +1,14 @@
 #include "dw4/support/reflected.h"
 #include "dw4/game/beTime.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/beBaseInfoRam.h"
-#include "dw4/game/beCameraBoxData.h"
-#include "dw4/game/beCameraCtrlInfo.h"
-#include "dw4/game/beCameraCtrlInfoRamShake.h"
-#include "dw4/game/beCameraDemoData.h"
-#include "dw4/game/beMessenger.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMatrix44f.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include <string.h>
 #include "dw4/maths/igQuaternionf.h"
 #include "dw4/maths/igVec3f.h"
-#include "dw4/game/beInfoData.h"
 
 extern "C" {
 /* per shake step: the eye and interest offsets along x and y, indexed by the move code digit */
@@ -27,8 +20,8 @@ namespace Gap {
 namespace Bec {
 
 /* Moves one coordinate by a shake step: the step's table direction times the shake's value.
- * matching construct: hand-written — b52 binds an inlined function's const parameter to its argument before the
- * body, so the value is loaded ahead of the body's other operands. */
+ * matching construct: written in place the product loads its operands the other way round (words 651 and 653) or adds them
+ * the other way round (655 and 661); an inlined function's const parameter is loaded ahead of the body's operands. */
 static inline void AddShakeOffset(float *coord, const float *direction, const float value) { *coord += *direction * value; }
 
 static inline void setState(beBaseInfoRam *ram, int state) {
@@ -57,13 +50,13 @@ void beCameraCtrl::prepare() {
     _cameraMode = 0;
 }
 
-int beCameraCtrl::isBoxCamera(beCameraCtrlInfo *info) {
+bool beCameraCtrl::isBoxCamera(beCameraCtrlInfo *info) {
     igObject *data = info->_data;
     igMetaObject *boxMeta = beCameraBoxData::getClassMeta();
     return boxMeta == data->getMeta();
 }
 
-int beCameraCtrl::isDemoCamera(beCameraCtrlInfo *info) {
+bool beCameraCtrl::isDemoCamera(beCameraCtrlInfo *info) {
     igObject *data = info->_data;
     igMetaObject *demoMeta = beCameraDemoData::getClassMeta();
     return demoMeta == data->getMeta();
@@ -102,7 +95,7 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
     int n = _messenger->getMatrixCount();
     for (int i = 0; i < n; i++) {
         igMatrix44f matrix = _messenger->getMatrix(i);
-        igMatrix44f_GetTranslation(matrix.m, pos.vec);
+        matrix.getTranslation(pos);
         x += pos[0];
         y += pos[1];
         z += pos[2];
@@ -133,19 +126,19 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
         _isPosChange = 0;
     }
     if (ram->_dataList != 0) {
-        beCameraCtrlInfoRamShake *shake = (beCameraCtrlInfoRamShake *)findData(ram, "SHK");
+        beCameraCtrlInfoRamShake *shake = (beCameraCtrlInfoRamShake *)ram->getData("SHK");
         if (shake != 0) {
             if (shake->_isFirst != 0) {
                 shake->_isFirst = 0;
             } else {
-                igMatrix44f_SetTranslation(box->_eyePosList->get(0)->_m.m, shake->_svEyePos.vec);
-                igMatrix44f_SetTranslation(box->_intPosList->get(0)->_m.m, shake->_svIntPos.vec);
+                box->_eyePosList->get(0)->_m.setTranslation(shake->_svEyePos);
+                box->_intPosList->get(0)->_m.setTranslation(shake->_svIntPos);
             }
         }
     }
     if (_isPosChange != 0) {
         int camera = 0;
-        igMatrix44f_SetTranslation(box->_transformList->get(0)->_m.m, _avgPos.vec);
+        box->_transformList->get(0)->_m.setTranslation(_avgPos);
         _savePos = _avgPos;
         x = _avgPos[0];
         y = _avgPos[1];
@@ -176,7 +169,7 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
                 }
                 beCameraMode *mode = _cameraMode;
                 if (mode == 0) {
-                    igSmartPointer<beCameraMode> created(beCameraMode::_instantiateFromPool(userPool(this)));
+                    igSmartPointer<beCameraMode> created = beCameraMode::_instantiateRefFromPool(userPool(this));
                     _cameraMode = created;
                     mode = created;
                 }
@@ -195,7 +188,7 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
             _cameraOld = _cameraNow;
             box->_eyePosList->get(0)->_m = box->_eyePosList->get(_cameraNow)->_m;
             box->_intPosList->get(0)->_m = box->_intPosList->get(_cameraNow)->_m;
-            ((Gap::Bec::beBaseInfoRam *)ram)->removeTimer("CAMHOKAN");
+            ((beBaseInfoRam *)ram)->removeTimer("CAMHOKAN");
         } else {
             float t = _cameraNowFrame / 120.0f;
             igMatrix44f *from;
@@ -214,60 +207,60 @@ void beCameraCtrl::updateBoxCamera(beBaseInfoRam *ram) {
                     out = &box->_intPosList->get(0)->_m;
                     break;
                 }
-                igMatrix44f_GetTranslation(from->m, fromPos.vec);
-                igMatrix44f_GetTranslation(to->m, toPos.vec);
+                from->getTranslation(fromPos);
+                to->getTranslation(toPos);
                 fromPos.lerp(t, fromPos, toPos);
-                igMatrix44f_SetTranslation(out->m, fromPos.vec);
+                out->setTranslation(fromPos);
                 fromRot.setMatrix(*from);
                 toRot.setMatrix(*to);
                 fromRot.lerp(t, fromRot, toRot);
                 out->setQuaternion(fromRot);
             }
-            if (((Gap::Bec::beBaseInfoRam *)ram)->hasTimer("CAMHOKAN") == 0) {
-                ((Gap::Bec::beBaseInfoRam *)ram)->startTimer("CAMHOKAN", 0);
+            if (((beBaseInfoRam *)ram)->hasTimer("CAMHOKAN") == 0) {
+                ((beBaseInfoRam *)ram)->startTimer("CAMHOKAN", 0);
             }
             if (_isPosChange == 0) {
                 float frame = _cameraNowFrame;
-                _cameraNowFrame = frame + 1.5f * ((Gap::Bec::beBaseInfoRam *)ram)->getTimerFrameDelta("CAMHOKAN");
+                _cameraNowFrame = frame + 1.5f * ((beBaseInfoRam *)ram)->getTimerFrameDelta("CAMHOKAN");
             } else {
                 float frame = _cameraNowFrame;
-                _cameraNowFrame = frame + ((Gap::Bec::beBaseInfoRam *)ram)->getTimerFrameDelta("CAMHOKAN");
+                _cameraNowFrame = frame + ((beBaseInfoRam *)ram)->getTimerFrameDelta("CAMHOKAN");
             }
         }
     }
     if (ram->_dataList != 0) {
-        beCameraCtrlInfoRamShake *shake = (beCameraCtrlInfoRamShake *)findData(ram, "SHK");
+        beCameraCtrlInfoRamShake *shake = (beCameraCtrlInfoRamShake *)ram->getData("SHK");
         if (shake != 0) {
-            float *transform;
+            igMatrix44f *transform;
             int k;
             float *offsetX = &g_cameraShakeOffsetX[shake->_moveCode.p[(int)shake->_movePoint] - '0'];
             float *offsetY = &g_cameraShakeOffsetY[shake->_moveCode.p[(int)shake->_movePoint] - '0'];
             for (k = 0; k < 2; k++) {
                 if (k == 0) {
-                    transform = box->_eyePosList->get(0)->_m.m;
-                    igMatrix44f_GetTranslation(transform, shakePos.vec);
+                    transform = &box->_eyePosList->get(0)->_m;
+                    transform->getTranslation(shakePos);
                     shake->_svEyePos = shakePos;
                 } else {
-                    transform = box->_intPosList->get(0)->_m.m;
-                    igMatrix44f_GetTranslation(transform, shakePos.vec);
+                    transform = &box->_intPosList->get(0)->_m;
+                    transform->getTranslation(shakePos);
                     shake->_svIntPos = shakePos;
                 }
                 AddShakeOffset(&shakePos.vec[0], offsetX, shake->_value);
                 AddShakeOffset(&shakePos.vec[1], offsetY, shake->_value);
-                igMatrix44f_SetTranslation(transform, shakePos.vec);
+                transform->setTranslation(shakePos);
             }
-            if (((Gap::Bec::beBaseInfoRam *)ram)->isTimerExpired("SHAKEONE")) {
+            if (((beBaseInfoRam *)ram)->isTimerExpired("SHAKEONE")) {
                 int next = shake->_movePoint + 1;
                 if (shake->_moveCode[next] == 0) next = 0;
                 shake->_movePoint = next;
-                ((Gap::Bec::beBaseInfoRam *)ram)->startTimer("SHAKEONE", FramesToTime(shake->_oneTime));
+                ((beBaseInfoRam *)ram)->startTimer("SHAKEONE", FramesToTime(shake->_oneTime));
             }
-            if (((Gap::Bec::beBaseInfoRam *)ram)->isTimerExpired("SHAKEALL")) {
-                igMatrix44f_SetTranslation(box->_eyePosList->get(0)->_m.m, shake->_svEyePos.vec);
-                igMatrix44f_SetTranslation(box->_intPosList->get(0)->_m.m, shake->_svIntPos.vec);
+            if (((beBaseInfoRam *)ram)->isTimerExpired("SHAKEALL")) {
+                box->_eyePosList->get(0)->_m.setTranslation(shake->_svEyePos);
+                box->_intPosList->get(0)->_m.setTranslation(shake->_svIntPos);
                 ram->_dataList->removeByValue(shake, 0);
-                ((Gap::Bec::beBaseInfoRam *)ram)->removeTimer("SHAKEALL");
-                ((Gap::Bec::beBaseInfoRam *)ram)->removeTimer("SHAKEONE");
+                ((beBaseInfoRam *)ram)->removeTimer("SHAKEALL");
+                ((beBaseInfoRam *)ram)->removeTimer("SHAKEONE");
             }
         }
     }
@@ -285,7 +278,7 @@ void beCameraCtrl::updateDemoCamera(beBaseInfoRam *ram) {
         }
         beCameraMode *mode = _cameraMode;
         if (mode == 0) {
-            igSmartPointer<beCameraMode> created(beCameraMode::_instantiateFromPool(userPool(this)));
+            igSmartPointer<beCameraMode> created = beCameraMode::_instantiateRefFromPool(userPool(this));
             _cameraMode = created;
             mode = created;
         }
@@ -319,9 +312,9 @@ void beCameraCtrl::updateRam(beBaseInfoRam *ram) {
     }
 }
 
-int beCameraCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
+bool beCameraCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
     beCameraCtrlInfo *info = (beCameraCtrlInfo *)ram->_parentInfo;
-    switch (_messenger->resolveEnumValue((igMetaEnum *)getMsgActionMetaEnum(), message)) {
+    switch (_messenger->resolveEnumValue(getMsgActionMetaEnum(), message)) {
     case GETDEMONAME:
         if (isDemoCamera(info)) _messenger->appendString(info->getName());
         return 1;
@@ -399,12 +392,12 @@ int beCameraCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
     case SHAKE:
         if (isBoxCamera(info)) {
             if (ram->_dataList == 0) {
-                igSmartPointer<beBaseInfoDataList> list(beBaseInfoDataList::_instantiateFromPool(userPool(this)));
+                igSmartPointer<beBaseInfoDataList> list = beBaseInfoDataList::_instantiateRefFromPool(userPool(this));
                 ram->_dataList = list;
             }
-            beCameraCtrlInfoRamShake *shake = (beCameraCtrlInfoRamShake *)findData(ram, "SHK");
+            beCameraCtrlInfoRamShake *shake = (beCameraCtrlInfoRamShake *)ram->getData("SHK");
             if (shake == 0) {
-                igSmartPointer<beCameraCtrlInfoRamShake> created(beCameraCtrlInfoRamShake::_instantiateFromPool(userPool(this)));
+                igSmartPointer<beCameraCtrlInfoRamShake> created = beCameraCtrlInfoRamShake::_instantiateRefFromPool(userPool(this));
                 ram->_dataList->append(created);
                 shake = created;
             }
@@ -413,8 +406,8 @@ int beCameraCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
             shake->_oneTime = _messenger->getFloat(1);
             shake->_endTime = _messenger->getFloat(2);
             shake->_movePoint = 0;
-            ((Gap::Bec::beBaseInfoRam *)ram)->startTimer("SHAKEALL", FramesToTime(shake->_endTime));
-            ((Gap::Bec::beBaseInfoRam *)ram)->removeTimer("SHAKEONE");
+            ram->startTimer("SHAKEALL", FramesToTime(shake->_endTime));
+            ram->removeTimer("SHAKEONE");
             shake->_isFirst = 1;
         }
         return 1;
@@ -439,7 +432,7 @@ int beCameraCtrl::onMessageText(beBaseInfoRam *ram, const char *message) {
                 igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)_insight->getManagerByType(igViewerSceneInfoManager::getClassMeta());
                 for (int i = 0; i < 6; i++) viewer->debugZoomOut();
             }
-            _debugZoom = 0.2f + (float)_debugZoom; /* matching construct: hand-written — the cast keeps retail's operand order */
+            _debugZoom = 0.2f + getDebugZoom();
             enableDebugZoom(ram, 0);
         }
         return 1;

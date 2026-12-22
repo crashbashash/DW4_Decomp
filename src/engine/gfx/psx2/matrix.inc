@@ -4,29 +4,29 @@ namespace Gfx {
 void igPsx2VisualContext::setStackSize(IG_GFX_MATRIX_STACK which, int depth) {
     switch (which) {
     case 0:
-        if (depth >= _projMat->_count) ((Gap::Core::igDataList *)_projMat.p)->setCapacity(depth, 64);
+        if (depth >= _projMat->_count) ((igDataList *)_projMat.p)->setCapacity(depth, 64);
         break;
     case 1:
-        if (depth >= _mvMat->_count) ((Gap::Core::igDataList *)_mvMat.p)->setCapacity(depth, 64);
+        if (depth >= _mvMat->_count) ((igDataList *)_mvMat.p)->setCapacity(depth, 64);
         break;
     case 2:
-        if (depth >= _texMat->_count) ((Gap::Core::igDataList *)_texMat.p)->setCapacity(depth, 64);
+        if (depth >= _texMat->_count) ((igDataList *)_texMat.p)->setCapacity(depth, 64);
         break;
     case 10:
-        if (depth >= _blendMat0->_count) ((Gap::Core::igDataList *)_blendMat0.p)->setCapacity(depth, 64);
-        if (depth >= _invTransBlendMat0->_count) ((Gap::Core::igDataList *)_invTransBlendMat0.p)->setCapacity(depth, 64);
+        if (depth >= _blendMat0->_count) ((igDataList *)_blendMat0.p)->setCapacity(depth, 64);
+        if (depth >= _invTransBlendMat0->_count) ((igDataList *)_invTransBlendMat0.p)->setCapacity(depth, 64);
         break;
     case 11:
-        if (depth >= _blendMat1->_count) ((Gap::Core::igDataList *)_blendMat1.p)->setCapacity(depth, 64);
-        if (depth >= _invTransBlendMat1->_count) ((Gap::Core::igDataList *)_invTransBlendMat1.p)->setCapacity(depth, 64);
+        if (depth >= _blendMat1->_count) ((igDataList *)_blendMat1.p)->setCapacity(depth, 64);
+        if (depth >= _invTransBlendMat1->_count) ((igDataList *)_invTransBlendMat1.p)->setCapacity(depth, 64);
         break;
     case 12:
-        if (depth >= _blendMat2->_count) ((Gap::Core::igDataList *)_blendMat2.p)->setCapacity(depth, 64);
-        if (depth >= _invTransBlendMat2->_count) ((Gap::Core::igDataList *)_invTransBlendMat2.p)->setCapacity(depth, 64);
+        if (depth >= _blendMat2->_count) ((igDataList *)_blendMat2.p)->setCapacity(depth, 64);
+        if (depth >= _invTransBlendMat2->_count) ((igDataList *)_invTransBlendMat2.p)->setCapacity(depth, 64);
         break;
     case 13:
-        if (depth >= _blendMat3->_count) ((Gap::Core::igDataList *)_blendMat3.p)->setCapacity(depth, 64);
-        if (depth >= _invTransBlendMat3->_count) ((Gap::Core::igDataList *)_invTransBlendMat3.p)->setCapacity(depth, 64);
+        if (depth >= _blendMat3->_count) ((igDataList *)_blendMat3.p)->setCapacity(depth, 64);
+        if (depth >= _invTransBlendMat3->_count) ((igDataList *)_invTransBlendMat3.p)->setCapacity(depth, 64);
         break;
     }
 }
@@ -79,15 +79,15 @@ void igPsx2VisualContext::popMatrix(IG_GFX_MATRIX_STACK which) {
     switch (which) {
     case IG_GFX_MATRIX_STACK_PROJECTION:
         _projMat->drop();
-        p2SetMatrix(3, _projMat->getTop().m);
+        p2SetMatrix(3, _projMat->getTop().mat[0]);
         break;
     case IG_GFX_MATRIX_STACK_MODELVIEW:
         _mvMat->drop();
-        p2SetMatrix(0, _mvMat->getTop().m);
+        p2SetMatrix(0, _mvMat->getTop().mat[0]);
         break;
     case IG_GFX_MATRIX_STACK_TEXTURE_0:
         _texMat->pop();
-        p2SetMatrix(4, _texMat->getTop().m);
+        p2SetMatrix(4, _texMat->getTop().mat[0]);
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_0:
         _blendMat0->pop();
@@ -107,7 +107,7 @@ void igPsx2VisualContext::popMatrix(IG_GFX_MATRIX_STACK which) {
 }
 
 /* Replaces the matrix on top of a stack; an empty one gains it. */
-static inline void setTopMatrix(Gap::Utils::igMatrixStack *stack, const igMatrix44f &matrix) {
+static inline void setTopMatrix(igMatrixStack *stack, const igMatrix44f &matrix) {
     if (stack->_count == 0) stack->push(matrix);
     else stack->getTop() = matrix;
 }
@@ -119,15 +119,15 @@ void igPsx2VisualContext::setMatrix(IG_GFX_MATRIX_STACK which, const igMatrix44f
     switch (which) {
     case IG_GFX_MATRIX_STACK_PROJECTION:
         setTopMatrix(_projMat, mat);
-                p2SetMatrix(3, _projMat->getTop().m);
+                p2SetMatrix(3, _projMat->getTop().mat[0]);
         break;
     case IG_GFX_MATRIX_STACK_MODELVIEW:
         setTopMatrix(_mvMat, mat);
-                p2SetMatrix(0, _mvMat->getTop().m);
+                p2SetMatrix(0, _mvMat->getTop().mat[0]);
         break;
     case IG_GFX_MATRIX_STACK_TEXTURE_0:
         setTopMatrix(_texMat, mat);
-                p2SetMatrix(4, _texMat->getTop().m);
+                p2SetMatrix(4, _texMat->getTop().mat[0]);
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_0: {
         igMatrix44f inverse;
@@ -168,15 +168,15 @@ void igPsx2VisualContext::pushPreMultiply(IG_GFX_MATRIX_STACK which, const igMat
     switch (which) {
     case IG_GFX_MATRIX_STACK_PROJECTION:
         _projMat->pushPreMultiply(mat);
-                p2SetMatrix(3, _projMat->getTop().m);
+                p2SetMatrix(3, _projMat->getTop().mat[0]);
         break;
     case IG_GFX_MATRIX_STACK_MODELVIEW:
         _mvMat->pushPreMultiply(mat);
-                p2SetMatrix(0, _mvMat->getTop().m);
+                p2SetMatrix(0, _mvMat->getTop().mat[0]);
         break;
     case IG_GFX_MATRIX_STACK_TEXTURE_0:
         _texMat->pushPreMultiply(mat);
-                p2SetMatrix(4, _texMat->getTop().m);
+                p2SetMatrix(4, _texMat->getTop().mat[0]);
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_0: {
         igMatrix44f inverse;
@@ -217,15 +217,15 @@ void igPsx2VisualContext::pushPostMultiply(IG_GFX_MATRIX_STACK which, const igMa
     switch (which) {
     case IG_GFX_MATRIX_STACK_PROJECTION:
         _projMat->pushPostMultiply(mat);
-                p2SetMatrix(3, _projMat->getTop().m);
+                p2SetMatrix(3, _projMat->getTop().mat[0]);
         break;
     case IG_GFX_MATRIX_STACK_MODELVIEW:
         _mvMat->pushPostMultiply(mat);
-                p2SetMatrix(0, _mvMat->getTop().m);
+                p2SetMatrix(0, _mvMat->getTop().mat[0]);
         break;
     case IG_GFX_MATRIX_STACK_TEXTURE_0:
         _texMat->pushPostMultiply(mat);
-                p2SetMatrix(4, _texMat->getTop().m);
+                p2SetMatrix(4, _texMat->getTop().mat[0]);
         break;
     case IG_GFX_MATRIX_STACK_VERTEX_BLEND_0: {
         igMatrix44f inverse;
@@ -349,7 +349,7 @@ void igPsx2VisualContext::setMatrixPsx2(int stack, const float *matrix) {
     switch (stack) {
     case 14:
         setTopMatrix(_texgenMat, *(const igMatrix44f *)matrix);
-        p2SetMatrix(5, _texgenMat->getTop().m);
+        p2SetMatrix(5, _texgenMat->getTop().mat[0]);
         break;
     default:
         setMatrix((IG_GFX_MATRIX_STACK)stack, *(const igMatrix44f *)matrix);

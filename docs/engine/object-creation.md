@@ -26,10 +26,10 @@ field zeroing `2ff930` (200). The sources are
 | `beMessengerArgData` | `358d80` | `358fa0` | `589038` |
 
 Each factory saves its allocator, runs its registration wrapper, reloads the
-metadata handle and returns `igMetaObject_CreateInstance(handle, allocator)`.
+metadata handle and returns `igMetaObject::createInstance(handle, allocator)`.
 The original return register carries the new object, so the factories explicitly return
 that reference. Registration wrappers dispatch the corresponding original class
-registrar through `igMetaObject_RunStaticInit` (`2fe940`).
+registrar through `igArkRegister` (`2fe940`).
 
 The static initializer runner calls its registrar, then, for a non-null returned
 table, captures count +4 and calls entries from the table's buffer +0 in order.

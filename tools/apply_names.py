@@ -11,13 +11,16 @@ For every overlay entry whose name differs from `config/SLUS-20836/symbols.txt`:
   1. rewrite each reference to `<old>` as `<new>` in every source, header and `.inc`
      fragment under `src/` and `include/`, which covers the definition, every
      declaration and every call site, in the function column of
-     `config/source-approvals.tsv` and `config/assembly-sources.tsv`, in the
+     `config/source-approvals.tsv` and `config/assembly-sources.tsv`, in the anchor
+     column of `config/SLUS-20836/regions.tsv`, in the
      `emitted`/`duplicates`/`externals` keys and `symbol` of
      `config/SLUS-20836/unit-objects.json` (by address: a key is renamed only when the
      address it holds is the renamed function's), and in the subject documents of
      `docs/` (`config/doc-subjects.txt`, the documents that may name functions, which
      `scripts/check_doc_function_names.py` holds to the symbol table); a method
      document names no function, so one naming an old name is left as it is and listed;
+     and in the tests (`tools/test_*.py`, `testing/test_*.py`), whose fixtures define and
+     call functions by their retail names;
   2. move a one-function unit to `src/<module>/` (the overlay's third column);
   3. delete the stale `asm/<old>.s`;
   4. regenerate `config/SLUS-20836/symbols.txt` and `asm/` with `tools/split.py`, which also
@@ -652,6 +655,30 @@ def document_renames(tree, renamed):
     return out, count, mentions
 
 
+def test_renames(tree, renamed):
+    """The tests under `tree`'s tools/ and testing/ with each renamed function's old name as its new one ->
+    ({path: new text}, number of names rewritten). A fixture that compiles against the symbol table spells the names
+    the table holds; one that brings a table of its own keeps agreeing with it, since every mention in the file
+    changes."""
+    sub = {old: new for old, new in renamed.values() if "_" in old}
+    if not sub:
+        return {}, 0
+    pattern = re.compile(r"\b(?:%s)\b" % "|".join(re.escape(o) for o in sorted(sub, key=len, reverse=True)))
+    out, count = {}, 0
+    for folder in ("tools", "testing"):
+        top = os.path.join(tree, folder)
+        for f in sorted(os.listdir(top)) if os.path.isdir(top) else ():
+            if not (f.startswith("test_") and f.endswith(".py")):
+                continue
+            path = os.path.join(top, f)
+            text = open(path, errors="surrogateescape").read()
+            new, n = pattern.subn(lambda m: sub[m.group(0)], text)
+            if n:
+                out[path] = new
+                count += n
+    return out, count
+
+
 # ---------------------------------------------------------------------------------------------
 # Renaming a member: `--member Class::old new`.
 
@@ -1004,6 +1031,7 @@ def main(argv=None):
         uo_count, errs = rename_unit_objects(uo_data, renamed)
         errors += errs
     doc_texts, docs_count, doc_mentions = document_renames(tree, renamed)
+    test_texts, tests_count = test_renames(tree, renamed)
 
     print("apply_names: %d/%d entries rename something (%d units to move, %d new asm labels)"
           % (len(renames), len(names), len(moves), len(renames)))
@@ -1013,8 +1041,8 @@ def main(argv=None):
         print("  0x%08x  %-28s -> %-32s %s" % (va, old, new, where))
     if len(renames) > 40:
         print("  ... and %d more" % (len(renames) - 40))
-    print("%d source files to rewrite, %d unit-objects.json keys to rename, %d subject documents to rewrite"
-          % (len(new_texts), uo_count, len(doc_texts)))
+    print("%d source files to rewrite, %d unit-objects.json keys to rename, %d subject documents and %d tests to rewrite"
+          % (len(new_texts), uo_count, len(doc_texts), len(test_texts)))
     for path in sorted(new_texts)[:40]:
         print("  " + os.path.relpath(path, tree))
     if len(new_texts) > 40:
@@ -1058,13 +1086,25 @@ def main(argv=None):
             lines.append(line if line.startswith("#") or not sep else sub.get(head, head) + sep + rest)
         if "".join(lines) != text:
             open(asm_table, "w").write("".join(lines))
+    # a region's row names the function it starts with, its anchor (tools/check_regions.py)
+    region_table = os.path.join(os.path.dirname(os.path.abspath(a.symbols)), "regions.tsv")
+    if os.path.exists(region_table):
+        text = open(region_table).read()
+        lines = []
+        for line in text.splitlines(True):
+            cols = line.split("\t")
+            if not line.startswith("#") and len(cols) > 7 and cols[7] in sub:
+                cols[7] = sub[cols[7]]
+            lines.append("\t".join(cols))
+        if "".join(lines) != text:
+            open(region_table, "w").write("".join(lines))
     if uo_count:
         with open(unit_objects, "w") as fh:
             fh.write(json.dumps(uo_data, indent=2) + "\n")
-    for path, text in doc_texts.items():
+    for path, text in list(doc_texts.items()) + list(test_texts.items()):
         open(path, "w", errors="surrogateescape").write(text)
-    if docs_count:
-        print("rewrote %d function names in the subject documents of docs/" % docs_count)
+    if docs_count or tests_count:
+        print("rewrote %d function names in the subject documents of docs/ and %d in the tests" % (docs_count, tests_count))
 
     # 2. move each one-function unit to its module folder (through temporary names, so a
     #    swap of two units never finds its destination taken)

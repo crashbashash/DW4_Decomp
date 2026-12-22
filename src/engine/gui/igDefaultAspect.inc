@@ -6,7 +6,7 @@ const igVec4f &igColorChanger::getColor(igGuiComponentModel *model)
     return g_vec4Zero;
 }
 
-void igBasicColorChanger::setColor(int focused, int pushed, int disabled, const igVec4f &color)
+void igBasicColorChanger::setColor(bool focused, bool pushed, bool disabled, const igVec4f &color)
 {
     if (disabled) {
         _disabledColor = color;
@@ -50,7 +50,7 @@ const igVec4f &igOnOffColorChanger::getColor(igGuiComponentModel *model)
     return _colors[index];
 }
 
-void igOnOffColorChanger::setColor(int focused, int value, int disabled, const igVec4f &color)
+void igOnOffColorChanger::setColor(bool focused, bool value, bool disabled, const igVec4f &color)
 {
     igBasicColorChanger::setColor(focused, value, disabled, color);
 }
@@ -120,7 +120,7 @@ void igDefaultAspect::updateSize()
         size.makeMax(_elementList->get(i)->getMinSize());
     _minSize = size;
     ((igGuiComponentModel *)_model)->_size = size;
-    ((igGuiComponentModel *)_model)->notifyAllViews(igNotifyEvent(igGuiComponentModel::k_size));
+    _model->notifyAllViews(igNotifyEvent(igGuiComponentModel::k_size));
 }
 
 void igDefaultAspect::uninitialize()
@@ -128,7 +128,7 @@ void igDefaultAspect::uninitialize()
     for (int i = _elementList->getCount() - 1; i >= 0; i--)
         _node->removeChild(i);
     ((igGuiComponentModel *)_model)->_size = g_vec3Zero;
-    ((igGuiComponentModel *)_model)->notifyAllViews(igNotifyEvent(igGuiComponentModel::k_size));
+    _model->notifyAllViews(igNotifyEvent(igGuiComponentModel::k_size));
 }
 
 void igDefaultAspect::modelChanged(const igNotifyEvent &event)

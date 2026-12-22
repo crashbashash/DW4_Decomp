@@ -1,8 +1,5 @@
 #include "dw4/support/reflected.h"
 #include "dw4/maths/igVec3f.h"
-#include "dw4/game/beChangePosTransform.h"
-#include "dw4/game/beChangePosTransformInfo.h"
-#include "dw4/game/beMessenger.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/maths/igMathConstants.h"
 
@@ -16,7 +13,7 @@ void beChangePosTransform::prepare()
 
 igMetaObject *beChangePosTransform::getInfoMeta()
 {
-    return Gap::Bec::beChangePosTransformInfo::getClassMeta();
+    return beChangePosTransformInfo::getClassMeta();
 }
 }
 }
@@ -68,16 +65,16 @@ void beChangePosTransform::updateRam(beBaseInfoRam *ram)
             for (int i = 0; i < count; i++) {
                 igVec3f translation;
                 igMatrix44f playerMatrix = _messenger->getMatrix(i);
-                igMatrix44f_GetTranslation(playerMatrix.m, (float *)&translation);
+                playerMatrix.getTranslation(translation);
                 centre[0] += translation[0];
                 centre[1] += translation[1];
                 centre[2] += translation[2];
             }
             DivideByCount(centre, count);
         }
-        float *transformMatrix = info->_transform->_m.m;
+        igMatrix44f &transformMatrix = info->_transform->_m;
         _oldPos = centre;
-        igMatrix44f_SetTranslation(transformMatrix, centre.vec);
+        transformMatrix.setTranslation(centre);
         info->_st0++;
         info->_st3 = 0;
         info->_st2 = 0;
@@ -91,7 +88,7 @@ void beChangePosTransform::updateRam(beBaseInfoRam *ram)
             int count = _messenger->getMatrixCount();
             for (int i = 0; i < count; i++) {
                 igMatrix44f playerMatrix = _messenger->getMatrix(i);
-                igMatrix44f_GetTranslation(playerMatrix.m, (float *)&translations[i]);
+                playerMatrix.getTranslation(translations[i]);
                 centre[0] += translations[i][0];
                 centre[1] += translations[i][1];
                 centre[2] += translations[i][2];
@@ -107,13 +104,12 @@ void beChangePosTransform::updateRam(beBaseInfoRam *ram)
                     break;
                 }
             }
-            float *transformMatrix = info->_transform->_m.m;
-            /* matching construct: hand search — `== false` tests the flag as an int (andi 0xff); `!allNear` does not */
+            igMatrix44f &transformMatrix = info->_transform->_m;
             if (allNear == false) {
-                igMatrix44f_SetTranslation(transformMatrix, _oldPos.vec);
+                transformMatrix.setTranslation(_oldPos);
             } else {
                 _oldPos = centre;
-                igMatrix44f_SetTranslation(transformMatrix, centre.vec);
+                transformMatrix.setTranslation(centre);
             }
         }
         break;

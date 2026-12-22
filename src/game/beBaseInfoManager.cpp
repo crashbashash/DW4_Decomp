@@ -1,7 +1,4 @@
 #include "dw4/support/reflected.h"
-#include "dw4/game/beBaseInfoManager.h"
-#include "dw4/game/beMessenger.h"
-#include "dw4/game/beSystem.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igObject.h"
 
@@ -19,8 +16,8 @@ void beBaseInfoManager::unRegisterFromInsight()
 
 void beBaseInfoManager::begin() {
     prepare();
-    _system = (Gap::Bec::beSystem *)_insight->getManagerByType(Gap::Bec::beSystem::getClassMeta());
-    _messenger = (Gap::Bec::beMessenger *)_insight->getManagerByType(Gap::Bec::beMessenger::getClassMeta());
+    _system = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
+    _messenger = (beMessenger *)_insight->getManagerByType(beMessenger::getClassMeta());
 }
 
 void beBaseInfoManager::end()

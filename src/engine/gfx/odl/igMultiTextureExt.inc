@@ -1,8 +1,8 @@
-int TEXTURE_FUNCTION_TYPE_GetMetaEnum(void) {
+igMetaEnum *TEXTURE_FUNCTION_TYPE_GetMetaEnum(void) {
     if (g_igParticleFormat_textureFunctionTypeMetaEnum == 0) {
-        g_igParticleFormat_textureFunctionTypeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("TEXTURE_FUNCTION_TYPE", g_igParticleFormat_textureFunctionTypeNames, g_igParticleFormat_textureFunctionTypeValues, 3);
+        g_igParticleFormat_textureFunctionTypeMetaEnum = igMetaEnum::createMetaEnum("TEXTURE_FUNCTION_TYPE", g_igParticleFormat_textureFunctionTypeNames, g_igParticleFormat_textureFunctionTypeValues, 3);
     }
-    return (int)g_igParticleFormat_textureFunctionTypeMetaEnum;
+    return g_igParticleFormat_textureFunctionTypeMetaEnum;
 }
 
 namespace Gap {
@@ -19,18 +19,18 @@ igMetaObject *igMultiTextureExt::getClassTypeSafe()
 
 void igMultiTextureExt::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igMultiTextureExt::arkRegisterInternal()
+__internalFunctionList *igMultiTextureExt::arkRegisterInternal()
 {
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igContextExt::arkRegisterInternal,
-        Gap::Core::igContextExt::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igContextExt::arkRegisterInternal,
+        igContextExt::getClassMeta,
+        getClassMetaSafe,
         "igMultiTextureExt",
         sizeof(igMultiTextureExt),
         0,
@@ -44,7 +44,7 @@ void igMultiTextureExt::arkRegisterInitialize()
 {
     igMetaObject *metaObject = _Meta;	// cache in a local variable
 
-    *(void (**)())&metaObject->_abstractProxy = (void (*)())Gap::Gfx::igPsx2MultiTextureExt::getClassMetaSafe;
+    metaObject->_abstractProxy = igPsx2MultiTextureExt::getClassMetaSafe;
 }
 }
 }

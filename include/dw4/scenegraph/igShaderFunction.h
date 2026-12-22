@@ -8,10 +8,10 @@ namespace Sg {
 /* igShaderFunction, an object that computes another object for a shader: the `.function` value of an ini shader's
  * field names one. Abstract, and DW4's image registers neither it nor a subclass, so its handle stays null and
  * reflected.h has no struct for it. */
-class igShaderFunction : public Gap::Core::igObject {
+class igShaderFunction : public igObject {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igShaderFunction)
-    virtual igSmartPointer< ::igObject> apply() = 0;
+    virtual igSmartPointer<igObject> apply() = 0;
 };
 }
 }

@@ -6,7 +6,7 @@ igMetaObject *igNonRefCountedThreadList::_Meta;
 igMetaObject *igNonRefCountedThreadList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,28 +20,28 @@ igMetaObject *igNonRefCountedThreadList::getClassTypeSafe()
 void *igNonRefCountedThreadList::retrieveVTablePointer()
 {
     igNonRefCountedThreadList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igNonRefCountedThreadList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igNonRefCountedThreadList::arkRegisterInternal()
+__internalFunctionList *igNonRefCountedThreadList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igThread::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igThread::arkRegister, 0 };
 
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNonRefCountedObjectList::arkRegisterInternal,
-        Gap::Core::igNonRefCountedObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNonRefCountedObjectList::arkRegisterInternal,
+        igNonRefCountedObjectList::getClassMeta,
+        getClassMetaSafe,
         "igNonRefCountedThreadList",
         sizeof(igNonRefCountedThreadList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

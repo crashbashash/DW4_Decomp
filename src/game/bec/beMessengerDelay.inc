@@ -10,10 +10,10 @@ igMetaField *beMessengerDelay::k_ramNo;
 igMetaField *beMessengerDelay::k_message;
 igMetaField *beMessengerDelay::k_argData;
 
-beMessengerDelay *beMessengerDelay::_instantiateFromPool(igMemoryPoolView *pool)
+beMessengerDelay *beMessengerDelay::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beMessengerDelay *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beMessengerDelay *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beMessengerDelay::getClassTypeSafe()
@@ -26,28 +26,28 @@ igMetaObject *beMessengerDelay::getClassTypeSafe()
 void *beMessengerDelay::retrieveVTablePointer()
 {
     beMessengerDelay temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beMessengerDelay::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beMessengerDelay::arkRegisterInternal()
+__internalFunctionList *beMessengerDelay::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beMessengerArgData::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beMessengerArgData::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "beMessengerDelay",
         sizeof(beMessengerDelay),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -56,20 +56,20 @@ CallbackArray *beMessengerDelay::arkRegisterInternal()
 
 void beMessengerDelay::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igLongMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_isUse", "_sendTime", "_groupName", "_infoName", "_ramNo", "_message", "_argData" };
     static igMetaField **enumStorage[] = { &k_isUse, &k_sendTime, &k_groupName, &k_infoName, &k_ramNo, &k_message, &k_argData };
     static int offsets[] = { 8, 16, 24, 28, 32, 36, 40 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 7);
+    metaObject->instantiateAndAppendFields(instFuncs, 7);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)Gap::Bec::beMessengerArgData::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 6);
+        metaField->_metaObject = beMessengerArgData::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

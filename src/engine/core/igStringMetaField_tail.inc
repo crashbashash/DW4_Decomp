@@ -66,9 +66,9 @@ int igStringMetaField::getIoSize(const igObject *obj) const
 }
 
 /* The pool a temporary buffer for a field of `owner` comes from. */
-static inline igMemoryPoolView *temporaryPool(void *owner) {
-    igMemoryPoolView *pool = ((Gap::Core::igObject *)owner)->getMemoryPool();
-    return g_useOwnerAllocator != 0 ? pool : (igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
+static inline igMemoryPool *temporaryPool(void *owner) {
+    igMemoryPool *pool = ((igObject *)owner)->getMemoryPool();
+    return g_useOwnerAllocator != 0 ? pool : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
 }
 
 /* The raw form of a string field: a byte count, then the characters padded to a word. */
@@ -335,12 +335,12 @@ void igStringObj::toLower()
     }
 }
 
-int igStringObj::asInt(int &i)
+bool igStringObj::asInt(int &i)
 {
     return sscanf(getBuffer(), " %i ", &i) == 1;
 }
 
-int igStringObj::asFloat(float &f)
+bool igStringObj::asFloat(float &f)
 {
     return sscanf(getBuffer(), " %f ", &f) == 1;
 }
@@ -369,7 +369,7 @@ void igStringObj::formatFloat(float f, const char *format)
     printf(format, f);
 }
 
-void igStringObj::formatBool(unsigned char b, unsigned char upperCase)
+void igStringObj::formatBool(bool b, bool upperCase)
 {
     if (upperCase) {
         set(b ? "TRUE" : "FALSE");
@@ -459,7 +459,7 @@ void igStringObj::removePathFromFileName()
 }
 
 /* Whether the text ends in a dot and `extension`, whatever the case; `extension` may include the dot. */
-int igStringObj::checkFileExtension(const char *extension)
+bool igStringObj::checkFileExtension(const char *extension)
 {
     unsigned int length = getLength();
     const char *string = getBuffer();
@@ -479,7 +479,7 @@ int igStringObj::checkFileExtension(const char *extension)
     return order == 0;
 }
 
-int igStringObj::checkFileExtension(const char *string, const char *extension)
+bool igStringObj::checkFileExtension(const char *string, const char *extension)
 {
     unsigned int length = strlen(string);
     unsigned int extensionLength = strlen(extension);
@@ -528,7 +528,7 @@ void igStringObj::tokenize(char separator, igStringRefList *result)
     for (char *token = text; token < text + _length; token += strlen(token) + 1) {
         result->append(token);
     }
-    Memory_FreeBuffer(text);
+    igMemory::igFree((Gap::igMemoryRef)text);
 }
 }
 }
@@ -557,7 +557,7 @@ void igStringObj::trimSpace()
         start++;
     }
     set(start);
-    Memory_FreeBuffer(text);
+    igMemory::igFree((Gap::igMemoryRef)text);
 }
 
 /* The index of the string that compares equal to `value`, in a list sorted by the same comparison; -1 when none does. */

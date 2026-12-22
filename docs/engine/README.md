@@ -31,7 +31,6 @@ and mechanics are in [`../systems/`](../systems/README.md).
 | [sd-prologue](sd-prologue.md) | the `sd` prologue is Sony EE GCC's: which blocks, and how that compiler builds them |
 | [guard-family](guard-family.md) | the `sltu` in a flag test, and the C against C++ difference in one-call wrappers |
 | [getvtable-fold](getvtable-fold.md) | the stack-offset fold of the 983 vtable accessors, a property of the compiler build |
-| [m2c-bulk](m2c-bulk.md) | drafting functions that have no source, as in another version of the game |
 | [member-conversion](member-conversion.md) | turning flat structs and free functions into `Gap::` classes and members: rules, order, what is done |
 | [naming](naming.md) | where names live, how they are applied, what counts as one |
 | [typed-coverage](typed-coverage.md) | how much of the source goes through recovered types, and how receivers and references are typed |

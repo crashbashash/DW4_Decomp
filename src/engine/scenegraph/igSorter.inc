@@ -80,7 +80,7 @@ void igSorter::sequentialStateReduce(igRenderPackageList *plist, igIntList *plis
             for (int j = 0; j < attrCount; j++) {
                 igAttr *attr = attrs[j];
                 int handle;
-                if (Gap::Attrs::igLightStateAttr::getClassMeta() == attr->getMeta()) {
+                if (igLightStateAttr::getClassMeta() == attr->getMeta()) {
                     igLightStateAttr *lightState = (igLightStateAttr *)attr;
                     igLightAttr *light = lightState->getLight();
                     const int place = amgr->_lightAttrAddrs->sortedFind(light);
@@ -137,7 +137,7 @@ static inline const unsigned int &packageSortKey(const int &index) {
     return *(const unsigned int *)&g_sortedPackages->get(index)->_sortingCache;
 }
 
-static inline const unsigned int &opaqueSortKey(Gap::Sg::igSorter *sorter, int position) {
+static inline const unsigned int &opaqueSortKey(igSorter *sorter, int position) {
     return packageSortKey(sorter->_opaquePackageIndices->get(position));
 }
 
@@ -316,7 +316,7 @@ igDisplayListAttr *igSorter::getOutput(igAttrStackManager *amgr) {
         case TRANSPARENCY_DRAW_NO_DEPTH_WRITE:
             _transpAttrs->append(_depthWriteDisable);
             sequentialStateReduce(_transpPackages, _transpPackageIndices, _transpAttrs, amgr);
-            _transpAttrs->append(amgr->getDefaultAttr(Gap::Attrs::igDepthWriteStateAttr::getClassMeta()));
+            _transpAttrs->append(amgr->getDefaultAttr(igDepthWriteStateAttr::getClassMeta()));
             break;
         case TRANSPARENCY_DRAW_SEPARATE_FRONT_AND_BACK_NO_DEPTH_WRITE:
             noDepthWrite = true;
@@ -327,9 +327,9 @@ igDisplayListAttr *igSorter::getOutput(igAttrStackManager *amgr) {
             }
             sequentialStateReduce(_transpPackages, _transpPackageIndices, _transpAttrs, amgr);
             if (noDepthWrite) {
-                _transpAttrs->append(amgr->getDefaultAttr(Gap::Attrs::igDepthWriteStateAttr::getClassMeta()));
+                _transpAttrs->append(amgr->getDefaultAttr(igDepthWriteStateAttr::getClassMeta()));
             }
-            igMetaObject *cullFaceMeta = Gap::Attrs::igCullFaceAttr::getClassTypeSafe();
+            igMetaObject *cullFaceMeta = igCullFaceAttr::getClassTypeSafe();
             igAttr *lastCullFace = 0;
             _tmpAttrs->removeAll();
             for (int i = 0; i < _transpAttrs->getCount(); i++) {
@@ -337,7 +337,7 @@ igDisplayListAttr *igSorter::getOutput(igAttrStackManager *amgr) {
                 if (attr->getMeta() == cullFaceMeta) {
                     lastCullFace = attr;
                     _tmpAttrs->append(attr);
-                } else if (attr->isOfType(Gap::Attrs::igGeometrySetAttr::getClassTypeSafe()) || attr->isOfType(Gap::Attrs::igGeometryAttr::getClassTypeSafe())) {
+                } else if (attr->isOfType(igGeometrySetAttr::getClassTypeSafe()) || attr->isOfType(igGeometryAttr::getClassTypeSafe())) {
                     _tmpAttrs->append(_cullFaceFront);
                     _tmpAttrs->append(attr);
                     _tmpAttrs->append(_cullFaceBack);
@@ -362,7 +362,7 @@ igDisplayListAttr *igSorter::getOutput(igAttrStackManager *amgr) {
     }
     sequentialStateReduce(_emptyRenderPackageList, _emptyRenderPackageIndices, _lastEmptyRenderPackageAttrs, amgr);
     _dlist->append(_lastEmptyRenderPackageAttrs);
-    _dlist->append(amgr->getDefaultAttr(Gap::Attrs::igClearAttr::getClassMeta()));
+    _dlist->append(amgr->getDefaultAttr(igClearAttr::getClassMeta()));
     const int firstCount = _firstPackages->getCount();
     _firstPackageIndices->setCount(firstCount);
     for (int i = 0; i < firstCount; i++) {
@@ -437,7 +437,7 @@ void igSorter::addGeometry(igGeometry *geom, igAttrStackManager *amgr) {
     }
     bool transparent = false;
     if (_mode & (SORT_TRANSPARENT | SORT_TRANSPARENT_DISTANCE | SORT_TRANSPARENT_TEXTURE)) {
-        static igMetaObject *blendMeta = Gap::Attrs::igBlendStateAttr::getClassTypeSafe();
+        static igMetaObject *blendMeta = igBlendStateAttr::getClassTypeSafe();
         if (((igBlendStateAttr *)currentAttr(attrStackOf(amgr, blendMeta)))->_enabled == 1) {
             transparent = true;
         }
@@ -536,7 +536,7 @@ void igSorter::addGeometry(igGeometry *geom, igAttrStackManager *amgr) {
         igVolume *bound = geom->_bound;
         igVec3f center;
         igVec3f view;
-        static igMetaObject *modelViewMeta = Gap::Attrs::igModelViewMatrixAttr::getClassTypeSafe();
+        static igMetaObject *modelViewMeta = igModelViewMatrixAttr::getClassTypeSafe();
         igModelViewMatrixAttr *modelView = (igModelViewMatrixAttr *)lastAttr(attrStackOf(amgr, modelViewMeta));
         if (bound != 0) {
             bound->getCenter(*(igVec3f *)center.vec);
@@ -566,9 +566,9 @@ void igSorter::addGeometry(igGeometry *geom, igAttrStackManager *amgr) {
 /* Fills a fresh render package for a geometry: the current texture bind as its sorting key, the current state
  * attributes, then the geometry's attributes. */
 void igRenderPackage::build(igGeometry *geom, igAttrStackManager *amgr) {
-    static igMetaObject *textureBindMeta = Gap::Attrs::igTextureBindAttr::getClassTypeSafe();
+    static igMetaObject *textureBindMeta = igTextureBindAttr::getClassTypeSafe();
     _sortingCache = (int)lastAttr(attrStackOf(amgr, textureBindMeta));
-    igAttrStackManager_FlushAttrs((::igAttrStackManager *)amgr, (::igNonRefCountedAttrList *)_stateAttrs.get());
+    igAttrStackManager_FlushAttrs(amgr, _stateAttrs.get());
     _geomAttrs->removeAll();
     igNonRefCountedAttrList *list = _geomAttrs;
     if (geom->_flags & (igNode::USE_RENDER_LIST | igNode::USE_RENDER_LIST_DELETE_ORIGINAL)) {

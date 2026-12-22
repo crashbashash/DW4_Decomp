@@ -14,28 +14,28 @@ igMetaObject *beMatCtrlData::getClassTypeSafe()
 void *beMatCtrlData::retrieveVTablePointer()
 {
     beMatCtrlData temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beMatCtrlData::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beMatCtrlData::arkRegisterInternal()
+__internalFunctionList *beMatCtrlData::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Math::igAABox::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igAABox::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "beMatCtrlData",
         sizeof(beMatCtrlData),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -44,36 +44,37 @@ CallbackArray *beMatCtrlData::arkRegisterInternal()
 
 void beMatCtrlData::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_chkBox" };
     static igMetaField **enumStorage[] = { &k_chkBox };
     static int offsets[] = { 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Math::igAABox::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igAABox::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }
 
-igMetaEnum *g_beMatCtrlData_messageMetaEnum;
-static const char *g_beMatCtrlData_messageNames[] = {
-    "SHOWMAT", "HIDEMAT", "SHOW_LUACALL", "HIDE_LUACALL",
-    "PAUSE", "RESTART",
-};
-static int g_beMatCtrlData_messageValues[] = {
-    0, 1, 2, 3, 4, 5,
-};
+namespace Gap {
+namespace Bec {
 
-igMetaEnum *beMatCtrl_GetMessageEnum(void) {
-    if (g_beMatCtrlData_messageMetaEnum == 0) {
-        g_beMatCtrlData_messageMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("Message", g_beMatCtrlData_messageNames, g_beMatCtrlData_messageValues, 6);
-    }
-    return g_beMatCtrlData_messageMetaEnum;
+igMetaEnum *beMatCtrl::Message_Meta;
+
+igMetaEnum *beMatCtrl::getMessageMetaEnum()
+{
+    static const char *names[] = { "SHOWMAT", "HIDEMAT", "SHOW_LUACALL", "HIDE_LUACALL", "PAUSE", "RESTART" };
+    static int values[] = { SHOWMAT, HIDEMAT, SHOW_LUACALL, HIDE_LUACALL, PAUSE, RESTART };
+
+    if (Message_Meta == 0)
+        Message_Meta = igMetaEnum::createMetaEnum("Message", names, values, 6);
+    return Message_Meta;
+}
+}
 }
 

@@ -3,7 +3,7 @@ namespace Attrs {
 
 void igAlphaStateAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setAlphaTestState(_enabled);
+    APPLY_TO_VC(vc, setAlphaTestState(_enabled));
 }
 
 void igAlphaStateAttr::synchronizeDefault(igVisualContext *vc)

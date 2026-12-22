@@ -4,13 +4,13 @@ namespace Core {
 igMetaObject *igUnsignedShortMetaField::_Meta;
 igUnsignedShortMetaField *igUnsignedShortMetaField::_MetaField;
 
-igUnsignedShortMetaField *igUnsignedShortMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+igUnsignedShortMetaField *igUnsignedShortMetaField::_instantiateFromPool(igMemoryPool *pool)
 {
     igUnsignedShortMetaField *field;
 
-    if (g_objectSystem->active != 0) {
+    if (ArkCore->_isBootstrapped != 0) {
         arkRegister();
-        field = (igUnsignedShortMetaField *)igMetaObject_CreateInstance(_Meta, pool);
+        field = (igUnsignedShortMetaField *)_Meta->createInstance(pool);
     } else {
         field = new (0, pool) igUnsignedShortMetaField(true);
         field->initDefaults();
@@ -21,7 +21,7 @@ igUnsignedShortMetaField *igUnsignedShortMetaField::_instantiateFromPool(igMemor
 
 igObject *igUnsignedShortMetaField::cloneViaMetadata(int copyMode)
 {
-    if (g_objectSystem->active != 0) {
+    if (ArkCore->_isBootstrapped != 0) {
         arkRegister();
         return igObject::cloneViaMetadata(copyMode);
     }
@@ -38,27 +38,27 @@ igMetaObject *igUnsignedShortMetaField::getClassTypeSafe()
 void *igUnsignedShortMetaField::retrieveVTablePointer()
 {
     igUnsignedShortMetaField temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igUnsignedShortMetaField::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igUnsignedShortMetaField::arkRegisterInternal()
+__internalFunctionList *igUnsignedShortMetaField::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { arkRegisterMetaValidate, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
 
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igMetaField::arkRegisterInternal,
-        Gap::Core::igMetaField::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igMetaField::arkRegisterInternal,
+        igMetaField::getClassMeta,
+        getClassMetaSafe,
         "igUnsignedShortMetaField",
         sizeof(igUnsignedShortMetaField),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions
@@ -71,12 +71,12 @@ void igUnsignedShortMetaField::arkRegisterMetaValidate()
     igUnsignedShortMetaField *metaField;
 
     if (_MetaField == 0) {
-        _MetaField = (igUnsignedShortMetaField *)igMetaObject_CreateInstance(_Meta, Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _MetaField = (igUnsignedShortMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         metaField = _MetaField;
         if (metaField != 0) {
             getMetaFieldTypes()->append(metaField);
             {
-                ::igObject *held = (::igObject *)_MetaField;
+                igObject *held = _MetaField;
                 held->release();
             }
             _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);

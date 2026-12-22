@@ -14,7 +14,7 @@ void igDepthStateAttr::setState(bool enabled)
 
 void igDepthStateAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setDepthTestState(_enabled);
+    APPLY_TO_VC(vc, setDepthTestState(_enabled));
 }
 }
 }

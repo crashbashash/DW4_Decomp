@@ -1,11 +1,8 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/core/igObjectDispatchView.h"
-#include "dw4/core/igobject_release.h"
+#include "dw4/core/igObject.h"
 #include "dw4/game/beLayerCtl.h"
-#include "dw4/game/beLayerInfo.h"
-#include "dw4/game/beMessenger.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include <string.h>
@@ -17,52 +14,22 @@
  * into the layer of the same name (NONE when no layer matches). SWITCH, REMOVE, GETNAMELIST and
  * GETLAYERNODE then address the layers by name. */
 
-enum LayerCtlMessage {
-    MESSAGE_ORDER, MESSAGE_SWITCH, MESSAGE_REMOVE, MESSAGE_GETNAMELIST, MESSAGE_GETLAYERNODE,
-    MESSAGE_INFO
-};
-
-/* SwtCtl values: CLR and DISPOFF hide a layer, SET and DISPON show it, FLIP toggles it. */
-enum SwtCtl { SWTCTL_CLR, SWTCTL_SET, SWTCTL_FLIP };
-
-#define CHILDREN(group) ((::igNodeList *)(group)->_childList)
-#define CHILD_COUNT(list) ((list) != 0 ? (list)->_count : 0)
-#define NODE_AT(list, i) ((::igGroup *)((int *)(list)->_data)[i])
-#define NAME_OF(object) ((object)->_name ? (char *)(object)->_name : emptyString)
-#define LAYER_SWITCH(self) ((::igSwitch *)(self)->_layerSwt)
-#define LAYERS(self) CHILDREN(LAYER_SWITCH(self))
-#define PICK_ALLOCATOR(allocator, owner, selector) { allocator = ((Gap::Core::igObject *)(owner))->getMemoryPool(); allocator = g_useOwnerAllocator ? allocator : Memory_GetAllocatorBySelector(selector); }
-
-#define META_OF(node) (((igObjectDispatchView *)(node))->GetMeta())
-
 namespace Gap {
 namespace Bec {
 
 void beLayerCtl::prepare() {
-    ::igSwitch *layers;
-    ::igNodeList *children;
-    int count;
     _isOrdered = 0;
-    if (_layerSwt.p != 0) {
-        goto test; /* matching construct: goto/label layout reproduces the retail loop shape */
-    body:
-        ((Gap::Sg::igSwitch *)layers)->removeChild(0);
-    test:
-        layers = (::igSwitch *)_layerSwt.p;
-        children = CHILDREN(layers);
-        if (children != 0) {
-            count = children->_count;
-        } else {
-            count = 0;
+    if (_layerSwt) {
+        while (_layerSwt->getChildCount() > 0) {
+            _layerSwt->removeChild(0);
         }
-        if (count > 0) goto body;
         _layerSwt = 0;
     }
 }
 
 void beLayerCtl::onAddRam(beBaseInfoRam *receiverArg)
 {
-    _messenger->registerReceiver((beBaseInfoRam *)receiverArg, "LAYERCTL", 0, -1);
+    _messenger->registerReceiver(receiverArg, "LAYERCTL", 0, -1);
 }
 
 igMetaObject *beLayerCtl::getInfoMeta()
@@ -74,103 +41,89 @@ void beLayerCtl::updateRam(beBaseInfoRam *ram)
 {
 }
 
-int beLayerCtl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
-    ::beLayerCtl *self = (::beLayerCtl *)this;
-    ::beLayerInfoRam *ram = (::beLayerInfoRam *)ramArg;
-    ::beMessengerWork *work = (::beMessengerWork *)workArg;
-    ::beLayerInfo *info = (::beLayerInfo *)ram->_parentInfo;
-    switch (_messenger->resolveEnumValue((igMetaEnum *)(beLayerCtl_GetMessageEnum()), (const char *)work->_message)) {
-    case MESSAGE_ORDER: {
-        igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)_insight->getManagerByType(Gap::Viewer::igViewerSceneInfoManager::getClassMeta());
-        ::igGroup *root = (::igGroup *)viewer->_parameters->_scene.get();
+bool beLayerCtl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
+    beLayerInfo *info = (beLayerInfo *)ram->_parentInfo;
+    switch (_messenger->resolveEnumValue(getMessageMetaEnum(), work->_message)) {
+    case ORDER: {
+        igViewerSceneInfoManager *viewer = (igViewerSceneInfoManager *)_insight->getManagerByType(igViewerSceneInfoManager::getClassMeta());
+        igGroup *root = viewer->_parameters->_scene.get();
         if (_isOrdered == 0) {
-            void *allocator;
-            PICK_ALLOCATOR(allocator, self, kIGMemoryPoolHandleUser0)
-            ::igSwitch *old = LAYER_SWITCH(self);
-            IG_OBJECT_RELEASE(old);
-            _layerSwt.p = (Gap::Sg::igSwitch *)Gap::Sg::igSwitch::_instantiateFromPool((igMemoryPoolView *)allocator);
+            _layerSwt = igSwitch::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0));
             _layerSwt->setName("LayerSwt");
-            ::igGroup *lights = 0;
-            int i;
-            for (i = 0; i < CHILD_COUNT(CHILDREN(root)); i++) {
-                ::igGroup *node = NODE_AT(CHILDREN(root), i);
-                igMetaObject *lightMeta = Gap::Sg::igLightStateSet::getClassMeta();
-                if (lightMeta == META_OF(node)) lights = node;
+            igGroup *lights = 0;
+            for (int i = 0; i < root->getChildCount(); i++) {
+                igNode *node = root->getChild(i);
+                igMetaObject *lightMeta = igLightStateSet::getClassMeta();
+                if (lightMeta == node->getMeta()) lights = (igGroup *)node;
             }
             if (lights == 0) return 0;
-            ::igGroup *parent = 0;
-            int j;
-            for (j = 0; j < CHILD_COUNT(CHILDREN(lights)); j++) {
-                ::igGroup *node = NODE_AT(CHILDREN(lights), j);
-                if (NAME_OF(node) != 0 && strcmp("LAYERPARENT", NAME_OF(node)) == 0) { parent = node; break; }
+            igGroup *parent = 0;
+            for (int j = 0; j < lights->getChildCount(); j++) {
+                igGroup *node = (igGroup *)lights->getChild(j);
+                if (node->getName() != 0 && strcmp("LAYERPARENT", node->getName()) == 0) { parent = node; break; }
             }
-            if (parent != 0) ((Gap::Sg::igGroup *)parent)->appendChild((Gap::Sg::igNode *)_layerSwt);
-            else ((Gap::Sg::igGroup *)lights)->appendChild((Gap::Sg::igNode *)_layerSwt);
+            if (parent != 0) parent->appendChild(_layerSwt);
+            else lights->appendChild(_layerSwt);
             _isOrdered = 1;
         }
-        ::beLayerGroupList *groups = (::beLayerGroupList *)info->_groups;
+        beLayerGroupList *groups = info->_groups;
         if (groups == 0) return 1;
-        int g;
-        for (g = 0; g < groups->_count; g++) {
-            void *allocator;
-            PICK_ALLOCATOR(allocator, self, kIGMemoryPoolHandleUser1)
-            igSmartPointer< ::igNamedObject> layer((::igNamedObject *)Gap::Sg::igGroup::_instantiateFromPool((igMemoryPoolView *)allocator));
-            ((Gap::Core::igNamedObject *)layer.p)->setName(NAME_OF(NODE_AT(groups, g)));
-            ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->appendChild((Gap::Sg::igNode *)layer.p);
+        for (int g = 0; g < groups->getCount(); g++) {
+            igSmartPointer<igGroup> layer = igGroup::_instantiateRefFromPool(userPool(this));
+            layer->setName(groups->get(g)->getName());
+            _layerSwt->appendChild(layer);
         }
-        void *noneAllocator;
-        PICK_ALLOCATOR(noneAllocator, self, kIGMemoryPoolHandleUser1)
-        igSmartPointer< ::igNamedObject> none((::igNamedObject *)Gap::Sg::igGroup::_instantiateFromPool((igMemoryPoolView *)noneAllocator));
-        ((Gap::Core::igNamedObject *)none.p)->setName("NONE");
-        ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->appendChild((Gap::Sg::igNode *)none.p);
+        igSmartPointer<igGroup> none = igGroup::_instantiateRefFromPool(userPool(this));
+        none->setName("NONE");
+        _layerSwt->appendChild(none);
         int index;
-        ::igGroup *layer;
-        ::igGroup *target;
-        char *name;
+        igGroup *layer;
+        igGroup *target;
+        const char *name;
         int k;
-        ::igGroup *node;
+        igNode *node;
         index = 0;
-        while (index < CHILD_COUNT(CHILDREN(root))) {
-            node = NODE_AT(CHILDREN(root), index);
-            if (NAME_OF(node) == 0) ((Gap::Core::igNamedObject *)node)->setName("NONE");
-            if (strcmp("ROOTATTR", NAME_OF(node)) == 0 || Gap::Sg::igLightStateSet::getClassMeta() == META_OF(node)) {
-                index += 1;
+        while (index < root->getChildCount()) {
+            node = root->getChild(index);
+            if (node->getName() == 0) node->setName("NONE");
+            if (strcmp("ROOTATTR", node->getName()) == 0 || igLightStateSet::getClassMeta() == node->getMeta()) {
+                index++;
             } else {
-                name = NAME_OF(node);
-                target = 0;
-                for (k = 0; k < CHILD_COUNT(LAYERS(self)); k++) {
-                    layer = NODE_AT(LAYERS(self), k);
-                    if (strcmp(name, NAME_OF(layer)) == 0) { target = layer; break; }
+                const char *name = node->getName();
+                igGroup *target = 0;
+                for (int k = 0; k < _layerSwt->getChildCount(); k++) {
+                    igGroup *layer = (igGroup *)_layerSwt->getChild(k);
+
+                    if (strcmp(name, layer->getName()) == 0) { target = layer; break; }
                 }
-                if (target != 0) ((Gap::Sg::igGroup *)target)->appendChild((Gap::Sg::igNode *)node);
-                else ((Gap::Sg::igGroup *)none.p)->appendChild((Gap::Sg::igNode *)node);
-                ((Gap::Sg::igGroup *)root)->removeChild((Gap::Sg::igNode *)node);
+                if (target != 0) target->appendChild(node);
+                else none->appendChild(node);
+                root->removeChild(node);
             }
         }
         _messenger->appendBool(1);
         break;
     }
-    case MESSAGE_SWITCH: {
+    case SWITCH: {
         if (_messenger->getStringCount() < 2) return 0;
-        char *layerName = (char *)(_messenger->getString(0));
-        char *control = (char *)(_messenger->getString(1));
+        const char *layerName = _messenger->getString(0);
+        const char *control = _messenger->getString(1);
         if (strcmp(layerName, "ALL") == 0) {
-            switch (_messenger->resolveEnumValue((igMetaEnum *)(beLayerCtl_GetSwtCtlEnum()), control)) {
-            case SWTCTL_CLR: ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->deactivateAllChildren(); break;
-            case SWTCTL_SET: ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->activateAllChildren(); break;
-            case SWTCTL_FLIP: break;
+            switch (_messenger->resolveEnumValue(getSwtCtlMetaEnum(), control)) {
+            case CLR: _layerSwt->deactivateAllChildren(); break;
+            case SET: _layerSwt->activateAllChildren(); break;
+            case FLIP: break;
             }
         } else {
-            int i;
-            for (i = 0; i < CHILD_COUNT(LAYERS(self)); i++) {
-                if (strcmp(NAME_OF(NODE_AT(LAYERS(self), i)), layerName) == 0) {
-                    switch (_messenger->resolveEnumValue((igMetaEnum *)(beLayerCtl_GetSwtCtlEnum()), control)) {
-                    case SWTCTL_CLR: ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->deactivateChild(i); break;
-                    case SWTCTL_SET: ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->activateChild(i); break;
-                    case SWTCTL_FLIP: {
-                        ::igSwitch *layers = LAYER_SWITCH(self);
-                        if ((1 << (i & 31)) & ((unsigned *)((::igBitMask *)layers->_childMask)->_data)[(unsigned)i >> 5]) ((Gap::Sg::igSwitch *)layers)->deactivateChild(i);
-                        else ((Gap::Sg::igSwitch *)layers)->activateChild(i);
+            for (int i = 0; i < _layerSwt->getChildCount(); i++) {
+                if (strcmp(_layerSwt->getChild(i)->getName(), layerName) == 0) {
+                    switch (_messenger->resolveEnumValue(getSwtCtlMetaEnum(), control)) {
+                    case CLR: _layerSwt->deactivateChild(i); break;
+                    case SET: _layerSwt->activateChild(i); break;
+                    case FLIP: {
+                        igSwitch *layers = _layerSwt;
+                        if (layers->_childMask->isOn(i)) layers->deactivateChild(i);
+                        else layers->activateChild(i);
                         break; }
                     }
                     break;
@@ -179,40 +132,40 @@ int beLayerCtl::onMessage(beBaseInfoRam *ramArg, beMessengerWork *workArg) {
         }
         break;
     }
-    case MESSAGE_REMOVE: {
+    case REMOVE: {
         if (_messenger->getStringCount() <= 0) return 0;
-        char *layerName = (char *)(_messenger->getString(0));
+        const char *layerName = _messenger->getString(0);
         int i;
-        for (i = 0; i < CHILD_COUNT(LAYERS(self)); i++) {
-            if (strcmp(NAME_OF(NODE_AT(LAYERS(self), i)), layerName) == 0) {
-                ((Gap::Sg::igSwitch *)(LAYER_SWITCH(self)))->removeChild(i);
+        for (i = 0; i < _layerSwt->getChildCount(); i++) {
+            if (strcmp(_layerSwt->getChild(i)->getName(), layerName) == 0) {
+                _layerSwt->removeChild(i);
                 break;
             }
         }
         break;
     }
-    case MESSAGE_GETNAMELIST: {
+    case GETNAMELIST: {
         int i;
-        for (i = 0; i < CHILD_COUNT(LAYERS(self)); i++)
-            _messenger->appendString(NAME_OF(NODE_AT(LAYERS(self), i)));
+        for (i = 0; i < _layerSwt->getChildCount(); i++)
+            _messenger->appendString(_layerSwt->getChild(i)->getName());
         break;
     }
-    case MESSAGE_GETLAYERNODE: {
+    case GETLAYERNODE: {
         if (_messenger->getStringCount() <= 0) return 0;
-        char *layerName = (char *)(_messenger->getString(0));
+        const char *layerName = _messenger->getString(0);
         int found = -1;
         int i;
-        for (i = 0; i < CHILD_COUNT(LAYERS(self)); i++) {
-            if (strcmp(NAME_OF(NODE_AT(LAYERS(self), i)), layerName) == 0) { found = i; break; }
+        for (i = 0; i < _layerSwt->getChildCount(); i++) {
+            if (strcmp(_layerSwt->getChild(i)->getName(), layerName) == 0) { found = i; break; }
         }
         if (found != -1) {
             _messenger->clearObjects();
-            _messenger->appendObject((igObject *)(NODE_AT(LAYERS(self), found)));
+            _messenger->appendObject(_layerSwt->getChild(found));
             _messenger->appendBool(1);
         }
         break;
     }
-    case MESSAGE_INFO:
+    case INFO:
     default:
         break;
     }

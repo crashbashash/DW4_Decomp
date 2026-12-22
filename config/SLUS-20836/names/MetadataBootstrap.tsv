@@ -3,6 +3,5 @@
 # <va>	<name>	<module>
 0x002be4f0	igMetaObject_Create	engine
 0x002c2670	InternalObjectList_Create	engine
-0x002d3060	igObjectSystem_AppendMetaObject	engine
 0x002ea820	ObjectPointerList_FindIndex	engine
 0x002fef70	igObject_CopyConstructHeader	engine

@@ -3,16 +3,16 @@ namespace Bec {
 
 igMetaObject *beSvConnectCheck::_Meta;
 
-beSvConnectCheck *beSvConnectCheck::_instantiateFromPool(igMemoryPoolView *pool)
+beSvConnectCheck *beSvConnectCheck::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beSvConnectCheck *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beSvConnectCheck *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beSvConnectCheck::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,7 +26,7 @@ igMetaObject *beSvConnectCheck::getClassTypeSafe()
 void *beSvConnectCheck::retrieveVTablePointer()
 {
     beSvConnectCheck temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 }
@@ -36,21 +36,21 @@ namespace Bec {
 
 void beSvConnectCheck::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beSvConnectCheck::arkRegisterInternal()
+__internalFunctionList *beSvConnectCheck::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beSaveApi::arkRegisterInternal,
-        Gap::Bec::beSaveApi::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beSaveApi::arkRegisterInternal,
+        beSaveApi::getClassMeta,
+        getClassMetaSafe,
         "beSvConnectCheck",
         sizeof(beSvConnectCheck),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

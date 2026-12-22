@@ -10,7 +10,7 @@ namespace Sg {
 /* Alchemy's cartoon shader: the outline and shade textures, the geometries collected with their model-view
  * matrices, the two texture coordinate sets generated for them and the light they are generated from. The game
  * does not register the class; the scene graph keeps its drawing code. */
-class igCartoonShader : public Gap::Sg::igGroup {
+class igCartoonShader : public igGroup {
 public:
     igSmartPointer<igTextureBindAttr> _oTex;                                               /* +32 */
     igSmartPointer<igTextureBindAttr> _sTex;                                               /* +36 */
@@ -43,14 +43,14 @@ public:
 /* The shader whose geometries are being collected. */
 extern Gap::Sg::igCartoonShader *g_cartoonShader;
 /* The attributes the shader's passes override: every pass, the pass or stage of one texture. */
-extern Gap::Attrs::igAttr *g_cartoonPassAttr0;
-extern Gap::Attrs::igAttr *g_cartoonPassAttr1;
-extern Gap::Attrs::igAttr *g_cartoonPassAttr2;
-extern Gap::Attrs::igAttr *g_cartoonShadeStageAttr;
-extern Gap::Attrs::igAttr *g_cartoonOutlineStageAttr;
-extern Gap::Attrs::igTextureStateAttr *g_cartoonOutlineTextureStateAttr;
-extern Gap::Attrs::igAttr *g_cartoonOutlinePassAttr0;
-extern Gap::Attrs::igAttr *g_cartoonOutlinePassAttr1;
+extern igAttr *g_cartoonPassAttr0;
+extern igAttr *g_cartoonPassAttr1;
+extern igAttr *g_cartoonPassAttr2;
+extern igAttr *g_cartoonShadeStageAttr;
+extern igAttr *g_cartoonOutlineStageAttr;
+extern igTextureStateAttr *g_cartoonOutlineTextureStateAttr;
+extern igAttr *g_cartoonOutlinePassAttr0;
+extern igAttr *g_cartoonOutlinePassAttr1;
 
 namespace Gap {
 namespace Sg {

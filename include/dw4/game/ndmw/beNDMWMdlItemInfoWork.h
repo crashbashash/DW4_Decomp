@@ -1,7 +1,0 @@
-#ifndef DW4_BENDMWMDLITEMINFOWORK_H
-#define DW4_BENDMWMDLITEMINFOWORK_H
-
-struct beNDMWMdlItemInfoWork;
-
-
-#endif

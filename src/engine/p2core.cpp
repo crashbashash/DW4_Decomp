@@ -747,7 +747,7 @@ void p2SetBlendEquation(int a, int b, int c, int d, int fix) {
     }
 }
 
-void p2SetFrameBufferAlpha(unsigned char on) {
+void p2SetFrameBufferAlpha(int on) {
     int value;
     long long dirty;
 
@@ -770,7 +770,7 @@ void p2SetFrameBufferAlpha(unsigned char on) {
     }
 }
 
-void p2SetPixelAlphaBlend(unsigned char on) {
+void p2SetPixelAlphaBlend(int on) {
     p2CurrentGsRegisters->pabe.field.on = on;
     p2DirtyFlags |= P2_DIRTY_GS_REGISTERS;
     p2GsDirtyRegisters |= P2_GS_BIT(P2_GS_PABE);
@@ -1322,7 +1322,7 @@ void p2UploadBlendMatrices(void) {
         return;
     }
     p = (unsigned __int128 *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
-    if ((unsigned int)p + p2BlendMatrixCount * 64 + 48 > p2DmaCurrentPacket[P2_DMA_VIF1]->end) {
+    if ((char *)p + p2BlendMatrixCount * 64 + 48 > p2DmaCurrentPacket[P2_DMA_VIF1]->end) {
         p2FlushVif1Packet();
         p = (unsigned __int128 *)p2DmaCurrentPacket[P2_DMA_VIF1]->cursor;
     }
@@ -1448,7 +1448,7 @@ void p2Clear(int mask, unsigned int colour, int depth) {
 
 /* Whether drawing goes to the antialiasing buffer: the display has one and the frame is at
  * its base page. */
-static inline unsigned char p2DrawingToAntialiasBuffer(void) {
+static inline bool p2DrawingToAntialiasBuffer(void) {
     return (p2GetDisplayFlags() & P2_DISPLAY_ANTIALIAS) && p2CurrentGsRegisters->frame[0].field.fbp == 0;
 }
 
@@ -1965,18 +1965,18 @@ void p2InitReadCircuits(int width, int height, int psm) {
 }
 
 /* The size of the buffer drawn into. */
-static inline short p2DrawWidth(unsigned char antialias) {
+static inline short p2DrawWidth(bool antialias) {
     return antialias ? p2Display.antialiasWidth : p2Display.width;
 }
 
-static inline short p2DrawHeight(unsigned char antialias) {
+static inline short p2DrawHeight(bool antialias) {
     return antialias ? p2Display.antialiasHeight : p2Display.height;
 }
 
 /* Clears the buffer drawn into with one sprite sent straight through the GIF, centred in the GS
  * drawing space, then restores the registers it borrowed. */
 void p2ClearDrawBuffer(int colour, int depth) {
-    unsigned char antialias = p2DrawingToAntialiasBuffer();
+    bool antialias = p2DrawingToAntialiasBuffer();
     int offset[2] = {
         (2048 - (p2DrawWidth(antialias) >> 1)) << 4,
         (2048 - (p2DrawHeight(antialias) >> 1)) << 4
@@ -2301,7 +2301,7 @@ int p2LoadVuProgram(int index) {
             *(p2DmaTag *)ref = p2VuProgramUploadRefTag;
             code += n * 8;
         }
-        p2DmaCurrentPacket[channel]->cursor = (unsigned int)p;
+        p2DmaCurrentPacket[channel]->cursor = (char *)p;
         if (p2DmaCurrentPacket[channel]->cursor >= p2DmaCurrentPacket[channel]->limit) {
             if (p2DisplayListMode != 0) {
                 p2GrowDisplayList();
@@ -2906,7 +2906,7 @@ p2DisplayList *p2BeginDisplayList(int mode) {
     list->vertexCount = p2VertexCount;
     list->primitiveCount = p2PrimitiveCount;
     memset(&p2DisplayListPacket, 0, sizeof(p2DmaPacket));
-    p2DisplayListPacket.chain = (unsigned int)Memory_AllocateAligned16(P2_DISPLAY_LIST_BLOCK_SIZE, P2_HEAP_DISPLAY_LIST);
+    p2DisplayListPacket.chain = (char *)Memory_AllocateAligned16(P2_DISPLAY_LIST_BLOCK_SIZE, P2_HEAP_DISPLAY_LIST);
     p2DisplayListPacket.cursor = p2DisplayListPacket.chain;
     p2DisplayListPacket.end = p2DisplayListPacket.chain + P2_DISPLAY_LIST_BLOCK_SIZE - 16;
     p2SavedVif1Packet = p2DmaCurrentPacket[P2_DMA_VIF1];
@@ -2946,16 +2946,16 @@ void p2EndDisplayList(void) {
         p = (unsigned int *)p2DisplayListPacket.cursor;
         *(p2DmaTag *)p = p2DisplayListReturnTag;
         block = p2RecordingBlock;
-        block->end = (unsigned int)(p + 4);
+        block->end = (char *)(p + 4);
         p2DisplayListMode = 0;
         p2DmaCurrentPacket[P2_DMA_VIF1] = p2SavedVif1Packet;
         size = block->end - block->data;
-        data = (char *)Memory_ReallocateAligned16((void *)block->data, size, P2_HEAP_DISPLAY_LIST);
-        if ((unsigned int)data != block->data && block->previous) {
+        data = (char *)Memory_ReallocateAligned16(block->data, size, P2_HEAP_DISPLAY_LIST);
+        if (data != block->data && block->previous) {
             ((p2DmaTag *)(block->previous->end - 16))->addr = (unsigned int)data;
         }
-        block->data = (unsigned int)data;
-        block->end = (unsigned int)(data + size);
+        block->data = data;
+        block->end = data + size;
     }
 }
 
@@ -2975,15 +2975,15 @@ void p2GrowDisplayList(void) {
     previous->next = block;
     p = (unsigned int *)p2DisplayListPacket.cursor;
     memset(&p2DisplayListPacket, 0, sizeof(p2DmaPacket));
-    p2DisplayListPacket.chain = (unsigned int)Memory_AllocateAligned16(P2_DISPLAY_LIST_BLOCK_SIZE, P2_HEAP_DISPLAY_LIST);
+    p2DisplayListPacket.chain = (char *)Memory_AllocateAligned16(P2_DISPLAY_LIST_BLOCK_SIZE, P2_HEAP_DISPLAY_LIST);
     p2DisplayListPacket.cursor = p2DisplayListPacket.chain;
     p2DisplayListPacket.end = p2DisplayListPacket.chain + P2_DISPLAY_LIST_BLOCK_SIZE - 16;
     p2DisplayListPacket.limit = p2DisplayListPacket.end - P2_DISPLAY_LIST_RESERVE;
     p2DisplayListPacket.softLimit = p2DisplayListPacket.limit;
     block->data = p2DisplayListPacket.chain;
-    p2DisplayListNextTag.addr = p2DisplayListPacket.chain;
+    p2DisplayListNextTag.addr = (unsigned int)p2DisplayListPacket.chain;
     *(p2DmaTag *)p = p2DisplayListNextTag;
-    previous->end = (unsigned int)(p + 4);
+    previous->end = (char *)(p + 4);
 }
 
 int p2GetDisplayListBlendWeightCount(p2DisplayList *list) {
@@ -3067,9 +3067,9 @@ int p2CallDisplayList(p2DisplayList *list) {
         p[7] = p2TakeLightProgramAddress();
         p += 8;
     }
-    p2DisplayListCallTag.addr = list->data;
+    p2DisplayListCallTag.addr = (unsigned int)list->data;
     *(p2DmaTag *)p = p2DisplayListCallTag;
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)(p + 4);
+    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (char *)(p + 4);
     list->sequence = p2DmaCurrentPacket[P2_DMA_VIF1]->sequence;
     p2ReserveVif1(0);
     return patched;
@@ -3117,7 +3117,7 @@ void p2FreeDisplayList(p2DisplayList *list) {
     if (next != 0) {
         p2FreeDisplayList(next);
     }
-    Memory_FreeToSelector((void *)list->data, P2_HEAP_DISPLAY_LIST);
+    Memory_FreeToSelector(list->data, P2_HEAP_DISPLAY_LIST);
     p2FreeDisplayListBlock(list);
 }
 
@@ -3140,7 +3140,7 @@ int p2GetDisplayListSize(p2DisplayList *list) {
     return size;
 }
 
-unsigned int p2GetDisplayListData(p2DisplayList *list) {
+char *p2GetDisplayListData(p2DisplayList *list) {
     return list->data;
 }
 
@@ -3150,16 +3150,16 @@ int p2CopyDisplayListData(p2DisplayList *list, char *dest) {
     p2DisplayList *block;
     int size;
     int blockSize;
-    unsigned int data;
+    char *data;
     block = list;
     size = block->end - (data = block->data);
-    memcpy(dest, (void *)data, size);
+    memcpy(dest, data, size);
     dest += size;
     while ((block = block->next) != 0) {
         dest -= 0x10;
         size -= 0x10;
         blockSize = block->end - (data = block->data);
-        memcpy(dest, (void *)data, blockSize);
+        memcpy(dest, data, blockSize);
         dest += blockSize;
         size += blockSize;
     }
@@ -3175,7 +3175,7 @@ p2DisplayList *p2CopyDisplayList(p2DisplayList *list) {
 }
 
 /* Points a copied list at data joined elsewhere: one block, called afresh, not owning it. */
-p2DisplayList *p2RebaseDisplayList(unsigned int data, p2DisplayList *list) {
+p2DisplayList *p2RebaseDisplayList(char *data, p2DisplayList *list) {
     int size = list->end - list->data;
     list->sequence = 0;
     list->memory = 0;

@@ -6,7 +6,7 @@ igMetaObject *igNonRefCountedTransformList::_Meta;
 igMetaObject *igNonRefCountedTransformList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,28 +20,28 @@ igMetaObject *igNonRefCountedTransformList::getClassTypeSafe()
 void *igNonRefCountedTransformList::retrieveVTablePointer()
 {
     igNonRefCountedTransformList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igNonRefCountedTransformList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igNonRefCountedTransformList::arkRegisterInternal()
+__internalFunctionList *igNonRefCountedTransformList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igTransform::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igTransform::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNonRefCountedObjectList::arkRegisterInternal,
-        Gap::Core::igNonRefCountedObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNonRefCountedObjectList::arkRegisterInternal,
+        igNonRefCountedObjectList::getClassMeta,
+        getClassMetaSafe,
         "igNonRefCountedTransformList",
         sizeof(igNonRefCountedTransformList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

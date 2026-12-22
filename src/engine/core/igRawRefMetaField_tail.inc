@@ -4,14 +4,13 @@ namespace Core {
 /* Prints `<indent><field> = 0x<value>`: a raw reference is a pointer, shown as its address. */
 void igRawRefMetaField::print(const igObject *src, unsigned int deep, const char *indent)
 {
-    igReport_Printf("%s%s = 0x%x\n", indent, getFieldName(), (int)*(void **)((char *)src + _offset));
-    igReport_Flush();
+    IG_PRINTF(("%s%s = 0x%x\n", indent, getFieldName(), (int)*(void **)((char *)src + _offset)));
 }
 
 int igRawRefMetaField::addToDirectory(igObject *obj, igDirectory *dir)
 {
     if (_persistent == 1) {
-        return ((igDirectory *)dir)->addRawRef((void *)(*(int *)((char *)obj + _offset)), 0, 0);
+        return dir->addRawRef((void *)(*(int *)((char *)obj + _offset)), 0, 0);
     }
     return -1;
 }

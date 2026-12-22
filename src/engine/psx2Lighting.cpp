@@ -236,7 +236,7 @@ void p2RefreshLightState(void) {
     int eyeLocalLight;
     int colorMode;
     int variant;
-    unsigned char linearOnly;
+    bool linearOnly;
     int oldSource;
 
     cpuLightLoading = (p2ProgramFlags[p2CurrentProgram] >> 21) & 1;
@@ -1194,7 +1194,7 @@ float *p2WriteLights(unsigned int *packet, int linearAttenuation) {
     int cpuLightLoading;
     int eyeLocalLight;
     int colorMaterial;
-    unsigned char mode51;
+    bool mode51;
     float *cursor;
     float inverse[16];
     int i;
@@ -1307,7 +1307,7 @@ float *p2WriteLights(unsigned int *packet, int linearAttenuation) {
 void p2WriteDirectionalLightColors(float **cursor, char colorIsAmbient) {
     int i;
     int colorMaterial = (p2ProgramFlags[p2CurrentProgram] >> 12) & 1;
-    unsigned char colorIsDiffuse = p2IsMode45();
+    bool colorIsDiffuse = p2IsMode45();
     p2Material *material = p2Materials[0];
     float *ambient;
 

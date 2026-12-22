@@ -284,7 +284,7 @@ typedef struct SfdTim {
     int largest;               /* 668 */
     int smallest;              /* 672 */
     int usr_frm_sync;          /* 676: SFD_OutUsrFrmSync calls */
-    int stream_pos;            /* 680 */
+    volatile int stream_pos;            /* 680 */
     int speed;                 /* 684: 1000 = normal */
     int disp_sync_cnt;         /* 688: SFD_OutDispSync calls */
     int disp_sync_time;        /* 692 */
@@ -293,13 +293,13 @@ typedef struct SfdTim {
     float sync_pending;        /* 704 */
     int sync_last;             /* 708 */
     float sync_time;           /* 712 */
-    int count;                 /* 716 */
+    volatile int count;                 /* 716 */
     int chg_base;              /* 720: the clock at the last time change */
     SfdExtClockFn clock_get;   /* 724 */
-    int clock_last;            /* 728 */
-    int decoded_pos;           /* 732 */
-    int rate;                  /* 736 */
-    int clock_wrap;            /* 740 */
+    volatile int clock_last;            /* 728 */
+    volatile int decoded_pos;           /* 732 */
+    volatile int rate;                  /* 736 */
+    volatile int clock_wrap;            /* 740 */
     int clock_ctx;             /* 744 */
     int pad748;
     SfdTst tst;                /* 752 */

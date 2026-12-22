@@ -3,10 +3,10 @@ namespace Math {
 
 igMetaObject *igIntersectionFunctionList::_Meta;
 
-igIntersectionFunctionList *igIntersectionFunctionList::_instantiateFromPool(igMemoryPoolView *pool)
+igIntersectionFunctionList *igIntersectionFunctionList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igIntersectionFunctionList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igIntersectionFunctionList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igIntersectionFunctionList::getClassTypeSafe()
@@ -19,26 +19,26 @@ igMetaObject *igIntersectionFunctionList::getClassTypeSafe()
 void *igIntersectionFunctionList::retrieveVTablePointer()
 {
     igIntersectionFunctionList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igIntersectionFunctionList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igIntersectionFunctionList::arkRegisterInternal()
+__internalFunctionList *igIntersectionFunctionList::arkRegisterInternal()
 {
     MathsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igDataList::arkRegisterInternal,
-        Gap::Core::igDataList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igDataList::arkRegisterInternal,
+        igDataList::getClassMeta,
+        getClassMetaSafe,
         "igIntersectionFunctionList",
         sizeof(igIntersectionFunctionList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

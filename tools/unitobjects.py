@@ -180,8 +180,9 @@ def load(path=None):
                 raise ValueError(f"data-only row {key} names the functions the retail linker dropped in stripped, "
                                  "an empty list when the original file has none")
             if (not isinstance(source, str) or Path(source).is_absolute() or ".." in Path(source).parts
-                    or Path(source).suffix not in (".c", ".cpp")):
-                raise ValueError(f"data-only row {key} needs its .c or .cpp source, a path under src/")
+                    or Path(source).suffix not in (".c", ".cpp", ".S", ".tsv")):
+                raise ValueError(f"data-only row {key} needs its .c, .cpp or .S source, or the .tsv list of "
+                                 "its VU programs, a path under src/")
         elif "source" in row:
             raise ValueError(f"row {key}: only a data-only row names its source; a function locates any other")
         # each body, labelled by its row and field: a function placed twice, or given two bodies by one row,

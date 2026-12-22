@@ -107,7 +107,7 @@ int igCompiledGraph::buildBlendPalettes(igCompileTraversal *traversal)
     int i;
     for (i = 0; i < count; i++) {
         igAttr *attr = _attributes->get(i);
-        if (attr->isOfType(Gap::Attrs::igVertexBlendMatrixListAttr::getClassMeta())) {
+        if (attr->isOfType(igVertexBlendMatrixListAttr::getClassMeta())) {
             igBlendListRecord *record = igBlendListRecord::_instantiateFromPool(traversal->getMemoryPool());
             igBlendMatrixPaletteAttr *palette;
             unsigned int n;
@@ -119,10 +119,10 @@ int igCompiledGraph::buildBlendPalettes(igCompileTraversal *traversal)
             palette->release();
             record->_fwdPtr = (igAttr *)(_attributes->getArray() + i);
             _attributes->set(i, palette);
-            n = ((Gap::Attrs::igVertexBlendMatrixListAttr *)attr)->_matrixList->_count;
+            n = ((igVertexBlendMatrixListAttr *)attr)->_matrixList->_count;
             setMatrixCount(palette, n);
             for (j = 0; j < (int)n; j++) {
-                int index = traversal->_moList->find(((Gap::Attrs::igVertexBlendMatrixListAttr *)attr)->_matrixList->get(j));
+                int index = traversal->_moList->find(((igVertexBlendMatrixListAttr *)attr)->_matrixList->get(j));
                 if (index == -1) {
                     index = 0;
                 }
@@ -215,9 +215,9 @@ int igCompiledGraph::compile(igVisualContext *vc)
 
 static inline void multiplyInPlace(igMatrix44f &product, const igMatrix44f &a, const igMatrix44f &b)
 {
-    float *p = product.m;
-    const float *x = a.m;
-    const float *y = b.m;
+    float *p = product.mat[0];
+    const float *x = a.mat[0];
+    const float *y = b.mat[0];
     MultiplyMatrices(p, x, y);
 }
 
@@ -229,7 +229,7 @@ static inline int hasFree(const igObjectPool *pool) {
 static inline igObject *nextPooled(igObjectPool *pool, void *create) {
     int index;
     if (!hasFree(pool)) {
-        pool->grow((igObject *(*)(igMemoryPoolView *))create);
+        pool->grow((igObject *(*)(igMemoryPool *))create);
     }
     index = pool->_freeIndex;
     pool->_freeIndex = index + 1;
@@ -265,7 +265,7 @@ static inline igAttr *currentOf(const igAttrStack *stack) {
     return stack->_default;
 }
 
-static inline igMatrix44f *matrixOf(const ::igMetaField *field, igMatrixObject *object) { return (igMatrix44f *)((char *)object + field->_offset); }
+static inline igMatrix44f *matrixOf(const igMetaField *field, igMatrixObject *object) { return (igMatrix44f *)((char *)object + field->_offset); }
 
 static inline igMatrix44f *lastPalette(const igNonRefCountedTransformList *palettes)
 {

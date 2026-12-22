@@ -3,7 +3,7 @@ namespace Attrs {
 
 void igBlendStateAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setBlendingState(_enabled);
+    APPLY_TO_VC(vc, setBlendingState(_enabled));
 }
 
 void igBlendStateAttr::synchronizeDefault(igVisualContext *vc)

@@ -46,17 +46,16 @@ SfxaHn *SFXA_Create(void) {
     return hn;
 }
 
-/* matching construct: manual — the in-use word is read through a volatile pointer; retail leaves the loop branch's delay slot empty */
 SfxaHn *sfxalp_SearchFreeHn(void) {
     int maxhn = sfxa_lib.maxhn;
     SfxaHn *tbl = sfxa_lib.hn;
-    volatile SfxaHn *hn;
+    SfxaHn *hn;
     int i;
 
     for (i = 0; i < maxhn; i++) {
         hn = &tbl[i];
         if (hn->used == 0) {
-            return (SfxaHn *)hn;
+            return hn;
         }
     }
     return 0;
@@ -75,10 +74,9 @@ void sfxalp_InitHn(SfxaHn *hn) {
     alpha[2] = 128;
 }
 
-/* matching construct: manual — the in-use word is written through a volatile pointer; retail leaves the branch delay slot empty */
-void SFXA_Destroy(volatile int *hn) {
+void SFXA_Destroy(SfxaHn *hn) {
     if (hn != 0) {
-        *hn = 0;
+        hn->used = 0;
         sfxa_lib.nhn--;
     }
 }

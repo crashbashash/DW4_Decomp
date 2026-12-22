@@ -8,11 +8,11 @@ static int g_gfxIndexDataSizeValues[] = {
 
 igMetaEnum *g_gfxIndexDataSizeMetaEnum;
 
-int IG_GFX_INDEX_DATA_SIZE_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_INDEX_DATA_SIZE_GetMetaEnum(void) {
     if (g_gfxIndexDataSizeMetaEnum == 0) {
-        g_gfxIndexDataSizeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_INDEX_DATA_SIZE", g_gfxIndexDataSizeNames, g_gfxIndexDataSizeValues, 2);
+        g_gfxIndexDataSizeMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_INDEX_DATA_SIZE", g_gfxIndexDataSizeNames, g_gfxIndexDataSizeValues, 2);
     }
-    return (int)g_gfxIndexDataSizeMetaEnum;
+    return g_gfxIndexDataSizeMetaEnum;
 }
 
 static const char *g_gfxScissorTypeNames[] = {
@@ -25,11 +25,11 @@ static int g_gfxScissorTypeValues[] = {
 
 igMetaEnum *g_gfxScissorTypeMetaEnum;
 
-int IG_GFX_SCISSOR_TYPE_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_SCISSOR_TYPE_GetMetaEnum(void) {
     if (g_gfxScissorTypeMetaEnum == 0) {
-        g_gfxScissorTypeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_SCISSOR_TYPE", g_gfxScissorTypeNames, g_gfxScissorTypeValues, 2);
+        g_gfxScissorTypeMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_SCISSOR_TYPE", g_gfxScissorTypeNames, g_gfxScissorTypeValues, 2);
     }
-    return (int)g_gfxScissorTypeMetaEnum;
+    return g_gfxScissorTypeMetaEnum;
 }
 
 static const char *g_gfxStencilOperationNames[] = {
@@ -43,11 +43,11 @@ static int g_gfxStencilOperationValues[] = {
 
 igMetaEnum *g_gfxStencilOperationMetaEnum;
 
-int IG_GFX_STENCIL_OPERATION_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_STENCIL_OPERATION_GetMetaEnum(void) {
     if (g_gfxStencilOperationMetaEnum == 0) {
-        g_gfxStencilOperationMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_STENCIL_OPERATION", g_gfxStencilOperationNames, g_gfxStencilOperationValues, 8);
+        g_gfxStencilOperationMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_STENCIL_OPERATION", g_gfxStencilOperationNames, g_gfxStencilOperationValues, 8);
     }
-    return (int)g_gfxStencilOperationMetaEnum;
+    return g_gfxStencilOperationMetaEnum;
 }
 
 static const char *g_gfxStencilFunctionNames[] = {
@@ -61,11 +61,11 @@ static int g_gfxStencilFunctionValues[] = {
 
 igMetaEnum *g_gfxStencilFunctionMetaEnum;
 
-int IG_GFX_STENCIL_FUNCTION_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_STENCIL_FUNCTION_GetMetaEnum(void) {
     if (g_gfxStencilFunctionMetaEnum == 0) {
-        g_gfxStencilFunctionMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_STENCIL_FUNCTION", g_gfxStencilFunctionNames, g_gfxStencilFunctionValues, 8);
+        g_gfxStencilFunctionMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_STENCIL_FUNCTION", g_gfxStencilFunctionNames, g_gfxStencilFunctionValues, 8);
     }
-    return (int)g_gfxStencilFunctionMetaEnum;
+    return g_gfxStencilFunctionMetaEnum;
 }
 
 static const char *g_gfxFogModeNames[] = {
@@ -78,11 +78,11 @@ static int g_gfxFogModeValues[] = {
 
 igMetaEnum *g_gfxFogModeMetaEnum;
 
-int IG_GFX_FOG_MODE_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_FOG_MODE_GetMetaEnum(void) {
     if (g_gfxFogModeMetaEnum == 0) {
-        g_gfxFogModeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_FOG_MODE", g_gfxFogModeNames, g_gfxFogModeValues, 3);
+        g_gfxFogModeMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_FOG_MODE", g_gfxFogModeNames, g_gfxFogModeValues, 3);
     }
-    return (int)g_gfxFogModeMetaEnum;
+    return g_gfxFogModeMetaEnum;
 }
 
 static const char *g_gfxRenderModeNames[] = {
@@ -95,11 +95,11 @@ static int g_gfxRenderModeValues[] = {
 
 igMetaEnum *g_gfxRenderModeMetaEnum;
 
-int IG_GFX_RENDER_MODE_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_RENDER_MODE_GetMetaEnum(void) {
     if (g_gfxRenderModeMetaEnum == 0) {
-        g_gfxRenderModeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_RENDER_MODE", g_gfxRenderModeNames, g_gfxRenderModeValues, 3);
+        g_gfxRenderModeMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_RENDER_MODE", g_gfxRenderModeNames, g_gfxRenderModeValues, 3);
     }
-    return (int)g_gfxRenderModeMetaEnum;
+    return g_gfxRenderModeMetaEnum;
 }
 
 static const char *g_gfxCullFaceModeNames[] = {
@@ -112,11 +112,11 @@ static int g_gfxCullFaceModeValues[] = {
 
 igMetaEnum *g_gfxCullFaceModeMetaEnum;
 
-int IG_GFX_CULL_FACE_MODE_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_CULL_FACE_MODE_GetMetaEnum(void) {
     if (g_gfxCullFaceModeMetaEnum == 0) {
-        g_gfxCullFaceModeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_CULL_FACE_MODE", g_gfxCullFaceModeNames, g_gfxCullFaceModeValues, 2);
+        g_gfxCullFaceModeMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_CULL_FACE_MODE", g_gfxCullFaceModeNames, g_gfxCullFaceModeValues, 2);
     }
-    return (int)g_gfxCullFaceModeMetaEnum;
+    return g_gfxCullFaceModeMetaEnum;
 }
 
 static const char *g_gfxShadingModeNames[] = {
@@ -129,11 +129,11 @@ static int g_gfxShadingModeValues[] = {
 
 igMetaEnum *g_gfxShadingModeMetaEnum;
 
-int IG_GFX_SHADING_MODE_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_SHADING_MODE_GetMetaEnum(void) {
     if (g_gfxShadingModeMetaEnum == 0) {
-        g_gfxShadingModeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_SHADING_MODE", g_gfxShadingModeNames, g_gfxShadingModeValues, 2);
+        g_gfxShadingModeMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_SHADING_MODE", g_gfxShadingModeNames, g_gfxShadingModeValues, 2);
     }
-    return (int)g_gfxShadingModeMetaEnum;
+    return g_gfxShadingModeMetaEnum;
 }
 
 static const char *g_gfxAlphaFunctionNames[] = {
@@ -147,11 +147,11 @@ static int g_gfxAlphaFunctionValues[] = {
 
 igMetaEnum *g_gfxAlphaFunctionMetaEnum;
 
-int IG_GFX_ALPHA_FUNCTION_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_ALPHA_FUNCTION_GetMetaEnum(void) {
     if (g_gfxAlphaFunctionMetaEnum == 0) {
-        g_gfxAlphaFunctionMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_ALPHA_FUNCTION", g_gfxAlphaFunctionNames, g_gfxAlphaFunctionValues, 8);
+        g_gfxAlphaFunctionMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_ALPHA_FUNCTION", g_gfxAlphaFunctionNames, g_gfxAlphaFunctionValues, 8);
     }
-    return (int)g_gfxAlphaFunctionMetaEnum;
+    return g_gfxAlphaFunctionMetaEnum;
 }
 
 static const char *g_gfxBlendingFunctionNames[] = {
@@ -167,11 +167,11 @@ static int g_gfxBlendingFunctionValues[] = {
 
 igMetaEnum *g_gfxBlendingFunctionMetaEnum;
 
-int IG_GFX_BLENDING_FUNCTION_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_BLENDING_FUNCTION_GetMetaEnum(void) {
     if (g_gfxBlendingFunctionMetaEnum == 0) {
-        g_gfxBlendingFunctionMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_BLENDING_FUNCTION", g_gfxBlendingFunctionNames, g_gfxBlendingFunctionValues, 11);
+        g_gfxBlendingFunctionMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_BLENDING_FUNCTION", g_gfxBlendingFunctionNames, g_gfxBlendingFunctionValues, 11);
     }
-    return (int)g_gfxBlendingFunctionMetaEnum;
+    return g_gfxBlendingFunctionMetaEnum;
 }
 
 static const char *g_gfxTextureCoordSourceNames[] = {
@@ -185,11 +185,11 @@ static int g_gfxTextureCoordSourceValues[] = {
 
 igMetaEnum *g_gfxTextureCoordSourceMetaEnum;
 
-int IG_GFX_TEXTURE_COORD_SOURCE_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_TEXTURE_COORD_SOURCE_GetMetaEnum(void) {
     if (g_gfxTextureCoordSourceMetaEnum == 0) {
-        g_gfxTextureCoordSourceMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_TEXTURE_COORD_SOURCE", g_gfxTextureCoordSourceNames, g_gfxTextureCoordSourceValues, 6);
+        g_gfxTextureCoordSourceMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_TEXTURE_COORD_SOURCE", g_gfxTextureCoordSourceNames, g_gfxTextureCoordSourceValues, 6);
     }
-    return (int)g_gfxTextureCoordSourceMetaEnum;
+    return g_gfxTextureCoordSourceMetaEnum;
 }
 
 static const char *g_gfxPixelPipelineModeNames[] = {
@@ -203,11 +203,11 @@ static int g_gfxPixelPipelineModeValues[] = {
 
 igMetaEnum *g_gfxPixelPipelineModeMetaEnum;
 
-int IG_GFX_PIXEL_PIPELINE_MODE_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_PIXEL_PIPELINE_MODE_GetMetaEnum(void) {
     if (g_gfxPixelPipelineModeMetaEnum == 0) {
-        g_gfxPixelPipelineModeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_PIXEL_PIPELINE_MODE", g_gfxPixelPipelineModeNames, g_gfxPixelPipelineModeValues, 5);
+        g_gfxPixelPipelineModeMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_PIXEL_PIPELINE_MODE", g_gfxPixelPipelineModeNames, g_gfxPixelPipelineModeValues, 5);
     }
-    return (int)g_gfxPixelPipelineModeMetaEnum;
+    return g_gfxPixelPipelineModeMetaEnum;
 }
 
 static const char *g_gfxTextureModeNames[] = {
@@ -220,11 +220,11 @@ static int g_gfxTextureModeValues[] = {
 
 igMetaEnum *g_gfxTextureModeMetaEnum;
 
-int IG_GFX_TEXTURE_MODE_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_TEXTURE_MODE_GetMetaEnum(void) {
     if (g_gfxTextureModeMetaEnum == 0) {
-        g_gfxTextureModeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_TEXTURE_MODE", g_gfxTextureModeNames, g_gfxTextureModeValues, 4);
+        g_gfxTextureModeMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_TEXTURE_MODE", g_gfxTextureModeNames, g_gfxTextureModeValues, 4);
     }
-    return (int)g_gfxTextureModeMetaEnum;
+    return g_gfxTextureModeMetaEnum;
 }
 
 static const char *g_gfxTextureSourceNames[] = {
@@ -238,11 +238,11 @@ static int g_gfxTextureSourceValues[] = {
 
 igMetaEnum *g_gfxTextureSourceMetaEnum;
 
-int IG_GFX_TEXTURE_SOURCE_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_TEXTURE_SOURCE_GetMetaEnum(void) {
     if (g_gfxTextureSourceMetaEnum == 0) {
-        g_gfxTextureSourceMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_TEXTURE_SOURCE", g_gfxTextureSourceNames, g_gfxTextureSourceValues, 5);
+        g_gfxTextureSourceMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_TEXTURE_SOURCE", g_gfxTextureSourceNames, g_gfxTextureSourceValues, 5);
     }
-    return (int)g_gfxTextureSourceMetaEnum;
+    return g_gfxTextureSourceMetaEnum;
 }
 
 static const char *g_gfxTextureWrapNames[] = {
@@ -255,11 +255,11 @@ static int g_gfxTextureWrapValues[] = {
 
 igMetaEnum *g_gfxTextureWrapMetaEnum;
 
-int IG_GFX_TEXTURE_WRAP_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_TEXTURE_WRAP_GetMetaEnum(void) {
     if (g_gfxTextureWrapMetaEnum == 0) {
-        g_gfxTextureWrapMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_TEXTURE_WRAP", g_gfxTextureWrapNames, g_gfxTextureWrapValues, 4);
+        g_gfxTextureWrapMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_TEXTURE_WRAP", g_gfxTextureWrapNames, g_gfxTextureWrapValues, 4);
     }
-    return (int)g_gfxTextureWrapMetaEnum;
+    return g_gfxTextureWrapMetaEnum;
 }
 
 static const char *g_gfxTextureFilterNames[] = {
@@ -275,7 +275,7 @@ igMetaEnum *g_gfxTextureFilterMetaEnum;
 
 igMetaEnum *IG_GFX_TEXTURE_FILTER_GetMetaEnum(void) {
     if (g_gfxTextureFilterMetaEnum == 0) {
-        g_gfxTextureFilterMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_TEXTURE_FILTER", g_gfxTextureFilterNames, g_gfxTextureFilterValues, 6);
+        g_gfxTextureFilterMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_TEXTURE_FILTER", g_gfxTextureFilterNames, g_gfxTextureFilterValues, 6);
     }
     return g_gfxTextureFilterMetaEnum;
 }
@@ -313,7 +313,7 @@ igMetaEnum *g_gfxTextureFormatMetaEnum;
 
 igMetaEnum *IG_GFX_TEXTURE_FORMAT_GetMetaEnum(void) {
     if (g_gfxTextureFormatMetaEnum == 0) {
-        g_gfxTextureFormatMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_TEXTURE_FORMAT", g_gfxTextureFormatNames, g_gfxTextureFormatValues, 59);
+        g_gfxTextureFormatMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_TEXTURE_FORMAT", g_gfxTextureFormatNames, g_gfxTextureFormatValues, 59);
     }
     return g_gfxTextureFormatMetaEnum;
 }
@@ -328,11 +328,11 @@ static int g_gfxLightTypeValues[] = {
 
 igMetaEnum *g_gfxLightTypeMetaEnum;
 
-int IG_GFX_LIGHT_TYPE_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_LIGHT_TYPE_GetMetaEnum(void) {
     if (g_gfxLightTypeMetaEnum == 0) {
-        g_gfxLightTypeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_LIGHT_TYPE", g_gfxLightTypeNames, g_gfxLightTypeValues, 3);
+        g_gfxLightTypeMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_LIGHT_TYPE", g_gfxLightTypeNames, g_gfxLightTypeValues, 3);
     }
-    return (int)g_gfxLightTypeMetaEnum;
+    return g_gfxLightTypeMetaEnum;
 }
 
 static const char *g_gfxDrawNames[] = {
@@ -346,11 +346,11 @@ static int g_gfxDrawValues[] = {
 
 igMetaEnum *g_gfxDrawMetaEnum;
 
-int IG_GFX_DRAW_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_DRAW_GetMetaEnum(void) {
     if (g_gfxDrawMetaEnum == 0) {
-        g_gfxDrawMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_DRAW", g_gfxDrawNames, g_gfxDrawValues, 6);
+        g_gfxDrawMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_DRAW", g_gfxDrawNames, g_gfxDrawValues, 6);
     }
-    return (int)g_gfxDrawMetaEnum;
+    return g_gfxDrawMetaEnum;
 }
 
 static const char *g_gfxRenderdestinationTypeNames[] = {
@@ -363,11 +363,11 @@ static int g_gfxRenderdestinationTypeValues[] = {
 
 igMetaEnum *g_gfxRenderdestinationTypeMetaEnum;
 
-int IG_GFX_RENDERDESTINATION_TYPE_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_RENDERDESTINATION_TYPE_GetMetaEnum(void) {
     if (g_gfxRenderdestinationTypeMetaEnum == 0) {
-        g_gfxRenderdestinationTypeMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_RENDERDESTINATION_TYPE", g_gfxRenderdestinationTypeNames, g_gfxRenderdestinationTypeValues, 3);
+        g_gfxRenderdestinationTypeMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_RENDERDESTINATION_TYPE", g_gfxRenderdestinationTypeNames, g_gfxRenderdestinationTypeValues, 3);
     }
-    return (int)g_gfxRenderdestinationTypeMetaEnum;
+    return g_gfxRenderdestinationTypeMetaEnum;
 }
 
 static const char *g_gfxStatisticNames[] = {
@@ -452,9 +452,9 @@ static int g_gfxStatisticValues[] = {
 
 igMetaEnum *g_gfxStatisticMetaEnum;
 
-int IG_GFX_STATISTIC_GetMetaEnum(void) {
+igMetaEnum *IG_GFX_STATISTIC_GetMetaEnum(void) {
     if (g_gfxStatisticMetaEnum == 0) {
-        g_gfxStatisticMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("IG_GFX_STATISTIC", g_gfxStatisticNames, g_gfxStatisticValues, 195);
+        g_gfxStatisticMetaEnum = igMetaEnum::createMetaEnum("IG_GFX_STATISTIC", g_gfxStatisticNames, g_gfxStatisticValues, 195);
     }
-    return (int)g_gfxStatisticMetaEnum;
+    return g_gfxStatisticMetaEnum;
 }

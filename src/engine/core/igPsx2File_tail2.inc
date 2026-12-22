@@ -10,7 +10,7 @@ igResult igPsx2File::open(OpenMode mode)
     char path[512];
     bool absolute;
     int flags;
-    unsigned char more;
+    bool more;
     int attempt;
     int retries;
     char *devicePath;
@@ -57,35 +57,29 @@ igResult igPsx2File::open(OpenMode mode)
     absolute = isAbsolutePath(_fileName.p);
     hasDirectory = containsRelativePath(_fileName.p);
     searchPaths = getSearchPath();
-    attempt = 0;
-    while (more && attempt < 0x100) {
+    for (attempt = 0; more && attempt < 0x100; attempt++) {
         if (absolute) {
             path[0] = 0;
             more = 0;
-            goto tryPath;
-        }
-        if (hasDirectory != 0) {
+        } else if (hasDirectory != 0) {
             path[0] = 0;
             hasDirectory = 0;
-            goto tryPath;
+        } else {
+            more = getNextPath(&searchPaths, path, sizeof(path));
+            if (!more) continue;
         }
-        more = getNextPath(&searchPaths, path, sizeof(path));
-        if (more) {
-tryPath:
-            strcat(path, _fileName.p);
-            devicePath = (char *)generateFilename(path);
-            if (*devicePath == 'c') {
-                retries = 10;
-                while ((fd = sceOpen(devicePath, flags)) < 0 && retries != 0) {
-                    retries -= 1;
-                }
-            } else {
-                fd = sceOpen(devicePath, flags, 0666);
+        strcat(path, _fileName.p);
+        devicePath = (char *)generateFilename(path);
+        if (*devicePath == 'c') {
+            retries = 10;
+            while ((fd = sceOpen(devicePath, flags)) < 0 && retries != 0) {
+                retries -= 1;
             }
-            _fileHandle = fd;
-            if (!(0 > fd)) break;
+        } else {
+            fd = sceOpen(devicePath, flags, 0666);
         }
-        attempt += 1;
+        _fileHandle = fd;
+        if (!(0 > fd)) break;
     }
     if (_fileHandle < 0) {
         return g_resultFailure;
@@ -127,60 +121,28 @@ void igPsx2File::close()
 
 igFile *igPsx2File::fopen(const char *path, const char *mode)
 {
-    igResult readResult;
-    igResult readBinaryResult;
-    igResult writeResult;
-    igResult writeBinaryResult;
-    igResult updateResult;
-    igResult updateBinaryResult;
-    igResult appendResult;
-    igResult appendBinaryResult;
-    int status;
-
+    igResult result;
     setFileName(path);
     if (strcmp(mode, "r") == 0) {
-        readResult = open(kRead);
-        status = readResult.v;
-        goto opened;
+        result = open(kRead);
+    } else if (strcmp(mode, "rb") == 0) {
+        result = open(kReadBinary);
+    } else if (strcmp(mode, "w") == 0) {
+        result = open(kWrite);
+    } else if (strcmp(mode, "wb") == 0) {
+        result = open(kWriteBinary);
+    } else if (strcmp(mode, "r+") == 0 || strcmp(mode, "w+") == 0) {
+        result = open(kReadWrite);
+    } else if (strcmp(mode, "r+b") == 0 || strcmp(mode, "w+b") == 0) {
+        result = open(kReadWriteBinary);
+    } else if (strcmp(mode, "a") == 0 || strcmp(mode, "a+") == 0) {
+        result = open(kAppend);
+    } else if (strcmp(mode, "ab") == 0 || strcmp(mode, "a+b") == 0) {
+        result = open(kAppendBinary);
+    } else {
+        return 0;
     }
-    if (strcmp(mode, "rb") == 0) {
-        readBinaryResult = open(kReadBinary);
-        status = readBinaryResult.v;
-        goto opened;
-    }
-    if (strcmp(mode, "w") == 0) {
-        writeResult = open(kWrite);
-        status = writeResult.v;
-        goto opened;
-    }
-    if (strcmp(mode, "wb") == 0) {
-        writeBinaryResult = open(kWriteBinary);
-        status = writeBinaryResult.v;
-        goto opened;
-    }
-    if ((strcmp(mode, "r+") == 0) || (strcmp(mode, "w+") == 0)) {
-        updateResult = open(kReadWrite);
-        status = updateResult.v;
-        goto opened;
-    }
-    if ((strcmp(mode, "r+b") == 0) || (strcmp(mode, "w+b") == 0)) {
-        updateBinaryResult = open(kReadWriteBinary);
-        status = updateBinaryResult.v;
-        goto opened;
-    }
-    if ((strcmp(mode, "a") == 0) || (strcmp(mode, "a+") == 0)) {
-        appendResult = open(kAppend);
-        status = appendResult.v;
-        goto opened;
-    }
-    if ((strcmp(mode, "ab") == 0) || (strcmp(mode, "a+b") == 0)) {
-        appendBinaryResult = open(kAppendBinary);
-        status = appendBinaryResult.v;
-        goto opened;
-    }
-    return 0;
-opened:
-    return status == g_resultFailure.v ? 0 : this;
+    return result == g_resultFailure ? 0 : this;
 }
 
 void igPsx2File::fclose()
@@ -557,7 +519,7 @@ void igPsx2File::userRegister()
 
 char *igPsx2File::makeCompletePath(char *path) {
     igStringRef text = joinPrefix((char *)defaultPrefix, path);
-    return (char *)Memory_Reallocate(text.p, (igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString));
+    return (char *)igMemory::igStrdupFromPool(text.p, igGetMemoryPool(kIGMemoryPoolHandleString));
 }
 
 /* Joins the file's device prefix and `path`, keeps the result as _completeFilename and returns it. */
@@ -570,10 +532,10 @@ const char *igPsx2File::generateFilename(const char *name)
 }
 }
 
-static inline void appendText(const igSmartPointer<Gap::Core::igStringObj> &ref, char *chars) {
-    Gap::Core::igStringObj *text = ref.p;
+static inline void appendText(const igSmartPointer<igStringObj> &ref, char *chars) {
+    igStringObj *text = ref.p;
     int length = text->_length;
-    text->insertBefore(chars, (unsigned int)length, (unsigned int)(strlen(chars)));
+    text->insertBefore(chars, (unsigned int)length, (strlen(chars)));
 }
 
 namespace Gap {
@@ -583,11 +545,11 @@ igStringRef igPsx2File::joinPrefix(char *prefix, char *path) {
     char *chars;
     int limit, i;
     char c;
-    igSmartPointer<igStringObj> text(((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)((int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString)))));
+    igSmartPointer<igStringObj> text = igStringObj::_instantiateRefFromPool((igMemoryPool *)((int)igGetMemoryPool(kIGMemoryPoolHandleString)));
     if (prefix == 0) {
-        ((igStringObj *)(text.get()))->set(path);
+        (text.get())->set(path);
     } else if (*prefix == 0x63) {
-        ((igStringObj *)(text.get()))->set(prefix);
+        (text.get())->set(prefix);
         c = *path;
         if (c != 0x5C && c != 0x2F) {
             appendText(text,"\\");
@@ -596,7 +558,7 @@ igStringRef igPsx2File::joinPrefix(char *prefix, char *path) {
         appendText(text,";1");
         limit = strlen(path) + 8;
         for (i = 7; i < limit; i++) {
-            chars = (char *)text.get()->_buffer + i;
+            chars = text.get()->_buffer + i;
             if (*chars == 0x2F) {
                 *chars = 0x5C;
             } else {
@@ -604,7 +566,7 @@ igStringRef igPsx2File::joinPrefix(char *prefix, char *path) {
             }
         }
     } else {
-        ((igStringObj *)(text.get()))->set(prefix);
+        (text.get())->set(prefix);
         appendText(text, path);
     }
     igStringRef result(text->getBuffer());
@@ -620,8 +582,8 @@ igSmartPointer<igStringRefList> igPsx2Folder::getFiles() const
     if (handle < 0) {
         return igSmartPointer<igStringRefList>((igStringRefList *)0, kRetainReference);
     }
-    igSmartPointer<igStringRefList> list((igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
-    igStringObjRef path((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+    igSmartPointer<igStringRefList> list = igStringRefList::_instantiateRefFromPool(getMemoryPool());
+    igStringObjRef path = igStringObj::_instantiateRefFromPool(getMemoryPool());
     while (sceDread(handle, &entry) != 0) {
         /* matching construct: the name is addressed as the byte after the stat here and as entry.name below; one
          * spelling for both is common-subexpression-eliminated into a saved register retail does not use */
@@ -648,8 +610,8 @@ igSmartPointer<igStringRefList> igPsx2Folder::getSubFolders() const
     if (handle < 0) {
         return igSmartPointer<igStringRefList>((igStringRefList *)0, kRetainReference);
     }
-    igSmartPointer<igStringRefList> list((igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
-    igStringObjRef path((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+    igSmartPointer<igStringRefList> list = igStringRefList::_instantiateRefFromPool(getMemoryPool());
+    igStringObjRef path = igStringObj::_instantiateRefFromPool(getMemoryPool());
     while (sceDread(handle, &entry) != 0) {
         /* matching construct: the name is addressed as the byte after the stat here and as entry.name below; one
          * spelling for both is common-subexpression-eliminated into a saved register retail does not use */

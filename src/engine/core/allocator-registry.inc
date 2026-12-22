@@ -20,11 +20,11 @@ namespace Core {
  * object system is down it is 0. */
 int igMemoryPool::getMemoryPoolIndex(igMemoryPool *memPool)
 {
-    if (g_objectSystem->active && !memPool->usesRawMemory()) {
+    if (ArkCore->_isBootstrapped && !memPool->usesRawMemory()) {
         return (unsigned int)_MemoryPools->find(memPool) << 1;
     }
-    unsigned char none = 0;
-    if (g_objectSystem->active) {
+    bool none = 0;
+    if (ArkCore->_isBootstrapped) {
         return ((unsigned int)_RawMemoryPools->find(memPool) << 1) | 1;
     }
     return none;
@@ -89,7 +89,7 @@ unsigned int igMemoryPool::getPreSize() const
 
 igResult igMemoryPool::configureFromInfo(igMemoryPoolInfo *memoryPoolInfo)
 {
-    Gap::Core::igMemoryPoolInfo *info = (Gap::Core::igMemoryPoolInfo *)(void *)memoryPoolInfo;
+    igMemoryPoolInfo *info = (igMemoryPoolInfo *)(void *)memoryPoolInfo;
     igResult discarded;
     int maxSize;
 

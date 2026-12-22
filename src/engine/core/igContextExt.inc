@@ -12,18 +12,18 @@ igMetaObject *igContextExt::getClassTypeSafe()
 
 void igContextExt::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igContextExt::arkRegisterInternal()
+__internalFunctionList *igContextExt::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igContext::arkRegisterInternal,
-        Gap::Core::igContext::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igContext::arkRegisterInternal,
+        igContext::getClassMeta,
+        getClassMetaSafe,
         "igContextExt",
         sizeof(igContextExt),
         0,

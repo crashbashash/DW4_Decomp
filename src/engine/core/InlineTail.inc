@@ -33,18 +33,6 @@ bool igStackMemoryPool::implementsGetMemorySize() const
 }
 }
 
-igMetaObject *igMemoryPoolContextInfo_GetMeta(void) {
-    return g_igMemoryPoolContextInfo_metaObject;
-}
-
-int MemoryContext_GetMeta(void) {
-    return g_MemoryContext_metaObject;
-}
-
-int igEventTracker_GetMeta(void) {
-    return (int)g_igEventTracker_metaObject;
-}
-
 namespace Gap {
 namespace Core {
 

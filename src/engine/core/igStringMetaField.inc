@@ -11,13 +11,13 @@ igMetaField *igStringMetaField::k_refCounted;
  * class is registered and let its MetaObject create the instance with the given allocator. Before
  * that, allocate by hand, construct in place (second argument 1 is the flag retail passes) and run
  * the post-construction hooks, vfunc_09 then vfunc_07(0). */
-igStringMetaField *igStringMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+igStringMetaField *igStringMetaField::_instantiateFromPool(igMemoryPool *pool)
 {
     igStringMetaField *field;
 
-    if (g_objectSystem->active != 0) {
+    if (ArkCore->_isBootstrapped != 0) {
         arkRegister();
-        field = (igStringMetaField *)igMetaObject_CreateInstance(_Meta, pool);
+        field = (igStringMetaField *)_Meta->createInstance(pool);
     } else {
         field = new (0, pool) igStringMetaField(true);
         field->initDefaults();
@@ -28,7 +28,7 @@ igStringMetaField *igStringMetaField::_instantiateFromPool(igMemoryPoolView *poo
 
 igObject *igStringMetaField::cloneViaMetadata(int copyMode)
 {
-    if (g_objectSystem->active != 0) {
+    if (ArkCore->_isBootstrapped != 0) {
         arkRegister();
         return igObject::cloneViaMetadata(copyMode);
     }
@@ -45,27 +45,27 @@ igMetaObject *igStringMetaField::getClassTypeSafe()
 void *igStringMetaField::retrieveVTablePointer()
 {
     igStringMetaField temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igStringMetaField::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igStringMetaField::arkRegisterInternal()
+__internalFunctionList *igStringMetaField::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { arkRegisterMetaValidate, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
 
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igRefMetaField::arkRegisterInternal,
-        Gap::Core::igRefMetaField::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igRefMetaField::arkRegisterInternal,
+        igRefMetaField::getClassMeta,
+        getClassMetaSafe,
         "igStringMetaField",
         sizeof(igStringMetaField),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -79,37 +79,37 @@ igMetaField *igRefMetaField::k_destruct;
 
 void igStringMetaField::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_refCounted" };
     static igMetaField **enumStorage[] = { &k_refCounted };
     static int offsets[] = { 56 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igCharMetaField *metaField = (igCharMetaField *)igMetaObject_FindFieldByName(metaObject, "_shallowCopyMethod");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igCharMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        igCharMetaField *metaField = (igCharMetaField *)metaObject->getMetaField("_shallowCopyMethod");
+        int metaIndex = metaObject->_metaFields->find(metaField);
+        metaField = (igCharMetaField *)metaField->cloneViaMetadata(1);
         metaField->setDefault(2);
-        metaField->_externalEnumStorage = (int)&k_shallowCopyMethod;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->_externalEnumStorage = &k_shallowCopyMethod;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
         metaField->release();
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_FindFieldByName(metaObject, "_destruct");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igBoolMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getMetaField("_destruct");
+        int metaIndex = metaObject->_metaFields->find(metaField);
+        metaField = (igBoolMetaField *)metaField->cloneViaMetadata(1);
         metaField->setDefault(1);
-        metaField->_externalEnumStorage = (int)&k_destruct;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->_externalEnumStorage = &k_destruct;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
         metaField->release();
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(1);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
 void igStringMetaField::arkRegisterMetaValidate()
@@ -117,12 +117,12 @@ void igStringMetaField::arkRegisterMetaValidate()
     igStringMetaField *metaField;
 
     if (_MetaField == 0) {
-        _MetaField = (igStringMetaField *)igMetaObject_CreateInstance(_Meta, Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _MetaField = (igStringMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         metaField = _MetaField;
         if (metaField != 0) {
             getMetaFieldTypes()->append(metaField);
             {
-                ::igObject *held = (::igObject *)_MetaField;
+                igObject *held = _MetaField;
                 held->release();
             }
             _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);

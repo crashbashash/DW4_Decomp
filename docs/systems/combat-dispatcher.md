@@ -1,8 +1,8 @@
 # GAMERAM combat dispatcher
 
-`beNDMWGameRam_OnMessage` at `0x3fca10` (41,864 bytes, 3,259 relocations) is a member of the whole-file unit
+`beNDMWGameRam::onMessage` at `0x3fca10` (41,864 bytes, 3,259 relocations) is a member of the whole-file unit
 [`src/game/beNDMWGameRam.cpp`](../../src/game/beNDMWGameRam.cpp) (`0x3f6620`-`0x407080`), at its retail position after
-`beNDMWGameRam_CollectNearbyNonzeroHp`. It is the
+`beNDMWGameRam::collectNearbyNonzeroHp`. It is the
 parent command callback (GETCOMMON, GETPLAYER, CTRLITEM, FIGHTCALC, CTRLPLAYER and the rest of the 22-name `Message` enum) and
 contains the 36,000-byte FIGHTCALC region with its 22 sub-commands: hit checks, damage and damage rank, critical, the status times,
 EXP and skill gain, the Kouka magic and the attack-attribute lookup.
@@ -30,7 +30,7 @@ The parent command switch uses the 22-name table at `0x4cc410` and the jump tabl
 | 20 | BKCHIPBITEXP |
 | 21 | CTRLPLAYER |
 
-The source reproduces the bytes; it does not claim the original spelling. Its reference locals are holder classes whose destructors
+The source reproduces the bytes; it does not claim the original spelling. Its reference locals are smart pointers whose destructors
 give the retail unwind table ([exception unwind](../engine/exception-unwind.md)), and its declarations stand where the register
 colouring needs them ([register allocation](../engine/register-allocation.md)).
 
@@ -61,17 +61,15 @@ colouring needs them ([register allocation](../engine/register-allocation.md)).
   expanded at its call site while the release helper inside it stays an out-of-line call (`0x3e9110`, `0x406fa0`); the
   destructor copies and the unit's small functions inline fully.
 * **Ownership** (`config/SLUS-20836/unit-objects.json`, the unit row `0x003f6620`, measured by `tools/whole_file_rows.py`):
-  the dispatcher is an `emitted` member, as is `release__9StringRefFPPc` at `0x406fa0` (the out-of-line copy of
-  `StringRef::release` the dispatcher calls). Destructors whose retail bodies live in other units are `duplicates` (`0x1363f0`,
-  `0x3d9d50`, `0x3d9cd0`, `0x3d9c50`, `0x3d9bd0`, `0x150eb0`, `0x130720`, `0x3e9110`); the copied-reference constructor and
-  destructor are `externals`. The exception record (index `0x553b80`, table `0x544fd4`, 416 bytes) comes from
+  the dispatcher is an `emitted` member, as are the out-of-line copies of the inline members it calls. Destructors whose retail bodies live in other units are `duplicates` (`0x1363f0`,
+  `0x3d9d50`, `0x3d9cd0`, `0x3d9c50`, `0x3d9bd0`, `0x150eb0`, `0x130720`, `0x3e9110`). The exception record (index `0x553b80`, table `0x544fd4`, 416 bytes) comes from
   `config/SLUS-20836/exceptions.txt`. The verifier compares switch tables and exception data against retail exactly; anything
   undeclared is still rejected.
 * **Two switch tables:** `0x519310` and `0x519370` (22 entries each) are compiled `.rodata` sections placed individually.
   `tools/layout.py` records a function's tables as one span (with the compiler's padding inside it), so `tools/linkgen.py` takes a
   compiled owner's individual tables from `config/SLUS-20836/jumptables.txt` and pins each at its own address.
 * **Verification:** `python3 tools/check.py --no-cache --function 0x3f6620 --cand src/game/beNDMWGameRam.cpp` (the whole unit,
-  including `MATCH emitted 0x3fca10 beNDMWGameRam_OnMessage 41864B`).
+  including `MATCH emitted 0x3fca10 beNDMWGameRam::onMessage 41864B`).
 
 ## How the registers were matched
 
@@ -80,7 +78,7 @@ where its variable is declared, nodes are pushed in ascending id when their degr
 push order. The receiver `this` is `s4` in retail; it stays `s0` when any of four hot FIGHTCALC regions leaves a wide clique of
 simultaneously live webs. The tools for this are `tools/dispatcher/regalloc_trace.py` (the real compiler's colouring,
 instrumented, including the second pass that produces the emitted registers) and `regalloc_sim.py` (replays simplify/select from a dump in
-milliseconds so id permutations can be searched without recompiling). The same method also matches `beNDMWGameRam_RecomputeStats` and the messenger
+milliseconds so id permutations can be searched without recompiling). The same method also matches `beNDMWGameRam::recomputeStats` and the messenger
 callees ([callees](combat-callees.md)).
 
 ## Scope
@@ -90,8 +88,6 @@ hit geometry, actor programs, spawning, progression) is outside this page.
 
 ## Typed members
 
-The dispatcher's offset accesses are written as typed members, but for `(char *)arg2 + 0x14` (the callback's message argument has no
-recovered class) and two `(char *)obj + 0x28` member addresses of an object whose class is not determined. The property records (`+12` value), `igDataList` (`_count`), the byte list, the folder-list slots (`+20`
-value) and `beSystem._random` (`+0x30`) are written as members. Several small identical record views (`DW4Property`, `DW4PropRec`,
-`DW4IntProperty`, ...) exist side by side and can be merged into one when the shared types are promoted to
-`include/dw4/support/reflected.h`.
+The handler reads its arguments through `beMessenger`'s getters, the records through `beDataObjList`'s `search…` members and
+their `getData()`/`setData()`, and the lists through the kit's list members. Whether a value is read as a field or through its
+accessor is what retail's calls and registers show: a call inside an expanded inline member stays a call here.

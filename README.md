@@ -18,7 +18,7 @@ rebuilds the retail executable byte for byte.
 | Metrowerks runtime | 10 KB | 100.0 % |
 | **Total** | **3391 KB** | **100.0 %** |
 
-The table is the code. Of the data, 71.1 % is written or emitted by the source and 15.8 % is the alignment between it.
+The table is the code. Of the data, 74.8 % is written or emitted by the source and 16.3 % is the alignment between it.
 The full figures, and what is left to do, are in [PROGRESS.md](PROGRESS.md).
 <!-- progress:end -->
 

@@ -138,5 +138,5 @@ column count is zero.
   cannot spell that base, so the prototype keeps `beNDMWStatus *`.
 - The callees `igInsightCore_FindManager` (find an object by metaobject in an insight), `beNDMWMdlPEBaseInfoWork_IsPoisoned` and `beNDMWMdlPEBaseInfoWork_CurePoison`
   (test and clear the model work's first timer) belong to other units and keep their placeholders;
-  `beNDMWGameRam_ChangeHp`, `beNDMWGameRam_ChangeMp` (add HP and MP) and `igProperty_GetRecordIntList`
-  (find a list property by name) are named.
+  `beNDMWGameRam::changeHp`, `beNDMWGameRam::changeMp` (add HP and MP) and `beDataObjList_SearchIntList`
+  (find a list entry by name) are named.

@@ -61,21 +61,21 @@ class igVolume;
 }
 
 /* The functions igVolume dispatches to by the classes of its operands, the elements of the function lists. */
-typedef bool (igIntersectionFunction)(const Gap::Math::igVolume *object1, const Gap::Math::igVolume *object2);
-typedef void (igExtendByFunction)(Gap::Math::igVolume *extended, const Gap::Math::igVolume *extender);
-typedef IG_MATH_CONTAINMENT_RESULTS (igContainsFunction)(const Gap::Math::igVolume *container,
-                                                         const Gap::Math::igVolume *contained);
-typedef bool (igRayIntersectionFunction)(const Gap::Math::igVolume *volume, const Gap::Math::igRay *ray);
-typedef void (igExtendByRayFunction)(Gap::Math::igVolume *extended, const Gap::Math::igRay *extender);
-typedef IG_MATH_CONTAINMENT_RESULTS (igContainsRayFunction)(const Gap::Math::igVolume *container,
-                                                            const Gap::Math::igRay *contained);
-typedef void (igExtendByVecFunction)(Gap::Math::igVolume *extended, const igVec3f &extender);
-typedef IG_MATH_CONTAINMENT_RESULTS (igContainsVecFunction)(const Gap::Math::igVolume *container,
+typedef bool (igIntersectionFunction)(const igVolume *object1, const igVolume *object2);
+typedef void (igExtendByFunction)(igVolume *extended, const igVolume *extender);
+typedef IG_MATH_CONTAINMENT_RESULTS (igContainsFunction)(const igVolume *container,
+                                                         const igVolume *contained);
+typedef bool (igRayIntersectionFunction)(const igVolume *volume, const igRay *ray);
+typedef void (igExtendByRayFunction)(igVolume *extended, const igRay *extender);
+typedef IG_MATH_CONTAINMENT_RESULTS (igContainsRayFunction)(const igVolume *container,
+                                                            const igRay *contained);
+typedef void (igExtendByVecFunction)(igVolume *extended, const igVec3f &extender);
+typedef IG_MATH_CONTAINMENT_RESULTS (igContainsVecFunction)(const igVolume *container,
                                                             const igVec3f &contained);
-typedef void (igTransformFunction)(Gap::Math::igVolume *volume, const igMatrix44f &matrix);
-typedef void (igEmptyFunction)(Gap::Math::igVolume *volume);
-typedef bool (igIsEmptyFunction)(const Gap::Math::igVolume *volume);
-typedef void (igGetCenterFunction)(const Gap::Math::igVolume *volume, igVec3f &center);
+typedef void (igTransformFunction)(igVolume *volume, const igMatrix44f &matrix);
+typedef void (igEmptyFunction)(igVolume *volume);
+typedef bool (igIsEmptyFunction)(const igVolume *volume);
+typedef void (igGetCenterFunction)(const igVolume *volume, igVec3f &center);
 
 /* Skins vectorCount points through the bone matrices by weightCount weights and bone indices each; outVectors steps
  * by outStride bytes. */

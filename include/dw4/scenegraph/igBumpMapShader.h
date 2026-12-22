@@ -8,7 +8,7 @@ namespace Gap {
 namespace Sg {
 
 /* Alchemy's emboss bump-map shader. The game does not register the class; the scene graph keeps its drawing code. */
-class igBumpMapShader : public Gap::Sg::igGroup {
+class igBumpMapShader : public igGroup {
 public:
     igSmartPointer<igTextureBindAttr> _bumpTex;                                            /* +32 */
     igSmartPointer<igTextureBindAttr> _invBumpTex;                                         /* +36 */
@@ -16,7 +16,7 @@ public:
     igSmartPointer<igGeometryList> _geoms;                                                 /* +44 */
     int _bumpTexCoordIndex;                                                                /* +48 */
     int _reservedTexCoordIndex;                                                            /* +52 */
-    igSmartPointer< ::igVec3fList> _lightPositions;                                        /* +56 */
+    igSmartPointer<igVec3fList> _lightPositions;                                        /* +56 */
     igSmartPointer<igFloatList> _lightIntensities;                                         /* +60 */
     unsigned char _lightMask;                                                              /* +64 */
     float _strength;                                                                       /* +68 */
@@ -61,17 +61,17 @@ public:
 extern Gap::Sg::igBumpMapShader *g_bumpMapShader;
 /* The attributes the shader's passes override: the whole drawing, every pass, the passes that draw the bump
  * texture, the passes that add up the light, the last pass, and one of each pass. */
-extern Gap::Attrs::igAttr *g_bumpMapAttr0;
-extern Gap::Attrs::igAttr *g_bumpMapAttr1;
-extern Gap::Attrs::igAttr *g_bumpMapEveryPassAttr;
-extern Gap::Attrs::igAttr *g_bumpMapBumpTextureAttr;
-extern Gap::Attrs::igAttr *g_bumpMapLightPassAttr;
-extern Gap::Attrs::igAttr *g_bumpMapLastPassAttr;
-extern Gap::Attrs::igAttr *g_bumpMapPass1Attr;
-extern Gap::Attrs::igAttr *g_bumpMapPass2Attr;
-extern Gap::Attrs::igAttr *g_bumpMapPass3Attr;
-extern Gap::Attrs::igAttr *g_bumpMapPass4Attr;
-extern Gap::Attrs::igAttr *g_bumpMapPass5Attr;
+extern igAttr *g_bumpMapAttr0;
+extern igAttr *g_bumpMapAttr1;
+extern igAttr *g_bumpMapEveryPassAttr;
+extern igAttr *g_bumpMapBumpTextureAttr;
+extern igAttr *g_bumpMapLightPassAttr;
+extern igAttr *g_bumpMapLastPassAttr;
+extern igAttr *g_bumpMapPass1Attr;
+extern igAttr *g_bumpMapPass2Attr;
+extern igAttr *g_bumpMapPass3Attr;
+extern igAttr *g_bumpMapPass4Attr;
+extern igAttr *g_bumpMapPass5Attr;
 
 namespace Gap {
 namespace Sg {

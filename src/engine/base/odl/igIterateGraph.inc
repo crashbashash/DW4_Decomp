@@ -6,16 +6,16 @@ igMetaField *igIterateGraph::k_currentPath;
 igMetaField *igIterateGraph::k_currentIndices;
 igMetaField *igIterateGraph::k_actorSkinIterationState;
 
-igIterateGraph *igIterateGraph::_instantiateFromPool(igMemoryPoolView *pool)
+igIterateGraph *igIterateGraph::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igIterateGraph *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igIterateGraph *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igIterateGraph::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -29,28 +29,28 @@ igMetaObject *igIterateGraph::getClassTypeSafe()
 void *igIterateGraph::retrieveVTablePointer()
 {
     igIterateGraph temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igIterateGraph::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igIterateGraph::arkRegisterInternal()
+__internalFunctionList *igIterateGraph::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igNonRefCountedNodeList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igNonRefCountedNodeList::arkRegister, igIntList::arkRegister, 0 };
 
     BaseLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Opt::igIterator::arkRegisterInternal,
-        Gap::Opt::igIterator::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igIterator::arkRegisterInternal,
+        igIterator::getClassMeta,
+        getClassMetaSafe,
         "igIterateGraph",
         sizeof(igIterateGraph),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -59,25 +59,25 @@ CallbackArray *igIterateGraph::arkRegisterInternal()
 
 void igIterateGraph::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_currentPath", "_currentIndices", "_actorSkinIterationState" };
     static igMetaField **enumStorage[] = { &k_currentPath, &k_currentIndices, &k_actorSkinIterationState };
     static int offsets[] = { 12, 16, 8 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Sg::igNonRefCountedNodeList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igNonRefCountedNodeList::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igIntList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

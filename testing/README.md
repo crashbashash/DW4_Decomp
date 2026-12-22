@@ -29,7 +29,6 @@ python3 testing/test_name_live_models.py
 python3 testing/test_story_state.py
 python3 testing/test_gs_framebuffer.py
 python3 testing/test_lua_engine_dependencies.py
-python3 testing/test_m2c_compat.py
 python3 testing/test_combat_initialization.py
 python3 testing/test_combat_unwind.py
 python3 testing/test_apply_names.py

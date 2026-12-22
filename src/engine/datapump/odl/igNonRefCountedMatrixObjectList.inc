@@ -6,7 +6,7 @@ igMetaObject *igNonRefCountedMatrixObjectList::_Meta;
 igMetaObject *igNonRefCountedMatrixObjectList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,28 +20,28 @@ igMetaObject *igNonRefCountedMatrixObjectList::getClassTypeSafe()
 void *igNonRefCountedMatrixObjectList::retrieveVTablePointer()
 {
     igNonRefCountedMatrixObjectList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igNonRefCountedMatrixObjectList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igNonRefCountedMatrixObjectList::arkRegisterInternal()
+__internalFunctionList *igNonRefCountedMatrixObjectList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Utils::igMatrixObject::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igMatrixObject::arkRegister, 0 };
 
     DataPumpLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNonRefCountedObjectList::arkRegisterInternal,
-        Gap::Core::igNonRefCountedObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNonRefCountedObjectList::arkRegisterInternal,
+        igNonRefCountedObjectList::getClassMeta,
+        getClassMetaSafe,
         "igNonRefCountedMatrixObjectList",
         sizeof(igNonRefCountedMatrixObjectList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

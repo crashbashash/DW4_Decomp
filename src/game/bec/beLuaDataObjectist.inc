@@ -13,28 +13,28 @@ igMetaObject *beLuaDataObjectist::getClassTypeSafe()
 void *beLuaDataObjectist::retrieveVTablePointer()
 {
     beLuaDataObjectist temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beLuaDataObjectist::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beLuaDataObjectist::arkRegisterInternal()
+__internalFunctionList *beLuaDataObjectist::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beLuaDataObject::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beLuaDataObject::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "beLuaDataObjectist",
         sizeof(beLuaDataObjectist),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

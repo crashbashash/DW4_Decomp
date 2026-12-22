@@ -13,16 +13,16 @@ void igRenderDestinationAttr::apply(igVisualContext *vc)
     if (!_bEnabled) {
         return;
     }
-    _iPrevRDHandle = ((igPsx2VisualContext *)vc)->igPsx2VisualContext::getCurrentRenderDestination();
+    _iPrevRDHandle = APPLY_TO_VC(vc, getCurrentRenderDestination());
     if (_iRDHandle < 0) {
         if (_iCreateMode != RENDERDESTINATION_CREATE_MODE_AUTONOMOUS) {
-            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::getRenderDestinationSize(_iPrevRDHandle, sizeX, sizeY);
+            APPLY_TO_VC(vc, getRenderDestinationSize(_iPrevRDHandle, sizeX, sizeY));
             _iSizeX = sizeX;
             _iSizeY = sizeY;
-            _iColorBitCount = ((igPsx2VisualContext *)vc)->igPsx2VisualContext::getColorBitsPerPixel(_iPrevRDHandle);
-            _iAlphaBitCount = ((igPsx2VisualContext *)vc)->igPsx2VisualContext::getAlphaBitsPerPixel(_iPrevRDHandle);
-            _iDepthBitCount = ((igPsx2VisualContext *)vc)->igPsx2VisualContext::getDepthBitsPerPixel(_iPrevRDHandle);
-            _iStencilBitCount = ((igPsx2VisualContext *)vc)->igPsx2VisualContext::getStencilBitsPerPixel(_iPrevRDHandle);
+            _iColorBitCount = APPLY_TO_VC(vc, getColorBitsPerPixel(_iPrevRDHandle));
+            _iAlphaBitCount = APPLY_TO_VC(vc, getAlphaBitsPerPixel(_iPrevRDHandle));
+            _iDepthBitCount = APPLY_TO_VC(vc, getDepthBitsPerPixel(_iPrevRDHandle));
+            _iStencilBitCount = APPLY_TO_VC(vc, getStencilBitsPerPixel(_iPrevRDHandle));
         }
         if (_iCreateMode == RENDERDESTINATION_CREATE_MODE_USE_DEFAULT) {
             _iRDHandle = _iPrevRDHandle;
@@ -34,7 +34,7 @@ void igRenderDestinationAttr::apply(igVisualContext *vc)
             desc._iDepthBitsPerPixel = _iDepthBitCount;
             desc._iStencilBitsPerPixel = _iStencilBitCount;
             desc._iType = (IG_GFX_RENDERDESTINATION_TYPE)_iType;
-            _iRDHandle = ((igPsx2VisualContext *)vc)->igPsx2VisualContext::createRenderDestination(&desc);
+            _iRDHandle = APPLY_TO_VC(vc, createRenderDestination(&desc));
         }
     }
     _vc = vc;

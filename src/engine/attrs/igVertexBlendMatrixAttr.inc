@@ -3,15 +3,10 @@ namespace Attrs {
 
 void igVertexBlendMatrixAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setMatrix((IG_GFX_MATRIX_STACK)(_blendMatID + IG_GFX_MATRIX_STACK_VERTEX_BLEND_0), _m);
+    APPLY_TO_VC(vc, setMatrix((IG_GFX_MATRIX_STACK)(_blendMatID + IG_GFX_MATRIX_STACK_VERTEX_BLEND_0), _m));
 }
 
-void igVertexBlendMatrixAttr::synchronizeCachedUnitID(igObject *obj)
-{
-    igVertexBlendMatrixAttr *attr = (igVertexBlendMatrixAttr *)obj;
-
-    attr->setCachedUnitID(attr->_blendMatID);
-}
+IG_DEFINE_SYNCHRONIZE_CACHED_UNIT_ID(igVertexBlendMatrixAttr)
 
 void igVertexBlendMatrixAttr::setUnitID(short id)
 {

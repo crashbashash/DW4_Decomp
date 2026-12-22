@@ -3,16 +3,16 @@ namespace Gfx {
 
 igMetaObject *igVertexDataList::_Meta;
 
-igVertexDataList *igVertexDataList::_instantiateFromPool(igMemoryPoolView *pool)
+igVertexDataList *igVertexDataList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igVertexDataList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igVertexDataList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igVertexDataList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,28 +26,28 @@ igMetaObject *igVertexDataList::getClassTypeSafe()
 void *igVertexDataList::retrieveVTablePointer()
 {
     igVertexDataList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igVertexDataList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igVertexDataList::arkRegisterInternal()
+__internalFunctionList *igVertexDataList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igVertexData::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igVertexData::arkRegister, 0 };
 
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igVertexDataList",
         sizeof(igVertexDataList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

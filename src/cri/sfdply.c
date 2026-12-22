@@ -242,7 +242,7 @@ void sfply_ExecOne(SfdPly *h) {
     long start;
     if (st < 1 || st > 4) return;
     if (h->pending == 0) return;
-    *(volatile int *)&h->pending = 0;
+    h->pending = 0;
     start = UTY_GetTmr();
     if (st >= 2 && st <= 4) {
         sfply_ExecOneSub(h);

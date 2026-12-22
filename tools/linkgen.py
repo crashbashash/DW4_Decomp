@@ -222,6 +222,8 @@ def main(argv=None):
     ap.add_argument("--verify-only", action="store_true")
     ap.add_argument("--no-c", action="store_true",
                     help="use retail bytes for every code unit (ignore src/)")
+    ap.add_argument("--no-retail-data", action="store_true",
+                    help="fail, naming the addresses, when a data byte would come from the retail image")
     ap.add_argument("--jobs", type=int, default=forkpool.default_jobs(),
                     help="worker processes for object building (default: the cores free memory can hold; "
                          "tools/forkpool.py)")
@@ -846,6 +848,12 @@ def main(argv=None):
     def zero(lo, hi):
         return lo >= section_end or not any(img[lo - VADDR_BASE + FILE_BASE:hi - VADDR_BASE + FILE_BASE])
     retail, aligned = leave_alignment(raw, pieces, placed, zero, starts, section_end)
+    if a.no_retail_data and retail:
+        for address, size in retail:
+            print("linkgen: no unit defines the %d data bytes at 0x%x" % (size, address), file=sys.stderr)
+        print("linkgen: refused: %d data bytes would come from the retail image (--no-retail-data)"
+              % sum(size for _address, size in retail), file=sys.stderr)
+        return 2
     zeroed_aligned = sum(hi - lo for lo, hi in datamap.alignment_spans(placed, zero, starts) if lo >= section_end)
 
     def build_rest(item):

@@ -4,10 +4,10 @@ namespace Bec {
 igMetaObject *beUnicodeObj::_Meta;
 igMetaField *beUnicodeObj::k_buffer;
 
-beUnicodeObj *beUnicodeObj::_instantiateFromPool(igMemoryPoolView *pool)
+beUnicodeObj *beUnicodeObj::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beUnicodeObj *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beUnicodeObj *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beUnicodeObj::getClassTypeSafe()
@@ -20,26 +20,26 @@ igMetaObject *beUnicodeObj::getClassTypeSafe()
 void *beUnicodeObj::retrieveVTablePointer()
 {
     beUnicodeObj temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beUnicodeObj::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beUnicodeObj::arkRegisterInternal()
+__internalFunctionList *beUnicodeObj::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "beUnicodeObj",
         sizeof(beUnicodeObj),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -48,19 +48,19 @@ CallbackArray *beUnicodeObj::arkRegisterInternal()
 
 void beUnicodeObj::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igMemoryRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igMemoryRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_buffer" };
     static igMetaField **enumStorage[] = { &k_buffer };
     static int offsets[] = { 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_memType = (int)Gap::Core::igUnsignedShortMetaField::getMetaField();
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_memType = igUnsignedShortMetaField::getMetaField();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

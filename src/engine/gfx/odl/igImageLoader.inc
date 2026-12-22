@@ -12,18 +12,18 @@ igMetaObject *igImageLoader::getClassTypeSafe()
 
 void igImageLoader::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igImageLoader::arkRegisterInternal()
+__internalFunctionList *igImageLoader::arkRegisterInternal()
 {
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Gfx::igImageUtils::arkRegisterInternal,
-        Gap::Gfx::igImageUtils::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igImageUtils::arkRegisterInternal,
+        igImageUtils::getClassMeta,
+        getClassMetaSafe,
         "igImageLoader",
         sizeof(igImageLoader),
         0,

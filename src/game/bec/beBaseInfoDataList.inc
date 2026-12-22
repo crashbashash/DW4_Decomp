@@ -2,21 +2,17 @@ namespace Gap {
 namespace Bec {
 
 igMetaObject *beBaseInfoDataList::_Meta;
-}
-}
 
-beBaseInfoDataList *beBaseInfoDataList_Create(int allocator) {
-    Gap::Bec::beBaseInfoDataList::arkRegister();
-    return (beBaseInfoDataList *)igMetaObject_CreateInstance(Gap::Bec::beBaseInfoDataList::getClassMeta(), (igMemoryPoolView *)allocator);
+beBaseInfoDataList *beBaseInfoDataList::_instantiateFromPool(igMemoryPool *pool)
+{
+    arkRegister();
+    return (beBaseInfoDataList *)_Meta->createInstance(pool);
 }
-
-namespace Gap {
-namespace Bec {
 
 igMetaObject *beBaseInfoDataList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -30,28 +26,28 @@ igMetaObject *beBaseInfoDataList::getClassTypeSafe()
 void *beBaseInfoDataList::retrieveVTablePointer()
 {
     beBaseInfoDataList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beBaseInfoDataList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beBaseInfoDataList::arkRegisterInternal()
+__internalFunctionList *beBaseInfoDataList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beBaseInfoData::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beBaseInfoData::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "beBaseInfoDataList",
         sizeof(beBaseInfoDataList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

@@ -1,4 +1,4 @@
-unsigned char g_AudioLibrary_registered;
+bool g_AudioLibrary_registered;
 
 void AudioLibrary_MarkRegistered(void) {
     if (g_AudioLibrary_registered == 0) {

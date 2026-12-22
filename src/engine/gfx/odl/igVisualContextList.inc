@@ -3,10 +3,10 @@ namespace Gfx {
 
 igMetaObject *igVisualContextList::_Meta;
 
-igVisualContextList *igVisualContextList::_instantiateFromPool(igMemoryPoolView *pool)
+igVisualContextList *igVisualContextList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igVisualContextList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igVisualContextList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igVisualContextList::getClassTypeSafe()
@@ -19,28 +19,28 @@ igMetaObject *igVisualContextList::getClassTypeSafe()
 void *igVisualContextList::retrieveVTablePointer()
 {
     igVisualContextList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igVisualContextList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igVisualContextList::arkRegisterInternal()
+__internalFunctionList *igVisualContextList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igVisualContext::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igVisualContext::arkRegister, 0 };
 
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNonRefCountedObjectList::arkRegisterInternal,
-        Gap::Core::igNonRefCountedObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNonRefCountedObjectList::arkRegisterInternal,
+        igNonRefCountedObjectList::getClassMeta,
+        getClassMetaSafe,
         "igVisualContextList",
         sizeof(igVisualContextList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

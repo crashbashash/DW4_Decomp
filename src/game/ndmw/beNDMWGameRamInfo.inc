@@ -3,10 +3,10 @@ namespace Bec {
 
 igMetaObject *beNDMWGameRamInfo::_Meta;
 
-beNDMWGameRamInfo *beNDMWGameRamInfo::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWGameRamInfo *beNDMWGameRamInfo::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWGameRamInfo *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWGameRamInfo *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWGameRamInfo::getClassTypeSafe()
@@ -19,26 +19,26 @@ igMetaObject *beNDMWGameRamInfo::getClassTypeSafe()
 void *beNDMWGameRamInfo::retrieveVTablePointer()
 {
     beNDMWGameRamInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWGameRamInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWGameRamInfo::arkRegisterInternal()
+__internalFunctionList *beNDMWGameRamInfo::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfo::arkRegisterInternal,
-        Gap::Bec::beBaseInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfo::arkRegisterInternal,
+        beBaseInfo::getClassMeta,
+        getClassMetaSafe,
         "beNDMWGameRamInfo",
         sizeof(beNDMWGameRamInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

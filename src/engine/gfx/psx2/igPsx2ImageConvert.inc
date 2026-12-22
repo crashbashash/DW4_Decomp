@@ -96,7 +96,7 @@ void igPsx2ImageConvert::swapLA44(unsigned char *pixels, int count, unsigned int
     int i;
     for (i = 0; i < count; i++) {
         unsigned char t = *pixels;
-        *pixels = ((int) (t & 0xF0) >> 4) | ((t & 0xF) * 0x10);
+        *pixels = ((t & 0xF0) >> 4) | ((t & 0xF) * 0x10);
         pixels++;
     }
 }

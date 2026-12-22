@@ -3,16 +3,16 @@ namespace Bec {
 
 igMetaObject *beNumberCtrl::_Meta;
 
-beNumberCtrl *beNumberCtrl::_instantiateFromPool(igMemoryPoolView *pool)
+beNumberCtrl *beNumberCtrl::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNumberCtrl *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNumberCtrl *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNumberCtrl::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,26 +26,26 @@ igMetaObject *beNumberCtrl::getClassTypeSafe()
 void *beNumberCtrl::retrieveVTablePointer()
 {
     beNumberCtrl temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNumberCtrl::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNumberCtrl::arkRegisterInternal()
+__internalFunctionList *beNumberCtrl::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        Gap::Bec::beBaseInfoManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoManager::arkRegisterInternal,
+        beBaseInfoManager::getClassMeta,
+        getClassMetaSafe,
         "beNumberCtrl",
         sizeof(beNumberCtrl),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

@@ -29,7 +29,7 @@ Work's six constructor-table entries at `4c5ce0` are, in order:
 
 When the object-system byte at `*586dc8` is nonzero, each factory runs its class
 registration guard, re-reads the published class handle, and delegates to
-`igMetaObject_CreateInstance(handle, allocator)`. Registration and generic instance creation are lower dependencies.
+`igMetaObject::createInstance(handle, allocator)`. Registration and generic instance creation are lower dependencies.
 
 When that byte is zero, factories allocate 60 / 52 / 68 bytes respectively, with
 zero prefix and the supplied allocator. They conditionally invoke their concrete

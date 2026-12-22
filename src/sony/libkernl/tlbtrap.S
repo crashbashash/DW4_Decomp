@@ -230,3 +230,22 @@ _kDebugException:
 	break	0x3ff, 0x3ff
 	nop
 	.end	_kDebugException
+
+/* The handler stack, 0x1000 bytes that grow down from the frame, and the frame itself. */
+	.bss
+	.align	6
+	.space	0x1000
+EEREG:
+	.space	0x200
+EERH0:
+	.space	8
+EERH1:
+	.space	8
+EERL0:
+	.space	8
+EERL1:
+	.space	8
+EERSA:
+	.space	8
+EEEPC:
+	.space	8

@@ -9,16 +9,11 @@ void igTextureUnloadAttr::apply(igVisualContext *vc)
         int texId = texture->_texId;
 
         if (texId != -1)
-            ((igPsx2VisualContext *)vc)->igPsx2VisualContext::unloadTexture(texId);
+            APPLY_TO_VC(vc, unloadTexture(texId));
     }
 }
 
-void igTextureUnloadAttr::synchronizeCachedUnitID(igObject *obj)
-{
-    igTextureUnloadAttr *attr = (igTextureUnloadAttr *)obj;
-
-    attr->setCachedUnitID(attr->_unitID);
-}
+IG_DEFINE_SYNCHRONIZE_CACHED_UNIT_ID(igTextureUnloadAttr)
 
 void igTextureUnloadAttr::userPostLoad()
 {

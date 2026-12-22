@@ -122,14 +122,14 @@ template <class T, unsigned int pow>
 void Hashed<T, pow>::checkSize()
 {
     if (!_Table) {
-        _Table = (T **)Memory_AllocateDefaultBuffer(_Size * sizeof(T *));
+        _Table = (T **)Gap::Core::igMemory::igMalloc(_Size * sizeof(T *));
         memset(_Table, 0, sizeof(T *) * _Size);
         return;
     }
     if (_NumIterators)
         return;
     if (!_Count) {
-        Memory_FreeBufferAliasA(_Table);
+        Gap::Core::igMemory::igFree(_Table);
         _Table = 0;
         _Size = 1 << pow;
         return;
@@ -142,7 +142,7 @@ void Hashed<T, pow>::checkSize()
     if (newPow == _Pow)
         return;
     unsigned int newSize = (unsigned int)1 << newPow;
-    T **newTable = (T **)Memory_AllocateDefaultBuffer(newSize * sizeof(T *));
+    T **newTable = (T **)Gap::Core::igMemory::igMalloc(newSize * sizeof(T *));
     memset(newTable, 0, sizeof(T *) * newSize);
     for (unsigned int i = 0; i < _Size; i++) {
         for (T *t = _Table[i]; t;) {
@@ -153,7 +153,7 @@ void Hashed<T, pow>::checkSize()
     }
     _Size = newSize;
     _Pow = newPow;
-    Memory_FreeBufferAliasA(_Table);
+    Gap::Core::igMemory::igFree(_Table);
     _Table = newTable;
 }
 

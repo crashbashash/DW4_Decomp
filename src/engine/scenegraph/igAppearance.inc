@@ -26,11 +26,11 @@ IG_TRAVERSAL_RETURN igAppearance::traverse(igCommonTraversal *traversal) {
 }
 
 void igAppearance::attachGraph(igNode *graph) {
-    ((Gap::Core::igObjectList *)_attachedGraphs.p)->append((Gap::Core::igObject *)graph);
+    ((igObjectList *)_attachedGraphs.p)->append(graph);
 }
 
 bool igAppearance::detachGraph(igNode *graph) {
-    return ((Gap::Core::igObjectList *)((igTDataList< ::igObject *> *)_attachedGraphs.p))->removeAllByValue((Gap::Core::igObject *)graph, 0) > 0;
+    return ((igObjectList *)((igTDataList<igObject *> *)_attachedGraphs.p))->removeAllByValue(graph, 0) > 0;
 }
 }
 }

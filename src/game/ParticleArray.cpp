@@ -4,7 +4,6 @@
 #include "dw4/maths/igMath.h"
 #include "dw4/gfx/igComponentEditInfo.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/scenegraph/igAttrStackManager.h"
 #include "dw4/scenegraph/igFrustCullTraversal.h"
 #include "dw4/core/igObject.h"
 #include "dw4/scenegraph/igTObjectPool.h"
@@ -128,8 +127,8 @@ int ParticleArray::update(unsigned int num, unsigned int offset, int *status, fl
         _pointSpriteInterface = (igPointSpriteExt *)_context->getExt("igPointSpriteExt");
     }
     if (_vertexArray1 == 0) {
-        _vertexArray1 = igVertexArray::_instantiateRefFromPool((igMemoryPoolView *)getMemoryPool());
-        _vertexArray2 = igVertexArray::_instantiateRefFromPool((igMemoryPoolView *)getMemoryPool());
+        _vertexArray1 = igVertexArray::_instantiateRefFromPool(getMemoryPool());
+        _vertexArray2 = igVertexArray::_instantiateRefFromPool(getMemoryPool());
         igVertexFormat format;
         format.setHasPositions(true);
         format.setHasVertexColors(true);
@@ -146,7 +145,7 @@ int ParticleArray::update(unsigned int num, unsigned int offset, int *status, fl
     _internalVertexArray->commitComponentEdits(lock, 2);
     _whichVertexArray = !_whichVertexArray;
     _internalVertexArray = _whichVertexArray ? _vertexArray2 : _vertexArray1;
-    unsigned char *constantsWritten = _whichVertexArray ? &_setConstant2 : &_setConstant1;
+    bool *constantsWritten = _whichVertexArray ? &_setConstant2 : &_setConstant1;
     _pointSpriteInterface->setVertexArray(_internalVertexArray);
     _pointSpriteInterface->setSpriteSizeSpace(getParticleFormat()->getSpriteSpace());
     for (unsigned int i = offset; i < offset + num; i++) {

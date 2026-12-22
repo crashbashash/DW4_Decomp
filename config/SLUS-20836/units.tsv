@@ -477,3 +477,4 @@
 0x004851b0	0x004854a8	newlib_impure	ee-gcc	-O2 -G0 -g -fno-builtin -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x004d3c80	0x004d3c88	newlib_s_infconst	ee-gcc	-O2 -G0 -g -fno-builtin -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
 0x004d3d10	0x004d3e18	newlib_ctype_	ee-gcc	-O2 -G0 -g -fno-builtin -ffunction-sections -Iinclude -Isrc/third_party/libc	off	-	whole file
+0x00559700	0x0055a930	sony_libkernl_tlbtrap	ee-gcc-2.9	-O2 -G0 -Iinclude -Isrc/third_party/libc --data-only	off	-	whole file

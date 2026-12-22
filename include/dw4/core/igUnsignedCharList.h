@@ -1,12 +1,12 @@
 #ifndef DW4_IGUNSIGNEDCHARLIST_H
 #define DW4_IGUNSIGNEDCHARLIST_H
 
-struct igUnsignedCharList;
+#include "dw4/support/gap_classes.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-extern struct igMetaObject *g_igUnsignedCharList_metaObject;
+extern igMetaObject *g_igUnsignedCharList_metaObject;
 #ifdef __cplusplus
 }
 #endif

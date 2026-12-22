@@ -1,4 +1,4 @@
-Gap::Core::igMetaEnum *g_igGeometrySetAttr_attrFlagsMetaEnum;
+igMetaEnum *g_igGeometrySetAttr_attrFlagsMetaEnum;
 
 namespace Gap {
 namespace Attrs {
@@ -29,7 +29,7 @@ namespace Attrs {
 
 igMetaEnum *igGeometrySetAttr::getATTR_FLAGSMetaEnum() {
     if (g_igGeometrySetAttr_attrFlagsMetaEnum == 0) {
-        g_igGeometrySetAttr_attrFlagsMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("ATTR_FLAGS", g_igGeometrySetAttr_attrFlagsNames, g_igGeometrySetAttr_attrFlagsValues, 3);
+        g_igGeometrySetAttr_attrFlagsMetaEnum = igMetaEnum::createMetaEnum("ATTR_FLAGS", g_igGeometrySetAttr_attrFlagsNames, g_igGeometrySetAttr_attrFlagsValues, 3);
     }
     return g_igGeometrySetAttr_attrFlagsMetaEnum;
 }
@@ -44,28 +44,28 @@ igMetaObject *igGeometrySetAttr::getClassTypeSafe()
 void *igGeometrySetAttr::retrieveVTablePointer()
 {
     igGeometrySetAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igGeometrySetAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igGeometrySetAttr::arkRegisterInternal()
+__internalFunctionList *igGeometrySetAttr::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igVisualContext::arkRegister, Gap::Attrs::igGeometryAttrList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igVisualContext::arkRegister, igGeometryAttrList::arkRegister, 0 };
 
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igGeometrySetAttr",
         sizeof(igGeometrySetAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -74,24 +74,24 @@ CallbackArray *igGeometrySetAttr::arkRegisterInternal()
 
 void igGeometrySetAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_vc", "_renderListHandle", "_geometryAttrList", "_renderListState", "_drawState" };
     static igMetaField **enumStorage[] = { &k_vc, &k_renderListHandle, &k_geometryAttrList, &k_renderListState, &k_drawState };
     static int offsets[] = { 12, 16, 20, 24, 28 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 5);
+    metaObject->instantiateAndAppendFields(instFuncs, 5);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Gfx::igVisualContext::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igVisualContext::getClassTypeLazy();
         metaField->_persistent = 0;
         metaField->_deepCopyMethod = 1;
         metaField->_shallowCopyMethod = 1;
         metaField->_isAlikeShallowMethod = 3;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(-1);
         metaField->_persistent = 0;
         metaField->_deepCopyMethod = 4;
@@ -99,20 +99,20 @@ void igGeometrySetAttr::arkRegisterInitialize()
         metaField->_isAlikeShallowMethod = 3;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Attrs::igGeometryAttrList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igGeometryAttrList::getClassTypeLazy();
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->setDefault(0);
         metaField->_persistent = 0;
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())getATTR_FLAGSMetaEnum;
+        metaField->_getMetaEnumFunction = getATTR_FLAGSMetaEnum;
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->setDefault(1);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

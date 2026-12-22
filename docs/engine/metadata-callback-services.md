@@ -7,7 +7,7 @@ metadata name lookup 20, callback-array construction 20, append 192 and destruct
 
 The interpretation of `2ea780` as a list of byte offsets into another object's
 buffer is **refuted**. Actual list-specialization callbacks pass a field
-selector through `igMetaObject_FindFieldByName` (`2fdf20`, 20). That wrapper loads
+selector through `igMetaObject::getMetaField` (`2fdf20`, 20). That wrapper loads
 global descriptor `585cd8`, independently identified in reflection as
 `igMetaField::_fieldName` with member offset 12, and passes the metadata field list
 plus selector plus query string to `2ea780`.
@@ -22,7 +22,7 @@ retain its result.
 The 160-byte routine is in
 [internalNonRefCountedObjectList.inc](../../src/engine/core/internalNonRefCountedObjectList.inc).
 
-`igMetaObject_FinalizeAndReplaceField` (`2fdea0`, 80) finalizes the incoming
+`igMetaObject::validateAndSetMetaField` (`2fdea0`, 80) finalizes the incoming
 descriptor, then invokes retaining replacement in the current metadata field list.
 The callee retains new/releases old before its final store. The wrapper does not
 release the incoming factory/clone-owned reference; its caller does that. Real
@@ -39,14 +39,14 @@ This array is a distinct twelve-byte ABI, without an object header:
 | 4 | count |
 | 8 | capacity |
 
-`igArray_Construct` (`2d3400`, 20) clears data, capacity and count and returns its
-receiver. `igArray_Destruct` (`2d3420`, 96) handles a null receiver, frees non-null
+`__internalFunctionList::__internalFunctionList` (`2d3400`, 20) clears data, capacity and count and returns its
+receiver. `__internalFunctionList::~__internalFunctionList` (`2d3420`, 96) handles a null receiver, frees non-null
 data through `2ed460`, and deletes the container through `2ed5c0` only when the
 captured flag's signed low 16 bits are positive. It returns the original address
 in `v0` and does not clear the stored members. That return is not a guarantee of
 usable storage after deletion.
 
-`igArray_Append` (`2d3480`, 192) grows only when count **equals** capacity. The
+`__internalFunctionList::append` (`2d3480`, 192) grows only when count **equals** capacity. The
 initial capacity is four. For nonzero capacity the original arithmetic is:
 
 ```

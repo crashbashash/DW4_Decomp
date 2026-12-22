@@ -4,16 +4,16 @@ namespace Core {
 igMetaObject *igQueue::_Meta;
 igMetaField *igQueue::k_serviceThreads;
 
-igQueue *igQueue::_instantiateFromPool(igMemoryPoolView *pool)
+igQueue *igQueue::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igQueue *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igQueue *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igQueue::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,20 +26,20 @@ igMetaObject *igQueue::getClassTypeSafe()
 
 void igQueue::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igQueue::arkRegisterInternal()
+__internalFunctionList *igQueue::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igThreadList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igThreadList::arkRegister, 0 };
 
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igQueue",
         sizeof(igQueue),
         0,
@@ -51,21 +51,21 @@ CallbackArray *igQueue::arkRegisterInternal()
 
 void igQueue::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_serviceThreads" };
     static igMetaField **enumStorage[] = { &k_serviceThreads };
     static int offsets[] = { 8 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Core::igThreadList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igThreadList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Core::igStandardQueue::getClassMetaSafe;
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    _Meta->_abstractProxy = igStandardQueue::getClassMetaSafe;
 }
 }
 }

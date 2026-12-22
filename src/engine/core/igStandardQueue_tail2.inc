@@ -159,9 +159,3 @@ unsigned int igStandardQueue::getMaxCapacity() const
 }
 }
 }
-
-int **SystemAllocatorBase_Construct(int **self) {
-    *self = &g_vtable[0];
-    return self;
-}
-

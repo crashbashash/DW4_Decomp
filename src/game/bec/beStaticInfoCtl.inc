@@ -4,16 +4,16 @@ namespace Bec {
 igMetaObject *beStaticInfoCtl::_Meta;
 igMetaField *beStaticInfoCtl::k_staticInfoList;
 
-beStaticInfoCtl *beStaticInfoCtl::_instantiateFromPool(igMemoryPoolView *pool)
+beStaticInfoCtl *beStaticInfoCtl::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beStaticInfoCtl *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beStaticInfoCtl *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beStaticInfoCtl::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -27,28 +27,28 @@ igMetaObject *beStaticInfoCtl::getClassTypeSafe()
 void *beStaticInfoCtl::retrieveVTablePointer()
 {
     beStaticInfoCtl temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beStaticInfoCtl::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beStaticInfoCtl::arkRegisterInternal()
+__internalFunctionList *beStaticInfoCtl::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beBaseInfoList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beBaseInfoList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfoManager::arkRegisterInternal,
-        Gap::Bec::beBaseInfoManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfoManager::arkRegisterInternal,
+        beBaseInfoManager::getClassMeta,
+        getClassMetaSafe,
         "beStaticInfoCtl",
         sizeof(beStaticInfoCtl),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -57,20 +57,20 @@ CallbackArray *beStaticInfoCtl::arkRegisterInternal()
 
 void beStaticInfoCtl::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_staticInfoList" };
     static igMetaField **enumStorage[] = { &k_staticInfoList };
     static int offsets[] = { 32 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Bec::beBaseInfoList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = beBaseInfoList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

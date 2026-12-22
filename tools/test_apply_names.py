@@ -91,6 +91,38 @@ class Documents(unittest.TestCase):
             self.assertEqual([f.split(":")[0] for f in findings], ["docs/engine/member-conversion.md"])
 
 
+class Tests(unittest.TestCase):
+    def test_a_fixture_follows_the_rename_of_the_function_it_compiles(self):
+        # test_oracle_holes.py compiles a retail function under the name the symbol table gives it: a batch that renamed
+        # the function left the fixture behind, and nine tests found no such symbol
+        with tempfile.TemporaryDirectory() as tree:
+            config = os.path.join(tree, "config", "SLUS-20836")
+            for folder in (os.path.join(config, "names"), os.path.join(tree, "src", "engine"),
+                           os.path.join(tree, "tools"), os.path.join(tree, "testing")):
+                os.makedirs(folder)
+            files = {
+                os.path.join(config, "symbols.txt"): "002d3070 00003c System_Find\n002fe460 000010 System_FindDefault\n",
+                os.path.join(config, "names", "Core.tsv"): "0x002fe460\tMetaObject_FindType\tengine\n",
+                os.path.join(tree, "src", "engine", "Core.c"):
+                    "int System_Find(int a) { return a; }\nint System_FindDefault(int a) { return System_Find(a); }\n",
+                os.path.join(tree, "tools", "test_holes.py"):
+                    'NAME = "System_FindDefault"\nBODY = "int System_FindDefault(int a) {return System_Find(a);}"\n',
+                os.path.join(tree, "testing", "test_live.py"): "CALLS = ['System_FindDefault', 'System_FindDefaultToo']\n",
+                os.path.join(tree, "tools", "holes.py"): "# System_FindDefault in a program is its author's\n"}
+            for path, text in files.items():
+                with open(path, "w") as f:
+                    f.write(text)
+            code = apply_names.main([
+                "--names", os.path.join(config, "names"), "--symbols", os.path.join(config, "symbols.txt"),
+                "--src", os.path.join(tree, "src"), "--asm", os.path.join(tree, "asm"), "--apply", "--no-regen"])
+            self.assertEqual(code, 0)
+            self.assertEqual(open(os.path.join(tree, "tools", "test_holes.py")).read(),
+                             'NAME = "MetaObject_FindType"\nBODY = "int MetaObject_FindType(int a) {return System_Find(a);}"\n')
+            self.assertEqual(open(os.path.join(tree, "testing", "test_live.py")).read(),
+                             "CALLS = ['MetaObject_FindType', 'System_FindDefaultToo']\n")
+            self.assertEqual(open(os.path.join(tree, "tools", "holes.py")).read(), files[os.path.join(tree, "tools", "holes.py")])
+
+
 MEMBER_TREE = {
     "include/dw4/support/reflected.h": (
         "typedef struct igObject {\n    int _vtable;\n} igObject;\n"

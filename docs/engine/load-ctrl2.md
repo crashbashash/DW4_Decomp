@@ -108,11 +108,10 @@ computes it again. A read of a non-const object carries no mark and is shared.
 
 ## Open questions
 
-- `igInsightCore_FindManager` (find an insight's object by meta object) and `StringPool_Allocate` (string-pool
+- `igInsightCore_FindManager` (find an insight's object by meta object) and `igInternalStringPool_OperatorNew` (string-pool
   allocation) keep their address names; each has callers in more than forty files.
 - `InitFromId` (the item slot that takes the item id after creation), `GiveCtrlTo` and
   `IsRemoved` are best guesses from what the code does.
 - `beNDMWLoadIntf2TextOrder_PublishIdLines` reads the message table through byte offsets from
-  its fields, and `beNDMWDegiData__StoreToProperties` reads the byte lists as
-  `igUnsignedCharList` where the loader uses `igTDataList<unsigned char>`: the typed spellings
-  give different code.
+  its fields: the typed spelling
+  gives different code.

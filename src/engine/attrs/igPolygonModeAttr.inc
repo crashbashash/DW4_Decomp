@@ -3,7 +3,7 @@ namespace Attrs {
 
 void igPolygonModeAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setRenderMode(getMode());
+    APPLY_TO_VC(vc, setRenderMode(getMode()));
 }
 
 void igPolygonModeAttr::synchronizeDefault(igVisualContext *vc)

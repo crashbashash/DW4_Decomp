@@ -13,28 +13,28 @@ igMetaObject *beMeterCtrlInfoList::getClassTypeSafe()
 void *beMeterCtrlInfoList::retrieveVTablePointer()
 {
     beMeterCtrlInfoList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beMeterCtrlInfoList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beMeterCtrlInfoList::arkRegisterInternal()
+__internalFunctionList *beMeterCtrlInfoList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beMeterCtrlInfo::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beMeterCtrlInfo::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "beMeterCtrlInfoList",
         sizeof(beMeterCtrlInfoList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

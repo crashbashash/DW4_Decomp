@@ -19,15 +19,15 @@ IG_TRAVERSAL_RETURN igTraverseGroup(igTraversal *traversal, igObject *object);
 }
 }
 /* What a traversal calls for an object of one class: an igTraversalFunctionList holds one per class. */
-typedef Gap::Sg::IG_TRAVERSAL_RETURN igTraversalFunction(Gap::Sg::igTraversal *traversal, Gap::Core::igObject *object);
+typedef Gap::Sg::IG_TRAVERSAL_RETURN igTraversalFunction(igTraversal *traversal, igObject *object);
 typedef igTraversalFunction *igTraversalFunctionPtr;
 
 /* What a traversal calls to select a node. */
-typedef Gap::Sg::IG_TRAVERSAL_SELECT_NODE_RETURN igTravNodeSelectFunction(Gap::Sg::igTraversal *traversal, Gap::Sg::igNode *node);
+typedef Gap::Sg::IG_TRAVERSAL_SELECT_NODE_RETURN igTravNodeSelectFunction(igTraversal *traversal, igNode *node);
 
 struct igHit;
 /* What an intersection traversal calls for each hit; a result other than 0 ends the test. */
-typedef Gap::Sg::IG_TRAVERSAL_RETURN igHitFunction(Gap::Sg::igTraversal *traversal, Gap::Sg::igNode *node, igHit *hit);
+typedef Gap::Sg::IG_TRAVERSAL_RETURN igHitFunction(igTraversal *traversal, igNode *node, igHit *hit);
 
 #endif
 

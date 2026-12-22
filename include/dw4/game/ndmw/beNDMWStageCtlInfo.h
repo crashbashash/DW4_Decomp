@@ -1,11 +1,8 @@
 #ifndef DW4_BENDMWSTAGECTLINFO_H
 #define DW4_BENDMWSTAGECTLINFO_H
 
-struct igMetaEnum;
-struct igMetaObject;
+#include "dw4/support/gap_classes.h"
 
-extern "C" {
-igMetaEnum *beNDMWStageCtlInfo_GetMessageEnum(void);
-}
+
 
 #endif

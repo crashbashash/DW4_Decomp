@@ -16,28 +16,28 @@ igMetaObject *igBlendMatrixSelect::getClassTypeSafe()
 void *igBlendMatrixSelect::retrieveVTablePointer()
 {
     igBlendMatrixSelect temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igBlendMatrixSelect::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igBlendMatrixSelect::arkRegisterInternal()
+__internalFunctionList *igBlendMatrixSelect::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igIntList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igIntList::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igAttrSet::arkRegisterInternal,
-        Gap::Sg::igAttrSet::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igAttrSet::arkRegisterInternal,
+        igAttrSet::getClassMeta,
+        getClassMetaSafe,
         "igBlendMatrixSelect",
         sizeof(igBlendMatrixSelect),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -46,20 +46,20 @@ CallbackArray *igBlendMatrixSelect::arkRegisterInternal()
 
 void igBlendMatrixSelect::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)igMatrix44fMetaField::_instantiateFromPool };
     static const char *names[] = { "_blendMatrixIndices", "_skeletonTransform", "_skeletonInverseTransform" };
     static igMetaField **enumStorage[] = { &k_blendMatrixIndices, &k_skeletonTransform, &k_skeletonInverseTransform };
     static int offsets[] = { 40, 44, 108 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igIntList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

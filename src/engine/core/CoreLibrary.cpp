@@ -189,7 +189,7 @@
 #include "src/engine/core/igIntMetaField_tail.inc"
 #include "src/engine/core/internalNonRefCountedObjectList.inc"
 #include "src/engine/core/internalObjectList.inc"
-#include "src/engine/core/StringPool.inc"
+#include "src/engine/core/igInternalStringPool.inc"
 #include "src/engine/core/igLocationTable_tail.inc"
 #include "src/engine/core/igLongArrayMetaField_tail.inc"
 #include "src/engine/core/igLongMetaField_tail.inc"
@@ -202,6 +202,7 @@
 #include "src/engine/core/igObject_tail.inc"
 #include "src/engine/core/allocator-registry.inc"
 #include "src/engine/core/igMemoryPool_tail2.inc"
+#include "src/engine/core/igMemoryPoolContext_tail.inc"
 #include "src/engine/core/igMemoryPoolContextInfo_tail.inc"
 #include "src/engine/core/igMemoryPoolInfo_tail.inc"
 #include "src/engine/core/igMemoryPoolInfoList_tail.inc"
@@ -231,7 +232,7 @@
 #include "src/engine/core/igShortMetaField_tail.inc"
 #include "src/engine/core/igStringArrayMetaField_tail.inc"
 #include "src/engine/core/igStringMetaField_tail.inc"
-#include "src/engine/core/StringTable.inc"
+#include "src/engine/core/igStringPoolAlgorithm.inc"
 #include "src/engine/core/igStringRefList_tail.inc"
 #include "src/engine/core/igStringTable_tail.inc"
 #include "src/engine/core/igStructMetaField_tail.inc"
@@ -255,7 +256,7 @@
 #include "src/engine/core/igProgramFile_tail.inc"
 #include "src/engine/core/igStackMemoryPool_tail.inc"
 #include "src/engine/core/igStandardQueue_tail2.inc"
-#include "src/engine/core/psx2PageMemory.inc"
+#include "src/engine/core/igSystemMemory.inc"
 #include "src/engine/core/igPsx2CallStackTracer_tail2.inc"
 #include "src/engine/core/igPsx2File_tail2.inc"
 #include "src/engine/core/igPsx2Folder_tail2.inc"
@@ -263,6 +264,7 @@
 #include "src/engine/core/igPsx2LongTimer_tail2.inc"
 #include "src/engine/core/igPsx2Media_tail2.inc"
 #include "src/engine/core/igPsx2Semaphore_tail2.inc"
+#include "src/engine/core/igPsx2SystemMemory.inc"
 #include "src/engine/core/igPsx2Thread_tail2.inc"
 #include "src/engine/core/igPsx2ThreadManager_tail3.inc"
 #include "src/engine/core/igPsx2Thread_tail3.inc"
@@ -326,5 +328,5 @@ igMemoryPoolHandle kIGMemoryPoolHandleUser14(44);
 igMemoryPoolHandle kIGMemoryPoolHandleUser15(45);
 const igResult g_resultSuccess(0);
 const igResult g_resultFailure(1);
-SystemAllocator g_systemAllocator;
+Gap::Core::igPsx2SystemMemory g_igPsx2SystemMemory;
 }

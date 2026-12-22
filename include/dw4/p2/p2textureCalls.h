@@ -36,7 +36,7 @@ enum {
     P2_READ_DEPTH_BUFFER
 };
 int p2ReadBuffer(int x, int y, int width, int height, int buffer, void *pixels, int *finish);
-int p2ReadTexture(int x, int y, int width, int height, int target, void *pixels, int *finish);
+int p2ReadTexture(int x, int y, int width, int height, void *source, void *pixels, int *finish);
 /* Binds the textures `list` points to (a texture, its palette and the rest of its chain) to render program `program`;
  * 0 when a level found no VRAM. */
 int p2BindTexture(void *list, int program, int deferred);

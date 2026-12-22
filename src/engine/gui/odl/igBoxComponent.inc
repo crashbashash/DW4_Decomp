@@ -6,7 +6,7 @@ igMetaObject *igBoxComponent::_Meta;
 igMetaObject *igBoxComponent::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,26 +20,26 @@ igMetaObject *igBoxComponent::getClassTypeSafe()
 void *igBoxComponent::retrieveVTablePointer()
 {
     igBoxComponent temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igBoxComponent::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igBoxComponent::arkRegisterInternal()
+__internalFunctionList *igBoxComponent::arkRegisterInternal()
 {
     GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igGuiComponent::arkRegisterInternal,
-        Gap::Gui::igGuiComponent::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igGuiComponent::arkRegisterInternal,
+        igGuiComponent::getClassMeta,
+        getClassMetaSafe,
         "igBoxComponent",
         sizeof(igBoxComponent),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

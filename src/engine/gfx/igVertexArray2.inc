@@ -1,5 +1,5 @@
 /* Whether `data` holds component `type` number `index`; the last parameter is not used. */
-static bool matchesComponent(const Gap::Gfx::igVertexData *data, IG_VERTEX_COMPONENT_TYPE type, unsigned int index, int unused) {
+static bool matchesComponent(const igVertexData *data, IG_VERTEX_COMPONENT_TYPE type, unsigned int index, int unused) {
     if (type == data->_componentType) {
         if (index == data->_componentIndex) {
             return true;
@@ -9,7 +9,7 @@ static bool matchesComponent(const Gap::Gfx::igVertexData *data, IG_VERTEX_COMPO
 }
 
 /* Whether `data` holds component `type` number `index` with `userID`. */
-static bool matchesUserID(const Gap::Gfx::igVertexData *data, IG_VERTEX_COMPONENT_TYPE type, unsigned int index, unsigned int userID) {
+static bool matchesUserID(const igVertexData *data, IG_VERTEX_COMPONENT_TYPE type, unsigned int index, unsigned int userID) {
     if (type == data->_componentType) {
         if (userID == data->_userID && index == data->_componentIndex) {
             return true;
@@ -42,13 +42,13 @@ igVertexData *igVertexDataList::findVertexDataByUserID(IG_VERTEX_COMPONENT_TYPE 
     return found;
 }
 
-Gap::Gfx::igVertexData *igVertexArray2::findVertexData(unsigned int type, unsigned int index) const
+igVertexData *igVertexArray2::findVertexData(unsigned int type, unsigned int index) const
 {
-    Gap::Gfx::igVertexData *result = 0;
+    igVertexData *result = 0;
     int i;
     int n = _objList->getCount();
     for (i = 0; i < n; i++) {
-        Gap::Gfx::igVertexData *data = dw4_cast_or_null<Gap::Gfx::igVertexData>(_objList->get(i));
+        igVertexData *data = dw4_cast_or_null<igVertexData>(_objList->get(i));
         if (type == data->_componentType && index == data->_componentIndex) {
             result = data;
             break;
@@ -59,11 +59,11 @@ Gap::Gfx::igVertexData *igVertexArray2::findVertexData(unsigned int type, unsign
 
 bool igVertexArray2::configure(IG_GFX_DRAW primitive, igIndexArray *indexArray, igPrimLengthArray *primLengthArray, igVisualContext *vc)
 {
-    igSmartPointer<igVertexArray> array(igVertexArray::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+    igSmartPointer<igVertexArray> array = igVertexArray::_instantiateRefFromPool(getMemoryPool());
     if (array == 0) {
         return false;
     }
-    igSmartPointer<igVertexArray2Helper> helper(igVertexArray2Helper::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+    igSmartPointer<igVertexArray2Helper> helper = igVertexArray2Helper::_instantiateRefFromPool(getMemoryPool());
     if (helper == 0) {
         return false;
     }
@@ -140,12 +140,12 @@ bool igVertexArray2::configure(IG_GFX_DRAW primitive, igIndexArray *indexArray, 
     return true;
 }
 
-void igVertexArray2::buildVertexDataList(igSmartPointer<Gap::Gfx::igVertexDataList> list)
+void igVertexArray2::buildVertexDataList(igSmartPointer<igVertexDataList> list)
 {
     int i;
     ((igObjectList *)list.p)->setCount(0);
     for (i = 0; i < _objList->getCount(); i++) {
-        Gap::Gfx::igVertexData *data = dw4_cast_or_null<Gap::Gfx::igVertexData>(_objList->get(i));
+        igVertexData *data = dw4_cast_or_null<igVertexData>(_objList->get(i));
         if (data != 0 && isVertexDataSupported(data)) {
             list->append(data);
         }
@@ -154,15 +154,15 @@ void igVertexArray2::buildVertexDataList(igSmartPointer<Gap::Gfx::igVertexDataLi
 
 unsigned int igVertexArray2::getCount(unsigned int index) const
 {
-    Gap::Gfx::igVertexData *data = findVertexData(1, index);
+    igVertexData *data = findVertexData(1, index);
     if (data != 0) {
-        igMetaObject *meta = (igMetaObject *)Gap::Math::igVec3fList::getClassMeta();
-        if (meta == ((igDataList *)data->_data)->getMeta()) {
-            return ((igDataList *)data->_data)->getCount();
+        igMetaObject *meta = igVec3fList::getClassMeta();
+        if (meta == data->_data->getMeta()) {
+            return data->_data->getCount();
         }
-        meta = (igMetaObject *)g_igVec4fList_metaObject;
-        if (meta == ((igDataList *)data->_data)->getMeta()) {
-            return ((igDataList *)data->_data)->getCount();
+        meta = g_igVec4fList_metaObject;
+        if (meta == data->_data->getMeta()) {
+            return data->_data->getCount();
         }
     }
     return 0;

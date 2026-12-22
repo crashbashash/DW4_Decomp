@@ -5,10 +5,10 @@ igMetaObject *igCustomStateCollection::_Meta;
 igMetaField *igCustomStateCollection::k_name;
 igMetaField *igCustomStateCollection::k_flags;
 
-igCustomStateCollection *igCustomStateCollection::_instantiateFromPool(igMemoryPoolView *pool)
+igCustomStateCollection *igCustomStateCollection::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igCustomStateCollection *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igCustomStateCollection *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igCustomStateCollection::getClassTypeSafe()
@@ -21,28 +21,28 @@ igMetaObject *igCustomStateCollection::getClassTypeSafe()
 void *igCustomStateCollection::retrieveVTablePointer()
 {
     igCustomStateCollection temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igCustomStateCollection::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igCustomStateCollection::arkRegisterInternal()
+__internalFunctionList *igCustomStateCollection::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igCustomState::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igCustomState::arkRegister, 0 };
 
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igCustomStateCollection",
         sizeof(igCustomStateCollection),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -51,19 +51,19 @@ CallbackArray *igCustomStateCollection::arkRegisterInternal()
 
 void igCustomStateCollection::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_name", "_flags" };
     static igMetaField **enumStorage[] = { &k_name, &k_flags };
     static int offsets[] = { 20, 24 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igStringMetaField *metaField = (igStringMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igStringMetaField *metaField = (igStringMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault("");
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

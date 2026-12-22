@@ -7,16 +7,12 @@ igMetaField *beModelCtrlHITBOX::k_start;
 igMetaField *beModelCtrlHITBOX::k_length;
 igMetaField *beModelCtrlHITBOX::k_offset;
 igMetaField *beModelCtrlHITBOX::k_boxSize;
-}
-}
 
-beModelCtrlHITBOX *beModelCtrlHITBOX_Create(int allocator) {
-    Gap::Bec::beModelCtrlHITBOX::arkRegister();
-    return (beModelCtrlHITBOX *)igMetaObject_CreateInstance(Gap::Bec::beModelCtrlHITBOX::getClassMeta(), (igMemoryPoolView *)allocator);
+beModelCtrlHITBOX *beModelCtrlHITBOX::_instantiateFromPool(igMemoryPool *pool)
+{
+    arkRegister();
+    return (beModelCtrlHITBOX *)_Meta->createInstance(pool);
 }
-
-namespace Gap {
-namespace Bec {
 
 igMetaObject *beModelCtrlHITBOX::getClassTypeSafe()
 {
@@ -28,26 +24,26 @@ igMetaObject *beModelCtrlHITBOX::getClassTypeSafe()
 void *beModelCtrlHITBOX::retrieveVTablePointer()
 {
     beModelCtrlHITBOX temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlHITBOX::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beModelCtrlHITBOX::arkRegisterInternal()
+__internalFunctionList *beModelCtrlHITBOX::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igNamedObject::arkRegisterInternal,
-        Gap::Core::igNamedObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igNamedObject::arkRegisterInternal,
+        igNamedObject::getClassMeta,
+        getClassMetaSafe,
         "beModelCtrlHITBOX",
         sizeof(beModelCtrlHITBOX),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -56,15 +52,15 @@ CallbackArray *beModelCtrlHITBOX::arkRegisterInternal()
 
 void beModelCtrlHITBOX::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igVec3fMetaField::_instantiateFromPool, (FieldFactory)igVec3fMetaField::_instantiateFromPool };
     static const char *names[] = { "_kind", "_start", "_length", "_offset", "_boxSize" };
     static igMetaField **enumStorage[] = { &k_kind, &k_start, &k_length, &k_offset, &k_boxSize };
     static int offsets[] = { 12, 16, 20, 24, 36 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 5);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 5);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -14,8 +14,8 @@ class igSimpleShader : public igShader2 {
 public:
     igSmartPointer<igShaderData> _shaderData;               /* +36 */
     igSmartPointer<igShaderProcessor> _processor;
-    igSmartPointer<Gap::Core::igBitMask> _passMask;         /* the passes that are drawn */
-    igSmartPointer<Gap::Utils::igDataPumpManager> _dataPumpManager;
+    igSmartPointer<igBitMask> _passMask;         /* the passes that are drawn */
+    igSmartPointer<igDataPumpManager> _dataPumpManager;
 
     virtual bool configureRequired() { return igShader2::configureRequired() || _processor->configureRequired(this); }
     virtual bool configure(igCapabilityManager *capabilityManager);

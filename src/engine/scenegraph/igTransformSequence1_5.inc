@@ -65,15 +65,15 @@ void igTransformSequence1_5::setMatrix(int i, const igMatrix44f *matrix) {
     float inverseScale[3];
     if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
         igVec3f &translation = _xlateList->get(i);
-        translation[0] = matrix->m[12];
-        translation[1] = matrix->m[13];
-        translation[2] = matrix->m[14];
+        translation[0] = matrix->mat[3][0];
+        translation[1] = matrix->mat[3][1];
+        translation[2] = matrix->mat[3][2];
     }
     igMatrix44f rotation;
     if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
         float *scale = _scaleList->get(i).vec;
         for (axis = 0; axis < 3; axis++) {
-            const float *row = &matrix->m[axis * 4];
+            const float *row = &matrix->mat[axis][0];
             scale[axis] = sqrtf(row[0] * row[0] + row[1] * row[1] + row[2] * row[2]);
         }
         rotation = *matrix;
@@ -168,15 +168,15 @@ void igTransformSequence1_5::getMatrix(int i, igMatrix44f *matrix) const {
         center[0] -= moved[0];
         center[1] -= moved[1];
         center[2] -= moved[2];
-        matrix->m[12] = center[0];
-        matrix->m[13] = center[1];
-        matrix->m[14] = center[2];
+        matrix->mat[3][0] = center[0];
+        matrix->mat[3][1] = center[1];
+        matrix->mat[3][2] = center[2];
     }
     if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
         igVec3f translation = _xlateList->get(i);
-        matrix->m[12] += translation[0];
-        matrix->m[13] += translation[1];
-        matrix->m[14] += translation[2];
+        matrix->mat[3][0] += translation[0];
+        matrix->mat[3][1] += translation[1];
+        matrix->mat[3][2] += translation[2];
     }
     if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
         igVec3f scale = _scaleList->get(i);
@@ -187,7 +187,7 @@ void igTransformSequence1_5::getMatrix(int i, igMatrix44f *matrix) const {
 /* Translation and scale start out linear, rotation as a spherical interpolation. */
 void igTransformSequence1_5::userRegister() {
     if (_Meta != 0) {
-        Gap::Core::igCharArrayMetaField *method = (Gap::Core::igCharArrayMetaField *)igMetaObject_FindFieldByName(_Meta, "_interpolationMethod");
+        igCharArrayMetaField *method = (igCharArrayMetaField *)_Meta->getMetaField("_interpolationMethod");
         if (method != 0) {
             method->setDefault(0, IG_MATH_INTERPOLATION_LINEAR);
             method->setDefault(1, IG_MATH_INTERPOLATION_SLERP);
@@ -206,7 +206,7 @@ void igTransformSequence1_5::setInterpolationMethod(int channel, unsigned int me
         if (method < IG_MATH_INTERPOLATION_SLERP) {
             _interpolationMethod[0] = method;
             if (method == IG_MATH_INTERPOLATION_BEZIER) {
-                _interpolationDataTranslation = igSmartPointer<igVec3fList>(igVec3fList::_instantiateFromPool(getMemoryPool()));
+                _interpolationDataTranslation = igSmartPointer<igVec3fList>(igVec3fList::_instantiateRefFromPool(getMemoryPool()));
                 _interpolationDataTranslation->setCount(_timeListLong->getCount() * 2);
             } else {
                 _interpolationDataTranslation = (igVec3fList *)0;
@@ -223,7 +223,7 @@ void igTransformSequence1_5::setInterpolationMethod(int channel, unsigned int me
         if (method < IG_MATH_INTERPOLATION_SLERP) {
             _interpolationMethod[1] = method;
             if (method == IG_MATH_INTERPOLATION_BEZIER) {
-                _interpolationDataRotation = igSmartPointer<igVec3fList>(igVec3fList::_instantiateFromPool(getMemoryPool()));
+                _interpolationDataRotation = igSmartPointer<igVec3fList>(igVec3fList::_instantiateRefFromPool(getMemoryPool()));
                 _interpolationDataRotation->setCount(_timeListLong->getCount() * 2);
             } else {
                 _interpolationDataRotation = (igVec3fList *)0;
@@ -234,7 +234,7 @@ void igTransformSequence1_5::setInterpolationMethod(int channel, unsigned int me
         if (method < IG_MATH_INTERPOLATION_SLERP) {
             _interpolationMethod[2] = method;
             if (method == IG_MATH_INTERPOLATION_BEZIER) {
-                _interpolationDataScale = igSmartPointer<igVec3fList>(igVec3fList::_instantiateFromPool(getMemoryPool()));
+                _interpolationDataScale = igSmartPointer<igVec3fList>(igVec3fList::_instantiateRefFromPool(getMemoryPool()));
                 _interpolationDataScale->setCount(_timeListLong->getCount() * 2);
             } else {
                 _interpolationDataScale = (igVec3fList *)0;
@@ -272,7 +272,7 @@ void igTransformSequence1_5::setComponentChannels(unsigned char channels) {
     if ((channels & IG_MATH_TRANSFORM_TRANSLATION) != 0) {
         _interpolationMethod[0] = IG_MATH_INTERPOLATION_LINEAR;
         if ((previous & IG_MATH_TRANSFORM_TRANSLATION) == 0) {
-            _xlateList = igSmartPointer<igVec3fList>(igVec3fList::_instantiateFromPool(getMemoryPool()));
+            _xlateList = igSmartPointer<igVec3fList>(igVec3fList::_instantiateRefFromPool(getMemoryPool()));
             _xlateList->setCount(_timeListLong->getCount());
             _interpolationDataTranslation = (igVec3fList *)0;
         }
@@ -282,7 +282,7 @@ void igTransformSequence1_5::setComponentChannels(unsigned char channels) {
     _interpolationDataTranslation = (igVec3fList *)0;
     if ((channels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) != 0 || (channels & IG_MATH_TRANSFORM_EULER_ROTATION) != 0) {
         if ((previous & IG_MATH_TRANSFORM_QUATERNION_ROTATION) == 0 && (previous & IG_MATH_TRANSFORM_EULER_ROTATION) == 0) {
-            _quatList = igSmartPointer<igQuaternionfList>(igQuaternionfList::_instantiateFromPool(getMemoryPool()));
+            _quatList = igSmartPointer<igQuaternionfList>(igQuaternionfList::_instantiateRefFromPool(getMemoryPool()));
             _quatList->setCount(_timeListLong->getCount());
         }
         if ((channels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) != 0) {
@@ -296,7 +296,7 @@ void igTransformSequence1_5::setComponentChannels(unsigned char channels) {
     _interpolationDataRotation = (igVec3fList *)0;
     if ((channels & IG_MATH_TRANSFORM_SCALE) != 0) {
         if ((previous & IG_MATH_TRANSFORM_SCALE) == 0) {
-            _scaleList = igSmartPointer<igVec3fList>(igVec3fList::_instantiateFromPool(getMemoryPool()));
+            _scaleList = igSmartPointer<igVec3fList>(igVec3fList::_instantiateRefFromPool(getMemoryPool()));
             _scaleList->setCount(_timeListLong->getCount());
         }
         _interpolationMethod[2] = IG_MATH_INTERPOLATION_LINEAR;
@@ -359,9 +359,9 @@ static inline void setTranslationDelta(igMatrix44f &matrix, const igVec3f &a, co
     float x = a.vec[0] - b.vec[0];
     float y = a.vec[1] - b.vec[1];
     float z = a.vec[2] - b.vec[2];
-    matrix.m[12] = x;
-    matrix.m[13] = y;
-    matrix.m[14] = z;
+    matrix.mat[3][0] = x;
+    matrix.mat[3][1] = y;
+    matrix.mat[3][2] = z;
 }
 
 /* The transform between two keys: rotation about the centre of rotation, translation, scale. */
@@ -373,25 +373,26 @@ void igTransformSequence1_5::constructInterpolatedMatrix(igMatrix44f &matrix, in
     igVec3f moved;
     igVec4f quaternion;
     matrix.makeIdentity();
-    if (_drivenChannels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
-        constructInterpolatedQuaternion(quaternion, lowerBound, upperBound, ratio);
-        ((igQuaternionf &)quaternion).getMatrix(matrix);
-    } else if (_drivenChannels & IG_MATH_TRANSFORM_EULER_ROTATION) {
-        interpolateChannel(_interpolationMethod[1], _quatList, _interpolationDataRotation, euler, lowerBound, upperBound, ratio);
-        matrix.setRotationRadians(degToRad(euler[0]), degToRad(euler[1]), degToRad(euler[2]));
-    } else {
-        goto translate;
-    }
-    center.set(_centerOfRotation);
-    moved = center;
-    moved.transformVector(center, matrix);
-    setTranslationDelta(matrix, center, moved);
-translate:
+    do {
+        if (_drivenChannels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
+            constructInterpolatedQuaternion(quaternion, lowerBound, upperBound, ratio);
+            ((igQuaternionf &)quaternion).getMatrix(matrix);
+        } else if (_drivenChannels & IG_MATH_TRANSFORM_EULER_ROTATION) {
+            interpolateChannel(_interpolationMethod[1], _quatList, _interpolationDataRotation, euler, lowerBound, upperBound, ratio);
+            matrix.setRotationRadians(degToRad(euler[0]), degToRad(euler[1]), degToRad(euler[2]));
+        } else {
+            break;
+        }
+        center.set(_centerOfRotation);
+        moved = center;
+        moved.transformVector(center, matrix);
+        setTranslationDelta(matrix, center, moved);
+    } while (0);
     if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
         constructInterpolatedTranslation(translation, lowerBound, upperBound, ratio);
-        matrix.m[12] += translation[0];
-        matrix.m[13] += translation[1];
-        matrix.m[14] += translation[2];
+        matrix.mat[3][0] += translation[0];
+        matrix.mat[3][1] += translation[1];
+        matrix.mat[3][2] += translation[2];
     }
     if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
         interpolateChannel(_interpolationMethod[2], _scaleList, _interpolationDataScale, scale.vec, lowerBound, upperBound, ratio);

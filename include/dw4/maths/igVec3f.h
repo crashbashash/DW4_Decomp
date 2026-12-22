@@ -169,9 +169,6 @@ public:
 extern "C" {
 /* Parses three floats from `text`, by `format` when given; nonzero on success. */
 bool igConvertString_Vec3f(const char *text, float *vector, const char *format);
-/* igVec3f's transformVector and transformPoint by their symbols, for the code whose vectors are still float arrays. */
-void igVec3f_TransformVector(float *out, const float *v, const float *matrix);
-void igVec3f_TransformPoint(float *out, const float *v, const float *matrix);
 }
 
 #endif

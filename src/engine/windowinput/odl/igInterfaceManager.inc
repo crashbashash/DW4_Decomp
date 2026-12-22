@@ -45,7 +45,7 @@ static int g_igInterfaceManager_keyValuesValues[] = {
     0xd0,
 };
 
-Gap::Core::igMetaEnum *g_igInterfaceManager_keyValuesMetaEnum;
+igMetaEnum *g_igInterfaceManager_keyValuesMetaEnum;
 
 namespace Gap {
 namespace Display {
@@ -53,7 +53,7 @@ namespace Display {
 igMetaEnum *igInterfaceManager::getKEY_VALUESMetaEnum()
 {
     if (g_igInterfaceManager_keyValuesMetaEnum == 0) {
-        g_igInterfaceManager_keyValuesMetaEnum = Gap::Core::igMetaEnum::createMetaEnum("KEY_VALUES",
+        g_igInterfaceManager_keyValuesMetaEnum = igMetaEnum::createMetaEnum("KEY_VALUES",
             g_igInterfaceManager_keyValuesNames, g_igInterfaceManager_keyValuesValues, 105);
     }
     return g_igInterfaceManager_keyValuesMetaEnum;
@@ -71,20 +71,20 @@ igMetaObject *igInterfaceManager::getClassTypeSafe()
 
 void igInterfaceManager::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igInterfaceManager::arkRegisterInternal()
+__internalFunctionList *igInterfaceManager::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Display::igEventProducerList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igEventProducerList::arkRegister, 0 };
 
     WindowInputLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igInterfaceManager",
         sizeof(igInterfaceManager),
         0,
@@ -96,21 +96,21 @@ CallbackArray *igInterfaceManager::arkRegisterInternal()
 
 void igInterfaceManager::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_devices" };
     static igMetaField **enumStorage[] = { &k_devices };
     static int offsets[] = { 8 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Display::igEventProducerList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igEventProducerList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Display::igDefaultInterfaceManager::getClassMetaSafe;
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    _Meta->_abstractProxy = igDefaultInterfaceManager::getClassMetaSafe;
 }
 }
 }

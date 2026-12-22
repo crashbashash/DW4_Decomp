@@ -52,16 +52,10 @@ void igPsx2VertexArray1_1::allocateBlendedVertexLists()
 {
     const igVertexFormat &vertexFormat = getVertexFormat();
     if (vertexFormat.getBlendWeightCount() > 0) {
-        igMemoryPoolView *pool = getMemoryPool();
-        _pWaitSeqList.release();
-        _pWaitSeqList.p = (::igPsx2LongList *)Gap::Gfx::igPsx2LongList::_instantiateFromPool(pool);
-        pool = getMemoryPool();
-        _pBlendedVertsList.release();
-        _pBlendedVertsList.p = (igPointerList *)Gap::Core::igPointerList::_instantiateFromPool(pool);
+        _pWaitSeqList = igPsx2LongList::_instantiateRefFromPool(getMemoryPool());
+        _pBlendedVertsList = igPointerList::_instantiateRefFromPool(getMemoryPool());
         if (vertexFormat.hasNormals()) {
-            pool = getMemoryPool();
-            _pBlendedNormsList.release();
-            _pBlendedNormsList.p = (igPointerList *)Gap::Core::igPointerList::_instantiateFromPool(pool);
+            _pBlendedNormsList = igPointerList::_instantiateRefFromPool(getMemoryPool());
         }
     }
 }
@@ -74,13 +68,13 @@ void igPsx2VertexArray1_1::freeBlendedVertexLists()
     i = 0;
     if (_pBlendedVertsList != 0) {
         for (; i < _pBlendedVertsList->getCount(); i++) {
-            Memory_FreeBuffer(_pBlendedVertsList->get(i));
+            Gap::Core::igMemory::igFree((Gap::igMemoryRef)(_pBlendedVertsList->get(i)));
         }
     }
     i = 0;
     if (_pBlendedNormsList != 0) {
         for (; i < _pBlendedNormsList->getCount(); i++) {
-            Memory_FreeBuffer(_pBlendedNormsList->get(i));
+            Gap::Core::igMemory::igFree((Gap::igMemoryRef)(_pBlendedNormsList->get(i)));
         }
     }
     _pBlendedVertsList.clear();
@@ -157,7 +151,7 @@ unsigned int igPsx2VertexArray1_1::getColor(unsigned int idx) const
     unsigned int half;
 
     abgr = ((int *)_vdata[VERTEX_STREAM_COLOR])[idx];
-    half = (unsigned int)(abgr & 0x80000000) >> 7;
+    half = (abgr & 0x80000000) >> 7;
     return (abgr & 0xFFFFFF) | (half + (((abgr & 0xFF000000) - half) * 2));
 }
 

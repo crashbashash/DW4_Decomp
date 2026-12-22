@@ -8,8 +8,7 @@ void igMemoryPool::displayPoolStatistics(const char *label)
     __int128 arenaSize;
 
     if (label != 0 && *label != 0) {
-        igReport_Printf("%s:\n");
-        igReport_Flush();
+        IG_PRINTF(("%s:\n"));
     }
     netCountHigh = _localNetAllocationCountHigh;
     netCount = _localNetAllocationCount;
@@ -24,8 +23,7 @@ void igMemoryPool::displayPoolStatistics(const char *label)
     freed = _localFreed;
     allocated = _localAllocated;
     arenaSize = (int)getPoolSize();
-    igReport_Printf("    Total allocated:                      %u\n    Total freed:                          %u\n    Net allocated:                        %u\n    Net allocated high:                   %u\n    Total allocated with overhead:        %u\n    Total freed with overhead:            %u\n    Net allocated with overhead:          %u\n    Net allocated high with overhead:     %u\n    Total allocation count:               %u\n    Total free count:                     %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\n    Total pool arena size:                %u\n    Max size limit:                       %u\n", (int)allocated, (int)freed, (int)netAllocated, (int)netAllocatedHigh, (long long)(int)allocatedWithOverhead, (long long)(int)freedWithOverhead, (long long)(int)netWithOverhead, (long long)(int)netWithOverheadHigh, (long long)(int)allocationCount, (long long)(int)freeCount, (long long)(int)netCount, (long long)(int)netCountHigh, (long long)arenaSize, (long long)(int)getMaxSize());
-    igReport_Flush();
+    IG_PRINTF(("    Total allocated:                      %u\n    Total freed:                          %u\n    Net allocated:                        %u\n    Net allocated high:                   %u\n    Total allocated with overhead:        %u\n    Total freed with overhead:            %u\n    Net allocated with overhead:          %u\n    Net allocated high with overhead:     %u\n    Total allocation count:               %u\n    Total free count:                     %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\n    Total pool arena size:                %u\n    Max size limit:                       %u\n", (int)allocated, (int)freed, (int)netAllocated, (int)netAllocatedHigh, (long long)(int)allocatedWithOverhead, (long long)(int)freedWithOverhead, (long long)(int)netWithOverhead, (long long)(int)netWithOverheadHigh, (long long)(int)allocationCount, (long long)(int)freeCount, (long long)(int)netCount, (long long)(int)netCountHigh, (long long)arenaSize, (long long)(int)getMaxSize()));
 }
 }
 }
@@ -54,11 +52,9 @@ namespace Core {
 void igMemoryPool::displayGlobalPoolStatistics(const char *label)
 {
     if (label != 0 && *label != 0) {
-        igReport_Printf("%s:\n", label);
-        igReport_Flush();
+        IG_PRINTF(("%s:\n", label));
     }
-    igReport_Printf("    Total allocated:                      %u\n    Total freed:                          %u\n    Net allocated:                        %u\n    Net allocated high:                   %u\n    Total allocated with overhead:        %u\n    Total freed with overhead:            %u\n    Net allocated with overhead:          %u\n    Net allocated high with overhead:     %u\n    Total allocation count:               %u\n    Total free count:                     %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\n", (int)_globalAllocated, (int)_globalFreed, (int)_globalNetAllocated, (int)_globalNetAllocatedHigh, (int)_globalAllocatedWithOverhead, (int)_globalFreedWithOverhead, (int)_globalNetAllocatedWithOverhead, (long long)(int)_globalNetAllocatedWithOverheadHigh, (long long)(int)_globalAllocationCount, (long long)(int)_globalFreeCount, (long long)(int)_globalNetAllocationCount, (long long)(int)_globalNetAllocationCountHigh);
-    igReport_Flush();
+    IG_PRINTF(("    Total allocated:                      %u\n    Total freed:                          %u\n    Net allocated:                        %u\n    Net allocated high:                   %u\n    Total allocated with overhead:        %u\n    Total freed with overhead:            %u\n    Net allocated with overhead:          %u\n    Net allocated high with overhead:     %u\n    Total allocation count:               %u\n    Total free count:                     %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\n", (int)_globalAllocated, (int)_globalFreed, (int)_globalNetAllocated, (int)_globalNetAllocatedHigh, (int)_globalAllocatedWithOverhead, (int)_globalFreedWithOverhead, (int)_globalNetAllocatedWithOverhead, (long long)(int)_globalNetAllocatedWithOverheadHigh, (long long)(int)_globalAllocationCount, (long long)(int)_globalFreeCount, (long long)(int)_globalNetAllocationCount, (long long)(int)_globalNetAllocationCountHigh));
 }
 }
 }
@@ -130,7 +126,7 @@ igEventTracker *igMemoryPool::getEventTracker()
 /* A pool that keeps no tracker drops the caller's reference to it. */
 void igMemoryPool::setEventTracker(igEventTracker *eventTracker)
 {
-    IG_OBJECT_RELEASE((::igObject *)eventTracker);
+    IG_OBJECT_RELEASE((igObject *)eventTracker);
 }
 }
 }
@@ -142,20 +138,15 @@ void igMemoryPool::setEventTrackerScopeFlags(int flags)
 {
     _EventTrackerScopeFlags = flags;
 }
-}
-}
 
-int Gap::Core::igMemoryPool::_EventTrackerScopeFlags = -1;
-
-namespace Gap {
-namespace Core {
+int igMemoryPool::_EventTrackerScopeFlags = -1;
 
 void igMemoryPool::igRecordEvent(igEventData *eventData, unsigned int trackingTargetFlags, int stackFramesToSkip)
 {
     if (trackingTargetFlags == 0 || (trackingTargetFlags & _EventTrackerScopeFlags)) {
         igEventTracker *tracker = getEventTracker();
         if (tracker != 0) {
-            ((igEventTrackerView *)tracker)->AddEvent((EventRecord *)eventData, stackFramesToSkip + 1);
+            tracker->recordEvent(eventData, stackFramesToSkip + 1);
         }
     }
 }
@@ -164,18 +155,16 @@ void igMemoryPool::igRecordEvent(igEventData *eventData, unsigned int trackingTa
  * later form asks for the tracker first). */
 #define IG_RECORD_MEMORY_EVENT(type, addr, sz, align, scope, grp, ann, file, ln, skp) \
     { \
-        EventRecord args; \
-        igEventTracker_InitMemoryEvent(&args, type, addr, sz, align, (int)(grp), 0, 0, (int)(ann), (int)(file), ln, \
-                                       ((MemoryContext *)Memory_GetCurrentContextAlias())->GetPoolName(this)); \
-        igRecordEvent((igEventData *)&args, scope, skp); \
-        igEventTracker_DestructEvent(&args, -1); \
+        igEventData eventData(igEventTracker::type, (igMemory *)(addr), sz, align, grp, 0, 0, ann, file, ln, \
+                              igGetCurrentMemoryPoolContext()->getMemoryPoolName(this)); \
+        igRecordEvent(&eventData, scope, skp); \
     }
 
 void *igMemoryPool::allocElementTracked(unsigned int trackingTargetFlags, const char *group, const char *annotation, const char *file, int line, int stackFramesToSkip)
 {
     void *mem = allocElement();
     if (mem != 0) {
-        IG_RECORD_MEMORY_EVENT(kMemoryAllocation, mem, Memory_GetBufferSize(mem), getAlignment(), trackingTargetFlags, group, annotation, file, line, stackFramesToSkip + 1)
+        IG_RECORD_MEMORY_EVENT(kMemoryAllocation, mem, ((Gap::igMemoryRef)mem)->getSize(), getAlignment(), trackingTargetFlags, group, annotation, file, line, stackFramesToSkip + 1)
     }
     return mem;
 }
@@ -219,7 +208,7 @@ void *igMemoryPool::callocAlignedTracked(int elementCount, int elementSize, unsi
 void *igMemoryPool::reallocTracked(void *ptr, unsigned int newSize, unsigned int trackingTargetFlags, const char *group, const char *annotation, const char *file, int line, int stackFramesToSkip)
 {
     if (ptr != 0) {
-        IG_RECORD_MEMORY_EVENT(kMemoryDeallocation, ptr, Memory_GetBufferSize(ptr), getAlignment(), trackingTargetFlags, group, annotation, file, line, stackFramesToSkip + 1)
+        IG_RECORD_MEMORY_EVENT(kMemoryDeallocation, ptr, ((Gap::igMemoryRef)ptr)->getSize(), getAlignment(), trackingTargetFlags, group, annotation, file, line, stackFramesToSkip + 1)
     }
     ptr = realloc(ptr, newSize);
     if (ptr != 0) {
@@ -231,7 +220,7 @@ void *igMemoryPool::reallocTracked(void *ptr, unsigned int newSize, unsigned int
 void *igMemoryPool::reallocAlignedTracked(void *ptr, unsigned int newSize, unsigned short newAlignment, unsigned int trackingTargetFlags, const char *group, const char *annotation, const char *file, int line, int stackFramesToSkip)
 {
     if (ptr != 0) {
-        IG_RECORD_MEMORY_EVENT(kMemoryDeallocation, ptr, Memory_GetBufferSize(ptr), 0, trackingTargetFlags, group, annotation, file, line, stackFramesToSkip + 1)
+        IG_RECORD_MEMORY_EVENT(kMemoryDeallocation, ptr, ((Gap::igMemoryRef)ptr)->getSize(), 0, trackingTargetFlags, group, annotation, file, line, stackFramesToSkip + 1)
     }
     ptr = reallocAligned(ptr, newSize, newAlignment);
     if (ptr != 0) {
@@ -294,7 +283,7 @@ void igMemoryPool::gangFreeTracked(unsigned int n, void **array, unsigned int tr
         void *first = array[0];
         for (unsigned int i = 0; i < n; i++) {
             if (array[i] != 0) {
-                total += Memory_GetBufferSize(array[i]);
+                total += ((Gap::igMemoryRef)array[i])->getSize();
             }
         }
         IG_RECORD_MEMORY_EVENT(kMemoryDeallocation, first, total, 0, trackingTargetFlags, group, annotation, file, line, stackFramesToSkip + 1)

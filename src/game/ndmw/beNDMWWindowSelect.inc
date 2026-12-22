@@ -18,20 +18,20 @@ igMetaObject *beNDMWWindowSelect::getClassTypeSafe()
 
 void beNDMWWindowSelect::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWWindowSelect::arkRegisterInternal()
+__internalFunctionList *beNDMWWindowSelect::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Core::igBoolList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igBoolList::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Bec::beNDMWWindow::arkRegisterInternal,
-        Gap::Bec::beNDMWWindow::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWWindow::arkRegisterInternal,
+        beNDMWWindow::getClassMeta,
+        getClassMetaSafe,
         "beNDMWWindowSelect",
         sizeof(beNDMWWindowSelect),
         0,
@@ -43,19 +43,19 @@ CallbackArray *beNDMWWindowSelect::arkRegisterInternal()
 
 void beNDMWWindowSelect::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igVec3fMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_infoName", "_selectMax", "_offsetPos", "_startPoint", "_isNoCancel", "_decideList" };
     static igMetaField **enumStorage[] = { &k_infoName, &k_selectMax, &k_offsetPos, &k_startPoint, &k_isNoCancel, &k_decideList };
     static int offsets[] = { 80, 84, 88, 100, 104, 108 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 6);
+    metaObject->instantiateAndAppendFields(instFuncs, 6);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->_metaObject = (int)Gap::Core::igBoolList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 5);
+        metaField->_metaObject = igBoolList::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

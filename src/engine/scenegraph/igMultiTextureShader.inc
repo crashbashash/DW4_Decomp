@@ -64,7 +64,7 @@ void igMultiTextureShader::optimizePasses()
     int result;
     int passStage;
     int end;
-    igSmartPointer<igAttrList> attrs = igSmartPointer<igAttrList>(igAttrList::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igAttrList> attrs = igSmartPointer<igAttrList>(igAttrList::_instantiateRefFromPool(getMemoryPool()));
     bool blending = false;
     _numTotalPasses = getPassCount();
     for (int i = 0; i < _numTotalPasses; i++) {
@@ -88,13 +88,13 @@ void igMultiTextureShader::optimizePasses()
     }
     _platformAttrLists->setCount(_numTotalPasses - first);
     for (int i = 0; i < _numTotalPasses - first; i++) {
-        igSmartPointer<igAttrList> list = igSmartPointer<igAttrList>(igAttrList::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igAttrList> list = igSmartPointer<igAttrList>(igAttrList::_instantiateRefFromPool(getMemoryPool()));
         _platformAttrLists->set(i, list);
         list = 0;
     }
     end = (_numTotalPasses - first) * 4;
-    igSmartPointer<igBlendFunctionAttr> blendFunction = igSmartPointer<igBlendFunctionAttr>(igBlendFunctionAttr::_instantiateFromPool(getMemoryPool()));
-    igSmartPointer<igBlendStateAttr> blendState = igSmartPointer<igBlendStateAttr>(igBlendStateAttr::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igBlendFunctionAttr> blendFunction = igSmartPointer<igBlendFunctionAttr>(igBlendFunctionAttr::_instantiateRefFromPool(getMemoryPool()));
+    igSmartPointer<igBlendStateAttr> blendState = igSmartPointer<igBlendStateAttr>(igBlendStateAttr::_instantiateRefFromPool(getMemoryPool()));
     if (blending == true) {
         blendFunction->setSource(IG_GFX_BLENDING_FUNCTION_SOURCE_ALPHA);
         blendFunction->setDestination(IG_GFX_BLENDING_FUNCTION_ONE_MINUS_SOURCE_ALPHA);
@@ -105,9 +105,9 @@ void igMultiTextureShader::optimizePasses()
     igTextureFunctionAttr *function = 0;
     igAttr *mipMap = 0;
     if (_numTextureStages > 1) {
-        igSmartPointer<igPixelPipelineModeAttr> pipelineMode = igSmartPointer<igPixelPipelineModeAttr>(igPixelPipelineModeAttr::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igPixelPipelineModeAttr> pipelineMode = igSmartPointer<igPixelPipelineModeAttr>(igPixelPipelineModeAttr::_instantiateRefFromPool(getMemoryPool()));
         pipelineMode->setPipelineMode(IG_GFX_PIXEL_PIPELINE_MODE_PSX2_MULTISTAGE);
-        igSmartPointer<igMultiPassStateAttr> multiPass = igSmartPointer<igMultiPassStateAttr>(igMultiPassStateAttr::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igMultiPassStateAttr> multiPass = igSmartPointer<igMultiPassStateAttr>(igMultiPassStateAttr::_instantiateRefFromPool(getMemoryPool()));
         multiPass->setNumPasses(_numTotalPasses - first);
         appendPlatformAttr(0, pipelineMode);
         appendPlatformAttr(0, multiPass);
@@ -124,7 +124,7 @@ void igMultiTextureShader::optimizePasses()
     if (blending == true) {
         appendPlatformAttr(0, blendFunction);
     }
-    igSmartPointer<igAlphaStateAttr> alphaState = igSmartPointer<igAlphaStateAttr>(igAlphaStateAttr::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igAlphaStateAttr> alphaState = igSmartPointer<igAlphaStateAttr>(igAlphaStateAttr::_instantiateRefFromPool(getMemoryPool()));
     alphaState->setState(false);
     appendPlatformAttr(0, alphaState);
     for (stage = 0; stage < _numTextureStages; stage++) {
@@ -156,10 +156,10 @@ void igMultiTextureShader::optimizePasses()
         }
     }
     int pass = 1;
-    igSmartPointer<igBlendStateAttr> passBlendState = igSmartPointer<igBlendStateAttr>(igBlendStateAttr::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igBlendStateAttr> passBlendState = igSmartPointer<igBlendStateAttr>(igBlendStateAttr::_instantiateRefFromPool(getMemoryPool()));
     passBlendState->setState(true);
     if (index < end) {
-        igSmartPointer<igPixelPipelineModeAttr> pipelineMode = igSmartPointer<igPixelPipelineModeAttr>(igPixelPipelineModeAttr::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igPixelPipelineModeAttr> pipelineMode = igSmartPointer<igPixelPipelineModeAttr>(igPixelPipelineModeAttr::_instantiateRefFromPool(getMemoryPool()));
         pipelineMode->setPipelineMode(IG_GFX_PIXEL_PIPELINE_MODE_DEFAULT);
         appendPlatformAttr(1, pipelineMode);
     }
@@ -176,8 +176,8 @@ void igMultiTextureShader::optimizePasses()
             index++;
             end++;
         }
-        igSmartPointer<igBlendFunctionAttr> passBlend = igSmartPointer<igBlendFunctionAttr>(igBlendFunctionAttr::_instantiateFromPool(getMemoryPool()));
-        igSmartPointer<igTextureFunctionAttr> passFunction = igSmartPointer<igTextureFunctionAttr>(igTextureFunctionAttr::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igBlendFunctionAttr> passBlend = igSmartPointer<igBlendFunctionAttr>(igBlendFunctionAttr::_instantiateRefFromPool(getMemoryPool()));
+        igSmartPointer<igTextureFunctionAttr> passFunction = igSmartPointer<igTextureFunctionAttr>(igTextureFunctionAttr::_instantiateRefFromPool(getMemoryPool()));
         result = processFunction(function, passFunction, passBlend);
         appendPlatformAttr(pass, passBlendState);
         appendPlatformAttr(pass, passBlend);

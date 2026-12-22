@@ -4,8 +4,8 @@ static inline float aspectOf(const Gap::Sg::igDOFShader &dof) { return dof._fHFO
  * plane. */
 static inline float nearRegionFar(const Gap::Sg::igDOFShader &dof) { return dof._fFocusRange + dof._fBlurriness * (0.01f * (dof._fFocusRange - dof._fNearClip)); }
 
-Gap::Attrs::igProjectionMatrixAttr *g_depthOfFieldNearProjectionAttr;
-Gap::Attrs::igProjectionMatrixAttr *g_depthOfFieldFarProjectionAttr;
+igProjectionMatrixAttr *g_depthOfFieldNearProjectionAttr;
+igProjectionMatrixAttr *g_depthOfFieldFarProjectionAttr;
 
 namespace Gap {
 namespace Sg {

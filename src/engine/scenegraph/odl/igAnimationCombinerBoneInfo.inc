@@ -11,10 +11,10 @@ igMetaField *igAnimationCombinerBoneInfo::k_useAnimationTranslation;
 igMetaField *igAnimationCombinerBoneInfo::k_lastKeyframe;
 igMetaField *igAnimationCombinerBoneInfo::k_reflect;
 
-igAnimationCombinerBoneInfo *igAnimationCombinerBoneInfo::_instantiateFromPool(igMemoryPoolView *pool)
+igAnimationCombinerBoneInfo *igAnimationCombinerBoneInfo::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igAnimationCombinerBoneInfo *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igAnimationCombinerBoneInfo *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igAnimationCombinerBoneInfo::getClassTypeSafe()
@@ -27,28 +27,28 @@ igMetaObject *igAnimationCombinerBoneInfo::getClassTypeSafe()
 void *igAnimationCombinerBoneInfo::retrieveVTablePointer()
 {
     igAnimationCombinerBoneInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igAnimationCombinerBoneInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAnimationCombinerBoneInfo::arkRegisterInternal()
+__internalFunctionList *igAnimationCombinerBoneInfo::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igAnimationState::arkRegister, Gap::Sg::igTransformSource::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igAnimationState::arkRegister, igTransformSource::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igAnimationCombinerBoneInfo",
         sizeof(igAnimationCombinerBoneInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -57,34 +57,34 @@ CallbackArray *igAnimationCombinerBoneInfo::arkRegisterInternal()
 
 void igAnimationCombinerBoneInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec4fMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igVec4fMetaField::_instantiateFromPool, (FieldFactory)igVec3fMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_animationState", "_transformSource", "_constantQuaternion", "_constantTranslation", "_priority", "_useAnimationTranslation", "_lastKeyframe", "_reflect" };
     static igMetaField **enumStorage[] = { &k_animationState, &k_transformSource, &k_constantQuaternion, &k_constantTranslation, &k_priority, &k_useAnimationTranslation, &k_lastKeyframe, &k_reflect };
     static int offsets[] = { 12, 16, 20, 36, 48, 52, 8, 56 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 8);
+    metaObject->instantiateAndAppendFields(instFuncs, 8);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Sg::igAnimationState::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igAnimationState::getClassTypeLazy();
         metaField->_resetMethod = 2;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Sg::igTransformSource::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igTransformSource::getClassTypeLazy();
         metaField->_resetMethod = 2;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 6);
         metaField->setDefault(1);
         metaField->_persistent = 0;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 7);
         metaField->setDefault(-1);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

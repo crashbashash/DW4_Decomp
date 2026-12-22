@@ -13,26 +13,26 @@ igMetaObject *igPsx2Folder::getClassTypeSafe()
 void *igPsx2Folder::retrieveVTablePointer()
 {
     igPsx2Folder temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igPsx2Folder::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igPsx2Folder::arkRegisterInternal()
+__internalFunctionList *igPsx2Folder::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igFolder::arkRegisterInternal,
-        Gap::Core::igFolder::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igFolder::arkRegisterInternal,
+        igFolder::getClassMeta,
+        getClassMetaSafe,
         "igPsx2Folder",
         sizeof(igPsx2Folder),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

@@ -5,15 +5,15 @@ registry-list methods, global registry initialization/shutdown, current context 
 five adjacent context dispatch wrappers, and two concrete record-lookup methods.
 List init104/release116/append168
 and concrete named lookup156 total 544 bytes. Current-context getter84 and concrete selector244 are in
-[igMemoryPoolContextInfo_tail.inc](../../src/engine/core/igMemoryPoolContextInfo_tail.inc).
+[igMemoryPoolContext_tail.inc](../../src/engine/core/igMemoryPoolContext_tail.inc).
 List allocate/delete are 32 bytes each.
 
 Six body-derived names are applied through `config/SLUS-20836/names/RegistryBootstrap.tsv`.
 Concrete methods retain their generated, evidenced class/virtual-slot names;
 unknown dispatch roles are not assigned speculative semantic names.
 [igMemoryPoolInfoList_tail.inc](../../src/engine/core/igMemoryPoolInfoList_tail.inc) and
-[igMemoryPoolContextInfo_tail.inc](../../src/engine/core/igMemoryPoolContextInfo_tail.inc) use observed
-ABI projections rather than claiming original C++ declarations. The 128-byte name buffer is in
+[igMemoryPoolContext_tail.inc](../../src/engine/core/igMemoryPoolContext_tail.inc) define the kit's
+`igInternalMemoryPoolList` and `igMemoryPoolContext`. The 128-byte name buffer is in
 [context lifecycle](context-lifecycle.md).
 
 ## Registry-list lifetime and publication
@@ -50,7 +50,7 @@ is called.
 
 ## Current context and wrappers
 
-`Memory_GetCurrentContext` (`2f8680`) reads signed mode at `587010`. Modes1..3 select
+`igMemoryPoolContext_GetCurrentMemoryPoolContext` (`2f8680`) reads signed mode at `587010`. Modes1..3 select
 `*(586ffc + mode×4)`; mode0 returns the non-null pointer at `586fd0`. Negative or
 ≥4 modes return null, and a null selected slot remains null. `2f88d0` is its tail
 alias. The wrappers capture their input, get that context and invoke:

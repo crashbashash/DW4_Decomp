@@ -3,16 +3,16 @@ namespace Core {
 
 igMetaObject *igUnsignedIntListNoClean::_Meta;
 
-igUnsignedIntListNoClean *igUnsignedIntListNoClean::_instantiateFromPool(igMemoryPoolView *pool)
+igUnsignedIntListNoClean *igUnsignedIntListNoClean::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igUnsignedIntListNoClean *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igUnsignedIntListNoClean *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igUnsignedIntListNoClean::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,26 +26,26 @@ igMetaObject *igUnsignedIntListNoClean::getClassTypeSafe()
 void *igUnsignedIntListNoClean::retrieveVTablePointer()
 {
     igUnsignedIntListNoClean temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igUnsignedIntListNoClean::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igUnsignedIntListNoClean::arkRegisterInternal()
+__internalFunctionList *igUnsignedIntListNoClean::arkRegisterInternal()
 {
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igUnsignedIntList::arkRegisterInternal,
-        Gap::Core::igUnsignedIntList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igUnsignedIntList::arkRegisterInternal,
+        igUnsignedIntList::getClassMeta,
+        getClassMetaSafe,
         "igUnsignedIntListNoClean",
         sizeof(igUnsignedIntListNoClean),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

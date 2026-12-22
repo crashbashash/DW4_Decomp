@@ -27,7 +27,7 @@ renderer's `g_viewerRendererResizeHandler`).
 
 `igViewerSceneInfoManagerController::OnModelChange` is the view the manager installs on `igViewerParameters`: a change
 names its field by the `igMetaField` handle `igViewerParameters_InitFields` fills (`g_igViewerParameters_<field>MetaField`,
-`0x58c9f0` up to `0x58cb20`, one 8-byte slot per field, from the `igMetaObject_NameFields` handle table at `0x4d1180`),
+`0x58c9f0` up to `0x58cb20`, one 8-byte slot per field, from the `igMetaObject::setMetaFieldBasicPropertiesAndValidateAll` handle table at `0x4d1180`),
 and the controller dispatches it to the renderer (projection, view matrix, sorting, lighting, render states) or the
 manager (operation mode, GUI, the optional renderers, playback).
 

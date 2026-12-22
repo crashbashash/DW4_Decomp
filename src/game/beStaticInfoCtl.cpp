@@ -1,14 +1,8 @@
 #include "dw4/support/reflected.h"
-#include "dw4/game/beBaseInfoManagerDispatchView.h"
-#include "dw4/game/beBaseInfoManager.h"
-#include "dw4/game/beMessenger.h"
-#include "dw4/game/beStaticInfo.h"
 #include "dw4/game/beStaticInfoCtl.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igObject.h"
 #include "dw4/support/emptyString.h"
-
-extern "C" char STATICINFO_2[];
 
 namespace Gap {
 namespace Bec {
@@ -20,13 +14,13 @@ void beStaticInfoCtl::end() {
 
 void beStaticInfoCtl::prepare() {
     if (_messenger == 0) {
-        _messenger = (Gap::Bec::beMessenger *)_insight->getManagerByType(Gap::Bec::beMessenger::getClassMeta());
+        _messenger = (beMessenger *)_insight->getManagerByType(beMessenger::getClassMeta());
     }
 }
 
 igMetaObject *beStaticInfoCtl::getInfoMeta()
 {
-    return Gap::Bec::beStaticInfo::getClassMeta();
+    return beStaticInfo::getClassMeta();
 }
 
 void beStaticInfoCtl::updateRam(beBaseInfoRam *ram)
@@ -35,20 +29,18 @@ void beStaticInfoCtl::updateRam(beBaseInfoRam *ram)
 
 void beStaticInfoCtl::onAddRam(beBaseInfoRam *ram) {
     beBaseInfo *info = ram->_parentInfo;
-    /* matching construct: the reference is tested through a bool conversion; retail materialises the flag
-       (sltu, xori) before each branch, where a test of the pointer branches on the field itself */
-    while (!(bool)_messenger) {
+    while (!_messenger) {
         prepare();
     }
     beMessenger *messenger = _messenger;
     int ramNo = ram->_ramNo;
-    ((beMessenger *)messenger)->registerReceiver((beBaseInfoRam *)ram, STATICINFO_2, info->getName(), ramNo);
+    messenger->registerReceiver(ram, "STATICINFO", info->getName(), ramNo);
     _staticInfoList->append(info);
 }
 
-int beStaticInfoCtl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
-    switch (_messenger->resolveEnumValue((igMetaEnum *)(beStaticInfoCtl_GetMessageEnum()), (const char *)work->_message)) {
-    case 0:
+bool beStaticInfoCtl::onMessage(beBaseInfoRam *ram, beMessengerWork *work) {
+    switch (_messenger->resolveEnumValue(getMessageMetaEnum(), work->_message)) {
+    case GETINFOLIST:
         _messenger->appendObject((igObject *)_staticInfoList.get());
         break;
     default:

@@ -1,10 +1,10 @@
 namespace Gap {
 namespace Sg {
 
-igCompiledTransform *igCompiledTransform::_instantiateFromPool(igMemoryPoolView *pool)
+igCompiledTransform *igCompiledTransform::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igCompiledTransform *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igCompiledTransform *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igCompiledTransform::_Meta;
@@ -27,28 +27,28 @@ igMetaObject *igCompiledTransform::getClassTypeSafe()
 void *igCompiledTransform::retrieveVTablePointer()
 {
     igCompiledTransform temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igCompiledTransform::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igCompiledTransform::arkRegisterInternal()
+__internalFunctionList *igCompiledTransform::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igTransformSource::arkRegister, Gap::Core::igStringObj::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igTransformSource::arkRegister, igStringObj::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igCompiledTransform",
         sizeof(igCompiledTransform),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -57,52 +57,52 @@ CallbackArray *igCompiledTransform::arkRegisterInternal()
 
 void igCompiledTransform::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_parentIdx", "_source", "_moIdx", "_invJoint", "_name", "_isNode", "_isJointChainStart", "_boneIndex" };
     static igMetaField **enumStorage[] = { &k_parentIdx, &k_source, &k_moIdx, &k_invJoint, &k_name, &k_isNode, &k_isJointChainStart, &k_boneIndex };
     static int offsets[] = { 8, 12, 16, 20, 24, 28, 29, 32 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 8);
+    metaObject->instantiateAndAppendFields(instFuncs, 8);
     {
-        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igMetaField *metaField = metaObject->getIndexedMetaField(start + 0);
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Sg::igTransformSource::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igTransformSource::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 2);
         metaField->setDefault(-1);
         metaField->_persistent = 0;
     }
     {
-        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igMetaField *metaField = metaObject->getIndexedMetaField(start + 3);
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)Gap::Core::igStringObj::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 4);
+        metaField->_metaObject = igStringObj::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->setDefault(1);
         metaField->_persistent = 0;
     }
     {
-        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        igMetaField *metaField = metaObject->getIndexedMetaField(start + 6);
         metaField->_persistent = 0;
     }
     {
-        igMetaField *metaField = (igMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
+        igMetaField *metaField = metaObject->getIndexedMetaField(start + 7);
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -7,9 +7,8 @@ counts as matched only once the project owner has approved that use. This is the
 
 ## The approval rule
 
-Each approved use has a row in `config/source-approvals.tsv`: `kind` (`asm`, `volatile`, `asm-function` or
-`local-decl`),
-`symbol`, `count` and the anchor of its evidence below. An `asm-function` row approves a whole MWCC `asm`
+Each approved use has a row in `config/source-approvals.tsv`: `kind` (`asm`, `volatile`, `volatile-member`,
+`asm-function` or `local-decl`), `symbol`, `count` and the anchor of its evidence below. An `asm-function` row approves a whole MWCC `asm`
 function, one written in assembly in the original source; its count is 1. Without it, such a function is
 an asm body ([asm-body matches](asm-body-matches.md)), which counts in no matched figure.
 
@@ -26,6 +25,14 @@ measured difference ([sofdec-build-tool-asm-functions](#sofdec-build-tool-asm-fu
 when the owner has explicitly told it to add that function, after reviewing its evidence. It never adds
 one on its own initiative or as part of a broader request. The table is one of the oracle's own files
 (`.githooks/oracle-files.txt`).
+
+### Volatile members
+
+A `volatile-member` row approves members declared `volatile` in a type, in place of a row for each function that
+reads the type: its symbol is the type's tag or typedef name and its count the `volatile` keywords in the type's
+definition. While the definition holds exactly that many, they count for no function, and a `volatile` a function
+writes itself still needs its own row. One keyword more or less voids the row, and the members count for every
+function that reaches the type.
 
 ### Kept local declarations
 
@@ -265,12 +272,12 @@ clock pointer (`utytmr_ptr`), the nesting count (`utytmr_lock`), and the two tab
 The MWSFD player handle's in-use word, which the server pass reads (`mwPlyExecSvrHndl`) while the application side
 clears it when it destroys a player (`mwSfdDestroy`). The server pass runs as an SVM server callback, and the
 read is the server half of the destroy handshake, so it reads the word where the other side's change must be seen.
-Written as a `volatile` cast at the read, as the DMA channels' shared words are ([dma-channel-shared-words](#dma-channel-shared-words)). The
+`MwsfdPly` declares the member `volatile`, and every function that reads or writes the word keeps its bytes. The
 keyword keeps no extra load (stripped, the read moves into a branch delay slot), so the row rests on the shared
 state alone.
 
 `mwPlyCreateSofdec` (`0x292ba8`) is the application side of the same word, approved by the owner on the evidence
-below. Its search for a free entry reads each player's in-use word through the same cast, and its last statement
+below. Its search for a free entry reads each player's in-use word, and its last statement
 sets the word, which is what hands the player to the server: `mwsfsvr_ExecServer`, the SVM server callback, calls
 `mwPlyExecSvrHndl` for all eight entries on every pass, and that function and `mwsfd_ExecSvrHndl` act on the word.
 The writers are this function and `mwSfdDestroy`. Here the keyword changes more than a slot, and one keyword gives
@@ -325,8 +332,9 @@ owner approved the stores in the CFG init and in the functions at `0x283058` (CF
 The SFD player's `pending` word (`+68`), a request flag. The API calls (`SFD_Start`, `SFD_Stop`, `SFD_Pause`,
 `SFD_TermSupply`) set it on the game thread, and the per-handle execution step `sfply_ExecOne` clears it. That step
 runs from `SFD_ExecOne` inside the MWSFD server pass, which the player registers as server callbacks that ADXM runs
-on its own threads, so the word is written from two threads. The keyword is on the clearing store only: stripped, the
-delay-slot filler moves the store into the call's delay slot where retail has a `nop`. The owner approved the row.
+on its own threads, so the word is written from two threads. `SfdPly` declares the member `volatile`, and every function that touches it
+keeps its bytes. Stripped, `sfply_ExecOne`'s clearing store moves into the call's delay slot where retail has a
+`nop`, and `SFBUF_VfrmAddWrite` sets its return value before the store.
 
 ### sfd-time-counts
 
@@ -336,10 +344,8 @@ reaches them through `sftim_HnVbIn`, which calls `sftim_CntupHnVbIn` (adds the s
 `sftim_IsVbinStIncre` (reads the count); the timer adjustment at `0x2af488` changes both from the game thread,
 between the library's lock and unlock calls, while the V-sync path writes them too. Stripped,
 `sftim_IsVbinStIncre` differs by five words, the count update in `sftim_CntupHnVbIn` by one and either store in
-the adjustment by nine. The stream position's store in `sftim_CntupHnVbIn` is plain: a `volatile` there changes
-no byte, so only the count's cast stays. They are written as `volatile` casts at the access, so the other functions that touch the
-words keep their plain accesses. The rows are approved under the owner's standing rule for words a vsync callback
-and another thread share.
+the adjustment by nine. `SfdTim` declares the six members `volatile`, and every function that touches them keeps its
+bytes. The row rests on the owner's standing rule for words a vsync callback and another thread share.
 
 The decoded position, last reading and rate belong to the same rule through the external-clock getter. The V-sync
 path is `mwsfsvr_VsyncProc`, `SFD_VsyncSvr`, the step at `0x2ae398`, `sftim_HnVbIn` and `sftim_UpdateTime`, which calls
@@ -347,9 +353,9 @@ path is `mwsfsvr_VsyncProc`, `SFD_VsyncSvr`, the step at `0x2ae398`, `sftim_HnVb
 timer's table, `sftim_GetTimeExtClock`, which writes all three words. The game thread reaches the same getter from
 `mwSfdGetTime`, `SFD_GetTime` and `SFTIM_GetTimeSub`, and from `SFD_UpdateTime`; the ADXM server thread reaches it
 from `sfply_IsPlayTimeAutoStop`; and `sfply_ChkBpa` and `SFD_Pause` add to the decoded position through
-the pause helpers at `0x2af428` and `0x2af4f0`. Five functions read or write the words:
+the pause helpers at `0x2af428` and `0x2af4f0`. Five functions differ without the keyword:
 
-* `SFTIM_InitHn` has six, the stores that set the count, the last reading, the decoded position, the rate and the
+* `SFTIM_InitHn` has six accesses, the stores that set the count, the last reading, the decoded position, the rate and the
   external clock's wrap value (`+740`), and the read of the stream position back after its store. The wrap value
   is written by `SFD_SetExtClockFn` on the game thread (`0x2aee78` and `0x2aeec4`, and again from the reset after
   a stop at `0x2ac2a4`) and read by `sftim_GetTimeExtClock` (`0x2aebf8`), which adds it when the clock's delta goes
@@ -357,7 +363,7 @@ the pause helpers at `0x2af428` and `0x2af4f0`. Five functions read or write the
   `SFD_SetExtClockFn` takes no wrap and its timer ends at `+668`). DW4 never installs an external clock, the same
   limitation as the last reading, decoded position and rate. The callback context beside it (`+744`) is plain: a
   `volatile` there moves four words. Stripped of the wrap value's keyword, the function differs by five words.
-* `sftim_ResetVtimeTmr` has two keywords, the stream position and the decoded position; stripped it comes out three
+* `sftim_ResetVtimeTmr` has two, the stream position and the decoded position; stripped it comes out three
   words short.
 * `sftim_GetVtimeTmr` has two, the decoded position and the rate in the branch that reads them; stripped it is one
   word short.
@@ -365,8 +371,6 @@ the pause helpers at `0x2af428` and `0x2af4f0`. Five functions read or write the
   rate's store; stripped it is one word short.
 * `sftim_IsTakeOffExecTime` has one, the first read of the count; stripped it is two words short (the guarded load
   fills a delay slot that retail leaves a `nop`).
-
-Each row cites this anchor and counts the keywords in its function.
 
 ### adxt-ready-count
 
@@ -1310,10 +1314,12 @@ approves it automatically: the owner's ruling for this function (2026-11-16) add
 ### sfx-handle-used-flag
 
 The in-use word of the SFX handles (`SfxHn`, `SfxaHn`, `SfxZHn`): the free-handle searches of `sfx.c`, `sfxa.c`
-and `sfxz.c` read it and the alpha and Z frees clear it, through a `volatile` pointer. The keyword adds or drops no
+and `sfxz.c` read it and the alpha and Z frees clear it. Each handle type declares the member `volatile`, and every
+function that touches it keeps its bytes. No second writer was found: create and destroy, on the game thread, are
+the only ones. So the rows rest on the build evidence below, not on shared state. The owner approved the word in the
+three searches and the two frees on that evidence; the rows here cover the members. The keyword adds or drops no
 access; it decides only delay-slot filling (stripped, the searches take the loop head's load into a `bnezl` slot
-where retail has `bnez; nop`, and the frees move the `lui` into the `beqz` slot). The owner approved it on this
-evidence:
+where retail has `bnez; nop`, and the frees move the `lui` into the `beqz` slot):
 
 * DW4's Sofdec is a later build than CRI's public SDK: `CRI SFX/PS2EE Ver.2.08` and `MWSFD/PS2EE Ver.3.33s281`
   (Oct 6 2004) against `Ver.1.09` and `Ver.2.27` (Sep 26 2002) in the SDK's `libmwsfde.a`
@@ -1378,12 +1384,6 @@ qualifiers in different files, which one header declaration cannot give.
 * `mwsfsvr_vsync_cnt2` is `volatile` in `mwsfsvr.c`, which defines it, and `mwsfd.c`, the files with the approved rows
   ([mwsfsvr-vsync-count](#mwsfsvr-vsync-count)). Declared in a header, the keyword would apply to every unit that
   includes it.
-
-### local-decl-sfx-unprototyped
-
-`SFXA_Destroy` and `SFXZ_Destroy` (`sfx.c`). Their definitions take `volatile` pointers
-([sfx-handle-used-flag](#sfx-handle-used-flag)), which a prototype in `sfx.h` would show to every unit that
-includes it, so `sfx.c` declares both unprototyped and `SFX_Destroy` calls them that way.
 
 ### local-decl-libc-types
 

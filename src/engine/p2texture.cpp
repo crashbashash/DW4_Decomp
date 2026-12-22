@@ -616,7 +616,7 @@ void p2UploadTextures(P2Texture **list, int count) {
             q++;
             q->tag = p2UploadImageRef;
             q++;
-            p2DmaCurrentPacket[P2_DMA_GIF]->cursor = (unsigned int)q;
+            p2DmaCurrentPacket[P2_DMA_GIF]->cursor = (char *)q;
             t = *list;
             fmt = t->format;
             w = t->width;
@@ -910,7 +910,7 @@ int p2SetRenderTarget(P2Texture *colour, P2Texture *depth) {
     int multipass;
     p2RenderTargetRegisters *registers;
 
-    multipass = ((unsigned int) p2ProgramFlags[p2CurrentProgram] >> 0x17) & 1;
+    multipass = (p2ProgramFlags[p2CurrentProgram] >> 0x17) & 1;
     colour->used = 1;
     switch (colour->state) {
     case P2_TEXTURE_UNPLACED:
@@ -971,7 +971,7 @@ void p2RestoreRenderTarget(void) {
     int multipass;
     p2RenderTargetRegisters *registers;
 
-    multipass = ((unsigned int) p2ProgramFlags[p2CurrentProgram] >> 0x17) & 1;
+    multipass = (p2ProgramFlags[p2CurrentProgram] >> 0x17) & 1;
     antialiased = (p2GetDisplayFlags() & 2) != 0;
     if (p2Display.renderTarget != -1) {
         ((p2RenderTargetRegisters *)p2CurrentGsRegisters)->frame.low = p2SavedFrame;
@@ -1188,21 +1188,21 @@ P2Texture *p2FindTextureSpace(P2Texture *texture, int *address, int fenced, long
 int p2AllocTextureMemory(P2Texture *texture) {
     int address;
     long long drawn;
-    int block;
+    P2Texture *block;
     p2DmaPacket *packet;
     long long *wait;
     address = -1;
-    block = (int)p2FindTextureSpace(texture, &address, 1, 0);
+    block = p2FindTextureSpace(texture, &address, 1, 0);
     if (address >= 0) {
-        p2PlaceTextureBlock(texture, (P2Texture *)block, address);
+        p2PlaceTextureBlock(texture, block, address);
     } else {
-        block = (int)p2FindTextureSpace(texture, &address, 0, &drawn);
+        block = p2FindTextureSpace(texture, &address, 0, &drawn);
         if (address >= 0) {
             if (p2TextureWaitMode == 1) {
                 p2AddFinishFunc(p2RecordFinishedSequence, 0);
                 drawn = p2DmaCurrentPacket[P2_DMA_VIF1]->sequence;
                 p2SubmitDmaPacket(1);
-                p2PlaceTextureBlock(texture, (P2Texture *)block, address);
+                p2PlaceTextureBlock(texture, block, address);
                 p2AddDmaPredicate(2, p2SequenceFinishedPredicate, drawn);
             } else {
                 packet = p2DmaCurrentPacket[P2_DMA_VIF1];
@@ -1210,7 +1210,7 @@ int p2AllocTextureMemory(P2Texture *texture) {
                     packet->restartProgram = 1;
                 }
                 p2SubmitDmaPacket(1);
-                p2PlaceTextureBlock(texture, (P2Texture *)block, address);
+                p2PlaceTextureBlock(texture, block, address);
                 p2AddDmaPredicate(2, textureDeferredPredicate, drawn);
             }
             wait = &p2DmaCurrentPacket[P2_DMA_GIF]->waitSequence;
@@ -1592,7 +1592,7 @@ void p2SetTextureImage(P2Texture *texture, void *image) {
 
 void p2MarkTextureStage(int stage) {
     if (stage > 0) {
-        *(int *)0x56C128 = (int) (*(int *)0x56C128 | (1 << stage));
+        p2TextureStageMask |= 1 << stage;
     }
 }
 

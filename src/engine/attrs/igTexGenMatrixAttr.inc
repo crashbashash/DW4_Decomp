@@ -1,12 +1,7 @@
 namespace Gap {
 namespace Attrs {
 
-void igTexGenMatrixAttr::synchronizeCachedUnitID(igObject *obj)
-{
-    igTexGenMatrixAttr *attr = (igTexGenMatrixAttr *)obj;
-
-    attr->setCachedUnitID(attr->_unitID);
-}
+IG_DEFINE_SYNCHRONIZE_CACHED_UNIT_ID(igTexGenMatrixAttr)
 
 void igTexGenMatrixAttr::setUnitID(short id)
 {
@@ -22,14 +17,14 @@ void igTexGenMatrixAttr::userPostLoad()
 
 void igTexGenMatrixAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->setMatrixPsx2(14, m.m);
+    APPLY_TO_VC(vc, setMatrixPsx2(14, m.mat[0]));
 }
 
 void igTexGenMatrixAttr::synchronizeDefault(igVisualContext *vc)
 {
     igMatrix44f matrix;
 
-    ((igPsx2VisualContext *)vc)->getMatrixPsx2(14, matrix.m);
+    APPLY_TO_VC(vc, getMatrixPsx2(14, matrix.mat[0]));
     m = matrix;
 }
 }

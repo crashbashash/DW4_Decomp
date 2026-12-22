@@ -3,10 +3,10 @@ namespace Gfx {
 
 igMetaObject *igGenericCapabilityManager::_Meta;
 
-igGenericCapabilityManager *igGenericCapabilityManager::_instantiateFromPool(igMemoryPoolView *pool)
+igGenericCapabilityManager *igGenericCapabilityManager::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igGenericCapabilityManager *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igGenericCapabilityManager *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igGenericCapabilityManager::getClassTypeSafe()
@@ -19,26 +19,26 @@ igMetaObject *igGenericCapabilityManager::getClassTypeSafe()
 void *igGenericCapabilityManager::retrieveVTablePointer()
 {
     igGenericCapabilityManager temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igGenericCapabilityManager::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igGenericCapabilityManager::arkRegisterInternal()
+__internalFunctionList *igGenericCapabilityManager::arkRegisterInternal()
 {
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gfx::igCapabilityManager::arkRegisterInternal,
-        Gap::Gfx::igCapabilityManager::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igCapabilityManager::arkRegisterInternal,
+        igCapabilityManager::getClassMeta,
+        getClassMetaSafe,
         "igGenericCapabilityManager",
         sizeof(igGenericCapabilityManager),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

@@ -10,7 +10,6 @@
 0x002c04a0	igMemoryPool_GetOrCreateMetaObject	engine
 0x002c4ca0	igFile_Create	engine
 0x002caa70	igIntList_Create	engine
-0x002eb010	StringPool_Allocate	engine
 0x0033f410	beWeapon_CreateInstance	game
 0x00340cc0	beWaterPlain_CreateInstance	game
 0x00341340	beTimer_CreateInstance	game

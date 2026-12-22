@@ -4,13 +4,13 @@ namespace Core {
 igMetaObject *__internalObjectList::_Meta;
 igMetaField *__internalObjectList::k_data;
 
-__internalObjectList *__internalObjectList::_instantiateFromPool(igMemoryPoolView *pool)
+__internalObjectList *__internalObjectList::_instantiateFromPool(igMemoryPool *pool)
 {
     __internalObjectList *list;
 
-    if (g_objectSystem->active != 0) {
+    if (ArkCore->_isBootstrapped != 0) {
         arkRegister();
-        list = (__internalObjectList *)igMetaObject_CreateInstance(_Meta, pool);
+        list = (__internalObjectList *)_Meta->createInstance(pool);
     } else {
         list = new (0, pool) __internalObjectList(true);
         list->initDefaults();
@@ -21,7 +21,7 @@ __internalObjectList *__internalObjectList::_instantiateFromPool(igMemoryPoolVie
 
 igObject *__internalObjectList::cloneViaMetadata(int copyMode)
 {
-    if (g_objectSystem->active != 0) {
+    if (ArkCore->_isBootstrapped != 0) {
         arkRegister();
         return igObject::cloneViaMetadata(copyMode);
     }
@@ -31,7 +31,7 @@ igObject *__internalObjectList::cloneViaMetadata(int copyMode)
 igMetaObject *__internalObjectList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -45,25 +45,25 @@ igMetaObject *__internalObjectList::getClassTypeSafe()
 void *__internalObjectList::retrieveVTablePointer()
 {
     __internalObjectList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void __internalObjectList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *__internalObjectList::arkRegisterInternal()
+__internalFunctionList *__internalObjectList::arkRegisterInternal()
 {
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::__internalNonRefCountedObjectList::arkRegisterInternal,
-        Gap::Core::__internalNonRefCountedObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        __internalNonRefCountedObjectList::arkRegisterInternal,
+        __internalNonRefCountedObjectList::getClassMeta,
+        getClassMetaSafe,
         "__internalObjectList",
         sizeof(__internalObjectList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -79,12 +79,12 @@ void __internalObjectList::arkRegisterInitialize()
     igMetaObject *metaObject = _Meta;	// cache in a local variable
 
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_data");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
-        metaField = (igMemoryRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getMetaField("_data");
+        int metaIndex = metaObject->_metaFields->find(metaField);
+        metaField = (igMemoryRefMetaField *)metaField->cloneViaMetadata(1);
         metaField->_refCounted = 1;
-        metaField->_externalEnumStorage = (int)&k_data;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->_externalEnumStorage = &k_data;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
         metaField->release();
     }
 }

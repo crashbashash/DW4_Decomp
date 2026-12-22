@@ -4,7 +4,7 @@ namespace Core {
 void *igDirectory::findRefByEntryName(const char *name) const {
     igDirEntry *entry;
 
-    entry = (igDirEntry *)search((igStringMetaField *)igNamedObject::k_name, name);
+    entry = search((igStringMetaField *)igNamedObject::k_name, name);
     if (entry == 0) {
         return 0;
     }
@@ -20,7 +20,7 @@ igObject *igDirectory::findObjectRefByEntryName(const char *name) const {
 }
 
 igDirEntry *igDirectory::findEntryByEntryName(const char *s) const {
-    return (igDirEntry *)search((igStringMetaField *)igNamedObject::k_name, s);
+    return search((igStringMetaField *)igNamedObject::k_name, s);
 }
 
 void igDirectory::makeAllConcrete() {
@@ -105,16 +105,13 @@ int igDirectory::loadRelease() {
             _loadingSemaphore->releaseResource();
         }
         if (_managingResource != 0) {
-            ::igTDataList< ::igObject *> *list = (::igTDataList< ::igObject *> *)_managingResource->_directoryList.p;
-            int index = list->find((::igObject *)this);
-            ::igObject *o = list->_data[index];
+            ::igTDataList<igObject *> *list = (::igTDataList<igObject *> *)_managingResource->_directoryList.p;
+            int index = list->find((igObject *)this);
+            igObject *o = list->_data[index];
             if (o != 0) {
-                o->_refCount = (int)o->_refCount - 1;
-                if (((unsigned long long)((long long)(int)o->_refCount << 0x29) >> 0x29) == 0) {
-                    igObject_Destroy(o);
-                }
+                o->release();
             }
-            List_RemoveWordAt((::igDataList *)list, index);
+            List_RemoveWordAt((igDataList *)list, index);
             list->_data[list->_count] = 0;
         }
     } else {
@@ -125,16 +122,10 @@ int igDirectory::loadRelease() {
     return left;
 }
 
-/* The new semaphore arrives with its reference already counted (an adopted reference). */
-static inline igSemaphore *recreateLoadingSemaphore(igSmartPointer<igSemaphore> &held, AdoptReference) {
-    held.release();
-    held.p = igSemaphore::_instantiateFromPool(0);
-    return held.p;
-}
-
 void igDirectory::createLoadingSemaphore() {
     if (_loadingSemaphore == 0) {
-        recreateLoadingSemaphore(_loadingSemaphore, AdoptReference())->activate();
+        _loadingSemaphore = igSemaphore::_instantiateRef();
+        _loadingSemaphore->activate();
     }
 }
 }

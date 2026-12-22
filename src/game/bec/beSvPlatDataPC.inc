@@ -13,7 +13,7 @@ igMetaObject *beSvPlatDataPC::getClassTypeSafe()
 void *beSvPlatDataPC::retrieveVTablePointer()
 {
     beSvPlatDataPC temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 }
@@ -23,21 +23,21 @@ namespace Bec {
 
 void beSvPlatDataPC::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beSvPlatDataPC::arkRegisterInternal()
+__internalFunctionList *beSvPlatDataPC::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beSvPlatBaseData::arkRegisterInternal,
-        Gap::Bec::beSvPlatBaseData::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beSvPlatBaseData::arkRegisterInternal,
+        beSvPlatBaseData::getClassMeta,
+        getClassMetaSafe,
         "beSvPlatDataPC",
         sizeof(beSvPlatDataPC),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

@@ -79,26 +79,29 @@ class TypeHeaderTables(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             text = Tree(tmp).generate()
             self.assertNotIn("igObjectMacros.h", text)
-            self.assertNotIn("namespace", text)
+            self.assertNotIn("namespace Gap {", text)
             self.assertEqual(text, baseline(tmp))
 
-    def test_members_and_typed_field_go_into_the_flat_struct_under_cplusplus(self):
+    def test_a_class_not_converted_yet_is_a_struct_with_its_members(self):
         with tempfile.TemporaryDirectory() as tmp:
             text = Tree(tmp, members="igRenderer\tIG_ABSTRACT_OBJECT_DEFINE(igRenderer)\n",
                         typed="igRenderer\t_visualContext\tstruct igVisualContext *\n").generate()
             self.assertIn('#include "dw4/core/igObjectMacros.h"', text)
-            body = text[text.index("typedef struct igRenderer"):text.index("} igRenderer;")]
-            self.assertIn("#ifdef __cplusplus\n    struct igVisualContext *_visualContext;", body)
-            self.assertIn("#else\n    int _visualContext;", body)
-            self.assertIn("#ifdef __cplusplus\n    IG_ABSTRACT_OBJECT_DEFINE(igRenderer)\n#endif", body)
+            body = text[text.index("struct igRenderer : public igObjectWords {"):]
+            body = body[:body.index("};")]
+            self.assertIn("    struct igVisualContext *_visualContext;", body)
+            self.assertNotIn("int _visualContext;", body)
+            self.assertIn("    IG_ABSTRACT_OBJECT_DEFINE(igRenderer)\n", body)
 
     def test_converted_classes_are_namespaced_and_polymorphic(self):
         with tempfile.TemporaryDirectory() as tmp:
             text = Tree(tmp, members=ROOT_ROWS + "igClearRenderer\tvirtual void draw();\n",
                         converted="igRenderer\tGui\nigClearRenderer\tGui\n").generate()
             cpp = text[text.index("The converted classes"):]
-            self.assertIn("using Gui::igRenderer;", cpp)
-            self.assertIn("using Core::igObject;", cpp)
+            forward = open(os.path.join(tmp, "gap_classes.h")).read()
+            self.assertIn("using Gui::igRenderer;", forward)
+            self.assertIn("using Core::igObject;", forward)
+            self.assertIn("using Gap::Gui::igRenderer;", forward)     # and outside `Gap`
             root = cpp[cpp.index("class igObject {"):]
             slots = [ln.strip() for ln in root[:root.index("};")].split("\n") if "virtual" in ln]
             self.assertEqual(len(slots), 21)       # 20 slots and the inline getMeta at slot 20
@@ -113,9 +116,8 @@ class TypeHeaderTables(unittest.TestCase):
             self.assertNotIn("_visualContext", clear)
             self.assertIn("unsigned int _buffersToClear;", clear)
             self.assertIn("virtual void draw();", clear)
-            # the flat struct stays, without the members
-            flat = text[text.index("typedef struct igClearRenderer"):text.index("} igClearRenderer;")]
-            self.assertNotIn("draw", flat)
+            # the class is the only declaration of the name
+            self.assertNotIn("struct igClearRenderer", text)
 
     def test_a_converted_class_needs_its_parent_converted(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -236,7 +238,6 @@ class MembersTable(unittest.TestCase):
             self.assertEqual(rows[1:4], ["igRenderer\tIG_ABSTRACT_OBJECT_DEFINE(igRenderer)",
                                          "igRenderer\tstatic igMetaField *k_visualContext;",
                                          "igRenderer\tvoid setVisualContext(igVisualContext *context);"])
-            self.assertIn("igMetaObject\t" + odl.SUPPORT_ROWS[0][1], rows)
 
     def test_a_regenerated_field_handle_keeps_its_access(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -317,15 +318,15 @@ class RetailRoles(unittest.TestCase):
             os.path.join(ROOT, "include", "dw4", "support", "reflected.h"))
         self.assertEqual(failed, {})
         text = "\n".join(written[0][1])
-        self.assertIn("static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igVisualContext::arkRegister, 0 };",
+        self.assertIn("static igDeferredFunctionPtr regFunctions[] = { Gap::Gfx::igVisualContext::arkRegister, 0 };",
                       text)
-        self.assertIn("    GuiLibrary_MarkRegistered();\n    return igMetaObject_RegisterClass(\n        true,\n"
+        self.assertIn("    GuiLibrary_MarkRegistered();\n    return igArkRegister(\n        true,\n"
                       "        &_Meta,\n        Gap::Core::igObject::arkRegisterInternal,\n"
                       "        Gap::Core::igObject::getClassMeta,\n"
-                      "        (igMetaObjectCallback)getClassMetaSafe,\n        \"igRenderer\",\n"
+                      "        getClassMetaSafe,\n        \"igRenderer\",\n"
                       "        sizeof(igRenderer),\n        0,\n        &arkRegisterInitialize,\n        0,\n"
                       "        regFunctions\n    );", text)
-        self.assertIn("metaField->_metaObject = (int)Gap::Gfx::igVisualContext::getClassTypeLazy();", text)
+        self.assertIn("metaField->_metaObject = Gap::Gfx::igVisualContext::getClassTypeLazy();", text)
         self.assertEqual(rows, [("igRenderer", "IG_ABSTRACT_OBJECT_DEFINE(igRenderer)"),
                                 ("igRenderer", "static igMetaField *k_visualContext;")])
 
@@ -343,12 +344,12 @@ class RetailRoles(unittest.TestCase):
             "        __internalNonRefCountedObjectList *metaFields = (__internalNonRefCountedObjectList *)"
             "metaObject->_metaFields;\n"
             "        int metaIndex = metaFields->find("
-            "(igObject *)igMetaObject_FindFieldByName(metaObject, \"_resetMethod\"));\n"
+            "metaObject->getMetaField(\"_resetMethod\"));\n"
             "        igEnumMetaField *metaField = (igEnumMetaField *)Gap::Core::igEnumMetaField::_instantiateFromPool(", text)
         self.assertIn("        metaField->setBasicProperties(\"_resetMethod\", &k_resetMethod, 36, metaObject);\n",
                       text)
-        self.assertIn("        metaField->_externalEnumStorage = (int)&k_resetMethod;\n"
-                      "        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, ", text)
+        self.assertIn("        metaField->_externalEnumStorage = &k_resetMethod;\n"
+                      "        metaObject->validateAndSetMetaField(metaIndex, ", text)
 
     def test_an_inherited_field_cloned(self):
         # __internalObjectList's adder clones the inherited _data, counts its references and puts the copy in
@@ -360,10 +361,10 @@ class RetailRoles(unittest.TestCase):
             os.path.join(ROOT, "include", "dw4", "support", "reflected.h"))
         self.assertEqual(failed, {})
         self.assertIn(
-            "        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_FindFieldByName("
-            "metaObject, \"_data\");\n"
+            "        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getMetaField("
+            "\"_data\");\n"
             "        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);\n"
-            "        metaField = (igMemoryRefMetaField *)((igObjectDispatchView *)metaField)->CloneViaMetadata(1);\n",
+            "        metaField = (igMemoryRefMetaField *)((igObject *)metaField)->cloneViaMetadata(1);\n",
             "\n".join(written[0][1]))
 
     def test_an_empty_string_default_is_the_literal(self):
@@ -421,9 +422,9 @@ class MemberCalls(unittest.TestCase):
         lib = types.SimpleNamespace(role_at={}, parent={})
         w = odl.Writer(lib, set(), {"igIntArrayMetaField": "Core"},
                        {0x1000: "arkRegisterMetaValidate__Q33Gap4Core19igIntArrayMetaFieldFv"}, {}, {}, None, {})
-        self.assertEqual(w.callback(0x1000, "igIntArrayMetaField", "igMetaObjectCallback", ("void", [])),
+        self.assertEqual(w.callback(0x1000, "igIntArrayMetaField", "igDeferredFunctionPtr", ("void", [])),
                          "arkRegisterMetaValidate")
-        self.assertEqual(w.callback(0x1000, "igOther", "igMetaObjectCallback", ("void", [])),
+        self.assertEqual(w.callback(0x1000, "igOther", "igDeferredFunctionPtr", ("void", [])),
                          "Gap::Core::igIntArrayMetaField::arkRegisterMetaValidate")
 
     def test_a_static_the_metafield_macro_declares_is_called(self):

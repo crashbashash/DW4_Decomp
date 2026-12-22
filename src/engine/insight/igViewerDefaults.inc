@@ -14,43 +14,18 @@ igViewerDefaults::igViewerDefaults()
 }
 
 /* An option's registry value, what it holds already where the registry has none. */
-static inline void readOption(::igRegistry *registry, int section, const char *key, igStringRef &value)
+template <class T> static inline void readOption(igRegistry *registry, int section, const char *key, T &value)
 {
-    igGetRegistryValue_String(registry, section, key, &value.p, value.p, 0);
-}
-
-static inline void readOption(::igRegistry *registry, int section, const char *key, bool &value)
-{
-    igGetRegistryValue_Bool(registry, section, key, (unsigned char *)&value, value, 0);
-}
-
-static inline void readOption(::igRegistry *registry, int section, const char *key, int &value)
-{
-    igGetRegistryValue_Int(registry, section, key, &value, value, 0);
-}
-
-static inline void readOption(::igRegistry *registry, int section, const char *key, float &value)
-{
-    igGetRegistryValue_Float(registry, section, key, &value, 0, value);
-}
-
-static inline void readOption(::igRegistry *registry, int section, const char *key, igVec3f &value)
-{
-    igGetRegistryValue_Vec3f(registry, section, key, value.vec, value.vec, 0);
-}
-
-static inline void readOption(::igRegistry *registry, int section, const char *key, igVec4f &value)
-{
-    igGetRegistryValue_Vec4f(registry, section, key, value.vec, value.vec, 0);
+    igGetRegistryValue(registry, section, key, value, value);
 }
 
 void igViewerDefaults::loadFromRegistry()
 {
     int section;
-    ::igRegistry *registry = g_objectSystem->configRegistry;
-    section = ((igRegistry *)registry)->findSection((char *)"INSIGHT", 0);
+    igRegistry *registry = ArkCore->getRegistry();
+    section = registry->findSection((char *)"INSIGHT", 0);
     if (section < 0) {
-        section = ((igRegistry *)registry)->findSection((char *)"Viewer", 0);
+        section = registry->findSection((char *)"Viewer", 0);
         if (section < 0)
             return;
     }

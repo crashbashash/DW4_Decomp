@@ -529,8 +529,8 @@ enum p2Primitive {
 typedef struct p2DisplayList {
     long long sequence;                 /* the VIF1 packet that last called the list */
     void *memory;                       /* the pool allocation a grow block heads */
-    unsigned int data;
-    unsigned int end;
+    char *data;
+    char *end;
     struct p2DisplayList *next;
     struct p2DisplayList *previous;
     unsigned char constantColour : 1;
@@ -652,7 +652,7 @@ int p2GetComponentSize(int component);
 int p2GetDisplayFlags(void);
 int p2GetDisplayListBlendMatrixCount(p2DisplayList *list);
 int p2GetDisplayListBlendWeightCount(p2DisplayList *list);
-unsigned int p2GetDisplayListData(p2DisplayList *list);
+char *p2GetDisplayListData(p2DisplayList *list);
 int p2GetDisplayListSize(p2DisplayList *list);
 void p2GetDisplaySize(int *width, int *height, int *framePsm, int *depthPsm);
 struct P2Texture *p2GetImageTexture(p2Image *image);
@@ -667,7 +667,7 @@ void p2GrowDisplayList(void);
 int p2IsCapabilityEnabled(int capability);
 int p2IsVuProgramLoaded(int program);
 int p2LoadVuPrograms(int *programs, int *extraPrograms, int count, int extraCount);
-p2DisplayList *p2RebaseDisplayList(unsigned int data, p2DisplayList *list);
+p2DisplayList *p2RebaseDisplayList(char *data, p2DisplayList *list);
 int p2CallDisplayList(p2DisplayList *list);
 void p2ReleaseDisplayList(p2DisplayList *list);
 void p2SetAlphaTest(int method, int reference, int fail);
@@ -689,8 +689,8 @@ void p2SetDitherMatrix(long long matrix);
 void p2SetFog(int mode, int unused, float start, float end, float density, float unused0, float unused1,
               float unused2);
 void p2SetFogColour(float r, float g, float b);
-void p2SetFrameBufferAlpha(unsigned char on);
-void p2SetPixelAlphaBlend(unsigned char on);
+void p2SetFrameBufferAlpha(int on);
+void p2SetPixelAlphaBlend(int on);
 void p2SetScissor(int x, int y, int width, int height);
 void p2SetSoftwareBlendSource(const float *positions, const float *matrices, const void *weights,
                               const unsigned char *indices, int indexStride);

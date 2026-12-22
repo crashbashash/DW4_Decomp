@@ -184,7 +184,7 @@
     },
     {
       "address": "0x00190380",
-      "name": "igMatrix44f_SetIdentity",
+      "name": "igMatrix44f_MakeIdentity",
       "size": 72,
       "source": "src/engine/maths/MathsLibrary.cpp",
       "sites": [
@@ -193,7 +193,7 @@
     },
     {
       "address": "0x001908f0",
-      "name": "igMatrix44f_Copy",
+      "name": "igMatrix44f_CopyMatrix",
       "size": 188,
       "source": "src/engine/maths/MathsLibrary.cpp",
       "sites": [
@@ -216,7 +216,7 @@
     },
     {
       "address": "0x002d6790",
-      "name": "List_Resize",
+      "name": "igDataList_ResizeAndSetCount",
       "size": 120,
       "source": "src/engine/core/CoreLibrary.cpp",
       "sites": [
@@ -242,7 +242,7 @@
     },
     {
       "address": "0x002fba30",
-      "name": "igMetaEnum_GetValueByName",
+      "name": "igMetaEnum_GetEnumValue",
       "size": 260,
       "source": "src/engine/core/CoreLibrary.cpp",
       "sites": [
@@ -262,7 +262,7 @@
       "address": "0x0033e9c0",
       "name": "beWeaponInfoRam_igSmartPointer_igObject_Destruct",
       "size": 128,
-      "source": "src/game/bec/BecLibrary.cpp",
+      "source": "src/game/be.cpp",
       "sites": [
         "0x00403164"
       ]

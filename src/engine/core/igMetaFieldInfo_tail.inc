@@ -6,10 +6,10 @@ bool igMetaFieldInfo::attemptResolve(igDirectory *parentDir, void *ref)
     bool result = false;
     igSmartPointer<igMetaField> held((igMetaField *)ref, kRetainReference);
     igMetaField *field = cast0(held.get());
-    igMemoryPoolView *allocator = (igMemoryPoolView *)Memory_GetDefaultAllocator();
+    igMemoryPool *allocator = igMemoryPool::getCurrentMemoryPool();
     if (field != 0) {
         char *name = field->getMangledName(allocator);
-        if (g_objectSystem->metaRegistry->find((const igObject *)field->_parentMetaObject) != -1 || resolve(name) != 0) {
+        if (ArkCore->getObjectMetaList()->find(field->_parentMetaObject) != -1 || resolve(name) != 0) {
             result = igDirectory_AddExternalInfoRef(parentDir, this, name, (igObject *)ref);
         }
         allocator->free(name);

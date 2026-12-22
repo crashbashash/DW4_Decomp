@@ -102,6 +102,9 @@ p2VifCode p2RestartPacketNop;
 #define GS_BUSDIR   (*(long long *)0x12001040)
 #define GS_SIGLBLID (*(long long *)0x12001080)
 
+#define GIF_MODE     (*(int *)0x10003010)
+#define GIF_MODE_IMT 4 /* PATH3 image transfers yield to the other paths */
+
 void p2GetStatistics(void *statistics) {
     p2Statistics *stats = (p2Statistics *)statistics;
     int textureSpace;
@@ -436,7 +439,7 @@ void p2AppendGsFinish(void) {
     write.code[1] = p2FinishPacketMscal;
     write.code[2] = p2FinishPacketNop;
     write.code[3] = p2FinishPacketFlusha;
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)(write.code + 4);
+    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (char *)(write.code + 4);
 }
 
 /* Restarts the VU1 program: a DMA tag, the VIF codes around the program's GIF tag, then an MSCAL of
@@ -456,14 +459,14 @@ void p2AppendProgramRestart(void) {
     *p.code++ = p2RestartPacketNop;
     *p.code++ = p2RestartPacketNop;
     *p.code++ = p2RestartPacketNop;
-    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (unsigned int)p.word;
+    p2DmaCurrentPacket[P2_DMA_VIF1]->cursor = (char *)p.word;
 }
 
 void p2CallGifChain(unsigned int chain, int unused, int flush) {
     unsigned int *p = (unsigned int *)p2DmaCurrentPacket[P2_DMA_GIF]->cursor;
     p2GifCallTag.addr = chain & 0x7FFFFFFF;
     *(p2DmaTag *)p = p2GifCallTag;
-    p2DmaCurrentPacket[P2_DMA_GIF]->cursor = (unsigned int)(p + 4);
+    p2DmaCurrentPacket[P2_DMA_GIF]->cursor = (char *)(p + 4);
     if (flush != 0) {
         p2SubmitDmaPacket(P2_DMA_GIF);
     } else if (p2DmaCurrentPacket[P2_DMA_GIF]->cursor >= p2DmaCurrentPacket[P2_DMA_GIF]->limit) {
@@ -508,7 +511,7 @@ void p2UploadGsRegistersGif(int count, int *regs, int flush) {
         unused <<= n * 4;
         descriptors |= unused;
         gif->regs = descriptors;
-        p2DmaCurrentPacket[P2_DMA_GIF]->cursor = (unsigned int)p;
+        p2DmaCurrentPacket[P2_DMA_GIF]->cursor = (char *)p;
         if (flush != 0 && p2DmaCurrentPacket[P2_DMA_GIF]->cursor >= p2DmaCurrentPacket[P2_DMA_GIF]->limit) {
             if (p2DisplayListMode != 0) {
                 p2GrowDisplayList();
@@ -604,6 +607,7 @@ void p2writeGSPrivRegister(int registerIndex) {
         GS_BUSDIR = p2GsBusdir;
         break;
     case GSPRIV_SIGLBLID:
+        /* a bug of the original: 16 bytes past the register the read uses */
         *(long long *)0x12001090 = p2GsSiglblid;
         break;
     }
@@ -627,7 +631,7 @@ void p2InitGsInterrupt(void) {
         p2PrintGsRevision();
     }
     EnableIntc(0);
-    *(int *)0x10003010 = 4;
+    GIF_MODE = GIF_MODE_IMT;
     p2FinishedSequence = 0;
     p2GsRegisterPacketHead.code[0] = nop;
     p2GsRegisterPacketHead.code[1] = nop;

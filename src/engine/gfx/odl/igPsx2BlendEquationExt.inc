@@ -19,28 +19,28 @@ igMetaObject *igPsx2BlendEquationExt::getClassTypeSafe()
 void *igPsx2BlendEquationExt::retrieveVTablePointer()
 {
     igPsx2BlendEquationExt temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igPsx2BlendEquationExt::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igPsx2BlendEquationExt::arkRegisterInternal()
+__internalFunctionList *igPsx2BlendEquationExt::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igPsx2VisualContext::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igPsx2VisualContext::arkRegister, 0 };
 
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gfx::igBlendEquationExt::arkRegisterInternal,
-        Gap::Gfx::igBlendEquationExt::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igBlendEquationExt::arkRegisterInternal,
+        igBlendEquationExt::getClassMeta,
+        getClassMetaSafe,
         "igPsx2BlendEquationExt",
         sizeof(igPsx2BlendEquationExt),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -49,24 +49,24 @@ CallbackArray *igPsx2BlendEquationExt::arkRegisterInternal()
 
 void igPsx2BlendEquationExt::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igCharMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igCharMetaField::_instantiateFromPool };
     static const char *names[] = { "_context", "_blendA", "_blendB", "_blendC", "_blendD", "_blendConstant" };
     static igMetaField **enumStorage[] = { &k_context, &k_blendA, &k_blendB, &k_blendC, &k_blendD, &k_blendConstant };
     static int offsets[] = { 24, 28, 32, 36, 40, 44 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 6);
+    metaObject->instantiateAndAppendFields(instFuncs, 6);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Gfx::igPsx2VisualContext::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igPsx2VisualContext::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igCharMetaField *metaField = (igCharMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igCharMetaField *metaField = (igCharMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->setDefault(-128);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

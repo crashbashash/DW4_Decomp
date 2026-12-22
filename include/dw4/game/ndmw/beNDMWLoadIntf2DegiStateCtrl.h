@@ -1,7 +1,0 @@
-#ifndef DW4_BENDMWLOADINTF2DEGISTATECTRL_H
-#define DW4_BENDMWLOADINTF2DEGISTATECTRL_H
-
-struct beNDMWLoadIntf2DegiStateCtrl;
-
-
-#endif

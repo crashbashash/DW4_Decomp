@@ -1,18 +1,12 @@
 #include "dw4/support/reflected.h"
 #include "dw4/scenegraph/igTraversal.h"
 #include "dw4/scenegraph/igCommonTraversal.h"
-#include "dw4/game/bePadData.h"
 #include "dw4/core/igObject.h"
 #include "dw4/support/softfloat.h"
 #include "dw4/core/igTDataList.h"
-#include "dw4/scenegraph/igAttrStackManager.h"
 #include "dw4/scenegraph/igTObjectPool.h"
 #include <math.h>
 
-extern "C" {
-
-void bePadData_StickDirections(bePadData *pad, int *directions, igVec2f stick);
-}
 
 namespace Gap {
 namespace Bec {
@@ -149,81 +143,79 @@ void bePadData::userDestruct()
 {
     igObject::userDestruct();
 }
-}
-}
 
 /* Button edges and auto-repeat: the first repeat after _1sttime frames, then every _2ndtime. */
-extern "C" void bePadData_UpdateButtons(bePadData *pad, int buttons)
+void bePadData::updateButtons(int buttons)
 {
-    pad->_last = pad->_button;
-    pad->_button = buttons;
-    int held = pad->_button;
-    pad->_trigger = held & (pad->_last ^ held);
-    if ((pad->_last ^ pad->_button) != 0) {
-        pad->_repeat = pad->_trigger;
-        pad->_rptime = pad->_1sttime;
+    _last = _button;
+    _button = buttons;
+    int held = _button;
+    _trigger = held & (_last ^ held);
+    if ((_last ^ _button) != 0) {
+        _repeat = _trigger;
+        _rptime = _1sttime;
         return;
     }
-    int wait = pad->_rptime - 1;
-    pad->_rptime = wait;
+    int wait = _rptime - 1;
+    _rptime = wait;
     if (wait != 0) {
-        pad->_repeat = 0;
+        _repeat = 0;
         return;
     }
-    pad->_repeat = pad->_button;
-    pad->_rptime = pad->_2ndtime;
+    _repeat = _button;
+    _rptime = _2ndtime;
 }
 
-extern "C" void bePadData_UpdateLeftStick(bePadData *pad, igVec2f stick)
+void bePadData::updateLeftStick(igVec2f stick)
 {
-    *(igVec2f *)pad->_LStick = stick;
-    pad->_lLast = pad->_lStk;
-    bePadData_StickDirections(pad, &pad->_lStk, *(igVec2f *)pad->_LStick);
-    pad->_lTrg = pad->_lStk & (pad->_lLast ^ pad->_lStk);
-    if ((pad->_lLast ^ pad->_lStk) != 0) {
-        pad->_lRpt = pad->_lTrg;
-        pad->_lTime = pad->_1sttime;
+    _LStick = stick;
+    _lLast = _lStk;
+    getStickDirections(&_lStk, _LStick);
+    _lTrg = _lStk & (_lLast ^ _lStk);
+    if ((_lLast ^ _lStk) != 0) {
+        _lRpt = _lTrg;
+        _lTime = _1sttime;
     } else {
-        if (--pad->_lTime != 0) {
-            pad->_lRpt = 0;
+        if (--_lTime != 0) {
+            _lRpt = 0;
         } else {
-            pad->_lRpt = pad->_lStk;
-            pad->_lTime = pad->_2ndtime;
+            _lRpt = _lStk;
+            _lTime = _2ndtime;
         }
     }
 }
 
-extern "C" void bePadData_UpdateRightStick(bePadData *pad, igVec2f stick)
+void bePadData::updateRightStick(igVec2f stick)
 {
-    *(igVec2f *)pad->_RStick = stick;
-    pad->_rLast = pad->_rStk;
-    bePadData_StickDirections(pad, &pad->_rStk, *(igVec2f *)pad->_RStick);
-    int held = pad->_rStk;
-    pad->_rTrg = held & (pad->_rLast ^ held);
-    if ((pad->_rLast ^ pad->_rStk) != 0) {
-        pad->_rRpt = pad->_rTrg;
-        pad->_rTime = pad->_1sttime;
+    _RStick = stick;
+    _rLast = _rStk;
+    getStickDirections(&_rStk, _RStick);
+    int held = _rStk;
+    _rTrg = held & (_rLast ^ held);
+    if ((_rLast ^ _rStk) != 0) {
+        _rRpt = _rTrg;
+        _rTime = _1sttime;
         return;
     }
-    int wait = pad->_rTime - 1;
-    pad->_rTime = wait;
+    int wait = _rTime - 1;
+    _rTime = wait;
     if (wait != 0) {
-        pad->_rRpt = 0;
+        _rRpt = 0;
         return;
     }
-    pad->_rRpt = pad->_rStk;
-    pad->_rTime = pad->_2ndtime;
+    _rRpt = _rStk;
+    _rTime = _2ndtime;
 }
 
 /* Stick vector to direction bits (8 left, 4 down, 2 right, 1 up): a quadrant widened by half of
  * _adAngle on each side, nothing inside the _enaLen dead zone. */
-extern "C" void bePadData_StickDirections(bePadData *pad, int *directions, igVec2f stick)
+void bePadData::getStickDirections(int *directions, igVec2f stick)
 {
     float length = stick.length();
     float angle = atan2f(stick[1], stick[0]);
-    float half = 0.5f * pad->_adAngle;
+    float half = 0.5f * _adAngle;
     *directions = 0;
-    if (!(length < pad->_enaLen)) {
+    if (!(length < _enaLen)) {
         if (angle < -2.3561945f + half) {
             *directions |= 8;
         }
@@ -240,5 +232,7 @@ extern "C" void bePadData_StickDirections(bePadData *pad, int *directions, igVec
             *directions |= 8;
         }
     }
+}
+}
 }
 

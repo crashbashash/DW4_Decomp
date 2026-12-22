@@ -1,10 +1,10 @@
 namespace Gap {
 namespace Sg {
 
-igTraversalFunctionList *igTraversalFunctionList::_instantiateFromPool(igMemoryPoolView *pool)
+igTraversalFunctionList *igTraversalFunctionList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igTraversalFunctionList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igTraversalFunctionList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igTraversalFunctionList::_Meta;
@@ -12,7 +12,7 @@ igMetaObject *igTraversalFunctionList::_Meta;
 igMetaObject *igTraversalFunctionList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,26 +26,26 @@ igMetaObject *igTraversalFunctionList::getClassTypeSafe()
 void *igTraversalFunctionList::retrieveVTablePointer()
 {
     igTraversalFunctionList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igTraversalFunctionList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igTraversalFunctionList::arkRegisterInternal()
+__internalFunctionList *igTraversalFunctionList::arkRegisterInternal()
 {
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igDataList::arkRegisterInternal,
-        Gap::Core::igDataList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igDataList::arkRegisterInternal,
+        igDataList::getClassMeta,
+        getClassMetaSafe,
         "igTraversalFunctionList",
         sizeof(igTraversalFunctionList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

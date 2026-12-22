@@ -6,7 +6,7 @@ igMetaObject *igEnvironmentMapShader2List::_Meta;
 igMetaObject *igEnvironmentMapShader2List::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,28 +20,28 @@ igMetaObject *igEnvironmentMapShader2List::getClassTypeSafe()
 void *igEnvironmentMapShader2List::retrieveVTablePointer()
 {
     igEnvironmentMapShader2List temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igEnvironmentMapShader2List::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igEnvironmentMapShader2List::arkRegisterInternal()
+__internalFunctionList *igEnvironmentMapShader2List::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igEnvironmentMapShader2::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igEnvironmentMapShader2::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igEnvironmentMapShader2List",
         sizeof(igEnvironmentMapShader2List),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

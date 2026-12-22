@@ -7,7 +7,7 @@ The shop root's class metadata: factory, accessors and registrar of `beNDMWShopC
 
 SUBWND's lifecycle calls factory3b8d90 at3d5ba0 for modes1,3–9. The factory first
 calls EnsureRegistered3b8ea0, then reads the **current** published handle58ae30
-and calls `igMetaObject_CreateInstance` with that metadata and the original
+and calls `igMetaObject::createInstance` with that metadata and the original
 allocator. It does not directly call a C++ shop constructor or replace shared
 allocation/metadata behavior. The returned instance address is forwarded.
 
@@ -16,7 +16,7 @@ metadata `_validity` word36 without bit4, calls EnsureRegistered. It returns the
 handle reloaded after that callback; the callback may publish a different object.
 It does not assume registration succeeded or force another validity check.
 GetMetaObject3b8f30 simply forwards that result. EnsureRegistered supplies the
-original registrar callback to `igMetaObject_RunStaticInit`; the shared runner
+original registrar callback to `igArkRegister`; the shared runner
 and registrar own repetition/validity policy.
 
 The published parent accessor3b65b0 returns the current word58b010 directly.
@@ -31,7 +31,7 @@ original C++ method spellings. Existing reflection-owned names are retained.
 ## Registrar contract and parent class
 
 Register3b8ec0 first invokes the shared registration preamble3b0a10, then forwards
-this full eleven-argument tuple to `igMetaObject_RegisterClass`:
+this full eleven-argument tuple to `igArkRegister`:
 
 | Argument | Value / meaning |
 | --- | --- |

@@ -394,16 +394,16 @@ bool igContext::isCurrent() const
 
 void igContext::generateExtList() {
     if (_pExtList == 0) {
-        _pExtList = igContextExtInfoList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool());
+        _pExtList = igContextExtInfoList::_instantiateFromPool((igMemoryPool *)getMemoryPool());
         _pExtList->release();
         getMeta();
-        igMetaObject *meta = (igMetaObject *)igObjectSystem_FindMetaByNameDefault("igContextExt");
-        _iNumExts = igMetaObject_CountTree(meta) - 1;
+        igMetaObject *meta = igMetaObject::findType("igContextExt");
+        _iNumExts = meta->getDerivedTypeCount() - 1;
         _pExtList->setCapacity(_iNumExts);
         _pExtList->setCount(_iNumExts);
         for (int i = 0; i < _iNumExts; i++) {
-            igMetaObject *node = (igMetaObject *)igMetaObject_GetTreeNode(meta, i + 1);
-            igContextExtInfo *info = igContextExtInfo::_instantiateFromPool((igMemoryPoolView *)getMemoryPool());
+            igMetaObject *node = meta->getDerivedType(i + 1);
+            igContextExtInfo *info = igContextExtInfo::_instantiateFromPool((igMemoryPool *)getMemoryPool());
             info->_pMeta = node;
             info->_pName = (const char *)node->_name;
             info->_pVendorName = 0;
@@ -421,7 +421,7 @@ const igContextExtInfoList *igContext::getExtList()
     if (_iNumExts <= 0) {
         return 0;
     }
-    return (const igContextExtInfoList *)_pExtList;
+    return _pExtList;
 }
 
 const igMetaObject *igContext::getExtMeta(char *pExtName)
@@ -440,8 +440,8 @@ const igMetaObject *igContext::getExtMeta(char *pExtName)
     }
     found = true;
     while (i < _iNumExts && found) {
-        info = ((igContextExtInfo **)((igContextExtInfoList *)_pExtList)->_data)[i];
-        if (strcmp((const char *)info->_pName, pExtName) == 0) {
+        info = ((igContextExtInfo **)_pExtList->_data)[i];
+        if (strcmp(info->_pName, pExtName) == 0) {
             found = false;
         } else {
             i += 1;
@@ -450,29 +450,29 @@ const igMetaObject *igContext::getExtMeta(char *pExtName)
     if ((found & 0xFF) == 1) {
         return 0;
     }
-    return (const igMetaObject *)info->_pMeta;
+    return info->_pMeta;
 }
 
 igContextExt *igContext::getExt(char *pExtName)
 {
     const igMetaObject *meta;
-    ::igObject *extension;
+    igObject *extension;
 
     meta = getExtMeta(pExtName);
     if (meta == 0) {
         return 0;
     }
-    extension = (::igObject *)findExtInstance(meta);
+    extension = findExtInstance(meta);
     if (extension == 0) {
-        extension = (::igObject *)igMetaObject_CreateInstance((::igMetaObject *)meta, (igMemoryPoolView *)(int)getMemoryPool());
+        extension = ((igMetaObject *)meta)->createInstance((igMemoryPool *)(int)getMemoryPool());
         if (extension != 0) {
-            if (((igContextExtView *)extension)->IsSupported((::igVisualContext *)this) == 0) {
+            if (((igContextExtView *)extension)->IsSupported((igVisualContext *)this) == 0) {
                 extension->release();
-                extension = (::igObject *)(0);
+                extension = (igObject *)(0);
             } else {
-                ((igObjectList *)_pExtInstances.p)->append((igObject *)extension);
+                ((igObjectList *)_pExtInstances.p)->append(extension);
                 extension->release();
-                ((igContextExtView *)extension)->SetContext((::igVisualContext *)this);
+                ((igContextExtView *)extension)->SetContext((igVisualContext *)this);
             }
         }
     }

@@ -24,8 +24,8 @@ igViewerWrapper::igViewerWrapper(Display::igWindow *win)
         if (_logo) {
             igStringRef scenesCP = "Scenes done";
             igStringRef overlaysCP = "Overlays done";
-            _insight->appendRendererDependency((Core::igObject *)scenesCP.p, _logoRenderer);
-            _insight->appendRendererDependency(_logoRenderer, (Core::igObject *)overlaysCP.p);
+            _insight->appendRendererDependency(scenesCP, _logoRenderer);
+            _insight->appendRendererDependency(_logoRenderer, overlaysCP);
             _insight->appendRenderer(_logoRenderer);
         }
         _insight->registerManager(_sceneInfoManager);

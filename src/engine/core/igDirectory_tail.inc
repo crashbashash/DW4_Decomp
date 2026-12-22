@@ -38,7 +38,7 @@ void igDependencyOrderedList::appendDependency(const void *before, const void *a
 
 void igDependencyOrderedList::reOrderObjects()
 {
-    igSmartPointer<igObjectList> copy(igObjectList::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igObjectList> copy = igObjectList::_instantiateRefFromPool(getMemoryPool());
     copy->concatenate(_objectList);
     _objectList->removeAll();
     for (int i = 0; i < copy->getCount(); i++)
@@ -52,14 +52,14 @@ void igDependencyOrderedList::computeOrder()
 {
     _hasCircularDependencies = false;
     _order->removeAll();
-    igSmartPointer<igPointerList> pending(igPointerList::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igPointerList> pending = igPointerList::_instantiateRefFromPool(getMemoryPool());
     int count = _dependencies->getCount();
     const igDependency *dependencies = _dependencies->getArray();
     for (int i = 0; i < count; i++) {
         pending->sortedAddUnique((void *const &)dependencies[i]._before);
         pending->sortedAddUnique((void *const &)dependencies[i]._after);
     }
-    igSmartPointer<igPointerList> ready(igPointerList::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igPointerList> ready = igPointerList::_instantiateRefFromPool(getMemoryPool());
     while (pending->getCount() > 0) {
         ready->removeAll();
         ready->concatenate(pending);

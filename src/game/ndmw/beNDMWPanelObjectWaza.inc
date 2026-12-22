@@ -1,118 +1,87 @@
-igMetaObject *g_beNDMWPanelObjectWaza_metaObject;
-int g_beNDMWPanelObjectWaza_nameExternalEnumStorage;
-igMetaField *g_beNDMWPanelObjectWaza_listFolderMetaField;
-igMetaField *g_beNDMWPanelObjectWaza_listColorMetaField;
+namespace Gap {
+namespace Bec {
 
-igMetaObject *beNDMWPanelObjectWaza_GetOrCreateMetaObject(void) {
-    if (g_beNDMWPanelObjectWaza_metaObject == 0) {
-        g_beNDMWPanelObjectWaza_metaObject = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
-    }
-    return g_beNDMWPanelObjectWaza_metaObject;
-}
+igMetaObject *beNDMWPanelObjectWaza::_Meta;
+igMetaField *beNDMWPanelObjectWaza::k_page;
+igMetaField *beNDMWPanelObjectWaza::k_listFolder;
+igMetaField *beNDMWPanelObjectWaza::k_listColor;
 
-igMetaObject *beNDMWPanelObjectWaza_ResolveMetaObject(void) {
-    igMetaObject *g = g_beNDMWPanelObjectWaza_metaObject;
-    if (g != 0) {
-        int b = !!(g->_validity & 4);
-        if (b) goto done;
-    }
-    beNDMWPanelObjectWaza_EnsureRegistered();
-done:
-    return g_beNDMWPanelObjectWaza_metaObject;
-}
-
-int beNDMWPanelObjectWaza_GetVTable(void) {
-    beNDMWPanelObjectWaza obj;
-    int vtable;
-
-    igObject_InitHeader(&obj);
-    obj._playerDataList = 0;
-    obj._textSetList = 0;
-    obj._textColorList = 0;
-    *(int **)&obj._vtable = &g_beNDMWPanelObjectWaza_vtable[0];
-    obj._listFolder = 0;
-    obj._listColor = 0;
-    vtable = *(int *)((char *)&obj + g_objectSystem->vtableProbeOffset);
-    *(int **)&obj._vtable = &g_beNDMWPanelObjectWaza_vtable[0];
-    igSmartPointer_igIntList_Destruct((igSmartPointer<igObject> *)&obj._listColor, -1);
-    igSmartPointer_igObjectList_Destruct((igSmartPointer<igObject> *)&obj._listFolder, -1);
-    beNDMWPanelObject_Destroy((beNDMWPanelObject *)&obj, 0);
-    return vtable;
-}
-
-void beNDMWPanelObjectWaza_EnsureRegistered(void)
+igMetaObject *beNDMWPanelObjectWaza::getClassTypeLazy()
 {
-    igMetaObject_RunStaticInit(beNDMWPanelObjectWaza_Register);
+    if (_Meta == 0)
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
+    return _Meta;
 }
 
-static igMetaObjectCallback g_beNDMWPanelObjectWaza_callbackList[] = { Gap::Core::igObjectList::arkRegister, Gap::Core::igIntList::arkRegister, 0 };
+igMetaObject *beNDMWPanelObjectWaza::getClassTypeSafe()
+{
+    if ((_Meta == 0) || !_Meta->isValid())
+        arkRegister();
+    return _Meta;
+}
 
-CallbackArray *beNDMWPanelObjectWaza_Register(void) {
+void *beNDMWPanelObjectWaza::retrieveVTablePointer()
+{
+    beNDMWPanelObjectWaza temporary;
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
+}
+
+void beNDMWPanelObjectWaza::arkRegister()
+{
+    igArkRegister(arkRegisterInternal);
+}
+
+__internalFunctionList *beNDMWPanelObjectWaza::arkRegisterInternal()
+{
+    static igDeferredFunctionPtr regFunctions[] = { igObjectList::arkRegister, igIntList::arkRegister, 0 };
+
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
-        0, /* abstract */
-        &g_beNDMWPanelObjectWaza_metaObject,
-        beNDMWPanelObject_Register,
-        beNDMWPanelObject_GetPublishedMetaObject,
-        beNDMWPanelObjectWaza_GetMetaObject,
+    return igArkRegister(
+        false,
+        &_Meta,
+        beNDMWPanelObject::arkRegisterInternal,
+        beNDMWPanelObject::getClassMeta,
+        getClassMetaSafe,
         "beNDMWPanelObjectWaza",
-        0x44, /* instance size */
-        beNDMWPanelObjectWaza_GetVTable,
-        beNDMWPanelObjectWaza_InitFields,
-        0, /* extra callback item */
-        g_beNDMWPanelObjectWaza_callbackList /* callback list */
+        sizeof(beNDMWPanelObjectWaza),
+        retrieveVTablePointer,
+        &arkRegisterInitialize,
+        0,
+        regFunctions
     );
 }
 
-void beNDMWPanelObjectWaza_GetMetaObject(void)
+void beNDMWPanelObjectWaza::arkRegisterInitialize()
 {
-    beNDMWPanelObjectWaza_ResolveMetaObject();
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
+    static const char *names[] = { "_listFolder", "_listColor" };
+    static igMetaField **enumStorage[] = { &k_listFolder, &k_listColor };
+    static int offsets[] = { 60, 64 };
+    igMetaObject *metaObject = _Meta;	// cache in a local variable
+    int start = metaObject->getMetaFieldCount();
+
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
+    {
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getMetaField("_page");
+        int metaIndex = metaObject->_metaFields->find(metaField);
+        metaField = (igIntMetaField *)metaField->cloneViaMetadata(1);
+        metaField->setDefault(0);
+        metaField->_externalEnumStorage = &k_page;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
+        metaField->release();
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igObjectList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    {
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igIntList::getClassTypeLazy();
+        metaField->_construct = 1;
+    }
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
-
-static FieldFactory g_beNDMWPanelObjectWaza_ctorTable[] = {
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-    (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool,
-};
-static const char *g_beNDMWPanelObjectWaza_fieldTable[] = {
-    "_listFolder",
-    "_listColor",
-};
-static igMetaField **g_beNDMWPanelObjectWaza_fieldHandles[] = {
-    &g_beNDMWPanelObjectWaza_listFolderMetaField,
-    &g_beNDMWPanelObjectWaza_listColorMetaField,
-};
-static int g_beNDMWPanelObjectWaza_fieldOffsets[] = {
-    60,
-    64,
-};
-
-void beNDMWPanelObjectWaza_InitFields(void) {
-    int base;
-    int pageIndex;
-    void **inheritedPage;
-    void *listFolder;
-    void *listColor;
-    void *meta;
-    igIntMetaField *pageField;
-
-    /* matching construct: variant search - the handle stays a void * (typed igMetaObject * swaps s0/s1) */
-
-    meta = (void *)(g_beNDMWPanelObjectWaza_metaObject);
-    base = igMetaObject_GetFieldCount((igMetaObject *)meta);
-    igMetaObject_CreateFields((igMetaObject *)meta, g_beNDMWPanelObjectWaza_ctorTable, 2);
-    inheritedPage = (void **)(igMetaObject_FindFieldByName((igMetaObject *)meta, "_page"));
-    pageIndex = ((Gap::Core::__internalNonRefCountedObjectList *)((char *)((igMetaObject *)meta)->_metaFields))->find((Gap::Core::igObject *)inheritedPage);
-    pageField = (igIntMetaField *)((igObjectDispatchView *)inheritedPage)->CloneViaMetadata(1);
-    ((Gap::Core::igIntMetaField *)pageField)->setDefault(0);
-    pageField->_externalEnumStorage = (int)(&g_beNDMWPanelObjectWaza_nameExternalEnumStorage);
-    igMetaObject_FinalizeAndReplaceField((igMetaObject *)meta, pageIndex, (igMetaField *)pageField);
-    pageField->release();
-    listFolder = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base));
-    ((igObjectRefMetaField *)listFolder)->_metaObject = (int)Gap::Core::igObjectList::getClassTypeLazy();
-    ((igObjectRefMetaField *)listFolder)->_construct = 1;
-    listColor = (void *)(igMetaObject_GetFieldAt((igMetaObject *)meta, base + 1));
-    ((igObjectRefMetaField *)listColor)->_metaObject = (int)Gap::Core::igIntList::getClassTypeLazy();
-    ((igObjectRefMetaField *)listColor)->_construct = 1;
-    igMetaObject_NameFields((igMetaObject *)meta, g_beNDMWPanelObjectWaza_fieldTable, g_beNDMWPanelObjectWaza_fieldHandles, g_beNDMWPanelObjectWaza_fieldOffsets, base);
+}
 }
 

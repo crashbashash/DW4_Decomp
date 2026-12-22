@@ -26,27 +26,16 @@ igNode *igLod::select(float distance)
         ranges = (float *)rangeList->_data;
         if (distance < lower) {
             lo = _lastIndex;
-            goto below;
-            do {
+            while ((hi = lo + 1, lo >= 0) && distance < ranges[lo]) {
                 lo--;
-below:
-                hi = lo + 1;
-                if (lo < 0) {
-                    break;
-                }
-            } while (distance < ranges[lo]);
+            }
             _lastIndex = lo;
         } else {
             hi = _lastIndex + 2;
-            goto above;
-            do {
+            while (hi < count && !(distance < ranges[hi])) {
                 hi++;
-above:
-                lo = hi - 1;
-                if (!(count > hi)) {
-                    break;
-                }
-            } while (!(distance < ranges[hi]));
+            }
+            lo = hi - 1;
             _lastIndex = lo;
         }
         if (lo >= 0) {

@@ -2,18 +2,17 @@ namespace Gap {
 namespace Sg {
 
 void igTransformSequence::setMatrix(int i, const igMatrix44f *matrix) {
-    igMatrix44f rotation(0);
     float inverseScale[3];
     igVec3f &translation = _xlateList->get(i);
-    translation[0] = matrix->m[12];
-    translation[1] = matrix->m[13];
-    translation[2] = matrix->m[14];
+    translation[0] = matrix->mat[3][0];
+    translation[1] = matrix->mat[3][1];
+    translation[2] = matrix->mat[3][2];
     float *scale = _scaleList->get(i).vec;
     for (int axis = 0; axis < 3; axis++) {
-        const float *row = &matrix->m[axis * 4];
+        const float *row = &matrix->mat[axis][0];
         scale[axis] = sqrtf(row[0] * row[0] + row[1] * row[1] + row[2] * row[2]);
     }
-    rotation = *matrix;
+    igMatrix44f rotation(*matrix);
     if (igMatrix44f::determinant(*matrix) < 0.0f) {
         scale[0] = -scale[0];
         scale[1] = -scale[1];
@@ -50,9 +49,9 @@ void igTransformSequence::getMatrix(int i, igMatrix44f *matrix) const {
         y = y + _centerOfRotation.vec[1];
         z = z + _centerOfRotation.vec[2];
     }
-    matrix->m[12] = x;
-    matrix->m[13] = y;
-    matrix->m[14] = z;
+    matrix->mat[3][0] = x;
+    matrix->mat[3][1] = y;
+    matrix->mat[3][2] = z;
     matrix->preScale(_scaleList->get(i));
 }
 

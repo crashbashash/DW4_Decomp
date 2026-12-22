@@ -3,10 +3,10 @@ namespace Bec {
 
 igMetaObject *beNDMWStatusPowerSocket::_Meta;
 
-beNDMWStatusPowerSocket *beNDMWStatusPowerSocket::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWStatusPowerSocket *beNDMWStatusPowerSocket::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWStatusPowerSocket *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWStatusPowerSocket *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWStatusPowerSocket::getClassTypeSafe()
@@ -19,26 +19,26 @@ igMetaObject *beNDMWStatusPowerSocket::getClassTypeSafe()
 void *beNDMWStatusPowerSocket::retrieveVTablePointer()
 {
     beNDMWStatusPowerSocket temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWStatusPowerSocket::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWStatusPowerSocket::arkRegisterInternal()
+__internalFunctionList *beNDMWStatusPowerSocket::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beNDMWStatusCtrlBaseEquip::arkRegisterInternal,
-        Gap::Bec::beNDMWStatusCtrlBaseEquip::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWStatusCtrlBaseEquip::arkRegisterInternal,
+        beNDMWStatusCtrlBaseEquip::getClassMeta,
+        getClassMetaSafe,
         "beNDMWStatusPowerSocket",
         sizeof(beNDMWStatusPowerSocket),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

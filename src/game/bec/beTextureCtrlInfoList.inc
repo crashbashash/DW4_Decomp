@@ -13,28 +13,28 @@ igMetaObject *beTextureCtrlInfoList::getClassTypeSafe()
 void *beTextureCtrlInfoList::retrieveVTablePointer()
 {
     beTextureCtrlInfoList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beTextureCtrlInfoList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beTextureCtrlInfoList::arkRegisterInternal()
+__internalFunctionList *beTextureCtrlInfoList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beTextureCtrlInfo::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beTextureCtrlInfo::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "beTextureCtrlInfoList",
         sizeof(beTextureCtrlInfoList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

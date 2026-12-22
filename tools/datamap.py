@@ -76,7 +76,7 @@ DATA_OWNERS = os.path.join(ROOT, "config", "SLUS-20836", "data-owners.tsv")
 FULLY_MATCHED = ("match", "assembly")
 
 # The image: the one file-backed section, plus the zero-initialised tail the loader
-# still maps (`tools/m2c_batch.py:load_bounds` reads both from the program headers).
+# still maps (`tools/retailasm.py:load_bounds` reads both from the program headers).
 IMG_LO, IMG_HI = 0x100000, 0x58D280
 FILE_HI = 0x554B00
 # Most specific first: an earlier kind wins a byte two sources claim.
@@ -100,6 +100,7 @@ GENERIC_REGIONS = ("data", "vtables")
 REGIONS = ((0x481C00, ".data"), (0x4D1C00, ".rodata"), (0x522440, ".ctor"), (0x522480, ".vtables"),
            (0x542AE0, ".exception"), (0x546FB0, ".exceptix"), (0x554880, "literal"), (0x554974, ".sdata"),
            (0x554B00, ".sbss"), (0x554F00, ".bss"))
+MICROCODE = 0x467180            # the VU1 microcode, an initialised section of its own between the code and .data
 # The retail linker starts a datum at the previous one's end rounded up to its own alignment, and to 8 at
 # least, except in the regions of single words, where 4 is enough
 WORD_REGIONS = (".ctor", ".exception", ".exceptix", "literal", ".sdata", ".sbss")
@@ -107,13 +108,13 @@ WORD_REGIONS = (".ctor", ".exception", ".exceptix", "literal", ".sdata", ".sbss"
 # neighbours without bytes for `alignment_spans`. 0x51fd00 starts the static-initializer code; `.sdata` follows
 # the literal pool directly.
 SECTION_STARTS = [(start, start, alignment) for start, alignment in (
-    (0x481C00, 128), (0x4D1C00, 128), (0x51FD00, 128), (0x522440, 64), (0x522480, 128), (0x542AE0, 16),
+    (MICROCODE, 128), (0x481C00, 128), (0x4D1C00, 128), (0x51FD00, 128), (0x522440, 64), (0x522480, 128), (0x542AE0, 16),
     (0x546FB0, 16), (0x554880, 128), (0x554B00, 128), (0x554F00, 128))]
 
 
 def region_kind(address):
     """The section kind retail's layout gives `address`, or None outside the data regions."""
-    kind = None
+    kind = ".data" if MICROCODE <= address < REGIONS[0][0] else None
     for start, name in REGIONS:
         if address >= start:
             kind = name

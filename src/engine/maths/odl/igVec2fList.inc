@@ -4,10 +4,10 @@ namespace Math {
 igMetaObject *igVec2fList::_Meta;
 igMetaField *igVec2fList::k_data;
 
-igVec2fList *igVec2fList::_instantiateFromPool(igMemoryPoolView *pool)
+igVec2fList *igVec2fList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igVec2fList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igVec2fList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igVec2fList::getClassTypeSafe()
@@ -20,26 +20,26 @@ igMetaObject *igVec2fList::getClassTypeSafe()
 void *igVec2fList::retrieveVTablePointer()
 {
     igVec2fList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igVec2fList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igVec2fList::arkRegisterInternal()
+__internalFunctionList *igVec2fList::arkRegisterInternal()
 {
     MathsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igDataList::arkRegisterInternal,
-        Gap::Core::igDataList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igDataList::arkRegisterInternal,
+        igDataList::getClassMeta,
+        getClassMetaSafe,
         "igVec2fList",
         sizeof(igVec2fList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -51,13 +51,13 @@ void igVec2fList::arkRegisterInitialize()
     igMetaObject *metaObject = _Meta;	// cache in a local variable
 
     {
-        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)igMetaObject_FindFieldByName(metaObject, "_data");
-        int metaIndex = ((__internalNonRefCountedObjectList *)metaObject->_metaFields)->find(metaField);
+        igMemoryRefMetaField *metaField = (igMemoryRefMetaField *)metaObject->getMetaField("_data");
+        int metaIndex = metaObject->_metaFields->find(metaField);
         metaField = (igMemoryRefMetaField *)metaField->cloneViaMetadata(1);
-        metaField->_memType = (int)Gap::Math::igVec2fMetaField::getMetaField();
+        metaField->_memType = igVec2fMetaField::getMetaField();
         metaField->_memSize = 0;
-        metaField->_externalEnumStorage = (int)&k_data;
-        igMetaObject_FinalizeAndReplaceField(metaObject, metaIndex, (::igMetaField *)metaField);
+        metaField->_externalEnumStorage = &k_data;
+        metaObject->validateAndSetMetaField(metaIndex, metaField);
         metaField->release();
     }
 }

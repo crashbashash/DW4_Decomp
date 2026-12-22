@@ -13,26 +13,26 @@ igMetaObject *beHitLandDelivInfo::getClassTypeSafe()
 void *beHitLandDelivInfo::retrieveVTablePointer()
 {
     beHitLandDelivInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beHitLandDelivInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beHitLandDelivInfo::arkRegisterInternal()
+__internalFunctionList *beHitLandDelivInfo::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfo::arkRegisterInternal,
-        Gap::Bec::beBaseInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfo::arkRegisterInternal,
+        beBaseInfo::getClassMeta,
+        getClassMetaSafe,
         "beHitLandDelivInfo",
         sizeof(beHitLandDelivInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0
@@ -41,19 +41,20 @@ CallbackArray *beHitLandDelivInfo::arkRegisterInternal()
 }
 }
 
-igMetaEnum *g_beHitLandDelivInfo_messageMetaEnum;
-static const char *g_beHitLandDelivInfo_messageNames[] = {
-    "HITWALL", "HITWALLFULL", "HITFLOORCHECK", "HITFLOORADJUST",
-    "HITFLOOR",
-};
-static int g_beHitLandDelivInfo_messageValues[] = {
-    0, 1, 2, 3, 4,
-};
+namespace Gap {
+namespace Bec {
 
-igMetaEnum *beHitLandDelivInfo_GetMessageEnum(void) {
-    if (g_beHitLandDelivInfo_messageMetaEnum == 0) {
-        g_beHitLandDelivInfo_messageMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("Message", g_beHitLandDelivInfo_messageNames, g_beHitLandDelivInfo_messageValues, 5);
-    }
-    return g_beHitLandDelivInfo_messageMetaEnum;
+igMetaEnum *beHitLandDeliv::Message_Meta;
+
+igMetaEnum *beHitLandDeliv::getMessageMetaEnum()
+{
+    static const char *names[] = { "HITWALL", "HITWALLFULL", "HITFLOORCHECK", "HITFLOORADJUST", "HITFLOOR" };
+    static int values[] = { HITWALL, HITWALLFULL, HITFLOORCHECK, HITFLOORADJUST, HITFLOOR };
+
+    if (Message_Meta == 0)
+        Message_Meta = igMetaEnum::createMetaEnum("Message", names, values, 5);
+    return Message_Meta;
+}
+}
 }
 

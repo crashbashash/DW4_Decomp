@@ -5,16 +5,16 @@ igMetaObject *igTexGenMatrixAttr::_Meta;
 igMetaField *igTexGenMatrixAttr::kM;
 igMetaField *igTexGenMatrixAttr::k_unitID;
 
-igTexGenMatrixAttr *igTexGenMatrixAttr::_instantiateFromPool(igMemoryPoolView *pool)
+igTexGenMatrixAttr *igTexGenMatrixAttr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igTexGenMatrixAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igTexGenMatrixAttr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igTexGenMatrixAttr::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -28,26 +28,26 @@ igMetaObject *igTexGenMatrixAttr::getClassTypeSafe()
 void *igTexGenMatrixAttr::retrieveVTablePointer()
 {
     igTexGenMatrixAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igTexGenMatrixAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igTexGenMatrixAttr::arkRegisterInternal()
+__internalFunctionList *igTexGenMatrixAttr::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igTexGenMatrixAttr",
         sizeof(igTexGenMatrixAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -56,24 +56,24 @@ CallbackArray *igTexGenMatrixAttr::arkRegisterInternal()
 
 void igTexGenMatrixAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "m", "_unitID" };
     static igMetaField **enumStorage[] = { &kM, &k_unitID };
     static int offsets[] = { 12, 76 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igMatrix44fMetaField *metaField = (igMatrix44fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igMatrix44fMetaField *metaField = (igMatrix44fMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(igMatrix44f(igVec4f(1.0f, 0.0f, 0.0f, 0.0f), igVec4f(0.0f, 1.0f, 0.0f, 0.0f),
                                           igVec4f(0.0f, 0.0f, 1.0f, 0.0f), igVec4f(0.0f, 0.0f, 0.0f, 1.0f)));
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igTexGenMatrixAttr::synchronizeCachedUnitID;
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_invarianceFunction = igTexGenMatrixAttr::synchronizeCachedUnitID;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -1,23 +1,23 @@
-unsigned char g_enbayaEnabled;
+bool g_enbayaEnabled;
 
 namespace Gap {
 namespace Sg {
 
 /* While Enbaya is on, an animation state is created as an igEnbayaAnimationState. The states the pool already holds are
  * released, and as many of the class now in force take their place. */
-void igEnbayaAnimationState::setEnbayaEnabled(int mode) {
-    if ((mode & 0xFF) != g_enbayaEnabled) {
+void igEnbayaAnimationState::setEnbayaEnabled(bool mode) {
+    if (mode != g_enbayaEnabled) {
         int count = 0;
         igAnimationStatePool *pool = igAnimationCombiner::statePool.p;
         if (pool != 0) {
             count = pool->getCount();
             pool->removeAll();
         }
-        if (mode != 0) {
+        if (mode) {
             _originalAnimationStateProxy = igAnimationState::getClassTypeSafe()->_abstractProxy;
             igMetaObject *stateMeta = igAnimationState::getClassTypeSafe();
-            stateMeta->_abstractProxy = (int)getClassMeta;
-            igMemoryPoolView *memoryPool = Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
+            stateMeta->_abstractProxy = getClassMeta;
+            igMemoryPool *memoryPool = igGetMemoryPool(kIGMemoryPoolHandleSystem);
             _contextPool = igEnbayaContextPool::_instantiateRefFromPool(memoryPool);
         } else {
             igAnimationState::getClassTypeSafe()->_abstractProxy = _originalAnimationStateProxy;
@@ -31,23 +31,23 @@ void igEnbayaAnimationState::setEnbayaEnabled(int mode) {
 }
 
 void igEnbayaAnimationState::userRegister() {
-    setEnbayaEnabled(1);
+    setEnbayaEnabled(true);
 }
 
 void igEnbayaAnimationState::userUnregister() {
-    setEnbayaEnabled(0);
+    setEnbayaEnabled(false);
 }
 
 void igEnbayaAnimationState::userPostLoad()
 {
-    if (g_enbayaEnabled != 0) {
+    if (g_enbayaEnabled) {
         activate();
     }
 }
 }
 }
 
-unsigned char g_fastCacheDecodingEnabled;
+bool g_fastCacheDecodingEnabled;
 
 namespace Gap {
 namespace Sg {

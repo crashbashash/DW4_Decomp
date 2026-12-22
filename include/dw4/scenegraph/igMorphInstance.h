@@ -8,12 +8,12 @@ namespace Sg {
 
 class igMorphInstance;
 typedef Gap::Core::igTObjectList<Gap::Core::igTDataList<igVec3f> > igMorphDisplacementListList;
-typedef Gap::Core::igTObjectList<Gap::Core::igIntList> igMorphIndexListList;
+typedef Gap::Core::igTObjectList<igIntList> igMorphIndexListList;
 
 /* The kit's morphable geometry (alchemy-kit_202309 igSg/igMorphBase.h): the base vertices and, for each morph target,
  * the indices of the vertices it moves and their displacements. DW4 does not register the class, so its fields are
  * placed by the code that reads them. */
-class igMorphBase : public Gap::Core::igObject {
+class igMorphBase : public igObject {
 public:
     igSmartPointer<igVertexArray> _vertexArray;
     igSmartPointer<igIndexArray> _indexArray;
@@ -27,7 +27,7 @@ public:
 
 /* The weights of one morph target over time: its own key times when it has any, the value at each key and, for the
  * Bezier interpolation, the two control points of each key (alchemy-kit_202309 igSg/igMorphSequence.h). */
-class igMorphSequenceData : public Gap::Core::igObject {
+class igMorphSequenceData : public igObject {
 public:
     int _keyCount;
     igSmartPointer<igUnsignedIntList> _timeList;
@@ -38,7 +38,7 @@ typedef Gap::Core::igTObjectList<igMorphSequenceData> igMorphSequenceDataList;
 
 /* Key-framed weights for every target of a morph (alchemy-kit_202309 igSg/igMorphSequence.h). Key times and the duration
  * are in units of IG_UTILS_LONG_TIME_DROPPED_UNIT. */
-class igMorphSequence : public Gap::Core::igObject {
+class igMorphSequence : public igObject {
 public:
     int _keyCount;
     igSmartPointer<igUnsignedIntList> _timeList;
@@ -60,7 +60,7 @@ private:
 
 /* An instance of an igMorphBase (alchemy-kit_202309 igSg/igMorphInstance.h): its own weight per target and its own
  * vertex array, rebuilt when a weight changes. Not registered either. */
-class igMorphInstance : public Gap::Sg::igGeometry {
+class igMorphInstance : public igGeometry {
 public:
     igSmartPointer<igMorphBase> _base;
     igSmartPointer<igFloatList> _coef;
@@ -78,7 +78,7 @@ public:
 
 /* What draws an igMorphInstance2: it blends the targets given it by slot, each with its weight. The functions stand in
  * the order of the kit's igMorphedGeometryAttr2 (alchemy-kit_202309 igAttrs/igMorphedGeometryAttr2.h). */
-class igMorphBlender : public Gap::Core::igObject {
+class igMorphBlender : public igObject {
 public:
     virtual void prepare() = 0; /* never called here: the name is only a place in the table */
     virtual void setTargetCount(int targetCount) = 0;
@@ -90,7 +90,7 @@ public:
 typedef Gap::Core::igTObjectList<igMorphBlender> igMorphBlenderList;
 
 /* The geometry of an igMorphInstance2; only its blenders are read here. */
-class igMorphGeometry : public Gap::Core::igObject {
+class igMorphGeometry : public igObject {
 public:
     int _unknown8;
     int _unknown12;
@@ -99,7 +99,7 @@ public:
 
 /* The later morph instance (alchemy-kit_202309 igSg/igMorphInstance2.h): only the targets with a weight are blended.
  * Not registered. */
-class igMorphInstance2 : public Gap::Sg::igGeometry {
+class igMorphInstance2 : public igGeometry {
 public:
     igSmartPointer<igFloatList> _coefficientList;
     igSmartPointer<igIntList> _activeTargetList;
@@ -111,7 +111,7 @@ public:
 
 /* A mesh whose triangles are ordered so that the first n of them draw it with n triangles: the top vertex each count
  * needs, and for each vertex the lower one it collapses into. Neither it nor its instance is registered. */
-class igMultiResolutionMesh : public Gap::Core::igObject {
+class igMultiResolutionMesh : public igObject {
 public:
     int _unknown8;
     igSmartPointer<igIndexArray> _indexArray;
@@ -123,7 +123,7 @@ public:
 };
 
 /* A geometry drawn with fewer triangles the farther it is. */
-class igMultiResolutionMeshInstance : public Gap::Sg::igGeometry {
+class igMultiResolutionMeshInstance : public igGeometry {
 public:
     igSmartPointer<igMultiResolutionMesh> _mesh;
     igSmartPointer<igIndexArray> _indexArray;

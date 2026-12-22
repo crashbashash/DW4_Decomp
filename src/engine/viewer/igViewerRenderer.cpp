@@ -304,8 +304,8 @@ void igViewerRenderer::updateLocalAttrs() {
 static Attrs::igAttr *findAttrFromType(Attrs::igAttr *attribute, Sg::igAttrSet *set)
 {
     Core::igObjectRefMetaField *field = Core::igObjectRefMetaField::dynamicCast(
-        (Core::igObject *)igMetaObject_FindFieldByName(Attrs::igAttr::getClassMeta(), "_meta"));
-    return (Attrs::igAttr *)set->getAttrs()->search(field, (Core::igObject *)attribute->getMeta());
+        Attrs::igAttr::getClassMeta()->getMetaField("_meta"));
+    return set->getAttrs()->search(field, attribute->getMeta());
 }
 
 /* Replaces the attribute of `attribute`'s class in `set` by the shared pool's copy of `attribute`. */

@@ -5,14 +5,14 @@ igBlendEquationExt *igBlendFunctionAttr::_extension;
 
 void igBlendFunctionAttr::releaseDefaults()
 {
-    if (igMetaObject_CountInstances(getMeta(), 1) == 0)
+    if (getMeta()->getInstanceCount(true) == 0)
         _extension = 0;
     igVisualAttribute::releaseDefaults();
 }
 
 void igBlendFunctionAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->setBlendingStageFunc(getSource(), getDestination(), _blendConstant, _blendStage);
+    APPLY_TO_VC(vc, setBlendingStageFunc(getSource(), getDestination(), _blendConstant, _blendStage));
     if (_extension != 0) {
         _extension->setEquation(_eq);
         ((igPsx2BlendEquationExt *)_extension)->setBlendFactors(_blendA, _blendB, _blendC, _blendD,
@@ -41,12 +41,7 @@ void igBlendFunctionAttr::setSource(IG_GFX_BLENDING_FUNCTION s)
     _src = s;
 }
 
-void igBlendFunctionAttr::synchronizeCachedUnitID(igObject *obj)
-{
-    igBlendFunctionAttr *attr = (igBlendFunctionAttr *)obj;
-
-    attr->setCachedUnitID(attr->_blendStage);
-}
+IG_DEFINE_SYNCHRONIZE_CACHED_UNIT_ID(igBlendFunctionAttr)
 
 void igBlendFunctionAttr::setUnitID(short id)
 {
@@ -57,7 +52,7 @@ void igBlendFunctionAttr::setUnitID(short id)
 void igBlendFunctionAttr::userPostLoad()
 {
     igVisualAttribute::userPostLoad();
-    igAttr::setUnitID((short)_blendStage);
+    igAttr::setUnitID(_blendStage);
 }
 
 void igBlendFunctionAttr::constantChanged(igObject *obj)

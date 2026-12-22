@@ -43,12 +43,12 @@ void igMemoryRefArrayMetaField::traverse(igObject *obj, void *visitFunc, void *t
 {
     int i;
 
-    if (((igMetaField *)_memType)->isOfType(igObjectRefMetaField::getClassMeta()) != 0) {
+    if (_memType->isOfType(igObjectRefMetaField::getClassMeta()) != 0) {
         for (i = 0; i < getNum(); i++) {
             igObject **elements = ((igObject ***)((char *)obj + _offset))[i];
 
             if (elements != 0) {
-                unsigned int count = Memory_GetBufferSize((void *)elements) >> 2;
+                unsigned int count = ((Gap::igMemoryRef)elements)->getSize() >> 2;
                 int j;
 
                 for (j = 0; j < (int)count; j++) {

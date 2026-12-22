@@ -1,4 +1,3 @@
-#include "dw4/game/beMessenger.h"
 #include "dw4/game/beBaseInfoDataList.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
@@ -17,7 +16,7 @@ void beNDMWMdlMapCursor::onGenerate(beBaseInfoRam *ram)
 {
     beModelCtrlInfoRamData *data = (beModelCtrlInfoRamData *)ram->getData("ONE");
     {
-        igSmartPointer<beModelCtrlInfoWork> work(beModelCtrlInfoWork::_instantiateFromPool(userPool(this)));
+        igSmartPointer<beModelCtrlInfoWork> work(beModelCtrlInfoWork::_instantiateRefFromPool(userPool(this)));
         data->_work = work.p;
         if (_messenger->getIntCount() != 0) {
             /* matching construct: setHitParentName written out; its inline keeps the work and the new string in each
@@ -25,7 +24,7 @@ void beNDMWMdlMapCursor::onGenerate(beBaseInfoRam *ram)
             const char *name = _messenger->getString(0);
             char *interned;
             beModelCtrlInfoWork *made = work.p;
-            interned = StringPool_Intern(InternedStrings::get(), name);
+            interned = (char *)Gap::Core::igInternalStringPool::getDefault()->setString(name);
             releaseString(made->_hitParentName.p);
             made->_hitParentName.p = interned;
             work.p->_hitParentRamNo = _messenger->getInt(0);
@@ -47,7 +46,7 @@ void beNDMWMdlMapCursor::onUpdateRam(beBaseInfoRam *ram)
     _messenger->sendRam("PLAYER", ram->_ramNo, "GETMATRIX");
     if (_messenger->getMatrixCount() != 0) {
         igMatrix44f playerMatrix = _messenger->getMatrix(0);
-        igMatrix44f_GetTranslation(playerMatrix.m, position.vec);
+        playerMatrix.getTranslation(position);
         hasPlayer = true;
     }
     switch (ram->_st0) {
@@ -78,11 +77,11 @@ void beNDMWMdlMapCursor::onUpdateRam(beBaseInfoRam *ram)
         _messenger->sendGroup("MAPBASE", "GETMATRIX");
         if (_messenger->getMatrixCount() != 0) {
             igMatrix44f mapMatrix = _messenger->getMatrix(0);
-            igMatrix44f_GetTranslation(mapMatrix.m, mapPosition.vec);
+            mapMatrix.getTranslation(mapPosition);
             position += mapPosition;
             beModelCtrlInfoRamData *data = (beModelCtrlInfoRamData *)ram->getData("ONE");
             position[1] = 0.0f;
-            igMatrix44f_SetTranslation(data->_node->_m.m, position.vec);
+            data->_node->_m.setTranslation(position);
         }
     }
 }

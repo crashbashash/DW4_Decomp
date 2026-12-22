@@ -4,16 +4,16 @@ namespace Attrs {
 igMetaObject *igAlphaStateAttr::_Meta;
 igMetaField *igAlphaStateAttr::k_enabled;
 
-igAlphaStateAttr *igAlphaStateAttr::_instantiateFromPool(igMemoryPoolView *pool)
+igAlphaStateAttr *igAlphaStateAttr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igAlphaStateAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igAlphaStateAttr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igAlphaStateAttr::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -27,26 +27,26 @@ igMetaObject *igAlphaStateAttr::getClassTypeSafe()
 void *igAlphaStateAttr::retrieveVTablePointer()
 {
     igAlphaStateAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igAlphaStateAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAlphaStateAttr::arkRegisterInternal()
+__internalFunctionList *igAlphaStateAttr::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igAlphaStateAttr",
         sizeof(igAlphaStateAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -55,15 +55,15 @@ CallbackArray *igAlphaStateAttr::arkRegisterInternal()
 
 void igAlphaStateAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_enabled" };
     static igMetaField **enumStorage[] = { &k_enabled };
     static int offsets[] = { 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

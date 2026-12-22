@@ -65,7 +65,7 @@ void igMetaField::__bootstrapDestruct() {
 
 __internalObjectList *igMetaField::getMetaFieldTypes() {
     if (g_metaFieldList == 0) {
-        g_metaFieldList = __internalObjectList::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        g_metaFieldList = __internalObjectList::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     }
     return g_metaFieldList;
 }
@@ -78,9 +78,6 @@ unsigned short igMetaField::computeSize() {
     return 0;
 }
 
-/* Interned strings are reference counted in place: the count sits at (string - 4) and the owning
- * StringChunk header at (string - 8); dropping the last reference hands the header back with
- * StringChunk_ReleaseHeader. */
 void igMetaField::setBasicProperties(const char *fieldName, igMetaField **externalEnumStorage, int offset, igMetaObject *parentMetaObject) {
     void *internedName;
     int *chunkHeader;
@@ -91,14 +88,7 @@ void igMetaField::setBasicProperties(const char *fieldName, igMetaField **extern
     if (fieldName == 0) {
         name = 0;
     } else {
-        if (g_stringPool == 0) {
-            pool = ((int)StringPool_Allocate(0x10));
-            if (pool != 0) {
-                pool = ((int)StringPool_Construct((StringPool *)pool));
-            }
-            g_stringPool = (StringPool *)pool;
-        }
-        name = ((char *)StringPool_Intern((StringPool *)g_stringPool, fieldName));
+        name = ((char *)Gap::Core::igInternalStringPool::getDefault()->setString(fieldName));
     }
     internedName = name;
     setFieldName(&internedName);
@@ -107,12 +97,12 @@ void igMetaField::setBasicProperties(const char *fieldName, igMetaField **extern
         refCount = *(int *)((char *)internedName - 4) - 1;
         *(int *)((char *)internedName - 4) = refCount;
         if (refCount == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)(*chunkHeader), (StringTokenHeader *)chunkHeader);
+            ((Gap::Core::igStringPoolContainer *)(*chunkHeader))->internalRelease((Gap::Core::igStringPoolItem *)chunkHeader);
         }
     }
-    _externalEnumStorage = (int)externalEnumStorage;
+    _externalEnumStorage = externalEnumStorage;
     _offset = offset;
-    _parentMetaObject = (int)parentMetaObject;
+    _parentMetaObject = parentMetaObject;
     initDefaultMemory();
 }
 
@@ -121,7 +111,7 @@ void igMetaField::initDefaultMemory(){
     if(_default==0)_default=(int)calloc((int)_size, 1);
     else {
         int size=_size;
-        if(((int)Memory_GetBufferSize((void *)_default))<size){
+        if(((int)((Gap::igMemoryRef)_default)->getSize())<size){
             igObject_FreeStorage(this, (void *)_default);
             _default=(int)calloc((int)_size, 1);
         }
@@ -178,7 +168,7 @@ void igMetaField::validate(){
     else _typeIndex=-1;
     _size=computeSize();
     setDefaultMemory(0);
-    if(_externalEnumStorage!=0)*(igMetaField **)_externalEnumStorage=this;
+    if(_externalEnumStorage!=0)*_externalEnumStorage=this;
 }
 
 /* Rounds size up to a multiple of the field's alignment: (size + a - 1) & ~(a - 1). Reusing the
@@ -447,8 +437,7 @@ namespace Core {
 void igMetaField::print(const igObject *src, unsigned int deep, const char *indent) {
     igStringRef text = getStringFromMemory((const char *)src + _offset, 0);
     if (indent == 0) indent = &emptyIndent;
-    igReport_Printf("%s%s = %s\n", indent, _fieldName.p, text.p);
-    igReport_Flush();
+    IG_PRINTF(("%s%s = %s\n", indent, _fieldName.p, text.p));
 }
 
 void igMetaField::setFromMemory(igObject *obj, const void *fieldStorage) {
@@ -497,7 +486,7 @@ void igMetaField::userPostRead() {
 
 /* Whether constructing a field's value already resets it: a plain field's does not (a reference field
  * answers with its declared `_construct`). */
-int igMetaField::constructPerformsReset() const {
+bool igMetaField::constructPerformsReset() const {
     return 0;
 }
 }
@@ -509,42 +498,21 @@ char *g_metaFieldScopeSeparator = "::";
 namespace Gap {
 namespace Core {
 
-char *igMetaField::getMangledName(igMemoryPoolView *pool) const {
-    const char *fieldName;
-    int prefixLength;
-    int withField;
-    int withSeparator;
-    const char *className;
-    int length;
-    char *mangled;
-    char *result;
-
-    mangled = 0;
-    if (this != 0) {
-        result = 0;
-        if (pool != 0) {
-            fieldName = _fieldName.p;
-            className = (const char *)((igMetaObject *)_parentMetaObject)->_name;
-            prefixLength = strlen(g_metaFieldNamePrefix);
-            withField = prefixLength + strlen(fieldName);
-            withSeparator = strlen(g_metaFieldScopeSeparator);
-            withSeparator = withSeparator + withField;
-            length = strlen(className);
-            mangled = (char *)pool->malloc(length + withSeparator + 1);
-            strcpy(mangled, g_metaFieldNamePrefix);
-            strcat(mangled, className);
-            strcat(mangled, g_metaFieldScopeSeparator);
-            strcat(mangled, fieldName);
-            goto done;
-        }
-    } else {
-done:
-        result = mangled;
+char *igMetaField::getMangledName(igMemoryPool *pool) const {
+    char *mangled = 0;
+    if (this != 0 && pool != 0) {
+        const char *fieldName = getFieldName();
+        const char *className = _parentMetaObject->getName();
+        mangled = (char *)pool->malloc(strlen(g_metaFieldNamePrefix) + strlen(fieldName) + strlen(g_metaFieldScopeSeparator) + strlen(className) + 1);
+        strcpy(mangled, g_metaFieldNamePrefix);
+        strcat(mangled, className);
+        strcat(mangled, g_metaFieldScopeSeparator);
+        strcat(mangled, fieldName);
     }
-    return result;
+    return mangled;
 }
 }
 }
 
-static inline Gap::Core::igMetaField *cast0(Gap::Core::igMetaField *o) { if (o != 0 && o->isOfType(Gap::Core::igMetaField::getClassMeta()) != 0) { return o; } return 0; }
+static inline igMetaField *cast0(igMetaField *o) { if (o != 0 && o->isOfType(igMetaField::getClassMeta()) != 0) { return o; } return 0; }
 

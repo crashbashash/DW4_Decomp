@@ -6,7 +6,7 @@ igMetaObject *igLightStateAttrPool::_Meta;
 igMetaObject *igLightStateAttrPool::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,28 +20,28 @@ igMetaObject *igLightStateAttrPool::getClassTypeSafe()
 void *igLightStateAttrPool::retrieveVTablePointer()
 {
     igLightStateAttrPool temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igLightStateAttrPool::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igLightStateAttrPool::arkRegisterInternal()
+__internalFunctionList *igLightStateAttrPool::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igLightStateAttr::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igLightStateAttr::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igObjectPool::arkRegisterInternal,
-        Gap::Sg::igObjectPool::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectPool::arkRegisterInternal,
+        igObjectPool::getClassMeta,
+        getClassMetaSafe,
         "igLightStateAttrPool",
         sizeof(igLightStateAttrPool),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

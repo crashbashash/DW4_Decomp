@@ -1,14 +1,13 @@
 #ifndef DW4_BEHITLANDDELIVINFO_H
 #define DW4_BEHITLANDDELIVINFO_H
 
-struct igMetaEnum;
-struct igMetaObject;
+#include "dw4/support/gap_classes.h"
+
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-struct igMetaEnum *beHitLandDelivInfo_GetMessageEnum(void);
 
 
 #ifdef __cplusplus

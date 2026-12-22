@@ -4,16 +4,16 @@ namespace Audio {
 igMetaObject *igAudioContext::_Meta;
 igMetaField *igAudioContext::k_immediateMode;
 
-igAudioContext *igAudioContext::_instantiateFromPool(igMemoryPoolView *pool)
+igAudioContext *igAudioContext::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igAudioContext *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igAudioContext *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igAudioContext::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,18 +26,18 @@ igMetaObject *igAudioContext::getClassTypeSafe()
 
 void igAudioContext::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAudioContext::arkRegisterInternal()
+__internalFunctionList *igAudioContext::arkRegisterInternal()
 {
     AudioLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igAudioContext",
         sizeof(igAudioContext),
         0,
@@ -49,20 +49,20 @@ CallbackArray *igAudioContext::arkRegisterInternal()
 
 void igAudioContext::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_immediateMode" };
     static igMetaField **enumStorage[] = { &k_immediateMode };
     static int offsets[] = { 8 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(1);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Audio::igPsx2AudioContext::getClassMetaSafe;
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    _Meta->_abstractProxy = igPsx2AudioContext::getClassMetaSafe;
 }
 }
 }

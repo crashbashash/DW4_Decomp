@@ -14,18 +14,18 @@ void *igMetaFieldInfo::resolve(const char *key)
             int j;
             int fieldCount;
             igMetaObject *meta;
-            __internalObjectList *registry = g_objectSystem->metaRegistry;
+            __internalObjectList *registry = ArkCore->getObjectMetaList();
             count = registry->getCount();
             for (i = 0; i < count; i++) {
                 meta = 0;
                 if (i < registry->getCount()) {
                     meta = registry->getMetaObject(i);
                 }
-                const char *className = (const char *)meta->_name;
+                const char *className = meta->getName();
                 if (strncmp(className, key, strlen(className)) == 0) {
-                    fieldCount = igMetaObject_GetFieldCount(meta);
+                    fieldCount = meta->getMetaFieldCount();
                     for (j = 0; j < fieldCount; j++) {
-                        igMetaField *field = (igMetaField *)igMetaObject_GetFieldAt(meta, j);
+                        igMetaField *field = meta->getIndexedMetaField(j);
                         if (strcmp(field->_fieldName, fieldName) == 0) {
                             found = field;
                             break;

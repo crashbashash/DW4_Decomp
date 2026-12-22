@@ -290,7 +290,7 @@ int p2GifDmaHandler(int channel) {
  * through the uncached-accelerated segment, with reserve quadwords kept back below the end. */
 void p2InitDmaPacket(p2DmaPacket *packet, int size, int reserve, int softLimit) {
     packet->memory = Memory_AllocateAligned16(size * sizeof(unsigned __int128) + 127, 22);
-    packet->chain = (((unsigned int)packet->memory + 127) & ~127) | 0x30000000;
+    packet->chain = (char *)((((unsigned int)packet->memory + 127) & ~127) | 0x30000000);
     packet->cursor = packet->chain;
     packet->end = packet->chain + size * 16 - 16;
     packet->limit = packet->end - reserve * 16;
@@ -521,7 +521,7 @@ void p2StartDmaPacket(int channel) {
         p2DmaWatchFlags.busy |= 0x20;
         P2_IN_ORDER(
             *D0_QWC = 0;
-            *D0_TADR = packet->chain & 0x0fffffff;
+            *D0_TADR = (unsigned int)packet->chain & 0x0fffffff;
             *D0_CHCR = 389;
         )
         break;
@@ -533,7 +533,7 @@ void p2StartDmaPacket(int channel) {
         }
         P2_IN_ORDER(
             *D1_QWC = 0;
-            *D1_TADR = packet->chain & 0x0fffffff;
+            *D1_TADR = (unsigned int)packet->chain & 0x0fffffff;
             *D1_CHCR = 389;
         )
         break;
@@ -545,7 +545,7 @@ void p2StartDmaPacket(int channel) {
         }
         P2_IN_ORDER(
             *D2_QWC = 0;
-            *D2_TADR = packet->chain & 0x0fffffff;
+            *D2_TADR = (unsigned int)packet->chain & 0x0fffffff;
             *D2_CHCR = 389;
         )
         break;

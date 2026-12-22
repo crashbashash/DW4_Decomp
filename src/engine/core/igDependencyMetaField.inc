@@ -14,28 +14,28 @@ igMetaObject *igDependencyMetaField::getClassTypeSafe()
 void *igDependencyMetaField::retrieveVTablePointer()
 {
     igDependencyMetaField temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igDependencyMetaField::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igDependencyMetaField::arkRegisterInternal()
+__internalFunctionList *igDependencyMetaField::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { arkRegisterMetaValidate, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
 
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igCompoundMetaField::arkRegisterInternal,
-        Gap::Core::igCompoundMetaField::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igCompoundMetaField::arkRegisterInternal,
+        igCompoundMetaField::getClassMeta,
+        getClassMetaSafe,
         "igDependencyMetaField",
         sizeof(igDependencyMetaField),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions
@@ -47,12 +47,12 @@ void igDependencyMetaField::arkRegisterMetaValidate()
     igDependencyMetaField *metaField;
 
     if (_MetaField == 0) {
-        _MetaField = (igDependencyMetaField *)igMetaObject_CreateInstance(_Meta, Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _MetaField = (igDependencyMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         metaField = _MetaField;
         if (metaField != 0) {
             getMetaFieldTypes()->append(metaField);
             {
-                ::igObject *held = (::igObject *)_MetaField;
+                igObject *held = _MetaField;
                 held->release();
             }
             _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);
@@ -80,7 +80,7 @@ void igDependencyMetaField::initDefaults()
 }
 }
 
-StringPool *g_stringPool;
+Gap::Core::igInternalStringPool *Gap::Core::igInternalStringPool::_defaultStringPool;
 
 namespace Gap {
 namespace Core {
@@ -88,7 +88,7 @@ namespace Core {
 void igDependencyMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldList)
 {
     {
-        igMetaField *field = igRawRefMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igMetaField *field = igRawRefMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("_before");
             field->setFieldName((void **)&name.p);
@@ -99,7 +99,7 @@ void igDependencyMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldList
         field->release();
     }
     {
-        igMetaField *field = igRawRefMetaField::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        igMetaField *field = igRawRefMetaField::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         {
             igStringRef name("_after");
             field->setFieldName((void **)&name.p);

@@ -1,13 +1,12 @@
 #include "dw4/support/reflected.h"
-#include "dw4/game/ndmw/beNDMWStatusCtrlD0.h"
-#include "dw4/game/ndmw/beNDMWWindowSelect.h"
 #define STICK_UP 1
 #define STICK_RIGHT 2
 #define STICK_DOWN 4
 #define STICK_LEFT 8
 #define BUTTON_RIGHT 0x20
 #define BUTTON_LEFT 0x80
-/* matching construct: cxx_sweep — the item is read inside its retain test */
+/* matching construct: igObjectList::set keeps the item in s3 instead of retail's s4 (previewSocketSwap, words 62 and 94); the
+ * item read inside its retain test gives s4 */
 #define SET_ITEM(index, holder) { \
     beNDMWItemBase *item; \
     int at = (index); \
@@ -20,248 +19,41 @@
 #include "dw4/core/igResult.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/core/igobject_release.h"
-#include "dw4/core/StringPool.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igStringRef.h"
-#include "dw4/game/beDBManager.h"
 #include "dw4/game/beDataBase.h"
-#include "dw4/game/beMessenger.h"
 #include "dw4/game/ndmw/beNDMWGameRam.h"
-#include "dw4/game/ndmw/beNDMWItemBaseList.h"
-#include "dw4/game/ndmw/beNDMWItemBase.h"
-#include "dw4/game/ndmw/beNDMWListCtrl.h"
 #include "dw4/game/ndmw/beNDMWLoadIntf2.h"
-#include "dw4/game/ndmw/beNDMWShinkaCtrl.h"
-#include "dw4/game/ndmw/beNDMWShopSelect00.h"
-#include "dw4/game/ndmw/beNDMWShopSelect34.h"
-#include "dw4/game/ndmw/beNDMWShopSelect52.h"
-#include "dw4/game/ndmw/beNDMWStatus.h"
-#include "dw4/game/ndmw/beNDMWStatusCtrl00.h"
-#include "dw4/game/ndmw/beNDMWStatusCtrlBaseEquip.h"
-#include "dw4/game/ndmw/beNDMWStatusCtrlBit.h"
-#include "dw4/game/ndmw/beNDMWStatusCtrlDisk.h"
-#include "dw4/game/ndmw/beNDMWStatusCtrlEquip.h"
-#include "dw4/game/ndmw/beNDMWStatusCtrlFlag.h"
-#include "dw4/game/ndmw/beNDMWStatusCtrlFolder.h"
-#include "dw4/game/ndmw/beNDMWStatusCtrlSendBit.h"
-#include "dw4/game/ndmw/beNDMWStatusCtrlSkill.h"
-#include "dw4/game/ndmw/beNDMWStatusMainSlot.h"
-#include "dw4/game/ndmw/beNDMWStatusPowerSocket.h"
-#include "dw4/game/ndmw/beNDMWStatusSelect00.h"
-#include "dw4/game/ndmw/beNDMWStatusSelect01.h"
-#include "dw4/game/ndmw/beNDMWStatusSelectE0.h"
-#include "dw4/game/ndmw/beNDMWStatusSelectE1.h"
-#include "dw4/game/ndmw/beNDMWStatusSubMenu.h"
-#include "dw4/game/ndmw/beNDMWStatusSubSlot.h"
-#include "dw4/game/ndmw/beNDMWStatusTitle00.h"
-#include "dw4/game/ndmw/beNDMWStatusTitle01.h"
-#include "dw4/game/ndmw/beNDMWStatusTitle02.h"
-#include "dw4/game/ndmw/beNDMWStatusTitle03.h"
-#include "dw4/game/ndmw/beNDMWStatusTitle04.h"
 #include "dw4/game/ndmw/beNDMWWindow.h"
-#include "dw4/game/bePadManager.h"
-#include "dw4/game/beSystem.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igStringObj.h"
 #include <stdio.h>
 #include <string.h>
-#include "dw4/core/igBoolList.h"
 
-extern "C" char i_stcursorleft[];
-extern "C" char SQ_HIDE[];
-extern "C" char SQ_CLOSE_3[];
-extern "C" char i_stcursorright[];
-extern "C" char SQ_SELECT[];
-extern "C" char MODELCTRL_3[];
-extern "C" char SQ_MOVEEND[];
-extern "C" char SQ_MOVENEXT[];
-extern "C" char *g_statusFontNames[12];
-extern "C" char i_stback[];
-extern "C" char SQ_OPEN_5[];
-extern "C" char ISSEQNAME_4[];
-extern "C" char LAYERCTL[];
-extern "C" char BG01[];
-extern "C" char DISPOFF_2[];
-extern "C" char SWITCH_4[];
-extern "C" char BG02[];
-extern "C" char BG03[];
-extern "C" char GM01[];
-extern "C" char GM03[];
-extern "C" char i_messwn[];
-extern "C" char SQ_STOPEN[];
-extern "C" char STWINFONT29_3[];
-extern "C" char space[];
-extern "C" char LEFT_3[];
-extern "C" char ISRUN_5[];
-extern "C" char DISPON_2[];
-extern "C" char i_sttitle[];
-extern "C" char txt_status_lua_2[];
-extern "C" char font000_2[];
-extern "C" char font001_2[];
-extern "C" char GAMERAM_9[];
-extern "C" char GETPLAYER_6[];
-extern "C" char POWERSOCKET_3[];
-extern "C" char MAINSLOT_3[];
-extern "C" char SUBSLOT_3[];
-extern "C" char POWERPOCKET_3[];
-extern "C" char MAINPOCKET_3[];
-extern "C" char DEVICEFOLDER_3[];
-extern "C" char SUBWND_2[];
-extern "C" char OFPREVIEW[];
-extern "C" char TEXTCTL_5[];
-extern "C" char DEFAULTCOLOR_2[];
-extern "C" char RECALCPLAYER_4[];
-extern "C" char UPDATE[];
-extern "C" char POWERSOCKETNAME_3[];
-extern "C" char PLAYERARMS_2[];
-extern "C" char GENERATE_7[];
-extern "C" char ONPREVIEW[];
-extern "C" char i_stcursor04[];
-extern "C" char font002_2[];
-extern "C" char font100_2[];
-extern "C" char STWINFONT10[];
-extern "C" char STWINFONT11[];
-extern "C" char font101[];
-extern "C" char font102[];
-extern "C" char font103[];
-extern "C" char font104[];
-extern "C" char TSUYOSA_2[];
-extern "C" char KASHIKOSA_2[];
-extern "C" char SEISHIN_2[];
-extern "C" char SUBAYASA_2[];
-extern "C" char RES_FIRE_2[];
-extern "C" char RES_ICE_2[];
-extern "C" char RES_THUNDER_2[];
-extern "C" char RES_DARK_2[];
-extern "C" char CHIMEIRITSU_2[];
-extern "C" char HPDRAIN_2[];
-extern "C" char MPDRAIN_2[];
-extern "C" char CHOHATURITSU_2[];
-extern "C" char i_stpocket[];
-extern "C" char SQ_0LINEOPEN[];
-extern "C" char SQ_1LINEOPEN[];
-extern "C" char SQ_2LINEOPEN[];
-extern "C" char SQ_3LINEOPEN[];
-extern "C" char SQ_4LINEOPEN_2[];
-extern "C" char SQ_5LINEOPEN[];
-extern "C" char NAME_3[];
-extern "C" char TEXTSET_3[];
-extern "C" char i_stsoubi[];
-extern "C" char SQ_POWEROPEN[];
-extern "C" char COLOR[];
-extern "C" char TXT_2[];
-extern "C" char CANCELCOLOR_2[];
-extern "C" char DIGIMONNO_3[];
-extern "C" char SOUBI_2[];
-extern "C" char SKILL_2[];
-extern "C" char SKILLPOINT_2[];
-extern "C" char SQ_MAINOPEN[];
-extern "C" char LEVEL_3[];
-extern "C" char LVPOINT[];
-extern "C" char SQ_SUBOPEN[];
-extern "C" char font200[];
-extern "C" char font201[];
-extern "C" char font202[];
-extern "C" char font203[];
-extern "C" char font204[];
-extern "C" char STWINFONT13[];
-extern "C" char txt_shop_lua[];
-extern "C" char STWINFONT14_2[];
-extern "C" char STWINFONT16[];
-extern "C" char RIGHT_2[];
-extern "C" char STWINFONT40[];
-extern "C" char STWINFONT23[];
-extern "C" char i_stfolder[];
-extern "C" char SQ_AWINONOPEN[];
-extern "C" char BANKDEVICE_2[];
-extern "C" int equippedMark[4];
-extern "C" int unequippedMark[4];
-extern "C" char WU[];
-extern "C" char BLUEAB[];
-extern "C" char GETCOMMON_6[];
-extern "C" char FLAGFOLDER_2[];
-extern "C" char SQ_FLAGOPEN[];
-extern "C" char DATABASE_7[];
-extern "C" char impItem_2[];
-extern "C" char GETDATABASE_7[];
-extern "C" char SQ_OPEN00[];
-extern "C" char SQ_OPEN01[];
-extern "C" char SQ_OPEN02[];
-extern "C" char SQ_OPEN03[];
-extern "C" char SQ_OPEN04[];
-extern "C" char SQ_OPEN05[];
-extern "C" char SQ_OPEN06[];
-extern "C" char SQ_OPEN07[];
-extern "C" char SQ_OPEN08[];
-extern "C" char SQ_OPEN09[];
-extern "C" char SQ_OPEN10[];
-extern "C" char SQ_OPEN11[];
-extern "C" char DISKFOLDER_3[];
-extern "C" char SQ_AWINOFFOPEN[];
-extern "C" char STWINFONT15[];
-extern "C" char i_stmenu02[];
-extern "C" char STWINFONT26[];
-extern "C" char ISUSE_7[];
-extern "C" char SQ_1ITEMOPEN[];
-extern "C" char SQ_2ITEMOPEN[];
-extern "C" char SQ_3ITEMOPEN[];
-extern "C" char STWINFONT39[];
-extern "C" char PLAYERNAME_3[];
-extern "C" char CENTER_2[];
-extern "C" char STWINFONT38[];
-extern "C" char text_0[];
-extern "C" char font003_2[];
-extern "C" char NINZU_4[];
-extern "C" char SQ_1BITOPEN[];
-extern "C" char SQ_2BITOPEN[];
-extern "C" char SQ_3BITOPEN[];
-extern "C" char STWINFONT28[];
-extern "C" char STWINFONT27[];
-extern "C" char BIT_5[];
-extern "C" char percent_d_3[];
-extern "C" char font_03d[];
-extern "C" char ALIGN_2[];
-extern "C" char SELECTCTRL_2[];
-extern "C" char i_stcursor03[];
-extern "C" char ISSELECTNOW[];
-extern "C" char SOUND_4[];
-extern "C" char CURSOR_MOVE[];
-extern "C" char PLAY_3[];
-extern "C" char SQ_BWINONOPEN[];
-extern "C" char SQ_BWINOFFOPEN[];
-extern "C" char SQ_WAZAOPEN[];
-extern "C" char STWINFONT24[];
-extern "C" char STWINFONT42[];
-extern "C" char STWINFONT18[];
-extern "C" char WAZALIST_2[];
-extern "C" char STWINFONT12[];
-extern "C" char Lv[];
-extern "C" char shinka_3[];
-extern "C" char EXPLANATION[];
-extern "C" char ISHAKAI[];
-extern "C" char ISJYOUDO[];
-extern "C" char SQ_1CHIPOPEN[];
-extern "C" char SQ_2CHIPOPEN[];
-extern "C" char SQ_3CHIPOPEN[];
+static const char *g_statusFontNames[12] = {
+    "font000", "font001", "font002", "font003", "font004", "font005",
+    "font006", "font007", "font008", "font009", "font010", "font011",
+};
 namespace Gap {
 namespace Bec {
 
-extern "C" void **ObjectRef_AssignRetained(void **slot, ::igObject *object);
+extern "C" void **ObjectRef_AssignRetained(void **slot, igObject *object);
 
 /* The element count of a list, read through a const view. */
 template <class List> static inline int ListCount(const List *list) { return list->_count; }
 /* The list index of a row shown on a page: the index of the page's first entry plus the row. */
 static inline int RowIndex(int pageBase, int row) { return pageBase + row; }
-#define SEND_CLOSE() _messenger->sendNamed(MODELCTRL_3, i_stcursor04, 0, SQ_CLOSE_3)
-/* matching construct: inline budget — in retail beNDMWStatusSubMenu::update passes inline_max_total_size, so its
- * list->remove(index) leaves the three calls inside it out of line; this unit's spelling of that function counts fewer
- * nodes, so it makes them itself. */
+#define SEND_CLOSE() _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "SQ_CLOSE")
+/* matching construct: list->remove(index) in beNDMWStatusSubMenu::update is 9640 bytes against retail's 9304: retail is past
+ * the inline budget and leaves the three calls inside remove() out of line. With accessors for every field the function
+ * counts about 9050 of the 10000 nodes, so the calls are written here. */
 #define LIST_REMOVE(from, at) { \
     igObjectList *list = (from); \
     int index = (at); \
-    beNDMWLoadIntf2_igObject_Release((::igObject *)beNDMWLoadIntf2_igObjectList_Get((::igDataList *)list, index)); \
-    beNDMWGameRam_igObjectList_Remove((::igObjectList *)list, index); \
+    beNDMWLoadIntf2_igObject_Release((igObject *)beNDMWLoadIntf2_igObjectList_Get(list, index)); \
+    beNDMWGameRam_igObjectList_Remove((igObjectList *)list, index); \
     ((igObject **)list->_data)[list->_count] = 0; }
 
 struct CellNameRow { const char *v[3]; };
@@ -311,10 +103,10 @@ template <class Window> static inline void SetStep2(Window *window, int step)
 }
 
 /* The allocator new child windows come from. */
-static inline igMemoryPoolView *WindowAllocator(const igObject *owner)
+static inline igMemoryPool *WindowAllocator(const igObject *owner)
 {
-    igMemoryPoolView *allocator = owner->getMemoryPool();
-    return g_useOwnerAllocator ? allocator : Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
+    igMemoryPool *allocator = owner->getMemoryPool();
+    return g_useOwnerAllocator ? allocator : igGetMemoryPool(kIGMemoryPoolHandleUser1);
 }
 
 /* Number of child windows; a child that finished has removed itself from the list. */
@@ -334,25 +126,25 @@ template <class T> static inline T *findChild(const beNDMWWindow &window)
 /* Asks MODELCTRL whether `model` is playing `sequence`; the answer is read with beMessenger_GetBool. */
 template <class Window> static inline void QueryModelSequence(Window *window, const char *model, const char *sequence)
 {
-    window->_messenger->selectReceivers(MODELCTRL_3, model, 0);
+    window->_messenger->selectReceivers("MODELCTRL", model, 0);
     window->_messenger->appendString(sequence);
-    window->_messenger->dispatchSelected(ISSEQNAME_4);
+    window->_messenger->dispatchSelected("ISSEQNAME");
 }
 
 /* Shows or hides a background layer through LAYERCTL. */
 template <class Window> static inline void SwitchLayer(Window *window, const char *layer, const char *onOff)
 {
-    window->_messenger->selectGroup(LAYERCTL);
+    window->_messenger->selectGroup("LAYERCTL");
     window->_messenger->appendString(layer);
     window->_messenger->appendString(onOff);
-    window->_messenger->dispatchSelected(SWITCH_4);
+    window->_messenger->dispatchSelected("SWITCH");
 }
 
-/* SUBWND_2 messages carry the player number: OFPREVIEW and ONPREVIEW end and show the stat preview
+/* SUBWND messages carry the player number: OFPREVIEW and ONPREVIEW end and show the stat preview
  * of a device, UPDATE redraws the status sub-windows. */
 template <class Window> static inline void SendSubWindowCommand(Window *window, const char *command)
 {
-    window->_messenger->selectGroup(SUBWND_2);
+    window->_messenger->selectGroup("SUBWND");
     window->_messenger->appendInt(window->_playerNo);
     window->_messenger->dispatchSelected(command);
 }
@@ -360,32 +152,32 @@ template <class Window> static inline void SendSubWindowCommand(Window *window, 
 /* GAMERAM: recompute the player's stats from the equipment. */
 template <class Window> static inline void RecalcPlayer(Window *window)
 {
-    window->_messenger->selectReceivers(GAMERAM_9, 0, 0);
+    window->_messenger->selectReceivers("GAMERAM", 0, 0);
     window->_messenger->appendInt(window->_playerNo);
-    window->_messenger->dispatchSelected(RECALCPLAYER_4);
+    window->_messenger->dispatchSelected("RECALCPLAYER");
 }
 
 /* GAMERAM: select a player's data object, read back with beMessenger_GetObject. */
 template <class Window> static inline void SelectPlayer(Window *window, int playerNo)
 {
-    window->_messenger->selectGroup(GAMERAM_9);
+    window->_messenger->selectGroup("GAMERAM");
     window->_messenger->appendInt(playerNo);
-    window->_messenger->dispatchSelected(GETPLAYER_6);
+    window->_messenger->dispatchSelected("GETPLAYER");
 }
 
 /* The data object of the window's player, or of another player. */
-template <class Window> static inline ::igObject *GetPlayer(Window *window)
+template <class Window> static inline beDataObjList *GetPlayer(Window *window)
 {
-    window->_messenger->selectGroup(GAMERAM_9);
+    window->_messenger->selectGroup("GAMERAM");
     window->_messenger->appendInt(window->_playerNo);
-    window->_messenger->dispatchSelected(GETPLAYER_6);
-    return (::igObject *)window->_messenger->getObject(0);
+    window->_messenger->dispatchSelected("GETPLAYER");
+    return (beDataObjList *)window->_messenger->getObject(0);
 }
 
-template <class Window> static inline ::igObject *GetPlayer(Window *window, int playerNo)
+template <class Window> static inline beDataObjList *GetPlayer(Window *window, int playerNo)
 {
     SelectPlayer(window, playerNo);
-    return (::igObject *)window->_messenger->getObject(0);
+    return (beDataObjList *)window->_messenger->getObject(0);
 }
 
 static inline void BoolList_Append(igBoolList *list, const bool &value)
@@ -394,51 +186,51 @@ static inline void BoolList_Append(igBoolList *list, const bool &value)
     if (count < list->_capacity) {
         list->_count = count + 1;
     } else {
-        ((Gap::Core::igDataList *)list)->resizeAndSetCount(count + 1, 1);
+        list->resizeAndSetCount(count + 1, 1);
     }
     ((bool *)list->_data)[count] = value;
 }
 
-/* Generates the PLAYERARMS_2 model for the name of the power chip in socket 0. */
+/* Generates the PLAYERARMS model for the name of the power chip in socket 0. */
 static inline void SendPowerSocketName(beNDMWStatusCtrlBaseEquip *self)
 {
-    igStringRef name = ((Gap::Core::igStringRefList *)(igProperty_GetRecordStringList((::igObject *)self->_playerList.p, POWERSOCKETNAME_3)->_data))->get(0);
-    self->_messenger->sendNamed(PLAYERARMS_2, name.p, self->_playerNo, GENERATE_7);
+    igStringRef name = (self->_playerList->searchStringList("POWERSOCKETNAME")->_data)->get(0);
+    self->_messenger->sendNamed("PLAYERARMS", name.p, self->_playerNo, "GENERATE");
 }
 
 /* The player's status record service (the insight's beNDMWStatus). */
 static inline int FindStatus(int insight)
 {
-    return (int)((Gap::Insight::igInsightCore *)insight)->getManagerByType(beNDMWStatus::getClassMeta());
+    return (int)((igInsightCore *)insight)->getManagerByType(beNDMWStatus::getClassMeta());
 }
 
 /* TEXTCTL messages to a window's text cell (text type, cell name). */
 template <class Window> static inline void SetCellText(Window *window, const char *textType, const char *cell, const char *text)
 {
-    window->_messenger->selectGroup(TEXTCTL_5);
+    window->_messenger->selectGroup("TEXTCTL");
     window->_messenger->appendString(textType);
     window->_messenger->appendString(cell);
     window->_messenger->appendString(text);
-    window->_messenger->dispatchSelected(TEXTSET_3);
+    window->_messenger->dispatchSelected("TEXTSET");
 }
 
 template <class Window> static inline void SwitchCell(Window *window, const char *textType, const char *cell, const char *onOff)
 {
-    window->_messenger->selectGroup(TEXTCTL_5);
+    window->_messenger->selectGroup("TEXTCTL");
     window->_messenger->appendString(textType);
     window->_messenger->appendString(cell);
     window->_messenger->appendString(onOff);
-    window->_messenger->dispatchSelected(SWITCH_4);
+    window->_messenger->dispatchSelected("SWITCH");
 }
 
 /* Create the previous/next page arrow models. The left arrow starts hidden; the right arrow is
  * shown when the list spans more than one page (_maxPage) and hidden otherwise. */
 void beNDMWListCtrl::presentPageArrows(igVec3f leftArrowPos, igVec3f rightArrowPos) {
-    presentModel(i_stcursorleft, 0, SQ_HIDE, SQ_CLOSE_3, leftArrowPos);
+    presentModel("i_stcursorleft", 0, "SQ_HIDE", "SQ_CLOSE", leftArrowPos);
     if (_maxPage > 1) {
-        presentModel(i_stcursorright, 0, SQ_SELECT, SQ_CLOSE_3, rightArrowPos);
+        presentModel("i_stcursorright", 0, "SQ_SELECT", "SQ_CLOSE", rightArrowPos);
     } else {
-        presentModel(i_stcursorright, 0, SQ_HIDE, SQ_CLOSE_3, rightArrowPos);
+        presentModel("i_stcursorright", 0, "SQ_HIDE", "SQ_CLOSE", rightArrowPos);
     }
 }
 
@@ -466,11 +258,11 @@ bool beNDMWListCtrl::prevPage() {
     if(_nowPage>0&&leftPressed&&!upDownHeld){
         _nowPage--;changed=true;
         if(_nowPage==0){
-            _messenger->sendNamed(MODELCTRL_3, i_stcursorleft, 0, SQ_MOVEEND);
+            _messenger->sendNamed("MODELCTRL", "i_stcursorleft", 0, "SQ_MOVEEND");
         }else{
-            _messenger->sendNamed(MODELCTRL_3, i_stcursorleft, 0, SQ_MOVENEXT);
+            _messenger->sendNamed("MODELCTRL", "i_stcursorleft", 0, "SQ_MOVENEXT");
         }
-        _messenger->sendNamed(MODELCTRL_3, i_stcursorright, 0, SQ_SELECT);
+        _messenger->sendNamed("MODELCTRL", "i_stcursorright", 0, "SQ_SELECT");
     }
     return changed;
 }
@@ -501,11 +293,11 @@ bool beNDMWListCtrl::nextPage() {
     if(page<(_maxPage-1)&&rightPressed&&!upDownHeld){
         _nowPage=(page+1);changed=true;
         if(_nowPage==(_maxPage-1)){
-            _messenger->sendNamed(MODELCTRL_3, i_stcursorright, 0, SQ_MOVEEND);
+            _messenger->sendNamed("MODELCTRL", "i_stcursorright", 0, "SQ_MOVEEND");
         }else{
-            _messenger->sendNamed(MODELCTRL_3, i_stcursorright, 0, SQ_MOVENEXT);
+            _messenger->sendNamed("MODELCTRL", "i_stcursorright", 0, "SQ_MOVENEXT");
         }
-        _messenger->sendNamed(MODELCTRL_3, i_stcursorleft, 0, SQ_SELECT);
+        _messenger->sendNamed("MODELCTRL", "i_stcursorleft", 0, "SQ_SELECT");
     }
     return changed;
 }
@@ -519,32 +311,32 @@ void beNDMWStatusCtrl00::update() {
             switch (_st1) {
             case 0:
                 {
-                    igSmartPointer<beNDMWStatusTitle00> title(beNDMWStatusTitle00::_instantiateFromPool(WindowAllocator(this)));
+                    igSmartPointer<beNDMWStatusTitle00> title = beNDMWStatusTitle00::_instantiateRefFromPool(WindowAllocator(this));
                     title->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(title.p);
                 }
                 SetStep1(this, _st1 + 1);
                 return;
             case 1:
-                QueryModelSequence(this, i_stback, SQ_OPEN_5);
+                QueryModelSequence(this, "i_stback", "SQ_OPEN");
                 if (_messenger->getBool(0) != 1) {
-                    SwitchLayer(this, BG01, DISPOFF_2);
-                    SwitchLayer(this, BG02, DISPOFF_2);
-                    SwitchLayer(this, BG03, DISPOFF_2);
-                    SwitchLayer(this, GM01, DISPOFF_2);
-                    SwitchLayer(this, GM03, DISPOFF_2);
+                    SwitchLayer(this, "BG01", "DISPOFF");
+                    SwitchLayer(this, "BG02", "DISPOFF");
+                    SwitchLayer(this, "BG03", "DISPOFF");
+                    SwitchLayer(this, "GM01", "DISPOFF");
+                    SwitchLayer(this, "GM03", "DISPOFF");
                     {
-                        igSmartPointer<beNDMWStatusTitle01> title(beNDMWStatusTitle01::_instantiateFromPool(WindowAllocator(this)));
+                        igSmartPointer<beNDMWStatusTitle01> title = beNDMWStatusTitle01::_instantiateRefFromPool(WindowAllocator(this));
                         title->bindContext(this, _insight, _playerNo, 0);
                         _subWindow->append(title.p);
                     }
                     {
-                        igSmartPointer<beNDMWStatusTitle02> title(beNDMWStatusTitle02::_instantiateFromPool(WindowAllocator(this)));
+                        igSmartPointer<beNDMWStatusTitle02> title = beNDMWStatusTitle02::_instantiateRefFromPool(WindowAllocator(this));
                         title->bindContext(this, _insight, _playerNo, 0);
                         _subWindow->append(title.p);
                     }
                     {
-                        igSmartPointer<beNDMWStatusTitle03> title(beNDMWStatusTitle03::_instantiateFromPool(WindowAllocator(this)));
+                        igSmartPointer<beNDMWStatusTitle03> title = beNDMWStatusTitle03::_instantiateRefFromPool(WindowAllocator(this));
                         title->bindContext(this, _insight, _playerNo, 0);
                         _subWindow->append(title.p);
                     }
@@ -554,7 +346,7 @@ void beNDMWStatusCtrl00::update() {
                 }
                 break;
             case 2:
-                QueryModelSequence(this, i_messwn, SQ_STOPEN);
+                QueryModelSequence(this, "i_messwn", "SQ_STOPEN");
                 if (_messenger->getBool(0) != 1) {
                     SetStep0(this, _st0 + 1);
                     return;
@@ -568,11 +360,11 @@ void beNDMWStatusCtrl00::update() {
                 switch (_st2) {
                 case 0: {
                     {
-                        igSmartPointer<beNDMWStatusSelect00> menu(beNDMWStatusSelect00::_instantiateFromPool(WindowAllocator(this)));
+                        igSmartPointer<beNDMWStatusSelect00> menu = beNDMWStatusSelect00::_instantiateRefFromPool(WindowAllocator(this));
                         menu->bindContext(this, _insight, _playerNo, 0);
                         _subWindow->append(menu.p);
                         menu->_startPoint = _statusMenu;
-                        menu->queueText(STWINFONT29_3, g_statusFontNames[0], space, LEFT_3);
+                        menu->queueText("STWINFONT29", g_statusFontNames[0], " ", "LEFT");
                     }
                     _nowProcKazu = CHILD_COUNT(this);
                     SetStep2(this, _st2 + 1);
@@ -596,7 +388,7 @@ void beNDMWStatusCtrl00::update() {
                 switch (_st2) {
                 case 0: {
                     {
-                        igSmartPointer<beNDMWStatusCtrlEquip> equip(beNDMWStatusCtrlEquip::_instantiateFromPool(WindowAllocator(this)));
+                        igSmartPointer<beNDMWStatusCtrlEquip> equip = beNDMWStatusCtrlEquip::_instantiateRefFromPool(WindowAllocator(this));
                         equip->bindContext(this, _insight, _playerNo, 0);
                         _subWindow->append(equip.p);
                     }
@@ -615,7 +407,7 @@ void beNDMWStatusCtrl00::update() {
                 switch (_st2) {
                 case 0: {
                     {
-                        igSmartPointer<beNDMWStatusCtrlFolder> folder(beNDMWStatusCtrlFolder::_instantiateFromPool(WindowAllocator(this)));
+                        igSmartPointer<beNDMWStatusCtrlFolder> folder = beNDMWStatusCtrlFolder::_instantiateRefFromPool(WindowAllocator(this));
                         folder->bindContext(this, _insight, _playerNo, 0);
                         _subWindow->append(folder.p);
                     }
@@ -634,7 +426,7 @@ void beNDMWStatusCtrl00::update() {
                 switch (_st2) {
                 case 0: {
                     {
-                        igSmartPointer<beNDMWStatusCtrlSkill> skill(beNDMWStatusCtrlSkill::_instantiateFromPool(WindowAllocator(this)));
+                        igSmartPointer<beNDMWStatusCtrlSkill> skill = beNDMWStatusCtrlSkill::_instantiateRefFromPool(WindowAllocator(this));
                         skill->bindContext(this, _insight, _playerNo, 0);
                         _subWindow->append(skill.p);
                     }
@@ -662,13 +454,13 @@ void beNDMWStatusCtrl00::update() {
                     return;
                 }
                 case 1:
-                    _messenger->sendNamed(MODELCTRL_3, i_messwn, 0, ISRUN_5);
+                    _messenger->sendNamed("MODELCTRL", "i_messwn", 0, "ISRUN");
                     if (_messenger->getBool(0) != 1) {
-                        SwitchLayer(this, BG01, DISPON_2);
-                        SwitchLayer(this, BG02, DISPON_2);
-                        SwitchLayer(this, BG03, DISPON_2);
-                        SwitchLayer(this, GM01, DISPON_2);
-                        SwitchLayer(this, GM03, DISPON_2);
+                        SwitchLayer(this, "BG01", "DISPON");
+                        SwitchLayer(this, "BG02", "DISPON");
+                        SwitchLayer(this, "BG03", "DISPON");
+                        SwitchLayer(this, "GM01", "DISPON");
+                        SwitchLayer(this, "GM03", "DISPON");
                         SetStep0(this, _st0 + 1);
                         return;
                     }
@@ -698,13 +490,13 @@ void beNDMWStatusCtrlEquip::update() {
         switch (_entCode) {
         case 0:
         default: {
-            igSmartPointer<beNDMWStatusTitle04> title(beNDMWStatusTitle04::_instantiateFromPool(WindowAllocator(this)));
+            igSmartPointer<beNDMWStatusTitle04> title = beNDMWStatusTitle04::_instantiateRefFromPool(WindowAllocator(this));
             title->bindContext(this, _insight, _playerNo, 30);
             _subWindow->append(title.p);
             break;
         }
         case 1: {
-            igSmartPointer<beNDMWStatusTitle02> title(beNDMWStatusTitle02::_instantiateFromPool(WindowAllocator(this)));
+            igSmartPointer<beNDMWStatusTitle02> title = beNDMWStatusTitle02::_instantiateRefFromPool(WindowAllocator(this));
             title->bindContext(this, _insight, _playerNo, 0);
             _subWindow->append(title.p);
             break;
@@ -722,29 +514,29 @@ void beNDMWStatusCtrlEquip::update() {
                 const char *sequence;
                 switch (_entCode) {
                 default:
-                    model = i_sttitle;
-                    sequence = SQ_OPEN_5;
+                    model = "i_sttitle";
+                    sequence = "SQ_OPEN";
                     break;
                 case 1:
-                    model = i_messwn;
-                    sequence = SQ_STOPEN;
+                    model = "i_messwn";
+                    sequence = "SQ_STOPEN";
                     break;
                 }
                 QueryModelSequence(this, model, sequence);
                 if (_messenger->getBool(0) == 1) return;
                 {
-                    igSmartPointer<beNDMWStatusSelect01> menu(beNDMWStatusSelect01::_instantiateFromPool(WindowAllocator(this)));
+                    igSmartPointer<beNDMWStatusSelect01> menu = beNDMWStatusSelect01::_instantiateRefFromPool(WindowAllocator(this));
                     menu->bindContext(this, _insight, _playerNo, 31);
                     _subWindow->append(menu.p);
                     menu->_startPoint = _equipMenu;
-                    menu->queueText(STWINFONT29_3, g_statusFontNames[0], space, LEFT_3);
+                    menu->queueText("STWINFONT29", g_statusFontNames[0], " ", "LEFT");
                 }
                 _nowProcKazu = CHILD_COUNT(this);
                 SetStep2(this, _st2 + 1);
             }
             case 1:
                 if (_retCode != -1)
-                    runMessageScript(txt_status_lua_2, _retCode + 35);
+                    runMessageScript("txt_status.lua", _retCode + 35);
                 SetStep2(this, _st2 + 1);
                 _st3 = _retCode;
             case 2:
@@ -780,18 +572,18 @@ void beNDMWStatusCtrlEquip::update() {
                     igSmartPointer<beNDMWStatusCtrlBaseEquip> panel(0);
                     switch (_st1) {
                     case 1: {
-                        igMemoryPoolView *allocator = WindowAllocator(this);
+                        igMemoryPool *allocator = WindowAllocator(this);
                         panel = beNDMWStatusPowerSocket::_instantiateRefFromPool(allocator);
                         panel->_kindListMax = 3;
                         break;
                     }
                     case 2: {
-                        igMemoryPoolView *allocator = WindowAllocator(this);
+                        igMemoryPool *allocator = WindowAllocator(this);
                         panel = beNDMWStatusMainSlot::_instantiateRefFromPool(allocator);
                         break;
                     }
                     case 3: {
-                        igMemoryPoolView *allocator = WindowAllocator(this);
+                        igMemoryPool *allocator = WindowAllocator(this);
                         panel = beNDMWStatusSubSlot::_instantiateRefFromPool(allocator);
                         break;
                     }
@@ -830,15 +622,15 @@ void beNDMWStatusCtrlBaseEquip::update() {
     default: return;
     case 0: {
         _playerList = (beDataObjList *)GetPlayer(this);
-        _powerSocket = (beNDMWItemBaseList *)igProperty_GetRecordFolder((::igObject *)_playerList.p, POWERSOCKET_3)->_data;
-        _mainSlot = (beNDMWItemBaseList *)igProperty_GetRecordFolder((::igObject *)_playerList.p, MAINSLOT_3)->_data;
-        _subSlot = (beNDMWItemBaseList *)igProperty_GetRecordFolder((::igObject *)_playerList.p, SUBSLOT_3)->_data;
-        _wpuPocket = (beNDMWItemBaseList *)igProperty_GetRecordFolder((::igObject *)_playerList.p, POWERPOCKET_3)->_data;
-        _apuPocket = (beNDMWItemBaseList *)igProperty_GetRecordFolder((::igObject *)_playerList.p, MAINPOCKET_3)->_data;
-        _deviceFolder = (beNDMWItemBaseList *)igProperty_GetRecordFolder((::igObject *)_playerList.p, DEVICEFOLDER_3)->_data;
+        _powerSocket = (beNDMWItemBaseList *)_playerList->searchObjectList("POWERSOCKET")->_data.p;
+        _mainSlot = (beNDMWItemBaseList *)_playerList->searchObjectList("MAINSLOT")->_data.p;
+        _subSlot = (beNDMWItemBaseList *)_playerList->searchObjectList("SUBSLOT")->_data.p;
+        _wpuPocket = (beNDMWItemBaseList *)_playerList->searchObjectList("POWERPOCKET")->_data.p;
+        _apuPocket = (beNDMWItemBaseList *)_playerList->searchObjectList("MAINPOCKET")->_data.p;
+        _deviceFolder = (beNDMWItemBaseList *)_playerList->searchObjectList("DEVICEFOLDER")->_data.p;
         switch (_st1) { case 0: presentPanel(1); queuePanelText(); break; default: showKindCursor(-1); break; }
         {
-            igSmartPointer<beNDMWStatusSelectE1> h(beNDMWStatusSelectE1::_instantiateFromPool(WindowAllocator(this)));
+            igSmartPointer<beNDMWStatusSelectE1> h = beNDMWStatusSelectE1::_instantiateRefFromPool(WindowAllocator(this));
             h->bindContext(this, _insight, _playerNo, 0);
             _subWindow->append(h.p);
             h->_selectMax = _kindListMax;
@@ -883,18 +675,18 @@ void beNDMWStatusCtrlBaseEquip::update() {
             case 1:
                 if (CHILD_COUNT(this) == _nowProcKazu) {
                     if (_retCode != -1 && _st3 != _retCode) {
-                        if (_retCode == 2) { previewSlotDevice(-1); } else { SendSubWindowCommand(this, OFPREVIEW); }
+                        if (_retCode == 2) { previewSlotDevice(-1); } else { SendSubWindowCommand(this, "OFPREVIEW"); }
                         _st3 = _retCode;
                         return;
                     }
                 } else {
                     int i;
-                    SendSubWindowCommand(this, OFPREVIEW);
+                    SendSubWindowCommand(this, "OFPREVIEW");
                     for (i = 0; i < 3; i++) {
-                        _messenger->selectGroup(TEXTCTL_5);
-                        _messenger->appendString(STWINFONT29_3);
+                        _messenger->selectGroup("TEXTCTL");
+                        _messenger->appendString("STWINFONT29");
                         _messenger->appendString(g_statusFontNames[i]);
-                        _messenger->dispatchSelected(DEFAULTCOLOR_2);
+                        _messenger->dispatchSelected("DEFAULTCOLOR");
                     }
                     if (_retCode == -1) { SetStep0(this, 0);
                         SetStep1(this, 1); return; }
@@ -932,23 +724,23 @@ void beNDMWStatusCtrlBaseEquip::update() {
                 SetStep2(this, _st2 + 1);
                 return;
             case 4:
-                runMessageScript(txt_status_lua_2, 0x7F);
+                runMessageScript("txt_status.lua", 0x7F);
                 SetStep2(this, _st2 + 1);
                 _st3 = 0x3E7;
                 return;
             case 5:
                 if (CHILD_COUNT(this) == _nowProcKazu) {
                     if (_retCode != -1 && _st3 != _retCode) {
-                        if (_retCode == 1) { previewPocketDevice(-1); } else { SendSubWindowCommand(this, OFPREVIEW); }
+                        if (_retCode == 1) { previewPocketDevice(-1); } else { SendSubWindowCommand(this, "OFPREVIEW"); }
                         _st3 = _retCode;
                         return;
                     }
                 } else {
-                    SendSubWindowCommand(this, OFPREVIEW);
-                    _messenger->selectGroup(TEXTCTL_5);
-                    _messenger->appendString(STWINFONT29_3);
-                    _messenger->appendString(font001_2);
-                    _messenger->dispatchSelected(DEFAULTCOLOR_2);
+                    SendSubWindowCommand(this, "OFPREVIEW");
+                    _messenger->selectGroup("TEXTCTL");
+                    _messenger->appendString("STWINFONT29");
+                    _messenger->appendString("font001");
+                    _messenger->dispatchSelected("DEFAULTCOLOR");
                     switch (_retCode) {
                     case 0:
                         SetStep2(this, _st2 + 1);
@@ -961,7 +753,7 @@ void beNDMWStatusCtrlBaseEquip::update() {
                         _retCode = _pocketPos;
                         refreshSlotList();
                         RecalcPlayer(this);
-                        SendSubWindowCommand(this, UPDATE);
+                        SendSubWindowCommand(this, "UPDATE");
                     default:
                         SetStep1(this, 2);
                         return;
@@ -975,9 +767,9 @@ void beNDMWStatusCtrlBaseEquip::update() {
                 _st3 = 0x3E7;
             case 7:
                 if (CHILD_COUNT(this) == _nowProcKazu) { previewPocketDevice(0); return; }
-                SendSubWindowCommand(this, OFPREVIEW);
+                SendSubWindowCommand(this, "OFPREVIEW");
                 if (_retCode != -1) { equipPocket(); RecalcPlayer(this);
-                    SendSubWindowCommand(this, UPDATE); }
+                    SendSubWindowCommand(this, "UPDATE"); }
                 presentPanel(1);
                 queuePanelText();
                 SetStep2(this, _st2 + 1);
@@ -993,13 +785,13 @@ void beNDMWStatusCtrlBaseEquip::update() {
             switch (_st2) {
             case 0: {
                 int i;
-                igSmartPointer<beNDMWStatusSelectE1> hw(beNDMWStatusSelectE1::_instantiateFromPool(WindowAllocator(this)));
+                igSmartPointer<beNDMWStatusSelectE1> hw = beNDMWStatusSelectE1::_instantiateRefFromPool(WindowAllocator(this));
                 hw->bindContext(this, _insight, _playerNo, 0);
                 _subWindow->append(hw.p);
                 hw->_selectMax = _kindListMax;
                 hw->_offsetPos.set(-83.0f, 148.0f, 0.0f);
                 hw->_startPoint = _kindListPos;
-                igSmartPointer<igBoolList> hl(igBoolList::_instantiateFromPool(WindowAllocator(this)));
+                igSmartPointer<igBoolList> hl = igBoolList::_instantiateRefFromPool(WindowAllocator(this));
                 for (i = 0; i < _kindListMax; i++) {
                     if (i == _kindListPos) {
                         BoolList_Append(hl, false);
@@ -1030,12 +822,12 @@ void beNDMWStatusCtrlBaseEquip::update() {
                         return;
                     }
                 } else {
-                    _messenger->selectGroup(TEXTCTL_5);
-                    _messenger->appendString(STWINFONT29_3);
+                    _messenger->selectGroup("TEXTCTL");
+                    _messenger->appendString("STWINFONT29");
                     _messenger->appendString(g_statusFontNames[0]);
-                    _messenger->appendString(DISPOFF_2);
-                    _messenger->dispatchSelected(SWITCH_4);
-                    SendSubWindowCommand(this, OFPREVIEW);
+                    _messenger->appendString("DISPOFF");
+                    _messenger->dispatchSelected("SWITCH");
+                    SendSubWindowCommand(this, "OFPREVIEW");
                     switch (_retCode) { case 0: case 1: case 2: {
                             beNDMWItemBase *kindItem = _powerSocket->get(_kindListPos);
                             beNDMWItemBase *retItem = _powerSocket->get(_retCode);
@@ -1043,13 +835,13 @@ void beNDMWStatusCtrlBaseEquip::update() {
                             _powerSocket->set(_retCode, kindItem);
                             if (_retCode == 0 || _kindListPos == 0) { clearPocket(); }
                             RecalcPlayer(this);
-                            SendSubWindowCommand(this, UPDATE);
+                            SendSubWindowCommand(this, "UPDATE");
                             if ((_retCode == 0 || _kindListPos == 0) && _mother->_entCode == 0) {
                                 SendPowerSocketName(this);
                             }
                             refreshPocket();
                         } break; default: break; }
-                    SendSubWindowCommand(this, UPDATE);
+                    SendSubWindowCommand(this, "UPDATE");
                     SetStep0(this, 0);
                     SetStep1(this, 1);
                     return;
@@ -1069,14 +861,14 @@ void beNDMWStatusCtrlBaseEquip::update() {
             case 1: {
                 beNDMWStatusCtrlD0 *w = findChild<beNDMWStatusCtrlD0>(*this);
                 if (_retCode == -1) {
-                    SendSubWindowCommand(this, OFPREVIEW);
+                    SendSubWindowCommand(this, "OFPREVIEW");
                     SetStep0(w, 2);
                     SetStep2(this, 10);
                     return;
                 }
                 if (w->_st0 == 1 && w->_st1 == 2) {
-                    SendSubWindowCommand(this, OFPREVIEW);
-                    if (canEquip(_retCode) != 0) {
+                    SendSubWindowCommand(this, "OFPREVIEW");
+                    if (canEquip(_retCode)) {
                         SetStep2(this, 9);
                         SetStep0(w, 2);
                         return;
@@ -1090,7 +882,7 @@ void beNDMWStatusCtrlBaseEquip::update() {
             case 9:
                 equipSelected();
                 RecalcPlayer(this);
-                SendSubWindowCommand(this, UPDATE);
+                SendSubWindowCommand(this, "UPDATE");
                 SetStep2(this, _st2 + 1);
                 return;
             case 10:
@@ -1107,10 +899,10 @@ void beNDMWStatusCtrlBaseEquip::update() {
                 SetStep1(this, 1);
                 return;
             case 12: {
-                igSmartPointer<beNDMWShopSelect00> h(beNDMWShopSelect00::_instantiateFromPool(WindowAllocator(this)));
+                igSmartPointer<beNDMWShopSelect00> h = beNDMWShopSelect00::_instantiateRefFromPool(WindowAllocator(this));
                 h->bindContext(this, _insight, _playerNo, 0);
                 _subWindow->append(h.p);
-                runMessageScript(txt_status_lua_2, 0x82);
+                runMessageScript("txt_status.lua", 0x82);
             }
                 _nowProcKazu = CHILD_COUNT(this);
                 SetStep2(this, _st2 + 1);
@@ -1118,7 +910,7 @@ void beNDMWStatusCtrlBaseEquip::update() {
             case 13:
                 if (CHILD_COUNT(this) != _nowProcKazu) {
                     beNDMWStatusCtrlD0 *w;
-                    SwitchCell(this, STWINFONT29_3, font000_2, DISPOFF_2);
+                    SwitchCell(this, "STWINFONT29", "font000", "DISPOFF");
                     w = findChild<beNDMWStatusCtrlD0>(*this);
                     if (w != 0) {
                         _retCode = _st3;
@@ -1151,12 +943,12 @@ void beNDMWStatusCtrlBaseEquip::previewSocketSwap() {
     igSmartPointer<beNDMWItemBase> kindItem(_powerSocket->get(_kindListPos), kRetainReference);
     igSmartPointer<beNDMWItemBase> retItem(_powerSocket->get(_retCode), kRetainReference);
     if (_kindListPos == _retCode || ((_kindListPos == 0 || _retCode == 0) && (kindItem == 0 || retItem == 0))) {
-        SendSubWindowCommand(this, OFPREVIEW);
+        SendSubWindowCommand(this, "OFPREVIEW");
     } else {
         SET_ITEM(_kindListPos, retItem)
         SET_ITEM(_retCode, kindItem)
         RecalcPlayer(this);
-        SendSubWindowCommand(this, ONPREVIEW);
+        SendSubWindowCommand(this, "ONPREVIEW");
         SET_ITEM(_kindListPos, kindItem)
         SET_ITEM(_retCode, retItem)
         RecalcPlayer(this);
@@ -1168,40 +960,40 @@ void beNDMWStatusCtrlBaseEquip::previewSocketSwap() {
 void beNDMWStatusCtrlBaseEquip::showKindCursor(int kind) {
     if (kind > -1) {
         const char *sequences[12] = {
-            SQ_OPEN00, SQ_OPEN01, SQ_OPEN02, SQ_OPEN03, SQ_OPEN04, SQ_OPEN05,
-            SQ_OPEN06, SQ_OPEN07, SQ_OPEN08, SQ_OPEN09, SQ_OPEN10, SQ_OPEN11,
+            "SQ_OPEN00", "SQ_OPEN01", "SQ_OPEN02", "SQ_OPEN03", "SQ_OPEN04", "SQ_OPEN05",
+            "SQ_OPEN06", "SQ_OPEN07", "SQ_OPEN08", "SQ_OPEN09", "SQ_OPEN10", "SQ_OPEN11",
         };
-        _messenger->sendNamed(MODELCTRL_3, i_stcursor04, 0, ISRUN_5);
+        _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "ISRUN");
         if (_messenger->getBool(0)) {
-            _messenger->sendNamed(MODELCTRL_3, i_stcursor04, 0, sequences[kind]);
+            _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, sequences[kind]);
             return;
         }
-        _messenger->selectReceivers(MODELCTRL_3, i_stcursor04, 0);
+        _messenger->selectReceivers("MODELCTRL", "i_stcursor04", 0);
         _messenger->appendString(sequences[kind]);
         _messenger->appendVec3(igVec3f(-83.0f, 148.0f, 0));
-        _messenger->dispatchSelected(GENERATE_7);
+        _messenger->dispatchSelected("GENERATE");
         return;
     }
-    _messenger->sendNamed(MODELCTRL_3, i_stcursor04, 0, ISRUN_5);
+    _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "ISRUN");
     if (_messenger->getBool(0)) {
-        _messenger->sendNamed(MODELCTRL_3, i_stcursor04, 0, SQ_CLOSE_3);
+        _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "SQ_CLOSE");
     }
 }
 
 /* Queues the panel's text cells: the description line, the kind-list rows and the pocket rows. */
 void beNDMWStatusCtrlBaseEquip::queuePanelText() {
-    queueText(STWINFONT29_3, font100_2, space, LEFT_3);
-    queueText(STWINFONT10, g_statusFontNames[0], space, LEFT_3);
-    queueText(STWINFONT10, g_statusFontNames[1], space, LEFT_3);
-    queueText(STWINFONT11, font000_2, space, LEFT_3);
-    queueText(STWINFONT11, font001_2, space, LEFT_3);
-    queueText(STWINFONT11, font002_2, space, LEFT_3);
-    queueText(STWINFONT11, font100_2, space, LEFT_3);
-    queueText(STWINFONT11, font101, space, LEFT_3);
-    queueText(STWINFONT11, font102, space, LEFT_3);
-    queueText(STWINFONT11, font103, space, LEFT_3);
-    queueText(STWINFONT11, font104, space, LEFT_3);
-    queueText(STWINFONT29_3, font100_2, space, LEFT_3);
+    queueText("STWINFONT29", "font100", " ", "LEFT");
+    queueText("STWINFONT10", g_statusFontNames[0], " ", "LEFT");
+    queueText("STWINFONT10", g_statusFontNames[1], " ", "LEFT");
+    queueText("STWINFONT11", "font000", " ", "LEFT");
+    queueText("STWINFONT11", "font001", " ", "LEFT");
+    queueText("STWINFONT11", "font002", " ", "LEFT");
+    queueText("STWINFONT11", "font100", " ", "LEFT");
+    queueText("STWINFONT11", "font101", " ", "LEFT");
+    queueText("STWINFONT11", "font102", " ", "LEFT");
+    queueText("STWINFONT11", "font103", " ", "LEFT");
+    queueText("STWINFONT11", "font104", " ", "LEFT");
+    queueText("STWINFONT29", "font100", " ", "LEFT");
 }
 
 void beNDMWStatusCtrlBaseEquip::assignEquipment(beNDMWItemBaseList *slotList, int slot, int equipIdx) {
@@ -1226,24 +1018,24 @@ void beNDMWStatusCtrlBaseEquip::assignEquipment(beNDMWItemBaseList *slotList, in
                 }
             }
             if ((newItem->_kindNo == 3) == 1) {
-                igSmartPointer<igStringRefList> names(igStringRefList::_instantiateFromPool(WindowAllocator(this)));
-                names->append(TSUYOSA_2);
-                names->append(KASHIKOSA_2);
-                names->append(SEISHIN_2);
-                names->append(SUBAYASA_2);
-                names->append(RES_FIRE_2);
-                names->append(RES_ICE_2);
-                names->append(RES_THUNDER_2);
-                names->append(RES_DARK_2);
-                names->append(CHIMEIRITSU_2);
-                names->append(HPDRAIN_2);
-                names->append(MPDRAIN_2);
-                names->append(CHOHATURITSU_2);
-                ::beNDMWStatus *status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
-                igSmartPointer<igIntList> unused = igIntList::_instantiateFromPool(WindowAllocator(this));
+                igSmartPointer<igStringRefList> names = igStringRefList::_instantiateRefFromPool(WindowAllocator(this));
+                names->append("TSUYOSA");
+                names->append("KASHIKOSA");
+                names->append("SEISHIN");
+                names->append("SUBAYASA");
+                names->append("RES_FIRE");
+                names->append("RES_ICE");
+                names->append("RES_THUNDER");
+                names->append("RES_DARK");
+                names->append("CHIMEIRITSU");
+                names->append("HPDRAIN");
+                names->append("MPDRAIN");
+                names->append("CHOHATURITSU");
+                beNDMWStatus *status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+                igSmartPointer<igIntList> unused = igIntList::_instantiateRefFromPool(WindowAllocator(this));
                 int kind = -1;
                 for (int i = 0; i < names->_count; i++) {
-                    bool found = beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)newItem, status, names->get(i)) > 0;
+                    bool found = newItem->getRecordInt(status, names->get(i)) > 0;
                     if (found) {
                         kind = i;
                         break;
@@ -1252,7 +1044,7 @@ void beNDMWStatusCtrlBaseEquip::assignEquipment(beNDMWItemBaseList *slotList, in
                 for (int i = 0; i < slotList->_count; i++) {
                     beNDMWItemBase *item = slotList->get(i);
                     if (item != 0) {
-                        bool found = beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)item, status, names->get(kind)) > 0;
+                        bool found = item->getRecordInt(status, names->get(kind)) > 0;
                         if (found) {
                             item->_isEquip = 0;
                             slotList->set(i, 0);
@@ -1273,7 +1065,7 @@ void beNDMWStatusCtrlBaseEquip::previewEquipment(beNDMWItemBaseList *slotList, i
         igSmartPointer<beNDMWItemBase> held(slotList->get(slot), kRetainReference);
         slotList->set(slot, 0);
         RecalcPlayer(this);
-        SendSubWindowCommand(this, ONPREVIEW);
+        SendSubWindowCommand(this, "ONPREVIEW");
         slotList->set(slot, held);
         RecalcPlayer(this);
     } else if (_retCode != -1) {
@@ -1287,7 +1079,7 @@ void beNDMWStatusCtrlBaseEquip::previewEquipment(beNDMWItemBaseList *slotList, i
             if (row != -1 && (row != _st3 || _st3 == 999)) {
                 _insight->getManagerByType(beNDMWStatus::getClassMeta());
                 beNDMWItemBase *device = _deviceFolder->get(row);
-                igSmartPointer<beNDMWItemBaseList> before(beNDMWItemBaseList::_instantiateFromPool(WindowAllocator(this)));
+                igSmartPointer<beNDMWItemBaseList> before = beNDMWItemBaseList::_instantiateRefFromPool(WindowAllocator(this));
                 for (int i = 0; i < slotList->_count; i++) {
                     before->append(slotList->get(i));
                 }
@@ -1295,14 +1087,14 @@ void beNDMWStatusCtrlBaseEquip::previewEquipment(beNDMWItemBaseList *slotList, i
                 if (folder->_decideList->get((unsigned int)folder->_retCode)) {
                     if (device->_kindNo == 3) {
                         equippable = true;
-                    } else if (canEquip(row) != 0) {
+                    } else if (canEquip(row)) {
                         equippable = true;
                     }
                 }
                 if (equippable) {
                     assignEquipment(slotList, slot, row);
                     RecalcPlayer(this);
-                    SendSubWindowCommand(this, ONPREVIEW);
+                    SendSubWindowCommand(this, "ONPREVIEW");
                     for (int i = 0; i < slotList->_count; i++) {
                         if (slotList->get(i) != 0) slotList->get(i)->_isEquip = 0;
                         slotList->set(i, 0);
@@ -1314,7 +1106,7 @@ void beNDMWStatusCtrlBaseEquip::previewEquipment(beNDMWItemBaseList *slotList, i
                     }
                     RecalcPlayer(this);
                 } else {
-                    SendSubWindowCommand(this, OFPREVIEW);
+                    SendSubWindowCommand(this, "OFPREVIEW");
                 }
                 _st3 = row;
             }
@@ -1335,7 +1127,7 @@ static inline int PocketLines(const igSmartPointer<beNDMWItemBaseList> &items)
     beNDMWItemBaseList *slots = items;
     int lines = -1;
     if (slots->_count > 0) {
-        ::beNDMWItemRevisionPocketBase *chip = (::beNDMWItemRevisionPocketBase *)slots->get(0);
+        beNDMWItemRevisionPocketBase *chip = (beNDMWItemRevisionPocketBase *)slots->get(0);
         if (chip != 0 && chip->_pocket > -1) lines = chip->_pocket;
     }
     return lines;
@@ -1343,19 +1135,19 @@ static inline int PocketLines(const igSmartPointer<beNDMWItemBaseList> &items)
 
 void beNDMWStatusPowerSocket::presentPanel(int open) {
     if (open) {
-        presentModelAtOrigin(i_stsoubi, 0, SQ_POWEROPEN, SQ_CLOSE_3);
+        presentModelAtOrigin("i_stsoubi", 0, "SQ_POWEROPEN", "SQ_CLOSE");
         int lines = PocketLines(_powerSocket);
         igStringRef sequence;
         switch (lines) {
         case 0:
-        default: sequence = SQ_0LINEOPEN; break;
-        case 1: sequence = SQ_1LINEOPEN; break;
-        case 2: sequence = SQ_2LINEOPEN; break;
-        case 3: sequence = SQ_3LINEOPEN; break;
-        case 4: sequence = SQ_4LINEOPEN_2; break;
-        case 5: sequence = SQ_5LINEOPEN; break;
+        default: sequence = "SQ_0LINEOPEN"; break;
+        case 1: sequence = "SQ_1LINEOPEN"; break;
+        case 2: sequence = "SQ_2LINEOPEN"; break;
+        case 3: sequence = "SQ_3LINEOPEN"; break;
+        case 4: sequence = "SQ_4LINEOPEN"; break;
+        case 5: sequence = "SQ_5LINEOPEN"; break;
         }
-        presentModelAtOrigin(i_stpocket, 0, sequence.p, SQ_CLOSE_3);
+        presentModelAtOrigin("i_stpocket", 0, sequence.p, "SQ_CLOSE");
     } else {
         playQueuedModelClose();
         _modelCloseInfoNameList->removeAll();
@@ -1367,34 +1159,34 @@ void beNDMWStatusPowerSocket::presentPanel(int open) {
 
 void beNDMWStatusPowerSocket::refreshSlotList() {
     igVec3f color;
-    ::beNDMWStatus *status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
-    runMessageScript(txt_status_lua_2, 0x88);
-    runMessageScript(txt_status_lua_2, 0x26);
+    beNDMWStatus *status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+    runMessageScript("txt_status.lua", 0x88);
+    runMessageScript("txt_status.lua", 0x26);
     for (int i = 0; i < slotsOf(*this)->_count; i++) {
         beNDMWItemBase *item = ((beNDMWItemBase **)slotsOf(*this)->_data)[i];
         const char *onOff;
         if (item == 0) {
-            onOff = DISPOFF_2;
+            onOff = "DISPOFF";
         } else {
-            onOff = DISPON_2;
-            const char *name = beNDMWItemBase_GetRecordString((::beNDMWItemBase *)item, status, NAME_3);
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT11);
+            onOff = "DISPON";
+            const char *name = item->getRecordString(status, "NAME");
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT11");
             _messenger->appendString(g_statusFontNames[i]);
             _messenger->appendString(name);
-            _messenger->dispatchSelected(TEXTSET_3);
-            beNDMWItemBase_GetRevisionColor(&color, (::beNDMWItemBase *)item);
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT11);
+            _messenger->dispatchSelected("TEXTSET");
+            beNDMWItemBase::getRevisionColor(&color, item);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT11");
             _messenger->appendString(g_statusFontNames[i]);
             _messenger->appendVec3(igVec3f(color));
-            _messenger->dispatchSelected(COLOR);
+            _messenger->dispatchSelected("COLOR");
         }
-        _messenger->selectGroup(TEXTCTL_5);
-        _messenger->appendString(STWINFONT11);
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT11");
         _messenger->appendString(g_statusFontNames[i]);
         _messenger->appendString(onOff);
-        _messenger->dispatchSelected(SWITCH_4);
+        _messenger->dispatchSelected("SWITCH");
     }
     refreshPocket();
     if (_st1 == 3) showSlotDescription();
@@ -1405,23 +1197,23 @@ void beNDMWStatusPowerSocket::showSlotDescription() {
     if (_retCode != -1) item = _powerSocket->get(_retCode);
     const char *onOff;
     if (item != 0) {
-        const char *description = beNDMWItemBase_GetRecordString((::beNDMWItemBase *)item, (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), TXT_2);
+        const char *description = item->getRecordString((beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), "TXT");
         char digit[2];
         digit[1] = 0;
-        digit[0] = ((::beNDMWItemRevisionPocketBase *)item)->_pocket + '0';
+        digit[0] = ((beNDMWItemRevisionPocketBase *)item)->_pocket + '0';
         const char *text;
         {
-            igSmartPointer<Gap::Core::igStringObj> line((Gap::Core::igStringObj *)((beSystem *)_insight->getManagerByType(beSystem::getClassMeta()))->_globalStrObj, kRetainReference);
+            igSmartPointer<igStringObj> line(((beSystem *)_insight->getManagerByType(beSystem::getClassMeta()))->_globalStrObj, kRetainReference);
             line->set(description);
             line->append(digit);
             text = line->getBuffer();
         }
-        SetCellText(this, STWINFONT29_3, font000_2, text);
-        onOff = DISPON_2;
+        SetCellText(this, "STWINFONT29", "font000", text);
+        onOff = "DISPON";
     } else {
-        onOff = DISPOFF_2;
+        onOff = "DISPOFF";
     }
-    SwitchCell(this, STWINFONT29_3, font000_2, onOff);
+    SwitchCell(this, "STWINFONT29", "font000", onOff);
 }
 
 void beNDMWStatusPowerSocket::openSlotList() {
@@ -1443,38 +1235,38 @@ void beNDMWStatusPowerSocket::refreshPocket() {
         igStringRef sequence;
         switch (lines) {
         case 0:
-        default: sequence = SQ_0LINEOPEN; break;
-        case 1: sequence = SQ_1LINEOPEN; break;
-        case 2: sequence = SQ_2LINEOPEN; break;
-        case 3: sequence = SQ_3LINEOPEN; break;
-        case 4: sequence = SQ_4LINEOPEN_2; break;
-        case 5: sequence = SQ_5LINEOPEN; break;
+        default: sequence = "SQ_0LINEOPEN"; break;
+        case 1: sequence = "SQ_1LINEOPEN"; break;
+        case 2: sequence = "SQ_2LINEOPEN"; break;
+        case 3: sequence = "SQ_3LINEOPEN"; break;
+        case 4: sequence = "SQ_4LINEOPEN"; break;
+        case 5: sequence = "SQ_5LINEOPEN"; break;
         }
-        _messenger->sendNamed(MODELCTRL_3, i_stpocket, 0, sequence.p);
+        _messenger->sendNamed("MODELCTRL", "i_stpocket", 0, sequence.p);
     }
     for (int i = 0; i < pocketOf(*this)->_count; i++) {
         const char *cell;
         switch (i) {
-        default: cell = font100_2; break;
-        case 1: cell = font101; break;
-        case 2: cell = font102; break;
-        case 3: cell = font103; break;
-        case 4: cell = font104; break;
+        default: cell = "font100"; break;
+        case 1: cell = "font101"; break;
+        case 2: cell = "font102"; break;
+        case 3: cell = "font103"; break;
+        case 4: cell = "font104"; break;
         }
         beNDMWItemBase *item = pocketOf(*this)->get(i);
         const char *onOff;
         if (item == 0) {
-            onOff = DISPOFF_2;
+            onOff = "DISPOFF";
         } else {
-            onOff = DISPON_2;
-            SetCellText(this, STWINFONT11, cell, beNDMWItemBase_GetRecordString((::beNDMWItemBase *)item, (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), NAME_3));
+            onOff = "DISPON";
+            SetCellText(this, "STWINFONT11", cell, item->getRecordString((beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), "NAME"));
         }
-        SwitchCell(this, STWINFONT11, cell, onOff);
+        SwitchCell(this, "STWINFONT11", cell, onOff);
     }
 }
 
 void beNDMWStatusPowerSocket::openSlotMenu() {
-    igSmartPointer<beNDMWStatusSelectE0> menuWin(beNDMWStatusSelectE0::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<beNDMWStatusSelectE0> menuWin = beNDMWStatusSelectE0::_instantiateRefFromPool(WindowAllocator(this));
     menuWin->bindContext(this, _insight, _playerNo, 0);
     _subWindow->append(menuWin.p);
     switch (_mother->_entCode) {
@@ -1487,14 +1279,14 @@ void beNDMWStatusPowerSocket::openSlotMenu() {
         menuWin->_selectMax = 3;
         break;
     }
-    igSmartPointer<igBoolList> decided(igBoolList::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<igBoolList> decided = igBoolList::_instantiateRefFromPool(WindowAllocator(this));
     BoolList_Append(decided, true);
     beNDMWItemBaseList *slots = _powerSocket;
     bool hasPocket = false;
     bool removable = false;
     if (slots->_count > 0) {
         if (_st3 == 0) {
-            ::beNDMWItemRevisionPocketBase *chip = (::beNDMWItemRevisionPocketBase *)slots->get(0);
+            beNDMWItemRevisionPocketBase *chip = (beNDMWItemRevisionPocketBase *)slots->get(0);
             if (chip != 0 && chip->_pocket > 0) hasPocket = true;
         }
         if (slots->get(_kindListPos) != 0 && _kindListPos != 0) removable = true;
@@ -1503,9 +1295,9 @@ void beNDMWStatusPowerSocket::openSlotMenu() {
     if (_mother->_entCode == 1) BoolList_Append(decided, removable);
     menuWin->setDecideList(decided);
     for (int i = 0; i < decided->_count; i++) {
-        const char *color = decided->get(i) ? DEFAULTCOLOR_2 : CANCELCOLOR_2;
-        _messenger->selectGroup(TEXTCTL_5);
-        _messenger->appendString(STWINFONT29_3);
+        const char *color = decided->get(i) ? "DEFAULTCOLOR" : "CANCELCOLOR";
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT29");
         _messenger->appendString(g_statusFontNames[i]);
         _messenger->dispatchSelected(color);
     }
@@ -1528,7 +1320,7 @@ void beNDMWStatusPowerSocket::onSlotMenuDecided() {
         _retCode = _kindListPos;
         refreshSlotList();
         RecalcPlayer(this);
-        SendSubWindowCommand(this, UPDATE);
+        SendSubWindowCommand(this, "UPDATE");
         SetStep0(this, 0);
         SetStep1(this, 1);
         break;
@@ -1536,33 +1328,33 @@ void beNDMWStatusPowerSocket::onSlotMenuDecided() {
 }
 
 void beNDMWStatusPowerSocket::openDeviceFolder() {
-    igSmartPointer<beNDMWStatusCtrlD0> folderWin(beNDMWStatusCtrlD0::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<beNDMWStatusCtrlD0> folderWin = beNDMWStatusCtrlD0::_instantiateRefFromPool(WindowAllocator(this));
     folderWin->bindContext(this, _insight, _playerNo, 0);
     _subWindow->append(folderWin.p);
-    folderWin->_textCloseTypeList->append(STWINFONT29_3);
-    folderWin->_textCloseNameList->append(font100_2);
-    folderWin->runMessageScript(txt_status_lua_2, 0x8B);
+    folderWin->_textCloseTypeList->append("STWINFONT29");
+    folderWin->_textCloseNameList->append("font100");
+    folderWin->runMessageScript("txt_status.lua", 0x8B);
     folderWin->_kindList->append(0);
     folderWin->_isEquipDisable = 1;
     folderWin->_isUnknownDisable = 1;
     folderWin->_isAutoClose = 0;
 }
 
-int beNDMWStatusPowerSocket::canEquip(int index) {
+bool beNDMWStatusPowerSocket::canEquip(int index) {
     int skill;
-    ::beNDMWStatus *status;
+    beNDMWStatus *status;
     int usable;
     igIntList *skills;
     int item;
     int needed;
     int digimonNo;
     item = (int)_deviceFolder->get(index);
-    status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
-    digimonNo = igProperty_GetRecord((::igObject *)_playerList.p, DIGIMONNO_3)->_data;
-    usable = (1 << digimonNo) & beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)item, status, SOUBI_2);
-    skills = (igIntList *)igProperty_GetRecordIntList((::igObject *)_playerList.p, SKILL_2)->_data;
-    skill = beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)item, status, SKILL_2);
-    needed = beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)item, status, SKILLPOINT_2);
+    status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+    digimonNo = _playerList->searchInt("DIGIMONNO")->_data;
+    usable = (1 << digimonNo) & ((beNDMWItemBase *)item)->getRecordInt(status, "SOUBI");
+    skills = _playerList->searchIntList("SKILL")->_data;
+    skill = ((beNDMWItemBase *)item)->getRecordInt(status, "SKILL");
+    needed = ((beNDMWItemBase *)item)->getRecordInt(status, "SKILLPOINT");
     if (usable != 0 && skills->get(skill) >= needed) return 1;
     return 0;
 }
@@ -1588,16 +1380,16 @@ void beNDMWStatusPowerSocket::previewSlotDevice(int index) {
 }
 
 void beNDMWStatusPowerSocket::openPocketList() {
-    igSmartPointer<beNDMWStatusSelectE1> pocketWin(beNDMWStatusSelectE1::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<beNDMWStatusSelectE1> pocketWin = beNDMWStatusSelectE1::_instantiateRefFromPool(WindowAllocator(this));
     pocketWin->bindContext(this, _insight, _playerNo, 0);
     _subWindow->append(pocketWin.p);
-    pocketWin->_textCloseTypeList->append(STWINFONT29_3);
-    pocketWin->_textCloseNameList->append(font100_2);
-    pocketWin->runMessageScript(txt_status_lua_2, 0x8A);
+    pocketWin->_textCloseTypeList->append("STWINFONT29");
+    pocketWin->_textCloseNameList->append("font100");
+    pocketWin->runMessageScript("txt_status.lua", 0x8A);
     int pocketCount = 1;
     beNDMWItemBaseList *slots = _powerSocket;
     if (slots->_count > 0) {
-        ::beNDMWItemRevisionPocketBase *chip = (::beNDMWItemRevisionPocketBase *)slots->get(_kindListPos);
+        beNDMWItemRevisionPocketBase *chip = (beNDMWItemRevisionPocketBase *)slots->get(_kindListPos);
         if (chip != 0) pocketCount = chip->_pocket;
     }
     pocketWin->_selectMax = pocketCount;
@@ -1610,12 +1402,12 @@ void beNDMWStatusPowerSocket::showPocketDescription() {
     if (_retCode != -1) item = _wpuPocket->get(_retCode);
     const char *onOff;
     if (item != 0) {
-        SetCellText(this, STWINFONT29_3, font000_2, beNDMWItemBase_GetRecordString((::beNDMWItemBase *)item, (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), TXT_2));
-        onOff = DISPON_2;
+        SetCellText(this, "STWINFONT29", "font000", item->getRecordString((beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), "TXT"));
+        onOff = "DISPON";
     } else {
-        onOff = DISPOFF_2;
+        onOff = "DISPOFF";
     }
-    SwitchCell(this, STWINFONT29_3, font000_2, onOff);
+    SwitchCell(this, "STWINFONT29", "font000", onOff);
 }
 
 static inline void append(const igSmartPointer<igBoolList> &list, const unsigned char &value) {
@@ -1624,35 +1416,35 @@ static inline void append(const igSmartPointer<igBoolList> &list, const unsigned
     if (n < l->_capacity) {
         l->_count = n + 1;
     } else {
-        ((Gap::Core::igDataList *)l)->resizeAndSetCount(n + 1, 1);
+        l->resizeAndSetCount(n + 1, 1);
     }
     ((unsigned char *)l->_data)[n] = value;
 }
 
 void beNDMWStatusPowerSocket::openPocketMenu() {
-    igSmartPointer<beNDMWStatusSelectE0> menuWin(beNDMWStatusSelectE0::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<beNDMWStatusSelectE0> menuWin = beNDMWStatusSelectE0::_instantiateRefFromPool(WindowAllocator(this));
     menuWin->bindContext(this, _insight, _playerNo, 0);
     _subWindow->append(menuWin.p);
     menuWin->_selectMax = 2;
-    menuWin->queueText(STWINFONT29_3, font000_2, space, LEFT_3);
-    menuWin->queueText(STWINFONT29_3, font001_2, space, LEFT_3);
+    menuWin->queueText("STWINFONT29", "font000", " ", "LEFT");
+    menuWin->queueText("STWINFONT29", "font001", " ", "LEFT");
 
-    igSmartPointer<igBoolList> decided(igBoolList::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<igBoolList> decided = igBoolList::_instantiateRefFromPool(WindowAllocator(this));
     menuWin->setDecideList(decided);
     BoolList_Append(decided, true);
     if (_wpuPocket->get(_pocketPos) != 0) {
         BoolList_Append(decided, true);
     } else {
         BoolList_Append(decided, false);
-        _messenger->selectGroup(TEXTCTL_5);
-        _messenger->appendString(STWINFONT29_3);
-        _messenger->appendString(font001_2);
-        _messenger->dispatchSelected(CANCELCOLOR_2);
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT29");
+        _messenger->appendString("font001");
+        _messenger->dispatchSelected("CANCELCOLOR");
     }
 }
 
 void beNDMWStatusPowerSocket::openPocketFolder() {
-    igSmartPointer<beNDMWStatusCtrlD0> folderWin(beNDMWStatusCtrlD0::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<beNDMWStatusCtrlD0> folderWin = beNDMWStatusCtrlD0::_instantiateRefFromPool(WindowAllocator(this));
     folderWin->bindContext(this, _insight, _playerNo, 0);
     _subWindow->append(folderWin.p);
     folderWin->_kindList->append(3);
@@ -1679,19 +1471,19 @@ void beNDMWStatusPowerSocket::clearPocket() {
 
 void beNDMWStatusMainSlot::presentPanel(int open) {
     if (open) {
-        presentModelAtOrigin(i_stsoubi, 0, SQ_MAINOPEN, SQ_CLOSE_3);
+        presentModelAtOrigin("i_stsoubi", 0, "SQ_MAINOPEN", "SQ_CLOSE");
         int lines = PocketLines(_mainSlot);
         igStringRef sequence;
         switch (lines) {
         case 0:
-        default: sequence = SQ_0LINEOPEN; break;
-        case 1: sequence = SQ_1LINEOPEN; break;
-        case 2: sequence = SQ_2LINEOPEN; break;
-        case 3: sequence = SQ_3LINEOPEN; break;
-        case 4: sequence = SQ_4LINEOPEN_2; break;
-        case 5: sequence = SQ_5LINEOPEN; break;
+        default: sequence = "SQ_0LINEOPEN"; break;
+        case 1: sequence = "SQ_1LINEOPEN"; break;
+        case 2: sequence = "SQ_2LINEOPEN"; break;
+        case 3: sequence = "SQ_3LINEOPEN"; break;
+        case 4: sequence = "SQ_4LINEOPEN"; break;
+        case 5: sequence = "SQ_5LINEOPEN"; break;
         }
-        presentModelAtOrigin(i_stpocket, 0, sequence.p, SQ_CLOSE_3);
+        presentModelAtOrigin("i_stpocket", 0, sequence.p, "SQ_CLOSE");
     } else {
         playQueuedModelClose();
         _modelCloseInfoNameList->removeAll();
@@ -1703,62 +1495,62 @@ void beNDMWStatusMainSlot::presentPanel(int open) {
 
 void beNDMWStatusMainSlot::refreshSlotList() {
     igVec3f color;
-    runMessageScript(txt_status_lua_2, 0x89);
-    runMessageScript(txt_status_lua_2, 0x28);
+    runMessageScript("txt_status.lua", 0x89);
+    runMessageScript("txt_status.lua", 0x28);
     for (int i = 0; i < slotsOf(*this)->_count; i++) {
         beNDMWItemBase *item = ((beNDMWItemBase **)slotsOf(*this)->_data)[i];
         const char *onOff;
         if (item == 0) {
-            onOff = DISPOFF_2;
+            onOff = "DISPOFF";
         } else {
-            onOff = DISPON_2;
-            const char *name = beNDMWItemBase_GetRecordString((::beNDMWItemBase *)item, (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), NAME_3);
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT11);
+            onOff = "DISPON";
+            const char *name = item->getRecordString((beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), "NAME");
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT11");
             _messenger->appendString(g_statusFontNames[i]);
             _messenger->appendString(name);
-            _messenger->dispatchSelected(TEXTSET_3);
-            beNDMWItemBase_GetRevisionColor(&color, (::beNDMWItemBase *)item);
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT11);
+            _messenger->dispatchSelected("TEXTSET");
+            beNDMWItemBase::getRevisionColor(&color, item);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT11");
             _messenger->appendString(g_statusFontNames[i]);
             _messenger->appendVec3(igVec3f(color));
-            _messenger->dispatchSelected(COLOR);
+            _messenger->dispatchSelected("COLOR");
         }
-        _messenger->selectGroup(TEXTCTL_5);
-        _messenger->appendString(STWINFONT11);
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT11");
         _messenger->appendString(g_statusFontNames[i]);
         _messenger->appendString(onOff);
-        _messenger->dispatchSelected(SWITCH_4);
+        _messenger->dispatchSelected("SWITCH");
     }
     refreshPocket();
 }
 
 void beNDMWStatusMainSlot::showSlotDescription() {
-    ::beNDMWItemRevisionPocketBase *item = 0;
+    beNDMWItemRevisionPocketBase *item = 0;
     const char *recordString;
     char buf[2];
     char *str;
     const char *var;
     if (_retCode != -1) {
-        item = ((::beNDMWItemRevisionPocketBase **)_mainSlot->_data)[_retCode];
+        item = ((beNDMWItemRevisionPocketBase **)_mainSlot->_data)[_retCode];
     }
     if (item != 0) {
-        recordString = (const char *)beNDMWItemBase_GetRecordString((::beNDMWItemBase *)item, (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), TXT_2);
+        recordString = (const char *)item->getRecordString((beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), "TXT");
         buf[1] = 0;
         buf[0] = item->_pocket + 0x30;
         {
-            igSmartPointer<Gap::Core::igStringObj> description((Gap::Core::igStringObj *)(((beSystem *)_insight->getManagerByType(beSystem::getClassMeta()))->_globalStrObj), kRetainReference);
+            igSmartPointer<igStringObj> description((((beSystem *)_insight->getManagerByType(beSystem::getClassMeta()))->_globalStrObj), kRetainReference);
             description->set(recordString);
             description->append(buf);
             str = (char *)description->getBuffer();
         }
-        SetCellText(this, STWINFONT29_3, font000_2, str);
-        var = DISPON_2;
+        SetCellText(this, "STWINFONT29", "font000", str);
+        var = "DISPON";
     } else {
-        var = DISPOFF_2;
+        var = "DISPOFF";
     }
-    SwitchCell(this, STWINFONT29_3, font000_2, var);
+    SwitchCell(this, "STWINFONT29", "font000", var);
 }
 
 /* Enter state 1; the later state levels restart at 0 */
@@ -1772,50 +1564,50 @@ void beNDMWStatusMainSlot::refreshPocket() {
         igStringRef sequence;
         switch (lines) {
         case 0:
-        default: sequence = SQ_0LINEOPEN; break;
-        case 1: sequence = SQ_1LINEOPEN; break;
-        case 2: sequence = SQ_2LINEOPEN; break;
-        case 3: sequence = SQ_3LINEOPEN; break;
-        case 4: sequence = SQ_4LINEOPEN_2; break;
-        case 5: sequence = SQ_5LINEOPEN; break;
+        default: sequence = "SQ_0LINEOPEN"; break;
+        case 1: sequence = "SQ_1LINEOPEN"; break;
+        case 2: sequence = "SQ_2LINEOPEN"; break;
+        case 3: sequence = "SQ_3LINEOPEN"; break;
+        case 4: sequence = "SQ_4LINEOPEN"; break;
+        case 5: sequence = "SQ_5LINEOPEN"; break;
         }
-        _messenger->sendNamed(MODELCTRL_3, i_stpocket, 0, sequence.p);
+        _messenger->sendNamed("MODELCTRL", "i_stpocket", 0, sequence.p);
     }
     for (int i = 0; i < pocketOf(*this)->_count; i++) {
         const char *cell;
         switch (i) {
-        default: cell = font100_2; break;
-        case 1: cell = font101; break;
-        case 2: cell = font102; break;
-        case 3: cell = font103; break;
-        case 4: cell = font104; break;
+        default: cell = "font100"; break;
+        case 1: cell = "font101"; break;
+        case 2: cell = "font102"; break;
+        case 3: cell = "font103"; break;
+        case 4: cell = "font104"; break;
         }
         beNDMWItemBase *item = pocketOf(*this)->get(i);
         const char *onOff;
         if (item == 0) {
-            onOff = DISPOFF_2;
+            onOff = "DISPOFF";
         } else {
-            onOff = DISPON_2;
-            SetCellText(this, STWINFONT11, cell, beNDMWItemBase_GetRecordString((::beNDMWItemBase *)item, (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), NAME_3));
+            onOff = "DISPON";
+            SetCellText(this, "STWINFONT11", cell, item->getRecordString((beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), "NAME"));
         }
-        SwitchCell(this, STWINFONT11, cell, onOff);
+        SwitchCell(this, "STWINFONT11", cell, onOff);
     }
 }
 
 void beNDMWStatusMainSlot::openSlotMenu() {
-    igSmartPointer<beNDMWStatusSelectE0> menuWin(beNDMWStatusSelectE0::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<beNDMWStatusSelectE0> menuWin = beNDMWStatusSelectE0::_instantiateRefFromPool(WindowAllocator(this));
     menuWin->bindContext(this, _insight, _playerNo, 0);
     _subWindow->append(menuWin.p);
     menuWin->_selectMax = 3;
     menuWin->_entCode = 0x78;
-    igSmartPointer<igBoolList> decided(igBoolList::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<igBoolList> decided = igBoolList::_instantiateRefFromPool(WindowAllocator(this));
     BoolList_Append(decided, true);
     beNDMWItemBaseList *slots = _mainSlot;
     bool hasPocket = false;
     bool removable = false;
     if (slots->_count > 0) {
         if (_st3 == 0) {
-            ::beNDMWItemRevisionPocketBase *chip = (::beNDMWItemRevisionPocketBase *)slots->get(0);
+            beNDMWItemRevisionPocketBase *chip = (beNDMWItemRevisionPocketBase *)slots->get(0);
             if (chip != 0 && chip->_pocket > 0) hasPocket = true;
         }
         if (slots->get(_kindListPos) != 0) removable = true;
@@ -1824,9 +1616,9 @@ void beNDMWStatusMainSlot::openSlotMenu() {
     BoolList_Append(decided, removable);
     menuWin->setDecideList(decided);
     for (int i = 0; i < decided->_count; i++) {
-        const char *color = decided->get(i) ? DEFAULTCOLOR_2 : CANCELCOLOR_2;
-        _messenger->selectGroup(TEXTCTL_5);
-        _messenger->appendString(STWINFONT29_3);
+        const char *color = decided->get(i) ? "DEFAULTCOLOR" : "CANCELCOLOR";
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT29");
         _messenger->appendString(g_statusFontNames[i]);
         _messenger->dispatchSelected(color);
     }
@@ -1849,7 +1641,7 @@ void beNDMWStatusMainSlot::onSlotMenuDecided() {
         _retCode = _kindListPos;
         refreshSlotList();
         RecalcPlayer(this);
-        SendSubWindowCommand(this, UPDATE);
+        SendSubWindowCommand(this, "UPDATE");
         SetStep0(this, 0);
         SetStep1(this, 1);
         break;
@@ -1857,12 +1649,12 @@ void beNDMWStatusMainSlot::onSlotMenuDecided() {
 }
 
 void beNDMWStatusMainSlot::openDeviceFolder() {
-    igSmartPointer<beNDMWStatusCtrlD0> folderWin(beNDMWStatusCtrlD0::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<beNDMWStatusCtrlD0> folderWin = beNDMWStatusCtrlD0::_instantiateRefFromPool(WindowAllocator(this));
     folderWin->bindContext(this, _insight, _playerNo, 0);
     _subWindow->append(folderWin.p);
-    folderWin->_textCloseTypeList->append(STWINFONT29_3);
-    folderWin->_textCloseNameList->append(font100_2);
-    folderWin->runMessageScript(txt_status_lua_2, 0x8B);
+    folderWin->_textCloseTypeList->append("STWINFONT29");
+    folderWin->_textCloseNameList->append("font100");
+    folderWin->runMessageScript("txt_status.lua", 0x8B);
     folderWin->_kindList->append(1);
     folderWin->_isEquipDisable = 1;
     folderWin->_isUnknownDisable = 1;
@@ -1871,11 +1663,11 @@ void beNDMWStatusMainSlot::openDeviceFolder() {
 
 /* The equipment eligibility test: the item at a list index may be equipped when the player's LEVEL
  * property is at least the item's LVPOINT record. */
-int beNDMWStatusMainSlot::canEquip(int index) {
+bool beNDMWStatusMainSlot::canEquip(int index) {
     beNDMWItemBase *item = _deviceFolder->get(index);
-    ::beNDMWStatus *status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
-    int level = igProperty_GetRecord((::igObject *)_playerList.p, LEVEL_3)->_data;
-    return level >= beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)item, status, LVPOINT);
+    beNDMWStatus *status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+    int level = _playerList->searchInt("LEVEL")->_data;
+    return level >= item->getRecordInt(status, "LVPOINT");
 }
 
 void beNDMWStatusMainSlot::equipSelected() {
@@ -1894,7 +1686,7 @@ void beNDMWStatusMainSlot::previewPocketDevice(int index) {
  * devices put aside for the preview and put back afterwards. */
 void beNDMWStatusMainSlot::previewSlotDevice(int index) {
     if (index == -1) {
-        igSmartPointer<beNDMWItemBaseList> pocketDevices(beNDMWItemBaseList::_instantiateFromPool(WindowAllocator(this)));
+        igSmartPointer<beNDMWItemBaseList> pocketDevices = beNDMWItemBaseList::_instantiateRefFromPool(WindowAllocator(this));
         for (int i = 0; i < pocketOf(*this)->_count; i++) {
             pocketDevices->append(pocketOf(*this)->get(i));
         }
@@ -1910,16 +1702,16 @@ void beNDMWStatusMainSlot::previewSlotDevice(int index) {
 }
 
 void beNDMWStatusMainSlot::openPocketList() {
-    igSmartPointer<beNDMWStatusSelectE1> pocketWin(beNDMWStatusSelectE1::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<beNDMWStatusSelectE1> pocketWin = beNDMWStatusSelectE1::_instantiateRefFromPool(WindowAllocator(this));
     pocketWin->bindContext(this, _insight, _playerNo, 0);
     _subWindow->append(pocketWin.p);
-    pocketWin->_textCloseTypeList->append(STWINFONT29_3);
-    pocketWin->_textCloseNameList->append(font100_2);
-    pocketWin->runMessageScript(txt_status_lua_2, 0x8A);
+    pocketWin->_textCloseTypeList->append("STWINFONT29");
+    pocketWin->_textCloseNameList->append("font100");
+    pocketWin->runMessageScript("txt_status.lua", 0x8A);
     int pocketCount = 1;
     beNDMWItemBaseList *slots = _mainSlot;
     if (slots->_count > 0) {
-        ::beNDMWItemRevisionPocketBase *chip = (::beNDMWItemRevisionPocketBase *)slots->get(_kindListPos);
+        beNDMWItemRevisionPocketBase *chip = (beNDMWItemRevisionPocketBase *)slots->get(_kindListPos);
         if (chip != 0) pocketCount = chip->_pocket;
     }
     pocketWin->_selectMax = pocketCount;
@@ -1932,33 +1724,33 @@ void beNDMWStatusMainSlot::showPocketDescription() {
     if (_retCode != -1) item = _apuPocket->get(_retCode);
     const char *onOff;
     if (item != 0) {
-        SetCellText(this, STWINFONT29_3, font000_2, beNDMWItemBase_GetRecordString((::beNDMWItemBase *)item, (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), TXT_2));
-        onOff = DISPON_2;
+        SetCellText(this, "STWINFONT29", "font000", item->getRecordString((beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), "TXT"));
+        onOff = "DISPON";
     } else {
-        onOff = DISPOFF_2;
+        onOff = "DISPOFF";
     }
-    SwitchCell(this, STWINFONT29_3, font000_2, onOff);
+    SwitchCell(this, "STWINFONT29", "font000", onOff);
 }
 
 void beNDMWStatusMainSlot::openPocketMenu() {
-    igSmartPointer<beNDMWStatusSelectE0> menuWin(beNDMWStatusSelectE0::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<beNDMWStatusSelectE0> menuWin = beNDMWStatusSelectE0::_instantiateRefFromPool(WindowAllocator(this));
     menuWin->bindContext(this, _insight, _playerNo, 0);
     _subWindow->append(menuWin.p);
     menuWin->_selectMax = 2;
-    menuWin->queueText(STWINFONT29_3, font000_2, space, LEFT_3);
-    menuWin->queueText(STWINFONT29_3, font001_2, space, LEFT_3);
+    menuWin->queueText("STWINFONT29", "font000", " ", "LEFT");
+    menuWin->queueText("STWINFONT29", "font001", " ", "LEFT");
 
-    igSmartPointer<igBoolList> decided(igBoolList::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<igBoolList> decided = igBoolList::_instantiateRefFromPool(WindowAllocator(this));
     menuWin->setDecideList(decided);
     BoolList_Append(decided, true);
     if (_apuPocket->get(_pocketPos) != 0) {
         BoolList_Append(decided, true);
     } else {
         BoolList_Append(decided, false);
-        _messenger->selectGroup(TEXTCTL_5);
-        _messenger->appendString(STWINFONT29_3);
-        _messenger->appendString(font001_2);
-        _messenger->dispatchSelected(CANCELCOLOR_2);
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT29");
+        _messenger->appendString("font001");
+        _messenger->dispatchSelected("CANCELCOLOR");
     }
 }
 
@@ -1967,7 +1759,7 @@ void beNDMWStatusMainSlot::openPocketMenu() {
  * equipment and unknown entries disabled. */
 
 void beNDMWStatusMainSlot::openPocketFolder() {
-    igSmartPointer<beNDMWStatusCtrlD0> folderWin(beNDMWStatusCtrlD0::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<beNDMWStatusCtrlD0> folderWin = beNDMWStatusCtrlD0::_instantiateRefFromPool(WindowAllocator(this));
     folderWin->bindContext(this, _insight, _playerNo, 0);
     _subWindow->append(folderWin.p);
     folderWin->_kindList->append(3);
@@ -1991,7 +1783,7 @@ void beNDMWStatusMainSlot::clearPocket() {
 
 void beNDMWStatusSubSlot::presentPanel(int open) {
     if (open) {
-        presentModelAtOrigin(i_stsoubi, 0, SQ_SUBOPEN, SQ_CLOSE_3);
+        presentModelAtOrigin("i_stsoubi", 0, "SQ_SUBOPEN", "SQ_CLOSE");
     } else {
         playQueuedModelClose();
         _modelCloseInfoNameList->removeAll();
@@ -2003,33 +1795,33 @@ void beNDMWStatusSubSlot::presentPanel(int open) {
 
 void beNDMWStatusSubSlot::refreshSlotList() {
     igVec3f color;
-    runMessageScript(txt_status_lua_2, 0x89);
-    runMessageScript(txt_status_lua_2, 0x2A);
+    runMessageScript("txt_status.lua", 0x89);
+    runMessageScript("txt_status.lua", 0x2A);
     for (int i = 0; i < slotsOf(*this)->_count; i++) {
         beNDMWItemBase *item = ((beNDMWItemBase **)slotsOf(*this)->_data)[i];
         const char *onOff;
         if (item == 0) {
-            onOff = DISPOFF_2;
+            onOff = "DISPOFF";
         } else {
-            onOff = DISPON_2;
-            const char *name = beNDMWItemBase_GetRecordString((::beNDMWItemBase *)item, (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), NAME_3);
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT11);
+            onOff = "DISPON";
+            const char *name = item->getRecordString((beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), "NAME");
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT11");
             _messenger->appendString(g_statusFontNames[i]);
             _messenger->appendString(name);
-            _messenger->dispatchSelected(TEXTSET_3);
-            beNDMWItemBase_GetRevisionColor(&color, (::beNDMWItemBase *)item);
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT11);
+            _messenger->dispatchSelected("TEXTSET");
+            beNDMWItemBase::getRevisionColor(&color, item);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT11");
             _messenger->appendString(g_statusFontNames[i]);
             _messenger->appendVec3(igVec3f(color));
-            _messenger->dispatchSelected(COLOR);
+            _messenger->dispatchSelected("COLOR");
         }
-        _messenger->selectGroup(TEXTCTL_5);
-        _messenger->appendString(STWINFONT11);
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT11");
         _messenger->appendString(g_statusFontNames[i]);
         _messenger->appendString(onOff);
-        _messenger->dispatchSelected(SWITCH_4);
+        _messenger->dispatchSelected("SWITCH");
     }
 }
 
@@ -2038,12 +1830,12 @@ void beNDMWStatusSubSlot::showSlotDescription() {
     if (_retCode != -1) item = _subSlot->get(_retCode);
     const char *onOff;
     if (item != 0) {
-        SetCellText(this, STWINFONT29_3, font000_2, beNDMWItemBase_GetRecordString((::beNDMWItemBase *)item, (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), TXT_2));
-        onOff = DISPON_2;
+        SetCellText(this, "STWINFONT29", "font000", item->getRecordString((beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), "TXT"));
+        onOff = "DISPON";
     } else {
-        onOff = DISPOFF_2;
+        onOff = "DISPOFF";
     }
-    SwitchCell(this, STWINFONT29_3, font000_2, onOff);
+    SwitchCell(this, "STWINFONT29", "font000", onOff);
 }
 
 /* Resets the slot's state counters; st1 and st3 end up 1, st2 0 (the _st3 = 0 store is dead but
@@ -2056,28 +1848,28 @@ void beNDMWStatusSubSlot::openSlotList() {
 void beNDMWStatusSubSlot::refreshPocket() {
     int i;
     for (i = 0; i < 5; i++) {
-        const char *off = (DISPOFF_2);
+        const char *off = ("DISPOFF");
         const char *upper;
         const char *lower;
         switch (i) {
-        default: upper = (font100_2); lower = font200; break;
-        case 1: upper = font101; lower = font201; break;
-        case 2: upper = font102; lower = font202; break;
-        case 3: upper = font103; lower = font203; break;
-        case 4: upper = font104; lower = font204; break;
+        default: upper = ("font100"); lower = "font200"; break;
+        case 1: upper = "font101"; lower = "font201"; break;
+        case 2: upper = "font102"; lower = "font202"; break;
+        case 3: upper = "font103"; lower = "font203"; break;
+        case 4: upper = "font104"; lower = "font204"; break;
         }
-        SwitchCell(this, STWINFONT11, upper, off);
-        SwitchCell(this, STWINFONT11, lower, off);
+        SwitchCell(this, "STWINFONT11", upper, off);
+        SwitchCell(this, "STWINFONT11", lower, off);
     }
 }
 
 void beNDMWStatusSubSlot::openSlotMenu() {
-    igSmartPointer<beNDMWStatusSelectE0> menuWin(beNDMWStatusSelectE0::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<beNDMWStatusSelectE0> menuWin = beNDMWStatusSelectE0::_instantiateRefFromPool(WindowAllocator(this));
     menuWin->bindContext(this, _insight, _playerNo, 0);
     _subWindow->append(menuWin.p);
     menuWin->_selectMax = 3;
     menuWin->_entCode = 0x78;
-    igSmartPointer<igBoolList> decided(igBoolList::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<igBoolList> decided = igBoolList::_instantiateRefFromPool(WindowAllocator(this));
     BoolList_Append(decided, true);
     beNDMWItemBaseList *slots = _subSlot;
     bool hasPocket = false;
@@ -2087,9 +1879,9 @@ void beNDMWStatusSubSlot::openSlotMenu() {
     BoolList_Append(decided, removable);
     menuWin->setDecideList(decided);
     for (int i = 0; i < decided->_count; i++) {
-        const char *color = decided->get(i) ? DEFAULTCOLOR_2 : CANCELCOLOR_2;
-        _messenger->selectGroup(TEXTCTL_5);
-        _messenger->appendString(STWINFONT29_3);
+        const char *color = decided->get(i) ? "DEFAULTCOLOR" : "CANCELCOLOR";
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT29");
         _messenger->appendString(g_statusFontNames[i]);
         _messenger->dispatchSelected(color);
     }
@@ -2112,7 +1904,7 @@ void beNDMWStatusSubSlot::onSlotMenuDecided() {
         _retCode = _kindListPos;
         refreshSlotList();
         RecalcPlayer(this);
-        SendSubWindowCommand(this, UPDATE);
+        SendSubWindowCommand(this, "UPDATE");
         SetStep0(this, 0);
         SetStep1(this, 1);
         break;
@@ -2121,12 +1913,12 @@ void beNDMWStatusSubSlot::onSlotMenuDecided() {
 
 void beNDMWStatusSubSlot::openDeviceFolder() {
 
-    igSmartPointer<beNDMWStatusCtrlD0> win(beNDMWStatusCtrlD0::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<beNDMWStatusCtrlD0> win = beNDMWStatusCtrlD0::_instantiateRefFromPool(WindowAllocator(this));
     win->bindContext(this, _insight, _playerNo, 0);
     _subWindow->append(win.p);
-    win->_textCloseTypeList->append(STWINFONT29_3);
-    win->_textCloseNameList->append(font100_2);
-    win->runMessageScript(txt_status_lua_2, 139);
+    win->_textCloseTypeList->append("STWINFONT29");
+    win->_textCloseNameList->append("font100");
+    win->runMessageScript("txt_status.lua", 139);
     win->_kindList->append(2);
     win->_isEquipDisable = 1;
     win->_isUnknownDisable = 1;
@@ -2135,11 +1927,11 @@ void beNDMWStatusSubSlot::openDeviceFolder() {
 
 /* True when the player's LEVEL is at least the LVPOINT record of device folder entry `entryIndex`;
  * the same check is in beNDMWStatusMainSlot. */
-int beNDMWStatusSubSlot::canEquip(int index) {
+bool beNDMWStatusSubSlot::canEquip(int index) {
     beNDMWItemBase *item = _deviceFolder->get(index);
-    ::beNDMWStatus *status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
-    int level = igProperty_GetRecord((::igObject *)_playerList.p, LEVEL_3)->_data;
-    return level >= beNDMWItemBase_GetRecordInt((::beNDMWItemBase *)item, status, LVPOINT);
+    beNDMWStatus *status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+    int level = _playerList->searchInt("LEVEL")->_data;
+    return level >= item->getRecordInt(status, "LVPOINT");
 }
 
 /* Equipment assignment for the sub slot. beNDMWStatus_AssignEquipment (equip by shared item
@@ -2181,54 +1973,54 @@ void beNDMWStatusSubSlot::clearPocket() {
 
 void beNDMWStatusCtrlD0::update() {
     int i;
-    char **fp;
+    const char **fp;
     beNDMWWindowSelect *mother;
     igObjectList *list;
     int rec;
 
     switch (_st0) {
     case 0:
-        _textCloseTypeList->append(STWINFONT13);
+        _textCloseTypeList->append("STWINFONT13");
         _textCloseNameList->append(g_statusFontNames[0]);
         if (_isBankFolder != 0) {
-            runMessageScript(txt_shop_lua, 0x517);
+            runMessageScript("txt_shop.lua", 0x517);
         } else {
-            runMessageScript(txt_status_lua_2, 0x46);
+            runMessageScript("txt_status.lua", 0x46);
         }
         i = 0;
         fp = &g_statusFontNames[0];
         do {
-            queueText(STWINFONT14_2, *fp, space, LEFT_3);
+            queueText("STWINFONT14", *fp, " ", "LEFT");
             i += 1;
             fp += 1;
         } while (i < 12);
         i = 0;
         fp = &g_statusFontNames[0];
         do {
-            queueText(STWINFONT16, *fp, space, RIGHT_2);
+            queueText("STWINFONT16", *fp, " ", "RIGHT");
             i += 1;
             fp += 1;
         } while (i < 12);
         if (_isBankFolder != 0) {
-            queueText(STWINFONT40, g_statusFontNames[0], space, RIGHT_2);
-            queueText(STWINFONT40, g_statusFontNames[1], space, RIGHT_2);
+            queueText("STWINFONT40", g_statusFontNames[0], " ", "RIGHT");
+            queueText("STWINFONT40", g_statusFontNames[1], " ", "RIGHT");
         } else {
-            queueText(STWINFONT23, g_statusFontNames[0], space, RIGHT_2);
-            queueText(STWINFONT23, g_statusFontNames[1], space, RIGHT_2);
+            queueText("STWINFONT23", g_statusFontNames[0], " ", "RIGHT");
+            queueText("STWINFONT23", g_statusFontNames[1], " ", "RIGHT");
         }
-        queueText(STWINFONT29_3, g_statusFontNames[0], space, LEFT_3);
+        queueText("STWINFONT29", g_statusFontNames[0], " ", "LEFT");
 
         {
-            igSmartPointer<beNDMWStatusSelectE1> win(beNDMWStatusSelectE1::_instantiateFromPool(WindowAllocator(this)));
+            igSmartPointer<beNDMWStatusSelectE1> win = beNDMWStatusSelectE1::_instantiateRefFromPool(WindowAllocator(this));
             win->bindContext(this, _insight, _playerNo, 0);
             _subWindow->append(win.p);
-            ((beNDMWWindowSelect *)win.p)->_selectMax = updatePageCount();
+            win.p->_selectMax = updatePageCount();
             win->setDecideList(_decideList);
             win->_offsetPos.set(-121.0f, 128.0f, 0.0f);
             win->_startPoint = 0;
         }
         _nowProcKazu = CHILD_COUNT(this);
-        presentModelAtOrigin(i_stfolder, 0, SQ_AWINONOPEN, SQ_CLOSE_3);
+        presentModelAtOrigin("i_stfolder", 0, "SQ_AWINONOPEN", "SQ_CLOSE");
         presentPageArrows(igVec3f(-146.0f, 25.0f, 0.0f), igVec3f(85.0f, 25.0f, 0.0f));
         SetStep0(this, _st0 + 1);
     case 1:
@@ -2281,15 +2073,15 @@ void beNDMWStatusCtrlD0::update() {
             case 1:
 
                 {
-                    igSmartPointer<beNDMWStatusSelectE1> win(beNDMWStatusSelectE1::_instantiateFromPool(WindowAllocator(this)));
+                    igSmartPointer<beNDMWStatusSelectE1> win = beNDMWStatusSelectE1::_instantiateRefFromPool(WindowAllocator(this));
                     win->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(win.p);
                     rec = (int)GetPlayer(this);
                     if (_isBankFolder != 0) {
-                        list = (igObjectList *)igProperty_GetRecordFolder((::igObject *)rec, BANKDEVICE_2)->_data;
+                        list = ((beDataObjList *)rec)->searchObjectList("BANKDEVICE")->_data;
                     } else {
-                        ::beDataObjObjectList *folder = igProperty_GetRecordFolder((::igObject *)rec, DEVICEFOLDER_3);
-                        list = (igObjectList *)folder->_data;
+                        beDataObjObjectList *folder = ((beDataObjList *)rec)->searchObjectList("DEVICEFOLDER");
+                        list = folder->_data;
                     }
                     if (_cursor + _nowPage * 12 >= list->_count) {
                         if (_cursor == 0) {
@@ -2301,12 +2093,12 @@ void beNDMWStatusCtrlD0::update() {
                         }
                     }
                     if (_nowPage == 0) {
-                        _messenger->sendNamed(MODELCTRL_3, i_stcursorleft, 0, SQ_HIDE);
+                        _messenger->sendNamed("MODELCTRL", "i_stcursorleft", 0, "SQ_HIDE");
                     }
                     if (list->_count <= (_nowPage + 1) * 12) {
-                        _messenger->sendNamed(MODELCTRL_3, i_stcursorright, 0, SQ_HIDE);
+                        _messenger->sendNamed("MODELCTRL", "i_stcursorright", 0, "SQ_HIDE");
                     }
-                    ((beNDMWWindowSelect *)win.p)->_selectMax = updatePageCount();
+                    win.p->_selectMax = updatePageCount();
                     win->setDecideList(_decideList);
                     win->_offsetPos.set(-121.0f, 128.0f, 0.0f);
                     win->_startPoint = _cursor;
@@ -2325,14 +2117,14 @@ void beNDMWStatusCtrlD0::update() {
         fp = &g_statusFontNames[0];
         SetStep0(this, _st0 + 1);
         do {
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT14_2);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT14");
             _messenger->appendString(*fp);
-            _messenger->dispatchSelected(DEFAULTCOLOR_2);
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT16);
+            _messenger->dispatchSelected("DEFAULTCOLOR");
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT16");
             _messenger->appendString(*fp);
-            _messenger->dispatchSelected(DEFAULTCOLOR_2);
+            _messenger->dispatchSelected("DEFAULTCOLOR");
             i += 1;
             fp += 1;
         } while (i < 12);
@@ -2349,148 +2141,146 @@ void beNDMWStatusCtrlD0::update() {
 #define BIT_LIMIT 9999999
 
 void beNDMWStatusCtrlD0::refreshText(int refreshRows, int refreshDescription) {
-    ::igObject *player = GetPlayer(this);
+    beDataObjList *player = GetPlayer(this);
     beNDMWItemBaseList *folder;
     if (_isBankFolder != 0) {
-        ::beDataObjObjectList *record = igProperty_GetRecordFolder(player, BANKDEVICE_2);
-        folder = (beNDMWItemBaseList *)record->_data;
+        beDataObjObjectList *record = player->searchObjectList("BANKDEVICE");
+        folder = (beNDMWItemBaseList *)record->_data.p;
     } else {
-        ::beDataObjObjectList *record = igProperty_GetRecordFolder(player, DEVICEFOLDER_3);
-        folder = (beNDMWItemBaseList *)record->_data;
+        beDataObjObjectList *record = player->searchObjectList("DEVICEFOLDER");
+        folder = (beNDMWItemBaseList *)record->_data.p;
     }
-    ::beNDMWStatus *status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
-    igSmartPointer<Gap::Core::igStringObj> line((Gap::Core::igStringObj *)((beSystem *)_insight->getManagerByType(beSystem::getClassMeta()))->_globalStrObj);
-    /* matching construct: the text buffers are declared after the holder so they lie below it in the frame as retail. */
+    beNDMWStatus *status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+    igSmartPointer<igStringObj> line(((beSystem *)_insight->getManagerByType(beSystem::getClassMeta()))->_globalStrObj, kRetainReference);
     char page[2];
     char chipDigit[2];
     char armorDigit[2];
     igVec3f color;
-    igObject::ref((const igObject *)line.p);
     if (refreshRows != 0) {
         for (int i = 0; i < 12; i++) {
             const char *onOff;
             int index = _nowPage * 12 + i;
             if (index < folder->_count) {
-                ::beNDMWItemBase *item = (::beNDMWItemBase *)folder->get(index);
-                const char *name = beNDMWItemBase_GetRecordString(item, status, NAME_3);
+                beNDMWItemBase *item = folder->get(index);
+                const char *name = item->getRecordString(status, "NAME");
                 line->set(name);
                 if (item->_isEquip != 0) {
-                    line->prepend((const char *)equippedMark);
+                    line->prepend("\x81\xba");
                 } else {
-                    line->prepend((const char *)unequippedMark);
+                    line->prepend("\x8aq");
                 }
-                _messenger->selectGroup(TEXTCTL_5);
-                _messenger->appendString(STWINFONT14_2);
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT14");
                 _messenger->appendString(g_statusFontNames[i]);
                 beMessenger *messenger = _messenger;
                 messenger->appendString(line->getBuffer());
-                _messenger->dispatchSelected(TEXTSET_3);
-                _messenger->selectGroup(TEXTCTL_5);
-                _messenger->appendString(STWINFONT14_2);
+                _messenger->dispatchSelected("TEXTSET");
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT14");
                 _messenger->appendString(g_statusFontNames[i]);
                 if (_decideList->get(i)) {
                     beMessenger *messenger = _messenger;
-                    beNDMWItemBase_GetRevisionColor(&color, item);
+                    beNDMWItemBase::getRevisionColor(&color, item);
                     messenger->appendVec3(color);
-                    _messenger->dispatchSelected(COLOR);
+                    _messenger->dispatchSelected("COLOR");
                 } else {
-                    _messenger->dispatchSelected(CANCELCOLOR_2);
+                    _messenger->dispatchSelected("CANCELCOLOR");
                 }
-                _messenger->selectGroup(TEXTCTL_5);
-                _messenger->appendString(STWINFONT16);
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT16");
                 _messenger->appendString(g_statusFontNames[i]);
-                _messenger->appendString(space);
-                _messenger->dispatchSelected(TEXTSET_3);
-                onOff = DISPON_2;
+                _messenger->appendString(" ");
+                _messenger->dispatchSelected("TEXTSET");
+                onOff = "DISPON";
             } else {
-                onOff = DISPOFF_2;
+                onOff = "DISPOFF";
             }
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT14_2);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT14");
             _messenger->appendString(g_statusFontNames[i]);
             _messenger->appendString(onOff);
-            _messenger->dispatchSelected(SWITCH_4);
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT16);
+            _messenger->dispatchSelected("SWITCH");
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT16");
             _messenger->appendString(g_statusFontNames[i]);
             _messenger->appendString(onOff);
-            _messenger->dispatchSelected(SWITCH_4);
+            _messenger->dispatchSelected("SWITCH");
         }
         page[0] = _nowPage + '1';
         page[1] = 0;
-        _messenger->selectGroup(TEXTCTL_5);
+        _messenger->selectGroup("TEXTCTL");
         if (_isBankFolder != 0) {
-            _messenger->appendString(STWINFONT40);
+            _messenger->appendString("STWINFONT40");
         } else {
-            _messenger->appendString(STWINFONT23);
+            _messenger->appendString("STWINFONT23");
         }
         _messenger->appendString(g_statusFontNames[0]);
         _messenger->appendString(page);
-        _messenger->dispatchSelected(TEXTSET_3);
+        _messenger->dispatchSelected("TEXTSET");
         page[0] = _maxPage + '0';
         page[1] = 0;
-        _messenger->selectGroup(TEXTCTL_5);
+        _messenger->selectGroup("TEXTCTL");
         if (_isBankFolder != 0) {
-            _messenger->appendString(STWINFONT40);
+            _messenger->appendString("STWINFONT40");
         } else {
-            _messenger->appendString(STWINFONT23);
+            _messenger->appendString("STWINFONT23");
         }
         _messenger->appendString(g_statusFontNames[1]);
         _messenger->appendString(page);
-        _messenger->dispatchSelected(TEXTSET_3);
+        _messenger->dispatchSelected("TEXTSET");
     }
     if (refreshDescription != 0) {
         const char *onOff;
         int index = RowIndex(_nowPage * 12, _retCode);
         if (index < folder->_count) {
             const char *text;
-            ::beNDMWItemBase *item = (::beNDMWItemBase *)folder->get(index);
-            text = beNDMWItemBase_GetRecordString(item, status, TXT_2);
+            beNDMWItemBase *item = folder->get(index);
+            text = item->getRecordString(status, "TXT");
             if (item->_kindNo == 0) {
                 if (item->_recNo != 0x114) {
                     chipDigit[1] = 0;
-                    chipDigit[0] = ((::beNDMWItemBlueArmor *)item)->_pocket + '0';
+                    chipDigit[0] = ((beNDMWItemBlueArmor *)item)->_pocket + '0';
                     line->set(text);
                     line->append(chipDigit);
                     text = line->getBuffer();
                 }
             } else if (item->_kindNo == 1 && item->_recNo != 0x1f) {
                 armorDigit[1] = 0;
-                armorDigit[0] = ((::beNDMWItemBlueArmor *)item)->_pocket + '0';
+                armorDigit[0] = ((beNDMWItemBlueArmor *)item)->_pocket + '0';
                 line->set(text);
                 line->append(armorDigit);
                 text = line->getBuffer();
             }
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT29_3);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT29");
             _messenger->appendString(g_statusFontNames[0]);
             if (text != 0) {
                 _messenger->appendString(text);
             } else {
-                _messenger->appendString(space);
+                _messenger->appendString(" ");
             }
-            _messenger->dispatchSelected(TEXTSET_3);
-            onOff = DISPON_2;
+            _messenger->dispatchSelected("TEXTSET");
+            onOff = "DISPON";
         } else {
-            onOff = DISPOFF_2;
+            onOff = "DISPOFF";
         }
-        _messenger->selectGroup(TEXTCTL_5);
-        _messenger->appendString(STWINFONT29_3);
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT29");
         _messenger->appendString(g_statusFontNames[0]);
         _messenger->appendString(onOff);
-        _messenger->dispatchSelected(SWITCH_4);
+        _messenger->dispatchSelected("SWITCH");
     }
 }
 
 int beNDMWStatusCtrlD0::updatePageCount() {
-    ::igObject *player = GetPlayer(this);
+    beDataObjList *player = GetPlayer(this);
     beNDMWItemBaseList *folder;
     if (_isBankFolder != 0) {
-        ::beDataObjObjectList *record = igProperty_GetRecordFolder(player, BANKDEVICE_2);
-        folder = (beNDMWItemBaseList *)record->_data;
+        beDataObjObjectList *record = player->searchObjectList("BANKDEVICE");
+        folder = (beNDMWItemBaseList *)record->_data.p;
     } else {
-        ::beDataObjObjectList *record = igProperty_GetRecordFolder(player, DEVICEFOLDER_3);
-        folder = (beNDMWItemBaseList *)record->_data;
+        beDataObjObjectList *record = player->searchObjectList("DEVICEFOLDER");
+        folder = (beNDMWItemBaseList *)record->_data.p;
     }
     int pages;
     if (folder->_count % 12 != 0) {
@@ -2516,10 +2306,10 @@ int beNDMWStatusCtrlD0::updatePageCount() {
                 int kind = _kindList->get(k);
                 if (kind == 3) {
                     if (item->_kindNo == 3) {
-                        ::beNDMWStatus *status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
-                        unsigned char isWU = beNDMWItemBase_GetRecordBool((::beNDMWItemBase *)item, status, WU);
-                        unsigned char isBlueAB = beNDMWItemBase_GetRecordBool((::beNDMWItemBase *)item, status, BLUEAB);
-                        unsigned char fits;
+                        beNDMWStatus *status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+                        bool isWU = item->getRecordBool(status, "WU");
+                        bool isBlueAB = item->getRecordBool(status, "BLUEAB");
+                        bool fits;
                         switch (_isAbType) {
                         default: fits = 1; break;
                         case 0: fits = isWU; break;
@@ -2557,13 +2347,12 @@ int beNDMWStatusCtrlD0::getSelectedIndex() {
 }
 
 void beNDMWStatusCtrlFolder::update() {
-    void *alloc;
     beNDMWStatusCtrlD0 *found;
     switch (_st0) {
     case 0:
 
         {
-            igSmartPointer<beNDMWStatusTitle04> title(beNDMWStatusTitle04::_instantiateFromPool(WindowAllocator(this)));
+            igSmartPointer<beNDMWStatusTitle04> title = beNDMWStatusTitle04::_instantiateRefFromPool(WindowAllocator(this));
             title->bindContext(this, _insight, _playerNo, 0x3C);
             _subWindow->append(title.p);
         }
@@ -2577,17 +2366,17 @@ void beNDMWStatusCtrlFolder::update() {
             case 0:
 
                 {
-                    igSmartPointer<beNDMWStatusSelect01> menu(beNDMWStatusSelect01::_instantiateFromPool(WindowAllocator(this)));
+                    igSmartPointer<beNDMWStatusSelect01> menu = beNDMWStatusSelect01::_instantiateRefFromPool(WindowAllocator(this));
                     menu->bindContext(this, _insight, _playerNo, 0x3D);
                     _subWindow->append(menu.p);
                     menu->_startPoint = _folderMenu;
-                    menu->queueText(STWINFONT29_3, g_statusFontNames[0], space, LEFT_3);
+                    menu->queueText("STWINFONT29", g_statusFontNames[0], " ", "LEFT");
                 }
                 _nowProcKazu = CHILD_COUNT(this);
                 SetStep2(this, _st2 + 1);
             case 1:
                 if (_retCode != -1) {
-                    runMessageScript(txt_status_lua_2, _retCode + 0x51);
+                    runMessageScript("txt_status.lua", _retCode + 0x51);
                 }
                 SetStep2(this, _st2 + 1);
                 _st3 = _retCode;
@@ -2625,7 +2414,7 @@ void beNDMWStatusCtrlFolder::update() {
             case 0:
 
                 {
-                    igSmartPointer<beNDMWStatusCtrlD0> deviceList(beNDMWStatusCtrlD0::_instantiateFromPool(WindowAllocator(this)));
+                    igSmartPointer<beNDMWStatusCtrlD0> deviceList = beNDMWStatusCtrlD0::_instantiateRefFromPool(WindowAllocator(this));
                     deviceList->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(deviceList.p);
                     deviceList->_isAutoClose = 0;
@@ -2634,22 +2423,22 @@ void beNDMWStatusCtrlFolder::update() {
                 SetStep2(this, _st2 + 1);
             case 1:
                 if (_st3 == 0) {
-                    runMessageScript(txt_status_lua_2, 0x2B);
+                    runMessageScript("txt_status.lua", 0x2B);
                     _st3 = 1;
                 }
                 found = findChild<beNDMWStatusCtrlD0>(*this);
                 if (found != 0) {
                     if (_retCode == -1) {
-                        SwitchCell(this, STWINFONT29_3, font100_2, DISPOFF_2);
+                        SwitchCell(this, "STWINFONT29", "font100", "DISPOFF");
                         SetStep0(found, 2);
                         SetStep2(this, 3);
                         return;
                     }
                     if (found->_st0 == 1 && found->_st1 == 2) {
-                        SwitchCell(this, STWINFONT29_3, font100_2, DISPOFF_2);
+                        SwitchCell(this, "STWINFONT29", "font100", "DISPOFF");
 
                         {
-                            igSmartPointer<beNDMWStatusSubMenu> subMenu(beNDMWStatusSubMenu::_instantiateFromPool(WindowAllocator(this)));
+                            igSmartPointer<beNDMWStatusSubMenu> subMenu = beNDMWStatusSubMenu::_instantiateRefFromPool(WindowAllocator(this));
                             subMenu->bindContext(this, _insight, _playerNo, _retCode);
                             _subWindow->append(subMenu.p);
                             subMenu->_selectDevice = _retCode;
@@ -2705,19 +2494,13 @@ void beNDMWStatusCtrlFolder::update() {
                     igSmartPointer<beNDMWWindow> child(0);
                     switch (_st1) {
                     case 2:
-                        alloc = WindowAllocator(this);
-                        { ::igObject *t = (::igObject *)child.p; IG_OBJECT_RELEASE(t); }
-                        child.p = (beNDMWWindow *)beNDMWStatusCtrlFlag::_instantiateFromPool((igMemoryPoolView *)alloc);
+                        child = beNDMWStatusCtrlFlag::_instantiateRefFromPool(WindowAllocator(this));
                         break;
                     case 3:
-                        alloc = WindowAllocator(this);
-                        { ::igObject *t = (::igObject *)child.p; IG_OBJECT_RELEASE(t); }
-                        child.p = (beNDMWWindow *)beNDMWStatusCtrlDisk::_instantiateFromPool((igMemoryPoolView *)alloc);
+                        child = beNDMWStatusCtrlDisk::_instantiateRefFromPool(WindowAllocator(this));
                         break;
                     case 4:
-                        alloc = WindowAllocator(this);
-                        { ::igObject *t = (::igObject *)child.p; IG_OBJECT_RELEASE(t); }
-                        child.p = (beNDMWWindow *)beNDMWStatusCtrlBit::_instantiateFromPool((igMemoryPoolView *)alloc);
+                        child = beNDMWStatusCtrlBit::_instantiateRefFromPool(WindowAllocator(this));
                         break;
                     }
                     child->bindContext(this, _insight, _playerNo, 0);
@@ -2753,24 +2536,24 @@ void beNDMWStatusCtrlFolder::update() {
 void beNDMWStatusCtrlFlag::update() {
     switch (_st0) {
     case 0: {
-        _messenger->sendGroup(GAMERAM_9, GETCOMMON_6);
-        igUnsignedCharList *flags = (igUnsignedCharList *)igProperty_GetRecordArray((::igObject *)_messenger->getObject(0), FLAGFOLDER_2)->_data;
+        _messenger->sendGroup("GAMERAM", "GETCOMMON");
+        igUnsignedCharList *flags = (igUnsignedCharList *)((beDataObjList *)_messenger->getObject(0))->searchBoolList("FLAGFOLDER")->_data.p;
         for (int i = 0; i < flags->_count; i++) {
             if (flags->get(i) != 0) _impItems->append(i);
         }
-        _textCloseTypeList->append(STWINFONT13);
+        _textCloseTypeList->append("STWINFONT13");
         _textCloseNameList->append(g_statusFontNames[0]);
-        runMessageScript(txt_status_lua_2, 0x47);
+        runMessageScript("txt_status.lua", 0x47);
         for (int i = 0; i < 12; i++) {
-            queueText(STWINFONT14_2, g_statusFontNames[i], space, LEFT_3);
+            queueText("STWINFONT14", g_statusFontNames[i], " ", "LEFT");
         }
-        queueText(STWINFONT23, g_statusFontNames[0], space, RIGHT_2);
-        queueText(STWINFONT23, g_statusFontNames[1], space, RIGHT_2);
-        queueText(STWINFONT29_3, g_statusFontNames[0], space, LEFT_3);
+        queueText("STWINFONT23", g_statusFontNames[0], " ", "RIGHT");
+        queueText("STWINFONT23", g_statusFontNames[1], " ", "RIGHT");
+        queueText("STWINFONT29", g_statusFontNames[0], " ", "LEFT");
         {
             /* the list window is owned by the stack reference while it is bound, listed and set up; its
              * share is released at the block end */
-            igSmartPointer<beNDMWStatusSelectE1> win(beNDMWStatusSelectE1::_instantiateFromPool(WindowAllocator(this)));
+            igSmartPointer<beNDMWStatusSelectE1> win = beNDMWStatusSelectE1::_instantiateRefFromPool(WindowAllocator(this));
             win->bindContext(this, _insight, _playerNo, 0);
             _subWindow->append(win.p);
             int itemCount = _impItems->_count;
@@ -2781,12 +2564,12 @@ void beNDMWStatusCtrlFlag::update() {
             }
             win->_offsetPos.set(-121.0f, 128.0f, 0.0f);
             win->_startPoint = 0;
-            win->_textCloseTypeList->append(STWINFONT29_3);
-            win->_textCloseNameList->append(font100_2);
-            win->runMessageScript(txt_status_lua_2, 0x87);
+            win->_textCloseTypeList->append("STWINFONT29");
+            win->_textCloseNameList->append("font100");
+            win->runMessageScript("txt_status.lua", 0x87);
         }
         _nowProcKazu = CHILD_COUNT(this);
-        presentModelAtOrigin(i_stfolder, 0, SQ_FLAGOPEN, SQ_CLOSE_3);
+        presentModelAtOrigin("i_stfolder", 0, "SQ_FLAGOPEN", "SQ_CLOSE");
         SetStep0(this, _st0 + 1);
     }
     case 1:
@@ -2821,32 +2604,32 @@ void beNDMWStatusCtrlFlag::update() {
 }
 
 void beNDMWStatusCtrlFlag::refreshText(int refreshRows, int refreshDescription) {
-    _messenger->sendNamed(DATABASE_7, impItem_2, 0, GETDATABASE_7);
-    ::beDataBase *database = (::beDataBase *)_messenger->getObject(0);
+    _messenger->sendNamed("DATABASE", "impItem", 0, "GETDATABASE");
+    beDataBase *database = (beDataBase *)_messenger->getObject(0);
     if (refreshRows != 0) {
         for (int i = 0; i < _impItems->_count; i++) {
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT14_2);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT14");
             _messenger->appendString(g_statusFontNames[i]);
             beMessenger *messenger = _messenger;
-            messenger->appendString(beDataBase_GetRecordString(database, _impItems->get(i), NAME_3));
-            _messenger->dispatchSelected(TEXTSET_3);
+            messenger->appendString(database->getRecordString(_impItems->get(i), "NAME"));
+            _messenger->dispatchSelected("TEXTSET");
         }
         for (int i = ListCount(_impItems.p); i < 12; i++) {
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT14_2);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT14");
             _messenger->appendString(g_statusFontNames[i]);
-            _messenger->appendString(DISPOFF_2);
-            _messenger->dispatchSelected(SWITCH_4);
+            _messenger->appendString("DISPOFF");
+            _messenger->dispatchSelected("SWITCH");
         }
     }
     if (refreshDescription != 0 && _impItems->_count > 0) {
-        _messenger->selectGroup(TEXTCTL_5);
-        _messenger->appendString(STWINFONT29_3);
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT29");
         _messenger->appendString(g_statusFontNames[0]);
         beMessenger *messenger = _messenger;
-        messenger->appendString(beDataBase_GetRecordString(database, _impItems->get(_retCode), TXT_2));
-        _messenger->dispatchSelected(TEXTSET_3);
+        messenger->appendString(database->getRecordString(_impItems->get(_retCode), "TXT"));
+        _messenger->dispatchSelected("TEXTSET");
     }
 }
 
@@ -2860,32 +2643,32 @@ void beNDMWStatusCtrlDisk::update() {
     case 0: {
         int i, j;
         if (_st1 == 0) _cursor = 0;
-        igProperty_GetRecordFolder(GetPlayer(this), DISKFOLDER_3);
-        presentModelAtOrigin(i_stfolder, 0, SQ_AWINOFFOPEN, SQ_CLOSE_3);
-        _textCloseTypeList->append(STWINFONT13);
+        GetPlayer(this)->searchObjectList("DISKFOLDER");
+        presentModelAtOrigin("i_stfolder", 0, "SQ_AWINOFFOPEN", "SQ_CLOSE");
+        _textCloseTypeList->append("STWINFONT13");
         _textCloseNameList->append(g_statusFontNames[0]);
-        runMessageScript(txt_status_lua_2, 0x48);
+        runMessageScript("txt_status.lua", 0x48);
         for (i = 0; i < 12; i++)
-            queueText(STWINFONT14_2, g_statusFontNames[i], space, LEFT_3);
+            queueText("STWINFONT14", g_statusFontNames[i], " ", "LEFT");
         for (j = 0; j < 12; j++)
-            queueText(STWINFONT15, g_statusFontNames[j], space, RIGHT_2);
-        queueText(STWINFONT29_3, g_statusFontNames[0], space, LEFT_3);
+            queueText("STWINFONT15", g_statusFontNames[j], " ", "RIGHT");
+        queueText("STWINFONT29", g_statusFontNames[0], " ", "LEFT");
         SetStep0(this, _st0 + 1);
     }
     case 1:
         switch (st1Of(this)) {
         case 0: {
 
-            { igSmartPointer<beNDMWStatusSelectE1> diskWin(beNDMWStatusSelectE1::_instantiateFromPool(WindowAllocator(this)));
+            { igSmartPointer<beNDMWStatusSelectE1> diskWin = beNDMWStatusSelectE1::_instantiateRefFromPool(WindowAllocator(this));
                 diskWin->bindContext(this, _insight, _playerNo, 0);
                 _subWindow->append(diskWin.p);
-                igProperty_GetRecordFolder(GetPlayer(this), DISKFOLDER_3);
+                GetPlayer(this)->searchObjectList("DISKFOLDER");
                 diskWin->_selectMax = 10;
                 diskWin->_offsetPos.set(-121.0f, 128.0f, 0.0f);
                 diskWin->_startPoint = _cursor;
-                diskWin->_textCloseTypeList->append(STWINFONT29_3);
-                diskWin->_textCloseNameList->append(font100_2);
-                diskWin->runMessageScript(txt_status_lua_2, 0x2B);
+                diskWin->_textCloseTypeList->append("STWINFONT29");
+                diskWin->_textCloseNameList->append("font100");
+                diskWin->runMessageScript("txt_status.lua", 0x2B);
             }
             _nowProcKazu = CHILD_COUNT(this);
             SetStep1(this, 2);
@@ -2915,25 +2698,25 @@ void beNDMWStatusCtrlDisk::update() {
         case 3:
             switch (_st2) {
             case 0: {
-                static const ModelNameTable models = {{SQ_OPEN00, SQ_OPEN01, SQ_OPEN02, SQ_OPEN03, SQ_OPEN04, SQ_OPEN05, SQ_OPEN06, SQ_OPEN07, SQ_OPEN08, SQ_OPEN09, SQ_OPEN10, SQ_OPEN11}};
+                static const ModelNameTable models = {{"SQ_OPEN00", "SQ_OPEN01", "SQ_OPEN02", "SQ_OPEN03", "SQ_OPEN04", "SQ_OPEN05", "SQ_OPEN06", "SQ_OPEN07", "SQ_OPEN08", "SQ_OPEN09", "SQ_OPEN10", "SQ_OPEN11"}};
                 tq = models;
-                presentModel(i_stcursor04, 0, (const char *)tq.v[_cursor], (const char *)0, igVec3f(-121.0f, 128.0f, 0.0f));
+                presentModel("i_stcursor04", 0, tq.v[_cursor], (const char *)0, igVec3f(-121.0f, 128.0f, 0.0f));
 
-                { igSmartPointer<beNDMWStatusSelectE1> actionWin(beNDMWStatusSelectE1::_instantiateFromPool(WindowAllocator(this)));
+                { igSmartPointer<beNDMWStatusSelectE1> actionWin = beNDMWStatusSelectE1::_instantiateRefFromPool(WindowAllocator(this));
                     actionWin->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(actionWin.p);
                     actionWin->_selectMax = 2;
                     actionWin->_offsetPos.set(115.0f, 145.0f, 0.0f);
                     actionWin->_startPoint = 0;
-                    actionWin->presentModelAtOrigin(i_stmenu02, 0, SQ_2LINEOPEN, SQ_CLOSE_3);
-                    actionWin->queueText(STWINFONT26, g_statusFontNames[0], space, LEFT_3);
-                    actionWin->queueText(STWINFONT26, g_statusFontNames[1], space, LEFT_3);
+                    actionWin->presentModelAtOrigin("i_stmenu02", 0, "SQ_2LINEOPEN", "SQ_CLOSE");
+                    actionWin->queueText("STWINFONT26", g_statusFontNames[0], " ", "LEFT");
+                    actionWin->queueText("STWINFONT26", g_statusFontNames[1], " ", "LEFT");
                 }
                 _nowProcKazu = CHILD_COUNT(this);
                 SetStep2(this, _st2 + 1);
             }
             case 1:
-                runMessageScript(txt_status_lua_2, 0x41);
+                runMessageScript("txt_status.lua", 0x41);
                 SetStep2(this, _st2 + 1);
             case 2:
                 if (CHILD_COUNT(this) != _nowProcKazu) {
@@ -2954,21 +2737,21 @@ void beNDMWStatusCtrlDisk::update() {
             case 0: {
                 int i;
 
-                { igSmartPointer<beNDMWStatusSelectE1> orderWin(beNDMWStatusSelectE1::_instantiateFromPool(WindowAllocator(this)));
+                { igSmartPointer<beNDMWStatusSelectE1> orderWin = beNDMWStatusSelectE1::_instantiateRefFromPool(WindowAllocator(this));
                     orderWin->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(orderWin.p);
-                    igProperty_GetRecordFolder(GetPlayer(this), DISKFOLDER_3);
+                    GetPlayer(this)->searchObjectList("DISKFOLDER");
                     orderWin->_selectMax = 10;
                     orderWin->_offsetPos.set(-121.0f, 128.0f, 0.0f);
                     orderWin->_startPoint = _cursor;
 
-                    igSmartPointer<igBoolList> decided(igBoolList::_instantiateFromPool(WindowAllocator(this)));
+                    igSmartPointer<igBoolList> decided = igBoolList::_instantiateRefFromPool(WindowAllocator(this));
                     for (i = 0; i < 10; i++) {
                         if (i == _cursor) { BoolList_Append(decided, false); } else { BoolList_Append(decided, true); }
                     }
-                    /* matching construct: inline budget — in retail this function passes inline_max_total_size, so the setter leaves the
-                     * assignment as a call; this spelling counts fewer nodes and makes the call itself */
-                    ObjectRef_AssignRetained((void **)&orderWin->_decideList.p, (::igObject *)decided.p);
+                    /* matching construct: setDecideList() is expanded here, where retail is past the inline budget and calls the
+                     * assignment; the function counts too few nodes, as beNDMWStatusSubMenu::update does */
+                    ObjectRef_AssignRetained((void **)&orderWin->_decideList.p, (igObject *)decided.p);
                 }
                 _nowProcKazu = CHILD_COUNT(this);
                 SetStep2(this, _st2 + 1);
@@ -2986,7 +2769,7 @@ void beNDMWStatusCtrlDisk::update() {
                     }
                 } else {
                     if (_retCode != -1) {
-                        beNDMWItemBaseList *disks = (beNDMWItemBaseList *)igProperty_GetRecordFolder(GetPlayer(this), DISKFOLDER_3)->_data;
+                        beNDMWItemBaseList *disks = (beNDMWItemBaseList *)GetPlayer(this)->searchObjectList("DISKFOLDER")->_data.p;
                         igSmartPointer<beNDMWItemDisk> cursorDisk((beNDMWItemDisk *)disks->get(_cursor), kRetainReference);
                         igSmartPointer<beNDMWItemDisk> targetDisk((beNDMWItemDisk *)disks->get(_retCode), kRetainReference);
                         disks->set(_cursor, targetDisk);
@@ -3003,26 +2786,26 @@ void beNDMWStatusCtrlDisk::update() {
             switch (_st2) {
             case 0: {
                 int i;
-                beNDMWItemBaseList *ownDisks = (beNDMWItemBaseList *)igProperty_GetRecordFolder(GetPlayer(this), DISKFOLDER_3)->_data;
+                beNDMWItemBaseList *ownDisks = (beNDMWItemBaseList *)GetPlayer(this)->searchObjectList("DISKFOLDER")->_data.p;
                 beNDMWItemDisk *item = (beNDMWItemDisk *)ownDisks->get(_cursor);
                 if (item->_kazu <= 0) {
 
-                    { igSmartPointer<beNDMWShopSelect00> emptyWin(beNDMWShopSelect00::_instantiateFromPool(WindowAllocator(this)));
+                    { igSmartPointer<beNDMWShopSelect00> emptyWin = beNDMWShopSelect00::_instantiateRefFromPool(WindowAllocator(this));
                         emptyWin->bindContext(this, _insight, _playerNo, 0);
                         _subWindow->append(emptyWin.p);
                         SetStep2(this, _st2 + 1);
-                        emptyWin->_textCloseTypeList->append(STWINFONT29_3);
+                        emptyWin->_textCloseTypeList->append("STWINFONT29");
                         emptyWin->_textCloseNameList->append(g_statusFontNames[0]);
-                        emptyWin->runMessageScript(txt_status_lua_2, 0x8D);
+                        emptyWin->runMessageScript("txt_status.lua", 0x8D);
                     }
                 } else {
                     _playerNoList->removeAll();
                     _diskList->removeAll();
                     for (i = 0; i < 4; i++) {
                         int player = (int)GetPlayer(this, i);
-                        if (igProperty_GetRecordByte((::igObject *)player, ISUSE_7)->_data != 0 && i != _playerNo) {
+                        if (((beDataObjList *)player)->searchBool("ISUSE")->_data != 0 && i != _playerNo) {
                             _playerNoList->append(i);
-                            beNDMWItemBaseList *disks = (beNDMWItemBaseList *)igProperty_GetRecordFolder((::igObject *)player, DISKFOLDER_3)->_data;
+                            beNDMWItemBaseList *disks = (beNDMWItemBaseList *)((beDataObjList *)player)->searchObjectList("DISKFOLDER")->_data.p;
                             beNDMWItemDisk *found = 0;
                             for (int k = 0; k < disks->_count; k++) {
                                 beNDMWItemDisk *disk = (beNDMWItemDisk *)disks->get(k);
@@ -3040,13 +2823,13 @@ void beNDMWStatusCtrlDisk::update() {
                     }
                     if (_playerNoList->_count <= 0) {
 
-                        { igSmartPointer<beNDMWShopSelect00> noPlayerWin(beNDMWShopSelect00::_instantiateFromPool(WindowAllocator(this)));
+                        { igSmartPointer<beNDMWShopSelect00> noPlayerWin = beNDMWShopSelect00::_instantiateRefFromPool(WindowAllocator(this));
                             noPlayerWin->bindContext(this, _insight, _playerNo, 0);
                             _subWindow->append(noPlayerWin.p);
                             SetStep2(this, _st2 + 1);
-                            noPlayerWin->_textCloseTypeList->append(STWINFONT29_3);
+                            noPlayerWin->_textCloseTypeList->append("STWINFONT29");
                             noPlayerWin->_textCloseNameList->append(g_statusFontNames[0]);
-                            noPlayerWin->runMessageScript(txt_status_lua_2, 0x8E);
+                            noPlayerWin->runMessageScript("txt_status.lua", 0x8E);
                         }
                     } else {
                         SetStep1(this, 6);
@@ -3085,52 +2868,52 @@ void beNDMWStatusCtrlDisk::update() {
                 switch (_playerNoList->_count) {
                 case 1:
                 default:
-                    presentModelAtOrigin(i_stmenu02, 0, SQ_1ITEMOPEN, SQ_CLOSE_3);
+                    presentModelAtOrigin("i_stmenu02", 0, "SQ_1ITEMOPEN", "SQ_CLOSE");
                     break;
                 case 2:
-                    presentModelAtOrigin(i_stmenu02, 0, SQ_2ITEMOPEN, SQ_CLOSE_3);
+                    presentModelAtOrigin("i_stmenu02", 0, "SQ_2ITEMOPEN", "SQ_CLOSE");
                     break;
                 case 3:
-                    presentModelAtOrigin(i_stmenu02, 0, SQ_3ITEMOPEN, SQ_CLOSE_3);
+                    presentModelAtOrigin("i_stmenu02", 0, "SQ_3ITEMOPEN", "SQ_CLOSE");
                     break;
                 }
-                _textCloseTypeList->append(STWINFONT39);
-                _textCloseNameList->append(font000_2);
-                _textCloseTypeList->append(STWINFONT39);
-                _textCloseNameList->append(font001_2);
-                runMessageScript(txt_status_lua_2, 0x4A);
-                beNDMWItemBaseList *disks = (beNDMWItemBaseList *)igProperty_GetRecordFolder(GetPlayer(this), DISKFOLDER_3)->_data;
-                ::beNDMWStatus *status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+                _textCloseTypeList->append("STWINFONT39");
+                _textCloseNameList->append("font000");
+                _textCloseTypeList->append("STWINFONT39");
+                _textCloseNameList->append("font001");
+                runMessageScript("txt_status.lua", 0x4A);
+                beNDMWItemBaseList *disks = (beNDMWItemBaseList *)GetPlayer(this)->searchObjectList("DISKFOLDER")->_data.p;
+                beNDMWStatus *status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
                 beNDMWItemBase *disk = disks->get(_cursor);
-                queueText(STWINFONT14_2, font000_2, beNDMWItemBase_GetRecordString((::beNDMWItemBase *)disk, status, NAME_3), LEFT_3);
-                /* matching construct: inline budget, as for the order window's decide list below */
+                queueText("STWINFONT14", "font000", disk->getRecordString(status, "NAME"), "LEFT");
+                /* matching construct: `_sendDisk = disk` is expanded, as the order window's decide list above */
                 beNDMWLoadIntf2_igObject_Retain((ObjectRefTarget *)disk);
-                beNDMWLoadIntf2_igObject_Release((::igObject *)_sendDisk.p);
+                beNDMWLoadIntf2_igObject_Release(_sendDisk.p);
                 _sendDisk.p = (beNDMWItemDisk *)disk;
-                static const CellNameRow playerCells = {{font001_2, font002_2, font003_2}};
+                static const CellNameRow playerCells = {{"font001", "font002", "font003"}};
                 names = playerCells;
                 for (i = 0; i < _playerNoList->_count; i++) {
-                    igObjectList *playerNames = (igObjectList *)igProperty_GetRecordFolder(GetPlayer(this, _playerNoList->get(i)), PLAYERNAME_3)->_data;
+                    igObjectList *playerNames = GetPlayer(this, _playerNoList->get(i))->searchObjectList("PLAYERNAME")->_data;
                     if (playerNames->_count > 0) {
                         igSmartPointer<igObject> playerName(playerNames->get(0), kRetainReference);
-                        queueObjectText(STWINFONT14_2, names.v[i], playerName, LEFT_3);
+                        queueObjectText("STWINFONT14", names.v[i], playerName, "LEFT");
                     }
                     bufC[0] = ((beNDMWItemDisk *)_diskList->get(i))->_kazu + 0x30;
                     bufC[1] = 0;
-                    queueText(STWINFONT15, names.v[i], bufC, CENTER_2);
+                    queueText("STWINFONT15", names.v[i], bufC, "CENTER");
                 }
                 {
                     char bufA[2];
                     bufA[0] = _sendDisk->_kazu + 0x30;
                     bufA[1] = 0;
-                    queueText(STWINFONT38, font000_2, bufA, CENTER_2);
+                    queueText("STWINFONT38", "font000", bufA, "CENTER");
                 }
-                queueText(STWINFONT38, font001_2, text_0, CENTER_2);
+                queueText("STWINFONT38", "font001", "0", "CENTER");
                 SetStep2(this, _st2 + 1);
             }
             case 3: {
 
-                { igSmartPointer<beNDMWStatusSelectE1> playerWin(beNDMWStatusSelectE1::_instantiateFromPool(WindowAllocator(this)));
+                { igSmartPointer<beNDMWStatusSelectE1> playerWin = beNDMWStatusSelectE1::_instantiateRefFromPool(WindowAllocator(this));
                     playerWin->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(playerWin.p);
                     playerWin->_offsetPos.set(-121.0f, 109.0f, 0.0f);
@@ -3153,13 +2936,13 @@ void beNDMWStatusCtrlDisk::update() {
                     }
                     switch (_receipt) {
                     case 0:
-                        presentModel(i_stcursor04, 0, SQ_OPEN00, (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
+                        presentModel("i_stcursor04", 0, "SQ_OPEN00", (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
                         break;
                     case 1:
-                        presentModel(i_stcursor04, 0, SQ_OPEN01, (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
+                        presentModel("i_stcursor04", 0, "SQ_OPEN01", (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
                         break;
                     case 2:
-                        presentModel(i_stcursor04, 0, SQ_OPEN02, (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
+                        presentModel("i_stcursor04", 0, "SQ_OPEN02", (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
                         break;
                     }
                     SetStep2(this, _st2 + 1);
@@ -3169,7 +2952,7 @@ void beNDMWStatusCtrlDisk::update() {
             case 5: {
                 int a1, v0;
 
-                { igSmartPointer<beNDMWShopSelect52> quantityWin(beNDMWShopSelect52::_instantiateFromPool(WindowAllocator(this)));
+                { igSmartPointer<beNDMWShopSelect52> quantityWin = beNDMWShopSelect52::_instantiateRefFromPool(WindowAllocator(this));
                     a1 = _sendDisk->_kazu;
                     v0 = 9 - ((beNDMWItemDisk *)_diskList->get(_receipt))->_kazu;
                     _sendMax = (a1 < v0) ? a1 : v0;
@@ -3185,7 +2968,7 @@ void beNDMWStatusCtrlDisk::update() {
                 char bufB[2];
                 bufB[0] = (_sendMax + 0x30) - _retCode;
                 bufB[1] = 0;
-                SetCellText(this, STWINFONT38, font001_2, bufB);
+                SetCellText(this, "STWINFONT38", "font001", bufB);
             }
                 SetStep2(this, _st2 + 1);
                 _st3 = _retCode;
@@ -3198,7 +2981,7 @@ void beNDMWStatusCtrlDisk::update() {
                 } else {
                     int rc = _retCode;
                     if (rc == -1) {
-                        SetCellText(this, STWINFONT38, font001_2, text_0);
+                        SetCellText(this, "STWINFONT38", "font001", "0");
                         SEND_CLOSE();
                         SetStep2(this, 3);
                         return;
@@ -3210,10 +2993,10 @@ void beNDMWStatusCtrlDisk::update() {
                         { unsigned held = sent->_kazu; sent->_kazu = held - rc; }
                         { unsigned held = received->_kazu; received->_kazu = rc + held; }
 
-                        { igSmartPointer<beNDMWShopSelect00> sentWin(beNDMWShopSelect00::_instantiateFromPool(WindowAllocator(this)));
+                        { igSmartPointer<beNDMWShopSelect00> sentWin = beNDMWShopSelect00::_instantiateRefFromPool(WindowAllocator(this));
                             sentWin->bindContext(this, _insight, _playerNo, 0);
                             _subWindow->append(sentWin.p);
-                            runMessageScript(txt_status_lua_2, 0x84);
+                            runMessageScript("txt_status.lua", 0x84);
                         }
                         _nowProcKazu = CHILD_COUNT(this);
                         SetStep2(this, _st2 + 1);
@@ -3223,8 +3006,8 @@ void beNDMWStatusCtrlDisk::update() {
                 break;
             case 8:
                 if (CHILD_COUNT(this) != _nowProcKazu) {
-                    SwitchCell(this, STWINFONT29_3, font000_2, DISPOFF_2);
-                    SetCellText(this, STWINFONT38, font001_2, text_0);
+                    SwitchCell(this, "STWINFONT29", "font000", "DISPOFF");
+                    SetCellText(this, "STWINFONT38", "font001", "0");
                     SEND_CLOSE();
                     SetStep1(this, 7);
                     return;
@@ -3232,19 +3015,19 @@ void beNDMWStatusCtrlDisk::update() {
                 break;
             case 10: {
 
-                { igSmartPointer<beNDMWShopSelect00> fullWin(beNDMWShopSelect00::_instantiateFromPool(WindowAllocator(this)));
+                { igSmartPointer<beNDMWShopSelect00> fullWin = beNDMWShopSelect00::_instantiateRefFromPool(WindowAllocator(this));
                     fullWin->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(fullWin.p);
-                    fullWin->_textCloseTypeList->append(STWINFONT29_3);
+                    fullWin->_textCloseTypeList->append("STWINFONT29");
                     fullWin->_textCloseNameList->append(g_statusFontNames[0]);
-                    fullWin->runMessageScript(txt_status_lua_2, 0x8F);
+                    fullWin->runMessageScript("txt_status.lua", 0x8F);
                 }
                 _nowProcKazu = CHILD_COUNT(this);
                 SetStep2(this, _st2 + 1);
             }
             case 11:
                 if (CHILD_COUNT(this) != _nowProcKazu) {
-                    SetCellText(this, STWINFONT38, font001_2, text_0);
+                    SetCellText(this, "STWINFONT38", "font001", "0");
                     SEND_CLOSE();
                     SetStep2(this, 3);
                     return;
@@ -3284,57 +3067,57 @@ void beNDMWStatusCtrlDisk::update() {
 }
 
 /* Holds a new reference to `object` in the slot in place of the one it held. */
-void **ObjectRef_AssignRetained(void **slot, ::igObject *object) {
-    igObject::ref((const igObject *)object);
-    igObject::release((const igObject *)*slot);
+void **ObjectRef_AssignRetained(void **slot, igObject *object) {
+    igObject::ref(object);
+    igObject::release((igObject *)*slot);
     *slot = object;
     return slot;
 }
 
 void beNDMWStatusCtrlDisk::refreshText(int refreshRows, int refreshDescription) {
     char digit[2];
-    beNDMWItemBaseList *disks = (beNDMWItemBaseList *)igProperty_GetRecordFolder(GetPlayer(this), DISKFOLDER_3)->_data;
-    ::beNDMWStatus *status = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+    beNDMWItemBaseList *disks = (beNDMWItemBaseList *)GetPlayer(this)->searchObjectList("DISKFOLDER")->_data.p;
+    beNDMWStatus *status = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
     if (refreshRows != 0) {
         digit[1] = 0;
         for (int i = 0; i < disks->_count; i++) {
             beNDMWItemDisk *disk = (beNDMWItemDisk *)disks->get(i);
             if (disk != 0) {
-                const char *name = beNDMWItemBase_GetRecordString((::beNDMWItemBase *)disk, status, NAME_3);
-                _messenger->selectGroup(TEXTCTL_5);
-                _messenger->appendString(STWINFONT14_2);
+                const char *name = disk->getRecordString(status, "NAME");
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT14");
                 _messenger->appendString(g_statusFontNames[i]);
                 _messenger->appendString(name);
-                _messenger->dispatchSelected(TEXTSET_3);
+                _messenger->dispatchSelected("TEXTSET");
                 digit[0] = disk->_kazu + '0';
-                _messenger->selectGroup(TEXTCTL_5);
-                _messenger->appendString(STWINFONT15);
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT15");
                 _messenger->appendString(g_statusFontNames[i]);
                 _messenger->appendString(digit);
-                _messenger->dispatchSelected(TEXTSET_3);
+                _messenger->dispatchSelected("TEXTSET");
             }
         }
     }
     if (refreshDescription != 0) {
         int row = _retCode;
         if (row != -1) {
-            const char *description = beNDMWItemBase_GetRecordString((::beNDMWItemBase *)disks->get(row), status, TXT_2);
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT29_3);
+            const char *description = (disks->get(row))->getRecordString(status, "TXT");
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT29");
             _messenger->appendString(g_statusFontNames[0]);
             _messenger->appendString(description);
-            _messenger->dispatchSelected(TEXTSET_3);
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT29_3);
+            _messenger->dispatchSelected("TEXTSET");
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT29");
             _messenger->appendString(g_statusFontNames[0]);
-            _messenger->appendString(DISPON_2);
-            _messenger->dispatchSelected(SWITCH_4);
+            _messenger->appendString("DISPON");
+            _messenger->dispatchSelected("SWITCH");
         } else {
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT29_3);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT29");
             _messenger->appendString(g_statusFontNames[0]);
-            _messenger->appendString(DISPOFF_2);
-            _messenger->dispatchSelected(SWITCH_4);
+            _messenger->appendString("DISPOFF");
+            _messenger->dispatchSelected("SWITCH");
         }
     }
 }
@@ -3342,10 +3125,10 @@ void beNDMWStatusCtrlDisk::refreshText(int refreshRows, int refreshDescription) 
 void beNDMWStatusCtrlBit::update() {
     switch (_st0) {
     case 0:
-        _messenger->sendGroup(GAMERAM_9, GETCOMMON_6);
-        igProperty_GetRecord((::igObject *)_messenger->getObject(0), NINZU_4);
+        _messenger->sendGroup("GAMERAM", "GETCOMMON");
+        ((beDataObjList *)_messenger->getObject(0))->searchInt("NINZU");
         for (int i = 0; i < 4; i++) {
-            if (igProperty_GetRecordByte(GetPlayer(this, i), ISUSE_7)->_data != 0 && i != _playerNo) {
+            if (GetPlayer(this, i)->searchBool("ISUSE")->_data != 0 && i != _playerNo) {
                 _playerNoList->append(i);
             }
         }
@@ -3361,12 +3144,12 @@ void beNDMWStatusCtrlBit::update() {
             switch (_st2) {
             case 0:
                 {
-                    igSmartPointer<beNDMWShopSelect00> win(beNDMWShopSelect00::_instantiateFromPool(WindowAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect00> win = beNDMWShopSelect00::_instantiateRefFromPool(WindowAllocator(this));
                     win->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(win.p);
-                    win->_textCloseTypeList->append(STWINFONT29_3);
+                    win->_textCloseTypeList->append("STWINFONT29");
                     win->_textCloseNameList->append(g_statusFontNames[0]);
-                    runMessageScript(txt_status_lua_2, 0x58);
+                    runMessageScript("txt_status.lua", 0x58);
                 }
                 _nowProcKazu = CHILD_COUNT(this);
                 SetStep2(this, _st2 + 1);
@@ -3382,7 +3165,7 @@ void beNDMWStatusCtrlBit::update() {
             switch (_st2) {
             case 0:
                 {
-                    igSmartPointer<beNDMWStatusCtrlSendBit> win(beNDMWStatusCtrlSendBit::_instantiateFromPool(WindowAllocator(this)));
+                    igSmartPointer<beNDMWStatusCtrlSendBit> win = beNDMWStatusCtrlSendBit::_instantiateRefFromPool(WindowAllocator(this));
                     win->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(win.p);
                     win->setPlayerNoList(_playerNoList);
@@ -3426,24 +3209,24 @@ void beNDMWStatusCtrlSendBit::update() {
     case 0: {
         switch (_playerNoList->_count) {
         case 1:
-        default: presentModelAtOrigin(i_stmenu02, 0, SQ_1BITOPEN, SQ_CLOSE_3); break;
-        case 2: presentModelAtOrigin(i_stmenu02, 0, SQ_2BITOPEN, SQ_CLOSE_3); break;
-        case 3: presentModelAtOrigin(i_stmenu02, 0, SQ_3BITOPEN, SQ_CLOSE_3); break;
+        default: presentModelAtOrigin("i_stmenu02", 0, "SQ_1BITOPEN", "SQ_CLOSE"); break;
+        case 2: presentModelAtOrigin("i_stmenu02", 0, "SQ_2BITOPEN", "SQ_CLOSE"); break;
+        case 3: presentModelAtOrigin("i_stmenu02", 0, "SQ_3BITOPEN", "SQ_CLOSE"); break;
         }
-        _textCloseTypeList->append(STWINFONT39);
-        _textCloseNameList->append(font000_2);
-        _textCloseTypeList->append(STWINFONT39);
-        _textCloseNameList->append(font001_2);
-        runMessageScript(txt_status_lua_2, 0x4C);
-        queueText(STWINFONT28, font000_2, space, CENTER_2);
-        queueText(STWINFONT27, font000_2, space, RIGHT_2);
-        static const CellNameRow playerCells = {{font001_2, font002_2, font003_2}};
+        _textCloseTypeList->append("STWINFONT39");
+        _textCloseNameList->append("font000");
+        _textCloseTypeList->append("STWINFONT39");
+        _textCloseNameList->append("font001");
+        runMessageScript("txt_status.lua", 0x4C);
+        queueText("STWINFONT28", "font000", " ", "CENTER");
+        queueText("STWINFONT27", "font000", " ", "RIGHT");
+        static const CellNameRow playerCells = {{"font001", "font002", "font003"}};
         cellNames = playerCells;
         for (int i = 0; i < _playerNoList->_count; i++) {
-            ::igObject *player = GetPlayer(this, _playerNoList->get(i));
-            queueText(STWINFONT14_2, cellNames.v[i], space, LEFT_3);
-            sprintf(bitsText, percent_d_3, igProperty_GetRecord(player, BIT_5)->_data);
-            queueText(STWINFONT27, cellNames.v[i], space, RIGHT_2);
+            beDataObjList *player = GetPlayer(this, _playerNoList->get(i));
+            queueText("STWINFONT14", cellNames.v[i], " ", "LEFT");
+            sprintf(bitsText, "%d", player->searchInt("BIT")->_data);
+            queueText("STWINFONT27", cellNames.v[i], " ", "RIGHT");
         }
         _receipt = 0;
         SetStep0(this, _st0 + 1);
@@ -3452,34 +3235,34 @@ void beNDMWStatusCtrlSendBit::update() {
         switch (_st2) {
         case 0: {
             for (int i = 0; i < 7; i++) {
-                sprintf(cellText, font_03d, i);
-                SwitchCell(this, STWINFONT28, cellText, DISPOFF_2);
+                sprintf(cellText, "font%03d", i);
+                SwitchCell(this, "STWINFONT28", cellText, "DISPOFF");
             }
             _editBit = 0;
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT28);
-            _messenger->appendString(font000_2);
-            _messenger->appendString(CENTER_2);
-            _messenger->dispatchSelected(ALIGN_2);
-            SetCellText(this, STWINFONT28, font000_2, text_0);
-            SwitchCell(this, STWINFONT28, font000_2, DISPON_2);
-            sprintf(playerBitsText, percent_d_3, igProperty_GetRecord(GetPlayer(this), BIT_5)->_data);
-            SetCellText(this, STWINFONT27, font000_2, playerBitsText);
-            static const CellNameRow playerCells = {{font001_2, font002_2, font003_2}};
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT28");
+            _messenger->appendString("font000");
+            _messenger->appendString("CENTER");
+            _messenger->dispatchSelected("ALIGN");
+            SetCellText(this, "STWINFONT28", "font000", "0");
+            SwitchCell(this, "STWINFONT28", "font000", "DISPON");
+            sprintf(playerBitsText, "%d", GetPlayer(this)->searchInt("BIT")->_data);
+            SetCellText(this, "STWINFONT27", "font000", playerBitsText);
+            static const CellNameRow playerCells = {{"font001", "font002", "font003"}};
             cellNamesInRow = playerCells;
             for (int i = 0; i < _playerNoList->_count; i++) {
-                ::igObject *player = GetPlayer(this, _playerNoList->get(i));
-                igSmartPointer<igObject> playerName(((igObjectList *)igProperty_GetRecordFolder(player, PLAYERNAME_3)->_data)->get(0), kRetainReference);
-                _messenger->selectGroup(TEXTCTL_5);
-                _messenger->appendString(STWINFONT14_2);
+                beDataObjList *player = GetPlayer(this, _playerNoList->get(i));
+                igSmartPointer<igObject> playerName(player->searchObjectList("PLAYERNAME")->_data->get(0), kRetainReference);
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT14");
                 _messenger->appendString(cellNamesInRow.v[i]);
                 _messenger->appendObject(playerName.p);
-                _messenger->dispatchSelected(TEXTSET_3);
-                sprintf(rowBitsText, percent_d_3, igProperty_GetRecord(player, BIT_5)->_data);
-                SetCellText(this, STWINFONT27, cellNamesInRow.v[i], rowBitsText);
+                _messenger->dispatchSelected("TEXTSET");
+                sprintf(rowBitsText, "%d", player->searchInt("BIT")->_data);
+                SetCellText(this, "STWINFONT27", cellNamesInRow.v[i], rowBitsText);
             }
             {
-                igSmartPointer<beNDMWStatusSelectE1> playerWin(beNDMWStatusSelectE1::_instantiateFromPool(WindowAllocator(this)));
+                igSmartPointer<beNDMWStatusSelectE1> playerWin = beNDMWStatusSelectE1::_instantiateRefFromPool(WindowAllocator(this));
                 playerWin->bindContext(this, _insight, _playerNo, 0);
                 _subWindow->append(playerWin.p);
                 playerWin->_offsetPos.set(-121.0f, 109.0f, 0.0f);
@@ -3498,25 +3281,25 @@ void beNDMWStatusCtrlSendBit::update() {
                 _receipt = _retCode;
                 switch (_receipt) {
                 case 0:
-                    presentModel(i_stcursor04, 0, SQ_OPEN00, (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
+                    presentModel("i_stcursor04", 0, "SQ_OPEN00", (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
                     break;
                 case 1:
-                    presentModel(i_stcursor04, 0, SQ_OPEN01, (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
+                    presentModel("i_stcursor04", 0, "SQ_OPEN01", (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
                     break;
                 case 2:
-                    presentModel(i_stcursor04, 0, SQ_OPEN02, (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
+                    presentModel("i_stcursor04", 0, "SQ_OPEN02", (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
                     break;
                 }
                 {
-                    igSmartPointer<beNDMWShopSelect34> digitWin(beNDMWShopSelect34::_instantiateFromPool(WindowAllocator(this)));
+                    igSmartPointer<beNDMWShopSelect34> digitWin = beNDMWShopSelect34::_instantiateRefFromPool(WindowAllocator(this));
                     digitWin->bindContext(this, _insight, _playerNo, 3);
                     _subWindow->append(digitWin.p);
-                    digitWin->showPaddedDigits(_editBit, 1, font_03d);
+                    digitWin->showPaddedDigits(_editBit, 1, "font%03d");
                 }
                 _nowProcKazu = CHILD_COUNT(this);
-                int held = igProperty_GetRecord(GetPlayer(this), BIT_5)->_data;
+                int held = GetPlayer(this)->searchInt("BIT")->_data;
                 if (held >= BIT_LIMIT) held = BIT_LIMIT;
-                int room = BIT_LIMIT - igProperty_GetRecord(GetPlayer(this, _playerNoList->get(_receipt)), BIT_5)->_data;
+                int room = BIT_LIMIT - GetPlayer(this, _playerNoList->get(_receipt))->searchInt("BIT")->_data;
                 _editMax = held < room ? held : room;
                 _nowProcKazu = CHILD_COUNT(this);
                 SetStep2(this, _st2 + 1);
@@ -3527,7 +3310,7 @@ void beNDMWStatusCtrlSendBit::update() {
             if (CHILD_COUNT(this) == _nowProcKazu) {
                 if (_retCode != -1) {
                     if (_st3 == _retCode) {
-                        _messenger->sendNamed(SELECTCTRL_2, i_stcursor03, _playerNo, ISSELECTNOW);
+                        _messenger->sendNamed("SELECTCTRL", "i_stcursor03", _playerNo, "ISSELECTNOW");
                         if (_messenger->getBool(0) != 0) {
                             bePadData *pad = _padManager->getPadForPlayer(_playerNo);
                             int trigger = pad->_trigger;
@@ -3548,44 +3331,44 @@ void beNDMWStatusCtrlSendBit::update() {
                                     if (_editBit <= 0) _editBit = 0;
                                 }
                                 if (_editBit != before) {
-                                    ((beNDMWShopSelect34 *)_subWindow->get(0))->showPaddedDigits(_editBit, digits, font_03d);
-                                    _messenger->selectGroup(SOUND_4);
-                                    _messenger->appendString(CURSOR_MOVE);
-                                    _messenger->dispatchSelected(PLAY_3);
+                                    ((beNDMWShopSelect34 *)_subWindow->get(0))->showPaddedDigits(_editBit, digits, "font%03d");
+                                    _messenger->selectGroup("SOUND");
+                                    _messenger->appendString("CURSOR_MOVE");
+                                    _messenger->dispatchSelected("PLAY");
                                     return;
                                 }
                             }
                         }
                     } else {
-                        ((beNDMWShopSelect34 *)_subWindow->get(0))->showPaddedDigits(_editBit, 7 - _retCode, font_03d);
+                        ((beNDMWShopSelect34 *)_subWindow->get(0))->showPaddedDigits(_editBit, 7 - _retCode, "font%03d");
                         _st3 = _retCode;
                         return;
                     }
                 }
             } else {
                 if (_retCode == -1 || _editBit <= 0) {
-                    _messenger->sendNamed(MODELCTRL_3, i_stcursor04, 0, SQ_CLOSE_3);
+                    _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "SQ_CLOSE");
                     SetStep2(this, 0);
                     return;
                 }
-                SwitchCell(this, STWINFONT29_3, font100_2, DISPOFF_2);
-                ::igObject *sender = GetPlayer(this);
-                int left = igProperty_GetRecord(sender, BIT_5)->_data - _editBit;
-                igProperty_GetRecord(sender, BIT_5)->_data = left;
-                ::igObject *receiver = GetPlayer(this, _playerNoList->get(_receipt));
-                int carried = igProperty_GetRecord(receiver, BIT_5)->_data;
+                SwitchCell(this, "STWINFONT29", "font100", "DISPOFF");
+                beDataObjList *sender = GetPlayer(this);
+                int left = sender->searchInt("BIT")->_data - _editBit;
+                sender->searchInt("BIT")->_data = left;
+                beDataObjList *receiver = GetPlayer(this, _playerNoList->get(_receipt));
+                int carried = receiver->searchInt("BIT")->_data;
                 int sum = carried + _editBit;
-                igProperty_GetRecord(receiver, BIT_5)->_data = sum;
+                receiver->searchInt("BIT")->_data = sum;
                 SetStep2(this, _st2 + 1);
                 return;
             }
             break;
         case 3: {
             {
-                igSmartPointer<beNDMWShopSelect00> doneWin(beNDMWShopSelect00::_instantiateFromPool(WindowAllocator(this)));
+                igSmartPointer<beNDMWShopSelect00> doneWin = beNDMWShopSelect00::_instantiateRefFromPool(WindowAllocator(this));
                 doneWin->bindContext(this, _insight, _playerNo, 0);
                 _subWindow->append(doneWin.p);
-                runMessageScript(txt_status_lua_2, 0x85);
+                runMessageScript("txt_status.lua", 0x85);
             }
             _nowProcKazu = CHILD_COUNT(this);
             SetStep2(this, _st2 + 1);
@@ -3593,9 +3376,9 @@ void beNDMWStatusCtrlSendBit::update() {
         }
         case 4:
             if (CHILD_COUNT(this) != _nowProcKazu) {
-                SwitchCell(this, STWINFONT29_3, font000_2, DISPOFF_2);
-                SendSubWindowCommand(this, UPDATE);
-                _messenger->sendNamed(MODELCTRL_3, i_stcursor04, 0, SQ_CLOSE_3);
+                SwitchCell(this, "STWINFONT29", "font000", "DISPOFF");
+                SendSubWindowCommand(this, "UPDATE");
+                _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "SQ_CLOSE");
                 SetStep2(this, 0);
                 return;
             }
@@ -3609,8 +3392,8 @@ void beNDMWStatusCtrlSendBit::update() {
         int i = 0;
         SetStep0(this, _st0 + 1);
         for (; i < 7; i++) {
-            sprintf(clearCellText, font_03d, i);
-            SwitchCell(this, STWINFONT28, clearCellText, DISPOFF_2);
+            sprintf(clearCellText, "font%03d", i);
+            SwitchCell(this, "STWINFONT28", clearCellText, "DISPOFF");
         }
         return;
     }
@@ -3625,25 +3408,25 @@ void beNDMWStatusCtrlSendBit::update() {
 void beNDMWStatusCtrlSkill::update() {
     switch (_st0) {
     case 0:
-        presentModelAtOrigin(i_sttitle, 0, SQ_OPEN_5, 0);
-        runMessageScript(txt_status_lua_2, 90);
+        presentModelAtOrigin("i_sttitle", 0, "SQ_OPEN", 0);
+        runMessageScript("txt_status.lua", 90);
         _skillMenu = 0;
         SetStep0(this, _st0 + 1);
     case 1:
         switch (_st1) {
         case 0: {
-            igSmartPointer<beNDMWStatusSelect01> wr(beNDMWStatusSelect01::_instantiateFromPool(WindowAllocator(this)));
+            igSmartPointer<beNDMWStatusSelect01> wr = beNDMWStatusSelect01::_instantiateRefFromPool(WindowAllocator(this));
             wr->bindContext(this, _insight, _playerNo, 91);
             _subWindow->append(wr.p);
             wr->_startPoint = _skillMenu;
-            wr->queueText(STWINFONT29_3, g_statusFontNames[0], space, LEFT_3);
+            wr->queueText("STWINFONT29", g_statusFontNames[0], " ", "LEFT");
 
         }
             _nowProcKazu = CHILD_COUNT(this);
             SetStep1(this, _st1 + 1);
         case 1:
             if (_retCode != -1)
-                runMessageScript(txt_status_lua_2, _retCode + 98);
+                runMessageScript("txt_status.lua", _retCode + 98);
             SetStep1(this, _st1 + 1);
             _st3 = _retCode;
         case 2:
@@ -3674,32 +3457,32 @@ void beNDMWStatusCtrlSkill::update() {
         case 3:
             switch (_st2) {
             case 0: {
-                void *model;
+                const char *model;
                 switch (_skillMenu) {
                 default: {
                     if (_maxPage > 1)
-                        model = SQ_BWINONOPEN;
+                        model = "SQ_BWINONOPEN";
                     else
-                        model = SQ_BWINOFFOPEN;
+                        model = "SQ_BWINOFFOPEN";
                     presentPageArrows(igVec3f(-146.0f, 65.0f, 0.0f), igVec3f(127.0f, 65.0f, 0.0f));
                     break;
                 }
                 case 1:
-                    model = SQ_BWINOFFOPEN;
+                    model = "SQ_BWINOFFOPEN";
                     break;
                 case 2:
-                    model = SQ_WAZAOPEN;
+                    model = "SQ_WAZAOPEN";
                     break;
                 }
-                presentModelAtOrigin(i_stfolder, 0, (const char *)model, SQ_CLOSE_3);
-                igSmartPointer<beNDMWStatusSelectE1> wr(beNDMWStatusSelectE1::_instantiateFromPool(WindowAllocator(this)));
+                presentModelAtOrigin("i_stfolder", 0, model, "SQ_CLOSE");
+                igSmartPointer<beNDMWStatusSelectE1> wr = beNDMWStatusSelectE1::_instantiateRefFromPool(WindowAllocator(this));
                 wr->bindContext(this, _insight, _playerNo, 0);
                 _subWindow->append(wr.p);
                 wr->_offsetPos.set(-121.0f, 128.0f, 0.0f);
                 wr->_startPoint = 0;
-                _textCloseTypeList->append(STWINFONT13);
+                _textCloseTypeList->append("STWINFONT13");
                 _textCloseNameList->append(g_statusFontNames[0]);
-                runMessageScript(txt_status_lua_2, _skillMenu + 95);
+                runMessageScript("txt_status.lua", _skillMenu + 95);
                 switch (_skillMenu) {
                 case 0: {
                     int n;
@@ -3707,47 +3490,47 @@ void beNDMWStatusCtrlSkill::update() {
                     igObjectList *sl = (igObjectList *)_shinkaCtrl->_list;
                     if (_maxPage > 1) {
                         n = 8;
-                        queueText(STWINFONT24, g_statusFontNames[0], space, CENTER_2);
-                        queueText(STWINFONT24, g_statusFontNames[1], space, CENTER_2);
+                        queueText("STWINFONT24", g_statusFontNames[0], " ", "CENTER");
+                        queueText("STWINFONT24", g_statusFontNames[1], " ", "CENTER");
                     } else {
                         if (sl->_count == 0) n = 2; else n = sl->_count;
                     }
                     for (i = 0; i < n; i++) {
-                        queueText(STWINFONT14_2, g_statusFontNames[i], space, LEFT_3);
-                        queueText(STWINFONT42, g_statusFontNames[i], space, LEFT_3);
-                        queueText(STWINFONT18, g_statusFontNames[i], space, RIGHT_2);
+                        queueText("STWINFONT14", g_statusFontNames[i], " ", "LEFT");
+                        queueText("STWINFONT42", g_statusFontNames[i], " ", "LEFT");
+                        queueText("STWINFONT18", g_statusFontNames[i], " ", "RIGHT");
                     }
                     refreshText(1, 0);
                     wr->_selectMax = n;
                     break;
                 }
                 case 1: {
-                    ::igObject *player;
+                    beDataObjList *player;
                     igIntList *recs;
                     int level;
                     int limit;
                     int i;
                     char buf[24];
                     player = GetPlayer(this);
-                    recs = (igIntList *)igProperty_GetRecordIntList(player, SKILL_2)->_data;
-                    level = igProperty_GetRecord(player, LEVEL_3)->_data;
+                    recs = player->searchIntList("SKILL")->_data;
+                    level = player->searchInt("LEVEL")->_data;
                     limit = SkillLimitForLevel(level);
                     for (i = 0; i < recs->_count; i++) {
-                        _textCloseTypeList->append(STWINFONT14_2);
+                        _textCloseTypeList->append("STWINFONT14");
                         _textCloseNameList->append(g_statusFontNames[i]);
-                        sprintf(buf, percent_d_3, recs->get(i));
-                        queueText(STWINFONT18, g_statusFontNames[i], buf, RIGHT_2);
-                        _messenger->selectGroup(TEXTCTL_5);
-                        _messenger->appendString(STWINFONT14_2);
+                        sprintf(buf, "%d", recs->get(i));
+                        queueText("STWINFONT18", g_statusFontNames[i], buf, "RIGHT");
+                        _messenger->selectGroup("TEXTCTL");
+                        _messenger->appendString("STWINFONT14");
                         _messenger->appendString(g_statusFontNames[i]);
                         if (recs->get(i) >= limit) {
                             _messenger->appendVec3(igVec3f(0.9f, 0.4f, 0.2f));
-                            _messenger->dispatchSelected(COLOR);
+                            _messenger->dispatchSelected("COLOR");
                         } else {
-                            _messenger->dispatchSelected(DEFAULTCOLOR_2);
+                            _messenger->dispatchSelected("DEFAULTCOLOR");
                         }
                     }
-                    runMessageScript(txt_status_lua_2, 101);
+                    runMessageScript("txt_status.lua", 101);
                     wr->_selectMax = recs->_count;
                     break;
                 }
@@ -3756,10 +3539,10 @@ void beNDMWStatusCtrlSkill::update() {
                     int ctx;
                     int i;
                     int n;
-                    recs = (igObjectList *)igProperty_GetRecordFolder(GetPlayer(this), WAZALIST_2)->_data;
+                    recs = GetPlayer(this)->searchObjectList("WAZALIST")->_data;
                     ctx = (int)_insight->getManagerByType(beNDMWStatus::getClassMeta());
                     for (i = 0; i < recs->_count; i++) {
-                        queueText(STWINFONT14_2, g_statusFontNames[i], beNDMWItemBase_GetRecordString((::beNDMWItemBase *)recs->get(i), (::beNDMWStatus *)ctx, NAME_3), LEFT_3);
+                        queueText("STWINFONT14", g_statusFontNames[i], ((beNDMWItemBase *)(recs->get(i)))->getRecordString((beNDMWStatus *)ctx, "NAME"), "LEFT");
                     }
                     n = *(unsigned *)&recs->_count;
                     if (n == 0)
@@ -3769,7 +3552,7 @@ void beNDMWStatusCtrlSkill::update() {
                     break;
                 }
                 }
-                queueText(STWINFONT29_3, g_statusFontNames[0], space, LEFT_3);
+                queueText("STWINFONT29", g_statusFontNames[0], " ", "LEFT");
 
             }
                 _nowProcKazu = CHILD_COUNT(this);
@@ -3819,10 +3602,10 @@ void beNDMWStatusCtrlSkill::update() {
                     if (_skillMenu == 1) {
                         int i;
                         for (i = 0; i < 9; i++) {
-                            _messenger->selectGroup(TEXTCTL_5);
-                            _messenger->appendString(STWINFONT14_2);
+                            _messenger->selectGroup("TEXTCTL");
+                            _messenger->appendString("STWINFONT14");
                             _messenger->appendString(g_statusFontNames[i]);
-                            _messenger->dispatchSelected(DEFAULTCOLOR_2);
+                            _messenger->dispatchSelected("DEFAULTCOLOR");
                         }
                     }
                     playQueuedModelClose();
@@ -3844,12 +3627,12 @@ void beNDMWStatusCtrlSkill::update() {
         clearQueuedText();
         requestChildrenClose();
         SetStep0(this, _st0 + 1);
-        sendModelSequence(i_sttitle, 0, SQ_CLOSE_3);
-        _messenger->selectGroup(TEXTCTL_5);
-        _messenger->appendString(STWINFONT12);
+        sendModelSequence("i_sttitle", 0, "SQ_CLOSE");
+        _messenger->selectGroup("TEXTCTL");
+        _messenger->appendString("STWINFONT12");
         _messenger->appendString(g_statusFontNames[0]);
-        _messenger->appendString(DISPOFF_2);
-        _messenger->dispatchSelected(SWITCH_4);
+        _messenger->appendString("DISPOFF");
+        _messenger->dispatchSelected("SWITCH");
         return;
     case 3:
         if (pollCloseComplete())
@@ -3868,87 +3651,87 @@ void beNDMWStatusCtrlSkill::refreshText(int refreshRows, int refreshDescription)
                 int index = row + _nowPage * 8;
                 const char *onOff;
                 if (evolutions->_count > 0 && index < evolutions->_count) {
-                    const char *name = (const char *)((::beNDMWShinkaObject *)evolutions->get(index))->_name;
-                    _messenger->selectGroup(TEXTCTL_5);
-                    _messenger->appendString(STWINFONT14_2);
+                    const char *name = ((beNDMWShinkaObject *)evolutions->get(index))->_name;
+                    _messenger->selectGroup("TEXTCTL");
+                    _messenger->appendString("STWINFONT14");
                     _messenger->appendString(g_statusFontNames[row]);
                     _messenger->appendString(name);
-                    _messenger->dispatchSelected(TEXTSET_3);
-                    _messenger->selectGroup(TEXTCTL_5);
-                    _messenger->appendString(STWINFONT42);
+                    _messenger->dispatchSelected("TEXTSET");
+                    _messenger->selectGroup("TEXTCTL");
+                    _messenger->appendString("STWINFONT42");
                     _messenger->appendString(g_statusFontNames[row]);
-                    _messenger->appendString(Lv);
-                    _messenger->dispatchSelected(TEXTSET_3);
-                    sprintf(level, percent_d_3, ((::beNDMWShinkaObject *)evolutions->get(index))->_level);
-                    _messenger->selectGroup(TEXTCTL_5);
-                    _messenger->appendString(STWINFONT18);
+                    _messenger->appendString("Lv");
+                    _messenger->dispatchSelected("TEXTSET");
+                    sprintf(level, "%d", ((beNDMWShinkaObject *)evolutions->get(index))->_level);
+                    _messenger->selectGroup("TEXTCTL");
+                    _messenger->appendString("STWINFONT18");
                     _messenger->appendString(g_statusFontNames[row]);
                     _messenger->appendString(level);
-                    _messenger->dispatchSelected(TEXTSET_3);
-                    onOff = DISPON_2;
+                    _messenger->dispatchSelected("TEXTSET");
+                    onOff = "DISPON";
                 } else {
-                    onOff = DISPOFF_2;
+                    onOff = "DISPOFF";
                 }
-                _messenger->selectGroup(TEXTCTL_5);
-                _messenger->appendString(STWINFONT14_2);
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT14");
                 _messenger->appendString(g_statusFontNames[row]);
                 _messenger->appendString(onOff);
-                _messenger->dispatchSelected(SWITCH_4);
-                _messenger->selectGroup(TEXTCTL_5);
-                _messenger->appendString(STWINFONT42);
+                _messenger->dispatchSelected("SWITCH");
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT42");
                 _messenger->appendString(g_statusFontNames[row]);
                 _messenger->appendString(onOff);
-                _messenger->dispatchSelected(SWITCH_4);
-                _messenger->selectGroup(TEXTCTL_5);
-                _messenger->appendString(STWINFONT18);
+                _messenger->dispatchSelected("SWITCH");
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT18");
                 _messenger->appendString(g_statusFontNames[row]);
                 _messenger->appendString(onOff);
-                _messenger->dispatchSelected(SWITCH_4);
+                _messenger->dispatchSelected("SWITCH");
             }
             if (_maxPage > 1) {
                 page[1] = 0;
                 page[0] = _nowPage + '1';
-                _messenger->selectGroup(TEXTCTL_5);
-                _messenger->appendString(STWINFONT24);
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT24");
                 _messenger->appendString(g_statusFontNames[0]);
                 _messenger->appendString(page);
-                _messenger->dispatchSelected(TEXTSET_3);
+                _messenger->dispatchSelected("TEXTSET");
                 page[0] = _maxPage + '0';
-                _messenger->selectGroup(TEXTCTL_5);
-                _messenger->appendString(STWINFONT24);
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT24");
                 _messenger->appendString(g_statusFontNames[1]);
                 _messenger->appendString(page);
-                _messenger->dispatchSelected(TEXTSET_3);
+                _messenger->dispatchSelected("TEXTSET");
             }
         }
         if (refreshDescription != 0) {
             switch (_skillMenu) {
             case 0: {
-                _messenger->sendNamed(DATABASE_7, shinka_3, 0, GETDATABASE_7);
-                ::beDataBase *database = (::beDataBase *)_messenger->getObject(0);
+                _messenger->sendNamed("DATABASE", "shinka", 0, "GETDATABASE");
+                beDataBase *database = (beDataBase *)_messenger->getObject(0);
                 igObjectList *evolutions = (igObjectList *)_shinkaCtrl->_list;
                 int index = RowIndex(_nowPage * 8, _retCode);
                 if (evolutions->_count > 0 && index < evolutions->_count) {
-                    const char *text = (const char *)beDataBase_GetRecordString(database, ((::beNDMWShinkaObject *)evolutions->get(index))->_id, EXPLANATION);
-                    _messenger->selectGroup(TEXTCTL_5);
-                    _messenger->appendString(STWINFONT29_3);
+                    const char *text = (const char *)database->getRecordString(((beNDMWShinkaObject *)evolutions->get(index))->_id, "EXPLANATION");
+                    _messenger->selectGroup("TEXTCTL");
+                    _messenger->appendString("STWINFONT29");
                     _messenger->appendString(g_statusFontNames[0]);
                     _messenger->appendString(text);
-                    _messenger->dispatchSelected(TEXTSET_3);
+                    _messenger->dispatchSelected("TEXTSET");
                 }
                 break;
             }
             case 1:
-                runMessageScript(txt_status_lua_2, _retCode + 111);
+                runMessageScript("txt_status.lua", _retCode + 111);
                 break;
             case 2: {
-                beNDMWItemBaseList *techniques = (beNDMWItemBaseList *)igProperty_GetRecordFolder(GetPlayer(this), WAZALIST_2)->_data;
-                const char *text = beNDMWItemBase_GetRecordString(((::beNDMWItemBase **)techniques->_data)[_retCode], (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), TXT_2);
-                _messenger->selectGroup(TEXTCTL_5);
-                _messenger->appendString(STWINFONT29_3);
+                beNDMWItemBaseList *techniques = (beNDMWItemBaseList *)GetPlayer(this)->searchObjectList("WAZALIST")->_data.p;
+                const char *text = (((beNDMWItemBase **)techniques->_data)[_retCode])->getRecordString((beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta()), "TXT");
+                _messenger->selectGroup("TEXTCTL");
+                _messenger->appendString("STWINFONT29");
                 _messenger->appendString(g_statusFontNames[0]);
                 _messenger->appendString(text);
-                _messenger->dispatchSelected(TEXTSET_3);
+                _messenger->dispatchSelected("TEXTSET");
                 break;
             }
             }
@@ -3962,20 +3745,20 @@ void beNDMWStatusSubMenu::update() {
     CellNameRow names;
     switch (_st0) {
     case 0: {
-        static const ModelNameTable models = {{SQ_OPEN00, SQ_OPEN01, SQ_OPEN02, SQ_OPEN03, SQ_OPEN04, SQ_OPEN05, SQ_OPEN06, SQ_OPEN07, SQ_OPEN08, SQ_OPEN09, SQ_OPEN10, SQ_OPEN11}};
+        static const ModelNameTable models = {{"SQ_OPEN00", "SQ_OPEN01", "SQ_OPEN02", "SQ_OPEN03", "SQ_OPEN04", "SQ_OPEN05", "SQ_OPEN06", "SQ_OPEN07", "SQ_OPEN08", "SQ_OPEN09", "SQ_OPEN10", "SQ_OPEN11"}};
         tq = models;
 
-        presentModel(i_stcursor04, 0, tq.v[_entCode % 12], SQ_CLOSE_3, igVec3f(-121.0f, 128.0f, 0.0f));
-        presentModelAtOrigin(i_stmenu02, 0, SQ_3LINEOPEN, SQ_CLOSE_3);
-        _textCloseTypeList->append(STWINFONT26);
+        presentModel("i_stcursor04", 0, tq.v[_entCode % 12], "SQ_CLOSE", igVec3f(-121.0f, 128.0f, 0.0f));
+        presentModelAtOrigin("i_stmenu02", 0, "SQ_3LINEOPEN", "SQ_CLOSE");
+        _textCloseTypeList->append("STWINFONT26");
         _textCloseNameList->append(g_statusFontNames[0]);
-        _textCloseTypeList->append(STWINFONT26);
+        _textCloseTypeList->append("STWINFONT26");
         _textCloseNameList->append(g_statusFontNames[1]);
-        _textCloseTypeList->append(STWINFONT26);
+        _textCloseTypeList->append("STWINFONT26");
         _textCloseNameList->append(g_statusFontNames[2]);
-        runMessageScript(txt_status_lua_2, 0x43);
+        runMessageScript("txt_status.lua", 0x43);
 
-        { igSmartPointer<beNDMWStatusSelectE1> menuWin(beNDMWStatusSelectE1::_instantiateFromPool(WindowAllocator(this)));
+        { igSmartPointer<beNDMWStatusSelectE1> menuWin = beNDMWStatusSelectE1::_instantiateRefFromPool(WindowAllocator(this));
             menuWin->bindContext(this, _insight, _playerNo, 0);
             _subWindow->append(menuWin.p);
             menuWin->_selectMax = 3;
@@ -4001,26 +3784,26 @@ void beNDMWStatusSubMenu::update() {
             switch (_st2) {
             case 0: {
 
-                ::beDataObjObjectList *rec;
-                ::beNDMWItemBase *item;
+                beDataObjObjectList *rec;
+                beNDMWItemBase *item;
                 int ctx;
 
-                { igSmartPointer<beNDMWShopSelect00> messageWin(beNDMWShopSelect00::_instantiateFromPool(WindowAllocator(this)));
+                { igSmartPointer<beNDMWShopSelect00> messageWin = beNDMWShopSelect00::_instantiateRefFromPool(WindowAllocator(this));
                     messageWin->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(messageWin.p);
-                    messageWin->_textCloseTypeList->append(STWINFONT29_3);
-                    messageWin->_textCloseNameList->append(font000_2);
-                    rec = igProperty_GetRecordFolder(GetPlayer(this), DEVICEFOLDER_3);
-                    item = (::beNDMWItemBase *)((igObjectList *)rec->_data)->get(_selectDevice);
+                    messageWin->_textCloseTypeList.p->append("STWINFONT29");
+                    messageWin->_textCloseNameList.p->append("font000");
+                    rec = GetPlayer(this)->searchObjectList("DEVICEFOLDER");
+                    item = (beNDMWItemBase *)rec->_data.p->get(_selectDevice);
                     ctx = (int)_insight->getManagerByType(beNDMWStatus::getClassMeta());
                     if (item->_isEquip != 0) {
-                        messageWin->runMessageScript(txt_status_lua_2, 0x90);
+                        messageWin->runMessageScript("txt_status.lua", 0x90);
                         SetStep2(this, 0xA);
-                    } else if ((item->_kindNo == 0) == 1 && !(beNDMWItemBase_GetRecordBool(item, (::beNDMWStatus *)ctx, ISHAKAI) & 0xFF)) {
-                        messageWin->runMessageScript(txt_status_lua_2, 0x91);
+                    } else if ((item->_kindNo == 0) == 1 && item->getRecordBool((beNDMWStatus *)ctx, "ISHAKAI") == false) {
+                        messageWin->runMessageScript("txt_status.lua", 0x91);
                         SetStep2(this, 0xA);
                     } else {
-                        messageWin->runMessageScript(txt_status_lua_2, 0x4E);
+                        messageWin->runMessageScript("txt_status.lua", 0x4E);
                         SetStep2(this, _st2 + 1);
                     }
                 }
@@ -4029,7 +3812,7 @@ void beNDMWStatusSubMenu::update() {
             case 1:
                 if (CHILD_COUNT(this) != _nowProcKazu) {
 
-                    { igSmartPointer<beNDMWStatusSelectE0> yesNoWin(beNDMWStatusSelectE0::_instantiateFromPool(WindowAllocator(this)));
+                    { igSmartPointer<beNDMWStatusSelectE0> yesNoWin = beNDMWStatusSelectE0::_instantiateRefFromPool(WindowAllocator(this));
                         yesNoWin->bindContext(this, _insight, _playerNo, 0x4F);
                         _subWindow->append(yesNoWin.p);
                         yesNoWin->_selectMax = 2;
@@ -4039,9 +3822,9 @@ void beNDMWStatusSubMenu::update() {
                 case 2:
                     if (CHILD_COUNT(this) != _nowProcKazu) {
                         if (_retCode == 0) {
-                            ::beDataObjObjectList *rec;
-                            rec = igProperty_GetRecordFolder(GetPlayer(this), DEVICEFOLDER_3);
-                            LIST_REMOVE((igObjectList *)rec->_data, _selectDevice)
+                            beDataObjObjectList *rec;
+                            rec = GetPlayer(this)->searchObjectList("DEVICEFOLDER");
+                            LIST_REMOVE((igObjectList *)rec->_data.p, _selectDevice)
                         }
                     default:
                         if (CHILD_COUNT(this) != _nowProcKazu) {
@@ -4054,15 +3837,15 @@ void beNDMWStatusSubMenu::update() {
             }
             break;
         case 2: {
-            ::igObject *player = GetPlayer(this);
-            beNDMWItemBaseList *folder = (beNDMWItemBaseList *)igProperty_GetRecordFolder(player, DEVICEFOLDER_3)->_data;
+            beDataObjList *player = GetPlayer(this);
+            beNDMWItemBaseList *folder = (beNDMWItemBaseList *)player->searchObjectList("DEVICEFOLDER")->_data.p;
             {
-                igSmartPointer<beNDMWItemBaseList> keptItems(beNDMWItemBaseList::_instantiateFromPool(WindowAllocator(this)));
-                beNDMWItemBaseList *powerSocket = (beNDMWItemBaseList *)igProperty_GetRecordFolder(player, POWERSOCKET_3)->_data;
-                beNDMWItemBaseList *mainSlot = (beNDMWItemBaseList *)igProperty_GetRecordFolder(player, MAINSLOT_3)->_data;
-                beNDMWItemBaseList *subSlot = (beNDMWItemBaseList *)igProperty_GetRecordFolder(player, SUBSLOT_3)->_data;
-                beNDMWItemBaseList *powerPocket = (beNDMWItemBaseList *)igProperty_GetRecordFolder(player, POWERPOCKET_3)->_data;
-                beNDMWItemBaseList *mainPocket = (beNDMWItemBaseList *)igProperty_GetRecordFolder(player, MAINPOCKET_3)->_data;
+                igSmartPointer<beNDMWItemBaseList> keptItems = beNDMWItemBaseList::_instantiateRefFromPool(WindowAllocator(this));
+                beNDMWItemBaseList *powerSocket = (beNDMWItemBaseList *)player->searchObjectList("POWERSOCKET")->_data.p;
+                beNDMWItemBaseList *mainSlot = (beNDMWItemBaseList *)player->searchObjectList("MAINSLOT")->_data.p;
+                beNDMWItemBaseList *subSlot = (beNDMWItemBaseList *)player->searchObjectList("SUBSLOT")->_data.p;
+                beNDMWItemBaseList *powerPocket = (beNDMWItemBaseList *)player->searchObjectList("POWERPOCKET")->_data.p;
+                beNDMWItemBaseList *mainPocket = (beNDMWItemBaseList *)player->searchObjectList("MAINPOCKET")->_data.p;
                 sortByRecordNo(igSmartPointer<beNDMWItemBaseList>(folder, kRetainReference));
                 AppendBoth(keptItems, powerSocket, powerPocket);
                 AppendBoth(keptItems, mainSlot, mainPocket);
@@ -4073,10 +3856,10 @@ void beNDMWStatusSubMenu::update() {
                 for (int i = 0; i < keptItems->_count; i++) {
                     folder->removeByValue(keptItems->get(i), 0);
                 }
-                igSmartPointer<beNDMWItemBaseList> kind0Items(beNDMWItemBaseList::_instantiateFromPool(WindowAllocator(this)));
-                igSmartPointer<beNDMWItemBaseList> kind1Items(beNDMWItemBaseList::_instantiateFromPool(WindowAllocator(this)));
-                igSmartPointer<beNDMWItemBaseList> kind2Items(beNDMWItemBaseList::_instantiateFromPool(WindowAllocator(this)));
-                igSmartPointer<beNDMWItemBaseList> kind3Items(beNDMWItemBaseList::_instantiateFromPool(WindowAllocator(this)));
+                igSmartPointer<beNDMWItemBaseList> kind0Items = beNDMWItemBaseList::_instantiateRefFromPool(WindowAllocator(this));
+                igSmartPointer<beNDMWItemBaseList> kind1Items = beNDMWItemBaseList::_instantiateRefFromPool(WindowAllocator(this));
+                igSmartPointer<beNDMWItemBaseList> kind2Items = beNDMWItemBaseList::_instantiateRefFromPool(WindowAllocator(this));
+                igSmartPointer<beNDMWItemBaseList> kind3Items = beNDMWItemBaseList::_instantiateRefFromPool(WindowAllocator(this));
                 if (folder->_count > 0) do {
                     beNDMWItemBase *item = folder->get(0);
                     if (item->_kindNo == 0) {
@@ -4125,16 +3908,16 @@ void beNDMWStatusSubMenu::update() {
             case 0: {
                 int i;
                 int index;
-                ::beNDMWItemBase *item;
+                beNDMWItemBase *item;
                 igDataList *others;
-                ::beNDMWStatus *ctx;
+                beNDMWStatus *ctx;
                 bool flag;
-                beNDMWItemBaseList *devices = (beNDMWItemBaseList *)igProperty_GetRecordFolder(GetPlayer(this), DEVICEFOLDER_3)->_data;
-                item = (::beNDMWItemBase *)devices->get(_selectDevice);
-                ctx = (::beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
+                beNDMWItemBaseList *devices = (beNDMWItemBaseList *)GetPlayer(this)->searchObjectList("DEVICEFOLDER")->_data.p;
+                item = (beNDMWItemBase *)devices->get(_selectDevice);
+                ctx = (beNDMWStatus *)_insight->getManagerByType(beNDMWStatus::getClassMeta());
                 for (i = 0; i < 4; i++) {
-                    if (igProperty_GetRecordByte(GetPlayer(this, i), ISUSE_7)->_data != 0 && i != _playerNo) {
-                        /* matching construct: register order — the append's index is a local of the function, not of append() */
+                    if (GetPlayer(this, i)->searchBool("ISUSE")->_data != 0 && i != _playerNo) {
+                        /* matching construct: append(i) swaps s1 and s2 (from word 1389); the index is a local of the function here */
                         index = _playerNoList->_count;
                         others = (igDataList *)_playerNoList.p;
                         if (index < others->_capacity) others->_count = ListCount(others) + 1;
@@ -4146,7 +3929,7 @@ void beNDMWStatusSubMenu::update() {
                 if (item->_isEquip != 0) {
                     flag = true;
                     _st3 = 0x92;
-                } else if (!(beNDMWItemBase_GetRecordBool(item, ctx, ISJYOUDO) & 0xFF)) {
+                } else if (item->getRecordBool(ctx, "ISJYOUDO") == false) {
                     flag = true;
                     _st3 = 0x93;
                 } else if (_playerNoList->_count == 0) {
@@ -4155,22 +3938,22 @@ void beNDMWStatusSubMenu::update() {
                 }
                 if (flag) {
 
-                    { igSmartPointer<beNDMWShopSelect00> refusalWin(beNDMWShopSelect00::_instantiateFromPool(WindowAllocator(this)));
+                    { igSmartPointer<beNDMWShopSelect00> refusalWin = beNDMWShopSelect00::_instantiateRefFromPool(WindowAllocator(this));
                         refusalWin->bindContext(this, _insight, _playerNo, 0);
                         _subWindow->append(refusalWin.p);
-                        refusalWin->runMessageScript(txt_status_lua_2, _st3);
+                        refusalWin->runMessageScript("txt_status.lua", _st3);
                         _nowProcKazu = CHILD_COUNT(this);
                         SetStep2(this, 4);
                     }
                 } else {
                     beNDMWWindow *win;
-                    win = (beNDMWWindow *)_deviceFolderList.p;
+                    win = _deviceFolderList.p;
                     if (win != 0) {
                         win->_st0 = 2;
                         win->_st3 = 0;
                         win->_st2 = 0;
                         win->_st1 = 0;
-                        sendModelSequence(i_stcursor04, 0, SQ_CLOSE_3);
+                        sendModelSequence("i_stcursor04", 0, "SQ_CLOSE");
                         SetStep2(this, _st2 + 1);
                     } else {
                         SetStep0(this, _st0 + 1);
@@ -4183,55 +3966,55 @@ void beNDMWStatusSubMenu::update() {
             case 1:
                 if (_deviceFolderList->pollCloseComplete()) {
                     int cnt;
-                    ::beDataObjObjectList *rec;
-                    ::beNDMWItemBase *item;
+                    beDataObjObjectList *rec;
+                    beNDMWItemBase *item;
                     int i;
                     beNDMWLoadIntf2_igObject_Retain(0);
-                    beNDMWLoadIntf2_igObject_Release((::igObject *)_deviceFolderList.p);
+                    beNDMWLoadIntf2_igObject_Release(_deviceFolderList.p);
                     _deviceFolderList.p = 0;
                     cnt = _playerNoList->_count;
                     switch (cnt) {
                     case 1:
                     default:
-                        presentModelAtOrigin(i_stmenu02, 0, SQ_1CHIPOPEN, SQ_CLOSE_3);
+                        presentModelAtOrigin("i_stmenu02", 0, "SQ_1CHIPOPEN", "SQ_CLOSE");
                         break;
                     case 2:
-                        presentModelAtOrigin(i_stmenu02, 0, SQ_2CHIPOPEN, SQ_CLOSE_3);
+                        presentModelAtOrigin("i_stmenu02", 0, "SQ_2CHIPOPEN", "SQ_CLOSE");
                         break;
                     case 3:
-                        presentModelAtOrigin(i_stmenu02, 0, SQ_3CHIPOPEN, SQ_CLOSE_3);
+                        presentModelAtOrigin("i_stmenu02", 0, "SQ_3CHIPOPEN", "SQ_CLOSE");
                         break;
                     }
-                    _textCloseTypeList->append(STWINFONT39);
-                    _textCloseNameList->append(font000_2);
-                    runMessageScript(txt_status_lua_2, 0x49);
-                    rec = igProperty_GetRecordFolder(GetPlayer(this), DEVICEFOLDER_3);
+                    _textCloseTypeList->append("STWINFONT39");
+                    _textCloseNameList->append("font000");
+                    runMessageScript("txt_status.lua", 0x49);
+                    rec = GetPlayer(this)->searchObjectList("DEVICEFOLDER");
                     {
-                        igObjectList *dl = (igObjectList *)rec->_data;
+                        igObjectList *dl = rec->_data.p;
                         int cx = (int)_insight->getManagerByType(beNDMWStatus::getClassMeta());
-                        item = (::beNDMWItemBase *)dl->get(_selectDevice);
-                        queueText(STWINFONT14_2, font000_2, (const char *)beNDMWItemBase_GetRecordString(item, (::beNDMWStatus *)cx, NAME_3), LEFT_3);
+                        item = (beNDMWItemBase *)dl->get(_selectDevice);
+                        queueText("STWINFONT14", "font000", (const char *)item->getRecordString((beNDMWStatus *)cx, "NAME"), "LEFT");
                     }
-                    beNDMWItemBase_GetRevisionColor(&vec, item);
-                    _messenger->selectGroup(TEXTCTL_5);
-                    _messenger->appendString(STWINFONT14_2);
-                    _messenger->appendString(font000_2);
+                    beNDMWItemBase::getRevisionColor(&vec, item);
+                    _messenger->selectGroup("TEXTCTL");
+                    _messenger->appendString("STWINFONT14");
+                    _messenger->appendString("font000");
                     _messenger->appendVec3(igVec3f(vec[0], vec[1], vec[2]));
-                    _messenger->dispatchSelected(COLOR);
-                    static const CellNameRow playerCells = {{font001_2, font002_2, font003_2}};
+                    _messenger->dispatchSelected("COLOR");
+                    static const CellNameRow playerCells = {{"font001", "font002", "font003"}};
                     names = playerCells;
                     for (i = 0; i < _playerNoList->_count; i++) {
                         int pno = _playerNoList->get(i);
-                        ::igObject *player;
+                        beDataObjList *player;
                         igObjectList *folder;
                         igObjectList *lst;
                         int c;
                         player = GetPlayer(this, pno);
-                        folder = (igObjectList *)igProperty_GetRecordFolder(player, DEVICEFOLDER_3)->_data;
-                        lst = (igObjectList *)igProperty_GetRecordFolder(player, PLAYERNAME_3)->_data;
+                        folder = player->searchObjectList("DEVICEFOLDER")->_data.p;
+                        lst = player->searchObjectList("PLAYERNAME")->_data;
                         if (lst->_count > 0) {
                             igSmartPointer<igObject> firstDevice(lst->get(0), kRetainReference);
-                            queueObjectText(STWINFONT14_2, names.v[i], firstDevice, LEFT_3);
+                            queueObjectText("STWINFONT14", names.v[i], firstDevice, "LEFT");
                         }
                         c = folder->_count;
                         _playerDeviceCnt->append(c);
@@ -4242,7 +4025,7 @@ void beNDMWStatusSubMenu::update() {
                 break;
             case 2: {
 
-                { igSmartPointer<beNDMWStatusSelectE1> playerWin(beNDMWStatusSelectE1::_instantiateFromPool(WindowAllocator(this)));
+                { igSmartPointer<beNDMWStatusSelectE1> playerWin = beNDMWStatusSelectE1::_instantiateRefFromPool(WindowAllocator(this));
                     playerWin->bindContext(this, _insight, _playerNo, 0);
                     _subWindow->append(playerWin.p);
                     playerWin->_offsetPos.set(-121.0f, 109.0f, 0.0f);
@@ -4260,41 +4043,41 @@ void beNDMWStatusSubMenu::update() {
                         return;
                     }
 
-                    { igSmartPointer<beNDMWShopSelect00> resultWin(beNDMWShopSelect00::_instantiateFromPool(WindowAllocator(this)));
+                    { igSmartPointer<beNDMWShopSelect00> resultWin = beNDMWShopSelect00::_instantiateRefFromPool(WindowAllocator(this));
                         resultWin->bindContext(this, _insight, _playerNo, 0);
                         _subWindow->append(resultWin.p);
                         _nowProcKazu = CHILD_COUNT(this);
                         SetStep2(this, _st2 + 1);
                         _st3 = -1;
-                        resultWin->_textCloseTypeList->append(STWINFONT29_3);
-                        resultWin->_textCloseNameList->append(g_statusFontNames[0]);
+                        resultWin->_textCloseTypeList.p->append("STWINFONT29");
+                        resultWin->_textCloseNameList.p->append(g_statusFontNames[0]);
                         _receipt = _retCode;
                         if (_playerDeviceCnt->get(_receipt) >= 0x24) {
-                            resultWin->runMessageScript(txt_status_lua_2, 0x95);
+                            resultWin->runMessageScript("txt_status.lua", 0x95);
                         } else {
-                            ::beDataObjObjectList *rec;
+                            beDataObjObjectList *rec;
                             igObjectList *l;
 
                             int idx, val;
-                            resultWin->runMessageScript(txt_status_lua_2, 0x83);
-                            l = (igObjectList *)igProperty_GetRecordFolder(GetPlayer(this), DEVICEFOLDER_3)->_data;
+                            resultWin->runMessageScript("txt_status.lua", 0x83);
+                            l = GetPlayer(this)->searchObjectList("DEVICEFOLDER")->_data;
                             igSmartPointer<beNDMWItemBase> movedItem((beNDMWItemBase *)l->get(_selectDevice), kRetainReference);
                             idx = _selectDevice;
                             LIST_REMOVE(l, idx)
                             val = _playerNoList->get(_receipt);
-                            ((Gap::Core::igObjectList *)(igProperty_GetRecordFolder(GetPlayer(this, val), DEVICEFOLDER_3)->_data))->append(movedItem.p);
+                            GetPlayer(this, val)->searchObjectList("DEVICEFOLDER")->_data->append(movedItem.p);
                         }
                         switch (_retCode) {
                         case 0: {
-                            presentModel(i_stcursor04, 0, SQ_OPEN00, (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
+                            presentModel("i_stcursor04", 0, "SQ_OPEN00", (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
                             break;
                         }
                         case 1: {
-                            presentModel(i_stcursor04, 0, SQ_OPEN01, (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
+                            presentModel("i_stcursor04", 0, "SQ_OPEN01", (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
                             break;
                         }
                         case 2: {
-                            presentModel(i_stcursor04, 0, SQ_OPEN02, (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
+                            presentModel("i_stcursor04", 0, "SQ_OPEN02", (const char *)0, igVec3f(-121.0f, 109.0f, 0.0f));
                             break;
                         }
                         }
@@ -4305,7 +4088,7 @@ void beNDMWStatusSubMenu::update() {
             default:
                 if (CHILD_COUNT(this) != _nowProcKazu) {
                     int keep;
-                    _messenger->sendNamed(MODELCTRL_3, i_stcursor04, 0, SQ_CLOSE_3);
+                    _messenger->sendNamed("MODELCTRL", "i_stcursor04", 0, "SQ_CLOSE");
                     keep = _st3;
                     SetStep0(this, _st0 + 1);
                     _st3 = keep;
@@ -4323,10 +4106,10 @@ void beNDMWStatusSubMenu::update() {
         clearQueuedText();
         requestChildrenClose();
         if (_st3 == -1) {
-            _messenger->selectGroup(TEXTCTL_5);
-            _messenger->appendString(STWINFONT14_2);
-            _messenger->appendString(font000_2);
-            _messenger->dispatchSelected(DEFAULTCOLOR_2);
+            _messenger->selectGroup("TEXTCTL");
+            _messenger->appendString("STWINFONT14");
+            _messenger->appendString("font000");
+            _messenger->dispatchSelected("DEFAULTCOLOR");
         }
         SetStep0(this, _st0 + 1);
         return;
@@ -4342,7 +4125,7 @@ void beNDMWStatusSubMenu::update() {
  * is left, and the scratch list moves back. The placeholder records (kind 0 record 276, kind 1 record 31,
  * kind 2 record 44) then go to the end. */
 void beNDMWStatusSubMenu::sortByRevision(igSmartPointer<beNDMWItemBaseList> items) {
-    igSmartPointer<beNDMWItemBaseList> sorted(beNDMWItemBaseList::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<beNDMWItemBaseList> sorted = beNDMWItemBaseList::_instantiateRefFromPool(WindowAllocator(this));
     while (items->getCount() > 0) {
         beNDMWItemRevisionBase *best = (beNDMWItemRevisionBase *)items->get(0);
         for (int i = 1; i < items->getCount(); i++) {
@@ -4368,11 +4151,11 @@ void beNDMWStatusSubMenu::sortByRevision(igSmartPointer<beNDMWItemBaseList> item
 
 /* Sorts the items by record number, lowest first, the same way. */
 void beNDMWStatusSubMenu::sortByRecordNo(igSmartPointer<beNDMWItemBaseList> items) {
-    igSmartPointer<beNDMWItemBaseList> sorted(beNDMWItemBaseList::_instantiateFromPool(WindowAllocator(this)));
+    igSmartPointer<beNDMWItemBaseList> sorted = beNDMWItemBaseList::_instantiateRefFromPool(WindowAllocator(this));
     while (items->getCount() > 0) {
-        beNDMWItemBase *best = (beNDMWItemBase *)items->get(0);
+        beNDMWItemBase *best = items->get(0);
         for (int i = 1; i < items->getCount(); i++) {
-            beNDMWItemBase *item = (beNDMWItemBase *)items->get(i);
+            beNDMWItemBase *item = items->get(i);
             if (item->_recNo < best->_recNo) best = item;
         }
         sorted->append(best);

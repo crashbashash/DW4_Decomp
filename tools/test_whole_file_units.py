@@ -1007,6 +1007,39 @@ class TwinKeepsNoDatum(unittest.TestCase):
         self.assertEqual(self.dead({2}), {3})
 
 
+class UnreachedData(unittest.TestCase):
+    """beWeapon.cpp emits beWeapon's vtable and never names it: the constructor is inlined in the library's
+    registration only, whose row binds the name."""
+    VT, VTABLE = "__vt__Q33Gap3Bec8beWeapon", verify.VADDR_BASE
+    SYMS = {VT: (2, 0, 12), "__vt__Declared": ("UND", 0, 0), "_unbound": (3, 0, 4)}
+    RAW, RELOCATED = struct.pack("<3I", 0, 7, 0), {0, 8}
+
+    def fits(self, words):
+        image = bytes(verify.FILE_BASE) + struct.pack("<%dI" % len(words), *words)
+        retail = collections.namedtuple("Retail", "image")(image)
+        return whole_file_rows.datum_fits(self.RAW, self.RELOCATED, retail, self.VTABLE)
+
+    def found(self, data=(), placed=(), fits=True):
+        bound = {self.VT: self.VTABLE, "__vt__Declared": 0x530000}
+        return whole_file_rows.unreached_data(self.SYMS, dict(data), bound, set(placed).__contains__,
+                                                 lambda _section, _address: fits)
+
+    def test_an_emitted_vtable_another_row_names_is_the_files(self):
+        self.assertEqual(self.found(), {self.VT: self.VTABLE})
+
+    def test_a_reached_placed_or_unfit_vtable_is_not(self):
+        self.assertEqual(self.found(data={self.VT: self.VTABLE}), {})
+        self.assertEqual(self.found(placed=[self.VTABLE]), {})
+        self.assertEqual(self.found(fits=False), {})
+
+    def test_retails_words_decide_the_fit(self):
+        self.assertTrue(self.fits((0x500000, 7, 0x3a1820)))
+        self.assertFalse(self.fits((0x500000, 8, 0x3a1820)))
+        # a unit built without RTTI gave the copy retail kept
+        self.assertFalse(self.fits((0, 7, 0x3a1820)))
+        self.assertFalse(self.fits((0x500000, 7)))
+
+
 class VtableTwin(unittest.TestCase):
     """The Bec unit (RTTI on) converts igNamedObject subclasses, so it emits igNamedObject's vtable and getMeta,
     which have no key function. Retail kept attrs' copies (-RTTI off): getMeta at 0x142b60, a profile twin, and the
@@ -1224,8 +1257,11 @@ class RuntimeRows(unittest.TestCase):
         return rows, group, obj, syms, headers, functions
 
     def rows(self, group):
-        """A row's `data` and `anon` as whole_file_rows writes them."""
-        return {name: "0x%08x" % va for name, va in group.data}, ["0x%08x" % va for va in group.anon]
+        """A row's `data` and `anon` as whole_file_rows writes them for what the file reaches; New.cpp defines the
+        new handler and its flag for operator new's file (unreached_data)."""
+        return ({name: "0x%08x" % va for name, va in group.data
+                 if group.owner != 0x100390 or name not in ("__new_handler__3std", "__throws_bad_alloc__3std")},
+                ["0x%08x" % va for va in group.anon])
 
     def named_by_text(self, obj, headers):
         return {r[3] for i, (name, _h) in enumerate(headers) if name == ".text"

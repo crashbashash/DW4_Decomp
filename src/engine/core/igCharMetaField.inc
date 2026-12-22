@@ -4,13 +4,13 @@ namespace Core {
 igMetaObject *igCharMetaField::_Meta;
 igCharMetaField *igCharMetaField::_MetaField;
 
-igCharMetaField *igCharMetaField::_instantiateFromPool(igMemoryPoolView *pool)
+igCharMetaField *igCharMetaField::_instantiateFromPool(igMemoryPool *pool)
 {
     igCharMetaField *field;
 
-    if (g_objectSystem->active != 0) {
+    if (ArkCore->_isBootstrapped != 0) {
         arkRegister();
-        field = (igCharMetaField *)igMetaObject_CreateInstance(_Meta, pool);
+        field = (igCharMetaField *)_Meta->createInstance(pool);
     } else {
         field = new (0, pool) igCharMetaField(true);
         field->initDefaults();
@@ -21,7 +21,7 @@ igCharMetaField *igCharMetaField::_instantiateFromPool(igMemoryPoolView *pool)
 
 igObject *igCharMetaField::cloneViaMetadata(int copyMode)
 {
-    if (g_objectSystem->active != 0) {
+    if (ArkCore->_isBootstrapped != 0) {
         arkRegister();
         return igObject::cloneViaMetadata(copyMode);
     }
@@ -38,27 +38,27 @@ igMetaObject *igCharMetaField::getClassTypeSafe()
 void *igCharMetaField::retrieveVTablePointer()
 {
     igCharMetaField temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igCharMetaField::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igCharMetaField::arkRegisterInternal()
+__internalFunctionList *igCharMetaField::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { arkRegisterMetaValidate, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { arkRegisterMetaValidate, 0 };
 
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igMetaField::arkRegisterInternal,
-        Gap::Core::igMetaField::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igMetaField::arkRegisterInternal,
+        igMetaField::getClassMeta,
+        getClassMetaSafe,
         "igCharMetaField",
         sizeof(igCharMetaField),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions
@@ -71,12 +71,12 @@ void igCharMetaField::arkRegisterMetaValidate()
     igCharMetaField *metaField;
 
     if (_MetaField == 0) {
-        _MetaField = (igCharMetaField *)igMetaObject_CreateInstance(_Meta, Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _MetaField = (igCharMetaField *)_Meta->createInstance(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
         metaField = _MetaField;
         if (metaField != 0) {
             getMetaFieldTypes()->append(metaField);
             {
-                ::igObject *held = (::igObject *)_MetaField;
+                igObject *held = _MetaField;
                 held->release();
             }
             _MetaField->_internalIndex = (short)(getMetaFieldTypes()->_count - 1);

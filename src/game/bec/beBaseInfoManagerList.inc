@@ -13,28 +13,28 @@ igMetaObject *beBaseInfoManagerList::getClassTypeSafe()
 void *beBaseInfoManagerList::retrieveVTablePointer()
 {
     beBaseInfoManagerList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beBaseInfoManagerList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beBaseInfoManagerList::arkRegisterInternal()
+__internalFunctionList *beBaseInfoManagerList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beBaseInfoManager::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beBaseInfoManager::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "beBaseInfoManagerList",
         sizeof(beBaseInfoManagerList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

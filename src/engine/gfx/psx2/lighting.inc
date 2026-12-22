@@ -44,15 +44,15 @@ void igPsx2VisualContext::initializeLighting() {
     igPsx2LightPool *pool;
     int i;
     lightCount = 0x20;
-    igGetRegistryValue_Int(g_objectSystem->configRegistry, 4, "IG_GFX_VC_LIGHT_ARRAY_SIZE", &lightCount, 0x20, 0);
-    pool = new ((igMemoryPoolView *)this->getListMemoryPool()) igPsx2LightPool(lightCount, "IG_GFX_VC_LIGHT_ARRAY_SIZE");
-    _pLightList = (int)pool;
-    p2Material *material = (p2Material *)Memory_AllocateAlignedWithAllocator(sizeof(p2Material), 0x10, (igMemoryPoolView *)this->getInternalMemoryPool());
+    igGetRegistryValue(ArkCore->getRegistry(), 4, "IG_GFX_VC_LIGHT_ARRAY_SIZE", lightCount, 0x20);
+    pool = new (this->getListMemoryPool()) igPsx2LightPool(lightCount, "IG_GFX_VC_LIGHT_ARRAY_SIZE");
+    _pLightList = pool;
+    p2Material *material = (p2Material *)Gap::Core::igMemory::igMallocAlignedFromPool(sizeof(p2Material), 0x10, this->getInternalMemoryPool());
     if (material != 0) material->reset();
-    _currentMaterial = (int)material;
-    ((p2Material *)_currentMaterial)->reset();
+    _currentMaterial = material;
+    _currentMaterial->reset();
     g_maxLights = getCapability(IG_GFX_CAPABILITY_MAX_LIGHTS);
-    g_activeLights = (int *)((igMemoryPoolView *)this->getInternalMemoryPool())->malloc(g_maxLights * 4);
+    g_activeLights = (int *)this->getInternalMemoryPool()->malloc(g_maxLights * 4);
     for (i = 0; i < g_maxLights; i++) {
         g_activeLights[i] = -1;
     }
@@ -62,29 +62,25 @@ void igPsx2VisualContext::initializeLighting() {
 void igPsx2VisualContext::uninitializeLighting(int keepStorage) {
     igPsx2LightPool *pool;
     int handle;
-    handle = ((igPsx2LightPool *)_pLightList)->capacity - 1;
+    handle = _pLightList->capacity - 1;
     while (-1 < handle) {
-        if (((igPsx2LightPool *)_pLightList)->isIndexAllocated(handle)) {
+        if (_pLightList->isIndexAllocated(handle)) {
             deleteLight(handle);
         }
         handle--;
     }
     if (keepStorage == 0) {
-        pool = (igPsx2LightPool *)_pLightList;
+        pool = _pLightList;
         delete pool;
         _pLightList = 0;
-        Memory_FreeBuffer(g_activeLights);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)g_activeLights);
         if (_currentMaterial != 0) {
-            Memory_FreeBufferAliasB((void *)_currentMaterial);
+            Gap::Core::igMemory::operator delete(_currentMaterial);
         }
     }
 }
 }
 }
-
-/* The light a handle names: an element of the context's light pool. A macro, not an inline function: retail
- * reads the pool again at every use, and an inline call's result is held in a temporary instead. */
-#define lightAt(vc, handle) (((igPsx2LightPool *)(vc)->_pLightList)->elements + (handle))
 
 static inline bool vectorEqual(const float *a, const float *b) {
     return a[0] == b[0] && a[1] == b[1] && a[2] == b[2];
@@ -120,9 +116,9 @@ int igPsx2VisualContext::createLight(IG_GFX_LIGHT_TYPE type) {
     igPsx2LightPool *pool;
     int handle;
     p2Light *light;
-    pool = (igPsx2LightPool *)_pLightList;
+    pool = _pLightList;
     handle = pool->getFreeElement();
-    light = lightAt(this, handle);
+    light = &_pLightList->elements[handle];
     light->reset();
     light->lightType = type;
     switch (type) {
@@ -140,7 +136,7 @@ int igPsx2VisualContext::createLight(IG_GFX_LIGHT_TYPE type) {
 }
 
 void igPsx2VisualContext::deleteLight(int lighthandle) {
-    p2Light *light = lightAt(this, lighthandle);
+    p2Light *light = &_pLightList->elements[lighthandle];
     igPsx2LightPool *pool;
     /* matching construct: retail tests the element pointer twice (the pool's element accessor checks it too); one
      * test is 8 bytes shorter */
@@ -148,14 +144,14 @@ void igPsx2VisualContext::deleteLight(int lighthandle) {
         if (light->enabled != 0) {
             setLightState(lighthandle, 0);
         }
-        pool = (igPsx2LightPool *)_pLightList;
+        pool = _pLightList;
         pool->freeElement(lighthandle);
     }
 }
 
 bool igPsx2VisualContext::setLightState(int lightHandle, bool enable) {
     int i;
-    p2Light *light = lightAt(this, lightHandle);
+    p2Light *light = &_pLightList->elements[lightHandle];
     if (light == 0) {
         return 0;
     }
@@ -185,17 +181,17 @@ bool igPsx2VisualContext::setLightState(int lightHandle, bool enable) {
 }
 
 bool igPsx2VisualContext::getLightState(int lightHandle) const {
-    p2Light *light = lightAt(this, lightHandle);
+    p2Light *light = &_pLightList->elements[lightHandle];
     return light->enabled;
 }
 
 IG_GFX_LIGHT_TYPE igPsx2VisualContext::getLightType(int handle) const {
-    p2Light *light = lightAt(this, handle);
+    p2Light *light = &_pLightList->elements[handle];
     return (IG_GFX_LIGHT_TYPE)light->lightType;
 }
 
 void igPsx2VisualContext::setLightDiffuse(int handle, const igVec4f &d) {
-    p2Light *light = lightAt(this, handle);
+    p2Light *light = &_pLightList->elements[handle];
     if (light != 0) {
         if (colorEqual(light->diffuse, d.vec)) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_DIFFUSE) += 1;
@@ -209,7 +205,7 @@ void igPsx2VisualContext::setLightDiffuse(int handle, const igVec4f &d) {
 }
 
 void igPsx2VisualContext::setLightSpecular(int handle, const igVec4f &s) {
-    p2Light *light = lightAt(this, handle);
+    p2Light *light = &_pLightList->elements[handle];
     unsigned int oldFlags;
     unsigned int newFlags;
     if (light != 0) {
@@ -235,7 +231,7 @@ void igPsx2VisualContext::setLightSpecular(int handle, const igVec4f &s) {
 }
 
 void igPsx2VisualContext::setLightAmbient(int handle, const igVec4f &a) {
-    p2Light *light = lightAt(this, handle);
+    p2Light *light = &_pLightList->elements[handle];
     unsigned int oldFlags;
     if (light != 0) {
         if (colorEqual(light->ambient, a.vec)) {
@@ -260,7 +256,7 @@ void igPsx2VisualContext::setLightAmbient(int handle, const igVec4f &a) {
 }
 
 void igPsx2VisualContext::setLightDirection(int handle, const igVec3f &d) {
-    p2Light *light = lightAt(this, handle);
+    p2Light *light = &_pLightList->elements[handle];
     if (light != 0) {
         if (vectorEqual(light->localDirection, d.vec)) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_SPOT_DIRECTION) += 1;
@@ -297,7 +293,7 @@ void igPsx2VisualContext::setLightDirection(int handle, const igVec3f &d) {
 
 void igPsx2VisualContext::setLightPosition(int handle, const igVec3f &p) {
     igMatrix44f modelView(0);
-    p2Light *light = lightAt(this, handle);
+    p2Light *light = &_pLightList->elements[handle];
     if (light != 0) {
         if (vectorEqual(light->position, p.vec)) {
             redundantCount(IG_GFX_STATISTIC_REDUNDANT_LIGHT_POSITION) += 1;
@@ -314,7 +310,7 @@ void igPsx2VisualContext::setLightPosition(int handle, const igVec3f &p) {
 }
 
 void igPsx2VisualContext::setLightCutoffAngle(int handle, float c) {
-    p2Light *light = lightAt(this, handle);
+    p2Light *light = &_pLightList->elements[handle];
     unsigned int oldFlags;
 
     if (light != 0) {
@@ -339,7 +335,7 @@ void igPsx2VisualContext::setLightFalloffRate(int handle, float e) {
     float scaled;
     p2Light *light;
 
-    light = lightAt(this, handle);
+    light = &_pLightList->elements[handle];
     if (light != 0) {
         scaled = 128.0f * e;
         if (light->falloff == scaled) {
@@ -351,7 +347,7 @@ void igPsx2VisualContext::setLightFalloffRate(int handle, float e) {
 }
 
 void igPsx2VisualContext::setLightAttenuation(int handle, const igVec3f &a) {
-    p2Light *light = lightAt(this, handle);
+    p2Light *light = &_pLightList->elements[handle];
     unsigned int oldFlags;
     if (light != 0) {
         if (light->attenuation[0] == a[0]) {
@@ -385,7 +381,7 @@ void igPsx2VisualContext::setLightAttenuation(int handle, const igVec3f &a) {
 }
 
 void igPsx2VisualContext::getLightDiffuse(int handle, igVec4f &d) const {
-    const p2Light *light = lightAt(this, handle);
+    const p2Light *light = &_pLightList->elements[handle];
     d.vec[0] = light->diffuse[0];
     d.vec[1] = light->diffuse[1];
     d.vec[2] = light->diffuse[2];
@@ -393,7 +389,7 @@ void igPsx2VisualContext::getLightDiffuse(int handle, igVec4f &d) const {
 }
 
 void igPsx2VisualContext::getLightAmbient(int handle, igVec4f &a) const {
-    const p2Light *light = lightAt(this, handle);
+    const p2Light *light = &_pLightList->elements[handle];
     a.vec[0] = light->ambient[0];
     a.vec[1] = light->ambient[1];
     a.vec[2] = light->ambient[2];
@@ -401,7 +397,7 @@ void igPsx2VisualContext::getLightAmbient(int handle, igVec4f &a) const {
 }
 
 void igPsx2VisualContext::getLightSpecular(int handle, igVec4f &s) const {
-    const p2Light *light = lightAt(this, handle);
+    const p2Light *light = &_pLightList->elements[handle];
     s[0] = light->specular[0];
     s[1] = light->specular[1];
     s[2] = light->specular[2];
@@ -409,14 +405,14 @@ void igPsx2VisualContext::getLightSpecular(int handle, igVec4f &s) const {
 }
 
 void igPsx2VisualContext::getLightPosition(int handle, igVec3f &p) const {
-    const p2Light *light = lightAt(this, handle);
+    const p2Light *light = &_pLightList->elements[handle];
     p[0] = light->position[0];
     p[1] = light->position[1];
     p[2] = light->position[2];
 }
 
 void igPsx2VisualContext::getLightDirection(int handle, igVec3f &d) const {
-    const p2Light *light = lightAt(this, handle);
+    const p2Light *light = &_pLightList->elements[handle];
     d[0] = light->localDirection[0];
     d[1] = light->localDirection[1];
     d[2] = light->localDirection[2];
@@ -427,7 +423,7 @@ float igPsx2VisualContext::getLightFalloffRate(int handle) const {
 }
 
 void igPsx2VisualContext::getLightAttenuation(int handle, igVec3f &a) const {
-    const p2Light *light = lightAt(this, handle);
+    const p2Light *light = &_pLightList->elements[handle];
     float x, y, z;
     z = light->attenuation[2];
     y = light->attenuation[1];
@@ -438,7 +434,7 @@ void igPsx2VisualContext::getLightAttenuation(int handle, igVec3f &a) const {
 }
 
 float igPsx2VisualContext::getLightCutoffAngle(int handle) const {
-    p2Light *light = lightAt(this, handle);
+    p2Light *light = &_pLightList->elements[handle];
     return light->cutoffAngle;
 }
 

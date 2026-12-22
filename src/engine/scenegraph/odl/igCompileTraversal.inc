@@ -1,10 +1,10 @@
 namespace Gap {
 namespace Sg {
 
-igCompileTraversal *igCompileTraversal::_instantiateFromPool(igMemoryPoolView *pool)
+igCompileTraversal *igCompileTraversal::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igCompileTraversal *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igCompileTraversal *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igCompileTraversal::_Meta;
@@ -31,112 +31,112 @@ igMetaObject *igCompileTraversal::getClassTypeSafe()
 void *igCompileTraversal::retrieveVTablePointer()
 {
     igCompileTraversal temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igCompileTraversal::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igCompileTraversal::arkRegisterInternal()
+__internalFunctionList *igCompileTraversal::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igModelViewMatrixAttrList::arkRegister, Gap::Sg::igCompiledTransformList::arkRegister, Gap::Utils::igNonRefCountedMatrixObjectList::arkRegister, Gap::Math::igAABox::arkRegister, Gap::Sg::igNonRefCountedTransformList::arkRegister, Gap::Sg::igEnvironmentMapShader2List::arkRegister, Gap::Attrs::igBlendMatrixPaletteAttrList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igModelViewMatrixAttrList::arkRegister, igCompiledTransformList::arkRegister, igNonRefCountedMatrixObjectList::arkRegister, igAABox::arkRegister, igNonRefCountedTransformList::arkRegister, igEnvironmentMapShader2List::arkRegister, igBlendMatrixPaletteAttrList::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igCommonTraversal::arkRegisterInternal,
-        Gap::Sg::igCommonTraversal::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igCommonTraversal::arkRegisterInternal,
+        igCommonTraversal::getClassMeta,
+        getClassMetaSafe,
         "igCompileTraversal",
         sizeof(igCompileTraversal),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
-        (igMetaObjectCallback)arkRegisterUser,
+        arkRegisterUser,
         regFunctions
     );
 }
 
 void igCompileTraversal::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_mvmList", "_xformInfoList", "_moList", "_containsShader", "_bound", "_transformList", "_isSkin", "_environmentShader2List", "_bmpaList", "_jointChainCount", "_jointBaseMvmIndex", "_currentBoneIndex" };
     static igMetaField **enumStorage[] = { &k_mvmList, &k_xformInfoList, &k_moList, &k_containsShader, &k_bound, &k_transformList, &k_isSkin, &k_environmentShader2List, &k_bmpaList, &k_jointChainCount, &k_jointBaseMvmIndex, &k_currentBoneIndex };
     static int offsets[] = { 472, 476, 480, 484, 488, 492, 496, 500, 504, 508, 512, 516 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 12);
+    metaObject->instantiateAndAppendFields(instFuncs, 12);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Attrs::igModelViewMatrixAttrList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igModelViewMatrixAttrList::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Sg::igCompiledTransformList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igCompiledTransformList::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Utils::igNonRefCountedMatrixObjectList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igNonRefCountedMatrixObjectList::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 3);
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)Gap::Math::igAABox::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 4);
+        metaField->_metaObject = igAABox::getClassTypeLazy();
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
-        metaField->_metaObject = (int)Gap::Sg::igNonRefCountedTransformList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 5);
+        metaField->_metaObject = igNonRefCountedTransformList::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
     }
     {
-        igBoolMetaField *metaField = (igBoolMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        igBoolMetaField *metaField = (igBoolMetaField *)metaObject->getIndexedMetaField(start + 6);
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 7);
-        metaField->_metaObject = (int)Gap::Sg::igEnvironmentMapShader2List::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 7);
+        metaField->_metaObject = igEnvironmentMapShader2List::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 8);
-        metaField->_metaObject = (int)Gap::Attrs::igBlendMatrixPaletteAttrList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 8);
+        metaField->_metaObject = igBlendMatrixPaletteAttrList::getClassTypeLazy();
         metaField->_construct = 1;
         metaField->_persistent = 0;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 9);
         metaField->_persistent = 0;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 10);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 10);
         metaField->_persistent = 0;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 11);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 11);
         metaField->_persistent = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    igMetaObject_AddExitCallback((int)_classDestructor);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    igMetaObject::registerClassDestructor(_classDestructor);
 }
 
 void igCompileTraversal::arkRegisterUser() {
     userRegister();
-    igMetaObject_AddRegistrationCallback((int)registerClass);
+    igMetaObject::registerClassRegistrationCallback(registerClass);
 }
 
 void igCompileTraversal::_classDestructor()

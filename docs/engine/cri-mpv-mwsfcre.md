@@ -73,7 +73,7 @@ MWSFD player creation: work-area sizes, frame buffers, picture user buffers, the
 - `MPV_Init` stores the version pointer through a `char *volatile` word, approved under
   [build-string stores](source-approvals.md#build-string-stores).
 - `mwPlyCreateSofdec` (`0x292ba8`) searches the eight players by index (`ply = &work->ply[i]`), as the 2002 SDK
-  object and the RE4 source do, and reads each in-use word through a `volatile` cast
+  object and the RE4 source do, and reads each in-use word, a `volatile` member
   ([mwsfd-handle-used](source-approvals.md#mwsfd-handle-used)). The second pointer in its loop is the compiler's
   strength-reduced copy, not a variable. The player status is CRI's `MwsfdStat` enum: as an `int` its store is
   ordered against the reads of the creation parameters.

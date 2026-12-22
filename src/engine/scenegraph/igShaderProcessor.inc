@@ -43,7 +43,7 @@ IG_TRAVERSAL_RETURN igShaderProcessor::shade(igSimpleShader *shader, igCommonTra
                     stop = true;
             } else {
                 for (int j = 0; j < childList->getCount(); j++) {
-                    if (((igTraversal *)ct)->dispatch(childList->get(j)) == IG_TRAVERSAL_STOP) {
+                    if (ct->dispatch(childList->get(j)) == IG_TRAVERSAL_STOP) {
                         stop = true;
                         break;
                     }

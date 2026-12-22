@@ -1,15 +1,13 @@
 #ifndef DW4_BEMETERCTRL_H
 #define DW4_BEMETERCTRL_H
 
-struct beMeterCtrl;
-struct igMetaEnum;
-struct igMetaObject;
+#include "dw4/support/gap_classes.h"
+
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-struct igMetaEnum *beMeterCtrl_GetMsgActionEnum(void);
 
 
 #ifdef __cplusplus

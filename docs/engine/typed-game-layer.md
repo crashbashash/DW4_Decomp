@@ -9,7 +9,7 @@ The game's source uses the generated `include/dw4/support/reflected.h`.
 registration boilerplate (`*_GetMetaObject`, `*_Register`, `*_InitFields`, `*_GetVTable`, `*_GetMetaEnum`), plus the
 combat helpers in `config/typed-scope-extra.tsv`; the function list is `config/typed-scope.tsv`. Each member access falls
 in one bucket: **typed** (member of a reflected class, ancestors merged), **local** (file-private struct), **synthetic**
-(automatch `struct G`), **raw** (`*(T *)(base + N)`). Run `make typed-scope` (per class) or `make typed-check` (global
+(a `struct G` of offsets), **raw** (`*(T *)(base + N)`). Run `make typed-scope` (per class) or `make typed-check` (global
 count gate). `make reflected-check` compiles the generated header with the host compiler and verifies every field offset.
 
 `tools/typed_coverage.py` understands `Gap__Bec__X__vfunc_N` receivers, comma-separated parameters, inherited fields
@@ -24,8 +24,8 @@ outside it.
 The classes share the two-word `igObject` header: a vtable word at +0 and a reference-count word at +4.
 Reflection lists no field for `igObject`, so `config/SLUS-20836/authoritative-fields.tsv` records them with their
 evidence (the identifier `_refCount` is a name hypothesis). `scripts/gen_type_headers.py` merges
-that overlay, so every class struct in `reflected.h` starts `int _vtable; unsigned int _refCount;` instead of
-`char _pad0[8]`, and `tools/typed_coverage.py` counts accesses through them. The retail code reads the count as a signed int in some functions and
+that overlay: `Gap::Core::igObject` declares its vtable and the reference word (the count, a flag and the memory
+pool's index), which every class inherits, and `tools/typed_coverage.py` counts accesses through them. The retail code reads the count as a signed int in some functions and
 as unsigned (`lwu` where the value is widened to 64 bits) in others, so the field is unsigned and signed sites read it
 through `(int)`.
 
@@ -34,7 +34,7 @@ through `(int)`.
 
 ## Rules the edits follow
 
-* References stay four-byte `int` and are only named.
+* A reference field has its class (`igSmartPointer<beMessenger>`); config/typed-fields.tsv types one that has not.
 * No new `sizeof(void *) == 4` assumptions; constructs that exist only to steer the matching compiler carry a
   `/* matching construct: <why> */` comment so they can be told from game logic.
 * Reflected classes come only from `#include "dw4/support/reflected.h"`; helper structs for non-reflected records are named for
@@ -101,13 +101,13 @@ Evidence is the class's `_InitFields` metaobject getter (handle resolved through
 | `beMovie._insight` | `object` | whose class handles are looked up by igInsightCore_FindManager (insight getter): DAT_00588518 bePadManager, DAT_00589208 beLua |
 | `beMovie._messenger` | `beMessenger` | beMessenger_RegisterReceiver callee |
 | `beNDMWGameRam._commonDataList` | `beDataObjList` | (beDataObjList_GetOrCreateMetaObject); _playerDataListList -> beDataObjListList (beDataObjListList_GetOrCreateMetaObject); _dBShinka.._dBEneatk -> beDataBase (beDataBase_GetOrCreateMetaObject) |
-| `beNDMWGameRam._dBShinka` | `beDataBase` | first argument of beDataBase_GetRecordString in beNDMWGameRam_SelectSpecies, object obtained via beMessenger_GetObject |
+| `beNDMWGameRam._dBShinka` | `beDataBase` | first argument of beDataBase_GetRecordString in beNDMWGameRam::selectSpecies, object obtained via beMessenger_GetObject |
 | `beNDMWGameRam._infoList` | `beBaseInfoList` | beBaseInfoManager._infoList, list class by name; used with igObjectList_Append |
 | `beNDMWGameRam._messenger` | `beMessenger` | passed as the first argument of beMessenger_RegisterReceiverFromInfo (config/SLUS-20836/names) |
-| `beNDMWGameRam._playerDataListList` | `igIntList` | of player data handles: indexed by player in beNDMWGameRam_SelectSpecies and beNDMWGameRam_StoreSpecies (SaveBase.c) |
+| `beNDMWGameRam._playerDataListList` | `igIntList` | of player data handles: indexed by player in beNDMWGameRam::selectSpecies and beNDMWGameRam::storeSpecies (SaveBase.c) |
 | `beNDMWGameRam._system` | `beSystem` | beBaseInfoManager_InitFields sets the _system field metaobject via beSystem_GetOrCreateMetaObject which loads handle 0x587d08 (beSystem) |
 | `beNDMWGameRamInfo._ramList` | `beBaseInfoRamList` | name pairing; receives the new ram |
-| `beNDMWGameRamInfoRam._parentInfo` | `beNDMWGameRamInfo` | ; _parentManager -> beNDMWGameRam: stored from the created info and arg0 in beNDMWGameRam_AddInfo |
+| `beNDMWGameRamInfoRam._parentInfo` | `beNDMWGameRamInfo` | ; _parentManager -> beNDMWGameRam: stored from the created info and arg0 in beNDMWGameRam::appendInfo |
 | `beNDMWLoadCtrl2CommonIntf._flagWork` | `beNDMWLoadSavePlWorkList` | InitFields field 6 getter beNDMWLoadSavePlWorkList_GetOrCreateMetaObject reads handle 0x58bc10 (beNDMWLoadSavePlWorkList) |
 | `beNDMWLoadCtrl2CommonIntf._gameUseData` | `beNDMWDegiDataList` | beNDMWLoadCtrl2CommonIntf_InitFields field 5 metaobject getter beNDMWDegiDataList_GetOrCreateMetaObject reads class handle 0x58bd20 (beNDMWDegiDataList) |
 | `beNDMWLoadCtrl2CommonIntf._inforam` | `beBaseInfoRam` | InitFields field 2 getter beBaseInfoRam_GetOrCreateMetaObject reads handle 0x589d28 |
@@ -209,7 +209,7 @@ Evidence is the class's `_InitFields` metaobject getter (handle resolved through
 ## Notes not resolved to a single field
 
 * DEVICEFOLDER igObjectList elements -> beNDMWItemBase (subclasses beNDMWItemWeapon/BlueArmor/YellowArmor/AbilityChip): creators beNDMWItemWeapon_Create, beNDMWItemBlueArmor_Create, beNDMWItemYellowArmor_Create and beNDMWItemAbilityChip_Create and initialisers beNDMWItemWeapon_Set, beNDMWItemBlueArmor_Set, beNDMWItemYellowArmor_Set and beNDMWItemAbilityChip_Set
-* DISKFOLDER igObjectList elements -> beNDMWItemDisk: beNDMWGameRam_ResetPlayer creates and initialises them with beNDMWItemDisk_Set(beNDMWItemDisk *)
+* DISKFOLDER igObjectList elements -> beNDMWItemDisk: beNDMWGameRam::resetPlayer creates and initialises them with beNDMWItemDisk_Set(beNDMWItemDisk *)
 * beActionStarter._messenger, beLightCtrl._messenger, beNDMWMdlMapBase._messenger, beSeCtl._messenger -> beMessenger: first argument of beMessenger_RegisterReceiver/FromInfo in their vfunc_29/37
 * beBaseInfoRam._dataList (context +40) -> container of RamData records searched by name (e.g. beSelectCtrlInfoRamData): hypothesis, from selectctrl.md and the shared igObjectList_SearchByString(DAT_00585be0) key
 * window object built by beNDMWStatusCtrlD0::_instantiateFromPool in beNDMWStatusSubSlot vfunc_29 is a beNDMWWindow subclass: callees beNDMWWindow::bindContext/RunMessageScript; fields _textCloseTypeList/_textCloseNameList at +60/+64
@@ -241,9 +241,9 @@ Evidence is the class's `_InitFields` metaobject getter (handle resolved through
 
 ## Header coverage
 
-`scripts/check_scope_headers.py` (run by `make reflected-check`) verifies that every class named in `config/typed-scope.tsv` has its authoritative struct in `include/dw4/support/reflected.h`: **460 of 460** in-scope classes (`FUN` and `bePlayer` are not classes).
+`scripts/check_scope_headers.py` (run by `make reflected-check`) verifies that every class named in `config/typed-scope.tsv` is declared in `include/dw4/support/reflected.h`: **460 of 460** in-scope classes (`FUN` and `bePlayer` are not classes).
 
-The generator emits a struct for each class in `config/typed-scope.tsv` even when it has no field of its own (`beCountry`,
+The generator declares each class in `config/typed-scope.tsv` even when it has no field of its own (`beCountry`,
 `beFile`, `beUnicode` hold the `igObject` header). The two remaining name groups in the scope list are not classes: `FUN`
 (unnamed combat helpers) and `bePlayer` (the helper `bePlayer_GetStruct`, no reflected class).
 
@@ -252,7 +252,7 @@ The generator emits a struct for each class in `config/typed-scope.tsv` even whe
 All of these are unproven.
 
 * **Property record classes.** The class of each property record is taken from the template type of its property key. All 146
-  sites in `beNDMWGameRam_OnMessage` resolve to a single key and all int-typed keys share one class, but a variable aliasing two
+  sites in `beNDMWGameRam::onMessage` resolve to a single key and all int-typed keys share one class, but a variable aliasing two
   keys would be mistyped.
 * **Handler `arg1`.** The `arg1` of handler vfuncs is `beBaseInfoRam` or a subclass. The best evidence is `beSelectCtrl::vfunc_33`
   (eight offsets and widths: 8, 12, 20, 24, 28, 32, 36, 40) and `beNDMWTitle2::vfunc_34` (+24..+36 and +40), plus the shared

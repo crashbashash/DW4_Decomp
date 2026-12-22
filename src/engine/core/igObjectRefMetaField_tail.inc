@@ -15,8 +15,8 @@ void igObjectRefMetaField::initDefaults()
 
 void igObjectRefMetaField::set(igObject *obj, igObject *val) const
 {
-    ::igObject *value = (::igObject *)val;
-    ::igObject *old = *(::igObject **)((char *)obj + _offset);
+    igObject *value = val;
+    igObject *old = *(igObject **)((char *)obj + _offset);
 
     if (_refCounted || _destruct) {
         if (value != 0) {
@@ -26,7 +26,7 @@ void igObjectRefMetaField::set(igObject *obj, igObject *val) const
         old->release();
     }
     }
-    *(::igObject **)((char *)obj + _offset) = value;
+    *(igObject **)((char *)obj + _offset) = value;
 }
 
 void igObjectRefMetaField::setFromMemory(igObject *object, const void *fieldStorage)
@@ -41,26 +41,26 @@ unsigned short igObjectRefMetaField::computeSize()
 
 void igObjectRefMetaField::setDefault(igObject *val)
 {
-    ::igObject **slot;
-    ::igObject *old;
+    igObject **slot;
+    igObject *old;
 
-    slot = (::igObject **)_default;
+    slot = (igObject **)_default;
     igObject::ref(val);
     old = *slot;
     if (old != 0) {
         old->release();
     }
-    *slot = (::igObject *)val;
+    *slot = val;
 }
 
 int igObjectRefMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem, igDirectory *dir, bool endianSwap) const
 {
     int size;
-    ::igObject *object;
+    igObject *object;
 
     size = igRefMetaField::readRawFieldMemory(fieldMem, srcMem, dir, endianSwap);
     if (_refCounted || _destruct) {
-        object = *(::igObject **)fieldMem;
+        object = *(igObject **)fieldMem;
         if (object != 0) {
             object->ref();
         }
@@ -70,24 +70,24 @@ int igObjectRefMetaField::readRawFieldMemory(void *fieldMem, const void *srcMem,
 
 void igObjectRefMetaField::construct(igObject *src)
 {
-    igMemoryPoolView *pool;
+    igMemoryPool *pool;
     const char *name;
-    ::igObject *child;
+    igObject *child;
 
     if (!_construct) {
         return;
     }
     name = _poolName.p;
     if ((name != 0) && (*name != 0)) {
-        pool = (igMemoryPoolView *)Memory_GetAllocatorByName(name);
+        pool = igGetMemoryPool(name);
         if (pool == 0) {
             pool = src->getMemoryPool();
         }
     } else {
         pool = src->getMemoryPool();
     }
-    child = (::igObject *)igMetaObject_CreateInstance((igMetaObject *)_metaObject, pool);
-    set(src, (igObject *)child);
+    child = _metaObject->createInstance(pool);
+    set(src, child);
     if ((_refCounted || _destruct) && (child != 0)) {
         child->release();
     }
@@ -95,10 +95,10 @@ void igObjectRefMetaField::construct(igObject *src)
 
 void igObjectRefMetaField::destruct(igObject *src)
 {
-    ::igObject *child;
+    igObject *child;
 
     if (_destruct) {
-        child = *(::igObject **)((char *)src + _offset);
+        child = *(igObject **)((char *)src + _offset);
         if (child != 0) {
         child->release();
     }
@@ -107,10 +107,10 @@ void igObjectRefMetaField::destruct(igObject *src)
 
 void igObjectRefMetaField::decommission(igObject *src)
 {
-    ::igObject *child;
+    igObject *child;
 
     if (_refCounted) {
-        child = *(::igObject **)((char *)src + _offset);
+        child = *(igObject **)((char *)src + _offset);
         if (child != 0) {
         child->release();
     }
@@ -124,7 +124,7 @@ void igObjectRefMetaField::resetByValue(igObject *src)
 
     child = *(igObject **)((char *)src + _offset);
     if (child != 0) {
-        ((igObject *)child)->resetFields();
+        child->resetFields();
     }
 }
 
@@ -142,7 +142,7 @@ void igObjectRefMetaField::copyByValue(igObject *dst, const igObject *src)
 {
     igObject *to;
     igObject *from;
-    ::igObject *copy;
+    igObject *copy;
 
     to = *(igObject **)((char *)dst + _offset);
     from = *(igObject *const *)((const char *)src + _offset);
@@ -154,8 +154,8 @@ void igObjectRefMetaField::copyByValue(igObject *dst, const igObject *src)
         }
         if (to == 0) {
             from->trimCapacity();
-            copy = (::igObject *)from->cloneViaMetadata(1);
-            set(dst, (igObject *)copy);
+            copy = from->cloneViaMetadata(1);
+            set(dst, copy);
             if (_destruct == 0 && copy != 0) {
                 copy->release();
             }
@@ -169,7 +169,7 @@ void igObjectRefMetaField::copyByValueShallow(igObject *dst, const igObject *src
 {
     igObject *to;
     igObject *from;
-    ::igObject *copy;
+    igObject *copy;
     int off;
 
     off = _offset;
@@ -181,8 +181,8 @@ void igObjectRefMetaField::copyByValueShallow(igObject *dst, const igObject *src
             return;
         }
         if (to == 0) {
-            copy = (::igObject *)from->cloneViaMetadata(0);
-            set(dst, (igObject *)copy);
+            copy = from->cloneViaMetadata(0);
+            set(dst, copy);
             if ((_destruct == 0) && (copy != 0)) {
                 copy->release();
             }
@@ -198,7 +198,7 @@ void igObjectRefMetaField::copyByReset(igObject *dst, const igObject *src)
 
     child = *(igObject **)((char *)dst + _offset);
     if (child != 0) {
-        ((igObject *)child)->resetFields();
+        child->resetFields();
     }
 }
 
@@ -208,8 +208,7 @@ void igObjectRefMetaField::print(const igObject *src, unsigned int deep, const c
 {
     igObject *referenced;
 
-    igReport_Printf("%s%s = 0x%x\n", indent, getFieldName(), *(int *)((char *)src + _offset));
-    igReport_Flush();
+    IG_PRINTF(("%s%s = 0x%x\n", indent, getFieldName(), *(int *)((char *)src + _offset)));
     if (deep != 0) {
         referenced = *(igObject **)((char *)src + _offset);
         if (referenced != 0) {
@@ -368,167 +367,167 @@ void igObjectStringMap::removeAll()
  * kept from the count and the index take their registers from the order of the declarations. */
 void igObjectStringMap::removeByIndex(int index)
 {
-    ::igObject *released;
-    ::igObjectList *valuesEnd;
+    igObject *released;
+    igObjectList *valuesEnd;
     int lastNameIndex;
-    ::igObjectList *namesTail;
+    igObjectList *namesTail;
     int lastValueIndex;
-    ::igObjectList *valuesTail;
+    igObjectList *valuesTail;
     int count;
-    ::igObject *lastName;
-    ::igObject *lastValue;
-    ::igObjectList *names;
-    ::igObjectList *values;
+    igObject *lastName;
+    igObject *lastValue;
+    igObjectList *names;
+    igObjectList *values;
     int countBytes;
-    ::igObjectList *namesEnd;
+    igObjectList *namesEnd;
     int indexBytes;
 
     count = getCount();
-    values = (::igObjectList *)_data.p;
+    values = _data.p;
     countBytes = 4 * count;
-    lastValue = *(::igObject **)((char *)values->_data + countBytes - 4);
-    ::igObject::ref(lastValue);
+    lastValue = *(igObject **)((char *)values->_data + countBytes - 4);
+    igObject::ref(lastValue);
     indexBytes = 4 * index;
-    released = *(::igObject **)((char *)values->_data + indexBytes);
-    ::igObject::release(released);
+    released = *(igObject **)((char *)values->_data + indexBytes);
+    igObject::release(released);
     if (values->_count && index >= 0 && index < values->_count) {
-        *(::igObject **)((char *)values->_data + indexBytes) = lastValue;
+        *(igObject **)((char *)values->_data + indexBytes) = lastValue;
     }
-    valuesEnd = (::igObjectList *)_data.p;
-    released = *(::igObject **)(countBytes + (char *)valuesEnd->_data - 4);
-    ::igObject::release(released);
+    valuesEnd = _data.p;
+    released = *(igObject **)(countBytes + (char *)valuesEnd->_data - 4);
+    igObject::release(released);
     if (valuesEnd->_count && count - 1 >= 0 && count - 1 < valuesEnd->_count) {
-        *(::igObject **)((char *)(countBytes + (int)valuesEnd->_data) - 4) = 0;
+        *(igObject **)((char *)(countBytes + (int)valuesEnd->_data) - 4) = 0;
     }
-    valuesTail = (::igObjectList *)_data.p;
+    valuesTail = _data.p;
     lastValueIndex = valuesTail->_count - 1;
-    released = *(::igObject **)(valuesTail->_data + lastValueIndex * 4);
-    ::igObject::release(released);
-    List_RemoveWordAt((::igDataList *)valuesTail, lastValueIndex);
-    *(::igObject **)(valuesTail->_data + 4 * valuesTail->_count) = 0;
-    names = (::igObjectList *)_names.p;
-    lastName = *(::igObject **)(countBytes + (char *)names->_data - 4);
-    ::igObject::ref(lastName);
-    released = *(::igObject **)((char *)names->_data + indexBytes);
-    ::igObject::release(released);
+    released = *(igObject **)(valuesTail->_data + lastValueIndex * 4);
+    igObject::release(released);
+    List_RemoveWordAt((igDataList *)valuesTail, lastValueIndex);
+    *(igObject **)(valuesTail->_data + 4 * valuesTail->_count) = 0;
+    names = (igObjectList *)_names.p;
+    lastName = *(igObject **)(countBytes + (char *)names->_data - 4);
+    igObject::ref(lastName);
+    released = *(igObject **)((char *)names->_data + indexBytes);
+    igObject::release(released);
     if (names->_count && index >= 0 && index < names->_count) {
-        *(::igObject **)(indexBytes + (char *)names->_data) = lastName;
+        *(igObject **)(indexBytes + (char *)names->_data) = lastName;
     }
-    namesEnd = (::igObjectList *)_names.p;
-    released = *(::igObject **)((char *)namesEnd->_data + countBytes - 4);
-    ::igObject::release(released);
+    namesEnd = (igObjectList *)_names.p;
+    released = *(igObject **)((char *)namesEnd->_data + countBytes - 4);
+    igObject::release(released);
     if (namesEnd->_count && count - 1 >= 0 && count - 1 < namesEnd->_count) {
-        *(::igObject **)((char *)(countBytes + (int)namesEnd->_data) - 4) = 0;
+        *(igObject **)((char *)(countBytes + (int)namesEnd->_data) - 4) = 0;
     }
-    namesTail = (::igObjectList *)_names.p;
+    namesTail = (igObjectList *)_names.p;
     lastNameIndex = namesTail->_count - 1;
-    released = *(::igObject **)(namesTail->_data + 4 * lastNameIndex);
-    ::igObject::release(released);
-    List_RemoveWordAt((::igDataList *)namesTail, lastNameIndex);
-    *(::igObject **)(namesTail->_data + namesTail->_count * 4) = 0;
+    released = *(igObject **)(namesTail->_data + 4 * lastNameIndex);
+    igObject::release(released);
+    List_RemoveWordAt((igDataList *)namesTail, lastNameIndex);
+    *(igObject **)(namesTail->_data + namesTail->_count * 4) = 0;
 }
 }
 }
 
-Gap::Core::igFile *g_reportOutputFile;
+namespace Gap {
+namespace Core {
 
-void igReport_SetOutputFile(Gap::Core::igFile *file) {
-    Gap::Core::igFile *p;
+igFile *igOutput::_StdOut;
 
-    p = g_reportOutputFile;
-    if (p != 0) {
-        p->release();
+void igOutput::setStandardOutFile(igFile *file) {
+    igFile *previous = _StdOut;
+    if (previous != 0) {
+        previous->release();
     }
     if (file != 0) {
         file->ref();
     }
-    g_reportOutputFile = file;
+    _StdOut = file;
 }
 
-Gap::Core::igFile *g_reportErrorFile;
+igFile *igOutput::_StdErr;
 
-void igReport_SetErrorFile(Gap::Core::igFile *file) {
-    Gap::Core::igFile *p;
-
-    p = g_reportErrorFile;
-    if (p != 0) {
-        p->release();
+void igOutput::setStandardErrorFile(igFile *file) {
+    igFile *previous = _StdErr;
+    if (previous != 0) {
+        previous->release();
     }
     if (file != 0) {
         file->ref();
     }
-    g_reportErrorFile = file;
+    _StdErr = file;
 }
 
-void igReport_Printf(const char *format, ...) {
-    int n = __builtin_args_info(2);
-    int off;
-    if (n >= 8) off = 0; else off = (8 - n) * 8;
-    igReport_VPrintf(format, (int)((char*)__builtin_next_arg(format) - off));
+void igOutput::toStandardOut(const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    toStandardOutVaList(format, args);
 }
 
-unsigned char g_reportOutputEnabled = 1;
-unsigned char g_reportEchoToStdout = 1;
+bool igOutput::_FileForStdOut = true;
+bool igOutput::_PrintfForStdOut = true;
 
-void igReport_VPrintf(const char *format, int args) {
+void igOutput::toStandardOutVaList(const char *format, va_list ap) {
     char buffer[4096];
     int length;
 
-    if ((g_reportOutputFile != 0) && (g_reportOutputEnabled != 0)) {
-        length = vsnprintf(&buffer[0], 0x1000, format, (char *)args);
-        if ((length < 0) || (length >= 0x1000)) {
-            buffer[4095] = 0;
-            length = 0x1000;
+    if (_StdOut != 0 && _FileForStdOut) {
+        length = vsnprintf(buffer, sizeof(buffer), format, ap);
+        if (length < 0 || length >= (int)sizeof(buffer)) {
+            buffer[sizeof(buffer) - 1] = 0;
+            length = sizeof(buffer);
         }
-        g_reportOutputFile->fwrite(&buffer[0], length, 1);
-        if (g_reportEchoToStdout != 0) {
-            printf((const char *)&percent_s[0], &buffer[0]);
+        _StdOut->fwrite(buffer, length, 1);
+        if (_PrintfForStdOut) {
+            printf((const char *)percent_s, buffer);
         }
-    } else if (g_reportEchoToStdout != 0) {
-        vprintf(format, (va_list)args);
+    } else if (_PrintfForStdOut) {
+        vprintf(format, ap);
     }
 }
 
-void igReport_ErrorPrintf(int format, ...) {
-    int n = __builtin_args_info(2);
-    int off;
-    if (n >= 8) off = 0; else off = (8 - n) * 8;
-    igReport_VErrorPrintf(format, (int)((char*)__builtin_next_arg(format) - off)); }
+void igOutput::toStandardError(const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    toStandardErrorVaList(format, args);
+}
 
-unsigned char g_reportErrorOutputEnabled = 1;
-unsigned char g_reportEchoToStderr = 1;
+bool igOutput::_FileForStdErr = true;
+bool igOutput::_FprintfForStdErr = true;
 
-void igReport_VErrorPrintf(int format, int args) {
-    char buf[4096];
+void igOutput::toStandardErrorVaList(const char *format, va_list ap) {
+    char buffer[4096];
     int length;
 
-    if ((g_reportErrorFile != 0) && (g_reportErrorOutputEnabled != 0)) {
-        length = vsnprintf(buf, 0x1000, (const char *)format, (char *)args);
-        if ((length < 0) || (length >= 0x1000)) {
-            buf[4095] = 0;
-            length = 0x1000;
+    if (_StdErr != 0 && _FileForStdErr) {
+        length = vsnprintf(buffer, sizeof(buffer), format, ap);
+        if (length < 0 || length >= (int)sizeof(buffer)) {
+            buffer[sizeof(buffer) - 1] = 0;
+            length = sizeof(buffer);
         }
-        g_reportErrorFile->fwrite(buf, length, 1);
-        if (g_reportEchoToStderr != 0) {
-            fprintf(_impure_ptr->_stderr, (const char *)&percent_s[0], buf);
+        _StdErr->fwrite(buffer, length, 1);
+        if (_FprintfForStdErr) {
+            fprintf(_impure_ptr->_stderr, (const char *)percent_s, buffer);
         }
-    } else if (g_reportEchoToStderr != 0) {
-        vfprintf(_impure_ptr->_stderr, (const char *)format, (va_list)args);
+    } else if (_FprintfForStdErr) {
+        vfprintf(_impure_ptr->_stderr, format, ap);
     }
 }
 
-void igReport_Flush(void) {
-    if (g_reportOutputFile != 0) {
-        g_reportOutputFile->fflush();
+void igOutput::flushStandardOut() {
+    if (_StdOut != 0) {
+        _StdOut->fflush();
     }
-    fflush(_impure_ptr->_stdout);
+    ::fflush(_impure_ptr->_stdout);
 }
 
-void igReport_FlushError(void) {
-    if (g_reportErrorFile != 0) {
-        g_reportErrorFile->fflush();
+void igOutput::flushStandardError() {
+    if (_StdErr != 0) {
+        _StdErr->fflush();
     }
-    fflush(_impure_ptr->_stderr);
+    ::fflush(_impure_ptr->_stderr);
+}
+}
 }
 
 namespace Gap {
@@ -538,10 +537,10 @@ void igPluginHelper::appendRepository(const char *name, const char *location, ig
 {
     char *interned; /* matching construct: setLocation written out, the text declared before the repository — their registers */
     igPluginRepository *target;
-    igSmartPointer<igPluginRepository> repository(igPluginRepository::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igPluginRepository> repository = igPluginRepository::_instantiateRefFromPool(getMemoryPool());
     repository.p->setName(name);
     target = repository.p;
-    interned = (char *)StringPool_Intern(InternedStrings::get(), location);
+    interned = (char *)Gap::Core::igInternalStringPool::getDefault()->setString(location);
     releaseString(target->_location.p);
     target->_location.p = interned;
     repository.p->setLocationType(locationType);
@@ -561,7 +560,7 @@ void igPluginHelper::appendRepository(const char *name, const char *location)
 {
     static const int alchemyRootLength = strlen(g_alchemyRootToken);
     static const int applicationRootLength = strlen(g_applicationRootToken);
-    igSmartPointer<igPluginRepository> repository(igPluginRepository::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igPluginRepository> repository = igPluginRepository::_instantiateRefFromPool(getMemoryPool());
     repository.p->setName(name);
     if (strncmp(location, g_alchemyRootToken, alchemyRootLength) == 0) {
         repository.p->setLocation(location + alchemyRootLength);

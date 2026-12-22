@@ -120,7 +120,7 @@ public:
     static PgAnimationContextImp *create(void *memory, int trackCount);
 
     /* Starts decoding `stream`. */
-    void initialize(PgAnimationStreamImp *stream, unsigned char fastCache);
+    void initialize(PgAnimationStreamImp *stream, bool fastCache);
     /* The two keys around `time`, which the decoder moves to when it is outside the ones it has. */
     void getKeyframes(int track, float time, PgKeyframe **earlier, PgKeyframe **later);
     /* Called before the context moves, for a stream read from the fast cache; does nothing. */

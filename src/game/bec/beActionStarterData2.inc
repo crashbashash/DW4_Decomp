@@ -14,26 +14,26 @@ igMetaObject *beActionStarterData2::getClassTypeSafe()
 void *beActionStarterData2::retrieveVTablePointer()
 {
     beActionStarterData2 temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beActionStarterData2::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beActionStarterData2::arkRegisterInternal()
+__internalFunctionList *beActionStarterData2::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beActionStarterData::arkRegisterInternal,
-        Gap::Bec::beActionStarterData::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beActionStarterData::arkRegisterInternal,
+        beActionStarterData::getClassMeta,
+        getClassMetaSafe,
         "beActionStarterData2",
         sizeof(beActionStarterData2),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -42,15 +42,15 @@ CallbackArray *beActionStarterData2::arkRegisterInternal()
 
 void beActionStarterData2::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igVec3fMetaField::_instantiateFromPool };
     static const char *names[] = { "_rotation" };
     static igMetaField **enumStorage[] = { &k_rotation };
     static int offsets[] = { 36 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

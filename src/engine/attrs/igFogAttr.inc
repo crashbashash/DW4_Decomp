@@ -3,11 +3,11 @@ namespace Attrs {
 
 void igFogAttr::apply(igVisualContext *rc)
 {
-    ((igPsx2VisualContext *)rc)->igPsx2VisualContext::setFogMode((IG_GFX_FOG_MODE)_mode);
-    ((igPsx2VisualContext *)rc)->igPsx2VisualContext::setFogDensity(_density);
-    ((igPsx2VisualContext *)rc)->igPsx2VisualContext::setFogColor(_color);
-    ((igPsx2VisualContext *)rc)->igPsx2VisualContext::setFogNear(_nearVal);
-    ((igPsx2VisualContext *)rc)->igPsx2VisualContext::setFogFar(_farVal);
+    APPLY_TO_VC(rc, setFogMode((IG_GFX_FOG_MODE)_mode));
+    APPLY_TO_VC(rc, setFogDensity(_density));
+    APPLY_TO_VC(rc, setFogColor(_color));
+    APPLY_TO_VC(rc, setFogNear(_nearVal));
+    APPLY_TO_VC(rc, setFogFar(_farVal));
 }
 
 void igFogAttr::synchronizeDefault(igVisualContext *vc)

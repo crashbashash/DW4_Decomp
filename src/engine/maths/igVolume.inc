@@ -17,47 +17,47 @@ igGetCenterFunctionList *igVolume::_getCenterFunctions;
 void igVolume::userRegister()
 {
     _rayIntersectionFunctions = igRayIntersectionFunctionList::_instantiateFromPool(
-        Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        igGetMemoryPool(kIGMemoryPoolHandleSystem));
     _extendByRayFunctions = igExtendByRayFunctionList::_instantiateFromPool(
-        Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        igGetMemoryPool(kIGMemoryPoolHandleSystem));
     _containsRayFunctions = igContainsRayFunctionList::_instantiateFromPool(
-        Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        igGetMemoryPool(kIGMemoryPoolHandleSystem));
     _extendByVecFunctions = igExtendByVecFunctionList::_instantiateFromPool(
-        Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        igGetMemoryPool(kIGMemoryPoolHandleSystem));
     _containsVecFunctions = igContainsVecFunctionList::_instantiateFromPool(
-        Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        igGetMemoryPool(kIGMemoryPoolHandleSystem));
     _emptyFunctions = igEmptyFunctionList::_instantiateFromPool(
-        Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        igGetMemoryPool(kIGMemoryPoolHandleSystem));
     _isEmptyFunctions = igIsEmptyFunctionList::_instantiateFromPool(
-        Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        igGetMemoryPool(kIGMemoryPoolHandleSystem));
     _transformFunctions = igTransformFunctionList::_instantiateFromPool(
-        Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        igGetMemoryPool(kIGMemoryPoolHandleSystem));
     _getCenterFunctions = igGetCenterFunctionList::_instantiateFromPool(
-        Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        igGetMemoryPool(kIGMemoryPoolHandleSystem));
     _intersectionFunctions = igIntersectionFunctionList::_instantiateFromPool(
-        Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        igGetMemoryPool(kIGMemoryPoolHandleSystem));
     _extendByFunctions = igExtendByFunctionList::_instantiateFromPool(
-        Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        igGetMemoryPool(kIGMemoryPoolHandleSystem));
     _containsFunctions = igContainsFunctionList::_instantiateFromPool(
-        Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem));
+        igGetMemoryPool(kIGMemoryPoolHandleSystem));
 }
 
 void igVolume::registerClass(igMetaObject *meta)
 {
     igMetaObject *root = _Meta;
-    if (igMetaObject_IsOfType(meta, root) == 0) {
+    if (meta->isOfType(root) == 0) {
         return;
     }
     if (root == meta) {
         return;
     }
-    unsigned int n = igMetaObject_GetChildCount(root);
+    unsigned int n = root->getChildCount();
     unsigned int j;
     unsigned int i = _emptyFunctions->getCount();
     if (i >= n) {
         return;
     }
-    ((igMetaObject *)igMetaObject_GetChildAt(root, i))->_id = i;
+    (root->getChild(i))->_id = i;
     _rayIntersectionFunctions->setCount(n);
     _rayIntersectionFunctions->set(i, igVolumeIntersectRay);
     _extendByRayFunctions->setCount(n);
@@ -162,15 +162,14 @@ void igVolume::userUnregister()
     igObject::release(_getCenterFunctions);
 }
 
-igSmartPointer<igVolumeList> igVolume::getRegisteredVolumesCopy(igMemoryPoolView *pool)
+igSmartPointer<igVolumeList> igVolume::getRegisteredVolumesCopy(igMemoryPool *pool)
 {
     igMetaObject *meta = _Meta;
-    unsigned int count = igMetaObject_GetChildCount(meta);
-    igSmartPointer<igVolumeList> list(igVolumeList::_instantiateFromPool(pool));
+    unsigned int count = meta->getChildCount();
+    igSmartPointer<igVolumeList> list = igVolumeList::_instantiateRefFromPool(pool);
     list->setCount(count);
     for (unsigned int i = 0; i < count; i++) {
-        igSmartPointer<igVolume> element((igVolume *)igMetaObject_CreateInstanceRef(
-            (igMetaObject *)igMetaObject_GetChildAt(meta, i), pool).get(), kRetainReference);
+        igSmartPointer<igVolume> element = meta->getChild(i)->createInstanceRef(pool);
         list->set(i, element);
     }
     return list;

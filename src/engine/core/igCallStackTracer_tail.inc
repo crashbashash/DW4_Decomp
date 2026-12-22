@@ -10,7 +10,7 @@ igCallStack igCallStackTracer::traceCallStack(unsigned int numLevels, unsigned i
 
 bool igCallStackTracer::supportsSymbols()
 {
-    if (g_objectSystem->symbolTable != 0 && g_objectSystem->symbolTable->getCount() != 0) {
+    if (ArkCore->getSymbolTable() != 0 && ArkCore->getSymbolTable()->getCount() != 0) {
         return true;
     }
     return false;
@@ -31,7 +31,7 @@ igResult igCallStackTracer::ConvertAddressToComponents(igCodeAddress address, ch
                                                          int &symbolOffset, char *sourceFileName,
                                                          int sourceFileNameMaxLen, int &sourceLine)
 {
-    igSymbolTable *symbols = g_objectSystem->symbolTable;
+    igSymbolTable *symbols = ArkCore->getSymbolTable();
     if (symbols != 0 && symbols->getCount() != 0) {
         igCodeAddress symbolAddress = 0;
         int symbolSize = 0;

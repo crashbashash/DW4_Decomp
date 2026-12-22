@@ -6,16 +6,16 @@ igMetaField *beNDMWMdlPlayer::k_viewerSIManager;
 igMetaField *beNDMWMdlPlayer::k_padManager;
 igMetaField *beNDMWMdlPlayer::k_gameRam;
 
-beNDMWMdlPlayer *beNDMWMdlPlayer::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWMdlPlayer *beNDMWMdlPlayer::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWMdlPlayer *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWMdlPlayer *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWMdlPlayer::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -29,28 +29,28 @@ igMetaObject *beNDMWMdlPlayer::getClassTypeSafe()
 void *beNDMWMdlPlayer::retrieveVTablePointer()
 {
     beNDMWMdlPlayer temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWMdlPlayer::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWMdlPlayer::arkRegisterInternal()
+__internalFunctionList *beNDMWMdlPlayer::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Viewer::igViewerSceneInfoManager::arkRegister, Gap::Bec::bePadManager::arkRegister, beNDMWGameRam_EnsureRegistered, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igViewerSceneInfoManager::arkRegister, bePadManager::arkRegister, beNDMWGameRam::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beNDMWMdlPEBase::arkRegisterInternal,
-        Gap::Bec::beNDMWMdlPEBase::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWMdlPEBase::arkRegisterInternal,
+        beNDMWMdlPEBase::getClassMeta,
+        getClassMetaSafe,
         "beNDMWMdlPlayer",
         sizeof(beNDMWMdlPlayer),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -64,30 +64,30 @@ namespace Bec {
 
 void beNDMWMdlPlayer::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_viewerSIManager", "_padManager", "_gameRam" };
     static igMetaField **enumStorage[] = { &k_viewerSIManager, &k_padManager, &k_gameRam };
     static int offsets[] = { 44, 48, 52 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Viewer::igViewerSceneInfoManager::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igViewerSceneInfoManager::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Bec::bePadManager::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = bePadManager::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)beNDMWGameRam_GetOrCreateMetaObject();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = beNDMWGameRam::getClassTypeLazy();
         metaField->_refCounted = 0;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

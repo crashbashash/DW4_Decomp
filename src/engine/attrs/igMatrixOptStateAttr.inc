@@ -3,12 +3,12 @@ namespace Attrs {
 
 void igMatrixOptStateAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->setMatrixOptimizationState(_enabled);
+    APPLY_TO_VC(vc, setMatrixOptimizationState(_enabled));
 }
 
 void igMatrixOptStateAttr::synchronizeDefault(igVisualContext *vc)
 {
-    setState(((igPsx2VisualContext *)vc)->getMatrixOptimizationState());
+    setState(APPLY_TO_VC(vc, getMatrixOptimizationState()));
 }
 
 /* Setter for the attribute's reflected _enabled flag. */

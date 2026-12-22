@@ -1,6 +1,4 @@
 #include "dw4/support/reflected.h"
-#include "dw4/game/beBkColor.h"
-#include "dw4/game/beBkColorInfo.h"
 
 
 
@@ -13,12 +11,12 @@ void beBkColor::prepare() {
 
 igMetaObject *beBkColor::getInfoMeta()
 {
-    return Gap::Bec::beBkColorInfo::getClassMeta();
+    return beBkColorInfo::getClassMeta();
 }
 
 void beBkColor::updateRam(beBaseInfoRam *ram) {
     if (_isClear == 0) {
-        Gap::Gfx::igVisualContext *context;
+        igVisualContext *context;
         igWindow *window = _insight->_window;
         beBkColorInfo *info = (beBkColorInfo *)_infoList->get(0);
         context = window->getVisualContext();

@@ -23,10 +23,10 @@ template <class T> struct igPsx2HandlePool {
 
     igPsx2HandlePool(int count, const char *poolName) {
         int i;
-        igMemoryPoolView *owner;
+        igMemoryPool *owner;
         name = poolName;
         if (count == 0) count = 1;
-        owner = Memory_FindBufferOwner(this);
+        owner = ((Gap::igMemoryRef)this)->getMemoryPool();
         elements = (T *)owner->callocAligned(count, sizeof(T), 0x10);
         freeHandles = (unsigned short *)owner->calloc(count, 2);
         freeCapacity = count;
@@ -36,20 +36,20 @@ template <class T> struct igPsx2HandlePool {
     }
     ~igPsx2HandlePool() {
         name = (const char *)0;
-        Memory_FreeBuffer(elements);
-        Memory_FreeBuffer(freeHandles);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)elements);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)freeHandles);
     }
-    static void *operator new(unsigned size, igMemoryPoolView *pool) { return Memory_AllocateBufferDirect(size, pool); }
-    static void operator delete(void *block) { Memory_FreeBufferAliasB(block); }
+    static void *operator new(unsigned size, igMemoryPool *pool) { return Gap::Core::igMemory::igMallocFromPool(size, pool); }
+    static void operator delete(void *block) { Gap::Core::igMemory::operator delete(block); }
 
     /* Takes a free index, growing the elements and the free stack by four when none is left. */
     int getFreeElement() {
         int handle;
         if (freeCount <= 0) {
-            elements = (T *)Memory_ReallocateAlignedAlias(elements, (capacity + 4) * sizeof(T), 0x10);
+            elements = (T *)Gap::Core::igMemory::igReallocAligned(elements, (capacity + 4) * sizeof(T), 0x10);
             memset(elements + capacity, 0, 4 * sizeof(T));
             if (freeCapacity < 4) {
-                igMemoryPoolView *owner = Memory_FindBufferOwner(this);
+                igMemoryPool *owner = ((Gap::igMemoryRef)this)->getMemoryPool();
                 freeHandles = (unsigned short *)owner->realloc(freeHandles, 8);
                 freeCapacity = 4;
             }
@@ -70,7 +70,7 @@ template <class T> struct igPsx2HandlePool {
     void freeElement(int handle) {
         if (handle < capacity && handle >= 0) {
             if (freeCount >= freeCapacity) {
-                igMemoryPoolView *owner = Memory_FindBufferOwner(this);
+                igMemoryPool *owner = ((Gap::igMemoryRef)this)->getMemoryPool();
                 freeCapacity = freeCapacity + 8;
                 freeHandles = (unsigned short *)owner->realloc(freeHandles, freeCapacity * 2);
             }

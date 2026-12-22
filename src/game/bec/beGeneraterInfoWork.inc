@@ -12,16 +12,16 @@ igMetaField *beGeneraterInfoWork::k_geneEnemyName;
 igMetaField *beGeneraterInfoWork::k_geneEnemyRecNo;
 igMetaField *beGeneraterInfoWork::k_geneEnemyMHp;
 
-beGeneraterInfoWork *beGeneraterInfoWork::_instantiateFromPool(igMemoryPoolView *pool)
+beGeneraterInfoWork *beGeneraterInfoWork::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beGeneraterInfoWork *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beGeneraterInfoWork *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beGeneraterInfoWork::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -35,28 +35,28 @@ igMetaObject *beGeneraterInfoWork::getClassTypeSafe()
 void *beGeneraterInfoWork::retrieveVTablePointer()
 {
     beGeneraterInfoWork temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beGeneraterInfoWork::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beGeneraterInfoWork::arkRegisterInternal()
+__internalFunctionList *beGeneraterInfoWork::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beBaseInfoRamList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beBaseInfoRamList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "beGeneraterInfoWork",
         sizeof(beGeneraterInfoWork),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -65,20 +65,20 @@ CallbackArray *beGeneraterInfoWork::arkRegisterInternal()
 
 void beGeneraterInfoWork::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_isSystemFreeze", "_isFreeze", "_playerCount", "_nokoriKazu", "_enemyRamList", "_genePoint", "_geneEnemyName", "_geneEnemyRecNo", "_geneEnemyMHp" };
     static igMetaField **enumStorage[] = { &k_isSystemFreeze, &k_isFreeze, &k_playerCount, &k_nokoriKazu, &k_enemyRamList, &k_genePoint, &k_geneEnemyName, &k_geneEnemyRecNo, &k_geneEnemyMHp };
     static int offsets[] = { 8, 9, 12, 16, 20, 24, 28, 32, 36 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 9);
+    metaObject->instantiateAndAppendFields(instFuncs, 9);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        metaField->_metaObject = (int)Gap::Bec::beBaseInfoRamList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 4);
+        metaField->_metaObject = beBaseInfoRamList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
@@ -12,7 +13,6 @@ import unittest
 from unittest.mock import patch
 
 import linkgen
-import m2c_loop
 import unitflags
 import unitobjects
 import units
@@ -134,9 +134,10 @@ extern "C" Result fixture_owner(int *p) { Result result(p); Tick(); return resul
                 symbols=str(self.symbols), unit_flags=str(self.flag_file),
                 unit_objects=str(self.registry), jumptables={}, verbose=True)
             self.assertTrue(ok, report)
-            actual, retail = m2c_loop.parse_verbose(report)
-            self.assertEqual(len(actual), size // 4)
-            self.assertEqual(actual, retail)
+            words = {int(i): (retail, ours) for i, retail, ours in
+                     re.findall(r"\[\s*(\d+)\]\s+retail ([0-9a-f]{8})\s+ours ([0-9a-f]{8})", report)}
+            self.assertEqual(len(words), size // 4)
+            self.assertTrue(all(retail == ours for retail, ours in words.values()))
 
     def test_corrupt_member_rejects_owner_too(self):
         image = bytearray(self.image.read_bytes())

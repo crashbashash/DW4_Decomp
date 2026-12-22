@@ -12,18 +12,18 @@ igMetaObject *igUserUCodeExt::getClassTypeSafe()
 
 void igUserUCodeExt::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igUserUCodeExt::arkRegisterInternal()
+__internalFunctionList *igUserUCodeExt::arkRegisterInternal()
 {
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igContextExt::arkRegisterInternal,
-        Gap::Core::igContextExt::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igContextExt::arkRegisterInternal,
+        igContextExt::getClassMeta,
+        getClassMetaSafe,
         "igUserUCodeExt",
         sizeof(igUserUCodeExt),
         0,
@@ -37,7 +37,7 @@ void igUserUCodeExt::arkRegisterInitialize()
 {
     igMetaObject *metaObject = _Meta;	// cache in a local variable
 
-    *(void (**)())&metaObject->_abstractProxy = (void (*)())Gap::Gfx::igPsx2UserUCodeExt::getClassMetaSafe;
+    metaObject->_abstractProxy = igPsx2UserUCodeExt::getClassMetaSafe;
 }
 }
 }

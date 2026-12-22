@@ -91,7 +91,7 @@ void igVec4f::unpackColor(IG_MATH_COLORSPACE_FORMAT colorSpaceFormat, unsigned i
 }
 
 void igVec4f::transformPoint(const igVec3f &point, const igMatrix44f &matrix) {
-    const float *m = matrix.m;
+    const float *m = matrix.mat[0];
     float x = point[0];
     float y = point[1];
     float z = point[2];

@@ -7,8 +7,7 @@ void igSceneInfo::setSceneGraph(igNode *sceneGraphParam)
 }
 
 /* Name lookup: the info's own name resolves to its scene graph; any other name falls through to
- * igInfo::resolve, which finds the reflected field of that name
- * (igMetaObject_FindFieldByName) and returns its value in this object. */
+ * igInfo::resolve, which returns the value of the reflected field of that name. */
 void *igSceneInfo::resolve(const char *key)
 {
     if (strcmp(key, (const char *)_name.p) == 0) {

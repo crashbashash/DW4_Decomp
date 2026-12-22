@@ -1,31 +1,18 @@
 #include "dw4/support/reflected.h"
-#include "dw4/core/StringPool.h"
-#include "dw4/game/ndmw/beNDMWShopTitle00.h"
-#include "dw4/game/ndmw/beNDMWShopTitle01.h"
-#include "dw4/game/ndmw/beNDMWShopTitle03.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/game/ndmw/beNDMWWindow.h"
-
-extern "C" int text_j_shback[4];
-extern "C" int SQ_OPEN_10[4];
-extern "C" int SQ_CLOSE_12[4];
-extern "C" int text_i_bgclear[4];
-extern "C" int text_i_sttitle[4];
-extern "C" int STWINFONT12_3[4];
-extern "C" int text_font000[4];
-extern "C" int text_txt_shop_lua[4];
-extern "C" char text_i_messwn[];
 
 namespace Gap {
 namespace Bec {
 
 void beNDMWShopTitle00::setup() {
-    presentModelAtOrigin((const char *)text_j_shback, 0, (const char *)SQ_OPEN_10, (const char *)SQ_CLOSE_12);
-    presentModelAtOrigin((const char *)text_i_bgclear, 0, (const char *)SQ_OPEN_10, (const char *)SQ_CLOSE_12);
+    presentModelAtOrigin("j_shback", 0, "SQ_OPEN", "SQ_CLOSE");
+    presentModelAtOrigin("i_bgclear", 0, "SQ_OPEN", "SQ_CLOSE");
 }
 
 void beNDMWShopTitle01::setup() {
     int s;
-    presentModelAtOrigin((const char *)text_i_sttitle, 0, (const char *)SQ_OPEN_10, (const char *)SQ_CLOSE_12);
+    presentModelAtOrigin("i_sttitle", 0, "SQ_OPEN", "SQ_CLOSE");
     switch (_entCode) {
     case 1: s = 1100; break;
     case 2: s = 1200; break;
@@ -38,13 +25,13 @@ void beNDMWShopTitle01::setup() {
     case 9: s = 1900; break;
     case 10: s = 2000; break;
     }
-    _textCloseTypeList->append((const char *)STWINFONT12_3);
-    _textCloseNameList->append((const char *)text_font000);
-    runMessageScript((const char *)text_txt_shop_lua, s);
+    _textCloseTypeList->append("STWINFONT12");
+    _textCloseNameList->append("font000");
+    runMessageScript("txt_shop.lua", s);
 }
 
 void beNDMWShopTitle03::setup() {
-    presentModelAtOrigin(text_i_messwn, 0, (const char *)SQ_OPEN_10, (const char *)SQ_CLOSE_12);
+    presentModelAtOrigin("i_messwn", 0, "SQ_OPEN", "SQ_CLOSE");
 }
 }
 }

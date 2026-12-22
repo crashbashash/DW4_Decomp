@@ -10,10 +10,10 @@ bool igCreateCollisionDatabase::apply(igSmartPointer<igNode> &root)
     igAABox *bound = igAABox::dynamicCast(root->getBound());
     if (bound == 0)
         return false;
-    if (_staticGroupType == 0 || !igMetaObject_IsOfType(_staticGroupType, igCollisionGroup::getClassMetaSafe()))
+    if (_staticGroupType == 0 || !_staticGroupType->isOfType(igCollisionGroup::getClassMetaSafe()))
         _staticGroupType = igCollisionGroup::getClassMetaSafe();
-    if (_gridType != 0 && igMetaObject_IsOfType(_gridType, igCollisionGrid::getClassMetaSafe())) {
-        igSmartPointer< ::igObject> grid = igMetaObject_CreateInstanceDefaultRef(_gridType);
+    if (_gridType != 0 && _gridType->isOfType(igCollisionGrid::getClassMetaSafe())) {
+        igSmartPointer<igObject> grid = _gridType->createInstanceRef();
         _grid = grid;
     } else {
         _grid = igCollisionGrid::_instantiateRef();
@@ -29,8 +29,8 @@ bool igCreateCollisionDatabase::apply(igSmartPointer<igNode> &root)
     grid->_bound->empty();
     grid->_bound->extendBy(bound);
     _grid->createCells();
-    igMetaObject *geometryMeta = Gap::Sg::igGeometry::getClassMeta();
-    igSmartPointer<Gap::Opt::igIterateGraph> iterator = Gap::Opt::igIterateGraph::_instantiateRefFromPool(getMemoryPool());
+    igMetaObject *geometryMeta = igGeometry::getClassMeta();
+    igSmartPointer<igIterateGraph> iterator = igIterateGraph::_instantiateRefFromPool(getMemoryPool());
     for (iterator->beginOfType(root, geometryMeta); iterator->getCurrent() != 0; iterator->getNextOfType(geometryMeta)) {
         igNode *geometry = iterator->getCurrent();
         if (!(geometry->getFlags() & igNode::IS_COLLIDABLE))
@@ -43,7 +43,7 @@ bool igCreateCollisionDatabase::apply(igSmartPointer<igNode> &root)
         if (sphere != 0) {
             igMatrix44f world = iterator->evaluateModelViewMatrix();
             sphere->transform(world);
-            igSmartPointer<igCollisionGroup> group = igMetaObject_CreateInstanceDefaultRef(_staticGroupType);
+            igSmartPointer<igCollisionGroup> group = _staticGroupType->createInstanceRef();
             group->setName(geometry->getName());
             group->setBound(sphere);
             group->resetPositions();
@@ -68,7 +68,7 @@ int igCreateCollisionDatabase::canOptimize(igNode *root)
 /* Writes the grid to an IGB file as the grid of an igCollisionInfo. */
 void igCreateCollisionDatabase::writeDatabase()
 {
-    igSmartPointer<Gap::Core::igIGBFile> file = Gap::Core::igIGBFile::_instantiateRef();
+    igSmartPointer<igIGBFile> file = igIGBFile::_instantiateRef();
     file->setDirectoryName(_fileName);
     igSmartPointer<igCollisionInfo> info = igCollisionInfo::_instantiateRef();
     info->setGrid(_grid);

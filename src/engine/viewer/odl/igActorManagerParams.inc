@@ -8,7 +8,7 @@ igMetaField *igActorManagerParams::k_skelAndSkin;
 igMetaObject *igActorManagerParams::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -22,26 +22,26 @@ igMetaObject *igActorManagerParams::getClassTypeSafe()
 void *igActorManagerParams::retrieveVTablePointer()
 {
     igActorManagerParams temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igActorManagerParams::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igActorManagerParams::arkRegisterInternal()
+__internalFunctionList *igActorManagerParams::arkRegisterInternal()
 {
     ViewerLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igModel::arkRegisterInternal,
-        Gap::Gui::igModel::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igModel::arkRegisterInternal,
+        igModel::getClassMeta,
+        getClassMetaSafe,
         "igActorManagerParams",
         sizeof(igActorManagerParams),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -50,15 +50,15 @@ CallbackArray *igActorManagerParams::arkRegisterInternal()
 
 void igActorManagerParams::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool };
     static const char *names[] = { "_skelOnly", "_skelAndSkin" };
     static igMetaField **enumStorage[] = { &k_skelOnly, &k_skelAndSkin };
     static int offsets[] = { 12, 13 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -18,7 +18,7 @@ analysis.
 ## Registrar and callback interfaces
 
 `igObject_Register` (`2ff4f0`, 100) forwards the complete eleven-argument tuple to
-`igMetaObject_RegisterClass`:
+`igArkRegister`:
 
 | Argument | Value |
 | --- | --- |
@@ -73,7 +73,7 @@ and sets reset method3. It then finalizes/appends the descriptor to the current
 published base metadata and releases the factory-owned reference. The global
 metadata handle is re-read at the original attachment boundary.
 
-`igMetaObject_FinalizeAndAppendField` (`2fde60`, 64) runs descriptor finalization,
+`igMetaObject::validateAndAppendMetaField` (`2fde60`, 64) runs descriptor finalization,
 then retaining append. It does not supply the parent's name/offset configuration
 on its own. Shared layout finalization subsequently supplies parent/index fields.
 The two header descriptors expose the containing word at +4; this does not turn

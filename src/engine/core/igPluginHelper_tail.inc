@@ -4,7 +4,7 @@ namespace Core {
 /* Adds the repositories of the registry's PLUGINS section, each entry a name and its locations. */
 void igPluginHelper::loadDefaultRepositories()
 {
-    igRegistry *registry = (igRegistry *)g_objectSystem->configRegistry;
+    igRegistry *registry = ArkCore->getRegistry();
     int section = registry->findSection("PLUGINS", true);
     if (section >= 0) {
         unsigned int count = registry->getKeyCount(section);
@@ -45,7 +45,7 @@ static void *serviceQueue(void *argument)
     void *item;
     igQueue *queue = args->queue;
     igQueue::igQueueFunction *service = args->service;
-    Memory_FreeBuffer(args);
+    igMemory::igFree((Gap::igMemoryRef)args);
     for (queue->remove(&item, true); service(item) == g_resultSuccess; queue->remove(&item, true)) {
     }
     return 0;
@@ -54,7 +54,7 @@ static void *serviceQueue(void *argument)
 /* Starts a thread that serves the queue with `service`. */
 igThread *igQueue::addServiceFunction(igQueueFunction *service, unsigned int stackSize)
 {
-    igMemoryPoolView *pool = (igMemoryPoolView *)getMemoryPool();
+    igMemoryPool *pool = getMemoryPool();
     QueueServiceArgs *args = (QueueServiceArgs *)pool->malloc(sizeof(QueueServiceArgs));
     args->service = service;
     args->queue = this;

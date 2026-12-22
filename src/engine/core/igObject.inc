@@ -6,8 +6,8 @@ bool igInfo::attemptResolve(igDirectory *parentDir, void *ref) {
     int i;
     void *value;
     igMetaField *field;
-    for (i = 0; i < igMetaObject_GetFieldCount(meta); i++) {
-        field = (igMetaField *)igMetaObject_GetFieldAt(meta, i);
+    for (i = 0; i < meta->getMetaFieldCount(); i++) {
+        field = meta->getIndexedMetaField(i);
         if (field->isOfType(igRefMetaField::getClassMeta())) {
             value = *(void **)((char *)this + field->_offset);
             if (value == ref) {
@@ -25,7 +25,7 @@ void *igInfo::resolve(const char *key) {
     if (key == 0) {
         return 0;
     }
-    field = (igMetaField *)igMetaObject_FindFieldByName(getMeta(), key);
+    field = getMeta()->getMetaField(key);
     if (field == 0) {
         return 0;
     }

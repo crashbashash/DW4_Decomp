@@ -6,21 +6,9 @@
 class igQuaternionf;
 class igResult;
 
-/* The functions by their symbols, for the code whose matrices are still sixteen floats (row-major, the translation in
- * elements 12-14). */
-extern "C" {
-void igMatrix44f_MakeIdentity(float *matrix);
-void igMatrix44f_GetTranslation(const float *matrix, float *vector);
-void igMatrix44f_SetTranslation(float *matrix, const float *vector);
-void igMatrix44f_CopyMatrix(float *destination, const float *source);
-void igMatrix44f_Multiply(float *product, const float *a, const float *b);
-void igMatrix44f_PreMultiply(float *matrix, const float *a);
-igResult igMatrix44f_Invert(float *inverse, const float *matrix);
-}
-
 /* Alchemy's 4x4 float matrix. */
 struct igMatrix44f {
-    float m[16];
+    float mat[4][4];
 
     igMatrix44f() { makeIdentity(); }
     /* The matrix as it lies in memory: the parameter only chooses this constructor. */
@@ -28,9 +16,9 @@ struct igMatrix44f {
     igMatrix44f(const igVec4f &row1, const igVec4f &row2, const igVec4f &row3, const igVec4f &row4) {
         set(row1, row2, row3, row4);
     }
-    igMatrix44f(const igMatrix44f &other) { copyMatrix(m, other.m); }
+    igMatrix44f(const igMatrix44f &other) { copyMatrix(mat[0], other.mat[0]); }
     igMatrix44f &operator=(const igMatrix44f &other) {
-        copyMatrix(m, other.m);
+        copyMatrix(mat[0], other.mat[0]);
         return *this;
     }
     void set(const igVec4f &row1, const igVec4f &row2, const igVec4f &row3, const igVec4f &row4);

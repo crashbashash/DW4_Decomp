@@ -7,14 +7,14 @@ The table names each conversion, one per line, tab-separated (blank lines and `#
 
 <member> is `Class::name` (its declaration is read from config/class-members.tsv, object macros such as
 `IG_ABSTRACT_OBJECT_DEFINE(Class)` expanded from the headers that define them), or a full signature
-(`static CallbackArray *igRenderer::arkRegisterInternal()`, `void igRenderer::setVisualContext(igVisualContext
+(`static __internalFunctionList *igRenderer::arkRegisterInternal()`, `void igRenderer::setVisualContext(igVisualContext
 *context)`, `igMetaObject *igRenderer::getMeta() const`, `static igMetaObject *igRenderer::_Meta`), whose
 declaration is added to config/class-members.tsv when the class does not declare it yet. The class may be
 qualified by its namespaces (`Gap::Gui::igRenderer`); the source then spells it that way. Several C names may
 name one member (an alias a header declares for the same address, such as a published accessor), and one table
 may convert overloads of one name, each row giving its full signature (`igObjectList::search` by field kind). A
 class's `operator new`/`operator delete` (`void *igObject::operator new(size_t cSize, size_t allocSize,
-igMemoryPoolView *mp)`) is a static member like any other: `__nw__…` its compiler name, `Gap::Core::igObject::
+igMemoryPool *mp)`) is a static member like any other: `__nw__…` its compiler name, `Gap::Core::igObject::
 operator new(a, b, c)` its call outside the class, `operator new(a, b, c)` inside it.
 
 For each conversion, across every source, header and `.inc` fragment of src/ and include/:
@@ -2022,7 +2022,8 @@ class Planner:
             line = fr.text.count("\n", 0, pos) + 1
             arrow = _ARROW.match(fr.clean, after)
             address = fr.clean[max(start, pos - 1):pos] == "&" and fr.clean[max(start, pos - 2):pos] != "&&"
-            if _ASSIGNED.match(fr.clean, after) or before.endswith(("++", "--")) or (address and not arrow):
+            stepped = before.endswith(("++", "--")) and not arrow      # `--p->n` steps the field, not `p`
+            if _ASSIGNED.match(fr.clean, after) or stepped or (address and not arrow):
                 raise Refused("%s:%d: %s assigns or takes the address of its receiver `%s`: it cannot become `this`"
                               % (fr.rel, line, conv.cname, rname))
             if arrow:
@@ -2356,18 +2357,36 @@ def object_keys(rows, converted, declared):
     return out
 
 
+def _row_addresses(row):
+    """(name, address) of every name a unit-objects.json row places."""
+    for field in _ROW_FIELDS:
+        entries = row.get(field)
+        if isinstance(entries, dict):
+            for name, address in entries.items():
+                if isinstance(address, str):
+                    yield name, address
+
+
 def object_renames(rows, converted, declared, object_names):
     """{row key: {old: new}} of the names (object_keys) a unit's object no longer has -> (renames, notes). Each
     becomes the one name of the object that differs from it only in converted classes' Gap scopes
     (`__dt__42igSmartPointer<Q33Gap3Gfx14igVertexStream>Fv` for `__dt__32igSmartPointer<14igVertexStream>Fv`), else
     the one name of the object the row does not list that differs from it only in the classes it names (_shape:
-    `__dt__11igScopeLockFv` for `__dt__10ScopedLockFv`); a `stripped` name with neither goes (None: the object
-    no longer compiles that body, `__dt__33igSmartPointer<15igSemaphoreView>Fv` once the view is retired).
+    `__dt__11igScopeLockFv` for `__dt__10ScopedLockFv`) and that no row places at another address; a `stripped` or
+    `externals` name with neither goes (None: the object no longer compiles that body,
+    `__dt__33igSmartPointer<15igSemaphoreView>Fv` once the view is retired, or no longer calls it).
     `object_names(row key, row)` is the set of names the unit's object defines and references, or None when it cannot
     be compiled."""
     out, notes = {}, []
+    placed = collections.defaultdict(set)
+    for row in rows.values():
+        for name, address in _row_addresses(row):
+            placed[name].add(address)
     for unit, stale in sorted(object_keys(rows, converted, declared).items()):
         row = rows[unit]
+        addresses = collections.defaultdict(set)
+        for name, address in _row_addresses(row):
+            addresses[name].add(address)
         names = object_names(unit, row)
         if names is None:
             notes.append("%s: the unit could not be compiled here, its names stay (%s)" % (unit, ", ".join(stale)))
@@ -2376,6 +2395,8 @@ def object_renames(rows, converted, declared, object_names):
                   for k in row[field]}
         others |= {row["symbol"]} if row.get("symbol") else set()
         listed = others | set(row.get("stripped") or ())
+        called = set(row.get("externals") or ()) - {k for field in _ROW_FIELDS if field not in ("stripped", "externals")
+                                                    for k in row.get(field) or ()}
         flat, shapes, claimed = {}, {}, set()
         for n in names:
             flat.setdefault(_flat_form(n, converted), set()).add(n)
@@ -2384,12 +2405,15 @@ def object_renames(rows, converted, declared, object_names):
         for key in stale:
             if key in names:
                 continue
-            found = (flat.get(_flat_form(key, converted), set()) - {key} or shapes.get(_shape(key), set())) - claimed
+            found = flat.get(_flat_form(key, converted), set()) - {key} or {
+                n for n in shapes.get(_shape(key), set())
+                if not addresses[key] or not placed.get(n) or placed[n] & addresses[key]}
+            found -= claimed
             if len(found) == 1:
                 new = found.pop()
                 claimed.add(new)
                 out.setdefault(unit, {})[key] = new
-            elif not found and key not in others:
+            elif key in called or not found and key not in others:
                 out.setdefault(unit, {})[key] = None
             else:
                 notes.append("%s: %s is not in the unit's object, which has %s" % (

@@ -1,110 +1,73 @@
 #include "dw4/support/reflected.h"
-#include "dw4/core/igSmartPointer.h"
-#include "dw4/game/beFileChkObj.h"
-#include "dw4/game/beLuaState.h"
 #include "dw4/core/igMemory.h"
-#include "dw4/core/igMemoryPoolContext.h"
-#include "dw4/core/igObject.h"
+#include "dw4/game/beMemoryPool.h"
+#pragma push
+#pragma readonly_strings on
 
-extern "C" int igLuaState_RunString(igLuaState *state, const char *source);
-extern "C" int igLuaState_RunBuffer(igLuaState *state, const char *buffer, unsigned int size, const char *name);
-extern "C" int beLuaState_RunString(beLuaState *self, const char *source);
-extern "C" int beLuaState_RunBuffer(beLuaState *self, const char *buffer, unsigned int size, const char *name);
-extern "C" igMetaObject *beLuaState_GetMeta(void);
-extern "C" int igLuaState_UserDestruct(beLuaState *);
-extern "C" void beLuaState_userDestruct(beLuaState *self);
+namespace Gap {
+namespace Bec {
 
-/* Owning stack reference to the script locator; released on scope exit (reference count in the low
- * 23 bits of _refCount). */
-
-/* Owning stack reference to the script reader; released on scope exit. */
-class ReaderRef {
-public:
-    igObject *p;
-    ReaderRef(igObject *o) : p(o) {}
-    ~ReaderRef() { igObject *o = p; igObject::release(o); }
-};
-extern "C" int beLuaState_RunFile(beLuaState *self, const char *fileName);
-
-void beLuaState_userDestruct(beLuaState *self) {
-    int allocator;
-
-    if (self->_lp != 0) {
-        allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        allocator = (g_useOwnerAllocator != 0) ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        Memory_FreeBufferWithAllocator((void *)self->_lp, (igMemoryPoolView *)allocator);
+void beLuaState::userDestruct() {
+    if (_lp != 0) {
+        Gap::Core::igMemory::igFreeToPool(_lp, userPool(this));
     }
-    igLuaState_UserDestruct(self);
+    igLuaState::userDestruct();
 }
 
-int beLuaState_RunString(beLuaState *self, const char *source)
+int beLuaState::runString(const char *script)
 {
-    return igLuaState_RunString((igLuaState *)self, source);
+    return igLuaState::runString(script);
 }
 
-int beLuaState_RunFile(beLuaState *self, const char *fileName) {
-    int allocator;
-    int fileSize;
-    char *buffer;
-    int length;
-    bool found;
-    allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-    allocator = (g_useOwnerAllocator != 0) ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-    igSmartPointer<igObject> locator((igObject *)Gap::Bec::beFileChkObj::_instantiateFromPool((igMemoryPoolView *)allocator));
-    if (beFileChkObj_FileExists((beFileChkObj *)locator.p, fileName) == 0) {
+/* Reads the script through the ADX file system into _lp and runs it up to its "[EOF]" mark: 2 when there
+ * is no such file, -1 when it cannot be read or has no mark. */
+int beLuaState::runFile(const char *fileName) {
+    igSmartPointer<beFileChkObj> checker = beFileChkObj::_instantiateRefFromPool(userPool(this));
+    if (!checker->fileExists(fileName)) {
         return 2;
     }
-    allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-    allocator = (g_useOwnerAllocator != 0) ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-    ReaderRef reader((::igObject *)Gap::igAdxFile::_instantiateFromPool((igMemoryPoolView *)allocator));
-    if (((Gap::Core::igFile *)reader.p)->fopen(fileName, "rb") == 0) {
+    igSmartPointer<igAdxFile> file = igAdxFile::_instantiateRefFromPool(userPool(this));
+    if (file->fopen(fileName, "rb") == 0) {
         return -1;
     }
-    fileSize = ((Gap::igAdxFile *)reader.p)->getFileSize();
-    if (self->_lp != 0) {
-        allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-        allocator = (g_useOwnerAllocator != 0) ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-        Memory_FreeBufferWithAllocator((void *)self->_lp, (igMemoryPoolView *)allocator);
+    int fileSize = file->getFileSize();
+    if (_lp != 0) {
+        Gap::Core::igMemory::igFreeToPool(_lp, userPool(this));
     }
-    allocator = (int)((Gap::Core::igObject *)self)->getMemoryPool();
-    allocator = (g_useOwnerAllocator != 0) ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-    self->_lp = (int)Memory_AllocateAlignedWithAllocator(fileSize, 0x40, (igMemoryPoolView *)allocator);
-    if (self->_lp == 0) {
-        ((Gap::Core::igFile *)reader.p)->fclose();
+    _lp = (char *)Gap::Core::igMemory::igMallocAlignedFromPool(fileSize, 0x40, userPool(this));
+    if (_lp == 0) {
+        file->fclose();
         return -1;
     }
-    ((Gap::igAdxFile *)reader.p)->setUseBuffer(0);
-    ((Gap::igAdxFile *)reader.p)->setUseAsync(0);
-    ((Gap::Core::igFile *)reader.p)->fread((void *)self->_lp, 1, fileSize);
-    ((Gap::igAdxFile *)reader.p)->waitForReadEnd();
-    ((Gap::igAdxFile *)reader.p)->setUseBuffer(1);
-    ((Gap::igAdxFile *)reader.p)->setUseAsync(1);
-    ((Gap::Core::igFile *)reader.p)->fclose();
-    buffer = (char *)self->_lp;
-    found = false;
-    length = 0;
+    file->setUseBuffer(0);
+    file->setUseAsync(0);
+    file->fread(_lp, 1, fileSize);
+    file->waitForReadEnd();
+    file->setUseBuffer(1);
+    file->setUseAsync(1);
+    file->fclose();
+    char *buffer = _lp;
+    bool found = false;
+    int length = 0;
     for (; length < fileSize; length++) {
         char *p = buffer + length;
-        if (p[0] == 0x5B && p[1] == 0x45 && p[2] == 0x4F && p[3] == 0x46 && p[4] == 0x5D) {
+        if (p[0] == '[' && p[1] == 'E' && p[2] == 'O' && p[3] == 'F' && p[4] == ']') {
             found = true;
-            p[0] = 0x30;
+            p[0] = '0';
             break;
         }
     }
     if (!found) {
         return -1;
     }
-    /* beLuaState extends igLuaState; the reflected layout flattens both onto igObject */
-    fileSize = igLuaState_RunBuffer((igLuaState *)self, buffer, length, fileName);
-    return fileSize;
+    return igLuaState::runBuffer(buffer, length, fileName);
 }
 
-int beLuaState_RunBuffer(beLuaState *self, const char *buffer, unsigned int size, const char *name)
+int beLuaState::runBuffer(const char *buf, unsigned int size, const char *name)
 {
-    return igLuaState_RunBuffer((igLuaState *)self, buffer, size, name);
+    return igLuaState::runBuffer(buf, size, name);
+}
+}
 }
 
-igMetaObject *beLuaState_GetMeta(void)
-{
-    return g_beLuaState_metaObject;
-}
+#pragma pop

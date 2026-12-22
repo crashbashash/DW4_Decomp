@@ -23,10 +23,6 @@ static int sfxcnv_forcesplit = 0;
 static SfxLib sfx_libwork = {0};
 static char *volatile sfx_version_ptr;
 
-/* kept here unprototyped: their definitions take volatile pointers, which sfx.h would show to every unit */
-int SFXA_Destroy();
-void SFXZ_Destroy();
-
 char *sfx_GetVersionStr(void);
 void sfx_InitLibWork(void);
 SfxHn *sfx_SearchFreeHn(void);
@@ -109,17 +105,16 @@ SfxHn *SFX_Create(int work, int wksize, int a2, int a3) {
     return hn;
 }
 
-/* matching construct: manual — the in-use word is read through a volatile pointer; retail leaves the loop branch's delay slot empty */
 SfxHn *sfx_SearchFreeHn(void) {
     int maxhn = sfx_libwork.maxhn;
     SfxHn *tbl = sfx_libwork.hn;
-    volatile SfxHn *hn;
+    SfxHn *hn;
     int i;
 
     for (i = 0; i < maxhn; i++) {
         hn = &tbl[i];
         if (hn->used == 0) {
-            return (SfxHn *)hn;
+            return hn;
         }
     }
     return 0;

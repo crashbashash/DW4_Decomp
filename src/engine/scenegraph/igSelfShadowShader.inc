@@ -3,9 +3,9 @@ const int g_shadowTexFormats[3] = { 7, 7, 7 };
 int g_maxLightStateCount = -1;
 
 /* Two triangles over the whole viewport. */
-int igSelfShadowShader_BuildQuad(Gap::Attrs::igGeometryAttr **out) {
+int igSelfShadowShader_BuildQuad(igGeometryAttr **out) {
     float positions[18];
-    igSmartPointer<Gap::Attrs::igGeometryAttr> quad(Gap::Attrs::igGeometryAttr::_instantiateFromPool(Memory_GetCurrentAllocator()));
+    igSmartPointer<igGeometryAttr> quad = igGeometryAttr::_instantiateRefFromPool(Memory_GetCurrentAllocator());
     igVertexFormat format;
     int i;
     format.setHasPositions(true);
@@ -35,7 +35,7 @@ int igSelfShadowShader_BuildQuad(Gap::Attrs::igGeometryAttr **out) {
         i += 1;
     } while (i < 6);
     *out = quad;
-    Gap::Core::igObject::ref(*out);
+    igObject::ref(*out);
     return 0;
 }
 
@@ -185,9 +185,9 @@ void igSelfShadowShader::initAttrs()
     _pShadowTex->setWrapT(IG_GFX_TEXTURE_WRAP_CLAMP);
     _pShadowTex->setImage(_shadowCopyBackImage, 0);
     _pShadowTex->setSource(IG_GFX_TEXTURE_SOURCE_BUFFER);
-    if (Gap::Gfx::igVisualContext::findFirst() != 0) {
+    if (igVisualContext::findFirst() != 0) {
         igTextureAttr *texture = _pShadowTex;
-        texture->apply(Gap::Gfx::igVisualContext::findFirst());
+        texture->apply(igVisualContext::findFirst());
     }
     _pShadowTexRD->setState(true);
     _pShadowTexRD->setHandle(-1);
@@ -254,11 +254,11 @@ void igSelfShadowShader::updateMatrices(const igMatrix44f &inverseViewMatrix)
     viewDepth->multiply(*viewDepth, lightView);
     range = _zFar - _zNear;
     igMatrix44f depthToColor(g_matrix44Zero);
-    depthToColor.m[11] = 128.0f / range;
-    depthToColor.m[15] = 128.0f + (128.0f * (_depthBias + _zNear)) / range;
+    depthToColor.mat[2][3] = 128.0f / range;
+    depthToColor.mat[3][3] = 128.0f + (128.0f * (_depthBias + _zNear)) / range;
     viewDepth->multiply(*viewDepth, depthToColor);
-    depthToColor.m[11] = -128.0f / range;
-    depthToColor.m[15] = (128.0f * -_zNear) / range;
+    depthToColor.mat[2][3] = -128.0f / range;
+    depthToColor.mat[3][3] = (128.0f * -_zNear) / range;
     *lightDepth = depthToColor;
 }
 
@@ -280,9 +280,9 @@ void igSelfShadowShader::initTraversalFunctions()
     };
     for (i = 0; i < 7; i++) {
         igMetaObject **meta = &skipped[i];
-        count = igMetaObject_CountTree(*meta);
+        count = (*meta)->getDerivedTypeCount();
         for (child = 0; child < count; child++) {
-            igTraversal::_setFunction(_casterFunctions, (igMetaObject *)igMetaObject_GetTreeNode(*meta, child), igTraverseGroup);
+            igTraversal::_setFunction(_casterFunctions, (*meta)->getDerivedType(child), igTraverseGroup);
         }
     }
     struct TraversalEntry {
@@ -296,9 +296,9 @@ void igSelfShadowShader::initTraversalFunctions()
     };
     for (i = 0; i < 4; i++) {
         const TraversalEntry &entry = functions[i];
-        const int n = igMetaObject_CountTree(entry.meta);
+        const int n = entry.meta->getDerivedTypeCount();
         for (int j = 0; j < n; j++) {
-            igTraversal::_setFunction(_receiverFunctions, (igMetaObject *)igMetaObject_GetTreeNode(entry.meta, j), entry.function);
+            igTraversal::_setFunction(_receiverFunctions, entry.meta->getDerivedType(j), entry.function);
         }
     }
 }
@@ -437,11 +437,11 @@ void igSelfShadowShader::shade(igCommonTraversal *ct)
 }
 }
 
-unsigned char g_disableBumpDotProduct;
+bool g_disableBumpDotProduct;
 
 int getSgMaxLightStateCount(void) {
     if (g_maxLightStateCount == -1) {
-        Gap::Core::igRegistry *registry = (Gap::Core::igRegistry *)g_objectSystem->configRegistry;
+        igRegistry *registry = ArkCore->getRegistry();
         registry->getValue(7, "maxLightStateCount", g_maxLightStateCount, 0x100, true);
         registry->getValue(7, "disableBumpDotProduct", g_disableBumpDotProduct, false, true);
     }
@@ -453,10 +453,10 @@ namespace Sg {
 
 /* The stacks the attribute stack manager keeps for a light class, or 0 for another one, which has one per unit. */
 int getLightStackCount(igMetaObject *meta) {
-    if (meta == Gap::Attrs::igLightAttr::getClassMeta()) {
+    if (meta == igLightAttr::getClassMeta()) {
         return 1;
     }
-    if (meta == Gap::Attrs::igLightStateAttr::getClassMeta()) {
+    if (meta == igLightStateAttr::getClassMeta()) {
         return getSgMaxLightStateCount();
     }
     return 0;

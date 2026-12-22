@@ -5,16 +5,16 @@ igMetaObject *igSphere::_Meta;
 igMetaField *igSphere::k_center;
 igMetaField *igSphere::k_radius;
 
-igSphere *igSphere::_instantiateFromPool(igMemoryPoolView *pool)
+igSphere *igSphere::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igSphere *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igSphere *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igSphere::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -28,26 +28,26 @@ igMetaObject *igSphere::getClassTypeSafe()
 void *igSphere::retrieveVTablePointer()
 {
     igSphere temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igSphere::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igSphere::arkRegisterInternal()
+__internalFunctionList *igSphere::arkRegisterInternal()
 {
     MathsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Math::igVolume::arkRegisterInternal,
-        Gap::Math::igVolume::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVolume::arkRegisterInternal,
+        igVolume::getClassMeta,
+        getClassMetaSafe,
         "igSphere",
         sizeof(igSphere),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         arkRegisterUser,
         0
@@ -56,23 +56,23 @@ CallbackArray *igSphere::arkRegisterInternal()
 
 void igSphere::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igVec3fMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool };
     static const char *names[] = { "_center", "_radius" };
     static igMetaField **enumStorage[] = { &k_center, &k_radius };
     static int offsets[] = { 8, 20 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
     {
-        igVec3fMetaField *metaField = (igVec3fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igVec3fMetaField *metaField = (igVec3fMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(igVec3f(0.0f, 0.0f, 0.0f));
     }
     {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igFloatMetaField *metaField = (igFloatMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(-1.0f);
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
 void igSphere::arkRegisterUser()

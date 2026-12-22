@@ -1,4 +1,4 @@
-unsigned char g_igMediaFile_openNoticeIgnored;
+bool g_igMediaFile_openNoticeIgnored;
 
 namespace Gap {
 namespace Core {
@@ -46,14 +46,14 @@ igResult igMediaFile::open(OpenMode mode)
             p += 1;
         } while (n != 0);
     }
-    absolute = Gap::Core::igFile::isAbsolutePath(_fileName.p);
-    searchPaths = Gap::Core::igFile::getSearchPath();
+    absolute = igFile::isAbsolutePath(_fileName.p);
+    searchPaths = igFile::getSearchPath();
     status = g_resultFailure;
     while (searchPaths != 0) {
         if (absolute) {
             path[0] = 0;
             searchPaths = 0;
-        } else if (!Gap::Core::igFile::getNextPath(&searchPaths, path, sizeof(path))) {
+        } else if (!igFile::getNextPath(&searchPaths, path, sizeof(path))) {
             continue;
         }
         strcat(path, _fileName.p);
@@ -72,7 +72,7 @@ igResult igMediaFile::open(OpenMode mode)
     }
     if (status == g_resultFailure) {
         if (g_igMediaFile_openNoticeIgnored == 0) {
-            int rc = igReport_Detail("Could not open file \"%s\".", _fileName.p);
+            int rc = igReportDetail("Could not open file \"%s\".", _fileName.p);
             if (rc != 1 && rc == 2) {
                 g_igMediaFile_openNoticeIgnored = 1;
             }
@@ -123,60 +123,28 @@ void igMediaFile::close()
 
 igFile *igMediaFile::fopen(const char *path, const char *mode)
 {
-    igResult readResult;
-    igResult readBinaryResult;
-    igResult writeResult;
-    igResult writeBinaryResult;
-    igResult updateResult;
-    igResult updateBinaryResult;
-    igResult appendResult;
-    igResult appendBinaryResult;
-    int status;
-
+    igResult result;
     setFileName(path);
     if (strcmp(mode, "r") == 0) {
-        readResult = open(kRead);
-        status = readResult.v;
-        goto opened;
+        result = open(kRead);
+    } else if (strcmp(mode, "rb") == 0) {
+        result = open(kReadBinary);
+    } else if (strcmp(mode, "w") == 0) {
+        result = open(kWrite);
+    } else if (strcmp(mode, "wb") == 0) {
+        result = open(kWriteBinary);
+    } else if (strcmp(mode, "r+") == 0 || strcmp(mode, "w+") == 0) {
+        result = open(kReadWrite);
+    } else if (strcmp(mode, "r+b") == 0 || strcmp(mode, "w+b") == 0) {
+        result = open(kReadWriteBinary);
+    } else if (strcmp(mode, "a") == 0 || strcmp(mode, "a+") == 0) {
+        result = open(kAppend);
+    } else if (strcmp(mode, "ab") == 0 || strcmp(mode, "a+b") == 0) {
+        result = open(kAppendBinary);
+    } else {
+        return 0;
     }
-    if (strcmp(mode, "rb") == 0) {
-        readBinaryResult = open(kReadBinary);
-        status = readBinaryResult.v;
-        goto opened;
-    }
-    if (strcmp(mode, "w") == 0) {
-        writeResult = open(kWrite);
-        status = writeResult.v;
-        goto opened;
-    }
-    if (strcmp(mode, "wb") == 0) {
-        writeBinaryResult = open(kWriteBinary);
-        status = writeBinaryResult.v;
-        goto opened;
-    }
-    if ((strcmp(mode, "r+") == 0) || (strcmp(mode, "w+") == 0)) {
-        updateResult = open(kReadWrite);
-        status = updateResult.v;
-        goto opened;
-    }
-    if ((strcmp(mode, "r+b") == 0) || (strcmp(mode, "w+b") == 0)) {
-        updateBinaryResult = open(kReadWriteBinary);
-        status = updateBinaryResult.v;
-        goto opened;
-    }
-    if ((strcmp(mode, "a") == 0) || (strcmp(mode, "a+") == 0)) {
-        appendResult = open(kAppend);
-        status = appendResult.v;
-        goto opened;
-    }
-    if ((strcmp(mode, "ab") == 0) || (strcmp(mode, "a+b") == 0)) {
-        appendBinaryResult = open(kAppendBinary);
-        status = appendBinaryResult.v;
-        goto opened;
-    }
-    return 0;
-opened:
-    return status == g_resultFailure.v ? 0 : this;
+    return result == g_resultFailure ? 0 : this;
 }
 
 void igMediaFile::fclose()
@@ -383,7 +351,7 @@ int igMediaFile::fprintf(char const *fmt, ...) {
     } else {
         off = (8 - n) * 8;
     }
-    len = vsprintf(buf, (const char *)fmt, (char *)__builtin_next_arg(fmt) - off);
+    len = vsprintf(buf, fmt, (char *)__builtin_next_arg(fmt) - off);
     pos = _bufPos + len;
     if (pos >= _fileSize) {
         fit(pos);

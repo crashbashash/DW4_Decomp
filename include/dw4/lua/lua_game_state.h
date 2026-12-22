@@ -13,7 +13,7 @@
 #define long int
 
 struct GameLuaState : lua_State {
-    igMemoryPoolView *pool;  /* +0x70: where this state's blocks come from; may be NULL */
+    igMemoryPool *pool;  /* +0x70: where this state's blocks come from; may be NULL */
 };
 
 #endif

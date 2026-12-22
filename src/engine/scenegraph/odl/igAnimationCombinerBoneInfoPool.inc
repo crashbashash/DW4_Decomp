@@ -3,10 +3,10 @@ namespace Sg {
 
 igMetaObject *igAnimationCombinerBoneInfoPool::_Meta;
 
-igAnimationCombinerBoneInfoPool *igAnimationCombinerBoneInfoPool::_instantiateFromPool(igMemoryPoolView *pool)
+igAnimationCombinerBoneInfoPool *igAnimationCombinerBoneInfoPool::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igAnimationCombinerBoneInfoPool *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igAnimationCombinerBoneInfoPool *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igAnimationCombinerBoneInfoPool::getClassTypeSafe()
@@ -19,28 +19,28 @@ igMetaObject *igAnimationCombinerBoneInfoPool::getClassTypeSafe()
 void *igAnimationCombinerBoneInfoPool::retrieveVTablePointer()
 {
     igAnimationCombinerBoneInfoPool temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igAnimationCombinerBoneInfoPool::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igAnimationCombinerBoneInfoPool::arkRegisterInternal()
+__internalFunctionList *igAnimationCombinerBoneInfoPool::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igAnimationCombinerBoneInfo::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igAnimationCombinerBoneInfo::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igObjectPool::arkRegisterInternal,
-        Gap::Sg::igObjectPool::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectPool::arkRegisterInternal,
+        igObjectPool::getClassMeta,
+        getClassMetaSafe,
         "igAnimationCombinerBoneInfoPool",
         sizeof(igAnimationCombinerBoneInfoPool),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

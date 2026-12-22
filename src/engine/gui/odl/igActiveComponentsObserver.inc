@@ -6,9 +6,9 @@ igMetaField *igActiveComponentsObserver::k_oldComponentUnderMouse;
 igMetaField *igActiveComponentsObserver::k_oldFocusedComponent;
 igMetaField *igActiveComponentsObserver::k_oldPushedComponent;
 
-igActiveComponentsObserver *igActiveComponentsObserver::_instantiateFromPool(igMemoryPoolView *pool) {
+igActiveComponentsObserver *igActiveComponentsObserver::_instantiateFromPool(igMemoryPool *pool) {
     arkRegister();
-    return (igActiveComponentsObserver *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igActiveComponentsObserver *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igActiveComponentsObserver::getClassTypeSafe()
@@ -21,28 +21,28 @@ igMetaObject *igActiveComponentsObserver::getClassTypeSafe()
 void *igActiveComponentsObserver::retrieveVTablePointer()
 {
     igActiveComponentsObserver temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igActiveComponentsObserver::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igActiveComponentsObserver::arkRegisterInternal()
+__internalFunctionList *igActiveComponentsObserver::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gui::igGuiComponent::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igGuiComponent::arkRegister, 0 };
 
     GuiLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gui::igView::arkRegisterInternal,
-        Gap::Gui::igView::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igView::arkRegisterInternal,
+        igView::getClassMeta,
+        getClassMetaSafe,
         "igActiveComponentsObserver",
         sizeof(igActiveComponentsObserver),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -51,27 +51,27 @@ CallbackArray *igActiveComponentsObserver::arkRegisterInternal()
 
 void igActiveComponentsObserver::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_oldComponentUnderMouse", "_oldFocusedComponent", "_oldPushedComponent" };
     static igMetaField **enumStorage[] = { &k_oldComponentUnderMouse, &k_oldFocusedComponent, &k_oldPushedComponent };
     static int offsets[] = { 12, 16, 20 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Gui::igGuiComponent::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igGuiComponent::getClassTypeLazy();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        metaField->_metaObject = (int)Gap::Gui::igGuiComponent::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_metaObject = igGuiComponent::getClassTypeLazy();
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Gui::igGuiComponent::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = igGuiComponent::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

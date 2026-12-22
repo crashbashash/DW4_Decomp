@@ -10,7 +10,7 @@ igSmartPointer<igStringRefList> igPsx2Folder::getFilesAndSubFolders() const
          * result and re-reads it for the reference-count test. */
         return igSmartPointer<igStringRefList>((igStringRefList *)0, kRetainReference);
     }
-    igSmartPointer<igStringRefList> list((igStringRefList *)Gap::Core::igStringRefList::_instantiateFromPool((igMemoryPoolView *)getMemoryPool()));
+    igSmartPointer<igStringRefList> list = igStringRefList::_instantiateRefFromPool(getMemoryPool());
     while (sceDread(handle, &entry) != 0) {
         list->append(entry.bytes + 64);
     }
@@ -38,39 +38,39 @@ void igPsx2Folder::trimPath(igStringObj *path) {
 }
 }
 
-static inline igMemoryPoolView *currentAllocator(void) {
+static inline igMemoryPool *currentAllocator(void) {
     if (g_useOwnerAllocator != 0) {
-        return ((igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleCurrent));
+        return (igGetMemoryPool(kIGMemoryPoolHandleCurrent));
     }
-    return ((igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary));
+    return (igGetMemoryPool(kIGMemoryPoolHandleTemporary));
 }
 
 char *igPsx2_ResolveModulePath(char *name, int kind) {
     char *joined = 0;
     char *resolved = 0;
     if (kind == 0) {
-        joined = (char *)Memory_Reallocate(name, currentAllocator());
+        joined = (char *)Gap::Core::igMemory::igStrdupFromPool(name, currentAllocator());
     } else {
         char *dirs[3];
         const char *key;
-        igStringObjRef path(Gap::Core::igStringObj::_instantiateFromPool(currentAllocator()));
+        igStringObjRef path = igStringObj::_instantiateRefFromPool(currentAllocator());
         if (kind == 1) {
             key ="sonyModulePath";
         } else {
             key ="intrinsicModulePath";
         }
-        if (((Gap::Core::igRegistry *)g_objectSystem->configRegistry)->getValue(2, key, path, (const char *)"", 0)) {
-            Gap::Core::igPsx2Folder::trimPath(path);
+        if (ArkCore->getRegistry()->getValue(2, key, path, (const char *)"", 0)) {
+            igPsx2Folder::trimPath(path);
             const char *dir = path->getBuffer();
-            igMemoryPoolView *allocator = currentAllocator();
+            igMemoryPool *allocator = currentAllocator();
             joined = (char *)allocator->malloc(strlen(dir) + strlen(name) + 2);
             sprintf(joined, (const char *)"%s/%s", dir, name);
         } else if (g_igPsx2_useCdrom != 0) {
-            igMemoryPoolView *allocator = currentAllocator();
+            igMemoryPool *allocator = currentAllocator();
             joined = (char *)allocator->malloc(strlen(name) + 10);
             sprintf(joined,"\\MODULES\\%s", name);
         } else {
-            igMemoryPoolView *allocator = currentAllocator();
+            igMemoryPool *allocator = currentAllocator();
             char *candidate = (char *)allocator->malloc(strlen(name) + 40);
             int i;
             if (kind == 1) {
@@ -86,28 +86,28 @@ char *igPsx2_ResolveModulePath(char *name, int kind) {
                 if (dirs[i] != 0) {
                     int file;
                     sprintf(candidate, (const char *)"%s/%s", dirs[i], name);
-                    resolved = Gap::Core::igPsx2File::makeCompletePath(candidate);
+                    resolved = igPsx2File::makeCompletePath(candidate);
                     file = sceOpen(resolved, 1);
                     if (file < 0) {
-                        Memory_FreeBufferAliasA(resolved);
+                        Gap::Core::igMemory::igFree(resolved);
                         continue;
                     }
                     sceClose(file);
                     break;
                 }
             }
-            Memory_FreeBufferAliasA(candidate);
+            Gap::Core::igMemory::igFree(candidate);
             if (i == 3) {
                 return 0;
             }
         }
     }
     if (resolved == 0) {
-        resolved = Gap::Core::igPsx2File::makeCompletePath(joined);
-        Memory_FreeBufferAliasA(joined);
+        resolved = igPsx2File::makeCompletePath(joined);
+        Gap::Core::igMemory::igFree(joined);
     }
-    if ((unsigned int)strlen(resolved) > 251) {
-        Memory_FreeBufferAliasA(resolved);
+    if (strlen(resolved) > 251) {
+        Gap::Core::igMemory::igFree(resolved);
         return 0;
     }
     return resolved;
@@ -139,20 +139,20 @@ igResult igPsx2_LoadIopModuleEx(char *name, int kind, int argLength, const char 
         id = sceSifLoadModule(path, argLength, args);
     }
     if (id < 0) {
-        Memory_FreeBufferAliasA(path);
+        Gap::Core::igMemory::igFree(path);
         return g_resultFailure;
     }
     *moduleId = id;
-    Memory_FreeBufferAliasA(path);
+    Gap::Core::igMemory::igFree(path);
     return g_resultSuccess;
 }
 
-void FUN_0032d070(void)
+void igPsx2_BeforeRebootIop(void)
 {
 }
 
 int g_igPsx2_sifCmdBufferCount = 5;
-unsigned char g_igPsx2_resetIopServices = 1;
+bool g_igPsx2_resetIopServices = 1;
 const char *g_igPsx2_iopImagePath;
 char *g_igPsx2_loadFileModule;
 
@@ -191,45 +191,45 @@ void igPsx2_RebootIop(void) {
         }
         sceSifInitCmd();
         n = g_igPsx2_sifCmdBufferCount;
-        sceSifSetCmdBuffer((sceSifCmdData *)Memory_SystemAllocate(n * 12), n);
+        sceSifSetCmdBuffer((sceSifCmdData *)Gap::Core::igSystemMalloc(n * 12), n);
     }
 }
 
 void igPsx2_InitializeIop(void) {
-    FUN_0032d070();
+    igPsx2_BeforeRebootIop();
     igPsx2_RebootIop();
 }
 
 /* matching construct: assigning `_prefix = name` computes the member's address into a register first; retail reads it
  * through the file */
-static inline void setPrefix(Gap::Core::igPsx2File *file, const char *name) {
-    char *interned = (char *)StringPool_Intern(InternedStrings::get(), name);
+static inline void setPrefix(igPsx2File *file, const char *name) {
+    char *interned = (char *)Gap::Core::igInternalStringPool::getDefault()->setString(name);
     releaseString(file->_prefix.p);
     file->_prefix.p = interned;
 }
 
-static inline igMemoryPoolView *fileAllocator(void) {
-    igMemoryPoolView *a = (igMemoryPoolView *)Memory_GetCurrentAllocator();
-    return g_useOwnerAllocator != 0 ? a : (igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleSystem);
+static inline igMemoryPool *fileAllocator(void) {
+    igMemoryPool *a = Memory_GetCurrentAllocator();
+    return g_useOwnerAllocator != 0 ? a : igGetMemoryPool(kIGMemoryPoolHandleSystem);
 }
 
 void igPsx2_SetupOutputFiles(void) {
-    unsigned char enabled;
-    ((Gap::Core::igRegistry *)g_objectSystem->configRegistry)->getValue(2, (const char *)"useOutputFilesForAtmon", enabled, 1, 0);
+    bool enabled;
+    ArkCore->getRegistry()->getValue(2, (const char *)"useOutputFilesForAtmon", enabled, 1, 0);
     if (enabled != 0) {
-        igReport_SetOutputFile(0);
-        igReport_SetErrorFile(0);
-        igSmartPointer<Gap::Core::igPsx2File> first(Gap::Core::igPsx2File::_instantiateFromPool(fileAllocator()));
-        igSmartPointer<Gap::Core::igPsx2File> second(Gap::Core::igPsx2File::_instantiateFromPool(fileAllocator()));
+        Gap::Core::igOutput::setStandardOutFile(0);
+        Gap::Core::igOutput::setStandardErrorFile(0);
+        igSmartPointer<igPsx2File> first = igPsx2File::_instantiateRefFromPool(fileAllocator());
+        igSmartPointer<igPsx2File> second = igPsx2File::_instantiateRefFromPool(fileAllocator());
         if (g_igPsx2_useCdrom != 0) {
             setPrefix(first.p, (const char *)g_igPsx2_atfilePrefix);
             setPrefix(second.p, (const char *)g_igPsx2_atfilePrefix);
         }
         if (first->fopen("stdout.txt", "wb") != 0) {
-            igReport_SetOutputFile(first.p);
+            Gap::Core::igOutput::setStandardOutFile(first.p);
         }
         if (second->fopen("stderr.txt", "wb") != 0) {
-            igReport_SetErrorFile(second.p);
+            Gap::Core::igOutput::setStandardErrorFile(second.p);
         }
     }
 }
@@ -244,11 +244,11 @@ igResult igPsx2_SetAtfilePrefix(const char *text) {
             cursor += 1;
         } while (*cursor != 0x2C);
         length = (cursor - text) + 1;
-        g_igPsx2_atfilePrefix = ((int)Memory_SystemAllocate(length + 1));
+        g_igPsx2_atfilePrefix = ((int)Gap::Core::igSystemMalloc(length + 1));
         strncpy((char *)g_igPsx2_atfilePrefix, text, length);
         *(char *)(g_igPsx2_atfilePrefix + length) = 0;
-        Gap::Core::igPsx2File::defaultPrefix = (const char *)g_igPsx2_atfilePrefix;
-        Gap::Core::igPsx2Media::setDevicePrefix((const char *)g_igPsx2_atfilePrefix);
+        igPsx2File::defaultPrefix = (const char *)g_igPsx2_atfilePrefix;
+        igPsx2Media::setDevicePrefix((const char *)g_igPsx2_atfilePrefix);
         return g_resultSuccess;
     } else {
         return g_resultFailure;

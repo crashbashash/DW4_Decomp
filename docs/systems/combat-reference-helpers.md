@@ -57,7 +57,7 @@ Distinct entry points do not establish distinct original template spellings.
 The protected ranges are in [exception unwind](../engine/exception-unwind.md).
 
 The string cleanup at `0x130720` releases its nonnull token by decrementing the
-word at token−4. At zero it calls `StringChunk_ReleaseHeader` with both the owner
+word at token−4. At zero it calls `igStringPoolContainer_InternalRelease` with both the owner
 stored at token−8 and the header address token−8. It then optionally deletes the
 wrapper for a positive signed-short flag, returns the wrapper and leaves its word
 unchanged. The `0x33e9c0` cleanup is the packed object-reference operation below;
@@ -95,7 +95,7 @@ the data address. No bounds check is moved ahead of the old-slot read.
 
 Allocator selection uses the incoming fallback when the direct-mode byte at
 `0x554c14` is nonzero. Otherwise it resolves the selector word through
-`Memory_GetAllocatorBySelector`. The direct path never reads the selector.
+`igGetMemoryPool`. The direct path never reads the selector.
 
 The data getter at `0x3e9090` and the word getters at `0x3e90f0` and `0x3e9240` read an `igDataList`'s
 `_data`; the index is not checked.

@@ -56,15 +56,8 @@ OFFSET_NAME_RE = re.compile(r"^(?:[fwpvbd]|_|f_|w_|p_)(0x[0-9a-fA-F]+|\d+|[0-9a-
 BODY_RE = re.compile(r"(?:^|[;{}\n])\s*(typedef\s+)?(struct|class|union)\s+([A-Za-z_]\w*)\s*"
                      r"(?::\s*((?:public|private|protected)?\s*[A-Za-z_][\w:]*(?:\s*,\s*(?:public|private|protected)?\s*"
                      r"[A-Za-z_][\w:]*)*)\s*)?\{")
-REFLECTED_STRUCT_RE = re.compile(r"/\* handle 0x[0-9a-f]+, \d+ field\(s\), sizeof (\d+) [^*]*\*/\n"
-                                 r"typedef struct (\w+) \{(.*?)\n\} \2;", re.S)
-# a reflected field: its declaration (`int _visualContext;`, or under C++ a typed reference such as
-# `struct igVisualContext * _visualContext;`), then the offset comment
-REFLECTED_FIELD_RE = re.compile(r"^\s*([A-Za-z_][\w \*]*?)\s*(\w+)((?:\[\d+\])*);\s*(?:/\*[^*]*\*/\s*)?"
-                                r"/\*\s*\+(\d+)\s+(\w+)", re.M)
-# a member a reflected struct declares under C++ (a function, a static member or an object macro), unlike its fields
-REFLECTED_MEMBER_RE = re.compile(r"^\s*(?:static\b|[A-Z_][A-Z0-9_]*\s*\(|[^/;{}\n]*\w\s*\([^;{}\n]*\)\s*(?:const\s*)?"
-                                 r"[;{])", re.M)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "tools"))
+import reflectedclasses  # noqa: E402
 
 Member = collections.namedtuple("Member", "name type size offset count")
 View = collections.namedtuple("View", "kind name base members size file line nvirtual unknown")
@@ -239,24 +232,18 @@ def parse_view(kind, name, base, body, local, reflected, path, line):
 
 def parse_reflected(path):
     """{class: {"size", "fields": {offset: (name, type, size)}, "members": bool}} from reflected.h. `members` is
-    True for a class that declares members there (functions, static members, object macros, from
-    config/class-members.tsv) or is written as a Gap:: class: such a struct is the class itself."""
+    True for a Gap:: class and for one that declares members there: a view of that name is the class itself."""
     out = {}
-    text = open(path, errors="replace").read()
-    converted = set(re.findall(r"\bclass\s+(\w+)\s*:\s*public\s+Gap::", text))
-    for m in REFLECTED_STRUCT_RE.finditer(text):
-        fields = {}
-        for fm in REFLECTED_FIELD_RE.finditer(m.group(3)):
-            t, name, arr, off, kind = fm.groups()
-            count = 1
-            for a in re.findall(r"\[(\d+)\]", arr):
-                count *= int(a)
-            es = BASIC.get(re.sub(r"\s+", " ", t.strip()), 4)
-            fields[int(off)] = (name, t.strip(), es * count)
-        body = re.sub(r"^\s*#[^\n]*$|^[^\n]*/\*\s*\+\d+\s+\w+\s*\*/[^\n]*$", "", m.group(3), flags=re.M)
-        out[m.group(2)] = {"size": int(m.group(1)), "fields": fields,
-                           "members": m.group(2) in converted or bool(REFLECTED_MEMBER_RE.search(body))}
+    for name, cls in reflectedclasses.load(path).items():
+        fields = {f.offset: (f.name, f.type, field_size(f)) for f in cls.layout}
+        out[name] = {"size": cls.size, "fields": fields, "members": cls.converted or cls.members}
     return out
+
+
+def field_size(field):
+    """The bytes of a field: a basic type's or a vector's by its spelling, a pointer or a reference four."""
+    elements = {"igVec2f": 8, "igVec3f": 12, "igVec4f": 16, "igMatrix44f": 64}
+    return (BASIC.get(field.type) or elements.get(field.type) or 4) * (field.count or 1)
 
 
 def class_of_unit(path):

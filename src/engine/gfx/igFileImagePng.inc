@@ -7,7 +7,7 @@ void pngFree(png_structp png, void *storage) {
 }
 
 void pngRead(png_structp png, png_bytep data, png_size_t length) {
-    ((Gap::Core::igFile *)png_get_io_ptr(png))->fread(data, 1, length);
+    ((igFile *)png_get_io_ptr(png))->fread(data, 1, length);
 }
 
 void pngError(png_structp png, png_const_charp message) {
@@ -156,7 +156,7 @@ bool igFileImagePng::load(const char *fileName)
     /* A palette image of 4 bits or fewer keeps at most 16 entries and takes the 4-bit indexed format. */
     bool smallPalette = false;
     if (_pImage != 0 && _localImage) {
-        Memory_FreeBuffer(_pImage);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pImage);
     }
     _pImage = 0;
     _file = igFile::_instantiateFromPool(getMemoryPool());
@@ -240,9 +240,7 @@ bool igFileImagePng::load(const char *fileName)
                 entries[offset + 3] = alpha[i];
             }
         }
-        igMemoryPoolView *pool = getMemoryPool();
-        igObject::release(_pClut.p);
-        _pClut.p = igClut::_instantiateFromPool(pool);
+        _pClut = igClut::_instantiateRefFromPool(getMemoryPool());
         _pClut->load(IG_GFX_TEXTURE_FORMAT_RGBA_8888_32, paletteCount, entries);
         free(entries);
     }
@@ -288,7 +286,7 @@ bool igFileImagePng::load(const char *fileName)
     int plainRowBytes = rowBytes;
     unsigned char *plainRow = 0;
     if (isPacked((IG_GFX_TEXTURE_FORMAT)_pfmt) || smallPalette) {
-        igSmartPointer<igImageConvert> converter(igImageConvert::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igImageConvert> converter = igImageConvert::_instantiateRefFromPool(getMemoryPool());
         estimateImageSize(format, imageWidth, imageHeight, plainSize, plainComponents, plainRowBytes);
         plainRow = (unsigned char *)mallocAligned(plainRowBytes, 0x80);
         rowConvert = converter->getPackConversionFn((IG_GFX_IMAGE_ORDER)_order, (IG_GFX_TEXTURE_FORMAT)_pfmt, false);

@@ -1,12 +1,7 @@
 # Packed pooled-string chunk allocator
 
-The twelve allocation/chunk bodies surrounding the separately recovered header
-release bridge account for 1,272 code bytes: adjacent-block merge, storage initialization,
-`StringChunk_AllocateToken` (`0x30c830`, 264 bytes), TakeBlock (`0x30ca40`, 236 bytes), the table and
-chunk allocation wrappers (`0x30c740`, `0x30cce0`) and ReturnBlock (`0x30cb80`). They belong to the
-string table's run of the Core library unit, [StringTable.inc](../../src/engine/core/StringTable.inc), with the table methods they serve. Names come
-from [the semantic generator](../../scripts/seed_names_string_chunks.py), not
-assertions about original C++ method spelling.
+The storage of the [interned strings](string-pool.md) is the kit's `igStringPoolContainer`, in
+[igStringPoolAlgorithm.inc](../../src/engine/core/igStringPoolAlgorithm.inc) with the table it serves.
 
 ## Layout and packed free list
 
@@ -22,15 +17,13 @@ Free-list references point to block **ends**. At each end, two unsigned halfword
 store next-end distance at -4 and block length at -2, both in four-byte units.
 Zero distance terminates the list. Arithmetic truncates to 16 bits and counts in
 words, with exact footer writes; there is no overflow policy.
-The matching merge uses a partial four-byte head-reference
-view, not a guessed complete object layout.
 
-TakeBlock scans in list order and takes the first sufficient region from its
+`reserveMemory` scans in list order and takes the first sufficient region from its
 front. A split reduces its footer length. Exact fit removes its footer from the
 chain, updating the previous distance and/or head. Success invalidates the largest
 size cache; failure publishes the largest observed free length in bytes.
 
-ReturnBlock takes the block address and byte size, rounds the size up to
+`freeMemory` takes the block address and byte size, rounds the size up to
 four-byte units and computes the block's end. With an empty list, or an end below
 the head, that end becomes the new head. Otherwise it walks the address-ordered
 chain to the first footer at or above the end, remembering the previous two
@@ -45,7 +38,7 @@ empty only when the resulting size equals the chunk capacity.
 
 ## Cross-chunk allocation and service boundaries
 
-AllocateToken rounds payload storage to four bytes and adds the eight-byte
+`mallocString` rounds payload storage to four bytes and adds the eight-byte
 string header. It checks each chunk's cached maximum before searching, follows
 the next chain, and creates a new chunk when needed. New capacity is the larger
 of the request and the **starting chunk's** capacity. It publishes chunk/header
@@ -56,15 +49,7 @@ underlying delete service; storage release forwards directly to `0x2ed460`.
 
 ## Storage initializer
 
-`StringChunk_InitializeStorage` is **116 bytes**. Its
-C++ declaration supplies only the observed allocator vtable slot at +216 and
-the recovered 36-byte chunk fields. Its 52 reserved method declarations are
-slot padding, not original names or implementations; never instantiate this
-view. Four-byte references remain integers.
-
-Keeping the footer-end pointer local preserves the observed single head load
-and sequential packed writes. Typed fields also prevent an extra saved-register
-address temporary. A class-size assertion protects the layout.
+`initPool` takes the storage from the pool and writes the one free block's footer.
 
 The [cold registry/interner path](string-pool.md#cold-registry-interning-and-erase)
 reaches this storage through name lookup, typed string channels and final-release

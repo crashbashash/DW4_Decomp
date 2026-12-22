@@ -6,22 +6,22 @@ namespace Gap {
 namespace Attrs {
 
 void igVertexBlendMatrixListAttr::setSkeletonTransform(const igMatrix44f &transform, const igMatrix44f &inverseTransform) {
-    if (InRange(transform.m[0], 0.999999f, 1.000001f) &&
-        InRange(transform.m[1], -0.000001f, 0.000001f) &&
-        InRange(transform.m[2], -0.000001f, 0.000001f) &&
-        InRange(transform.m[3], -0.000001f, 0.000001f) &&
-        InRange(transform.m[4], -0.000001f, 0.000001f) &&
-        InRange(transform.m[5], 0.999999f, 1.000001f) &&
-        InRange(transform.m[6], -0.000001f, 0.000001f) &&
-        InRange(transform.m[7], -0.000001f, 0.000001f) &&
-        InRange(transform.m[8], -0.000001f, 0.000001f) &&
-        InRange(transform.m[9], -0.000001f, 0.000001f) &&
-        InRange(transform.m[10], 0.999999f, 1.000001f) &&
-        InRange(transform.m[11], -0.000001f, 0.000001f) &&
-        InRange(transform.m[12], -0.000001f, 0.000001f) &&
-        InRange(transform.m[13], -0.000001f, 0.000001f) &&
-        InRange(transform.m[14], -0.000001f, 0.000001f) &&
-        InRange(transform.m[15], 0.999999f, 1.000001f)) {
+    if (InRange(transform.mat[0][0], 0.999999f, 1.000001f) &&
+        InRange(transform.mat[0][1], -0.000001f, 0.000001f) &&
+        InRange(transform.mat[0][2], -0.000001f, 0.000001f) &&
+        InRange(transform.mat[0][3], -0.000001f, 0.000001f) &&
+        InRange(transform.mat[1][0], -0.000001f, 0.000001f) &&
+        InRange(transform.mat[1][1], 0.999999f, 1.000001f) &&
+        InRange(transform.mat[1][2], -0.000001f, 0.000001f) &&
+        InRange(transform.mat[1][3], -0.000001f, 0.000001f) &&
+        InRange(transform.mat[2][0], -0.000001f, 0.000001f) &&
+        InRange(transform.mat[2][1], -0.000001f, 0.000001f) &&
+        InRange(transform.mat[2][2], 0.999999f, 1.000001f) &&
+        InRange(transform.mat[2][3], -0.000001f, 0.000001f) &&
+        InRange(transform.mat[3][0], -0.000001f, 0.000001f) &&
+        InRange(transform.mat[3][1], -0.000001f, 0.000001f) &&
+        InRange(transform.mat[3][2], -0.000001f, 0.000001f) &&
+        InRange(transform.mat[3][3], 0.999999f, 1.000001f)) {
         _isSkeletonTransformIdentity = true;
     } else {
         _isSkeletonTransformIdentity = false;
@@ -50,7 +50,7 @@ void igVertexBlendMatrixListAttr::apply(igVisualContext *vc) {
             _matrixCache[i] = *_matrixList->get(i)->getMatrix();
         }
     }
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setBlendingMatrices(count, _matrixCache);
+    APPLY_TO_VC(vc, setBlendingMatrices(count, _matrixCache));
 }
 
 void igVertexBlendMatrixListAttr::synchronizeDefault(igVisualContext *vc)
@@ -60,7 +60,7 @@ void igVertexBlendMatrixListAttr::synchronizeDefault(igVisualContext *vc)
 
 void igVertexBlendMatrixListAttr::releaseDefaults() {
     free(_matrixCache);
-    Gap::Core::igObject::releaseDefaults();
+    igObject::releaseDefaults();
 }
 }
 }

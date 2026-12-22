@@ -8,16 +8,16 @@ igMetaField *beModelCtrlInfoAI::k_worldPos;
 igMetaField *beModelCtrlInfoAI::k_hStatus;
 igMetaField *beModelCtrlInfoAI::k_hCount;
 
-beModelCtrlInfoAI *beModelCtrlInfoAI::_instantiateFromPool(igMemoryPoolView *pool)
+beModelCtrlInfoAI *beModelCtrlInfoAI::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beModelCtrlInfoAI *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beModelCtrlInfoAI *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beModelCtrlInfoAI::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -31,26 +31,26 @@ igMetaObject *beModelCtrlInfoAI::getClassTypeSafe()
 void *beModelCtrlInfoAI::retrieveVTablePointer()
 {
     beModelCtrlInfoAI temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlInfoAI::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beModelCtrlInfoAI::arkRegisterInternal()
+__internalFunctionList *beModelCtrlInfoAI::arkRegisterInternal()
 {
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "beModelCtrlInfoAI",
         sizeof(beModelCtrlInfoAI),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -59,15 +59,15 @@ CallbackArray *beModelCtrlInfoAI::arkRegisterInternal()
 
 void beModelCtrlInfoAI::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igVec3fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igVec3fMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_seqName", "_mapNo", "_worldPos", "_hStatus", "_hCount" };
     static igMetaField **enumStorage[] = { &k_seqName, &k_mapNo, &k_worldPos, &k_hStatus, &k_hCount };
     static int offsets[] = { 8, 12, 16, 28, 32 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 5);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 5);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -26,7 +26,7 @@ namespace Attrs {
 
 igMetaEnum *igTextureCubeAttr::getApplyTypeMetaEnum() {
     if (ApplyType_Meta == 0) {
-        ApplyType_Meta = Gap::Core::igMetaEnum::createMetaEnum("ApplyType", g_igTextureCubeAttr_applyTypeNames, g_igTextureCubeAttr_applyTypeValues, 3);
+        ApplyType_Meta = igMetaEnum::createMetaEnum("ApplyType", g_igTextureCubeAttr_applyTypeNames, g_igTextureCubeAttr_applyTypeValues, 3);
     }
     return ApplyType_Meta;
 }
@@ -34,7 +34,7 @@ igMetaEnum *igTextureCubeAttr::getApplyTypeMetaEnum() {
 igMetaObject *igTextureCubeAttr::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -48,28 +48,28 @@ igMetaObject *igTextureCubeAttr::getClassTypeSafe()
 void *igTextureCubeAttr::retrieveVTablePointer()
 {
     igTextureCubeAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igTextureCubeAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igTextureCubeAttr::arkRegisterInternal()
+__internalFunctionList *igTextureCubeAttr::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Gfx::igImage::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igImage::arkRegister, 0 };
 
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igTextureAttr::arkRegisterInternal,
-        Gap::Attrs::igTextureAttr::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igTextureAttr::arkRegisterInternal,
+        igTextureAttr::getClassMeta,
+        getClassMetaSafe,
         "igTextureCubeAttr",
         sizeof(igTextureCubeAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -78,25 +78,25 @@ CallbackArray *igTextureCubeAttr::arkRegisterInternal()
 
 void igTextureCubeAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefArrayMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefArrayMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_cubeImage", "_applyType", "_unused" };
     static igMetaField **enumStorage[] = { &k_cubeImage, &k_applyType, &k_unused };
     static int offsets[] = { 72, 96, 100 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 3);
+    metaObject->instantiateAndAppendFields(instFuncs, 3);
     {
-        igObjectRefArrayMetaField *metaField = (igObjectRefArrayMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Gfx::igImage::getClassTypeLazy();
+        igObjectRefArrayMetaField *metaField = (igObjectRefArrayMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igImage::getClassTypeLazy();
         metaField->_num = 6;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())Gap::Attrs::igTextureCubeAttr::getApplyTypeMetaEnum;
+        metaField->_getMetaEnumFunction = igTextureCubeAttr::getApplyTypeMetaEnum;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

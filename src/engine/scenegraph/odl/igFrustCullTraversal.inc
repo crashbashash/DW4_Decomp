@@ -1,9 +1,9 @@
 namespace Gap {
 namespace Sg {
 
-igFrustCullTraversal *igFrustCullTraversal::_instantiateFromPool(igMemoryPoolView *pool) {
+igFrustCullTraversal *igFrustCullTraversal::_instantiateFromPool(igMemoryPool *pool) {
     arkRegister();
-    return (igFrustCullTraversal *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igFrustCullTraversal *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igFrustCullTraversal::_Meta;
@@ -27,74 +27,74 @@ igMetaObject *igFrustCullTraversal::getClassTypeSafe()
 void *igFrustCullTraversal::retrieveVTablePointer()
 {
     igFrustCullTraversal temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igFrustCullTraversal::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igFrustCullTraversal::arkRegisterInternal()
+__internalFunctionList *igFrustCullTraversal::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Attrs::igClippingStateAttr::arkRegister, Gap::Math::igAABox::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igClippingStateAttr::arkRegister, igAABox::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igCommonTraversal::arkRegisterInternal,
-        Gap::Sg::igCommonTraversal::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igCommonTraversal::arkRegisterInternal,
+        igCommonTraversal::getClassMeta,
+        getClassMetaSafe,
         "igFrustCullTraversal",
         sizeof(igFrustCullTraversal),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
-        (igMetaObjectCallback)arkRegisterUser,
+        arkRegisterUser,
         regFunctions
     );
 }
 
 void igFrustCullTraversal::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igFloatMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igMatrix44fMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igFloatMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_compMat", "_curMVMat", "_curProjectionMat", "_cd", "_outerFrustCullScale", "_outerScissorWindowScale", "_boundingBox" };
     static igMetaField **enumStorage[] = { &k_compMat, &k_curMVMat, &k_curProjectionMat, &k_cd, &k_outerFrustCullScale, &k_outerScissorWindowScale, &k_boundingBox };
     static int offsets[] = { 476, 540, 544, 548, 552, 556, 472 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 7);
+    metaObject->instantiateAndAppendFields(instFuncs, 7);
     {
-        igMatrix44fMetaField *metaField = (igMatrix44fMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igMatrix44fMetaField *metaField = (igMatrix44fMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(igMatrix44f(igVec4f(1.0f, 0.0f, 0.0f, 0.0f), igVec4f(0.0f, 1.0f, 0.0f, 0.0f),
                                                   igVec4f(0.0f, 0.0f, 1.0f, 0.0f), igVec4f(0.0f, 0.0f, 0.0f, 1.0f)));
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        metaField->_metaObject = (int)igClippingStateAttr::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 3);
+        metaField->_metaObject = igClippingStateAttr::getClassTypeLazy();
         metaField->_construct = 1;
     }
     {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
+        igFloatMetaField *metaField = (igFloatMetaField *)metaObject->getIndexedMetaField(start + 4);
         metaField->setDefault(1.0f);
     }
     {
-        igFloatMetaField *metaField = (igFloatMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igFloatMetaField *metaField = (igFloatMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->setDefault(2.0f);
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
-        metaField->_metaObject = (int)Gap::Math::igAABox::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 6);
+        metaField->_metaObject = igAABox::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    igMetaObject_AddExitCallback((int)_classDestructor);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    igMetaObject::registerClassDestructor(_classDestructor);
 }
 
 void igFrustCullTraversal::arkRegisterUser() {
     userRegister();
-    igMetaObject_AddRegistrationCallback((int)((int *)registerClass));
+    igMetaObject::registerClassRegistrationCallback(registerClass);
 }
 
 void igFrustCullTraversal::_classDestructor()

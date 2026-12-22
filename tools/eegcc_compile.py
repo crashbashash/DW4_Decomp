@@ -7,7 +7,9 @@ docs/engine/sd-prologue.md) cannot come out of MWCC. The pinned compiler is the 
 its own temporary assembly, so the object is built in two steps, `-S` and then the sibling `ee-as`.
 
 A `.S` source is a hand-written assembly file (config/assembly-sources.tsv): it is preprocessed by
-the same driver and assembled by the same `ee-as`, with no compiler pass and no debug records.
+the same driver and assembled by the same `ee-as`, with no compiler pass and no debug records. With the flag
+`--data-only` its object keeps the data alone: the file's functions are units of their own, and its data is a
+data-only unit whose units.tsv row carries that flag.
 
 Usage: eegcc_compile.py <ee-gcc> <flags...> <source> <object>
 """
@@ -64,6 +66,10 @@ def assembler_env():
 
 def main(argv):
     compiler, flags, source, out = argv[0], argv[1:-2], argv[-2], argv[-1]
+    data_only = "--data-only" in flags
+    flags = [f for f in flags if f != "--data-only"]
+    if data_only and not source.endswith(".S"):
+        sys.exit("eegcc_compile: --data-only is for an assembly source, not " + source)
     bindir = os.path.dirname(os.path.abspath(compiler))
     with tempfile.TemporaryDirectory(prefix="eegcc_") as tmp:
         asm = os.path.join(tmp, "unit.s")
@@ -93,6 +99,8 @@ def main(argv):
             sys.stderr.write(r.stdout + r.stderr)
             return 1
     fix_symtab_info(out)
+    if data_only:
+        subprocess.run(["mipsel-linux-gnu-objcopy", "--remove-section=.text", out], check=True)
     name_sections(out, "-ffunction-sections" in flags)
     return 0
 

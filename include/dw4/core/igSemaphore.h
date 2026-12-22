@@ -7,7 +7,7 @@
  * obtains the semaphore (a null semaphore is no lock) and releases it with the scope. */
 class igScopeLock {
 public:
-    igScopeLock(Gap::Core::igSemaphore *semaphore) : _semaphore(semaphore) {
+    igScopeLock(igSemaphore *semaphore) : _semaphore(semaphore) {
         if (_semaphore)
             _semaphore->obtainResource(true);
     }
@@ -16,7 +16,7 @@ public:
             _semaphore->releaseResource();
     }
 private:
-    Gap::Core::igSemaphore *_semaphore;
+    igSemaphore *_semaphore;
 };
 
 #endif

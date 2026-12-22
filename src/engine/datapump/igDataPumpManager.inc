@@ -1,7 +1,7 @@
 namespace Gap {
 namespace Utils {
 
-int igDataPumpManager::update(long long time) {
+bool igDataPumpManager::update(long long time) {
     for (int i = 0, count = _dataPumpList->getCount(); i < count; i++) {
         _dataPumpList->get(i)->update(time);
     }

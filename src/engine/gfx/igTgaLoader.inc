@@ -374,7 +374,7 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
         }
     }
     if (!bottomUp) {
-        void *swap = Memory_AllocateDefaultBuffer(bytesPerRow);
+        void *swap = Gap::Core::igMemory::igMalloc(bytesPerRow);
         unsigned char *top = pixels;
         unsigned char *bottom = pixels + (height - 1) * bytesPerRow;
         for (int i = 0; i < height >> 1; i++) {
@@ -384,7 +384,7 @@ bool igTgaLoader::load(igStringObj *fileName, igImage *image)
             top += bytesPerRow;
             bottom -= bytesPerRow;
         }
-        Memory_FreeBuffer(swap);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)swap);
     }
     setImageData(image, pixels);
     image->load(pixels, imageFormat, width, height);

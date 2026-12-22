@@ -4,8 +4,8 @@ igStringRef *g_searchFilePath;
 /* The search path's holder, made with the default path on first use. */
 igStringRef *&igFile_GetSearchPathHolder() {
     if (g_searchFilePath == 0) {
-        igMemoryPoolView *current = (igMemoryPoolView *)Memory_GetCurrentAllocator();
-        igMemoryPoolView *pool = g_useOwnerAllocator ? current : (igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
+        igMemoryPool *current = Memory_GetCurrentAllocator();
+        igMemoryPool *pool = g_useOwnerAllocator ? current : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
         igStringRef *created;
         igStringRef *holder = created = (igStringRef *)pool->malloc(sizeof(igStringRef));
         if (created != 0) {
@@ -66,7 +66,7 @@ void igFile::setSearchPath(const char *path) {
         igStringRef *holder = igFile_GetSearchPathHolder();
         if (holder != 0) {
             holder->~igStringRef();
-            Memory_FreeBuffer(holder);
+            igMemory::igFree((Gap::igMemoryRef)holder);
         }
     } else {
         *igFile_GetSearchPathHolder() = path;
@@ -79,13 +79,13 @@ void igFile::freadAsynchronous(void *ptr, int sizeInBytes, igIOCallbackFunction 
 }
 
 void igFile::setSearchPathFromRegistry() {
-    const char *searchPathKey = (const char *)g_searchFilePathDefault;
-    int registry = (int)g_objectSystem->configRegistry;
+    const char *searchPathKey = g_searchFilePathDefault;
+    int registry = (int)ArkCore->getRegistry();
     igStringObj *text;
     const char *path;
     if (registry != 0) {
-        text = (igStringObj *)Gap::Core::igStringObj::_instantiateFromPool(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleString));
-        ((Gap::Core::igRegistry *)registry)->getValue(2, (const char *)"searchFilePath", *(igStringObjRef *)&text, searchPathKey, 0);
+        text = igStringObj::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleString));
+        ((igRegistry *)registry)->getValue(2, (const char *)"searchFilePath", *(igStringObjRef *)&text, searchPathKey, 0);
         path = text->getBuffer();
         setSearchPath(path);
         igObject::release(text);
@@ -109,7 +109,7 @@ bool igFile::getNextPath(const char **cursor, char *out, unsigned int outSize) {
     }
     comma = strchr(start, 0x2C);
     if (comma == 0) {
-        length = ((unsigned int)strlen(start));
+        length = strlen(start);
         if (outSize - 2 <= length) {
             return 0;
         }

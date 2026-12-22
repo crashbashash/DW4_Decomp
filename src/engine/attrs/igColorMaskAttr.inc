@@ -14,7 +14,7 @@ void igColorMaskAttr::setMask(bool r, bool g, bool b, bool a)
 
 void igColorMaskAttr::apply(igVisualContext *vc)
 {
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setColorMask(_red, _green, _blue, _alpha);
+    APPLY_TO_VC(vc, setColorMask(_red, _green, _blue, _alpha));
 }
 
 void igColorMaskAttr::synchronizeDefault(igVisualContext *vc)

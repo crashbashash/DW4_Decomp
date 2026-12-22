@@ -8,7 +8,7 @@ igMetaField *igViewerModeChangeMessage::k_mode;
 igMetaObject *igViewerModeChangeMessage::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -22,26 +22,26 @@ igMetaObject *igViewerModeChangeMessage::getClassTypeSafe()
 void *igViewerModeChangeMessage::retrieveVTablePointer()
 {
     igViewerModeChangeMessage temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igViewerModeChangeMessage::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igViewerModeChangeMessage::arkRegisterInternal()
+__internalFunctionList *igViewerModeChangeMessage::arkRegisterInternal()
 {
     ViewerLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Insight::igMessage::arkRegisterInternal,
-        Gap::Insight::igMessage::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igMessage::arkRegisterInternal,
+        igMessage::getClassMeta,
+        getClassMetaSafe,
         "igViewerModeChangeMessage",
         sizeof(igViewerModeChangeMessage),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -50,15 +50,15 @@ CallbackArray *igViewerModeChangeMessage::arkRegisterInternal()
 
 void igViewerModeChangeMessage::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool };
     static const char *names[] = { "_state", "_mode" };
     static igMetaField **enumStorage[] = { &k_state, &k_mode };
     static int offsets[] = { 8, 12 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 2);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 2);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

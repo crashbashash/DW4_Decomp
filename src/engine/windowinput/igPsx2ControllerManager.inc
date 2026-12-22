@@ -1,14 +1,14 @@
 namespace Gap {
 namespace Display {
 
-unsigned char igPsx2ControllerManager::gInitialized;
+bool igPsx2ControllerManager::gInitialized;
 
 /* the owner's pool when allocations go to it, else the temporary pool */
-static inline igMemoryPoolView *temporaryPool(Gap::Core::igObject *owner)
+static inline igMemoryPool *temporaryPool(igObject *owner)
 {
-    igMemoryPoolView *pool = (igMemoryPoolView *)owner->getMemoryPool();
+    igMemoryPool *pool = owner->getMemoryPool();
     return g_useOwnerAllocator != 0
-        ? pool : (igMemoryPoolView *)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleTemporary);
+        ? pool : igGetMemoryPool(kIGMemoryPoolHandleTemporary);
 }
 
 void igPsx2ControllerManager::initializeControllers(igWindow *window)
@@ -22,8 +22,8 @@ void igPsx2ControllerManager::initializeControllers(igWindow *window)
         igPsx2_LoadIopModule("padman.irx", 1, 0, 0);
     }
     scePadInit(0);
-    igStringObjRef multitap((igStringObj *)Gap::Core::igStringObj::_instantiateFromPool(temporaryPool(this)));
-    if (((Gap::Core::igRegistry *)g_objectSystem->configRegistry)->getValue(3, "supportMultitap", multitap, "", 0)) {
+    igStringObjRef multitap = igStringObj::_instantiateRefFromPool(temporaryPool(this));
+    if (ArkCore->getRegistry()->getValue(3, "supportMultitap", multitap, "", 0)) {
         const char *text = multitap->getBuffer();
         if (strcmp(text, "ALL") == 0) {
             _multitap = ALL;
@@ -52,10 +52,9 @@ void igPsx2ControllerManager::initializeControllers(igWindow *window)
         for (int slot = 0; slot < slots; slot++) {
             void *dmaBuffer = temporaryPool(this)->mallocAligned(0x100, 0x40);
             if (scePadPortOpen(port, slot, dmaBuffer) != 1) {
-                Memory_FreeBuffer(dmaBuffer);
+                Gap::Core::igMemory::igFree((Gap::igMemoryRef)dmaBuffer);
             } else {
-                igSmartPointer<igPsx2Controller> controller(
-                    igPsx2Controller::_instantiateFromPool(getMemoryPool()));
+                igSmartPointer<igPsx2Controller> controller = igPsx2Controller::_instantiateRefFromPool(getMemoryPool());
                 controller->_port = port;
                 controller->_slot = slot;
                 controller->setId((port | (slot * 2)) & 0xFFFF);

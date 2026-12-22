@@ -7,16 +7,16 @@ igMetaField *beModelCtrlInfoRideOn::k_modelRamNo;
 igMetaField *beModelCtrlInfoRideOn::k_modelNode;
 igMetaField *beModelCtrlInfoRideOn::k_oldMatrix;
 
-beModelCtrlInfoRideOn *beModelCtrlInfoRideOn::_instantiateFromPool(igMemoryPoolView *pool)
+beModelCtrlInfoRideOn *beModelCtrlInfoRideOn::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beModelCtrlInfoRideOn *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beModelCtrlInfoRideOn *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beModelCtrlInfoRideOn::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -30,28 +30,28 @@ igMetaObject *beModelCtrlInfoRideOn::getClassTypeSafe()
 void *beModelCtrlInfoRideOn::retrieveVTablePointer()
 {
     beModelCtrlInfoRideOn temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beModelCtrlInfoRideOn::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beModelCtrlInfoRideOn::arkRegisterInternal()
+__internalFunctionList *beModelCtrlInfoRideOn::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beModelCtrlNode2::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beModelCtrlNode2::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "beModelCtrlInfoRideOn",
         sizeof(beModelCtrlInfoRideOn),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -60,19 +60,19 @@ CallbackArray *beModelCtrlInfoRideOn::arkRegisterInternal()
 
 void beModelCtrlInfoRideOn::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igStringMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Math::igMatrix44fMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igMatrix44fMetaField::_instantiateFromPool };
     static const char *names[] = { "_modelName", "_modelRamNo", "_modelNode", "_oldMatrix" };
     static igMetaField **enumStorage[] = { &k_modelName, &k_modelRamNo, &k_modelNode, &k_oldMatrix };
     static int offsets[] = { 8, 12, 16, 20 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 4);
+    metaObject->instantiateAndAppendFields(instFuncs, 4);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        metaField->_metaObject = (int)Gap::Bec::beModelCtrlNode2::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_metaObject = beModelCtrlNode2::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

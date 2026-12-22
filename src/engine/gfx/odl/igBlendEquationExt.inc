@@ -7,7 +7,7 @@ igMetaField *igBlendEquationExt::k_equation;
 igMetaObject *igBlendEquationExt::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -20,18 +20,18 @@ igMetaObject *igBlendEquationExt::getClassTypeSafe()
 
 void igBlendEquationExt::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igBlendEquationExt::arkRegisterInternal()
+__internalFunctionList *igBlendEquationExt::arkRegisterInternal()
 {
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igContextExt::arkRegisterInternal,
-        Gap::Core::igContextExt::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igContextExt::arkRegisterInternal,
+        igContextExt::getClassMeta,
+        getClassMetaSafe,
         "igBlendEquationExt",
         sizeof(igBlendEquationExt),
         0,
@@ -43,21 +43,21 @@ CallbackArray *igBlendEquationExt::arkRegisterInternal()
 
 void igBlendEquationExt::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_equation" };
     static igMetaField **enumStorage[] = { &k_equation };
     static int offsets[] = { 20 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())igMetaEnum_GetEmpty;
+        metaField->_getMetaEnumFunction = igMetaEnum_GetEmpty;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-    *(void (**)())&_Meta->_abstractProxy = (void (*)())Gap::Gfx::igPsx2BlendEquationExt::getClassMetaSafe;
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
+    _Meta->_abstractProxy = igPsx2BlendEquationExt::getClassMetaSafe;
 }
 }
 }

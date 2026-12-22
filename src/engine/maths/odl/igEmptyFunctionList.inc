@@ -3,10 +3,10 @@ namespace Math {
 
 igMetaObject *igEmptyFunctionList::_Meta;
 
-igEmptyFunctionList *igEmptyFunctionList::_instantiateFromPool(igMemoryPoolView *pool)
+igEmptyFunctionList *igEmptyFunctionList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igEmptyFunctionList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igEmptyFunctionList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igEmptyFunctionList::getClassTypeSafe()
@@ -19,26 +19,26 @@ igMetaObject *igEmptyFunctionList::getClassTypeSafe()
 void *igEmptyFunctionList::retrieveVTablePointer()
 {
     igEmptyFunctionList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igEmptyFunctionList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igEmptyFunctionList::arkRegisterInternal()
+__internalFunctionList *igEmptyFunctionList::arkRegisterInternal()
 {
     MathsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igDataList::arkRegisterInternal,
-        Gap::Core::igDataList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igDataList::arkRegisterInternal,
+        igDataList::getClassMeta,
+        getClassMetaSafe,
         "igEmptyFunctionList",
         sizeof(igEmptyFunctionList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         0

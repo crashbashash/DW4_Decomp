@@ -33,10 +33,9 @@ void beCameraMode::transform(float deltaTime) {
     }
     if (!_isEnd) {
         long long now = _insight->_worldTime;
-        /* matching construct: hand sweep (about 25 spellings) — an unsigned delta with a signed clamp sets the daddu operand order */
-        unsigned long long delta = _svWorldTimeL != 0 ? now - _svWorldTimeL : 0;
-        if ((long long)delta > 50000000) delta = 50000000;
-        _nowTimeL = delta + _nowTimeL;
+        long long delta = _svWorldTimeL != 0 ? now - _svWorldTimeL : 0;
+        if (delta > 50000000) delta = 50000000;
+        _nowTimeL = delta + getNowTimeL();
         _svWorldTimeL = now;
         if (_nowTimeL >= _timeLength) {
             _isEnd = 1;
@@ -50,9 +49,9 @@ void beCameraMode::transform(float deltaTime) {
     float rx = 0.0f, ry = 0.0f, rz = 0.0f;
     igVec3f trans;
     m.getRotationRadians(rx, ry, rz);
-    igMatrix44f_GetTranslation(m.m, trans.vec);
+    m.getTranslation(trans);
     m.makeRotationRadians(rx, ry, rz);
-    igMatrix44f_SetTranslation(m.m, trans.vec);
+    m.setTranslation(trans);
     model->_viewMatrix.invertOrthonormal(m);
     model->notifyAllViews(igNotifyEvent(igViewModel::k_viewMatrix));
 }

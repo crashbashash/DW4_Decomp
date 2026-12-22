@@ -1,25 +1,9 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
-#include "dw4/game/beDBManager.h"
 #include "dw4/game/beDataBase.h"
-#include "dw4/game/beLua.h"
-#include "dw4/game/beMessenger.h"
-#include "dw4/game/ndmw/beNDMWItemAbilityChip.h"
-#include "dw4/game/ndmw/beNDMWItemBlueArmor.h"
-#include "dw4/game/ndmw/beNDMWItemWeapon.h"
-#include "dw4/game/ndmw/beNDMWItemYellowArmor.h"
-#include "dw4/game/ndmw/beNDMWShopCtrl00.h"
-#include "dw4/game/ndmw/beNDMWShopCtrlA0.h"
-#include "dw4/game/ndmw/beNDMWShopCtrlDigilabo.h"
-#include "dw4/game/ndmw/beNDMWStatus.h"
-#include "dw4/game/ndmw/beNDMWStatusCtrl00.h"
-#include "dw4/game/ndmw/beNDMWStatusInfo.h"
-#include "dw4/game/ndmw/beNDMWStatusInfoWork.h"
 #include "dw4/game/ndmw/beNDMWWindow.h"
-#include "dw4/game/ndmw/beNDMWWindowCtrl.h"
-#include "dw4/game/ndmw/beNDMWWindowList.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/game/beMemoryPool.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igTDataList.h"
 #include <stdio.h>
@@ -32,26 +16,10 @@ namespace Bec {
  * CNOS, disk, the four shops and the card window), shows the selected player's parameters, and
  * prepares the shop stock lists in its beNDMWStatusInfoWork. */
 
-enum SubWnd {
-    SUBWND_STATUS, SUBWND_XDATA, SUBWND_LABO, SUBWND_BANK, SUBWND_CNOS, SUBWND_DISK,
-    SUBWND_WPU, SUBWND_APU, SUBWND_CHIP, SUBWND_JUNK, SUBWND_CARD
-};
-
-enum StatusMessage {
-    MESSAGE_GENERATE, MESSAGE_REMOVE, MESSAGE_UPDATE, MESSAGE_GETSHOPDATA, MESSAGE_ONPREVIEW,
-    MESSAGE_OFPREVIEW, MESSAGE_ISRUN
-};
-
 #define NEXT_STATE(ram) { (ram)->_st0 = (ram)->_st0 + 1; (ram)->_st3 = 0; (ram)->_st2 = 0; (ram)->_st1 = 0; }
-/* The memory pool for an object `owner` creates: its own, or the one behind `handle`. */
-static inline igMemoryPoolView *poolFor(igObject *owner, const igMemoryPoolHandle &handle) {
-    igMemoryPoolView *pool = owner->getMemoryPool();
-    return g_useOwnerAllocator ? pool : Memory_GetAllocatorBySelector(handle);
-}
 #define REPLACE_WINDOW(create) { \
-    igMemoryPoolView *pool = poolFor(this, kIGMemoryPoolHandleUser1); \
-    window.release(); \
-    window.p = create(pool); }
+    igMemoryPool *pool = userPool(this); \
+    window = create(pool); }
 /* The 5 and 2 byte copies are the compiler's __memcpy intrinsic, which only the alternate compiler has. */
 #if __MWERKS__ >= 0x3000
 #define COPY_BYTES(d, s, n) __memcpy(d, (void *)(s), n)
@@ -59,19 +27,19 @@ static inline igMemoryPoolView *poolFor(igObject *owner, const igMemoryPoolHandl
 #define COPY_BYTES(d, s, n) { char *cd_ = (char *)(d); const char *cs_ = (const char *)(s); int k_; for (k_ = 0; k_ < (n); k_++) cd_[k_] = cs_[k_]; }
 #endif
 #define PARAMETERS work->_parameter
-#define PARAMETER(i) PARAMETERS->getArray()[i]
+#define PARAMETER(i) PARAMETERS->get(i)
 #define APPEND_PARAMETER(value) PARAMETERS->append(value);
 #define SET_TEXT(font, label, text) { \
     _messenger->selectGroup("TEXTCTL"); \
-    _messenger->appendString((const char *)font); \
-    _messenger->appendString((const char *)label); \
-    _messenger->appendString((const char *)text); \
+    _messenger->appendString(font); \
+    _messenger->appendString(label); \
+    _messenger->appendString(text); \
     _messenger->dispatchSelected("TEXTSET"); }
 #define SELECT_TEXT_COLOR(label) \
     _messenger->selectGroup("TEXTCTL"); \
     _messenger->appendString("STWINFONT06"); \
     _messenger->appendString(label);
-static inline int propertyInt(int player, const char *record) { return igProperty_GetRecord((::igObject *)player, record)->_data; }
+static inline int propertyInt(beDataObjList *player, const char *record) { return player->searchInt(record)->_data; }
 /* Shows a parameter row and records the shown value, the base the preview colours compare against. */
 #define SHOW_PARAMETER(record, label) { \
     int value = propertyInt(player, record); \
@@ -99,14 +67,13 @@ static inline int propertyInt(int player, const char *record) { return igPropert
     SET_TEXT("STWINFONT06", label, restoreText) \
     SELECT_TEXT_COLOR(label) \
     _messenger->dispatchSelected("DEFAULTCOLOR");
-#define SALES_LIST(field) ((igObjectList *)work->field.p)
 #define STOCK_ITEM(T, holder, list, id) { \
-    igSmartPointer<T> holder(T::_instantiateFromPool(poolFor(this, kIGMemoryPoolHandleUser0))); \
-    T##_SetRandom((::T *)holder.p, id, (::beNDMWStatus *)this, level); \
+    igSmartPointer<T> holder = T::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0)); \
+    holder->setRandom(id, this, level); \
     (list)->append(holder); }
 #define STOCK_CHIP(holder, list, id) { \
-    igSmartPointer<beNDMWItemAbilityChip> holder(beNDMWItemAbilityChip::_instantiateFromPool(poolFor(this, kIGMemoryPoolHandleUser0))); \
-    beNDMWItemAbilityChip_Set((::beNDMWItemAbilityChip *)holder.p, id); \
+    igSmartPointer<beNDMWItemAbilityChip> holder = beNDMWItemAbilityChip::_instantiateRefFromPool(poolFor(this, kIGMemoryPoolHandleUser0)); \
+    holder->set(id); \
     (list)->append(holder); }
 #define COLUMN_KEY(key, column) { key[0] = column / 10 + '0'; key[1] = column % 10 + '0'; key[2] = 0; }
 
@@ -140,7 +107,7 @@ void beNDMWStatus::updateRam(beBaseInfoRam *ram)
         {
         igSmartPointer<beNDMWWindow> window(0);
         switch (_subWndNo) {
-        case SUBWND_STATUS:
+        case STATUS:
             _messenger->selectGroup("LAYERCTL");
             _messenger->appendString("WN01");
             _messenger->appendString("DISPOFF");
@@ -149,23 +116,23 @@ void beNDMWStatus::updateRam(beBaseInfoRam *ram)
             _messenger->appendString("WN00");
             _messenger->appendString("DISPOFF");
             _messenger->dispatchSelected("SWITCH");
-            REPLACE_WINDOW(beNDMWStatusCtrl00::_instantiateFromPool)
+            REPLACE_WINDOW(beNDMWStatusCtrl00::_instantiateRefFromPool)
             break;
-        case SUBWND_XDATA: case SUBWND_BANK: case SUBWND_CNOS: case SUBWND_DISK:
-        case SUBWND_WPU: case SUBWND_APU: case SUBWND_CHIP: case SUBWND_JUNK:
-            REPLACE_WINDOW(beNDMWShopCtrl00::_instantiateFromPool)
+        case XDATA: case BANK: case CNOS: case DISK:
+        case WPU: case APU: case CHIP: case JUNK:
+            REPLACE_WINDOW(beNDMWShopCtrl00::_instantiateRefFromPool)
             break;
-        case SUBWND_LABO:
-            REPLACE_WINDOW(beNDMWShopCtrlDigilabo::_instantiateFromPool)
+        case LABO:
+            REPLACE_WINDOW(beNDMWShopCtrlDigilabo::_instantiateRefFromPool)
             break;
-        case SUBWND_CARD:
-            REPLACE_WINDOW(beNDMWShopCtrlA0::_instantiateFromPool)
+        case CARD:
+            REPLACE_WINDOW(beNDMWShopCtrlA0::_instantiateRefFromPool)
             break;
         }
         window->bindContext(0, _insight, _whoGenerate, 0);
         window->_entCode = _subWndNo;
         _windowPro = window;
-        if (_subWndNo != SUBWND_STATUS) {
+        if (_subWndNo != STATUS) {
             _messenger->sendGroup("SOUND", "BGMSTOP");
             _messenger->sendGroup("SOUND", "ENVSTOP");
             _messenger->selectGroup("SOUND");
@@ -187,12 +154,11 @@ void beNDMWStatus::updateRam(beBaseInfoRam *ram)
             _messenger->sendGroup("MODELCTRL", "OFFREEZE");
             _messenger->setFreezeTime(0);
             ram->_isRun = 0;
-            player = 0;
-            do {
+            for (player = 0; player < 4; player++) {
                 _messenger->selectGroup("GAMERAM");
                 _messenger->appendInt(player);
                 _messenger->dispatchSelected("GETPLAYER");
-                if (igProperty_GetRecordByte((::igObject *)_messenger->getObject(0), "ISUSE")->_data != 0) {
+                if (((beDataObjList *)_messenger->getObject(0))->searchBool("ISUSE")->_data != 0) {
                     _messenger->selectGroup("GAMERAM");
                     _messenger->appendInt(player);
                     _messenger->appendInt(0);
@@ -202,9 +168,8 @@ void beNDMWStatus::updateRam(beBaseInfoRam *ram)
                     _messenger->appendInt(0);
                     _messenger->dispatchSelected("ADDMP");
                 }
-                player++;
-            } while (player < 4);
-            if (_subWndNo == SUBWND_CARD) {
+            }
+            if (_subWndNo == CARD) {
                 _messenger->sendGroup("STAGECTL", "ISRESETSTART");
                 if (_messenger->getBool(0) == 0) {
                     _messenger->selectGroup("PLAYERPOINT");
@@ -223,15 +188,15 @@ void beNDMWStatus::updateRam(beBaseInfoRam *ram)
                 _messenger->appendString("WN00");
                 _messenger->appendString("DISPON");
                 _messenger->dispatchSelected("SWITCH");
-                if (_subWndNo != SUBWND_STATUS)
-                    beLua__RunNamedChunk((beLua *)_insight->getManagerByType(g_beLua_metaObject), "shopexit.lua", 0);
+                if (_subWndNo != STATUS)
+                    ((beLua *)_insight->getManagerByType(beLua::getClassMeta()))->runNamedChunk("shopexit.lua", 0);
             }
         }
     }
 }
 
-int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
-    unsigned int message = _messenger->resolveEnumValue((Gap::Core::igMetaEnum *)StatusMessage_GetMetaEnum(), (const char *)info->_message);
+bool beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
+    unsigned int message = _messenger->resolveEnumValue(getMessageMetaEnum(), info->_message);
     float maxHpColor[3];
     float maxMpColor[3];
     float strengthColor[3];
@@ -251,16 +216,16 @@ int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
     int hp;
     int mp;
     beNDMWStatusInfoWork *work;
-    int player;
+    beDataObjList *player;
     switch (message) {
-    case MESSAGE_ISRUN:
+    case ISRUN:
         _messenger->appendBool(ram->_isRun);
         return 1;
-    case MESSAGE_GENERATE:
+    case GENERATE:
         if (ram->_isRun == 0) {
             int whoGenerate = _messenger->getInt(0);
-            int subWndName = (int)_messenger->getString(0);
-            unsigned int subWndNo = _messenger->resolveEnumValue((Gap::Core::igMetaEnum *)SubWnd_GetMetaEnum(), (const char *)subWndName);
+            const char *subWndName = _messenger->getString(0);
+            unsigned int subWndNo = _messenger->resolveEnumValue(getSubWndMetaEnum(), subWndName);
             ram->_isRun = 1;
             ram->_st0 = 0;
             ram->_st3 = 0;
@@ -274,9 +239,9 @@ int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
             _messenger->sendGroup("SOUND", "ONFREEZE");
         }
         return 1;
-    case MESSAGE_REMOVE:
+    case REMOVE:
         if (ram->_isRun == 1) {
-            beNDMWWindow *window = _windowPro.p;
+            beNDMWWindow *window = _windowPro;
             if (window != 0) {
                 window->_st0 = 2;
                 window->_st3 = 0;
@@ -288,7 +253,7 @@ int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
             }
         }
         return 1;
-    case MESSAGE_UPDATE: {
+    case UPDATE: {
         beNDMWStatusInfoRam *statusRam = (beNDMWStatusInfoRam *)ram;
         work = statusRam->_work.p;
         playerNo = _messenger->getInt(0);
@@ -296,31 +261,31 @@ int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
             prepareWork((beNDMWStatusInfoRam *)ram);
             work = statusRam->_work;
         }
-        PARAMETERS->_count = 0;
+        PARAMETERS->removeAll();
         _messenger->selectGroup("GAMERAM");
         _messenger->appendInt(playerNo);
         _messenger->dispatchSelected("GETPLAYER");
-        player = (int)_messenger->getObject(0);
-        igSmartPointer<igObject> name(((igObject **)((igObjectList *)igProperty_GetRecordFolder((::igObject *)player, "PLAYERNAME")->_data)->_data)[0], kRetainReference);
+        player = (beDataObjList *)_messenger->getObject(0);
+        igSmartPointer<igObject> name(player->searchObjectList("PLAYERNAME")->_data->get(0), kRetainReference);
         _messenger->selectGroup("TEXTCTL");
         _messenger->appendString("STWINFONT02");
         _messenger->appendString("font000");
-        _messenger->appendObject((Gap::Core::igObject *)name.p);
+        _messenger->appendObject(name.p);
         _messenger->dispatchSelected("TEXTSET");
-        level = igProperty_GetRecord((::igObject *)player, "LEVEL")->_data;
+        level = player->searchInt("LEVEL")->_data;
         if (level > 999) level = 999;
         sprintf(text, "%d", level);
         SET_TEXT("STWINFONT04", "font000", text)
         _messenger->sendNamed("DATABASE", "shinka", 0, "GETDATABASE");
         {
-            int database = (int)_messenger->getObject(0);
-            int *digimonName = (int *)beDataBase_GetRecordString((::beDataBase *)database, igProperty_GetRecord((::igObject *)player, "DIGIMONNO")->_data, "NAME");
+            beDataBase *database = (beDataBase *)_messenger->getObject(0);
+            const char *digimonName = database->getRecordString(player->searchInt("DIGIMONNO")->_data, "NAME");
             SET_TEXT("STWINFONT04", "font001", digimonName)
         }
-        hp = igProperty_GetRecord((::igObject *)player, "HP")->_data;
+        hp = player->searchInt("HP")->_data;
         sprintf(text, "%d", hp);
         SET_TEXT("STWINFONT06", "font000", text)
-        mp = igProperty_GetRecord((::igObject *)player, "MP")->_data;
+        mp = player->searchInt("MP")->_data;
         sprintf(text, "%d", mp);
         SET_TEXT("STWINFONT06", "font001", text)
         SHOW_PARAMETER("MHP", "font010")
@@ -337,8 +302,8 @@ int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
         SHOW_VALUE("XDATA", "font049")
         SHOW_VALUE("BIT", "font070")
         {
-            int exp = igProperty_GetRecord((::igObject *)player, "EXP")->_data;
-            int toNext = igProperty_GetRecord((::igObject *)player, "NEXTEXP")->_data - exp;
+            int exp = player->searchInt("EXP")->_data;
+            int toNext = player->searchInt("NEXTEXP")->_data - exp;
             if (level >= 999) {
                 COPY_BYTES(text, "----", 5);
             } else if (toNext < 0) {
@@ -352,16 +317,16 @@ int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
         APPEND_PARAMETER(mp)
         return 1;
     }
-    case MESSAGE_ONPREVIEW: {
+    case ONPREVIEW: {
         int playerNo;
-        int player;
+        beDataObjList *player;
         beNDMWStatusInfoWork *work = ((beNDMWStatusInfoRam *)ram)->_work.p;
         playerNo = _messenger->getInt(0);
         float r, g, b;
         _messenger->selectGroup("GAMERAM");
         _messenger->appendInt(playerNo);
         _messenger->dispatchSelected("GETPLAYER");
-        player = (int)_messenger->getObject(0);
+        player = (beDataObjList *)_messenger->getObject(0);
         SHOW_PREVIEW("MHP", "font010", 0, maxHpColor)
         SHOW_PREVIEW("MMP", "font011", 1, maxMpColor)
         SHOW_PREVIEW("TSUYOSA", "font040", 2, strengthColor)
@@ -375,12 +340,13 @@ int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
         SHOW_PREVIEW("YAMITEIKO", "font048", 10, darkResistColor)
         return 1;
     }
-    case MESSAGE_OFPREVIEW: {
+    case OFPREVIEW: {
         int playerNo;
         beNDMWStatusInfoWork *work = ((beNDMWStatusInfoRam *)ram)->_work.p;
         playerNo = _messenger->getInt(0);
         const int *parameters;
-        int shownHp, shownMp, player;
+        int shownHp, shownMp;
+        beDataObjList *player;
         RESTORE_PARAMETER(0, "font010")
         RESTORE_PARAMETER(1, "font011")
         RESTORE_PARAMETER(2, "font040")
@@ -398,26 +364,26 @@ int beNDMWStatus::onMessage(beBaseInfoRam *ram, beMessengerWork *info) {
         _messenger->selectGroup("GAMERAM");
         _messenger->appendInt(playerNo);
         _messenger->dispatchSelected("GETPLAYER");
-        player = (int)_messenger->getObject(0);
-        igProperty_GetRecord((::igObject *)player, "HP")->_data = shownHp;
-        igProperty_GetRecord((::igObject *)player, "MP")->_data = shownMp;
+        player = (beDataObjList *)_messenger->getObject(0);
+        player->searchInt("HP")->_data = shownHp;
+        player->searchInt("MP")->_data = shownMp;
         return 1;
     }
-    case MESSAGE_GETSHOPDATA: {
+    case GETSHOPDATA: {
         beNDMWStatusInfoWork *work = ((beNDMWStatusInfoRam *)ram)->_work.p;
         int subWndNo = _messenger->getInt(0);
         switch (subWndNo) {
-        case SUBWND_WPU:
-            _messenger->appendObject((Gap::Core::igObject *)SALES_LIST(_weaponSalesList));
+        case WPU:
+            _messenger->appendObject(work->_weaponSalesList);
             break;
-        case SUBWND_APU:
-            _messenger->appendObject((Gap::Core::igObject *)SALES_LIST(_armorSalesList));
+        case APU:
+            _messenger->appendObject(work->_armorSalesList);
             break;
-        case SUBWND_CHIP:
-            _messenger->appendObject((Gap::Core::igObject *)SALES_LIST(_chipSalesList));
+        case CHIP:
+            _messenger->appendObject(work->_chipSalesList);
             break;
-        case SUBWND_JUNK:
-            _messenger->appendObject((Gap::Core::igObject *)SALES_LIST(_junkSalesList));
+        case JUNK:
+            _messenger->appendObject(work->_junkSalesList);
             _messenger->appendInt(work->_junkGift);
             break;
         }
@@ -436,61 +402,59 @@ void beNDMWStatus::prepareWork(beNDMWStatusInfoRam *ram) {
     beNDMWStatusInfoWork *work;
     int partySize;
     int playerNo;
-    int player;
+    beDataObjList *player;
     int level;
     int baseRow;
     int row;
-    int database;
+    beDataBase *database;
     int chipRow;
     int weaponColumn, blueColumn, yellowColumn, chipColumn, junkColumn;
     int id;
     int itemKind;
     int weaponRow;
-    int common;
+    beDataObjList *common;
     int junkCounter;
     int junkRow;
     beDataObjIntList *counters;
 
     work = ram->_work.p;
     if (work == 0) {
-        igSmartPointer<beNDMWStatusInfoWork> created(beNDMWStatusInfoWork::_instantiateFromPool(poolFor(this, kIGMemoryPoolHandleUser1)));
+        igSmartPointer<beNDMWStatusInfoWork> created = beNDMWStatusInfoWork::_instantiateRefFromPool(userPool(this));
         ram->_work = created;
         work = ram->_work.p;
     }
     partySize = 0;
-    playerNo = 0;
-    do {
+    for (playerNo = 0; playerNo < 4; playerNo++) {
         _messenger->selectGroup("GAMERAM");
         _messenger->appendInt(playerNo);
         _messenger->dispatchSelected("GETPLAYER");
-        player = (int)_messenger->getObject(0);
-        if (igProperty_GetRecordByte((::igObject *)player, "ISUSE")->_data != 0) {
+        player = (beDataObjList *)_messenger->getObject(0);
+        if (player->searchBool("ISUSE")->_data != 0) {
             partySize += 1;
-            if (igProperty_GetRecord((::igObject *)player, "BIT")->_data > 9999999) {
-                beDataObjInt *bit = (beDataObjInt *)igProperty_GetRecord((::igObject *)player, "BIT");
+            if (player->searchInt("BIT")->_data > 9999999) {
+                beDataObjInt *bit = player->searchInt("BIT");
                 bit->_data = 9999999;
             }
-            if (igProperty_GetRecord((::igObject *)player, "XDATA")->_data > 9999) {
-                beDataObjInt *xdata = (beDataObjInt *)igProperty_GetRecord((::igObject *)player, "XDATA");
+            if (player->searchInt("XDATA")->_data > 9999) {
+                beDataObjInt *xdata = player->searchInt("XDATA");
                 xdata->_data = 9999;
             }
         }
-        playerNo += 1;
-    } while (playerNo < 4);
+    }
     _messenger->selectGroup("GAMERAM");
     _messenger->appendInt(0);
     _messenger->dispatchSelected("GETPLAYER");
-    player = (int)_messenger->getObject(0);
-    level = igProperty_GetRecord((::igObject *)player, "LEVEL")->_data;
+    player = (beDataObjList *)_messenger->getObject(0);
+    level = player->searchInt("LEVEL")->_data;
     switch (_subWndNo) {
-    case SUBWND_WPU:
-        if (SALES_LIST(_weaponSalesList)->getCount() <= 0) {
-            SALES_LIST(_weaponSalesList)->setCapacity(36);
-            SALES_LIST(_weaponSalesList)->setAll(0);
+    case WPU:
+        if (work->_weaponSalesList->getCount() <= 0) {
+            work->_weaponSalesList->setCapacity(36);
+            work->_weaponSalesList->setAll(0);
             if (partySize > 1) {
                 baseRow = 150;
             } else {
-                switch (igProperty_GetRecord((::igObject *)player, "DIGIMONNO")->_data) {
+                switch (player->searchInt("DIGIMONNO")->_data) {
                 case 15: default: baseRow = 0; break;
                 case 1: case 4: case 12: baseRow = 25; break;
                 case 2: case 7: case 14: baseRow = 50; break;
@@ -525,25 +489,23 @@ void beNDMWStatus::prepareWork(beNDMWStatusInfoRam *ram) {
             else if (level < 148) row = 23;
             else row = 24;
             _messenger->sendNamed("DATABASE", "shopWeapon", 0, "GETDATABASE");
-            database = (int)_messenger->getObject(0);
+            database = (beDataBase *)_messenger->getObject(0);
             weaponRow = baseRow + row;
-            weaponColumn = 0;
-            do {
+            for (weaponColumn = 0; weaponColumn < 36; weaponColumn++) {
                 COLUMN_KEY(weaponKey, weaponColumn)
-                id = beDataBase_GetRecordInt((::beDataBase *)database, weaponRow, weaponKey);
+                id = database->getRecordInt(weaponRow, weaponKey);
                 if (id != -1) {
-                    STOCK_ITEM(beNDMWItemWeapon, weapon, SALES_LIST(_weaponSalesList), id)
+                    STOCK_ITEM(beNDMWItemWeapon, weapon, work->_weaponSalesList, id)
                 } else {
-                    SALES_LIST(_weaponSalesList)->append(0);
+                    work->_weaponSalesList->append(0);
                 }
-                weaponColumn += 1;
-            } while (weaponColumn < 36);
+            }
         }
         break;
-    case SUBWND_APU:
-        if (SALES_LIST(_armorSalesList)->getCount() <= 0) {
-            SALES_LIST(_armorSalesList)->setCapacity(36);
-            SALES_LIST(_armorSalesList)->setAll(0);
+    case APU:
+        if (work->_armorSalesList->getCount() <= 0) {
+            work->_armorSalesList->setCapacity(36);
+            work->_armorSalesList->setAll(0);
             if (level < 10) row = 0;
             else if (level < 17) row = 1;
             else if (level < 22) row = 2;
@@ -575,31 +537,27 @@ void beNDMWStatus::prepareWork(beNDMWStatusInfoRam *ram) {
             else if (level < 198) row = 28;
             else row = 29;
             _messenger->sendNamed("DATABASE", "shopArmor", 0, "GETDATABASE");
-            database = (int)_messenger->getObject(0);
-            blueColumn = 0;
-            do {
+            database = (beDataBase *)_messenger->getObject(0);
+            for (blueColumn = 0; blueColumn < 12; blueColumn++) {
                 COLUMN_KEY(armorKey, blueColumn)
-                id = beDataBase_GetRecordInt((::beDataBase *)database, row, armorKey);
-                STOCK_ITEM(beNDMWItemBlueArmor, blueArmor, SALES_LIST(_armorSalesList), id)
-                blueColumn += 1;
-            } while (blueColumn < 12);
-            yellowColumn = 12;
-            do {
+                id = database->getRecordInt(row, armorKey);
+                STOCK_ITEM(beNDMWItemBlueArmor, blueArmor, work->_armorSalesList, id)
+            }
+            for (yellowColumn = 12; yellowColumn < 36; yellowColumn++) {
                 COLUMN_KEY(armorKey, yellowColumn)
-                itemKind = beDataBase_GetRecordInt((::beDataBase *)database, row, armorKey);
+                itemKind = database->getRecordInt(row, armorKey);
                 if (itemKind != -1) {
-                    STOCK_ITEM(beNDMWItemYellowArmor, yellowArmor, SALES_LIST(_armorSalesList), itemKind)
+                    STOCK_ITEM(beNDMWItemYellowArmor, yellowArmor, work->_armorSalesList, itemKind)
                 } else {
-                    SALES_LIST(_armorSalesList)->append(0);
+                    work->_armorSalesList->append(0);
                 }
-                yellowColumn += 1;
-            } while (yellowColumn < 36);
+            }
         }
         break;
-    case SUBWND_CHIP:
-        if (SALES_LIST(_chipSalesList)->getCount() <= 0) {
-            SALES_LIST(_chipSalesList)->setCapacity(36);
-            SALES_LIST(_chipSalesList)->setAll(0);
+    case CHIP:
+        if (work->_chipSalesList->getCount() <= 0) {
+            work->_chipSalesList->setCapacity(36);
+            work->_chipSalesList->setAll(0);
             if (level < 10) chipRow = 0;
             else if (level < 17) chipRow = 1;
             else if (level < 22) chipRow = 2;
@@ -631,25 +589,23 @@ void beNDMWStatus::prepareWork(beNDMWStatusInfoRam *ram) {
             else if (level < 198) chipRow = 28;
             else chipRow = 29;
             _messenger->sendNamed("DATABASE", "shopChip", 0, "GETDATABASE");
-            database = (int)_messenger->getObject(0);
-            chipColumn = 0;
-            do {
+            database = (beDataBase *)_messenger->getObject(0);
+            for (chipColumn = 0; chipColumn < 36; chipColumn++) {
                 COLUMN_KEY(chipKey, chipColumn)
-                id = beDataBase_GetRecordInt((::beDataBase *)database, chipRow, chipKey);
+                id = database->getRecordInt(chipRow, chipKey);
                 if (id != -1) {
-                    STOCK_CHIP(chip, SALES_LIST(_chipSalesList), id)
+                    STOCK_CHIP(chip, work->_chipSalesList, id)
                 } else {
-                    SALES_LIST(_chipSalesList)->append(0);
+                    work->_chipSalesList->append(0);
                 }
-                chipColumn += 1;
-            } while (chipColumn < 36);
+            }
         }
         break;
-    case SUBWND_JUNK:
+    case JUNK:
         _messenger->sendGroup("GAMERAM", "GETCOMMON");
-        common = (int)_messenger->getObject(0);
-        counters = (beDataObjIntList *)igProperty_GetRecordIntList((::igObject *)common, "COUNTER");
-        junkCounter = ((int *)((igIntList *)counters->_data)->_data)[1];
+        common = (beDataObjList *)_messenger->getObject(0);
+        counters = common->searchIntList("COUNTER");
+        junkCounter = counters->_data->get(1);
         if (junkCounter >= 3956000) junkRow = 8;
         else if (junkCounter >= 1956000) junkRow = 7;
         else if (junkCounter >= 956000) junkRow = 6;
@@ -660,34 +616,32 @@ void beNDMWStatus::prepareWork(beNDMWStatusInfoRam *ram) {
         else if (junkCounter >= 6000) junkRow = 1;
         else if (junkCounter >= 1000) junkRow = 0;
         else junkRow = -1;
-        if (SALES_LIST(_junkSalesList)->getCount() <= 0) {
+        if (work->_junkSalesList->getCount() <= 0) {
             work->_junkGift = junkCounter;
-            SALES_LIST(_junkSalesList)->setCapacity(36);
-            SALES_LIST(_junkSalesList)->setAll(0);
+            work->_junkSalesList->setCapacity(36);
+            work->_junkSalesList->setAll(0);
             if (junkRow != -1) {
                 _messenger->sendNamed("DATABASE", "shopJunk", 0, "GETDATABASE");
-                database = (int)_messenger->getObject(0);
-                junkColumn = 0;
-                do {
+                database = (beDataBase *)_messenger->getObject(0);
+                for (junkColumn = 0; junkColumn < 36; junkColumn++) {
                     COLUMN_KEY(junkKey, junkColumn)
-                    id = beDataBase_GetRecordInt((::beDataBase *)database, junkRow, junkKey);
+                    id = database->getRecordInt(junkRow, junkKey);
                     if (id != -1) {
                         strcat(junkKey, "kind");
-                        itemKind = beDataBase_GetRecordInt((::beDataBase *)database, junkRow, junkKey);
+                        itemKind = database->getRecordInt(junkRow, junkKey);
                         switch (itemKind) {
                         case 0:
-                            STOCK_ITEM(beNDMWItemWeapon, junkWeapon, SALES_LIST(_junkSalesList), id)
+                            STOCK_ITEM(beNDMWItemWeapon, junkWeapon, work->_junkSalesList, id)
                             break;
                         case 1:
-                            STOCK_ITEM(beNDMWItemBlueArmor, junkBlueArmor, SALES_LIST(_junkSalesList), id)
+                            STOCK_ITEM(beNDMWItemBlueArmor, junkBlueArmor, work->_junkSalesList, id)
                             break;
                         case 2:
-                            STOCK_ITEM(beNDMWItemYellowArmor, junkYellowArmor, SALES_LIST(_junkSalesList), id)
+                            STOCK_ITEM(beNDMWItemYellowArmor, junkYellowArmor, work->_junkSalesList, id)
                             break;
                         }
                     }
-                    junkColumn += 1;
-                } while (junkColumn < 36);
+                }
             }
         }
         break;

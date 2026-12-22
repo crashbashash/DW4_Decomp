@@ -14,28 +14,28 @@ igMetaObject *beSwitchCtrlInfo::getClassTypeSafe()
 void *beSwitchCtrlInfo::retrieveVTablePointer()
 {
     beSwitchCtrlInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beSwitchCtrlInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beSwitchCtrlInfo::arkRegisterInternal()
+__internalFunctionList *beSwitchCtrlInfo::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igSwitch::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igSwitch::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfo::arkRegisterInternal,
-        Gap::Bec::beBaseInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfo::arkRegisterInternal,
+        beBaseInfo::getClassMeta,
+        getClassMetaSafe,
         "beSwitchCtrlInfo",
         sizeof(beSwitchCtrlInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -44,35 +44,37 @@ CallbackArray *beSwitchCtrlInfo::arkRegisterInternal()
 
 void beSwitchCtrlInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_switchNode" };
     static igMetaField **enumStorage[] = { &k_switchNode };
     static int offsets[] = { 28 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Sg::igSwitch::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igSwitch::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }
 
-igMetaEnum *g_beSwitchCtrlInfo_msgActionMetaEnum;
-static const char *g_beSwitchCtrlInfo_msgActionNames[] = {
-    "ALLON", "ALLOF",
-};
-static int g_beSwitchCtrlInfo_msgActionValues[] = {
-    0, 1,
-};
+namespace Gap {
+namespace Bec {
 
-igMetaEnum *beSwitchCtrl_GetMessageEnum(void) {
-    if (g_beSwitchCtrlInfo_msgActionMetaEnum == 0) {
-        g_beSwitchCtrlInfo_msgActionMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("MsgAction", g_beSwitchCtrlInfo_msgActionNames, g_beSwitchCtrlInfo_msgActionValues, 2);
-    }
-    return g_beSwitchCtrlInfo_msgActionMetaEnum;
+igMetaEnum *beSwitchCtrl::MsgAction_Meta;
+
+igMetaEnum *beSwitchCtrl::getMsgActionMetaEnum()
+{
+    static const char *names[] = { "ALLON", "ALLOF" };
+    static int values[] = { ALLON, ALLOF };
+
+    if (MsgAction_Meta == 0)
+        MsgAction_Meta = igMetaEnum::createMetaEnum("MsgAction", names, values, 2);
+    return MsgAction_Meta;
+}
+}
 }
 

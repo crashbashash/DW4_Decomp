@@ -23,6 +23,12 @@ unit keeps because the header form changes its bytes, tools/declarations.py). Th
 `decl.local_externs` and the readable `declarations` check. Another copy, or none left, voids the row:
 `--stale` reports it and the copies count as debt again.
 
+A `volatile-member` row approves a declaration instead of its readers: its symbol is a type (struct tag or typedef
+name) and its count the `volatile` keywords in the type's definition. A type whose definition holds exactly that
+many leaves them out of every function's count, so a function that only reaches the type needs no row, and one that
+writes a `volatile` of its own still does. Another keyword in the type, or one less, voids the row: the members then
+count for each function that reaches the type, as without it, and `--stale` reports the row.
+
 A function row names the symbols.txt symbol. A function that became a C++ member keeps its row: the
 source defines it as `igTraversal::apply`, and config/SLUS-20836/compiler-names.tsv binds its compiler name
 (`apply__Q33Gap2Sg11igTraversalFP6igNode`) to the symbol, so the row counts what reaches that member (class
@@ -59,7 +65,8 @@ TABLE = os.path.join(ROOT, "config", "source-approvals.tsv")
 INCLUDE = os.path.join(ROOT, "include")
 FUNCTION_KINDS = ("asm", "volatile", "asm-function")   # rows keyed by the function that uses the construct
 LOCAL_DECL = "local-decl"                              # rows keyed by the symbol declared outside its home
-KINDS = FUNCTION_KINDS + (LOCAL_DECL,)
+VOLATILE_MEMBER = "volatile-member"                     # rows keyed by the type that declares the members
+KINDS = FUNCTION_KINDS + (LOCAL_DECL, VOLATILE_MEMBER)
 _STRING = re.compile(r'"(?:\\.|[^"\\\n])*"')
 _VOLATILE = re.compile(r"\b(?:__volatile__|volatile)\b")
 _INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
@@ -126,13 +133,53 @@ def _use_sites(text):
     return tuple(asm), tuple(m.start() for m in _VOLATILE.finditer(spaced))
 
 
-def _reaching_count(text, name):
+@functools.lru_cache(maxsize=1024)
+def _member_sites(text):
+    """{type name: [the offsets of the `volatile` keywords in one definition of it, per definition]} of the types
+    one file defines at file scope. A type answers to its tag and its typedef name."""
+    out = {}
+    if "volatile" not in text:
+        return out
+    volatile, spaced = _use_sites(text)[1], _spaced(text)
+    for start, end in _file_scope_statements(text, [(s, e) for _key, _nm, s, e in _definition_keys(text)]):
+        inside = volatile[bisect.bisect_left(volatile, start):bisect.bisect_left(volatile, end)]
+        body = spaced[start:end]
+        if not inside or not _TYPE_DEF.match(body) or "{" not in body:
+            continue
+        opening, closing = start + body.index("{"), start + body.rindex("}")
+        members = tuple(at for at in inside if opening < at < closing)
+        if members:
+            for name in set(_NAME.findall(_unnest(body, "{}"))) - _C_KEYWORDS:
+                out.setdefault(name, []).append(members)
+    return out
+
+
+@functools.lru_cache(maxsize=64)
+def _approved_members(text, starts, members):
+    """The offsets in `text` of the `volatile` keywords the `volatile-member` rows approve: those of each
+    definition of a row's type that holds as many as the row counts. `text` joins the files that begin at `starts`
+    (`_source`), and `members` holds the rows' (type name, count)."""
+    approved = set()
+    for start, end in zip(starts, starts[1:] + (len(text),)):
+        sites = _member_sites(text[start:end])
+        approved.update(start + at for name, count in members for found in sites.get(name, ())
+                        if len(found) == count for at in found)
+    return frozenset(approved)
+
+
+def _members(rows):
+    return {symbol: count for (kind, symbol), (count, _evidence) in rows.items() if kind == VOLATILE_MEMBER}
+
+
+def _reaching_count(text, name, approved=()):
     """`_count(_reachable_text(text, name))` without scanning the text again for each of a library unit's
-    thousands of members: a use reaches the function when the reachable text still holds its first character."""
+    thousands of members: a use reaches the function when the reachable text still holds its first character.
+    `approved` holds the offsets of the `volatile` keywords left out (`_approved_members`)."""
     reach = _Reach(text, name)
     asm, volatile = _use_sites(text)
     return (sum(1 for at in asm if _reachable_slice(text, reach, at, at + 1) == text[at]),
-            sum(1 for at in volatile if _reachable_slice(text, reach, at, at + 1) == text[at]))
+            sum(1 for at in volatile
+                if at not in approved and _reachable_slice(text, reach, at, at + 1) == text[at]))
 
 
 def _reachable_text(text, name):
@@ -341,19 +388,19 @@ def _spaced(text):
     return _STRING.sub(lambda m: '"' + " " * (len(m.group(0)) - 2) + '"', inline_asm.blank_comments(text))
 
 
-_LINKAGE_BLOCK = re.compile(r'extern\s*"\s*"\s*\{')
+_SCOPE_BLOCK = re.compile(r'(?:extern\s*"\s*"|\bnamespace(?:\s+[A-Za-z_]\w*)?)\s*\{')
 
 
 def _file_scope_statements(text, kept):
     """[(start, end)] of the declarations a file makes outside its definitions (`kept`): each runs to its
     `;` at brace and parenthesis depth 0, and a preprocessor line, continuations included, is one statement.
-    An `extern "C" { … }` linkage block is transparent, as in `units.definitions`: its declarations are
-    statements of their own (a header's `#ifdef __cplusplus` wrapping opens it on one line and closes it
-    on another). A file-scope `volatile` reaches a function only through a name the function uses, so the
+    An `extern "C" { … }` linkage block and a `namespace N { … }` are transparent, as in `units.definitions`:
+    their declarations are statements of their own (a header's `#ifdef __cplusplus` wrapping opens the first on
+    one line and closes it on another), and what follows the closing brace is none of theirs. A file-scope `volatile` reaches a function only through a name the function uses, so the
     text of the other statements is what `_reachable_text` may blank."""
     clean = _spaced(text)
     inside = sorted(kept)
-    out, i, n, start, depth, linkage = [], 0, len(clean), None, 0, 0
+    out, i, n, start, depth, scopes = [], 0, len(clean), None, 0, 0
     at = 0   # the definitions are sorted and disjoint, and `i` only grows: the first one not yet behind it
     while i < n:
         while at < len(inside) and inside[at][1] <= i:
@@ -380,13 +427,13 @@ def _file_scope_statements(text, kept):
             i = end
             continue
         if start is None and depth == 0:
-            block = _LINKAGE_BLOCK.match(clean, i)
+            block = _SCOPE_BLOCK.match(clean, i)
             if block:
-                linkage += 1
+                scopes += 1
                 i = block.end()
                 continue
-            if c == "}" and linkage:
-                linkage -= 1
+            if c == "}" and scopes:
+                scopes -= 1
                 i += 1
                 continue
         if start is None and not c.isspace():
@@ -466,8 +513,9 @@ def definition(path, name):
     return None
 
 
-def uses(path, name):
-    """{"asm": n, "volatile": n} reaching function `name` as defined in `path` (see `definition`)."""
+def uses(path, name, members=None):
+    """{"asm": n, "volatile": n} reaching function `name` as defined in `path` (see `definition`). `members`,
+    {type name: count}, leaves out the `volatile` members the `volatile-member` rows approve."""
     if not in_scope(path):
         return {"asm": 0, "volatile": 0, "asm-function": 0}
     if name in asmsources.gcc_function_names(path):
@@ -475,8 +523,12 @@ def uses(path, name):
         return {"asm": 0, "volatile": 0, "asm-function": 1}
     # blanking only removes text, so a source with nothing to count has nothing to count for any of its
     # functions; a whole library unit holds thousands, and its reachable text is costly to build
-    text, _offsets, asm_bodies, counted = _source(path)
-    a, v = _reaching_count(text, definition(path, name) or name) if counted else (0, 0)
+    text, offsets, asm_bodies, counted = _source(path)
+    if not counted:
+        a, v = 0, 0
+    else:
+        approved = _approved_members(text, tuple(sorted(offsets.values())), tuple(members.items())) if members else ()
+        a, v = _reaching_count(text, definition(path, name) or name, approved)
     return {"asm": a, "volatile": v, "asm-function": int(name in asm_bodies)}
 
 
@@ -484,7 +536,7 @@ def _source(path):
     """(text, {header: offset}, its asm bodies' names, whether any of its files holds a use) of one source, read
     once per version of the file: its project headers come first, as the preprocessor reads them, so a header's
     helpers, macros and declarations reach a function the same way the file's own do, and the offsets place each
-    header in the text. A library unit's thousands of members would each expand it again (and stat each of its
+    header, and the file itself after them, in the text. A library unit's thousands of members would each expand it again (and stat each of its
     fragments again for `unitprofiles.asm_body_names`)."""
     st = os.stat(path)
     stamp = (st.st_mtime_ns, st.st_size)
@@ -496,6 +548,7 @@ def _source(path):
             offsets[header] = at
             parts.append(header_text + "\n")
             at += len(header_text) + 1
+        offsets[path] = at
         text = "".join(parts) + own
         hit = _source_cache[path] = (stamp, (text, offsets, unitprofiles.asm_body_names(path),
                                              any(map(_holds_use, parts + [own]))))
@@ -516,7 +569,7 @@ def problem(path, name, rows=None, row=None):
     emitted member's owner. `row` is the symbol its approval row names when that differs (a static
     the symbol map names apart)."""
     rows = load() if rows is None else rows
-    found = uses(path, name)
+    found = uses(path, name, _members(rows))
     missing = []
     for kind in FUNCTION_KINDS:
         count = found[kind]
@@ -634,6 +687,24 @@ def _index():
     return units.scan(os.path.relpath(os.path.join(ROOT, "src"), os.getcwd()))
 
 
+def _volatile_types(root=ROOT):
+    """{type name: {the number of `volatile` keywords in a definition of it}} of the types the project's headers
+    and sources define with one."""
+    out = {}
+    for top in ("include", "src"):
+        for directory, _dirs, files in os.walk(os.path.join(root, top)):
+            for name in files:
+                path = os.path.join(directory, name)
+                if not name.endswith((".h", ".hpp", ".inc", ".c", ".cpp")) or not in_scope(path):
+                    continue
+                text = _read(path)
+                if "volatile" not in text:
+                    continue
+                for type_name, found in _member_sites(text).items():
+                    out.setdefault(type_name, set()).update(map(len, found))
+    return out
+
+
 def stale(rows=None, index=None, declared=None):
     """["kind symbol: reason"] for rows that no longer describe their function, or, for a `local-decl` row,
     their symbol. `declared` is {symbol: local declarations outside its home}
@@ -641,8 +712,18 @@ def stale(rows=None, index=None, declared=None):
     rows = load() if rows is None else rows
     index = _index() if index is None else index
     patch_functions = kpatch.functions()
+    members, types = _members(rows), None
     out = []
     for (kind, symbol), (count, _evidence) in sorted(rows.items()):
+        if kind == VOLATILE_MEMBER:
+            types = _volatile_types() if types is None else types
+            found = types.get(symbol)
+            if not found:
+                out.append("%s %s: no definition of the type has a volatile member" % (kind, symbol))
+            elif found != {count}:
+                out.append("%s %s: the row covers %d, the type has %s"
+                           % (kind, symbol, count, " and ".join(map(str, sorted(found)))))
+            continue
         if kind == LOCAL_DECL:
             if declared is None:
                 import declarations                  # imports this module: not at the top
@@ -655,7 +736,7 @@ def stale(rows=None, index=None, declared=None):
             continue
         if symbol in patch_functions and symbol not in index:
             path, name = patch_functions[symbol]
-            found = uses(path, name)[kind]
+            found = uses(path, name, members)[kind]
             if found != count:
                 out.append("%s %s: the row covers %d, the source has %d" % (kind, symbol, count, found))
             continue
@@ -667,7 +748,7 @@ def stale(rows=None, index=None, declared=None):
         if not defines(path, name):
             out.append("%s %s: no definition in %s" % (kind, symbol, path))
             continue
-        found = uses(path, name)[kind]
+        found = uses(path, name, members)[kind]
         if found != count:
             out.append("%s %s: the row covers %d, the source has %d" % (kind, symbol, count, found))
     return out

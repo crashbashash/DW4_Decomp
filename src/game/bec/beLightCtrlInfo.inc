@@ -14,7 +14,7 @@ igMetaObject *beLightCtrlInfo::getClassTypeSafe()
 void *beLightCtrlInfo::retrieveVTablePointer()
 {
     beLightCtrlInfo temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 }
@@ -24,23 +24,23 @@ namespace Bec {
 
 void beLightCtrlInfo::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beLightCtrlInfo::arkRegisterInternal()
+__internalFunctionList *beLightCtrlInfo::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::igLightSetList::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igLightSetList::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beBaseInfo::arkRegisterInternal,
-        Gap::Bec::beBaseInfo::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beBaseInfo::arkRegisterInternal,
+        beBaseInfo::getClassMeta,
+        getClassMetaSafe,
         "beLightCtrlInfo",
         sizeof(beLightCtrlInfo),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -49,36 +49,38 @@ CallbackArray *beLightCtrlInfo::arkRegisterInternal()
 
 void beLightCtrlInfo::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_lightSetList" };
     static igMetaField **enumStorage[] = { &k_lightSetList };
     static int offsets[] = { 28 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Bec::igLightSetList::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igLightSetList::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }
 
-igMetaEnum *g_beLightCtrlInfo_msgActionMetaEnum;
-static const char *g_beLightCtrlInfo_msgActionNames[] = {
-    "SETCOLOR",
-};
-static int g_beLightCtrlInfo_msgActionValues[] = {
-    0,
-};
+namespace Gap {
+namespace Bec {
 
-igMetaEnum *beLightCtrl_GetMsgActionEnum(void) {
-    if (g_beLightCtrlInfo_msgActionMetaEnum == 0) {
-        g_beLightCtrlInfo_msgActionMetaEnum = (igMetaEnum *)Gap::Core::igMetaEnum::createMetaEnum("MsgAction", g_beLightCtrlInfo_msgActionNames, g_beLightCtrlInfo_msgActionValues, 1);
-    }
-    return g_beLightCtrlInfo_msgActionMetaEnum;
+igMetaEnum *beLightCtrl::MsgAction_Meta;
+
+igMetaEnum *beLightCtrl::getMsgActionMetaEnum()
+{
+    static const char *names[] = { "SETCOLOR" };
+    static int values[] = { SETCOLOR };
+
+    if (MsgAction_Meta == 0)
+        MsgAction_Meta = igMetaEnum::createMetaEnum("MsgAction", names, values, 1);
+    return MsgAction_Meta;
+}
+}
 }
 

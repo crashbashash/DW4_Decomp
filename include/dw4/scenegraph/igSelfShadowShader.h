@@ -11,7 +11,7 @@ namespace Sg {
  * marks in the stencil buffer what lies behind it and darkens that. The game does not register the class and no kit
  * header has it; the members are named after igProjectiveShadowShader's, which it follows, and the classes of the
  * shared attributes are inferred from the calls made on them: nothing in the game creates them. */
-class igSelfShadowShader : public Gap::Sg::igGroup {
+class igSelfShadowShader : public igGroup {
 public:
     bool _inited;                                                                          /* +32 */
     igVec3f _lightPos;                                                                     /* +36 */

@@ -3,7 +3,7 @@ namespace Gfx {
 
 void igImage::userRegister()
 {
-    g_globalContext->addAlignmentPair("ImageData", 0x10);
+    igIGBResource->addAlignmentPair("ImageData", 0x10);
     ((igMemoryRefMetaField *)k_pImage)->setAlignmentType("ImageData");
 }
 
@@ -41,7 +41,7 @@ void igImage::copy(const igImage *src, bool copyImage)
     _bitsIdx = src->_bitsIdx;
     _bitsDepth = src->_bitsDepth;
     if (_pImage != 0 && _localImage) {
-        Memory_FreeBuffer(_pImage);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pImage);
     }
     _pImage = 0;
     if (_pClut != 0) {
@@ -55,9 +55,7 @@ void igImage::copy(const igImage *src, bool copyImage)
             memcpy(_pImage, src->_pImage, _imageSize);
         }
         if (src->_pClut != 0) {
-            igMemoryPoolView *pool = getMemoryPool();
-            igObject::release(_pClut.p);
-            _pClut.p = igClut::_instantiateFromPool(pool);
+            _pClut = igClut::_instantiateRefFromPool(getMemoryPool());
             _pClut->copy(src->_pClut, true);
         }
     }
@@ -66,7 +64,7 @@ void igImage::copy(const igImage *src, bool copyImage)
 void igImage::copySubImage(const igImage *src, int offX, int offY, int width, int height)
 {
     igSmartPointer<igImage> converted(0);
-    igSmartPointer<igImageConvert> spare(igImageConvert::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igImageConvert> spare(igImageConvert::_instantiateRefFromPool(getMemoryPool()));
     int imageSize;
     int bytesPerRow;
     unsigned int components;
@@ -76,9 +74,7 @@ void igImage::copySubImage(const igImage *src, int offX, int offY, int width, in
     int row;
 
     if (src->getTotalBitsPerPixel() & 7) {
-        igMemoryPoolView *pool = getMemoryPool();
-        igObject::release(converted.p);
-        converted.p = igImage::_instantiateFromPool(pool);
+        converted = igImage::_instantiateRefFromPool(getMemoryPool());
         igImage *created = converted.p;
         if (created->convert(estimateUnpackedFmt2((IG_GFX_TEXTURE_FORMAT)src->_pfmt), src) == false) {
             return;
@@ -109,9 +105,7 @@ void igImage::copySubImage(const igImage *src, int offX, int offY, int width, in
         dstRow += _bytesPerRow;
     }
     if (src->_pClut != 0) {
-        igMemoryPoolView *pool = getMemoryPool();
-        igObject::release(_pClut.p);
-        _pClut.p = igClut::_instantiateFromPool(pool);
+        _pClut = igClut::_instantiateRefFromPool(getMemoryPool());
         _pClut->copy(src->_pClut, true);
     }
     if (src->getTotalBitsPerPixel() & 7) {
@@ -137,7 +131,7 @@ void igImage::setClut(igClut *clut)
 
 void igImage::scale(int width, int height, igImage *source)
 {
-    igSmartPointer<igImageConvert> convert(igImageConvert::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igImageConvert> convert = igImageConvert::_instantiateRefFromPool(getMemoryPool());
     if (source == 0) {
         source = this;
     } else {
@@ -224,12 +218,12 @@ void igImage::scale(int width, int height, igImage *source)
         poolOf(this, kIGMemoryPoolHandleTemporary)->free(sourceRow);
     }
     if (_pImage != 0 && _localImage) {
-        Memory_FreeBuffer(_pImage);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pImage);
     }
     _pImage = pixels;
     _localImage = true;
     if (isIndexed((IG_GFX_TEXTURE_FORMAT)source->_pfmt) && source != this && source->_pClut != 0) {
-        igSmartPointer<igClut> clut(igClut::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igClut> clut = igClut::_instantiateRefFromPool(getMemoryPool());
         clut->copy(source->_pClut, true);
         setClut(clut.p);
     }
@@ -256,7 +250,7 @@ bool igImage::canConvert(IG_GFX_TEXTURE_FORMAT tfmt, igSmartPointer<igImageConve
 
 bool igImage::convert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
 {
-    igSmartPointer<igImageConvert> convert(igImageConvert::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igImageConvert> convert = igImageConvert::_instantiateRefFromPool(getMemoryPool());
     int sourceFormat;
     igImageConvert::conversionFn *rowConvert;
     int sourceBytesPerRow;
@@ -271,9 +265,9 @@ bool igImage::convert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
         copy(source, true);
         return true;
     }
-    ::igMetaEnum *formatEnum = IG_GFX_TEXTURE_FORMAT_GetMetaEnum();
-    igStringRef fromName = ((Gap::Core::igMetaEnum *)formatEnum)->getEnumName(source->_pfmt);
-    igStringRef toName = ((Gap::Core::igMetaEnum *)formatEnum)->getEnumName(format);
+    igMetaEnum *formatEnum = IG_GFX_TEXTURE_FORMAT_GetMetaEnum();
+    igStringRef fromName = formatEnum->getEnumName(source->_pfmt);
+    igStringRef toName = formatEnum->getEnumName(format);
     if (!source->canConvert(format, convert)) {
         return false;
     }
@@ -284,7 +278,7 @@ bool igImage::convert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
     rowConvert = convert->getConversionFn((IG_GFX_IMAGE_ORDER)source->_order, (IG_GFX_TEXTURE_FORMAT)source->_pfmt, format, _px, _py);
     if (source != this) {
         if (_pImage != 0 && _localImage) {
-            Memory_FreeBuffer(_pImage);
+            Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pImage);
         }
         _pImage = 0;
         clut = _pClut.p;
@@ -347,7 +341,7 @@ bool igImage::convert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
         }
     }
     if (_pImage != 0 && _localImage) {
-        Memory_FreeBuffer(_pImage);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pImage);
     }
     _pImage = pixels;
     _localImage = true;
@@ -361,7 +355,7 @@ bool igImage::convert(IG_GFX_TEXTURE_FORMAT format, const igImage *source)
         estimateImageSize(format, _px, _py, postSize, postComponents, postBytesPerRow);
         post = (unsigned char *)poolOf(this, kIGMemoryPoolHandleImage)->mallocAligned(postSize, 0x80);
         makeTiledFormat(this, post);
-        Memory_FreeBuffer(_pImage);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pImage);
         _pImage = post;
     }
     if (_pClut.p != clut) {
@@ -424,7 +418,7 @@ void igImage::reduce(igImage *img)
  * at a time. */
 void igImage::reduceAux(igImage *img, int reduceType)
 {
-    igSmartPointer<igImageConvert> convert(igImageConvert::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igImageConvert> convert = igImageConvert::_instantiateRefFromPool(getMemoryPool());
     unsigned int y;
     unsigned char *sourceRow;
     unsigned char *nextRow;
@@ -609,7 +603,7 @@ void igImage::reduceAux(igImage *img, int reduceType)
 void igImage::setData(void *data, int size)
 {
     if (_pImage != 0 && _localImage) {
-        Memory_FreeBuffer(_pImage);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pImage);
     }
     _pImage = (unsigned char *)data;
     _localImage = false;
@@ -672,7 +666,7 @@ void igImage::autoSetUnfilledParameters()
 void igImage::allocateImageMemory()
 {
     if (_pImage != 0 && _localImage) {
-        Memory_FreeBuffer(_pImage);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pImage);
         _pImage = 0;
     }
     autoSetUnfilledParameters();
@@ -689,7 +683,7 @@ void igImage::setPixel(int x, int y, const void *src)
 bool igImage::swapComponentOrder()
 {
     bool result = true;
-    igSmartPointer<igImageConvert> convert(igImageConvert::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igImageConvert> convert = igImageConvert::_instantiateRefFromPool(getMemoryPool());
     switch (_pfmt) {
     case IG_GFX_TEXTURE_FORMAT_RGBA_8888_32:
         convert->swapRGBA8888(_pImage, _px * _py, &_order);
@@ -884,7 +878,7 @@ bool igImage::load(const char *fileName)
     unsigned int bitsDepth;
 
     if (_pImage != 0 && _localImage) {
-        Memory_FreeBuffer(_pImage);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pImage);
     }
     _pImage = 0;
     _bitsInt = 0;
@@ -909,7 +903,7 @@ bool igImage::load(const char *fileName)
         }
         return true;
     }
-    igSmartPointer<igFile> file(igFile::_instantiateFromPool(getMemoryPool()));
+    igSmartPointer<igFile> file = igFile::_instantiateRefFromPool(getMemoryPool());
     int signature;
     if (file->fopen(fileName, "rb") == 0) {
         return false;
@@ -946,7 +940,7 @@ void igImage::releaseDefaults()
         free(_pName);
     }
     if (_pImage != 0 && _localImage) {
-        Memory_FreeBuffer(_pImage);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pImage);
         _pImage = 0;
     }
 }
@@ -1419,7 +1413,7 @@ void igImage::fixBytesPerRowAndReallocate()
             }
             dst += _bytesPerRow - n;
         }
-        Memory_FreeBuffer(_pImage);
+        Gap::Core::igMemory::igFree((Gap::igMemoryRef)_pImage);
         _pImage = buf;
     }
 }
@@ -1487,7 +1481,7 @@ void igImage::unScaleAlpha(unsigned char *dp, int nSample, IG_GFX_TEXTURE_FORMAT
     }
 }
 
-int igImage::unScaleAlpha()
+bool igImage::unScaleAlpha()
 {
     if (!hasAlpha((IG_GFX_TEXTURE_FORMAT)_pfmt) && !isIndexed((IG_GFX_TEXTURE_FORMAT)_pfmt)) {
         return 1;
@@ -1531,7 +1525,7 @@ void igImage::load(void *data, IG_GFX_TEXTURE_FORMAT pixelFormat, int width, int
     }
 }
 
-int igImage::scaleAlpha()
+bool igImage::scaleAlpha()
 {
     int t;
     if (!hasAlpha((IG_GFX_TEXTURE_FORMAT)_pfmt) && !isIndexed((IG_GFX_TEXTURE_FORMAT)_pfmt)) {

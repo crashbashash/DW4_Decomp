@@ -5,12 +5,12 @@ void igClearAttr::apply(igVisualContext *vc)
 {
     unsigned int mode;
 
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setClearDepth(getDepth());
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setClearColor(_colorPacked);
-    ((igPsx2VisualContext *)vc)->igPsx2VisualContext::setClearStencil(getStencil());
+    APPLY_TO_VC(vc, setClearDepth(getDepth()));
+    APPLY_TO_VC(vc, setClearColor(_colorPacked));
+    APPLY_TO_VC(vc, setClearStencil(getStencil()));
     mode = getMode();
     if (mode != 0) {
-        ((igPsx2VisualContext *)vc)->igPsx2VisualContext::clearRenderDestination(mode);
+        APPLY_TO_VC(vc, clearRenderDestination(mode));
     }
 }
 

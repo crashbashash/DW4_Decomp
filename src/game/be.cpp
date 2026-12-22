@@ -5,41 +5,27 @@
 #include "dw4/support/reflected.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/maths/igVec3f.h"
-#include "dw4/datapump/igRandomNumberDispatchView.h"
 #include "dw4/game/beDemoManager.h"
 #include "dw4/game/ndmw/listSet.h"
 #include "dw4/support/ClassRegistration.h"
 #include "dw4/game/be.h"
-#include "dw4/core/StringPool.h"
+#include "dw4/core/igInternalStringPool.h"
 #include "dw4/core/igStringRef.h"
 #include "dw4/game/beBaseInfoDataList.h"
-#include "dw4/game/beDBManager.h"
 #include "dw4/game/beMatCtrl.h"
-#include "dw4/game/beMessenger.h"
-#include "dw4/game/beSystem.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/maths/igMathConstants.h"
 #include "dw4/maths/igMatrix44f.h"
 #include "dw4/core/igMemory.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/game/beMemoryPool.h"
+#include "dw4/game/setString.h"
 #include "dw4/core/igNamedObject.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igStringObj.h"
+#include "dw4/datapump/igUtils.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-
-/* A reference-counted string: the text follows its chunk owner and its count. */
-static inline void releaseString(char *text) {
-    if (text != 0) {
-        int *header = (int *)(text - 8);
-        int count = header[1] - 1;
-        header[1] = count;
-        if (count == 0) {
-            StringChunk_ReleaseHeader((StringChunk *)header[0], (StringTokenHeader *)header);
-        }
-    }
-}
 
 /* bePlayer_GetStruct's record slots: the shared record, then one per player (index + 1). */
 #define PLAYER_SLOT_COMMON 0
@@ -88,11 +74,11 @@ namespace Gap {
 namespace Bec {
 /* The Lua class `be`, the object scripts call the native API through. */
 struct beLuaWrapper : igLuaGlue::Class {
-    static void *operator new(unsigned int size, igMemoryPoolView *pool) {
-        return Memory_AllocateBufferDirect(size, pool);
+    static void *operator new(unsigned int size, igMemoryPool *pool) {
+        return Gap::Core::igMemory::igMallocFromPool(size, pool);
     }
-    static void operator delete(void *memory, igMemoryPoolView *) {
-        Memory_FreeBufferWithAllocator(memory, igLuaGlue::_MemPool);
+    static void operator delete(void *memory, igMemoryPool *) {
+        Gap::Core::igMemory::igFreeToPool(memory, igLuaGlue::_MemPool);
     }
     beLuaWrapper();
     void registerMethods();
@@ -101,11 +87,11 @@ struct beLuaWrapper : igLuaGlue::Class {
 
 /* The Lua class `Bec`, the namespace the game's classes are bound under. */
 struct BecLuaWrapper : igLuaGlue::Class {
-    static void *operator new(unsigned int size, igMemoryPoolView *pool) {
-        return Memory_AllocateBufferDirect(size, pool);
+    static void *operator new(unsigned int size, igMemoryPool *pool) {
+        return Gap::Core::igMemory::igMallocFromPool(size, pool);
     }
-    static void operator delete(void *memory, igMemoryPoolView *) {
-        Memory_FreeBufferWithAllocator(memory, igLuaGlue::_MemPool);
+    static void operator delete(void *memory, igMemoryPool *) {
+        Gap::Core::igMemory::igFreeToPool(memory, igLuaGlue::_MemPool);
     }
     BecLuaWrapper();
 };
@@ -116,9 +102,8 @@ extern "C" {
 int LuaAPI_Dispatch(lua_State *L);
 igLuaGlue::Class *beLuaWrapper_Create(void);
 igLuaGlue::Class *BecLuaWrapper_Create(void);
-int be_GetMetaObject_Virtual(void);
-igObject *bePlayer_GetStruct(int slot);
-unsigned char SYSisJoinPlayer(int playerIndex);
+beDataObjList *bePlayer_GetStruct(int slot);
+bool SYSisJoinPlayer(int playerIndex);
 const char *SYSgetPlayerName(int playerIndex);
 const char *SYSgetWeaponName(int playerIndex, int slot);
 int SYSgetPlayerNinzu(void);
@@ -133,13 +118,13 @@ int SYSgetIsPackOnly(void);
 unsigned int SYSgetRandom(unsigned int range);
 const char *SYSgetGateStageName(void);
 int SYSgetGateStageNo(void);
-unsigned char SYSctlDeviceFolder(const char *command, int index, const char *itemDb, int itemId, int extra0, int extra1);
-unsigned char SYSctlDiskFolder(const char *command, int index, int itemId, int count);
-unsigned char SYSctlFlagFolder(const char *command, int index);
+bool SYSctlDeviceFolder(const char *command, int index, const char *itemDb, int itemId, int extra0, int extra1);
+bool SYSctlDiskFolder(const char *command, int index, int itemId, int count);
+bool SYSctlFlagFolder(const char *command, int index);
 int SYSctlBit(const char *command, int index, int value);
 int SYSgetPlayerLevel(int playerIndex);
 int SYSgetPlayerDigimon(int playerIndex);
-unsigned char SYSisGetShinkaDigimon(int playerIndex, int species);
+bool SYSisGetShinkaDigimon(int playerIndex, int species);
 int SYSctlCardFolder(const char *command, int index);
 int SYSctlShinka(const char *command, int playerIndex, int species);
 int SYSctlPlayer(const char *property, const char *command, int playerIndex, int value);
@@ -150,13 +135,13 @@ void sd_29(const char *group, const char *infoName, int ramNo, const char *messa
 void sd_30(const char *group, const char *infoName, int ramNo, const char *message);
 void sd_31(const char *group, const char *infoName, int ramNo, const char *message, const char *args, long long delay);
 void sd_32(const char *group, const char *infoName, int ramNo, const char *message, long long delay);
-unsigned char MATisPlayer(void);
-unsigned char MATisAllPlayer(void);
+bool MATisPlayer(void);
+bool MATisAllPlayer(void);
 int MATgetPlayerNo(void);
-unsigned char MATisRidePlayer(int player);
-unsigned char MATisRideOffPlayer(int player);
+bool MATisRidePlayer(int player);
+bool MATisRideOffPlayer(int player);
 int MATgetPlayerMatStat(int player);
-void MATsetRun(unsigned char run);
+void MATsetRun(bool run);
 void DMsetSD_40(const char *group, const char *infoName, int ramNo, const char *message, const char *param, long long sendTime);
 void DMsetSD_41(const char *group, const char *infoName, int ramNo, const char *message, const char *param);
 void DMsetSD_42(const char *group, const char *infoName, int ramNo, const char *message, long long sendTime);
@@ -171,8 +156,8 @@ void DMswtEnd(void);
 void DMcase(int ramNo);
 void DMrun(void);
 int DMgetCount(void);
-unsigned char FLGisOn(int flagNo);
-void FLGset(int flagNo, unsigned char on);
+bool FLGisOn(int flagNo);
+void FLGset(int flagNo, bool on);
 void FLGflip(int flagNo);
 void COUNTERset(int counterNo, int value);
 int COUNTERget(int counterNo);
@@ -185,7 +170,7 @@ int MDLgetHp(void);
 void MDLaddHp(int amount);
 void MDLsetSeq(const char *sequence);
 void MDLsetSD(const char *message, const char *args);
-unsigned char MDLisLive(const char *infoName, int ramNo);
+bool MDLisLive(const char *infoName, int ramNo);
 int MDLgetBulletKind(void);
 const char *MDLgetBulletName(void);
 int MDLgetBulletBoxNo(void);
@@ -193,35 +178,35 @@ void MDLdspDamage(int damage);
 void MDLdspDamageP(int damage);
 void MDLdspExp(int exp);
 void MDLsetDMGTurn(int value);
-unsigned char MDLisCallName(const char *name);
+bool MDLisCallName(const char *name);
 void MDLsetWorldPosTarget_78(float x, float y, float z);
 void MDLsetWorldPosTarget_79(const char *text);
 float MDLgetKyoriSquare(float x, float y, float z);
 int MDLgetRecNo(void);
-unsigned char MDLisSeqName(const char *sequence);
-unsigned char MDLisStatus(const char *infoName, int ramNo, const char *status);
+bool MDLisSeqName(const char *sequence);
+bool MDLisStatus(const char *infoName, int ramNo, const char *status);
 int PLAYERgetPos(void);
 char *PLAYERgetDataStr(int point, int index, float yaw);
 char *PLAYERgetPosStr(int ramNo, float x, float y, float z);
 void MsgBox(const char *text, int ramNo);
 void ShutDown(void);
 int TXTgetCallNo(void);
-unsigned char BLTisPlayerBullet(void);
+bool BLTisPlayerBullet(void);
 int BLTgetShootRamNo(void);
-unsigned char BLTisHitCheck(void);
-unsigned char BLTisCritical(void);
-int BLTgetDamageValue(unsigned char critical);
-int BLTgetDamageRank(int currentHp, unsigned char rankBonus);
+bool BLTisHitCheck(void);
+bool BLTisCritical(void);
+int BLTgetDamageValue(bool critical);
+int BLTgetDamageRank(int currentHp, bool rankBonus);
 const char *BLTgetAttributeStr(void);
-int BLTgetStunTime(int stunValue, unsigned char rankBonus);
+int BLTgetStunTime(int stunValue, bool rankBonus);
 int BLTgetPoisonTime(const char *effectKey);
 int BLTgetSleepTime(void);
 int BLTgetBindTime(void);
 int BLTgetAttackDownTime(const char *effectKey);
 int BLTgetPowerDownTime(const char *effectKey);
-void BLTcalcSkillUp(unsigned char first, unsigned char second);
+void BLTcalcSkillUp(bool first, bool second);
 int BLTcalcEXPUp(void);
-unsigned char BLPisHitCheck(void);
+bool BLPisHitCheck(void);
 int BLPgetDamageValue(void);
 const char *BLPgetAttackZokusei(void);
 int BLPgetDamageRank(int scriptArg1, int scriptArg2);
@@ -236,9 +221,9 @@ void LISsetDifficultMax(int maxDifficulty);
 
 /* The managers be_Start finds, and the be itself. */
 extern beSystem *g_beSystem;
-extern Gap::Bec::beMessenger *g_beMessenger;
+extern beMessenger *g_beMessenger;
 extern beMatCtrl *g_matCtrl;
-extern Gap::Bec::beDemoManager *g_beDemoManager;
+extern beDemoManager *g_beDemoManager;
 extern be *g_be;
 
 /* The last FIGHTCALC damage reply: damage, attribute index and rank flag. */
@@ -254,60 +239,6 @@ extern char g_playerPosStrBuffer[64];
 
 }
 
-/* The game's string pool, created on first use. */
-static inline StringPool *stringPool(void) {
-    if (g_stringPool == 0) {
-        StringPool *pool = (StringPool *)StringPool_Allocate(16);
-        if (pool != 0) {
-            pool = StringPool_Construct(pool);
-        }
-        g_stringPool = pool;
-    }
-    return g_stringPool;
-}
-
-/* Points a string field at the pooled copy of `text`, releasing the string it held. */
-static inline void setPooledString(int &field, const char *text) {
-    char *token = StringPool_Intern(stringPool(), text);
-    releaseString((char *)field);
-    field = (int)token;
-}
-
-/* Points a property record's string at the pooled copy of `text`, releasing the one it held. */
-static inline void setRecordString(beDataObjString *record, const char *text) {
-    char *token = StringPool_Intern(stringPool(), text);
-    releaseString((char *)record->_data);
-    record->_data = (int)token;
-}
-
-/* Empties a string list, releasing its strings. */
-static inline void clearStringList(igStringRefList *list) {
-    int count;
-    int i;
-    char **slot;
-    char *empty;
-    int offset;
-    count = list->_count;
-    i = 0;
-    if (0 < count) {
-        offset = 0;
-        do {
-            slot = (char **)((char *)list->_data + offset);
-            empty = StringPool_Intern(stringPool(), (const char *)0);
-            releaseString(*slot);
-            i += 1;
-            *slot = empty;
-            offset += 4;
-        } while (i < count);
-    }
-    list->_count = 0;
-}
-
-/* The allocator an object's new members come from: its own, or the default one. */
-static inline int allocatorFor(igObject *object) {
-    int allocator = (int)((Gap::Core::igObject *)object)->getMemoryPool();
-    return g_useOwnerAllocator != 0 ? allocator : (int)Memory_GetAllocatorBySelector(kIGMemoryPoolHandleUser1);
-}
 
 /* The Lua functions `be` hands the binding, with the argument codes of each. */
 /* 116 functions share 109 names: overloads bind under one. */
@@ -481,7 +412,7 @@ int LuaAPI_Dispatch(lua_State *L) {
     case 38:
         lua_pushnumber(L, MATgetPlayerMatStat(args[0]._int)); return 1;
     case 39:
-        MATsetRun(args[0]._unsignedChar); return 0;
+        MATsetRun(args[0]._bool); return 0;
     case 40:
         DMsetSD_40(args[0]._string, args[1]._string, args[2]._int, args[3]._string, args[4]._string, args[5]._long); return 0;
     case 41:
@@ -513,7 +444,7 @@ int LuaAPI_Dispatch(lua_State *L) {
     case 54:
         lua_pushnumber(L, (unsigned int)FLGisOn(args[0]._int)); return 1;
     case 55:
-        FLGset(args[0]._int, args[1]._unsignedChar); return 0;
+        FLGset(args[0]._int, args[1]._bool); return 0;
     case 56:
         FLGflip(args[0]._int); return 0;
     case 57:
@@ -575,13 +506,13 @@ int LuaAPI_Dispatch(lua_State *L) {
     case 85:
         lua_pushnumber(L, (unsigned int)BLTisHitCheck()); return 1;
     case 86:
-        lua_pushnumber(L, BLTgetDamageValue(args[0]._unsignedChar)); return 1;
+        lua_pushnumber(L, BLTgetDamageValue(args[0]._bool)); return 1;
     case 87:
-        lua_pushnumber(L, BLTgetDamageRank(args[0]._int, args[1]._unsignedChar)); return 1;
+        lua_pushnumber(L, BLTgetDamageRank(args[0]._int, args[1]._bool)); return 1;
     case 88:
         lua_pushnumber(L, (unsigned int)BLTisCritical()); return 1;
     case 89:
-        lua_pushnumber(L, BLTgetStunTime(args[0]._int, args[1]._unsignedChar)); return 1;
+        lua_pushnumber(L, BLTgetStunTime(args[0]._int, args[1]._bool)); return 1;
     case 90:
         lua_pushnumber(L, BLTgetPoisonTime(args[0]._string)); return 1;
     case 91:
@@ -593,7 +524,7 @@ int LuaAPI_Dispatch(lua_State *L) {
     case 94:
         lua_pushnumber(L, BLTgetPowerDownTime(args[0]._string)); return 1;
     case 95:
-        BLTcalcSkillUp(args[0]._unsignedChar, args[1]._unsignedChar); return 0;
+        BLTcalcSkillUp(args[0]._bool, args[1]._bool); return 0;
     case 96:
         lua_pushnumber(L, BLTcalcEXPUp()); return 1;
     case 97:
@@ -635,7 +566,7 @@ int LuaAPI_Dispatch(lua_State *L) {
     case 115:
         ShutDown(); return 0;
     default:
-        Gap::Lua::igLuaState::reportError("Can't find method %s::%s", method->_class._name, method->_name);
+        igLuaState::reportError("Can't find method %s::%s", method->_class._name, method->_name);
         return 0;
     }
 }
@@ -650,7 +581,7 @@ beLuaWrapper::beLuaWrapper() : Class("be", "igInfoManager") {
 
 /* The start-up hook's factory for the `be` class. */
 igLuaGlue::Class *beLuaWrapper_Create(void) {
-    Gap::Bec::be::arkRegister();
+    be::arkRegister();
     return new (igLuaGlue::_MemPool) Gap::Bec::beLuaWrapper;
 }
 
@@ -668,13 +599,13 @@ static igLuaGlue::Registrar BecLuaRegistrar(BecLuaWrapper_Create);
 
 /* The managers be_Start finds, then the model, hit and damage state the queries below read. */
 beSystem *g_beSystem;
-Gap::Bec::beMessenger *g_beMessenger;
+beMessenger *g_beMessenger;
 beMatCtrl *g_matCtrl;
-Gap::Bec::beDemoManager *g_beDemoManager;
+beDemoManager *g_beDemoManager;
 be *g_be;
 beBaseInfoRam *g_mdlEntity;
 int g_mdlRamNo;
-float *g_mdlMatrix;
+igMatrix44f *g_mdlMatrix;
 int g_mdlMaxHp;
 int g_mdlHp;
 int g_mdlRecNo;
@@ -719,14 +650,13 @@ void be::unRegisterFromInsight()
 
 /* Finds the managers the script functions talk to and records itself as the game's be. */
 void be::begin() {
-    ::beDemoManager *demoManager;
-
-    g_beSystem = (::beSystem *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beSystem::getClassMeta());
-    g_beMessenger = (Gap::Bec::beMessenger *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beMessenger::getClassMeta());
-    g_matCtrl = (::beMatCtrl *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beMatCtrl::getClassMeta());
-    demoManager = (::beDemoManager *)((Gap::Insight::igInsightCore *)_insight)->getManagerByType(Gap::Bec::beDemoManager::getClassMeta());
-    g_be = (::be *)this;
-    g_beDemoManager = (Gap::Bec::beDemoManager *)demoManager;
+    g_beSystem = (beSystem *)_insight->getManagerByType(beSystem::getClassMeta());
+    g_beMessenger = (beMessenger *)_insight->getManagerByType(beMessenger::getClassMeta());
+    g_matCtrl = (beMatCtrl *)_insight->getManagerByType(beMatCtrl::getClassMeta());
+    beDemoManager *demoManager = (beDemoManager
+ *)_insight->getManagerByType(beDemoManager::getClassMeta());
+    g_be = this;
+    g_beDemoManager = demoManager;
 }
 
 void be::end()
@@ -740,13 +670,8 @@ bool be::appendInfo(igInfo *info) {
 
 /* Empties the be's string list. */
 void be::removeAllInfos() {
-    clearStringList((::igStringRefList *)g_be->_stringRefList);
-    {
-        ::igStringRefList *list = (::igStringRefList *)g_be->_stringRefList;
-        if (!(0 < list->_count)) {
-            ((Gap::Core::igDataList *)list)->setCapacity(0, 4);
-        }
-    }
+    g_be->_stringRefList->removeAll();
+    g_be->_stringRefList->setCapacity(0);
 }
 
 void be::update()
@@ -758,17 +683,17 @@ void be::update()
 /* Asks GAMERAM for a property record: the shared one (PLAYER_SLOT_COMMON) or a player's. */
 const char *g_getRecordCommands[5] = {"GETCOMMON", "GETPLAYER1", "GETPLAYER2", "GETPLAYER3", "GETPLAYER4"};
 
-igObject *bePlayer_GetStruct(int slot) {
+beDataObjList *bePlayer_GetStruct(int slot) {
     g_beMessenger->sendNamed("GAMERAM", 0, 0, g_getRecordCommands[slot]);
-    return (::igObject *)g_beMessenger->getObject(0);
+    return (beDataObjList *)g_beMessenger->getObject(0);
 }
 
-unsigned char SYSisJoinPlayer(int playerIndex) {
-    return igProperty_GetRecordByte(bePlayer_GetStruct(playerIndex + 1), "ISUSE")->_data;
+bool SYSisJoinPlayer(int playerIndex) {
+    return bePlayer_GetStruct(playerIndex + 1)->searchBool("ISUSE")->_data;
 }
 
 const char *SYSgetPlayerName(int playerIndex) {
-    return (const char *)igProperty_GetRecordString(bePlayer_GetStruct(playerIndex + 1), "DIGIMONNAME")->_data;
+    return bePlayer_GetStruct(playerIndex + 1)->searchString("DIGIMONNAME")->_data;
 }
 
 /* The name of a player's power-socket weapon, or 0 past the end of the list. */
@@ -776,12 +701,12 @@ const char *SYSgetWeaponName(int playerIndex, int slot) {
     const char *name;
     igStringRefList *list;
 
-    list = (igStringRefList *)igProperty_GetRecordStringList(bePlayer_GetStruct(playerIndex + 1), "POWERSOCKETNAME")->_data;
+    list = bePlayer_GetStruct(playerIndex + 1)->searchStringList("POWERSOCKETNAME")->_data;
     if (list->_count <= slot) {
         return 0;
     }
     {
-        igStringRef copy = ((Gap::Core::igStringRefList *)list)->get(slot);
+        igStringRef copy = list->get(slot);
         name = copy.p;
     }
     return name;
@@ -789,25 +714,25 @@ const char *SYSgetWeaponName(int playerIndex, int slot) {
 
 /* NINZU: "number of people", the joined-player count. */
 int SYSgetPlayerNinzu(void) {
-    return igProperty_GetRecord(bePlayer_GetStruct(PLAYER_SLOT_COMMON), "NINZU")->_data;
+    return bePlayer_GetStruct(PLAYER_SLOT_COMMON)->searchInt("NINZU")->_data;
 }
 
 int SYSgetDifficulty(void) {
-    return igProperty_GetRecord(bePlayer_GetStruct(PLAYER_SLOT_COMMON), "DIFFICULTY")->_data;
+    return bePlayer_GetStruct(PLAYER_SLOT_COMMON)->searchInt("DIFFICULTY")->_data;
 }
 
 void SYSsetDifficulty(int difficulty) {
-    igProperty_GetRecord(bePlayer_GetStruct(PLAYER_SLOT_COMMON), "DIFFICULTY")->_data = difficulty;
+    bePlayer_GetStruct(PLAYER_SLOT_COMMON)->searchInt("DIFFICULTY")->_data = difficulty;
 }
 
 int SYSgetCameraMode(void) {
     g_beMessenger->sendGroup("GAMERAM", "GETCOMMON");
-    return igProperty_GetRecord((::igObject *)g_beMessenger->getObject(0), "CAMERAMODE")->_data;
+    return ((beDataObjList *)g_beMessenger->getObject(0))->searchInt("CAMERAMODE")->_data;
 }
 
 int SYSgetLightMode(void) {
     g_beMessenger->sendGroup("GAMERAM", "GETCOMMON");
-    return igProperty_GetRecord((::igObject *)g_beMessenger->getObject(0), "LIGHTMODE")->_data;
+    return ((beDataObjList *)g_beMessenger->getObject(0))->searchInt("LIGHTMODE")->_data;
 }
 
 int SYSgetArea(void)
@@ -830,37 +755,37 @@ int SYSgetIsPackOnly(void)
     return 1;
 }
 
-/* The game's only random-number entry point: genrand() % range. */
+/* The game's only random-number entry point: getNumber() % range. */
 unsigned int SYSgetRandom(unsigned int range) {
-    return ((igRandomNumberDispatchView *)g_beSystem->_random)->genrand() % range;
+    return g_beSystem->_random->getNumber() % range;
 }
 
 /* Records the gate stage; a null name stores the empty string. */
 void SYSsetGateStage(const char *stageName, int stageNo) {
-    igObject *common;
+    beDataObjList *common;
 
     g_beMessenger->sendGroup("GAMERAM", "GETCOMMON");
-    common = (::igObject *)g_beMessenger->getObject(0);
-    igProperty_GetRecord(common, "GATESTAGENO")->_data = stageNo;
+    common = (beDataObjList *)g_beMessenger->getObject(0);
+    common->searchInt("GATESTAGENO")->_data = stageNo;
     if (stageName == 0) {
-        setRecordString(igProperty_GetRecordString(common, "GATESTAGENAME"), "");
+        setString(common->searchString("GATESTAGENAME"), &beDataObjString::_data, "");
         return;
     }
-    setRecordString(igProperty_GetRecordString(common, "GATESTAGENAME"), stageName);
+    setString(common->searchString("GATESTAGENAME"), &beDataObjString::_data, stageName);
 }
 
 const char *SYSgetGateStageName(void) {
     g_beMessenger->sendGroup("GAMERAM", "GETCOMMON");
-    return (const char *)igProperty_GetRecordString((::igObject *)g_beMessenger->getObject(0), "GATESTAGENAME")->_data;
+    return ((beDataObjList *)g_beMessenger->getObject(0))->searchString("GATESTAGENAME")->_data;
 }
 
 int SYSgetGateStageNo(void) {
     g_beMessenger->sendGroup("GAMERAM", "GETCOMMON");
-    return igProperty_GetRecord((::igObject *)g_beMessenger->getObject(0), "GATESTAGENO")->_data;
+    return ((beDataObjList *)g_beMessenger->getObject(0))->searchInt("GATESTAGENO")->_data;
 }
 
 /* GAMERAM CTRLITEM requests: a kind, a command, an item database, then four integers. */
-unsigned char SYSctlDeviceFolder(const char *command, int index, const char *itemDb, int itemId, int extra0, int extra1) {
+bool SYSctlDeviceFolder(const char *command, int index, const char *itemDb, int itemId, int extra0, int extra1) {
     g_beMessenger->selectGroup("GAMERAM");
     g_beMessenger->appendString("DEVICE");
     g_beMessenger->appendString(command);
@@ -873,7 +798,7 @@ unsigned char SYSctlDeviceFolder(const char *command, int index, const char *ite
     return g_beMessenger->getBool(0);
 }
 
-unsigned char SYSctlDiskFolder(const char *command, int index, int itemId, int count) {
+bool SYSctlDiskFolder(const char *command, int index, int itemId, int count) {
     g_beMessenger->selectGroup("GAMERAM");
     g_beMessenger->appendString("DISK");
     g_beMessenger->appendString(command);
@@ -886,7 +811,7 @@ unsigned char SYSctlDiskFolder(const char *command, int index, int itemId, int c
     return g_beMessenger->getBool(0);
 }
 
-unsigned char SYSctlFlagFolder(const char *command, int index) {
+bool SYSctlFlagFolder(const char *command, int index) {
     g_beMessenger->selectGroup("GAMERAM");
     g_beMessenger->appendString("FLAG");
     g_beMessenger->appendString(command);
@@ -913,43 +838,41 @@ int SYSctlBit(const char *command, int index, int value) {
 }
 
 int SYSgetPlayerLevel(int playerIndex) {
-    return igProperty_GetRecord(bePlayer_GetStruct(playerIndex + 1), "LEVEL")->_data;
+    return bePlayer_GetStruct(playerIndex + 1)->searchInt("LEVEL")->_data;
 }
 
 int SYSgetPlayerDigimon(int playerIndex) {
-    return igProperty_GetRecord(bePlayer_GetStruct(playerIndex + 1), "DIGIMONNO")->_data;
+    return bePlayer_GetStruct(playerIndex + 1)->searchInt("DIGIMONNO")->_data;
 }
 
 /* SHINKA: "evolution". Whether the player has obtained the species (BASE_ISUSE). */
-unsigned char SYSisGetShinkaDigimon(int playerIndex, int species)
+bool SYSisGetShinkaDigimon(int playerIndex, int species)
 {
-    igBoolList *obtained = (igBoolList *)igProperty_GetRecordArray(bePlayer_GetStruct(playerIndex + 1), "BASE_ISUSE")->_data;
-    return *(unsigned char *)(obtained->_data + species);
+    igBoolList *obtained = bePlayer_GetStruct(playerIndex + 1)->searchBoolList("BASE_ISUSE")->_data;
+    return obtained->get(species);
 }
 
 /* The first player's card list: KAZU counts the cards held, SET and CLR take or give back the
  * card at `index` and report whether it changed. */
 int SYSctlCardFolder(const char *command, int index) {
-    igBoolList *cards = (igBoolList *)igProperty_GetRecordArray(bePlayer_GetStruct(PLAYER_SLOT_FIRST), "CARDLIST")->_data;
+    igBoolList *cards = bePlayer_GetStruct(PLAYER_SLOT_FIRST)->searchBoolList("CARDLIST")->_data;
     if (strcmp(command, "KAZU") == 0) {
         int count = cards->_count;
         int total = 0;
         int i;
         for (i = 0; i < count; i++) {
-            if (((unsigned char *)cards->_data)[i] == 1) total += 1;
+            if (cards->get(i) == true) total += 1;
         }
         return total;
     }
     if (strcmp(command, "SET") == 0) {
-        unsigned char *card = (unsigned char *)cards->_data + index;
-        if (*card != 0) return 0;
-        ListSet(cards, index, true);
+        if (cards->get(index)) return 0;
+        cards->set(index, true);
         return 1;
     }
     if (strcmp(command, "CLR") == 0) {
-        unsigned char *card = (unsigned char *)cards->_data + index;
-        if (*card == 0) return 0;
-        ListSet(cards, index, false);
+        if (!cards->get(index)) return 0;
+        cards->set(index, false);
         return 1;
     }
     return 0;
@@ -958,23 +881,21 @@ int SYSctlCardFolder(const char *command, int index) {
 /* A player's evolution species: GETEXP and GETLEVEL read its experience and level (-1 when not
  * obtained), SETSHINKA marks it obtained and reports whether it was new. */
 int SYSctlShinka(const char *command, int playerIndex, int species) {
-    int obtained;
+    bool obtained;
     int result;
     igBoolList *obtainedList;
-    unsigned char *obtainedFlags;
-    obtainedFlags = (unsigned char *)((igBoolList *)igProperty_GetRecordArray(bePlayer_GetStruct(playerIndex + 1), "BASE_ISUSE")->_data)->_data; /* matching construct: byte base held in a pointer local keeps the retail operand order of the index add */
-    obtained = obtainedFlags[species];
+    obtained = bePlayer_GetStruct(playerIndex + 1)->searchBoolList("BASE_ISUSE")->_data->get(species);
     if (strcmp(command, "GETEXP") == 0) {
-        if (obtained != 0) result = ((int *)((igIntList *)igProperty_GetRecordIntList(bePlayer_GetStruct(playerIndex + 1), "BASE_EXP")->_data)->_data)[species];
+        if (obtained) result = bePlayer_GetStruct(playerIndex + 1)->searchIntList("BASE_EXP")->_data->get(species);
         else result = -1;
     } else if (strcmp(command, "GETLEVEL") == 0) {
-        if (obtained != 0) result = ((int *)((igIntList *)igProperty_GetRecordIntList(bePlayer_GetStruct(playerIndex + 1), "BASE_LEVEL")->_data)->_data)[species];
+        if (obtained) result = bePlayer_GetStruct(playerIndex + 1)->searchIntList("BASE_LEVEL")->_data->get(species);
         else result = -1;
     } else if (strcmp(command, "SETSHINKA") == 0) {
-        if (obtained != 0) result = 0;
+        if (obtained) result = 0;
         else {
-            obtainedList = (igBoolList *)igProperty_GetRecordArray(bePlayer_GetStruct(playerIndex + 1), "BASE_ISUSE")->_data;
-            ListSet(obtainedList, species, true);
+            obtainedList = bePlayer_GetStruct(playerIndex + 1)->searchBoolList("BASE_ISUSE")->_data;
+            obtainedList->set(species, true);
             result = 1;
         }
     } else result = 0;
@@ -994,11 +915,11 @@ int SYSctlPlayer(const char *property, const char *command, int playerIndex, int
 
 /* CFL: the system's list of files read for the stage. */
 void CFLclear(void) {
-    clearStringList((igStringRefList *)g_beSystem->_readFileList);
+    g_beSystem->_readFileList->removeAll();
     {
-        igStringRefList *list = (igStringRefList *)g_beSystem->_readFileList;
+        igStringRefList *list = g_beSystem->_readFileList;
         if (!(0 < list->_count)) {
-            ((Gap::Core::igDataList *)list)->setCapacity(0, 4);
+            ((igDataList *)list)->setCapacity(0, 4);
         }
     }
 }
@@ -1011,13 +932,13 @@ void CFLsetName(const char *name) {
     int i;
 
     found = false;
-    list = (igStringRefList *)g_beSystem->_readFileList;
+    list = g_beSystem->_readFileList;
     count = list->_count;
     i = 0;
     if (0 < count) {
     do {
         {
-            igStringRef entry = ((Gap::Core::igStringRefList *)list)->get(i);
+            igStringRef entry = list->get(i);
             if (strcmp(entry.p, name) == 0) {
                 found = true;
                 break;
@@ -1027,12 +948,12 @@ void CFLsetName(const char *name) {
     } while (i < count);
     }
     if (!((int)found & 0xff)) {
-        ((Gap::Core::igStringRefList *)list)->append((char *)name);
+        list->append((char *)name);
     }
 }
 
 const char *CFLgetFolderName(void) {
-    return (const char *)g_beSystem->_stageName;
+    return g_beSystem->_stageName;
 }
 
 /* Appends sd's argument string to the selected message. The string is '/'-separated; a part of
@@ -1041,7 +962,7 @@ const char *CFLgetFolderName(void) {
 void Lua_sd_OptionalArg(const char *args) {
     char *parts[12];
     char buffer[1024];
-    float parsed[3];
+    igVec3f parsed;
     float vector[3];
     float floatValue;
     char *out;
@@ -1053,7 +974,7 @@ void Lua_sd_OptionalArg(const char *args) {
     long long longValue;
     int partCount;
     int i;
-    Gap::Core::igStringObj *text;
+    igStringObj *text;
     char **cursor;
     char *in;
 
@@ -1118,14 +1039,14 @@ void Lua_sd_OptionalArg(const char *args) {
                         g_beMessenger->appendLong(longValue);
                         break;
                     case 'V':
-                        igConvertString_Vec3f(part + 1, parsed, " < %f , %f , %f > ");
-                        vector[0] = parsed[0];
-                        vector[1] = parsed[1];
-                        vector[2] = parsed[2];
+                        igConvertString(part + 1, parsed);
+                        vector[0] = parsed.vec[0];
+                        vector[1] = parsed.vec[1];
+                        vector[2] = parsed.vec[2];
                         g_beMessenger->appendVec3(*(igVec3f *)vector);
                         break;
                     case 'F':
-                        text = (Gap::Core::igStringObj *)g_beSystem->_globalStrObj;
+                        text = g_beSystem->_globalStrObj.p;
                         text->set(part + 2);
                         text->removeSub(text->_length - 1, 1);
                         text->asFloat(floatValue);
@@ -1166,19 +1087,19 @@ void sd_32(const char *group, const char *infoName, int ramNo, const char *messa
     g_beMessenger->sendDelayedNamed(group, infoName, ramNo, message, delay);
 }
 
-unsigned char MATisPlayer(void) { return beMatCtrl_IsPlayer(g_matCtrl); }
+bool MATisPlayer(void) { return g_matCtrl->isPlayer(); }
 
-unsigned char MATisAllPlayer(void) { return beMatCtrl_IsAllPlayer(g_matCtrl); }
+bool MATisAllPlayer(void) { return g_matCtrl->isAllPlayer(); }
 
-int MATgetPlayerNo(void) { return beMatCtrl_GetPlayerNo(g_matCtrl); }
+int MATgetPlayerNo(void) { return g_matCtrl->getPlayerNo(); }
 
-unsigned char MATisRidePlayer(int player) { return beMatCtrl_IsRidePlayer(g_matCtrl, player); }
+bool MATisRidePlayer(int player) { return g_matCtrl->isRidePlayer(player); }
 
-unsigned char MATisRideOffPlayer(int player) { return beMatCtrl_IsRideOffPlayer(g_matCtrl, player); }
+bool MATisRideOffPlayer(int player) { return g_matCtrl->isRideOffPlayer(player); }
 
-int MATgetPlayerMatStat(int player) { return beMatCtrl_GetPlayerMatStat(g_matCtrl, player); }
+int MATgetPlayerMatStat(int player) { return g_matCtrl->getPlayerMatStat(player); }
 
-void MATsetRun(unsigned char run) { beMatCtrl_SetRun(g_matCtrl, run); }
+void MATsetRun(bool run) { g_matCtrl->setRun(run); }
 
 /* DM: queue messages on the demo manager's build data; DMrun hands the queue over to play. */
 void DMsetSD_40(const char *group, const char *infoName, int ramNo, const char *message, const char *param, long long sendTime) {
@@ -1261,40 +1182,34 @@ int DMgetCount(void) {
 }
 
 /* FLG / COUNTER: the shared record's FLAG bool list and COUNTER int list. */
-unsigned char FLGisOn(int flagNo) {
-    igObject *common;
+bool FLGisOn(int flagNo) {
+    beDataObjList *common;
 
     g_beMessenger->sendNamed("GAMERAM", 0, 0, "GETCOMMON");
-    common = (::igObject *)g_beMessenger->getObject(0);
+    common = (beDataObjList *)g_beMessenger->getObject(0);
     if (flagNo == FLAG_PLAYERS_JOINED) {
         return SYSgetPlayerNinzu() != 0;
     }
-    igBoolList *flags = (igBoolList *)igProperty_GetRecordArray(common, "FLAG")->_data;
-    return *(unsigned char *)(flags->_data + flagNo);
+    igBoolList *flags = common->searchBoolList("FLAG")->_data;
+    return flags->get(flagNo);
 }
 
-void FLGset(int flagNo, unsigned char on) {
+void FLGset(int flagNo, bool on) {
     igBoolList *flags;
-    int count;
 
     g_beMessenger->sendNamed("GAMERAM", 0, 0, "GETCOMMON");
-    flags = (igBoolList *)igProperty_GetRecordArray((::igObject *)g_beMessenger->getObject(0), "FLAG")->_data;
-    count = flags->_count;
-    if ((count != 0) && (flagNo >= 0) && (flagNo < count)) {
-        *(char *)(flagNo + flags->_data) = on;
-    }
+    flags = ((beDataObjList *)g_beMessenger->getObject(0))->searchBoolList("FLAG")->_data;
+    flags->set(flagNo, on);
 }
 
 void FLGflip(int flagNo) {
-    igObject *common;
-    unsigned char *values;
+    beDataObjList *common;
     g_beMessenger->sendNamed("GAMERAM", 0, 0, "GETCOMMON");
-    common = (::igObject *)g_beMessenger->getObject(0);
-    values = (unsigned char *)((igBoolList *)igProperty_GetRecordArray(common, "FLAG")->_data)->_data;
-    if (values[flagNo] != 0) {
-        ListSet((igBoolList *)igProperty_GetRecordArray(common, "FLAG")->_data, flagNo, false);
+    common = (beDataObjList *)g_beMessenger->getObject(0);
+    if (common->searchBoolList("FLAG")->_data->get(flagNo)) {
+        common->searchBoolList("FLAG")->_data->set(flagNo, false);
     } else {
-        ListSet((igBoolList *)igProperty_GetRecordArray(common, "FLAG")->_data, flagNo, true);
+        common->searchBoolList("FLAG")->_data->set(flagNo, true);
     }
 }
 
@@ -1302,7 +1217,7 @@ void COUNTERset(int counterNo, int value) {
     igIntList *counters;
     int count;
     g_beMessenger->sendNamed("GAMERAM", 0, 0, "GETCOMMON");
-    counters = (igIntList *)igProperty_GetRecordIntList((::igObject *)g_beMessenger->getObject(0), "COUNTER")->_data;
+    counters = ((beDataObjList *)g_beMessenger->getObject(0))->searchIntList("COUNTER")->_data.p;
     count = counters->_count;
     if ((count != 0) && (counterNo >= 0) && (counterNo < count)) {
         *(int *)(counters->_data + (counterNo * 4)) = value;
@@ -1312,7 +1227,7 @@ void COUNTERset(int counterNo, int value) {
 int COUNTERget(int counterNo)
 {
     g_beMessenger->sendNamed("GAMERAM", 0, 0, "GETCOMMON");
-    return ((int *)((igIntList *)igProperty_GetRecordIntList((::igObject *)g_beMessenger->getObject(0), "COUNTER")->_data)->_data)[counterNo];
+    return ((beDataObjList *)g_beMessenger->getObject(0))->searchIntList("COUNTER")->_data->get(counterNo);
 }
 
 int MDLgetRamNo(void)
@@ -1327,17 +1242,16 @@ const char *MDLgetInfoName(void)
 
 /* The model's position moved by a local offset, as "V<x,y,z>". */
 char *MDLgetPosStr(float x, float y, float z) {
-    float matrix[16];
     igVec3f offset;
-    float position[3];
+    igVec3f position;
 
-    igMatrix44f_MakeIdentity(matrix);
-    igMatrix44f_CopyMatrix(matrix, g_mdlMatrix);
+    igMatrix44f matrix;
+    matrix = *g_mdlMatrix;
     offset[0] = x;
     offset[1] = y;
     offset[2] = z;
-    ((igMatrix44f *)matrix)->preTranslation(offset);
-    igMatrix44f_GetTranslation(matrix, position);
+    matrix.preTranslation(offset);
+    matrix.getTranslation(position);
     sprintf(g_mdlPosStrBuffer, "V<%f,%f,%f>", position[0], position[1], position[2]);
     return g_mdlPosStrBuffer;
 }
@@ -1345,11 +1259,10 @@ char *MDLgetPosStr(float x, float y, float z) {
 /* A rotation as "V<x,y,z>": `y` turned by the model's heading, in degrees. */
 char *MDLgetRotStr(float x, float y, float z) {
     float forward[4];
-    float matrix[16];
     float heading;
-    igMatrix44f_MakeIdentity(matrix);
-    igMatrix44f_CopyMatrix(matrix, g_mdlMatrix);
-    igVec3f_TransformVector(forward, g_vec3ZAxis.vec, matrix);
+    igMatrix44f matrix;
+    matrix = *g_mdlMatrix;
+    ((igVec3f *)forward)->transformVector(g_vec3ZAxis, matrix);
     heading = atan2f(forward[0], forward[2]);
     sprintf(g_mdlRotStrBuffer, "V<%f,%f,%f>", x, RADIANS_TO_DEGREES * heading + y, z);
     return g_mdlRotStrBuffer;
@@ -1383,7 +1296,7 @@ void MDLsetSD(const char *message, const char *args)
 }
 
 /* Whether any of the named models still runs. */
-unsigned char MDLisLive(const char *infoName, int ramNo) {
+bool MDLisLive(const char *infoName, int ramNo) {
     int count;
     bool live;
     int i;
@@ -1431,7 +1344,7 @@ void FloatingNumber_Spawn(int value, int style) {
     beBaseInfoRam *number;
     int digits;
     const char *sequence;
-    float position[3];
+    igVec3f position;
     float at[3];
     g_beMessenger->sendNamed("MODELCTRL", modelInfoName, -1, "FIND_SPACE");
     if (g_beMessenger->getObjectCount() != 0) {
@@ -1445,7 +1358,7 @@ void FloatingNumber_Spawn(int value, int style) {
         sequence = g_floatingNumberStyles[style].digitSequences[digits];
         g_beMessenger->selectReceivers("MODELCTRL", modelInfoName, number->_ramNo);
         g_beMessenger->appendString(sequence);
-        igMatrix44f_GetTranslation(g_mdlMatrix, position);
+        g_mdlMatrix->getTranslation(position);
         at[0] = position[0]; at[1] = position[1]; at[2] = position[2];
         g_beMessenger->appendVec3(*(igVec3f *)at);
         g_beMessenger->dispatchSelected("GENERATE");
@@ -1474,10 +1387,10 @@ void MDLsetDMGTurn(int value) {
     g_mdlDmgTurn[0] = value == 1;
 }
 
-static inline int isZero(int value) { return value == 0; }
+static inline bool isZero(int value) { return value == 0; }
 
 /* Whether the model was called by `name`; with no call name, whether `name` is null. */
-unsigned char MDLisCallName(const char *name) {
+bool MDLisCallName(const char *name) {
     const char *callName = g_mdlCallName;
     if (callName == 0) return isZero((int)name);
     return isZero(strcmp(callName, name));
@@ -1494,14 +1407,14 @@ void MDLsetWorldPosTarget_78(float x, float y, float z) {
 
 /* The same from a "V<x,y,z>" string. */
 void MDLsetWorldPosTarget_79(const char *text) {
-    float parsed[3];
+    igVec3f parsed;
     float x, y, z;
     float *target;
 
     if (g_mdlWorldPosTarget != 0) {
         /* the original does not test the result: parsed stays unset where the text does not match */
-        igConvertString_Vec3f(text, parsed, "V<%f,%f,%f>");
-        x = parsed[0]; z = parsed[2]; y = parsed[1];
+        igConvertString(text, parsed, "V<%f,%f,%f>");
+        x = parsed.vec[0]; z = parsed.vec[2]; y = parsed.vec[1];
         target = g_mdlWorldPosTarget;
         target[0] = x;
         target[1] = y;
@@ -1511,9 +1424,9 @@ void MDLsetWorldPosTarget_79(const char *text) {
 
 /* KYORI: "distance". The squared distance from the model to a point. */
 float MDLgetKyoriSquare(float x, float y, float z) {
-    float position[3];
+    igVec3f position;
     float dx, dy, dz;
-    igMatrix44f_GetTranslation(g_mdlMatrix, position);
+    g_mdlMatrix->getTranslation(position);
     dy = position[1] - y;
     dx = position[0] - x;
     dz = position[2] - z;
@@ -1526,23 +1439,14 @@ int MDLgetRecNo(void)
 }
 
 /* Whether the model's current sequence is `sequence`; creates the model's data list if it has none. */
-unsigned char MDLisSeqName(const char *sequence) {
+bool MDLisSeqName(const char *sequence) {
     beBaseInfoRam *model = g_mdlEntity;
-    if (model->_dataList == 0) {
-        igObject *old;
-        igSmartPointer<igObject> created(beBaseInfoDataList_Create(allocatorFor(model)));
-        igObject *list = created.get();
-        igObject::ref(list);
-        old = (igObject *)model->_dataList;
-        igObject::release(old);
-        model->_dataList = (int)list;
-    }
-    beModelCtrlInfoRamData *data = (beModelCtrlInfoRamData *)((Gap::Core::igObjectList *)model->_dataList)->search((Gap::Core::igStringMetaField *)Gap::Core::igNamedObject::k_name, "ONE");
-    return strcmp((const char *)((beModelCtrlInfoWork *)data->_work)->_seqCodeName, sequence) == 0;
+    beModelCtrlInfoRamData *data = (beModelCtrlInfoRamData *)model->getData("ONE");
+    return strcmp(data->_work->_seqCodeName, sequence) == 0;
 }
 
 /* Asks the named model whether it is in a status (CHECKSTATUS); false without exactly one reply. */
-unsigned char MDLisStatus(const char *infoName, int ramNo, const char *status) {
+bool MDLisStatus(const char *infoName, int ramNo, const char *status) {
     g_beMessenger->selectReceivers("MODELCTRL", infoName, ramNo);
     g_beMessenger->appendString(status);
     g_beMessenger->dispatchSelected("CHECKSTATUS");
@@ -1560,15 +1464,15 @@ int PLAYERgetPos(void) {
 /* A player point's position and heading, as "V<x,y,z>/V<0,heading,0>" with `yaw` added. */
 char *PLAYERgetDataStr(int point, int index, float yaw) {
     float heading;
-    float forward[3];
-    float position[3];
+    igVec3f forward;
+    igVec3f position;
     g_beMessenger->selectGroup("PLAYERPOINT");
     g_beMessenger->appendInt(point);
     g_beMessenger->appendInt(index);
     g_beMessenger->dispatchSelected("GETMATRIXDIRECT");
     igMatrix44f matrix = g_beMessenger->getMatrix(0);
-    igMatrix44f_GetTranslation(matrix.m, position);
-    igVec3f_TransformVector(forward, g_vec3ZAxis.vec, matrix.m);
+    matrix.getTranslation(position);
+    forward.transformVector(g_vec3ZAxis, matrix);
     heading = atan2f(forward[0], forward[2]);
     sprintf(g_playerDataStrBuffer, "V<%f,%f,%f>/V<0,%f,0>", position[0], position[1], position[2], (RADIANS_TO_DEGREES * heading) + yaw);
     return g_playerDataStrBuffer;
@@ -1586,7 +1490,7 @@ char *PLAYERgetPosStr(int ramNo, float x, float y, float z) {
         offset[1] = y;
         offset[2] = z;
         matrix.preTranslation(offset);
-        igMatrix44f_GetTranslation(matrix.m, position);
+        matrix.getTranslation(*(igVec3f *)position);
         sprintf(g_playerPosStrBuffer, "V<%f,%f,%f>", position[0], position[1], position[2]);
         return g_playerPosStrBuffer;
     }
@@ -1603,7 +1507,8 @@ void ShutDown(void) {
     system = g_beSystem;
     system->_isShutDown = 1;
     system->_isStageLoop = 0;
-    setPooledString(system->_nextStage, 0);
+    system->_nextStage = (
+0);
 }
 
 int TXTgetCallNo(void)
@@ -1613,21 +1518,16 @@ int TXTgetCallNo(void)
 
 /* True below 1000, for 10000..59999 and for 80000..89999. The cached code is signed and not range-
  * checked, so a negative code also counts. */
-unsigned char BLTisPlayerBullet(void) {
+bool BLTisPlayerBullet(void) {
     if (g_mdlBulletKind < BULLET_KIND_GROUP_SIZE) {
         if (g_mdlBulletKind < PLAYER_BULLET_WEAPON_END) {
             return 1;
         }
-        /* The early return and this jump are not interchangeable with a plain `return 0`. */
-        goto notPlayerBullet;
-    }
-    if (g_mdlBulletKind < PLAYER_BULLET_RANGE_A_END) {
+    } else if (g_mdlBulletKind < PLAYER_BULLET_RANGE_A_END) {
+        return 1;
+    } else if ((g_mdlBulletKind >= PLAYER_BULLET_RANGE_B_BEGIN) && (g_mdlBulletKind < PLAYER_BULLET_RANGE_B_END)) {
         return 1;
     }
-    if ((g_mdlBulletKind >= PLAYER_BULLET_RANGE_B_BEGIN) && (g_mdlBulletKind < PLAYER_BULLET_RANGE_B_END)) {
-        return 1;
-    }
-notPlayerBullet:
     return 0;
 }
 
@@ -1641,14 +1541,14 @@ int BLTgetShootRamNo(void)
 
 /* Whether the cached player attack hits (P2EISHITCHECK). When the model has an info name, the
  * named ENEMY's base work (GETPEBASEWORK reply, object 1) goes with it. */
-unsigned char BLTisHitCheck(void) {
+bool BLTisHitCheck(void) {
     igObject *baseWork;
 
     baseWork = 0;
     if (g_mdlInfoName != 0) {
         g_beMessenger->sendNamed("ENEMY", g_mdlInfoName, g_mdlRamNo, "GETPEBASEWORK");
         if (g_beMessenger->getObjectCount() != 0) {
-            baseWork = (::igObject *)g_beMessenger->getObject(1);
+            baseWork = g_beMessenger->getObject(1);
         }
     }
     g_beMessenger->selectGroup("GAMERAM");
@@ -1656,12 +1556,12 @@ unsigned char BLTisHitCheck(void) {
     g_beMessenger->appendInt(g_bltShootRamNo);
     g_beMessenger->appendInt(g_mdlRecNo);
     g_beMessenger->appendInt(g_mdlBulletKind);
-    g_beMessenger->appendObject((Gap::Core::igObject *)baseWork);
+    g_beMessenger->appendObject(baseWork);
     g_beMessenger->dispatchSelected("FIGHTCALC");
     return g_beMessenger->getBool(0);
 }
 
-unsigned char BLTisCritical(void) {
+bool BLTisCritical(void) {
     g_beMessenger->selectGroup("GAMERAM");
     g_beMessenger->appendString("P2EISCRITICAL");
     g_beMessenger->appendInt(g_bltShootRamNo);
@@ -1674,14 +1574,14 @@ unsigned char BLTisCritical(void) {
 /* P2EDAMAGE with the script's critical flag. The reply's three integers (damage, attribute
  * index, rank flag) are cached for BLTgetDamageRank and BLTgetAttributeStr, and the damage is
  * returned. */
-int BLTgetDamageValue(unsigned char critical) {
+int BLTgetDamageValue(bool critical) {
     igObject *baseWork;
 
     baseWork = 0;
     if (g_mdlInfoName != 0) {
         g_beMessenger->sendNamed("ENEMY", g_mdlInfoName, g_mdlRamNo, "GETPEBASEWORK");
         if (g_beMessenger->getObjectCount() != 0) {
-            baseWork = (::igObject *)g_beMessenger->getObject(1);
+            baseWork = g_beMessenger->getObject(1);
         }
     }
     g_beMessenger->selectGroup("GAMERAM");
@@ -1690,7 +1590,7 @@ int BLTgetDamageValue(unsigned char critical) {
     g_beMessenger->appendInt(g_mdlRecNo);
     g_beMessenger->appendInt(g_mdlBulletKind);
     g_beMessenger->appendInt(critical);
-    g_beMessenger->appendObject((Gap::Core::igObject *)baseWork);
+    g_beMessenger->appendObject(baseWork);
     g_beMessenger->dispatchSelected("FIGHTCALC");
     g_damageResult = g_beMessenger->getInt(0);
     g_attackZokusei = g_beMessenger->getInt(1);
@@ -1703,7 +1603,7 @@ int BLTgetDamageValue(unsigned char critical) {
  * HP fraction picks rank 2 above one half, rank 1 above one quarter, else 0. A rank of 0 or 1 is
  * raised by one when the cached rank flag is 1 (rank 0 only), when `rankBonus` is set, or for
  * attack groups 2 and 3. */
-int BLTgetDamageRank(int currentHp, unsigned char rankBonus) {
+int BLTgetDamageRank(int currentHp, bool rankBonus) {
     float damageFraction;
     int group;
     int rank;
@@ -1744,7 +1644,7 @@ const char *BLTgetAttributeStr(void)
     return g_attributeNames[g_attackZokusei + 1];
 }
 
-int BLTgetStunTime(int stunValue, unsigned char rankBonus) {
+int BLTgetStunTime(int stunValue, bool rankBonus) {
     g_beMessenger->selectGroup("GAMERAM");
     g_beMessenger->appendString("P2ESTUNTIME");
     g_beMessenger->appendInt(g_bltShootRamNo);
@@ -1844,7 +1744,7 @@ int BLTgetPowerDownTime(const char *effectKey) {
     return g_beMessenger->getInt(0);
 }
 
-void BLTcalcSkillUp(unsigned char first, unsigned char second) {
+void BLTcalcSkillUp(bool first, bool second) {
     g_beMessenger->selectGroup("GAMERAM");
     g_beMessenger->appendString("P2ESKILLUP");
     g_beMessenger->appendInt(g_bltShootRamNo);
@@ -1863,7 +1763,7 @@ int BLTcalcEXPUp(void) {
     return g_beMessenger->getInt(0);
 }
 
-unsigned char BLPisHitCheck(void) {
+bool BLPisHitCheck(void) {
     g_beMessenger->selectGroup("GAMERAM");
     g_beMessenger->appendString("E2PISHITCHECK");
     g_beMessenger->appendInt(g_mdlRamNo);
@@ -1882,7 +1782,7 @@ int BLPgetDamageValue(void) {
     if (g_hitterInfoName != 0) {
         g_beMessenger->sendNamed("ENEMY", g_hitterInfoName, g_bltShootRamNo, "GETPEBASEWORK");
         if (g_beMessenger->getObjectCount() != 0) {
-            baseWork = (::igObject *)g_beMessenger->getObject(1);
+            baseWork = g_beMessenger->getObject(1);
         }
     }
     g_beMessenger->selectGroup("GAMERAM");
@@ -1890,7 +1790,7 @@ int BLPgetDamageValue(void) {
     g_beMessenger->appendInt(g_mdlRamNo);
     g_beMessenger->appendInt(g_hitterRecNo);
     g_beMessenger->appendInt(g_mdlBulletKind);
-    g_beMessenger->appendObject((Gap::Core::igObject *)baseWork);
+    g_beMessenger->appendObject(baseWork);
     g_beMessenger->dispatchSelected("FIGHTCALC");
     g_damageResult = g_beMessenger->getInt(0);
     g_attackZokusei = g_beMessenger->getInt(1);
@@ -1920,7 +1820,7 @@ int BLPgetDamageRank(int scriptArg1, int scriptArg2) {
     g_beMessenger->appendInt(g_mdlBulletKind);
     g_beMessenger->appendInt(scriptArg1);
     g_beMessenger->appendInt(scriptArg2);
-    g_beMessenger->appendObject((Gap::Core::igObject *)g_mdlEntity);
+    g_beMessenger->appendObject(g_mdlEntity);
     g_beMessenger->dispatchSelected("FIGHTCALC");
     rank = g_beMessenger->getInt(0);
     if ((rank == 0) && (g_damageFlag == 1)) {
@@ -1938,7 +1838,7 @@ int BLPgetStunTime(int scriptArg1, int scriptArg2) {
     if (g_hitterInfoName != 0) {
         g_beMessenger->sendNamed("ENEMY", g_hitterInfoName, g_bltShootRamNo, "GETPEBASEWORK");
         if (g_beMessenger->getObjectCount() != 0) {
-            baseWork = (::igObject *)g_beMessenger->getObject(1);
+            baseWork = g_beMessenger->getObject(1);
         }
     }
     g_beMessenger->selectGroup("GAMERAM");
@@ -1948,7 +1848,7 @@ int BLPgetStunTime(int scriptArg1, int scriptArg2) {
     g_beMessenger->appendInt(g_mdlBulletKind);
     g_beMessenger->appendInt(scriptArg1);
     g_beMessenger->appendInt(scriptArg2);
-    g_beMessenger->appendObject((Gap::Core::igObject *)baseWork);
+    g_beMessenger->appendObject(baseWork);
     g_beMessenger->dispatchSelected("FIGHTCALC");
     return g_beMessenger->getInt(0);
 }
@@ -2020,9 +1920,4 @@ void LISsetDifficultMax(int maxDifficulty) {
     g_beMessenger->selectReceivers("LOADINTF2", 0, 0);
     g_beMessenger->appendInt(maxDifficulty);
     g_beMessenger->dispatchSelected("SETDIFFICULTMAX");
-}
-
-int be_GetMetaObject_Virtual(void)
-{
-    return (int)Gap::Bec::be::getClassMeta();
 }

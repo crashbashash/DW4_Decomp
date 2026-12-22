@@ -1,22 +1,22 @@
-static inline void sortRetain(Gap::Core::igObject *o) { if (o != 0) { o->ref(); } }
+static inline void sortRetain(igObject *o) { if (o != 0) { o->ref(); } }
 
-static inline void sortRelease(Gap::Core::igObject *o) {
+static inline void sortRelease(igObject *o) {
     if (o != 0) {
         o->release();
     }
 }
 
-static inline void sortSetAt(Gap::Core::igObjectList *l, int i, Gap::Core::igObject *v, int off) {
+static inline void sortSetAt(igObjectList *l, int i, igObject *v, int off) {
     int n = l->_count;
     if (n != 0 && i >= 0 && i < n) {
-        *(Gap::Core::igObject **)((char *)l->_data + off) = v;
+        *(igObject **)((char *)l->_data + off) = v;
     }
 }
 
-static inline void setPrev(Gap::Core::igObjectList *l, int i, Gap::Core::igObject *v, int off) {
+static inline void setPrev(igObjectList *l, int i, igObject *v, int off) {
     int n = l->_count;
     if (n != 0 && i >= 0 && i < n) {
-        ((Gap::Core::igObject **)((char *)l->_data + off))[-1] = v;
+        ((igObject **)((char *)l->_data + off))[-1] = v;
     }
 }
 
@@ -74,7 +74,7 @@ void igObjectList::append(igObject *object)
     count = _count;
     if (count < _capacity) {
         _count = count + 1;
-        get(count) = object;
+        Parent::get(count) = object;
         return;
     }
     resizeAndSetCount4For1((int)object);
@@ -108,7 +108,7 @@ void igObjectList::setCount(int newCount)
             igObject::release(t);
         }
         for (k = newCount; k < n; k++) {
-            get(k) = 0;
+            Parent::get(k) = 0;
         }
         _count = newCount;
         return;
@@ -132,7 +132,7 @@ igResult igObjectList::removeByValue(const igObject *obj, int startIndex)
         unsigned int k = i;
         igObject::release(o);
         remove4(k);
-        get(_count) = 0;
+        Parent::get(_count) = 0;
         return g_resultSuccess;
     }
     return g_resultFailure;
@@ -147,7 +147,7 @@ int igObjectList::removeAllByValue(const igObject *obj, int startIndex)
         igObject *element = get(i);
         igObject::release(element);
         remove4(i);
-        get(_count) = 0;
+        Parent::get(_count) = 0;
         removed++;
         i = find(obj, i);
     }

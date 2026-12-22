@@ -65,25 +65,25 @@ unsigned int igNode::getInherantFlags()
  * ref/release (a register copy of the pointer) does not: 4 bytes less. */
 static inline void retainHeld(int *slot)
 {
-    ::igNode *node = (::igNode *)*slot;
+    igNode *node = (igNode *)*slot;
     if (node != 0) {
-        node->_refCount = node->_refCount + 1;
+        node->ref();
     }
 }
 
 static inline void releaseHeld(int *slot)
 {
     if (*slot != 0) {
-        ((::igNode *)*slot)->_refCount = ((::igNode *)*slot)->_refCount - 1;
-        if ((((::igNode *)*slot)->_refCount & 0x7fffff) == 0) {
-            igObject_Destroy((::igObject *)*slot);
+        ((igVirtualObject *)*slot)->_refCount = ((igVirtualObject *)*slot)->_refCount - 1;
+        if ((((igVirtualObject *)*slot)->_refCount & 0x7fffff) == 0) {
+            igObject_Destroy((igObject *)*slot);
         }
     }
 }
 
 void igNode::insertGroupAbove(igGroup *groupToInsert)
 {
-    ::igNode *held = (::igNode *)this;
+    igNode *held = this;
     retainHeld((int *)&held);
     for (int i = getParentCount() - 1; i >= 0; i--) {
         igGroup *parent = (igGroup *)getParent(i);
@@ -106,15 +106,6 @@ void igNode::userPostLoad()
     _handle = getMeta()->_id;
 }
 }
-}
-
-igSmartPointer<igObject> *igSmartPointer_igInfoList_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
-    if (self) {
-        igObject *object = self->p;
-        igObject::release(object);
-        if (deleteFlag > 0) operator delete(self);
-    }
-    return self;
 }
 
 igSmartPointer<igObject> *igSmartPointer_igSceneInfo_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {

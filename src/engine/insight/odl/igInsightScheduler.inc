@@ -6,7 +6,7 @@ igMetaObject *igInsightScheduler::_Meta;
 igMetaObject *igInsightScheduler::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -19,18 +19,18 @@ igMetaObject *igInsightScheduler::getClassTypeSafe()
 
 void igInsightScheduler::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igInsightScheduler::arkRegisterInternal()
+__internalFunctionList *igInsightScheduler::arkRegisterInternal()
 {
     InsightLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igInsightScheduler",
         sizeof(igInsightScheduler),
         0,
@@ -42,7 +42,7 @@ CallbackArray *igInsightScheduler::arkRegisterInternal()
 
 void igInsightScheduler::arkRegisterInitialize()
 {
-    _Meta->_abstractProxy = (int)&Gap::Insight::igSerialScheduler::getClassMetaSafe;
+    _Meta->_abstractProxy = igSerialScheduler::getClassMetaSafe;
 }
 }
 }

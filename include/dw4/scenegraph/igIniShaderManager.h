@@ -10,7 +10,7 @@ namespace Sg {
 class igIniShaderManager {
 public:
     static igSmartPointer<igFolder> _shaderFolder;
-    static igSmartPointer< igStringObj> getShaderFilePath(const char *shaderFileName);
+    static igSmartPointer<igStringObj> getShaderFilePath(const char *shaderFileName);
 };
 }
 }

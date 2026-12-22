@@ -150,35 +150,35 @@
   "total": 3472700
  },
  "data_bytes": {
-  "alignment": 205104,
-  "alignment_pct": 15.78,
-  "identified": 1295596,
-  "kind_mismatch": 307,
+  "alignment": 212088,
+  "alignment_pct": 16.32,
+  "identified": 1299664,
+  "kind_mismatch": 311,
   "kinds": {
-   "?": 4184,
-   "align": 205104,
+   "?": 116,
+   "align": 212088,
    "code": 3472700,
    "exc": 0,
    "handle": 0,
    "jtbl": 0,
    "literal": 0,
-   "named": 3323,
-   "pad": 7973,
+   "named": 1499,
+   "pad": 740,
    "ptr": 0,
-   "ref": 2276,
-   "region": 109312,
-   "source": 924249,
-   "str": 11299,
-   "table": 7092,
-   "vtable": 24968
+   "ref": 1564,
+   "region": 109200,
+   "source": 972558,
+   "str": 411,
+   "table": 404,
+   "vtable": 1200
   },
-  "matched": 924249,
-  "matched_pct": 71.11,
-  "owned": 1129353,
-  "owned_pct": 86.89,
-  "pct": 99.68,
-  "start_only": 5599,
-  "start_only_pct": 0.43,
+  "matched": 972558,
+  "matched_pct": 74.82,
+  "owned": 1184646,
+  "owned_pct": 91.14,
+  "pct": 99.99,
+  "start_only": 3063,
+  "start_only_pct": 0.24,
   "total": 1299780
  },
  "debt": {
@@ -193,7 +193,7 @@
    },
    "boilerplate.functions": {
     "reason": null,
-    "value": 123
+    "value": 0
    },
    "code_only.bytes": {
     "reason": null,
@@ -277,11 +277,11 @@
    },
    "free_methods.bytes": {
     "reason": null,
-    "value": 195308
+    "value": 10172
    },
    "free_methods.functions": {
     "reason": null,
-    "value": 590
+    "value": 52
    },
    "fun_dat_refs": {
     "reason": null,
@@ -305,15 +305,15 @@
    },
    "layout.tail_fragments": {
     "reason": null,
-    "value": 116
+    "value": 117
    },
    "link.retail_data.bytes": {
     "reason": null,
-    "value": 161178
+    "value": 111312
    },
    "link.undefined_zeroed.bytes": {
     "reason": null,
-    "value": 8612
+    "value": 3185
    },
    "m2c_idiom.units": {
     "reason": null,
@@ -321,11 +321,11 @@
    },
    "matching_constructs": {
     "reason": null,
-    "value": 228
+    "value": 172
    },
    "members.offset_named": {
     "reason": null,
-    "value": 32
+    "value": 25
    },
    "mismatch.bytes": {
     "reason": null,
@@ -361,15 +361,15 @@
    },
    "raw_casts.reflected": {
     "reason": null,
-    "value": 0
+    "value": 1
    },
    "reflected.untyped_refs": {
     "reason": null,
-    "value": 2776
+    "value": 2
    },
    "strings.externs": {
     "reason": null,
-    "value": 35
+    "value": 7
    },
    "struct.a": {
     "reason": null,
@@ -405,21 +405,21 @@
    },
    "views.local": {
     "reason": null,
-    "value": 27
+    "value": 13
    },
    "virtual_views.slots": {
     "reason": null,
-    "value": 232
+    "value": 50
    },
    "virtual_views.types": {
     "reason": null,
-    "value": 15
+    "value": 0
    }
   },
   "counters": {
    "asm_body.bytes": 0,
    "asm_body.functions": 0,
-   "boilerplate.functions": 123,
+   "boilerplate.functions": 0,
    "code_only.bytes": 0,
    "code_only.differ.bytes": 0,
    "code_only.differ.functions": 0,
@@ -440,19 +440,19 @@
    "decl.varargs": 0,
    "foreign_profile.bytes": 0,
    "foreign_profile.functions": 0,
-   "free_methods.bytes": 195308,
-   "free_methods.functions": 590,
+   "free_methods.bytes": 10172,
+   "free_methods.functions": 52,
    "fun_dat_refs": 0,
    "inline_asm.other": 0,
    "inventory.unsymbolised_bytes": 0,
    "inventory_gap.bytes": 0,
    "inventory_gap.functions": 0,
-   "layout.tail_fragments": 116,
-   "link.retail_data.bytes": 161178,
-   "link.undefined_zeroed.bytes": 8612,
+   "layout.tail_fragments": 117,
+   "link.retail_data.bytes": 111312,
+   "link.undefined_zeroed.bytes": 3185,
    "m2c_idiom.units": 0,
-   "matching_constructs": 228,
-   "members.offset_named": 32,
+   "matching_constructs": 172,
+   "members.offset_named": 25,
    "mismatch.bytes": 0,
    "mismatch.functions": 0,
    "name_defect.bytes": 0,
@@ -461,9 +461,9 @@
    "orphan.bytes": 0,
    "profile_split.bytes": 0,
    "profile_split.units": 0,
-   "raw_casts.reflected": 0,
-   "reflected.untyped_refs": 2776,
-   "strings.externs": 35,
+   "raw_casts.reflected": 1,
+   "reflected.untyped_refs": 2,
+   "strings.externs": 7,
    "struct.a": 0,
    "struct.b": 0,
    "struct.c": 0,
@@ -472,18 +472,18 @@
    "unmatched.bytes": 0,
    "unmatched.functions": 0,
    "vfunc_slots.functions": 14,
-   "views.local": 27,
-   "virtual_views.slots": 232,
-   "virtual_views.types": 15
+   "views.local": 13,
+   "virtual_views.slots": 50,
+   "virtual_views.types": 0
   }
  },
  "functions": {
   "fully_matched": 20576,
   "fully_verified": 20411,
   "matched": 20411,
-  "named": 20564,
-  "named_semantic": 16715,
-  "named_semantic_matched": 16550,
+  "named": 20574,
+  "named_semantic": 16726,
+  "named_semantic_matched": 16561,
   "total": 20576
  },
  "kernel_patches": {
@@ -544,26 +544,26 @@
   }
  ],
  "link": {
-  "alignment_bytes": 182020,
-  "alignment_pct": 4.01,
+  "alignment_bytes": 188937,
+  "alignment_pct": 4.16,
   "asm_bytes": 0,
-  "data_bytes": 725286,
+  "data_bytes": 768235,
   "from_asm_body_bytes": 0,
   "from_asm_body_pct": 0.0,
   "from_asm_body_units": 0,
   "from_assembly_bytes": 8288,
   "from_assembly_units": 165,
-  "from_c_bytes": 4189698,
-  "from_c_pct": 92.26,
+  "from_c_bytes": 4232647,
+  "from_c_pct": 93.21,
   "from_c_units": 20411,
   "image_bytes": 4772480,
   "jtbl_asm_body_bytes": 0,
   "jtbl_bytes": 16824,
-  "linked_pct": 96.27,
-  "retail_data_bytes": 161178,
+  "linked_pct": 97.37,
+  "retail_data_bytes": 111312,
   "section_bytes": 4541184,
-  "undefined_zeroed_bytes": 8612,
-  "vu1_microcode_bytes": 109280
+  "undefined_zeroed_bytes": 3185,
+  "vu1_microcode_bytes": 109184
  },
  "median_size": {
   "matched": 72,
@@ -583,46 +583,46 @@
   "vtables": 478
  },
  "readable": {
-  "bytes": 3464032,
+  "bytes": 3463780,
   "failing": {
    "addresses": {
-    "bytes": 1460,
-    "functions": 16
+    "bytes": 340,
+    "functions": 2
    },
    "declarations": {
     "bytes": 0,
     "functions": 0
    },
    "fields": {
-    "bytes": 5400,
-    "functions": 8
+    "bytes": 7700,
+    "functions": 11
    },
    "idioms": {
     "bytes": 736,
     "functions": 2
    },
    "name": {
-    "bytes": 680,
-    "functions": 26
+    "bytes": 540,
+    "functions": 16
    },
    "placed": {
     "bytes": 0,
     "functions": 0
    },
    "references": {
-    "bytes": 980,
-    "functions": 4
+    "bytes": 0,
+    "functions": 0
    },
    "types": {
     "bytes": 0,
     "functions": 0
    },
    "virtuals": {
-    "bytes": 2468,
-    "functions": 8
+    "bytes": 804,
+    "functions": 7
    }
   },
-  "functions": 20536,
+  "functions": 20546,
   "matched_functions": 20576
  },
  "regions": [
@@ -757,12 +757,12 @@
  ],
  "typed": {
   "error": null,
-  "offset_casts": 1342,
-  "pct": 50.08,
-  "recovered": 38453,
-  "synthetic": 1282,
-  "total": 76787,
-  "typeable": 0,
+  "offset_casts": 1243,
+  "pct": 45.42,
+  "recovered": 37842,
+  "synthetic": 1106,
+  "total": 83314,
+  "typeable": 1,
   "typeable_pct": 0.0
  }
 }

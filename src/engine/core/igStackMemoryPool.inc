@@ -14,10 +14,10 @@ igMetaField *igStackMemoryPool::k_isAlchemyMemory;
 igMetaField *igStackMemoryPool::k_eventTracker;
 igMetaEnum *igMallocMemoryPool::MessageLevel_Meta;
 
-igStackMemoryPool *igStackMemoryPool::_instantiateFromPool(igMemoryPoolView *pool)
+igStackMemoryPool *igStackMemoryPool::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igStackMemoryPool *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igStackMemoryPool *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igStackMemoryPool::getClassTypeSafe()
@@ -30,28 +30,28 @@ igMetaObject *igStackMemoryPool::getClassTypeSafe()
 void *igStackMemoryPool::retrieveVTablePointer()
 {
     igStackMemoryPool temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igStackMemoryPool::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igStackMemoryPool::arkRegisterInternal()
+__internalFunctionList *igStackMemoryPool::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { igEventTracker_EnsureRegistered, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igEventTracker::arkRegister, 0 };
 
     CoreLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igMemoryPool::arkRegisterInternal,
-        Gap::Core::igMemoryPool::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igMemoryPool::arkRegisterInternal,
+        igMemoryPool::getClassMeta,
+        getClassMetaSafe,
         "igStackMemoryPool",
         sizeof(igStackMemoryPool),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -60,27 +60,27 @@ CallbackArray *igStackMemoryPool::arkRegisterInternal()
 
 void igStackMemoryPool::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedShortMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igRawRefMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedLongMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igBoolMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedShortMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igUnsignedLongMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igUnsignedIntMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_poolIndex", "_alignment", "_rawMemory", "_totalSize", "_elementSize", "_stackPtr", "_nextInt", "_isActive", "_isAlchemyMemory", "_eventTracker" };
     static igMetaField **enumStorage[] = { &k_poolIndex, &k_alignment, &k_rawMemory, &k_totalSize, &k_elementSize, &k_stackPtr, &k_nextInt, &k_isActive, &k_isAlchemyMemory, &k_eventTracker };
     static int offsets[] = { 144, 112, 116, 120, 128, 132, 136, 140, 141, 148 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 10);
+    metaObject->instantiateAndAppendFields(instFuncs, 10);
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(-1);
     }
     {
-        igUnsignedShortMetaField *metaField = (igUnsignedShortMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
+        igUnsignedShortMetaField *metaField = (igUnsignedShortMetaField *)metaObject->getIndexedMetaField(start + 1);
         metaField->setDefault(4);
     }
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 9);
-        metaField->_metaObject = (int)igEventTracker_GetOrCreateMetaObject();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 9);
+        metaField->_metaObject = igEventTracker::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

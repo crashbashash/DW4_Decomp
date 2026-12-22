@@ -4,16 +4,16 @@ namespace Bec {
 igMetaObject *beNDMWItemDisk::_Meta;
 igMetaField *beNDMWItemDisk::k_kazu;
 
-beNDMWItemDisk *beNDMWItemDisk::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWItemDisk *beNDMWItemDisk::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWItemDisk *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWItemDisk *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWItemDisk::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -27,26 +27,26 @@ igMetaObject *beNDMWItemDisk::getClassTypeSafe()
 void *beNDMWItemDisk::retrieveVTablePointer()
 {
     beNDMWItemDisk temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beNDMWItemDisk::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWItemDisk::arkRegisterInternal()
+__internalFunctionList *beNDMWItemDisk::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beNDMWItemBase::arkRegisterInternal,
-        Gap::Bec::beNDMWItemBase::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWItemBase::arkRegisterInternal,
+        beNDMWItemBase::getClassMeta,
+        getClassMetaSafe,
         "beNDMWItemDisk",
         sizeof(beNDMWItemDisk),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -55,15 +55,15 @@ CallbackArray *beNDMWItemDisk::arkRegisterInternal()
 
 void beNDMWItemDisk::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igIntMetaField::_instantiateFromPool };
     static const char *names[] = { "_kazu" };
     static igMetaField **enumStorage[] = { &k_kazu };
     static int offsets[] = { 20 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

@@ -1,7 +1,7 @@
 """The verification-oracle holes an audit found, each closed by a failing counterexample.
 
 Every counterexample compiles to the retail instruction words of
-`igObjectSystem_FindMetaByNameDefault` (0x2fe460, 16 bytes) and used to print
+`igMetaObject_FindType` (0x2fe460, 16 bytes) and used to print
 MATCH. The tests that need the private compiler and retail image skip without
 them; the resolver and relocation-type rules are checked without either.
 """
@@ -15,10 +15,10 @@ from unittest.mock import patch
 import verify
 
 ROOT = Path(verify.ROOT)
-VA, NAME = 0x2fe460, "igObjectSystem_FindMetaByNameDefault"
-CALLEE = "extern int igObjectSystem_FindMetaByName(void *objectSystem, const char *name);\n"
-BODY = ("int igObjectSystem_FindMetaByNameDefault(const char *name)"
-        "{return igObjectSystem_FindMetaByName(g_objectSystem_00586dc8[0],name);}\n")
+VA, NAME = 0x2fe460, "igMetaObject_FindType"
+CALLEE = "extern int igArkCore_GetObjectMeta(void *objectSystem, const char *name);\n"
+BODY = ("int igMetaObject_FindType(const char *name)"
+        "{return igArkCore_GetObjectMeta(g_objectSystem_00586dc8[0],name);}\n")
 
 # counterexample 1b: unreferenced data, strings and bss smuggled next to a matched body
 SMUGGLED_DATA = CALLEE + """extern void *g_objectSystem_00586dc8[4];
@@ -26,7 +26,7 @@ int g_smuggled_global = 7;
 char g_smuggled_small = 1;
 int g_smuggled_bss[64];
 const char *g_smuggled_string = "smuggled string literal";
-int (*g_smuggled_fnptr)(void *, const char *) = igObjectSystem_FindMetaByName;
+int (*g_smuggled_fnptr)(void *, const char *) = igArkCore_GetObjectMeta;
 """ + BODY
 
 # counterexample 2: the candidate DEFINES the global it should only reference
@@ -36,19 +36,19 @@ DEFINES_DATUM = CALLEE + """void *g_objectSystem_00586dc8[4] = { (void *)1, (voi
 # counterexample 3b: calls the function by an address-bearing name of its own making
 WRONG_NAME = """extern int whatever_002d3070(void *objectSystem, const char *name);
 extern void *g_objectSystem_00586dc8[4];
-int igObjectSystem_FindMetaByNameDefault(const char *name){return whatever_002d3070(g_objectSystem_00586dc8[0],name);}
+int igMetaObject_FindType(const char *name){return whatever_002d3070(g_objectSystem_00586dc8[0],name);}
 """
 
 # a FUN_ name for an address inside the callee, compensated by the compiler's addend
 INSIDE_FUNCTION = CALLEE + """extern void *g_objectSystem_00586dc8[4];
 extern char FUN_002d3074[];
-int igObjectSystem_FindMetaByNameDefault(const char *name){return igObjectSystem_FindMetaByName(g_objectSystem_00586dc8[0],name) + (int)FUN_002d3074;}
+int igMetaObject_FindType(const char *name){return igArkCore_GetObjectMeta(g_objectSystem_00586dc8[0],name) + (int)FUN_002d3074;}
 """
 
 # a data name pointing into a function's code
 DATA_INTO_CODE = CALLEE + """extern void *g_objectSystem_00586dc8[4];
 extern char DAT_002d3074[];
-int igObjectSystem_FindMetaByNameDefault(const char *name){return igObjectSystem_FindMetaByName(g_objectSystem_00586dc8[0],name) + (int)DAT_002d3074;}
+int igMetaObject_FindType(const char *name){return igArkCore_GetObjectMeta(g_objectSystem_00586dc8[0],name) + (int)DAT_002d3074;}
 """
 
 
@@ -78,7 +78,7 @@ def retail_available():
 
 class SharedResolver(unittest.TestCase):
     """Item 3(b)/(c): one address-in-name rule, with the name's claim checked."""
-    SYMBOLS = {"igObjectSystem_FindMetaByName": (0x2d3070, 0x3c),
+    SYMBOLS = {"igArkCore_GetObjectMeta": (0x2d3070, 0x3c),
                "thunk_FUN_001145c8": (0x100228, 8),
                "Memory_SelectAllocator_003e9370": (0x3e9370, 0x40),
                "Stale_002d3070": (0x2d3080, 0x10)}
@@ -280,11 +280,11 @@ class DefinedSymbols(unittest.TestCase):
 
     def test_definitions_outside_the_body_are_listed(self):
         headers = [("", (0,) * 10), (".text", (0,) * 10), (".data", (0,) * 10)]
-        syms = {"igObjectSystem_FindMetaByNameDefault": (1, 0, 16),
+        syms = {"igMetaObject_FindType": (1, 0, 16),
                 "g_objectSystem_00586dc8": (2, 0, 16),
                 "@21": (2, 16, 4),
                 ".text": (1, 0, 0),
-                "igObjectSystem_FindMetaByName": ("UND", 0, 0)}
+                "igArkCore_GetObjectMeta": ("UND", 0, 0)}
         self.assertEqual(verify.defined_outside(syms, headers, [(VA, VA + 16)]),
                          [("g_objectSystem_00586dc8", 0x586dc8)])
         self.assertEqual(verify.defined_outside({"FUN_002fe460": (1, 0, 16)}, headers, [(VA, VA + 16)]), [])

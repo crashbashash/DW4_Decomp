@@ -1,68 +1,79 @@
-bool igConvertString_Vec3f(const char *text, float *vector, const char *format) {
+namespace Gap {
+namespace Utils {
+
+bool igConvertString(const char *s, igVec3f &v, const char *format)
+{
     if (format != 0) {
-        return sscanf(text, format, vector, vector + 1, vector + 2) == 3;
+        return sscanf(s, format, &v.vec[0], &v.vec[1], &v.vec[2]) == 3;
     }
-    return igConvertStringToArray(text, vector, 3, 4, 1) != 0;
+    return igConvertStringToArray(s, v.vec, 3, 4, 1) != 0;
 }
 
-bool igConvertString_Vec4f(const char *text, float *vector, const char *format) {
+bool igConvertString(const char *s, igVec4f &v, const char *format)
+{
     if (format != 0) {
-        return sscanf(text, format, vector, vector + 1, vector + 2, vector + 3) == 4;
+        return sscanf(s, format, &v.vec[0], &v.vec[1], &v.vec[2], &v.vec[3]) == 4;
     }
-    return igConvertStringToArray(text, vector, 4, 4, 1) != 0;
+    return igConvertStringToArray(s, v.vec, 4, 4, 1) != 0;
 }
 
-igStringRef igConvertToString_Vec3f(const float *vector, const char *format) {
-    igSmartPointer<Gap::Core::igStringObj> text = instantiateStringObj();
-    text->printf(format, vector[0], vector[1], vector[2]);
+igStringRef igConvertToString(const igVec3f &v, const char *format)
+{
+    igSmartPointer<igStringObj> text = igStringObj::_instantiateRef();
+    text->printf(format, v.vec[0], v.vec[1], v.vec[2]);
     return text->getBuffer();
 }
 
-igStringRef igConvertToString_Vec4f(const float *vector, const char *format) {
-    igSmartPointer<Gap::Core::igStringObj> text = instantiateStringObj();
-    text->printf(format, vector[0], vector[1], vector[2], vector[3]);
+igStringRef igConvertToString(const igVec4f &v, const char *format)
+{
+    igSmartPointer<igStringObj> text = igStringObj::_instantiateRef();
+    text->printf(format, v.vec[0], v.vec[1], v.vec[2], v.vec[3]);
     return text->getBuffer();
 }
 
-bool igGetRegistryValue_Int(igRegistry *registry, int section, const char *key, int *out, int defaultValue, unsigned char create)
+bool igGetRegistryValue(igRegistry *reg, int sectionHandle, const char *valueName, int &intVal, int defaultVal, bool createValue)
 {
-    return ((Gap::Core::igRegistry *)registry)->getValue(section, key, *out, defaultValue, create);
+    return reg->getValue(sectionHandle, valueName, intVal, defaultVal, createValue);
 }
 
-bool igGetRegistryValue_Float(igRegistry *registry, int section, const char *key, float *out, unsigned char create, float defaultValue)
+bool igGetRegistryValue(igRegistry *reg, int sectionHandle, const char *valueName, float &floatVal, float defaultVal, bool createValue)
 {
-    return ((Gap::Core::igRegistry *)registry)->getValue(section, key, *out, defaultValue, create);
+    return reg->getValue(sectionHandle, valueName, floatVal, defaultVal, createValue);
 }
 
-bool igGetRegistryValue_StringObj(igRegistry *registry, int section, const char *key, Gap::Core::igStringObj **out, const char *defaultValue, unsigned char create)
+bool igGetRegistryValue(igRegistry *reg, int sectionHandle, const char *valueName, igStringObjRef &strVal, const char *defaultVal, bool createValue)
 {
-    return ((Gap::Core::igRegistry *)registry)->getValue(section, key, *(igStringObjRef *)out, defaultValue, create);
+    return reg->getValue(sectionHandle, valueName, strVal, defaultVal, createValue);
 }
 
-bool igGetRegistryValue_String(igRegistry *registry, int section, const char *key, char **out, char *def, unsigned char create)
+bool igGetRegistryValue(igRegistry *reg, int sectionHandle, const char *valueName, igStringRef &strVal, const char *defaultVal, bool createValue)
 {
-    return ((Gap::Core::igRegistry *)registry)->getValue(section, key, *(igStringRef *)out, def, create);
+    return reg->getValue(sectionHandle, valueName, strVal, defaultVal, createValue);
 }
 
-bool igGetRegistryValue_Bool(igRegistry *registry, int section, const char *name, unsigned char *value, unsigned char defaultValue, unsigned char create)
+bool igGetRegistryValue(igRegistry *reg, int sectionHandle, const char *valueName, bool &boolVal, bool defaultVal, bool createValue)
 {
-    return ((Gap::Core::igRegistry *)registry)->getValue(section, name, *value, defaultValue, create);
+    return reg->getValue(sectionHandle, valueName, boolVal, defaultVal, createValue);
 }
 
-bool igGetRegistryValue_Vec3f(igRegistry *registry, int section, const char *key, float *value, const float *defaultValue, unsigned char create) {
+bool igGetRegistryValue(igRegistry *reg, int sectionHandle, const char *valueName, igVec3f &vec3fVal, const igVec3f &defaultVal, bool createValue)
+{
     igStringRef text;
-    igStringRef defaultText = igConvertToString_Vec3f(defaultValue, "<%f,%f,%f>");
-    if (((Gap::Core::igRegistry *)registry)->getValue(section, key, text, defaultText, create)) {
-        return igConvertString_Vec3f(text, value, " < %f , %f , %f > ");
+    igStringRef defaultText = igConvertToString(defaultVal);
+    if (reg->getValue(sectionHandle, valueName, text, defaultText, createValue)) {
+        return igConvertString(text, vec3fVal);
     }
     return false;
 }
 
-bool igGetRegistryValue_Vec4f(igRegistry *registry, int section, const char *key, float *value, const float *defaultValue, unsigned char create) {
+bool igGetRegistryValue(igRegistry *reg, int sectionHandle, const char *valueName, igVec4f &vec4fVal, const igVec4f &defaultVal, bool createValue)
+{
     igStringRef text;
-    igStringRef defaultText = igConvertToString_Vec4f(defaultValue, "<%f,%f,%f,%f>");
-    if (((Gap::Core::igRegistry *)registry)->getValue(section, key, text, defaultText, create)) {
-        return igConvertString_Vec4f(text, value, " < %f , %f , %f , %f > ");
+    igStringRef defaultText = igConvertToString(defaultVal);
+    if (reg->getValue(sectionHandle, valueName, text, defaultText, createValue)) {
+        return igConvertString(text, vec4fVal);
     }
     return false;
+}
+}
 }

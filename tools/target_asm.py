@@ -4,7 +4,7 @@ objdiff compares a unit's compiled (base) object with a target object. asm/<name
 every retail word as a plain `.word`, so a call or an address pair has no relocation there
 while the compiled object has one, and objdiff would count every such instruction as a
 difference. This writes the same retail words with the relocations restored: the symbolic
-disassembly of tools/m2c_one.py names each call target (`jal NAME`) and each address pair
+disassembly of tools/retailasm.py names each call target (`jal NAME`) and each address pair
 (`%hi(SYM)` / `%lo(SYM)`, `%gp_rel(SYM)`), and for those instructions the word is emitted
 with its relocated field zeroed after a `.reloc` directive, so the assembled object holds the
 exact retail bytes once relocated, with the same symbols the compiler references.
@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
+import retailasm
 import unitobjects
 import verify
 
@@ -45,12 +46,10 @@ _CTX = {}
 
 def _context(symbols, elf):
     if not _CTX:
-        import automatch as am
-        import m2c_one
-        syms = am.load_symbols(symbols)
+        syms = retailasm.load_symbols(symbols)
         _CTX.update(img=open(elf, "rb").read(), syms={n: (v, s) for v, s, n in syms},
-                    names={v: n for v, s, n in syms}, gp=m2c_one.load_gp(elf),
-                    bounds=m2c_one.load_bounds(elf))
+                    names={v: n for v, s, n in syms}, gp=retailasm.load_gp(elf),
+                    bounds=retailasm.load_bounds(elf))
     return _CTX
 
 
@@ -109,22 +108,19 @@ def base_spellings(base, name, va, symbols, ctx):
 
 def function_asm(name, symbols, elf, base=None):
     """Relocatable retail assembly for one function: `.reloc` + masked `.word` per relocation."""
-    import automatch as am
-    import m2c_one
     ctx = _context(symbols, elf)
     va, size = ctx["syms"][name]
     ctx.setdefault("image", verify.read_elf(elf))
     compiled = base_spellings(base, name, va, symbols, ctx) if base else {}
-    table = am.disassemble(ctx["img"], va, va + size)
-    text = m2c_one.asm_for(va, name, size, table, ctx["names"], bounds=ctx["bounds"],
-                           gp=ctx["gp"], ee_abi=False)
+    table = retailasm.disassemble(ctx["img"], va, va + size)
+    text = retailasm.asm_for(va, name, size, table, ctx["names"], bounds=ctx["bounds"], gp=ctx["gp"])
     out = ["\t.globl %s" % name, "\t.type %s, @function" % name, "\t.align 2", "%s:" % name]
     for line in text.splitlines():
         m = LINE.match(line.strip())
         if not m:
             continue
         address, word, mnemonic, operands = int(m.group(1), 16), int(m.group(2), 16), m.group(3), m.group(4)
-        if address >= va + size:            # m2c's listing runs on past the symbol's extent
+        if address >= va + size:            # the listing runs on past the symbol's extent
             break
         if address - va in compiled:
             spelled, word = compiled[address - va]

@@ -289,8 +289,7 @@ def extend_delay_slots(fns, img):
     symbol — e.g. `FUN_00100240` ends at `jr $ra` and the `addiu sp,sp,16` that
     must follow it lives in the *next* layout unit. The build still links
     byte-identically (those bytes are emitted as data), but the function is not a
-    function: no C can match it, and m2c refuses the listing outright
-    ("Last instruction is missing a delay slot").
+    function: no C can match it.
 
     Grow those sizes by the one word the hardware requires, unless it would run
     into the next symbol (2 cases, where Ghidra's boundaries genuinely overlap and
@@ -317,8 +316,7 @@ def extend_jump_table_bodies(fns, img):
     table, so the case bodies (and the shared epilogue they branch to) end up in the
     *unclaimed* gap before the next symbol. `FUN_00204840` is 52 bytes — just
     `sltiu at,a0,14 ; ... ; lw v0,0(v0) ; jr v0` — and its 14 case bodies plus the
-    `jr ra` epilogue sit at 0x204874..0x204910, attributed to nobody. m2c rejects
-    such a function outright (`Cannot find branch target .L00204904`), and no C can
+    `jr ra` epilogue sit at 0x204874..0x204910, attributed to nobody, and no C can
     match a fragment.
 
     151 functions (400 KB, 13% of the code) are in this state, and none of the

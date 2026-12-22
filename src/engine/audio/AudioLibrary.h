@@ -21,13 +21,13 @@ union SourceFlagWord {
     int word;
 };
 
-extern igSmartPointer<Gap::Audio::igPsx2AudioSourceList> g_audioSources;
+extern igSmartPointer<igPsx2AudioSourceList> g_audioSources;
 
 #include "dw4/audio/igPsx2AudioSource.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igDataLists.h"
-#include "dw4/core/igMemoryPoolContext.h"
-#include "dw4/core/igObjectSystem.h"
+#include "dw4/core/igMemoryPoolHandles.h"
+#include "dw4/core/igArkCore.h"
 #include "dw4/core/igMetaObject.h"
 #include "dw4/sony/libkernl.h"
 #include <stdio.h>
@@ -38,12 +38,6 @@ extern "C" {
 #include <math.h>
 #include "dw4/core/igResult.h"
 extern "C" {
-#include "dw4/core/igBoolMetaField.h"
-#include "dw4/core/igIntMetaField.h"
-#include "dw4/core/igMemoryRefMetaField.h"
-#include "dw4/core/igObjectRefMetaField.h"
-#include "dw4/core/igRawRefMetaField.h"
-#include "dw4/core/igUnsignedIntMetaField.h"
 #include "dw4/core/igPsx2File.h"
 #include "dw4/core/igSemaphore.h"
 #include "dw4/sony/sifdev.h"

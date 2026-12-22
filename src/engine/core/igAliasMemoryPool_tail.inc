@@ -320,8 +320,7 @@ void igAliasMemoryPool::displayPoolStatistics(const char *label)
     __int128 allocatedWithOverheadHigh;
     __int128 maxSize;
     if ((char *)label != 0 && *(char *)label != 0) {
-        igReport_Printf("%s:\n");
-        igReport_Flush();
+        IG_PRINTF(("%s:\n"));
     }
     igAliasMemoryPool *pool = this;
     freeCount = pool->_nFrees;
@@ -329,7 +328,7 @@ void igAliasMemoryPool::displayPoolStatistics(const char *label)
     netCountHigh = pool->_netAllocsHigh;
     netCount = allocCount - freeCount;
     if (getAliasedMemoryPool() != 0) {
-        poolName = ((const char *)Memory_GetPoolName((int)getAliasedMemoryPool()));
+        poolName = igGetMemoryPoolName(getAliasedMemoryPool());
     } else {
         poolName ="(null)";
     }
@@ -338,8 +337,7 @@ void igAliasMemoryPool::displayPoolStatistics(const char *label)
     allocatedHigh = (int)getTotalAllocatedSizeHigh();
     allocatedWithOverheadHigh = (int)getTotalAllocatedSizeHighWithOverhead();
     maxSize = (int)getMaxSize();
-    igReport_Printf("    Aliased memory pool:                  %s\n    Total allocation:                     %u\n    Total allocation with overhead:       %u\n    Total allocation high:                %u\n    Total allocation with overhead high:  %u\n    Allocation count:                     %u\n    Free count:                           %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\n    Max size limit:                       %u\n    Pool index:                           %d\n", poolName, allocated, allocatedWithOverhead, allocatedHigh, allocatedWithOverheadHigh, (long long)allocCount, (long long)freeCount, (long long)(int)netCount, (long long)netCountHigh, (long long)maxSize, getMemoryPoolIndex());
-    igReport_Flush();
+    IG_PRINTF(("    Aliased memory pool:                  %s\n    Total allocation:                     %u\n    Total allocation with overhead:       %u\n    Total allocation high:                %u\n    Total allocation with overhead high:  %u\n    Allocation count:                     %u\n    Free count:                           %u\n    Net allocation count:                 %u\n    Net allocation count high:            %u\n    Max size limit:                       %u\n    Pool index:                           %d\n", poolName, allocated, allocatedWithOverhead, allocatedHigh, allocatedWithOverheadHigh, (long long)allocCount, (long long)freeCount, (long long)(int)netCount, (long long)netCountHigh, (long long)maxSize, getMemoryPoolIndex()));
 }
 
 igEventTracker *igAliasMemoryPool::getEventTracker()
@@ -358,7 +356,7 @@ void igAliasMemoryPool::dump(unsigned int bytesPerGrouping, unsigned int groupin
     lock();
     g = "The method dump() has no meaning for an igAliasMemoryPool\n";
     if (filename != 0) {
-        igSmartPointer<igFile> r(igFile::_instantiateFromPool(getMemoryPool()));
+        igSmartPointer<igFile> r(igFile::_instantiateRefFromPool(getMemoryPool()));
         if (r.p->fopen(filename, "w") == 0) {
             unlock();
             return;
@@ -514,155 +512,124 @@ void __do_global_dtors()
     __fini_cpp();
 }
 
-void FUN_002d1660(void) {
+/* Its table is the only thing in the library that leads to the program's start-up constructors and destructors. */
+class GlobalCtorLink {
+public:
+    virtual void runCtorsAndDtors();
+    virtual void link();
+};
+
+void GlobalCtorLink::runCtorsAndDtors() {
     __do_global_ctors();
     __do_global_dtors();
 }
 
-void FUN_002d1690(int extra0)
+void GlobalCtorLink::link()
 {
 }
 
 long long g_objectSystemRefCount;
 
-void igObjectSystem_Acquire(int headerVersion) {
-    int *probe;
-    int system;
-
+void Gap::Core::igRefAlchemy(int version)
+{
     if (g_objectSystemRefCount++ == 0) {
         /* The first set-up writes the two status constants again, with the values the static initialiser
          * gives them. */
         const_cast<igResult &>(g_resultSuccess).v = 0;
         const_cast<igResult &>(g_resultFailure).v = 1;
         igPsx2_InitializeIop();
-        system = (int)igObjectSystem_OperatorNew(0x3A0);
-        if (system != 0) {
-            system = ((int)igObjectSystem_Construct((ObjectSystemView *)system));
-        }
-        (*(int *)&g_objectSystem) = system;
-        igObjectSystem_Startup((ObjectSystemView *)system);
-        Gap::Core::igStringObj::arkRegister();
-        Gap::Core::igStringObjList::arkRegister();
-        Gap::Core::igFile::arkRegister();
-        Gap::Core::igRegistry::arkRegister();
-        Gap::Core::igResource::arkRegister();
-        probe = (int *)(&DAT_00530d80[0]);
-        FUN_002d1690((int)&probe);
-        igObjectSystem_Initialize(g_objectSystem);
+        ArkCore = new igArkCore;
+        ArkCore->initBootstrap();
+        igStringObj::arkRegister();
+        igStringObjList::arkRegister();
+        igFile::arkRegister();
+        igRegistry::arkRegister();
+        igResource::arkRegister();
+        GlobalCtorLink ctors;
+        ctors.link();
+        ArkCore->init();
     }
-    igObjectSystem_CheckHeaderVersion((void *)((*(int *)&g_objectSystem)), headerVersion);
+    ArkCore->checkAlchemyVersion(version);
 }
 
-void igObjectSystem_Release(void) {
-    ObjectSystemView *core;
-    void *p;
-    int *h;
-    int rc;
-
-    if (g_objectSystem->preExitDone == 0) {
-        igObjectSystem_PreExit(g_objectSystem);
+void Gap::Core::igReleaseAlchemy()
+{
+    if (!ArkCore->isPreExitStarted()) {
+        ArkCore->preExit();
     }
     if (--g_objectSystemRefCount == 0) {
-        igObjectSystem_Finalize(g_objectSystem);
-        igObjectSystem_Shutdown(g_objectSystem);
-        core = g_objectSystem;
-        if (core != 0) {
-            if (&core->basePath.p) {
-                p = core->basePath.p;
-                if (p != 0) {
-                    h = (int *)((char *)(p) - 8);
-                    rc = *(int *)((char *)(p) - 4) - 1;
-                    *(int *)((char *)(p) - 4) = rc;
-                    if (rc == 0) {
-                        StringChunk_ReleaseHeader((StringChunk *)(*h), (StringTokenHeader *)h);
-                    }
-                }
-            }
-            if (&core->rootPath.p) {
-                p = core->rootPath.p;
-                if (p != 0) {
-                    h = (int *)((char *)(p) - 8);
-                    rc = *(int *)((char *)(p) - 4) - 1;
-                    *(int *)((char *)(p) - 4) = rc;
-                    if (rc == 0) {
-                        StringChunk_ReleaseHeader((StringChunk *)(*h), (StringTokenHeader *)h);
-                    }
-                }
-            }
-            igObjectSystem_OperatorDelete(core);
-        }
-        (*(void * *)&g_objectSystem) = 0;
+        ArkCore->exit();
+        ArkCore->exitBootstrap();
+        delete ArkCore;
+        ArkCore = 0;
     }
 }
 
-int g_emptyMetaEnum;
+igMetaEnum *g_emptyMetaEnum;
 
-int igMetaEnum_GetEmpty(void) {
+igMetaEnum *igMetaEnum_GetEmpty(void) {
     if (g_emptyMetaEnum == 0) {
-        g_emptyMetaEnum = ((int)Gap::Core::igMetaEnum::createMetaEnum((char *)(""), 0, 0, 0));
+        g_emptyMetaEnum = igMetaEnum::createMetaEnum("", 0, 0, 0);
     }
     return g_emptyMetaEnum;
 }
 
-void igObjectSystem_SetIniText(const char *text) {
-    *(const char **)0x586DE0 = text;
+void Gap::Core::igSetAlchemyIniContents(const char *contents)
+{
+    igArkCore::_alchemyIniContents = contents;
 }
 
-
-void igObjectSystem_CheckHeaderVersion(void *self, int headerVersion) {
-    int answer;
-
-    if ((headerVersion != 0xC80) && (((ObjectSystemView *)self)->reportHeaderVersionMismatch == 1)) {
-        IG_REPORT_ALWAYS(ERROR, ("The headers used to build the Alchemy Core (version %d) do not match the currently registring dll or application (version %d).\nThis usually means some API changed and you are likely to get unexpected behaviour.\nTo try and load the dll or application anyways, try putting \nfailOnDllVersionMismatch = false in the CORE section of your alchemy.ini", 0xC80, headerVersion));
+void Gap::Core::igArkCore::checkAlchemyVersion(int alchemyVersion)
+{
+    if (alchemyVersion != IG_ALCHEMY_VERSION && _failOnDllVersionMismatch == 1) {
+        IG_REPORT_ALWAYS(ERROR, ("The headers used to build the Alchemy Core (version %d) do not match the currently registring dll or application (version %d).\nThis usually means some API changed and you are likely to get unexpected behaviour.\nTo try and load the dll or application anyways, try putting \nfailOnDllVersionMismatch = false in the CORE section of your alchemy.ini", IG_ALCHEMY_VERSION, alchemyVersion));
     }
 }
 
-void *igObjectSystem_Construct(ObjectSystemView *self) {
-    self->rootPath.p = 0;
-    self->basePath.p = 0;
-    self->started = 0;
-    self->preExitDone = 0;
-    self->exitDone = 0;
-    self->active = 0;
-    self->metaRegistry = 0;
-    self->bootstrapPool = 0;
-    self->f32 = 0;
-    self->metaEnumList = 0;
-    self->exitCallbacks = 0;
-    self->registrationCallbacks = 0;
-    self->configRegistry = 0;
-    self->resourceTempPool = 0;
-    self->resourceTempPoolSize = 0;
-    self->useGlobalEventTracker = 0;
-    self->saveEventTrackerOnExit = 0;
-    self->showLeaksOnExit = 0;
-    self->showMemoryStatisticsOnExit = 0;
-    self->showObjectStatisticsOnExit = 0;
-    self->reportHeaderVersionMismatch = 0;
-    self->warnOnDllDateMismatch = 0;
-    self->eventTrackerInitialCapacity = (void *)0x80000;
-    self->eventTrackerEventTypeFilter = -1;
-    self->eventTrackerMarkerTypeFilter = -1;
-    self->eventTrackerNotificationTypeFilter = -1;
-    self->eventTrackerNotificationCodeFilter = -1;
-    self->memoryEventFormat[0] = 0;
-    self->markerEventFormat[0] = 0;
-    self->notificationEventFormat[0] = 0;
-    self->eventTrackerFileName[0] = 0;
-    self->symbolsFileName[0] = 0;
-    self->symbolTable = 0;
-    self->globalEventTracker = 0;
-    self->systemPool = 0;
-    self->f92 = 0;
-    self->fastPool = 0;
-    self->driverDataPool = 0;
-    self->copyVTables = 0;
-    self->vtableClassNames = 0;
-    self->driverDatabase = 0;
-    self->vtableProbeOffset = 0;
-    self->pluginHelper = 0;
-    self->f108 = 0;
-    self->retainedObject = 0;
-    return self;
+Gap::Core::igArkCore::igArkCore()
+{
+    _initStarted = 0;
+    _preExitStarted = 0;
+    _exitStarted = 0;
+    _isBootstrapped = 0;
+    _metaObjectList = 0;
+    _initMemoryPool = 0;
+    _currentResourceTracker = 0;
+    _metaEnums = 0;
+    _classDestructorFunctions = 0;
+    _classRegistrationFunctions = 0;
+    _registry = 0;
+    _resourceTempMemoryPool = 0;
+    _resourceTempMemoryPoolSize = 0;
+    _useGlobalEventTracker = 0;
+    _saveEventTrackerOnExit = 0;
+    _showLeaksOnExit = 0;
+    _showMemoryStatisticsOnExit = 0;
+    _showObjectStatisticsOnExit = 0;
+    _failOnDllVersionMismatch = 0;
+    _warnOnDllDateMismatch = 0;
+    _eventTrackerInitialCapacity = 0x80000;
+    _eventTrackerEventTypeFilter = -1;
+    _eventTrackerMarkerTypeFilter = -1;
+    _eventTrackerNotificationTypeFilter = -1;
+    _eventTrackerNotificationCodeFilter = -1;
+    _memoryEventFormat[0] = 0;
+    _markerEventFormat[0] = 0;
+    _notificationEventFormat[0] = 0;
+    _eventTrackerFileName[0] = 0;
+    _symbolsFileName[0] = 0;
+    _symbolTable = 0;
+    _eventTracker = 0;
+    _systemMemoryPool = 0;
+    _systemMemoryPoolSwapped = 0;
+    _scratchMemoryPool = 0;
+    _driverMemoryPool = 0;
+    _moveVTablesToScratchPad = 0;
+    _classNamesToVTableCache = 0;
+    _driverDatabase = 0;
+    _vTableOffset = 0;
+    _pluginHelper = 0;
+    _unknown108 = 0;
+    _unknown112 = 0;
 }
 

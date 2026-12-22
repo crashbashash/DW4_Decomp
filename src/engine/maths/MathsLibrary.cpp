@@ -1,6 +1,6 @@
 #include "src/engine/maths/MathsLibrary.h"
 
-unsigned char g_MathsLibrary_registered;
+bool g_MathsLibrary_registered;
 
 #include "src/engine/maths/odl/MathsLibrary.inc"
 #include "src/engine/maths/odl/igVolume.inc"

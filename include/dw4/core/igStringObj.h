@@ -1,14 +1,14 @@
 #ifndef DW4_IGSTRINGOBJ_H
 #define DW4_IGSTRINGOBJ_H
 
-struct igStringObj;
-struct igMetaObject;
+#include "dw4/support/gap_classes.h"
+
 
 #ifdef __cplusplus
 /* The kit's smart pointer to a string object (alchemy-kit_202309 igCore/igRegistry.h, igStringObj.h). */
 template <class T> struct igSmartPointer;
 namespace Gap { namespace Core { class igStringObj; } }
-typedef igSmartPointer<Gap::Core::igStringObj> igStringObjRef;
+typedef igSmartPointer<igStringObj> igStringObjRef;
 #endif
 
 #ifdef __cplusplus

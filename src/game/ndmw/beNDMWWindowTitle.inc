@@ -12,18 +12,18 @@ igMetaObject *beNDMWWindowTitle::getClassTypeSafe()
 
 void beNDMWWindowTitle::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWWindowTitle::arkRegisterInternal()
+__internalFunctionList *beNDMWWindowTitle::arkRegisterInternal()
 {
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         true,
         &_Meta,
-        Gap::Bec::beNDMWWindow::arkRegisterInternal,
-        Gap::Bec::beNDMWWindow::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWWindow::arkRegisterInternal,
+        beNDMWWindow::getClassMeta,
+        getClassMetaSafe,
         "beNDMWWindowTitle",
         sizeof(beNDMWWindowTitle),
         0,

@@ -13,10 +13,10 @@ void igDataList::setCapacity(int newCapacity, unsigned int itemSize)
         _data = 0;
     } else {
         unsigned char *oldData = _data;
-        ::igMemoryRefMetaField *field =
-            (::igMemoryRefMetaField *)igMetaObject_GetFieldAt(getMeta(), k_data->_internalIndex);
-        unsigned int elementCount = newCapacity * itemSize / ((igMetaField *)field->_memType)->computeSize();
-        ((igMemoryRefMetaField *)field)->allocateFieldMemory(this, elementCount, getMemoryPool());
+        igMemoryRefMetaField *field =
+            (igMemoryRefMetaField *)getMeta()->getIndexedMetaField(k_data->_internalIndex);
+        unsigned int elementCount = newCapacity * itemSize / field->_memType->computeSize();
+        field->allocateFieldMemory(this, elementCount, getMemoryPool());
         if (oldData != 0) {
             int oldCapacity = _capacity;
             int copyCount = (oldCapacity < newCapacity) ? oldCapacity : newCapacity;

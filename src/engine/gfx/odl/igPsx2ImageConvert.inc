@@ -13,26 +13,26 @@ igMetaObject *igPsx2ImageConvert::getClassTypeSafe()
 void *igPsx2ImageConvert::retrieveVTablePointer()
 {
     igPsx2ImageConvert temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igPsx2ImageConvert::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igPsx2ImageConvert::arkRegisterInternal()
+__internalFunctionList *igPsx2ImageConvert::arkRegisterInternal()
 {
     GfxLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Gfx::igImageConvert::arkRegisterInternal,
-        Gap::Gfx::igImageConvert::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igImageConvert::arkRegisterInternal,
+        igImageConvert::getClassMeta,
+        getClassMetaSafe,
         "igPsx2ImageConvert",
         sizeof(igPsx2ImageConvert),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         0
@@ -43,7 +43,7 @@ void igPsx2ImageConvert::arkRegisterInitialize()
 {
     igMetaObject *metaObject = _Meta;	// cache in a local variable
 
-    *(void (**)())&metaObject->_writeProxy = (void (*)())Gap::Gfx::igImageConvert::getClassMetaSafe;
+    metaObject->_writeProxy = igImageConvert::getClassMetaSafe;
 }
 }
 }

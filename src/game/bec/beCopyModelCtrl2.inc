@@ -14,55 +14,55 @@ igMetaObject *beCopyModelCtrl2::getClassTypeSafe()
 void *beCopyModelCtrl2::retrieveVTablePointer()
 {
     beCopyModelCtrl2 temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void beCopyModelCtrl2::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beCopyModelCtrl2::arkRegisterInternal()
+__internalFunctionList *beCopyModelCtrl2::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beModelCtrlNode2::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beModelCtrlNode2::arkRegister, 0 };
 
     BecLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Sg::igTransform::arkRegisterInternal,
-        Gap::Sg::igTransform::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igTransform::arkRegisterInternal,
+        igTransform::getClassMeta,
+        getClassMetaSafe,
         "beCopyModelCtrl2",
         sizeof(beCopyModelCtrl2),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
-        beCopyModelCtrl2_StaticInitCallback,
+        arkRegisterUser,
         regFunctions
     );
 }
 
 void beCopyModelCtrl2::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_srcNode" };
     static igMetaField **enumStorage[] = { &k_srcNode };
     static int offsets[] = { 108 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Bec::beModelCtrlNode2::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = beModelCtrlNode2::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
-}
-}
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
-void beCopyModelCtrl2_StaticInitCallback(void)
+void beCopyModelCtrl2::arkRegisterUser()
 {
-    beCopyModelCtrl2_RegisterTraversal();
+    userRegister();
+}
+}
 }
 

@@ -1,7 +1,3 @@
-igMetaObject *igInfo_GetPublishedMetaObject(void) {
-    return Gap::Core::igInfo::getClassMeta();
-}
-
 namespace Gap {
 namespace Attrs {
 
@@ -14,16 +10,16 @@ igMetaField *igTextureFunctionAttr::k_type;
 igMetaField *igTextureFunctionAttr::k_call_state;
 igMetaField *igTextureFunctionAttr::k_functionType;
 
-igTextureFunctionAttr *igTextureFunctionAttr::_instantiateFromPool(igMemoryPoolView *pool)
+igTextureFunctionAttr *igTextureFunctionAttr::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igTextureFunctionAttr *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igTextureFunctionAttr *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igTextureFunctionAttr::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -37,80 +33,78 @@ igMetaObject *igTextureFunctionAttr::getClassTypeSafe()
 void *igTextureFunctionAttr::retrieveVTablePointer()
 {
     igTextureFunctionAttr temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igTextureFunctionAttr::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igTextureFunctionAttr::arkRegisterInternal()
+__internalFunctionList *igTextureFunctionAttr::arkRegisterInternal()
 {
     AttrsLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Attrs::igVisualAttribute::arkRegisterInternal,
-        Gap::Attrs::igVisualAttribute::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igVisualAttribute::arkRegisterInternal,
+        igVisualAttribute::getClassMeta,
+        getClassMetaSafe,
         "igTextureFunctionAttr",
         sizeof(igTextureFunctionAttr),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
-        (igMetaObjectCallback)arkRegisterUser,
+        arkRegisterUser,
         0
     );
 }
 }
 }
 
-int g_igTextureFunctionAttr_modeDefault = 1;
-
 namespace Gap {
 namespace Attrs {
 
 void igTextureFunctionAttr::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igIntMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igUnsignedCharMetaField::_instantiateFromPool, (FieldFactory)Gap::Core::igEnumMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool, (FieldFactory)igUnsignedCharMetaField::_instantiateFromPool, (FieldFactory)igEnumMetaField::_instantiateFromPool };
     static const char *names[] = { "_mode", "_unitID", "_arg0", "_arg1", "_type", "_call_state", "_functionType" };
     static igMetaField **enumStorage[] = { &k_mode, &k_unitID, &k_arg0, &k_arg1, &k_type, &k_call_state, &k_functionType };
     static int offsets[] = { 12, 16, 20, 24, 28, 32, 36 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 7);
+    metaObject->instantiateAndAppendFields(instFuncs, 7);
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 0);
         metaField->setDefault(1);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())igMetaEnum_GetEmpty;
+        metaField->_getMetaEnumFunction = igMetaEnum_GetEmpty;
     }
     {
-        igIntMetaField *metaField = (igIntMetaField *)igMetaObject_GetFieldAt(metaObject, start + 1);
-        *(void (**)())&metaField->_invarianceFunction = (void (*)())Gap::Attrs::igTextureFunctionAttr::synchronizeCachedUnitID;
+        igIntMetaField *metaField = (igIntMetaField *)metaObject->getIndexedMetaField(start + 1);
+        metaField->_invarianceFunction = igTextureFunctionAttr::synchronizeCachedUnitID;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 2);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())TEXTURE_ARGUMENT_GetMetaEnum;
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 2);
+        metaField->_getMetaEnumFunction = TEXTURE_ARGUMENT_GetMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 3);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())TEXTURE_ARGUMENT_GetMetaEnum;
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 3);
+        metaField->_getMetaEnumFunction = TEXTURE_ARGUMENT_GetMetaEnum;
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 4);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())TEXTURE_STAGE_TYPE_GetMetaEnum;
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 4);
+        metaField->_getMetaEnumFunction = TEXTURE_STAGE_TYPE_GetMetaEnum;
     }
     {
-        igUnsignedCharMetaField *metaField = (igUnsignedCharMetaField *)igMetaObject_GetFieldAt(metaObject, start + 5);
+        igUnsignedCharMetaField *metaField = (igUnsignedCharMetaField *)metaObject->getIndexedMetaField(start + 5);
         metaField->setDefault(2);
     }
     {
-        igEnumMetaField *metaField = (igEnumMetaField *)igMetaObject_GetFieldAt(metaObject, start + 6);
+        igEnumMetaField *metaField = (igEnumMetaField *)metaObject->getIndexedMetaField(start + 6);
         metaField->setDefault(0);
-        *(void (**)())&metaField->_getMetaEnumFunction = (void (*)())TEXTURE_FUNCTION_TYPE_GetMetaEnum;
+        metaField->_getMetaEnumFunction = TEXTURE_FUNCTION_TYPE_GetMetaEnum;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 
 void igTextureFunctionAttr::arkRegisterUser()

@@ -63,8 +63,8 @@ four register writers `Gif_SetBitbltbuf`, `Gif_SetTrxpos`, `Gif_SetTrxreg` and `
 The ADXT names (`ADXT_Destroy`, `ADXT_Stop`, `ADXT_Pause`, `ADXT_GetStatPause`) are each function's own
 parameter-error message. `mwPlyIsPause` sits among the `mwSfd*` entry points and reports an invalid
 `SFD_GetPaStat` value. `mwPlySetMallocFn` stores the allocate and free callbacks and their context in the
-MWSFD work area that `MWSFD_Malloc` reads. `Memory_AllocateAlignedWithAllocator` is the aligned counterpart
-of `Memory_FreeBufferWithAllocator`: it calls the pool's slot 53. The `igSmartPointer<igCriMovieData>` destructor (0x3387d0) is what slot 23 calls to drop its held movie data.
+MWSFD work area that `MWSFD_Malloc` reads. `igMemory_IgMallocAlignedFromPool` is the aligned counterpart
+of `igMemory_IgFreeToPool`: it calls the pool's slot 53. The `igSmartPointer<igCriMovieData>` destructor (0x3387d0) is what slot 23 calls to drop its held movie data.
 
 ## Open questions
 

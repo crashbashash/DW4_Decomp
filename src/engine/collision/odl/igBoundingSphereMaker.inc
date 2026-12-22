@@ -4,10 +4,10 @@ namespace Collision {
 igMetaObject *igBoundingSphereMaker::_Meta;
 igMetaField *igBoundingSphereMaker::k_sphere;
 
-igBoundingSphereMaker *igBoundingSphereMaker::_instantiateFromPool(igMemoryPoolView *pool)
+igBoundingSphereMaker *igBoundingSphereMaker::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igBoundingSphereMaker *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igBoundingSphereMaker *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igBoundingSphereMaker::getClassTypeSafe()
@@ -20,28 +20,28 @@ igMetaObject *igBoundingSphereMaker::getClassTypeSafe()
 void *igBoundingSphereMaker::retrieveVTablePointer()
 {
     igBoundingSphereMaker temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igBoundingSphereMaker::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igBoundingSphereMaker::arkRegisterInternal()
+__internalFunctionList *igBoundingSphereMaker::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Math::igSphere::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igSphere::arkRegister, 0 };
 
     CollisionLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObject::arkRegisterInternal,
-        Gap::Core::igObject::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObject::arkRegisterInternal,
+        igObject::getClassMeta,
+        getClassMetaSafe,
         "igBoundingSphereMaker",
         sizeof(igBoundingSphereMaker),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -50,19 +50,19 @@ CallbackArray *igBoundingSphereMaker::arkRegisterInternal()
 
 void igBoundingSphereMaker::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_sphere" };
     static igMetaField **enumStorage[] = { &k_sphere };
     static int offsets[] = { 8 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Math::igSphere::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = igSphere::getClassTypeLazy();
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }

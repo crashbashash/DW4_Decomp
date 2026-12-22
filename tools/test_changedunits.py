@@ -66,7 +66,7 @@ class NotFollowed(unittest.TestCase):
     def test_tables_checking_tools_and_kernel_patches_are_named(self):
         patch = os.path.relpath(changedunits.kpatch.PATCH_DIR, changedunits.ROOT) + "/x.c"
         changed = {"config/SLUS-20836/units.tsv", "tools/verify.py", "tools/eegcc_compile.py", patch, "src/game/a.c",
-                   "docs/x.md", "tools/README.md", "tools/test_changedunits.py", "tools/m2c_batch.py"}
+                   "docs/x.md", "tools/README.md", "tools/test_changedunits.py", "tools/permuter_one.py"}
         self.assertEqual(changedunits.not_followed(changed),
                          sorted(["config/SLUS-20836/units.tsv", "tools/verify.py", "tools/eegcc_compile.py", patch]))
 

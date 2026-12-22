@@ -1,10 +1,10 @@
 namespace Gap {
 namespace Sg {
 
-igGraphPathList *igGraphPathList::_instantiateFromPool(igMemoryPoolView *pool)
+igGraphPathList *igGraphPathList::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (igGraphPathList *)igMetaObject_CreateInstance(_Meta, pool);
+    return (igGraphPathList *)_Meta->createInstance(pool);
 }
 
 igMetaObject *igGraphPathList::_Meta;
@@ -12,7 +12,7 @@ igMetaObject *igGraphPathList::_Meta;
 igMetaObject *igGraphPathList::getClassTypeLazy()
 {
     if (_Meta == 0)
-        _Meta = igMetaObject_Create(Memory_GetAllocatorBySelector(kIGMemoryPoolHandleMetaData));
+        _Meta = igMetaObject::_instantiateFromPool(igGetMemoryPool(kIGMemoryPoolHandleMetaData));
     return _Meta;
 }
 
@@ -26,28 +26,28 @@ igMetaObject *igGraphPathList::getClassTypeSafe()
 void *igGraphPathList::retrieveVTablePointer()
 {
     igGraphPathList temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 
 void igGraphPathList::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *igGraphPathList::arkRegisterInternal()
+__internalFunctionList *igGraphPathList::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Sg::igGraphPath::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { igGraphPath::arkRegister, 0 };
 
     SceneGraphLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Core::igObjectList::arkRegisterInternal,
-        Gap::Core::igObjectList::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        igObjectList::arkRegisterInternal,
+        igObjectList::getClassMeta,
+        getClassMetaSafe,
         "igGraphPathList",
         sizeof(igGraphPathList),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         0,
         0,
         regFunctions

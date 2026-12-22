@@ -3,7 +3,7 @@
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igDataLists.h"
 #include "dw4/core/igMemory.h"
-#include "dw4/core/igMemoryPoolContext.h"
+#include "dw4/core/igMemoryPoolHandles.h"
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igObject.h"
 #include <stdio.h>
@@ -34,35 +34,35 @@ enum { SV_MC_REQUEST_ISSUED = 1, SV_MC_REQUEST_DONE = 2 };
 
 struct CardSlot { int port; int slot; };
 
-extern "C" unsigned char g_svCardBusy;
-extern "C" int g_svMcRequestState[24];
-extern "C" int g_svMcRequestResult[24];
-extern "C" unsigned char g_svConnectCheckPending;
-extern "C" Gap::Bec::beSvPlatDataPS2 *g_svPlatformData[1];
-extern "C" CardSlot g_svCardSlots[8];
-extern "C" int g_svSaveFd[1];
-extern "C" int g_svConnectMax[1];
-extern "C" int g_svSaveVersion[1];
-extern "C" char g_svMultitapState;
-extern "C" unsigned char g_svMcModulesLoaded;
-extern "C" char g_svMultitapChanged;
-extern "C" int g_svSlotPresent[8];
-extern "C" int g_svMultitapPollCount[1];
-extern "C" int g_svMultitapPollSuspended[1];
-extern "C" int g_svSlotAbsent[1];
-extern "C" sceMcTblGetDir g_svDirEntries[8];
+static bool g_svCardBusy;
+static int g_svMcRequestState[24];
+static int g_svMcRequestResult[24];
+static bool g_svConnectCheckPending;
+static beSvPlatDataPS2 *g_svPlatformData[1];
+static CardSlot g_svCardSlots[8] = {{0, 0}, {1, 0}, {0, 1}, {0, 2}, {0, 3}, {1, 1}, {1, 2}, {1, 3}};
+static int g_svSaveFd[1];
+static int g_svConnectMax[1] = {2};
+static int g_svSaveVersion[1];
+static signed char g_svMultitapState = -1;
+static bool g_svMcModulesLoaded;
+static char g_svMultitapChanged;
+static int g_svSlotPresent[8];
+static int g_svMultitapPollCount[1];
+static int g_svMultitapPollSuspended[1];
+static int g_svSlotAbsent[1] = {0};
+static sceMcTblGetDir g_svDirEntries[8];
 
 namespace Gap {
 namespace Bec {
 
 void beSaveDataDeliver::allocateData(int size) {
     _size = size;
-    _data = (char *)Memory_AllocateBufferDirect(size, userPool(this));
+    _data = (char *)Gap::Core::igMemory::igMallocFromPool(size, userPool(this));
 }
 
 void beSaveDataDeliver::freeData() {
     if (_data != 0) {
-        Memory_FreeBufferWithAllocator(_data, userPool(this));
+        Gap::Core::igMemory::igFreeToPool(_data, userPool(this));
     }
     _data = 0;
     _size = 0;
@@ -70,29 +70,29 @@ void beSaveDataDeliver::freeData() {
 
 void beSaveMemoryObj::allocate(int size, int alignment) {
     if (alignment == 0) {
-        _mem = (char *)Memory_AllocateBufferDirect(size, userPool(this));
+        _mem = (char *)Gap::Core::igMemory::igMallocFromPool(size, userPool(this));
     } else {
-        _mem = (char *)Memory_AllocateAlignedWithAllocator(size, alignment & 0xFFFF, userPool(this));
+        _mem = (char *)Gap::Core::igMemory::igMallocAlignedFromPool(size, alignment & 0xFFFF, userPool(this));
     }
     memset(_mem, 0, size);
 }
 
 void beSaveMemoryObj::free() {
     if (_mem != 0) {
-        Memory_FreeBufferWithAllocator(_mem, userPool(this));
+        Gap::Core::igMemory::igFreeToPool(_mem, userPool(this));
     }
     _mem = 0;
 }
 
 void beSaveMemoryObj::userDestruct() {
     free();
-    igMetaObject_CountInstances(getMeta(), 1);
+    getMeta()->getInstanceCount(true);
     igObject::userDestruct();
 }
 
 inline void beSaveApi::userConstruct(int flag) {
     igObject::userConstruct(flag);
-    igMetaObject_CountInstances(getMeta(), 1);
+    getMeta()->getInstanceCount(true);
 }
 
 /* Sums the words that follow the leading checksum word. */
@@ -151,7 +151,7 @@ static inline int moreIcons(beSvFileMakeApi *self, int count) {
  * save left in it, 1-4 create each icon file (open, write, close), 5-7 the save file (open, write both
  * passes, close), 8-11 icon.sys (open, build the record, write, close), 12 lists the directory to
  * confirm it (_result = 2). */
-int beSvFileMakeApi::update() {
+bool beSvFileMakeApi::update() {
     beSvPlatDataPS2 *platform;
     int i;
     int res;
@@ -899,11 +899,11 @@ void beSvFileFindApi::start(beSvDeliver *deliver) {
  * three times ends the search with _result = 4 (not found) for the codes below, or 12 otherwise; a
  * missing file is _result = 4, the save file present is _result = 2. When every card is being searched
  * (_isConAllChk) a miss restarts the search on the next slot (up to 2, or 5 with a multitap). */
-int beSvFileFindApi::update() {
+bool beSvFileFindApi::update() {
     char path[256];
     beSvPlatDataPS2 *platform;
     int res;
-    unsigned char found;
+    bool found;
     int i;
 
     if (_isEnd != 0) {
@@ -1055,7 +1055,7 @@ void beSvFormatApi::start(beSvDeliver *deliver) {
     _retryCount = 0;
 }
 
-int beSvFormatApi::update() {
+bool beSvFormatApi::update() {
     int connect;
     int res;
     if (_isEnd != 0) return 1;
@@ -1117,7 +1117,7 @@ void beSvUseCheckApi::start(beSvDeliver *deliver) {
     _retryCount = 0;
 }
 
-int beSvUseCheckApi::update() {
+bool beSvUseCheckApi::update() {
     int connect;
     int res;
     if (_isEnd != 0) return 1;
@@ -1198,7 +1198,7 @@ void beSvReadMediaApi::start(beSvDeliver *deliver) {
     _result = 1;
     g_svPlatformData[0] = (beSvPlatDataPS2 *)deliver->_platformData.p;
     for (i = 0; i < 2; i++) {
-        igSmartPointer<beSaveMemoryObj> buffer(beSaveMemoryObj::_instantiateFromPool(userPool(this)));
+        igSmartPointer<beSaveMemoryObj> buffer = beSaveMemoryObj::_instantiateRefFromPool(userPool(this));
         buffer->allocate(platform->_dataSize, 0);
         _loadWorkList->append(buffer.get());
     }
@@ -1218,7 +1218,7 @@ static inline beSaveMemoryObj *loadBuffer(beSvReadMediaApi *self, int index) {
  * the game data (_result = 2; 8 when neither is intact). A request that fails three times ends the
  * machine with _result = 4 (no save file) or 3 (card unusable) for the codes listed per phase, or
  * 12 for any other. */
-int beSvReadMediaApi::update() {
+bool beSvReadMediaApi::update() {
     char path[256];
     int res;
     beSvPlatDataPS2 *platform;
@@ -1490,7 +1490,7 @@ void beSvWriteMediaApi::start(beSvDeliver *deliver) {
  * resets the image pass, 2 seeks to the pass's data offset, 3 writes the save buffer and flushes
  * it (then repeats phases 2-3 for the second pass), 4 closes the file (_result = 2, saved).
  * Returns 1 when already finished, 0 while a request is pending, else _isEnd. */
-int beSvWriteMediaApi::update()
+bool beSvWriteMediaApi::update()
 {
     char path[256];
     int res;
@@ -1735,7 +1735,7 @@ void beSvGetFreeSizeApi::start(beSvDeliver *deliver) {
     _retryCount = 0;
 }
 
-int beSvGetFreeSizeApi::update() {
+bool beSvGetFreeSizeApi::update() {
     int connect;
     beSvPlatDataPS2 *platform;
     int res;
@@ -1866,7 +1866,7 @@ void beSvStartApi::start(beSvDeliver *deliver) {
     firstStep();
 }
 
-int beSvStartApi::update() {
+bool beSvStartApi::update() {
     if (_isEnd != 0) {
         return 1;
     }
@@ -1887,7 +1887,7 @@ void beSvEndApi::start(beSvDeliver *deliver) {
     firstStep();
 }
 
-int beSvEndApi::update() {
+bool beSvEndApi::update() {
     if (_isEnd != 0) {
         return 1;
     }
@@ -1901,7 +1901,7 @@ void beSvEndApi::report(beSvDeliver *deliver) {
     deliver->_isEndOperat = 1;
 }
 
-int beSvConnectCheck::probeSlot(int slot) {
+bool beSvConnectCheck::probeSlot(int slot) {
     int cardType;
 
     cardType = 0;
@@ -1933,12 +1933,7 @@ int beSvConnectCheck::probeSlots(int onlyPresent) {
 }
 
 void beSvConnectCheck::pollMultitap(beSvDeliver *deliver) {
-    if (g_svMultitapPollSuspended[0] != 0) {
-        if (g_svMultitapPollCount[0] > 0) {
-            goto poll;
-        }
-    } else {
-poll:
+    if (g_svMultitapPollSuspended[0] == 0 || g_svMultitapPollCount[0] > 0) {
         if (sceMtapGetConnection(2) == 1) {
             if (g_svMultitapState == 1) {
                 g_svMultitapChanged = 0;
@@ -2073,7 +2068,7 @@ void beSvConnectCheck::start(beSvDeliver *deliver)
 {
 }
 
-int beSvConnectCheck::update() {
+bool beSvConnectCheck::update() {
     return 0;
 }
 
@@ -2083,7 +2078,7 @@ void beSvConnectCheck::report(beSvDeliver *deliver)
 
 void beSvConnectCheck::userConstruct(int flag) {
     beSaveApi::userConstruct(flag);
-    igMetaObject_CountInstances(getMeta(), 1);
+    getMeta()->getInstanceCount(true);
 }
 
 void beSvConnectCheck::userDestruct() {
@@ -2092,7 +2087,7 @@ void beSvConnectCheck::userDestruct() {
 
 void beSvEndApi::userConstruct(int flag) {
     beSaveApi::userConstruct(flag);
-    igMetaObject_CountInstances(getMeta(), 1);
+    getMeta()->getInstanceCount(true);
 }
 
 void beSvEndApi::userDestruct() {
@@ -2101,7 +2096,7 @@ void beSvEndApi::userDestruct() {
 
 void beSvStartApi::userConstruct(int flag) {
     beSaveApi::userConstruct(flag);
-    igMetaObject_CountInstances(getMeta(), 1);
+    getMeta()->getInstanceCount(true);
 }
 
 void beSvStartApi::userDestruct() {
@@ -2110,7 +2105,7 @@ void beSvStartApi::userDestruct() {
 
 void beSvGetFreeSizeApi::userConstruct(int flag) {
     beSaveApi::userConstruct(flag);
-    igMetaObject_CountInstances(getMeta(), 1);
+    getMeta()->getInstanceCount(true);
 }
 
 void beSvGetFreeSizeApi::userDestruct() {
@@ -2119,7 +2114,7 @@ void beSvGetFreeSizeApi::userDestruct() {
 
 void beSvWriteMediaApi::userConstruct(int flag) {
     beSaveApi::userConstruct(flag);
-    igMetaObject_CountInstances(getMeta(), 1);
+    getMeta()->getInstanceCount(true);
 }
 
 void beSvWriteMediaApi::userDestruct() {
@@ -2129,7 +2124,7 @@ void beSvWriteMediaApi::userDestruct() {
 
 void beSvReadMediaApi::userConstruct(int flag) {
     beSaveApi::userConstruct(flag);
-    igMetaObject_CountInstances(getMeta(), 1);
+    getMeta()->getInstanceCount(true);
 }
 }
 }
@@ -2156,7 +2151,7 @@ void beSvFileFindApi::userDestruct() {
 
 void beSvFileMakeApi::userConstruct(int flag) {
     beSaveApi::userConstruct(flag);
-    igMetaObject_CountInstances(getMeta(), 1);
+    getMeta()->getInstanceCount(true);
 }
 
 void beSvFileMakeApi::userDestruct() {
@@ -2170,7 +2165,7 @@ void beSaveApi::userDestruct() {
 
 void beSaveMemoryObj::userConstruct(int flag) {
     igObject::userConstruct(flag);
-    igMetaObject_CountInstances(getMeta(), 1);
+    getMeta()->getInstanceCount(true);
 }
 }
 }

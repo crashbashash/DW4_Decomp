@@ -33,18 +33,18 @@ void igVec3f::transformVector(const igVec3f &vector, const igMatrix44f &matrix) 
     float x = vector[0];
     float y = vector[1];
     float z = vector[2];
-    vec[0] = x * matrix.m[0] + y * matrix.m[4] + z * matrix.m[8];
-    vec[1] = x * matrix.m[1] + y * matrix.m[5] + z * matrix.m[9];
-    vec[2] = x * matrix.m[2] + y * matrix.m[6] + z * matrix.m[10];
+    vec[0] = x * matrix.mat[0][0] + y * matrix.mat[1][0] + z * matrix.mat[2][0];
+    vec[1] = x * matrix.mat[0][1] + y * matrix.mat[1][1] + z * matrix.mat[2][1];
+    vec[2] = x * matrix.mat[0][2] + y * matrix.mat[1][2] + z * matrix.mat[2][2];
 }
 
 void igVec3f::transformPoint(const igVec3f &point, const igMatrix44f &matrix) {
     float x = point[0], y = point[1], z = point[2];
     float w;
-    vec[0] = matrix.m[12] + (x * matrix.m[0] + y * matrix.m[4] + z * matrix.m[8]);
-    vec[1] = matrix.m[13] + (x * matrix.m[1] + y * matrix.m[5] + z * matrix.m[9]);
-    vec[2] = matrix.m[14] + (x * matrix.m[2] + y * matrix.m[6] + z * matrix.m[10]);
-    w = matrix.m[15] + (x * matrix.m[3] + y * matrix.m[7] + z * matrix.m[11]);
+    vec[0] = matrix.mat[3][0] + (x * matrix.mat[0][0] + y * matrix.mat[1][0] + z * matrix.mat[2][0]);
+    vec[1] = matrix.mat[3][1] + (x * matrix.mat[0][1] + y * matrix.mat[1][1] + z * matrix.mat[2][1]);
+    vec[2] = matrix.mat[3][2] + (x * matrix.mat[0][2] + y * matrix.mat[1][2] + z * matrix.mat[2][2]);
+    w = matrix.mat[3][3] + (x * matrix.mat[0][3] + y * matrix.mat[1][3] + z * matrix.mat[2][3]);
     if (w != 1.0f) {
         float inv;
         if (igAbsf(w) < IGMINVALUE) w = IGMINVALUE;

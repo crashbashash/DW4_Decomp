@@ -4,10 +4,10 @@ namespace Bec {
 igMetaObject *beNDMWShopCtrlEvolve::_Meta;
 igMetaField *beNDMWShopCtrlEvolve::k_shinkaCtrl;
 
-beNDMWShopCtrlEvolve *beNDMWShopCtrlEvolve::_instantiateFromPool(igMemoryPoolView *pool)
+beNDMWShopCtrlEvolve *beNDMWShopCtrlEvolve::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();
-    return (beNDMWShopCtrlEvolve *)igMetaObject_CreateInstance(_Meta, pool);
+    return (beNDMWShopCtrlEvolve *)_Meta->createInstance(pool);
 }
 
 igMetaObject *beNDMWShopCtrlEvolve::getClassTypeSafe()
@@ -20,7 +20,7 @@ igMetaObject *beNDMWShopCtrlEvolve::getClassTypeSafe()
 void *beNDMWShopCtrlEvolve::retrieveVTablePointer()
 {
     beNDMWShopCtrlEvolve temporary;
-    return *(void **)(((char *)&temporary) + g_objectSystem->vtableProbeOffset);
+    return *(void **)(((char *)&temporary) + ArkCore->getVTableOffset());
 }
 }
 }
@@ -30,23 +30,23 @@ namespace Bec {
 
 void beNDMWShopCtrlEvolve::arkRegister()
 {
-    igMetaObject_RunStaticInit(arkRegisterInternal);
+    igArkRegister(arkRegisterInternal);
 }
 
-CallbackArray *beNDMWShopCtrlEvolve::arkRegisterInternal()
+__internalFunctionList *beNDMWShopCtrlEvolve::arkRegisterInternal()
 {
-    static igMetaObjectCallback regFunctions[] = { Gap::Bec::beNDMWShinkaCtrl::arkRegister, 0 };
+    static igDeferredFunctionPtr regFunctions[] = { beNDMWShinkaCtrl::arkRegister, 0 };
 
     NdmwLibrary_MarkRegistered();
-    return igMetaObject_RegisterClass(
+    return igArkRegister(
         false,
         &_Meta,
-        Gap::Bec::beNDMWListCtrl::arkRegisterInternal,
-        Gap::Bec::beNDMWListCtrl::getClassMeta,
-        (igMetaObjectCallback)getClassMetaSafe,
+        beNDMWListCtrl::arkRegisterInternal,
+        beNDMWListCtrl::getClassMeta,
+        getClassMetaSafe,
         "beNDMWShopCtrlEvolve",
         sizeof(beNDMWShopCtrlEvolve),
-        (igMetaObjectGetVTableFunction)retrieveVTablePointer,
+        retrieveVTablePointer,
         &arkRegisterInitialize,
         0,
         regFunctions
@@ -55,20 +55,20 @@ CallbackArray *beNDMWShopCtrlEvolve::arkRegisterInternal()
 
 void beNDMWShopCtrlEvolve::arkRegisterInitialize()
 {
-    static FieldFactory instFuncs[] = { (FieldFactory)Gap::Core::igObjectRefMetaField::_instantiateFromPool };
+    static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool };
     static const char *names[] = { "_shinkaCtrl" };
     static igMetaField **enumStorage[] = { &k_shinkaCtrl };
     static int offsets[] = { 96 };
     igMetaObject *metaObject = _Meta;	// cache in a local variable
-    int start = igMetaObject_GetFieldCount(metaObject);
+    int start = metaObject->getMetaFieldCount();
 
-    igMetaObject_CreateFields(metaObject, instFuncs, 1);
+    metaObject->instantiateAndAppendFields(instFuncs, 1);
     {
-        igObjectRefMetaField *metaField = (igObjectRefMetaField *)igMetaObject_GetFieldAt(metaObject, start + 0);
-        metaField->_metaObject = (int)Gap::Bec::beNDMWShinkaCtrl::getClassTypeLazy();
+        igObjectRefMetaField *metaField = (igObjectRefMetaField *)metaObject->getIndexedMetaField(start + 0);
+        metaField->_metaObject = beNDMWShinkaCtrl::getClassTypeLazy();
         metaField->_construct = 1;
     }
-    igMetaObject_NameFields(metaObject, names, enumStorage, offsets, start);
+    metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
 }
 }
 }
