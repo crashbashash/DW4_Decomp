@@ -1,3 +1,6 @@
+igMetaEnum *g_igPsx2VisualContext_clearrenderdestinationTypePsx2MetaEnum;
+igMetaEnum *g_igPsx2VisualContext_clippingTypePsx2MetaEnum;
+
 namespace Gap {
 namespace Gfx {
 
@@ -159,7 +162,6 @@ static int g_igPsx2VisualContext_clearrenderdestinationTypePsx2Values[] = {
     0, 1,
 };
 
-igMetaEnum *g_igPsx2VisualContext_clearrenderdestinationTypePsx2MetaEnum;
 
 igMetaEnum *IG_GFX_CLEARRENDERDESTINATION_TYPE_PSX2_GetMetaEnum(void) {
     if (g_igPsx2VisualContext_clearrenderdestinationTypePsx2MetaEnum == 0) {
@@ -176,13 +178,35 @@ static int g_igPsx2VisualContext_clippingTypePsx2Values[] = {
     0, 1,
 };
 
-igMetaEnum *g_igPsx2VisualContext_clippingTypePsx2MetaEnum;
 
 igMetaEnum *IG_GFX_CLIPPING_TYPE_PSX2_GetMetaEnum(void) {
     if (g_igPsx2VisualContext_clippingTypePsx2MetaEnum == 0) {
         g_igPsx2VisualContext_clippingTypePsx2MetaEnum = igMetaEnum::createMetaEnum("IG_GFX_CLIPPING_TYPE_PSX2", g_igPsx2VisualContext_clippingTypePsx2Names, g_igPsx2VisualContext_clippingTypePsx2Values, 2);
     }
     return g_igPsx2VisualContext_clippingTypePsx2MetaEnum;
+}
+
+/* Not in the game: the original's linker left the function out. Its names stand here in the original, where nothing that is
+ * left needs them, in this order; the values are not known. */
+static const char *g_igPsx2VisualContext_internalStructPsx2Names[] = {
+    "IG_GFX_INTERNAL_STRUCT_CLUT_PSX2", "IG_GFX_INTERNAL_STRUCT_DMAPREDICATE_PSX2",
+    "IG_GFX_INTERNAL_STRUCT_DMACOMPLETION_PSX2", "IG_GFX_INTERNAL_STRUCT_FINISH_PSX2",
+    "IG_GFX_INTERNAL_STRUCT_TEXTURE_PSX2", "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF0_PSX2",
+    "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF1_PSX2", "IG_GFX_INTERNAL_STRUCT_DMABUFFER_GIF_PSX2",
+    "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF0_SIZE_PSX2", "IG_GFX_INTERNAL_STRUCT_DMABUFFER_VIF1_SIZE_PSX2",
+    "IG_GFX_INTERNAL_STRUCT_DMABUFFER_GIF_SIZE_PSX2", "IG_GFX_INTERNAL_STRUCT_STATE_CACHE_PSX2",
+    "IG_GFX_INTERNAL_STRUCT_MULTIPASS_PSX2", "IG_GFX_INTERNAL_STRUCT_RENDERLIST_PSX2",
+};
+static int g_igPsx2VisualContext_internalStructPsx2Values[] = {
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+};
+igMetaEnum *g_igPsx2VisualContext_internalStructPsx2MetaEnum;
+
+igMetaEnum *IG_GFX_INTERNAL_STRUCT_PSX2_GetMetaEnum(void) {
+    if (g_igPsx2VisualContext_internalStructPsx2MetaEnum == 0) {
+        g_igPsx2VisualContext_internalStructPsx2MetaEnum = igMetaEnum::createMetaEnum("IG_GFX_INTERNAL_STRUCT_PSX2", g_igPsx2VisualContext_internalStructPsx2Names, g_igPsx2VisualContext_internalStructPsx2Values, 14);
+    }
+    return g_igPsx2VisualContext_internalStructPsx2MetaEnum;
 }
 
 namespace Gap {

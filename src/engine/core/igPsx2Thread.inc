@@ -37,7 +37,7 @@ bool igPsx2Thread::isEqual(igThread *thread) const
 
 void igPsx2Thread::initDefaults()
 {
-    _stack = mallocAligned(_stackSize, getRequiredStackAlignment());
+    igThread::initDefaults();
     _threadDoneSema->setInitialResourceCount(0);
 }
 

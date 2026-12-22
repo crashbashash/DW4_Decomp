@@ -4,10 +4,6 @@ namespace Core {
 igMetaObject *igThreadManager::_Meta;
 igMetaField *igThreadManager::k_threadList;
 igMetaField *igThreadManager::k_sema;
-igMetaEnum *igThread::Priority_Meta;
-igMetaEnum *igThread::State_Meta;
-igMetaEnum *igThread::Scope_Meta;
-igMetaEnum *igThread::Type_Meta;
 
 igThreadManager *igThreadManager::_instantiateFromPool(igMemoryPool *pool)
 {

@@ -1,6 +1,13 @@
 #ifndef DW4_BASE_LIBRARY_H
 #define DW4_BASE_LIBRARY_H
 
+/* The lists first, in this order: the compiler writes the functions of their templates in the reverse of the order in which it
+ * reads them. The original read them file by file, backwards through the alphabet. */
+#include "dw4/base/igFileInfoList.h"
+#include "dw4/base/igListenerList.h"
+#include "dw4/base/igListenerListList.h"
+#include "dw4/base/igMessageList.h"
+
 #include "dw4/base/igItemBase.h"
 #include "dw4/base/igItemDataBaseField.h"
 #include "dw4/base/igItemInterface.h"

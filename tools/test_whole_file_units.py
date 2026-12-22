@@ -308,6 +308,32 @@ class Objects(unittest.TestCase):
         allocated = [name for name, h in verify.elf_section_headers(str(isolated)) if h[2] & 2 and h[5]]
         self.assertEqual(allocated, [".text"])
 
+    def deferred_copy(self, retail_size):
+        """Verifies a copy of another profile that retail has `retail_size` bytes long, 8 ahead of fixture_second."""
+        obj = self.compile(SOURCE + "int fixture_twin(a, b)\n    int a, b;\n{\n    return a * b + a / b;\n}\n", "deferred")
+        self.assertGreater(verify.object_syms(str(obj))[0]["fixture_twin"][2], 8)
+        address = self.MEMBER - 8
+        with self.symbols.open("a") as symbols:
+            symbols.write(f"{address:08x} {retail_size:06x} fixture_twin\n")
+        self.registry.write_text(json.dumps({hex(self.OWNER): {
+            "whole_file": True, "emitted": {"fixture_second": hex(self.MEMBER)}, "stripped": ["fixture_drop"],
+            "duplicates": {"fixture_twin": hex(address)}, "data": {}, "anon": [hex(self.DATA)]}}))
+        unitobjects.load.cache_clear()
+        group = unitobjects.group_for(self.OWNER, self.registry)
+        return verify.verify_emitted_object(str(obj), group, str(self.image), str(self.symbols), jumptables={},
+                                            deferred={"fixture_twin"})
+
+    def test_a_deferred_copy_is_as_long_as_retails(self):
+        # igTransform::setMatrix: 28 bytes under BecLibrary's flags, 8 in retail, with setTarget 16 behind its start
+        ok, report, _records = self.deferred_copy(8)
+        self.assertTrue(ok, report)
+
+    def test_a_deferred_copy_that_overlaps_in_retail_is_refused(self):
+        ok, report, records = self.deferred_copy(12)
+        self.assertFalse(ok)
+        self.assertIsNone(records)
+        self.assertIn("function extents overlap", report)
+
 
 class Rows(unittest.TestCase):
     """tools/whole_file_rows.py: placing compiled functions in retail."""

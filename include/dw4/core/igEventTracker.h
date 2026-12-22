@@ -64,7 +64,15 @@ public:
     char _eventClassName[256];                     /* +9260 */
     int _eventClassNameOffset;                     /* +9516 */
     IG_OBJECT_DEFINE(igEventTracker)
+    static igMetaEnum *getEventTypeMetaEnum();
+    static igMetaEnum *getMarkerTypeMetaEnum();
+    static igMetaEnum *getNotificationTypeMetaEnum();
+    static igMetaEnum *getNotificationCodeMetaEnum();
 private:
+    static igMetaEnum *EventType_Meta;
+    static igMetaEnum *MarkerType_Meta;
+    static igMetaEnum *NotificationType_Meta;
+    static igMetaEnum *NotificationCode_Meta;
     static igMetaField *k_lock;
 protected:
     static igMetaField *k_flags;

@@ -16,6 +16,7 @@ The drops of a generator:
 import argparse
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -24,8 +25,26 @@ import igb  # noqa: E402
 KINDS = (("char", "b"), ("short", "h"), ("int", "i"), ("float", "f"), ("bool", "?"), ("string", None))
 
 
+# In Europe's version the font has Latin letters with accents where Shift-JIS has the first kanji (src/game/beFont.cpp).
+LETTERS = {}
+
+
+def accents():
+    """Read and write such letters from now on."""
+    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src/game/beFont.cpp")) as fh:
+        table = fh.read().split("#if VERSION >= VERSION_EUR", 1)[1].split("#endif", 1)[0]
+    branch = [part for part in table.split("#else") if "{0x00e9," in part][0]
+    LETTERS.update((bytes.fromhex(code).decode("cp932"), chr(int(sign, 16)))
+                   for sign, code in re.findall(r"\{0x(00[0-9a-f]{2}), 0x(8[0-9a-f]{3})\}", branch))
+
+
 def text(o):
-    return "" if o is None else o.name.encode("latin1").decode("cp932", "replace")
+    return "" if o is None else o.name.encode("latin1").decode("cp932", "replace").translate(str.maketrans(LETTERS))
+
+
+def as_bytes(words):
+    """The bytes text() reads as `words`."""
+    return words.translate({ord(letter): kanji for kanji, letter in LETTERS.items()}).encode("cp932")
 
 
 def tables(f):

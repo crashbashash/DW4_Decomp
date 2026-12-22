@@ -9,7 +9,7 @@ bool igPsx2VertexArray2::configure(IG_GFX_DRAW primitive, igIndexArray *indexArr
         igSmartPointer<igVertexStream> stream = igVertexStream::_instantiateRefFromPool(getMemoryPool());
         _vertexStream = stream;
     }
-    igVertexStream *vertexStream = _vertexStream.p;
+    igPsx2VertexStream *vertexStream = (igPsx2VertexStream *)_vertexStream.p;
     if (vertexStream->isConfigured()) {
         return true;
     }

@@ -4,6 +4,14 @@
 #include "dw4/support/gap_classes.h"
 #include "dw4/core/igArkCore.h"
 
+/* Declared here as in the kit (alchemy-kit_202309 igCore/igObject.h). The compiler writes the shared functions of the list
+ * templates in reverse of the order in which it first sees the templates, and the original has them in the order this gives. */
+namespace Gap {
+namespace Core {
+template <class T> class igTObjectList;
+}
+}
+
 /* igObject::traverseFields' callback: (object, field or 0 for the object itself, the walk's data); a 1 for the object
  * ends the walk, a 1 for a field skips that field's elements. */
 namespace Gap {

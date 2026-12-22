@@ -12,7 +12,6 @@ static const char *allocationTypeNames[8] = { "None", "Alloc", "Free", "", "Real
 
 namespace Gap {
 namespace Core {
-igArenaMemoryPool::igMemoryTriggerHandlerCallback igArenaMemoryPool::_triggerHandlerCallback;
 int igArenaMemoryPool::_checkAllocationType = kAllocationTypeAny;
 int igArenaMemoryPool::_checkPoolIndex = -1;
 void *igArenaMemoryPool::_checkAddress = (void *)-1;
@@ -21,6 +20,8 @@ int igArenaMemoryPool::_checkOrdinal = -1;
 int igArenaMemoryPool::_checkEventTrackerOrdinal = -1;
 int igArenaMemoryPool::_memoryOperationOrdinal;
 int igArenaMemoryPool::_checkTriggerFlags;
+igArenaMemoryPool::igMemoryTriggerHandlerCallback igArenaMemoryPool::_triggerHandlerCallback;
+int igArenaMemoryPool::_defaultHeapIntegrityCheckLevel;
 
 /* The default trigger check: a memory event of a type that is looked for, for which every condition that is set in
  * _checkTriggerFlags holds, goes to the handler, or is reported when there is none. */
@@ -2433,6 +2434,8 @@ void igArenaMemoryPool::userResetFields(bool resetPersistent)
 }
 
 igArenaMemoryPool::igMemoryTriggerCheckCallback igArenaMemoryPool::_triggerCheckCallback = igArenaTriggerCheck;
+int igArenaMemoryPool::_defaultMessageLevel = 1;
+int igArenaMemoryPool::_defaultPoolOptionFlags = 0xc;
 
 /* The arena pool's allocate / reallocate / free core: size -1 frees `oldMem`; otherwise it is
  * (re)allocated from the arena, with the out-of-memory hook given a chance to make room before the

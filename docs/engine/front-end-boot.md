@@ -13,14 +13,14 @@ be:DMsetSD("STAGECTL", nil, -2, "NEXTSTAGE", "stagis09", 0)
 be:DMrun()
 ```
 
-| Entry of `NDMW.AFS` | Scripts | Stage | |
-| --- | --- | --- | --- |
-| 800 | `menu-database` | | the [databases](../systems/items.md) and the font |
-| 802 | `bandai-logo` | `stagIS09` | logos; run by `beNDMWLogo` |
-| 804 | `opening` | `stagIS10` | the opening movie |
-| 806 | `title-screen` | `stagML11` | the title; run by [`beNDMWTitle2`](title-menu-controller.md). Also the art of the options and load screens |
-| 808, 810, 812 | `character-select-1` to `3` | | |
-| 814 | `endroll` | | the staff |
+| Entry of `NDMW.AFS` | Scripts | Stage | Next | |
+| --- | --- | --- | --- | --- |
+| 800 | `menu-database` | `stagIS07` | | the [databases](../systems/items.md) and the font |
+| 802 | `bandai-logo` | `stagIS08` | `stagIS09` | logos; run by `beNDMWLogo` |
+| 804 | `opening` | `stagIS09` | `stagIS10` | the opening movie |
+| 806 | `title-screen` | `stagIS10` | `stagML11` | the title; run by [`beNDMWTitle2`](title-menu-controller.md). Also the art of the options and load screens |
+| 808, 810, 812 | `character-select-1` to `3` | `stagIS11`, `12`, `13` | | |
+| 814 | `endroll` | `stagIS20` | | the staff |
 
 The first file, `ndmw.igb`, asks for `stagis08`. Names are written in small letters in the scripts and in capitals in the program; both find the file. `IS` marks interface scenes and `ML` menus. The [debug menu](../systems/dev-stage-debug-menu.md) lists the same stages.
 

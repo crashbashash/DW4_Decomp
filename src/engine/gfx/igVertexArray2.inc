@@ -55,6 +55,33 @@ igVertexData *igVertexArray2::findVertexData(igVertexData::IG_VERTEX_COMPONENT_T
     return result;
 }
 
+void igVertexArray2::buildVertexDataList(igSmartPointer<igVertexDataList> list)
+{
+    ((igObjectList *)list.p)->setCount(0);
+    for (int i = 0; i < _objList->getCount(); i++) {
+        igVertexData *data = igVertexData::dynamicCast(_objList->get(i));
+        if (data != 0 && isVertexDataSupported(data)) {
+            list->append(data);
+        }
+    }
+}
+
+unsigned int igVertexArray2::getCount(unsigned int index) const
+{
+    igVertexData *data = findVertexData(igVertexData::IG_VERTEX_COMPONENT_POSITION, index);
+    if (data != 0) {
+        igMetaObject *meta = igVec3fList::getClassMeta();
+        if (meta == data->_data->getMeta()) {
+            return data->_data->getCount();
+        }
+        meta = g_igVec4fList_metaObject;
+        if (meta == data->_data->getMeta()) {
+            return data->_data->getCount();
+        }
+    }
+    return 0;
+}
+
 bool igVertexArray2::configure(IG_GFX_DRAW primitive, igIndexArray *indexArray, igPrimLengthArray *primLengthArray, igVisualContext *vc)
 {
     igSmartPointer<igVertexArray> array = igVertexArray::_instantiateRefFromPool(getMemoryPool());
@@ -134,33 +161,6 @@ bool igVertexArray2::configure(IG_GFX_DRAW primitive, igIndexArray *indexArray, 
     }
     _internalBuffer = array;
     return true;
-}
-
-void igVertexArray2::buildVertexDataList(igSmartPointer<igVertexDataList> list)
-{
-    ((igObjectList *)list.p)->setCount(0);
-    for (int i = 0; i < _objList->getCount(); i++) {
-        igVertexData *data = igVertexData::dynamicCast(_objList->get(i));
-        if (data != 0 && isVertexDataSupported(data)) {
-            list->append(data);
-        }
-    }
-}
-
-unsigned int igVertexArray2::getCount(unsigned int index) const
-{
-    igVertexData *data = findVertexData(igVertexData::IG_VERTEX_COMPONENT_POSITION, index);
-    if (data != 0) {
-        igMetaObject *meta = igVec3fList::getClassMeta();
-        if (meta == data->_data->getMeta()) {
-            return data->_data->getCount();
-        }
-        meta = g_igVec4fList_metaObject;
-        if (meta == data->_data->getMeta()) {
-            return data->_data->getCount();
-        }
-    }
-    return 0;
 }
 
 void igVertexStream::reset()

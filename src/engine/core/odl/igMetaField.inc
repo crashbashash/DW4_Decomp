@@ -8,6 +8,8 @@ static int g_igMetaField_resetTypeValues[] = {
 namespace Gap {
 namespace Core {
 
+igMetaEnum *igMetaField::ResetType_Meta;
+
 igMetaEnum *igMetaField::getResetTypeMetaEnum() {
     if (ResetType_Meta == 0) {
         ResetType_Meta = igMetaEnum::createMetaEnum("ResetType", g_igMetaField_resetTypeNames, g_igMetaField_resetTypeValues, 4);

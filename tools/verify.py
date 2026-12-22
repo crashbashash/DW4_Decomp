@@ -1885,7 +1885,10 @@ def verify_emitted_object(obj, group, elf, symbols, gp_override=None, verbose=Fa
             known = sym_address(alias, by_name, symbols)
             if known is not None and known != address:
                 raise ValueError(f"external alias {alias} conflicts with the symbol map")
-        spans = sorted((address, address + size) for address, _, size in records.values())
+        # A deferred copy's length here is not the original's: the symbol map has that, and the twin is held to it.
+        # Every member's address is in the map (refused above otherwise).
+        spans = sorted((address, address + (by_va[address][1] if name in deferred else size))
+                       for name, (address, _, size) in records.items())
         if any(end > following for (_, end), (following, _) in zip(spans, spans[1:])):
             raise ValueError("emitted retail function extents overlap")
         # a datum the unit's own rows place at the address its name already spells is that datum, compared

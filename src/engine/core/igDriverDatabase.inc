@@ -1,5 +1,22 @@
 namespace Gap {
 namespace Core {
+const char *const igDriverDatabase::_propertyTypeNames[13] = {
+    "OS",
+    "PLATFORM",
+    "PLATFORM_VERSION",
+    "VENDOR",
+    "CHIPSET",
+    "DRIVER",
+    "CPU_VENDOR",
+    "CPU_TYPE",
+    "GFX_CAPABILITY",
+    "USER_STRING",
+    "USER_INT",
+    "USER_FLOAT",
+    "USER_BOOL"
+};
+const char *const igDriverDatabase::_operatorStrings[3] = { "=", ">=", "!=" };
+
 /* Reads the verbose flag from the registry and gives each property an empty value. */
 void igDriverDatabase::initDefaults()
 {
@@ -26,8 +43,6 @@ void igDriverDatabase::setProperty(DRIVER_PROPERTY_TYPE propertyType, const char
 {
     _currentProperties->get(propertyType)->set(value);
 }
-
-const char *igStringObj::EMPTY_STRING = "";
 
 const char *igDriverDatabase::getProperty(DRIVER_PROPERTY_TYPE propertyType)
 {
@@ -286,22 +301,6 @@ bool igDriverDatabase::readLine(const char **dbBuffer, char *buffer, int bufferL
     return length > 0 || character != 0;
 }
 
-const char *const igDriverDatabase::_propertyTypeNames[13] = {
-    "OS",
-    "PLATFORM",
-    "PLATFORM_VERSION",
-    "VENDOR",
-    "CHIPSET",
-    "DRIVER",
-    "CPU_VENDOR",
-    "CPU_TYPE",
-    "GFX_CAPABILITY",
-    "USER_STRING",
-    "USER_INT",
-    "USER_FLOAT",
-    "USER_BOOL"
-};
-
 /* The next settings block or property test, null at the end of the text or where it cannot be read. */
 igDriverDatabase::Token *igDriverDatabase::parseToken()
 {
@@ -458,8 +457,6 @@ bool igDriverDatabase::readValue(igStringObj *&value)
     }
     return found;
 }
-
-const char *const igDriverDatabase::_operatorStrings[3] = { "=", ">=", "!=" };
 
 bool igDriverDatabase::readOperator(OPERATOR *op)
 {

@@ -1,8 +1,6 @@
 namespace Gap {
 namespace Attrs {
 
-extern "C" igMetaObject *g_igGeometryAttr2_metaObject;
-igMetaObject *g_igGeometryAttr2_metaObject;
 
 igMetaObject *igGeometryAttr::_Meta;
 igMetaField *igGeometryAttr::k_vertexArray;

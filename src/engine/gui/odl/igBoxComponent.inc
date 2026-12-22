@@ -45,5 +45,7 @@ __internalFunctionList *igBoxComponent::arkRegisterInternal()
         0
     );
 }
+
+igMetaField *igBoxModel::k_children;
 }
 }

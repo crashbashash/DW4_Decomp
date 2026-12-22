@@ -80,7 +80,7 @@ public:
     virtual void gangFree(unsigned int n, void **array);
     virtual void *selfContiguousMalloc(unsigned int size);
     virtual void free(void *mem);
-    virtual bool implementsGetMemorySize() const;
+    inline virtual bool implementsGetMemorySize() const { return true; }
     virtual unsigned int getMemorySize(const void *mem) const;
     virtual bool contains(const void *mem) const;
     virtual void dump(unsigned int bytesPerGrouping, unsigned int groupingsPerLine, unsigned int digitsOfAddr, const char *filename);

@@ -130,7 +130,7 @@ bool beSound::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
         if ((index = findData(ram, _messenger->getString(0))) == -1) return 0;
         data = (beSoundData *)info->_dataList->get(index);
         switch (data->_type) {
-        case SOUND_BGM:
+        case BGM:
             if (_currentBGM != 0 && strcmp(data->getName(), _currentBGM) == 0) return 1;
             if (_cri->playStream(info->_fnameList, data) == 0) {
                 _messenger->prepareDelayedGroup("SOUND");
@@ -140,7 +140,7 @@ bool beSound::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
                 _currentBGM = data->getName();
             }
             break;
-        case SOUND_ENV:
+        case ENV:
             if (_cri->playStream(info->_fnameList, data) == 0) {
                 _messenger->prepareDelayedGroup("SOUND");
                 _messenger->appendString(data->getName());
@@ -204,14 +204,14 @@ bool beSound::onMessage(beBaseInfoRam *ram, beMessengerWork *message) {
         _cri->fadeByName(name, from, to, frames);
         break;
     case BGMSTOP:
-        _cri->stopGroup(SOUND_BGM);
+        _cri->stopGroup(BGM);
         _currentBGM = 0;
         break;
     case ENVSTOP:
-        _cri->stopGroup(SOUND_ENV);
+        _cri->stopGroup(ENV);
         break;
     case SESTOP:
-        _cri->stopGroup(SOUND_EFFECT_FREEZES);
+        _cri->stopGroup(LOOP);
         break;
     case FXCTL:
         _cri.p->setFx(_messenger->getString(0));

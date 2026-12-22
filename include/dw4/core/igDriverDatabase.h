@@ -35,8 +35,10 @@ public:
     char _pad49[3];
     const char *_dbIndex;                          /* +52 */
     IG_OBJECT_DEFINE(igDriverDatabase)
+    static igMetaEnum *getDRIVER_PROPERTY_TYPEMetaEnum();
     static igMetaEnum *getSECTION_OVERRIDE_MODEMetaEnum();
 private:
+    static igMetaEnum *DRIVER_PROPERTY_TYPE_Meta;
     static igMetaEnum *SECTION_OVERRIDE_MODE_Meta;
 public:
     class Token;

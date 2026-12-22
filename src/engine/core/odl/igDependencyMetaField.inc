@@ -77,13 +77,6 @@ void igDependencyMetaField::initDefaults()
 {
     arkRegisterCompoundFields(_fieldList);
 }
-}
-}
-
-Gap::Core::igInternalStringPool *Gap::Core::igInternalStringPool::_defaultStringPool;
-
-namespace Gap {
-namespace Core {
 
 void igDependencyMetaField::arkRegisterCompoundFields(igMetaFieldList *fieldList)
 {

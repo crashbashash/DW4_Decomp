@@ -1,5 +1,9 @@
 namespace Gap {
 namespace Core {
+igMetaObject *igRefMetaField::_Meta;
+igRefMetaField *igRefMetaField::_MetaField;
+igMetaField *igRefMetaField::k_construct;
+igMetaField *igRefMetaField::k_destruct;
 
 igMetaObject *igRefMetaField::getClassTypeSafe()
 {

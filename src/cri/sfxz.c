@@ -311,7 +311,7 @@ void SFXZ_SetZclip(SfxZHn *zhn, float zmin, float zmax) {
 }
 
 /* Whether the clip range is valid: the farthest lies behind the nearest. The second test changes nothing, since it is true only
- * when the first is; what its -14 was meant for is not known. */
+ * when the first is. The GameCube's library asks whether zmin is below -14 (re4 decompilation); that was probably meant. */
 int sfxzmv_IsOkZclip(float zmin, float zmax) {
     int ok;
     ok = 1;

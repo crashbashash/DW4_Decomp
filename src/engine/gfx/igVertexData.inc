@@ -1,5 +1,3 @@
-igMetaObject *g_customListMetaObjects[2];
-
 namespace Gap {
 namespace Gfx {
 
@@ -48,6 +46,14 @@ static igMetaObject **getSizeListMetas(void) {
     static igMetaObject *listMetaObjects[7] = { igFloatList::getClassMeta(), igVec2fList::getClassMeta(), igCharList::getClassMeta(), igUnsignedCharList::getClassMeta(), igShortList::getClassMeta(), igUnsignedShortList::getClassMeta() };
     return listMetaObjects;
 }
+
+}
+}
+
+igMetaObject *g_customListMetaObjects[2];
+
+namespace Gap {
+namespace Gfx {
 
 static igMetaObject **getCustomListMetas(void) {
     return g_customListMetaObjects;

@@ -25,17 +25,17 @@ public:
     static igMetaField *k_filePath;
     static igMetaField *k_file;
     static igMetaField *k_disabledInfos;
-    virtual void setOptStatus(int current, int total);
-    virtual void getOptStatus(int &current, int &total);
-    virtual bool getOptCancelState();
-    virtual void setOptCancelState(bool cancel);
-    virtual void setOptStatusTitle(const char *title);
-    virtual igStringRef getOptStatusTitle();
+    inline virtual void setOptStatus(int current, int total) {}
+    inline virtual void getOptStatus(int &current, int &total) {}
+    inline virtual bool getOptCancelState() { return false; }
+    inline virtual void setOptCancelState(bool cancel) {}
+    inline virtual void setOptStatusTitle(const char *title) {}
+    inline virtual igStringRef getOptStatusTitle() { return igStringRef(); }
 protected:
     virtual void initDefaults();
 public:
     virtual void userResetFields(bool resetPersistent);
-    virtual void releaseDefaults();
+    inline virtual void releaseDefaults() { igObject::releaseDefaults(); }
 };
 }
 }

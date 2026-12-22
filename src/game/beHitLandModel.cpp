@@ -17,15 +17,6 @@
 #include "dw4/maths/igMath.h"
 #include "dw4/game/receivers.h"
 
-/* beHitLandModelInfo::_kind and beHitLandModelOrder::_kind: what a model is hit as, and what an order looks for. */
-enum HitLandKind {
-    HIT_LAND = 0x001,
-    HIT_KINDS = 0x1FF,
-    HIT_MOVING_PARTS = 0x400, /* the parts are beCopyTransforms: their boxes move with their source */
-    HIT_NOT_TOGETHER = 0x800, /* such an order leaves such models out */
-    HIT_FULL_CHECK = 0x1000   /* what checkWallFull asks for */
-};
-
 namespace Gap {
 namespace Bec {
 
@@ -235,7 +226,7 @@ void beHitLandModel::checkWall()
     if (skipPreCheck == 0) {
         _order->reset();
         beHitLandModelOrder *order = _order;
-        order->_kind = kind & ~HIT_LAND;
+        order->_kind = kind & ~beHitLandModelInfo::LAND;
         order->addRay(start, end);
         igVec3f leftStart(start);
         igVec3f leftEnd(end);
@@ -280,7 +271,7 @@ void beHitLandModel::checkWall()
         _order->reset();
         beHitLandModelOrder *order = _order;
         float probeLength = reach + reach;
-        kind &= ~HIT_LAND;
+        kind &= ~beHitLandModelInfo::LAND;
         order->_kind = kind;
         order->addRay(start, end);
         {
@@ -400,8 +391,8 @@ void beHitLandModel::checkWallFull()
         float reach = 3.5f * radius;
         _order->reset();
         beHitLandModelOrder *order = _order;
-        kind &= ~HIT_LAND;
-        order->_kind = kind | HIT_FULL_CHECK;
+        kind &= ~beHitLandModelInfo::LAND;
+        order->_kind = kind | beHitLandModelInfo::IN_BOX;
         igVec3f direction(1.0f, 0.0f, 0.0f);
         igMatrix44f rotation;
         rotation.makeRotationRadians(0.0f, 0.25f * IGPIf, 0.0f);
@@ -520,7 +511,7 @@ void beHitLandModel::findLand()
     order->_raymax = start;
     end.set(minX, LAND_RAY_BOTTOM, minZ);
     order->_raymin = end;
-    order->_kind = HIT_LAND;
+    order->_kind = beHitLandModelInfo::LAND;
     traceOrder(order);
 
     int count = order->_hitdataCount;
@@ -660,15 +651,15 @@ void beHitLandModel::traceOrder(beHitLandModelOrder *order)
          * 136), through const accessors too; declared first and set second matches */
         int kinds;
         int infoCount = _infoList->getCount();
-        kinds = order->_kind & HIT_KINDS;
+        kinds = order->_kind & beHitLandModelInfo::CHKTYPE_LW_MASK;
         for (int i = 0; i < infoCount; i++) {
             beHitLandModelInfo *info = (beHitLandModelInfo *)_infoList->get(i);
             order->_infoName = info->getName();
             int kind = info->_kind;
-            if ((kinds & kind) && (!(kind & HIT_NOT_TOGETHER) || !(order->_kind & HIT_NOT_TOGETHER)) && (!(order->_kind & HIT_FULL_CHECK) || (kind & HIT_FULL_CHECK))) {
+            if ((kinds & kind) && (!(kind & beHitLandModelInfo::CANYON) || !(order->_kind & beHitLandModelInfo::CANYON)) && (!(order->_kind & beHitLandModelInfo::IN_BOX) || (kind & beHitLandModelInfo::IN_BOX))) {
                 igSwitch *parts = info->_checkSwitch;
                 int partCount = parts->getChildCount();
-                if (kind & HIT_MOVING_PARTS) {
+                if (kind & beHitLandModelInfo::IS_CHRMDL) {
                     for (int j = 0; j < partCount; j++) {
                         if (IsChildOn(parts, j)) {
                             order->_ramNo = j;

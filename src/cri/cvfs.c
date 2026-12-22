@@ -487,8 +487,9 @@ int cvFsGetFileSize(const char *path)
     return size;
 }
 
-/* The size of a file by a call that takes one thing more. What `arg` stands for is not known: no device here has this call. */
-int cvFsGetFileSizeEx(const char *path, int arg)
+/* The size of a file in the directory `dir`, a record that cvFsLoadDirInfo has filled; ADXSTM of CRI's kit of 2002 calls it so.
+ * No device here has this call. */
+int cvFsGetFileSizeEx(const char *path, void *dir)
 {
     char devname[CVFS_PATH_SIZE];
     char fname[CVFS_PATH_SIZE];
@@ -513,7 +514,7 @@ int cvFsGetFileSizeEx(const char *path, int arg)
         cvFsError("cvFsGetFileSizeEx #3:device not found");  /* A bug of the original: it goes on without a table */
     }
     if (vtbl->GetFileSizeEx != 0) {
-        size = vtbl->GetFileSizeEx(fname, arg);
+        size = vtbl->GetFileSizeEx(fname, dir);
     } else {
         cvFsError("cvFsGetFileSizeEx #4:vtbl error");
         return 0;
@@ -1109,7 +1110,7 @@ long long cvFsGetFileSize64(const char *path)
     return size;
 }
 
-long long cvFsGetFileSizeEx64(const char *path, int arg)
+long long cvFsGetFileSizeEx64(const char *path, void *dir)
 {
     char devname[CVFS_PATH_SIZE];
     char fname[CVFS_PATH_SIZE];
@@ -1125,9 +1126,9 @@ long long cvFsGetFileSizeEx64(const char *path, int arg)
     getDevName(devname, fname, path);
     size = 0;
     if (vtbl->OptFn1 != 0) {
-        high = vtbl->OptFn1(path, CVFS_OPT_FILE_SIZE_EX64_HIGH, fname, arg);
+        high = vtbl->OptFn1(path, CVFS_OPT_FILE_SIZE_EX64_HIGH, fname, dir);
         size = ((long long)high << 32)
-             + (unsigned int)vtbl->OptFn1(path, CVFS_OPT_FILE_SIZE_EX64_LOW, fname, arg);
+             + (unsigned int)vtbl->OptFn1(path, CVFS_OPT_FILE_SIZE_EX64_LOW, fname, dir);
     }
     return size;
 }

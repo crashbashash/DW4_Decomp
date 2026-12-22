@@ -1,8 +1,6 @@
 namespace Gap {
 namespace Gui {
 
-igMetaField *igBoxModel::k_children;
-
 void igBoxModel::appendChild(igGuiComponent *child)
 {
     insertChild(_children->getCount(), child);

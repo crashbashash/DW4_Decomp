@@ -1,3 +1,20 @@
+/* The original's linker left this one out, for nothing calls it. Its texts are in the game in this place, because
+ * igArenaMemoryPool's flags share them. The enum's name is ours. */
+namespace Gap {
+namespace Core {
+
+igMetaEnum *igPageMemoryPool::getPoolOptionFlagsMetaEnum()
+{
+    static const char *names[] = { "kFillMemory", "kZeroMemory", "kAutoLock", "kPhysicalAllocator", "kAssertOnMaxSizeReached", "kAssertOnSystemMemoryExhausted", "kAssertOnMemoryOperation" };
+    static int values[] = { kFillMemory, kZeroMemory, kAutoLock, kPhysicalAllocator, kAssertOnMaxSizeReached, kAssertOnSystemMemoryExhausted, kAssertOnMemoryOperation };
+    if (PoolOptionFlags_Meta == 0) {
+        PoolOptionFlags_Meta = igMetaEnum::createMetaEnum("PoolOptionFlags", names, values, 7);
+    }
+    return PoolOptionFlags_Meta;
+}
+}
+}
+
 static const char *g_igPageMemoryPool_messageLevelNames[] = {
     "kNoMessages", "kErrorMessages", "kWarningMessages", "kNotifications",
 };
@@ -7,6 +24,8 @@ static int g_igPageMemoryPool_messageLevelValues[] = {
 
 namespace Gap {
 namespace Core {
+
+igMetaEnum *igPageMemoryPool::MessageLevel_Meta;
 
 igMetaEnum *igPageMemoryPool::getMessageLevelMetaEnum() {
     if (MessageLevel_Meta == 0) {
@@ -32,9 +51,6 @@ igMetaField *igPageMemoryPool::k_allocationLock;
 igMetaField *igPageMemoryPool::k_poolIndex;
 igMetaField *igPageMemoryPool::k_messageLevel;
 igMetaField *igPageMemoryPool::k_poolOptionFlags;
-igMetaEnum *igArenaMemoryPool::ArenaMemoryPoolFlags_Meta;
-igMetaEnum *igArenaMemoryPool::MessageLevel_Meta;
-igMetaEnum *igArenaMemoryPool::HeapIntegrityCheckLevel_Meta;
 
 igMetaObject *igPageMemoryPool::getClassTypeSafe()
 {
@@ -72,10 +88,6 @@ __internalFunctionList *igPageMemoryPool::arkRegisterInternal()
         regFunctions
     );
 }
-
-int igPageMemoryPool::_defaultPoolOptionFlags = 6;
-
-int igPageMemoryPool::_defaultMessageLevel = 1;
 
 void igPageMemoryPool::arkRegisterInitialize()
 {

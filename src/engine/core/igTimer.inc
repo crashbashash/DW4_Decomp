@@ -1,0 +1,1 @@
+igTimer *g_globalTimer;

@@ -25,7 +25,7 @@ public:
     inline void setCount(int n) { _contents->setCount(n); }
     virtual void apply(igVisualContext *rc);
     virtual void synchronizeDefault(igVisualContext *vc);
-    virtual void reset();
+    inline virtual void reset() { _contents->_count = 0; }
     virtual void setup(igVisualContext *vc);
 };
 }

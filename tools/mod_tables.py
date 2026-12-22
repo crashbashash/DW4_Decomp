@@ -9,6 +9,8 @@ writes them from your disc into tables/, tab-separated, a file it finds there st
     texts/everywhere.tsv    texts that read the same in all stages that have them
     texts/<number>.tsv      the other texts of one stage; the number is its language pack's in AREA.AFS
 
+Europe's game has four languages: a folder for each in texts/, and in the tables a column for each where they differ.
+
 tools/mod_iso.py compares these files with the disc and writes what differs. A table stands in the language pack of
 every stage, and a change goes into all of them. The files are game data: git ignores the folder.
 """
@@ -22,14 +24,15 @@ import sys
 import make_iso
 import project
 from extract_iso import SECTOR
-from mod_archive import Archive, Changes, ModError, root_record
+from mod_archive import Archive, Changes, ModError, folder, root_record
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import igb
 import igb_database
 
-FOLDER = os.path.join(ROOT, "tables")
+# the languages a version's game shows, by its language packs; the discs have the packs of the others too, unused
+LANGUAGES = {"SLUS-20836": ("usa",), "SLES-53405": ("eng", "ger", "spn", "ita"), "SLPS-25453": ("jpn",)}
 EVERYWHERE = "everywhere"
 SHOPS = 828             # the file of NDMW.AFS with the shops' tables: the Shop Area's
 RANGES = {"char": (-128, 127), "short": (-32768, 32767), "int": (-2 ** 31, 2 ** 31 - 1), "bool": (0, 1)}
@@ -37,40 +40,69 @@ ESCAPES = {"\\": "\\\\", "\r": "\\r", "\n": "\\n", "\t": "\\t"}
 
 
 class Tables:
-    """What the disc has: `tables` {name: ([(column, kind)], [record])}, `texts` {file of texts/: {name: text}}."""
+    """What the disc has: `tables` {name: ([(column, kind)], [record])}, `texts` {(language, file): {name: text}}."""
 
-    def __init__(self, disc):
+    def __init__(self, disc, version):
         """`disc` is the disc image, open for reading."""
+        self.folder, self.languages = folder("tables", version), LANGUAGES[version]
+        if len(self.languages) > 1:
+            igb_database.accents()
         self.area = Archive(disc, root_record(disc, "AREA.AFS")[1])
         self.scenes = Archive(disc, root_record(disc, "NDMW.AFS")[1])
         _at, sector, size = root_record(disc, "NDMW.IGB")
         disc.seek(sector * SECTOR)
-        names = igb.File(disc.read(size)).of("igAdxAfsFile")
-        packs = sorted(o.fields["_fileNumber"] for o in names
-                       if o.fields["_ptNumber"] == 1 and (o.name or "").lower().startswith("usa_pack"))
+        packs = collections.defaultdict(list)
+        for o in igb.File(disc.read(size)).of("igAdxAfsFile"):
+            if o.fields["_ptNumber"] == 1:
+                packs[(o.name or "").lower()[:8]].append(o.fields["_fileNumber"])
         self.tables = igb_database.tables(igb.File(self.scenes.read(SHOPS)))
-        self.shops = set(self.tables)
-        texts, readings = {}, collections.defaultdict(list)
+        self.shops, self.packs, self.texts, tables = set(self.tables), {}, {}, {}
+        for language in self.languages:
+            tables[language] = self.read_language(language, sorted(packs[language + "_pack"]))
+        # the game leaves out a sign its fonts do not have, and the line ends behind it move: `/` is one of those
+        self.signs = {sign for held in self.texts.values() for text in held.values() for sign in text}
+        self.columns = {}       # {(table, column of the file): (column on the disc, language or None for all)}
+        for name in tables[self.languages[0]]:
+            self.tables[name] = self.side_by_side(name, [tables[language][name] for language in self.languages])
+
+    def read_language(self, language, packs):
+        """Take in the texts of a language -> its tables."""
+        tables, texts, readings = {}, {}, collections.defaultdict(list)
         for number in packs:
             held = igb.File(self.area.read(number))
-            if not self.tables.keys() > self.shops:
-                self.tables.update(igb_database.tables(held))
+            tables = tables or igb_database.tables(held)
             texts[number] = {o.name: text_of(held, o) for o in held.of("beUnicodeObj")}
             for name, text in texts[number].items():
                 readings[name].append(text)
         common = {name for name, found in readings.items() if len(found) > 1 and len(set(found)) == 1}
-        self.packs = {number: set(held) for number, held in texts.items()}
-        self.texts = {EVERYWHERE: {name: readings[name][0] for name in sorted(common)}}
+        self.packs.update((number, (language, set(held))) for number, held in texts.items())
+        self.texts[language, EVERYWHERE] = {name: readings[name][0] for name in sorted(common)}
         for number, held in texts.items():
             own = {name: text for name, text in held.items() if name not in common}
             if own:
-                self.texts["%03d" % number] = dict(sorted(own.items()))
-        # the game leaves out a sign its fonts do not have, and the line ends behind it move: `/` is one of those
-        self.signs = {sign for found in readings.values() for text in found for sign in text}
+                self.texts[language, "%03d" % number] = dict(sorted(own.items()))
+        return tables
+
+    def side_by_side(self, table, versions):
+        """The table with a column for each language where they differ."""
+        columns, out = [], []
+        for i, (column, kind) in enumerate(versions[0][0]):
+            held = [[record[i] for record in records] for _columns, records in versions]
+            if all(values == held[0] for values in held):
+                columns.append((column, kind))
+                out.append(held[0])
+                continue
+            for language, values in zip(self.languages, held):
+                name = "%s_%s" % (column, language)
+                self.columns[table, name] = column, language
+                columns.append((name, kind))
+                out.append(values)
+        return columns, [list(record) for record in zip(*out)]
 
 
 def text_of(held, o):
-    return held.bytes(held.get(o, "_buffer")).decode("utf-16le").split("\0")[0]
+    return held.bytes(held.get(o, "_buffer")).decode("utf-16le").split("\0")[0].translate(
+        str.maketrans(igb_database.LETTERS))
 
 
 def written(value, kind):
@@ -156,16 +188,16 @@ def changed_cells(path, key, kinds, original, signs):
 
 
 def files(disc):
-    """(path, name of the key column, {column: kind}, {key: {column: value}}, table or None, file of texts or None) of
+    """(path, name of the key column, {column: kind}, {key: {column: value}}, table or None, (language, file) of texts or None) of
     everything there is to edit."""
     for table, (columns, records) in disc.tables.items():
         # the name first, so that a line says at once what it is
-        order = sorted(columns, key=lambda column: column[0] != "NAME")
+        order = sorted(columns, key=lambda column: not column[0].startswith("NAME"))
         names = [column for column, _kind in columns]
-        yield (os.path.join(FOLDER, table + ".tsv"), "line", dict(order),
+        yield (os.path.join(disc.folder, table + ".tsv"), "line", dict(order),
                {str(i): dict(zip(names, record)) for i, record in enumerate(records)}, table, None)
     for name, texts in disc.texts.items():
-        yield (os.path.join(FOLDER, "texts", name + ".tsv"), "name", {"text": "string"},
+        yield (os.path.join(disc.folder, "texts", *name[len(disc.languages) == 1:]) + ".tsv", "name", {"text": "string"},
                {key: {"text": text} for key, text in texts.items()}, None, name)
 
 
@@ -186,18 +218,19 @@ def with_tables(data, tables, texts):
                     # lines with the same text share an object, so another text gets an object of its own
                     if value not in added:
                         old, = struct.unpack_from("<i", values, 4 * at)
-                        added[value] = changes.named(held.items[old], value.encode("cp932"))
+                        added[value] = changes.named(held.items[old], igb_database.as_bytes(value))
                     struct.pack_into("<i", values, 4 * at, added[value])
                 else:
                     struct.pack_into("<" + form, values, struct.calcsize(form) * at, value)
     for o in held.of("beUnicodeObj"):
         if o.name in texts:
-            changes.block(held.get(o, "_buffer"))[:] = texts[o.name].encode("utf-16le") + b"\0\0"
+            changes.block(held.get(o, "_buffer"))[:] = texts[o.name].translate(
+                {ord(letter): kanji for kanji, letter in igb_database.LETTERS.items()}).encode("utf-16le") + b"\0\0"
     return changes.data()
 
 
 def changed_tables(disc):
-    """[(path, number of changed values)] and what they change: {table: ...}, {file of texts: {name: text}}."""
+    """[(path, number of changed values)] and what they change: {table: ...}, {(language, file of texts): {name: text}}."""
     paths, tables, texts, wrong = [], {}, {}, []
     for path, key, kinds, original, table, name in files(disc):
         if not os.path.exists(path):
@@ -222,23 +255,29 @@ def changed_tables(disc):
 
 def new_packs(disc, tables, texts):
     """{number: the changed file} of AREA.AFS."""
-    everywhere, out = texts.get(EVERYWHERE, {}), {}
-    tables = {name: cells for name, cells in tables.items() if name not in disc.shops}
-    for number, names in disc.packs.items():
-        own = dict(texts.get("%03d" % number, {}), **{name: text for name, text in everywhere.items() if name in names})
-        if tables or own:
-            out[number] = with_tables(disc.area.read(number), tables, own)
+    out = {}
+    for number, (language, names) in disc.packs.items():
+        own = dict(texts.get((language, "%03d" % number), {}))
+        own.update((name, text) for name, text in texts.get((language, EVERYWHERE), {}).items() if name in names)
+        cells = {}
+        for table in tables.keys() - disc.shops:
+            for (line, column), value in tables[table].items():
+                column, only = disc.columns.get((table, column), (column, None))
+                if only in (None, language):
+                    cells.setdefault(table, {})[line, column] = value
+        if cells or own:
+            out[number] = with_tables(disc.area.read(number), cells, own)
     return out
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--version", default=project.DEFAULT_VERSION)
+    ap.add_argument("--version", default=project.VERSION)
     ap.add_argument("--disc", help="the disc image to read (default: the *.iso in orig/<GAMEID>/)")
     a = ap.parse_args(argv)
     new, kept = 0, 0
     with open(a.disc or make_iso.find_disc(a.version), "rb") as image:
-        for path, key, kinds, original, _table, _name in files(Tables(image)):
+        for path, key, kinds, original, _table, _name in files(Tables(image, a.version)):
             if os.path.exists(path):
                 kept += 1
                 continue

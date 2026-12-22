@@ -49,7 +49,7 @@ private:
     static igMetaField *k_stringFile;
     static igMetaField *k_prefix;
 public:
-    virtual void initDefaults();
+    inline virtual void initDefaults() { _prefix = defaultPrefix; }
     virtual igResult open(OpenMode e = kDefaultOpenMode);
     virtual void close();
     virtual igFile *fopen(const char *path, const char *mode);

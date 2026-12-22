@@ -1,3 +1,5 @@
+__internalObjectList *g_metaFieldList;
+
 namespace Gap {
 namespace Core {
 igMetaField::igMetaField(bool boot) : igObject(boot) {

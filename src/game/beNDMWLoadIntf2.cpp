@@ -372,6 +372,85 @@ static inline void SetResetEnable(beNDMWLoadIntf2 *self, beNDMWLoadCtrl2CommonIn
   }
   self->_system_->_isResetEnable = enable;
 }
+/* Draws the marks of the slots again after a failure; a card that is gone loses its own. */
+static inline void MarkSlots(beNDMWLoadIntf2SelSlot *slots, int cardResult) {
+  if (cardResult == APIRES_CONNECT_NOT) {
+    slots->refreshSlotMarks(slots->_mcSelPoint);
+  } else {
+    slots->refreshSlotMarks(-1);
+  }
+}
+/* Lights up the arrow that was pressed and changes the name's window and the face to the new starter's. */
+static inline void PlayStarterChange(beNDMWLoadIntf2ComMdlCtrl *models, beBaseInfoRam *host, beNDMWLoadIntf2MakeChr *creation, const char *arrow) {
+  models->play(host->_ramNo, arrow, "SQ_ON00", 1);
+  models->play(host->_ramNo, "j_namewin02", "SQ_LINECG00", 0);
+  models->play(host->_ramNo, "j_digifacewin", g_playerModelRow[creation->_chaSelDegi].faceSequence, 0);
+}
+/* The texts of a question about the memory card and of its answers, for this console. */
+static inline void QuestionTexts(beBaseInfoRam *host, int hardware, int notice, int question, int &noticeText, int &questionText) {
+  switch (hardware) {
+  case HARDWARE_PS2:
+    noticeText = (host->_ramNo << 16) | (CARD_MSG_PS2 + notice);
+    questionText = (host->_ramNo << 16) | (CARD_MSG_PS2 + question);
+    break;
+  case HARDWARE_GAMECUBE:
+    noticeText = (host->_ramNo << 16) | (CARD_MSG_GAMECUBE + notice);
+    questionText = (host->_ramNo << 16) | (CARD_MSG_GAMECUBE + question);
+    break;
+  case HARDWARE_XBOX:
+    noticeText = (host->_ramNo << 16) | (CARD_MSG_XBOX + notice);
+    questionText = (host->_ramNo << 16) | (CARD_MSG_XBOX + question);
+    break;
+  }
+}
+/* Tells the player what is waited for: `message`, or `messageNoCancel` when he cannot go back. */
+static inline void ShowReadyMessage(beNDMWLoadIntf2MesWin *messages, beBaseInfoRam *host, beNDMWLoadIntf2CtrlData *control, int message, int messageNoCancel) {
+  if (control->_isRdyCancel == 1) {
+    messages->requestMessage((host->_ramNo << 16) | message);
+  } else {
+    messages->requestMessage((host->_ramNo << 16) | messageNoCancel);
+  }
+}
+/* Asks for the starter's select-screen model and whether it runs; FirstBoolReply has the answer. */
+static inline void GenerateStarterModel(beNDMWLoadIntf2 *self, beBaseInfoRam *host, beNDMWLoadIntf2MakeChr *creation) {
+  self->_messenger->sendNamed("MODELCTRL", g_starterSelectModelNames[creation->_chaSelDegi], host->_ramNo, "GENERATE");
+  self->_messenger->sendNamed("MODELCTRL", g_starterSelectModelNames[creation->_chaSelDegi], host->_ramNo, "ISRUN");
+}
+/* Plays a window's closing sequence; isCloseQueueEmpty tells when it is over. */
+static inline void CloseWindow(beNDMWLoadIntf2ComMdlCtrl *models, beBaseInfoRam *host, const char *window, const char *sequence) {
+  models->close(host->_ramNo, window, sequence, 1);
+}
+/* Plays a sequence of an open window; isOpenQueueEmpty tells when it is over. */
+static inline void PlayWindow(beNDMWLoadIntf2ComMdlCtrl *models, beBaseInfoRam *host, const char *window, const char *sequence) {
+  models->play(host->_ramNo, window, sequence, 1);
+}
+/* What follows when the game's file could not be made or read: a card without a format is offered one, anything else is told. */
+static inline void CreateOrReadFailed(beNDMWLoadSavePlWork *cardWork, int cardResult) {
+  switch (cardResult) {
+  case APIRES_NEED_FORMAT:
+    cardWork->_sysStat1 = CARD_STEP_ASK_FORMAT;
+    cardWork->_sysStat2 = cardWork->_sysStat3 = 0;
+    break;
+  case APIRES_ENP_MEM:
+  case APIRES_ENP_FILE:
+    cardWork->_sysStat0 = STAGE_CARD_ERROR;
+    cardWork->_sysStat1 = cardWork->_sysStat2 = cardWork->_sysStat3 = 0;
+    cardWork->_utilReturn = UTIL_GIVEN_UP;
+    break;
+  default:
+  case APIRES_NG:
+  case APIRES_NO_DATA:
+  case APIRES_NOT_USE:
+  case APIRES_NOT_RDY:
+  case APIRES_BREAK_SDT:
+  case 11:
+  case APIRES_CONNECT_NOT:
+    cardWork->_sysStat0 = STAGE_CARD_ERROR;
+    cardWork->_sysStat1 = cardWork->_sysStat2 = cardWork->_sysStat3 = 0;
+    cardWork->_utilReturn = UTIL_GIVEN_UP;
+    break;
+  }
+}
 namespace Gap {
 namespace Bec {
 
@@ -379,7 +458,11 @@ namespace Bec {
  * working set under host->_dataList ("COMMONINTF", "CTRL", "MAKECHR", ...), samples that player's pad,
  * and advances the player's stage (_sysStat0: screens, system message, close, card utility, utility
  * error, utility done, resume) and, while the screens run, the CtrlData screen state machine (open,
- * wait for a pad, join, new or load, Digimon choice, name, slot, save data, start). */
+ * wait for a pad, join, new or load, Digimon choice, name, slot, save data, start).
+ * matching construct: the function is so large that the compiler only expands the inline functions it calls itself. What
+ * those call inline mostly stays a call. So the helpers above use bare fields, and a screen cannot be a function of its own (101 words
+ * for the name, 157 for the opening, 2346 and more for the others that were tried), nor can the fresh record made in
+ * three places (2166 words). */
 
 void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
 
@@ -543,9 +626,9 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         }
         if (decided == 1) {
           if (control->_isEntry == 1) {
-            models->close(host->getRamNo(), "j_linewin01", "SQ_LINEON00", 1);
+            CloseWindow(models, host, "j_linewin01", "SQ_LINEON00");
           } else {
-            models->close(host->getRamNo(), "j_linewin01", "SQ_CLOSE", 1);
+            CloseWindow(models, host, "j_linewin01", "SQ_CLOSE");
           }
           textOrder->clearIdLines(TextId(host, LOAD_MSG_JOIN));
           nextStep(control);
@@ -604,7 +687,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             if (selection < 0) {
               selection = 0;
             } else {
-              models->play(host->getRamNo(), "j_linewin02", "SQ_LINEUP00", 1);
+              PlayWindow(models, host, "j_linewin02", "SQ_LINEUP00");
             }
             control->_newLoadSel = selection;
             nextSubStep(control);
@@ -613,15 +696,15 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             if (1 < selection) {
               selection = 1;
             } else {
-              models->play(host->getRamNo(), "j_linewin02", "SQ_LINEDW01", 1);
+              PlayWindow(models, host, "j_linewin02", "SQ_LINEDW01");
             }
             control->_newLoadSel = selection;
             nextSubStep(control);
           } else if (padTrigger & PAD_CROSS) {
             if (control->_newLoadSel == 0) {
-              models->play(host->getRamNo(), "j_linewin02", "SQ_LINEON00", 1);
+              PlayWindow(models, host, "j_linewin02", "SQ_LINEON00");
             } else {
-              models->play(host->getRamNo(), "j_linewin02", "SQ_LINEON01", 1);
+              PlayWindow(models, host, "j_linewin02", "SQ_LINEON01");
             }
             nextStep(control);
           } else if (padTrigger & PAD_CIRCLE) {
@@ -629,7 +712,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             if (player != 0) {
               models->close(player, "j_linewin02",
                   "SQ_CANCEL", 1);
-              models->close(host->getRamNo(), "j_chrselmesswin", "SQ_CLOSE", 1);
+              CloseWindow(models, host, "j_chrselmesswin", "SQ_CLOSE");
               textOrder->clearIdLines(TextId(host, LOAD_MSG_NEW_OR_CALL));
               messages->requestClose();
               setStep(control, control->_st1 + 2);
@@ -664,7 +747,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       }
       break;
     /* Screen 4: starter Digimon choice. Left/right cycle through
-     * g_starterPlayerModelNames, the preview model is generated through
+     * g_starterSelectModelNames, the preview model is generated through
      * MODELCTRL and the name is read from the "shinka" database row.
      * Cross goes on to the name entry (screen 5), Circle back to the
      * question (screen 3). */
@@ -678,12 +761,10 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         messages->requestMessage(TextId(host, LOAD_MSG_SELECT_DIGIMON));
         ShowStarterName(this, textOrder, host, creation);
         models->startAt(host->getRamNo(), "j_digifacewin", g_playerModelRow[creation->_chaSelDegi].openSequence, models->_pos, 1);
-        _messenger->sendNamed("MODELCTRL", g_starterSelectModelNames[creation->_chaSelDegi],
-            host->getRamNo(), "GENERATE");
-        _messenger->sendNamed("MODELCTRL", g_starterSelectModelNames[creation->_chaSelDegi],
-            host->getRamNo(), "ISRUN");
+        GenerateStarterModel(this, host, creation);
         bool modelRunning = FirstBoolReply(this);
         if (modelRunning == 1) {
+          /* matching construct: written twice; in a function of their own the two vectors get another place on the stack (32 words). */
           igVec3f previewPosition(0.0f, 0.0f, 0.0f);
           igVec3f previewRotation(0.0f, 0.0f, 0.0f);
           _messenger->selectReceivers("MODELCTRL",
@@ -718,9 +799,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             }
             creation->_chaSelDegi = starter;
             ShowStarterName(this, textOrder, host, creation);
-            models->play(host->getRamNo(), "j_digiselcursorright", "SQ_ON00", 1);
-            models->play(host->getRamNo(), "j_namewin02", "SQ_LINECG00", 0);
-            models->play(host->getRamNo(), "j_digifacewin", g_playerModelRow[creation->_chaSelDegi].faceSequence, 0);
+            PlayStarterChange(models, host, creation, "j_digiselcursorright");
             nextSubStep(control);
           } else if (moveLeft) {
             ExitStarterModel(this, host, control, creation);
@@ -730,9 +809,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             }
             creation->_chaSelDegi = starter;
             ShowStarterName(this, textOrder, host, creation);
-            models->play(host->getRamNo(), "j_digiselcursorleft", "SQ_ON00", 1);
-            models->play(host->getRamNo(), "j_namewin02", "SQ_LINECG00", 0);
-            models->play(host->getRamNo(), "j_digifacewin", g_playerModelRow[creation->_chaSelDegi].faceSequence, 0);
+            PlayStarterChange(models, host, creation, "j_digiselcursorleft");
             nextSubStep(control);
           } else {
             bool modelReady = false;
@@ -751,10 +828,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
                 nextStep(control);
               }
             } else {
-              _messenger->sendNamed("MODELCTRL",
-                  g_starterSelectModelNames[creation ->_chaSelDegi], host->getRamNo(), "GENERATE");
-              _messenger->sendNamed("MODELCTRL",
-                  g_starterSelectModelNames[creation ->_chaSelDegi], host->getRamNo(), "ISRUN");
+              GenerateStarterModel(this, host, creation);
               bool modelRunning = FirstBoolReply(this);
               if (modelRunning == 1) {
                 igVec3f retryPosition(0.0f, 0.0f, 0.0f);
@@ -782,9 +856,9 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         break;
       case 3:
         if (control->_isCansel) {
-          models->close(host->getRamNo(), "j_namewin02", "SQ_CANCEL", 1);
+          CloseWindow(models, host, "j_namewin02", "SQ_CANCEL");
         } else {
-          models->close(host->getRamNo(), "j_namewin02", "SQ_LINEON00", 1);
+          CloseWindow(models, host, "j_namewin02", "SQ_LINEON00");
         }
         if (!control->_isNoSelMdl) {
           models->close(host->getRamNo(), g_starterSelectModelNames[creation->_chaSelDegi], "SQ_EXIT", 1);
@@ -798,9 +872,9 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         }
         break;
       case 5:
-        models->close(host->getRamNo(), "j_digifacewin", "SQ_CLOSE", 1);
-        models->close(host->getRamNo(), "j_digiselcursorleft", "SQ_CLOSE", 1);
-        models->close(host->getRamNo(), "j_digiselcursorright", "SQ_CLOSE", 1);
+        CloseWindow(models, host, "j_digifacewin", "SQ_CLOSE");
+        CloseWindow(models, host, "j_digiselcursorleft", "SQ_CLOSE");
+        CloseWindow(models, host, "j_digiselcursorright", "SQ_CLOSE");
         nextStep(control);
         break;
       case 6:
@@ -1155,11 +1229,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       case 1:
         switch (control->_st2) {
         case 0:
-          if (control->_isRdyCancel == 1) {
-            messages->requestMessage(TextId(host, LOAD_MSG_WAIT_FOR_PLAYERS));
-          } else {
-            messages->requestMessage(TextId(host, LOAD_MSG_WAIT_FOR_PLAYERS_NO_CANCEL));
-          }
+          ShowReadyMessage(messages, host, control, LOAD_MSG_WAIT_FOR_PLAYERS, LOAD_MSG_WAIT_FOR_PLAYERS_NO_CANCEL);
           nextSubStep(control);
           break;
         case 1:
@@ -1174,11 +1244,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
               }
             } else {
               if (AllEntriesReady(common->getFlagWork()) == 1) {
-                if (control->_isRdyCancel == 1) {
-                  messages->requestMessage(TextId(host, LOAD_MSG_WAIT_FOR_START));
-                } else {
-                  messages->requestMessage(TextId(host, LOAD_MSG_WAIT_FOR_START_NO_CANCEL));
-                }
+                ShowReadyMessage(messages, host, control, LOAD_MSG_WAIT_FOR_START, LOAD_MSG_WAIT_FOR_START_NO_CANCEL);
                 NextTick(control);
               } else if ((padTrigger & PAD_CIRCLE) && control->_isRdyCancel == 1) {
                 common->getFlagWork()->get(host->getRamNo())->setIsRdy(false);
@@ -1188,11 +1254,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             break;
           case 1:
             if (AllEntriesReady(common->getFlagWork()) == 0) {
-              if (control->_isRdyCancel == 1) {
-                messages->requestMessage(TextId(host, LOAD_MSG_WAIT_FOR_PLAYERS));
-              } else {
-                messages->requestMessage(TextId(host, LOAD_MSG_WAIT_FOR_PLAYERS_NO_CANCEL));
-              }
+              ShowReadyMessage(messages, host, control, LOAD_MSG_WAIT_FOR_PLAYERS, LOAD_MSG_WAIT_FOR_PLAYERS_NO_CANCEL);
               control->_st3 = 0;
             } else if ((padTrigger & PAD_CIRCLE) && control->_isRdyCancel == 1) {
               common->getFlagWork()->get(host->getRamNo())->setIsRdy(false);
@@ -1206,7 +1268,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       case 2:
         switch (control->_st2) {
         case 0:
-          models->play(host->getRamNo(), "j_mainstatuswin", "SQ_CANCEL", 1);
+          PlayWindow(models, host, "j_mainstatuswin", "SQ_CANCEL");
           nextSubStep(control);
           break;
         case 1:
@@ -1238,11 +1300,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       case 3:
         switch (control->_st2) {
         case 0:
-          if (control->_isRdyCancel == 1) {
-            messages->requestMessage(TextId(host, LOAD_MSG_PRESS_START));
-          } else {
-            messages->requestMessage(TextId(host, LOAD_MSG_PRESS_START_NO_CANCEL));
-          }
+          ShowReadyMessage(messages, host, control, LOAD_MSG_PRESS_START, LOAD_MSG_PRESS_START_NO_CANCEL);
           nextSubStep(control);
           break;
         case 1:
@@ -1285,13 +1343,13 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         setStageStep(common->getFlagWork()->get(host->getRamNo()), 1);
         break;
       case LOAD_SCREEN_START:
-        models->close(host->getRamNo(), "j_chrselmesswin", "SQ_CLOSE", 1);
+        CloseWindow(models, host, "j_chrselmesswin", "SQ_CLOSE");
         messages->requestClose();
         status->_statDataList->get(0)->requestConfirmClose();
         setStageStep(common->getFlagWork()->get(host->getRamNo()), 2);
         break;
       }
-      models->close(host->getRamNo(), "j_chrselbase", "SQ_CLOSE", 1);
+      CloseWindow(models, host, "j_chrselbase", "SQ_CLOSE");
       break;
     case 1:
       if (models->isCloseQueueEmpty() == 1) {
@@ -1328,22 +1386,22 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
           break;
         case STEP_FAILED:
           switch (common->getMcUtilCtrl()->getResult()) {
-          case MC_RESULT_OK:
+          case APIRES_OK:
             setStageStep(cardWork, CARD_STEP_ATTACH);
             break;
-          case MC_RESULT_UNFORMATTED:
+          case APIRES_NEED_FORMAT:
             if (common->_kindHard == HARDWARE_GAMECUBE) {
               setStageStep(cardWork, CARD_STEP_ASK_FORMAT);
             } else {
               setStage(cardWork, STAGE_CARD_ERROR);
             }
             break;
-          case MC_RESULT_NO_CARD:
+          case APIRES_CONNECT_NOT:
             setStage(cardWork, STAGE_CARD_ERROR);
             break;
           default:
-          case MC_RESULT_NOT_FOUND:
-          case MC_RESULT_UNUSABLE:
+          case APIRES_NO_DATA:
+          case APIRES_NG:
             setStage(cardWork, STAGE_CARD_ERROR);
             break;
           }
@@ -1359,20 +1417,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         } else {
           int noticeText = -1;
           int questionText = -1;
-          switch (common->_kindHard) {
-          case HARDWARE_PS2:
-            noticeText = TextId(host, CARD_MSG_PS2 + CARD_MSG_ASK_CREATE);
-            questionText = TextId(host, CARD_MSG_PS2 + CARD_MSG_CREATE_CHOICE);
-            break;
-          case HARDWARE_GAMECUBE:
-            noticeText = TextId(host, CARD_MSG_GAMECUBE + CARD_MSG_ASK_CREATE);
-            questionText = TextId(host, CARD_MSG_GAMECUBE + CARD_MSG_CREATE_CHOICE);
-            break;
-          case HARDWARE_XBOX:
-            noticeText = TextId(host, CARD_MSG_XBOX + CARD_MSG_ASK_CREATE);
-            questionText = TextId(host, CARD_MSG_XBOX + CARD_MSG_CREATE_CHOICE);
-            break;
-          }
+          QuestionTexts(host, common->_kindHard, CARD_MSG_ASK_CREATE, CARD_MSG_CREATE_CHOICE, noticeText, questionText);
           int stepResult = common->stepNoticeQuestion(host->getRamNo(), messages, noticeText, questionText, 0, 3);
           switch (stepResult) {
           case STEP_RUNNING:
@@ -1402,27 +1447,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             setStageStep(cardWork, CARD_STEP_ATTACH);
             break;
           case STEP_FAILED:
-            switch (common->getMcUtilCtrl()->getResult()) {
-            case MC_RESULT_UNFORMATTED:
-              setStageStep(cardWork, CARD_STEP_ASK_FORMAT);
-              break;
-            case MC_RESULT_NO_SPACE:
-            case MC_RESULT_TOO_MANY_FILES:
-              setStage(cardWork, STAGE_CARD_ERROR);
-              cardWork->_utilReturn = UTIL_GIVEN_UP;
-              break;
-            default:
-            case MC_RESULT_UNUSABLE:
-            case MC_RESULT_NOT_FOUND:
-            case MC_RESULT_DAMAGED:
-            case MC_RESULT_NOT_READY:
-            case MC_RESULT_BROKEN:
-            case 11:
-            case MC_RESULT_NO_CARD:
-              setStage(cardWork, STAGE_CARD_ERROR);
-              cardWork->_utilReturn = UTIL_GIVEN_UP;
-              break;
-            }
+            CreateOrReadFailed(cardWork, common->getMcUtilCtrl()->getResult());
             break;
           }
           if (stepResult != STEP_RUNNING) {
@@ -1440,20 +1465,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
         } else {
           int noticeText = -1;
           int questionText = -1;
-          switch (common->_kindHard) {
-          case HARDWARE_PS2:
-            noticeText = TextId(host, CARD_MSG_PS2 + CARD_MSG_ASK_FORMAT);
-            questionText = TextId(host, CARD_MSG_PS2 + CARD_MSG_FORMAT_CHOICE);
-            break;
-          case HARDWARE_GAMECUBE:
-            noticeText = TextId(host, CARD_MSG_GAMECUBE + CARD_MSG_ASK_FORMAT);
-            questionText = TextId(host, CARD_MSG_GAMECUBE + CARD_MSG_FORMAT_CHOICE);
-            break;
-          case HARDWARE_XBOX:
-            noticeText = TextId(host, CARD_MSG_XBOX + CARD_MSG_ASK_FORMAT);
-            questionText = TextId(host, CARD_MSG_XBOX + CARD_MSG_FORMAT_CHOICE);
-            break;
-          }
+          QuestionTexts(host, common->_kindHard, CARD_MSG_ASK_FORMAT, CARD_MSG_FORMAT_CHOICE, noticeText, questionText);
           int stepResult = common->stepNoticeQuestion(host->getRamNo(), messages, noticeText, questionText, 1, 3);
           switch (stepResult) {
           case STEP_RUNNING:
@@ -1486,20 +1498,20 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             break;
           case STEP_FAILED:
             switch (common->getMcUtilCtrl()->getResult()) {
-            case MC_RESULT_NOT_FOUND:
+            case APIRES_NO_DATA:
               setStage(cardWork, STAGE_CARD_ERROR);
               cardWork->_utilReturn = UTIL_CARD_GONE;
               break;
             default:
-            case MC_RESULT_UNUSABLE:
-            case MC_RESULT_DAMAGED:
-            case MC_RESULT_UNFORMATTED:
-            case MC_RESULT_NOT_READY:
-            case MC_RESULT_BROKEN:
-            case MC_RESULT_NO_SPACE:
-            case MC_RESULT_TOO_MANY_FILES:
+            case APIRES_NG:
+            case APIRES_NOT_USE:
+            case APIRES_NEED_FORMAT:
+            case APIRES_NOT_RDY:
+            case APIRES_BREAK_SDT:
+            case APIRES_ENP_MEM:
+            case APIRES_ENP_FILE:
             case 11:
-            case MC_RESULT_NO_CARD:
+            case APIRES_CONNECT_NOT:
               cardWork->_utilReturn = UTIL_CARD_GONE;
               setStage(cardWork, STAGE_CARD_ERROR);
               break;
@@ -1549,27 +1561,7 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
             cardWork->_utilReturn = UTIL_OK;
             break;
           case STEP_FAILED:
-            switch (common->getMcUtilCtrl()->getResult()) {
-            case MC_RESULT_UNFORMATTED:
-              setStageStep(cardWork, CARD_STEP_ASK_FORMAT);
-              break;
-            case MC_RESULT_NO_SPACE:
-            case MC_RESULT_TOO_MANY_FILES:
-              setStage(cardWork, STAGE_CARD_ERROR);
-              cardWork->_utilReturn = UTIL_GIVEN_UP;
-              break;
-            default:
-            case MC_RESULT_UNUSABLE:
-            case MC_RESULT_NOT_FOUND:
-            case MC_RESULT_DAMAGED:
-            case MC_RESULT_NOT_READY:
-            case MC_RESULT_BROKEN:
-            case 11:
-            case MC_RESULT_NO_CARD:
-              setStage(cardWork, STAGE_CARD_ERROR);
-              cardWork->_utilReturn = UTIL_GIVEN_UP;
-              break;
-            }
+            CreateOrReadFailed(cardWork, common->getMcUtilCtrl()->getResult());
             break;
           }
           break;
@@ -1594,47 +1586,39 @@ void beNDMWLoadIntf2::updateRam(beBaseInfoRam *host) {
       case 0: {
         beNDMWMcUtilCtrl *mcUtil = common->getMcUtilCtrl();
         if (mcUtil->_isFormatRun == 1) {
-          if (mcUtil->_result == MC_RESULT_NO_CARD) {
-            slots->refreshSlotMarks(slots->_mcSelPoint);
-          } else {
-            slots->refreshSlotMarks(-1);
-          }
+          MarkSlots(slots, mcUtil->_result);
           messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_WRITE_FAILED));
         } else if (common->getMcUtilCtrl()->_slot->get(slots->_mcSelPoint)->_isConnect == 1) {
           int cardResult = common->getMcUtilCtrl()->getResult();
           if (common->_kindHard != HARDWARE_XBOX) {
-            if (cardResult == MC_RESULT_NO_CARD) {
-              slots->refreshSlotMarks(slots->_mcSelPoint);
-            } else {
-              slots->refreshSlotMarks(-1);
-            }
+            MarkSlots(slots, cardResult);
           }
           switch (cardResult) {
-          case MC_RESULT_UNFORMATTED:
+          case APIRES_NEED_FORMAT:
             messages->requestPrompt(NoGameDataMessage(host, common->_kindHard));
             break;
-          case MC_RESULT_NO_SPACE:
+          case APIRES_ENP_MEM:
             messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_TOO_FULL));
             break;
-          case MC_RESULT_TOO_MANY_FILES:
+          case APIRES_ENP_FILE:
             messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_TOO_MANY_FILES));
             break;
-          case MC_RESULT_DAMAGED:
+          case APIRES_NOT_USE:
             messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_DAMAGED));
             break;
-          case MC_RESULT_NOT_READY:
+          case APIRES_NOT_RDY:
             messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_NOT_READY));
             break;
-          case MC_RESULT_BROKEN:
+          case APIRES_BREAK_SDT:
             messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_DATA_DAMAGED));
             break;
-          case MC_RESULT_NO_CARD:
+          case APIRES_CONNECT_NOT:
             messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_NOT_INSERTED));
             break;
-          case MC_RESULT_NOT_FOUND:
+          case APIRES_NO_DATA:
             messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_NO_GAME_FILE));
             break;
-          case MC_RESULT_UNUSABLE:
+          case APIRES_NG:
           default:
             messages->requestPrompt(cardMessage(host, common->_kindHard, CARD_MSG_READ_FAILED));
             break;
@@ -2014,6 +1998,13 @@ static inline void CloseSaveAreaWindows(beNDMWLoadIntf2DataSelIntf *self, beNDMW
     }
 }
 
+/* Writes the name of the Digimon in one of the player's save areas onto the area's window. */
+static inline void ShowAreaName(beNDMWLoadIntf2DataSelIntf *self, beNDMWLoadIntf2TextOrder *textOrder, int area, beNDMWDegiData *data) {
+    igSmartPointer<beUnicodeObj> name(beUnicodeObj::_instantiateRefFromPool(userPool(self)));
+    SetAreaName(name, data);
+    textOrder->configureUnicode("CHRSELFONT08", self->_plNo, area, name.p, TEXT_CENTER, TEXT_COLOR_DEFAULT);
+}
+
 namespace Gap {
 namespace Bec {
 
@@ -2094,9 +2085,7 @@ bool beNDMWLoadIntf2DataSelIntf::openSaveArea(int level) {
             for (int area = 0; area < kSaveAreaCount; area++) {
                 beNDMWDegiData *data = SaveAreaData(common, _plNo, area);
                 if (data->_isUse == 1) {
-                    igSmartPointer<beUnicodeObj> name(beUnicodeObj::_instantiateRefFromPool(userPool(this)));
-                    SetAreaName(name, data);
-                    textOrder->configureUnicode("CHRSELFONT08", _plNo, area, name.p, TEXT_CENTER, TEXT_COLOR_DEFAULT);
+                    ShowAreaName(this, textOrder, area, data);
                 } else {
                     data->_isUse = 0;
                     textOrder->publishIdLines(UnusedAreaTextId(_plNo, area), 0);
@@ -2300,6 +2289,8 @@ bool beNDMWLoadIntf2DataSelIntf::showSelectedStatus(int level) {
     return done;
 }
 
+/* matching construct: the two loops over the areas stand here and in openSlotSaveArea; as inline functions they differ by 310 words and
+ * more for the windows, by 182 and more for the names. */
 bool beNDMWLoadIntf2DataSelIntf::restoreSaveArea(int level) {
     beNDMWLoadCtrl2CommonIntf *common = _commonIntf;
     beNDMWLoadIntf2ComMdlCtrl *models = _comMdlCtrl;
@@ -2330,9 +2321,7 @@ bool beNDMWLoadIntf2DataSelIntf::restoreSaveArea(int level) {
             for (int area = 0; area < kSaveAreaCount; area++) {
                 beNDMWDegiData *data = SaveAreaData(common, _plNo, area);
                 if (data->_isUse == 1) {
-                    igSmartPointer<beUnicodeObj> name(beUnicodeObj::_instantiateRefFromPool(userPool(this)));
-                    SetAreaName(name, data);
-                    textOrder->configureUnicode("CHRSELFONT08", _plNo, area, name.p, TEXT_CENTER, TEXT_COLOR_DEFAULT);
+                    ShowAreaName(this, textOrder, area, data);
                 } else {
                     textOrder->publishIdLines(UnusedAreaTextId(_plNo, area), 0);
                 }
@@ -2402,9 +2391,7 @@ bool beNDMWLoadIntf2DataSelIntf::openSlotSaveArea(int level) {
             for (int area = 0; area < kSaveAreaCount; area++) {
                 beNDMWDegiData *data = SaveAreaData(common, _plNo, area);
                 if (data->_isUse == 1) {
-                    igSmartPointer<beUnicodeObj> name(beUnicodeObj::_instantiateRefFromPool(userPool(this)));
-                    SetAreaName(name, data);
-                    textOrder->configureUnicode("CHRSELFONT08", _plNo, area, name.p, TEXT_CENTER, TEXT_COLOR_DEFAULT);
+                    ShowAreaName(this, textOrder, area, data);
                 } else {
                     textOrder->publishIdLines(UnusedAreaTextId(_plNo, area), 0);
                 }

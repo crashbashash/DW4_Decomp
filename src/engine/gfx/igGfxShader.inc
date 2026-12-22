@@ -1,33 +1,41 @@
 namespace Gap {
 namespace Gfx {
 
-/* The constants a shader can name: these, 40 vectors and 7 matrices (g_gfxShaderConstantNames), then the custom states'
- * fields. */
-enum {
-    SHADER_CONSTANT_COUNT = 47
-};
-
-/* The metaclass of the field a constant's value is kept in, 0 for a number without one. */
+/* The metaclass of the field a constant's value is kept in, 0 for a number without one. The constants a shader can name are the
+ * ones of IG_GFX_STATE, then the custom states' fields. */
 igMetaObject *igVisualContext::getShaderConstantMeta(unsigned int constant)
 {
-    if (constant < SHADER_CONSTANT_COUNT) {
+    if (constant < IG_GFX_STATE_COUNT) {
         switch (constant) {
-        /* the 40 vectors */
-        case 0: case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9:
-        case 10: case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19:
-        case 20: case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29:
-        case 30: case 31: case 32: case 33: case 34: case 35: case 36: case 37: case 38: case 39:
+        case IG_GFX_STATE_CONSTANT_ZERO: case IG_GFX_STATE_CONSTANT_BLENDHELPER: case IG_GFX_STATE_MATERIAL_AMBIENT:
+        case IG_GFX_STATE_MATERIAL_DIFFUSE: case IG_GFX_STATE_MATERIAL_SPECULAR: case IG_GFX_STATE_MATERIAL_EMISSION:
+        case IG_GFX_STATE_MATERIAL_SHININESS: case IG_GFX_STATE_LIGHT_POINT_AMBIENT: case IG_GFX_STATE_LIGHT_POINT_DIFFUSE:
+        case IG_GFX_STATE_LIGHT_POINT_SPECULAR: case IG_GFX_STATE_LIGHT_POINT_AMBIENTMATERIAL:
+        case IG_GFX_STATE_LIGHT_POINT_DIFFUSEMATERIAL: case IG_GFX_STATE_LIGHT_POINT_SPECULARMATERIAL:
+        case IG_GFX_STATE_LIGHT_POINT_POSITION: case IG_GFX_STATE_LIGHT_POINT_ATTENUATION:
+        case IG_GFX_STATE_LIGHT_DIRECTIONAL_AMBIENT: case IG_GFX_STATE_LIGHT_DIRECTIONAL_DIFFUSE:
+        case IG_GFX_STATE_LIGHT_DIRECTIONAL_SPECULAR: case IG_GFX_STATE_LIGHT_DIRECTIONAL_DIRECTION:
+        case IG_GFX_STATE_LIGHT_DIRECTIONAL_HALF: case IG_GFX_STATE_LIGHT_DIRECTIONAL_AMBIENTMATERIAL:
+        case IG_GFX_STATE_LIGHT_DIRECTIONAL_DIFFUSEMATERIAL: case IG_GFX_STATE_LIGHT_DIRECTIONAL_SPECULARMATERIAL:
+        case IG_GFX_STATE_LIGHT_SPOT_AMBIENT: case IG_GFX_STATE_LIGHT_SPOT_DIFFUSE: case IG_GFX_STATE_LIGHT_SPOT_SPECULAR:
+        case IG_GFX_STATE_LIGHT_SPOT_POSITION: case IG_GFX_STATE_LIGHT_SPOT_DIRECTION: case IG_GFX_STATE_LIGHT_SPOT_ATTENUATION:
+        case IG_GFX_STATE_LIGHT_SPOT_AMBIENTMATERIAL: case IG_GFX_STATE_LIGHT_SPOT_DIFFUSEMATERIAL:
+        case IG_GFX_STATE_LIGHT_SPOT_SPECULARMATERIAL: case IG_GFX_STATE_LIGHTMODEL_SCENEAMBIENT:
+        case IG_GFX_STATE_LIGHTMODEL_SCENEAMBIENTMATERIAL: case IG_GFX_STATE_LIGHTMODEL_LIGHTINGAMBIENT:
+        case IG_GFX_STATE_LIGHTMODEL_LIGHTINGAMBIENT_NONSPOT: case IG_GFX_STATE_FOG_COLOR: case IG_GFX_STATE_FOG_PARAMETERS:
+        case IG_GFX_STATE_POINT_SIZE: case IG_GFX_STATE_POINT_ATTENUATION:
             return igVec4fMetaField::getClassMeta();
-        /* the 7 matrices */
-        case 40: case 41: case 42: case 43: case 44: case 45: case 46:
+        case IG_GFX_STATE_MATRIX_MODEL: case IG_GFX_STATE_MATRIX_VIEW: case IG_GFX_STATE_MATRIX_MODELVIEW:
+        case IG_GFX_STATE_MATRIX_PROJECTION: case IG_GFX_STATE_MATRIX_MVP: case IG_GFX_STATE_MATRIX_TEXTURE:
+        case IG_GFX_STATE_MATRIX_BLENDING:
             return igMatrix44fMetaField::getClassMeta();
         default:
             return 0;
         }
     }
     igCustomStateFieldList *list = _customFields;
-    if ((int)constant < list->getCount() + SHADER_CONSTANT_COUNT) {
-        int index = constant - SHADER_CONSTANT_COUNT;
+    if ((int)constant < list->getCount() + IG_GFX_STATE_COUNT) {
+        int index = constant - IG_GFX_STATE_COUNT;
         igSmartPointer<igCustomStateField> field(list->get(index));
         if (field == 0) {
             return 0;
@@ -69,7 +77,7 @@ static inline void appendText(igStringObj *string, const char *text)
  * state field per vector or matrix field of the first object's class, named "<state>.<field>".
  * Both records go into the first free slot of their list, or are appended. Returns the
  * collection's handle. */
-int igVisualContext::createCustomStateCollection(igCustomState **states, unsigned int count, const char *name)
+int igVisualContext::createCustomStateCollection(igObject **states, unsigned int count, const char *name)
 {
     igStringRef stateName = normalizeStateName(name);
     igSmartPointer<igCustomStateCollection> collection = igCustomStateCollection::_instantiateRefFromPool(getMemoryPool());
@@ -81,7 +89,7 @@ int igVisualContext::createCustomStateCollection(igCustomState **states, unsigne
         collection->_flags = 1;
     }
     for (i = 0; i < count; i++) {
-        collection->append(states[i]);
+        collection->append((igCustomState *)states[i]);
     }
     int handle = _customStates->find(0, 0);
     if (handle < 0) {
@@ -174,53 +182,53 @@ static inline const char *nameOf(const igCustomStateField *field) {
 }
 
 static NamedValue g_gfxShaderConstantNames[] = {
-    { "constant.zero", 0 },
-    { "constant.blendhelper", 1 },
-    { "material.ambient", 2 },
-    { "material.diffuse", 3 },
-    { "material.specular", 4 },
-    { "material.emission", 5 },
-    { "material.shininess", 6 },
-    { "light.point.ambient", 7 },
-    { "light.point.diffuse", 8 },
-    { "light.point.specular", 9 },
-    { "light.point.ambientmaterial", 10 },
-    { "light.point.diffusematerial", 11 },
-    { "light.point.specularmaterial", 12 },
-    { "light.point.position", 13 },
-    { "light.point.attenuation", 14 },
-    { "light.directional.ambient", 15 },
-    { "light.directional.diffuse", 16 },
-    { "light.directional.specular", 17 },
-    { "light.directional.direction", 18 },
-    { "light.directional.half", 19 },
-    { "light.directional.ambientmaterial", 20 },
-    { "light.directional.diffusematerial", 21 },
-    { "light.directional.specularmaterial", 22 },
-    { "light.spot.ambient", 23 },
-    { "light.spot.diffuse", 24 },
-    { "light.spot.specular", 25 },
-    { "light.spot.position", 26 },
-    { "light.spot.direction", 27 },
-    { "light.spot.attenuation", 28 },
-    { "light.spot.ambientmaterial", 29 },
-    { "light.spot.diffusematerial", 30 },
-    { "light.spot.specularmaterial", 31 },
-    { "lightmodel.sceneambient", 32 },
-    { "lightmodel.sceneambientmaterial", 33 },
-    { "lightmodel.lightingambient", 34 },
-    { "lightmodel.lightingambientnonspot", 35 },
-    { "fog.color", 36 },
-    { "fog.parameters", 37 },
-    { "point.size", 38 },
-    { "point.attenuation", 39 },
-    { "matrix.model", 40 },
-    { "matrix.view", 41 },
-    { "matrix.modelview", 42 },
-    { "matrix.projection", 43 },
-    { "matrix.mvp", 44 },
-    { "matrix.texture", 45 },
-    { "matrix.blending", 46 },
+    { "constant.zero", IG_GFX_STATE_CONSTANT_ZERO },
+    { "constant.blendhelper", IG_GFX_STATE_CONSTANT_BLENDHELPER },
+    { "material.ambient", IG_GFX_STATE_MATERIAL_AMBIENT },
+    { "material.diffuse", IG_GFX_STATE_MATERIAL_DIFFUSE },
+    { "material.specular", IG_GFX_STATE_MATERIAL_SPECULAR },
+    { "material.emission", IG_GFX_STATE_MATERIAL_EMISSION },
+    { "material.shininess", IG_GFX_STATE_MATERIAL_SHININESS },
+    { "light.point.ambient", IG_GFX_STATE_LIGHT_POINT_AMBIENT },
+    { "light.point.diffuse", IG_GFX_STATE_LIGHT_POINT_DIFFUSE },
+    { "light.point.specular", IG_GFX_STATE_LIGHT_POINT_SPECULAR },
+    { "light.point.ambientmaterial", IG_GFX_STATE_LIGHT_POINT_AMBIENTMATERIAL },
+    { "light.point.diffusematerial", IG_GFX_STATE_LIGHT_POINT_DIFFUSEMATERIAL },
+    { "light.point.specularmaterial", IG_GFX_STATE_LIGHT_POINT_SPECULARMATERIAL },
+    { "light.point.position", IG_GFX_STATE_LIGHT_POINT_POSITION },
+    { "light.point.attenuation", IG_GFX_STATE_LIGHT_POINT_ATTENUATION },
+    { "light.directional.ambient", IG_GFX_STATE_LIGHT_DIRECTIONAL_AMBIENT },
+    { "light.directional.diffuse", IG_GFX_STATE_LIGHT_DIRECTIONAL_DIFFUSE },
+    { "light.directional.specular", IG_GFX_STATE_LIGHT_DIRECTIONAL_SPECULAR },
+    { "light.directional.direction", IG_GFX_STATE_LIGHT_DIRECTIONAL_DIRECTION },
+    { "light.directional.half", IG_GFX_STATE_LIGHT_DIRECTIONAL_HALF },
+    { "light.directional.ambientmaterial", IG_GFX_STATE_LIGHT_DIRECTIONAL_AMBIENTMATERIAL },
+    { "light.directional.diffusematerial", IG_GFX_STATE_LIGHT_DIRECTIONAL_DIFFUSEMATERIAL },
+    { "light.directional.specularmaterial", IG_GFX_STATE_LIGHT_DIRECTIONAL_SPECULARMATERIAL },
+    { "light.spot.ambient", IG_GFX_STATE_LIGHT_SPOT_AMBIENT },
+    { "light.spot.diffuse", IG_GFX_STATE_LIGHT_SPOT_DIFFUSE },
+    { "light.spot.specular", IG_GFX_STATE_LIGHT_SPOT_SPECULAR },
+    { "light.spot.position", IG_GFX_STATE_LIGHT_SPOT_POSITION },
+    { "light.spot.direction", IG_GFX_STATE_LIGHT_SPOT_DIRECTION },
+    { "light.spot.attenuation", IG_GFX_STATE_LIGHT_SPOT_ATTENUATION },
+    { "light.spot.ambientmaterial", IG_GFX_STATE_LIGHT_SPOT_AMBIENTMATERIAL },
+    { "light.spot.diffusematerial", IG_GFX_STATE_LIGHT_SPOT_DIFFUSEMATERIAL },
+    { "light.spot.specularmaterial", IG_GFX_STATE_LIGHT_SPOT_SPECULARMATERIAL },
+    { "lightmodel.sceneambient", IG_GFX_STATE_LIGHTMODEL_SCENEAMBIENT },
+    { "lightmodel.sceneambientmaterial", IG_GFX_STATE_LIGHTMODEL_SCENEAMBIENTMATERIAL },
+    { "lightmodel.lightingambient", IG_GFX_STATE_LIGHTMODEL_LIGHTINGAMBIENT },
+    { "lightmodel.lightingambientnonspot", IG_GFX_STATE_LIGHTMODEL_LIGHTINGAMBIENT_NONSPOT },
+    { "fog.color", IG_GFX_STATE_FOG_COLOR },
+    { "fog.parameters", IG_GFX_STATE_FOG_PARAMETERS },
+    { "point.size", IG_GFX_STATE_POINT_SIZE },
+    { "point.attenuation", IG_GFX_STATE_POINT_ATTENUATION },
+    { "matrix.model", IG_GFX_STATE_MATRIX_MODEL },
+    { "matrix.view", IG_GFX_STATE_MATRIX_VIEW },
+    { "matrix.modelview", IG_GFX_STATE_MATRIX_MODELVIEW },
+    { "matrix.projection", IG_GFX_STATE_MATRIX_PROJECTION },
+    { "matrix.mvp", IG_GFX_STATE_MATRIX_MVP },
+    { "matrix.texture", IG_GFX_STATE_MATRIX_TEXTURE },
+    { "matrix.blending", IG_GFX_STATE_MATRIX_BLENDING },
 };
 
 namespace Gap {
@@ -234,11 +242,11 @@ int igVisualContext::getShaderConstantIndex(const char *name)
         for (i = 0; i < _customFields->getCount(); i++) {
             igSmartPointer<igCustomStateField> field(_customFields->get(i));
             if (field.p && nameOf(field.p) == interned.p) {
-                return i + SHADER_CONSTANT_COUNT;
+                return i + IG_GFX_STATE_COUNT;
             }
         }
     }
-    for (i = 0; i < SHADER_CONSTANT_COUNT; i++) {
+    for (i = 0; i < IG_GFX_STATE_COUNT; i++) {
         if (strcmp(g_gfxShaderConstantNames[i].name, interned.p) == 0) {
             return g_gfxShaderConstantNames[i].value;
         }
@@ -258,8 +266,8 @@ int igVisualContext::createPixelShader(const void *function, unsigned int length
 
 int igVisualContext::getShaderConstantCollection(int constant)
 {
-    if (constant >= SHADER_CONSTANT_COUNT) {
-        return ((igCustomStateField **)_customFields->_data)[constant - SHADER_CONSTANT_COUNT]->_stateCollectionHandle;
+    if (constant >= IG_GFX_STATE_COUNT) {
+        return ((igCustomStateField **)_customFields->_data)[constant - IG_GFX_STATE_COUNT]->_stateCollectionHandle;
     }
     return -1;
 }

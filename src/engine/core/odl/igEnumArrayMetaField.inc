@@ -5,8 +5,6 @@ igMetaObject *igEnumArrayMetaField::_Meta;
 igEnumArrayMetaField *igEnumArrayMetaField::_MetaField;
 igMetaField *igEnumArrayMetaField::k_num;
 
-igMetaEnum *igDriverDatabase::SECTION_OVERRIDE_MODE_Meta;
-
 igEnumArrayMetaField *igEnumArrayMetaField::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();

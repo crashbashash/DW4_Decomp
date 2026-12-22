@@ -138,7 +138,7 @@ def main(argv=None):
     ap.add_argument("source")
     ap.add_argument("--address", type=lambda s: int(s, 0), help="the file's first function, when its row does not give it")
     a = ap.parse_args(argv)
-    va, source = (a.address, a.source) if a.address else project.file_address(project.DEFAULT_VERSION, a.source)
+    va, source = (a.address, a.source) if a.address else project.file_address(project.VERSION, a.source)
     ok, report = verify.verify_one(va, os.path.join(project.ROOT, source))
     if report.startswith("compile failed"):
         print(report.replace(" || ", "\n  ").replace("compile failed: ", source + " does not compile:\n  ", 1))

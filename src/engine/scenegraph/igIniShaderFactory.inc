@@ -94,6 +94,17 @@ igStringRef igIniShaderFactory::getConfigurationFileName()
     return fileName;
 }
 
+igStringObjRef igIniShaderFactory::getInterfaceParameterString(const char *name) {
+    igStringObjRef shader(0);
+    if (!loadInterfaceFile(0)) {
+        return 0;
+    }
+    if (!_interface->getValue(_interfaceSection, name, shader, "", false)) {
+        return 0;
+    }
+    return shader;
+}
+
 /* Sets `field` of the shader object `target` from `holder`: an object field takes the object, any other
  * field copies the object's `_value` field. With a data-pump interface, a pump from the interface's
  * output into the same field joins the shader data's pumps, so the field keeps following it. */
@@ -131,16 +142,6 @@ bool igIniShaderFactory::setValueCheck(igObject *target, igMetaField *field, igO
     return true;
 }
 
-igStringObjRef igIniShaderFactory::getInterfaceParameterString(const char *name) {
-    igStringObjRef shader(0);
-    if (!loadInterfaceFile(0)) {
-        return 0;
-    }
-    if (!_interface->getValue(_interfaceSection, name, shader, "", false)) {
-        return 0;
-    }
-    return shader;
-}
 /* Sets a field of `instance` from the one entry the implementation gives it in a section: `<name>.userValue` names
  * one of the shader data's mapped objects, `<name>.value` the value itself, `<name>.file` a text file holding it and
  * `<name>.function` a shader function that computes it. A list field takes an element per name of its value. Fails

@@ -13,6 +13,9 @@ namespace Bec {
 /* Plays the sounds that scripts and models ask for by name: music, ambience and effects. 44 bytes. */
 class beSound : public beBaseInfoManager {
 public:
+    /* beSoundData::_type and beCriHandle::_type: what a cue is, and which cues beCri::stopGroup stops (ONESHOT and LOOP stop
+     * both). Only LOOP falls silent while the game is frozen. The names are the original's, from the GameCube program. */
+    enum Type { TYPENONE, BGM, ENV, ONESHOT, LOOP, ALL };
     enum Message { MODENONE, STOP, PLAY, PLAYatPAUSE, PAUSEOFF, VOLUMECTL, BGMSTOP, ENVSTOP, SESTOP, GETWORDLIST, VOLUMECTL2, FXCTL, ISREADY, ISBGMREADY, ISENVREADY, ISALLREADY, GETCURRENTBGM, SNDFVOLUME, OFFREEZE, ONFREEZE, MAKEBINLIST, ISDONETRANS, FREESFPDATA };
     igSmartPointer<beCri> _cri;                    /* +32 */
     igStringRef _currentBGM;                       /* +36 */

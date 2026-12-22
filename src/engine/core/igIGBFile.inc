@@ -410,7 +410,7 @@ igResult igIGBFile::writeShareEntries() {
     return g_resultSuccess;
 }
 
-/* The same for the file's own entries. */
+/* Lays the file's own entries, which are not shared, out in one buffer: adds up their sizes, then writes each. */
 igResult igIGBFile::writeCreateAndFillEntryBuffer() {
     _entryBufferSize = 0;
     _entryCount = _count;

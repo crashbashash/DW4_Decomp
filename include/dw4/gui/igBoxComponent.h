@@ -18,9 +18,11 @@ public:
 namespace Gap {
 namespace Gui {
 
-/* The kit's model of a box (alchemy-kit_202309 igGui/igBoxComponent.h). This build registers igBoxComponent only. */
+/* The kit's model of a box (alchemy-kit_202309 igGui/igBoxComponent.h). Nothing here registers it: that part of it the original's
+ * linker removed. */
 class igBoxModel : public igGuiComponentModel {
 public:
+    IG_OBJECT_DEFINE(igBoxModel)
     igSmartPointer<igGuiComponentList> _children;
     static igMetaField *k_children;
     void appendChild(igGuiComponent *child);

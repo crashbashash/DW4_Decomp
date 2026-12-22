@@ -247,7 +247,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
                     util = _mcUtilCtrl;
                     if (util->_isResult == 1) {
                         switch (util->_result) {
-                        case MC_RESULT_OK:
+                        case APIRES_OK:
                             _cardResult[_connect]
  |= CardPresent;
                             nextSubStep(ctrl);
@@ -280,7 +280,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
                     util = _mcUtilCtrl;
                     if (util->_isResult == 1) {
                         switch (util->_result) {
-                        case MC_RESULT_OK:
+                        case APIRES_OK:
                             _isUseSave = 1;
                             setStep(ctrl, CardCheckClose);
                             break;
@@ -323,7 +323,7 @@ void beNDMWLogo::updateRam(beBaseInfoRam *infoRam) {
                         util = _mcUtilCtrl;
                         if (util->_isResult == 1) {
                             switch (util->_result) {
-                            case MC_RESULT_OK:
+                            case APIRES_OK:
                                 _isUseSave = 1;
                                 setStep(ctrl, CardCheckClose);
                                 break;

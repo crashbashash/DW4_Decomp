@@ -66,7 +66,7 @@ public:
     virtual igMatrix44f *update(igTraversal *traversal, igActor *actor);
     virtual bool configured() const;
     inline virtual bool getHierarchyUpdated() const { return _hierarchyUpdated; }
-    virtual void setHierarchyUpdated(bool flag);
+    inline virtual void setHierarchyUpdated(bool flag) { _hierarchyUpdated = flag; }
     inline virtual igMatrix44f *getBoneMatrixArray() { return _boneMatrixArray; }
     inline virtual igMatrix44f *getBoneMatrix(unsigned int index) { return &_boneMatrixArray[index]; }
     inline virtual igMatrix44f *getBlendMatrixArray() { return _blendMatrixArray; }

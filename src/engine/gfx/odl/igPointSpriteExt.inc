@@ -5,6 +5,8 @@ igMetaEnum *IG_GFX_SPRITE_TYPE_GetMetaEnum(void) {
     return g_igPrimLengthArray_spriteTypeMetaEnum;
 }
 
+igMetaEnum *g_igPointSpriteExt_spriteSizeSpaceMetaEnum;
+
 namespace Gap {
 namespace Gfx {
 
@@ -38,7 +40,6 @@ static int g_igPointSpriteExt_spriteSizeSpaceValues[] = {
     0, 1,
 };
 
-igMetaEnum *g_igPointSpriteExt_spriteSizeSpaceMetaEnum;
 
 igMetaEnum *IG_GFX_SPRITE_SIZE_SPACE_GetMetaEnum(void) {
     if (g_igPointSpriteExt_spriteSizeSpaceMetaEnum == 0) {

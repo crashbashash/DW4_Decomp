@@ -16,10 +16,11 @@ Run everything from the repository root. The Makefile calls the build tools; the
 | [`modbuild.py`](modbuild.py) | `make mod`: compile what changed, link the game without addresses and say what differs from the original ([changing the game](../docs/changing-the-game.md)); `--exceptions` measures `config/SLUS-20836/link-exceptions.tsv` again |
 | [`gamelink.py`](gamelink.py) | that link: which copy of a function stays, what is left out, the order, the pool of float constants; GNU ld places the rest by `config/SLUS-20836/game.ld` |
 | [`originalplaces.py`](originalplaces.py) | where the original has each piece of a linked program, for the report and the order's exceptions |
-| [`mod_iso.py`](mod_iso.py) | `make mod-iso`: a copy of your disc with the changed game, scripts, tables and pictures on it; what gets longer takes room from the disc's filler file |
+| [`mod_iso.py`](mod_iso.py) | `make mod-iso`: a copy of your disc with the changed game, scripts, tables, pictures and music on it; what gets longer takes room from the disc's filler file |
 | [`mod_scripts.py`](mod_scripts.py) | the scripts of `lua/` that differ from the disc's: compiled and put into their stage's file |
 | [`mod_tables.py`](mod_tables.py) | `make mod-tables`: the game's tables and texts from your disc into `tables/`, and what was changed there back into the language packs |
 | [`mod_pictures.py`](mod_pictures.py) | `make mod-pictures`: the game's pictures from your disc as PNG files into `pictures/`, and the ones painted over back into every file that has them |
+| [`mod_sounds.py`](mod_sounds.py), [`adx.c`](adx.c) | `make mod-sounds`: the music and ambience from your disc as WAV files into `sounds/`, and the replaced ones back as ADX; `adx.c` is its decoder and encoder, built with the host's `cc` |
 | [`mod_archive.py`](mod_archive.py) | writes archives and `.igb` files with changed contents |
 | [`gate_stamp.py`](gate_stamp.py) | record the tree id each of `make check`, `make link`, `make readable-check` and `make hygiene` passed on; `.githooks/pre-push` refuses a commit whose tree lacks one (`status [REV]` lists a tree's stamps) |
 | [`make_iso.py`](make_iso.py) | `make iso`: write the built executable into a copy of your disc image, in `build/` |

@@ -188,8 +188,6 @@ void igMemory::dump(unsigned int bytesPerGrouping, unsigned int groupingsPerLine
 }
 #undef DUMP_CASE
 
-igSystemMemory *igSystemMemoryManager;
-
 void *igSystemMalloc(unsigned int size)
 {
     if (igSystemMemoryManager == 0) {

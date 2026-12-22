@@ -37,8 +37,6 @@ igThread *igQueue::addServiceFunction(igQueueFunction *service, unsigned int sta
     return thread;
 }
 
-igThreadManager *igThreadManager::_ThreadManager;
-
 void igQueue::removeAllServiceFunctions()
 {
     int count = _serviceThreads->getCount();

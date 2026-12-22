@@ -29,7 +29,7 @@ protected:
     static igMetaField *k_transformInput;
 public:
     virtual void userInstantiate(bool fromPersistentObject);
-    virtual void setMatrix(const igMatrix44f *matrix);
+    inline virtual void setMatrix(const igMatrix44f *matrix) { _m = *matrix; }
     inline igMatrix44f *getMatrix() { return &_m; }
     inline const igMatrix44f *getMatrix() const { return &_m; }
     inline virtual void setTarget(int tgt) { _target = tgt; }
@@ -37,7 +37,11 @@ public:
     inline void setTransformSource(igTransformSource *transformInput) { _transformInput = transformInput; }
     inline igTransformSource *getTransformSource() { return _transformInput; }
     inline const igTransformSource *getTransformSource() const { return _transformInput; }
-    virtual void update(long long time);
+    inline virtual void update(long long time) {
+        if (_transformInput != 0) {
+            _transformInput->getMatrix(_m, time);
+        }
+    }
     virtual bool isTransformable() const;
     virtual void transform(const igMatrix44f &matrix);
     virtual void reset();

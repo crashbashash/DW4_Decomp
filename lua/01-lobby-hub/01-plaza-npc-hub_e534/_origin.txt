@@ -1,3 +1,0 @@
-AFS entry 534  |  plaza-npc-hub  |  Plaza where all NPCs gather (item change hub, Z0101)
-A file's numeric prefix is its chunk index in that pack entry.
-62 chunks

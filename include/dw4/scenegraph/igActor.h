@@ -64,7 +64,7 @@ public:
     inline bool configured() { return _animationSystem != 0; }
     inline igAnimationSystem *getAnimationSystem() { return _animationSystem; }
     inline const igMatrix44f *getTransform() const { return (const igMatrix44f *)((const char *)this + k_transform->_offset); }
-    virtual IG_TRAVERSAL_RETURN traverse(igCommonTraversal *trav);
+    inline virtual IG_TRAVERSAL_RETURN traverse(igCommonTraversal *trav);
     inline virtual bool isTransformable() const { return false; }
     inline igMatrix44f *getBoneMatrixCacheArray() {
         if (_actorCacheUsed) {

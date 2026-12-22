@@ -19,31 +19,32 @@ namespace Sg {
 
 /* A shader that casts the shadows of its casters on its own children: it renders the light's depth into a texture,
  * marks in the stencil buffer what lies behind it and darkens that. The game does not register the class and no kit
- * header has it; the members are named after igProjectiveShadowShader's, which it follows, and the classes of the
- * shared attributes are inferred from the calls made on them: nothing in the game creates them. */
+ * header has it; the names of its fields are from the game's GameCube version, which registers it. Those of the shared
+ * attributes follow igProjectiveShadowShader's, and their classes are inferred from the calls made on them: nothing in the
+ * game creates them. Nothing here reads the receivers, _shadowColorPixelConstant or _shadowEnvironmentColor; the class of the
+ * last two is not known. */
 class igSelfShadowShader : public igGroup {
 public:
-    static igMetaObject *_Meta;
-    static inline igMetaObject *getClassMeta() { return _Meta; }
+    IG_OBJECT_DEFINE(igSelfShadowShader)
     bool _inited;                                                                          /* +32 */
-    igVec3f _lightPos;                                                                     /* +36 */
-    igVec3f _lightDir;                                                                     /* +48 */
-    float _cutoff;                                                                         /* +60 */
+    igVec3f _lightPosition;                                                                /* +36 */
+    igVec3f _lightDirection;                                                               /* +48 */
+    float _cutoffAngle;                                                                    /* +60 */
     float _zNear;                                                                          /* +64 */
     float _zFar;                                                                           /* +68 */
     igVec3f _upVector;                                                                     /* +72 */
     igSmartPointer<igNodeList> _shadowCasters;                                             /* +84 */
-    int _reserved88;
+    igSmartPointer<igNodeList> _shadowReceivers;                                           /* +88 */
     igSmartPointer<igModelViewMatrixAttr> _lightMVMAttr;                                   /* +92 */
     igSmartPointer<igProjectionMatrixAttr> _lightProjAttr;                                 /* +96 */
     igSmartPointer<igTextureMatrixAttr> _viewToProjectedLightTextureMatrix;                /* +100 */
-    igSmartPointer<igTextureMatrixAttr> _textureMatrix1;                                   /* +104 */
-    float _depthBias;                                                                      /* +108 */
+    igSmartPointer<igTextureMatrixAttr> _depthTextureMatrix;                               /* +104 */
+    float _zBias;                                                                          /* +108 */
     igVec4f _shadowColor;                                                                  /* +112 */
     int _shadowTexW;                                                                       /* +128 */
     int _shadowTexH;                                                                       /* +132 */
-    int _shadowTexFormat;                                                                  /* +136 */
-    bool _updateShadowMap;                                                                 /* +140 */
+    int _depthIndex;                                                                       /* +136 */
+    bool _updateDepthMap;                                                                  /* +140 */
     igSmartPointer<igRenderDestinationAttr> _pShadowTexRD;                                 /* +144 */
     igSmartPointer<igSetRenderDestinationAttr> _pSetShadowTexRD;                           /* +148 */
     igSmartPointer<igTextureAttr> _pShadowTex;                                             /* +152 */
@@ -53,12 +54,12 @@ public:
     igSmartPointer<igCopyRenderDestinationAttr> _shadowCopyBack;                           /* +168 */
     igSmartPointer<igImage> _shadowCopyBackImage;                                          /* +172 */
     igSmartPointer<igViewportAttr> _shadowViewport;                                        /* +176 */
-    int _reserved180;
-    igSmartPointer<igTextureBindAttr> _noTexBind1;                                         /* +184 */
-    int _reserved188;
+    igObject *_shadowColorPixelConstant;                                                   /* +180 */
+    igSmartPointer<igTextureBindAttr> _rampTexBind1;                                       /* +184 */
+    igObject *_shadowEnvironmentColor;                                                     /* +188 */
     igSmartPointer<igLightAttr> _light;                                                    /* +192 */
-    igSmartPointer<igTexGenMatrixAttr> _lightDepthTexGenMatrix;                            /* +196 */
-    igSmartPointer<igTexGenMatrixAttr> _viewDepthTexGenMatrix;                             /* +200 */
+    igSmartPointer<igTexGenMatrixAttr> _depthToAlphaMatrix;                                /* +196 */
+    igSmartPointer<igTexGenMatrixAttr> _depthToAlphaMatrixBiased;                          /* +200 */
     igSmartPointer<igColorAttr> _shadowColorAttr;                                          /* +204 */
     bool _useOrthographic;                                                                 /* +208 */
     float _top;                                                                            /* +212 */

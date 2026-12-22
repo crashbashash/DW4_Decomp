@@ -8,13 +8,20 @@ import os
 import struct
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import igb
+import project
 from extract_iso import SECTOR
 
 
 class ModError(Exception):
     """What keeps a changed file from being used, one sentence per line."""
+
+
+def folder(name, version):
+    """The folder of files to edit: `name`, or for another version than the repository's a folder in it."""
+    return os.path.join(ROOT, name, "" if version == project.DEFAULT_VERSION else version).rstrip(os.sep)
 
 
 def root_record(disc, name):

@@ -1,6 +1,7 @@
 #ifndef DW4_GUI_IGMOUSEPOSOBSERVER_H
 #define DW4_GUI_IGMOUSEPOSOBSERVER_H
 
+#include "dw4/gui/igGuiSystemModel.h"
 #include "dw4/gui/igView.h"
 #include "dw4/core/igObjectMacros.h"
 #include "dw4/core/igSmartPointer.h"
@@ -37,7 +38,7 @@ public:
     static igMetaField *k_hitPath;
     static igMetaField *k_inverseProjectionMatrix;
     inline void setGuiSystem(igGuiSystem *guiSystemParam) { _guiSystem = guiSystemParam; }
-    virtual int isCompatible(igModel *model);
+    virtual int isCompatible(igModel *model) { return model->isOfType(igGuiSystemModel::getClassTypeSafe()); }
     virtual void userResetFields(bool resetPersistent);
     void hit(igHit *hit);
     static Gap::Sg::IG_TRAVERSAL_RETURN hitFunction(igTraversal *traversal, igNode *node, igHit *hit); /* our name */

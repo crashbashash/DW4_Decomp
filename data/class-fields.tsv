@@ -1243,7 +1243,7 @@ beSaveApi	_dummyCount	8	igIntMetaField	int			reflection
 beSaveApi	_orderType	12	igIntMetaField	int			reflection
 beSaveApi	_isConAllChk	16	igBoolMetaField	bool			reflection
 beSaveApi	_connect	20	igIntMetaField	int			reflection
-beSaveApi	_result	24	igIntMetaField	McResult		McResult	reflection
+beSaveApi	_result	24	igIntMetaField	API_RESULT		API_RESULT	reflection
 beSaveApi	_isEnd	28	igBoolMetaField	bool			reflection
 beSaveApi	_st0	32	igIntMetaField	int			reflection
 beSaveApi	_st1	36	igIntMetaField	int			reflection
@@ -1306,7 +1306,7 @@ beSvDeliver	_gameData	8	igObjectRefMetaField	beSaveDataDeliver *			reflection
 beSvDeliver	_actConnect	12	igObjectRefMetaField	igSmartPointer<igIntList>			reflection
 beSvDeliver	_targetConnect	16	igIntMetaField	int			reflection
 beSvDeliver	_saveVer	20	igIntMetaField	int			reflection
-beSvDeliver	_result	24	igIntMetaField	McResult		McResult	reflection
+beSvDeliver	_result	24	igIntMetaField	API_RESULT		API_RESULT	reflection
 beSvDeliver	_operate	28	igIntMetaField	int			reflection
 beSvDeliver	_memCapa	32	igIntMetaField	int			reflection
 beSvDeliver	_fileCapa	36	igIntMetaField	int			reflection

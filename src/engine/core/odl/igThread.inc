@@ -1,6 +1,11 @@
 namespace Gap {
 namespace Core {
 
+igMetaEnum *igThread::Priority_Meta;
+igMetaEnum *igThread::State_Meta;
+igMetaEnum *igThread::Scope_Meta;
+igMetaEnum *igThread::Type_Meta;
+
 igMetaEnum *igThread::getPriorityMetaEnum()
 {
     static const char *names[] = { "kFirst", "kLow", "kNormal", "kHigh", "kUrgent", "kLast" };

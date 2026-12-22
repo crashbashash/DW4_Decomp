@@ -950,8 +950,8 @@ void beNDMWStatusCtrlBaseEquip::assignEquipment(beNDMWItemBaseList *slotList, in
 }
 
 /* Previews the stats of a device row of the device folder: equips it into `slotList` (slot `slot`)
- * for the stat preview, then puts the slot list back as it was. Index -1 previews the slot empty. A bug
- * of the original: the chips in the old item still count, here and in previewSocketSwap, though a change
+ * for the stat preview, then puts the slot list back as it was. Index -1 previews the slot empty.
+ * A bug of the original: the chips in the old item still count, here and in previewSocketSwap, though a change
  * takes them out; the shop's previewSelected puts them aside. */
 void beNDMWStatusCtrlBaseEquip::previewEquipment(beNDMWItemBaseList *slotList, int slot, int index) {
     if (index == -1) {

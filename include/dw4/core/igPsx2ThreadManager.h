@@ -10,12 +10,12 @@ namespace Core {
 class igPsx2ThreadManager : public igThreadManager {
 public:
     IG_OBJECT_DEFINE(igPsx2ThreadManager)
-    virtual void initDefaults();
     virtual igThread *getCallingThread() const;
 protected:
     virtual void addThread(igThread *thread);
 public:
     virtual void removeThread(igThread *thread);
+    virtual void initDefaults();
     void finishThread(igPsx2Thread *thread);
 };
 }

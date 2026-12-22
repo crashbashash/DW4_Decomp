@@ -35,7 +35,7 @@ A quest is under way while its flag is set. A second flag is its middle, and one
 | none | `dngq7`, Item Road | 447, 449, 451 | 824, 029 |
 | none | `dngq8`, Cursed Dungeon | 448, 450, 452 | 824, 030 |
 
-The scripts are in the folders of the [Terminal](../../lua/01-lobby-hub/05-lobby-quests_e820) (820) and the [Central Area](../../lua/01-lobby-hub/06-lobby-quest-board_e824) (824).
+The scripts are in the folders of the [Terminal](../../lua/01-lobby-hub/02-lobby-quests_e820) (820) and the [Central Area](../../lua/01-lobby-hub/03-lobby-quest-board_e824) (824).
 
 The flags of a quest under way are cleared when a game is started from the title ([flags](flags/flag-map.md#what-a-load-does)), so an unfinished quest is lost. The others stay. The points of a quest are in the counters 0 and 3 to 6 while it lasts.
 
@@ -95,7 +95,7 @@ Weapons, cores and boards go by the form the first player has at the moment. The
 
 ### The offering
 
-In the second part of the Forbidden Shrine a pedestal ([script](../../lua/10-quest-dungeons/07-dngq3b2e_e479/005-layer-setup-msg-61017.lua)) takes something from the first player. The quest gives him the Offering for it. It also takes four devices, others on each difficulty. Three of them only start a quake, and on hard and very hard a trap. The
+In the second part of the Forbidden Shrine a pedestal ([script](../../lua/10-quest-dungeons/07-dngq3b2e_e479/005-layer-setup-msg-61017.lua)) takes something from the first player, which seals the ghost of the dungeon. The quest gives him the Offering for it. It also takes four devices, others on each difficulty. Three of them only start a quake, and on hard and very hard a trap. The
 fourth is the best offering: Kamikiri Maru β on normal, BIT Board β on hard, Defence ROM δ on very hard. On normal it changes nothing.
 
 ### The four of the beginning

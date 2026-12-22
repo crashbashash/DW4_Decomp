@@ -98,11 +98,11 @@ int ParticleArray::update(unsigned int num, unsigned int offset, int *status, fl
     _currentTime = time;
     float start = _startOffset;
     if (!(time <= start + _particleLifeEnd)) {
-        *status = PARTICLES_OVER;
+        *status = IG_GFX_PARTICLE_ARRAY_DEAD;
         return 1;
     }
     if (time < start) {
-        *status = PARTICLES_NOT_STARTED;
+        *status = IG_GFX_PARTICLE_ARRAY_NOTACTIVE;
         return 1;
     }
     _currentTime -= start;
@@ -116,7 +116,7 @@ int ParticleArray::update(unsigned int num, unsigned int offset, int *status, fl
                 configure(_particleFormat, _maxNum, _context, _particleLifeStart, _particleLifeEnd);
             }
         } else {
-            *status = PARTICLES_OVER;
+            *status = IG_GFX_PARTICLE_ARRAY_DEAD;
             return 0;
         }
     }
@@ -184,7 +184,7 @@ int ParticleArray::update(unsigned int num, unsigned int offset, int *status, fl
     }
     _pointSpriteInterface->setVertexArray(0);
     *constantsWritten = 1;
-    *status = PARTICLES_ALIVE;
+    *status = IG_GFX_PARTICLE_ARRAY_ACTIVE;
     return 1;
 }
 }

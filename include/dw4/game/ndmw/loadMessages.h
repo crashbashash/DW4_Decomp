@@ -4,7 +4,7 @@
 #include "dw4/game/beBaseInfoRam.h"
 
 /* The messages of the load, save and title screens (g_loadMessageTable), with their American texts. An id holds the player
- * in its bits 16 to 19. */
+ * in its bits 16 to 19. The other languages have the texts of 0x507 and 0x50A exchanged. */
 namespace Gap {
 namespace Bec {
 
@@ -42,9 +42,9 @@ enum LoadMessageId {
     LOAD_MSG_SELECT_SAVE_AREA = 0x503,       /* Select the save box. */
     LOAD_MSG_SELECT_KEYS = 0x504,            /* *Select *Confirm *Cancel */
     LOAD_MSG_ASK_OVERWRITE = 0x505,          /* Do you want to save your / Digimon over this one? */
-    LOAD_MSG_OVERWRITE_CHOICE = 0x507,       /* Record over it. / Select another box. / *Select *Confirm */
+    LOAD_MSG_SAVE_HERE_CHOICE = 0x507,       /* Save. / Select another box. / *Select *Confirm */
     LOAD_MSG_ASK_SAVE_HERE = 0x508,          /* Do you want to save here? / OK? */
-    LOAD_MSG_SAVE_HERE_CHOICE = 0x50A,       /* Save. / Select another box. / *Select *Confirm */
+    LOAD_MSG_OVERWRITE_CHOICE = 0x50A,       /* Record over it. / Select another box. / *Select *Confirm */
     LOAD_MSG_SAVED = 0x50B,                  /* Digimon was saved. / Are you done saving? */
     LOAD_MSG_SAVED_CHOICE = 0x50D,           /* Done saving. / Make another save. / *Select *Confirm */
     LOAD_MSG_ASK_LOBBY = 0x50E,              /* Return to the lobby? */

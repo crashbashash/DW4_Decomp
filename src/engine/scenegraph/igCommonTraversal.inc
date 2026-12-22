@@ -5,9 +5,9 @@ namespace Sg {
 igMetaObject *igBumpMapShader::_Meta;
 igMetaObject *igCartoonShader::_Meta;
 igMetaObject *igDOFShader::_Meta;
-igMetaField *igInverseKinematicsHandle::k_matrix;
+igMetaField *igInverseKinematicsHandle::k_globalTransform;
 igMetaObject *igInverseKinematicsHandle::_Meta;
-igMetaField *igInverseKinematicsJoint::k_matrix;
+igMetaField *igInverseKinematicsJoint::k_exclusiveTransform;
 igMetaObject *igInverseKinematicsJoint::_Meta;
 igMetaObject *igInverseKinematicsSolver::_Meta;
 igMetaObject *igMorphInstance2::_Meta;
@@ -342,32 +342,32 @@ IG_TRAVERSAL_RETURN igCommonTraverseMorphInstance2(igTraversal *trav, igObject *
 }
 
 /* Draws the mesh at a resolution chosen by the distance of its centre from the viewer: full up to the near one,
- * none from the far one on, and between them by the instance's falloff. */
+ * none from the far one on, and between them by the instance's evaluation policy. */
 IG_TRAVERSAL_RETURN igCommonTraverseMultiResolutionMeshInstance(igTraversal *trav, igObject *object) {
     igCommonTraversal *traversal = (igCommonTraversal *)trav;
     igMultiResolutionMeshInstance *instance = (igMultiResolutionMeshInstance *)object;
     igVec3f viewCenter;
-    igVec3f center = instance->_center;
+    igVec3f center = instance->_evaluationCenter;
     igModelViewMatrixAttr *mvm = (igModelViewMatrixAttr *)traversal->_attrStack->getTopOrDefault(igModelViewMatrixAttr::getClassMeta());
     const igMatrix44f &matrix = mvm->_m;
     if (instance->_flags & igNode::IS_INVISIBLE) {
         return IG_TRAVERSAL_CONTINUE;
     }
     viewCenter.transformPoint(center, matrix);
-    const float nearDistance = instance->_nearDistance;
-    const float farDistance = instance->_farDistance;
+    const float nearDistance = instance->_nearEvaluationDistance;
+    const float farDistance = instance->_farEvaluationDistance;
     const float distance = viewCenter.length();
-    if (distance <= nearDistance || instance->_falloff == igMultiResolutionMeshInstance::ALWAYS_FULL) {
+    if (distance <= nearDistance || instance->_evaluationPolicy == igMultiResolutionMeshInstance::EVALUATION_NONE) {
         instance->setResolution(1.0f);
     } else if (!(distance < farDistance)) {
         instance->setResolution(0.0f);
     } else {
         const float resolution = (farDistance - distance) / (farDistance - nearDistance);
-        if (instance->_falloff == igMultiResolutionMeshInstance::LINEAR) {
+        if (instance->_evaluationPolicy == igMultiResolutionMeshInstance::EVALUATION_LINEAR) {
             instance->setResolution(resolution);
-        } else if (instance->_falloff == igMultiResolutionMeshInstance::QUADRATIC) {
+        } else if (instance->_evaluationPolicy == igMultiResolutionMeshInstance::EVALUATION_SQUARED) {
             instance->setResolution(resolution * resolution);
-        } else if (instance->_falloff == igMultiResolutionMeshInstance::SQUARE_ROOT) {
+        } else if (instance->_evaluationPolicy == igMultiResolutionMeshInstance::EVALUATION_SQUARE_ROOT) {
             instance->setResolution(sqrtf(resolution));
         }
     }
@@ -500,7 +500,7 @@ static inline igModelViewMatrixAttr *currentModelViewMatrix(igCommonTraversal *t
 
 /* Animates and draws the actor. The matrix palettes go into the actor's own arrays when its bones are modified or the
  * caller asks for them, else into the animation system's, which several actors may share and only the first updates. */
-IG_TRAVERSAL_RETURN igActor::traverse(igCommonTraversal *trav) {
+inline IG_TRAVERSAL_RETURN igActor::traverse(igCommonTraversal *trav) {
     if (_update) {
         _mvmWhenTraversed = *currentModelViewMatrix(trav)->getMatrix();
         _inverseViewWhenTraversed = trav->_viewMatInv;
@@ -509,9 +509,9 @@ IG_TRAVERSAL_RETURN igActor::traverse(igCommonTraversal *trav) {
         } else {
             _actorCacheUsed = 1;
         }
-        const igMatrix44f *world = &_mvmWhenTraversed;
+        const igMatrix44f *modelView = &_mvmWhenTraversed;
         const igMatrix44f *root = getTransform();
-        getBoneMatrixCacheArray()->multiply(*root, *world);
+        getBoneMatrixCacheArray()->multiply(*root, *modelView);
         igMatrix44f *animation = _animationSystem->update(trav, this);
         do {
             if (!_actorCacheUsed) {
@@ -550,7 +550,7 @@ IG_TRAVERSAL_RETURN igCommonTraverseInverseKinematicsHandle(igTraversal *trav, i
     igInverseKinematicsHandle *handle = (igInverseKinematicsHandle *)object;
     igCommonTraversal *traversal = (igCommonTraversal *)trav;
     igMatrix44f *matrix = pushTransformMatrix(handle, traversal);
-    *handle->getDrawnMatrix() = *matrix;
+    *handle->getGlobalTransform() = *matrix;
     return traverseChildrenAndPopMatrix(matrix, handle, traversal);
 }
 
@@ -565,7 +565,7 @@ IG_TRAVERSAL_RETURN igCommonTraverseInverseKinematicsJoint(igTraversal *trav, ig
     if (mvm != 0) {
         parent = &mvm->_m;
     }
-    igMatrix44f *start = joint->getStartMatrix();
+    igMatrix44f *start = joint->getExclusiveTransform();
     if (parent != 0) {
         *start = *parent;
     } else {
@@ -575,16 +575,16 @@ IG_TRAVERSAL_RETURN igCommonTraverseInverseKinematicsJoint(igTraversal *trav, ig
 }
 
 /* Solves the chains, then draws each from its first joint. On the stack is then the matrix that the joint's own traversal
- * stored in it last (getStartMatrix). */
+ * stored in it last (getExclusiveTransform). */
 IG_TRAVERSAL_RETURN igCommonTraverseInverseKinematicsSolver(igTraversal *trav, igObject *object) {
     igCommonTraversal *traversal = (igCommonTraversal *)trav;
     igInverseKinematicsSolver *solver = (igInverseKinematicsSolver *)object;
     solver->solve();
     igAttrStackManager *manager = traversal->_attrStack;
-    const int count = solver->_handles->getCount();
+    const int count = solver->_ikHandles->getCount();
     for (int i = 0; i < count; i++) {
-        igInverseKinematicsJoint *joint = (igInverseKinematicsJoint *)((igInverseKinematicsHandle *)solver->_handles->get(i))->getJoint(0);
-        const igMatrix44f &start = *joint->getStartMatrix();
+        igInverseKinematicsJoint *joint = (igInverseKinematicsJoint *)((igInverseKinematicsHandle *)solver->_ikHandles->get(i))->getJoint(0);
+        const igMatrix44f &start = *joint->getExclusiveTransform();
         igModelViewMatrixAttr *attr = traversal->_matrixPool->allocate();
         attr->setMatrix(start);
         manager->pushAttr(attr);
@@ -826,11 +826,11 @@ IG_TRAVERSAL_RETURN igCommonTraverseCompiledGraph(igTraversal *trav, igObject *o
     igSorter *sorter = traversal->_sorter;
     sorter->closeDisplayList(traversal->_attrStack);
     const int status = graph->update(traversal);
-    if (status == igCompiledGraph::COMPILED) {
-        sorter->_dlist->append(graph->_attributes->getArray(), graph->_attributes->getCount());
+    if (status == igCompiledGraph::kNone) {
+        sorter->_dlist->append(graph->_compiledList->getArray(), graph->_compiledList->getCount());
         return IG_TRAVERSAL_CONTINUE;
     }
-    if (status == igCompiledGraph::NOTHING_COMPILED || status == igCompiledGraph::NO_CHILDREN) {
+    if (status == igCompiledGraph::kNoOutputGenerated || status == igCompiledGraph::kNothingToCompile) {
         return IG_TRAVERSAL_CONTINUE;
     }
     return stopOrContinue(igTraverseGroup(traversal, graph));
@@ -969,14 +969,6 @@ IG_TRAVERSAL_RETURN igCommonTraverseTransformRecorder(igTraversal *trav, igObjec
     return stopOrContinue(igTraverseGroup(traversal, recorder));
 }
 
-void igTransformRecorder::setMvmMatrix(const igMatrix44f *matrix) {
-    _mvm = *matrix;
-}
-
-void igTransformRecorder::setMatrix(const igMatrix44f *matrix) {
-    _m = *matrix;
-}
-
 /* Traverses the children at the time the transform makes of the traversal's. */
 IG_TRAVERSAL_RETURN igCommonTraverseTimeTransform(igTraversal *trav, igObject *object) {
     igCommonTraversal *traversal = (igCommonTraversal *)trav;
@@ -1104,22 +1096,6 @@ IG_TRAVERSAL_RETURN igCommonTraverseTimeSwitch(igTraversal *traversal, igObject 
         return IG_TRAVERSAL_CONTINUE;
     }
     return traversal->dispatch(child);
-}
-
-long long igCommonTraversal::getTimeAsLong()
-{
-    if (_timeStack->isEmpty()) {
-        if (!_timeBuffered) {
-            if (_userTimeState) {
-                _timeLongBuf = _timeLong;
-            } else {
-                _timeLongBuf = g_globalTimer->getTimeAsLong();
-            }
-            _timeBuffered = true;
-        }
-        return _timeLongBuf;
-    }
-    return _timeStack->getTop();
 }
 }
 }

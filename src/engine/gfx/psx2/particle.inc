@@ -1,6 +1,3 @@
-long long g_particleUpdateCount;
-long long g_particleCount;
-
 namespace Gap {
 namespace Gfx {
 
@@ -34,11 +31,11 @@ int igPsx2ParticleArray::update(unsigned int num, unsigned int offset, int *stat
     }
     _currentTime = time;
     if (time > _particleLifeEnd + _particleLifetimeEndOffset) {
-        *status = PARTICLES_OVER;
+        *status = IG_GFX_PARTICLE_ARRAY_DEAD;
         return 1;
     }
     if (time < _particleLifeStart) {
-        *status = PARTICLES_NOT_STARTED;
+        *status = IG_GFX_PARTICLE_ARRAY_NOTACTIVE;
         return 1;
     }
     g_particleUpdateCount++;
@@ -48,16 +45,16 @@ int igPsx2ParticleArray::update(unsigned int num, unsigned int offset, int *stat
         igVisualContext *context = igVisualContext::findFirst();
         if (context != 0) {
             configure(_particleFormat, _maxNum, context, _particleLifeStart, _particleLifeEnd);
-            *status = PARTICLES_ALIVE;
+            *status = IG_GFX_PARTICLE_ARRAY_ACTIVE;
         } else {
-            *status = PARTICLES_OVER;
+            *status = IG_GFX_PARTICLE_ARRAY_DEAD;
             return 0;
         }
     } else {
-        *status = PARTICLES_ALIVE;
+        *status = IG_GFX_PARTICLE_ARRAY_ACTIVE;
     }
     if (g_igPsx2DisableExt_particleRenderVu1Disabled) {
-        *status = PARTICLES_OVER;
+        *status = IG_GFX_PARTICLE_ARRAY_DEAD;
         _currentTime = 1.0f + _particleLifeEnd;
     }
     return 1;

@@ -2,8 +2,8 @@ namespace Gap {
 namespace Math {
 
 igMetaObject *igVec4fArrayMetaField::_Meta;
-igMetaField *igVec4fArrayMetaField::k_num;
 igVec4fArrayMetaField *igVec4fArrayMetaField::_MetaField;
+igMetaField *igVec4fArrayMetaField::k_num;
 
 igVec4fArrayMetaField *igVec4fArrayMetaField::_instantiateFromPool(igMemoryPool *pool)
 {

@@ -132,9 +132,9 @@ LoadMessageLine g_optionCountryHeaderLines[] = { {"TITLEFONT01", 1, 2}, {0, 0, 0
     PLAYER_MESSAGE(player, kFollowUp | LOAD_MSG_SELECT_SAVE_AREA, 204, g_messageWindowLines), \
     PLAYER_MESSAGE(player, LOAD_MSG_SELECT_KEYS, 300, g_messageAnswerLines), \
     PLAYER_MESSAGE(player, LOAD_MSG_ASK_OVERWRITE, 205, g_messageWindowLines), \
-    PLAYER_MESSAGE(player, LOAD_MSG_OVERWRITE_CHOICE, 208, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_SAVE_HERE_CHOICE, 208, g_messageWindowLines), \
     PLAYER_MESSAGE(player, LOAD_MSG_ASK_SAVE_HERE, 211, g_messageWindowLines), \
-    PLAYER_MESSAGE(player, LOAD_MSG_SAVE_HERE_CHOICE, 213, g_messageWindowLines), \
+    PLAYER_MESSAGE(player, LOAD_MSG_OVERWRITE_CHOICE, 213, g_messageWindowLines), \
     PLAYER_MESSAGE(player, LOAD_MSG_SAVED, 216, g_messageWindowLines), \
     PLAYER_MESSAGE(player, LOAD_MSG_SAVED_CHOICE, 218, g_messageWindowLines), \
     PLAYER_MESSAGE(player, LOAD_MSG_ASK_LOBBY, 221, g_messageWindowLines), \
@@ -751,7 +751,7 @@ int beNDMWLoadCtrl2CommonIntf::stepCheckMemoryCard(int player, beNDMWLoadIntf2Me
         util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) {
-            case MC_RESULT_OK: state++; break;
+            case APIRES_OK: state++; break;
             default: result = STEP_FAILED; break;
             }
         }
@@ -764,7 +764,7 @@ int beNDMWLoadCtrl2CommonIntf::stepCheckMemoryCard(int player, beNDMWLoadIntf2Me
         util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) {
-            case MC_RESULT_OK: result = STEP_DONE; break;
+            case APIRES_OK: result = STEP_DONE; break;
             default: result = STEP_FAILED; break;
             }
         }
@@ -822,7 +822,7 @@ int beNDMWLoadCtrl2CommonIntf::stepCreateSaveFile(int player, beNDMWLoadIntf2Mes
         util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) {
-            case MC_RESULT_OK: state++; break;
+            case APIRES_OK: state++; break;
             default: result = STEP_FAILED; break;
             }
         }
@@ -843,7 +843,7 @@ int beNDMWLoadCtrl2CommonIntf::stepCreateSaveFile(int player, beNDMWLoadIntf2Mes
         util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) {
-            case MC_RESULT_OK: result = STEP_DONE; break;
+            case APIRES_OK: result = STEP_DONE; break;
             default: result = STEP_FAILED; break;
             }
         }
@@ -871,7 +871,7 @@ int beNDMWLoadCtrl2CommonIntf::stepReadMedia(int player, beNDMWLoadIntf2MesWin *
     case READ_WAIT:
         if (_mcUtilCtrl->_isResult == 1) {
             switch (_mcUtilCtrl->_result) {
-            case MC_RESULT_OK: {
+            case APIRES_OK: {
                 result = STEP_DONE;
                 igSmartPointer<beNDMWLoadSlotPlayer> slotPlayer = beNDMWLoadSlotPlayer::_instantiateRefFromPool(userPool(this));
                 for (int i = 0; i < SAVE_AREAS; i++) {
@@ -936,7 +936,7 @@ int beNDMWLoadCtrl2CommonIntf::stepWriteSaveData(int player, beNDMWLoadIntf2MesW
         beNDMWMcUtilCtrl *util = _mcUtilCtrl;
         if (util->_isResult == 1) {
             switch (util->_result) {
-            case MC_RESULT_OK: result = STEP_DONE; _flagWork->get(player)->_haveSaveData->_saveDataList->get(saveIndex)->copyFrom(_gameUseData->get(player)); break;
+            case APIRES_OK: result = STEP_DONE; _flagWork->get(player)->_haveSaveData->_saveDataList->get(saveIndex)->copyFrom(_gameUseData->get(player)); break;
             default: result = STEP_FAILED; break;
             }
         }
@@ -959,7 +959,7 @@ int beNDMWLoadCtrl2CommonIntf::stepFormatMemoryCard(int player, beNDMWLoadIntf2M
     case 1: {
         beNDMWMcUtilCtrl *util = _mcUtilCtrl;
         if (util->_isResult == 1) {
-            switch (util->_result) { case MC_RESULT_OK: result = STEP_DONE; break; default: result = STEP_FAILED; break; }
+            switch (util->_result) { case APIRES_OK: result = STEP_DONE; break; default: result = STEP_FAILED; break; }
         }
         break;
     }
@@ -1631,7 +1631,7 @@ void beNDMWMcUtilCtrl::update() {
                 break;
             }
         } else {
-            _result = MC_RESULT_OK;
+            _result = APIRES_OK;
             _isRun = 0;
             _isResult = 1;
         }

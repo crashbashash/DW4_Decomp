@@ -450,7 +450,7 @@ IG_TRAVERSAL_RETURN igCompileTraverseBlendMatrixSelect(igTraversal *trav, igObje
 IG_TRAVERSAL_RETURN igCompileTraverseCompiledGraph(igTraversal *trav, igObject *object) {
     igCompileTraversal *traversal = (igCompileTraversal *)trav;
     igCompiledGraph *graph = (igCompiledGraph *)object;
-    if (graph->_attributes->getCount() > 0) {
+    if (graph->_compiledList->getCount() > 0) {
         graph->reset();
     }
     return stopOrContinue(igTraverseGroup(traversal, graph));

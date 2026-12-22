@@ -2,6 +2,41 @@
 #define DW4_SCENE_GRAPH_LIBRARY_H
 
 #include <stdlib.h>
+/* The lists first, and in this order: the compiler writes their shared functions in the reverse of it, and that is how they
+ * stand in the original. */
+#include "dw4/core/igIntList.h"
+#include "dw4/core/igUnsignedIntList.h"
+#include "dw4/scenegraph/igTraversalFunctionList.h"
+#include "dw4/scenegraph/igNonRefCountedNodeList.h"
+#include "dw4/scenegraph/igNodeList.h"
+#include "dw4/scenegraph/igNodeListList.h"
+#include "dw4/scenegraph/igNonRefCountedTransformList.h"
+#include "dw4/scenegraph/igTransformList.h"
+#include "dw4/scenegraph/igNonRefCountedAttrStackManagerList.h"
+#include "dw4/scenegraph/igRenderPackageList.h"
+#include "dw4/scenegraph/igAttrStackList.h"
+#include "dw4/scenegraph/igGeometryList.h"
+#include "dw4/scenegraph/igCompiledTransformList.h"
+#include "dw4/scenegraph/igSkinList.h"
+#include "dw4/scenegraph/igAnimationModifierList.h"
+#include "dw4/scenegraph/igSkeletonBoneInfoList.h"
+#include "dw4/scenegraph/igSkeletonList.h"
+#include "dw4/scenegraph/igShaderFactoryList.h"
+#include "dw4/scenegraph/igModelViewMatrixBoneSelectList.h"
+#include "dw4/scenegraph/igAnimationBindingList.h"
+#include "dw4/scenegraph/igAnimationTrackList.h"
+#include "dw4/scenegraph/igAnimationTransitionPointList.h"
+#include "dw4/scenegraph/igAnimationTransitionDefinitionList.h"
+#include "dw4/scenegraph/igAnimationList.h"
+#include "dw4/scenegraph/igGraphPathList.h"
+#include "dw4/scenegraph/igEnvironmentMapShader2List.h"
+#include "dw4/scenegraph/igAnimationCombinerBoneInfoList.h"
+#include "dw4/scenegraph/igAnimationCombinerBoneInfoListList.h"
+#include "dw4/scenegraph/igAnimationStateList.h"
+#include "dw4/scenegraph/igAppearanceList.h"
+#include "dw4/scenegraph/igAnimationCombinerList.h"
+#include "dw4/scenegraph/igActorList.h"
+
 #include "dw4/attrs/igAlphaFunctionAttr.h"
 #include "dw4/attrs/igAlphaStateAttr.h"
 #include "dw4/attrs/igClearAttr.h"
@@ -60,7 +95,6 @@
 #include "dw4/scenegraph/igLightSet.h"
 #include "dw4/scenegraph/igLightStateSet.h"
 #include "dw4/scenegraph/igLod.h"
-#include "dw4/scenegraph/igNonRefCountedAttrStackManagerList.h"
 #include "dw4/scenegraph/igOverrideAttrSet.h"
 #include "dw4/scenegraph/igPlanarShadowShader.h"
 #include "dw4/scenegraph/igProjectiveShadowShader.h"
@@ -69,7 +103,6 @@
 #include "dw4/scenegraph/igSegment.h"
 #include "dw4/scenegraph/igShaderInfo.h"
 #include "dw4/scenegraph/igSwitch.h"
-#include "dw4/scenegraph/igTransformList.h"
 #include "dw4/scenegraph/igTransformRecorder.h"
 #include "dw4/scenegraph/igTransformSequence1_5.h"
 #include "dw4/core/igSmartPointer.h"
@@ -171,7 +204,7 @@ static inline void extendBox(igVec3f &min, igVec3f &max, const igVec3f &boxMin, 
     if (boxMax[2] > max[2]) max[2] = boxMax[2];
 }
 
-/* The formats of a self-shadow map, by _shadowTexFormat. */
+/* The formats of a self-shadow map, by _depthIndex. */
 extern "C" const int g_shadowTexFormats[3];
 
 extern "C" int g_maxLightStateCount;

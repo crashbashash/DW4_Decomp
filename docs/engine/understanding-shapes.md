@@ -595,6 +595,11 @@ The libraries inline from the innermost call outwards and stop when a function b
   - *Cause:* the function has passed 10,000 steps. Getters count, although nothing is left of them.
   - *Spelling:* the class's own functions instead of fields: `ram->getRamNo()`.
   - *Unit:* `src/game/beNDMWLoadIntf2.cpp` (0x3e4750)
+- **Part of a very large function cannot be taken out into an inline function.**
+  - *Symptom:* thousands of words differ, or the getters inside the new function become calls. In the original `igTObjectList::get` is in place and the `igObjectList::get` in it is a `jal`.
+  - *Cause:* past the limit only the calls that stand in the function itself are expanded, nothing inside an expanded body. A step that takes code out also makes the function smaller; below the limit everything is expanded.
+  - *Spelling:* a body of real calls and plain fields only: no getter, no `setState`, no typed list's `get`; what those give is handed over. If the function falls below the limit, read through more of the getters its classes have.
+  - *Unit:* `src/game/beNDMWSaveIntf.cpp` (0x408100)
 - **A small function that copies one structure stands behind the function.**
   - *Symptom:* it is called from there and from nowhere else.
   - *Cause:* it is the structure's own `operator=`, which the compiler wrote, in a function past the limit.

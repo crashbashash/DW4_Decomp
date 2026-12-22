@@ -3,5 +3,5 @@
 # the version's last complete `make check GAMEID=...`, which writes them (empty: none yet; the USA's are in data/).
 # game id	region	disc's date	what differs from the USA version	functions matched	functions
 SLUS-20836	USA	February 2005	-		
-SLES-53405	Europe	July 2005	23 functions changed, 21 added (a library of Sony's), 4 pieces of data		
+SLES-53405	Europe	July 2005	23 functions changed, 21 added (a library of Sony's), 4 pieces of data	20597	20597
 SLPS-25453	Japan	December 2004	8 functions changed, 44 added (mouse and keyboard), 1 piece of data	20620	20620

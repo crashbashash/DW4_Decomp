@@ -51,6 +51,8 @@ protected:
     static igMetaField *k_isMaster;
     static igMetaField *k_userStack;
 public:
+    /* The original's linker left it out: igPsx2Thread's is the only one that calls it, and has it in place. */
+    inline virtual void initDefaults() { _stack = mallocAligned(_stackSize, getRequiredStackAlignment()); }
     virtual bool isEqual(igThread *thread) const = 0;
     virtual igResult join(igThread *thread) = 0;
     virtual igResult internalSleep(unsigned long long nanoseconds) = 0;

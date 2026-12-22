@@ -1,3 +1,5 @@
+igMatrix44f g_gfxIdentityMatrix;
+
 static inline void reserveMatrices(igMatrixStack *stack, int depth) {
     if (depth >= stack->_count) {
         stack->setCapacity(depth, sizeof(igMatrix44f));

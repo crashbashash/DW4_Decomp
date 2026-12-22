@@ -32,5 +32,10 @@ void igGuiComponentController::notify(const igNotifyEvent &event)
             onPull();
     }
 }
+
+igGuiComponent *igGuiComponentController::getNextChild(igGuiComponent *component, IG_DIRECTION direction)
+{
+    return 0;
+}
 }
 }

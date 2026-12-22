@@ -31,6 +31,7 @@
 #include <string.h>
 
 #include "dw4/cri/cri_sndf.h"
+#include "dw4/game/beSound.h"
 #include "dw4/game/soundTypes.h"
 extern "C" {
 igGetMetaObjectFunction *g_savedIgFileAbstractProxy;
@@ -186,7 +187,7 @@ void beCri::begin() {
 
 /* Stop: stops every handle and releases the voices. */
 void beCri::end() {
-    stopGroup(SOUND_ALL);
+    stopGroup(beSound::ALL);
     _hdBGM->_audio->shutdown();
     _hdENV->_audio->shutdown();
     releaseEffectVoices();
@@ -253,7 +254,7 @@ void beCri::update() {
             case VOICE_PLAYING:
                 if (audio->isPaused() == 0) {
                     switch (volume->_isExec) {
-                    case FADE_RUNNING:
+                    case beCriVolume::FLEXIBLE:
                         if (audio->_audioType == AUDIO_SNDF) {
                             level = volume->stepSndfLevel(_baseVolume);
                         } else {
@@ -324,22 +325,22 @@ long long beCri::playStream(igObjectList *names, beSoundData *cue) {
     if (cue->_memoryIdx != -1) return 0;
     handle = 0; audio = 0; volume = 0;
     switch (cue->_type) {
-    case SOUND_EFFECT_FREEZES:
-    case SOUND_EFFECT:
+    case beSound::LOOP:
+    case beSound::ONESHOT:
         return 0;
-    case SOUND_BGM:
+    case beSound::BGM:
         handle = _hdBGM;
         audio = handle->_audio;
         volume = handle->_volume;
         break;
-    case SOUND_ENV:
+    case beSound::ENV:
         handle = _hdENV;
         audio = handle->_audio;
         volume = handle->_volume;
         break;
     }
     if (audio->getStatus() == VOICE_PLAYING) {
-        if (volume->_isExec == FADE_OFF) volume->startFade(_baseVolume, 1.0f, 0.0f, 10.0f);
+        if (volume->_isExec == beCriVolume::STAY) volume->startFade(_baseVolume, 1.0f, 0.0f, 10.0f);
         return 0;
     }
     volume->_max = cue->_volume;
@@ -369,8 +370,8 @@ long long beCri::playEffect(igObjectList *names, beSoundData *cue) {
     const char *name;
     if (_hdSEs->getCount() <= 0) return -1;
     switch (cue->_type) {
-    case SOUND_BGM: return 0;
-    case SOUND_ENV: return 0;
+    case beSound::BGM: return 0;
+    case beSound::ENV: return 0;
     default: break;
     }
     unsigned char ok = 0;
@@ -469,8 +470,8 @@ void beCri::stopHandle(beCriHandle *handle) {
     beCriAudio *audio = handle->_audio;
     beCriVolume *volume = handle->_volume;
     handle->_playID = 0;
-    handle->_type = SOUND_NONE;
-    volume->_isExec = FADE_OFF;
+    handle->_type = beSound::TYPENONE;
+    volume->_isExec = beCriVolume::STAY;
     volume->_max = 0;
     volume->_current = 0;
     volume->_sta = 0;
@@ -511,19 +512,19 @@ void beCri::stopGroup(int group) {
     int j;
 
     switch (group) {
-    case SOUND_BGM:
+    case beSound::BGM:
         stopHandle(_hdBGM);
         break;
-    case SOUND_ENV:
+    case beSound::ENV:
         stopHandle(_hdENV);
         break;
-    case SOUND_EFFECT:
-    case SOUND_EFFECT_FREEZES:
+    case beSound::ONESHOT:
+    case beSound::LOOP:
         for (i = 0; i < _hdSEs->getCount(); i++) {
             stopHandle(_hdSEs->get(i));
         }
         break;
-    case SOUND_ALL:
+    case beSound::ALL:
     default:
         stopHandle(_hdBGM);
         stopHandle(_hdENV);
@@ -630,7 +631,7 @@ void beCri::createEffectVoices() {
 
 /* Stops the effect handles, releases their voices and empties the list. */
 void beCri::releaseEffectVoices() {
-    stopGroup(SOUND_EFFECT);
+    stopGroup(beSound::ONESHOT);
     while (_hdSEs->getCount() > 0) {
         _hdSEs->get(0)->_audio->shutdown();
         _hdSEs->remove(0);
@@ -641,7 +642,7 @@ void beCri::releaseEffectVoices() {
 void beCri::setFreezeAudible(int audible) {
     for (int i = 0; i < _hdSEs->getCount(); i++) {
         beCriHandle *handle = _hdSEs->get(i);
-        if (handle->_playID != 0 && handle->_type == SOUND_EFFECT_FREEZES) {
+        if (handle->_playID != 0 && handle->_type == beSound::LOOP) {
             beCriAudio *audio = handle->_audio;
             if (audio->getStatus() == VOICE_PLAYING) {
                 if (audible != 0) {

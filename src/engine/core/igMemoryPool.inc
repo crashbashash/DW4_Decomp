@@ -28,6 +28,8 @@ void igMemoryPool::operator delete(void *mem)
 }
 
 igAllocationFailureCallback igMemoryPool::_allocationFailureCallback;
+igInternalMemoryPoolList *igMemoryPool::_MemoryPools;
+igInternalMemoryPoolList *igMemoryPool::_RawMemoryPools;
 
 /* Whether to try the request again. */
 int igMemoryPool::allocationFailure(unsigned int requestSize, int reason)

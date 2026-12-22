@@ -1,6 +1,9 @@
 namespace Gap {
 namespace Gfx {
 
+igMetaEnum *igPsx2MultiTextureExt::BLENDING_FUNCTION_ALPHA_PSX2_Meta;
+igMetaEnum *igPsx2MultiTextureExt::BLENDING_FUNCTION_COLOR_PSX2_Meta;
+igMetaEnum *igPsx2MultiTextureExt::TEXTURE_FUNCTION_PSX2_Meta;
 igMetaObject *igPsx2MultiTextureExt::_Meta;
 igMetaField *igPsx2MultiTextureExt::k_context;
 igMetaField *igPsx2MultiTextureExt::k_blendFunction;
@@ -24,7 +27,6 @@ static int g_igPsx2MultiTextureExt_blendingFunctionAlphaPsx2Values[] = {
 namespace Gap {
 namespace Gfx {
 
-igMetaEnum *igPsx2MultiTextureExt::BLENDING_FUNCTION_ALPHA_PSX2_Meta;
 
 igMetaEnum *igPsx2MultiTextureExt::getBLENDING_FUNCTION_ALPHA_PSX2MetaEnum()
 {
@@ -48,7 +50,6 @@ static int g_igPsx2MultiTextureExt_blendingFunctionColorPsx2Values[] = {
 namespace Gap {
 namespace Gfx {
 
-igMetaEnum *igPsx2MultiTextureExt::BLENDING_FUNCTION_COLOR_PSX2_Meta;
 
 igMetaEnum *igPsx2MultiTextureExt::getBLENDING_FUNCTION_COLOR_PSX2MetaEnum()
 {
@@ -75,7 +76,6 @@ static int g_igPsx2MultiTextureExt_textureFunctionPsx2Values[] = {
 namespace Gap {
 namespace Gfx {
 
-igMetaEnum *igPsx2MultiTextureExt::TEXTURE_FUNCTION_PSX2_Meta;
 
 igMetaEnum *igPsx2MultiTextureExt::getTEXTURE_FUNCTION_PSX2MetaEnum()
 {

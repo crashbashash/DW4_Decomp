@@ -1,5 +1,24 @@
 namespace Gap {
 namespace Core {
+igMetaObject *igDirectory::_Meta;
+igMetaField *igDirectory::k_name;
+igMetaField *igDirectory::k_externalDirectoryList;
+igMetaField *igDirectory::k_infoList;
+igMetaField *igDirectory::k_managingResource;
+igMetaField *igDirectory::k_loadPendingState;
+igMetaField *igDirectory::k_validState;
+igMetaField *igDirectory::k_compatibleState;
+igMetaField *igDirectory::k_loadedRefCount;
+igMetaField *igDirectory::k_metaFieldPerObjectIndices;
+igMetaField *igDirectory::k_concreteState;
+igMetaField *igDirectory::k_sharingState;
+igMetaField *igDirectory::k_trackUniqueEntries;
+igMetaField *igDirectory::k_uniqueEntryList;
+igMetaField *igDirectory::k_refList;
+igMetaField *igDirectory::k_autoWriteFilePreProcessState;
+igMetaField *igDirectory::k_useMemoryPoolAssignmentsState;
+igMetaField *igDirectory::k_forceWriteMemoryPoolInfoFromMetaState;
+igMetaField *igDirectory::k_loadingSemaphore;
 
 igDirectory *igDirectory::_instantiateFromPool(igMemoryPool *pool)
 {

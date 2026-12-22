@@ -457,31 +457,6 @@ igMatrix44f *igAnimationCombiner::update(igTraversal *traversal, igActor *actor)
     return _animationCacheMatrixArray;
 }
 
-void igAnimationCombiner::setHierarchyUpdated(bool flag) {
-    _hierarchyUpdated = flag;
-}
-
-bool igTransformSource::evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int *cachedLastTimeFrame, int flags) {
-    igMatrix44f matrix(0);
-    bool result = getMatrix(matrix, time, cachedLastTimeFrame, flags);
-    ((igQuaternionf *)quaternion)->setMatrix(matrix);
-    matrix.getTranslation(*(igVec3f *)translation);
-    return result;
-}
-
-bool igCompressedAnimationSequenceQS::getMatrix(igMatrix44f &matrix, long long time, int *cachedLastTimeFrame, int flags)
-{
-    return getMatrix(matrix, time);
-}
-
-long long igTraversal::getTimeAsLong()
-{
-    if (!_userTimeState) {
-        return g_globalTimer->getTimeAsLong();
-    }
-    return _timeLong;
-}
-
 void igAnimationCombiner::postFileRead() {
     igObject::postFileRead();
     int bones = getBoneCount();

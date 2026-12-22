@@ -8,14 +8,14 @@ static int g_igMallocMemoryPool_messageLevelValues[] = {
 namespace Gap {
 namespace Core {
 
+igMetaEnum *igMallocMemoryPool::MessageLevel_Meta;
+
 igMetaEnum *igMallocMemoryPool::getMessageLevelMetaEnum() {
     if (MessageLevel_Meta == 0) {
         MessageLevel_Meta = igMetaEnum::createMetaEnum("MessageLevel", g_igMallocMemoryPool_messageLevelNames, g_igMallocMemoryPool_messageLevelValues, 4);
     }
     return MessageLevel_Meta;
 }
-
-unsigned char igMallocMemoryPool::_instanceCount;
 
 void igMallocMemoryPool::initDefaults()
 {
@@ -80,10 +80,6 @@ __internalFunctionList *igMallocMemoryPool::arkRegisterInternal()
         regFunctions
     );
 }
-
-int igMallocMemoryPool::_defaultPoolOptionFlags = 0xc;
-
-int igMallocMemoryPool::_defaultMessageLevel = 1;
 
 void igMallocMemoryPool::arkRegisterInitialize()
 {

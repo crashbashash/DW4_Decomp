@@ -89,13 +89,14 @@ class RelocationOrder(unittest.TestCase):
             path.write_text(source)
             subprocess.run([verify.WIBO_DEFAULT,verify.MWCC_DEFAULT,'-c','-O3','-I'+str(root/'include'),str(path),'-o',str(obj)],
                            check=True,capture_output=True,env=dict(os.environ,MWCIncludes=str(root/'include')))
-            by_name,by_va=verify.load_symbols(str(root/'config/SLUS-20836/symbols.txt'))
+            symbols=str(root/'config/SLUS-20836/symbols.txt')
+            by_name,by_va=verify.load_symbols(symbols)
             name=by_va[va][0];off,size,ndx=verify.object_sym(str(obj),name)
             headers=verify.elf_section_headers(str(obj))
             self.assertGreater(len([1 for section,h in headers if section=='.text' and h[5]]),1)
             self.assertEqual(off,0) # MWCC repeats the section name, each at offset0.
             ungrouped=td/'unit-objects.json';ungrouped.write_text('{}') # the fixture is verified alone, outside its library unit
-            ok,report=verify.verify_one(va,str(path),symbols=str(root/'config/SLUS-20836/symbols.txt'),verbose=True,unit_objects=str(ungrouped))
+            ok,report=verify.verify_one(va,str(path),symbols=symbols,verbose=True,unit_objects=str(ungrouped))
             self.assertFalse(ok,report)
             self.assertIn('per-function linking requires an isolated body',report)
             self.assertNotIn('!![',report)
@@ -106,7 +107,7 @@ class RelocationOrder(unittest.TestCase):
             syms,secs=verify.object_syms(str(obj));assignments=[]
             for symbol,(section,_,_) in syms.items():
                 if section=='UND':
-                    address=0x1900000 if symbol=='UnknownBeforeTarget' else verify.sym_address(symbol,by_name)
+                    address=0x1900000 if symbol=='UnknownBeforeTarget' else verify.sym_address(symbol,by_name,symbols)
                     self.assertIsNotNone(address,symbol)
                     assignments.append(f'{symbol} = 0x{address:x};')
             # GNU ld concatenates the duplicate-named input sections in order,

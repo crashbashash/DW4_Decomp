@@ -79,11 +79,11 @@ igSmartPointer<igWindow> igInsightCore::createWindow(igMemoryPool *pool)
     mode._fRefreshRate = 59.94f;
     mode._iFieldCount = 2;
     mode._iFieldSize = 1;
-    mode._iVideoType = 0;
+    mode._iVideoType = IG_GFX_VIDEO_FORMAT_NTSC;
     mode._bInterlaced = true;
     if (vd->palVideoMode) {
         mode._fRefreshRate = 50.0f;
-        mode._iVideoType = 1;
+        mode._iVideoType = IG_GFX_VIDEO_FORMAT_PAL;
     }
     if (vd->halfBuffer)
         mode._iFieldSize = 0;

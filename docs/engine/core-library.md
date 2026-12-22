@@ -19,7 +19,9 @@ original it was compiled as one file (`0x2b5d50..0x331f30`). This page is the ma
   | `0x2d0550..0x30f040` | `igAliasMemoryPool.inc` to `igVirtualCFuncMetaField.inc` | the common files, by name |
   | `0x30f040..0x32aed0` | `igArenaMemoryPool.inc` to `igSystemMemory.inc` | a second row of names: the pools over raw memory, the program files, the queue and the system memory |
   | `0x32aed0..0x330800` | `igPsx2CallStackTracer.inc` to `igPsx2ThreadManager.inc`, `p2Memory.inc` | the PS2's files. `p2Memory.inc` is what the p2 renderer allocates with |
-  | `0x330800..0x331eb0` | `HeaderInlines.inc` | the headers' inline functions, written out at the end; most have no text of their own in the fragment |
+  | `0x330800..0x331eb0` | no fragment | the headers' inline functions, which the compiler writes at the end, in an order that follows the headers' |
+
+  `removed.inc` and `removed_igSoftwareAlarm.inc` hold two classes the original had and the game does not contain. The version text in `CoreLibrary.cpp` stands between the first two ranges; the name of its file is not known.
 
   Most files hold the class they are named after. The others:
 

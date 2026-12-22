@@ -37,9 +37,9 @@ public:
     static igMetaField *k_poolIndex;
     static igMetaField *k_eventTracker;
     virtual igResult setRawMemoryForPool(void *rawMemory, long long bytes, bool isAlchemyMemory);
-    virtual bool usesAlchemyRawMemory();
+    inline virtual bool usesAlchemyRawMemory() { return _isAlchemyMemory; }
     virtual void *getRawMemoryForPool() const;
-    virtual bool usesRawMemory() const;
+    inline virtual bool usesRawMemory() const { return true; }
     virtual void activate();
     virtual void reset();
     virtual void deactivate();
@@ -50,7 +50,7 @@ public:
     virtual unsigned short getAlignment() const;
     virtual igResult setElementSize(unsigned int bytes);
     virtual unsigned int getElementSize() const;
-    virtual igResult setMaxSize(long long bytes);
+    inline virtual igResult setMaxSize(long long bytes) { return g_resultFailure; }
     virtual long long getMaxSize() const;
     virtual igResult configureFromInfo(igMemoryPoolInfo *memoryPoolInfo);
     virtual long long getLargestAvailableAllocationSize() const;
@@ -68,7 +68,7 @@ public:
     virtual igResult gangAllocAligned(int n, unsigned int *size, void **array, unsigned short *alignment);
     virtual void gangFree(unsigned int n, void **array);
     virtual void free(void *mem);
-    virtual bool implementsGetMemorySize() const;
+    inline virtual bool implementsGetMemorySize() const { return true; }
     virtual unsigned int getMemorySize(const void *mem) const;
     virtual bool contains(const void *mem) const;
     virtual void dump(unsigned int bytesPerGrouping, unsigned int groupingsPerLine, unsigned int digitsOfAddr, const char *filename);

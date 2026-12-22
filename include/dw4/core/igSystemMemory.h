@@ -142,7 +142,7 @@ protected:
 class igPsx2SystemMemory : public igSystemMemory {
 public:
     igPsx2SystemMemory();
-    virtual ~igPsx2SystemMemory() {}
+    virtual ~igPsx2SystemMemory();
     virtual unsigned int getSystemMallocOverhead(void *mem);
     virtual void getSystemMemoryStatistics(igSystemMemoryStatistics &statistics);
 

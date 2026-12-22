@@ -1,10 +1,13 @@
 #ifndef DW4_SCENEGRAPH_IGCOMPRESSEDANIMATIONSEQUENCEQS_H
 #define DW4_SCENEGRAPH_IGCOMPRESSEDANIMATIONSEQUENCEQS_H
 
-#include "dw4/scenegraph/igAnimationSequence.h"
 #include "dw4/core/igObjectMacros.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igUnsignedShortList.h"
+#include "dw4/maths/igMath.h"
+#include "dw4/maths/igMatrix44f.h"
+#include "dw4/maths/igQuaternionf.h"
+#include "dw4/scenegraph/igAnimationSequence.h"
 
 class igVec3f;
 class igVec4f;
@@ -54,22 +57,23 @@ public:
     inline void setChannels(unsigned char channelsParam) { _channels = channelsParam; }
     inline unsigned char getChannels() const { return _channels; }
     virtual bool getMatrix(igMatrix44f &matrix, long long time);
-    virtual bool getMatrix(igMatrix44f &matrix, long long time, int *cachedLastTimeFrame, int flags);
     virtual bool evaluateRotation(float *quaternion, long long time);
-    virtual bool evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags);
     virtual bool evaluateRotationAndTranslation(float *quaternion, float *translation, long long time);
-    virtual unsigned char getComponentChannels() const;
+    inline virtual unsigned char getComponentChannels() const { return _channels; }
     virtual int getTimeCount() const;
     virtual const igVec3f *getTranslation(int i) const;
-    virtual void removeTranslationChannel();
-    virtual int getScaleCount() const;
-    virtual const igVec3f *getScale(int i) const;
-    virtual void removeScaleChannel();
-    virtual long long getKeyframeTimeOffset();
+    inline virtual void removeTranslationChannel() {
+        _channels &= (unsigned char)~IG_MATH_TRANSFORM_TRANSLATION;
+        _compressedTranslationList = 0;
+    }
+    inline virtual int getScaleCount() const { return 0; }
+    inline virtual const igVec3f *getScale(int i) const { return 0; }
+    inline virtual void removeScaleChannel() {}
+    inline virtual long long getKeyframeTimeOffset() { return 0; }
     virtual long long getTimeAsLong(int index) const;
-    virtual unsigned long long getDuration();
+    inline virtual unsigned long long getDuration() { return _animationDuration; }
     virtual void configure(igTransformSequence1_5 *transSeq);
-    virtual void setDuration(unsigned long long duration);
+    inline virtual void setDuration(unsigned long long duration) { _animationDuration = duration; }
     virtual void getTranslation(int i, igVec3f &vec) const;
     virtual void constructInterpolatedTranslation(igVec3f &translation, int lowerBound, int upperBound, float ratio) const;
     virtual void constructInterpolatedQuaternion(igVec4f &interpolatedQuaternion, int lowerBound, int upperBound, float ratio) const;

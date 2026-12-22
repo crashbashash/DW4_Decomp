@@ -166,6 +166,23 @@ igMetaEnum *TEXTURE_ARGUMENT_GetMetaEnum(void) {
     return g_igParticleFormat_textureArgumentMetaEnum;
 }
 
+/* Not in the game: the original's linker left the function out. Two of its names, REPLACE and ADD, stand here in the original,
+ * where nothing that is left needs them; the enum is igMultiTextureExt's. */
+static const char *g_igParticleFormat_textureFunctionNames[] = {
+    "IG_MULTITEXTURE_FUNCTION_REPLACE", "IG_MULTITEXTURE_FUNCTION_MODULATE", "IG_MULTITEXTURE_FUNCTION_ADD",
+};
+static int g_igParticleFormat_textureFunctionValues[] = {
+    0, 1, 2,
+};
+igMetaEnum *g_igParticleFormat_textureFunctionMetaEnum;
+
+igMetaEnum *TEXTURE_FUNCTION_GetMetaEnum(void) {
+    if (g_igParticleFormat_textureFunctionMetaEnum == 0) {
+        g_igParticleFormat_textureFunctionMetaEnum = igMetaEnum::createMetaEnum("TEXTURE_FUNCTION", g_igParticleFormat_textureFunctionNames, g_igParticleFormat_textureFunctionValues, 3);
+    }
+    return g_igParticleFormat_textureFunctionMetaEnum;
+}
+
 static const char *g_igParticleFormat_textureStageTypeNames[] = {
     "IG_MULTITEXTURE_STAGE_DISABLE", "IG_MULTITEXTURE_STAGE_COMBINE1", "IG_MULTITEXTURE_STAGE_COMBINE2",
 };

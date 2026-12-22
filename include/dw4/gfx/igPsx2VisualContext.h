@@ -159,7 +159,7 @@ public:
     char _pad1285[3];
     IG_GFX_STENCIL_FUNCTION _stencilFunc;          /* +1288 */
     IG_GFX_RENDER_MODE _renderMode;                /* +1292 */
-    int _renderSides;                              /* +1296 */
+    int _renderSides;                              /* +1296, an IG_GFX_RENDER_SIDE */
     bool _fogEnable;                               /* +1300 */
     char _pad1301[3];
     float _fogDensity;                             /* +1304 */
@@ -381,14 +381,14 @@ public:
     virtual igResult open();
     virtual void reset();
     virtual int getCapability(IG_GFX_CAPABILITY which) const;
-    virtual void setNativeWindowHandle(void *pHandle);
-    virtual void *getNativeWindowHandle() const;
-    virtual void setNativeDeviceHandle(void *pHandle);
-    virtual void *getNativeDeviceHandle() const;
-    virtual void setNativeRenderContextHandle(void *pHandle);
-    virtual void *getNativeRenderContextHandle() const;
-    virtual void setNativeVisualInfo(void *pInfo);
-    virtual void *getNativeVisualInfo() const;
+    inline virtual void setNativeWindowHandle(void *pHandle) {}
+    inline virtual void *getNativeWindowHandle() const { return 0; }
+    inline virtual void setNativeDeviceHandle(void *pHandle) {}
+    inline virtual void *getNativeDeviceHandle() const { return 0; }
+    inline virtual void setNativeRenderContextHandle(void *pHandle) {}
+    inline virtual void *getNativeRenderContextHandle() const { return 0; }
+    inline virtual void setNativeVisualInfo(void *pInfo) {}
+    inline virtual void *getNativeVisualInfo() const { return 0; }
     virtual int createRenderDestination(igRenderDestinationFormat *pFormat);
     virtual void deleteRenderDestination(int handle);
     virtual void setRenderDestination(int iHandle, int unused);
@@ -452,7 +452,7 @@ public:
     virtual void setMaterialSpecular(const igVec4f &specular);
     virtual void getMaterialSpecular(igVec4f &specular) const;
     virtual void setMaterialSpecularState(bool enable);
-    virtual bool getMaterialSpecularState() const;
+    inline virtual bool getMaterialSpecularState() const { return _materialSpecularState; }
     virtual void setMaterial(const igVec4f &ambient, const igVec4f &diffuse, const igVec4f &specular, const igVec4f &emission, const float shininess);
     virtual void setNormalizeNormalsState(bool bEnable);
     virtual bool getNormalizeNormalsState() const;
@@ -462,7 +462,7 @@ public:
     virtual bool getTextureStageState(int stage) const;
     virtual int createTexture(int width, int height, IG_GFX_TEXTURE_FORMAT format, IG_GFX_TEXTURE_SOURCE source, unsigned int textureMode, unsigned int imageCount);
     virtual int createTexture(int width, int height, IG_GFX_TEXTURE_FORMAT format, IG_GFX_TEXTURE_SOURCE source, unsigned int textureMode);
-    virtual void getTextureInfo(int handle, int &width, int &height, int &format, int &source, unsigned int &textureMode) const;
+    inline virtual void getTextureInfo(int handle, int &width, int &height, int &format, int &source, unsigned int &textureMode) const {}
     virtual void setTextureRegion(int handle, int iLevel, int offsetX, int offsetY, int width, int height, igImage *image);
     virtual bool setTextureComponentSize(int handle, unsigned int redBits, unsigned int greenBits, unsigned int blueBits, unsigned int alphaBits, bool palletized, bool bestFit);
     virtual bool setTextureComponentSize(int handle, unsigned int intensityBits, unsigned int alphaBits, bool palletized, bool bestFit);
@@ -547,7 +547,7 @@ public:
     virtual void postMultiply(IG_GFX_MATRIX_STACK which, const igMatrix44f &mat);
     virtual void getMatrix(IG_GFX_MATRIX_STACK which, igMatrix44f &mat) const;
     virtual void setTextureMatrixState(int stage, bool enable);
-    virtual bool getTextureMatrixState(int stage) const;
+    inline virtual bool getTextureMatrixState(int stage) const { return _textureMatrixState != 0; }
     virtual void setVertexBlendingState(bool enable);
     virtual bool getVertexBlendingState() const;
     virtual void resetToDefault(IG_GFX_DEFAULT_STATE which);

@@ -48,6 +48,26 @@ const igVec4f *igTransformSequence1_5::getQuaternion(int i) const {
     return 0;
 }
 
+/* Converts a pre-1.5 sequence: the double key times (seconds) become nanosecond longs, and the start time becomes
+ * the key-frame offset. */
+void igTransformSequence1_5::makeConcrete(igMetaObject *sourceObjectType) {
+    if (igTransformSequence::_Meta == sourceObjectType) {
+        if (_timeList) {
+            for (int i = 0; i < _timeList->getCount(); i++) {
+                long long time = (long long)(_timeList->get(i) * 1000000000LL);
+                _timeListLong->append(time);
+            }
+            _timeList->_count = 0;
+        }
+        if (_startTime >= 0) {
+            setKeyFrameTimeOffset((long long)(_startTime * 1000000000LL));
+        }
+    }
+    _interpolationMethod[TRANSLATION_KEYS] = IG_MATH_INTERPOLATION_LINEAR;
+    _interpolationMethod[ROTATION_KEYS] = IG_MATH_INTERPOLATION_SLERP;
+    _interpolationMethod[SCALE_KEYS] = IG_MATH_INTERPOLATION_LINEAR;
+}
+
 void igTransformSequence1_5::setKeyFrameTimeOffset(long long keyframeTimeOffset) {
     _keyframeTimeOffset = keyframeTimeOffset;
 }
@@ -547,6 +567,10 @@ long long igTransformSequence1_5::getLastFrameTime() {
 static inline void copyTranslation(float *dst, const igVec3f *src) { dst[0] = src->vec[0]; dst[1] = src->vec[1]; dst[2] = src->vec[2]; }
 static inline void copyQuaternion(float *dst, const igVec4f *src) { dst[0] = src->vec[0]; dst[1] = src->vec[1]; dst[2] = src->vec[2]; dst[3] = src->vec[3]; }
 
+bool igTransformSequence1_5::evaluateRotationAndTranslation(float *quaternion, float *translation, long long time) {
+    return evaluateRotationAndTranslation(quaternion, translation, time, &_lastTime, 0);
+}
+
 /* Evaluates the translation and rotation tracks at {time}: wraps the time by the play mode, finds the
  * bracketing keys and interpolates between them into {translation} and {quaternion}. {cachedLastTimeFrame} caches the
  * key search position. */
@@ -632,6 +656,10 @@ bool igTransformSequence1_5::evaluateRotationAndTranslation(float *quaternion, f
     constructInterpolatedTranslation(*(igVec3f *)translation, lowerBound, upperBound, ratio);
     constructInterpolatedQuaternion(*(igVec4f *)quaternion, lowerBound, upperBound, ratio);
     return true;
+}
+
+bool igTransformSequence1_5::evaluateRotation(float *quaternion, long long time) {
+    return evaluateRotation(quaternion, time, &_lastTime, 0);
 }
 
 /* Evaluates the rotation track at {time}: wraps the time by the play mode, finds the bracketing keys
@@ -720,161 +748,6 @@ bool igTransformSequence1_5::isTransformable() const {
         return false;
     }
     return true;
-}
-
-/* Takes key n out of the times and of every channel the sequence drives. */
-void igTransformSequence1_5::removeKeyFrame(int n) {
-    _timeListLong->remove(n);
-    if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
-        _xlateList->remove(n);
-    }
-    if ((_drivenChannels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) || (_drivenChannels & IG_MATH_TRANSFORM_EULER_ROTATION)) {
-        _quatList->remove(n);
-    }
-    if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
-        _scaleList->remove(n);
-    }
-}
-
-void igTransformSequence1_5::setKeyFrameCount(int n) {
-    _timeListLong->setCount(n);
-    if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
-        _xlateList->setCount(n);
-    }
-    if ((_drivenChannels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) || (_drivenChannels & IG_MATH_TRANSFORM_EULER_ROTATION)) {
-        _quatList->setCount(n);
-    }
-    if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
-        _scaleList->setCount(n);
-    }
-}
-
-void igTransformSequence1_5::setTimeAsLong(int i, long long time) {
-    _timeListLong->set(i, time);
-}
-
-/* A key of a channel the sequence does not drive is ignored. */
-void igTransformSequence1_5::setTranslation(int i, const igVec3f *xlate) {
-    if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
-        _xlateList->set(i, *xlate);
-    }
-}
-
-void igTransformSequence1_5::setQuaternion(int i, const igVec4f *quaternion) {
-    if (_drivenChannels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
-        _quatList->set(i, *quaternion);
-    }
-}
-
-void igTransformSequence1_5::setEulerRotation(int i, const igVec3f *euler) {
-    if (_drivenChannels & IG_MATH_TRANSFORM_EULER_ROTATION) {
-        igVec4f &key = _quatList->get(i);
-        key.set((*euler)[0], (*euler)[1], (*euler)[2], 0.0f);
-    }
-}
-
-void igTransformSequence1_5::setScale(int i, const igVec3f *scale) {
-    if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
-        _scaleList->set(i, *scale);
-    }
-}
-
-long long igTransformSequence1_5::getKeyFrameTimeOffset() const {
-    return _keyframeTimeOffset;
-}
-
-void igTransformSequence1_5::setDuration(long long duration) {
-    _animationDuration = duration;
-}
-
-/* Caches the span from the first key to the last while the duration is still unset. */
-void igTransformSequence1_5::postFileRead() {
-    if (_animationDuration == -1) {
-        if (_timeListLong->getCount()) {
-            _animationDuration = _timeListLong->getLast() - _timeListLong->get(0);
-        } else {
-            _animationDuration = 0;
-        }
-    }
-}
-
-/* Converts a pre-1.5 sequence: the double key times (seconds) become nanosecond longs, and the start time becomes
- * the key-frame offset. */
-void igTransformSequence1_5::makeConcrete(igMetaObject *sourceObjectType) {
-    if (igTransformSequence::_Meta == sourceObjectType) {
-        if (_timeList) {
-            for (int i = 0; i < _timeList->getCount(); i++) {
-                long long time = (long long)(_timeList->get(i) * 1000000000LL);
-                _timeListLong->append(time);
-            }
-            _timeList->_count = 0;
-        }
-        if (_startTime >= 0) {
-            setKeyFrameTimeOffset((long long)(_startTime * 1000000000LL));
-        }
-    }
-    _interpolationMethod[TRANSLATION_KEYS] = IG_MATH_INTERPOLATION_LINEAR;
-    _interpolationMethod[ROTATION_KEYS] = IG_MATH_INTERPOLATION_SLERP;
-    _interpolationMethod[SCALE_KEYS] = IG_MATH_INTERPOLATION_LINEAR;
-}
-
-void igTransformSequence1_5::removeScaleChannel() {
-    _drivenChannels &= (unsigned char)~IG_MATH_TRANSFORM_SCALE;
-    _scaleList = 0;
-}
-
-/* The keys of a channel the sequence does not drive are null. */
-const igVec3f *igTransformSequence1_5::getScale(int i) const {
-    if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
-        return &_scaleList->get(i);
-    }
-    return 0;
-}
-
-void igTransformSequence1_5::removeTranslationChannel() {
-    _drivenChannels &= (unsigned char)~IG_MATH_TRANSFORM_TRANSLATION;
-    _xlateList = 0;
-}
-
-long long igTransformSequence1_5::getDuration() {
-    return _animationDuration;
-}
-
-long long igTransformSequence1_5::getTimeAsLong(int i) const {
-    return _timeListLong->get(i);
-}
-
-const igVec3f *igTransformSequence1_5::getTranslation(int i) const {
-    if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
-        return &_xlateList->get(i);
-    }
-    return 0;
-}
-
-int igTransformSequence1_5::getTranslationCount() const {
-    if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
-        return _xlateList->getCount();
-    }
-    return 0;
-}
-
-int igTransformSequence1_5::getScaleCount() const {
-    if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
-        return _scaleList->getCount();
-    }
-    return 0;
-}
-
-unsigned char igTransformSequence1_5::getComponentChannels() const {
-    return _drivenChannels;
-}
-
-igVec3fList *igTransformSequence1_5::getTranslationList() {
-    return _xlateList;
-}
-
-int igTransformSequence1_5::getKeyFrameCount() const {
-    return _timeListLong->getCount();
 }
 }
 }

@@ -9,27 +9,30 @@ namespace Gap {
 namespace Sg {
 
 /* The inverse kinematics classes of Alchemy's scene graph. The game registers none of them and no kit header has
- * them; the members are the ones the scene graph's traversals read. */
+ * them; the members are the ones the scene graph's traversals read, named as in the game's GameCube version, which registers
+ * them. */
 class igInverseKinematicsHandle : public igTransform {
 public:
     static igMetaObject *_Meta;
-    static igMetaField *k_matrix;
+    static igMetaField *k_globalTransform;
     static inline igMetaObject *getClassMeta() { return _Meta; }
     igJoint *getJoint(int index) const;
     /* the matrix the handle was last drawn with */
-    inline igMatrix44f *getDrawnMatrix() { return (igMatrix44f *)((char *)this + k_matrix->_offset); }
-    int _reserved108[2];
-    igSmartPointer<igNodeList> _joints;                                                    /* +116 the chain, from its root */
+    inline igMatrix44f *getGlobalTransform() { return (igMatrix44f *)((char *)this + k_globalTransform->_offset); }
+    igJoint *_firstJoint;
+    igJoint *_endJoint;
+    igSmartPointer<igNodeList> _ikChain;                                                   /* +116 the joints, from the root */
 };
 
 /* The first joint of such a chain. */
 class igInverseKinematicsJoint : public igJoint {
 public:
     static igMetaObject *_Meta;
-    static igMetaField *k_matrix;
+    static igMetaField *k_exclusiveTransform;
     static inline igMetaObject *getClassMeta() { return _Meta; }
-    /* the matrix the chain started from */
-    inline igMatrix44f *getStartMatrix() { return (igMatrix44f *)((char *)this + k_matrix->_offset); }
+    /* The matrix ahead of the joint's own, where the chain starts. The GameCube version has two more matrices in the class,
+     * _initialMatrix and _ikSolution; this is the one that leaves the joint itself out. */
+    inline igMatrix44f *getExclusiveTransform() { return (igMatrix44f *)((char *)this + k_exclusiveTransform->_offset); }
 };
 
 /* A node that bends the chains its handles hold. */
@@ -37,7 +40,7 @@ class igInverseKinematicsSolver : public igNode {
 public:
     static igMetaObject *_Meta;
     static inline igMetaObject *getClassMeta() { return _Meta; }
-    igSmartPointer<igNodeList> _handles;                                                   /* +28 */
+    igSmartPointer<igNodeList> _ikHandles;                                                 /* +28 */
     virtual void solve();                                                                  /* slot 33 */
 };
 }

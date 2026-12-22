@@ -130,6 +130,8 @@ int g_igPsx2_sifCmdBufferCount = 5;
 bool g_igPsx2_resetIopServices = true;
 const char *g_igPsx2_iopImagePath;
 char *g_igPsx2_loadFileModule;
+char *g_alchemyIniPath;
+char *g_igPsx2_atfilePrefix;
 
 static void rebootIop() {
     sceDmaReset(1);

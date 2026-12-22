@@ -1,12 +1,23 @@
 #ifndef DW4_ATTRS_LIBRARY_H
 #define DW4_ATTRS_LIBRARY_H
 
+/* The lists first, in this order: the compiler writes the functions of their templates in the reverse of the order in which it
+ * reads them. The original read them file by file, backwards through the alphabet. */
+#include "dw4/attrs/igAttrList.h"
+#include "dw4/attrs/igAttrListList.h"
+#include "dw4/attrs/igImageMipMapList.h"
+#include "dw4/attrs/igGeometryAttrList.h"
+#include "dw4/attrs/igTextureList.h"
+#include "dw4/attrs/igModelViewMatrixAttrList.h"
+#include "dw4/attrs/igLightList.h"
+#include "dw4/attrs/igLightStateAttrList.h"
+#include "dw4/attrs/igBlendMatrixPaletteAttrList.h"
+
 #include "dw4/attrs/igAlphaFunctionAttr.h"
 #include "dw4/attrs/igAlphaStateAttr.h"
 #include "dw4/attrs/igAttrPool.h"
 #include "dw4/attrs/igBlendFunctionAttr.h"
 #include "dw4/attrs/igBlendMatricesAttr.h"
-#include "dw4/attrs/igBlendMatrixPaletteAttrList.h"
 #include "dw4/attrs/igBlendStateAttr.h"
 #include "dw4/attrs/igClearAttr.h"
 #include "dw4/attrs/igClippingStateAttr.h"
@@ -23,12 +34,9 @@
 #include "dw4/attrs/igGeometryAttr1_5.h"
 #include "dw4/attrs/igGeometryMaskAttr.h"
 #include "dw4/attrs/igGeometrySetAttr.h"
-#include "dw4/attrs/igLightList.h"
-#include "dw4/attrs/igLightStateAttrList.h"
 #include "dw4/attrs/igLightingStateAttr.h"
 #include "dw4/attrs/igMaterialAttr.h"
 #include "dw4/attrs/igMatrixOptStateAttr.h"
-#include "dw4/attrs/igModelViewMatrixAttrList.h"
 #include "dw4/attrs/igMultiPassStateAttr.h"
 #include "dw4/attrs/igNormalizeNormalsStateAttr.h"
 #include "dw4/attrs/igParticleAttr.h"
@@ -45,7 +53,6 @@
 #include "dw4/attrs/igTextureCoordSourceAttr.h"
 #include "dw4/attrs/igTextureCubeAttr.h"
 #include "dw4/attrs/igTextureFunctionAttr.h"
-#include "dw4/attrs/igTextureList.h"
 #include "dw4/attrs/igTextureMatrixAttr.h"
 #include "dw4/attrs/igTextureMatrixStateAttr.h"
 #include "dw4/attrs/igTextureStateAttr.h"

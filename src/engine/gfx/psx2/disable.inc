@@ -21,7 +21,7 @@ bool g_igPsx2DisableExt_fogDisabled;
 bool g_igPsx2DisableExt_matrixOptimizationDisabled;
 bool g_igPsx2DisableExt_particleRenderVu1Disabled;
 bool g_igPsx2DisableExt_vertexBlendingVu1Disabled;
-bool g_igPsx2DisableExt_textureDisabled;
+extern bool g_igPsx2DisableExt_textureDisabled;
 
 namespace Gap {
 namespace Gfx {

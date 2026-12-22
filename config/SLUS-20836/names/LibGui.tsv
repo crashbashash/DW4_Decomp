@@ -8,7 +8,7 @@
 0x00238cf0	igRenderer_GetMeta	engine	high	igRenderer::getMeta, written by the kit's object macros
 0x0044be30	igGeometryElement_Destroy	engine	high	destructor of the converted class igGeometryElement
 0x0044bf10	igSmartPointer_igFont_Destruct	engine	high	out-of-line igSmartPointer<igFont> destructor
-0x0044c1c0	igFont_igSmartPointer_igAttrList_Destruct	engine	high	out-of-line igSmartPointer<igAttrList> destructor
+0x0044c1c0	igSmartPointer_igGuiComponentList_Destruct	engine	high	out-of-line igSmartPointer<igGuiComponentList> destructor (the pointer to igGuiComponentList is the only one the library needs there)
 0x0044c5e0	igTDependencyOrderedList_igRenderer_Destroy	engine	high	destructor of the kit template igTDependencyOrderedList<igRenderer>
 0x0044d330	igRadioGroupModel_GetMetaObjectFunction	engine	high	igRadioGroupModel::getClassMetaSafe, written by the kit's object macros
 0x0044d550	igOnOffModel_GetMetaObjectFunction	engine	high	igOnOffModel::getClassMetaSafe, written by the kit's object macros

@@ -63,7 +63,7 @@ typedef int (*CvFsXferFn)(void *fd, int nsct, void *buf);
 typedef void (*CvFsSetSctLenFn)(void *fd, int len);
 typedef int (*CvFsGetNumFilesFn)(void);
 typedef int (*CvFsLoadDirInfoFn)(const char *path, void *work, int nfile);
-typedef int (*CvFsGetFileSizeExFn)(const char *path, int arg);
+typedef int (*CvFsGetFileSizeExFn)(const char *path, void *dir);
 typedef int (*CvFsOptFn2)(void *fd, int code, int arg);
 
 /* A device's interface table. */
@@ -112,7 +112,8 @@ typedef struct CvFsDevice {
 enum CvFsOptPrmNo {
     CVFS_OPTPRM_IMAGE = 0,      /* handle of the image file */
     CVFS_OPTPRM_VOLUME = 1,     /* name of the volume, or of the device for the number of files */
-    CVFS_OPTPRM_ARG = 2         /* an option number, or where the volume's information goes */
+    CVFS_OPTPRM_ARG = 2         /* where the volume's information goes; or the option for a new volume, which
+                                 * the image device of CRI's kit of 2002 does not read */
 };
 
 /* The block the volume requests pass to OptFn1 (CRI's CVS_FS_OPTPRM). */
@@ -147,7 +148,7 @@ void cvFsStopTr(CvFsHandle *hdl);
 void cvFsExecServer(void);
 int cvFsGetStat(CvFsHandle *hdl);
 int cvFsGetFileSize(const char *path);
-int cvFsGetFileSizeEx(const char *path, int arg);
+int cvFsGetFileSizeEx(const char *path, void *dir);
 int cvFsGetFileSizeByHndl(CvFsHandle *hdl);
 int cvFsGetFreeSize(const char *devname);
 int cvFsGetSctLen(CvFsHandle *hdl);
@@ -175,7 +176,7 @@ void addDevName(char *devname, char *fname);
 int cvFsIsExistDevice(const char *devname);
 long long cvFsGetNumTr64(CvFsHandle *hdl);
 long long cvFsGetFileSize64(const char *path);
-long long cvFsGetFileSizeEx64(const char *path, int arg);
+long long cvFsGetFileSizeEx64(const char *path, void *dir);
 int cvFsGetFsys64Info(CvFsHandle *hdl);
 
 #ifdef __cplusplus

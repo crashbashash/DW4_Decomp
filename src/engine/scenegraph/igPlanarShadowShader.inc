@@ -159,14 +159,5 @@ void igPlanarShadowShader::shade(igCommonTraversal *ct)
     manager->popOverride(lightDisable0);
     manager->popOverride(blendEnable0);
 }
-
-void igPlanarShadowShader::reset()
-{
-    _mats->removeAll();
-    _geoms->removeAll();
-    _blendmats->removeAll();
-    _savedBounds = 0;
-    _unused = 0;
-}
 }
 }

@@ -6,6 +6,9 @@ What the scripts ask before they open the next part of the game. This is read fr
 
 A key item is one of twelve switches (`FLAGFOLDER`) that are saved with the game. Picking one up sets the switch of its number, and scripts ask for it with `SYSctlFlagFolder("IS", number)`. The status menu's list shows those that are set.
 
+A game that starts from the title clears all twelve and sets 0 to 10 again from the copies for its difficulty ([what a load does](#what-a-load-does)). The Offering has copies too, but nothing reads them: it is gone after a load, together with the quest it belongs to. Who takes the quest again gets it again, so nothing is lost for good.
+The Save Keeper does not ask whether a quest is under way, and no text warns of it.
+
 | | Item | From | Opens |
 | ---: | --- | --- | --- |
 | 0 | Blosso ID | Blossomon, `dng101b2` | with 1, the gate to Goblin Fortress in `stag0101` |
@@ -19,7 +22,7 @@ A key item is one of twelve switches (`FLAGFOLDER`) that are saved with the game
 | 8 | Diaboro ID | Diaboromon, `dng309b4` | |
 | 9 | MRε05 ID | `dng411b3` | with 10, the last way in `stag0403` |
 | 10 | LordKnight ID | LordKnightmon, `dng412b4` | |
-| 11 | Offering | the quest of the Forbidden Shrine | the way on in `dngq3b2e`, where a pedestal [takes it](digivolution-and-sidequests.md#the-offering) |
+| 11 | Offering | the quests of the Forbidden Shrine and of the Trader Hall, when they begin | the way on in `dngq3b2e`, where a pedestal [takes it](digivolution-and-sidequests.md#the-offering); in the Trader Hall it is the first thing to trade |
 
 The bosses drop their items always ([drop lists](drop-tables.md#the-lists)).
 

@@ -301,7 +301,8 @@ void *igPsx2AudioContext::getModuleInfo()
 }
 
 /* Asks the sound driver on the IOP for its status and gives out the first four words of it; a null pointer is a word
- * the caller does not want. No code of the game calls this, and what the words say is not known. */
+ * the caller does not want. No code of the game calls this, and what the words say is not known: the driver, igAudio.irx, is not
+ * on the disc. */
 void igPsx2AudioContext::getModuleStatus(int *word0, int *word1, int *word2, int *word3)
 {
     int reply[4]; /* A bug of the original: the answer is twice as long */

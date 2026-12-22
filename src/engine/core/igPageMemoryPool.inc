@@ -14,6 +14,8 @@
 
 namespace Gap {
 namespace Core {
+int igPageMemoryPool::_defaultMessageLevel = 1;
+int igPageMemoryPool::_defaultPoolOptionFlags = 6;
 
 igPageMemoryPool::igPageMemoryPool()
 {

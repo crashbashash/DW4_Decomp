@@ -2,7 +2,6 @@ namespace Gap {
 namespace Core {
 
 igMetaObject *igPluginRepositoryList::_Meta;
-igMetaEnum *igPluginRepository::LOCATION_TYPE_Meta;
 
 igMetaObject *igPluginRepositoryList::getClassTypeLazy()
 {

@@ -27,19 +27,17 @@ void GlobalCtorLink::link()
 {
 }
 
-long long g_objectSystemRefCount;
 igMetaEnum *g_emptyMetaEnum;
-__internalObjectList *g_metaFieldList;
-bool g_useOwnerAllocator;
-#if VERSION >= VERSION_EUR
-char *g_alchemyVersionString = "Intrinsic Alchemy  v3.2 -0302 (Static/Release) \nBuilt by test on Wed Mar 2 14:49:03 JST 2005";
-#else
-char *g_alchemyVersionString = "Intrinsic Alchemy  v3.2 -0810 (Static/Release) \nBuilt by terada on Tue Aug 10 11:05:06 JST 2004";
-#endif
-bool g_loadAlchemyIni = 1;
-igTimer *g_globalTimer;
-char *g_alchemyIniPath;
-char *g_igPsx2_atfilePrefix;
+igArkCore *Gap::Core::ArkCore;
+igResource *Gap::Core::igIGBResource;
+long long g_objectSystemRefCount;
+const char *Gap::Core::igArkCore::_alchemyIniContents;
+char *g_presetPoolClassName;
+extern __internalObjectList *g_metaFieldList;
+extern bool g_loadAlchemyIni;
+extern char *g_alchemyIniPath;
+extern char *g_igPsx2_atfilePrefix;
+extern char *g_alchemyVersionString;
 
 namespace Gap {
 namespace Core {
@@ -148,8 +146,6 @@ igArkCore::igArkCore()
     _dummyMetaObject = 0;
 }
 
-igMemoryPoolContext *igAlchemyMemoryPoolContext;
-
 /* Makes what the first classes need, the memory pools and the lists of classes, and registers the classes the pools, the
  * event tracker and the registry are built of. */
 void igArkCore::initBootstrap()
@@ -221,9 +217,6 @@ static inline igMemoryPool *ownerOrSystemPool() {
     igMemoryPool *current = Memory_GetCurrentAllocator();
     return g_useOwnerAllocator ? current : igGetMemoryPool(kIGMemoryPoolHandleSystem);
 }
-
-igResource *igIGBResource;
-const char *igArkCore::_alchemyIniContents;
 
 /* Set the object system up after its classes are registered: read alchemy.ini (from a file, or from the
  * text the game embeds), open the media, create the driver database, the plugin helper and the resource
@@ -350,9 +343,6 @@ void igArkCore::preExit()
 static inline void releaseObject(igObject *object) {
     object->release();
 }
-
-igInternalMemoryPoolList *igMemoryPool::_MemoryPools;
-igInternalMemoryPoolList *igMemoryPool::_RawMemoryPools;
 
 /* Undo init: stop the resource manager, run the exit callbacks, drop the classes registered since the set-up, and
  * release the managers it created. */
@@ -515,8 +505,6 @@ void igArkCore::callClassRegistrationFunctions(igMetaObject *meta)
     }
 }
 
-const char *igEventTracker::kDefaultMemoryEventReportFormat = "ka(s)[i]: p(l)r', %s'";
-
 void igArkCore::setMemoryEventFormat(const char *value)
 {
     if (value != 0) {
@@ -530,8 +518,6 @@ void igArkCore::setMemoryEventFormat(const char *value)
     }
 }
 
-const char *igEventTracker::kDefaultMarkerEventReportFormat = "k[i] u v w j ";
-
 void igArkCore::setMarkerEventFormat(const char *value)
 {
     if (value != 0) {
@@ -544,8 +530,6 @@ void igArkCore::setMarkerEventFormat(const char *value)
         igEventTracker::kDefaultMarkerEventReportFormat = _markerEventFormat;
     }
 }
-
-const char *igEventTracker::kDefaultNotificationEventReportFormat = "p(l)[i]: x: y - zc^s+o'0x%x' : f(l)^'\n    %s'";
 
 void igArkCore::setNotificationEventFormat(const char *value)
 {

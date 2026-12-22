@@ -1,15 +1,17 @@
 #ifndef DW4_SCENEGRAPH_IGTRANSFORMSEQUENCE_H
 #define DW4_SCENEGRAPH_IGTRANSFORMSEQUENCE_H
 
-#include "dw4/scenegraph/igTransformSource.h"
 #include "dw4/core/igDoubleList.h"
 #include "dw4/core/igObjectMacros.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/datapump/igUtils.h"
 #include "dw4/maths/igMath.h"
+#include "dw4/maths/igMatrix44f.h"
+#include "dw4/maths/igQuaternionf.h"
 #include "dw4/maths/igQuaternionfList.h"
 #include "dw4/maths/igVec3f.h"
 #include "dw4/maths/igVec3fList.h"
+#include "dw4/scenegraph/igTransformSource.h"
 
 class igVec4f;
 struct igMatrix44f;
@@ -43,7 +45,13 @@ public:
     static igMetaField *k_centerOfRotation;
     virtual void setMatrix(int i, const igMatrix44f *matrix);
     virtual void getMatrix(int i, igMatrix44f *matrix) const;
-    virtual bool evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags);
+    inline virtual bool getMatrix(igMatrix44f &matrix, long long time, int *cachedLastTimeFrame, int flags) { return ((igTransformSource *)this)->getMatrix(matrix, time); }
+    inline virtual bool evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags) {
+        igMatrix44f matrix(0);
+        bool result = ((igTransformSource *)this)->getMatrix(matrix, time, cachedLastTimeFrame, flags);
+        ((igQuaternionf *)quaternion)->setMatrix(matrix);
+        return result;
+    }
     virtual void removeKeyFrame(int n) = 0;
     virtual void insertKeyFrame(int index) = 0;
     virtual void setKeyFrameCount(int n) = 0;
@@ -54,13 +62,13 @@ public:
     virtual igVec3fList *getTranslationList() = 0;
     virtual void setQuaternion(int i, const igVec4f *q) = 0;
     virtual const igVec4f *getQuaternion(int i) const = 0;
-    virtual igQuaternionfList *getQuaternionList();
+    inline virtual igQuaternionfList *getQuaternionList() { return _quatList; }
     virtual void setEulerRotation(int i, const igVec3f *euler) = 0;
     virtual const igVec3f *getEulerRotation(int i) const = 0;
     virtual void setScale(int i, const igVec3f *scale) = 0;
     virtual const igVec3f *getScale(int i) const = 0;
-    virtual igVec3fList *getScaleList();
-    virtual void setUniformTimeState(bool en);
+    inline virtual igVec3fList *getScaleList() { return _scaleList; }
+    inline virtual void setUniformTimeState(bool enabled) { _uniformTimeEnabled = enabled; }
     inline virtual bool getRotation(float *quaternion, long long time) { return ((igTransformSource *)this)->evaluateRotation(quaternion, time); }
     inline virtual bool getRotationAndTranslation(float *quaternion, float *translation, long long time) { return ((igTransformSource *)this)->evaluateRotationAndTranslation(quaternion, translation, time); } /* our name */
     virtual void setTimeAsLong(int i, long long time) = 0;
@@ -76,7 +84,7 @@ public:
     virtual long long getDuration() = 0;
     virtual bool isTransformable() const;
     virtual void transform(const igMatrix44f &matrix);
-    virtual void reset();
+    inline virtual void reset() { _lastTime = 1; }
 };
 }
 }

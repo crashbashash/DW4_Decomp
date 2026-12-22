@@ -965,6 +965,8 @@ int sfmpv_CalcAudioTotTime(SfdPly *hn) {
         return -1;
     }
     unit = hn->tim.head.unit;
+    /* with other declarations in the headers the compiler can read these two in the other order (4 words differ); no form is
+     * known that always matches */
     tim->queue.samples += samples;
     time = UTY_MulDiv(tim->queue.samples, unit, sfreq) - tim->tally.total;
     if (time < 0) {

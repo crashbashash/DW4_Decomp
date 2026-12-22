@@ -1,5 +1,9 @@
+bool g_useOwnerAllocator;
+
 namespace Gap {
 namespace Core {
+igMemoryPoolContext *igAlchemyMemoryPoolContext;
+
 /* The object system is not there yet: the reference count is set here instead of by construct(). */
 igMemoryPoolContext::igMemoryPoolContext()
     : _nextUserHandle(kIGMemoryPoolHandleUser0ID), _memoryPoolContextFlags(0), _memoryPoolContextInfo((igMemoryPoolContextInfo *)0)
@@ -16,9 +20,6 @@ igMemoryPoolContext::~igMemoryPoolContext()
     memset(_memoryPools, 0, sizeof(_memoryPools));
     setDefaults();
 }
-
-igMemoryPoolContext *igMemoryPoolContext::_memoryPoolContextStack[kIGMemoryPoolContextMaxStackSize];
-int igMemoryPoolContext::_memoryPoolContextStackIndex;
 
 /* A pool that is made on demand is made now; one this context lacks is the context's below it on the stack. */
 igMemoryPool *igMemoryPoolContext::getMemoryPool(int handle)
@@ -454,6 +455,8 @@ int igMemoryPoolContext::_bootstrapPoolPreSize;
 int igMemoryPoolContext::_systemPoolPreSize;
 int igMemoryPoolContext::_metaPoolPreSize;
 int igMemoryPoolContext::_stringPoolPreSize;
+igMemoryPoolContext *igMemoryPoolContext::_memoryPoolContextStack[kIGMemoryPoolContextMaxStackSize];
+int igMemoryPoolContext::_memoryPoolContextStackIndex;
 
 /* Every handle starts out with the bootstrap pool; the system, metadata and string pools are their own unless objects
  * follow their owner's pool. */
@@ -566,7 +569,7 @@ void igMemoryPoolContext::setDefaults()
 }
 }
 
-extern "C" { char *g_memoryPoolsSectionName = "MEMORYPOOLS"; }
+extern "C" char *g_memoryPoolsSectionName;
 
 namespace Gap {
 namespace Core {
@@ -716,8 +719,6 @@ void igMemoryPoolContext::globalMemoryPoolReset()
 }
 }
 }
-
-char *g_presetPoolClassName;
 
 namespace Gap {
 namespace Core {

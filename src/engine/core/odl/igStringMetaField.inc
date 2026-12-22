@@ -68,11 +68,6 @@ __internalFunctionList *igStringMetaField::arkRegisterInternal()
     );
 }
 
-igMetaObject *igRefMetaField::_Meta;
-igRefMetaField *igRefMetaField::_MetaField;
-igMetaField *igRefMetaField::k_construct;
-igMetaField *igRefMetaField::k_destruct;
-
 void igStringMetaField::arkRegisterInitialize()
 {
     static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool };

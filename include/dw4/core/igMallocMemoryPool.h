@@ -46,15 +46,15 @@ public:
     static int _defaultPoolOptionFlags;
     static unsigned char _instanceCount;
     virtual void initDefaults();
-    virtual void releaseDefaults();
+    inline virtual void releaseDefaults() { _instanceCount--; igMemoryPool::releaseDefaults(); }
+    inline virtual void reset() {}
+    inline virtual void deactivate() { _isActive = false; }
+    inline virtual igResult setRawMemoryForPool(void *rawMemory, long long bytes, bool isAlchemyMemory) { return g_resultFailure; }
+    inline virtual bool usesAlchemyRawMemory() { return false; }
+    inline virtual void *getRawMemoryForPool() const { return 0; }
+    inline virtual bool usesRawMemory() const { return false; }
     virtual void userResetFields(bool resetPersistent);
-    virtual igResult setRawMemoryForPool(void *rawMemory, long long bytes, bool isAlchemyMemory);
-    virtual bool usesAlchemyRawMemory();
-    virtual void *getRawMemoryForPool() const;
-    virtual bool usesRawMemory() const;
     virtual void activate();
-    virtual void reset();
-    virtual void deactivate();
     virtual bool isActive() const;
     virtual igResult setAutoLockAllocationState(bool autoLock);
     virtual igResult setPoolSize(long long bytes);

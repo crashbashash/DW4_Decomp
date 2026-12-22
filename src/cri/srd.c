@@ -51,7 +51,7 @@ struct SrdObj {
     long long host_size;     /* 0x20: bytes */
     long long host_sector;   /* 0x28 */
     int fd;                  /* 0x30 */
-    int error;               /* 0x34: what the failed call returned */
+    int error;               /* 0x34: a failed call's result, the drive's error, or -1 when a read does not start */
 };
 
 static SrdObj srd_obj = {0};
@@ -256,7 +256,8 @@ void SRD_Break(SrdObj *srd)
     SVM_UnlockVar();
 }
 
-/* Whether the drive reports an error for the running read. -1 is no answer; why 0x20 is let pass is not known. */
+/* Whether the drive reports an error for the running read. -1 is no answer. Why a wrong place is let
+ * pass is not known. */
 int srd_check_dvd_error(SrdObj *srd)
 {
     int err;
@@ -281,7 +282,7 @@ int srd_check_dvd_error(SrdObj *srd)
     }
     srd_debug_geterror = 0;
     if (err != 0 && err != -1) {
-        if (err != 0x20) {
+        if (err != SRD_CD_ERR_PLACE) {
             srd->error = err;
             scePrintf("SRD: Drive Error (sceCdGetError = 0x%x)\r\n", err);
             return 1;

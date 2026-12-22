@@ -1,6 +1,48 @@
 namespace Gap {
 namespace Core {
 
+/* The original's linker left these four out, for nothing calls them. Their texts are in the game in this place, because
+ * the tracker's own tables of names share them. */
+igMetaEnum *igEventTracker::getNotificationCodeMetaEnum()
+{
+    static const char *names[] = { "kNotificationCodeAny", "kNotificationCodeUser", "kNotificationCodeLast" };
+    static int values[] = { kNotificationCodeAny, kNotificationCodeUser, kNotificationCodeLast };
+    if (NotificationCode_Meta == 0) {
+        NotificationCode_Meta = igMetaEnum::createMetaEnum("NotificationCode", names, values, 3);
+    }
+    return NotificationCode_Meta;
+}
+
+igMetaEnum *igEventTracker::getNotificationTypeMetaEnum()
+{
+    static const char *names[] = { "kNotificationTypeAny", "kInformational", "kWarning", "kError", "kNotificationTypeUser", "kNotificationTypeLast" };
+    static int values[] = { kNotificationTypeAny, kInformational, kWarning, kError, kNotificationTypeUser, kNotificationTypeLast };
+    if (NotificationType_Meta == 0) {
+        NotificationType_Meta = igMetaEnum::createMetaEnum("NotificationType", names, values, 6);
+    }
+    return NotificationType_Meta;
+}
+
+igMetaEnum *igEventTracker::getMarkerTypeMetaEnum()
+{
+    static const char *names[] = { "kMarkerTypeAny", "kSceneStart", "kSceneEnd", "kInputStart", "kInputEnd", "kUpdateStart", "kUpdateEnd", "kTraverseStart", "kTraverseEnd", "kDrawStart", "kDrawEnd", "kFunctionStart", "kFunctionEnd", "kSectionStart", "kSectionEnd", "kRuntimeProfiler", "kMarkerTypeUser", "kMarkerTypeLast" };
+    static int values[] = { kMarkerTypeAny, kSceneStart, kSceneEnd, kInputStart, kInputEnd, kUpdateStart, kUpdateEnd, kTraverseStart, kTraverseEnd, kDrawStart, kDrawEnd, kFunctionStart, kFunctionEnd, kSectionStart, kSectionEnd, kRuntimeProfiler, kMarkerTypeUser, kMarkerTypeLast };
+    if (MarkerType_Meta == 0) {
+        MarkerType_Meta = igMetaEnum::createMetaEnum("MarkerType", names, values, 18);
+    }
+    return MarkerType_Meta;
+}
+
+igMetaEnum *igEventTracker::getEventTypeMetaEnum()
+{
+    static const char *names[] = { "kEventTypeAny", "kMemoryAllocation", "kMemoryDetach", "kMemoryDeallocation", "kMemoryRead", "kMemoryWrite", "kObjectAllocation", "kObjectDetach", "kObjectDeallocation", "kObjectRead", "kObjectWrite", "kMemberRead", "kMemberWrite", "kMarker", "kNotification", "kCustom", "kEventTypeLast" };
+    static int values[] = { kEventTypeAny, kMemoryAllocation, kMemoryDetach, kMemoryDeallocation, kMemoryRead, kMemoryWrite, kObjectAllocation, kObjectDetach, kObjectDeallocation, kObjectRead, kObjectWrite, kMemberRead, kMemberWrite, kMarker, kNotification, kCustom, kEventTypeLast };
+    if (EventType_Meta == 0) {
+        EventType_Meta = igMetaEnum::createMetaEnum("EventType", names, values, 17);
+    }
+    return EventType_Meta;
+}
+
 igMetaObject *igEventTracker::_Meta;
 igMetaField *igEventTracker::k_flags;
 igMetaField *igEventTracker::k_eventTypeFilterFlags;

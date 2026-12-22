@@ -8,6 +8,14 @@ static int g_igDirEntry_refTypeValues[] = {
 namespace Gap {
 namespace Core {
 
+igMetaEnum *igDirEntry::RefType_Meta;
+igMetaEnum *igDirEntry::ResolveMethod_Meta;
+igMetaObject *igDirEntry::_Meta;
+igMetaField *igDirEntry::k_index;
+igMetaField *igDirEntry::k_resolveMethod;
+igMetaField *igDirEntry::k_refType;
+igMetaField *igDirEntry::k_ref;
+
 igMetaEnum *igDirEntry::getRefTypeMetaEnum() {
     if (RefType_Meta == 0) {
         RefType_Meta = igMetaEnum::createMetaEnum("RefType", g_igDirEntry_refTypeNames, g_igDirEntry_refTypeValues, 3);

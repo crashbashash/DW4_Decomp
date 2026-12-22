@@ -11,7 +11,8 @@ it is read from front to back without a search. A file is given by its path, or 
     igb.py NDMW.AFS:625 --textures               the textures: name, size, image block, palette block
     igb.py NDMW.AFS:625 --texture P12W00.png --png out.png
     igb.py NDMW.AFS:614 --lights                 the lights (igLightAttr)
-    igb.py NDMW.IGB --names                      the name, archive and entry of every file of the disc
+    igb.py NDMW.IGB --names                      the name, archive and entry of every file the disc's own list names
+    igb.py NDMW.AFS --names                      the developers' name of every file of an archive (data/disc-files.tsv)
     igb.py NDMW.AFS --check                      read every .igb file of an archive to its last byte
 
 As a module: `f = igb.read("NDMW.AFS:622")`, then `f.items[id]` is an Object (with `fields` by name) or a Block, and
@@ -19,6 +20,7 @@ As a module: `f = igb.read("NDMW.AFS:622")`, then `f.items[id]` is an Object (wi
 """
 import argparse
 import collections
+import csv
 import json
 import os
 import struct
@@ -27,6 +29,7 @@ import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REFLECTION = os.path.join(HERE, "..", "data", "reflection.json")
+DISC_FILES = os.path.join(HERE, "..", "data", "disc-files.tsv")
 COOKIE = 0xFADA
 VERSION = 6
 HAS_INFO, HAS_EXTERNAL, SHARED_ENTRIES, HAS_POOL_NAMES = 8, 4, 2, 1
@@ -74,6 +77,12 @@ def load(spec):
         offset, size = struct.unpack("<II", f.read(8))
         f.seek(offset)
         return f.read(size)
+
+
+def developers_names(archive):
+    """[(folder, name)] of the files of `NDMW.AFS` or `AREA.AFS`, in their order (docs/engine/afs-archives.md)."""
+    with open(DISC_FILES, encoding="utf-8", newline="") as f:
+        return [(row["folder"], row["name"]) for row in csv.DictReader(f, delimiter="\t") if row["archive"] == archive]
 
 
 _reflection = None
@@ -362,6 +371,11 @@ def main():
     a = ap.parse_args()
     if a.check:
         return 0 if check(a.file) else 1
+    archive = os.path.basename(a.file).upper()
+    if a.names and archive.endswith(".AFS"):
+        for entry, (folder, name) in enumerate(developers_names(archive)):
+            print("%s\t%s\t%d" % ("/".join(filter(None, (folder, name))), archive, entry))
+        return 0
     f = read(a.file)
     if a.classes:
         for i, c in enumerate(f.classes):

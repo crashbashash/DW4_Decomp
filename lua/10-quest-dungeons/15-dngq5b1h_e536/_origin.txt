@@ -1,0 +1,3 @@
+AFS entry 536  |  dngq5b1h  |  quest 5 hard: item change NPC (n_bwargrey)
+A file's numeric prefix is its chunk index in that pack entry.
+66 chunks

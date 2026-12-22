@@ -13,8 +13,6 @@ igMetaObject *igVirtualCFuncMetaField::getClassTypeSafe()
 }
 }
 
-igArkCore *Gap::Core::ArkCore;
-
 namespace Gap {
 namespace Core {
 

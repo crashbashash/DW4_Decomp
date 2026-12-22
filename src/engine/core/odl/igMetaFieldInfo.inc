@@ -3,8 +3,6 @@ namespace Core {
 
 igMetaObject *igMetaFieldInfo::_Meta;
 
-igMetaEnum *igMetaField::ResetType_Meta;
-
 igMetaFieldInfo *igMetaFieldInfo::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();

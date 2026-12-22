@@ -40,8 +40,8 @@ typedef struct SfhMuxInf {
     int maxPlyLenAud;          /* the longest stream, in milliseconds */
     int maxPlyLenVid;
     int maxFrmNum;
-    int extFirst;              /* from header version 2.25 */
-    int extSecond;
+    int maxPicBytes;           /* the largest picture and the average one; from header version 2.25 */
+    int avgPicBytes;
 } SfhMuxInf;
 
 /* One 64-byte stream descriptor; `id` is the MPEG stream id it describes. */
@@ -607,8 +607,9 @@ int SFH_AnlyMaxFrmNum(SfhHn *hn, int *value) {
     return 1;
 }
 
-/* The first of two extension fields that headers have from version 2.25 on. What they hold is not known. */
-int SFH_AnlyExtFirst(SfhHn *hn, int *value) {
+/* The size of the largest video picture, with the group header before it if it has one; 0 before version 2.25. Measured on the
+ * game's opening movies, as is the next. */
+int SFH_AnlyMaxPicBytes(SfhHn *hn, int *value) {
     SfhMuxInf *mux;
 
     *value = 0;
@@ -616,12 +617,12 @@ int SFH_AnlyExtFirst(SfhHn *hn, int *value) {
     if (hn->version < SFH_VERSION(2, 25)) {
         return 0;
     }
-    *value = mux->extFirst;
+    *value = mux->maxPicBytes;
     return 1;
 }
 
-/* The second of the two extension fields. */
-int SFH_AnlyExtSecond(SfhHn *hn, int *value) {
+/* The average size of a video picture, rounded up. */
+int SFH_AnlyAvgPicBytes(SfhHn *hn, int *value) {
     SfhMuxInf *mux;
 
     *value = 0;
@@ -629,7 +630,7 @@ int SFH_AnlyExtSecond(SfhHn *hn, int *value) {
     if (hn->version < SFH_VERSION(2, 25)) {
         return 0;
     }
-    *value = mux->extSecond;
+    *value = mux->avgPicBytes;
     return 1;
 }
 

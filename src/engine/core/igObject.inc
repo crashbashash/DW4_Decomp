@@ -1,5 +1,6 @@
 namespace Gap {
 namespace Core {
+igMetaObject *igObject::_Meta;
 
 igObject::igObject() {
     _refAndMemPool._either._refCount = 1;

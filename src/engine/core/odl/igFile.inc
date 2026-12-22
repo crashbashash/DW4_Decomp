@@ -8,6 +8,9 @@ static int g_igFile_readModeValues[] = {
 namespace Gap {
 namespace Core {
 
+igMetaEnum *igFile::ReadMode_Meta;
+igMetaEnum *igFile::OpenMode_Meta;
+
 igMetaEnum *igFile::getReadModeMetaEnum() {
     if (ReadMode_Meta == 0) {
         ReadMode_Meta = igMetaEnum::createMetaEnum("ReadMode", g_igFile_readModeNames, g_igFile_readModeValues, 3);
@@ -36,6 +39,16 @@ igMetaEnum *igFile::getOpenModeMetaEnum() {
     }
     return OpenMode_Meta;
 }
+
+igMetaObject *igFile::_Meta;
+igMetaField *igFile::k_fileName;
+igMetaField *igFile::k_readMode;
+igMetaField *igFile::k_openMode;
+igMetaField *igFile::k_fileHandle;
+igMetaField *igFile::k_optimalReadChunkSize;
+igMetaField *igFile::k_optimalWriteChunkSize;
+igMetaField *igFile::k_pageSize;
+igMetaField *igFile::k_completeFilename;
 
 igFile *igFile::_instantiateFromPool(igMemoryPool *pool)
 {

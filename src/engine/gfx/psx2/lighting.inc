@@ -1,3 +1,4 @@
+long long g_redundantLightingCount;
 int g_maxLights;
 int *g_activeLights;
 

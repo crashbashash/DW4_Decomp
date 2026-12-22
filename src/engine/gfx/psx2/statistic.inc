@@ -1,14 +1,8 @@
-unsigned int g_redundantCounts[IG_GFX_STATISTIC_REDUNDANT_END + 1 - IG_GFX_STATISTIC_REDUNDANT_START];
-long long g_redundantLightingCount;
-long long g_redundantColorCount;
-long long g_redundantVertexBlendingCount;
-long long g_redundantShadeModeCount;
-long long g_redundantClippingCount;
-long long g_textureBytesAllocated;
-p2Statistics g_statistics;
 p2Statistics g_previousStatistics;
+p2Statistics g_statistics;
 long long g_statisticsTime;
 long long g_previousStatisticsTime;
+long long g_textureBytesAllocated;
 
 namespace Gap {
 namespace Gfx {

@@ -1,5 +1,6 @@
 namespace Gap {
 namespace Core {
+const char *igStringObj::EMPTY_STRING = "";
 
 void igStringObj::set(const char *nstr, unsigned int count)
 {

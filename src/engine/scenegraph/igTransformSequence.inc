@@ -67,28 +67,5 @@ void igTransformSequence::transform(const igMatrix44f &matrix)
         _centerOfRotation = g_vec3Zero;
     }
 }
-
-void igTransformSequence::setUniformTimeState(bool enabled) {
-    _uniformTimeEnabled = enabled;
-}
-
-void igTransformSequence::reset() {
-    _lastTime = 1;
-}
-
-bool igTransformSequence::evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags) {
-    igMatrix44f matrix(0);
-    bool result = ((igTransformSource *)this)->getMatrix(matrix, time, cachedLastTimeFrame, flags);
-    ((igQuaternionf *)quaternion)->setMatrix(matrix);
-    return result;
-}
-
-igQuaternionfList *igTransformSequence::getQuaternionList() {
-    return _quatList;
-}
-
-igVec3fList *igTransformSequence::getScaleList() {
-    return _scaleList;
-}
 }
 }

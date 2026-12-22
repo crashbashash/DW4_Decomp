@@ -350,53 +350,5 @@ bool igCompressedAnimationSequenceQS::evaluateRotationAndTranslation(float *quat
     }
     return true;
 }
-
-unsigned char igCompressedAnimationSequenceQS::getComponentChannels() const
-{
-    return _channels;
-}
-
-void igCompressedAnimationSequenceQS::removeTranslationChannel()
-{
-    _channels &= (unsigned char)~IG_MATH_TRANSFORM_TRANSLATION;
-    _compressedTranslationList = 0;
-}
-
-int igCompressedAnimationSequenceQS::getScaleCount() const
-{
-    return 0;
-}
-
-const igVec3f *igCompressedAnimationSequenceQS::getScale(int i) const
-{
-    return 0;
-}
-
-void igCompressedAnimationSequenceQS::removeScaleChannel()
-{
-}
-
-long long igCompressedAnimationSequenceQS::getKeyframeTimeOffset()
-{
-    return 0;
-}
-
-unsigned long long igCompressedAnimationSequenceQS::getDuration()
-{
-    return _animationDuration;
-}
-
-void igCompressedAnimationSequenceQS::setDuration(unsigned long long duration)
-{
-    _animationDuration = duration;
-}
-
-bool igCompressedAnimationSequenceQS::evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags)
-{
-    igMatrix44f matrix(0);
-    bool result = getMatrix(matrix, time, cachedLastTimeFrame, flags);
-    ((igQuaternionf *)quaternion)->setMatrix(matrix);
-    return result;
-}
 }
 }

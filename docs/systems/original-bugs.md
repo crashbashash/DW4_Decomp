@@ -18,6 +18,7 @@ In the source each one is a comment that begins `A bug of the original:`; `grep 
 | `P2ESKILLUP` | Whether the hit landed is passed along and not looked at; the table's lower chances for such hits are never read. | A blocked or useless hit trains a skill as well as a good one. |
 | `beNDMWMdlPEBase::onPreMessage`, `CLEARMETAL` | The slowdown of the metal rooms ends without a new calculation of the player. | Attacks stay slow until something else has the values worked out again. |
 | `beNDMWMdlPlayer::onGenerate` | A new model of a player clears the raised and lowered values except the resistances and the attack delay. | Hardly ever anything: leaving a stage clears them too. |
+| two scripts of [the last fight's first stage](../../lua/11-bosses/04-boss04-devimon-1_e751/015-boss-devl1b.lua), `f_devl1b` in `stagBS04` | They send three models the sequence `SQ_DROUND1`, which only the boss himself has, and the game does not test whether it found one. In [one of them](../../lua/11-bosses/04-boss04-devimon-1_e751/024-boss-devl1b.lua) the first model is left out by a slip, `RamNof` for `ramNo`. | Not known. It was read, not seen. |
 
 ## Items and what is left behind
 
@@ -37,7 +38,8 @@ In the source each one is a comment that begins `A bug of the original:`; `grep 
 | `beNDMWStatusCtrlBaseEquip::previewEquipment` | The chips in the old weapon or core still count, though a change takes them out. The shop does it right. | The values shown for another weapon or core are too high. |
 | [the status icons](../../src/game/beNDMWMdlPEBase.cpp) | Eight can stand in the row at once, and there are sequences for six places. | The seventh and the eighth get no sequence, and so no place of their own in the row. |
 | `beNDMWLoadIntf2SelSlot::refreshSlotMarks` | It is given the card's number and takes it for the place on the screen. With a multitap these differ. | A card pulled out while the game uses it: another slot's mark goes out as long as the message stands. |
-| `beNDMWSaveIntf`, the answers | They are the wrong way round: "Record over it." stands under the question for a free area, "Save." under the one for an area with a Digimon. | Who saves over an old game is only offered "Save.". |
+| `beNDMWSaveIntf`, the answers | For the Japanese and the European texts it asks for the two answers the wrong way round. The American texts are exchanged to fit. | Japan and Europe: who saves over an old game is offered "Save.", and for a free box "Record over it.". America: nothing. Read from the programs and the texts, not seen. |
+| `beNDMWLoadIntf2`, a new Digimon | Its number is the time, in which all of one frame are equal. | Two players who confirm in the same frame get the same number, and the screens tell Digimon apart by number and name. If the names are the same too, only one of the two can be called up again while the other plays. |
 
 ## Camera, walls and sound
 
@@ -58,6 +60,9 @@ These are in the scripts, so the source has no mark for them. They were read, no
 | [the Guard Room](../../lua/12-goblimon-fortress/01-fortress-gate_e772/000-dm-run-sq-swof.lua), `stagGF01` | The gates shut when the last player walks in, and open when both groups of guards are beaten. Whether that has happened already is not asked. | One waits at the entrance while the others break the box and beat the guards. When he follows, the gates shut and stay shut. Only a Gate Disk or the title leads out. |
 | [the lever](../../lua/02-valley-overworld/01-stag0101-valley-entrance_e614/002-flag-38-set.lua) and [the way to the fortress](../../lua/02-valley-overworld/01-stag0101-valley-entrance_e614/004-flag-505-set.lua), `stag0101` | Each starts a scene the first time and neither asks whether another is running. | If one pulls the lever just as another comes near the fortress, both scenes wait for the panels at the bottom and nobody can move again. |
 | the same lever | Its scene makes all players stand, those too who are falling over beaten. | Such a player stands with 0 HP. If all take an exit before he is healed or hit, the change of stage waits for ever. |
+| the gates with four buttons, such as [this one](../../lua/02-valley-overworld/04-stag0104-valley-cliff_e635/015-flag-41-set.lua), `stag0101`, `stag0104`, `stag0202`, `stag0204`, `stag0304` | A button waits for every player in the game, for a fallen one too. | With one of them down the gate stays shut until he is raised or the stage is entered anew. |
+| [Blossomon's gate](../../lua/02-valley-overworld/02-stag0102-valley-crossroads_e621/012-enemy-blosso.lua), `stag0102` | It shuts when all who live are inside. Who lies in the pit before it does not count. | He misses the fight. |
+| [the console](../../lua/12-goblimon-fortress/03-fortress-leomon_e786/003-damage-calc-msg-64006.lua) in `stagGF03` | It loses its HP at the first blow, but opens the gate only when no scene is running. | A blow during a scene uses it up. The gate stays shut until the stage is entered anew. |
 | [the boat](../../lua/02-valley-overworld/03-stag0103-valley-river_e628/004-model-seq-to-stag0102.lua), `stag0103` | When its strength is gone, all players fall as if beaten, whatever HP they have. | Each leaves a backup chip with all his bits on the river, and all stand before it again. Alone it is the same. |
 | [Apocalymon's stone balls](../../lua/11-bosses/01-boss01-apocalymon_e730/009-boss-apocaly.lua), `stagBS01` | The second half begins when a ball breaks and no other is there. A ball that is still falling apart counts as there. | If the last two of the five break within about 20 frames, the second half does not come. He can be beaten in the first. |
 
@@ -107,6 +112,17 @@ What follows from these in the game has not been looked into, except where it sa
 | `igObjectRefArrayMetaField`, the copies | A copy ends at the first place that is empty on both sides. An object the source lacks is released twice. The shallow copy copies missing objects deeply. |
 | `igRefMetaField::convertMemoryToString` | Of several references it prints only the first, once, behind the headers of all. |
 | `igUnsignedIntMetaField`, `igUnsignedShortMetaField`, `igUnsignedLongMetaField` | As text, the first has a `d` after its number, the others print large numbers as negative. |
+| `igArenaMemoryPool`, `igMallocMemoryPool`, `gangAlloc` | With guard values around the blocks, three or more asked for together can run past their memory. |
+| `igMemoryPool::updateGlobalStatistics` | Freed blocks are taken off the count with overhead without theirs, so that count stays too high. |
+| `igMemoryPoolContext` | A further option overwrites the options before it. Only one descriptor is cleared. |
+| `igElfFile` | The number behind the last section or symbol passes the test. Names with templates lose what follows, commas stand where none belong, and one printout lacks its index. |
+| `beFont::convertToUnicode` | A line feed right after a single first character is lost. |
+| `p2FreePool` | When the renderer closes, the packet size of VIF0 is reset three times, those of VIF1 and the GIF never. |
+| `p2ReadTexture` | Of a texture with 8 bits only an eighth is read. |
+| `p2StoreImage` | Of an image read back from the GS the last quadwords, up to seven, are left out when their number is not a multiple of eight. Images above 65,535 quadwords can lose as many. |
+| `P2_VARIANT_KEY` | One setting of the local lights in every two has the number of a setting of the spot lights, where the numbers tell the kept states apart. |
+| `P2_KEY_TEXGEN` | In the same key, the way texture coordinates are made shares a bit with the texture's function. With some functions two ways get the same number. |
+| `p2OpenDisplay` | The HD mode has the size of 1080i and the number of 576p. |
 | `igSystemMemory::dumpBlock` | It prints the state of the arena's first pages instead of the block's, and leaves out a last line that is not full. |
 
 ## In the libraries
@@ -118,6 +134,7 @@ What follows from these in the game has not been looked into, except where it sa
 | `sceSymlink`, `sceReadlink` | take the send buffer under the number of `sceRename` |
 | the reboot handlers | adding and removing one report the same error in two forms |
 | `scePadReqIntToStr` | reads one name past its table |
+| libmpeg, `_rix_111` | where the brightness between four pixels is mixed with what is there, only the first row is rounded properly, the others a little too low. A film can be one step darker in such places |
 | `kprintf` | prints zeros for `%f` and `%e` |
 | `cvFsGetDevName` | returns a name past its table for a handle it does not know |
 | seven functions of `cvFs` | go on without a table of functions when the device is not found; the version functions ask for a device whose name is not there yet; making a folder has buffers of 48 bytes |
@@ -127,6 +144,15 @@ What follows from these in the game has not been looked into, except where it sa
 | `ps2rna`, `dvci`, `dtr` | the sound object is destroyed once for each channel; a closed stream stays noted; a total is always 0 |
 | the ADX encoder | writes through the last filter when none is free; a header never shrinks again |
 | memory files (`MFCI`) | are given their size in sectors where bytes are read |
+| the movie player's clocks (`sftim`) | the one that counts the application's frames, `SFD_SYNCMODE_USR_FRM`, always answers "not playing", for nothing reads the count. The game's movies go by the sound |
+| time codes with dropped frames | at 59.94 frames a second reading one drops two numbers a minute, writing one four; writing takes an hour and ten minutes for one frame too short |
+| `mwply_SetSeqSizeCbFn` | stores the object for the callback in the callback's own place and then overwrites it |
+| `mwPlyEntryDecExecCb`, `mwPlyEntryDecSkipCb` | test the player after they have used it |
+| `MWSST_Reset`, `MWSST_Destroy` | stop the sound with the wrong handle |
+| `sfply_ChkCondDfl` | looks for the end mark one entry too early, so every start notes an error |
+| the search for the next picture (`startcode.c`) | means to pass over a B picture and asks the wrong bits, so it stops there |
+| `SFXZ_GetZfrmRange` | leaves the farthest depth unset when a part of the file is missing |
+| `CFT_MakeArgb8888Alp3110Tbl` | does not scale the first of its three alphas, so that it is nearly 0 |
 
 ## Never met by the game
 
@@ -140,6 +166,16 @@ A mod or an edited save can reach some of these.
 | `beTargetObj::findFacing` | someone straight ahead counts as far to the side; for enemies it reads a missing list | every search asks for the nearest |
 | `beFileListInfoManager::loadNextFile` | a test meant to put other infos before the scenes never holds | the scenes are in a list of their own by then |
 | `beLuaState::runFile` | the character `0` is written where the end of the script was meant | the length is passed as well |
+| `p2UploadGsRegistersGif` | sixteen registers at once set none | no caller sends more than ten |
+| `p2LoadTexture` | an image of 4 bits that is twice as high as wide gets too little memory | all images on the disc have 8 bits |
+| `p2AdjointMatrix`, `p2InvertMatrix` | the determinant is wrong, because two of its terms are taken off instead of added; an inverse is wrong by that factor | used only with the setting `useCpuLightLoading`, which the game's own settings leave off |
+| `igVertexArray2Helper::compressVertexData` | the error it reports for vectors of an unsigned kind is far too large | no file has such an array and nothing makes one |
+| the choice of the drawing program (`renderState.cpp`) | a square root is taken where bits should be counted, so a setting of the lights reads behind its table | the game's vertices are not of the kind that needs it |
+| `igMovieManager::removeInfo` | with two movies running, the first to stop throws away the kept list of renderers, and the second reads it | the opening is the only movie, and `beMovie` starts none while one plays |
+| `igMovieManager::buildScene` | a movie higher than wide is shown wide | the disc has only the three openings, 640 x 480 |
+| `igBitmapFont::rasterize`, texts of 16 bits | a text that fills its array loses the last letter | `beFont` makes the arrays for such texts one letter larger |
+| `sceDmaWatch` | when a transfer takes too long it is paused, but the wait goes on for ever | nothing calls it |
+| `htci_is_exec_hn_one` | whether a read of a host file still runs is answered the wrong way round | nothing calls it |
 | `Lua_sd_OptionalArg` | too many parts or 1,024 characters run over their arrays | no script sends that much |
 | `beNDMWStatusCtrlBaseEquip::assignEquipment` | a chip that raises nothing makes it read a name before the list | each of the 185 ability chips raises something |
 | `beNDMWPanelObjectWaza::refresh` | the MP of a technique that is not there are read | every form has its first technique from level 1 |

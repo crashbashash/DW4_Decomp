@@ -1,3 +1,5 @@
+bool g_igPsx2DisableExt_textureDisabled;
+
 /* A texture has up to six levels below the full size, and its record eight GS textures: the seven levels and the palette. */
 enum { MAX_MIP_LEVELS = 6, TEXTURE_BUFFERS = 8 };
 

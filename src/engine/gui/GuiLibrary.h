@@ -1,6 +1,17 @@
 #ifndef DW4_GUI_LIBRARY_H
 #define DW4_GUI_LIBRARY_H
 
+/* The lists first, in this order: the compiler writes the functions of their base class templates in the order in which it
+ * reads the lists. It is the one the library's files give, read backwards through the alphabet with igScrollListComponent
+ * (removed.inc) behind igTextElement. Only igCharMetricsList does not follow from it; its place shows in the result. */
+#include "dw4/gui/igViewList.h"
+#include "dw4/gui/igCharMetricsList.h"
+#include "dw4/gui/igGuiComponentList.h"
+#include "dw4/gui/igOnOffValueObserverList.h"
+#include "dw4/gui/igHotKeyBindingList.h"
+#include "dw4/gui/igFieldChangeViewList.h"
+#include "dw4/gui/igDefaultAspectElementList.h"
+
 #include "dw4/attrs/igBlendStateAttr.h"
 #include "dw4/attrs/igTextureStateAttr.h"
 #include "dw4/core/__internalObjectList.h"
@@ -13,12 +24,13 @@
 #include "dw4/core/igUnsignedIntMetaField.h"
 #include "dw4/core/igUnsignedShortMetaField.h"
 #include "dw4/gui/igActiveComponentsObserver.h"
+#include "dw4/gui/igBitmapFont.h"
+#include "dw4/gui/igBoxComponent.h"
 #include "dw4/gui/igCharMetricsMetaField.h"
 #include "dw4/gui/igClearRenderer.h"
 #include "dw4/gui/igDefaultAspect.h"
 #include "dw4/gui/igEventDispatcher.h"
 #include "dw4/gui/igFieldSynchronizer.h"
-#include "dw4/gui/igGuiComponentList.h"
 #include "dw4/gui/igGuiSystem.h"
 #include "dw4/gui/igHotKeyEventReceiver.h"
 #include "dw4/gui/igMousePosObserver.h"
@@ -40,8 +52,6 @@
 #endif
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/maths/igVec3f.h"
-#include "dw4/gui/igBitmapFont.h"
-#include "dw4/gui/igBoxComponent.h"
 #include "dw4/scenegraph/igHit.h"
 
 #include "dw4/core/igMetaEnum.h"

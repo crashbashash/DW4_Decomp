@@ -17,7 +17,7 @@ public:
     igSmartPointer<igIntList> _actConnect;         /* +12 */
     int _targetConnect;                            /* +16 */
     int _saveVer;                                  /* +20 */
-    McResult _result;                              /* +24 */
+    API_RESULT _result;                              /* +24 */
     int _operate;                                  /* +28 */
     int _memCapa;                                  /* +32 */
     int _fileCapa;                                 /* +36 */

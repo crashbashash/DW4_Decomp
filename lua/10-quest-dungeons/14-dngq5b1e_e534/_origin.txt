@@ -1,0 +1,3 @@
+AFS entry 534  |  dngq5b1e  |  quest 5 easy: plaza where all NPCs gather (item change)
+A file's numeric prefix is its chunk index in that pack entry.
+62 chunks

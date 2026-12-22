@@ -1,5 +1,6 @@
 namespace Gap {
 namespace Core {
+igThreadManager *igThreadManager::_ThreadManager;
 
 void igPsx2ThreadManager::initDefaults()
 {

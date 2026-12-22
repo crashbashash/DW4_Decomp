@@ -52,7 +52,7 @@
 0x001abc20	igAnimationBinding_GetBoneReflectionType	engine	medium	member getBoneReflectionType__Q33Gap2Sg18igAnimationBindingCFi of the converted class; declared in kit alchemy-kit_202309 igSg/igAnimationBinding.h
 0x001abca0	igAnimationCombiner_UserRegister	engine	medium	member userRegister__Q33Gap2Sg19igAnimationCombinerFv of the converted class; declared in kit alchemy-kit_202309 igSg/igAnimationCombiner.h
 0x001abdf0	igAnimationCombiner_UserUnregister	engine	medium	member userUnregister__Q33Gap2Sg19igAnimationCombinerFv of the converted class; declared in kit alchemy-kit_202309 igSg/igAnimationCombiner.h
-0x001ad380	igCompressedAnimationSequenceQS_GetMatrixCached	engine	medium	member getMatrix__Q33Gap2Sg31igCompressedAnimationSequenceQSFR11igMatrix44fxPii of the converted class; declared in kit alchemy-kit_202309 igSg/igCompressedAnimationSequenceQS.h
+0x001ad380	igTransformSource_GetMatrixCached	engine	medium	member getMatrix__Q33Gap2Sg17igTransformSourceFR11igMatrix44fxPii of the converted class; declared in kit alchemy-kit_202309 igSg/igCompressedAnimationSequenceQS.h
 0x001ad5c0	igAnimationCombiner_AddBoneInfo	engine	medium	member addBoneInfo__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg27igAnimationCombinerBoneInfoi of the converted class; declared in kit alchemy-kit_202309 igSg/igAnimationCombiner.h
 0x001ad860	igAnimationCombiner_EndCycleMatchTarget	engine	medium	member endCycleMatchTarget__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg16igAnimationState of the converted class; declared in kit alchemy-kit_202309 igSg/igAnimationCombiner.h
 0x001ad990	igAnimationCombiner_AddWithBinding	engine	medium	member add__Q33Gap2Sg19igAnimationCombinerFPQ33Gap2Sg11igAnimationiiiPCibPQ33Gap2Sg18igAnimationBinding of the converted class; declared in kit alchemy-kit_202309 igSg/igAnimationCombiner.h
@@ -162,7 +162,7 @@
 0x001e2bf0	igTransformSequence1_5_SetScale	engine	medium	member setScale__Q33Gap2Sg22igTransformSequence1_5FiPC7igVec3f of the converted class; igTransformSequence1_5 declares it in kit alchemy-kit_202309 igSg/igTransformSequence1_5.h
 0x001e2c60	igTransformSequence1_5_GetKeyFrameTimeOffset	engine	medium	member getKeyFrameTimeOffset__Q33Gap2Sg22igTransformSequence1_5CFv of the converted class; igTransformSequence1_5 declares it in kit alchemy-kit_202309 igSg/igTransformSequence1_5.h
 0x001e2c70	igTransformSequence1_5_SetDuration	engine	medium	member setDuration__Q33Gap2Sg22igTransformSequence1_5Fx of the converted class; igTransformSequence1_5 declares it in kit alchemy-kit_202309 igSg/igTransformSequence1_5.h
-0x001e2cd0	igTransformSource_GetMatrix	engine	medium	member getMatrix__Q33Gap2Sg17igTransformSourceFR11igMatrix44fxPii of the converted class; declared in kit alchemy-kit_202309 igSg/igTransformSource.h
+0x001e2cd0	igTransformSequence_GetMatrixCached	engine	medium	igTransformSequence's own getMatrix with a cached key: only the vtables of it and igTransformSequence1_5 hold it, and it stands among its functions
 0x001e2ce0	igTransformSequence_SetUniformTimeState	engine	medium	member setUniformTimeState__Q33Gap2Sg19igTransformSequenceFb of the converted class; declared in kit alchemy-kit_202309 igSg/igTransformSequence.h
 0x001e2cf0	igTransformSequence_Reset	engine	medium	member reset__Q33Gap2Sg19igTransformSequenceFv of the converted class; declared in kit alchemy-kit_202309 igSg/igTransformSequence.h
 0x001e2d00	igTransformSequence_GetMeta	engine	high	compiler-emitted getMeta__Q33Gap2Sg19igTransformSequenceCFv; the class generated members (igSmartPointer / IG_OBJECT_DEFINE convention)

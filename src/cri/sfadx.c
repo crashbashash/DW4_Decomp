@@ -717,8 +717,11 @@ int sfadxt_GetTime(void *sfd, int *time, int *unit) {
     if (hn->stat == SFD_STAT_PLAY) {
         sfadxt_GetTimeTst(tst, adxt, &now, &now_unit);
         if (ctx->time < now) {
+            /* matching construct: the unit read before the time is stored; natural (stored directly): up to 2 words differ, by what
+             * the headers declare */
+            int newUnit = now_unit;
             ctx->time = now;
-            ctx->unit = now_unit;
+            ctx->unit = newUnit;
         }
     }
     *time = ctx->time;

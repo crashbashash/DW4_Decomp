@@ -18,7 +18,7 @@ enum {
     SUD_CCS = 19,             /* "C": the colours need adjusting; "N" */
     SUD_INTL = 20,            /* "I": interlaced; "P" */
     SUD_EXTSCAN = 21,         /* from version 2: "P", "I" */
-    SUD_EXTFLAG = 22,         /* "A" for no */
+    SUD_EXTFLAG = 22,         /* "A" for no; the records of the game's movies end before it */
     SUD_EXTVAL = 23,          /* four numbers of three hexadecimal digits */
     SUD_EXTVAL_LEN = 3,
     SUD_LENGTH = 35
@@ -161,7 +161,8 @@ int SUD_AnalyExtScan(char *header, int size) {
     return kind;
 }
 
-/* The flag of version 2: 0 for "A", 1 for any other letter. What it means is not known. */
+/* The flag of version 2: 0 for "A", 1 for any other letter. What it means is not known, nor what the four numbers after it do:
+ * the records of the game's movies, "02ANPP", end before them. */
 int SUD_AnalyExtFlag(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;
@@ -172,8 +173,7 @@ int SUD_AnalyExtFlag(char *header, int size) {
     return strncmp(header + SUD_EXTFLAG, "A", 1) != 0;
 }
 
-/* The first of the four numbers of version 2, three hexadecimal digits each; 0 in older records. What the four mean is not
- * known. */
+/* The first of the four numbers of version 2, three hexadecimal digits each; 0 in older records. */
 int SUD_AnalyExtVal0(char *header, int size) {
     if (header == 0 || size < 0) {
         return 0;

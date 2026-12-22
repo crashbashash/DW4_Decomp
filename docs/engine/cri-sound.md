@@ -72,6 +72,6 @@ decoders are not linked.
 
 ## Open questions
 
-* What several members with no reader were for: `AdxPdObj`'s mode, `AdxbObj` at 248, the third word of `CvFsOptPrm`.
+* What several members with no reader were for: `AdxPdObj`'s mode, which has no reader in CRI's kit of 2002 either, and `AdxbObj` at 248.
 * What `sjcrs_word` is. `SJCRS_ClearWord` clears it and nothing calls that.
 * Which of `ADXPD_EntryMono` and `ADXPD_EntryPl2` is which; they are the same code.

@@ -15,7 +15,7 @@ void igCompiledGraph::appendDisplayList(igDisplayListAttr *displayList)
         if (attr->isOfType(igDisplayListAttr::getClassMeta())) {
             appendDisplayList((igDisplayListAttr *)attr);
         } else {
-            _attributes->append(attr);
+            _compiledList->append(attr);
         }
     }
 }
@@ -26,40 +26,40 @@ void igCompiledGraph::shareDefaultAttrs(igCompileTraversal *traversal)
 {
     igAttrList *defaults = traversal->_attrStack->_attrDefaults;
     int i;
-    if (_defaultAttrMode == 0) {
+    if (_priorStateUsage == kNotUsed) {
         i = 0;
-        while (i < _attributes->getCount()) {
-            if (defaults->find(_attributes->get(i), 0) != -1) {
-                _attributes->remove(i);
+        while (i < _compiledList->getCount()) {
+            if (defaults->find(_compiledList->get(i), 0) != -1) {
+                _compiledList->remove(i);
             } else {
                 i++;
             }
         }
         return;
     }
-    i = _attributes->getCount();
-    if (_defaultAttrMode == 1) {
+    i = _compiledList->getCount();
+    if (_priorStateUsage == kUsed) {
         while (i != 0) {
             i--;
-            if (defaults->find(_attributes->get(i), 0) == -1) {
+            if (defaults->find(_compiledList->get(i), 0) == -1) {
                 break;
             }
-            _attributes->removeLast();
+            _compiledList->removeLast();
         }
     }
-    int count = _attributes->getCount();
+    int count = _compiledList->getCount();
     for (i = 0; i < count; i++) {
-        igAttr *attr = _attributes->get(i);
+        igAttr *attr = _compiledList->get(i);
         if (defaults->find(attr, 0) != -1) {
-            _defaultAttrSlots->append((igAttr **)_attributes->getArray() + i);
-            int shared = _sharedAttrs->getCount();
+            _destRestoreAttrPtr->append((igAttr **)_compiledList->getArray() + i);
+            int shared = _dupDefaultAttrs->getCount();
             bool unique = true;
             if (igLightStateAttr::getClassMeta() != attr->getMeta()) {
                 for (int j = 0; j < shared; j++) {
-                    igAttr *other = _sharedAttrs->get(j);
+                    igAttr *other = _dupDefaultAttrs->get(j);
                     if (other->isAlikeShallow(attr)) {
-                        _attributes->set(i, other);
-                        _defaultAttrs->append(other);
+                        _compiledList->set(i, other);
+                        _restoreAttrs->append(other);
                         unique = false;
                         break;
                     }
@@ -67,9 +67,9 @@ void igCompiledGraph::shareDefaultAttrs(igCompileTraversal *traversal)
             }
             if (unique) {
                 igAttr *copy = (igAttr *)attr->createCopy(kShallowCopy);
-                _attributes->set(i, copy);
-                _defaultAttrs->append(copy);
-                _sharedAttrs->append(copy);
+                _compiledList->set(i, copy);
+                _restoreAttrs->append(copy);
+                _dupDefaultAttrs->append(copy);
                 copy->release();
             }
         }
@@ -85,11 +85,11 @@ void igCompiledGraph::recordMatrixSlots(igCompileTraversal *traversal)
     int matrixCount = traversal->_mvmList->getCount();
     for (i = 0; i < matrixCount; i++) {
         igModelViewMatrixAttr *matrix = traversal->_mvmList->get(i);
-        slot = _attributes->find(matrix);
+        slot = _compiledList->find(matrix);
         while (slot != -1) {
-            _matrixIndices->append(i);
-            _matrixSlots->append((igAttr **)_attributes->getArray() + slot);
-            slot = _attributes->find(matrix, slot + 1);
+            _srcMvmAttrIdx->append(i);
+            _destMvmAttrPtr->append((igAttr **)_compiledList->getArray() + slot);
+            slot = _compiledList->find(matrix, slot + 1);
         }
     }
 }
@@ -99,18 +99,18 @@ void igCompiledGraph::recordMatrixSlots(igCompileTraversal *traversal)
  * state in place of the traversal's. */
 int igCompiledGraph::buildBlendPalettes(igCompileTraversal *traversal)
 {
-    int count = _attributes->getCount();
+    int count = _compiledList->getCount();
     for (int i = 0; i < count; i++) {
-        igAttr *attr = _attributes->get(i);
+        igAttr *attr = _compiledList->get(i);
         if (attr->isOfType(igVertexBlendMatrixListAttr::getClassMeta())) {
             igBlendListRecord *record = igBlendListRecord::_instantiateFromPool(traversal->getMemoryPool());
-            _blendRecords->append(record);
+            _bRecList->append(record);
             record->release();
             igBlendMatrixPaletteAttr *palette = igBlendMatrixPaletteAttr::_instantiateFromPool(traversal->getMemoryPool());
             record->_attr = palette;
             palette->release();
-            record->_fwdPtr = (igAttr *)(_attributes->getArray() + i);
-            _attributes->set(i, palette);
+            record->_fwdPtr = (igAttr *)(_compiledList->getArray() + i);
+            _compiledList->set(i, palette);
             unsigned int matrixCount = ((igVertexBlendMatrixListAttr *)attr)->getMatrixCount();
             setMatrixCount(palette, matrixCount);
             for (int j = 0; j < (int)matrixCount; j++) {
@@ -124,29 +124,29 @@ int igCompiledGraph::buildBlendPalettes(igCompileTraversal *traversal)
         } else if (attr->isOfType(igBlendMatrixPaletteAttr::getClassMeta())) {
             /* a palette already: only its place is recorded */
             igBlendListRecord *record = igBlendListRecord::_instantiateFromPool(traversal->getMemoryPool());
-            _blendRecords->append(record);
+            _bRecList->append(record);
             record->release();
             record->_attr = (igBlendMatrixPaletteAttr *)attr;
-            record->_fwdPtr = (igAttr *)(_attributes->getArray() + i);
-            _attributes->set(i, attr);
+            record->_fwdPtr = (igAttr *)(_compiledList->getArray() + i);
+            _compiledList->set(i, attr);
         } else if (igMatrixOptStateAttr::getClassMeta() == attr->getMeta()) {
-            _attributes->set(i, _matrixOptimization);
+            _compiledList->set(i, _matOptStateAttr);
         }
     }
     return 0;
 }
 
-/* Compiles the graph's children for the visual context; the result is kept in _status. */
+/* Compiles the graph's children for the visual context; the result is kept in _lastCompileResult. */
 int igCompiledGraph::compile(igVisualContext *vc)
 {
     igDisplayListAttr *output;
-    if (_attributes->getCount() > 0) {
+    if (_compiledList->getCount() > 0) {
         reset();
     }
     igCompileTraversal *traversal = igCompileTraversal::_instantiateFromPool(vc->getMemoryPool());
     traversal->setVisualContext(vc);
-    _matrixOptimization = (igMatrixOptStateAttr *)traversal->_matrixOptimization->createCopy(kShallowCopy);
-    _matrixOptimization->release();
+    _matOptStateAttr = (igMatrixOptStateAttr *)traversal->_matrixOptimization->createCopy(kShallowCopy);
+    _matOptStateAttr->release();
     igMatrix44f viewMatrix;
     viewMatrix.makeIdentity();
     igGroup *group = igGroup::_instantiateFromPool(traversal->getMemoryPool());
@@ -154,7 +154,7 @@ int igCompiledGraph::compile(igVisualContext *vc)
     if (count == 0) {
         group->release();
         traversal->release();
-        return _status = NO_CHILDREN;
+        return _lastCompileResult = kNothingToCompile;
     }
     for (int i = 0; i < count; i++) {
         group->appendChild(getChild(i));
@@ -165,12 +165,12 @@ int igCompiledGraph::compile(igVisualContext *vc)
     group->release();
     if (traversal->_containsShader) {
         traversal->release();
-        return _status = CONTAINS_SHADER;
+        return _lastCompileResult = kShaderEncountered;
     }
     appendDisplayList(output);
-    if (_attributes->getCount() == 0) {
+    if (_compiledList->getCount() == 0) {
         traversal->release();
-        return _status = NOTHING_COMPILED;
+        return _lastCompileResult = kNoOutputGenerated;
     }
     int i;
     int listCount = traversal->_mvmList->getCount();
@@ -195,10 +195,10 @@ int igCompiledGraph::compile(igVisualContext *vc)
     }
     shareDefaultAttrs(traversal);
     recordMatrixSlots(traversal);
-    int status = _status = buildBlendPalettes(traversal);
-    if (status != COMPILED) {
+    int status = _lastCompileResult = buildBlendPalettes(traversal);
+    if (status != kNone) {
         reset();
-        _status = status;
+        _lastCompileResult = status;
         traversal->release();
         return status;
     }
@@ -284,8 +284,8 @@ int igCompiledGraph::update(igCommonTraversal *traversal)
     int i;
     int slot;
 
-    if (getStatus() != COMPILED) {
-        return _status;
+    if (getStatus() != kNone) {
+        return _lastCompileResult;
     }
     if (!isCompiled()) {
         int status = compile(traversal->_vc);
@@ -295,11 +295,11 @@ int igCompiledGraph::update(igCommonTraversal *traversal)
     }
     base = &((igModelViewMatrixAttr *)topFor(traversal->_attrStack, igModelViewMatrixAttr::getClassMeta()))->_m;
     long long time = traversal->getTimeAsLong();
-    _currentMvms->_count = 0;
+    _instMvmAttrPtr->_count = 0;
     /* the attributes that come from outside: what is on top of each one's stack goes into its slot */
-    int slotCount = _defaultAttrSlots->getCount();
+    int slotCount = _destRestoreAttrPtr->getCount();
     for (i = 0; i < slotCount; i++) {
-        igAttr *attr = _defaultAttrs->get(i);
+        igAttr *attr = _restoreAttrs->get(i);
         if (igLightStateAttr::getClassMeta() == attr->getMeta()) {
             continue;
         }
@@ -311,7 +311,7 @@ int igCompiledGraph::update(igCommonTraversal *traversal)
             handle = manager->getAttrHandle(attr);
         }
         igAttrStack *stack = ((igAttrStack **)traversal->_attrStack->_attrStacks->_data)[handle];
-        igAttr **slot = _defaultAttrSlots->get(i);
+        igAttr **slot = _destRestoreAttrPtr->get(i);
         *slot = currentOf(stack);
     }
     int shaderCount = _environmentShader2List->getCount();
@@ -319,7 +319,7 @@ int igCompiledGraph::update(igCommonTraversal *traversal)
         ((igEnvironmentMapShader2 **)_environmentShader2List->_data)[i]->update(traversal);
     }
     igMatrix44f *bones = traversal->getCurrentBoneMatrixPalette();
-    int indexCount = _matrixIndices->getCount();
+    int indexCount = _srcMvmAttrIdx->getCount();
     mvmCount = _mvmList->getCount();
     slot = 0;
     if (bones == 0) {
@@ -332,10 +332,10 @@ int igCompiledGraph::update(igCommonTraversal *traversal)
             objects->append((igMatrixObject *)nextPooled(objectPool, (void *)igMatrixObject::_instantiateFromPool));
         }
         igModelViewMatrixAttr *mvm = (igModelViewMatrixAttr *)nextPooled(traversal->_matrixPool, (void *)igModelViewMatrixAttr::_instantiateFromPool);
-        _currentMvms->append(mvm);
+        _instMvmAttrPtr->append(mvm);
         mvm->_m = *base;
-        while (slot < indexCount && _matrixIndices->get(slot) == 0) {
-            *_matrixSlots->get(slot++) = mvm;
+        while (slot < indexCount && _srcMvmAttrIdx->get(slot) == 0) {
+            *_destMvmAttrPtr->get(slot++) = mvm;
         }
         /* Each other one is its source's matrix at this time, times its parent's, which stands before it in the list. A
          * joint also gives the matrix for the vertices bound to it: back from its rest position, then this one. */
@@ -343,27 +343,27 @@ int igCompiledGraph::update(igCommonTraversal *traversal)
             local = ((igModelViewMatrixAttr **)_mvmList->_data)[i];
             info = ((igCompiledTransform **)_xformInfoList->_data)[i];
             igModelViewMatrixAttr *mvm = (igModelViewMatrixAttr *)nextPooled(traversal->_matrixPool, (void *)igModelViewMatrixAttr::_instantiateFromPool);
-            _currentMvms->append(mvm);
+            _instMvmAttrPtr->append(mvm);
             igTransformSource *source = info->_source;
             if (source != 0) {
                 source->getMatrix(local->_m, time);
             }
             if (info->_parentIdx >= 0) {
-                multiplyInto(mvm->_m, local->_m, _currentMvms->get(info->_parentIdx)->_m);
+                multiplyInto(mvm->_m, local->_m, _instMvmAttrPtr->get(info->_parentIdx)->_m);
             } else {
                 mvm->_m = local->_m;
             }
-            while (slot < indexCount && _matrixIndices->get(slot) == i) {
-                *_matrixSlots->get(slot++) = mvm;
+            while (slot < indexCount && _srcMvmAttrIdx->get(slot) == i) {
+                *_destMvmAttrPtr->get(slot++) = mvm;
             }
             if (info->_invJoint != 0) {
                 multiplyInto(*matrixOf(g_igMatrixObject_mMetaField, objects->get(info->_moIdx)), *info->_invJoint, mvm->_m);
             }
         }
         /* the joints' matrices, gathered for each palette of the vertex blending */
-        int count = _blendRecords->getCount();
+        int count = _bRecList->getCount();
         for (i = 0; i < count; i++) {
-            igBlendListRecord *record = ((igBlendListRecord **)_blendRecords->_data)[i];
+            igBlendListRecord *record = ((igBlendListRecord **)_bRecList->_data)[i];
             igBlendMatrixPaletteAttr *palette = record->_attr;
             igBlendMatricesAttr *blend = (igBlendMatricesAttr *)nextPooled(traversal->_blendMatricesAttrPool, (void *)igBlendMatricesAttr::_instantiateFromPool);
             setBlendMatrixCount(blend, palette->_currentMatrixCount);
@@ -383,20 +383,20 @@ int igCompiledGraph::update(igCommonTraversal *traversal)
     for (i = 0; i < mvmCount; i++) {
         info = ((igCompiledTransform **)_xformInfoList->_data)[i];
         igModelViewMatrixAttr *mvm = (igModelViewMatrixAttr *)nextPooled(traversal->_matrixPool, (void *)igModelViewMatrixAttr::_instantiateFromPool);
-        _currentMvms->append(mvm);
+        _instMvmAttrPtr->append(mvm);
         if (info->_boneIndex <= 0) {
             mvm->_m = *bones;
         } else {
             mvm->_m.multiply(bones[info->_boneIndex], *bones);
         }
-        while (slot < indexCount && _matrixIndices->get(slot) == i) {
-            *_matrixSlots->get(slot++) = mvm;
+        while (slot < indexCount && _srcMvmAttrIdx->get(slot) == i) {
+            *_destMvmAttrPtr->get(slot++) = mvm;
         }
     }
-    int count = _blendRecords->getCount();
+    int count = _bRecList->getCount();
     igMatrix44f *blends = traversal->getCurrentBlendMatrixPalette();
     for (i = 0; i < count; i++) {
-        igBlendListRecord *record = ((igBlendListRecord **)_blendRecords->_data)[i];
+        igBlendListRecord *record = ((igBlendListRecord **)_bRecList->_data)[i];
         igBlendMatrixPaletteAttr *palette = record->_attr;
         igBlendMatricesAttr *blend = (igBlendMatricesAttr *)nextPooled(traversal->_blendMatricesAttrPool, (void *)igBlendMatricesAttr::_instantiateFromPool);
         setBlendMatrixCount(blend, palette->_currentMatrixCount);

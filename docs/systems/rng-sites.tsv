@@ -36,8 +36,8 @@ e0425	09-dungeon-4/07-dng412b4_e425	0074	main	51	2	Machine Pit rail/platform + s
 e0425	09-dungeon-4/07-dng412b4_e425	0075	main	4	20	Machine Pit rail/platform + station layout
 e0425	09-dungeon-4/07-dng412b4_e425	0075	main	10	3	Machine Pit rail/platform + station layout
 e0425	09-dungeon-4/07-dng412b4_e425	0075	main	51	2	Machine Pit rail/platform + station layout
-e0540	10-quest-dungeons/14-quest-5-6-rare-six-doors_e540	0038	0	11	4	Quest 5-6 "rare six doors" room/link pattern
-e0556	10-quest-dungeons/16-dngq7b2e_e556	0047	main	6	11	Quest item counter reward
+e0540	10-quest-dungeons/17-dngq6b01_e540	0038	0	11	4	Quest 6 "rare six doors" room/link pattern
+e0556	10-quest-dungeons/19-dngq7b2e_e556	0047	main	6	11	Quest item counter reward
 e0607	14-misc/02-stage-clear-sequence_e607	0018	main	51	7	Stage-clear sequence: damage-reaction tier
 e0614	02-valley-overworld/01-stag0101-valley-entrance_e614	0021	main	33	100	First-visit demo enemy (stag0101)
 e0621	02-valley-overworld/02-stag0102-valley-crossroads_e621	0022	main	205	300	Crown/elite variant roll (stag0102)
@@ -92,7 +92,7 @@ e0702	04-forest-overworld/04-stag0304-forest-deep_e702	0000	main	38	300	Crown/el
 e0702	04-forest-overworld/04-stag0304-forest-deep_e702	0000	main	126	240	Crown/elite variant roll (stag0304)
 e0702	04-forest-overworld/04-stag0304-forest-deep_e702	0000	main	214	180	Crown/elite variant roll (stag0304)
 e0702	04-forest-overworld/04-stag0304-forest-deep_e702	0000	main	324	420	Crown/elite variant roll (stag0304)
-e0709	05-city-overworld/01-stag0403-city-quest-hub_e709	0039	main	61	100	First-visit demo enemy (stag0403)
+e0709	05-city-overworld/01-stag0401-city-quest-hub_e709	0039	main	61	100	First-visit demo enemy (stag0403)
 e0737	11-bosses/02-boss02-belialvamdemon_e737	0000	main	249	3	Boss02 BelialVamdemon: hit-reaction coin flip
 e0737	11-bosses/02-boss02-belialvamdemon_e737	0000	main	277	3	Boss02 BelialVamdemon: hit-reaction coin flip
 e0737	11-bosses/02-boss02-belialvamdemon_e737	0000	main	305	3	Boss02 BelialVamdemon: hit-reaction coin flip
@@ -100,14 +100,14 @@ e0744	11-bosses/03-boss03-lucemon_e744	0002	main	116	2	Boss03 Lucemon: coin-flip
 e0744	11-bosses/03-boss03-lucemon_e744	0002	main	135	2	Boss03 Lucemon: coin-flip draw
 e0751	11-bosses/04-boss04-devimon-1_e751	0006	main	12	6	Boss04 Devimon-1: teleport spot + UFO corner
 e0751	11-bosses/04-boss04-devimon-1_e751	0023	main	1	4	Boss04 Devimon-1: teleport spot + UFO corner
-e0816	01-lobby-hub/04-lobby-ofanimon-seraphimon_e816	0100	1	1	2	Lobby: coin-flip draw
-e0820	01-lobby-hub/05-lobby-quests_e820	0036	1	1	2	Lobby: coin-flip draw
-e0820	01-lobby-hub/05-lobby-quests_e820	0044	1	1	2	Lobby: coin-flip draw
-e0824	01-lobby-hub/06-lobby-quest-board_e824	0072	1	1	2	Lobby: coin-flip draw
-e0824	01-lobby-hub/06-lobby-quest-board_e824	0087	1	1	2	Lobby: coin-flip draw
-e0824	01-lobby-hub/06-lobby-quest-board_e824	0088	1	1	2	Lobby: coin-flip draw
-e0824	01-lobby-hub/06-lobby-quest-board_e824	0089	1	1	2	Lobby: coin-flip draw
-e0828	01-lobby-hub/07-lobby-shops_e828	0008	1	1	2	Lobby: coin-flip draw
-e0828	01-lobby-hub/07-lobby-shops_e828	0009	1	1	2	Lobby: coin-flip draw
-e0828	01-lobby-hub/07-lobby-shops_e828	0010	1	1	2	Lobby: coin-flip draw
-e0828	01-lobby-hub/07-lobby-shops_e828	0020	1	1	2	Lobby: coin-flip draw
+e0816	01-lobby-hub/01-lobby-ofanimon-seraphimon_e816	0100	1	1	2	Lobby: coin-flip draw
+e0820	01-lobby-hub/02-lobby-quests_e820	0036	1	1	2	Lobby: coin-flip draw
+e0820	01-lobby-hub/02-lobby-quests_e820	0044	1	1	2	Lobby: coin-flip draw
+e0824	01-lobby-hub/03-lobby-quest-board_e824	0072	1	1	2	Lobby: coin-flip draw
+e0824	01-lobby-hub/03-lobby-quest-board_e824	0087	1	1	2	Lobby: coin-flip draw
+e0824	01-lobby-hub/03-lobby-quest-board_e824	0088	1	1	2	Lobby: coin-flip draw
+e0824	01-lobby-hub/03-lobby-quest-board_e824	0089	1	1	2	Lobby: coin-flip draw
+e0828	01-lobby-hub/04-lobby-shops_e828	0008	1	1	2	Lobby: coin-flip draw
+e0828	01-lobby-hub/04-lobby-shops_e828	0009	1	1	2	Lobby: coin-flip draw
+e0828	01-lobby-hub/04-lobby-shops_e828	0010	1	1	2	Lobby: coin-flip draw
+e0828	01-lobby-hub/04-lobby-shops_e828	0020	1	1	2	Lobby: coin-flip draw

@@ -39,10 +39,10 @@ namespace Bec {
  * CNOS, disk, the four shops and the card window), shows the selected player's parameters, and
  * prepares the shop stock lists in its beNDMWStatusInfoWork. */
 
-/* Sends `text` to the window's text cell `cell`. */
-inline void beNDMWStatus::setCellText(const char *font, const char *cell, const char *text) {
+/* Sends `text` to cell `cell` of the text field `field` (FIELD_*). */
+inline void beNDMWStatus::setCellText(const char *field, const char *cell, const char *text) {
     _messenger->selectGroup("TEXTCTL");
-    _messenger->appendString(font);
+    _messenger->appendString(field);
     _messenger->appendString(cell);
     _messenger->appendString(text);
     _messenger->dispatchSelected("TEXTSET");

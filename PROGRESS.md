@@ -9,7 +9,7 @@ The game is complete in source. Compiled with the original compilers, it gives t
 | Version | What differs from the USA version | State |
 | --- | --- | --- |
 | USA, `SLUS-20836`, February 2005 | - | complete: all 20,576 functions match |
-| Europe, `SLES-53405`, July 2005 | 23 functions changed, 21 added (a library of Sony's), 4 pieces of data | not checked yet |
+| Europe, `SLES-53405`, July 2005 | 23 functions changed, 21 added (a library of Sony's), 4 pieces of data | complete: all 20,597 functions match |
 | Japan, `SLPS-25453`, December 2004 | 8 functions changed, 44 added (mouse and keyboard), 1 piece of data | complete: all 20,620 functions match |
 
 The GameCube and Xbox versions are other builds of the same game; nobody works on them here.
@@ -40,7 +40,7 @@ These places are known to differ from what the author wrote:
 
 | What it looks like | Why change it | How many | A place to look at |
 | --- | --- | ---: | --- |
-| Code written in an odd way, with a comment that begins `matching construct` | It gives the original's bytes, but nobody would write it so. The author wrote something simpler that has not been found | 197 | [`src/game/beNDMWLoadIntf2.cpp`](src/game/beNDMWLoadIntf2.cpp) |
+| Code written in an odd way, with a comment that begins `matching construct` | It gives the original's bytes, but nobody would write it so. The author wrote something simpler that has not been found | 202 | [`src/game/beNDMWLoadIntf2.cpp`](src/game/beNDMWLoadIntf2.cpp) |
 | A function `igThing_doWork(thing)` | It was most likely `thing->doWork()`, a member of its class | 46 | [`src/engine/core/CoreLibrary.cpp`](src/engine/core/CoreLibrary.cpp) |
 | A member of a structure called `f24`, after its place | Nobody has worked out what it holds | 14 | [`include/dw4/p2/p2lighting.h`](include/dw4/p2/p2lighting.h) |
 | A field that refers to an object, declared as `int` | The class it refers to is not known | 1 | [`include/dw4/viewer/igStatisticsItem.h`](include/dw4/viewer/igStatisticsItem.h) |

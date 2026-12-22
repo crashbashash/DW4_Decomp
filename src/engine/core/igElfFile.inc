@@ -342,8 +342,8 @@ static void demangleName(const char *in, char *out, int size)
                     char *open = strchr(out, '<');
                     if (open != 0) {
                         /* A template: keep the text up to '<', read the arguments behind it, and close it again.
-                         * Two bugs of the original: `cursor` stays before the template, so the parts after it are not
-                         * read; and the zero after the '>' is stepped over, so whatever follows is cut off. */
+                         * A bug of the original: `cursor` stays before the template, so the parts after it are not
+                         * read. Another: the zero after the '>' is stepped over, so whatever follows is cut off. */
                         length = open - out;
                         memcpy(inner, open + 1, copy + 1 - length);
                         int advance = length + 1;
@@ -577,22 +577,6 @@ static const char *lookupValueName(int value, const ElfValueName *table)
     return "";
 }
 
-static char *formatFlags(int flags, const ElfValueName *names, char *out)
-{
-    *out = 0;
-    for (int i = 0; i < 32; i++) {
-        int flag = flags & (1 << i);
-        if (flag != 0) {
-            const char *name = lookupValueName(flag, names);
-            if (*name != 0) {
-                const char *separator = *out != 0 ? "" : ", ";    /* A bug of the original: the wrong way round */
-                sprintf(&out[strlen(out)], "%s%s", separator, name);
-            }
-        }
-    }
-    return out;
-}
-
 ElfValueName g_elfClassNames[] = {
     { ELFCLASSNONE, "ELFCLASSNONE" },
     { ELFCLASS32, "ELFCLASS32" },
@@ -627,6 +611,22 @@ ElfValueName g_elfMachineNames[] = {
     { EM_MIPS_RS4_BE, "EM_MIPS_RS4_BE" },
     { 0, 0 },
 };
+
+static char *formatFlags(int flags, const ElfValueName *names, char *out)
+{
+    *out = 0;
+    for (int i = 0; i < 32; i++) {
+        int flag = flags & (1 << i);
+        if (flag != 0) {
+            const char *name = lookupValueName(flag, names);
+            if (*name != 0) {
+                const char *separator = *out != 0 ? "" : ", ";    /* A bug of the original: the wrong way round */
+                sprintf(&out[strlen(out)], "%s%s", separator, name);
+            }
+        }
+    }
+    return out;
+}
 
 namespace Gap {
 namespace Core {

@@ -11,7 +11,7 @@ What the game's sounds are, how they are stored, and how a request to play one b
 | 2 | ambience | the same | from the disc, one at a time |
 | 3, 4 | effects | banks (`.sfp`) in the stage's sound [file](afs-archives.md), and those every stage uses in `sbiallse.igb` | from the memory of the sound processor, up to 48 at a time |
 
-Type 4 is what fighters do: swings, steps, charging, most enemies' attacks. Everything else is type 3. A few long effects come from the disc like music: `[0.65]` to `[0.77]`, mostly the bosses' changes of form. The movies have their own sound.
+Type 4 is what fighters do: swings, steps, charging, most enemies' attacks. Everything else is type 3. A few long effects come from the disc like music: `[0.65]` to `[0.77]`, mostly the bosses' changes of form. [`make mod-sounds`](../changing-the-game.md#changing-the-music) writes all 79 as WAV files, to be replaced. The movies have their own sound.
 
 ## The sounds of a stage
 
@@ -53,14 +53,20 @@ A bank is a `.sfp` file inside a `beCriSfpData` object: a header (`DTPK`), a tab
 | Offset | |
 | --- | --- |
 | `0x00` | `ps2_DTPK`, `0x4102`, the bank's size |
+| `0x10` | size of the tables: what goes to the I/O processor, while the sounds go to the sound memory |
 | `0x18` | size of the sound data; at `0x1c` their offset, `0x800` in every bank |
 | `0xa4` | offset of the sequences |
 | `0xa8` | offset of the tones |
-| `0x60` | `ps2_TBLD`: volume curves, then for each sound `{?, sample rate, ?, end, 0}`. A sound starts where the one before ends |
+| `0x60` | `ps2_TBLD`: volume curves, sequences, tones, and at the offset in `0xb8` the list of sounds: the number of the last one, then 16 bytes for each |
 | `0x800` | `ps2_VAGD`; the first sound is at `0x820` |
+
+**A sound in the list** is `{offset, 0, flags, channels - 1, sample rate, length}`: two words, two bytes, a half word and a word. The offset counts from the end of `VAGD`'s header, `0x820`. The flag 4 stands for a sound that loops, 154 of the 2,493. The length leaves out the silent
+block at the end; with two channels, which no sound here has, the second would begin there.
 
 **From a sound to its data.** The low half of `_memoryIdx` picks a group in the list of sequences, whose rows are `{offset, group, 0xa9}`. The high half picks a sequence in it. A sequence is a few bytes for the sound processor: `c0 df NOTE volume 80 ff` plays one note. The note picks a
 record of 32 bytes in the tones, and its third byte is the number of the sound. Numbers of sequences and sounds are not the same.
+
+The volume, 0 to 127, is not used as it is: it picks a value from one of the bank's curves of 128, the tone says which, and that is multiplied with the volumes of the tone, the sequence and the whole bank driver (`SNDFI.IRX`, function `0x3da0`).
 
 One effect, `WINDOW_OPEN2`, has two notes with a pause (`00 82 02`) between them.
 
@@ -88,7 +94,5 @@ The names of CRI's functions that no message in the program gives are ours: `ADX
 
 ## Open questions
 
-* What the first and third number of a sound's record in `TBLD` mean, and the word at `0x10` of the header.
 * `_channel` is 1 for effects and 2 for music and ambience (and for `BT_WIN03`). The program never reads it.
-* How the sound processor uses a sequence's volume byte, which is `0x7f` in the menus and `0x5a` to `0x78` for some sounds in play.
 * What `igAdx::setupOptional`, which only returns 1, once did. `g_adxUnusedFlag` is written and never read.

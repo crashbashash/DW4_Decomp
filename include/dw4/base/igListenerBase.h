@@ -10,9 +10,9 @@ namespace Opt {
 class igListenerBase : public igBase {
 public:
     IG_OBJECT_DEFINE(igListenerBase)
-    virtual igObject *getListenedInstance();
-    virtual igMetaObject *getListenedType();
-    virtual void dispatch(igMessageBase *message);
+    inline virtual igObject *getListenedInstance() { return 0; }
+    inline virtual igMetaObject *getListenedType() { return 0; }
+    inline virtual void dispatch(igMessageBase *message) {}
 };
 }
 }

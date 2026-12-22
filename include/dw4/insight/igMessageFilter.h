@@ -5,6 +5,7 @@
 #include "dw4/core/igMetaObject.h"
 #include "dw4/core/igObjectMacros.h"
 #include "dw4/core/igSmartPointer.h"
+#include "dw4/insight/igMessage.h"
 #include "dw4/insight/igMessageReceiverList.h"
 
 namespace Gap {
@@ -17,7 +18,7 @@ public:
     IG_OBJECT_DEFINE(igMessageFilter)
     static igMetaField *k_msgType;
     static igMetaField *k_receivers;
-    virtual int acceptMessage(igMessage *msg);
+    virtual int acceptMessage(igMessage *msg) { return msg->isOfType(_msgType); }
 };
 }
 }

@@ -1,3 +1,6 @@
+long long g_particleCount;
+long long g_particleUpdateCount;
+
 /* Clears `record`; the second corner's texture coordinates become (1, 1). */
 void igParticleRecord::reset() {
     position.set(0.0f, 0.0f, 0.0f);
@@ -247,16 +250,16 @@ namespace Gap {
 namespace Gfx {
 
 /* Moves the array to `time` and writes its particles `offset` to `offset + num` for drawing, configuring the array for
- * the first visual context when it has none. `status` is one of
- * PARTICLES_*. Returns 0 only without a context. */
+ * the first visual context when it has none. `status` is one of IG_GFX_PARTICLE_ARRAY_*. Returns 0 only without a
+ * context. */
 int igParticleArray::update(unsigned int num, unsigned int offset, int *status, float time) {
     _currentTime = time;
     if (time > _particleLifeEnd + _particleLifetimeEndOffset) {
-        *status = PARTICLES_OVER;
+        *status = IG_GFX_PARTICLE_ARRAY_DEAD;
         return 1;
     }
     if (time < _particleLifeStart) {
-        *status = PARTICLES_NOT_STARTED;
+        *status = IG_GFX_PARTICLE_ARRAY_NOTACTIVE;
         return 1;
     }
     g_particleUpdateCount++;
@@ -267,7 +270,7 @@ int igParticleArray::update(unsigned int num, unsigned int offset, int *status, 
                 configure(_particleFormat, _maxNum, _context, _particleLifeStart, _particleLifeEnd);
             }
         } else {
-            *status = PARTICLES_OVER;
+            *status = IG_GFX_PARTICLE_ARRAY_DEAD;
             return 0;
         }
     }
@@ -293,7 +296,7 @@ int igParticleArray::update(unsigned int num, unsigned int offset, int *status, 
         writeParticles(hasLifetime, IG_GFX_PARTICLE_COORD_NONE);
     }
     _setConstant = true;
-    *status = PARTICLES_ALIVE;
+    *status = IG_GFX_PARTICLE_ARRAY_ACTIVE;
     return 1;
 }
 
@@ -433,49 +436,53 @@ inline void evaluateParticle(const igParticleRecord *particle, igVec3f &position
 }
 
 /* Writes `count` particles from `first` on at `time` into `vertexArray`, through `sprites` when the particles are
- * sprites: the position and each attribute whose IG_GFX_PARTICLE_COORD says it moves. */
+ * sprites: the position and each attribute whose IG_GFX_PARTICLE_COORD says it moves.
+ * A member of a class template, as the place of igTDataList::clean in the original shows: the compiler writes the functions of
+ * class templates before those of function templates, and it stands before these. */
 template <IG_GFX_PARTICLE_COORD positionCoord, IG_GFX_PARTICLE_COORD colorCoord, IG_GFX_PARTICLE_COORD sizeCoord, class Size>
-void updateParticles(float time, int count, unsigned int first, const void *particles, unsigned int particleSize, igVertexArray *vertexArray, igPointSpriteExt *sprites)
-{
-    igVec3f position;
-    igVec4f color;
-    Size size;
-    float timeSquared = time * time;
-    if (sprites != 0) {
-        sprites->setVertexArray(vertexArray);
-        for (unsigned int i = first; i < first + count; i++) {
-            const igParticleRecord *particle = (const igParticleRecord *)((const char *)particles + i * particleSize);
-            evaluateParticle<positionCoord, colorCoord, sizeCoord, Size>(particle, position, color, size, time, timeSquared);
-            sprites->setPosition(i, position);
-            if (colorCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
-                sprites->setColor(i, color.packColor());
+struct ParticleUpdater {
+    static void updateParticles(float time, int count, unsigned int first, const void *particles, unsigned int particleSize, igVertexArray *vertexArray, igPointSpriteExt *sprites)
+    {
+        igVec3f position;
+        igVec4f color;
+        Size size;
+        float timeSquared = time * time;
+        if (sprites != 0) {
+            sprites->setVertexArray(vertexArray);
+            for (unsigned int i = first; i < first + count; i++) {
+                const igParticleRecord *particle = (const igParticleRecord *)((const char *)particles + i * particleSize);
+                evaluateParticle<positionCoord, colorCoord, sizeCoord, Size>(particle, position, color, size, time, timeSquared);
+                sprites->setPosition(i, position);
+                if (colorCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
+                    sprites->setColor(i, color.packColor());
+                }
+                if (sizeCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
+                    sprites->setPointSpriteSize(i, size);
+                }
             }
-            if (sizeCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
-                sprites->setPointSpriteSize(i, size);
-            }
-        }
-        sprites->setVertexArray(0);
-    } else {
-        for (unsigned int i = first; i < first + count; i++) {
-            const igParticleRecord *particle = (const igParticleRecord *)((const char *)particles + i * particleSize);
-            evaluateParticle<positionCoord, colorCoord, sizeCoord, Size>(particle, position, color, size, time, timeSquared);
-            vertexArray->setPosition(i, position);
-            if (colorCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
-                vertexArray->setColor(i, color.packColor());
-            }
-            if (sizeCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
-                vertexArray->setPointSpriteSize(i, size);
+            sprites->setVertexArray(0);
+        } else {
+            for (unsigned int i = first; i < first + count; i++) {
+                const igParticleRecord *particle = (const igParticleRecord *)((const char *)particles + i * particleSize);
+                evaluateParticle<positionCoord, colorCoord, sizeCoord, Size>(particle, position, color, size, time, timeSquared);
+                vertexArray->setPosition(i, position);
+                if (colorCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
+                    vertexArray->setColor(i, color.packColor());
+                }
+                if (sizeCoord > IG_GFX_PARTICLE_COORD_CONSTANT) {
+                    vertexArray->setPointSpriteSize(i, size);
+                }
             }
         }
     }
-}
+};
 
 /* The writers for one motion of position and colour, by the size's motion and its number of floats. */
 #define PARTICLE_UPDATE_FUNCTIONS(position, color) \
     { \
-        {updateParticles<position, color, IG_GFX_PARTICLE_COORD_CONSTANT, float>, updateParticles<position, color, IG_GFX_PARTICLE_COORD_CONSTANT, float>}, \
-        {updateParticles<position, color, IG_GFX_PARTICLE_COORD_LINEAR, float>, updateParticles<position, color, IG_GFX_PARTICLE_COORD_LINEAR, igVec2f>}, \
-        {updateParticles<position, color, IG_GFX_PARTICLE_COORD_QUADRATIC, float>, updateParticles<position, color, IG_GFX_PARTICLE_COORD_QUADRATIC, igVec2f>}, \
+        {ParticleUpdater<position, color, IG_GFX_PARTICLE_COORD_CONSTANT, float>::updateParticles, ParticleUpdater<position, color, IG_GFX_PARTICLE_COORD_CONSTANT, float>::updateParticles}, \
+        {ParticleUpdater<position, color, IG_GFX_PARTICLE_COORD_LINEAR, float>::updateParticles, ParticleUpdater<position, color, IG_GFX_PARTICLE_COORD_LINEAR, igVec2f>::updateParticles}, \
+        {ParticleUpdater<position, color, IG_GFX_PARTICLE_COORD_QUADRATIC, float>::updateParticles, ParticleUpdater<position, color, IG_GFX_PARTICLE_COORD_QUADRATIC, igVec2f>::updateParticles}, \
     }
 
 namespace Gap {

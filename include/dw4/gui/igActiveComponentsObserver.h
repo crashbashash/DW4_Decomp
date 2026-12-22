@@ -1,6 +1,7 @@
 #ifndef DW4_GUI_IGACTIVECOMPONENTSOBSERVER_H
 #define DW4_GUI_IGACTIVECOMPONENTSOBSERVER_H
 
+#include "dw4/gui/igGuiSystemModel.h"
 #include "dw4/gui/igView.h"
 #include "dw4/core/igObjectMacros.h"
 #include "dw4/core/igSmartPointer.h"
@@ -22,7 +23,7 @@ private:
 public:
     static igMetaField *k_oldFocusedComponent;
     static igMetaField *k_oldPushedComponent;
-    virtual int isCompatible(igModel *model);
+    virtual int isCompatible(igModel *model) { return model->isOfType(igGuiSystemModel::getClassTypeSafe()); }
 protected:
     virtual void notify(const igNotifyEvent &event);
 private:

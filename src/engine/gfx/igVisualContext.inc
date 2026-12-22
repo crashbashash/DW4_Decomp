@@ -1,13 +1,28 @@
 LiveContextList *g_visualContexts;
 
+namespace Gap {
+namespace Gfx {
+
+/* What a new context takes as its memory pools. */
+igMemoryPool *igVisualContext::_driverDataMemoryPoolDefault;
+igMemoryPool *igVisualContext::_vertexMemoryPoolDefault;
+igMemoryPool *igVisualContext::_internalMemoryPoolDefault;
+igMemoryPool *igVisualContext::_temporaryMemoryPoolDefault;
+igMemoryPool *igVisualContext::_imageMemoryPoolDefault;
+igMemoryPool *igVisualContext::_textureMemoryPoolDefault;
+igMemoryPool *igVisualContext::_statisticsMemoryPoolDefault;
+igMemoryPool *igVisualContext::_listMemoryPoolDefault;
+}
+}
+
 /* The frame rate printout: times summed over the last second and a half, and the line they give. */
-float g_maxFrameTime;
 float g_frameRateTime;
 float g_frameRateDrawTime;
 int g_frameRateFrameCount;
 float g_framesPerSecond;
 float g_averageDrawMilliseconds;
 char g_frameRateText[100];
+float g_maxFrameTime;
 
 namespace Gap {
 namespace Gfx {

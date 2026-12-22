@@ -9,6 +9,7 @@
 #include "dw4/scenegraph/igGroup.h"
 #include "dw4/scenegraph/igSg.h"
 #include "dw4/maths/igMatrix44f.h"
+#include "dw4/maths/igMatrix44fList.h"
 
 namespace Gap {
 namespace Sg {
@@ -20,13 +21,12 @@ namespace Sg {
  * its attribute where the pass has one. */
 class igShader : public igGroup {
 public:
-    static igMetaObject *_Meta;
-    static inline igMetaObject *getClassMeta() { return _Meta; }
+    IG_OBJECT_DEFINE(igShader)
     enum CHILD_MODE { ONE_PER_PASS, ALL_PER_PASS };
     igSmartPointer<igAttrListList> _attrLists;                                             /* +32 */
     int _defaultPass;                                                                      /* +36 */
     bool _passInherit;                                                                     /* +40 */
-    Gap::Core::igTDataList<igMatrix44f> *_transformList;                                   /* +44 */
+    igSmartPointer<igMatrix44fList> _transformList;                                        /* +44 */
     igSmartPointer<igModelViewMatrixAttrList> _mvmList;                                    /* +48 */
     igSmartPointer<igBitMask> _passMask;                                                   /* +52 */
     int _childMode;                                                                        /* +56 */

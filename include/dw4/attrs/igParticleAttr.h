@@ -32,7 +32,11 @@ public:
     static igMetaField *k_offset;
     virtual void apply(igVisualContext *vc);
     virtual void synchronizeDefault(igVisualContext *vc);
-    virtual void reset();
+    inline virtual void reset() {
+        if (_particleArray != 0) {
+            _particleArray->releaseContext();
+        }
+    }
     virtual void setParticleArray(igParticleArray *particleArray, int particleNum, int particleOffset);
     virtual bool isAlive();
 };

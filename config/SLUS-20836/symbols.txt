@@ -1493,7 +1493,7 @@
 0013b8a0 000054 igAttr_RegisterClass Gap::Attrs::igAttr::registerClass
 0013b900 00012c igAttrDefaultManager_GetSharedDefaultAttr Gap::Attrs::igAttrDefaultManager::getSharedDefaultAttr
 0013ba30 0005a8 igAttrPool_GetSharedAttr Gap::Attrs::igAttrPool::getSharedAttr
-0013bfe0 000080 igSmartPointer_igAttrList_Destruct
+0013bfe0 000080 igSmartPointer_igAttrList_Destruct igSmartPointer<Gap::Attrs::igAttrList>::~igSmartPointer
 0013c060 0000a8 igAttrPool_GetStaticAttrPool Gap::Attrs::igAttrPool::getStaticAttrPool
 0013c110 000054 igAttrPool_UserUnregister Gap::Attrs::igAttrPool::userUnregister
 0013c170 000008 igAttrPool_UserRegister Gap::Attrs::igAttrPool::userRegister
@@ -3401,53 +3401,53 @@
 001810f0 00000c igCustomStateCollection_GetElementType Gap::Core::igTObjectList<Gap::Gfx::igCustomState>::getElementType
 00181100 00000c igVertexDataList_GetElementType Gap::Core::igTObjectList<Gap::Gfx::igVertexData>::getElementType
 00181110 000030 igDataList_TrimCapacity Gap::Core::igTDataList<long long>::clean
-00181140 000208 updateParticles_LinearConstantConstantFloat
-00181350 000258 updateParticles_LinearConstantLinearFloat
-001815b0 000254 updateParticles_LinearConstantLinearVec2
+00181140 000208 updateParticles_LinearConstantConstantFloat ParticleUpdater<2, 1, 1, float>::updateParticles
+00181350 000258 updateParticles_LinearConstantLinearFloat ParticleUpdater<2, 1, 2, float>::updateParticles
+001815b0 000254 updateParticles_LinearConstantLinearVec2 ParticleUpdater<2, 1, 2, igVec2f>::updateParticles
 00181810 00002c evaluateAttribute_LinearVec2
 00181840 000008 igParticleRecord_GetSizeVelocity igParticleRecord::getSizeVelocity
 00181850 000008 igParticleRecord_GetSize igParticleRecord::getSize
 00181860 000040 evaluateAttribute_LinearVec3
 001818a0 000008 igParticleRecord_GetVelocity igParticleRecord::getVelocity
 001818b0 000008 igParticleRecord_GetPosition igParticleRecord::getPosition
-001818c0 000268 updateParticles_LinearConstantQuadraticFloat
+001818c0 000268 updateParticles_LinearConstantQuadraticFloat ParticleUpdater<2, 1, 3, float>::updateParticles
 00181b30 000020 evaluateAttribute_QuadraticFloat
 00181b50 000008 igParticleRecord_GetSizeAcceleration igParticleRecord::getSizeAcceleration
-00181b60 000288 updateParticles_LinearConstantQuadraticVec2
+00181b60 000288 updateParticles_LinearConstantQuadraticVec2 ParticleUpdater<2, 1, 3, igVec2f>::updateParticles
 00181df0 00003c evaluateAttribute_QuadraticVec2
-00181e30 000254 updateParticles_LinearLinearConstantFloat
+00181e30 000254 updateParticles_LinearLinearConstantFloat ParticleUpdater<2, 2, 1, float>::updateParticles
 00182090 000054 evaluateAttribute_LinearVec4
 001820f0 000008 igParticleRecord_GetColorVelocity igParticleRecord::getColorVelocity
 00182100 000008 igParticleRecord_GetColor igParticleRecord::getColor
-00182110 000308 updateParticles_LinearLinearLinearFloat
+00182110 000308 updateParticles_LinearLinearLinearFloat ParticleUpdater<2, 2, 2, float>::updateParticles
 00182420 000018 evaluateAttribute_LinearFloat
 00182440 000080 evaluateAttribute_QuadraticVec4
 001824c0 000008 igParticleRecord_GetColorAcceleration igParticleRecord::getColorAcceleration
-001824d0 000328 updateParticles_LinearLinearLinearVec2
-00182800 000300 updateParticles_LinearLinearQuadraticFloat
-00182b00 000320 updateParticles_LinearLinearQuadraticVec2
-00182e20 000288 updateParticles_LinearQuadraticConstantFloat
-001830b0 000308 updateParticles_LinearQuadraticLinearFloat
-001833c0 000328 updateParticles_LinearQuadraticLinearVec2
-001836f0 000330 updateParticles_LinearQuadraticQuadraticFloat
-00183a20 000350 updateParticles_LinearQuadraticQuadraticVec2
-00183d70 0001f0 updateParticles_QuadraticConstantConstantFloat
+001824d0 000328 updateParticles_LinearLinearLinearVec2 ParticleUpdater<2, 2, 2, igVec2f>::updateParticles
+00182800 000300 updateParticles_LinearLinearQuadraticFloat ParticleUpdater<2, 2, 3, float>::updateParticles
+00182b00 000320 updateParticles_LinearLinearQuadraticVec2 ParticleUpdater<2, 2, 3, igVec2f>::updateParticles
+00182e20 000288 updateParticles_LinearQuadraticConstantFloat ParticleUpdater<2, 3, 1, float>::updateParticles
+001830b0 000308 updateParticles_LinearQuadraticLinearFloat ParticleUpdater<2, 3, 2, float>::updateParticles
+001833c0 000328 updateParticles_LinearQuadraticLinearVec2 ParticleUpdater<2, 3, 2, igVec2f>::updateParticles
+001836f0 000330 updateParticles_LinearQuadraticQuadraticFloat ParticleUpdater<2, 3, 3, float>::updateParticles
+00183a20 000350 updateParticles_LinearQuadraticQuadraticVec2 ParticleUpdater<2, 3, 3, igVec2f>::updateParticles
+00183d70 0001f0 updateParticles_QuadraticConstantConstantFloat ParticleUpdater<3, 1, 1, float>::updateParticles
 00183f60 000060 evaluateAttribute_QuadraticVec3
 00183fc0 000008 igParticleRecord_GetAcceleration igParticleRecord::getAcceleration
-00183fd0 000270 updateParticles_QuadraticConstantLinearFloat
-00184240 000290 updateParticles_QuadraticConstantLinearVec2
-001844d0 000298 updateParticles_QuadraticConstantQuadraticFloat
-00184770 0002b8 updateParticles_QuadraticConstantQuadraticVec2
-00184a30 000290 updateParticles_QuadraticLinearConstantFloat
-00184cc0 000330 updateParticles_QuadraticLinearLinearFloat
-00184ff0 000350 updateParticles_QuadraticLinearLinearVec2
-00185340 000330 updateParticles_QuadraticLinearQuadraticFloat
-00185670 000350 updateParticles_QuadraticLinearQuadraticVec2
-001859c0 0002b8 updateParticles_QuadraticQuadraticConstantFloat
-00185c80 000330 updateParticles_QuadraticQuadraticLinearFloat
-00185fb0 000350 updateParticles_QuadraticQuadraticLinearVec2
-00186300 000358 updateParticles_QuadraticQuadraticQuadraticFloat
-00186660 000378 updateParticles_QuadraticQuadraticQuadraticVec2
+00183fd0 000270 updateParticles_QuadraticConstantLinearFloat ParticleUpdater<3, 1, 2, float>::updateParticles
+00184240 000290 updateParticles_QuadraticConstantLinearVec2 ParticleUpdater<3, 1, 2, igVec2f>::updateParticles
+001844d0 000298 updateParticles_QuadraticConstantQuadraticFloat ParticleUpdater<3, 1, 3, float>::updateParticles
+00184770 0002b8 updateParticles_QuadraticConstantQuadraticVec2 ParticleUpdater<3, 1, 3, igVec2f>::updateParticles
+00184a30 000290 updateParticles_QuadraticLinearConstantFloat ParticleUpdater<3, 2, 1, float>::updateParticles
+00184cc0 000330 updateParticles_QuadraticLinearLinearFloat ParticleUpdater<3, 2, 2, float>::updateParticles
+00184ff0 000350 updateParticles_QuadraticLinearLinearVec2 ParticleUpdater<3, 2, 2, igVec2f>::updateParticles
+00185340 000330 updateParticles_QuadraticLinearQuadraticFloat ParticleUpdater<3, 2, 3, float>::updateParticles
+00185670 000350 updateParticles_QuadraticLinearQuadraticVec2 ParticleUpdater<3, 2, 3, igVec2f>::updateParticles
+001859c0 0002b8 updateParticles_QuadraticQuadraticConstantFloat ParticleUpdater<3, 3, 1, float>::updateParticles
+00185c80 000330 updateParticles_QuadraticQuadraticLinearFloat ParticleUpdater<3, 3, 2, float>::updateParticles
+00185fb0 000350 updateParticles_QuadraticQuadraticLinearVec2 ParticleUpdater<3, 3, 2, igVec2f>::updateParticles
+00186300 000358 updateParticles_QuadraticQuadraticQuadraticFloat ParticleUpdater<3, 3, 3, float>::updateParticles
+00186660 000378 updateParticles_QuadraticQuadraticQuadraticVec2 ParticleUpdater<3, 3, 3, igVec2f>::updateParticles
 001869e0 000054 IG_MATH_SPATIAL_REGION_GetMetaEnum
 00186a40 00003c _libIGMath_Init Gap::_libIGMath_Init
 00186a80 000048 igVolume_GetOrCreateMetaObject Gap::Math::igVolume::getClassTypeLazy
@@ -4943,7 +4943,7 @@
 001acd20 0005d4 Gap__Sg__igAnimationCombiner__update Gap::Sg::igAnimationCombiner::update
 001ad300 000008 igAnimationCombiner_SetHierarchyUpdated Gap::Sg::igAnimationCombiner::setHierarchyUpdated
 001ad310 000070 igCompressedAnimationSequenceQS_evaluateRotationAndTranslation Gap::Sg::igTransformSource::evaluateRotationAndTranslation
-001ad380 000010 igCompressedAnimationSequenceQS_GetMatrixCached Gap::Sg::igCompressedAnimationSequenceQS::getMatrix
+001ad380 000010 igTransformSource_GetMatrixCached Gap::Sg::igTransformSource::getMatrix
 001ad390 00003c igTraversal_GetTimeAsLong Gap::Sg::igTraversal::getTimeAsLong
 001ad3d0 0001e8 igAnimationCombiner_PostFileRead Gap::Sg::igAnimationCombiner::postFileRead
 001ad5c0 0001a4 igAnimationCombiner_AddBoneInfo Gap::Sg::igAnimationCombiner::addBoneInfo
@@ -5541,7 +5541,7 @@
 001e2c60 000008 igTransformSequence1_5_GetKeyFrameTimeOffset Gap::Sg::igTransformSequence1_5::getKeyFrameTimeOffset
 001e2c70 000008 igTransformSequence1_5_SetDuration Gap::Sg::igTransformSequence1_5::setDuration
 001e2c80 00004c igTransformSequence1_5_PostFileRead Gap::Sg::igTransformSequence1_5::postFileRead
-001e2cd0 000010 igTransformSource_GetMatrix Gap::Sg::igTransformSource::getMatrix
+001e2cd0 000010 igTransformSequence_GetMatrixCached Gap::Sg::igTransformSequence::getMatrix
 001e2ce0 000008 igTransformSequence_SetUniformTimeState Gap::Sg::igTransformSequence::setUniformTimeState
 001e2cf0 00000c igTransformSequence_Reset Gap::Sg::igTransformSequence::reset
 001e2d00 00000c igTransformSequence_GetMeta Gap::Sg::igTransformSequence::getMeta
@@ -5591,7 +5591,7 @@
 001e33a0 000008 igCompressedAnimationSequenceQS_GetKeyframeTimeOffset Gap::Sg::igCompressedAnimationSequenceQS::getKeyframeTimeOffset
 001e33b0 000008 igCompressedAnimationSequenceQS_GetDuration Gap::Sg::igCompressedAnimationSequenceQS::getDuration
 001e33c0 000008 igCompressedAnimationSequenceQS_SetDuration Gap::Sg::igCompressedAnimationSequenceQS::setDuration
-001e33d0 00004c igCompressedAnimationSequenceQS_evaluateRotation Gap::Sg::igCompressedAnimationSequenceQS::evaluateRotation
+001e33d0 00004c igAnimationSequence_EvaluateRotationCached Gap::Sg::igAnimationSequence::evaluateRotation
 001e3420 00000c igCompressedAnimationSequenceQS_GetMeta Gap::Sg::igCompressedAnimationSequenceQS::getMeta
 001e3430 00000c igCompileTraversal_GetMeta Gap::Sg::igCompileTraversal::getMeta
 001e3440 00000c igCommonTraversal_GetMeta Gap::Sg::igCommonTraversal::getMeta
@@ -10556,8 +10556,8 @@
 002b2358 00004c SFH_AnlyMaxPlyLenAud
 002b23a8 00004c SFH_AnlyMaxPlyLenVid
 002b23f8 00004c SFH_AnlyMaxFrmNum
-002b2448 000034 SFH_AnlyExtFirst
-002b2480 000034 SFH_AnlyExtSecond
+002b2448 000034 SFH_AnlyMaxPicBytes
+002b2480 000034 SFH_AnlyAvgPicBytes
 002b24b8 000074 SFH_AnlyElemFname
 002b2530 000074 SFH_AnlyElemTimStmp
 002b25a8 000054 getElemInfPtr
@@ -19627,7 +19627,7 @@
 0044c040 0000cc igTextElement_InitFields Gap::Gui::igTextElement::arkRegisterInitialize
 0044c110 000094 igModel_Destroy Gap::Gui::igModel::~igModel
 0044c1b0 00000c igGuiComponentModel_GetPublishedMetaObject Gap::Gui::igGuiComponentModel::getClassMeta
-0044c1c0 000080 igFont_igSmartPointer_igAttrList_Destruct igSmartPointer<Gap::Gui::igGuiComponentList>::~igSmartPointer
+0044c1c0 000080 igSmartPointer_igGuiComponentList_Destruct igSmartPointer<Gap::Gui::igGuiComponentList>::~igSmartPointer
 0044c240 00000c igGuiComponentAspect_GetPublishedMetaObject Gap::Gui::igGuiComponentAspect::getClassMeta
 0044c250 000048 igClearRenderer_GetOrCreateMetaObject Gap::Gui::igClearRenderer::getClassTypeLazy
 0044c2a0 000048 igClearRenderer_GetMetaObject Gap::Gui::igClearRenderer::getClassTypeSafe

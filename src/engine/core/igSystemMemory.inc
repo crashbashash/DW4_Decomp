@@ -2,6 +2,9 @@
 
 namespace Gap {
 namespace Core {
+extern void *igSystemMallocTriggerAddress;
+
+igSystemMemory *igSystemMemoryManager;
 
 igSystemMemory::igSystemMemory() {}
 
@@ -19,9 +22,6 @@ void igSystemMemory::systemMemoryClean() {
         }
     }
 }
-
-/* A block at this address is reported when it is handed out. */
-void *igSystemMallocTriggerAddress;
 
 void *igSystemMemory::systemMalloc(unsigned int size) {
     void *block = ::malloc(size);
@@ -200,6 +200,8 @@ void *igSystemMemory::getLowestAddress() {
 }
 
 void *igSystemMemory::_highestAddress;
+/* A block at this address is reported when it is handed out. */
+void *igSystemMallocTriggerAddress;
 
 void *igSystemMemory::getHighestAddress() {
     return _highestAddress;
@@ -501,7 +503,10 @@ void igSystemMemory::dumpMemoryMap(const char *label, const char *eventTrackerFi
                                    bool systemMap, bool poolMap) {
     igSystemMemoryStatistics stats;
     int i;
-    IG_PRINTF(("%s:\n\n", label == 0 ? "Memory Map" : label));
+    if (label == 0) {
+        label = "Memory Map";
+    }
+    IG_PRINTF(("%s:\n\n", label));
     getSystemMemoryStatistics(stats);
     igSmartPointer<igPointerList> memoryMap = igPointerList::_instantiateRefFromPool(igGetMemoryPool(kIGMemoryPoolHandleNonTracked));
     memoryMap->setCapacity(1024);

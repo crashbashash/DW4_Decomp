@@ -37,6 +37,7 @@ protected:
     void updateItemList();
     static void userArkUnregister();
     igMetaObject *getRegisteredItemBase(igStringRef itemName, igMetaObject *interfaced);
+    void setRegisteredItemBase(igStringRef itemName, igMetaObject *interfaced, igMetaObject *newItem);
 private:
     static void _classDestructor();
 };

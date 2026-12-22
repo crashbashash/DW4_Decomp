@@ -1,6 +1,8 @@
 namespace Gap {
 namespace Core {
 
+igMetaEnum *igDriverDatabase::SECTION_OVERRIDE_MODE_Meta;
+
 igMetaEnum *igDriverDatabase::getSECTION_OVERRIDE_MODEMetaEnum()
 {
     static const char *names[] = { "USE_DEFAULT_SECTION", "IGNORE_SETTING" };
@@ -9,6 +11,18 @@ igMetaEnum *igDriverDatabase::getSECTION_OVERRIDE_MODEMetaEnum()
         SECTION_OVERRIDE_MODE_Meta = igMetaEnum::createMetaEnum("SECTION_OVERRIDE_MODE", names, values, 2);
     }
     return SECTION_OVERRIDE_MODE_Meta;
+}
+
+/* The original's linker left this one out, for nothing calls it. Its texts are in the game in this place, because
+ * _propertyTypeNames shares them. */
+igMetaEnum *igDriverDatabase::getDRIVER_PROPERTY_TYPEMetaEnum()
+{
+    static const char *names[] = { "OS", "PLATFORM", "PLATFORM_VERSION", "VENDOR", "CHIPSET", "DRIVER", "CPU_VENDOR", "CPU_TYPE", "GFX_CAPABILITY", "USER_STRING", "USER_INT", "USER_FLOAT", "USER_BOOL", "NUM_PROPERTY_TYPES" };
+    static int values[] = { OS, PLATFORM, PLATFORM_VERSION, VENDOR, CHIPSET, DRIVER, CPU_VENDOR, CPU_TYPE, GFX_CAPABILITY, USER_STRING, USER_INT, USER_FLOAT, USER_BOOL, NUM_PROPERTY_TYPES };
+    if (DRIVER_PROPERTY_TYPE_Meta == 0) {
+        DRIVER_PROPERTY_TYPE_Meta = igMetaEnum::createMetaEnum("DRIVER_PROPERTY_TYPE", names, values, 14);
+    }
+    return DRIVER_PROPERTY_TYPE_Meta;
 }
 
 igMetaObject *igDriverDatabase::_Meta;

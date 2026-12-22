@@ -4,6 +4,7 @@
 #include "dw4/core/igBitMask.h"
 #include "dw4/core/igFloatList.h"
 #include "dw4/core/igIntList.h"
+#include "dw4/core/igIntListList.h"
 #include "dw4/core/igUnsignedCharList.h"
 #include "dw4/core/igUnsignedShortList.h"
 #include "dw4/gfx/igIndexArray.h"
@@ -15,21 +16,21 @@ namespace Sg {
 
 class igMorphInstance;
 typedef Gap::Core::igTObjectList<Gap::Core::igTDataList<igVec3f> > igMorphDisplacementListList;
-typedef Gap::Core::igTObjectList<igIntList> igMorphIndexListList;
 
 /* The kit's morphable geometry (alchemy-kit_202309 igSg/igMorphBase.h): the base vertices and, for each morph target,
  * the indices of the vertices it moves and their displacements. DW4 does not register the class, so its fields are
  * placed by the code that reads them. */
 class igMorphBase : public igObject {
 public:
+    IG_OBJECT_DEFINE(igMorphBase)
     igSmartPointer<igVertexArray> _vertexArray;
     igSmartPointer<igIndexArray> _indexArray;
     int _vertCount;
     int _coefCount;
     igSmartPointer<igMorphDisplacementListList> _posDispList;
-    igSmartPointer<igMorphIndexListList> _posIndexList;
+    igSmartPointer<igIntListList> _posIndexList;
     igSmartPointer<igMorphDisplacementListList> _normDispList;
-    igSmartPointer<igMorphIndexListList> _normIndexList;
+    igSmartPointer<igIntListList> _normIndexList;
 };
 
 /* The weights of one morph target over time: its own key times when it has any, the value at each key and, for the
@@ -69,8 +70,7 @@ private:
  * vertex array, rebuilt when a weight changes. Not registered either. */
 class igMorphInstance : public igGeometry {
 public:
-    static igMetaObject *_Meta;
-    static inline igMetaObject *getClassMeta() { return _Meta; }
+    IG_OBJECT_DEFINE(igMorphInstance)
     igSmartPointer<igMorphBase> _base;
     igSmartPointer<igFloatList> _coef;
     igSmartPointer<igFloatList> _oldCoef;
@@ -86,8 +86,9 @@ public:
 };
 
 /* What draws an igMorphInstance2: it blends the targets given it by slot, each with its weight. The functions stand in
- * the order of the kit's igMorphedGeometryAttr2 (alchemy-kit_202309 igAttrs/igMorphedGeometryAttr2.h). */
-class igMorphBlender : public igObject {
+ * the order of the kit's igMorphedGeometryAttr2 (alchemy-kit_202309 igAttrs/igMorphedGeometryAttr2.h). The names of this class,
+ * of igMorphedGeometryAttr and of igMorphInstance2's fields are from the game's GameCube version, which registers them. */
+class igMorphData : public igObject {
 public:
     virtual void prepare() = 0; /* never called here: the name is only a place in the table */
     virtual void setTargetCount(int targetCount) = 0;
@@ -96,62 +97,60 @@ public:
     virtual float getCoefficient(int slot) const = 0;
     virtual void setTarget(int slot, int target) = 0;
 };
-typedef Gap::Core::igTObjectList<igMorphBlender> igMorphBlenderList;
+typedef Gap::Core::igTObjectList<igMorphData> igMorphDataList;
 
-/* The geometry of an igMorphInstance2; only its blenders are read here. */
-class igMorphGeometry : public igObject {
+/* The geometry of an igMorphInstance2; only the list of its data is read here. */
+class igMorphedGeometryAttr : public Attrs::igVisualAttribute {
 public:
-    int _unknown8;
-    int _unknown12;
-    igSmartPointer<igMorphBlenderList> _blenderList;
+    igObject *_geometry; /* its class is not known */
+    igSmartPointer<igMorphDataList> _morphList;
 };
 
 /* The later morph instance (alchemy-kit_202309 igSg/igMorphInstance2.h): only the targets with a weight are blended.
  * Not registered. */
 class igMorphInstance2 : public igGeometry {
 public:
-    static igMetaObject *_Meta;
-    static inline igMetaObject *getClassMeta() { return _Meta; }
-    igSmartPointer<igFloatList> _coefficientList;
-    igSmartPointer<igIntList> _activeTargetList;
+    IG_OBJECT_DEFINE(igMorphInstance2)
+    igSmartPointer<igFloatList> _coefficient;
+    igSmartPointer<igIntList> _nonNullCoefficientIndex;
     igSmartPointer<igMorphSequence> _morphSequence;
-    igSmartPointer<igMorphGeometry> _morphGeometry;
+    igSmartPointer<igMorphedGeometryAttr> _morphGeometry;
     void update(long long time);
     void updateCoefficientList();
 };
 
 /* A mesh whose triangles are ordered so that the first n of them draw it with n triangles: the top vertex each count
- * needs, and for each vertex the lower one it collapses into. Neither it nor its instance is registered. */
-class igMultiResolutionMesh : public igObject {
+ * needs, and for each vertex the lower one it collapses into. Neither it nor its instance is registered here; their
+ * names are from the game's GameCube version, which registers them. */
+class igMultiResolutionMeshCore : public igObject {
 public:
-    int _unknown8;
+    igSmartPointer<igVertexArray> _vertexArray;
     igSmartPointer<igIndexArray> _indexArray;
-    igSmartPointer<igUnsignedShortList> _parentList;
-    igSmartPointer<igUnsignedShortList> _topVertexList;
-    unsigned int _minTriangleCount;
-    unsigned int _maxTriangleCount;
-    unsigned short _vertexCount;
+    igSmartPointer<igUnsignedShortList> _proxyArray;  /* the vertex each one collapses into */
+    igSmartPointer<igUnsignedShortList> _folderArray; /* the top vertex of each number of triangles */
+    unsigned int _minimumPolygonCount;
+    unsigned int _maximumPolygonCount;
+    unsigned short _minimumVertexCount;
 };
 
 /* A geometry drawn with fewer triangles the farther it is. */
 class igMultiResolutionMeshInstance : public igGeometry {
 public:
-    static igMetaObject *_Meta;
-    static inline igMetaObject *getClassMeta() { return _Meta; }
+    IG_OBJECT_DEFINE(igMultiResolutionMeshInstance)
     /* how the resolution falls between the near and the far distance */
-    enum Falloff { LINEAR, QUADRATIC, SQUARE_ROOT, ALWAYS_FULL };
-    igSmartPointer<igMultiResolutionMesh> _mesh;
-    igSmartPointer<igIndexArray> _indexArray;
-    int _unknown52;
-    igSmartPointer<igBitMask> _splitVertices;
-    unsigned int _shownTriangleCount;
-    unsigned int _triangleCount;
-    unsigned short _shownTopVertex;
-    unsigned short _topVertex;
-    int _falloff;
-    igVec3f _center;
-    float _nearDistance;
-    float _farDistance;
+    enum DETAIL_EVALUATION_POLICY { EVALUATION_LINEAR, EVALUATION_SQUARED, EVALUATION_SQUARE_ROOT, EVALUATION_NONE };
+    igSmartPointer<igMultiResolutionMeshCore> _mrmCore;
+    igSmartPointer<igIndexArray> _instanceArray;  /* the indices drawn, brought down to _currentVertexCount */
+    igObject *_terminalArray;                     /* its class is not known; nothing reads it here */
+    igSmartPointer<igBitMask> _terminalArrayBits; /* the vertices that come back when there are more triangles */
+    unsigned int _lastPolygonCount;               /* what is drawn, and what is asked for */
+    unsigned int _currentPolygonCount;
+    unsigned short _lastVertexCount;              /* the top vertices of the two */
+    unsigned short _currentVertexCount;
+    int _evaluationPolicy;
+    igVec3f _evaluationCenter;
+    float _nearEvaluationDistance;
+    float _farEvaluationDistance;
     void setResolution(float resolution);
 };
 

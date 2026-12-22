@@ -113,7 +113,8 @@ class Command(unittest.TestCase):
         unitobjects.load.cache_clear()
         self.addCleanup(unitobjects.load.cache_clear)
         with open(compiler_names.table_path()) as fh:
-            self.assertEqual(fh.read(), compiler_names.generate())
+            self.assertEqual(fh.read(), compiler_names.generate(
+                os.path.join(verify.ROOT, compiler_names.DEFAULT_SYMBOLS)))
 
 
 class Resolvers(unittest.TestCase):

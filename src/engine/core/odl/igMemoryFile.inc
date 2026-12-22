@@ -49,16 +49,6 @@ __internalFunctionList *igMemoryFile::arkRegisterInternal()
     );
 }
 
-igMetaObject *igFile::_Meta;
-igMetaField *igFile::k_fileName;
-igMetaField *igFile::k_readMode;
-igMetaField *igFile::k_openMode;
-igMetaField *igFile::k_fileHandle;
-igMetaField *igFile::k_optimalReadChunkSize;
-igMetaField *igFile::k_optimalWriteChunkSize;
-igMetaField *igFile::k_pageSize;
-igMetaField *igFile::k_completeFilename;
-
 void igMemoryFile::arkRegisterInitialize()
 {
     static FieldFactory instFuncs[] = { (FieldFactory)igBoolMetaField::_instantiateFromPool, (FieldFactory)igRawRefMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };

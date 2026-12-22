@@ -33,7 +33,7 @@ typedef struct AdxXpndParam {
 typedef struct AdxPdObj {
     int used;
     int xno;
-    int mode;               /* never read */
+    int mode;               /* never read; the kit of 2002 has an ADXPD_SetMode, and no reader either */
     int stat;               /* AdxPdStat */
     int ndecblk;            /* blocks the last run decoded */
     AdxXpndParam xprm;

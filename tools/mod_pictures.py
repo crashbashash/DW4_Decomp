@@ -24,14 +24,13 @@ import zlib
 import forkpool
 import make_iso
 import project
-from mod_archive import Archive, ModError, root_record
+from mod_archive import Archive, ModError, folder as folder_of, root_record
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import igb
 
-FOLDER = os.path.join(ROOT, "pictures")
-LIST = os.path.join(FOLDER, "list.tsv")
+LIST = "list.tsv"
 COLUMNS = ("picture", "width", "height", "colours", "print", "files")
 ARCHIVES = ("AREA.AFS", "NDMW.AFS")
 Picture = collections.namedtuple("Picture", "labels width height rgba files")
@@ -130,8 +129,9 @@ def pictures_of(job):
     return out
 
 
-def write_pictures(disc):
+def write_pictures(disc, folder):
     """Write every picture that is not in the folder yet, and the list -> (how many written, how many kept)."""
+    listed = os.path.join(folder, LIST)
     with open(disc, "rb") as image:
         sectors = {name: root_record(image, name)[1] for name in ARCHIVES}
         jobs = [(name, number) for name in ARCHIVES for number in range(len(Archive(image, sectors[name]).files) - 1)]
@@ -143,36 +143,37 @@ def write_pictures(disc):
                 picture.labels.append(label)
                 if "%s:%d" % (name, number) not in picture.files[-1:]:
                     picture.files.append("%s:%d" % (name, number))
-    os.makedirs(FOLDER, exist_ok=True)
+    os.makedirs(folder, exist_ok=True)
     rows = []
     for mark, picture in found.items():
         # some copies have lost their name
         label = re.sub(r"\.png$", "", next(filter(None, picture.labels), "unnamed"), flags=re.I)
         file = "%s-%s.png" % (re.sub(r"[^\w.-]", "_", label), mark[:6])
         rows.append((file, picture.width, picture.height, len(colours_of(picture.rgba)), mark, " ".join(picture.files)))
-        if os.path.exists(os.path.join(FOLDER, file)):
+        if os.path.exists(os.path.join(folder, file)):
             kept += 1
         else:
-            igb.write_png(os.path.join(FOLDER, file), picture.width, picture.height, picture.rgba)
+            igb.write_png(os.path.join(folder, file), picture.width, picture.height, picture.rgba)
             new += 1
-    with open(LIST, "w", encoding="utf-8", newline="") as fh:
+    with open(listed, "w", encoding="utf-8", newline="") as fh:
         out = csv.writer(fh, delimiter="\t", lineterminator="\n")
         out.writerow(COLUMNS)
         out.writerows(sorted(rows, key=lambda row: row[0].lower()))
     return new, kept
 
 
-def changed_pictures():
+def changed_pictures(folder):
     """{fingerprint on the disc: (path, RGBA bytes, its files)} of the PNG files that are not what the list says."""
-    if not os.path.exists(LIST):
-        raise ModError("%s is missing: `make mod-pictures` writes it" % os.path.relpath(LIST, ROOT))
-    with open(LIST, encoding="utf-8", newline="") as fh:
+    listed = os.path.join(folder, LIST)
+    if not os.path.exists(listed):
+        raise ModError("%s is missing: `make mod-pictures` writes it" % os.path.relpath(listed, ROOT))
+    with open(listed, encoding="utf-8", newline="") as fh:
         rows = {row["picture"]: row for row in csv.DictReader(fh, delimiter="\t")}
     out, wrong = {}, []
-    for file in sorted(os.listdir(FOLDER)):
+    for file in sorted(os.listdir(folder)):
         if not file.lower().endswith(".png"):
             continue
-        path, row = os.path.join(FOLDER, file), rows.get(file)
+        path, row = os.path.join(folder, file), rows.get(file)
         try:
             if row is None:
                 raise ValueError("no picture of the game has this name; nothing would show it")
@@ -216,10 +217,10 @@ def put_pictures(image, changed):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--version", default=project.DEFAULT_VERSION)
+    ap.add_argument("--version", default=project.VERSION)
     ap.add_argument("--disc", help="the disc image to read (default: the *.iso in orig/<GAMEID>/)")
     a = ap.parse_args(argv)
-    new, kept = write_pictures(a.disc or make_iso.find_disc(a.version))
+    new, kept = write_pictures(a.disc or make_iso.find_disc(a.version), folder_of("pictures", a.version))
     print("pictures/: %d pictures written%s" % (new, ", %d were there and stay as they are" % kept if kept else ""))
     return 0
 

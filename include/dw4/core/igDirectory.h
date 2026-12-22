@@ -3,8 +3,6 @@
 
 #include "dw4/core/igTObjectList.h"
 #include "dw4/core/igDirEntry.h"
-#include "dw4/core/igDirectoryList.h"
-#include "dw4/core/igInfoList.h"
 #include "dw4/core/igObjectMacros.h"
 #include "dw4/core/igPointerList.h"
 #include "dw4/core/igSemaphore.h"
@@ -15,6 +13,9 @@
 
 namespace Gap {
 namespace Core {
+class igDirectoryList;
+class igInfo;
+class igInfoList;
 /* What a file or a part of the program holds: its objects by name, the infos that lead into them and the other
  * directories they need. 72 bytes. */
 class igDirectory : public Core::igTObjectList<igDirEntry> {

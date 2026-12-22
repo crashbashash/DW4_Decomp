@@ -6,10 +6,6 @@ bool igShaderProcessor::configure(igSimpleShader *shader, igCapabilityManager *c
     return shader->_shaderData->getPassCount() > 0;
 }
 
-void igShaderProcessor::update(igSimpleShader *shader, igCommonTraversal *ct)
-{
-}
-
 /* Pushes each pass's attributes as overrides, traverses the pass's children (or the shader's own when the pass
  * has no child list) if the pass is enabled in the pass mask, and pops the attributes in reverse order. */
 IG_TRAVERSAL_RETURN igShaderProcessor::shade(igSimpleShader *shader, igCommonTraversal *ct)
@@ -50,6 +46,10 @@ IG_TRAVERSAL_RETURN igShaderProcessor::shade(igSimpleShader *shader, igCommonTra
         }
     }
     return stop ? IG_TRAVERSAL_STOP : IG_TRAVERSAL_CONTINUE;
+}
+
+void igShaderProcessor::update(igSimpleShader *shader, igCommonTraversal *ct)
+{
 }
 
 /* The passes up to one the mask does not reach yet are on. */

@@ -16,7 +16,6 @@ igMetaField *igAliasMemoryPool::k_allocationLock;
 igMetaField *igAliasMemoryPool::k_elementSize;
 igMetaField *igAliasMemoryPool::k_alignment;
 igMetaField *igAliasMemoryPool::k_aliasedMemoryPool;
-igMetaEnum *igPageMemoryPool::MessageLevel_Meta;
 
 igAliasMemoryPool *igAliasMemoryPool::_instantiateFromPool(igMemoryPool *pool)
 {

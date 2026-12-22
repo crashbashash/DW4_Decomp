@@ -233,12 +233,13 @@ class Categories(unittest.TestCase):
         self.assertEqual(verify.category(False, [name], "differ"), "mismatch")
 
     def test_refusal_kinds(self):
-        with self.assertRaises(verify.SymbolError) as caught:
-            verify.sym_address("DAT_002d3070", {}, "config/SLUS-20836/symbols.txt")
-        self.assertEqual(caught.exception.kind, "name")
-        with self.assertRaises(verify.SymbolError) as caught:
-            verify.sym_address("FUN_002d3074", {}, "config/SLUS-20836/symbols.txt")
-        self.assertEqual(caught.exception.kind, "extent")
+        with tempfile.TemporaryDirectory(prefix="dw4-refusals-") as folder:
+            symbols = Path(folder) / "symbols.txt"
+            symbols.write_text("002d3070 00003c Fixture_Function\n")
+            for name, kind in (("DAT_002d3070", "name"), ("FUN_002d3074", "extent"), ("FUN_002d30ac", "gap")):
+                with self.assertRaises(verify.SymbolError) as caught:
+                    verify.sym_address(name, {}, str(symbols))
+                self.assertEqual(caught.exception.kind, kind)
 
 
 class RelocationTypes(unittest.TestCase):

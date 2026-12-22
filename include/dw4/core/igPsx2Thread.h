@@ -30,7 +30,6 @@ private:
 public:
     friend class igPsx2ThreadManager;
     virtual void initDefaults();
-    inline virtual void releaseDefaults() { if (!_userStack) { if (_stack != 0) { free(_stack); } } }
     virtual bool isEqual(igThread *thread) const;
     virtual igResult join(igThread *thread);
     virtual igResult internalSleep(unsigned long long nanoseconds);
@@ -44,6 +43,7 @@ public:
     virtual igResult getFunctionResult(bool block, void **result);
     inline virtual unsigned int getRequiredStackAlignment() const { return 0x10; }
     inline virtual unsigned int getRequiredStackSizeDivisibility() const { return 0x10; }
+    inline virtual void releaseDefaults() { if (!_userStack) { if (_stack != 0) { free(_stack); } } }
     virtual igResult terminate();
     virtual igResult terminateFromInterrupt();
     virtual igResult suspend();

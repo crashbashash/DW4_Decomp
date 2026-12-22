@@ -9,6 +9,8 @@ namespace Bec {
 /* A volume on its way from one value to another. 32 bytes. */
 class beCriVolume : public igObject {
 public:
+    /* _isExec: whether a fade runs. Nothing uses UP and DOWN. The names are the original's, from the GameCube program. */
+    enum CtlMode { STAY, UP, DOWN, FLEXIBLE };
     int _isExec;                                   /* +8 */
     int _max;                                      /* +12 */
     float _current;                                /* +16 */

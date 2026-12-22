@@ -5,21 +5,30 @@
 
 bool g_MathsLibrary_registered;
 
+/* The registration of the library's classes, from Z to A as in its original file: the functions and the data stand in this order
+ * in the game. Between them are the metaobjects of classes the game never registers, which stay null; the rest of these classes
+ * the original's linker left out, while the game's GameCube version still has them. */
 #include "src/engine/maths/odl/MathsLibrary.inc"
 #include "src/engine/maths/odl/igVolume.inc"
 #include "src/engine/maths/odl/igVolumeList.inc"
 #include "src/engine/maths/odl/igVectorMorphing.inc"
 #include "src/engine/maths/odl/igVectorBlending.inc"
 #include "src/engine/maths/odl/igVec4ucMetaField.inc"
+#include "src/engine/maths/removed.inc"
 #include "src/engine/maths/odl/igVec4fMetaField.inc"
 #include "src/engine/maths/odl/igVec4fArrayMetaField.inc"
+igMetaObject *Gap::Math::igVec4dMetaField::_Meta;
+igMetaObject *Gap::Math::igVec3ucMetaField::_Meta;
 #include "src/engine/maths/odl/igVec3fMetaField.inc"
+igMetaObject *Gap::Math::igVec3dMetaField::_Meta;
 #include "src/engine/maths/odl/igVec2fMetaField.inc"
+igMetaObject *Gap::Math::igVec2dMetaField::_Meta;
 #include "src/engine/maths/odl/igSphere.inc"
 #include "src/engine/maths/odl/igRayList.inc"
 #include "src/engine/maths/odl/igRay.inc"
 #include "src/engine/maths/odl/igPlane.inc"
 #include "src/engine/maths/odl/igMatrix44fMetaField.inc"
+igMetaObject *Gap::Math::igMatrix44dMetaField::_Meta;
 #include "src/engine/maths/odl/igGetCenterFunctionList.inc"
 #include "src/engine/maths/odl/igIsEmptyFunctionList.inc"
 #include "src/engine/maths/odl/igEmptyFunctionList.inc"
@@ -35,6 +44,8 @@ bool g_MathsLibrary_registered;
 #include "src/engine/maths/odl/igMatrix44fList.inc"
 #include "src/engine/maths/odl/igQuaternionfList.inc"
 #include "src/engine/maths/odl/igVec4ucList.inc"
+igMetaObject *g_igVec4fList_metaObject;
+igMetaObject *g_igVec3ucList_metaObject;
 #include "src/engine/maths/odl/igVec3fList.inc"
 #include "src/engine/maths/odl/igVec2fList.inc"
 #include "src/engine/maths/odl/igAABoxList.inc"
@@ -54,18 +65,9 @@ bool g_MathsLibrary_registered;
 #include "src/engine/maths/igVectorBlending.inc"
 #include "src/engine/maths/igVectorMorphing.inc"
 #include "src/engine/maths/igVolume.inc"
+#include "src/engine/maths/igMathConstants.inc"
 #include "src/engine/maths/igMatrix44d.inc"
 #include "src/engine/maths/igMatrix44f.inc"
 #include "src/engine/maths/igQuaternionf.inc"
 #include "src/engine/maths/igVec3f.inc"
 #include "src/engine/maths/igVec4f.inc"
-#include "src/engine/maths/igMathConstants.inc"
-
-/* The metaobjects of the library's classes the game never registers: they stay null. */
-igMetaObject *Gap::Math::igVec4dMetaField::_Meta;
-igMetaObject *Gap::Math::igVec3ucMetaField::_Meta;
-igMetaObject *Gap::Math::igVec3dMetaField::_Meta;
-igMetaObject *Gap::Math::igVec2dMetaField::_Meta;
-igMetaObject *Gap::Math::igMatrix44dMetaField::_Meta;
-igMetaObject *g_igVec4fList_metaObject;
-igMetaObject *g_igVec3ucList_metaObject;

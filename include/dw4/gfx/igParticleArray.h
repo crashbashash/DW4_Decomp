@@ -82,13 +82,13 @@ public:
     virtual void setPrimLengthArray(igPrimLengthArray *lengthArray, int num, int offset);
     virtual unsigned int getMaxNum();
     virtual igParticleFormat *getParticleFormat();
-    virtual float getCurrentTime();
-    virtual void setLifeStart(float time);
-    virtual void setLifeEnd(float time);
-    virtual float getLifeStart();
-    virtual float getLifeEnd();
+    inline virtual float getCurrentTime() { return _currentTime; }
+    inline virtual void setLifeStart(float time) { _particleLifeStart = time; }
+    inline virtual void setLifeEnd(float time) { _particleLifeEnd = time; }
+    inline virtual float getLifeStart() { return _particleLifeStart; }
+    inline virtual float getLifeEnd() { return _particleLifeEnd; }
     virtual void releaseContext();
-    virtual void setTimeControlState(IG_GFX_PARTICLE_ARRAY_LIFE_CONTROL state);
+    inline virtual void setTimeControlState(IG_GFX_PARTICLE_ARRAY_LIFE_CONTROL state) { _timeControlState = state; }
     virtual void releaseDefaults();
     virtual void userResetFields(bool resetPersistent);
     virtual void postFileRead();
@@ -99,14 +99,6 @@ public:
 };
 }
 }
-
-/* What igParticleArray::update finds: particles to draw, the end of the array's life past (or no context to draw in), or its
- * start still to come. */
-enum {
-    PARTICLES_ALIVE,
-    PARTICLES_OVER,
-    PARTICLES_NOT_STARTED
-};
 
 /* One record of igParticleArray::_particleArray (144 bytes): each attribute's start value with its velocity and
  * acceleration, the texture coordinates of the sprite's two corners, and the particle's own time. */

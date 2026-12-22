@@ -63,7 +63,13 @@ public:
     void computeProjectionMatrices(igCommonTraversal *ct);
     virtual void userInstantiate(bool fromPersistentObject);
     virtual void userRelease();
-    virtual void reset();
+    inline virtual void reset() {
+        _mats->removeAll();
+        _geoms->removeAll();
+        _blendmats->removeAll();
+        _savedBounds = 0;
+        _unused = 0;
+    }
     virtual void appendGeometry(igGeometry *geom, igModelViewMatrixAttr *mvm, igAttr *blend);
 };
 }

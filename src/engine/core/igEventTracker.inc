@@ -5,6 +5,56 @@ static void codeReference()
 
 namespace Gap {
 namespace Core {
+int igEventTracker::kLargestRecordSize = 64;
+int igEventTracker::kMaxCallStackDepth = 18;
+const char *igEventTracker::kDefaultMemoryEventReportFormat = "ka(s)[i]: p(l)r', %s'";
+const char *igEventTracker::kDefaultMarkerEventReportFormat = "k[i] u v w j ";
+const char *igEventTracker::kDefaultNotificationEventReportFormat = "p(l)[i]: x: y - zc^s+o'0x%x' : f(l)^'\n    %s'";
+const char *igEventTracker::kDefaultCustomEventReportFormat = "k[i] t d";
+const char *igEventTracker::kEventTrackerObjectName = "MemoryData";
+
+const char *igEventTracker::eventTypeNames[kEventTypeLast] = {
+    "kEventTypeAny", "kMemoryAllocation", "kMemoryDetach", "kMemoryDeallocation", "kMemoryRead", "kMemoryWrite",
+    "kObjectAllocation", "kObjectDetach", "kObjectDeallocation", "kObjectRead", "kObjectWrite", "kMemberRead",
+    "kMemberWrite", "kMarker", "kNotification", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom",
+    "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom",
+    "kCustom"
+};
+
+const char *igEventTracker::markerTypeNames[kMarkerTypeLast] = {
+    "kMarkerTypeAny", "kSceneStart", "kSceneEnd", "kInputStart", "kInputEnd", "kUpdateStart", "kUpdateEnd",
+    "kTraverseStart", "kTraverseEnd", "kDrawStart", "kDrawEnd", "kFunctionStart", "kFunctionEnd", "kSectionStart",
+    "kSectionEnd", "kRuntimeProfiler", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser",
+    "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser",
+    "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser"
+};
+
+const char *igEventTracker::notificationTypeNames[kNotificationTypeLast] = {
+    "", "Informational", "Warning", "Error", "kNotificationTypeUser", "kNotificationTypeUser",
+    "kNotificationTypeUser", "kNotificationTypeUser", "kNotificationTypeUser", "kNotificationTypeUser",
+    "kNotificationTypeUser", "kNotificationTypeUser", "kNotificationTypeUser", "kNotificationTypeUser",
+    "kNotificationTypeUser", "kNotificationTypeUser"
+};
+
+const char *igEventTracker::notificationCodeNames[kNotificationCodeLast] = {
+    "kNotificationCodeAny", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
+    "kNotificationReserved", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
+    "kNotificationReserved", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
+    "kNotificationReserved", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
+    "kNotificationReserved", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
+    "kNotificationReserved", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
+    "kNotificationReserved", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
+    "kNotificationReserved", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
+    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser",
+    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser",
+    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser",
+    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser",
+    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser",
+    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser",
+    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser",
+    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser"
+};
+
 void igEventTracker::enableLock(bool enable)
 {
     if (enable) {
@@ -208,8 +258,6 @@ static inline const char *formatOr(const char *spec, const char *usual)
 {
     return spec[0] != 0 ? spec : usual;
 }
-
-int igEventTracker::kMaxCallStackDepth = 18;
 
 /* Appends an event to the record list: its type, a length byte, the flags of the fields that follow, then those
  * fields; strings go to the string tables and are stored as offsets. Returns the event's offset, or -1 when its type
@@ -524,8 +572,6 @@ static inline void readSignedValue(const char *&cursor, int &value)
 
 namespace Gap {
 namespace Core {
-int igEventTracker::kLargestRecordSize = 64;
-
 /* Reads the event stored at `offset`: its type, length and flags, then each field its flag says is present, then
  * the arguments. */
 igResult igEventTracker::getEvent(int offset, igEventData *eventData) const
@@ -1039,8 +1085,6 @@ void igEventTracker::rehash(int size)
         cursor += length;
     }
 }
-
-const char *igEventTracker::kDefaultCustomEventReportFormat = "k[i] t d";
 
 /* Formats one event as a line of text. Each format character is a field, optionally followed by a
  * data slot number, a quoted printf specification ('...') and a call-stack frame format (^...^):
@@ -1603,8 +1647,6 @@ void igEventTracker::printOutstandingAllocations()
     }
 }
 
-const char *igEventTracker::kEventTrackerObjectName = "MemoryData";
-
 igResult igEventTracker::writeToFile(const char *fileName)
 {
     bool wasBusy = isBusy();
@@ -1660,48 +1702,6 @@ void igEventTracker::inExitSetup()
 {
     _callStackTracer->inExitSetup();
 }
-
-const char *igEventTracker::eventTypeNames[kEventTypeLast] = {
-    "kEventTypeAny", "kMemoryAllocation", "kMemoryDetach", "kMemoryDeallocation", "kMemoryRead", "kMemoryWrite",
-    "kObjectAllocation", "kObjectDetach", "kObjectDeallocation", "kObjectRead", "kObjectWrite", "kMemberRead",
-    "kMemberWrite", "kMarker", "kNotification", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom",
-    "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom", "kCustom",
-    "kCustom"
-};
-
-const char *igEventTracker::markerTypeNames[kMarkerTypeLast] = {
-    "kMarkerTypeAny", "kSceneStart", "kSceneEnd", "kInputStart", "kInputEnd", "kUpdateStart", "kUpdateEnd",
-    "kTraverseStart", "kTraverseEnd", "kDrawStart", "kDrawEnd", "kFunctionStart", "kFunctionEnd", "kSectionStart",
-    "kSectionEnd", "kRuntimeProfiler", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser",
-    "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser",
-    "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser", "kMarkerTypeUser"
-};
-
-const char *igEventTracker::notificationTypeNames[kNotificationTypeLast] = {
-    "", "Informational", "Warning", "Error", "kNotificationTypeUser", "kNotificationTypeUser",
-    "kNotificationTypeUser", "kNotificationTypeUser", "kNotificationTypeUser", "kNotificationTypeUser",
-    "kNotificationTypeUser", "kNotificationTypeUser", "kNotificationTypeUser", "kNotificationTypeUser",
-    "kNotificationTypeUser", "kNotificationTypeUser"
-};
-
-const char *igEventTracker::notificationCodeNames[kNotificationCodeLast] = {
-    "kNotificationCodeAny", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
-    "kNotificationReserved", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
-    "kNotificationReserved", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
-    "kNotificationReserved", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
-    "kNotificationReserved", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
-    "kNotificationReserved", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
-    "kNotificationReserved", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
-    "kNotificationReserved", "kNotificationReserved", "kNotificationReserved", "kNotificationReserved",
-    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser",
-    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser",
-    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser",
-    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser",
-    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser",
-    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser",
-    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser",
-    "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser", "kNotificationCodeUser"
-};
 
 void igEventTracker::userResetFields(bool resetPersistent)
 {

@@ -481,7 +481,8 @@ void sfmpvp_ConsumePsc(SfdPly *hn) {
 }
 
 /* Whether the next picture can be decoded: three picture start codes were counted in the ring, so that the picture and the one
- * after it are complete, or nothing more comes after an end code. (Why one complete picture is not enough is not known.) */
+ * after it are complete, or nothing more comes after an end code. A guess why it is three and not two: a picture can come as two
+ * fields, each with a start code of its own. */
 int SFMPVP_IsPscEnough(void *sfd) {
     SfdPly *hn = sfd;
     SfdMpv *mpv;

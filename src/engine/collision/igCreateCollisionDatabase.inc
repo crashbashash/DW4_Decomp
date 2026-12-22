@@ -1,6 +1,11 @@
 namespace Gap {
 namespace Collision {
 
+bool igCreateCollisionDatabase::configure(int sectionHandle)
+{
+    return true;
+}
+
 /* Builds the collision grid over `root`: sized to the scene's bound, with one static collision group per collidable
  * geometry, each bounded by its sphere in world space. Writes the database when _fileName names one. */
 bool igCreateCollisionDatabase::apply(igSmartPointer<igNode> &root)
@@ -52,11 +57,6 @@ bool igCreateCollisionDatabase::apply(igSmartPointer<igNode> &root)
     }
     if (_fileName != 0)
         writeDatabase();
-    return true;
-}
-
-bool igCreateCollisionDatabase::configure(int sectionHandle)
-{
     return true;
 }
 

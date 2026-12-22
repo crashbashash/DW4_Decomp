@@ -25,6 +25,8 @@ enum SrdStat {
 /* sceCdSync modes. */
 #define SRD_CD_WAIT 0
 #define SRD_CD_POLL 1
+/* sceCdGetError: a place to read from that the disc does not have (SCECdErIPI). */
+#define SRD_CD_ERR_PLACE 0x20
 /* sceCdRMode.spindlctrl: the nominal speed. */
 #define SRD_CD_SPIN_NOM 1
 

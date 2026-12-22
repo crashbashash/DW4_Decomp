@@ -1,6 +1,8 @@
 namespace Gap {
 namespace Gfx {
 
+igMetaEnum *igVertexStream::IG_VERTEX_STREAM_COMPILE_MODE_Meta;
+igMetaEnum *igVertexStream::IG_VERTEX_ACCESS_MODE_Meta;
 igMetaObject *igVertexStream::_Meta;
 igMetaField *igVertexStream::k_stream;
 igMetaField *igVertexStream::k_isConfigured;
@@ -22,7 +24,6 @@ static int g_igVertexStream_vertexStreamCompileModeValues[] = {
 namespace Gap {
 namespace Gfx {
 
-igMetaEnum *igVertexStream::IG_VERTEX_STREAM_COMPILE_MODE_Meta;
 
 igMetaEnum *igVertexStream::getIG_VERTEX_STREAM_COMPILE_MODEMetaEnum() {
     if (IG_VERTEX_STREAM_COMPILE_MODE_Meta == 0) {
@@ -44,7 +45,6 @@ static int g_igVertexStream_vertexAccessModeValues[] = {
 namespace Gap {
 namespace Gfx {
 
-igMetaEnum *igVertexStream::IG_VERTEX_ACCESS_MODE_Meta;
 
 igMetaEnum *igVertexStream::getIG_VERTEX_ACCESS_MODEMetaEnum() {
     if (IG_VERTEX_ACCESS_MODE_Meta == 0) {

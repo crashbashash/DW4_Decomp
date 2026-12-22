@@ -17,6 +17,9 @@ import shutil
 import sys
 from collections import Counter, defaultdict
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import igb
+
 SRC = sys.argv[1] if len(sys.argv) > 1 else "build/lua_decompiled"
 DST = sys.argv[2] if len(sys.argv) > 2 else "lua"
 
@@ -47,8 +50,8 @@ REGIONS = [
 ENTRY_MAP = [
     # ---- title / menus -----------------------------------------------------
     (800,  "title-menus", "menu-database",          "DBBase + font database load"),
-    (802,  "title-menus", "bandai-logo",            "Bandai logo + rating splash (stagis09)"),
-    (804,  "title-menus", "opening",                "Opening movie setup (stagis10)"),
+    (802,  "title-menus", "bandai-logo",            "Bandai logo + rating splash"),
+    (804,  "title-menus", "opening",                "Opening movie setup"),
     (806,  "title-menus", "title-screen",           "Title screen (AM_TITLE)"),
     (808,  "title-menus", "character-select-1",     "Character select + shop cards"),
     (810,  "title-menus", "character-select-2",     "Character select / difficulty"),
@@ -59,9 +62,6 @@ ENTRY_MAP = [
     (820,  "lobby-hub", "lobby-quests",             "Lobby quest giver (n_leomon)"),
     (824,  "lobby-hub", "lobby-quest-board",        "Lobby quest board dialogue"),
     (828,  "lobby-hub", "lobby-shops",              "Lobby shops: bank + disk (bankshop.lua, diskshop.lua)"),
-    (534,  "lobby-hub", "plaza-npc-hub",            "Plaza where all NPCs gather (item change hub, Z0101)"),
-    (536,  "lobby-hub", "item-change-blackwargreymon", "Item change NPC (n_bwargrey)"),
-    (538,  "lobby-hub", "item-change-agumon",       "Item change NPC (n_agumon)"),
     # ---- valley overworld --------------------------------------------------
     (614,  "valley-overworld", "stag0101-valley-entrance", "Leads to dungeon 1 (dng101b1) + Goblimon fortress (stagGF01)"),
     (621,  "valley-overworld", "stag0102-valley-crossroads", "Leads to dng102b1"),
@@ -79,9 +79,9 @@ ENTRY_MAP = [
     (695,  "forest-overworld", "stag0303-forest-cave", "Connector between grove and deep forest"),
     (702,  "forest-overworld", "stag0304-forest-deep", "Leads to dng310f1"),
     # ---- city overworld ----------------------------------------------------
-    (709,  "city-overworld", "stag0403-city-quest-hub", "Teleports to dungeon 4 + quests q1-q8"),
-    (716,  "city-overworld", "stag0404-city-magnet-flower", "Magnet-flower puzzle (g_magnetflore)"),
-    (723,  "city-overworld", "city-boss4-approach", "Approach to boss 4 (stagBS04)"),
+    (709,  "city-overworld", "stag0401-city-quest-hub", "Teleports to dungeon 4 + quests q1-q8"),
+    (716,  "city-overworld", "stag0403-city-magnet-flower", "Magnet-flower puzzle (g_magnetflore)"),
+    (723,  "city-overworld", "stag0404-city-boss4-approach", "Approach to boss 4 (stagBS04)"),
     # ---- dungeon 1 ---------------------------------------------------------
     (179,  "dungeon-1", "dng101b1", "block 1 (entrance)"),
     (187,  "dungeon-1", "dng101b2", "block 1 (security gate; e_blosso, e_scum)"),
@@ -133,7 +133,10 @@ ENTRY_MAP = [
     (510,  "quest-dungeons", "dngq4b2e", "quest 4 stage 2 easy"),
     (518,  "quest-dungeons", "dngq4b2h", "quest 4 stage 2 hard"),
     (526,  "quest-dungeons", "dngq4b2v", "quest 4 stage 2 very hard"),
-    (540,  "quest-dungeons", "quest-5-6-rare-six-doors", "quest 5/6: six-door puzzle, rare enemies (e_rare; exact stage id uncertain)"),
+    (534,  "quest-dungeons", "dngq5b1e", "quest 5 easy: plaza where all NPCs gather (item change)"),
+    (536,  "quest-dungeons", "dngq5b1h", "quest 5 hard: item change NPC (n_bwargrey)"),
+    (538,  "quest-dungeons", "dngq5b1v", "quest 5 very hard: item change NPC (n_agumon)"),
+    (540,  "quest-dungeons", "dngq6b01", "quest 6: six-door puzzle, rare enemies (e_rare)"),
     (548,  "quest-dungeons", "dngq7b1e", "quest 7 stage 1"),
     (556,  "quest-dungeons", "dngq7b2e", "quest 7 stage 2 (e_tonogeko)"),
     (564,  "quest-dungeons", "dngq8b1e", "quest 8 stage 1"),
@@ -162,7 +165,7 @@ ENTRY_MAP = [
 
 REGION_TITLES = {
     "title-menus": "Title screens & menus",
-    "lobby-hub": "Digimon City (lobby / item-change hub)",
+    "lobby-hub": "Digimon City (lobby)",
     "valley-overworld": "Valley overworld (stag0101-0104)",
     "desert-overworld": "Desert overworld (stag0201-0205)",
     "forest-overworld": "Forest overworld (stag0301-0304)",
@@ -444,21 +447,23 @@ def main():
         "",
         "`lua/` holds every Lua chunk of `NDMW.AFS`, decompiled and filed by stage. A stage folder's "
         "`_e<N>` suffix is the pack entry and a file's numeric prefix its chunk index in that entry "
-        "(`scripts/lua_tree.py` resolves the pair to a path). This file is the index for the tree.",
+        "(`scripts/lua_tree.py` resolves the pair to a path). The column \"stage\" has the developers' "
+        "name ([files](afs-archives.md#names)). This file is the index for the tree.",
         "",
         "## Layout",
         "",
     ]
+    developers = igb.developers_names("NDMW.AFS")
     for ri, region in enumerate(REGIONS):
         stages = region_stages.get(region, [])
         if not stages:
             continue
         lines.append(f"### {ri:02d}: {REGION_TITLES.get(region, region)}")
         lines.append("")
-        lines.append("| entry | stage | description |")
-        lines.append("| --- | --- | --- |")
+        lines.append("| entry | folder | stage | description |")
+        lines.append("| --- | --- | --- | --- |")
         for (entry, stage, desc) in sorted(stages, key=lambda t: t[0]):
-            lines.append(f"| {entry} | `{stage}` | {desc} |")
+            lines.append(f"| {entry} | `{stage}` | `{developers[entry][0]}` | {desc} |")
         lines.append("")
     lines += [
         "## Chunk naming",

@@ -1,6 +1,7 @@
 namespace Gap {
 namespace Gfx {
 
+igMetaEnum *igVertexData::IG_VERTEX_COMPONENT_TYPE_Meta;
 igMetaObject *igVertexData::_Meta;
 igMetaField *igVertexData::k_data;
 igMetaField *igVertexData::k_componentType;
@@ -25,7 +26,6 @@ static int g_igVertexData_vertexComponentTypeValues[] = {
 namespace Gap {
 namespace Gfx {
 
-igMetaEnum *igVertexData::IG_VERTEX_COMPONENT_TYPE_Meta;
 
 igMetaEnum *igVertexData::getIG_VERTEX_COMPONENT_TYPEMetaEnum()
 {

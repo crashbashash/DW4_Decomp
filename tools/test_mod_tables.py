@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -57,6 +58,23 @@ class Cells(unittest.TestCase):
             with self.assertRaises(ModError) as caught:
                 self.changed(old, new)
             self.assertIn(told, str(caught.exception))
+
+
+class Languages(unittest.TestCase):
+    def test_columns_that_differ_are_split_and_the_others_are_not(self):
+        disc = mod_tables.Tables.__new__(mod_tables.Tables)
+        disc.languages, disc.columns = ("eng", "ger"), {}
+        columns = [("PRICE", "short"), ("NAME", "string")]
+        found = disc.side_by_side("weapon", [(columns, [[5, "Axe"]]), (columns, [[5, "Axt"]])])
+        self.assertEqual(found, ([("PRICE", "short"), ("NAME_eng", "string"), ("NAME_ger", "string")], [[5, "Axe", "Axt"]]))
+        self.assertEqual(disc.columns, {("weapon", "NAME_eng"): ("NAME", "eng"), ("weapon", "NAME_ger"): ("NAME", "ger")})
+
+    def test_accented_letters_have_the_codes_the_european_font_draws(self):
+        database = mod_tables.igb_database
+        self.addCleanup(database.LETTERS.clear)
+        database.accents()
+        self.assertEqual(database.as_bytes("Halc\u00f3n \u03b1"), b"Halc\x88\xc5n \x83\xbf")
+        self.assertEqual(database.text(mock.Mock(**{"name.encode.return_value": b"Halc\x88\xc5n"})), "Halc\u00f3n")
 
 
 if __name__ == "__main__":

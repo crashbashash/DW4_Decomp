@@ -33,7 +33,9 @@ public:
     static igMetaField *k_messageLevel;
     static igMetaField *k_poolOptionFlags;
     static igMetaEnum *getMessageLevelMetaEnum();
+    static igMetaEnum *getPoolOptionFlagsMetaEnum();
 private:
+    static igMetaEnum *PoolOptionFlags_Meta;
     static igMetaEnum *MessageLevel_Meta;
 public:
     static int _defaultMessageLevel;

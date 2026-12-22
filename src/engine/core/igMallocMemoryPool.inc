@@ -2,6 +2,10 @@
 
 namespace Gap {
 namespace Core {
+int igMallocMemoryPool::_defaultMessageLevel = 1;
+int igMallocMemoryPool::_defaultPoolOptionFlags = 0xc;
+unsigned char igMallocMemoryPool::_instanceCount;
+
 igResult igMallocMemoryPool::configureFromInfo(igMemoryPoolInfo *memoryPoolInfo)
 {
     igResult result;

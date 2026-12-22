@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """mod_iso.py — a copy of your disc image with the changed game on it (`make mod-iso`, docs/changing-the-game.md).
 
-Copies the disc and changes four things in the copy:
+Copies the disc and changes five things in the copy:
 
   * the program, build/mod/<boot file>. With --data-only the disc keeps its own;
-  * the scripts of `lua/` that say something else than the disc's (tools/mod_scripts.py);
+  * the scripts of `lua/` that say something else than the disc's (tools/mod_scripts.py), only for the USA version, whose
+    scripts they are;
   * the values and texts of `tables/` that differ from the disc's (tools/mod_tables.py);
-  * the pictures of `pictures/` that were painted over (tools/mod_pictures.py).
+  * the pictures of `pictures/` that were painted over (tools/mod_pictures.py);
+  * the music of `sounds/` that was replaced (tools/mod_sounds.py).
 
 Whatever gets longer takes room from OUTER.DAT, the 200 MB of zeros that fill the disc: the archives, which stand
 before it, from its start, a longer program from its end. So no other file moves and the disc keeps its size. Both
@@ -25,10 +27,11 @@ import sys
 import make_iso
 import mod_pictures
 import mod_scripts
+import mod_sounds
 import mod_tables
 import project
 from extract_iso import SECTOR
-from mod_archive import Archive, ModError, put, root_record
+from mod_archive import Archive, ModError, folder as folder_of, put, root_record
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARCHIVES = ("AREA.AFS", "NDMW.AFS")
@@ -141,13 +144,13 @@ def put_archives(original, disc, changes):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--version", default=project.DEFAULT_VERSION)
+    ap.add_argument("--version", default=project.VERSION)
     ap.add_argument("--disc", help="the disc image to copy (default: the *.iso in orig/<GAMEID>/)")
     ap.add_argument("--out", help="the new disc image (default: build/mod/<GAMEID>.iso)")
     ap.add_argument("--data-only", action="store_true", help="leave the disc's own program on it")
     a = ap.parse_args(argv)
     boot_file = project.read_config(a.version)["boot_file"]
-    folder = os.path.join(ROOT, "build", "mod")
+    folder = os.path.join(ROOT, project.build("mod", a.version))
     disc = a.disc or make_iso.find_disc(a.version)
     out = a.out or os.path.join(folder, a.version + ".iso")
     if os.path.exists(out) and os.path.samefile(disc, out):
@@ -156,16 +159,24 @@ def main(argv=None):
     try:
         with open(disc, "rb") as original:
             scenes = Archive(original, root_record(original, "NDMW.AFS")[1])
-            scripts = mod_scripts.changed_scripts(scenes, os.path.join(folder, "scripts.json"))
+            # lua/ has the USA version's scripts, so what differs from another version's need not be anybody's change
+            scripts = {} if a.version != project.DEFAULT_VERSION else mod_scripts.changed_scripts(
+                scenes, os.path.join(folder, "scripts.json"))
             changes, tables = {"NDMW.AFS": mod_scripts.files(scenes, scripts)}, []
-            if os.path.isdir(mod_tables.FOLDER):
-                held = mod_tables.Tables(original)
+            if os.path.isdir(folder_of("tables", a.version)):
+                held = mod_tables.Tables(original, a.version)
                 tables, cells, texts = mod_tables.changed_tables(held)
                 changes["AREA.AFS"] = mod_tables.new_packs(held, cells, texts)
                 if held.shops & cells.keys():
                     shops = changes["NDMW.AFS"].get(mod_tables.SHOPS) or scenes.read(mod_tables.SHOPS)
                     changes["NDMW.AFS"][mod_tables.SHOPS] = mod_tables.with_tables(shops, cells, {})
-            pictures = mod_pictures.changed_pictures() if os.path.isdir(mod_pictures.FOLDER) else {}
+            sounds = []
+            if os.path.isdir(folder_of("sounds", a.version)):
+                sounds, pieces = mod_sounds.changed_sounds(scenes, folder_of("sounds", a.version))
+                changes["NDMW.AFS"].update(pieces)
+            pictures = {}
+            if os.path.isdir(folder_of("pictures", a.version)):
+                pictures = mod_pictures.changed_pictures(folder_of("pictures", a.version))
             copy(disc, out)
             with open(out, "r+b") as image:
                 put_archives(original, image, changes)
@@ -178,6 +189,7 @@ def main(argv=None):
     paths = sorted(os.path.relpath(path, ROOT) for held in scripts.values() for path, _script in held.values())
     paths += ["%s: %d value%s" % (os.path.relpath(path, ROOT), count, "s" * (count > 1)) for path, count in tables]
     paths += [os.path.relpath(path, ROOT) for path, _rgba, _files in pictures.values()]
+    paths += sounds
     print("%s: your disc with %s program and %s" % (
         os.path.relpath(out, ROOT), "its own" if a.data_only else "the changed",
         "%d changed file%s" % (len(paths), "s" * (len(paths) > 1)) if paths else "nothing else changed"))

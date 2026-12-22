@@ -19,10 +19,8 @@
 namespace Gap {
 namespace Bec {
 
-/* beBaseInfoRam::_st0 of a session with the cards; _st1 while it is on; and _st2, whether a request runs. */
+/* beBaseInfoRam::_st0 of a session with the cards. */
 enum SessionState { SESSION_OFF = 0, SESSION_ON = 1, SESSION_ENDED = 2, SESSION_IDLE = 3 };
-enum SessionStep { SESSION_BEGIN = 0, SESSION_SERVE = 1, SESSION_END = 2 };
-enum RequestStep { REQUEST_NONE = 0, REQUEST_RUNNING = 1 };
 
 /* Takes the request and starts it, unless one is still running. */
 bool beSaveUtil::startApi(beSaveUtilInfoRam *info, beSaveApi *request) {
@@ -34,8 +32,8 @@ bool beSaveUtil::startApi(beSaveUtilInfoRam *info, beSaveApi *request) {
         info->_deliver->_operate = _api->_orderType;
         info->_deliver->_isEndOperat = 0;
         setState(info, SESSION_ON);
-        setStep(info, SESSION_SERVE);
-        setSubStep(info, REQUEST_RUNNING);
+        setStep(info, MOVE_UTIL);
+        setSubStep(info, ACTIVE);
         started = true;
     }
     return started;
@@ -67,9 +65,9 @@ void beSaveUtil::updateRam(beBaseInfoRam *ram) {
         break;
     case SESSION_ON:
         switch (info->_st1) {
-        case SESSION_BEGIN:
+        case INIT_UTIL:
             switch (info->_st2) {
-            case REQUEST_NONE:
+            case WAIT:
                 if (_connectCheck == 0) {
                     _connectCheck = beSvConnectCheck::_instantiateRefFromPool(userPool(this));
                 }
@@ -92,41 +90,41 @@ void beSaveUtil::updateRam(beBaseInfoRam *ram) {
                     nextSubStep(info);
                 }
                 break;
-            case REQUEST_RUNNING:
+            case ACTIVE:
                 if (_api->update()) {
                     _api = 0;
                     info->_isRdy = 1;
-                    setStep(info, SESSION_SERVE);
+                    setStep(info, MOVE_UTIL);
                 }
                 break;
             }
             break;
-        case SESSION_SERVE:
+        case MOVE_UTIL:
             pollConnectCheck(info);
             switch (info->_st2) {
-            case REQUEST_NONE:
+            case WAIT:
                 break;
-            case REQUEST_RUNNING:
+            case ACTIVE:
                 if (_api == 0) {
-                    setSubStep(info, REQUEST_NONE);
+                    setSubStep(info, WAIT);
                 } else if (_api->update()) {
                     _api->report(info->_deliver);
-                    setSubStep(info, REQUEST_NONE);
+                    setSubStep(info, WAIT);
                     _api = 0;
                 }
                 break;
             }
             break;
-        case SESSION_END:
+        case END_UTIL:
             switch (info->_st2) {
-            case REQUEST_NONE: {
+            case WAIT: {
                 igSmartPointer<beSvEndApi> request = beSvEndApi::_instantiateRefFromPool(userPool(this));
                 request->start(info->_deliver);
                 _api = request;
                 nextSubStep(info);
                 break;
             }
-            case REQUEST_RUNNING:
+            case ACTIVE:
                 if (_api->update()) {
                     _api = 0;
                     setState(info, SESSION_ENDED);
@@ -231,7 +229,7 @@ bool beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
         break;
     case GENERATE:
         setState(info, SESSION_ON);
-        setStep(info, SESSION_BEGIN);
+        setStep(info, INIT_UTIL);
         {
             beSvDeliver *deliver = info->_deliver;
             if (_messenger->getIntCount() != 0) {
@@ -244,7 +242,7 @@ bool beSaveUtil::onMessage(beBaseInfoRam *ramArg, beMessengerWork *work) {
         break;
     case REMOVE:
         setState(info, SESSION_ON);
-        setStep(info, SESSION_END);
+        setStep(info, END_UTIL);
         break;
     case ISBUSY:
         if (_messenger->getBoolCount() == 0) {

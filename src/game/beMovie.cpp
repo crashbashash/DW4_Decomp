@@ -286,7 +286,7 @@ static inline int fadeLevel(int baseVolume, float factor, int max)
  * start with. The fade walks along the curve for its direction: it begins at the first step that has reached `from`, ends
  * at the last that has not passed `to`, and _unit is the part of a step it goes each frame. */
 int beCriVolume::startFade(int baseVolume, float from, float to, float frames) {
-    _isExec = FADE_RUNNING;
+    _isExec = beCriVolume::FLEXIBLE;
     _sta = from;
     _end = to;
     if (from < to) {
@@ -341,11 +341,11 @@ int beCriVolume::stepAdxLevel(int baseVolume) {
     int targetLevel = fadeLevel(baseVolume, to, _max);
     if (from > to) {
         if (level <= targetLevel) {
-            _isExec = FADE_OFF;
+            _isExec = beCriVolume::STAY;
             if (to == 0.0f) return ADX_SILENT;
         }
     } else if (level >= targetLevel) {
-        _isExec = FADE_OFF;
+        _isExec = beCriVolume::STAY;
     }
     return level;
 }
@@ -356,7 +356,7 @@ int beCriVolume::stepSndfLevel(int baseVolume) {
     float to = _end;
     int level = (int)((float)SNDF_FULL_LEVEL * stepFade());
     if (level <= (int)((float)SNDF_FULL_LEVEL * to)) {
-        _isExec = FADE_OFF;
+        _isExec = beCriVolume::STAY;
         if (to == 0.0f) {
             level = 0;
         }

@@ -1,6 +1,14 @@
 #ifndef DW4_INSIGHT_LIBRARY_H
 #define DW4_INSIGHT_LIBRARY_H
 
+/* The lists first, in this order: the compiler writes the functions of their base class template in the reverse of the order
+ * in which it reads the lists, and this is the one the kit's headers give when its classes are read backwards through the
+ * alphabet. */
+#include "dw4/insight/igMessageReceiverList.h"
+#include "dw4/insight/igInfoManagerList.h"
+#include "dw4/insight/igMessageFilterList.h"
+#include "dw4/insight/igInsightPluginList.h"
+
 #include "dw4/attrs/igAttrPool.h"
 #include "dw4/core/igFolder.h"
 #include "dw4/core/igIntMetaField.h"

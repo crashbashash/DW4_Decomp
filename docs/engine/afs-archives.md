@@ -1,6 +1,6 @@
 # The game's archives
 
-Almost all of the game's data is in two archives of the CRI format AFS. `NDMW.IGB` names what is in them.
+Almost all of the game's data is in two archives of the CRI format AFS. `NDMW.IGB` names most of what is in them; [disc-files.tsv](../../data/disc-files.tsv) has the developers' name of every file.
 
 | File | Entries | Bytes | Holds |
 | --- | ---: | ---: | --- |
@@ -22,13 +22,21 @@ python3 scripts/igb.py NDMW.IGB --names                      # name, archive, en
 python3 scripts/igb.py NDMW.IGB --names | grep -P 'NDMW.AFS\t140$'   # stag0102.igb
 ```
 
-The entries without a name are reached by number. In a file list and in the sound data `[0.620]` stands for entry 620 of `NDMW.AFS`.
+**The names in this project are the developers' own.** An AFS archive ends with a list of its files: 48 bytes for each, 32 for the name, then the date and the size. On the PS2 discs only four letters of a name are left
+(`soun`, `stag`). The archives of the Japanese Xbox version still have all names in full, and their files are the same ones at the same places: the 2,079 names in `NDMW.IGB` agree, capitals apart, and the music is the same byte for byte.
+[disc-files.tsv](../../data/disc-files.tsv) holds them for all 2,354 entries: archive, entry, folder, name. The folder is that of `NDMW.IGB`; for a stage's two large files, which that list leaves out, it is the stage whose file list names them.
+
+```sh
+python3 scripts/igb.py NDMW.AFS --names | grep -P '\t621$'    # stag0102/zzzLight.igb
+```
+
+The entries `NDMW.IGB` does not name are reached by number. In a file list and in the sound data `[0.620]` stands for entry 620 of `NDMW.AFS`.
 
 ### `NDMW.AFS`
 
 | Entries | Names | Holds |
 | --- | --- | --- |
-| 0–78 | none | music and ambience, ADX |
+| 0–78 | `*.adx`, not in `NDMW.IGB` | music, ambience and some long effects, ADX |
 | 79 | `bectext.igb` | the font of the engine's messages |
 | 80–136 | `dng*.igb` | the file lists of the dungeon stages |
 | 137–177 | `stag*.igb` | the file lists of the other stages |
@@ -37,12 +45,12 @@ The entries without a name are reached by number. In a file list and in the soun
 | 897 | `sbiallse.igb` | the sounds every stage uses |
 | 898–971 | `w_*.igb` | weapons |
 
-A stage has a run of entries. The two without a name are the large ones:
+A stage has a run of entries. The first two are the large ones, and `NDMW.IGB` does not name them:
 
 | Name | Holds |
 | --- | --- |
-| none | sounds: the [banks](sound-format.md), the list of the stage's sounds, which model action plays which |
-| none | everything else: models, animation, layers, collision, cameras, scripts |
+| `soundPack.igb` | sounds: the [banks](sound-format.md), the list of the stage's sounds, which model action plays which |
+| `zzzLight.igb` | everything else: models, animation, layers, collision, cameras, scripts |
 | `aaacamera.igb`, `aaacameral.igb`, `acmr_pack.igb` | cameras, in the dungeons |
 | `generatorh.igb`, `generatorn.igb`, `generatorv.igb` | the generators for the three difficulties ([spawning](../systems/enemy-spawn-system.md)) |
 | `lh_pack.igb`, `ls_pack.igb` | textures for the hard and the soft light ([textures](textures.md)) |
@@ -58,9 +66,17 @@ A stage has a run of entries. The two without a name are the large ones:
 
 The databases are the same in all language packs, texts aside, and are stored once in each: 665 copies.
 
+### What the names tell
+
+* **Music** begins with where it is heard: `AM_` ambience, `BT_` battle, `DG_` dungeon, `DM_` scene, `QS_` quest, `RM_` room, `ST_` stage. Small letters are effects too long for a [bank](sound-format.md#banks), named like the
+  effects of the model that makes them. A file's name is not always what the scripts ask for: a stage's sound data gives it one of its own, and four files answer to `AM_DUNGE`.
+* **Not used:** no stage's sound data has `BT_WIN01.adx` and `cmFIRE.adx`. `w_sp0203.igb` is the only weapon file that no weapon of the database names.
+* **Gaps:** there is no `AM_BOS04`, `stag0402`, `stagIS01` to `06` and `14` to `19`, or `stagML01` and `03` to `10`. Nothing on the disc says whether they ever existed.
+* **Quest dungeons** end in `e`, `h` or `v` for the [difficulty](../systems/digivolution-and-sidequests.md). `dngq6b01` alone has a number there.
+
 ## What a stage loads
 
-A stage's file list (`beFileListInfo`) gives the names of its files. `stag0102.igb`, entry 140, lists `[0.620]/s` and `[0.621]`. The files with names come from the stage's scripts and the language and light settings
+A stage's file list (`beFileListInfo`) gives the names of its files. `stag0102.igb`, entry 140, lists `[0.620]/s` and `[0.621]`, its `soundPack.igb` and `zzzLight.igb`. The files with names come from the stage's scripts and the language and light settings
 ([stage loading](stage-loading.md)).
 
 The list is what counts. On a changed disc whose list for `stag0102` says `[0.642]`, the other stage's large file, that stage's mummies are in memory and the goblins are not. The stage itself is then a mixture that does not work, since the

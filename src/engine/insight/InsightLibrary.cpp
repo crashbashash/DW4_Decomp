@@ -1,5 +1,6 @@
 #include "src/engine/insight/InsightLibrary.h"
 #include "src/engine/insight/odl/InsightLibrary.inc"
+#include "src/engine/insight/removed.inc"
 #include "src/engine/insight/odl/igSerialScheduler.inc"
 #include "src/engine/insight/odl/igMessenger.inc"
 #include "src/engine/insight/odl/igMessage.inc"

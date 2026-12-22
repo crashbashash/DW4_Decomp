@@ -7,10 +7,11 @@
 #include "dw4/core/igResult.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/core/igTimer.h"
-#include "dw4/gfx/igCustomStateCollectionList.h"
-#include "dw4/gfx/igCustomStateFieldList.h"
 #include "dw4/gfx/igGfx.h"
 #include "dw4/gfx/igVertexArray2.h"
+/* Behind igVertexArray2.h, as igGfxShader.h in the kit: the list templates' shared functions stand in the reverse order. */
+#include "dw4/gfx/igCustomStateCollectionList.h"
+#include "dw4/gfx/igCustomStateFieldList.h"
 #include "dw4/gfx/igVertexComponentFilter.h"
 #include "dw4/maths/igMatrix44f.h"
 
@@ -350,7 +351,7 @@ public:
     virtual igMetaObject *getShaderConstantMeta(unsigned int constant); /* our name */
     virtual int createVertexShader(const void *function, unsigned int length, igSmartPointer<igVertexDataList> inputs, void *constants);
     virtual int createPixelShader(const void *function, unsigned int length, igSmartPointer<igObject> samplers, void *constants);
-    virtual int createCustomStateCollection(igCustomState **states, unsigned int count, const char *name); /* our name */
+    virtual int createCustomStateCollection(igObject **states, unsigned int count, const char *name); /* our name */
     virtual igCustomState *getCustomState(int collection, unsigned int index); /* our name */
     virtual igResult deleteCustomStateCollection(int collection); /* our name */
     virtual void clearCustomStates(); /* our name */

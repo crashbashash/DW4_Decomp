@@ -9,7 +9,7 @@
  * decoded by Sony's libmpeg, so most of them have no reader. */
 enum {
     MPV_COND_RECOVER = 1,         /* damaged data is passed over and counted instead of reported (mpvhdec_RecoverSj) */
-    MPV_COND_2 = 2,               /* SFD_COND_DEC_COND2; what it does is not known */
+    MPV_COND_2 = 2,               /* SFD_COND_DEC_COND2; also the kit of 2002, which has that decoder, does not read it */
     MPV_COND_FAST_HALFPEL = 3,
     MPV_COND_IPIC_ONLY = 4,
     MPV_COND_ADJUST_Y16 = 5,

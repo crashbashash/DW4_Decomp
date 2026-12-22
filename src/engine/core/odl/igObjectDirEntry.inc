@@ -54,14 +54,6 @@ __internalFunctionList *igObjectDirEntry::arkRegisterInternal()
     );
 }
 
-igMetaObject *igDirEntry::_Meta;
-igMetaField *igDirEntry::k_index;
-igMetaField *igDirEntry::k_resolveMethod;
-igMetaField *igDirEntry::k_refType;
-igMetaField *igDirEntry::k_ref;
-
-igMetaObject *igObject::_Meta;
-
 void igObjectDirEntry::arkRegisterInitialize()
 {
     static FieldFactory instFuncs[] = { (FieldFactory)igObjectRefMetaField::_instantiateFromPool, (FieldFactory)igStringMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool, (FieldFactory)igIntMetaField::_instantiateFromPool };

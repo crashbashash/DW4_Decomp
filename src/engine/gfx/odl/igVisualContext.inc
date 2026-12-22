@@ -207,14 +207,5 @@ void igVisualContext::arkRegisterInitialize()
     metaObject->setMetaFieldBasicPropertiesAndValidateAll(names, enumStorage, offsets, start);
     _Meta->_abstractProxy = igPsx2VisualContext::getClassMetaSafe;
 }
-
-igMemoryPool *igVisualContext::_driverDataMemoryPoolDefault;
-igMemoryPool *igVisualContext::_vertexMemoryPoolDefault;
-igMemoryPool *igVisualContext::_internalMemoryPoolDefault;
-igMemoryPool *igVisualContext::_temporaryMemoryPoolDefault;
-igMemoryPool *igVisualContext::_imageMemoryPoolDefault;
-igMemoryPool *igVisualContext::_textureMemoryPoolDefault;
-igMemoryPool *igVisualContext::_statisticsMemoryPoolDefault;
-igMemoryPool *igVisualContext::_listMemoryPoolDefault;
 }
 }

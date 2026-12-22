@@ -55,9 +55,10 @@ LUAC = LUA_DIR + "/bin/luac"
 
 
 def pinned():
-    """{id: (repository-relative executable, sha256)} from config/SLUS-20836/units.tsv."""
+    """{id: (repository-relative executable, sha256)} from config/SLUS-20836/units.tsv: every version is compiled with the same
+    programs, and another version's tables are not made yet when the first build asks."""
     out = {}
-    for line in open(os.path.join(ROOT, project.table("units.tsv"))):
+    for line in open(os.path.join(ROOT, "config", project.DEFAULT_VERSION, "units.tsv")):
         if line.startswith("@compiler\t"):
             _tag, ident, path, digest = line.rstrip("\n").split("\t")[:4]
             if not path.startswith("tools/"):  # the VU1 assembler is a program of this repository

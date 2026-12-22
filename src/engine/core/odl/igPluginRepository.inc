@@ -1,6 +1,8 @@
 namespace Gap {
 namespace Core {
 
+igMetaEnum *igPluginRepository::LOCATION_TYPE_Meta;
+
 igMetaEnum *igPluginRepository::getLOCATION_TYPEMetaEnum()
 {
     static const char *names[] = { "ABSOLUTE_BASE", "ALCHEMY_BASE", "APPLICATION_BASE" };

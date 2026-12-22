@@ -2,6 +2,7 @@
 #define DW4_GUI_IGDEFAULTASPECT_H
 
 #include "dw4/gui/igGuiComponentAspect.h"
+#include "dw4/gui/igGuiComponentModel.h"
 #include "dw4/core/igObjectMacros.h"
 #include "dw4/core/igSmartPointer.h"
 #include "dw4/gui/igDefaultAspectElementList.h"
@@ -19,7 +20,7 @@ private:
     static igMetaField *k_elementList;
 public:
     inline igDefaultAspectElementList *getElementList() const { return _elementList; }
-    virtual int isCompatible(igModel *model);
+    virtual int isCompatible(igModel *model) { return model->isOfType(igGuiComponentModel::getClassTypeSafe()); }
 protected:
     virtual void initialize();
 public:

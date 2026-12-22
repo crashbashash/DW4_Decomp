@@ -43,47 +43,124 @@ public:
 protected:
     static igMetaField *k_compressedDataObject;
 public:
-    virtual void postFileRead();
 protected:
     virtual void makeConcrete(igMetaObject *sourceObjectType);
 public:
     virtual void validateKeyframes();
     virtual bool getMatrix(igMatrix44f &matrix, long long time);
-    inline virtual bool evaluateRotation(float *quaternion, long long time) { return evaluateRotation(quaternion, time, &_lastTime, 0); }
+    virtual bool evaluateRotation(float *quaternion, long long time);
     virtual bool evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags);
-    inline virtual bool evaluateRotationAndTranslation(float *quaternion, float *translation, long long time) { return evaluateRotationAndTranslation(quaternion, translation, time, &_lastTime, 0); }
+    virtual bool evaluateRotationAndTranslation(float *quaternion, float *translation, long long time);
     virtual bool evaluateRotationAndTranslation(float *quaternion, float *translation, long long time, int *cachedLastTimeFrame, int flags);
     inline virtual bool getRotation(float *quaternion, long long time) { return evaluateRotation(quaternion, time); }
     inline virtual bool getRotationAndTranslation(float *quaternion, float *translation, long long time) { return evaluateRotationAndTranslation(quaternion, translation, time); }
-    virtual void removeTranslationChannel();
-    virtual void removeScaleChannel();
-    virtual void removeKeyFrame(int n);
-    virtual void setKeyFrameCount(int n);
-    virtual int getKeyFrameCount() const;
-    virtual void setTimeAsLong(int i, long long time);
-    virtual long long getTimeAsLong(int i) const;
-    virtual void setTranslation(int i, const igVec3f *xlate);
-    virtual const igVec3f *getTranslation(int i) const;
-    virtual int getTranslationCount() const;
-    virtual igVec3fList *getTranslationList();
-    virtual void setQuaternion(int i, const igVec4f *q);
+    inline virtual void removeTranslationChannel() {
+        _drivenChannels &= (unsigned char)~IG_MATH_TRANSFORM_TRANSLATION;
+        _xlateList = 0;
+    }
+    inline virtual void removeScaleChannel() {
+        _drivenChannels &= (unsigned char)~IG_MATH_TRANSFORM_SCALE;
+        _scaleList = 0;
+    }
+    /* Takes key n out of the times and of every channel the sequence drives. */
+    inline virtual void removeKeyFrame(int n) {
+        _timeListLong->remove(n);
+        if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
+            _xlateList->remove(n);
+        }
+        if ((_drivenChannels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) || (_drivenChannels & IG_MATH_TRANSFORM_EULER_ROTATION)) {
+            _quatList->remove(n);
+        }
+        if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
+            _scaleList->remove(n);
+        }
+    }
+    inline virtual void setKeyFrameCount(int n) {
+        _timeListLong->setCount(n);
+        if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
+            _xlateList->setCount(n);
+        }
+        if ((_drivenChannels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) || (_drivenChannels & IG_MATH_TRANSFORM_EULER_ROTATION)) {
+            _quatList->setCount(n);
+        }
+        if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
+            _scaleList->setCount(n);
+        }
+    }
+    inline virtual int getKeyFrameCount() const { return _timeListLong->getCount(); }
+    inline virtual void setTimeAsLong(int i, long long time) { _timeListLong->set(i, time); }
+    inline virtual long long getTimeAsLong(int i) const { return _timeListLong->get(i); }
+    /* A key of a channel the sequence does not drive is ignored. */
+    inline virtual void setTranslation(int i, const igVec3f *xlate) {
+        if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
+            _xlateList->set(i, *xlate);
+        }
+    }
+    inline virtual const igVec3f *getTranslation(int i) const {
+        if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
+            return &_xlateList->get(i);
+        }
+        return 0;
+    }
+    inline virtual int getTranslationCount() const {
+        if (_drivenChannels & IG_MATH_TRANSFORM_TRANSLATION) {
+            return _xlateList->getCount();
+        }
+        return 0;
+    }
+    inline virtual igVec3fList *getTranslationList() { return _xlateList; }
+    inline virtual void setQuaternion(int i, const igVec4f *quaternion) {
+        if (_drivenChannels & IG_MATH_TRANSFORM_QUATERNION_ROTATION) {
+            _quatList->set(i, *quaternion);
+        }
+    }
     virtual const igVec4f *getQuaternion(int i) const;
-    virtual void setEulerRotation(int i, const igVec3f *euler);
+    inline virtual void setEulerRotation(int i, const igVec3f *euler) {
+        if (_drivenChannels & IG_MATH_TRANSFORM_EULER_ROTATION) {
+            igVec4f &key = _quatList->get(i);
+            key.set((*euler)[0], (*euler)[1], (*euler)[2], 0.0f);
+        }
+    }
     virtual const igVec3f *getEulerRotation(int i) const;
-    virtual void setScale(int i, const igVec3f *scale);
-    virtual const igVec3f *getScale(int i) const;
-    virtual int getScaleCount() const;
+    inline virtual void setScale(int i, const igVec3f *scale) {
+        if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
+            _scaleList->set(i, *scale);
+        }
+    }
+    /* The keys of a channel the sequence does not drive are null. */
+    inline virtual const igVec3f *getScale(int i) const {
+        if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
+            return &_scaleList->get(i);
+        }
+        return 0;
+    }
+    inline virtual int getScaleCount() const {
+        if (_drivenChannels & IG_MATH_TRANSFORM_SCALE) {
+            return _scaleList->getCount();
+        }
+        return 0;
+    }
     virtual void setMatrix(int i, const igMatrix44f *matrix);
     virtual void getMatrix(int i, igMatrix44f *matrix) const;
     virtual void setInterpolationMethod(IG_MATH_TRANSFORM channel, IG_MATH_INTERPOLATION method);
     virtual void setComponentChannels(unsigned char channels);
     virtual IG_MATH_INTERPOLATION getInterpolationMethod(IG_MATH_TRANSFORM channel) const;
-    virtual unsigned char getComponentChannels() const;
+    inline virtual unsigned char getComponentChannels() const { return _drivenChannels; }
     virtual void setInterpolationData(int index, IG_MATH_TRANSFORM channel, const igVec3f *bezierControlPoint1, const igVec3f *bezierControlPoint2);
     virtual void setKeyFrameTimeOffset(long long keyframeTimeOffset);
-    virtual long long getKeyFrameTimeOffset() const;
-    virtual void setDuration(long long duration);
-    virtual long long getDuration();
+    inline virtual long long getKeyFrameTimeOffset() const { return _keyframeTimeOffset; }
+    inline virtual void setDuration(long long duration) { _animationDuration = duration; }
+    inline virtual long long getDuration() { return _animationDuration; }
+    /* Caches the span from the first key to the last while the duration is still unset. */
+    inline virtual void postFileRead() {
+        if (_animationDuration == -1) {
+            if (_timeListLong->getCount()) {
+                _animationDuration = _timeListLong->getLast() - _timeListLong->get(0);
+            } else {
+                _animationDuration = 0;
+            }
+        }
+    }
     virtual long long getFirstFrameTime();
     virtual long long getLastFrameTime();
     virtual void insertKeyFrame(int index);

@@ -18,7 +18,7 @@ public:
     bool _isConAllChk;                             /* +16 */
     char _pad17[3];
     int _connect;                                  /* +20 */
-    McResult _result;                              /* +24 */
+    API_RESULT _result;                              /* +24 */
     bool _isEnd;                                   /* +28 */
     char _pad29[3];
     int _st0;                                      /* +32 */
@@ -58,7 +58,7 @@ public:
     void nextSubStep() { _st2 = _st2 + 1; _st3 = 0; }
     void setSubStep(int step) { _st2 = step; _st3 = 0; }
     bool mayRetry() const { return _retryCount < 3; }
-    void finish(McResult result) { _result = result; _isEnd = 1; }
+    void finish(API_RESULT result) { _result = result; _isEnd = 1; }
 };
 }
 }

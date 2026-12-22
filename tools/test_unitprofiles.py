@@ -145,6 +145,7 @@ class UnitProfileDecides(Fixture):
         self.write_units(["0x%08x\t0x%08x\tu\tdefault\t-O3\toff\t\n" % (VA, VA + 16)],
                          [("default", os.path.relpath(verify.MWCC_DEFAULT, ROOT), "0" * 64)])
         ok, report = verify.verify_one(VA, "absent-source.c", units=str(self.units),
+                                       symbols=os.path.join(verify.ROOT, verify.SYMBOLS),
                                        unit_objects=str(self.root / "none.json"))
         self.assertFalse(ok)
         self.assertIn("compile failed: required compiler SHA-256 mismatch", report)

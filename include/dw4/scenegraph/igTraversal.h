@@ -1,6 +1,7 @@
 #ifndef DW4_SCENEGRAPH_IGTRAVERSAL_H
 #define DW4_SCENEGRAPH_IGTRAVERSAL_H
 
+#include "dw4/core/igTimer.h"
 #include "dw4/scenegraph/igSg.h"
 #include "dw4/core/igObject.h"
 #include "dw4/core/igObjectMacros.h"
@@ -58,7 +59,12 @@ public:
     inline bool getNodeSelectFunctionState() { return _nodeSelectProcEnabled; }
     inline void setNodeSelectFunction(igTravNodeSelectFunction *func) { _nodeSelectProc = func; }
     inline igTravNodeSelectFunction *getNodeSelectFunction() { return _nodeSelectProc; }
-    virtual long long getTimeAsLong();
+    inline virtual long long getTimeAsLong() {
+        if (!_userTimeState) {
+            return g_globalTimer->getTimeAsLong();
+        }
+        return _timeLong;
+    }
     inline virtual void setTimeAsLong(long long time) { _timeLong = time; }
     inline void setTime(long long time) { setTimeAsLong(time); }
     inline long long getTime() { return getTimeAsLong(); }

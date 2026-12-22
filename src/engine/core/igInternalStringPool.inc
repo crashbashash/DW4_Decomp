@@ -1,5 +1,7 @@
 namespace Gap {
 namespace Core {
+igInternalStringPool *igInternalStringPool::_defaultStringPool;
+
 /* Its strings lie in containers of 16 KB, and a list with room for 1024 of them at first finds them again; all from the
  * pool for strings, or from the current one before there is any. */
 igInternalStringPool::igInternalStringPool() : _items(0), _storage(0), _poolSize(0x4000), _memoryPool(0) {

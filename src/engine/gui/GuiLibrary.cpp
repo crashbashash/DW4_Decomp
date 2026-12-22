@@ -7,6 +7,7 @@ bool g_GuiLibrary_registered;
 #include "src/engine/gui/odl/igViewList.inc"
 #include "src/engine/gui/odl/igView.inc"
 #include "src/engine/gui/odl/igTextElement.inc"
+#include "src/engine/gui/removed.inc"
 #include "src/engine/gui/odl/igClearRenderer.inc"
 #include "src/engine/gui/odl/igRendererOrderedList.inc"
 #include "src/engine/gui/odl/igRenderer.inc"

@@ -1,4 +1,5 @@
 #include "src/engine/core/CoreLibrary.h"
+#include "dw4/support/version.h"
 
 #include "src/engine/core/odl/CoreLibrary.inc"
 #include "src/engine/core/odl/igVirtualCFuncMetaField.inc"
@@ -26,6 +27,7 @@
 #include "src/engine/core/odl/igShortMetaField.inc"
 #include "src/engine/core/odl/igShortArrayMetaField.inc"
 #include "src/engine/core/odl/igSemaphore.inc"
+#include "src/engine/core/removed.inc"
 #include "src/engine/core/odl/igResource.inc"
 #include "src/engine/core/odl/igRegistry.inc"
 #include "src/engine/core/odl/igRegistryValueList.inc"
@@ -144,6 +146,7 @@
 #include "src/engine/core/odl/igProgramFile.inc"
 #include "src/engine/core/odl/igElfFile.inc"
 #include "src/engine/core/odl/igStandardQueue.inc"
+#include "src/engine/core/removed_igSoftwareAlarm.inc"
 #include "src/engine/core/odl/igPsx2ThreadManager.inc"
 #include "src/engine/core/odl/igPsx2Thread.inc"
 #include "src/engine/core/odl/igPsx2Semaphore.inc"
@@ -153,6 +156,13 @@
 #include "src/engine/core/odl/igPsx2Folder.inc"
 #include "src/engine/core/odl/igPsx2File.inc"
 #include "src/engine/core/odl/igPsx2CallStackTracer.inc"
+
+#if VERSION >= VERSION_EUR
+char *g_alchemyVersionString = "Intrinsic Alchemy  v3.2 -0302 (Static/Release) \nBuilt by test on Wed Mar 2 14:49:03 JST 2005";
+#else
+char *g_alchemyVersionString = "Intrinsic Alchemy  v3.2 -0810 (Static/Release) \nBuilt by terada on Tue Aug 10 11:05:06 JST 2004";
+#endif
+
 #include "src/engine/core/igAliasMemoryPool.inc"
 #include "src/engine/core/igArkCore.inc"
 #include "src/engine/core/igBoolArrayMetaField.inc"
@@ -240,6 +250,7 @@
 #include "src/engine/core/igSymbolTable.inc"
 #include "src/engine/core/igThread.inc"
 #include "src/engine/core/igThreadManager.inc"
+#include "src/engine/core/igTimer.inc"
 #include "src/engine/core/igUnsignedCharArrayMetaField.inc"
 #include "src/engine/core/igUnsignedCharMetaField.inc"
 #include "src/engine/core/igUnsignedIntArrayMetaField.inc"
@@ -269,4 +280,3 @@
 #include "src/engine/core/igPsx2Thread.inc"
 #include "src/engine/core/igPsx2ThreadManager.inc"
 #include "src/engine/core/p2Memory.inc"
-#include "src/engine/core/HeaderInlines.inc"

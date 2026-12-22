@@ -11,6 +11,10 @@ static int g_arenaMemoryPoolFlagsValues[] = {
 namespace Gap {
 namespace Core {
 
+igMetaEnum *igArenaMemoryPool::ArenaMemoryPoolFlags_Meta;
+igMetaEnum *igArenaMemoryPool::MessageLevel_Meta;
+igMetaEnum *igArenaMemoryPool::HeapIntegrityCheckLevel_Meta;
+
 igMetaEnum *igArenaMemoryPool::getArenaMemoryPoolFlagsMetaEnum() {
     if (ArenaMemoryPoolFlags_Meta == 0) {
         ArenaMemoryPoolFlags_Meta = igMetaEnum::createMetaEnum("ArenaMemoryPoolFlags", g_arenaMemoryPoolFlagsNames, g_arenaMemoryPoolFlagsValues, 0xA);
@@ -136,10 +140,6 @@ __internalFunctionList *igArenaMemoryPool::arkRegisterInternal()
         regFunctions
     );
 }
-
-int igArenaMemoryPool::_defaultMessageLevel = 1;
-int igArenaMemoryPool::_defaultPoolOptionFlags = 0xc;
-int igArenaMemoryPool::_defaultHeapIntegrityCheckLevel;
 
 void igArenaMemoryPool::arkRegisterInitialize()
 {

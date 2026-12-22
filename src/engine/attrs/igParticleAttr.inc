@@ -13,7 +13,7 @@ void igParticleAttr::apply(igVisualContext *vc) {
     }
     int status;
     _particleArray->update(_particleNum, _particleOffset, &status, _time + _offset);
-    if (status == 0) {
+    if (status == IG_GFX_PARTICLE_ARRAY_ACTIVE) {
         _particleArray->draw();
     }
 }
@@ -28,16 +28,6 @@ void igParticleAttr::setParticleArray(igParticleArray *particleArray, int partic
 bool igParticleAttr::isAlive() {
     return _particleArray->getLifeEnd() >= _time;
 }
-}
-
-namespace Gfx {
-
-float igParticleArray::getLifeEnd() {
-    return _particleLifeEnd;
-}
-}
-
-namespace Attrs {
 
 void igParticleAttr::synchronizeDefault(igVisualContext *vc)
 {

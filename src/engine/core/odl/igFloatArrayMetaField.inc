@@ -5,9 +5,6 @@ igMetaObject *igFloatArrayMetaField::_Meta;
 igFloatArrayMetaField *igFloatArrayMetaField::_MetaField;
 igMetaField *igFloatArrayMetaField::k_num;
 
-igMetaEnum *igFile::ReadMode_Meta;
-igMetaEnum *igFile::OpenMode_Meta;
-
 igFloatArrayMetaField *igFloatArrayMetaField::_instantiateFromPool(igMemoryPool *pool)
 {
     arkRegister();

@@ -4939,7 +4939,7 @@
 001acd20	Gap__Sg__igAnimationCombiner__update	match	-
 001ad300	igAnimationCombiner_SetHierarchyUpdated	match	-
 001ad310	igCompressedAnimationSequenceQS_evaluateRotationAndTranslation	match	-
-001ad380	igCompressedAnimationSequenceQS_GetMatrixCached	match	-
+001ad380	igTransformSource_GetMatrixCached	match	-
 001ad390	igTraversal_GetTimeAsLong	match	-
 001ad3d0	igAnimationCombiner_PostFileRead	match	-
 001ad5c0	igAnimationCombiner_AddBoneInfo	match	-
@@ -5537,7 +5537,7 @@
 001e2c60	igTransformSequence1_5_GetKeyFrameTimeOffset	match	-
 001e2c70	igTransformSequence1_5_SetDuration	match	-
 001e2c80	igTransformSequence1_5_PostFileRead	match	-
-001e2cd0	igTransformSource_GetMatrix	match	-
+001e2cd0	igTransformSequence_GetMatrixCached	match	-
 001e2ce0	igTransformSequence_SetUniformTimeState	match	-
 001e2cf0	igTransformSequence_Reset	match	-
 001e2d00	igTransformSequence_GetMeta	match	-
@@ -5587,7 +5587,7 @@
 001e33a0	igCompressedAnimationSequenceQS_GetKeyframeTimeOffset	match	-
 001e33b0	igCompressedAnimationSequenceQS_GetDuration	match	-
 001e33c0	igCompressedAnimationSequenceQS_SetDuration	match	-
-001e33d0	igCompressedAnimationSequenceQS_evaluateRotation	match	-
+001e33d0	igAnimationSequence_EvaluateRotationCached	match	-
 001e3420	igCompressedAnimationSequenceQS_GetMeta	match	-
 001e3430	igCompileTraversal_GetMeta	match	-
 001e3440	igCommonTraversal_GetMeta	match	-
@@ -10552,8 +10552,8 @@
 002b2358	SFH_AnlyMaxPlyLenAud	match	-
 002b23a8	SFH_AnlyMaxPlyLenVid	match	-
 002b23f8	SFH_AnlyMaxFrmNum	match	-
-002b2448	SFH_AnlyExtFirst	match	-
-002b2480	SFH_AnlyExtSecond	match	-
+002b2448	SFH_AnlyMaxPicBytes	match	-
+002b2480	SFH_AnlyAvgPicBytes	match	-
 002b24b8	SFH_AnlyElemFname	match	-
 002b2530	SFH_AnlyElemTimStmp	match	-
 002b25a8	getElemInfPtr	match	-
@@ -17397,15 +17397,15 @@
 003a2130	libBecRuntimePlugin_Attach	match	-
 003a3470	libBecRuntimePlugin_Detach	match	-
 003a3840	libBecRuntimePlugin_GetMeta	match	-
-003a3850	ParticleTimer_TraversalFunction	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
-003a3900	ParticleTimer_RegisterTraversalFunction	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
-003a3940	ParticleTimer_userResetFields	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
-003a3960	ParticleTimer_Traverse	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
-003a3bb0	ParticleArray_userResetFields	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
-003a3bf0	ParticleArray_UsesBaseUpdate	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
-003a3c10	ParticleArray_Update	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
-003a4910	ParticleArray_GetMeta	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
-003a4920	ParticleTimer_GetMeta	match	DEFERRED duplicate 0x1e2840 hasChildren__Q33Gap2Sg7igGroupFv 32B (compared under the profile of its retail unit)
+003a3850	ParticleTimer_TraversalFunction	match	DEFERRED duplicate 0x180c40 getCurrentTime__Q33Gap3Gfx15igParticleArrayFv 8B (compared under the profile of its retail unit)
+003a3900	ParticleTimer_RegisterTraversalFunction	match	DEFERRED duplicate 0x180c40 getCurrentTime__Q33Gap3Gfx15igParticleArrayFv 8B (compared under the profile of its retail unit)
+003a3940	ParticleTimer_userResetFields	match	DEFERRED duplicate 0x180c40 getCurrentTime__Q33Gap3Gfx15igParticleArrayFv 8B (compared under the profile of its retail unit)
+003a3960	ParticleTimer_Traverse	match	DEFERRED duplicate 0x180c40 getCurrentTime__Q33Gap3Gfx15igParticleArrayFv 8B (compared under the profile of its retail unit)
+003a3bb0	ParticleArray_userResetFields	match	DEFERRED duplicate 0x180c40 getCurrentTime__Q33Gap3Gfx15igParticleArrayFv 8B (compared under the profile of its retail unit)
+003a3bf0	ParticleArray_UsesBaseUpdate	match	DEFERRED duplicate 0x180c40 getCurrentTime__Q33Gap3Gfx15igParticleArrayFv 8B (compared under the profile of its retail unit)
+003a3c10	ParticleArray_Update	match	DEFERRED duplicate 0x180c40 getCurrentTime__Q33Gap3Gfx15igParticleArrayFv 8B (compared under the profile of its retail unit)
+003a4910	ParticleArray_GetMeta	match	DEFERRED duplicate 0x180c40 getCurrentTime__Q33Gap3Gfx15igParticleArrayFv 8B (compared under the profile of its retail unit)
+003a4920	ParticleTimer_GetMeta	match	DEFERRED duplicate 0x180c40 getCurrentTime__Q33Gap3Gfx15igParticleArrayFv 8B (compared under the profile of its retail unit)
 003a4930	beNumberCtrl_Prepare	match	-
 003a4940	beNumberCtrl_GetInfoMeta	match	-
 003a4950	beNumberCtrl_UpdateRam	match	-
@@ -19623,7 +19623,7 @@
 0044c040	igTextElement_InitFields	match	DEFERRED duplicate 0x3cafa0 __dt__42igSmartPointer<Q33Gap3Gui14igGuiComponent>Fv 128B (compared under the profile of its retail unit)
 0044c110	igModel_Destroy	match	DEFERRED duplicate 0x3cafa0 __dt__42igSmartPointer<Q33Gap3Gui14igGuiComponent>Fv 128B (compared under the profile of its retail unit)
 0044c1b0	igGuiComponentModel_GetPublishedMetaObject	match	DEFERRED duplicate 0x3cafa0 __dt__42igSmartPointer<Q33Gap3Gui14igGuiComponent>Fv 128B (compared under the profile of its retail unit)
-0044c1c0	igFont_igSmartPointer_igAttrList_Destruct	match	DEFERRED duplicate 0x3cafa0 __dt__42igSmartPointer<Q33Gap3Gui14igGuiComponent>Fv 128B (compared under the profile of its retail unit)
+0044c1c0	igSmartPointer_igGuiComponentList_Destruct	match	DEFERRED duplicate 0x3cafa0 __dt__42igSmartPointer<Q33Gap3Gui14igGuiComponent>Fv 128B (compared under the profile of its retail unit)
 0044c240	igGuiComponentAspect_GetPublishedMetaObject	match	DEFERRED duplicate 0x3cafa0 __dt__42igSmartPointer<Q33Gap3Gui14igGuiComponent>Fv 128B (compared under the profile of its retail unit)
 0044c250	igClearRenderer_GetOrCreateMetaObject	match	DEFERRED duplicate 0x3cafa0 __dt__42igSmartPointer<Q33Gap3Gui14igGuiComponent>Fv 128B (compared under the profile of its retail unit)
 0044c2a0	igClearRenderer_GetMetaObject	match	DEFERRED duplicate 0x3cafa0 __dt__42igSmartPointer<Q33Gap3Gui14igGuiComponent>Fv 128B (compared under the profile of its retail unit)

@@ -1,3 +1,9 @@
+long long g_redundantColorCount;
+long long g_redundantVertexBlendingCount;
+long long g_redundantShadeModeCount;
+long long g_redundantClippingCount;
+unsigned int g_redundantCounts[IG_GFX_STATISTIC_REDUNDANT_END + 1 - IG_GFX_STATISTIC_REDUNDANT_START];
+
 namespace Gap {
 namespace Gfx {
 
@@ -25,7 +31,7 @@ void igPsx2VisualContext::resetToDefault(IG_GFX_DEFAULT_STATE which) {
         setMaterialSlot(0);
     }
     if (which & IG_GFX_DEFAULT_STATE_RENDER_MODE) {
-        setRenderSides(2);
+        setRenderSides(IG_GFX_RENDER_SIDE_FRONT_AND_BACK);
     }
     igMatrix44f identity;
     identity.makeIdentity();

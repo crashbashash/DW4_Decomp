@@ -1,13 +1,3 @@
-namespace Gap {
-namespace Opt {
-
-bool igOptInterface::getOptCancelState()
-{
-    return false;
-}
-}
-}
-
 igSmartPointer<igObject> *igSmartPointer_igLightStateAttr_Destruct(igSmartPointer<igObject> *self, short deleteFlag) {
     if (self) {
         igObject *object = self->p;
@@ -132,6 +122,21 @@ void igItemInterface::updateItemList()
 igSmartPointer<igItemBase> igItemInterface::createItemBase(igMetaObject *itemType, igMetaObject *meta)
 {
     return createItemBase((const char *)itemType->_name, meta);
+}
+
+/* Not in this game's program: the original's linker left it out. Its body was read from the game's GameCube version, its name is
+ * the kit's. It puts `newItem` in the place of the item class registered under `itemName` for the class `interfaced`, when there
+ * is one. The list functions behind it stand here because it is the first to need them. */
+void igItemInterface::setRegisteredItemBase(igStringRef itemName, igMetaObject *interfaced, igMetaObject *newItem)
+{
+    int typeIndex = _metaList->sortedFind(interfaced);
+    if (typeIndex != -1) {
+        igStringRefList *names = _itemNameList->get(typeIndex);
+        int index = names->sortedFind(itemName);
+        if (index != -1) {
+            _itemList->get(typeIndex)->set(index, newItem);
+        }
+    }
 }
 
 /* The item class registered under `itemName` for the class `interfaced`, null when there is none. */
@@ -356,16 +361,6 @@ igMatrix44f igIterateGraph::evaluateModelViewMatrix()
 void igListenerInterface::userResetFields(bool resetPersistent) {
     igObject::userResetFields(resetPersistent);
     _listenerInterface = this;
-}
-
-igMetaObject *igListenerBase::getListenedType()
-{
-    return 0;
-}
-
-igObject *igListenerBase::getListenedInstance()
-{
-    return 0;
 }
 
 /* Whether any lock class locks the object. */
@@ -725,40 +720,6 @@ bool configureFields(igObject *object, igRegistry *registry, igInterfaced *log, 
     return true;
 }
 
-void igOptInterface::setOptStatus(int current, int total)
-{
-
-}
-
-void igOptInterface::getOptStatus(int &current, int &total)
-{
-
-}
-
-void igOptInterface::setOptCancelState(bool cancel)
-{
-
-}
-
-void igOptInterface::setOptStatusTitle(const char *title)
-{
-
-}
-
-igStringRef igOptInterface::getOptStatusTitle()
-{
-    return igStringRef();
-}
-
-void igOptInterface::releaseDefaults()
-{
-    igObject::releaseDefaults();
-}
-
-void igListenerBase::dispatch(igMessageBase *message)
-{
-
-}
 }
 }
 

@@ -17,8 +17,8 @@ public:
 private:
     static igMetaField *k_mvm;
 public:
-    virtual void setMatrix(const igMatrix44f *matrix);
-    virtual void setMvmMatrix(const igMatrix44f *matrix);
+    inline virtual void setMatrix(const igMatrix44f *matrix) { _m = *matrix; }
+    inline virtual void setMvmMatrix(const igMatrix44f *matrix) { _mvm = *matrix; }
     inline igMatrix44f *getMatrix() { return &_m; }
     inline const igMatrix44f *getMatrix() const { return &_m; }
     inline igMatrix44f *getMvm() { return &_mvm; }

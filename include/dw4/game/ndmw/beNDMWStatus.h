@@ -36,7 +36,7 @@ public:
     static igMetaEnum *getSubWndMetaEnum();
 private:
     static igMetaEnum *SubWnd_Meta;
-    void setCellText(const char *font, const char *cell, const char *text);
+    void setCellText(const char *field, const char *cell, const char *text);
     void restoreParameter(const char *cell, int value, char *text);
     void showValue(beDataObjList *player, const char *record, const char *cell, char *text);
     void showParameter(beDataObjList *player, const char *record, const char *cell, char *text, beNDMWStatusInfoWork *work);

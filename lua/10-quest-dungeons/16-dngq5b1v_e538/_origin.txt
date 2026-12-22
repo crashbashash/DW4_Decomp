@@ -1,0 +1,3 @@
+AFS entry 538  |  dngq5b1v  |  quest 5 very hard: item change NPC (n_agumon)
+A file's numeric prefix is its chunk index in that pack entry.
+68 chunks

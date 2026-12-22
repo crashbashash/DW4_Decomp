@@ -10,6 +10,12 @@ namespace Sg {
 class igAnimationSequence : public igTransformSource {
 public:
     IG_ABSTRACT_OBJECT_DEFINE(igAnimationSequence)
+    inline virtual bool evaluateRotation(float *quaternion, long long time, int *cachedLastTimeFrame, int flags) {
+        igMatrix44f matrix(0);
+        bool result = ((igTransformSource *)this)->getMatrix(matrix, time, cachedLastTimeFrame, flags);
+        ((igQuaternionf *)quaternion)->setMatrix(matrix);
+        return result;
+    }
 };
 }
 }

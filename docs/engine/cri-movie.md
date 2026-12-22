@@ -48,5 +48,5 @@ The settings are 100 numbered *conditions* (`SFD_COND_…`), with defaults for a
 ## Open questions
 
 * Members of `SfdPly` that are cleared or copied and never read.
-* What the four numbers and two letters at the end of the SUD record say.
+* What the four numbers and the letter before them say at the end of the SUD record. The game's movies leave them out: their record is `02ANPP`.
 * `MPV_IsDecodable`, `mwply_ExecTime` and others that nothing calls: their names are the likeliest reading.

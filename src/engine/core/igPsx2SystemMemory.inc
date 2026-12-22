@@ -21,6 +21,8 @@ namespace Core {
 
 igPsx2SystemMemory::igPsx2SystemMemory() {}
 
+igPsx2SystemMemory::~igPsx2SystemMemory() {}
+
 void igSystemMemory::startUp() {
     if (igSystemMemoryManager == 0) {
         igSystemMemoryManager = &g_igPsx2SystemMemory;

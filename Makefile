@@ -66,7 +66,7 @@ export MWCIncludes := $(SRC_DIR)
 # of every pushed commit. The stamp never changes a target's verdict.
 STAMP := python3 tools/gate_stamp.py
 
-.PHONY: iso mod mod-check mod-iso mod-data mod-tables mod-pictures all symbols tables asm asm-ensure executable objdiff objs objs-build check report verify link progress clean help rules hygiene check-fresh link-fresh struct-report inventory-check lua-roundtrip readable-check readable-baseline toolchain lint
+.PHONY: iso mod mod-check mod-iso mod-data mod-tables mod-pictures all symbols tables asm asm-ensure executable objdiff objs objs-build check report verify link progress clean help rules hygiene check-fresh link-fresh struct-report inventory-check lua-roundtrip readable-check readable-baseline toolchain lint mod-sounds
 
 # The default target builds AND compares, the way a matching build should: a plain
 # `make` answers "does this tree still reproduce retail?". `make objs` is the
@@ -91,10 +91,11 @@ help:
 	@echo "make link     — relink the whole section (the compiled source, and retail bytes for data no source defines) and compare"
 	@echo "make iso [DISC=path] — publishing step, not part of the build: the relinked executable in a copy of your disc, in build/$(GAMEID)/"
 	@echo "make mod      — build the changed game into $(BUILD)/mod/ and say what differs from the original (docs/changing-the-game.md)"
-	@echo "make mod-iso [DISC=path] — the changed game with the changed scripts of lua/ and files of tables/ and pictures/ in a copy of your disc, in $(BUILD)/mod/"
+	@echo "make mod-iso [DISC=path] — the changed game with the changed scripts of lua/ and files of tables/, pictures/ and sounds/ in a copy of your disc, in $(BUILD)/mod/"
 	@echo "make mod-tables [DISC=path] — the game's tables and texts from your disc into tables/, to edit"
 	@echo "make mod-pictures [DISC=path] — the game's pictures from your disc as PNG files into pictures/, to paint"
-	@echo "make mod-data [DISC=path] — the changed scripts, tables and pictures alone, with the program that is on the disc: needs no compiler but luac"
+	@echo "make mod-sounds [DISC=path] — the game's music from your disc as WAV files into sounds/, to replace"
+	@echo "make mod-data [DISC=path] — the changed scripts, tables, pictures and music alone, with the program that is on the disc: needs no compiler but luac"
 	@echo "make mod-check — the same, and fail unless unchanged source gave the original's bytes"
 	@echo "make hygiene — fail on host-identifying details in the tree (docs/host-details-policy.md), function names in method documents, VU assembly outside its one folder, a declaration of a symbol nothing defines or uses, or a stale data/levers.jsonl or config/SLUS-20836/compiler-names.tsv"
 	@echo "make inventory-check — fail if code the symbol map does not own grew past the recorded debt, or data/inventory-scan.tsv is stale"
@@ -213,7 +214,7 @@ rules:
 
 # one source file, with relocation handling and a per-instruction diff
 #   make verify SRC=src/game/beSwitchCtrl.cpp        (VA= the address of its first function, looked up when absent)
-verify: toolchain executable
+verify: toolchain executable tables
 	@test -n "$(SRC)" || { echo "usage: make verify SRC=src/game/beSwitchCtrl.cpp"; exit 2; }
 	@python3 tools/compare.py "$(SRC)" $(if $(VA),--address $(VA))
 
@@ -256,6 +257,9 @@ mod-tables:
 
 mod-pictures:
 	python3 tools/mod_pictures.py --version $(GAMEID) $(if $(DISC),--disc "$(DISC)")
+
+mod-sounds:
+	python3 tools/mod_sounds.py --version $(GAMEID) $(if $(DISC),--disc "$(DISC)")
 
 link-fresh: toolchain executable tables
 	@$(STAMP) start link

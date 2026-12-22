@@ -1,3 +1,5 @@
+extern "C" { char *g_memoryPoolsSectionName = "MEMORYPOOLS"; }
+
 namespace Gap {
 namespace Core {
 /* Reads the info from its section of `registry` (the object system's by default). Without a section name, the memory

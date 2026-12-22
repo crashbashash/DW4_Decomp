@@ -63,7 +63,8 @@ The first `make mod` compiles all 535 files and takes some minutes. After that o
 | anything else | [the game's rules](systems/README.md); most pages name the file |
 
 Much is not in the program but in the game's two [archives](engine/afs-archives.md): the [scripts](#changing-a-script), the
-[tables and texts](#changing-a-table-or-a-text), and the [pictures](#changing-a-picture), which you can change too, and the models and sounds, which no tool here writes yet.
+[tables and texts](#changing-a-table-or-a-text), the [pictures](#changing-a-picture) and the [music](#changing-the-music), which you can change too, and the models and
+the effects' sounds, which no tool here writes yet.
 
 ## Changing a table or a text
 
@@ -127,6 +128,25 @@ Paint over a file, keep its name, and write a disc with `make mod-data`, or `mak
 * The landscape has each picture twice, for the two settings of the light, with its shadows painted in ([textures](engine/textures.md)).
 * To get the original back, delete the file and call `make mod-pictures` again.
 
+## Changing the music
+
+```sh
+make mod-sounds
+```
+
+writes the 79 pieces the game plays from the disc into `sounds/` as WAV files, about 930 MB: music, ambience and a few long effects. The files have
+[the developers' names](engine/afs-archives.md#names); `list.tsv` says what the scripts call each one and which stages play it. Git ignores the folder: it is the game's data, so do not pass it on.
+
+Replace a file, keep its name, and write a disc with `make mod-data`, or `make mod-iso` for the changed program as well.
+
+* The new piece needs as many channels and samples a second as `list.tsv` says, 16 bits each. It may be longer or shorter; all changed files together
+  have room for 200 MB more than the disc had, about half an hour of music.
+* `from` and `to` in the list are the part that repeats, counted in samples; `end` is the piece's end. Both empty: it plays once. Set
+  them anew for a new piece: `make mod-data` tells how long each one is and from where it repeats. What comes after `to` is never
+  heard and is left out. `from` is rounded down to a multiple of 32.
+* It needs a C compiler for your computer, `cc`.
+* Swings, steps, voices and the menus' clicks are not covered. They are in [banks](engine/sound-format.md#banks) of the stages. The movies have their own sound.
+
 ## Changing a script
 
 What happens in a stage is told by scripts: who stands where, what is said when, which flags open a door, what a boss does. All 5,291 are
@@ -140,7 +160,7 @@ It compiles all scripts, compares them with your disc's and puts those that say 
 
 ```
 build/mod/SLUS-20836.iso: your disc with its own program and 1 changed file
-    lua/01-lobby-hub/05-lobby-quests_e820/009-layer-setup-sq-demowait.lua
+    lua/01-lobby-hub/02-lobby-quests_e820/009-layer-setup-sq-demowait.lua
 ```
 
 This needs no compiler for the program, only `luac`, which `python3 tools/download_tools.py` builds.
@@ -161,6 +181,22 @@ The number behind the name tells the copies of a model apart, then follow the pl
 * Many stages have the same script, each its own copy. `grep -r` finds them.
 * The texts of the dialogues are not in the scripts: `mswk61129 = "…/I<266>"` stands for the
   line `mswk61129` of the [stage's texts](#changing-a-table-or-a-text).
+
+## Europe's and Japan's disc
+
+`make mod-tables`, `mod-pictures`, `mod-sounds` and `mod-data` work on them too, with `GAMEID=SLES-53405` for Europe and `GAMEID=SLPS-25453` for Japan and that
+version's disc in `orig/<GAMEID>/` or `DISC=path`:
+
+```sh
+make mod-tables GAMEID=SLES-53405
+make mod-data GAMEID=SLES-53405
+```
+
+* The files are in a folder of their own, `tables/SLES-53405/` and so on, so discs do not mix.
+* Europe's game is in English, German, Spanish and Italian. Values are the same for all. Where the languages differ, a table has a column for each
+  (`NAME_eng`, `NAME_ger`, `NAME_spn`, `NAME_ita`), and `texts/` has a folder for each. Change all four, or the other languages keep the old text.
+* A French console gets the English texts. The disc also has French, American and Japanese ones that the game never shows.
+* Scripts are for the USA disc only: `lua/` holds that version's. For the others `lua/` is left out.
 
 ## Adding something
 

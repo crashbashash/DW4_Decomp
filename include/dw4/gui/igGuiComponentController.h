@@ -15,7 +15,7 @@ public:
     IG_OBJECT_DEFINE(igGuiComponentController)
     virtual int isCompatible(igModel *model);
     virtual void notify(const igNotifyEvent &event);
-    virtual igGuiComponent *getNextChild(igGuiComponent *component, IG_DIRECTION direction) { return 0; }
+    virtual igGuiComponent *getNextChild(igGuiComponent *component, IG_DIRECTION direction);
     virtual void onEnable() {}
     virtual void onDisable() {}
     virtual void onGetFocus() {}

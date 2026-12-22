@@ -4565,358 +4565,358 @@ chk	148	lit		526	dngq4b2v	chunk_0068.lua	71	if be:FLGisOn(148) ~= 1 then
 set	151	lit	1	526	dngq4b2v	chunk_0068.lua	77	be:FLGset(151, 1)
 set	126	lit	1	526	dngq4b2v	chunk_0070.lua	7	be:FLGset(126, 1)
 set	127	lit	1	526	dngq4b2v	chunk_0071.lua	5	be:FLGset(127, 1)
-ctr:get	COUNTER 2	counter		534	plaza-npc-hub	chunk_0001.lua	10	if be:COUNTERget(2) ~= local_1 then
-ctr:set	COUNTER 2	counter	local_1	534	plaza-npc-hub	chunk_0001.lua	11	be:COUNTERset(2, local_1)
-set	flagNo	expr	0	534	plaza-npc-hub	chunk_0001.lua	13	be:FLGset(flagNo, 0)
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0006.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0007.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0008.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0009.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0010.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0011.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0012.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0013.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0014.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0015.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0016.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0026.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0027.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0028.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:CLR	g_SItemID	folder		534	plaza-npc-hub	chunk_0032.lua	2	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		534	plaza-npc-hub	chunk_0032.lua	9	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	534	plaza-npc-hub	chunk_0032.lua	15	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		534	plaza-npc-hub	chunk_0033.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		534	plaza-npc-hub	chunk_0033.lua	21	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	534	plaza-npc-hub	chunk_0033.lua	27	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		534	plaza-npc-hub	chunk_0034.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		534	plaza-npc-hub	chunk_0034.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	534	plaza-npc-hub	chunk_0034.lua	25	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		534	plaza-npc-hub	chunk_0035.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		534	plaza-npc-hub	chunk_0035.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	534	plaza-npc-hub	chunk_0035.lua	25	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		534	plaza-npc-hub	chunk_0036.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		534	plaza-npc-hub	chunk_0036.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	534	plaza-npc-hub	chunk_0036.lua	25	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		534	plaza-npc-hub	chunk_0038.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		534	plaza-npc-hub	chunk_0038.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	534	plaza-npc-hub	chunk_0038.lua	29	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		534	plaza-npc-hub	chunk_0039.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		534	plaza-npc-hub	chunk_0039.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	534	plaza-npc-hub	chunk_0039.lua	29	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		534	plaza-npc-hub	chunk_0040.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		534	plaza-npc-hub	chunk_0040.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	534	plaza-npc-hub	chunk_0040.lua	29	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		534	plaza-npc-hub	chunk_0041.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		534	plaza-npc-hub	chunk_0041.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	534	plaza-npc-hub	chunk_0041.lua	29	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		534	plaza-npc-hub	chunk_0042.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		534	plaza-npc-hub	chunk_0042.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	534	plaza-npc-hub	chunk_0042.lua	29	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		534	plaza-npc-hub	chunk_0043.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		534	plaza-npc-hub	chunk_0043.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	534	plaza-npc-hub	chunk_0043.lua	29	be:FLGset(388, 1)
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0045.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0046.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0047.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		534	plaza-npc-hub	chunk_0048.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-ctr:get	COUNTER 2	counter		534	plaza-npc-hub	chunk_0052.lua	4	if be:COUNTERget(2) == 902 then
-set	409	lit	0	534	plaza-npc-hub	chunk_0052.lua	5	be:FLGset(409, 0)
-set	377	lit	0	534	plaza-npc-hub	chunk_0052.lua	6	be:FLGset(377, 0)
-set	385	lit	0	534	plaza-npc-hub	chunk_0052.lua	7	be:FLGset(385, 0)
-set	571	lit	0	534	plaza-npc-hub	chunk_0052.lua	8	be:FLGset(571, 0)
-set	424	lit	0	534	plaza-npc-hub	chunk_0052.lua	9	be:FLGset(424, 0)
-ctr:set	COUNTER 2	counter	0	534	plaza-npc-hub	chunk_0052.lua	10	be:COUNTERset(2, 0)
-ctr:get	COUNTER 2	counter		534	plaza-npc-hub	chunk_0052.lua	33	elseif be:COUNTERget(2) == 906 then
-set	409	lit	0	534	plaza-npc-hub	chunk_0052.lua	34	be:FLGset(409, 0)
-set	381	lit	0	534	plaza-npc-hub	chunk_0052.lua	35	be:FLGset(381, 0)
-set	571	lit	0	534	plaza-npc-hub	chunk_0052.lua	36	be:FLGset(571, 0)
-set	424	lit	0	534	plaza-npc-hub	chunk_0052.lua	37	be:FLGset(424, 0)
-set	389	lit	0	534	plaza-npc-hub	chunk_0052.lua	38	be:FLGset(389, 0)
-ctr:set	COUNTER 2	counter	0	534	plaza-npc-hub	chunk_0052.lua	39	be:COUNTERset(2, 0)
-chk	508	lit		534	plaza-npc-hub	chunk_0052.lua	62	elseif be:FLGisOn(508) == 1 then
-set	508	lit	0	534	plaza-npc-hub	chunk_0052.lua	64	be:FLGset(508, 0)
-folder:CLR	g_SItemID	folder		536	item-change-blackwargreymon	chunk_0000.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		536	item-change-blackwargreymon	chunk_0000.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	536	item-change-blackwargreymon	chunk_0000.lua	25	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		536	item-change-blackwargreymon	chunk_0001.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		536	item-change-blackwargreymon	chunk_0001.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	536	item-change-blackwargreymon	chunk_0001.lua	25	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		536	item-change-blackwargreymon	chunk_0002.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		536	item-change-blackwargreymon	chunk_0002.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	536	item-change-blackwargreymon	chunk_0002.lua	29	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		536	item-change-blackwargreymon	chunk_0003.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		536	item-change-blackwargreymon	chunk_0003.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	536	item-change-blackwargreymon	chunk_0003.lua	29	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		536	item-change-blackwargreymon	chunk_0004.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		536	item-change-blackwargreymon	chunk_0004.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	536	item-change-blackwargreymon	chunk_0004.lua	29	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		536	item-change-blackwargreymon	chunk_0005.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		536	item-change-blackwargreymon	chunk_0005.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	536	item-change-blackwargreymon	chunk_0005.lua	29	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		536	item-change-blackwargreymon	chunk_0006.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		536	item-change-blackwargreymon	chunk_0006.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	536	item-change-blackwargreymon	chunk_0006.lua	29	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		536	item-change-blackwargreymon	chunk_0007.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		536	item-change-blackwargreymon	chunk_0007.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	536	item-change-blackwargreymon	chunk_0007.lua	29	be:FLGset(388, 1)
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0008.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0009.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0010.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0011.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0012.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0013.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0018.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0019.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0020.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0023.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0024.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0025.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:CLR	g_SItemID	folder		536	item-change-blackwargreymon	chunk_0034.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		536	item-change-blackwargreymon	chunk_0034.lua	21	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	536	item-change-blackwargreymon	chunk_0034.lua	27	be:FLGset(388, 1)
-chk	102	lit		536	item-change-blackwargreymon	chunk_0035.lua	5	if be:MDLgetRamNo() == 0 and be:FLGisOn(102) == 0 then
-set	102	lit	1	536	item-change-blackwargreymon	chunk_0035.lua	10	be:FLGset(102, 1)
-chk	104	lit		536	item-change-blackwargreymon	chunk_0035.lua	11	if be:FLGisOn(104) ~= 1 then
-chk	103	lit		536	item-change-blackwargreymon	chunk_0035.lua	16	elseif be:MDLgetRamNo() == 1 and be:FLGisOn(103) == 0 then
-set	103	lit	1	536	item-change-blackwargreymon	chunk_0035.lua	21	be:FLGset(103, 1)
-chk	105	lit		536	item-change-blackwargreymon	chunk_0035.lua	22	if be:FLGisOn(105) ~= 1 then
-folder:CLR	g_SItemID	folder		536	item-change-blackwargreymon	chunk_0036.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		536	item-change-blackwargreymon	chunk_0036.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	536	item-change-blackwargreymon	chunk_0036.lua	25	be:FLGset(388, 1)
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0039.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0040.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0041.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0044.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0045.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		536	item-change-blackwargreymon	chunk_0046.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-set	104	lit	1	536	item-change-blackwargreymon	chunk_0052.lua	3	be:FLGset(104, 1)
-chk	102	lit		536	item-change-blackwargreymon	chunk_0052.lua	4	if be:FLGisOn(102) ~= 1 then
-set	105	lit	1	536	item-change-blackwargreymon	chunk_0052.lua	10	be:FLGset(105, 1)
-chk	103	lit		536	item-change-blackwargreymon	chunk_0052.lua	11	if be:FLGisOn(103) ~= 1 then
-set	106	lit	1	536	item-change-blackwargreymon	chunk_0052.lua	17	be:FLGset(106, 1)
-set	107	lit	1	536	item-change-blackwargreymon	chunk_0052.lua	22	be:FLGset(107, 1)
-set	100	lit	1	536	item-change-blackwargreymon	chunk_0054.lua	5	be:FLGset(100, 1)
-chk	101	lit		536	item-change-blackwargreymon	chunk_0054.lua	6	if be:FLGisOn(101) ~= 1 then
-set	101	lit	1	536	item-change-blackwargreymon	chunk_0054.lua	14	be:FLGset(101, 1)
-chk	100	lit		536	item-change-blackwargreymon	chunk_0054.lua	15	if be:FLGisOn(100) ~= 1 then
-ctr:get	COUNTER 2	counter		536	item-change-blackwargreymon	chunk_0057.lua	10	if be:COUNTERget(2) ~= local_1 then
-ctr:set	COUNTER 2	counter	local_1	536	item-change-blackwargreymon	chunk_0057.lua	11	be:COUNTERset(2, local_1)
-set	flagNo	expr	0	536	item-change-blackwargreymon	chunk_0057.lua	13	be:FLGset(flagNo, 0)
-chk	104	lit		536	item-change-blackwargreymon	chunk_0057.lua	28	if be:FLGisOn(104) ~= 1 and be:FLGisOn(102) ~= 1 then
-chk	102	lit		536	item-change-blackwargreymon	chunk_0057.lua	28	if be:FLGisOn(104) ~= 1 and be:FLGisOn(102) ~= 1 then
-chk	105	lit		536	item-change-blackwargreymon	chunk_0057.lua	32	if be:FLGisOn(105) ~= 1 and be:FLGisOn(103) ~= 1 then
-chk	103	lit		536	item-change-blackwargreymon	chunk_0057.lua	32	if be:FLGisOn(105) ~= 1 and be:FLGisOn(103) ~= 1 then
-chk	106	lit		536	item-change-blackwargreymon	chunk_0057.lua	36	if be:FLGisOn(106) ~= 1 then
-chk	107	lit		536	item-change-blackwargreymon	chunk_0057.lua	58	if be:FLGisOn(107) ~= 1 then
-chk	100	lit		536	item-change-blackwargreymon	chunk_0057.lua	80	if be:FLGisOn(100) ~= 1 and be:FLGisOn(101) ~= 1 then
-chk	101	lit		536	item-change-blackwargreymon	chunk_0057.lua	80	if be:FLGisOn(100) ~= 1 and be:FLGisOn(101) ~= 1 then
-chk	104	lit		536	item-change-blackwargreymon	chunk_0057.lua	151	if be:FLGisOn(104) ~= 1 then
-chk	105	lit		536	item-change-blackwargreymon	chunk_0057.lua	154	if be:FLGisOn(105) ~= 1 then
-chk	106	lit		536	item-change-blackwargreymon	chunk_0057.lua	157	if be:FLGisOn(106) ~= 1 then
-chk	107	lit		536	item-change-blackwargreymon	chunk_0057.lua	160	if be:FLGisOn(107) ~= 1 then
-chk	100	lit		536	item-change-blackwargreymon	chunk_0057.lua	163	if be:FLGisOn(100) == 1 then
-chk	101	lit		536	item-change-blackwargreymon	chunk_0057.lua	170	if be:FLGisOn(101) == 1 then
-chk	102	lit		536	item-change-blackwargreymon	chunk_0057.lua	177	if be:FLGisOn(102) == 1 then
-chk	103	lit		536	item-change-blackwargreymon	chunk_0057.lua	182	if be:FLGisOn(103) == 1 then
-ctr:get	COUNTER 2	counter		536	item-change-blackwargreymon	chunk_0059.lua	4	if be:COUNTERget(2) == 902 then
-set	409	lit	0	536	item-change-blackwargreymon	chunk_0059.lua	5	be:FLGset(409, 0)
-set	377	lit	0	536	item-change-blackwargreymon	chunk_0059.lua	6	be:FLGset(377, 0)
-set	385	lit	0	536	item-change-blackwargreymon	chunk_0059.lua	7	be:FLGset(385, 0)
-set	571	lit	0	536	item-change-blackwargreymon	chunk_0059.lua	8	be:FLGset(571, 0)
-set	424	lit	0	536	item-change-blackwargreymon	chunk_0059.lua	9	be:FLGset(424, 0)
-ctr:set	COUNTER 2	counter	0	536	item-change-blackwargreymon	chunk_0059.lua	10	be:COUNTERset(2, 0)
-ctr:get	COUNTER 2	counter		536	item-change-blackwargreymon	chunk_0059.lua	33	elseif be:COUNTERget(2) == 906 then
-set	409	lit	0	536	item-change-blackwargreymon	chunk_0059.lua	34	be:FLGset(409, 0)
-set	381	lit	0	536	item-change-blackwargreymon	chunk_0059.lua	35	be:FLGset(381, 0)
-set	571	lit	0	536	item-change-blackwargreymon	chunk_0059.lua	36	be:FLGset(571, 0)
-set	424	lit	0	536	item-change-blackwargreymon	chunk_0059.lua	37	be:FLGset(424, 0)
-set	389	lit	0	536	item-change-blackwargreymon	chunk_0059.lua	38	be:FLGset(389, 0)
-ctr:set	COUNTER 2	counter	0	536	item-change-blackwargreymon	chunk_0059.lua	39	be:COUNTERset(2, 0)
-chk	508	lit		536	item-change-blackwargreymon	chunk_0059.lua	62	elseif be:FLGisOn(508) == 1 then
-set	508	lit	0	536	item-change-blackwargreymon	chunk_0059.lua	64	be:FLGset(508, 0)
-folder:CLR	g_SItemID	folder		536	item-change-blackwargreymon	chunk_0065.lua	2	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		536	item-change-blackwargreymon	chunk_0065.lua	9	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	536	item-change-blackwargreymon	chunk_0065.lua	15	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		538	item-change-agumon	chunk_0002.lua	2	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		538	item-change-agumon	chunk_0002.lua	9	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	538	item-change-agumon	chunk_0002.lua	15	be:FLGset(388, 1)
-folder:IS	11	folder		538	item-change-agumon	chunk_0007.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		538	item-change-agumon	chunk_0008.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		538	item-change-agumon	chunk_0009.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		538	item-change-agumon	chunk_0010.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:CLR	g_SItemID	folder		538	item-change-agumon	chunk_0015.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		538	item-change-agumon	chunk_0015.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	538	item-change-agumon	chunk_0015.lua	25	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		538	item-change-agumon	chunk_0016.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		538	item-change-agumon	chunk_0016.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	538	item-change-agumon	chunk_0016.lua	25	be:FLGset(388, 1)
-ctr:get	COUNTER 2	counter		538	item-change-agumon	chunk_0018.lua	4	if be:COUNTERget(2) == 902 then
-set	409	lit	0	538	item-change-agumon	chunk_0018.lua	5	be:FLGset(409, 0)
-set	377	lit	0	538	item-change-agumon	chunk_0018.lua	6	be:FLGset(377, 0)
-set	385	lit	0	538	item-change-agumon	chunk_0018.lua	7	be:FLGset(385, 0)
-set	571	lit	0	538	item-change-agumon	chunk_0018.lua	8	be:FLGset(571, 0)
-set	424	lit	0	538	item-change-agumon	chunk_0018.lua	9	be:FLGset(424, 0)
-ctr:set	COUNTER 2	counter	0	538	item-change-agumon	chunk_0018.lua	10	be:COUNTERset(2, 0)
-ctr:get	COUNTER 2	counter		538	item-change-agumon	chunk_0018.lua	33	elseif be:COUNTERget(2) == 906 then
-set	409	lit	0	538	item-change-agumon	chunk_0018.lua	34	be:FLGset(409, 0)
-set	381	lit	0	538	item-change-agumon	chunk_0018.lua	35	be:FLGset(381, 0)
-set	571	lit	0	538	item-change-agumon	chunk_0018.lua	36	be:FLGset(571, 0)
-set	424	lit	0	538	item-change-agumon	chunk_0018.lua	37	be:FLGset(424, 0)
-set	389	lit	0	538	item-change-agumon	chunk_0018.lua	38	be:FLGset(389, 0)
-ctr:set	COUNTER 2	counter	0	538	item-change-agumon	chunk_0018.lua	39	be:COUNTERset(2, 0)
-chk	508	lit		538	item-change-agumon	chunk_0018.lua	62	elseif be:FLGisOn(508) == 1 then
-set	508	lit	0	538	item-change-agumon	chunk_0018.lua	64	be:FLGset(508, 0)
-folder:IS	11	folder		538	item-change-agumon	chunk_0019.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:CLR	g_SItemID	folder		538	item-change-agumon	chunk_0025.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		538	item-change-agumon	chunk_0025.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	538	item-change-agumon	chunk_0025.lua	25	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		538	item-change-agumon	chunk_0026.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		538	item-change-agumon	chunk_0026.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	538	item-change-agumon	chunk_0026.lua	29	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		538	item-change-agumon	chunk_0027.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		538	item-change-agumon	chunk_0027.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	538	item-change-agumon	chunk_0027.lua	29	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		538	item-change-agumon	chunk_0028.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		538	item-change-agumon	chunk_0028.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	538	item-change-agumon	chunk_0028.lua	29	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		538	item-change-agumon	chunk_0029.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		538	item-change-agumon	chunk_0029.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	538	item-change-agumon	chunk_0029.lua	29	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		538	item-change-agumon	chunk_0030.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		538	item-change-agumon	chunk_0030.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	538	item-change-agumon	chunk_0030.lua	29	be:FLGset(388, 1)
-folder:CLR	g_SItemID	folder		538	item-change-agumon	chunk_0031.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		538	item-change-agumon	chunk_0031.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	538	item-change-agumon	chunk_0031.lua	29	be:FLGset(388, 1)
-folder:IS	11	folder		538	item-change-agumon	chunk_0039.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		538	item-change-agumon	chunk_0040.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		538	item-change-agumon	chunk_0041.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-ctr:get	COUNTER 2	counter		538	item-change-agumon	chunk_0045.lua	10	if be:COUNTERget(2) ~= local_1 then
-ctr:set	COUNTER 2	counter	local_1	538	item-change-agumon	chunk_0045.lua	11	be:COUNTERset(2, local_1)
-set	flagNo	expr	0	538	item-change-agumon	chunk_0045.lua	13	be:FLGset(flagNo, 0)
-chk	104	lit		538	item-change-agumon	chunk_0045.lua	34	if be:FLGisOn(104) ~= 1 and be:FLGisOn(102) ~= 1 then
-chk	102	lit		538	item-change-agumon	chunk_0045.lua	34	if be:FLGisOn(104) ~= 1 and be:FLGisOn(102) ~= 1 then
-chk	105	lit		538	item-change-agumon	chunk_0045.lua	38	if be:FLGisOn(105) ~= 1 and be:FLGisOn(103) ~= 1 then
-chk	103	lit		538	item-change-agumon	chunk_0045.lua	38	if be:FLGisOn(105) ~= 1 and be:FLGisOn(103) ~= 1 then
-chk	106	lit		538	item-change-agumon	chunk_0045.lua	42	if be:FLGisOn(106) ~= 1 then
-chk	107	lit		538	item-change-agumon	chunk_0045.lua	65	if be:FLGisOn(107) ~= 1 then
-chk	100	lit		538	item-change-agumon	chunk_0045.lua	87	if be:FLGisOn(100) ~= 1 and be:FLGisOn(101) ~= 1 then
-chk	101	lit		538	item-change-agumon	chunk_0045.lua	87	if be:FLGisOn(100) ~= 1 and be:FLGisOn(101) ~= 1 then
-chk	108	lit		538	item-change-agumon	chunk_0045.lua	119	if be:FLGisOn(108) ~= 1 then
-chk	109	lit		538	item-change-agumon	chunk_0045.lua	162	if be:FLGisOn(109) ~= 1 then
-chk	110	lit		538	item-change-agumon	chunk_0045.lua	166	if be:FLGisOn(110) ~= 1 then
-chk	104	lit		538	item-change-agumon	chunk_0045.lua	255	if be:FLGisOn(104) ~= 1 then
-chk	105	lit		538	item-change-agumon	chunk_0045.lua	258	if be:FLGisOn(105) ~= 1 then
-chk	106	lit		538	item-change-agumon	chunk_0045.lua	261	if be:FLGisOn(106) ~= 1 then
-chk	107	lit		538	item-change-agumon	chunk_0045.lua	264	if be:FLGisOn(107) ~= 1 then
-chk	108	lit		538	item-change-agumon	chunk_0045.lua	267	if be:FLGisOn(108) ~= 1 then
-chk	109	lit		538	item-change-agumon	chunk_0045.lua	270	if be:FLGisOn(109) ~= 1 then
-chk	110	lit		538	item-change-agumon	chunk_0045.lua	273	if be:FLGisOn(110) ~= 1 then
-chk	100	lit		538	item-change-agumon	chunk_0045.lua	276	if be:FLGisOn(100) == 1 then
-chk	101	lit		538	item-change-agumon	chunk_0045.lua	283	if be:FLGisOn(101) == 1 then
-chk	111	lit		538	item-change-agumon	chunk_0045.lua	290	if be:FLGisOn(111) == 1 then
-chk	112	lit		538	item-change-agumon	chunk_0045.lua	299	if be:FLGisOn(112) == 1 then
-chk	102	lit		538	item-change-agumon	chunk_0045.lua	308	if be:FLGisOn(102) == 1 then
-chk	103	lit		538	item-change-agumon	chunk_0045.lua	313	if be:FLGisOn(103) == 1 then
-set	100	lit	1	538	item-change-agumon	chunk_0047.lua	5	be:FLGset(100, 1)
-chk	101	lit		538	item-change-agumon	chunk_0047.lua	6	if be:FLGisOn(101) ~= 1 then
-set	101	lit	1	538	item-change-agumon	chunk_0047.lua	14	be:FLGset(101, 1)
-chk	100	lit		538	item-change-agumon	chunk_0047.lua	15	if be:FLGisOn(100) ~= 1 then
-set	111	lit	1	538	item-change-agumon	chunk_0047.lua	25	be:FLGset(111, 1)
-set	112	lit	1	538	item-change-agumon	chunk_0047.lua	31	be:FLGset(112, 1)
-chk	102	lit		538	item-change-agumon	chunk_0048.lua	5	if be:MDLgetRamNo() == 0 and be:FLGisOn(102) == 0 then
-set	102	lit	1	538	item-change-agumon	chunk_0048.lua	10	be:FLGset(102, 1)
-chk	104	lit		538	item-change-agumon	chunk_0048.lua	11	if be:FLGisOn(104) ~= 1 then
-chk	103	lit		538	item-change-agumon	chunk_0048.lua	16	elseif be:MDLgetRamNo() == 1 and be:FLGisOn(103) == 0 then
-set	103	lit	1	538	item-change-agumon	chunk_0048.lua	21	be:FLGset(103, 1)
-chk	105	lit		538	item-change-agumon	chunk_0048.lua	22	if be:FLGisOn(105) ~= 1 then
-folder:CLR	g_SItemID	folder		538	item-change-agumon	chunk_0050.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
-folder:SET	g_TItemID	folder		538	item-change-agumon	chunk_0050.lua	21	be:SYSctlFlagFolder("SET", g_TItemID)
-set	388	lit	1	538	item-change-agumon	chunk_0050.lua	27	be:FLGset(388, 1)
-set	104	lit	1	538	item-change-agumon	chunk_0053.lua	3	be:FLGset(104, 1)
-chk	102	lit		538	item-change-agumon	chunk_0053.lua	4	if be:FLGisOn(102) ~= 1 then
-set	105	lit	1	538	item-change-agumon	chunk_0053.lua	10	be:FLGset(105, 1)
-chk	103	lit		538	item-change-agumon	chunk_0053.lua	11	if be:FLGisOn(103) ~= 1 then
-set	106	lit	1	538	item-change-agumon	chunk_0053.lua	17	be:FLGset(106, 1)
-set	107	lit	1	538	item-change-agumon	chunk_0053.lua	23	be:FLGset(107, 1)
-set	108	lit	1	538	item-change-agumon	chunk_0053.lua	28	be:FLGset(108, 1)
-set	109	lit	1	538	item-change-agumon	chunk_0053.lua	33	be:FLGset(109, 1)
-set	110	lit	1	538	item-change-agumon	chunk_0053.lua	38	be:FLGset(110, 1)
-folder:IS	11	folder		538	item-change-agumon	chunk_0057.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		538	item-change-agumon	chunk_0058.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		538	item-change-agumon	chunk_0060.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		538	item-change-agumon	chunk_0061.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		538	item-change-agumon	chunk_0062.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		538	item-change-agumon	chunk_0063.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		538	item-change-agumon	chunk_0064.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		538	item-change-agumon	chunk_0065.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		538	item-change-agumon	chunk_0066.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-folder:IS	11	folder		538	item-change-agumon	chunk_0067.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
-set	100 + be:MDLgetRamNo()	expr	1	540	quest-5-6-rare-six-doors	chunk_0002.lua	1	be:FLGset(100 + be:MDLgetRamNo(), 1)
-set	113	lit	1	540	quest-5-6-rare-six-doors	chunk_0005.lua	5	be:FLGset(113, 1)
-set	104	lit	1	540	quest-5-6-rare-six-doors	chunk_0005.lua	9	be:FLGset(104, 1)
-set	123	lit	1	540	quest-5-6-rare-six-doors	chunk_0011.lua	1	be:FLGset(123, 1)
-set	124	lit	1	540	quest-5-6-rare-six-doors	chunk_0012.lua	1	be:FLGset(124, 1)
-set	125	lit	1	540	quest-5-6-rare-six-doors	chunk_0013.lua	1	be:FLGset(125, 1)
-set	108	lit	1	540	quest-5-6-rare-six-doors	chunk_0020.lua	3	be:FLGset(108, 1)
-set	109	lit	1	540	quest-5-6-rare-six-doors	chunk_0021.lua	3	be:FLGset(109, 1)
-set	110	lit	1	540	quest-5-6-rare-six-doors	chunk_0022.lua	3	be:FLGset(110, 1)
-ctr:get	COUNTER 2	counter		540	quest-5-6-rare-six-doors	chunk_0024.lua	4	if be:COUNTERget(2) == 902 then
-set	409	lit	0	540	quest-5-6-rare-six-doors	chunk_0024.lua	5	be:FLGset(409, 0)
-set	377	lit	0	540	quest-5-6-rare-six-doors	chunk_0024.lua	6	be:FLGset(377, 0)
-set	385	lit	0	540	quest-5-6-rare-six-doors	chunk_0024.lua	7	be:FLGset(385, 0)
-set	571	lit	0	540	quest-5-6-rare-six-doors	chunk_0024.lua	8	be:FLGset(571, 0)
-set	424	lit	0	540	quest-5-6-rare-six-doors	chunk_0024.lua	9	be:FLGset(424, 0)
-ctr:set	COUNTER 2	counter	0	540	quest-5-6-rare-six-doors	chunk_0024.lua	10	be:COUNTERset(2, 0)
-ctr:get	COUNTER 2	counter		540	quest-5-6-rare-six-doors	chunk_0024.lua	33	elseif be:COUNTERget(2) == 906 then
-set	409	lit	0	540	quest-5-6-rare-six-doors	chunk_0024.lua	34	be:FLGset(409, 0)
-set	381	lit	0	540	quest-5-6-rare-six-doors	chunk_0024.lua	35	be:FLGset(381, 0)
-set	571	lit	0	540	quest-5-6-rare-six-doors	chunk_0024.lua	36	be:FLGset(571, 0)
-set	424	lit	0	540	quest-5-6-rare-six-doors	chunk_0024.lua	37	be:FLGset(424, 0)
-set	389	lit	0	540	quest-5-6-rare-six-doors	chunk_0024.lua	38	be:FLGset(389, 0)
-ctr:set	COUNTER 2	counter	0	540	quest-5-6-rare-six-doors	chunk_0024.lua	39	be:COUNTERset(2, 0)
-chk	508	lit		540	quest-5-6-rare-six-doors	chunk_0024.lua	62	elseif be:FLGisOn(508) == 1 then
-set	508	lit	0	540	quest-5-6-rare-six-doors	chunk_0024.lua	64	be:FLGset(508, 0)
-set	126	lit	1	540	quest-5-6-rare-six-doors	chunk_0025.lua	1	be:FLGset(126, 1)
-chk	121	lit		540	quest-5-6-rare-six-doors	chunk_0029.lua	1	if be:FLGisOn(121) == 1 then
-chk	122	lit		540	quest-5-6-rare-six-doors	chunk_0029.lua	2	if be:FLGisOn(122) == 1 then
-set	120	lit	1	540	quest-5-6-rare-six-doors	chunk_0029.lua	12	be:FLGset(120, 1)
-chk	120	lit		540	quest-5-6-rare-six-doors	chunk_0030.lua	1	if be:FLGisOn(120) == 1 then
-chk	122	lit		540	quest-5-6-rare-six-doors	chunk_0030.lua	2	if be:FLGisOn(122) == 1 then
-set	121	lit	1	540	quest-5-6-rare-six-doors	chunk_0030.lua	12	be:FLGset(121, 1)
-set	119	lit	1	540	quest-5-6-rare-six-doors	chunk_0031.lua	2	be:FLGset(119, 1)
-chk	120	lit		540	quest-5-6-rare-six-doors	chunk_0032.lua	1	if be:FLGisOn(120) + be:FLGisOn(121) == 2 then
-chk	121	lit		540	quest-5-6-rare-six-doors	chunk_0032.lua	1	if be:FLGisOn(120) + be:FLGisOn(121) == 2 then
-set	122	lit	1	540	quest-5-6-rare-six-doors	chunk_0032.lua	10	be:FLGset(122, 1)
-set	106	lit	1	540	quest-5-6-rare-six-doors	chunk_0035.lua	3	be:FLGset(106, 1)
-set	107	lit	1	540	quest-5-6-rare-six-doors	chunk_0036.lua	3	be:FLGset(107, 1)
-ctr:set	COUNTER 2	counter	local_2	540	quest-5-6-rare-six-doors	chunk_0038.lua	348	be:COUNTERset(2, local_2)
-set	flagNo	expr	0	540	quest-5-6-rare-six-doors	chunk_0038.lua	350	be:FLGset(flagNo, 0)
-set	103	lit	1	540	quest-5-6-rare-six-doors	chunk_0041.lua	3	be:FLGset(103, 1)
-chk	104	lit		540	quest-5-6-rare-six-doors	chunk_0041.lua	4	if be:FLGisOn(104) ~= 1 then
-set	104	lit	1	540	quest-5-6-rare-six-doors	chunk_0041.lua	8	be:FLGset(104, 1)
-set	111	lit	1	540	quest-5-6-rare-six-doors	chunk_0044.lua	3	be:FLGset(111, 1)
-set	112	lit	1	540	quest-5-6-rare-six-doors	chunk_0045.lua	3	be:FLGset(112, 1)
-set	114	lit	1	540	quest-5-6-rare-six-doors	chunk_0046.lua	3	be:FLGset(114, 1)
-set	115	lit	1	540	quest-5-6-rare-six-doors	chunk_0047.lua	3	be:FLGset(115, 1)
-set	116	lit	1	540	quest-5-6-rare-six-doors	chunk_0048.lua	3	be:FLGset(116, 1)
-set	117	lit	1	540	quest-5-6-rare-six-doors	chunk_0048.lua	5	be:FLGset(117, 1)
-set	118	lit	1	540	quest-5-6-rare-six-doors	chunk_0049.lua	3	be:FLGset(118, 1)
-set	389	lit	1	540	quest-5-6-rare-six-doors	chunk_0055.lua	3	be:FLGset(389, 1)
-set	389	lit	1	540	quest-5-6-rare-six-doors	chunk_0056.lua	3	be:FLGset(389, 1)
-chk	100	lit		540	quest-5-6-rare-six-doors	chunk_0058.lua	36	if be:FLGisOn(100) == 1 then
-set	100	lit	0	540	quest-5-6-rare-six-doors	chunk_0058.lua	38	be:FLGset(100, 0)
-chk	101	lit		540	quest-5-6-rare-six-doors	chunk_0058.lua	40	if be:FLGisOn(101) == 1 then
-set	101	lit	0	540	quest-5-6-rare-six-doors	chunk_0058.lua	42	be:FLGset(101, 0)
-chk	102	lit		540	quest-5-6-rare-six-doors	chunk_0058.lua	44	if be:FLGisOn(102) == 1 then
-set	102	lit	0	540	quest-5-6-rare-six-doors	chunk_0058.lua	46	be:FLGset(102, 0)
-chk	103	lit		540	quest-5-6-rare-six-doors	chunk_0058.lua	48	if be:FLGisOn(103) == 1 then
-set	103	lit	0	540	quest-5-6-rare-six-doors	chunk_0058.lua	50	be:FLGset(103, 0)
-chk	104	lit		540	quest-5-6-rare-six-doors	chunk_0058.lua	52	if be:FLGisOn(104) == 1 then
-set	104	lit	0	540	quest-5-6-rare-six-doors	chunk_0058.lua	58	be:FLGset(104, 0)
-chk	104 + i	expr		540	quest-5-6-rare-six-doors	chunk_0058.lua	99	if be:FLGisOn(104 + i) == 1 then
-set	104 + i	expr	0	540	quest-5-6-rare-six-doors	chunk_0058.lua	102	be:FLGset(104 + i, 0)
-set	105	lit	1	540	quest-5-6-rare-six-doors	chunk_0063.lua	3	be:FLGset(105, 1)
+ctr:get	COUNTER 2	counter		534	dngq5b1e	chunk_0001.lua	10	if be:COUNTERget(2) ~= local_1 then
+ctr:set	COUNTER 2	counter	local_1	534	dngq5b1e	chunk_0001.lua	11	be:COUNTERset(2, local_1)
+set	flagNo	expr	0	534	dngq5b1e	chunk_0001.lua	13	be:FLGset(flagNo, 0)
+folder:IS	11	folder		534	dngq5b1e	chunk_0006.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0007.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0008.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0009.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0010.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0011.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0012.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0013.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0014.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0015.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0016.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0026.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0027.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0028.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:CLR	g_SItemID	folder		534	dngq5b1e	chunk_0032.lua	2	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		534	dngq5b1e	chunk_0032.lua	9	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	534	dngq5b1e	chunk_0032.lua	15	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		534	dngq5b1e	chunk_0033.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		534	dngq5b1e	chunk_0033.lua	21	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	534	dngq5b1e	chunk_0033.lua	27	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		534	dngq5b1e	chunk_0034.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		534	dngq5b1e	chunk_0034.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	534	dngq5b1e	chunk_0034.lua	25	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		534	dngq5b1e	chunk_0035.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		534	dngq5b1e	chunk_0035.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	534	dngq5b1e	chunk_0035.lua	25	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		534	dngq5b1e	chunk_0036.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		534	dngq5b1e	chunk_0036.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	534	dngq5b1e	chunk_0036.lua	25	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		534	dngq5b1e	chunk_0038.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		534	dngq5b1e	chunk_0038.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	534	dngq5b1e	chunk_0038.lua	29	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		534	dngq5b1e	chunk_0039.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		534	dngq5b1e	chunk_0039.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	534	dngq5b1e	chunk_0039.lua	29	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		534	dngq5b1e	chunk_0040.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		534	dngq5b1e	chunk_0040.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	534	dngq5b1e	chunk_0040.lua	29	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		534	dngq5b1e	chunk_0041.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		534	dngq5b1e	chunk_0041.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	534	dngq5b1e	chunk_0041.lua	29	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		534	dngq5b1e	chunk_0042.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		534	dngq5b1e	chunk_0042.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	534	dngq5b1e	chunk_0042.lua	29	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		534	dngq5b1e	chunk_0043.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		534	dngq5b1e	chunk_0043.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	534	dngq5b1e	chunk_0043.lua	29	be:FLGset(388, 1)
+folder:IS	11	folder		534	dngq5b1e	chunk_0045.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0046.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0047.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		534	dngq5b1e	chunk_0048.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+ctr:get	COUNTER 2	counter		534	dngq5b1e	chunk_0052.lua	4	if be:COUNTERget(2) == 902 then
+set	409	lit	0	534	dngq5b1e	chunk_0052.lua	5	be:FLGset(409, 0)
+set	377	lit	0	534	dngq5b1e	chunk_0052.lua	6	be:FLGset(377, 0)
+set	385	lit	0	534	dngq5b1e	chunk_0052.lua	7	be:FLGset(385, 0)
+set	571	lit	0	534	dngq5b1e	chunk_0052.lua	8	be:FLGset(571, 0)
+set	424	lit	0	534	dngq5b1e	chunk_0052.lua	9	be:FLGset(424, 0)
+ctr:set	COUNTER 2	counter	0	534	dngq5b1e	chunk_0052.lua	10	be:COUNTERset(2, 0)
+ctr:get	COUNTER 2	counter		534	dngq5b1e	chunk_0052.lua	33	elseif be:COUNTERget(2) == 906 then
+set	409	lit	0	534	dngq5b1e	chunk_0052.lua	34	be:FLGset(409, 0)
+set	381	lit	0	534	dngq5b1e	chunk_0052.lua	35	be:FLGset(381, 0)
+set	571	lit	0	534	dngq5b1e	chunk_0052.lua	36	be:FLGset(571, 0)
+set	424	lit	0	534	dngq5b1e	chunk_0052.lua	37	be:FLGset(424, 0)
+set	389	lit	0	534	dngq5b1e	chunk_0052.lua	38	be:FLGset(389, 0)
+ctr:set	COUNTER 2	counter	0	534	dngq5b1e	chunk_0052.lua	39	be:COUNTERset(2, 0)
+chk	508	lit		534	dngq5b1e	chunk_0052.lua	62	elseif be:FLGisOn(508) == 1 then
+set	508	lit	0	534	dngq5b1e	chunk_0052.lua	64	be:FLGset(508, 0)
+folder:CLR	g_SItemID	folder		536	dngq5b1h	chunk_0000.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		536	dngq5b1h	chunk_0000.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	536	dngq5b1h	chunk_0000.lua	25	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		536	dngq5b1h	chunk_0001.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		536	dngq5b1h	chunk_0001.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	536	dngq5b1h	chunk_0001.lua	25	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		536	dngq5b1h	chunk_0002.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		536	dngq5b1h	chunk_0002.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	536	dngq5b1h	chunk_0002.lua	29	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		536	dngq5b1h	chunk_0003.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		536	dngq5b1h	chunk_0003.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	536	dngq5b1h	chunk_0003.lua	29	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		536	dngq5b1h	chunk_0004.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		536	dngq5b1h	chunk_0004.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	536	dngq5b1h	chunk_0004.lua	29	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		536	dngq5b1h	chunk_0005.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		536	dngq5b1h	chunk_0005.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	536	dngq5b1h	chunk_0005.lua	29	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		536	dngq5b1h	chunk_0006.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		536	dngq5b1h	chunk_0006.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	536	dngq5b1h	chunk_0006.lua	29	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		536	dngq5b1h	chunk_0007.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		536	dngq5b1h	chunk_0007.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	536	dngq5b1h	chunk_0007.lua	29	be:FLGset(388, 1)
+folder:IS	11	folder		536	dngq5b1h	chunk_0008.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0009.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0010.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0011.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0012.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0013.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0018.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0019.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0020.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0023.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0024.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0025.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:CLR	g_SItemID	folder		536	dngq5b1h	chunk_0034.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		536	dngq5b1h	chunk_0034.lua	21	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	536	dngq5b1h	chunk_0034.lua	27	be:FLGset(388, 1)
+chk	102	lit		536	dngq5b1h	chunk_0035.lua	5	if be:MDLgetRamNo() == 0 and be:FLGisOn(102) == 0 then
+set	102	lit	1	536	dngq5b1h	chunk_0035.lua	10	be:FLGset(102, 1)
+chk	104	lit		536	dngq5b1h	chunk_0035.lua	11	if be:FLGisOn(104) ~= 1 then
+chk	103	lit		536	dngq5b1h	chunk_0035.lua	16	elseif be:MDLgetRamNo() == 1 and be:FLGisOn(103) == 0 then
+set	103	lit	1	536	dngq5b1h	chunk_0035.lua	21	be:FLGset(103, 1)
+chk	105	lit		536	dngq5b1h	chunk_0035.lua	22	if be:FLGisOn(105) ~= 1 then
+folder:CLR	g_SItemID	folder		536	dngq5b1h	chunk_0036.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		536	dngq5b1h	chunk_0036.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	536	dngq5b1h	chunk_0036.lua	25	be:FLGset(388, 1)
+folder:IS	11	folder		536	dngq5b1h	chunk_0039.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0040.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0041.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0044.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0045.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		536	dngq5b1h	chunk_0046.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+set	104	lit	1	536	dngq5b1h	chunk_0052.lua	3	be:FLGset(104, 1)
+chk	102	lit		536	dngq5b1h	chunk_0052.lua	4	if be:FLGisOn(102) ~= 1 then
+set	105	lit	1	536	dngq5b1h	chunk_0052.lua	10	be:FLGset(105, 1)
+chk	103	lit		536	dngq5b1h	chunk_0052.lua	11	if be:FLGisOn(103) ~= 1 then
+set	106	lit	1	536	dngq5b1h	chunk_0052.lua	17	be:FLGset(106, 1)
+set	107	lit	1	536	dngq5b1h	chunk_0052.lua	22	be:FLGset(107, 1)
+set	100	lit	1	536	dngq5b1h	chunk_0054.lua	5	be:FLGset(100, 1)
+chk	101	lit		536	dngq5b1h	chunk_0054.lua	6	if be:FLGisOn(101) ~= 1 then
+set	101	lit	1	536	dngq5b1h	chunk_0054.lua	14	be:FLGset(101, 1)
+chk	100	lit		536	dngq5b1h	chunk_0054.lua	15	if be:FLGisOn(100) ~= 1 then
+ctr:get	COUNTER 2	counter		536	dngq5b1h	chunk_0057.lua	10	if be:COUNTERget(2) ~= local_1 then
+ctr:set	COUNTER 2	counter	local_1	536	dngq5b1h	chunk_0057.lua	11	be:COUNTERset(2, local_1)
+set	flagNo	expr	0	536	dngq5b1h	chunk_0057.lua	13	be:FLGset(flagNo, 0)
+chk	104	lit		536	dngq5b1h	chunk_0057.lua	28	if be:FLGisOn(104) ~= 1 and be:FLGisOn(102) ~= 1 then
+chk	102	lit		536	dngq5b1h	chunk_0057.lua	28	if be:FLGisOn(104) ~= 1 and be:FLGisOn(102) ~= 1 then
+chk	105	lit		536	dngq5b1h	chunk_0057.lua	32	if be:FLGisOn(105) ~= 1 and be:FLGisOn(103) ~= 1 then
+chk	103	lit		536	dngq5b1h	chunk_0057.lua	32	if be:FLGisOn(105) ~= 1 and be:FLGisOn(103) ~= 1 then
+chk	106	lit		536	dngq5b1h	chunk_0057.lua	36	if be:FLGisOn(106) ~= 1 then
+chk	107	lit		536	dngq5b1h	chunk_0057.lua	58	if be:FLGisOn(107) ~= 1 then
+chk	100	lit		536	dngq5b1h	chunk_0057.lua	80	if be:FLGisOn(100) ~= 1 and be:FLGisOn(101) ~= 1 then
+chk	101	lit		536	dngq5b1h	chunk_0057.lua	80	if be:FLGisOn(100) ~= 1 and be:FLGisOn(101) ~= 1 then
+chk	104	lit		536	dngq5b1h	chunk_0057.lua	151	if be:FLGisOn(104) ~= 1 then
+chk	105	lit		536	dngq5b1h	chunk_0057.lua	154	if be:FLGisOn(105) ~= 1 then
+chk	106	lit		536	dngq5b1h	chunk_0057.lua	157	if be:FLGisOn(106) ~= 1 then
+chk	107	lit		536	dngq5b1h	chunk_0057.lua	160	if be:FLGisOn(107) ~= 1 then
+chk	100	lit		536	dngq5b1h	chunk_0057.lua	163	if be:FLGisOn(100) == 1 then
+chk	101	lit		536	dngq5b1h	chunk_0057.lua	170	if be:FLGisOn(101) == 1 then
+chk	102	lit		536	dngq5b1h	chunk_0057.lua	177	if be:FLGisOn(102) == 1 then
+chk	103	lit		536	dngq5b1h	chunk_0057.lua	182	if be:FLGisOn(103) == 1 then
+ctr:get	COUNTER 2	counter		536	dngq5b1h	chunk_0059.lua	4	if be:COUNTERget(2) == 902 then
+set	409	lit	0	536	dngq5b1h	chunk_0059.lua	5	be:FLGset(409, 0)
+set	377	lit	0	536	dngq5b1h	chunk_0059.lua	6	be:FLGset(377, 0)
+set	385	lit	0	536	dngq5b1h	chunk_0059.lua	7	be:FLGset(385, 0)
+set	571	lit	0	536	dngq5b1h	chunk_0059.lua	8	be:FLGset(571, 0)
+set	424	lit	0	536	dngq5b1h	chunk_0059.lua	9	be:FLGset(424, 0)
+ctr:set	COUNTER 2	counter	0	536	dngq5b1h	chunk_0059.lua	10	be:COUNTERset(2, 0)
+ctr:get	COUNTER 2	counter		536	dngq5b1h	chunk_0059.lua	33	elseif be:COUNTERget(2) == 906 then
+set	409	lit	0	536	dngq5b1h	chunk_0059.lua	34	be:FLGset(409, 0)
+set	381	lit	0	536	dngq5b1h	chunk_0059.lua	35	be:FLGset(381, 0)
+set	571	lit	0	536	dngq5b1h	chunk_0059.lua	36	be:FLGset(571, 0)
+set	424	lit	0	536	dngq5b1h	chunk_0059.lua	37	be:FLGset(424, 0)
+set	389	lit	0	536	dngq5b1h	chunk_0059.lua	38	be:FLGset(389, 0)
+ctr:set	COUNTER 2	counter	0	536	dngq5b1h	chunk_0059.lua	39	be:COUNTERset(2, 0)
+chk	508	lit		536	dngq5b1h	chunk_0059.lua	62	elseif be:FLGisOn(508) == 1 then
+set	508	lit	0	536	dngq5b1h	chunk_0059.lua	64	be:FLGset(508, 0)
+folder:CLR	g_SItemID	folder		536	dngq5b1h	chunk_0065.lua	2	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		536	dngq5b1h	chunk_0065.lua	9	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	536	dngq5b1h	chunk_0065.lua	15	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		538	dngq5b1v	chunk_0002.lua	2	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		538	dngq5b1v	chunk_0002.lua	9	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	538	dngq5b1v	chunk_0002.lua	15	be:FLGset(388, 1)
+folder:IS	11	folder		538	dngq5b1v	chunk_0007.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		538	dngq5b1v	chunk_0008.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		538	dngq5b1v	chunk_0009.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		538	dngq5b1v	chunk_0010.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:CLR	g_SItemID	folder		538	dngq5b1v	chunk_0015.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		538	dngq5b1v	chunk_0015.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	538	dngq5b1v	chunk_0015.lua	25	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		538	dngq5b1v	chunk_0016.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		538	dngq5b1v	chunk_0016.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	538	dngq5b1v	chunk_0016.lua	25	be:FLGset(388, 1)
+ctr:get	COUNTER 2	counter		538	dngq5b1v	chunk_0018.lua	4	if be:COUNTERget(2) == 902 then
+set	409	lit	0	538	dngq5b1v	chunk_0018.lua	5	be:FLGset(409, 0)
+set	377	lit	0	538	dngq5b1v	chunk_0018.lua	6	be:FLGset(377, 0)
+set	385	lit	0	538	dngq5b1v	chunk_0018.lua	7	be:FLGset(385, 0)
+set	571	lit	0	538	dngq5b1v	chunk_0018.lua	8	be:FLGset(571, 0)
+set	424	lit	0	538	dngq5b1v	chunk_0018.lua	9	be:FLGset(424, 0)
+ctr:set	COUNTER 2	counter	0	538	dngq5b1v	chunk_0018.lua	10	be:COUNTERset(2, 0)
+ctr:get	COUNTER 2	counter		538	dngq5b1v	chunk_0018.lua	33	elseif be:COUNTERget(2) == 906 then
+set	409	lit	0	538	dngq5b1v	chunk_0018.lua	34	be:FLGset(409, 0)
+set	381	lit	0	538	dngq5b1v	chunk_0018.lua	35	be:FLGset(381, 0)
+set	571	lit	0	538	dngq5b1v	chunk_0018.lua	36	be:FLGset(571, 0)
+set	424	lit	0	538	dngq5b1v	chunk_0018.lua	37	be:FLGset(424, 0)
+set	389	lit	0	538	dngq5b1v	chunk_0018.lua	38	be:FLGset(389, 0)
+ctr:set	COUNTER 2	counter	0	538	dngq5b1v	chunk_0018.lua	39	be:COUNTERset(2, 0)
+chk	508	lit		538	dngq5b1v	chunk_0018.lua	62	elseif be:FLGisOn(508) == 1 then
+set	508	lit	0	538	dngq5b1v	chunk_0018.lua	64	be:FLGset(508, 0)
+folder:IS	11	folder		538	dngq5b1v	chunk_0019.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:CLR	g_SItemID	folder		538	dngq5b1v	chunk_0025.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		538	dngq5b1v	chunk_0025.lua	19	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	538	dngq5b1v	chunk_0025.lua	25	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		538	dngq5b1v	chunk_0026.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		538	dngq5b1v	chunk_0026.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	538	dngq5b1v	chunk_0026.lua	29	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		538	dngq5b1v	chunk_0027.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		538	dngq5b1v	chunk_0027.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	538	dngq5b1v	chunk_0027.lua	29	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		538	dngq5b1v	chunk_0028.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		538	dngq5b1v	chunk_0028.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	538	dngq5b1v	chunk_0028.lua	29	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		538	dngq5b1v	chunk_0029.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		538	dngq5b1v	chunk_0029.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	538	dngq5b1v	chunk_0029.lua	29	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		538	dngq5b1v	chunk_0030.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		538	dngq5b1v	chunk_0030.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	538	dngq5b1v	chunk_0030.lua	29	be:FLGset(388, 1)
+folder:CLR	g_SItemID	folder		538	dngq5b1v	chunk_0031.lua	10	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		538	dngq5b1v	chunk_0031.lua	23	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	538	dngq5b1v	chunk_0031.lua	29	be:FLGset(388, 1)
+folder:IS	11	folder		538	dngq5b1v	chunk_0039.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		538	dngq5b1v	chunk_0040.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		538	dngq5b1v	chunk_0041.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+ctr:get	COUNTER 2	counter		538	dngq5b1v	chunk_0045.lua	10	if be:COUNTERget(2) ~= local_1 then
+ctr:set	COUNTER 2	counter	local_1	538	dngq5b1v	chunk_0045.lua	11	be:COUNTERset(2, local_1)
+set	flagNo	expr	0	538	dngq5b1v	chunk_0045.lua	13	be:FLGset(flagNo, 0)
+chk	104	lit		538	dngq5b1v	chunk_0045.lua	34	if be:FLGisOn(104) ~= 1 and be:FLGisOn(102) ~= 1 then
+chk	102	lit		538	dngq5b1v	chunk_0045.lua	34	if be:FLGisOn(104) ~= 1 and be:FLGisOn(102) ~= 1 then
+chk	105	lit		538	dngq5b1v	chunk_0045.lua	38	if be:FLGisOn(105) ~= 1 and be:FLGisOn(103) ~= 1 then
+chk	103	lit		538	dngq5b1v	chunk_0045.lua	38	if be:FLGisOn(105) ~= 1 and be:FLGisOn(103) ~= 1 then
+chk	106	lit		538	dngq5b1v	chunk_0045.lua	42	if be:FLGisOn(106) ~= 1 then
+chk	107	lit		538	dngq5b1v	chunk_0045.lua	65	if be:FLGisOn(107) ~= 1 then
+chk	100	lit		538	dngq5b1v	chunk_0045.lua	87	if be:FLGisOn(100) ~= 1 and be:FLGisOn(101) ~= 1 then
+chk	101	lit		538	dngq5b1v	chunk_0045.lua	87	if be:FLGisOn(100) ~= 1 and be:FLGisOn(101) ~= 1 then
+chk	108	lit		538	dngq5b1v	chunk_0045.lua	119	if be:FLGisOn(108) ~= 1 then
+chk	109	lit		538	dngq5b1v	chunk_0045.lua	162	if be:FLGisOn(109) ~= 1 then
+chk	110	lit		538	dngq5b1v	chunk_0045.lua	166	if be:FLGisOn(110) ~= 1 then
+chk	104	lit		538	dngq5b1v	chunk_0045.lua	255	if be:FLGisOn(104) ~= 1 then
+chk	105	lit		538	dngq5b1v	chunk_0045.lua	258	if be:FLGisOn(105) ~= 1 then
+chk	106	lit		538	dngq5b1v	chunk_0045.lua	261	if be:FLGisOn(106) ~= 1 then
+chk	107	lit		538	dngq5b1v	chunk_0045.lua	264	if be:FLGisOn(107) ~= 1 then
+chk	108	lit		538	dngq5b1v	chunk_0045.lua	267	if be:FLGisOn(108) ~= 1 then
+chk	109	lit		538	dngq5b1v	chunk_0045.lua	270	if be:FLGisOn(109) ~= 1 then
+chk	110	lit		538	dngq5b1v	chunk_0045.lua	273	if be:FLGisOn(110) ~= 1 then
+chk	100	lit		538	dngq5b1v	chunk_0045.lua	276	if be:FLGisOn(100) == 1 then
+chk	101	lit		538	dngq5b1v	chunk_0045.lua	283	if be:FLGisOn(101) == 1 then
+chk	111	lit		538	dngq5b1v	chunk_0045.lua	290	if be:FLGisOn(111) == 1 then
+chk	112	lit		538	dngq5b1v	chunk_0045.lua	299	if be:FLGisOn(112) == 1 then
+chk	102	lit		538	dngq5b1v	chunk_0045.lua	308	if be:FLGisOn(102) == 1 then
+chk	103	lit		538	dngq5b1v	chunk_0045.lua	313	if be:FLGisOn(103) == 1 then
+set	100	lit	1	538	dngq5b1v	chunk_0047.lua	5	be:FLGset(100, 1)
+chk	101	lit		538	dngq5b1v	chunk_0047.lua	6	if be:FLGisOn(101) ~= 1 then
+set	101	lit	1	538	dngq5b1v	chunk_0047.lua	14	be:FLGset(101, 1)
+chk	100	lit		538	dngq5b1v	chunk_0047.lua	15	if be:FLGisOn(100) ~= 1 then
+set	111	lit	1	538	dngq5b1v	chunk_0047.lua	25	be:FLGset(111, 1)
+set	112	lit	1	538	dngq5b1v	chunk_0047.lua	31	be:FLGset(112, 1)
+chk	102	lit		538	dngq5b1v	chunk_0048.lua	5	if be:MDLgetRamNo() == 0 and be:FLGisOn(102) == 0 then
+set	102	lit	1	538	dngq5b1v	chunk_0048.lua	10	be:FLGset(102, 1)
+chk	104	lit		538	dngq5b1v	chunk_0048.lua	11	if be:FLGisOn(104) ~= 1 then
+chk	103	lit		538	dngq5b1v	chunk_0048.lua	16	elseif be:MDLgetRamNo() == 1 and be:FLGisOn(103) == 0 then
+set	103	lit	1	538	dngq5b1v	chunk_0048.lua	21	be:FLGset(103, 1)
+chk	105	lit		538	dngq5b1v	chunk_0048.lua	22	if be:FLGisOn(105) ~= 1 then
+folder:CLR	g_SItemID	folder		538	dngq5b1v	chunk_0050.lua	6	be:SYSctlFlagFolder("CLR", g_SItemID)
+folder:SET	g_TItemID	folder		538	dngq5b1v	chunk_0050.lua	21	be:SYSctlFlagFolder("SET", g_TItemID)
+set	388	lit	1	538	dngq5b1v	chunk_0050.lua	27	be:FLGset(388, 1)
+set	104	lit	1	538	dngq5b1v	chunk_0053.lua	3	be:FLGset(104, 1)
+chk	102	lit		538	dngq5b1v	chunk_0053.lua	4	if be:FLGisOn(102) ~= 1 then
+set	105	lit	1	538	dngq5b1v	chunk_0053.lua	10	be:FLGset(105, 1)
+chk	103	lit		538	dngq5b1v	chunk_0053.lua	11	if be:FLGisOn(103) ~= 1 then
+set	106	lit	1	538	dngq5b1v	chunk_0053.lua	17	be:FLGset(106, 1)
+set	107	lit	1	538	dngq5b1v	chunk_0053.lua	23	be:FLGset(107, 1)
+set	108	lit	1	538	dngq5b1v	chunk_0053.lua	28	be:FLGset(108, 1)
+set	109	lit	1	538	dngq5b1v	chunk_0053.lua	33	be:FLGset(109, 1)
+set	110	lit	1	538	dngq5b1v	chunk_0053.lua	38	be:FLGset(110, 1)
+folder:IS	11	folder		538	dngq5b1v	chunk_0057.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		538	dngq5b1v	chunk_0058.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		538	dngq5b1v	chunk_0060.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		538	dngq5b1v	chunk_0061.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		538	dngq5b1v	chunk_0062.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		538	dngq5b1v	chunk_0063.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		538	dngq5b1v	chunk_0064.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		538	dngq5b1v	chunk_0065.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		538	dngq5b1v	chunk_0066.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+folder:IS	11	folder		538	dngq5b1v	chunk_0067.lua	3	if be:SYSctlFlagFolder("IS", 11) == 1 then
+set	100 + be:MDLgetRamNo()	expr	1	540	dngq6b01	chunk_0002.lua	1	be:FLGset(100 + be:MDLgetRamNo(), 1)
+set	113	lit	1	540	dngq6b01	chunk_0005.lua	5	be:FLGset(113, 1)
+set	104	lit	1	540	dngq6b01	chunk_0005.lua	9	be:FLGset(104, 1)
+set	123	lit	1	540	dngq6b01	chunk_0011.lua	1	be:FLGset(123, 1)
+set	124	lit	1	540	dngq6b01	chunk_0012.lua	1	be:FLGset(124, 1)
+set	125	lit	1	540	dngq6b01	chunk_0013.lua	1	be:FLGset(125, 1)
+set	108	lit	1	540	dngq6b01	chunk_0020.lua	3	be:FLGset(108, 1)
+set	109	lit	1	540	dngq6b01	chunk_0021.lua	3	be:FLGset(109, 1)
+set	110	lit	1	540	dngq6b01	chunk_0022.lua	3	be:FLGset(110, 1)
+ctr:get	COUNTER 2	counter		540	dngq6b01	chunk_0024.lua	4	if be:COUNTERget(2) == 902 then
+set	409	lit	0	540	dngq6b01	chunk_0024.lua	5	be:FLGset(409, 0)
+set	377	lit	0	540	dngq6b01	chunk_0024.lua	6	be:FLGset(377, 0)
+set	385	lit	0	540	dngq6b01	chunk_0024.lua	7	be:FLGset(385, 0)
+set	571	lit	0	540	dngq6b01	chunk_0024.lua	8	be:FLGset(571, 0)
+set	424	lit	0	540	dngq6b01	chunk_0024.lua	9	be:FLGset(424, 0)
+ctr:set	COUNTER 2	counter	0	540	dngq6b01	chunk_0024.lua	10	be:COUNTERset(2, 0)
+ctr:get	COUNTER 2	counter		540	dngq6b01	chunk_0024.lua	33	elseif be:COUNTERget(2) == 906 then
+set	409	lit	0	540	dngq6b01	chunk_0024.lua	34	be:FLGset(409, 0)
+set	381	lit	0	540	dngq6b01	chunk_0024.lua	35	be:FLGset(381, 0)
+set	571	lit	0	540	dngq6b01	chunk_0024.lua	36	be:FLGset(571, 0)
+set	424	lit	0	540	dngq6b01	chunk_0024.lua	37	be:FLGset(424, 0)
+set	389	lit	0	540	dngq6b01	chunk_0024.lua	38	be:FLGset(389, 0)
+ctr:set	COUNTER 2	counter	0	540	dngq6b01	chunk_0024.lua	39	be:COUNTERset(2, 0)
+chk	508	lit		540	dngq6b01	chunk_0024.lua	62	elseif be:FLGisOn(508) == 1 then
+set	508	lit	0	540	dngq6b01	chunk_0024.lua	64	be:FLGset(508, 0)
+set	126	lit	1	540	dngq6b01	chunk_0025.lua	1	be:FLGset(126, 1)
+chk	121	lit		540	dngq6b01	chunk_0029.lua	1	if be:FLGisOn(121) == 1 then
+chk	122	lit		540	dngq6b01	chunk_0029.lua	2	if be:FLGisOn(122) == 1 then
+set	120	lit	1	540	dngq6b01	chunk_0029.lua	12	be:FLGset(120, 1)
+chk	120	lit		540	dngq6b01	chunk_0030.lua	1	if be:FLGisOn(120) == 1 then
+chk	122	lit		540	dngq6b01	chunk_0030.lua	2	if be:FLGisOn(122) == 1 then
+set	121	lit	1	540	dngq6b01	chunk_0030.lua	12	be:FLGset(121, 1)
+set	119	lit	1	540	dngq6b01	chunk_0031.lua	2	be:FLGset(119, 1)
+chk	120	lit		540	dngq6b01	chunk_0032.lua	1	if be:FLGisOn(120) + be:FLGisOn(121) == 2 then
+chk	121	lit		540	dngq6b01	chunk_0032.lua	1	if be:FLGisOn(120) + be:FLGisOn(121) == 2 then
+set	122	lit	1	540	dngq6b01	chunk_0032.lua	10	be:FLGset(122, 1)
+set	106	lit	1	540	dngq6b01	chunk_0035.lua	3	be:FLGset(106, 1)
+set	107	lit	1	540	dngq6b01	chunk_0036.lua	3	be:FLGset(107, 1)
+ctr:set	COUNTER 2	counter	local_2	540	dngq6b01	chunk_0038.lua	348	be:COUNTERset(2, local_2)
+set	flagNo	expr	0	540	dngq6b01	chunk_0038.lua	350	be:FLGset(flagNo, 0)
+set	103	lit	1	540	dngq6b01	chunk_0041.lua	3	be:FLGset(103, 1)
+chk	104	lit		540	dngq6b01	chunk_0041.lua	4	if be:FLGisOn(104) ~= 1 then
+set	104	lit	1	540	dngq6b01	chunk_0041.lua	8	be:FLGset(104, 1)
+set	111	lit	1	540	dngq6b01	chunk_0044.lua	3	be:FLGset(111, 1)
+set	112	lit	1	540	dngq6b01	chunk_0045.lua	3	be:FLGset(112, 1)
+set	114	lit	1	540	dngq6b01	chunk_0046.lua	3	be:FLGset(114, 1)
+set	115	lit	1	540	dngq6b01	chunk_0047.lua	3	be:FLGset(115, 1)
+set	116	lit	1	540	dngq6b01	chunk_0048.lua	3	be:FLGset(116, 1)
+set	117	lit	1	540	dngq6b01	chunk_0048.lua	5	be:FLGset(117, 1)
+set	118	lit	1	540	dngq6b01	chunk_0049.lua	3	be:FLGset(118, 1)
+set	389	lit	1	540	dngq6b01	chunk_0055.lua	3	be:FLGset(389, 1)
+set	389	lit	1	540	dngq6b01	chunk_0056.lua	3	be:FLGset(389, 1)
+chk	100	lit		540	dngq6b01	chunk_0058.lua	36	if be:FLGisOn(100) == 1 then
+set	100	lit	0	540	dngq6b01	chunk_0058.lua	38	be:FLGset(100, 0)
+chk	101	lit		540	dngq6b01	chunk_0058.lua	40	if be:FLGisOn(101) == 1 then
+set	101	lit	0	540	dngq6b01	chunk_0058.lua	42	be:FLGset(101, 0)
+chk	102	lit		540	dngq6b01	chunk_0058.lua	44	if be:FLGisOn(102) == 1 then
+set	102	lit	0	540	dngq6b01	chunk_0058.lua	46	be:FLGset(102, 0)
+chk	103	lit		540	dngq6b01	chunk_0058.lua	48	if be:FLGisOn(103) == 1 then
+set	103	lit	0	540	dngq6b01	chunk_0058.lua	50	be:FLGset(103, 0)
+chk	104	lit		540	dngq6b01	chunk_0058.lua	52	if be:FLGisOn(104) == 1 then
+set	104	lit	0	540	dngq6b01	chunk_0058.lua	58	be:FLGset(104, 0)
+chk	104 + i	expr		540	dngq6b01	chunk_0058.lua	99	if be:FLGisOn(104 + i) == 1 then
+set	104 + i	expr	0	540	dngq6b01	chunk_0058.lua	102	be:FLGset(104 + i, 0)
+set	105	lit	1	540	dngq6b01	chunk_0063.lua	3	be:FLGset(105, 1)
 set	163	lit	1	548	dngq7b1e	chunk_0000.lua	3	be:FLGset(163, 1)
 set	164	lit	1	548	dngq7b1e	chunk_0000.lua	8	be:FLGset(164, 1)
 chk	165	lit		548	dngq7b1e	chunk_0000.lua	9	if be:FLGisOn(165) ~= 1 then
@@ -7279,155 +7279,155 @@ chk	62	lit		702	stag0304-forest-deep	chunk_0005.lua	8	if g_lFLG00 == 1 and be:FL
 chk	62	lit		702	stag0304-forest-deep	chunk_0014.lua	8	if g_lFLG01 == 1 and be:FLGisOn(62) == 0 then
 chk	62	lit		702	stag0304-forest-deep	chunk_0023.lua	14	if be:FLGisOn(62) == 0 and g_sbutton00 == 1 and g_sbutton01 == 1 and g_sbutton02 == 1 and…
 set	62	lit	1	702	stag0304-forest-deep	chunk_0023.lua	21	be:FLGset(62, 1)
-chk	71	lit		709	stag0403-city-quest-hub	chunk_0023.lua	8	if be:FLGisOn(71) == 0 and (be:MDLgetRamNo() == 0 or be:MDLgetRamNo() == 3) then
-set	71	lit	1	709	stag0403-city-quest-hub	chunk_0023.lua	16	be:FLGset(71, 1)
-chk	72	lit		709	stag0403-city-quest-hub	chunk_0023.lua	19	if be:FLGisOn(72) == 0 and (be:MDLgetRamNo() == 1 or be:MDLgetRamNo() == 2) then
-set	72	lit	1	709	stag0403-city-quest-hub	chunk_0023.lua	27	be:FLGset(72, 1)
-set	905	lit	0	709	stag0403-city-quest-hub	chunk_0026.lua	1	be:FLGset(905, 0)
-folder:IS	9	folder		709	stag0403-city-quest-hub	chunk_0026.lua	2	if be:SYSctlFlagFolder("IS", 9) == 1 and be:SYSctlFlagFolder("IS", 10) == 1 then
-folder:IS	10	folder		709	stag0403-city-quest-hub	chunk_0026.lua	2	if be:SYSctlFlagFolder("IS", 9) == 1 and be:SYSctlFlagFolder("IS", 10) == 1 then
-set	905	lit	1	709	stag0403-city-quest-hub	chunk_0026.lua	3	be:FLGset(905, 1)
-chk	905	lit		709	stag0403-city-quest-hub	chunk_0026.lua	5	if be:FLGisOn(905) == 0 then
-chk	905	lit		709	stag0403-city-quest-hub	chunk_0026.lua	25	elseif be:FLGisOn(905) == 1 then
-chk	376	lit		709	stag0403-city-quest-hub	chunk_0033.lua	1	if be:FLGisOn(376) == 1 then
-chk	379	lit		709	stag0403-city-quest-hub	chunk_0033.lua	13	elseif be:FLGisOn(379) == 1 then
-set	0	lit	1	709	stag0403-city-quest-hub	chunk_0034.lua	85	be:FLGset(0, 1)
-folder:IS	9	folder		709	stag0403-city-quest-hub	chunk_0034.lua	102	if be:SYSctlFlagFolder("IS", 9) == 1 and be:SYSctlFlagFolder("IS", 10) == 1 then
-folder:IS	10	folder		709	stag0403-city-quest-hub	chunk_0034.lua	102	if be:SYSctlFlagFolder("IS", 9) == 1 and be:SYSctlFlagFolder("IS", 10) == 1 then
-set	905	lit	1	709	stag0403-city-quest-hub	chunk_0034.lua	103	be:FLGset(905, 1)
-chk	71	lit		709	stag0403-city-quest-hub	chunk_0034.lua	106	if be:FLGisOn(71) == 1 then
-chk	72	lit		709	stag0403-city-quest-hub	chunk_0034.lua	114	if be:FLGisOn(72) == 1 then
-chk	376	lit		709	stag0403-city-quest-hub	chunk_0034.lua	122	if be:FLGisOn(376) == 1 or be:FLGisOn(377) == 1 or be:FLGisOn(378) == 1 or be:FLGisOn(379…
-chk	377	lit		709	stag0403-city-quest-hub	chunk_0034.lua	122	if be:FLGisOn(376) == 1 or be:FLGisOn(377) == 1 or be:FLGisOn(378) == 1 or be:FLGisOn(379…
-chk	378	lit		709	stag0403-city-quest-hub	chunk_0034.lua	122	if be:FLGisOn(376) == 1 or be:FLGisOn(377) == 1 or be:FLGisOn(378) == 1 or be:FLGisOn(379…
-chk	379	lit		709	stag0403-city-quest-hub	chunk_0034.lua	122	if be:FLGisOn(376) == 1 or be:FLGisOn(377) == 1 or be:FLGisOn(378) == 1 or be:FLGisOn(379…
-chk	380	lit		709	stag0403-city-quest-hub	chunk_0034.lua	122	if be:FLGisOn(376) == 1 or be:FLGisOn(377) == 1 or be:FLGisOn(378) == 1 or be:FLGisOn(379…
-chk	381	lit		709	stag0403-city-quest-hub	chunk_0034.lua	122	if be:FLGisOn(376) == 1 or be:FLGisOn(377) == 1 or be:FLGisOn(378) == 1 or be:FLGisOn(379…
-chk	376	lit		709	stag0403-city-quest-hub	chunk_0034.lua	132	if be:FLGisOn(376) == 1 then
-chk	377	lit		709	stag0403-city-quest-hub	chunk_0034.lua	142	if be:FLGisOn(377) == 1 then
-chk	385	lit		709	stag0403-city-quest-hub	chunk_0034.lua	147	if be:FLGisOn(385) == 0 then
-chk	378	lit		709	stag0403-city-quest-hub	chunk_0034.lua	155	if be:FLGisOn(378) == 1 then
-chk	386	lit		709	stag0403-city-quest-hub	chunk_0034.lua	160	if be:FLGisOn(386) == 0 then
-chk	379	lit		709	stag0403-city-quest-hub	chunk_0034.lua	168	if be:FLGisOn(379) == 1 then
-chk	387	lit		709	stag0403-city-quest-hub	chunk_0034.lua	173	if be:FLGisOn(387) == 0 then
-chk	380	lit		709	stag0403-city-quest-hub	chunk_0034.lua	181	if be:FLGisOn(380) == 1 then
-chk	381	lit		709	stag0403-city-quest-hub	chunk_0034.lua	191	if be:FLGisOn(381) == 1 then
-chk	389	lit		709	stag0403-city-quest-hub	chunk_0034.lua	196	if be:FLGisOn(389) == 0 then
-chk	469	lit		709	stag0403-city-quest-hub	chunk_0034.lua	205	if be:FLGisOn(469) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	376	lit		709	stag0403-city-quest-hub	chunk_0034.lua	205	if be:FLGisOn(469) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	377	lit		709	stag0403-city-quest-hub	chunk_0034.lua	205	if be:FLGisOn(469) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	378	lit		709	stag0403-city-quest-hub	chunk_0034.lua	205	if be:FLGisOn(469) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	379	lit		709	stag0403-city-quest-hub	chunk_0034.lua	205	if be:FLGisOn(469) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	380	lit		709	stag0403-city-quest-hub	chunk_0034.lua	205	if be:FLGisOn(469) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	381	lit		709	stag0403-city-quest-hub	chunk_0034.lua	205	if be:FLGisOn(469) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	471	lit		709	stag0403-city-quest-hub	chunk_0034.lua	213	if be:FLGisOn(471) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	376	lit		709	stag0403-city-quest-hub	chunk_0034.lua	213	if be:FLGisOn(471) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	377	lit		709	stag0403-city-quest-hub	chunk_0034.lua	213	if be:FLGisOn(471) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	378	lit		709	stag0403-city-quest-hub	chunk_0034.lua	213	if be:FLGisOn(471) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	379	lit		709	stag0403-city-quest-hub	chunk_0034.lua	213	if be:FLGisOn(471) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	380	lit		709	stag0403-city-quest-hub	chunk_0034.lua	213	if be:FLGisOn(471) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	381	lit		709	stag0403-city-quest-hub	chunk_0034.lua	213	if be:FLGisOn(471) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	473	lit		709	stag0403-city-quest-hub	chunk_0034.lua	220	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(473) == 1 and be:FLGisOn(376) == 0 and b…
-chk	376	lit		709	stag0403-city-quest-hub	chunk_0034.lua	220	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(473) == 1 and be:FLGisOn(376) == 0 and b…
-chk	377	lit		709	stag0403-city-quest-hub	chunk_0034.lua	220	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(473) == 1 and be:FLGisOn(376) == 0 and b…
-chk	378	lit		709	stag0403-city-quest-hub	chunk_0034.lua	220	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(473) == 1 and be:FLGisOn(376) == 0 and b…
-chk	379	lit		709	stag0403-city-quest-hub	chunk_0034.lua	220	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(473) == 1 and be:FLGisOn(376) == 0 and b…
-chk	380	lit		709	stag0403-city-quest-hub	chunk_0034.lua	220	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(473) == 1 and be:FLGisOn(376) == 0 and b…
-chk	381	lit		709	stag0403-city-quest-hub	chunk_0034.lua	220	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(473) == 1 and be:FLGisOn(376) == 0 and b…
-chk	470	lit		709	stag0403-city-quest-hub	chunk_0034.lua	228	if be:FLGisOn(470) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	376	lit		709	stag0403-city-quest-hub	chunk_0034.lua	228	if be:FLGisOn(470) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	377	lit		709	stag0403-city-quest-hub	chunk_0034.lua	228	if be:FLGisOn(470) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	378	lit		709	stag0403-city-quest-hub	chunk_0034.lua	228	if be:FLGisOn(470) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	379	lit		709	stag0403-city-quest-hub	chunk_0034.lua	228	if be:FLGisOn(470) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	380	lit		709	stag0403-city-quest-hub	chunk_0034.lua	228	if be:FLGisOn(470) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	381	lit		709	stag0403-city-quest-hub	chunk_0034.lua	228	if be:FLGisOn(470) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	472	lit		709	stag0403-city-quest-hub	chunk_0034.lua	236	if be:FLGisOn(472) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	376	lit		709	stag0403-city-quest-hub	chunk_0034.lua	236	if be:FLGisOn(472) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	377	lit		709	stag0403-city-quest-hub	chunk_0034.lua	236	if be:FLGisOn(472) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	378	lit		709	stag0403-city-quest-hub	chunk_0034.lua	236	if be:FLGisOn(472) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	379	lit		709	stag0403-city-quest-hub	chunk_0034.lua	236	if be:FLGisOn(472) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	380	lit		709	stag0403-city-quest-hub	chunk_0034.lua	236	if be:FLGisOn(472) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	381	lit		709	stag0403-city-quest-hub	chunk_0034.lua	236	if be:FLGisOn(472) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
-chk	474	lit		709	stag0403-city-quest-hub	chunk_0034.lua	243	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(474) == 1 and be:FLGisOn(376) == 0 and b…
-chk	376	lit		709	stag0403-city-quest-hub	chunk_0034.lua	243	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(474) == 1 and be:FLGisOn(376) == 0 and b…
-chk	377	lit		709	stag0403-city-quest-hub	chunk_0034.lua	243	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(474) == 1 and be:FLGisOn(376) == 0 and b…
-chk	378	lit		709	stag0403-city-quest-hub	chunk_0034.lua	243	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(474) == 1 and be:FLGisOn(376) == 0 and b…
-chk	379	lit		709	stag0403-city-quest-hub	chunk_0034.lua	243	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(474) == 1 and be:FLGisOn(376) == 0 and b…
-chk	380	lit		709	stag0403-city-quest-hub	chunk_0034.lua	243	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(474) == 1 and be:FLGisOn(376) == 0 and b…
-chk	381	lit		709	stag0403-city-quest-hub	chunk_0034.lua	243	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(474) == 1 and be:FLGisOn(376) == 0 and b…
-chk	376	lit		709	stag0403-city-quest-hub	chunk_0035.lua	7	if be:FLGisOn(376) == 1 then
-chk	379	lit		709	stag0403-city-quest-hub	chunk_0035.lua	9	elseif be:FLGisOn(379) == 1 then
-ctr:get	COUNTER 2	counter		709	stag0403-city-quest-hub	chunk_0036.lua	4	if be:COUNTERget(2) == 902 then
-set	409	lit	0	709	stag0403-city-quest-hub	chunk_0036.lua	5	be:FLGset(409, 0)
-set	377	lit	0	709	stag0403-city-quest-hub	chunk_0036.lua	6	be:FLGset(377, 0)
-set	385	lit	0	709	stag0403-city-quest-hub	chunk_0036.lua	7	be:FLGset(385, 0)
-set	571	lit	0	709	stag0403-city-quest-hub	chunk_0036.lua	8	be:FLGset(571, 0)
-set	424	lit	0	709	stag0403-city-quest-hub	chunk_0036.lua	9	be:FLGset(424, 0)
-ctr:set	COUNTER 2	counter	0	709	stag0403-city-quest-hub	chunk_0036.lua	10	be:COUNTERset(2, 0)
-ctr:get	COUNTER 2	counter		709	stag0403-city-quest-hub	chunk_0036.lua	33	elseif be:COUNTERget(2) == 906 then
-set	409	lit	0	709	stag0403-city-quest-hub	chunk_0036.lua	34	be:FLGset(409, 0)
-set	381	lit	0	709	stag0403-city-quest-hub	chunk_0036.lua	35	be:FLGset(381, 0)
-set	571	lit	0	709	stag0403-city-quest-hub	chunk_0036.lua	36	be:FLGset(571, 0)
-set	424	lit	0	709	stag0403-city-quest-hub	chunk_0036.lua	37	be:FLGset(424, 0)
-set	389	lit	0	709	stag0403-city-quest-hub	chunk_0036.lua	38	be:FLGset(389, 0)
-ctr:set	COUNTER 2	counter	0	709	stag0403-city-quest-hub	chunk_0036.lua	39	be:COUNTERset(2, 0)
-chk	508	lit		709	stag0403-city-quest-hub	chunk_0036.lua	62	elseif be:FLGisOn(508) == 1 then
-set	508	lit	0	709	stag0403-city-quest-hub	chunk_0036.lua	64	be:FLGset(508, 0)
-chk	376	lit		709	stag0403-city-quest-hub	chunk_0039.lua	9	if be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(…
-chk	377	lit		709	stag0403-city-quest-hub	chunk_0039.lua	9	if be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(…
-chk	378	lit		709	stag0403-city-quest-hub	chunk_0039.lua	9	if be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(…
-chk	379	lit		709	stag0403-city-quest-hub	chunk_0039.lua	9	if be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(…
-chk	380	lit		709	stag0403-city-quest-hub	chunk_0039.lua	9	if be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(…
-chk	381	lit		709	stag0403-city-quest-hub	chunk_0039.lua	9	if be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(…
-chk	362	lit		709	stag0403-city-quest-hub	chunk_0039.lua	10	if be:FLGisOn(362) == 0 then
-set	362	lit	1	709	stag0403-city-quest-hub	chunk_0039.lua	14	be:FLGset(362, 1)
-set	362	lit	1	709	stag0403-city-quest-hub	chunk_0039.lua	33	be:FLGset(362, 1)
-chk	6	lit		709	stag0403-city-quest-hub	chunk_0039.lua	135	if be:FLGisOn(6) == 0 and be:FLGisOn(86) == 0 then
-chk	86	lit		709	stag0403-city-quest-hub	chunk_0039.lua	135	if be:FLGisOn(6) == 0 and be:FLGisOn(86) == 0 then
-chk	6	lit		709	stag0403-city-quest-hub	chunk_0039.lua	144	elseif be:FLGisOn(6) == 1 or be:FLGisOn(86) == 1 then
-chk	86	lit		709	stag0403-city-quest-hub	chunk_0039.lua	144	elseif be:FLGisOn(6) == 1 or be:FLGisOn(86) == 1 then
-chk	492	lit		716	stag0404-city-magnet-flower	chunk_0015.lua	11	if be:FLGisOn(492) == 1 then
-set	492	lit	0	716	stag0404-city-magnet-flower	chunk_0015.lua	12	be:FLGset(492, 0)
-chk	492	lit		716	stag0404-city-magnet-flower	chunk_0015.lua	30	if be:FLGisOn(492) == 1 then
-set	492	lit	0	716	stag0404-city-magnet-flower	chunk_0015.lua	31	be:FLGset(492, 0)
-set	492	lit	1	716	stag0404-city-magnet-flower	chunk_0015.lua	64	be:FLGset(492, 1)
-set	0	lit	1	716	stag0404-city-magnet-flower	chunk_0024.lua	157	be:FLGset(0, 1)
-ctr:get	COUNTER 2	counter		716	stag0404-city-magnet-flower	chunk_0028.lua	4	if be:COUNTERget(2) == 902 then
-set	409	lit	0	716	stag0404-city-magnet-flower	chunk_0028.lua	5	be:FLGset(409, 0)
-set	377	lit	0	716	stag0404-city-magnet-flower	chunk_0028.lua	6	be:FLGset(377, 0)
-set	385	lit	0	716	stag0404-city-magnet-flower	chunk_0028.lua	7	be:FLGset(385, 0)
-set	571	lit	0	716	stag0404-city-magnet-flower	chunk_0028.lua	8	be:FLGset(571, 0)
-set	424	lit	0	716	stag0404-city-magnet-flower	chunk_0028.lua	9	be:FLGset(424, 0)
-ctr:set	COUNTER 2	counter	0	716	stag0404-city-magnet-flower	chunk_0028.lua	10	be:COUNTERset(2, 0)
-ctr:get	COUNTER 2	counter		716	stag0404-city-magnet-flower	chunk_0028.lua	33	elseif be:COUNTERget(2) == 906 then
-set	409	lit	0	716	stag0404-city-magnet-flower	chunk_0028.lua	34	be:FLGset(409, 0)
-set	381	lit	0	716	stag0404-city-magnet-flower	chunk_0028.lua	35	be:FLGset(381, 0)
-set	571	lit	0	716	stag0404-city-magnet-flower	chunk_0028.lua	36	be:FLGset(571, 0)
-set	424	lit	0	716	stag0404-city-magnet-flower	chunk_0028.lua	37	be:FLGset(424, 0)
-set	389	lit	0	716	stag0404-city-magnet-flower	chunk_0028.lua	38	be:FLGset(389, 0)
-ctr:set	COUNTER 2	counter	0	716	stag0404-city-magnet-flower	chunk_0028.lua	39	be:COUNTERset(2, 0)
-chk	508	lit		716	stag0404-city-magnet-flower	chunk_0028.lua	62	elseif be:FLGisOn(508) == 1 then
-set	508	lit	0	716	stag0404-city-magnet-flower	chunk_0028.lua	64	be:FLGset(508, 0)
-ctr:get	COUNTER 2	counter		723	city-boss4-approach	chunk_0006.lua	4	if be:COUNTERget(2) == 902 then
-set	409	lit	0	723	city-boss4-approach	chunk_0006.lua	5	be:FLGset(409, 0)
-set	377	lit	0	723	city-boss4-approach	chunk_0006.lua	6	be:FLGset(377, 0)
-set	385	lit	0	723	city-boss4-approach	chunk_0006.lua	7	be:FLGset(385, 0)
-set	571	lit	0	723	city-boss4-approach	chunk_0006.lua	8	be:FLGset(571, 0)
-set	424	lit	0	723	city-boss4-approach	chunk_0006.lua	9	be:FLGset(424, 0)
-ctr:set	COUNTER 2	counter	0	723	city-boss4-approach	chunk_0006.lua	10	be:COUNTERset(2, 0)
-ctr:get	COUNTER 2	counter		723	city-boss4-approach	chunk_0006.lua	33	elseif be:COUNTERget(2) == 906 then
-set	409	lit	0	723	city-boss4-approach	chunk_0006.lua	34	be:FLGset(409, 0)
-set	381	lit	0	723	city-boss4-approach	chunk_0006.lua	35	be:FLGset(381, 0)
-set	571	lit	0	723	city-boss4-approach	chunk_0006.lua	36	be:FLGset(571, 0)
-set	424	lit	0	723	city-boss4-approach	chunk_0006.lua	37	be:FLGset(424, 0)
-set	389	lit	0	723	city-boss4-approach	chunk_0006.lua	38	be:FLGset(389, 0)
-ctr:set	COUNTER 2	counter	0	723	city-boss4-approach	chunk_0006.lua	39	be:COUNTERset(2, 0)
-chk	508	lit		723	city-boss4-approach	chunk_0006.lua	62	elseif be:FLGisOn(508) == 1 then
-set	508	lit	0	723	city-boss4-approach	chunk_0006.lua	64	be:FLGset(508, 0)
-set	0	lit	1	723	city-boss4-approach	chunk_0007.lua	39	be:FLGset(0, 1)
-chk	363	lit		723	city-boss4-approach	chunk_0029.lua	5	if be:FLGisOn(363) == 0 then
-set	363	lit	1	723	city-boss4-approach	chunk_0029.lua	7	be:FLGset(363, 1)
-chk	363	lit		723	city-boss4-approach	chunk_0029.lua	24	elseif be:FLGisOn(363) == 1 and be:PLAYERgetPos() == 0 then
+chk	71	lit		709	stag0401-city-quest-hub	chunk_0023.lua	8	if be:FLGisOn(71) == 0 and (be:MDLgetRamNo() == 0 or be:MDLgetRamNo() == 3) then
+set	71	lit	1	709	stag0401-city-quest-hub	chunk_0023.lua	16	be:FLGset(71, 1)
+chk	72	lit		709	stag0401-city-quest-hub	chunk_0023.lua	19	if be:FLGisOn(72) == 0 and (be:MDLgetRamNo() == 1 or be:MDLgetRamNo() == 2) then
+set	72	lit	1	709	stag0401-city-quest-hub	chunk_0023.lua	27	be:FLGset(72, 1)
+set	905	lit	0	709	stag0401-city-quest-hub	chunk_0026.lua	1	be:FLGset(905, 0)
+folder:IS	9	folder		709	stag0401-city-quest-hub	chunk_0026.lua	2	if be:SYSctlFlagFolder("IS", 9) == 1 and be:SYSctlFlagFolder("IS", 10) == 1 then
+folder:IS	10	folder		709	stag0401-city-quest-hub	chunk_0026.lua	2	if be:SYSctlFlagFolder("IS", 9) == 1 and be:SYSctlFlagFolder("IS", 10) == 1 then
+set	905	lit	1	709	stag0401-city-quest-hub	chunk_0026.lua	3	be:FLGset(905, 1)
+chk	905	lit		709	stag0401-city-quest-hub	chunk_0026.lua	5	if be:FLGisOn(905) == 0 then
+chk	905	lit		709	stag0401-city-quest-hub	chunk_0026.lua	25	elseif be:FLGisOn(905) == 1 then
+chk	376	lit		709	stag0401-city-quest-hub	chunk_0033.lua	1	if be:FLGisOn(376) == 1 then
+chk	379	lit		709	stag0401-city-quest-hub	chunk_0033.lua	13	elseif be:FLGisOn(379) == 1 then
+set	0	lit	1	709	stag0401-city-quest-hub	chunk_0034.lua	85	be:FLGset(0, 1)
+folder:IS	9	folder		709	stag0401-city-quest-hub	chunk_0034.lua	102	if be:SYSctlFlagFolder("IS", 9) == 1 and be:SYSctlFlagFolder("IS", 10) == 1 then
+folder:IS	10	folder		709	stag0401-city-quest-hub	chunk_0034.lua	102	if be:SYSctlFlagFolder("IS", 9) == 1 and be:SYSctlFlagFolder("IS", 10) == 1 then
+set	905	lit	1	709	stag0401-city-quest-hub	chunk_0034.lua	103	be:FLGset(905, 1)
+chk	71	lit		709	stag0401-city-quest-hub	chunk_0034.lua	106	if be:FLGisOn(71) == 1 then
+chk	72	lit		709	stag0401-city-quest-hub	chunk_0034.lua	114	if be:FLGisOn(72) == 1 then
+chk	376	lit		709	stag0401-city-quest-hub	chunk_0034.lua	122	if be:FLGisOn(376) == 1 or be:FLGisOn(377) == 1 or be:FLGisOn(378) == 1 or be:FLGisOn(379…
+chk	377	lit		709	stag0401-city-quest-hub	chunk_0034.lua	122	if be:FLGisOn(376) == 1 or be:FLGisOn(377) == 1 or be:FLGisOn(378) == 1 or be:FLGisOn(379…
+chk	378	lit		709	stag0401-city-quest-hub	chunk_0034.lua	122	if be:FLGisOn(376) == 1 or be:FLGisOn(377) == 1 or be:FLGisOn(378) == 1 or be:FLGisOn(379…
+chk	379	lit		709	stag0401-city-quest-hub	chunk_0034.lua	122	if be:FLGisOn(376) == 1 or be:FLGisOn(377) == 1 or be:FLGisOn(378) == 1 or be:FLGisOn(379…
+chk	380	lit		709	stag0401-city-quest-hub	chunk_0034.lua	122	if be:FLGisOn(376) == 1 or be:FLGisOn(377) == 1 or be:FLGisOn(378) == 1 or be:FLGisOn(379…
+chk	381	lit		709	stag0401-city-quest-hub	chunk_0034.lua	122	if be:FLGisOn(376) == 1 or be:FLGisOn(377) == 1 or be:FLGisOn(378) == 1 or be:FLGisOn(379…
+chk	376	lit		709	stag0401-city-quest-hub	chunk_0034.lua	132	if be:FLGisOn(376) == 1 then
+chk	377	lit		709	stag0401-city-quest-hub	chunk_0034.lua	142	if be:FLGisOn(377) == 1 then
+chk	385	lit		709	stag0401-city-quest-hub	chunk_0034.lua	147	if be:FLGisOn(385) == 0 then
+chk	378	lit		709	stag0401-city-quest-hub	chunk_0034.lua	155	if be:FLGisOn(378) == 1 then
+chk	386	lit		709	stag0401-city-quest-hub	chunk_0034.lua	160	if be:FLGisOn(386) == 0 then
+chk	379	lit		709	stag0401-city-quest-hub	chunk_0034.lua	168	if be:FLGisOn(379) == 1 then
+chk	387	lit		709	stag0401-city-quest-hub	chunk_0034.lua	173	if be:FLGisOn(387) == 0 then
+chk	380	lit		709	stag0401-city-quest-hub	chunk_0034.lua	181	if be:FLGisOn(380) == 1 then
+chk	381	lit		709	stag0401-city-quest-hub	chunk_0034.lua	191	if be:FLGisOn(381) == 1 then
+chk	389	lit		709	stag0401-city-quest-hub	chunk_0034.lua	196	if be:FLGisOn(389) == 0 then
+chk	469	lit		709	stag0401-city-quest-hub	chunk_0034.lua	205	if be:FLGisOn(469) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	376	lit		709	stag0401-city-quest-hub	chunk_0034.lua	205	if be:FLGisOn(469) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	377	lit		709	stag0401-city-quest-hub	chunk_0034.lua	205	if be:FLGisOn(469) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	378	lit		709	stag0401-city-quest-hub	chunk_0034.lua	205	if be:FLGisOn(469) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	379	lit		709	stag0401-city-quest-hub	chunk_0034.lua	205	if be:FLGisOn(469) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	380	lit		709	stag0401-city-quest-hub	chunk_0034.lua	205	if be:FLGisOn(469) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	381	lit		709	stag0401-city-quest-hub	chunk_0034.lua	205	if be:FLGisOn(469) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	471	lit		709	stag0401-city-quest-hub	chunk_0034.lua	213	if be:FLGisOn(471) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	376	lit		709	stag0401-city-quest-hub	chunk_0034.lua	213	if be:FLGisOn(471) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	377	lit		709	stag0401-city-quest-hub	chunk_0034.lua	213	if be:FLGisOn(471) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	378	lit		709	stag0401-city-quest-hub	chunk_0034.lua	213	if be:FLGisOn(471) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	379	lit		709	stag0401-city-quest-hub	chunk_0034.lua	213	if be:FLGisOn(471) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	380	lit		709	stag0401-city-quest-hub	chunk_0034.lua	213	if be:FLGisOn(471) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	381	lit		709	stag0401-city-quest-hub	chunk_0034.lua	213	if be:FLGisOn(471) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	473	lit		709	stag0401-city-quest-hub	chunk_0034.lua	220	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(473) == 1 and be:FLGisOn(376) == 0 and b…
+chk	376	lit		709	stag0401-city-quest-hub	chunk_0034.lua	220	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(473) == 1 and be:FLGisOn(376) == 0 and b…
+chk	377	lit		709	stag0401-city-quest-hub	chunk_0034.lua	220	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(473) == 1 and be:FLGisOn(376) == 0 and b…
+chk	378	lit		709	stag0401-city-quest-hub	chunk_0034.lua	220	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(473) == 1 and be:FLGisOn(376) == 0 and b…
+chk	379	lit		709	stag0401-city-quest-hub	chunk_0034.lua	220	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(473) == 1 and be:FLGisOn(376) == 0 and b…
+chk	380	lit		709	stag0401-city-quest-hub	chunk_0034.lua	220	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(473) == 1 and be:FLGisOn(376) == 0 and b…
+chk	381	lit		709	stag0401-city-quest-hub	chunk_0034.lua	220	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(473) == 1 and be:FLGisOn(376) == 0 and b…
+chk	470	lit		709	stag0401-city-quest-hub	chunk_0034.lua	228	if be:FLGisOn(470) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	376	lit		709	stag0401-city-quest-hub	chunk_0034.lua	228	if be:FLGisOn(470) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	377	lit		709	stag0401-city-quest-hub	chunk_0034.lua	228	if be:FLGisOn(470) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	378	lit		709	stag0401-city-quest-hub	chunk_0034.lua	228	if be:FLGisOn(470) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	379	lit		709	stag0401-city-quest-hub	chunk_0034.lua	228	if be:FLGisOn(470) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	380	lit		709	stag0401-city-quest-hub	chunk_0034.lua	228	if be:FLGisOn(470) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	381	lit		709	stag0401-city-quest-hub	chunk_0034.lua	228	if be:FLGisOn(470) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	472	lit		709	stag0401-city-quest-hub	chunk_0034.lua	236	if be:FLGisOn(472) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	376	lit		709	stag0401-city-quest-hub	chunk_0034.lua	236	if be:FLGisOn(472) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	377	lit		709	stag0401-city-quest-hub	chunk_0034.lua	236	if be:FLGisOn(472) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	378	lit		709	stag0401-city-quest-hub	chunk_0034.lua	236	if be:FLGisOn(472) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	379	lit		709	stag0401-city-quest-hub	chunk_0034.lua	236	if be:FLGisOn(472) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	380	lit		709	stag0401-city-quest-hub	chunk_0034.lua	236	if be:FLGisOn(472) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	381	lit		709	stag0401-city-quest-hub	chunk_0034.lua	236	if be:FLGisOn(472) == 1 and be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(…
+chk	474	lit		709	stag0401-city-quest-hub	chunk_0034.lua	243	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(474) == 1 and be:FLGisOn(376) == 0 and b…
+chk	376	lit		709	stag0401-city-quest-hub	chunk_0034.lua	243	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(474) == 1 and be:FLGisOn(376) == 0 and b…
+chk	377	lit		709	stag0401-city-quest-hub	chunk_0034.lua	243	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(474) == 1 and be:FLGisOn(376) == 0 and b…
+chk	378	lit		709	stag0401-city-quest-hub	chunk_0034.lua	243	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(474) == 1 and be:FLGisOn(376) == 0 and b…
+chk	379	lit		709	stag0401-city-quest-hub	chunk_0034.lua	243	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(474) == 1 and be:FLGisOn(376) == 0 and b…
+chk	380	lit		709	stag0401-city-quest-hub	chunk_0034.lua	243	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(474) == 1 and be:FLGisOn(376) == 0 and b…
+chk	381	lit		709	stag0401-city-quest-hub	chunk_0034.lua	243	elseif be:SYSgetDifficulty() == 2 and be:FLGisOn(474) == 1 and be:FLGisOn(376) == 0 and b…
+chk	376	lit		709	stag0401-city-quest-hub	chunk_0035.lua	7	if be:FLGisOn(376) == 1 then
+chk	379	lit		709	stag0401-city-quest-hub	chunk_0035.lua	9	elseif be:FLGisOn(379) == 1 then
+ctr:get	COUNTER 2	counter		709	stag0401-city-quest-hub	chunk_0036.lua	4	if be:COUNTERget(2) == 902 then
+set	409	lit	0	709	stag0401-city-quest-hub	chunk_0036.lua	5	be:FLGset(409, 0)
+set	377	lit	0	709	stag0401-city-quest-hub	chunk_0036.lua	6	be:FLGset(377, 0)
+set	385	lit	0	709	stag0401-city-quest-hub	chunk_0036.lua	7	be:FLGset(385, 0)
+set	571	lit	0	709	stag0401-city-quest-hub	chunk_0036.lua	8	be:FLGset(571, 0)
+set	424	lit	0	709	stag0401-city-quest-hub	chunk_0036.lua	9	be:FLGset(424, 0)
+ctr:set	COUNTER 2	counter	0	709	stag0401-city-quest-hub	chunk_0036.lua	10	be:COUNTERset(2, 0)
+ctr:get	COUNTER 2	counter		709	stag0401-city-quest-hub	chunk_0036.lua	33	elseif be:COUNTERget(2) == 906 then
+set	409	lit	0	709	stag0401-city-quest-hub	chunk_0036.lua	34	be:FLGset(409, 0)
+set	381	lit	0	709	stag0401-city-quest-hub	chunk_0036.lua	35	be:FLGset(381, 0)
+set	571	lit	0	709	stag0401-city-quest-hub	chunk_0036.lua	36	be:FLGset(571, 0)
+set	424	lit	0	709	stag0401-city-quest-hub	chunk_0036.lua	37	be:FLGset(424, 0)
+set	389	lit	0	709	stag0401-city-quest-hub	chunk_0036.lua	38	be:FLGset(389, 0)
+ctr:set	COUNTER 2	counter	0	709	stag0401-city-quest-hub	chunk_0036.lua	39	be:COUNTERset(2, 0)
+chk	508	lit		709	stag0401-city-quest-hub	chunk_0036.lua	62	elseif be:FLGisOn(508) == 1 then
+set	508	lit	0	709	stag0401-city-quest-hub	chunk_0036.lua	64	be:FLGset(508, 0)
+chk	376	lit		709	stag0401-city-quest-hub	chunk_0039.lua	9	if be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(…
+chk	377	lit		709	stag0401-city-quest-hub	chunk_0039.lua	9	if be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(…
+chk	378	lit		709	stag0401-city-quest-hub	chunk_0039.lua	9	if be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(…
+chk	379	lit		709	stag0401-city-quest-hub	chunk_0039.lua	9	if be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(…
+chk	380	lit		709	stag0401-city-quest-hub	chunk_0039.lua	9	if be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(…
+chk	381	lit		709	stag0401-city-quest-hub	chunk_0039.lua	9	if be:FLGisOn(376) == 0 and be:FLGisOn(377) == 0 and be:FLGisOn(378) == 0 and be:FLGisOn(…
+chk	362	lit		709	stag0401-city-quest-hub	chunk_0039.lua	10	if be:FLGisOn(362) == 0 then
+set	362	lit	1	709	stag0401-city-quest-hub	chunk_0039.lua	14	be:FLGset(362, 1)
+set	362	lit	1	709	stag0401-city-quest-hub	chunk_0039.lua	33	be:FLGset(362, 1)
+chk	6	lit		709	stag0401-city-quest-hub	chunk_0039.lua	135	if be:FLGisOn(6) == 0 and be:FLGisOn(86) == 0 then
+chk	86	lit		709	stag0401-city-quest-hub	chunk_0039.lua	135	if be:FLGisOn(6) == 0 and be:FLGisOn(86) == 0 then
+chk	6	lit		709	stag0401-city-quest-hub	chunk_0039.lua	144	elseif be:FLGisOn(6) == 1 or be:FLGisOn(86) == 1 then
+chk	86	lit		709	stag0401-city-quest-hub	chunk_0039.lua	144	elseif be:FLGisOn(6) == 1 or be:FLGisOn(86) == 1 then
+chk	492	lit		716	stag0403-city-magnet-flower	chunk_0015.lua	11	if be:FLGisOn(492) == 1 then
+set	492	lit	0	716	stag0403-city-magnet-flower	chunk_0015.lua	12	be:FLGset(492, 0)
+chk	492	lit		716	stag0403-city-magnet-flower	chunk_0015.lua	30	if be:FLGisOn(492) == 1 then
+set	492	lit	0	716	stag0403-city-magnet-flower	chunk_0015.lua	31	be:FLGset(492, 0)
+set	492	lit	1	716	stag0403-city-magnet-flower	chunk_0015.lua	64	be:FLGset(492, 1)
+set	0	lit	1	716	stag0403-city-magnet-flower	chunk_0024.lua	157	be:FLGset(0, 1)
+ctr:get	COUNTER 2	counter		716	stag0403-city-magnet-flower	chunk_0028.lua	4	if be:COUNTERget(2) == 902 then
+set	409	lit	0	716	stag0403-city-magnet-flower	chunk_0028.lua	5	be:FLGset(409, 0)
+set	377	lit	0	716	stag0403-city-magnet-flower	chunk_0028.lua	6	be:FLGset(377, 0)
+set	385	lit	0	716	stag0403-city-magnet-flower	chunk_0028.lua	7	be:FLGset(385, 0)
+set	571	lit	0	716	stag0403-city-magnet-flower	chunk_0028.lua	8	be:FLGset(571, 0)
+set	424	lit	0	716	stag0403-city-magnet-flower	chunk_0028.lua	9	be:FLGset(424, 0)
+ctr:set	COUNTER 2	counter	0	716	stag0403-city-magnet-flower	chunk_0028.lua	10	be:COUNTERset(2, 0)
+ctr:get	COUNTER 2	counter		716	stag0403-city-magnet-flower	chunk_0028.lua	33	elseif be:COUNTERget(2) == 906 then
+set	409	lit	0	716	stag0403-city-magnet-flower	chunk_0028.lua	34	be:FLGset(409, 0)
+set	381	lit	0	716	stag0403-city-magnet-flower	chunk_0028.lua	35	be:FLGset(381, 0)
+set	571	lit	0	716	stag0403-city-magnet-flower	chunk_0028.lua	36	be:FLGset(571, 0)
+set	424	lit	0	716	stag0403-city-magnet-flower	chunk_0028.lua	37	be:FLGset(424, 0)
+set	389	lit	0	716	stag0403-city-magnet-flower	chunk_0028.lua	38	be:FLGset(389, 0)
+ctr:set	COUNTER 2	counter	0	716	stag0403-city-magnet-flower	chunk_0028.lua	39	be:COUNTERset(2, 0)
+chk	508	lit		716	stag0403-city-magnet-flower	chunk_0028.lua	62	elseif be:FLGisOn(508) == 1 then
+set	508	lit	0	716	stag0403-city-magnet-flower	chunk_0028.lua	64	be:FLGset(508, 0)
+ctr:get	COUNTER 2	counter		723	stag0404-city-boss4-approach	chunk_0006.lua	4	if be:COUNTERget(2) == 902 then
+set	409	lit	0	723	stag0404-city-boss4-approach	chunk_0006.lua	5	be:FLGset(409, 0)
+set	377	lit	0	723	stag0404-city-boss4-approach	chunk_0006.lua	6	be:FLGset(377, 0)
+set	385	lit	0	723	stag0404-city-boss4-approach	chunk_0006.lua	7	be:FLGset(385, 0)
+set	571	lit	0	723	stag0404-city-boss4-approach	chunk_0006.lua	8	be:FLGset(571, 0)
+set	424	lit	0	723	stag0404-city-boss4-approach	chunk_0006.lua	9	be:FLGset(424, 0)
+ctr:set	COUNTER 2	counter	0	723	stag0404-city-boss4-approach	chunk_0006.lua	10	be:COUNTERset(2, 0)
+ctr:get	COUNTER 2	counter		723	stag0404-city-boss4-approach	chunk_0006.lua	33	elseif be:COUNTERget(2) == 906 then
+set	409	lit	0	723	stag0404-city-boss4-approach	chunk_0006.lua	34	be:FLGset(409, 0)
+set	381	lit	0	723	stag0404-city-boss4-approach	chunk_0006.lua	35	be:FLGset(381, 0)
+set	571	lit	0	723	stag0404-city-boss4-approach	chunk_0006.lua	36	be:FLGset(571, 0)
+set	424	lit	0	723	stag0404-city-boss4-approach	chunk_0006.lua	37	be:FLGset(424, 0)
+set	389	lit	0	723	stag0404-city-boss4-approach	chunk_0006.lua	38	be:FLGset(389, 0)
+ctr:set	COUNTER 2	counter	0	723	stag0404-city-boss4-approach	chunk_0006.lua	39	be:COUNTERset(2, 0)
+chk	508	lit		723	stag0404-city-boss4-approach	chunk_0006.lua	62	elseif be:FLGisOn(508) == 1 then
+set	508	lit	0	723	stag0404-city-boss4-approach	chunk_0006.lua	64	be:FLGset(508, 0)
+set	0	lit	1	723	stag0404-city-boss4-approach	chunk_0007.lua	39	be:FLGset(0, 1)
+chk	363	lit		723	stag0404-city-boss4-approach	chunk_0029.lua	5	if be:FLGisOn(363) == 0 then
+set	363	lit	1	723	stag0404-city-boss4-approach	chunk_0029.lua	7	be:FLGset(363, 1)
+chk	363	lit		723	stag0404-city-boss4-approach	chunk_0029.lua	24	elseif be:FLGisOn(363) == 1 and be:PLAYERgetPos() == 0 then
 ctr:get	COUNTER 2	counter		730	boss01-apocalymon	chunk_0003.lua	4	if be:COUNTERget(2) == 902 then
 set	409	lit	0	730	boss01-apocalymon	chunk_0003.lua	5	be:FLGset(409, 0)
 set	377	lit	0	730	boss01-apocalymon	chunk_0003.lua	6	be:FLGset(377, 0)

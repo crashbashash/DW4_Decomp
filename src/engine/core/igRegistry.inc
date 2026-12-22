@@ -6,6 +6,8 @@ bool igAutoLoadRegistry()
 }
 }
 
+bool g_loadAlchemyIni = 1;
+
 enum { STANDARD_SECTIONS = 11 };
 const char *const g_registrySectionNames[STANDARD_SECTIONS] = {
     "APPS",

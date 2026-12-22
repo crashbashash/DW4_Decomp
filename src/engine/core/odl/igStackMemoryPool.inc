@@ -12,7 +12,6 @@ igMetaField *igStackMemoryPool::k_nextInt;
 igMetaField *igStackMemoryPool::k_isActive;
 igMetaField *igStackMemoryPool::k_isAlchemyMemory;
 igMetaField *igStackMemoryPool::k_eventTracker;
-igMetaEnum *igMallocMemoryPool::MessageLevel_Meta;
 
 igStackMemoryPool *igStackMemoryPool::_instantiateFromPool(igMemoryPool *pool)
 {

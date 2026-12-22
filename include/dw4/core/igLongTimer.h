@@ -36,10 +36,10 @@ public:
     inline virtual void reset() { _additionalTime = _resetTime; if (!_isStopped) { _startTime = getTimeOfDay(); } }
     inline virtual void resetAndStop() { _isStopped = true; _additionalTime = _resetTime; }
     inline virtual void resetAndStart() { _isStopped = false; _additionalTime = _resetTime; _startTime = getTimeOfDay(); }
-    inline virtual void setResetTime(double resetTime) { setResetTime(getLongFromDouble(resetTime)); }
     inline virtual void setResetTime(long long resetTime) { _resetTime = resetTime; }
-    inline virtual double getResetTimeAsDouble() const { return getDoubleFromLong(getResetTimeAsLong()); }
+    inline virtual void setResetTime(double resetTime) { setResetTime(getLongFromDouble(resetTime)); }
     inline virtual long long getResetTimeAsLong() const { return _resetTime; }
+    inline virtual double getResetTimeAsDouble() const { return getDoubleFromLong(getResetTimeAsLong()); }
     inline virtual bool isStopped() const { return _isStopped; }
 };
 }

@@ -168,7 +168,7 @@ void beSvFileMakeApi::start(beSvDeliver *deliver) {
     g_svPlatformData[0] = platform;
     _connect = deliver->_targetConnect;
     _isEnd = false;
-    _result = MC_RESULT_RUNNING;
+    _result = APIRES_BUSY;
     _saveWork = beSaveMemoryObj::_instantiateRefFromPool(userPool(this));
     _saveWork->allocate(platform->_dataSize, 0);
     int *image = (int *)_saveWork->_mem;
@@ -266,10 +266,10 @@ bool beSvFileMakeApi::update() {
                         case SCE_MC_RES_NO_FORMAT:
                         case SCE_MC_RES_FULL_DEVICE:
                         case SCE_MC_RES_DENIED:
-                            finish(MC_RESULT_UNUSABLE);
+                            finish(APIRES_NG);
                             break;
                         default:
-                            finish(MC_RESULT_NO_CARD);
+                            finish(APIRES_CONNECT_NOT);
                             break;
                         }
                     }
@@ -313,10 +313,10 @@ bool beSvFileMakeApi::update() {
                         case SCE_MC_RES_NO_ENTRY:
                         case SCE_MC_RES_DENIED:
                         case SCE_MC_RES_NOT_EMPTY:
-                            finish(MC_RESULT_UNUSABLE);
+                            finish(APIRES_NG);
                             break;
                         default:
-                            finish(MC_RESULT_NO_CARD);
+                            finish(APIRES_CONNECT_NOT);
                             break;
                         }
                     }
@@ -367,10 +367,10 @@ bool beSvFileMakeApi::update() {
                         case SCE_MC_RES_NO_ENTRY:
                         case SCE_MC_RES_DENIED:
                         case SCE_MC_RES_NOT_EMPTY:
-                            finish(MC_RESULT_UNUSABLE);
+                            finish(APIRES_NG);
                             break;
                         default:
-                            finish(MC_RESULT_NO_CARD);
+                            finish(APIRES_CONNECT_NOT);
                             break;
                         }
                     }
@@ -430,10 +430,10 @@ bool beSvFileMakeApi::update() {
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
                     case SCE_MC_RES_TOO_MANY_OPEN:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -470,10 +470,10 @@ bool beSvFileMakeApi::update() {
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
                     case SCE_MC_RES_TOO_MANY_OPEN:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -514,10 +514,10 @@ bool beSvFileMakeApi::update() {
                     case SCE_MC_RES_NO_FORMAT:
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -558,10 +558,10 @@ bool beSvFileMakeApi::update() {
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
                     case SCE_MC_RES_TOO_MANY_OPEN:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -598,10 +598,10 @@ bool beSvFileMakeApi::update() {
                         case SCE_MC_RES_NO_FORMAT:
                         case SCE_MC_RES_NO_ENTRY:
                         case SCE_MC_RES_DENIED:
-                            finish(MC_RESULT_UNUSABLE);
+                            finish(APIRES_NG);
                             break;
                         default:
-                            finish(MC_RESULT_NO_CARD);
+                            finish(APIRES_CONNECT_NOT);
                             break;
                         }
                     }
@@ -644,10 +644,10 @@ bool beSvFileMakeApi::update() {
                         case SCE_MC_RES_NO_ENTRY:
                         case SCE_MC_RES_DENIED:
                         case SCE_MC_RES_FAILED_REPLACE:
-                            finish(MC_RESULT_UNUSABLE);
+                            finish(APIRES_NG);
                             break;
                         default:
-                            finish(MC_RESULT_NO_CARD);
+                            finish(APIRES_CONNECT_NOT);
                             break;
                         }
                     }
@@ -685,10 +685,10 @@ bool beSvFileMakeApi::update() {
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
                     case SCE_MC_RES_FAILED_REPLACE:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -729,10 +729,10 @@ bool beSvFileMakeApi::update() {
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
                     case SCE_MC_RES_TOO_MANY_OPEN:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -821,10 +821,10 @@ bool beSvFileMakeApi::update() {
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
                     case SCE_MC_RES_FAILED_REPLACE:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -860,10 +860,10 @@ bool beSvFileMakeApi::update() {
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
                     case SCE_MC_RES_FAILED_REPLACE:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -892,7 +892,7 @@ bool beSvFileMakeApi::update() {
             }
             mcResult = g_svMcRequestResult[SCE_MC_FUNC_GET_DIR];
             if (mcResult >= 0) {
-                finish(MC_RESULT_OK);
+                finish(APIRES_OK);
             } else {
                 if (shouldRetry(this) == true) {
                     setStep(1);
@@ -902,10 +902,10 @@ bool beSvFileMakeApi::update() {
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
                     case SCE_MC_RES_NOT_EMPTY:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -937,7 +937,7 @@ void beSvFileFindApi::start(beSvDeliver *deliver) {
         _isConAllChk = 0;
     }
     _isEnd = false;
-    _result = MC_RESULT_RUNNING;
+    _result = APIRES_BUSY;
     g_svPlatformData[0] = (beSvPlatDataPS2 *)deliver->_platformData.p;
     begin(this);
 }
@@ -951,8 +951,8 @@ enum { THREE_ICONS = 3 };
 
 /* Looks for the save on the card in slot _connect: lists the save directory and checks that icon.sys,
  * the icon files and the save file are all in it, one listing per file (_stage). A listing that fails
- * three times ends the search with MC_RESULT_NOT_FOUND for the codes below, or MC_RESULT_NO_CARD otherwise; a
- * missing file is MC_RESULT_NOT_FOUND, the save file present is MC_RESULT_OK. When every card is being
+ * three times ends the search with APIRES_NO_DATA for the codes below, or APIRES_CONNECT_NOT otherwise; a
+ * missing file is APIRES_NO_DATA, the save file present is APIRES_OK. When every card is being
  * searched (_isConAllChk) a miss restarts the search on the next slot (of two, or five with a multitap). */
 bool beSvFileFindApi::update() {
     char path[256];
@@ -1046,7 +1046,7 @@ bool beSvFileFindApi::update() {
                             break;
                         case FIND_SAVE:
                             if (strcmp(platform->_dirName, (const char *)g_svDirEntries[i].EntryName) == 0) {
-                                _result = MC_RESULT_OK;
+                                _result = APIRES_OK;
                                 found = 1;
                                 _isEnd = true;
                             }
@@ -1054,7 +1054,7 @@ bool beSvFileFindApi::update() {
                         }
                     }
                     if (!found) {
-                        finish(MC_RESULT_NOT_FOUND);
+                        finish(APIRES_NO_DATA);
                     }
                 }
             } else {
@@ -1064,11 +1064,11 @@ bool beSvFileFindApi::update() {
                     switch (mcResult) {
                     case SCE_MC_RES_NOT_EMPTY:
                     case SCE_MC_RES_NO_ENTRY:
-                        finish(MC_RESULT_NOT_FOUND);
+                        finish(APIRES_NO_DATA);
                         break;
                     case SCE_MC_RES_DENIED:
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -1077,12 +1077,12 @@ bool beSvFileFindApi::update() {
         }
         break;
     }
-    if (_isConAllChk && _isEnd && _result != MC_RESULT_OK) {
+    if (_isConAllChk && _isEnd && _result != APIRES_OK) {
         int connectMax = g_svMultitapState == 1 ? 5 : 2;
         _connect++;
         if (_connect < connectMax) {
             _isEnd = false;
-            _result = MC_RESULT_RUNNING;
+            _result = APIRES_BUSY;
             _st0 = 0;
             firstStep();
         }
@@ -1101,7 +1101,7 @@ void beSvFileFindApi::report(beSvDeliver *deliver) {
 void beSvFormatApi::start(beSvDeliver *deliver) {
     _isEnd = false;
     _connect = deliver->_targetConnect;
-    _result = MC_RESULT_RUNNING;
+    _result = APIRES_BUSY;
     begin(this);
 }
 
@@ -1127,7 +1127,7 @@ bool beSvFormatApi::update() {
         mcResult = g_svMcRequestResult[SCE_MC_FUNC_FORMAT];
         if (mcResult >= 0) {
             _isEnd = true;
-            _result = MC_RESULT_OK;
+            _result = APIRES_OK;
         } else {
             if (shouldRetry(this) == true) {
                 _st0 = CALL_SEND;
@@ -1135,10 +1135,10 @@ bool beSvFormatApi::update() {
             } else {
                 switch (mcResult) {
                 case SCE_MC_RES_DENIED:
-                    finish(MC_RESULT_NO_CARD);
+                    finish(APIRES_CONNECT_NOT);
                     break;
                 default:
-                    finish(MC_RESULT_NO_CARD);
+                    finish(APIRES_CONNECT_NOT);
                     break;
                 }
             }
@@ -1159,7 +1159,7 @@ void beSvFormatApi::report(beSvDeliver *deliver) {
 void beSvUseCheckApi::start(beSvDeliver *deliver) {
     _connect = deliver->_targetConnect;
     _isEnd = false;
-    _result = MC_RESULT_RUNNING;
+    _result = APIRES_BUSY;
     begin(this);
 }
 
@@ -1187,15 +1187,15 @@ bool beSvUseCheckApi::update() {
             switch (_cardType) {
             case SCE_MC_TYPE_PS2:
                 if (_format == SCE_MC_FORMATTED) {
-                    _result = MC_RESULT_OK;
+                    _result = APIRES_OK;
                 } else {
-                    _result = MC_RESULT_UNFORMATTED;
+                    _result = APIRES_NEED_FORMAT;
                 }
                 break;
             case SCE_MC_TYPE_NONE:
             case SCE_MC_TYPE_PS1:
             case SCE_MC_TYPE_PDA:
-                _result = MC_RESULT_NO_CARD;
+                _result = APIRES_CONNECT_NOT;
                 break;
             }
             _isEnd = true;
@@ -1206,12 +1206,12 @@ bool beSvUseCheckApi::update() {
             } else {
                 switch (mcResult) {
                 case SCE_MC_RES_DENIED:
-                    _result = MC_RESULT_DAMAGED;
+                    _result = APIRES_NOT_USE;
                     break;
                 case SCE_MC_RES_CHANGED_CARD:
                 case SCE_MC_RES_NO_FORMAT:
                 default:
-                    _result = MC_RESULT_NO_CARD;
+                    _result = APIRES_CONNECT_NOT;
                     break;
                 }
                 _isEnd = true;
@@ -1238,7 +1238,7 @@ void beSvReadMediaApi::start(beSvDeliver *deliver) {
     _lodeData = deliver->_gameData;
     _gameData = deliver->_gameData;
     _isEnd = false;
-    _result = MC_RESULT_RUNNING;
+    _result = APIRES_BUSY;
     g_svPlatformData[0] = (beSvPlatDataPS2 *)deliver->_platformData.p;
     for (int i = 0; i < 2; i++) {
         igSmartPointer<beSaveMemoryObj> buffer = beSaveMemoryObj::_instantiateRefFromPool(userPool(this));
@@ -1306,10 +1306,10 @@ bool beSvReadMediaApi::update() {
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
                     case SCE_MC_RES_TOO_MANY_OPEN:
-                        finish(MC_RESULT_NOT_FOUND);
+                        finish(APIRES_NO_DATA);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -1348,10 +1348,10 @@ bool beSvReadMediaApi::update() {
                     case SCE_MC_RES_NO_FORMAT:
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -1393,10 +1393,10 @@ bool beSvReadMediaApi::update() {
                     case SCE_MC_RES_FULL_DEVICE:
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -1432,10 +1432,10 @@ bool beSvReadMediaApi::update() {
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
                     case SCE_MC_RES_FAILED_REPLACE:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -1462,7 +1462,7 @@ bool beSvReadMediaApi::update() {
                 image++;    /* past the checksum */
                 image++;    /* past the save version */
                 memcpy(gameData->_data, image, gameData->_size);
-                _result = MC_RESULT_OK;
+                _result = APIRES_OK;
                 intact = true;
                 break;
             }
@@ -1471,7 +1471,7 @@ bool beSvReadMediaApi::update() {
             checksum((int *)loadBuffer(this, j)->_mem, platform->_dataSize);
         }
         if (!intact) {
-            _result = MC_RESULT_BROKEN;
+            _result = APIRES_BREAK_SDT;
         }
         _isEnd = true;
         break;
@@ -1498,7 +1498,7 @@ void beSvWriteMediaApi::start(beSvDeliver *deliver) {
     beSvPlatDataPS2 *platform = (beSvPlatDataPS2 *)deliver->_platformData.p;
     _connect = deliver->_targetConnect;
     _isEnd = false;
-    _result = MC_RESULT_RUNNING;
+    _result = APIRES_BUSY;
     g_svPlatformData[0] = (beSvPlatDataPS2 *)deliver->_platformData.p;
     _imagePass = 0;
     _saveWork = beSaveMemoryObj::_instantiateRefFromPool(userPool(this));
@@ -1568,10 +1568,10 @@ bool beSvWriteMediaApi::update()
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
                     case SCE_MC_RES_TOO_MANY_OPEN:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -1610,10 +1610,10 @@ bool beSvWriteMediaApi::update()
                     case SCE_MC_RES_NO_FORMAT:
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -1649,10 +1649,10 @@ bool beSvWriteMediaApi::update()
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
                     case SCE_MC_RES_FAILED_REPLACE:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -1687,10 +1687,10 @@ bool beSvWriteMediaApi::update()
                     setStep(1);
                 } else switch (mcResult) {
                 case SCE_MC_RES_NO_FORMAT:
-                    finish(MC_RESULT_UNUSABLE);
+                    finish(APIRES_NG);
                     break;
                 default:
-                    finish(MC_RESULT_NO_CARD);
+                    finish(APIRES_CONNECT_NOT);
                     break;
                 }
             }
@@ -1716,7 +1716,7 @@ bool beSvWriteMediaApi::update()
             mcResult = g_svMcRequestResult[SCE_MC_FUNC_CLOSE];
             if (mcResult >= 0) {
                 _isEnd = true;
-                _result = MC_RESULT_OK;
+                _result = APIRES_OK;
                 nextPhase();
             } else {
                 if (shouldRetry(this) == true) {
@@ -1727,10 +1727,10 @@ bool beSvWriteMediaApi::update()
                     case SCE_MC_RES_NO_ENTRY:
                     case SCE_MC_RES_DENIED:
                     case SCE_MC_RES_FAILED_REPLACE:
-                        finish(MC_RESULT_UNUSABLE);
+                        finish(APIRES_NG);
                         break;
                     default:
-                        finish(MC_RESULT_NO_CARD);
+                        finish(APIRES_CONNECT_NOT);
                         break;
                     }
                 }
@@ -1756,7 +1756,7 @@ void beSvWriteMediaApi::report(beSvDeliver *deliver) {
 void beSvGetFreeSizeApi::start(beSvDeliver *deliver) {
     _connect = deliver->_targetConnect;
     _isEnd = false;
-    _result = MC_RESULT_RUNNING;
+    _result = APIRES_BUSY;
     g_svPlatformData[0] = (beSvPlatDataPS2 *)deliver->_platformData.p;
     begin(this);
 }
@@ -1792,7 +1792,7 @@ bool beSvGetFreeSizeApi::update() {
         if (mcResult >= 0) {
             switch (_cardType) {
             case SCE_MC_TYPE_PS2:
-                _result = MC_RESULT_OK;
+                _result = APIRES_OK;
                 _fileCapa = FREE_FILES;
                 _isEnd = true;
                 switch (_format) {
@@ -1804,15 +1804,15 @@ bool beSvGetFreeSizeApi::update() {
                     break;
                 }
                 if (platform->_memNeed <= (unsigned int)_memCapa) {
-                    _result = MC_RESULT_OK;
+                    _result = APIRES_OK;
                 } else {
-                    _result = MC_RESULT_NO_SPACE;
+                    _result = APIRES_ENP_MEM;
                 }
                 break;
             case SCE_MC_TYPE_NONE:
             case SCE_MC_TYPE_PDA:
             case SCE_MC_TYPE_PS1:
-                _result = MC_RESULT_NO_CARD;
+                _result = APIRES_CONNECT_NOT;
                 break;
             }
             _isEnd = true;
@@ -1826,14 +1826,14 @@ bool beSvGetFreeSizeApi::update() {
             case SCE_MC_RES_NO_FORMAT:
                 _memCapa = UNFORMATTED_FREE;
                 _fileCapa = FREE_FILES;
-                finish(MC_RESULT_OK);
+                finish(APIRES_OK);
                 break;
             case SCE_MC_RES_DENIED:
-                finish(MC_RESULT_DAMAGED);
+                finish(APIRES_NOT_USE);
                 break;
             default:
             case SCE_MC_RES_CHANGED_CARD:
-                finish(MC_RESULT_NO_CARD);
+                finish(APIRES_CONNECT_NOT);
                 break;
             }
         }
@@ -1885,7 +1885,7 @@ void beSvStartApi::start(beSvDeliver *deliver) {
     g_svCardBusy = false;
     g_svConnectCheckPending = 0;
     _retryCount = 0;
-    _result = MC_RESULT_RUNNING;
+    _result = APIRES_BUSY;
     _st0 = 0;
     firstStep();
 }
@@ -1905,7 +1905,7 @@ void beSvStartApi::report(beSvDeliver *deliver) {
 
 void beSvEndApi::start(beSvDeliver *deliver) {
     _isEnd = false;
-    _result = MC_RESULT_RUNNING;
+    _result = APIRES_BUSY;
     sceMtapPortClose(CARD_MULTITAP_PORT);
     _st0 = 0;
     firstStep();
@@ -1916,7 +1916,7 @@ bool beSvEndApi::update() {
         return true;
     }
     _isEnd = true;
-    _result = MC_RESULT_OK;
+    _result = APIRES_OK;
     return true;
 }
 

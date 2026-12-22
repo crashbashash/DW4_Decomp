@@ -1,0 +1,3 @@
+AFS entry 540  |  dngq6b01  |  quest 6: six-door puzzle, rare enemies (e_rare)
+A file's numeric prefix is its chunk index in that pack entry.
+64 chunks

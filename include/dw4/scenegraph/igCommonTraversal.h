@@ -163,7 +163,20 @@ public:
     void pushSegmentOverride(const char *segmentName, igNode *override);
     igNode *popSegmentOverride(const char *segmentName);
     igNode *getSegmentOverride(const char *segmentName);
-    virtual long long getTimeAsLong();
+    inline virtual long long getTimeAsLong() {
+        if (_timeStack->isEmpty()) {
+            if (!_timeBuffered) {
+                if (_userTimeState) {
+                    _timeLongBuf = _timeLong;
+                } else {
+                    _timeLongBuf = g_globalTimer->getTimeAsLong();
+                }
+                _timeBuffered = true;
+            }
+            return _timeLongBuf;
+        }
+        return _timeStack->getTop();
+    }
     inline virtual void setTimeAsLong(long long time) {
         if (_timeStack->isEmpty()) {
             _timeBuffered = false;

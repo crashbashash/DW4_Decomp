@@ -1,3 +1,5 @@
+igMetaEnum *g_igParticleArray_particleArrayLifeControlMetaEnum;
+
 namespace Gap {
 namespace Gfx {
 
@@ -35,7 +37,6 @@ static int g_igParticleArray_particleArrayLifeControlValues[] = {
     0, 1, 2,
 };
 
-igMetaEnum *g_igParticleArray_particleArrayLifeControlMetaEnum;
 
 igMetaEnum *IG_GFX_PARTICLE_ARRAY_LIFE_CONTROL_GetMetaEnum(void) {
     if (g_igParticleArray_particleArrayLifeControlMetaEnum == 0) {

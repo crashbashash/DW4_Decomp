@@ -1,151 +1,6 @@
 namespace Gap {
 namespace Sg {
 
-/* The first triangle of a geometry attribute, in the order they are drawn and not by distance, that the ray hits after
- * (primIndex, polyIndex): igGeometryAttr1_5::intersectRay
- * for either geometry class, with the vertices, the indices and the strip lengths taken from the attribute. */
-bool igIntersectTraversal::intersectRay(igAttr *geoAttr, const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, igRay::ISET_SIDES whichFaces, bool findNextIntersection)
-{
-    igGeometryAttr2 *geometry2;
-    bool hit;
-    unsigned int primitiveCount;
-    unsigned int offset;
-    IG_GFX_DRAW primitiveType;
-    char *positions;
-    unsigned int stride;
-    igGeometryAttr1_5 *geometry = dw4_cast_or_null<igGeometryAttr1_5>(geoAttr);
-    if (geometry != 0) {
-        geometry2 = 0;
-    } else {
-        geometry2 = dw4_cast_or_null<igGeometryAttr2>(geoAttr);
-    }
-    unsigned short *indices = 0;
-    hit = false;
-    igSmartPointer<igIndexArray> indexArray(0);
-    igSmartPointer<igPrimLengthArray> lengths(0);
-    igComponentEditInfo lock;
-    if (geometry != 0) {
-        igVertexFormat format = geometry->_vertexArray->getVertexFormat();
-        if (format.getBlendIndexCount() != 0 || format.getBlendWeightCount() != 0) {
-            return false;
-        }
-        offset = geometry->_offset;
-        primitiveCount = geometry->_numPrims;
-        primitiveType = geometry->_primType;
-        lock._componentType.setType(IG_GFX_POSITION);
-        lock._startIndex = 0;
-        lock._numComponents = 0;
-        geometry->_vertexArray->getEditableComponent(&lock, 0);
-        positions = (char *)lock._componentData;
-        stride = lock._stride;
-        if (geometry->_indexArray != 0) {
-            indices = geometry->_indexArray->getEditableIndices16(0, 0, -1);
-            indexArray = geometry->_indexArray;
-        }
-        lengths = geometry->getPrimLengthArray();
-    } else if (geometry2 != 0) {
-        const igSmartPointer<igVertexArray2> vertices = geometry2->getVertexArray();
-        if (vertices->findVertexData(igVertexData::IG_VERTEX_COMPONENT_INDEX, 0) != 0 || vertices->findVertexData(igVertexData::IG_VERTEX_COMPONENT_WEIGHT, 0) != 0) {
-            return false;
-        }
-        offset = geometry2->_offset;
-        primitiveCount = geometry2->_numPrims;
-        primitiveType = (IG_GFX_DRAW)geometry2->_primType;
-        geometry2->_vertexArray->getCount(0);
-        Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)vertices->findVertexData(igVertexData::IG_VERTEX_COMPONENT_POSITION, 0)->_data.p, &g_igVec3fList_metaObject);
-        positions = (char *)list->getArray();
-        stride = sizeof(igVec3f);
-        if (geometry2->getIndexArray().get()) {
-            indices = geometry2->getIndexArray()->getEditableIndices16(0, 0, -1);
-            indexArray = geometry2->getIndexArray();
-        }
-        /* A bug of the original: the igGeometryAttr1_5 pointer is asked here too, which is null on this path. */
-        lengths = geometry->getPrimLengthArray();
-    } else {
-        return false;
-    }
-    if (!findNextIntersection || primIndex == -1 || polyIndex == -1) {
-        primIndex = -1;
-        polyIndex = -1;
-    }
-    int step = 0;
-    bool supported = true;
-    bool alternating = false;
-    switch (primitiveType) {
-    case IG_GFX_DRAW_TRIANGLES:
-        step = 3;
-        break;
-    case IG_GFX_DRAW_TRIANGLE_STRIP:
-        step = 1;
-        if (whichFaces != igRay::BOTH_SIDES) {
-            alternating = true;
-        }
-        break;
-    case IG_GFX_DRAW_POINTS:
-    case IG_GFX_DRAW_LINES:
-    case IG_GFX_DRAW_LINE_STRIP:
-    case IG_GFX_DRAW_TRIANGLE_FAN:
-    default:
-        supported = false;
-        break;
-    }
-    if (supported) {
-        unsigned int prim;
-        int vertex;
-        for (prim = 0, vertex = 0; prim < primitiveCount; prim++) {
-            int remaining;
-            if (lengths != 0) {
-                remaining = lengths->getPrimLength(prim) - 2;
-            } else {
-                remaining = 0;
-            }
-            for (;;) {
-                int first;
-                int second;
-                int third;
-                if (alternating && (vertex & 1) == 1) {
-                    first = 0;
-                    second = 2;
-                    third = 1;
-                } else {
-                    first = 0;
-                    second = 1;
-                    third = 2;
-                }
-                int firstIndex = offset + (indices != 0 ? indices[vertex + first] : vertex + first);
-                int secondIndex = offset + (indices != 0 ? indices[vertex + second] : vertex + second);
-                int thirdIndex = offset + (indices != 0 ? indices[vertex + third] : vertex + third);
-                if (!(Gap::Math::igIntersect::intersectRay(ray, *(igVec3f *)(positions + firstIndex * stride), *(igVec3f *)(positions + secondIndex * stride),
-                                                             *(igVec3f *)(positions + thirdIndex * stride), intersectPoint, norm, whichFaces) < 0.0f)
-                        && ((int)prim > primIndex || ((int)prim == primIndex && polyIndex < vertex))) {
-                    primIndex = prim;
-                    hit = true;
-                    polyIndex = vertex;
-                    break;
-                }
-                remaining -= step;
-                vertex += step;
-                if (remaining <= 0) {
-                    break;
-                }
-            }
-            if (hit) {
-                break;
-            }
-            if (lengths != 0) {
-                vertex += 2;
-            }
-        }
-    }
-    if (geometry != 0) {
-        geometry->_vertexArray->commitComponentEdits(lock, IG_GFX_COMMIT_UNCHANGED);
-    }
-    if (indices != 0) {
-        indexArray->commitIndexEdits(indices, 1, 0, -1);
-    }
-    return hit;
-}
-
 void igIntersectTraversal::registerClass(igMetaObject *meta) {
     _registerClass(travProcs, meta);
 }
@@ -331,6 +186,151 @@ IG_TRAVERSAL_RETURN igIntersectTraversal::intersect(igNode *node)
         }
     }
     return IG_TRAVERSAL_CONTINUE;
+}
+
+/* The first triangle of a geometry attribute, in the order they are drawn and not by distance, that the ray hits after
+ * (primIndex, polyIndex): igGeometryAttr1_5::intersectRay
+ * for either geometry class, with the vertices, the indices and the strip lengths taken from the attribute. */
+bool igIntersectTraversal::intersectRay(igAttr *geoAttr, const igRay *ray, igVec3f &intersectPoint, igVec3f &norm, int &primIndex, int &polyIndex, igRay::ISET_SIDES whichFaces, bool findNextIntersection)
+{
+    igGeometryAttr2 *geometry2;
+    bool hit;
+    unsigned int primitiveCount;
+    unsigned int offset;
+    IG_GFX_DRAW primitiveType;
+    char *positions;
+    unsigned int stride;
+    igGeometryAttr1_5 *geometry = dw4_cast_or_null<igGeometryAttr1_5>(geoAttr);
+    if (geometry != 0) {
+        geometry2 = 0;
+    } else {
+        geometry2 = dw4_cast_or_null<igGeometryAttr2>(geoAttr);
+    }
+    unsigned short *indices = 0;
+    hit = false;
+    igSmartPointer<igIndexArray> indexArray(0);
+    igSmartPointer<igPrimLengthArray> lengths(0);
+    igComponentEditInfo lock;
+    if (geometry != 0) {
+        igVertexFormat format = geometry->_vertexArray->getVertexFormat();
+        if (format.getBlendIndexCount() != 0 || format.getBlendWeightCount() != 0) {
+            return false;
+        }
+        offset = geometry->_offset;
+        primitiveCount = geometry->_numPrims;
+        primitiveType = geometry->_primType;
+        lock._componentType.setType(IG_GFX_POSITION);
+        lock._startIndex = 0;
+        lock._numComponents = 0;
+        geometry->_vertexArray->getEditableComponent(&lock, 0);
+        positions = (char *)lock._componentData;
+        stride = lock._stride;
+        if (geometry->_indexArray != 0) {
+            indices = geometry->_indexArray->getEditableIndices16(0, 0, -1);
+            indexArray = geometry->_indexArray;
+        }
+        lengths = geometry->getPrimLengthArray();
+    } else if (geometry2 != 0) {
+        const igSmartPointer<igVertexArray2> vertices = geometry2->getVertexArray();
+        if (vertices->findVertexData(igVertexData::IG_VERTEX_COMPONENT_INDEX, 0) != 0 || vertices->findVertexData(igVertexData::IG_VERTEX_COMPONENT_WEIGHT, 0) != 0) {
+            return false;
+        }
+        offset = geometry2->_offset;
+        primitiveCount = geometry2->_numPrims;
+        primitiveType = (IG_GFX_DRAW)geometry2->_primType;
+        geometry2->_vertexArray->getCount(0);
+        Gap::Core::igTDataList<igVec3f> *list = (Gap::Core::igTDataList<igVec3f> *)dw4_cast_or_null((char *)vertices->findVertexData(igVertexData::IG_VERTEX_COMPONENT_POSITION, 0)->_data.p, &g_igVec3fList_metaObject);
+        positions = (char *)list->getArray();
+        stride = sizeof(igVec3f);
+        if (geometry2->getIndexArray().get()) {
+            indices = geometry2->getIndexArray()->getEditableIndices16(0, 0, -1);
+            indexArray = geometry2->getIndexArray();
+        }
+        /* A bug of the original: the igGeometryAttr1_5 pointer is asked here too, which is null on this path. */
+        lengths = geometry->getPrimLengthArray();
+    } else {
+        return false;
+    }
+    if (!findNextIntersection || primIndex == -1 || polyIndex == -1) {
+        primIndex = -1;
+        polyIndex = -1;
+    }
+    int step = 0;
+    bool supported = true;
+    bool alternating = false;
+    switch (primitiveType) {
+    case IG_GFX_DRAW_TRIANGLES:
+        step = 3;
+        break;
+    case IG_GFX_DRAW_TRIANGLE_STRIP:
+        step = 1;
+        if (whichFaces != igRay::BOTH_SIDES) {
+            alternating = true;
+        }
+        break;
+    case IG_GFX_DRAW_POINTS:
+    case IG_GFX_DRAW_LINES:
+    case IG_GFX_DRAW_LINE_STRIP:
+    case IG_GFX_DRAW_TRIANGLE_FAN:
+    default:
+        supported = false;
+        break;
+    }
+    if (supported) {
+        unsigned int prim;
+        int vertex;
+        for (prim = 0, vertex = 0; prim < primitiveCount; prim++) {
+            int remaining;
+            if (lengths != 0) {
+                remaining = lengths->getPrimLength(prim) - 2;
+            } else {
+                remaining = 0;
+            }
+            for (;;) {
+                int first;
+                int second;
+                int third;
+                if (alternating && (vertex & 1) == 1) {
+                    first = 0;
+                    second = 2;
+                    third = 1;
+                } else {
+                    first = 0;
+                    second = 1;
+                    third = 2;
+                }
+                int firstIndex = offset + (indices != 0 ? indices[vertex + first] : vertex + first);
+                int secondIndex = offset + (indices != 0 ? indices[vertex + second] : vertex + second);
+                int thirdIndex = offset + (indices != 0 ? indices[vertex + third] : vertex + third);
+                if (!(Gap::Math::igIntersect::intersectRay(ray, *(igVec3f *)(positions + firstIndex * stride), *(igVec3f *)(positions + secondIndex * stride),
+                                                             *(igVec3f *)(positions + thirdIndex * stride), intersectPoint, norm, whichFaces) < 0.0f)
+                        && ((int)prim > primIndex || ((int)prim == primIndex && polyIndex < vertex))) {
+                    primIndex = prim;
+                    hit = true;
+                    polyIndex = vertex;
+                    break;
+                }
+                remaining -= step;
+                vertex += step;
+                if (remaining <= 0) {
+                    break;
+                }
+            }
+            if (hit) {
+                break;
+            }
+            if (lengths != 0) {
+                vertex += 2;
+            }
+        }
+    }
+    if (geometry != 0) {
+        geometry->_vertexArray->commitComponentEdits(lock, IG_GFX_COMMIT_UNCHANGED);
+    }
+    if (indices != 0) {
+        indexArray->commitIndexEdits(indices, 1, 0, -1);
+    }
+    return hit;
 }
 
 IG_TRAVERSAL_RETURN igIntersectNode(igTraversal *traversal, igObject *object) {
